@@ -106,7 +106,7 @@ impl Host {
         let arrived = self.arriving.borrow_mut().take();
         match arrived {
             Some(Ok(graphics)) => {
-                self.pump.gpu(graphics.gpu.info.clone());
+                self.pump.gpu(graphics.renderer.info());
                 self.graphics = Some(graphics);
                 if std::mem::replace(&mut self.made_before, true) {
                     self.pump.surface_lost();

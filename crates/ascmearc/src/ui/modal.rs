@@ -40,7 +40,7 @@ use super::talents_screen::TalentsScreen;
 use super::{ScreenAction, ScreenName};
 use crate::input::Bindings;
 use crate::render::console::Console;
-use crate::settings::{Clock, Settings};
+use crate::settings::{Clock, Multisampling, Settings};
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::world::Conversation;
 
@@ -48,12 +48,15 @@ use ascmearc_core::world::Conversation;
 pub(super) struct Keys<'a> {
     pub settings: &'a mut Settings,
     pub bindings: &'a mut Bindings,
+    /// The multisampling the host's adapter offers (`ScreenStack::multisampling`).
+    pub multisampling: &'a [Multisampling],
 }
 
 /// What drawing may read besides the screen.
 pub(super) struct Show<'a> {
     pub settings: &'a Settings,
     pub bindings: &'a Bindings,
+    pub multisampling: &'a [Multisampling],
     pub clock: Clock,
     /// What the main or pause menu tells the player (`ScreenStack::notice`).
     pub notice: Option<&'a str>,
@@ -185,10 +188,10 @@ impl ModalScreen for SettingsScreen {
         ScreenName::Settings
     }
     fn handle(&mut self, press: &Press, keys: &mut Keys<'_>) -> ScreenAction {
-        SettingsScreen::handle(self, press, keys.settings)
+        SettingsScreen::handle(self, press, keys.settings, keys.multisampling)
     }
     fn draw(&self, console: &mut Console, show: &Show<'_>) {
-        SettingsScreen::draw(self, console, show.settings)
+        SettingsScreen::draw(self, console, show.settings, show.multisampling)
     }
 }
 

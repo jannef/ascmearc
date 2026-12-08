@@ -179,7 +179,7 @@ fn holy_wrath_falls_only_for_the_good() {
     reach(&mut w, 40);
     w.player_mut().faith = None;
     let draugr = foe(&mut w, "draugr", 5000);
-    let (turn, key) = (w.state.turn, w.state.actors[&draugr].key.clone());
+    let (turn, key) = (w.state.turn, w.state.actors[&draugr].key);
     w.player_mut().noticed.insert(key, turn);
     for (score, good) in [(1, true), (0, false), (-1, false)] {
         w.player_mut().alignment = Some(crate::alignment::Score::new(score));

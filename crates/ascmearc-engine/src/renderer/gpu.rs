@@ -8,7 +8,7 @@
 //! page's promises, which nothing may wait for: the web host awaits [`Gpu::adapter`] and
 //! [`Gpu::request`] itself, and the waiting ones are not built for wasm32.
 
-use crate::frontend::{GpuInfo, GpuKind};
+use crate::frontend::{GpuInfo, GpuKind, Multisampling};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -21,6 +21,8 @@ pub struct Gpu {
     ///
     /// [`InputEvent::Gpu`]: crate::frontend::InputEvent::Gpu
     pub info: GpuInfo,
+    /// The adapter, to ask what its formats can do (`None` for a device a host made itself).
+    adapter: Option<wgpu::Adapter>,
     lost: Arc<AtomicBool>,
 }
 
@@ -36,6 +38,7 @@ fn info(adapter: &wgpu::Adapter) -> GpuInfo {
     GpuInfo {
         name: info.name,
         kind,
+        multisampling: Vec::new(),
     }
 }
 
@@ -67,14 +70,19 @@ impl Gpu {
 
     /// A device on an adapter a host chose ([`Gpu::adapter`]).
     pub async fn request(adapter: &wgpu::Adapter) -> Result<Self, String> {
+        // The formats' own sample counts where the adapter has them (2 a pixel; a browser's
+        // WebGPU offers only what every adapter has: 1 and 4).
+        let specific = wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES;
         let descriptor = wgpu::DeviceDescriptor {
             label: Some("ascmearc"),
+            required_features: adapter.features() & specific,
             ..Default::default()
         };
         let (device, queue) = (adapter.request_device(&descriptor).await)
             .map_err(|e| format!("no graphics device: {e}"))?;
         Ok(Self {
             info: info(adapter),
+            adapter: Some(adapter.clone()),
             ..Self::new(device, queue)
         })
     }
@@ -103,8 +111,30 @@ impl Gpu {
             device,
             queue,
             info: GpuInfo::default(),
+            adapter: None,
             lost,
         }
+    }
+
+    /// The multisampling the device can draw into every one of `formats` with, and resolve:
+    /// [`Multisampling::Off`] always, the others as the adapter says when the device has its
+    /// formats' own features, else four alone, which every adapter has for the renderer's
+    /// formats (WebGPU's guarantee).
+    pub(super) fn multisampling(&self, formats: &[wgpu::TextureFormat]) -> Vec<Multisampling> {
+        let specific = (self.device.features())
+            .contains(wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES);
+        let can = |samples: u32| match &self.adapter {
+            _ if samples == 1 => true,
+            Some(adapter) if specific => formats.iter().all(|format| {
+                let flags = adapter.get_texture_format_features(*format).flags;
+                flags.sample_count_supported(samples)
+                    && flags.contains(wgpu::TextureFormatFeatureFlags::MULTISAMPLE_RESOLVE)
+            }),
+            _ => samples == 4,
+        };
+        (Multisampling::ALL.into_iter())
+            .filter(|m| can(m.samples()))
+            .collect()
     }
 
     /// The device was lost, and everything made with it: the host makes a new [`Gpu`] and a new

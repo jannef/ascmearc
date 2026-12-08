@@ -18,8 +18,9 @@
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
+use crate::ident::Ident;
 use crate::light::Area;
-use crate::world::{Actor, ActorId, Ally, LevelState};
+use crate::world::{Actor, ActorId, ActorKey, Ally, LevelState};
 use kept::{Kept, KeptFocus};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
@@ -39,7 +40,7 @@ pub struct Actors {
     store: Store,
     /// The ids on each level, by the level's id (an actor in the retinue too: it keeps the
     /// level it left).
-    by_level: BTreeMap<String, BTreeSet<ActorId>>,
+    by_level: BTreeMap<Ident, BTreeSet<ActorId>>,
     /// The ids on each chunk of each chunked level ([`Actors::chunk_level`]), by the level's id:
     /// a key for every chunked level, none for a dense one. Empty on a run of dense levels only,
     /// so a move there pays one test of emptiness (#3072).
@@ -52,7 +53,7 @@ pub struct Actors {
     /// character (the load and placement refuse a second: `World::from_state`,
     /// `travel::make_creature`), any number for an encounter party's voice
     /// (`Content::is_voice`). An actor's npc id changes only in [`Actors::set_npc`].
-    by_npc: BTreeMap<String, BTreeSet<ActorId>>,
+    by_npc: BTreeMap<Ident, BTreeSet<ActorId>>,
     /// The ids in focus on each chunked level, kept as a turn begins ([`Actors::keep_focus`]):
     /// a chunk entered or left in `by_chunk` is entered or left here in the same call.
     kept: KeptFocus,
@@ -91,6 +92,23 @@ impl<'de> Deserialize<'de> for Actors {
             return Err(serde::de::Error::custom(msg));
         }
         Ok(Self::from_map(map))
+    }
+}
+
+/// The key of an actor for keyed draws ([`Actors::key`]): its own, or `#<id>` for one no longer
+/// here. Prints as its text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyOf {
+    Here(ActorKey),
+    Gone(ActorId),
+}
+
+impl std::fmt::Display for KeyOf {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Here(key) => key.fmt(f),
+            Self::Gone(id) => write!(f, "#{}", id.0),
+        }
     }
 }
 
@@ -265,10 +283,10 @@ impl Actors {
 
     /// The key of actor `id` for keyed draws ([`Actor::key`]; `rng.rs`, "Actor keys"), or
     /// `#<id>` for one no longer here (a fallen actor's last draws).
-    pub fn key(&self, id: ActorId) -> std::borrow::Cow<'_, str> {
+    pub fn key(&self, id: ActorId) -> KeyOf {
         match self.get(&id) {
-            Some(actor) => std::borrow::Cow::Borrowed(actor.key.as_str()),
-            None => std::borrow::Cow::Owned(format!("#{}", id.0)),
+            Some(actor) => KeyOf::Here(actor.key),
+            None => KeyOf::Gone(id),
         }
     }
 
@@ -297,9 +315,9 @@ impl Actors {
     }
 
     /// Gives actor `id` npc id `npc` (`None`: none); returns the one it had.
-    pub fn set_npc(&mut self, id: ActorId, npc: Option<String>) -> Option<String> {
+    pub fn set_npc(&mut self, id: ActorId, npc: Option<Ident>) -> Option<Ident> {
         let actor = self.store.get_mut(id)?;
-        let old = std::mem::replace(&mut actor.npc, npc.clone());
+        let old = std::mem::replace(&mut actor.npc, npc);
         unname(&mut self.by_npc, id, old.as_deref());
         if let Some(npc) = npc {
             self.by_npc.entry(npc).or_default().insert(id);
@@ -337,13 +355,13 @@ impl Actors {
     /// so the slab grows at its end.
     pub fn insert(&mut self, id: ActorId, actor: Actor) -> Option<Actor> {
         debug_assert_eq!(actor.id, id, "an actor is kept under its own id");
-        let (level, pos) = (actor.level.clone(), actor.pos);
+        let (level, pos) = (actor.level, actor.pos);
         match actor.ally.is_some() {
             true => self.allied.insert(id),
             false => self.allied.remove(&id),
         };
         if let Some(npc) = &actor.npc {
-            self.by_npc.entry(npc.clone()).or_default().insert(id);
+            self.by_npc.entry(*npc).or_default().insert(id);
         }
         let old = self.store.insert(id, actor);
         if let Some(old) = &old {
@@ -385,13 +403,14 @@ impl Actors {
 
     /// Moves actor `id` to level `to` (where it stands stays: [`Actors::set_pos`] places it);
     /// returns the level it was on.
-    pub fn set_level(&mut self, id: ActorId, to: &str) -> Option<String> {
+    pub fn set_level(&mut self, id: ActorId, to: &str) -> Option<Ident> {
         let actor = self.store.get_mut(id)?;
         let pos = actor.pos;
-        let from = std::mem::replace(&mut actor.level, to.to_string());
+        let to = Ident::new(to);
+        let from = std::mem::replace(&mut actor.level, to);
         self.unindex(id, &from, pos);
-        self.index_chunk(id, to, pos);
-        self.by_level.entry(to.to_string()).or_default().insert(id);
+        self.index_chunk(id, &to, pos);
+        self.by_level.entry(to).or_default().insert(id);
         Some(from)
     }
 
@@ -414,7 +433,7 @@ impl Actors {
         let Some(actor) = self.store.get(id) else {
             return;
         };
-        let level = &actor.level;
+        let level = actor.level.as_str();
         let (was, is) = (Chunk::of(from), Chunk::of(to));
         let Some(chunks) = self.by_chunk.get_mut(level).filter(|_| was != is) else {
             return;
@@ -544,18 +563,18 @@ fn allied(store: &Store) -> BTreeSet<ActorId> {
 }
 
 /// The ids of the actors carrying each npc id.
-fn by_npc(store: &Store) -> BTreeMap<String, BTreeSet<ActorId>> {
-    let mut by_npc: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
+fn by_npc(store: &Store) -> BTreeMap<Ident, BTreeSet<ActorId>> {
+    let mut by_npc: BTreeMap<Ident, BTreeSet<ActorId>> = BTreeMap::new();
     for actor in store.iter() {
-        if let Some(npc) = &actor.npc {
-            by_npc.entry(npc.clone()).or_default().insert(actor.id);
+        if let Some(npc) = actor.npc {
+            by_npc.entry(npc).or_default().insert(actor.id);
         }
     }
     by_npc
 }
 
 /// Takes `id` out of npc id `npc`'s ids (none left: the npc id's entry goes).
-fn unname(by_npc: &mut BTreeMap<String, BTreeSet<ActorId>>, id: ActorId, npc: Option<&str>) {
+fn unname(by_npc: &mut BTreeMap<Ident, BTreeSet<ActorId>>, id: ActorId, npc: Option<&str>) {
     let Some(npc) = npc else {
         return;
     };
@@ -568,13 +587,10 @@ fn unname(by_npc: &mut BTreeMap<String, BTreeSet<ActorId>>, id: ActorId, npc: Op
 }
 
 /// The ids on each level.
-fn index(store: &Store) -> BTreeMap<String, BTreeSet<ActorId>> {
-    let mut by_level: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
+fn index(store: &Store) -> BTreeMap<Ident, BTreeSet<ActorId>> {
+    let mut by_level: BTreeMap<Ident, BTreeSet<ActorId>> = BTreeMap::new();
     for actor in store.iter() {
-        by_level
-            .entry(actor.level.clone())
-            .or_default()
-            .insert(actor.id);
+        by_level.entry(actor.level).or_default().insert(actor.id);
     }
     by_level
 }
@@ -705,7 +721,7 @@ mod tests {
                     Op::Insert(n, elsewhere) => {
                         let (id, mut actor) = (ActorId(n), model().clone());
                         actor.id = id;
-                        actor.key = format!("k{n}/{elsewhere}");
+                        actor.key = format!("k{n}/{elsewhere}").into();
                         if elsewhere {
                             actor.level = "elsewhere".into();
                         }

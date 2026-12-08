@@ -33,7 +33,8 @@
 //!
 //! **Actor keys** ([`crate::actor::Actor::key`]): `player`, or for a creature the level it was
 //! made on, its cell there, the second, and a counter of the creatures made on that cell in that
-//! second (`depths:1/12,5@3600#0`), given as it is made (`world/levels/travel.rs::make_creature`).
+//! second (`depths:1/12,5@3600#0`), given as it is made (`world/levels/travel.rs::make_creature`)
+//! and kept as those parts (`world/turn/actor_key.rs`), which print as that text.
 //! A generated level's creature is keyed by where its population stream put it, a spawned one by
 //! where and when it came: never by `ActorId`, the global creation counter, which renumbers
 //! every later creature when one more or fewer is made earlier.
@@ -569,13 +570,13 @@ impl Draws {
         &mut self,
         run_seed: u64,
         second: u64,
-        level: &str,
+        level: crate::ident::Ident,
         pos: crate::Pos,
-    ) -> String {
+    ) -> crate::world::ActorKey {
         let mut key = Key::new(run_seed);
         write!(key, "actor/{level}/{},{}", pos.x, pos.y).expect("hashing never fails");
         let n = self.tick(second, key.0);
-        format!("{level}/{},{}@{second}#{n}", pos.x, pos.y)
+        crate::world::ActorKey::made(level, pos, second, n)
     }
 }
 
@@ -729,10 +730,10 @@ mod tests {
         let later = draws.keyed(7, 101, format_args!("fight/strike/player/k"));
         assert_eq!(later, Rng::stream(7, "fight/strike/player/k@101#0"));
         assert_eq!(draws.total(), 4);
-        let key = draws.actor_key(7, 101, "depths:1", crate::Pos::new(12, 5));
+        let key = draws.actor_key(7, 101, "depths:1".into(), crate::Pos::new(12, 5));
         assert_eq!(key, "depths:1/12,5@101#0");
         assert_eq!(
-            draws.actor_key(7, 101, "depths:1", crate::Pos::new(12, 5)),
+            draws.actor_key(7, 101, "depths:1".into(), crate::Pos::new(12, 5)),
             "depths:1/12,5@101#1"
         );
         assert_eq!(draws.total(), 4, "an actor's key is no draw");

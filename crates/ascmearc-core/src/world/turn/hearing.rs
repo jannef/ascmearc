@@ -195,15 +195,8 @@ impl World {
                 + if quiet { m.quiet(content) } else { 0 }
         });
         let cells = i32::from(noise.loudness.saturating_sub(r.loudness) / noise::STEP_LOSS);
-        let busy = (self.state.actors.get(&r.id)).is_some_and(|me| {
-            notice::busy(
-                &self.state,
-                content,
-                rules,
-                me,
-                maker.map(|m| m.key.as_str()),
-            )
-        });
+        let busy = (self.state.actors.get(&r.id))
+            .is_some_and(|me| notice::busy(&self.state, content, rules, me, maker.map(|m| m.key)));
         mover
             + rules.distance(cells, false)
             + heard.loudness(i32::from(noise.loudness))
@@ -217,7 +210,7 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return at;
         };
-        let (here, level) = (me.pos, me.level.clone());
+        let (here, level) = (me.pos, me.level);
         let cells = noise::guess_cells(self.state.current(), &self.content, at, volume);
         let near = self.state.in_focus(&level);
         let standing: Vec<(ActorId, Pos)> = (self.state.actors.of(&near))

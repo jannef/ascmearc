@@ -43,7 +43,7 @@ impl World {
         difficulty: i32,
         extra: i32,
     ) -> bool {
-        let Some(key) = self.state.actors.get(&target).map(|a| a.key.clone()) else {
+        let Some(key) = self.state.actors.get(&target).map(|a| a.key) else {
             return false;
         };
         let mut rng = draw!(self, "drain/resist/{key}");

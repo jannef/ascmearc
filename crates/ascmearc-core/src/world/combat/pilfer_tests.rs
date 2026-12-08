@@ -106,8 +106,8 @@ fn at_its_feet(w: &World) -> Vec<String> {
 /// after the blow's) to satisfy `wanted`.
 fn rig_pilfer(w: &mut World, mut wanted: impl FnMut(&mut crate::rng::Rng) -> bool) {
     let foe = kobold(w);
-    let me = w.state.actors.key(w.state.player).into_owned();
-    let them = w.state.actors.key(foe).into_owned();
+    let me = w.state.actors.key(w.state.player).to_string();
+    let them = w.state.actors.key(foe).to_string();
     let blow = format!("fight/strike/{me}/{them}");
     let pilfer = format!("unique/pilfer/{them}");
     crate::test_support::rig_all(w, [&blow, &pilfer], |[mut b, mut p]| {

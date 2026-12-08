@@ -216,7 +216,7 @@ impl Host<'_> {
         };
         match graphics(window, event_loop) {
             Ok(graphics) => {
-                self.pump.gpu(graphics.gpu.info.clone());
+                self.pump.gpu(graphics.renderer.info());
                 self.graphics = Some(graphics);
                 self.pump.surface_lost();
             }
@@ -288,7 +288,7 @@ impl ApplicationHandler for Host<'_> {
         }
         match graphics(window, event_loop) {
             Ok(graphics) => {
-                self.pump.gpu(graphics.gpu.info.clone());
+                self.pump.gpu(graphics.renderer.info());
                 self.graphics = Some(graphics);
             }
             Err(err) => self.fail(event_loop, err),

@@ -153,7 +153,9 @@ impl Client {
     /// `--keys`. Then the warnings held since the start are logged.
     pub(crate) fn new(args: &Args, start: Start) -> Self {
         let saves = SaveStore::from_args(args);
-        let font = Font::load().expect("the bundled font is valid");
+        // The atlas's characters, so that the font holds what it draws (the content's glyphs).
+        let chars = crate::render::atlas::glyph_set(start.content.glyphs());
+        let font = Font::of(&chars).expect("the bundled font is valid");
         let mut client = Self {
             args: args.clone(),
             capture: Capture::from_args(args),
@@ -239,6 +241,9 @@ impl Client {
                 &InputEvent::ExposureEasing(easing) => self.motion.exposure = easing,
             }
         }
+        // The writer's first look is at the settings as the client started, before this frame's
+        // steps: a pick in the first frame (the host names its GPU in it) is written too.
+        (self.persisted).persist(&self.settings, &self.bindings, &self.settings_store);
         self.pick_quality(gpu, measured);
         let dt = match &self.capture {
             Some(capture) => capture.step(self.frames, self.rendering.visual.seconds, dt),
@@ -353,6 +358,7 @@ impl Client {
             capture: self.capture_due(),
             audio,
             measure_fill: std::mem::take(&mut self.machine.ask),
+            multisampling: self.settings.multisampling,
             wait: std::time::Duration::ZERO,
         };
         frame.wait = self.wait(&frame, fading);
@@ -449,6 +455,7 @@ mod tests {
     use crate::frontend::{ButtonState, Key, KeyCode, KeyInput};
     use crate::render::Rect;
     use crate::render::color::LinearRgba;
+    use crate::settings::GraphicsQuality;
     use crate::settings::mods::Mods;
     use crate::ui::ScreenName;
     use clap::Parser;
@@ -923,6 +930,7 @@ mod tests {
             InputEvent::Gpu(GpuInfo {
                 name: name.into(),
                 kind,
+                ..GpuInfo::default()
             })
         };
         let mac = gpu("Apple M5", GpuKind::Integrated);
@@ -973,14 +981,128 @@ mod tests {
         assert!(!file().contains("graphics_quality"));
 
         // The player's choice stands, whatever GPU comes, and a late measure changes nothing.
+        // (The multisampling the player's too: it is picked on its own, with a measure of its
+        // own where it needs one, #3296.)
         assert!(client.frame(std::slice::from_ref(&mac), 0.0).measure_fill);
         client.settings.graphics_quality = GraphicsQuality::Low;
         client.settings.quality_source = QualitySource::Player;
+        client.settings.multisampling_source = QualitySource::Player;
         client.frame(&[InputEvent::FillMeasured(Some(0.02))], 0.0);
         let other = gpu("Apple M6", GpuKind::Integrated);
         assert!(!client.frame(&[other], 0.0).measure_fill);
         assert_eq!(client.settings.graphics_quality, GraphicsQuality::Low);
         assert!(file().contains("graphics_quality = \"low\""));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A client that keeps its settings in a folder of `name`, not a capture.
+    fn kept(name: &str) -> (Client, PathBuf) {
+        let (mut client, dir) = client_in(name);
+        client.args = Args::parse_from(["ascmearc"]);
+        client.capture = None;
+        (client, dir)
+    }
+
+    /// The host names an adapter that offers `offered`.
+    fn gpu_offering(
+        name: &str,
+        kind: crate::frontend::GpuKind,
+        offered: &[crate::frontend::Multisampling],
+    ) -> InputEvent {
+        InputEvent::Gpu(crate::frontend::GpuInfo {
+            name: name.into(),
+            kind,
+            multisampling: offered.to_vec(),
+        })
+    }
+
+    // The game picks the multisampling by the graphics quality's detection (Off, 2×, 4× for
+    // Low, Medium, Max), the most of what the adapter offers, and the frame asks for it (#3296).
+    #[test]
+    fn the_multisampling_is_picked_with_the_quality_of_what_the_adapter_offers() {
+        use crate::frontend::GpuKind::{Cpu, Discrete, Integrated, Other};
+        use crate::frontend::Multisampling::{Four, Off, Two};
+        use crate::settings::QualitySource;
+        let (all, web) = (crate::frontend::Multisampling::ALL, [Off, Four]);
+        let (mut client, dir) = kept("multisampling-picked");
+        let file = || std::fs::read_to_string(dir.join("settings.toml")).unwrap_or_default();
+
+        let frame = client.frame(&[gpu_offering("Radeon", Discrete, &all)], 0.0);
+        assert_eq!(
+            (client.settings.multisampling, frame.multisampling),
+            (Four, Four)
+        );
+        assert!(matches!(
+            client.settings.multisampling_source,
+            QualitySource::Detected(_)
+        ));
+        assert!(file().contains("multisampling = \"4x\""), "{}", file());
+
+        let frame = client.frame(&[gpu_offering("llvmpipe", Cpu, &web)], 0.0);
+        assert_eq!(
+            (client.settings.multisampling, frame.multisampling),
+            (Off, Off)
+        );
+
+        // A measured Medium: 2× where it is offered, Off in a browser, which has no 2×.
+        for (name, kind, offered, picked) in [
+            ("Intel UHD", Integrated, &all[..], Two),
+            ("", Other, &web[..], Off),
+        ] {
+            assert!(
+                client
+                    .frame(&[gpu_offering(name, kind, offered)], 0.0)
+                    .measure_fill
+            );
+            let frame = client.frame(&[InputEvent::FillMeasured(Some(0.3))], 0.0);
+            assert_eq!(client.settings.graphics_quality, GraphicsQuality::Medium);
+            assert_eq!(
+                (client.settings.multisampling, frame.multisampling),
+                (picked, picked)
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Once the player chooses either, the game picks the other alone, and never the chosen
+    // one (#3296).
+    #[test]
+    fn the_multisampling_and_the_quality_are_kept_apart_once_chosen() {
+        use crate::frontend::GpuKind::{Discrete, Integrated};
+        use crate::frontend::Multisampling::{Four, Off};
+        use crate::settings::QualitySource;
+        let all = crate::frontend::Multisampling::ALL;
+        let (mut client, dir) = kept("multisampling-apart");
+        let file = || std::fs::read_to_string(dir.join("settings.toml")).unwrap_or_default();
+
+        // The quality the player's: the multisampling is still picked, with a measure of its
+        // own where the GPU needs one.
+        client.settings.graphics_quality = GraphicsQuality::Low;
+        client.settings.quality_source = QualitySource::Player;
+        client.frame(&[gpu_offering("Radeon", Discrete, &all)], 0.0);
+        assert_eq!(client.settings.multisampling, Four);
+        assert!(
+            client
+                .frame(&[gpu_offering("Apple M5", Integrated, &all)], 0.0)
+                .measure_fill
+        );
+        client.frame(&[InputEvent::FillMeasured(Some(0.02))], 0.0);
+        assert_eq!(client.settings.multisampling, Four);
+        assert_eq!(client.settings.graphics_quality, GraphicsQuality::Low);
+
+        // The multisampling the player's: the quality is still picked, the multisampling stays.
+        client.settings.quality_source = QualitySource::Unchosen;
+        client.settings.multisampling = Off;
+        client.settings.multisampling_source = QualitySource::Player;
+        let frame = client.frame(&[gpu_offering("GeForce", Discrete, &all)], 0.0);
+        assert_eq!(client.settings.graphics_quality, GraphicsQuality::Max);
+        assert_eq!(
+            (client.settings.multisampling, frame.multisampling),
+            (Off, Off)
+        );
+        let text = file();
+        assert!(text.contains("multisampling = \"off\""), "{text}");
+        assert!(!text.contains("multisampling_detect"), "{text}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

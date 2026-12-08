@@ -356,7 +356,7 @@ fn eyes_that_need_light_lose_sight_of_who_stands_in_the_mirk_and_darkvision_does
     run(&mut w, &format!("zone:dark@{},{},0", me.x, me.y));
     assert!(!sees(&mut w, far), "blind to one in the dark");
     // Noticed already: seen within its darkvision whatever the dark (`notice.rs`).
-    let player = w.state.actors[&w.state.player].key.clone();
+    let player = w.state.actors[&w.state.player].key;
     let turn = w.state.turn;
     w.state
         .actors
