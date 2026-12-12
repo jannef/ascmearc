@@ -60,3 +60,40 @@ ascmearc-core --lib print_weather -- --ignored --nocapture` (a line per day, `.`
 overcast, `r` rain, `R` heavy). Tune the clouds and the rain with captures of the `courtyard` and
 `forest` scenarios after `skip:330m weather:rain` (noon) and `skip:353h skip:30m weather:heavy`
 (full-moon midnight) with `--content-dir assets`; the wiki's weather tables come from the file.
+
+**Snow** (`snow.rs` the model; `world/levels/snow.rs` the rules; `perception/snow.rs`; data
+`[snow]` of `data/weather.toml`, `content/weather.rs` `SnowDef`; `docs/design/snow.md`): rain and
+heavy rain fall as snow while `temperature::outdoors` is at or below `snow_below`
+(`weather::snowfall`, `weather::snows`: the one test). Everything that reads the weather keeps
+reading rain. **The pack** (`snow::Pack`: water in µm, density in thousandths of a kg/m³) is one
+cover for the whole open sky, reckoned by `snow::tick` in the ice's ten-minute ticks from bare
+ground at `ice::season_start` under the climate's own weather (the override changes what falls,
+never the pack), kept with its running tally of water fallen and that tally at each hour of the
+season in the ice curves' cache (`IceCurves::snow_to`, `snow::Cover`; not state, never saved or
+hashed). `World::update_snow` (from `World::update_ice`) brings it to the clock while the player
+is on a sky-exposed level, and drops the marks fresh snow has filled
+(`LevelState::drop_filled_marks`); `World::assemble` brings it before the first perception, so a
+world new, cloned, or loaded reads the same snow. **A cell's snow** (`snow::on_cell`): the pack's
+depth times the terrain's `snow` percent (`snow::share`: default 100 walkable, 0 else; none where
+the place is not sky-exposed or the terrain `roofed`). The rules read it unmarked
+(`World::snow_at`): `World::step_price_at` (`world/turn/schedule.rs`; every step onto a cell of
+the level goes through it, `World::step_price` stays the snow-free price of a terrain) makes a
+step dearer by the depth band's `step` percent (`World::snow_step`, `SnowDef::band`), rough
+ground off the overworld (Balance's `Effect::Footing` spares part of it, `train_rough_step` marks
+`Use::RoughStep`), a longer journey on the map. **Marks** (`LevelState::snow_marks`, saved and
+hashed): `World::mark_snow` from `after_tread` (every step, player and creatures alike, and a
+stride's cells, `stride.rs`), `set_alight` (`fire.rs`), `World::shock` with `Shock::Heat`, and
+`break_wall` (`dig.rs`); a marked cell holds `Cover::fallen_depth(T)` times its share, never more
+than the pack. A stored square keeps none (`stored.rs::take_layers` drops them); no rule reads
+them. **Perception** (`perception/snow.rs`): under the open sky `SeenSnow` (`snows`, the pack in
+mm, the seen marked cells' snow); `PerceptionView::snows`, `snow_pack`, `snow(p)` (a seen cell
+with its mark, a remembered one today's pack on its remembered terrain); seen blood the snow
+buried (`snow::buries`: the water fallen since `Stain::spilled` at the `fresh` density times the
+share, deeper than `buries`) is left out of the snapshot. `World::weather_news` compares
+(weather, snows) as it compares the weather. The client draws `[[rain.snow]]` and
+`[[heavy_rain.snow]]` instead of the rain's particles while it snows (`ui/rain.rs`), tints a cell
+toward `[snow] color` by its band's `cover` before the char and the blood (`ui/snow.rs`), and
+look mode reads the band's `snow:<band>` adjective (`content/data_word.rs`). Tune the look with
+captures of the `winter` scenario (the courtyard in Frostmere) after `skip:` into Thawmonth, and
+`weather:rain` there for the flakes. The wiki's snow tables come from `[snow]`
+(`xtask/src/wiki/weather.rs`); `cargo xtask balance --only snow` prints the season's depths.

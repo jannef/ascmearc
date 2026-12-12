@@ -1205,6 +1205,26 @@ fn fire_a_tree_in_the_rain() {
 }
 
 #[test]
+fn weather_a_day_of_heavy_snow() {
+    use ascmearc_core::snow::{self, Pack, TICKS_PER_HOUR};
+    use ascmearc_core::temperature::Temperature;
+    use ascmearc_core::weather::Weather;
+    let content = content();
+    let block = example("weather.md", "a day of heavy snow");
+    let def = content.climate().snow().expect("snow");
+    let fell = snow::falls(Weather::HeavyRain, def);
+    let mut pack = Pack::default();
+    for _ in 0..24 * TICKS_PER_HOUR {
+        pack = snow::tick(pack, Temperature::degrees(-5), fell, def);
+    }
+    let tenths = |um: u32| format!("{}.{}", um / 1000, um % 1000 / 100);
+    says(&block, &format!("It brings {} mm of water", tenths(pack.water)));
+    let as_fell = pack.water * 1000 / u32::from(def.fresh) / 10;
+    says(&block, &format!("{} cm of snow as it falls", tenths(as_fell)));
+    says(&block, &format!("by the end of the day it is {} cm deep", pack.depth() / 10_000));
+}
+
+#[test]
 fn saving_a_score() {
     let content = content();
     let block = example("saving.md", "a score");

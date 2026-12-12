@@ -132,6 +132,10 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   low-pass swept sixty times a second over the whole range. The voice's DC blocker and band top
   are in every measure (the tests held the bare layers), so brown reads about 6 dB under a sine.
   These run no game: nothing of the content is read.
+- **Snow** (`snow.rs`): the snow on open ground at noon on seven dates of a winter (Darkening 15
+  to Rainmoon 1, `docs/design/snow.md` §3's table), in cm: each seed's weather from the season's
+  start through the model's own tick (`snow::tick`, `weather::snowfall`), as the game reckons the
+  pack. These run no level: only the climate is read.
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions

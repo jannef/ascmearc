@@ -1,4 +1,4 @@
-//! Weather: the chances by month and what each weather does.
+//! Weather: the chances by month, what each weather does, and snow.
 
 use super::util::word;
 use ascmearc_core::content::Content;
@@ -11,7 +11,64 @@ use std::fmt::Write as _;
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("weather.md", weather_chances),
     ("weather-effects.md", weather_effects),
+    ("snow-falls.md", snow_falls),
+    ("snow-depths.md", snow_depths),
 ];
+
+/// Tenths of a millimetre (µm / 100) as the wiki writes them: `1.5 mm`, `6 mm`.
+fn mm(um: u64) -> String {
+    let tenths = (um + 50) / 100;
+    match tenths % 10 {
+        0 => format!("{} mm", tenths / 10),
+        t => format!("{}.{t} mm", tenths / 10),
+    }
+}
+
+/// How much snow falls, and how it settles and melts.
+pub(super) fn snow_falls(content: &Content) -> String {
+    let Some(snow) = content.climate().snow() else {
+        return "It never snows.\n".to_string();
+    };
+    let mut out = String::from(
+        "| Weather in the cold | Water an hour | Snow an hour, as it falls |\n|---|---:|---:|\n",
+    );
+    for (name, water) in [("Light snow (rain)", snow.light), ("Heavy snow (heavy rain)", snow.heavy)] {
+        let deep = u64::from(water) * 1000 / u64::from(snow.fresh.max(1));
+        let _ = writeln!(out, "| {name} | {} | {} |", mm(u64::from(water)), mm(deep));
+    }
+    let _ = writeln!(
+        out,
+        "\nRain falls as snow at or below {} °C. Lying snow settles: each hour it closes {}% of \
+         the gap to {}% of its fresh depth. Above 0 °C it melts {} of water a day for every \
+         degree of warmth. Blood is hidden once {} cm of snow has fallen on it.",
+        snow.snow_below,
+        snow.settle,
+        u32::from(snow.fresh) * 100 / u32::from(snow.settled.max(1)),
+        mm(u64::from(snow.melt)),
+        snow.buries,
+    );
+    out
+}
+
+/// What each depth of snow does to a step, and how it looks.
+pub(super) fn snow_depths(content: &Content) -> String {
+    let Some(snow) = content.climate().snow() else {
+        return String::new();
+    };
+    let mut out = String::from("| Snow | From | A step takes |\n|---|---:|---|\n");
+    for band in &snow.band {
+        let mut name = band.word.clone();
+        if let Some(first) = name.get_mut(..1) {
+            first.make_ascii_uppercase();
+        }
+        let step = match band.step {
+            0 => "as long as on bare ground".to_string(),
+            n => format!("{n}% longer"),
+        };
+        let _ = writeln!(out, "| {name} ground | {} cm | {step} |", band.from);
+    }
+    out
+}
 
 /// The chance of each weather in each month.
 pub(super) fn weather_chances(content: &Content) -> String {

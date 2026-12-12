@@ -882,7 +882,8 @@ ended by an ending (its row's id), else `departure ID` where the player stands o
 hungry, `dazzled` while strong light dazzles light-blind eyes, `allies 2` while the player has
 allies on the level or in their retinue, `encounter pending: a band of kobolds (ambush, evade,
 fight)` while an overworld encounter waits for an answer, the weather under the open sky
-(`weather rain`), the `temperature` (`temperature -3.5 °C`), and the hash.
+(`weather rain`, with `snowing` while it snows and the snow on open ground, `snow 120mm`), the
+`temperature` (`temperature -3.5 °C`), and the hash.
 
 ### JSON dumps
 

@@ -120,6 +120,9 @@ however thin.
 A step onto ice is a careful one and takes a little longer than on dry ground. It is no
 [louder](hearing.md#what-makes-noise).
 
+Ice and thick ice hold [snow](weather.md#snow-on-the-ground) like the ground does. Thin ice holds
+none, so you can always see it.
+
 ## Falling in
 
 When the ice gives way: "The ice cracks beneath you and you plunge into the freezing water!" The

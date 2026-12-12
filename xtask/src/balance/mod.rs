@@ -22,6 +22,7 @@ mod noise;
 mod rig;
 mod school;
 mod skills;
+mod snow;
 mod sound;
 mod special_rooms;
 mod stealth;
@@ -88,6 +89,7 @@ fn all() -> Vec<Probe> {
     all.extend(classes::probes());
     all.extend(growth::probes());
     all.extend(noise::probes());
+    all.extend(snow::probes());
     all
 }
 

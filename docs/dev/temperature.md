@@ -102,4 +102,6 @@ square's ice stored and loaded: a melt gone, the same ice whatever the history, 
 water on the ice, a replay and a save across it). Tune the look with captures of the Frost
 Grotto (hub stairs nook, the `>` below the first) and the courtyard in winter (`skip:` into
 Deepwinter) with `--content-dir assets`. Terrain `variants` (presentation-only:
-`TerrainDef::glyph_at`, a glyph per cell by position) draw thin ice's hairline cracks.
+`TerrainDef::glyph_at`, a glyph per cell by position) draw thin ice's hairline cracks. Snow lies on
+ice and thick ice as on ground and never on thin ice (terrain `snow`; `docs/dev/sky.md` "Snow");
+it does not change how ice grows (`ice::tick` reads no snow).

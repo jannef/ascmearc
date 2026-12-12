@@ -665,3 +665,34 @@ from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
 [growth_caster_spellcraft_step_l26_45]
 range = [7.2, 8]
 from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+# The snow on open ground on a date of the winter, cm (docs/design/snow.md §3, "The season it
+# gives": its medians, the band its middle 80 % of years spans).
+
+[snow_depth_darkening_15]
+range = [0, 6]
+from = "snow.md §3: 2 cm (0 to 6)"
+
+[snow_depth_deepwinter_1]
+range = [3, 15]
+from = "snow.md §3: 8 cm (3 to 15)"
+
+[snow_depth_frostmere_1]
+range = [10, 25]
+from = "snow.md §3: 16 cm (10 to 25)"
+
+[snow_depth_thawmonth_15]
+range = [31, 48]
+from = "snow.md §3: 38 cm (31 to 48)"
+
+[snow_depth_seedtide_1]
+range = [34, 51]
+from = "snow.md §3: 42 cm (34 to 51)"
+
+[snow_depth_seedtide_15]
+range = [14, 35]
+from = "snow.md §3: 22 cm (14 to 35)"
+
+[snow_depth_rainmoon_1]
+range = [0, 5]
+from = "snow.md §3: 0 to 5 cm"
