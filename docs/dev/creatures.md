@@ -399,7 +399,7 @@ Danger levels and spawning (#326): the data is `content/danger.rs`
 its branch's at the depth; `None`: danger 0). The rules are `world/creatures/spawn.rs`: `World::danger`
 (computed, never stored; `World::danger_at` a cell's, by the id of the place it is in,
 `World::place_at`: every rule that reads a danger or an item level asks by the cell it acts at,
-`docs/dev/overworld.md` "Chunks"), `ChunkRecord::spawner` (the next attempt's time, the stream
+`docs/dev/overworld.md` "Chunks"), `ChunkRecord::spawner` (boxed, #3299; the next attempt's time, the stream
 `spawn/<level id>`, `Rng::spawn`, and `walkable`, the place's walkable cells the cap is counted
 by: counted once when the level is made, `Spawner::count`, and kept as terrain changes by
 `LevelState::put_terrain`, never scanned at an attempt; a burial's cells leave it as it was, as

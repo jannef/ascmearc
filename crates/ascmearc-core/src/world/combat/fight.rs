@@ -1431,7 +1431,7 @@ impl World {
             self.state.death = Some(Death {
                 turn: self.state.turn,
                 time: when,
-                place: self.state.current().record.name.clone(),
+                place: Arg::from(self.state.current().record.name),
                 by,
                 of,
                 cause: None,

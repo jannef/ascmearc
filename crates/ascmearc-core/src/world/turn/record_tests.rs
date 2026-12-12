@@ -101,3 +101,13 @@ fn known_leavings_on_a_chunked_level_are_found_in_its_loaded_chunks_in_row_order
     let known = w.perception().known_leavings();
     assert_eq!(known, vec![(high, Leaving::Web), (low, Leaving::Web)]);
 }
+
+/// A record is kept for every chunk made, thousands in a long run (#3299): its spawner, set on
+/// no square of the surface, is boxed, and its id and name are interned, so a record stays under
+/// 200 bytes (it was 656).
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn a_chunk_record_is_small() {
+    let size = std::mem::size_of::<crate::world::ChunkRecord>();
+    assert!(size <= 192, "a ChunkRecord is {size} B");
+}

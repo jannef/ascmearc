@@ -233,7 +233,7 @@ impl World {
         self.state.death = Some(Death {
             turn: self.state.turn,
             time: when,
-            place: self.state.current().record.name.clone(),
+            place: crate::lang::Arg::from(self.state.current().record.name),
             by: None,
             of: None,
             cause: Some(cause),

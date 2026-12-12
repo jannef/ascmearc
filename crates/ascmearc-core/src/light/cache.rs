@@ -172,7 +172,7 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.record.id.clone())
+            .entry(level.record.id.to_string())
             .or_insert_with(|| LevelLights::new(level, content));
         // A dense level is all one place; a world-sized one gathers around its anchor (focus and
         // the ring), or with none around the cell asked about, whose 5 × 5 of chunks holds every
@@ -214,7 +214,7 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.record.id.clone())
+            .entry(level.record.id.to_string())
             .or_insert_with(|| LevelLights::new(level, content));
         let gathered = match (level.terrain.dense(), state.actors.get(&id)) {
             (Some(_), _) => lights.sources(state, content),
@@ -239,7 +239,7 @@ impl LightCache {
         if !dense && let Some(record) = level.chunks.get_mut(&Chunk::of(p)) {
             set_static(&mut record.statics, p, light);
         }
-        let Some(lights) = self.levels.get_mut(&level.record.id) else {
+        let Some(lights) = self.levels.get_mut(level.record.id.as_str()) else {
             return;
         };
         lights.masks.retain(|_, m| m.origin.chebyshev(p) > m.radius);

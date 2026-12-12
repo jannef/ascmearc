@@ -68,7 +68,7 @@ fn untrained_the_refusal_stands_and_takes_no_time() {
 fn the_other_refusals_stand_for_the_trained() {
     let mut w = world();
     train(&mut w, 200);
-    let level = w.state.current().record.id.clone();
+    let level = w.state.current().record.id;
     let id = w
         .state
         .actor_at(&level, Pos::new(3, 1))
@@ -96,7 +96,7 @@ fn tries_are_deterministic() {
 
 /// The shopkeeper east of the player.
 fn keeper(w: &World) -> ActorId {
-    let level = w.state.current().record.id.clone();
+    let level = w.state.current().record.id;
     (w.state.actor_at(&level, Pos::new(3, 1)))
         .expect("shopkeeper")
         .id

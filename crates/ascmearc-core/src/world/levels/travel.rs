@@ -295,7 +295,7 @@ impl World {
             return name;
         }
         match self.state.levels.get(id) {
-            Some(level) => level.record.name.clone(),
+            Some(level) => Arg::from(level.record.name),
             None => Phrase::literal(id).into(),
         }
     }
@@ -765,7 +765,7 @@ pub(in crate::world) fn made_level(
     if let Some((_, _, spawning)) = content.spawning(id) {
         let walkable = Spawner::count(content, level.terrain.iter().map(|(_, t)| t));
         let spawner = Spawner::new(seed, id, state.time, spawning.every, walkable);
-        level.record.spawner = Some(spawner);
+        level.record.spawner = Some(Box::new(spawner));
     }
     level
 }

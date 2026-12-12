@@ -24,8 +24,8 @@ fn lit(chunks: &[Chunk], lamp: Pos) -> (WorldState, LightCache) {
     assert!(level.put_terrain(&content, lamp, brazier));
     let mut lights = LightCache::default();
     lights.terrain_changed(&mut level, &content, lamp);
-    state.current_level = level.record.id.clone();
-    state.levels.insert(level.record.id.clone(), level);
+    state.current_level = level.record.id.to_string();
+    state.levels.insert(level.record.id.to_string(), level);
     (state, lights)
 }
 

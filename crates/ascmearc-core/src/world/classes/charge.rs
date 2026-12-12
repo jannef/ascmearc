@@ -138,7 +138,7 @@ impl World {
     fn whirl(&mut self, target: ActorId, struck: &mut Vec<ActorId>, events: &mut Vec<Event>) {
         let player = self.state.player;
         let here = self.player_pos();
-        let level = self.state.current().record.id.clone();
+        let level = self.state.current().record.id;
         for dir in Dir::ALL {
             if self.state.death.is_some() {
                 return;

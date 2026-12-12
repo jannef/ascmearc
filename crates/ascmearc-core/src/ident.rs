@@ -1,5 +1,6 @@
 //! Interned ids (#3271): a level's id, an npc id, a level a follower came from, kept on every
-//! actor as one pointer to its one copy instead of a `String` of its own.
+//! actor as one pointer to its one copy instead of a `String` of its own; and a chunk record's
+//! name, a [`Name`]: the same for an [`Arg`] (#3299).
 //!
 //! An [`Ident`] is made from its text once ([`Ident::new`]) and is then that text everywhere: it
 //! reads as a `&str` (`Deref`), compares and orders by its text (so a map keyed by idents walks
@@ -10,6 +11,7 @@
 //! Which number or address an ident has is never observable, so the interning order (threads,
 //! tests running side by side) decides nothing.
 
+use crate::lang::Arg;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Borrow;
 use std::cmp::Ordering;
@@ -227,6 +229,97 @@ impl<'de> Deserialize<'de> for Ident {
     }
 }
 
+/// An interned name (the module docs, for an [`Arg`]): a chunk record's name, one pointer to
+/// the one copy of it. It reads as its `Arg` (`Deref`), compares as it (a pointer test), and
+/// prints and saves as it. The names interned are a world's level and square names, a few
+/// hundred at most.
+#[derive(Clone, Copy)]
+pub struct Name(&'static Arg);
+
+/// Every name interned in this process: looked up, never walked.
+static NAMES: Mutex<BTreeSet<&'static Arg>> = Mutex::new(BTreeSet::new());
+
+impl Name {
+    /// The name of `arg`: the one already made of it, else a new one.
+    pub fn new(arg: Arg) -> Self {
+        let mut names = NAMES.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(&interned) = names.get(&arg) {
+            return Self(interned);
+        }
+        let interned: &'static Arg = Box::leak(Box::new(arg));
+        names.insert(interned);
+        Self(interned)
+    }
+}
+
+impl Deref for Name {
+    type Target = Arg;
+
+    #[inline]
+    fn deref(&self) -> &Arg {
+        self.0
+    }
+}
+
+impl AsRef<Arg> for Name {
+    fn as_ref(&self) -> &Arg {
+        self.0
+    }
+}
+
+impl PartialEq for Name {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.0, other.0)
+    }
+}
+
+impl Eq for Name {}
+
+impl PartialEq<Arg> for Name {
+    fn eq(&self, other: &Arg) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<Name> for Arg {
+    fn eq(&self, other: &Name) -> bool {
+        self == other.0
+    }
+}
+
+impl From<Arg> for Name {
+    fn from(arg: Arg) -> Self {
+        Self::new(arg)
+    }
+}
+
+impl From<Name> for Arg {
+    fn from(name: Name) -> Self {
+        name.0.clone()
+    }
+}
+
+/// As its `Arg`'s.
+impl fmt::Debug for Name {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(self.0, f)
+    }
+}
+
+/// Saved as its `Arg`: the bytes the `Arg` writes.
+impl Serialize for Name {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(s)
+    }
+}
+
+impl<'de> Deserialize<'de> for Name {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Arg::deserialize(d).map(Self::new)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,5 +360,22 @@ mod tests {
         assert_eq!(back, idents);
         assert_eq!(idents.get("depths:9"), Some(&2));
         assert_eq!(format!("{:?}", Ident::new("a\"b")), format!("{:?}", "a\"b"));
+    }
+
+    #[test]
+    fn one_name_is_one_pointer_and_saves_as_its_arg() {
+        use crate::lang::Phrase;
+        let arg = || Arg::from(Phrase::literal("Wealdham"));
+        let (a, b) = (Name::new(arg()), Name::new(arg()));
+        assert!(std::ptr::eq(&*a, &*b));
+        assert_eq!(a, b);
+        assert_eq!(a, arg());
+        assert_ne!(a, Name::new(Arg::from(Phrase::literal("Ceaptun"))));
+        assert_eq!(std::mem::size_of::<Name>(), 8);
+        let json = serde_json::to_string(&a).expect("serializes");
+        assert_eq!(json, serde_json::to_string(&arg()).expect("serializes"));
+        let back: Name = serde_json::from_str(&json).expect("loads");
+        assert_eq!(back, a);
+        assert_eq!(format!("{a:?}"), format!("{:?}", arg()));
     }
 }

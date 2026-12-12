@@ -40,7 +40,7 @@ fn on_world(id: &str, here: Pos, shape: impl FnOnce(&mut LevelState)) -> World {
     let mut w = world("arena");
     let mut level = chunked_world(&[ANCHOR, EAST]);
     level.anchor = Some(ANCHOR);
-    level.record.id = id.to_owned();
+    level.record.id = crate::ident::Ident::new(id);
     shape(&mut level);
     w.state.levels.insert(id.to_owned(), level);
     w.state.current_level = id.to_owned();
@@ -112,8 +112,10 @@ fn a_spawn_comes_in_the_anchors_chunk() {
         let every = crate::time::Duration::seconds(600);
         let now = crate::time::GameTime::EPOCH;
         let record = level.record_at_mut(at(60, 60));
-        record.id = id.to_owned();
-        record.spawner = Some(creatures::spawn::Spawner::new(1, id, now, every, 0));
+        record.id = crate::ident::Ident::new(id);
+        record.spawner = Some(Box::new(creatures::spawn::Spawner::new(
+            1, id, now, every, 0,
+        )));
     });
     let came = w.attempt(true).expect("one came");
     assert_eq!(Chunk::of(w.state.actors[&came].pos), ANCHOR);

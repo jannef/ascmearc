@@ -492,7 +492,7 @@ impl World {
         let Some(pos) = free else {
             return;
         };
-        let id = level.record.id.clone();
+        let id = level.record.id;
         let spawn = CreatureSpawn {
             creature,
             faction: None,

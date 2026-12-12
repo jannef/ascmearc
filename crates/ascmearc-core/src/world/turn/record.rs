@@ -14,7 +14,7 @@ use super::level::LevelState;
 use crate::chunk::Chunk;
 use crate::content::{Content, LevelKind, LightId, RoomEffectId, Seals, StairsLink, TerrainId};
 use crate::geom::Pos;
-use crate::lang::Arg;
+use crate::ident::{Ident, Name};
 use crate::light::Light;
 use crate::temperature::Temperature;
 use crate::time::GameTime;
@@ -26,12 +26,12 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChunkRecord {
     /// The id of the level it holds (`lytelscraef:2`, `local:14,27`, `ceaptun`); a dense level's
-    /// own id.
-    pub(crate) id: String,
+    /// own id. Interned (`ident.rs`), as every record is kept for the run (#3299).
+    pub(crate) id: Ident,
     /// Its name as the game says it, a line of data by its key or a phrase
     /// ([`crate::content::Content::said_level_name`]): the status bar, a save's summary, where
-    /// the player died.
-    pub(crate) name: Arg,
+    /// the player died. Interned (`ident.rs`), as the id is.
+    pub(crate) name: Name,
     pub(crate) kind: LevelKind,
     /// Light everywhere on it.
     pub(crate) ambient: Light,
@@ -68,9 +68,10 @@ pub struct ChunkRecord {
     /// When its ice was last brought up to date: a tick of the clock ([`crate::ice::TICK`]).
     pub(crate) ice_until: GameTime,
     /// What comes to it over time (`world/creatures/spawn.rs`), with its walkable cells counted:
-    /// only where a danger rule is.
+    /// only where a danger rule is. Boxed: no square of the surface has one, and it is most of a
+    /// record's size (#3299).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) spawner: Option<Spawner>,
+    pub(crate) spawner: Option<Box<Spawner>>,
     pub(crate) stairs: Vec<StairsLink>,
     /// When it froze, while it is out of focus (§5.3); `None` while it runs, and always on a
     /// dense level.

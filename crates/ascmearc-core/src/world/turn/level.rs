@@ -16,6 +16,7 @@ use crate::content::{
 use crate::door::Lock;
 use crate::geom::Pos;
 use crate::ice::Ice;
+use crate::ident::{Ident, Name};
 use crate::lang::{Arg, Phrase};
 use crate::level_grid::LevelGrid;
 use crate::light::Light;
@@ -243,9 +244,11 @@ impl LevelState {
             .collect();
         let mut level = Self {
             record: ChunkRecord {
-                id: template.id.clone(),
-                name: (content.said_level_name(campaign, &template.id))
-                    .unwrap_or_else(|| Phrase::literal(&template.name).into()),
+                id: Ident::new(&template.id),
+                name: Name::new(
+                    (content.said_level_name(campaign, &template.id))
+                        .unwrap_or_else(|| Phrase::literal(&template.name).into()),
+                ),
                 ambient: template.ambient,
                 statics: Default::default(),
                 kind: template.kind,
