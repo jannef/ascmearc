@@ -120,7 +120,7 @@ fn what_comes_comes_out_of_view_where_it_can() {
         let came = creatures(&w);
         assert_eq!(came.len(), 1, "seed {seed}");
         let pos = came[0].pos;
-        assert!(w.state.current().rooms[0].contains(pos));
+        assert!(w.state.current().rooms()[0].contains(pos));
         assert!(!w.perception.sees_actors_at(pos), "seed {seed}: {pos} seen");
     }
 }
@@ -193,9 +193,10 @@ fn each_hour_of_a_long_rest_brings_another() {
 fn consecrate_lifts_the_haunting() {
     let mut w = world();
     let mynster = w.content.faiths().id("mynster").expect("a faith");
+    let content = w.content.clone();
     let me = w.player_mut();
     me.rare_mut().faith = Some(mynster);
-    me.rare_mut().talents.take("consecrate", None);
+    me.take_talent(&content, "consecrate", None);
     me.rare_mut().alignment = Some(crate::alignment::Score::new(500));
     me.mana_base = 40;
     me.mana = 40;
@@ -207,7 +208,7 @@ fn consecrate_lifts_the_haunting() {
         "{:?}",
         w.messages()
     );
-    assert!(w.state.current().rooms.is_empty(), "a plain room");
+    assert!(w.state.current().rooms().is_empty(), "a plain room");
     just_before_the_hour(&mut w);
     run(&mut w, "rest:3h");
     assert!(creatures(&w).is_empty(), "nothing comes now");

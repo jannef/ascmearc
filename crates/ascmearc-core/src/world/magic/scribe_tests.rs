@@ -178,7 +178,7 @@ fn a_scroll_is_written_in_a_studys_time_and_known() {
 #[test]
 fn quick_study_does_not_shorten_it() {
     let mut w = world();
-    w.player_mut().rare_mut().talents.take("quick_study", None);
+    w.player_takes("quick_study", None);
     let out = run(&mut w, "scribe:magic_missile").remove(0);
     assert_eq!(out.elapsed, Duration::minutes(16));
 }

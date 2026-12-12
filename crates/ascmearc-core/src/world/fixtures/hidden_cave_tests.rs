@@ -10,7 +10,7 @@ use crate::world::*;
 fn at_the_breach() -> (World, Pos, Dir) {
     let content = std::sync::Arc::new(crate::mapgen::hidden_cave_fixture(100, 0));
     let cave = |w: &World| {
-        (w.state.current().rooms.iter())
+        (w.state.current().rooms().iter())
             .find(|r| content.room_effect(r.effect).cave.is_some())
             .cloned()
     };
@@ -86,7 +86,7 @@ fn through_the_breach_dug_the_player_enters_the_cave() {
     let level = w.state.current();
     assert!(
         level
-            .rooms
+            .rooms()
             .iter()
             .any(|r| r.breach == Some(breach) && r.entered)
     );

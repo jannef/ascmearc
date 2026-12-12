@@ -276,7 +276,7 @@ impl World {
             .collect();
         for (id, talent) in &softeners {
             let me = self.player_mut();
-            me.rare_mut().talents.forget(id);
+            me.forget_talent(&content, id);
             me.rare_mut().boons.retain(|b: &Taken| &b.id != id);
             self.state.progress.stripped.insert(id.clone());
             let name = content.talent_phrase(*talent);

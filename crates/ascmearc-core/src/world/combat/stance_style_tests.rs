@@ -73,10 +73,7 @@ fn bare(stance: CombatStance) -> World {
         true,
     )
     .expect("world");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("zephyr_stance", None);
+    w.player_takes("zephyr_stance", None);
     run(&mut w, "remove:main_hand remove:off_hand");
     w.player_mut().stance = stance;
     w

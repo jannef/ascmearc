@@ -265,7 +265,7 @@ fn a_cure_then_a_mending_make_the_sick_whole() {
 #[test]
 fn pious_pays_half_and_a_cure_mends_a_point() {
     let mut w = world(100);
-    w.player_mut().rare_mut().talents.take("pious", None);
+    w.player_takes("pious", None);
     let prices: Vec<Option<u32>> = w.topics(ActorId(1)).iter().map(|t| t.price).collect();
     assert_eq!(prices, [None, Some(30), Some(20)]);
     run(&mut w, "infect:the_shakes");

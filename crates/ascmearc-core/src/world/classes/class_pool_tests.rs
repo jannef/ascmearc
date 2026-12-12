@@ -61,11 +61,11 @@ fn ascetic(level: u8) -> World {
 #[test]
 fn perfect_self_brings_stamina_back_faster() {
     let mut w = ascetic(60);
-    w.player_mut().rare_mut().talents.forget("inner_calm");
+    w.player_forgets("inner_calm");
     let player = w.state.player;
     let stamina = stamina(&w);
     let with = w.resource_rate(player, stamina);
-    w.player_mut().rare_mut().talents.forget("perfect_self");
+    w.player_forgets("perfect_self");
     assert!(with > w.resource_rate(player, stamina), "{with}");
 }
 

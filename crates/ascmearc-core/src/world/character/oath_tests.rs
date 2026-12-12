@@ -27,7 +27,7 @@ fn creature(w: &World, id: &str) -> crate::content::CreatureId {
 
 /// The player holds talent `id` for `choice`, given outright.
 fn hold(w: &mut World, id: &str, choice: Option<&str>) {
-    w.player_mut().rare_mut().talents.take(id, choice);
+    w.player_takes(id, choice);
 }
 
 /// The levels whose dues hold a free pick.
@@ -146,7 +146,7 @@ fn the_free_pick_is_spent_on_sworn_foe_alone_and_first() {
 #[test]
 fn slayers_oath_needs_the_sworn_foe_of_its_tag_and_a_dwarf() {
     let mut w = dwarf();
-    w.player_mut().rare_mut().talents.forget("sworn_foe");
+    w.player_forgets("sworn_foe");
     hold(&mut w, "sworn_foe", Some("kobold"));
     let content = w.content().clone();
     let def = content

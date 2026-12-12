@@ -126,8 +126,7 @@ fn calls(w: &World) -> Vec<&Actor> {
 }
 
 fn take(w: &mut World, talent: &str) {
-    let player = w.state.player;
-    (w.state.actors.get_mut(&player).unwrap().rare_mut().talents).take(talent, None);
+    w.player_takes(talent, None);
 }
 
 #[test]

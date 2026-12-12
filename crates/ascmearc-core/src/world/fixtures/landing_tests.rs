@@ -21,7 +21,7 @@ fn world() -> World {
 
 /// The level's rooms: the treasure room (behind the secret door), then the greater one.
 fn room(w: &World, i: usize) -> crate::content::SpecialRoom {
-    w.state.current().rooms[i].clone()
+    w.state.current().rooms()[i].clone()
 }
 
 /// Whether `p` is inside the walled-up greater treasure room.

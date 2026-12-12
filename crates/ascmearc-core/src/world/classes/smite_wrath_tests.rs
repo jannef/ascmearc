@@ -135,7 +135,7 @@ fn a_blow_at_the_unholy_carries_it_through_resolve() {
     );
     // The same draws with the talent and without: the difference is the die.
     let mut without = World::from_state(w.content().clone(), (*w.state).clone()).expect("restores");
-    without.player_mut().rare_mut().talents.forget("holy_wrath");
+    without.player_forgets("holy_wrath");
     let die = wrath_die(&w, draugr);
     let mut events = Vec::new();
     let plain = (without.resolve(

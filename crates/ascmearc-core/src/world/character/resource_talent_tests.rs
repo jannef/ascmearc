@@ -50,7 +50,7 @@ fn held(w: &World, name: &str) -> Option<u16> {
 /// The player takes talent `id`, without a level to pick it at.
 fn give(w: &mut World, talent: &str) {
     assert!(CONTENT.talents().id(talent).is_some(), "{talent}");
-    w.player_mut().rare_mut().talents.take(talent, None);
+    w.player_takes(talent, None);
 }
 
 /// A twin of `w` without its talents.

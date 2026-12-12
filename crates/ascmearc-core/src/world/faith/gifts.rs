@@ -36,7 +36,7 @@ impl World {
                 continue;
             }
             let player = self.player_mut();
-            player.rare_mut().talents.take(&def.id, None);
+            player.take_talent(&content, &def.id, None);
             class::hand_out(&content, player, def, level);
             self.take_up_skills(def.effects.iter().cloned());
             if def.held_for(self.state.player()) {

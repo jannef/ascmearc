@@ -59,7 +59,7 @@ fn hall(map: &str, pack: &str) -> World {
 
 /// The player takes talent `id` (one rank more), without a level to pick it at.
 fn give(world: &mut World, id: &str) {
-    world.player_mut().rare_mut().talents.take(id, None);
+    world.player_takes(id, None);
 }
 
 #[test]

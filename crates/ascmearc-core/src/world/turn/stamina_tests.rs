@@ -32,7 +32,7 @@ fn set(w: &mut World, value: u16) {
 /// The player takes talent `id` (one rank more), without a level to pick it at.
 fn give(w: &mut World, talent: &str) {
     assert!(w.content().talents().id(talent).is_some(), "{talent}");
-    w.player_mut().rare_mut().talents.take(talent, None);
+    w.player_takes(talent, None);
 }
 
 /// Every score `score` (potentials 40).

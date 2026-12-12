@@ -69,7 +69,7 @@ fn world(waste_not: bool) -> World {
         *skills = all.into_iter().collect();
     }
     if waste_not {
-        w.player_mut().rare_mut().talents.take("waste_not", None);
+        w.player_takes("waste_not", None);
     }
     w
 }

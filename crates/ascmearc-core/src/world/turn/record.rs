@@ -246,6 +246,7 @@ impl LevelState {
             scorch_memory: Default::default(),
             dug: Default::default(),
             rooms: Default::default(),
+            room_index: Default::default(),
             risings: Default::default(),
             zones: Default::default(),
             zone_memory: Default::default(),
