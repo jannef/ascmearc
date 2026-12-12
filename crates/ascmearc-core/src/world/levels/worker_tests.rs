@@ -128,10 +128,11 @@ fn a_stored_square_coming_back_takes_its_base_from_the_worker() {
 
 /// How many actions ahead of its commit the worker must have been asked for a square: the
 /// anchor's move, past the edge of its square, makes or loads back up to 9 squares (a diagonal
-/// one), each 9 to 15 ms of terrain on the worker's one thread, against a turn of about 1.5 ms at
-/// machine speed (a run, the bench's walk): 9 × 15 / 1.5 = 90 actions, so a walk never waits on
-/// the worker after the arrival.
-const LEAD: usize = 90;
+/// one), committed one an action from the move on, the last 8 actions after the first. Measured
+/// in release, a square takes the worker about 9 ms against a walking turn of about 1 ms (a run,
+/// the bench's walk): about 90 actions for 10 squares by the last commit, 80 before the first, so
+/// a walk at machine speed does not wait on the worker after the arrival (#3413).
+const LEAD: usize = 80;
 
 /// Walks from the middle of the anchor's chunk one cell an action by `(dx, dy)`, past the
 /// anchor's move into the next chunk and on until that move's ring is committed, the arrival's

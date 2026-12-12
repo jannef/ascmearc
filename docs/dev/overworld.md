@@ -786,8 +786,8 @@ each move of the anchor the player is heading for would queue, and the **bases**
 ones it would load back that the cache no longer keeps (a long run coming back to squares it
 left: five bases made in the action took the `walk-long` row's worst turn to 52 ms), each move's
 in world-coordinate order. The moves are those across each edge of the anchor's square the player
-stands within 50 cells of, or past (`surface.rs`, `ASK`; the nearer edge first, then the corner
-between two, whose diagonal move makes 9 squares): a straight walk asks 71 actions before the
+stands within 59 cells of, or past (`surface.rs`, `ASK`; the nearer edge first, then the corner
+between two, whose diagonal move makes 9 squares): a straight walk asks 80 actions before the
 move, where asking only once the player was in the next chunk gave 21, which a run at machine
 speed outran, waiting 8 to 15 ms a square in the action (#3413). Under half a chunk, so a player
 in the middle of the square asks for no move. A new ask replaces the last (what is no longer
