@@ -577,7 +577,7 @@ fn master_of_none_raises_every_trained_skills_benefits() {
 }
 
 /// The skills the player is trained in, by id, with their values.
-fn skill_values(w: &World) -> Vec<(String, u16)> {
+fn skill_values(w: &World) -> Vec<(String, u8)> {
     (w.state.player().skills.iter())
         .map(|(id, t)| (w.content().skill(id).id.clone(), t.value))
         .collect()

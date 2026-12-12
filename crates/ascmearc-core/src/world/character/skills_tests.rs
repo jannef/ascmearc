@@ -152,7 +152,13 @@ fn set(w: &mut World, id: &str, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -162,7 +168,7 @@ fn value(w: &World, id: &str) -> Option<u16> {
 }
 
 /// The training marks the player's skill `id` has gathered; `None` if untrained.
-fn marks(w: &World, id: &str) -> Option<u32> {
+fn marks(w: &World, id: &str) -> Option<u8> {
     (w.state.player().skills.get(skill(w, id))).map(|t| t.marks)
 }
 
@@ -558,7 +564,7 @@ fn turn_of_rest() -> Action {
 
 /// The snares with the rat in view, the training stream's next even draw rigged to `wins`:
 /// what Detect traps holds once the hidden trap under the rat goes off.
-fn sprung_under_the_rat(wins: bool) -> Option<u32> {
+fn sprung_under_the_rat(wins: bool) -> Option<u8> {
     let mut w = eager("snares");
     set(&mut w, "detect_traps", Some(0));
     w.apply(&turn_of_rest());
@@ -634,7 +640,7 @@ fn a_dodged_attack_trains_dodging() {
     // Defence 31 against a giant rat: the misses that would have hit an unarmoured, motionless
     // target are dodges.
     let (w, dodged) = bitten_at(500, DODGED);
-    assert_eq!(marks(&w, "dodging"), Some(dodged as u32), "a mark a dodge");
+    assert_eq!(marks(&w, "dodging"), Some(dodged as u8), "a mark a dodge");
 }
 
 #[test]
@@ -687,7 +693,7 @@ fn journeys_train_survival() {
         moved += usize::from(w.player_pos() != before);
     }
     assert!(moved > 0);
-    assert_eq!(marks(&w, "survival"), Some(moved as u32));
+    assert_eq!(marks(&w, "survival"), Some(moved as u8));
 }
 
 #[test]
@@ -912,7 +918,7 @@ fn burdened_acts_and_journeys_train_athletics() {
     for dir in [Dir::E, Dir::W, Dir::N, Dir::S] {
         let before = w.player_pos();
         w.apply(&Action::Move(dir));
-        moved += u32::from(w.player_pos() != before);
+        moved += u8::from(w.player_pos() != before);
     }
     assert!(moved > 0);
     assert_eq!(marks(&w, "athletics"), Some(moved));
@@ -936,7 +942,7 @@ fn a_miss_dodge_had_no_part_in_trains_no_dodging() {
 /// The showcase's player, marks counting once, Spellcraft at `value` (untrained with `None`),
 /// after spending a point of mana, Spellcraft's 25 % draw rigged to `wins`: the training
 /// stream's second draw, after Willpower's 30 % for the `cast` use.
-fn spent_mana(value: Option<u16>, wins: bool) -> Option<u32> {
+fn spent_mana(value: Option<u16>, wins: bool) -> Option<u8> {
     let mut w = world("showcase");
     plain_marks(&mut w);
     set(&mut w, "spellcraft", value);

@@ -307,7 +307,7 @@ fn a_trade_moves_no_other_roll() {
             .collect()
     };
     assert_eq!(kit(&brewster), kit(&wortcunner));
-    let others = |w: &World| -> Vec<(crate::skills::SkillId, u16)> {
+    let others = |w: &World| -> Vec<(crate::skills::SkillId, u8)> {
         (w.state().player().skills.iter())
             .filter(|(id, _)| !["alchemy", "herbalism"].contains(&CONTENT.skill(*id).id.as_str()))
             .map(|(id, t)| (id, t.value))

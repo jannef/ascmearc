@@ -6,11 +6,11 @@ rules it implements are in spec/12-character.md. Keep it current with the code, 
 Weapon skills (M22, #134): data is `data/weapon_skills.toml`
 (`content/weapon_skill.rs`: `WeaponSkillTable` with `MarkRules` (the scale clamped at
 `MOST_PERCENT`, 100: a strong opponent never speeds training, #1095; the opponent's level
-against `value / level_value`, `[marks] level_value` 10), the named `[auto_at]` curves and
+against `value / level_value`, `[marks] level_value` 10), the named `[worth]` curves and
 `[rolls] gain` (`skills::Gain`), skills
 (`WeaponSkillDef`: `id`, `name`, `phrase`, `Role`, curve, a curve over value per `Benefit` field); `SkillId` is an index in file order, in the content fingerprint).
 **The scale** (#2828): a weapon skill or style holds a
-value 0 to `skills::MAX_VALUE` (999), the regular skills' scale, 100 a master; a benefit list's points sit every `content::STEP` (10). **Benefits are curves**:
+value 0 to `skills::MAX_VALUE` (255, #3358), the regular skills' scale, 100 a master; a benefit list's points sit every `content::STEP` (10). **Benefits are curves**:
 `WeaponSkillTable::benefit(id, value)` reads each field's curve, the regular skills'
 `skills::Growth::Curve` (`Growth::curve` checks the points, `Growth::at` reads them: straight
 between points, rounded down, level after the last). A list in data is the 11-number shorthand
@@ -20,9 +20,12 @@ there and one that jumps by 2 or more spreads finer (great blades' damage 9 at 9
 at 94). Every `speed` (and Two Shields' `ease_slow`) is two points, `[[0, 0], [100, N]]`: a
 straight line, every point of value worth the same (#2834 §6, `docs/design/attack-speed.md`; the
 speed at 100 per skill and style is in `assets/data/weapon_skills.toml`; checked by
-`content::weapon_skill_speed_tests`). **Growth is the regular skills' rolls** (worked example: `wiki/src/weapon-skills.md` "Raising a weapon skill", tested in `xtask/src/wiki/examples.rs`): `auto_at(id, value)` reads the
-skill's `[auto_at]` curve (by its `curve` name, the same shorthand or pairs, each point 1 or
-more), `gain()` the divisor curve; no code divides by 10. Weapons
+`content::weapon_skill_speed_tests`). **Growth is the regular skills' rolls** (worked example: `wiki/src/weapon-skills.md` "Raising a weapon skill", tested in `xtask/src/wiki/examples.rs`): `worth(id, value)` reads the
+skill's `[worth]` curve (by its `curve` name, the same shorthand or pairs, each point 0 to 255):
+the percent of a use's earned marks (`MarkRules::earned`, the stance's and the talents' after)
+that become marks on the skills' one scale (#3358), each whole hundred a mark and the rest a
+chance of one more (`World::chance_marks`, `world/character/train.rs`, the `training` stream, as a
+regular skill's marks); `gain()` the divisor curve; no code divides by 10. Weapons
 name theirs (`category` → `ObjectDef::skill`, its role checked against what the weapon is),
 shields bash (`bash` → `ObjectDef::bash`), races and classes give starting values
 (`weapon_skills`, dice; classes `weapon_skill_choice`), creatures fixed values (an armed type's chosen so its weapon aims near `L/4`, #1169,
@@ -33,21 +36,22 @@ held is not listed anywhere, the dumps, the screens, `PerceptionView::talents` f
 `add_marks` (a skill not held appears at 1 with them), `roll` (`Trained::grow` by the table's
 `gain`, the regular skills' spend; that skill only, #1188), `raise`, `raise_to` (a floor: `raise` only
 from below, for a talent's `weapon_values` hand-out, Jack of all trades), `from_values` (starting values,
-order-free), `progress` (marks against `auto_at`, the dumps'). The player sees each held one's value
+order-free). The player sees each held one's value
 and meter through `PerceptionView::own_weapon_skills_held` (`OwnWeaponSkill`: the ladder step in
-quarters, read in percent of its `auto_at`, as a regular skill's) on the Skills screen's Weapons and
+quarters, as a regular skill's) on the Skills screen's Weapons and
 Fighting styles sections, and a level's roll on it through `weapon_skill_roll` on the level-up
 screen (#2841). `World::mark_weapon`
 (`world/character/skill_roll.rs`) is the one hook of weapon marks (`practise_at`, a background
-story's `weapon_marks`): it adds them and, while they are at the skill's `auto_at`, rolls through
+story's `weapon_marks`, on the one scale as they are): it adds them, up to 255, and rolls
+nothing (#3358). A level's roll spent on one goes through
 `World::roll_skill(SkillRef::Weapon, ..)`, the regular skills' one path (`skill_roll`: the ladder's
-`step_of` the marks in percent of `auto_at`, a step up for a weapon the class names in
+`step` of the marks, a step up for a weapon the class names in
 `known_for` (`ClassDef::known_for_weapons`), +1 for one it or the race starts in,
 `ClassDef::starts_in`/`RaceDef::starts_in`; `levels_rng`). `advance:` takes a weapon id
 (`World::advance_skill`; the loader refuses a weapon skill id that is a skill's). The words and
 the weapon abilities a roll teaches go into the news (`World::ranks_news`), said after the attack
 or at once by `advance:`. `cargo dev-cli dump --layers actors` shows `long_blades 37 (marks
-412/5250)`. The rules hook in at one place each: `Actor::attack_skill(kind, with)`
+41)`. The rules hook in at one place each: `Actor::attack_skill(kind, with)`
 picks the skill of an attack (a blow: the wielded weapon's, else unarmed; `Melee` `with` a
 shield: shield bashing; a shot: the launcher's; a throw: thrown; a kick: unarmed
 whatever is wielded, `World::player_kicks`), and `fight.rs::resolve` takes the skills its caller
@@ -210,8 +214,8 @@ spell's to-hit scales; `World::spell_practised` calls `resolve_triggers` with `A
 (Spell guard; `struck` fires for the one struck
 as for a blow; `kill` and `big_hit` are not raised for spells, decided). The marks are the whole
 cast's, once, at its end (`World::practise_cast`): the style it was cast
-in, on every spell paid in mana, by its outcome, lands or not, toward the `caster` `auto_at`
-curve (#1251, #2840). Battle caster eases no hindrance: its `armour` ease moved to the armour
+in, on every spell paid in mana, by its outcome, lands or not, at the `caster` `worth` (#1251,
+#2840, #3358). Battle caster eases no hindrance: its `armour` ease moved to the armour
 skills' `hinder` (#2822, the spell components design §7.5). No `speed` for the
 caster grips (the loader refuses it: where one casts from never quickens a cast). `Benefit` fields of theirs: `far_to_hit`, `far_threat`, `cells` (Sniper's
 reach), `bonus` (Toucher's roll) (checked per grip like the others; `cells` and
@@ -224,7 +228,7 @@ Stylist (a chosen style) may choose a caster style, reading it 10 higher. Tests:
 
 Armour skills (#2821, the spell components design §7; `world/combat/armour_skill.rs`, its
 module docs the summary): rows of `Role::Armour` (`light_armour`, `heavy_armour`, `curve =
-"armour"`, its own `[auto_at] armour`), listed in the Skills screen's Armour section
+"armour"`, its own `[worth] armour`), listed in the Skills screen's Armour section
 (`Section::Armour`, between Weapons and the styles; the level-up screen's group likewise). Their
 only `Benefit` fields are `max_dex`, `protection`, and `hinder` (the loader refuses any other on
 them, and those three on any other role). `Role::attacks` is false for them as for a style: no weapon names

@@ -1889,7 +1889,7 @@ mod tests {
                     let own = (race.optional_skills.iter()).any(|o| o.skill == id);
                     if !own {
                         let was = before.skills.value(id).unwrap_or(0);
-                        assert_eq!(t.value, was, "{spec} {id}");
+                        assert_eq!(u16::from(t.value), was, "{spec} {id}");
                     }
                 }
             }

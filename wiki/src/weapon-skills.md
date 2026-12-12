@@ -64,33 +64,32 @@ The warrior's [Drilled](class-warrior.md#talent-drilled) (half again in every we
 [fighting style](fighting-styles.md), and [armour skill](#armour-skills)) makes a hit worth 5 marks instead of 3, and a miss 2 instead
 of 1.
 
-Marks gather, and they grow the skill in two ways, both the
-[skill roll](skills.md#improving-a-skill) your other skills use:
+What an attack earns counts toward the skill's training marks at a share that falls as the skill
+rises (the table below). Below one whole mark, the rest is a chance of one. The marks gather, up to
+255, as your other skills' do. Fighting alone raises nothing: a weapon skill grows only by the
+[skill rolls](skills.md#improving-a-skill) you spend on it.
 
-- **A roll of its own.** When a skill's marks reach the number in the table below for its value,
-  it rolls at once, by itself, and spends half its marks. These numbers are large, and they grow
-  fast from 50 on, so fighting alone raises a skill slowly.
 - **Your level's skill rolls.** You may spend any of your level's rolls on a weapon skill or a
   fighting style you have, instead of another skill. The more marks it has gathered, the bigger
-  the die (the [ladder](skills.md#improving-a-skill), read as a share of the skill's number below:
-  half of it throws `3d3`). A weapon or style your class or race starts you in adds 1.
+  the die (the same [ladder](skills.md#improving-a-skill) as your other skills: 50 marks throw
+  `3d3`). A weapon or style your class or race starts you in adds 1.
 
 As a skill nears mastery, a roll adds only part of what it shows (the last column). Missile
-weapons need fewer marks than weapons up close. The caster styles, trained by casting, follow a
-gentler curve of their own (the Caster column). You start every skill with no marks.
+weapons count for more than weapons up close: a shot is slower than a blow. The caster styles,
+trained by casting, count for more again (the Caster column). You start every skill with no marks.
 
 {{#include generated/weapon-marks.md}}
 
 > **Example: a warrior's long blades.** A [warrior](class-warrior.md) has
-> [long blades](weapon-skills.md#weapon-skill-long-blades) at 55 and has gathered 16,200 marks
-> in them since her last roll.
+> [long blades](weapon-skills.md#weapon-skill-long-blades) at 55 and has gathered 60 marks in
+> them since her last roll.
 >
-> - **A roll of its own:** at 50, long blades roll by themselves at 12,000 marks, at 60 at 52,500,
->   so at 55, halfway, at **32,250**. Her 16,200 are not there yet.
-> - **Her level's roll:** 16,200 is just past half of 32,250, so the ladder gives `3d3`. A
+> - **A hit:** against a foe of level 5 or more it earns 3 marks. Melee marks are worth 20% at
+>   50 and 16% at 60, so at 55, halfway, **18%**: the hit is a 54% chance of one more mark.
+> - **Her level's roll:** 60 marks are past the ladder's 50, so the ladder gives `3d3`. A
 >   warrior starts in long blades, so the roll adds 1: `3d3+1`, 4 to 10.
 > - **Near mastery:** at 55 the result is divided by 2, rounded up, so she gains **2 to 5**. The
->   level-up screen shows it as `(3d3+1)/2`. The roll spends half her marks: 8,100 are left.
+>   level-up screen shows it as `(3d3+1)/2`. The roll spends half her marks: 30 are left.
 > - At 75 the same roll is divided by 4 (1 to 3), and from 100 by 10 (always 1).
 
 ## Armour skills
@@ -130,9 +129,9 @@ you beating it. It is never [unaware](sneak-attacks.md#unaware), and no attack o
 A dummy teaches only the weapon skill and [fighting style](fighting-styles.md) of the attack,
 never a [stat](stats.md#raising-your-stats), and slowly: half the marks a level-1 opponent would give, rounded
 (2 for a hit and 1 for a miss at 0). It teaches blows, shield bashes, kicks, and throws up to
-**20**, and shots with a bow, crossbow, or sling (and their style) up to **40**. When a
-skill reaches that value there, you are told "You have learned all the dummy can teach you.", and
-it learns nothing more there. There is no daily limit: the time it takes is the price.
+**20**, and shots with a bow, crossbow, or sling (and their style) up to **40**. Once a skill
+has that value, an attack on the dummy tells you "You have learned all the dummy can teach you.",
+and it learns nothing more there. There is no daily limit: the time it takes is the price.
 
 Missiles shot or thrown at a dummy stop there, hit or miss. One in four (25 %) is ruined; the
 rest drop on a free cell beside the dummy, to be picked up again. A missile that never breaks is

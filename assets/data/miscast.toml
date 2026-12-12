@@ -4,7 +4,7 @@
 # Scrolls, wands, and flasks make none: their magic is the item's.
 #
 # The check rolls 2d12 + the modifier of `stat` + Spellcraft's `cast` points (skills.toml: +2 at
-# 20, +14 at 100, +22 at 200, +40 at 999; magic items and talents that raise Spellcraft count) against:
+# 20, +14 at 100, +22 at 200, +23 at 255; magic items and talents that raise Spellcraft count) against:
 #
 #   difficulty = the spell's difficulty (spells/README.toml)
 #                + 1 for each `armour_percent` percent the armour worn hinders a spell with a

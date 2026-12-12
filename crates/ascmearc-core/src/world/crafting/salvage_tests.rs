@@ -82,12 +82,18 @@ fn train(w: &mut World, id: &str, value: Option<u16>) {
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
     if let Some(value) = value {
-        all.push((s, Trained { value, marks: 0 }));
+        all.push((
+            s,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
 
-fn marks(w: &World, id: &str) -> Option<u32> {
+fn marks(w: &World, id: &str) -> Option<u8> {
     let s = skill(w, id);
     w.state.player().skills.get(s).map(|t| t.marks)
 }

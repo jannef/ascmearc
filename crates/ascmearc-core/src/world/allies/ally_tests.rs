@@ -715,7 +715,7 @@ fn druid_with_a_rat(wins: bool) -> World {
     w
 }
 
-fn handle_marks(w: &World) -> u32 {
+fn handle_marks(w: &World) -> u8 {
     let skill = w.content().skill_id("handle_animal").expect("the skill");
     w.state.player().skills.get(skill).expect("trained").marks
 }

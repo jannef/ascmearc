@@ -257,7 +257,11 @@ fn content_with(map: &str, tables: &str) -> Arc<Content> {
         ("data/creatures.toml", CREATURES),
         ("data/objects.toml", OBJECTS),
         ("data/slots.toml", SLOTS),
-        ("data/weapon_skills.toml", WEAPON_SKILLS),
+        // Marks worth whole, so a blow's marks are its earned marks (#3358).
+        (
+            "data/weapon_skills.toml",
+            &crate::test_support::whole_worth_text(WEAPON_SKILLS),
+        ),
         ("data/stances.toml", STANCES),
         (
             "data/materials.toml",
@@ -446,27 +450,6 @@ fn styles_train_only_in_their_configuration() {
     arm(&mut w, &["crossbow", "bolt"]);
     w.apply(&parse_actions("fire:3,2").expect("a shot")[0]);
     assert!(training(&w, "marksman") != Trained::default());
-    // A style's automatic roll is said after the blow, like a weapon's.
-    let mut w = yard();
-    arm(&mut w, &["staff"]);
-    let staff = id(&w, "staff_fighter");
-    let auto_at = w.content().weapon_skills().auto_at(staff, 10);
-    let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    me.weapon_skills.set(
-        staff,
-        Trained {
-            value: 10,
-            marks: auto_at - 1,
-        },
-    );
-    w.apply(&Action::Move(Dir::E));
-    assert!(training(&w, "staff_fighter").value > 10);
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    assert!(
-        said.contains(&"You feel more skilled at fighting with a staff.".to_string()),
-        "{said:#?}"
-    );
 }
 
 #[test]

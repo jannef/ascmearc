@@ -36,7 +36,7 @@ impl World {
 
     /// The player used weapon skill or style `skill` in an attack of `kind` at `target`, an
     /// opponent of `level`: its marks ([`World::practise`]), a dummy's share of them below its
-    /// rank, nothing from the rank up.
+    /// value, nothing from it up, where a blow at it is told so.
     pub(super) fn practise_on(
         &mut self,
         target: ActorId,
@@ -53,13 +53,10 @@ impl World {
             _ => training.melee,
         };
         if self.state.player().weapon_skills.value(skill) >= most {
+            self.news.push(crate::msg::combat::DUMMY_LEARNED_ALL.into());
             return;
         }
-        if self.practise_at(skill, success, level, training.percent)
-            && self.state.player().weapon_skills.value(skill) >= most
-        {
-            self.news.push(crate::msg::combat::DUMMY_LEARNED_ALL.into());
-        }
+        self.practise_at(skill, success, level, training.percent);
     }
 
     /// A missile (`lands`, if anything comes down) loosed at the dummy on cell `at`, hit or

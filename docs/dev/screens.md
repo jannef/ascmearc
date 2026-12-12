@@ -328,8 +328,8 @@ to open, read keys for, or draw one:
   `ui/skills_screen.rs` (`SkillsScreen`, the Skills page, the skill scale design §11, #2841: one
   list of sections, Skills (`PerceptionView::own_skills`), Weapons and Fighting styles
   (`own_weapon_skills_held`, split by `Role::section`; the caster styles among the styles), each
-  row a value and the four-quarter meter (`skills::progress`, the ladder read in percent of the
-  skill's `auto_at`), a style in use marked `•` after its meter and its heading carrying the
+  row a value and the four-quarter meter (`skills::progress`, the ladder step of the
+  marks, the same for every skill), a style in use marked `•` after its meter and its heading carrying the
   legend; ↑↓ choose across the sections, the list scrolling to keep the choice in view (`top`
   kept at draw); a regular skill's description below; `ScreenName::WeaponSkills` (`W`, `--screen
   weapon-skills`) builds it with `SkillsScreen::at_weapons`, the first weapon row chosen, and

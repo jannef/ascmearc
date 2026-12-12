@@ -285,7 +285,7 @@ fn intimidate_hardens_the_check_and_each_cry_marks_it() {
     let mut w = crier(14);
     let content = w.content().clone();
     let intimidate = content.skill_id("intimidate").expect("intimidate");
-    let value = |w: &mut World, v: u16| {
+    let value = |w: &mut World, v: u8| {
         let skills = &mut w.player_mut().skills;
         let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
         all.push((intimidate, Trained { value: v, marks: 0 }));

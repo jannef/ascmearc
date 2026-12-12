@@ -15,6 +15,7 @@ mod decipher;
 mod fight;
 mod fixtures;
 mod folk;
+mod growth;
 mod items;
 mod loot;
 mod noise;
@@ -55,6 +56,8 @@ pub(super) enum Unit {
     Turns,
     /// Samples in decibels, shown as their mean.
     Decibels,
+    /// Samples of a value (a skill's, a ladder step), shown as their mean.
+    Value,
 }
 
 /// A probe's expected range, and where it comes from (a design target or a measured band).
@@ -83,6 +86,7 @@ fn all() -> Vec<Probe> {
     all.extend(items::probes());
     all.extend(skills::probes());
     all.extend(classes::probes());
+    all.extend(growth::probes());
     all.extend(noise::probes());
     all
 }
@@ -127,7 +131,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             .collect();
         let measured = mean(&samples).map(|m| match probe.unit {
             Unit::Percent => 100.0 * m,
-            Unit::Turns | Unit::Decibels => m,
+            Unit::Turns | Unit::Decibels | Unit::Value => m,
         });
         let flag = flag(measured, expected.range);
         outside += usize::from(!flag.is_empty());
@@ -140,6 +144,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             Unit::Percent => " %",
             Unit::Turns => " t",
             Unit::Decibels => "dB",
+            Unit::Value => "  ",
         };
         println!(
             "{:width$} | {:>4} | {:>6}{unit} | {:>5} – {:<5} | {flag}",

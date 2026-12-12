@@ -69,7 +69,13 @@ fn intimidate_at(w: &mut World, value: Option<u16>) {
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
     if let Some(value) = value {
-        all.push((intimidate, Trained { value, marks: 0 }));
+        all.push((
+            intimidate,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }

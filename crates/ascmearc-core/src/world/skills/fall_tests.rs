@@ -68,8 +68,8 @@ fn dodging_takes_its_fall_effect_off_a_pit_fall() {
 
 #[test]
 fn dodging_never_takes_a_pit_fall_below_one() {
-    // A roll of 12 under the top of Dodging.
-    let (lost, cut) = fall_with_dodging(12, 999);
-    assert!(cut >= 12, "a cut past the roll: {cut}");
+    // A roll of 5 under the top of Dodging (255: a cut of 5).
+    let (lost, cut) = fall_with_dodging(5, 255);
+    assert!(cut >= 5, "a cut as big as the roll: {cut}");
     assert_eq!(lost, 1);
 }

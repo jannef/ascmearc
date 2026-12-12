@@ -9,17 +9,14 @@
 //! the same skill is smaller: the shrinking dice are the only brake. Rolls draw from the
 //! `levels` stream, never the gameplay stream, and only when the player chooses the skill.
 //!
-//! A skill also rolls by itself, mid-game, when its marks reach `[rolls] auto_at`
-//! ([`World::mark_skill`], where every mark is added): the same roll, on the same stream, with
-//! the same words, and in addition to the level's rolls (#1328).
+//! No skill rolls by itself (#3358): marks gather to 255 ([`crate::skills::MOST_MARKS`]) and
+//! stay there until a spent roll drains them ([`World::mark_skill`], where every mark is added).
 //!
 //! Weapon skills and styles grow the same way (#2840, [`SkillRef::Weapon`]): a level's roll may
-//! be spent on one the player holds (`advance:long_blades`), and one whose marks reach its own
-//! `auto_at` (a curve over its value, `data/weapon_skills.toml`) rolls by itself
-//! ([`World::mark_weapon`], where every weapon mark is added; a first mark adds the skill at
-//! value 1). The ladder's marks are read in percent of the skill's `auto_at`, a step up for a
-//! weapon the class is `known_for`, +1 for one the class or the race starts in, and its value
-//! gains the result divided by the weapon table's `gain`.
+//! be spent on one the player holds (`advance:long_blades`), its marks on the same scale and
+//! the same ladder ([`World::mark_weapon`], where every weapon mark is added; a first mark adds
+//! the skill at value 1), a step up for a weapon the class is `known_for`, +1 for one the class
+//! or the race starts in, and its value gains the result divided by the weapon table's `gain`.
 //!
 //! The level-up screen shows both (the owner, 2026-10-27: numbers on that screen): each skill's
 //! dice and what set them, and where the level's rolls came from. [`roll_count`] and
@@ -107,7 +104,7 @@ pub enum SkillRef {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SkillRoll {
     /// The skill's training marks.
-    pub marks: u32,
+    pub marks: u8,
     /// The die the marks set on the ladder.
     pub practice: Dice,
     /// Whether the class is known for the skill, or it is a trade of the player's (the Crafts
@@ -133,8 +130,7 @@ impl SkillRoll {
 }
 
 /// The level-up roll on `skill`, trained as `trained`, of a player of `character` whose trades
-/// are `trades` (`CraftMods::trades`): the die the skill's marks set on the ladder (in percent of
-/// its `auto_at`), one step up for a skill the class is known for or a trade (the step is one,
+/// are `trades` (`CraftMods::trades`): the die the skill's marks set on the ladder, one step up for a skill the class is known for or a trade (the step is one,
 /// whatever gives it), +1 for any other skill the class trains or a skill the race trains or a
 /// held talent teaches (`taught`, `GrowthMods::trains`: the half-elf template's Spot; for a
 /// weapon skill or style, one either starts in), divided by its `gain` at its value. `school` is
@@ -150,7 +146,7 @@ pub fn skill_roll(
     let class = character.and_then(|c| c.spec.class(content).ok());
     let race = character.and_then(|c| c.table(content));
     let rules = content.skill_rolls();
-    let (classes, trade, trains, racial, auto_at, gain) = match skill {
+    let (classes, trade, trains, racial, gain) = match skill {
         SkillRef::Skill(id) => {
             let classes = class.is_some_and(|c| c.is_known_for(id));
             (
@@ -158,7 +154,6 @@ pub fn skill_roll(
                 !classes && trades.contains(&id),
                 class.is_some_and(|c| c.trains(id)) || school == Some(id),
                 race.is_some_and(|r| r.teaches(id)) || taught.contains(&id),
-                rules.auto_at,
                 &rules.gain,
             )
         }
@@ -169,7 +164,6 @@ pub fn skill_roll(
                 false,
                 class.is_some_and(|c| c.starts_in(id)),
                 race.is_some_and(|r| r.starts_in(id)),
-                table.auto_at(id, trained.value),
                 table.gain(),
             )
         }
@@ -182,7 +176,7 @@ pub fn skill_roll(
         (false, false) => None,
     };
     let ladder = content.ladder();
-    let step = ladder.step_of(trained.marks, auto_at);
+    let step = ladder.step(trained.marks);
     SkillRoll {
         marks: trained.marks,
         practice: ladder.die(step),
@@ -190,8 +184,8 @@ pub fn skill_roll(
         trade,
         die: ladder.die(step + usize::from(known)),
         bonus,
-        divisor: gain.divisor(trained.value),
-        divided_from: gain.from(trained.value),
+        divisor: gain.divisor(u16::from(trained.value)),
+        divided_from: gain.from(u16::from(trained.value)),
     }
 }
 
@@ -250,7 +244,7 @@ impl World {
     /// on the `levels` stream, the value grown and the marks spent ([`crate::skills::Trained::grow`]),
     /// and the words, never the number: a regular skill's said at once, a weapon skill's with
     /// the weapon abilities its value teaches put in the news ([`World::ranks_news`]). The one
-    /// path of a level-up roll and an automatic one.
+    /// path of a level-up roll.
     fn roll_skill(&mut self, id: SkillRef, trained: Trained) {
         let content = self.content.clone();
         let mods = self.state.player().talent_mods(&content);
@@ -283,11 +277,8 @@ impl World {
     /// `skill_marks_percent` (`World::counted_marks`: humans' and half-orcs' 125, a mark
     /// counting twice one time in four), with a school's skill its talents' `school_marks`
     /// percent added (Arcane training), and a skill a `school_marks` names its percent (Haggler's
-    /// Appraise). A skill whose marks reach `[rolls]
-    /// auto_at` rolls at once, by itself ([`crate::skills::RollRules::auto_at`]), the same
-    /// roll a level-up's
-    /// would be, and again while its spent marks are still at the threshold. Whatever level-up
-    /// is due, its rolls are untouched. Returns whether the skill was trained.
+    /// Appraise). The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls by itself
+    /// (#3358). Returns whether the skill was trained.
     pub(in crate::world) fn mark_skill(&mut self, id: SkillId, by: u32) -> bool {
         if self.state.player().skills.get(id).is_none() {
             return false;
@@ -298,39 +289,15 @@ impl World {
         let more = (self.state.player().talent_mods(&content).growth).marks_percent(id, school);
         let percent = u16::try_from((i32::from(race) + more).max(0)).unwrap_or(u16::MAX);
         let by = self.counted_marks(percent, by);
-        self.player_mut().skills.add_marks(id, by);
-        let rules = content.skill_rolls();
-        while let Some(trained) = self.state.player().skills.get(id) {
-            if rules.auto_at == 0
-                || trained.marks < rules.auto_at
-                || rules.spent(trained.marks) == 0
-            {
-                break;
-            }
-            self.roll_skill(SkillRef::Skill(id), trained);
-        }
-        true
+        self.player_mut().skills.add_marks(id, by)
     }
 
     /// `by` marks for the player's weapon skill or style `id`: the one place weapon marks are
     /// added (`World::practise_at`, a background story's gift). One not held is added at value 1
-    /// with them (#2840). A skill whose marks reach its `auto_at` (a curve over its value) rolls
-    /// at once, by itself, the roll a level-up's would be ([`World::roll_skill`]), and again
-    /// while its spent marks are still at it. The race's `skill_marks_percent` does not count
-    /// here. Returns whether it rolled.
-    pub(in crate::world) fn mark_weapon(&mut self, id: WeaponSkillId, by: u32) -> bool {
+    /// with them (#2840). The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls
+    /// by itself (#3358). The race's `skill_marks_percent` does not count here.
+    pub(in crate::world) fn mark_weapon(&mut self, id: WeaponSkillId, by: u32) {
         self.player_mut().weapon_skills.add_marks(id, by);
-        let content = self.content.clone();
-        let (table, rules) = (content.weapon_skills(), content.skill_rolls());
-        let mut rolled = false;
-        loop {
-            let trained = self.state.player().weapon_skills.get(id);
-            if trained.marks < table.auto_at(id, trained.value) || rules.spent(trained.marks) == 0 {
-                return rolled;
-            }
-            self.roll_skill(SkillRef::Weapon(id), trained);
-            rolled = true;
-        }
     }
 
     /// The dev action `levelup:auto`'s part for skill rolls: every roll due on the player's

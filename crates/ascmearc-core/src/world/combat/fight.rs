@@ -1231,28 +1231,27 @@ impl World {
 
     /// The player used weapon skill `skill` against an opponent of `level`: a `success` (a hit,
     /// a blow blocked) or not. It earns its marks ([`crate::content::MarkRules`],
-    /// [`World::mark_weapon`]), and a roll they make waits in `news` to be said after the
-    /// attack's own messages: "You feel more skilled with long blades." No numbers.
+    /// [`World::mark_weapon`]), counted at the skill's `worth` (#3358). Nothing is said.
     pub(in crate::world) fn practise(&mut self, skill: WeaponSkillId, success: bool, level: u32) {
         self.practise_at(skill, success, level, 100);
     }
 
-    /// [`World::practise`] for `percent` of the marks (a target dummy's, `dummy.rs`). Returns
-    /// whether the skill rolled.
+    /// [`World::practise`] for `percent` of the marks (a target dummy's, `dummy.rs`).
     pub(in crate::world) fn practise_at(
         &mut self,
         skill: WeaponSkillId,
         success: bool,
         level: u32,
         percent: u32,
-    ) -> bool {
+    ) {
         let content = self.content.clone();
         let table = content.weapon_skills();
         let Some(rules) = table.marks() else {
-            return false;
+            return;
         };
         let me = self.player_mut();
-        let marks = rules.earned(success, level, me.weapon_skills.value(skill));
+        let value = me.weapon_skills.value(skill);
+        let marks = rules.earned(success, level, value);
         let marks = (marks * percent + 50) / 100;
         // The stance: aggressive and frenzy ×1.25.
         let marks = content.stance_def(me.fought_as(&content)).marks(marks);
@@ -1260,7 +1259,10 @@ impl World {
         let marks = (me.talent_mods(&content))
             .offence
             .marks(table.skill(skill).role, marks);
-        marks > 0 && self.mark_weapon(skill, marks)
+        let marks = self.worth_marks(skill, value, marks);
+        if marks > 0 {
+            self.mark_weapon(skill, marks);
+        }
     }
 
     /// The news of the player's weapon skill `risen` (a step gained), and of the weapon abilities

@@ -3,33 +3,33 @@
 # Complete Fighter's Handbook: how the weapons are held and used, skills with the same values,
 # marks, and benefits (at the end).
 #
-# Values go from 0 to 999, the regular skills' scale (#2828): 100 is a master. A skill or style
+# Values go from 0 to 255, the regular skills' scale (#2828, #3358): 100 is a master. A skill or style
 # the player does not hold does not exist for them (not listed, gives nothing); its first mark
 # adds it at value 1 (#2840), which gives nothing yet. Each benefit below is a curve over value (#2839): 11 numbers
 # are the points at value 0, 10, ..., 100 (what were ranks), or a list of [value, amount] pairs
 # from value 0 puts a point anywhere; straight between points, rounded down, and level after the
 # last. A list that rises by 1 keeps its step at the ten; one that jumps by more grows partway
 # (great blades' damage 9 at 90 and 12 at 100 is 10 at 94). The player sees their values and a
-# bar of their marks toward the next automatic roll (the weapon skills screen, `W`); the numbers
-# here are rules and never shown in the game.
+# bar of how big their next level-up roll is (the Skills screen, `W`); the numbers here are rules
+# and never shown in the game.
 #
 # Marks (ADOM-like): every use of a skill earns `attempt` marks (an attack, hit or miss), a
 # success `hit` more (a hit), scaled by
 # 100 + per_level x (the opponent's level - value / level_value, rounded down) percent, kept
 # within 0 and 100, and rounded to the nearest mark (halves up): fewer against weak opponents and
-# as the value rises, never more than the full marks against strong ones (#1095).
+# as the value rises, never more than the full marks against strong ones (#1095). What they come
+# to is then counted at the skill's `worth` ([worth] below) onto the skills' one scale of marks.
 #
 # An armour skill (role `armour`) is marked by the attacks aimed at its wearer, scaled by the
 # attacker's level, and by the wearer's own casts of a spell with a gesture: `attempt` only, the
 # spell's difficulty less `spell_from` (never below 0) read as the opponent's level (the spell
 # components design §7.2).
 #
-# Growth is the regular skills' (skills.toml, #2840): the marks gather, a level-up roll may be
-# spent on a skill or style the player holds (`advance:long_blades`), and a skill whose marks reach
-# its `auto_at` rolls by itself. The roll throws the ladder's die (skills.toml `[ladder]`, its
-# marks read in percent of the skill's `auto_at`), one step up for a skill the class is known for
-# (`known_for`), +1 for a weapon or style the class or the race starts in; it spends half the
-# marks.
+# Growth is the regular skills' (skills.toml, #2840): the marks gather, 0 to 255, and a
+# level-up roll may be spent on a skill or style the player holds (`advance:long_blades`); nothing
+# rolls by itself (#3358). The roll throws the ladder's die (skills.toml `[ladder]`, the same
+# marks for every skill), one step up for a skill the class is known for (`known_for`), +1 for a
+# weapon or style the class or the race starts in; it spends half the marks.
 [marks]
 attempt = 1
 hit = 2
@@ -37,20 +37,19 @@ per_level = 20
 level_value = 10
 spell_from = 8
 
-# The marks at which a skill of each curve (a skill's `curve`) rolls by itself, by its value: 11
-# numbers, the points at value 0, 10, ..., 100 (or [value, marks] pairs), straight between, level
-# after the last. Three times the marks each step of 10 asked before #2840, so that fighting alone
-# grows a skill slowly and a level-up roll spent on it is worth having: for a fighter of the
-# monsters of their level, fighting alone reaches about 44 / 59 / 72 by levels 10 / 25 / 45, and a
-# roll a level spent on it about 55 / 76 / 96 (60 / 80 / 100 before; docs/design/skill-scale.md
-# §6, #2840). Missile weapons ask two thirds of the melee marks; the
-# caster styles, trained by far fewer casts than blows, a gentle curve of their own (#1251). The
-# armour skills start on the melee points, under a name of their own to be tuned alone (#2821).
-[auto_at]
-melee = [45, 135, 570, 1500, 5250, 12000, 52500, 114000, 204000, 264000, 528000]
-armour = [45, 135, 570, 1500, 5250, 12000, 52500, 114000, 204000, 264000, 528000]
-missile = [30, 90, 375, 990, 3510, 8010, 35100, 75900, 135900, 176100, 352200]
-caster = [90, 180, 360, 720, 1440, 2880, 5760, 10800, 18000, 27000, 54000]
+# What a use's marks are worth on the skills' one scale of marks (#3358), by the skill's `curve`:
+# the percent of them that become marks, a curve over value (11 numbers, the points at value 0,
+# 10, ..., 100, or [value, percent] pairs; straight between, level after the last; 0 to 255).
+# Each whole hundred is a mark, the rest a chance of one more (the training stream's, as a regular
+# skill's marks). Gentle: the steepness the automatic roll once needed is gone, and only a spent
+# roll raises a skill. Missile weapons take half as much again as melee ones (a shot is slower
+# than a blow), the caster styles more again (a cast is rarer still). The armour skills start on
+# the melee points, under a name of their own to be tuned alone (#2821).
+[worth]
+melee = [60, 50, 40, 32, 25, 20, 16, 13, 10, 8, 6]
+armour = [60, 50, 40, 32, 25, 20, 16, 13, 10, 8, 6]
+missile = [90, 75, 60, 48, 38, 30, 24, 20, 15, 12, 9]
+caster = [100, 90, 80, 70, 60, 50, 42, 35, 30, 25, 20]
 
 # What a roll adds: its result divided by the divisor of the last [value, divisor] point at or
 # below the skill's value, rounded up, at least 1 (whole below the first point). Steep, so that
@@ -99,7 +98,7 @@ far = 5
 #                          `hinder`
 #             style        a fighting style (below)
 #           unarmed, thrown, and shield_bash may have one skill each
-#   curve   its `auto_at` curve above
+#   curve   its `worth` curve above
 #   attack_cost  unarmed, thrown, and shield_bash only: what an attack of its role costs instead
 #           of the action's (actions.toml): a blow with bare hands, a throw of a throwing weapon
 #           (one with a `range`; anything else thrown costs `throw`), a shield bash (#2834)

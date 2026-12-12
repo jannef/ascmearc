@@ -5,7 +5,7 @@
 //!
 //! - **Skills** come in file order, each with an `id`, a `name` for the Skills screen, a
 //!   `phrase` for the message of a value gained ("You feel more skilled *with long blades*."),
-//!   a [`Role`] (what uses it), the `curve` of its `auto_at`, and its benefits ([`Benefit`]),
+//!   a [`Role`] (what uses it), the `curve` of its marks' `worth`, and its benefits ([`Benefit`]),
 //!   each a curve over value (#2839): 11 numbers are the points at value 0, 10, ..., 100, or
 //!   `[value, amount]` pairs; straight between points, rounded down, level after the last (the
 //!   regular skills' [`Growth::Curve`]). Value 0 is untrained: no benefits (the bare-hand `die`
@@ -16,11 +16,11 @@
 //!   skills they are fought with. Fighting with two weapons has its penalties here too
 //!   ([`TwoWeapons`]), and so has fighting with two shields ([`TwoShields`]).
 //! - **Marks** ([`MarkRules`]): every attempt earns some, a success more, scaled by how the
-//!   opponent's level compares with the value (`level_value` of it a level). They gather as the
-//!   regular skills' do (#2840): a skill rolls by itself when they reach its **`auto_at`**, a
-//!   curve over value per `curve` name (`[auto_at] melee`: 45, 135, 570, ...), and a level-up
-//!   roll may be spent on it; a roll adds its result divided by [`WeaponSkillTable::gain`]'s
-//!   divisor (`[rolls] gain`).
+//!   opponent's level compares with the value (`level_value` of it a level), and counted at the
+//!   skill's **`worth`**, a percent curve over value per `curve` name (`[worth] melee`), onto
+//!   the regular skills' scale of 0 to 255 marks (#3358). They gather as the regular skills' do:
+//!   a level-up roll may be spent on the skill, and adds its result divided by
+//!   [`WeaponSkillTable::gain`]'s divisor (`[rolls] gain`). Nothing rolls by itself.
 //!
 //! The numbers are rules, never shown in the game: the player sees values, and a marks bar.
 
@@ -30,7 +30,7 @@ use crate::skills::{Gain, Growth};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// The value of one step of the 11-number shorthand of the benefits and `auto_at` (what was a
+/// The value of one step of the 11-number shorthand of the benefits and `worth` (what was a
 /// rank, #2828): its numbers are the points at value 0, `STEP`, ..., 100.
 pub const STEP: u16 = 10;
 /// The last step (value 100, a master's).
@@ -514,10 +514,11 @@ pub struct WeaponSkillDef {
     pub role: Role,
     /// A fighting style's configuration (`Some` exactly for [`Role::Style`]).
     pub style: Option<Style>,
-    /// The name of its `auto_at` curve (a key of the file's `[auto_at]`).
+    /// The name of its `worth` curve (a key of the file's `[worth]`).
     pub curve: String,
-    /// The marks at which it rolls by itself, a curve over value (`[auto_at]`, by `curve`).
-    pub auto_at: Growth,
+    /// The percent of a use's earned marks that become its marks, a curve over value
+    /// (`[worth]`, by `curve`).
+    pub worth: Growth,
     /// Its benefits: each a field of [`Benefit`] (an index in [`FIELDS`]) and its curve over
     /// value; a field left out gives 0.
     benefits: Vec<(u8, Growth)>,
@@ -578,8 +579,8 @@ pub(super) enum Ranked {
 pub struct WeaponSkillTable {
     skills: Vec<WeaponSkillDef>,
     marks: Option<MarkRules>,
-    /// The `auto_at` curves by name, as the file gives them.
-    auto_at: BTreeMap<String, Growth>,
+    /// The `worth` curves by name, as the file gives them.
+    worth: BTreeMap<String, Growth>,
     /// What a roll adds by the value (`[rolls] gain`).
     gain: Gain,
     two_weapons: TwoWeapons,
@@ -591,7 +592,7 @@ pub struct WeaponSkillTable {
 #[serde(deny_unknown_fields)]
 struct SkillFile {
     marks: MarkRules,
-    auto_at: BTreeMap<String, ListSpec>,
+    worth: BTreeMap<String, ListSpec>,
     #[serde(default)]
     rolls: Rolls,
     #[serde(default)]
@@ -954,17 +955,10 @@ impl WeaponSkillTable {
         }
         let two = parsed.two_weapons;
         let shields = parsed.two_shields;
-        let mut auto_at = BTreeMap::new();
-        for (name, list) in parsed.auto_at {
-            let field = format!("auto_at.{name}");
-            let growth = list.growth(&field, false).map_err(&err)?;
-            // Straight between points of 1 or more reads 1 or more: no skill rolls on nothing.
-            if let Growth::Curve(points) = &growth
-                && points.iter().any(|&(_, marks)| marks < 1)
-            {
-                return Err(err(format!("`{field}`: each point is 1 mark or more")));
-            }
-            auto_at.insert(name, growth);
+        let mut worth = BTreeMap::new();
+        for (name, list) in parsed.worth {
+            let field = format!("worth.{name}");
+            worth.insert(name, list.growth(&field, true).map_err(&err)?);
         }
         parsed.rolls.gain.check().map_err(&err)?;
         if parsed.skill.len() > usize::from(u8::MAX) {
@@ -1021,7 +1015,7 @@ impl WeaponSkillTable {
                 }
                 (_, None, None) => None,
             };
-            let curve = (auto_at.get(&spec.curve).cloned())
+            let curve = (worth.get(&spec.curve).cloned())
                 .ok_or_else(|| skill_err(format!("unknown curve `{}`", spec.curve)))?;
             let benefits = spec.benefits(role).map_err(skill_err)?;
             if let Some(cost) = spec.attack_cost {
@@ -1049,7 +1043,7 @@ impl WeaponSkillTable {
                 role,
                 style,
                 curve: spec.curve,
-                auto_at: curve,
+                worth: curve,
                 benefits,
                 hidden,
                 attack_cost,
@@ -1058,7 +1052,7 @@ impl WeaponSkillTable {
         let mut table = Self {
             skills,
             marks: Some(marks),
-            auto_at,
+            worth,
             gain: parsed.rolls.gain,
             two_weapons: two,
             two_shields: shields,
@@ -1226,9 +1220,9 @@ impl WeaponSkillTable {
         self.marks.as_ref()
     }
 
-    /// The `auto_at` curves by name.
-    pub fn auto_at_curves(&self) -> &BTreeMap<String, Growth> {
-        &self.auto_at
+    /// The `worth` curves by name.
+    pub fn worth_curves(&self) -> &BTreeMap<String, Growth> {
+        &self.worth
     }
 
     /// What a roll on a weapon skill or style adds by its value (`[rolls] gain`).
@@ -1244,12 +1238,11 @@ impl WeaponSkillTable {
             .map_or_else(Benefit::default, |s| s.benefit(value))
     }
 
-    /// The marks at which skill `id` at `value` rolls by itself (its `auto_at` curve read
-    /// there; at least 1).
-    pub fn auto_at(&self, id: WeaponSkillId, value: u16) -> u32 {
-        (self.skills.get(usize::from(id.0))).map_or(1, |s| {
-            u32::try_from(s.auto_at.at(value)).unwrap_or(1).max(1)
-        })
+    /// The percent of a use's earned marks that become marks of skill `id` at `value` (its
+    /// `worth` curve read there, 0 to 255; #3358).
+    pub fn worth(&self, id: WeaponSkillId, value: u16) -> u32 {
+        (self.skills.get(usize::from(id.0)))
+            .map_or(0, |s| u32::try_from(s.worth.at(value)).unwrap_or(0))
     }
 
     /// Starting values as a race, a class, or a creature gives them (`{ long_blades = 20,
@@ -1301,7 +1294,7 @@ mod tests {
 
     const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\nlevel_value = 10\n\
                          spell_from = 8\n\
-                         [auto_at]\nmelee = [15, 30, 60, 120, 240, 480, 960, 1920, 3840, 7680, 9000]\n";
+                         [worth]\nmelee = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0]\n";
 
     fn skill(id: &str, role: &str, extra: &str) -> String {
         format!(
@@ -1314,16 +1307,16 @@ mod tests {
         WeaponSkillTable::parse("w", text).map_err(|e| e.message)
     }
 
-    /// `auto_at` (#2840): a skill's curve read at its value, straight between the points at
-    /// each ten, level after 100.
+    /// `worth` (#3358): a skill's curve read at its value, straight between the points at each
+    /// ten, level after 100.
     #[test]
-    fn auto_at_reads_the_skills_curve_straight_between_its_points() {
+    fn worth_reads_the_skills_curve_straight_between_its_points() {
         let table = parse(&format!("{MARKS}{}", skill("staves", "melee", ""))).expect("valid");
         let staves = table.id("staves").expect("staves");
-        // MARKS's melee curve: 15 at 0, ..., 7680 at 90, 9000 at 100.
+        // MARKS's melee curve: 100 at 0, ..., 10 at 90, 0 at 100.
         assert_eq!(
-            [0, 5, 90, 95, 100, 999].map(|v| table.auto_at(staves, v)),
-            [15, 22, 7680, 8340, 9000, 9000]
+            [0, 5, 90, 95, 100, 255].map(|v| table.worth(staves, v)),
+            [100, 95, 10, 5, 0, 0]
         );
     }
 
@@ -1335,8 +1328,6 @@ mod tests {
         for role in Role::ALL.into_iter().filter(|r| r.is_implicit()) {
             assert!(table.of_role(role).is_some(), "{role:?}");
         }
-        let long = id("long_blades");
-        assert!(table.auto_at(id("bows"), 0) < table.auto_at(long, 0));
         // `gain`: whole below 50, then a half, a quarter, a fifth, a tenth.
         let gain = table.gain();
         assert_eq!(
@@ -1790,12 +1781,12 @@ mod tests {
                 "unknown field `default`",
             ),
             (
-                MARKS.replace("15, 30", "0, 30") + &ok,
-                "`auto_at.melee`: each point is 1 mark or more",
+                MARKS.replace("100, 90", "300, 90") + &ok,
+                "`worth.melee`: each step's number is 0 to 255",
             ),
             (
-                MARKS.replace(", 9000]", "]") + &ok,
-                "`auto_at.melee` needs 11 numbers",
+                MARKS.replace(", 0]", "]") + &ok,
+                "`worth.melee` needs 11 numbers",
             ),
             (
                 format!("{MARKS}[rolls]\ngain = [[50, 2], [50, 4]]\n{ok}"),

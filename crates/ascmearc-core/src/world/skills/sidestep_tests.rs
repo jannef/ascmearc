@@ -199,7 +199,7 @@ fn dodging_adds_to_the_check_on_steps_of_its_own() {
         (w.trap_dodge(), w.sidestep_modifier())
     };
     assert_eq!(
-        [0, 9, 10, 19, 20, 29, 30, 50, 90, 100, 139, 140, 190, 999].map(at),
+        [0, 9, 10, 19, 20, 29, 30, 50, 90, 100, 139, 140, 190, 255].map(at),
         [
             (0, 2),
             (0, 2),
@@ -214,7 +214,7 @@ fn dodging_adds_to_the_check_on_steps_of_its_own() {
             (6, 13),
             (6, 14),
             (8, 17),
-            (40, 65),
+            (11, 21),
         ]
     );
 }

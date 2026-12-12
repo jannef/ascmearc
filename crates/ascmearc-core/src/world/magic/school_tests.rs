@@ -26,7 +26,7 @@ fn set(w: &mut World, id: &str, value: Option<u16>) {
 }
 
 /// The marks the player's skill `id` holds; `None` untrained.
-fn marks(w: &World, id: &str) -> Option<u32> {
+fn marks(w: &World, id: &str) -> Option<u8> {
     let id = skill(&w.content, id);
     w.state.player().skills.get(id).map(|t| t.marks)
 }

@@ -59,7 +59,13 @@ fn train(w: &mut World, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -234,7 +240,7 @@ fn a_failed_try_costs_only_the_time() {
 
 /// Handle animal's marks after a failed try at the bear whose mark's draw (the training
 /// stream's first of the try) is rigged to `wins`.
-fn marks_after_a_try(wins: bool) -> u32 {
+fn marks_after_a_try(wins: bool) -> u8 {
     let mut w = world("bear");
     train(&mut w, Some(0));
     w.state.training = crate::test_support::rigged_stream("training", |r| r.chance(50) == wins);

@@ -202,11 +202,11 @@ fn untalented_miss(w: &World, id: &str, foe: ActorId) -> (u32, u32) {
     let table = w.content().weapon_skills();
     let trained = w.state.player().weapon_skills.get(table.id(id).expect(id));
     let rules = table.marks().expect("mark rules");
-    let earned = rules.earned(false, w.level_of(foe), trained.value);
-    (trained.marks, earned)
+    let earned = rules.earned(false, w.level_of(foe), u16::from(trained.value));
+    (u32::from(trained.marks), earned)
 }
 
-fn marks_of(w: &World, id: &str) -> u32 {
+fn marks_of(w: &World, id: &str) -> u8 {
     let table = w.content().weapon_skills();
     w.state
         .player()
@@ -228,18 +228,20 @@ fn talented(w: &World, role: crate::content::Role, earned: u32) -> u32 {
 fn drilled_adds_half_the_marks_to_an_armour_skill() {
     // The warrior's hardened leather jerkin is light armour; a kobold's blow misses it.
     let mut w = world("warrior");
+    crate::test_support::whole_worth(&mut w);
     let kobold = beside(&mut w, "kobold", 1000);
     let (before, earned) = untalented_miss(&w, "light_armour", kobold);
     let player = w.state.player;
     w.armour_struck((kobold, player), crate::combat::Strike::Missed { by: None });
     let expected = talented(&w, crate::content::Role::Armour, earned);
-    assert_eq!(marks_of(&w, "light_armour") - before, expected);
+    assert_eq!(u32::from(marks_of(&w, "light_armour")) - before, expected);
 }
 
 #[test]
 fn drilled_adds_half_the_marks_to_a_style() {
     // The warrior's sword and shield: a missed blow at a kobold practises Sword and board.
     let mut w = world("warrior");
+    crate::test_support::whole_worth(&mut w);
     let kobold = beside(&mut w, "kobold", 1000);
     let (before, earned) = untalented_miss(&w, "sword_and_board", kobold);
     let player = w.state.player;
@@ -255,7 +257,10 @@ fn drilled_adds_half_the_marks_to_a_style() {
     );
     assert!(blow.is_some(), "a blow");
     let expected = talented(&w, crate::content::Role::Style, earned);
-    assert_eq!(marks_of(&w, "sword_and_board") - before, expected);
+    assert_eq!(
+        u32::from(marks_of(&w, "sword_and_board")) - before,
+        expected
+    );
 }
 
 /// The level table is all a class gives: at 60 the warrior holds no class-tree talent its table
