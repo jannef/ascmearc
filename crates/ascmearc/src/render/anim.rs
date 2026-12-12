@@ -7,9 +7,9 @@
 //! free-glyph layer (creatures, and `pulse` terrain, which grows beyond its cell) a glyph that
 //! moves or grows (`wave`, `pulse`) carries its [`Curve`], which the free-glyph shader evaluates
 //! from the frame's visual time, so the glyph's instance stays the same while it only animates;
-//! what changes its colour or its glyph (`shimmer`, `cycle`) is evaluated here ([`evaluate`]).
-//! The curves both shaders share are the engine's `anim.wgsl`; `shader_constants_match` holds its
-//! numbers against these.
+//! what changes its colour or its glyph (`shimmer`, `cycle`) is its look
+//! (`render/free_glyph.rs`, #2587), which the shader evaluates too. The curves both shaders
+//! share are the engine's `anim.wgsl`; `shader_constants_match` holds its numbers against these.
 //!
 //! Water (still water is a `wave`, running water a `flow`, either may glint) is in
 //! [`super::water`].
@@ -115,8 +115,8 @@ pub fn shimmer_mix(time: f32, speed: f32, phase: f32) -> f32 {
 }
 
 /// A slow breath at `time`, in `[0, 1]`: 0 at the start of each `period` seconds (shifted by
-/// `phase`, in periods), 1 halfway through. CPU only (the unaware mark, `ui/glyphs.rs`): no
-/// shader mirrors it.
+/// `phase`, in periods), 1 halfway through: the unaware mark's (`ui/glyphs.rs`), which the
+/// free-glyph shader draws (`anim.wgsl`'s `breathe`).
 pub fn breathe(time: f32, period: f32, phase: f32) -> f32 {
     0.5 - 0.5 * (TAU * (time / period + phase)).cos()
 }
@@ -193,43 +193,6 @@ impl Curve {
             }
         }
     }
-}
-
-/// An animation evaluated at one moment, for the free-glyph layer: what changes the glyph's
-/// colour or the glyph itself. Its motion is a [`Curve`], which the shader evaluates.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct AnimFrame {
-    /// The glyph to show instead of the base glyph (`cycle`).
-    pub glyph: Option<char>,
-    /// Blend of the foreground toward a color (`shimmer`): the color and its weight.
-    pub tint: Option<(Rgb, f32)>,
-}
-
-impl AnimFrame {
-    /// No animation.
-    pub const STILL: AnimFrame = AnimFrame {
-        glyph: None,
-        tint: None,
-    };
-}
-
-/// Evaluates `anim` at `time` for a glyph whose phase is `phase` (in cycles): its colour and
-/// its glyph. A `wave` or a `pulse` is still here: it is the glyph's [`Curve`].
-pub fn evaluate(anim: &GlyphAnim, time: f32, phase: f32) -> AnimFrame {
-    let mut frame = AnimFrame::STILL;
-    match anim {
-        // The shader's ([`Curve`]). Running water is terrain in the grid; a free glyph has no
-        // flow to follow.
-        GlyphAnim::Wave { .. } | GlyphAnim::Pulse { .. } | GlyphAnim::Flow { .. } => {}
-        GlyphAnim::Shimmer { color, speed } => {
-            frame.tint = Some((*color, shimmer_mix(time, *speed, phase)));
-        }
-        GlyphAnim::Cycle { frames, fps } => {
-            let n = frames.chars().count();
-            frame.glyph = frames.chars().nth(cycle_frame(time, *fps, phase, n));
-        }
-    }
-    frame
 }
 
 /// Where a terrain type's animation runs.
@@ -625,40 +588,28 @@ mod tests {
     }
 
     #[test]
-    fn evaluate_maps_each_kind() {
+    fn only_a_wave_and_a_pulse_are_curves() {
         let wave = GlyphAnim::Wave {
             speed: 1.0,
             amount: 0.2,
             glint: 0.0,
         };
-        // Motion is the shader's: a curve, still here.
-        assert_eq!(evaluate(&wave, 0.25, 0.0), AnimFrame::STILL);
         let curve = Curve::of(&wave, 0.0).expect("a wave moves");
         assert!((curve.at(0.25).0.y - 0.2).abs() < 1e-5);
         let flow = GlyphAnim::Flow {
             speed: 1.0,
             glint: 0.0,
         };
-        assert_eq!(evaluate(&flow, 0.25, 0.0), AnimFrame::STILL);
         assert_eq!(Curve::of(&flow, 0.0), None);
-        let cycle = GlyphAnim::Cycle {
-            frames: "~≈".into(),
-            fps: 1.0,
-        };
-        assert_eq!(evaluate(&cycle, 1.5, 0.0).glyph, Some('≈'));
         let shimmer = GlyphAnim::Shimmer {
             color: Rgb::WHITE,
             speed: 1.0,
         };
-        let (color, weight) = evaluate(&shimmer, 0.5, 0.0).tint.expect("shimmer tints");
-        assert_eq!(color, Rgb::WHITE);
-        assert!((weight - 1.0).abs() < 1e-5);
         assert_eq!(Curve::of(&shimmer, 0.0), None);
         let pulse = GlyphAnim::Pulse {
             bpm: 60.0,
             amount: 0.5,
         };
-        assert_eq!(evaluate(&pulse, LUB.0, 0.0), AnimFrame::STILL);
         let curve = Curve::of(&pulse, 0.0).expect("a pulse grows");
         assert_eq!(
             curve.at(LUB.0),

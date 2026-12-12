@@ -9,7 +9,7 @@ use super::RARE;
 use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::color::LinearRgba;
-use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
+use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
 use crate::render::grid::MapGrid;
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
@@ -24,12 +24,13 @@ const PLAIN: Rgb = Rgb::new(0xa8, 0xa8, 0xb0);
 /// How strongly a mark shows: faint, as a remembered thing is.
 const ALPHA: f32 = 0.6;
 
-/// Puts this frame's sensed marks on the free-glyph layer (above particles, below creatures).
+/// Puts this frame's sensed marks on the free-glyph layer (above particles, below creatures),
+/// or keeps the last frame's when they are the same (`FreeGlyphs::renew`).
 pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
     settings: &Tracked<Settings>,
-    free: &mut FreeGlyphs,
+    (own, free): (&mut Own, &mut FreeGlyphs),
 ) {
     let view = game.world.perception();
     let content = view.content();
@@ -42,6 +43,7 @@ pub(super) fn emit(
         let color = settings.palette.apply(color, Role::Fg);
         let at = Vec2::new(sensed.pos.x as f32, sensed.pos.y as f32);
         let color = LinearRgba::from_srgb_u8(color.r, color.g, color.b).with_alpha(ALPHA);
-        free.push(FreeGlyph::upright(grid.to_screen(at), ch, color));
+        own.push(FreeGlyph::upright(grid.to_screen(at), ch, color));
     }
+    free.renew(own);
 }

@@ -45,6 +45,8 @@ mod gpu;
 #[cfg(test)]
 mod lit_glyph_tests;
 #[cfg(test)]
+mod look_tests;
+#[cfg(test)]
 mod particle_tests;
 mod particles;
 mod pipelines;
@@ -75,7 +77,7 @@ use frost::Frosts;
 use particles::ParticleLayer;
 use pipelines::Pipelines;
 use screen::Screen;
-use store::{Growing, Texels, Uniform};
+use store::{Growing, Rows, Texels, Uniform};
 use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
@@ -147,6 +149,8 @@ pub struct Renderer {
     glyph_params: Uniform,
     /// The free glyphs, one instance each ([`bytes::GLYPH_INSTANCE`] bytes).
     glyph_instances: Growing,
+    /// The looks the free glyphs name ([`bytes::GLYPH_LOOK`] bytes a row).
+    glyph_looks: Rows,
     sky: Texels,
     glyph_group: Option<BindGroup>,
     /// The free glyphs of the first part: the particles of the layer `over` are drawn after
@@ -387,6 +391,7 @@ impl Renderer {
             dynamic: false,
             glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
             glyph_instances: Growing::new("glyph instances", wgpu::BufferUsages::VERTEX),
+            glyph_looks: Rows::new(device, "glyph looks", bytes::GLYPH_LOOK),
             sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
             glyph_group: None,
             glyph_split: 0,
@@ -528,6 +533,11 @@ impl Renderer {
         }
         // The title's dabs outnumber a run's free glyphs many times over (#3335).
         self.glyph_instances.settle(gpu);
+        if let Some(looks) = glyphs.looks.take()
+            && self.glyph_looks.set(gpu, &bytes::glyph_looks(&looks))
+        {
+            self.glyph_group = None;
+        }
 
         let quads = self.glow_quads.count();
         if u64::from(quads) * QUAD_INDICES > self.indices.len() {
@@ -652,6 +662,7 @@ impl Renderer {
                     (3, sampler()),
                     (4, view(&self.sky)),
                     (5, view(&self.sdf)),
+                    (6, self.glyph_looks.buffer.as_entire_binding()),
                     (9, view(&self.map.light)),
                     (10, view(&self.map.light_flags)),
                     (12, self.map.light_sources.binding()),

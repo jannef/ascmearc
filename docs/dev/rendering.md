@@ -114,9 +114,14 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    shader moves and scales its cell from the frame's visual time (`anim.wgsl`, the curves the
    console shares), drawing it crisp at rest and smooth off it, exactly as the CPU placed it
    before. So the glyph is the same `FreeGlyph` every frame while it only animates, and
-   `compose` sends nothing for it. `shimmer` and `cycle` change the glyph's colour or glyph, so
-   they stay on the CPU (`anim::evaluate`). A picture that keeps the glyphs (the death scene's
-   sheet) holds each where its curve had it (`FreeGlyph::held`).
+   `compose` sends nothing for it. What changes a glyph's colours or its glyph with the time is
+   its **look** (#2587; `free_glyph::Look`): the unaware mark's breath (its far colours), its
+   bands' sway, a `shimmer` (its tint) or a `cycle` (its frames), which the shader evaluates
+   too, before it lights the glyph: the look's colours are unlit, as the glyph's are, and the
+   light (#2544) lights what the look made (`docs/dev/client.md`, "The quad layers"). So a scene where nothing
+   moves and the light holds is the same glyphs every frame, and its producers keep them
+   (`FreeGlyphs::renew`). A picture that keeps the glyphs (the death scene's sheet) holds each
+   where its curve and its look had it (`FreeGlyph::held`).
    **Morphs** (#2280): a glyph with `morph: Some(Morph { into, t })` draws the shape
    between the glyph and another, `t` of the way (0 the glyph exactly, 1 the other), from the
    atlas's signed distance field: strokes flow from one glyph into the other where a blend of
@@ -134,15 +139,20 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    neighbours; `drift` (band heights) moves the borders, clamped so the top and bottom bands
    always stay. `ui/glyphs.rs` uses it for a creature whose `Shape::bands()` has two or more
    colours (a composite animated thing, `docs/dev/animated.md`): each band is palette-mapped,
-   lit, and glows as the glyph does, and the drift is a slow sway (`band_drift`: ±0.3 band, 7 s,
-   the creature's own phase), 0 without glyph animation (reduced effects). A sliding creature is
+   lit, and glows as the glyph does, and the borders sway slowly (the look's `sway`, the
+   shader's: ±0.3 band, 7 s, the creature's own phase, `free_glyph::SWAY_AMOUNT`, `SWAY_PERIOD`),
+   still without glyph animation (reduced effects). A sliding creature is
    banded too: it is always on this layer.
    **The unaware mark** (#687, Stalker's eye; `docs/dev/surprise.md`): for a creature whose
    `SeenActor::unaware` is set (the snapshot sets it only for a player with the talent),
    `ui/glyphs.rs` mixes its colour, and each band's, toward `UNAWARE_TINT` (`#8a96a8`, a cool
-   slate) with `unaware_tint(fg, mix)` before the palette and the light. `unaware_mix` breathes
-   between 0.15 and 0.35 over 6 s (`anim::breathe`, CPU only, no shader mirror; the creature's
-   own phase) with glyph animation on, and stands at 0.25 without it (reduced effects): still
+   slate) with `unaware_tint(fg, mix)` before the palette and the light. The mix breathes
+   between 0.15 and 0.35 over 6 s (`anim::breathe` in the shader, `free_glyph::BREATH_PERIOD`;
+   the creature's own phase) with glyph animation on: the glyph carries its colours at 0.15 and,
+   in its look, at 0.35, both unlit, and the shader goes between the two in linear light and then
+   lights the result (#2587; before, the
+   mix itself moved, in sRGB: the same at both ends, within a step or two between). It stands
+   at 0.25 without glyph animation (reduced effects): still
    information, no motion. Tuned against the darkvision fade (less than it), with captures
    beside an aware creature of the same type.
    **The ally mark** (#838; `docs/dev/allies.md`): for a creature whose `SeenActor::ally` is

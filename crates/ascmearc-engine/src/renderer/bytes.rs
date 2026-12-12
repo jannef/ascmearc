@@ -7,8 +7,8 @@
 
 use crate::frontend::{
     BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
-    FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphInstance, GridAnim, GridAnims, KindRow,
-    MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PointLight, Tint, Warp,
+    FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphInstance, GlyphLook, GridAnim, GridAnims,
+    KindRow, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PointLight, Tint, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -446,6 +446,27 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
 /// Bytes of one [`GlyphInstance`] in the free glyphs' instance buffer.
 pub(super) const GLYPH_INSTANCE: usize = 148;
 
+/// Bytes of one [`GlyphLook`] in the free glyphs' looks table.
+pub(super) const GLYPH_LOOK: usize = 112;
+
+/// `Look` in `free_glyph.wgsl`: one row of the free glyphs' looks.
+pub(super) fn glyph_look(l: &GlyphLook) -> Packed {
+    let rgb = |[r, g, b]: [f32; 3]| [r, g, b, 0.0];
+    Block::default()
+        .vec4s("far", l.far.map(rgb))
+        .vec4("tint", rgb(l.tint))
+        .uvec4("frames", l.frames)
+        .f32("phase", l.phase)
+        .f32("rate", l.rate)
+        .u32("count", l.count)
+        .end(16)
+}
+
+/// The free glyphs' looks table.
+pub(super) fn glyph_looks(rows: &[GlyphLook]) -> Vec<u8> {
+    rows.iter().flat_map(|l| glyph_look(l).bytes).collect()
+}
+
 /// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
 pub(super) const GLOW_VERTEX: usize = 52;
 
@@ -551,6 +572,10 @@ mod tests {
         assert_eq!(
             glow_vertices(&[GlowVertex::default(); 3]).len(),
             3 * GLOW_VERTEX
+        );
+        assert_eq!(
+            glyph_looks(&[GlyphLook::default(); 3]).len(),
+            3 * GLYPH_LOOK
         );
     }
 

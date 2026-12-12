@@ -105,7 +105,7 @@ mod tests {
     use super::*;
     use crate::frontend::{
         BurnParams, ConsoleParams, EmitterRow, FreeGlyphParams, Frost, GRID_ANIMS, GlowParams,
-        GridAnim, KindRow, ParticleDraw, ParticleParams, Tint,
+        GlyphLook, GridAnim, KindRow, ParticleDraw, ParticleParams, Tint,
     };
     use naga::valid::{Capabilities, ValidationFlags, Validator};
 
@@ -284,6 +284,11 @@ mod tests {
                 &free_glyph,
                 "FreeGlyphParams",
                 bytes::glyphs(&FreeGlyphParams::default()),
+            ),
+            (
+                &free_glyph,
+                "Look",
+                bytes::glyph_look(&GlyphLook::default()),
             ),
             (&glow, "GlowParams", bytes::glow(&GlowParams::default(), 0)),
             (&tint, "TintParams", bytes::tint(&none)),

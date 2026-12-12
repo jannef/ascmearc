@@ -22,15 +22,23 @@
 //! as the console lights a map glyph (`free_glyph.wgsl`), so its instance stays the same while
 //! the light flickers. [`FreeGlyph::resolved`] is the same on the CPU, for a picture of the map
 //! (the death scene's sheet).
+//!
+//! A glyph may have a **look** ([`FreeGlyph::look`], [`Look`]; #2587): what the host changes of
+//! it with the frame's visual time besides its curve (the unaware mark's breath, its bands'
+//! sway, a `shimmer`, a `cycle`), evaluated in `free_glyph.wgsl`, so a glyph that only animates
+//! is the same frame after frame. The look's colours are unlit, as the glyph's are: the host
+//! applies the look and then lights what it made. A producer whose glyphs only animate keeps
+//! them ([`FreeGlyphs::renew`]), and they do not cross again.
 
-use super::anim::Curve;
+use super::anim::{self, Curve, MAX_CYCLE_FRAMES};
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
 use super::lighting::{self, VisualLight};
 use super::post::{GLOW_GAIN, emissive, in_range};
 use crate::frontend::{
-    self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_CRISP, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT,
-    GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphInstance,
+    self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_BREATH, GLYPH_CRISP, GLYPH_CYCLE, GLYPH_GLOW,
+    GLYPH_LIGHT, GLYPH_LIT, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SHIMMER, GLYPH_SKY, GLYPH_SWAY,
+    GlyphInstance, GlyphLook,
 };
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
@@ -71,6 +79,9 @@ pub struct FreeGlyph {
     /// never blooms) and made to glow (bloom) by this amount (`post::emissive`; 0 glows not);
     /// `None` for neither.
     pub glow: Option<f32>,
+    /// What the host changes of its colours, its bands, or its glyph with the frame's visual
+    /// time, if anything: so it too stays the same from frame to frame while it only animates.
+    pub look: Option<Look>,
 }
 
 /// How the map's light lights a free glyph ([`FreeGlyph::light`]).
@@ -86,6 +97,92 @@ pub enum GlyphLight {
     Lit { at: Vec2, home: Vec2, floor: f32 },
     /// Light itself (a burning missile): darkened as the view is, whatever the light.
     Light,
+}
+
+/// Seconds for one breath of the unaware mark ([`Look::breath`]); `free_glyph.wgsl`'s
+/// `BREATH_PERIOD`.
+pub const BREATH_PERIOD: f32 = 6.0;
+
+/// The most a composite's band borders sway either way, in band heights, and the seconds for
+/// one sway down and back ([`Look::sway`]); `free_glyph.wgsl`'s `SWAY_AMOUNT` and
+/// `SWAY_PERIOD`.
+pub const SWAY_AMOUNT: f32 = 0.3;
+pub const SWAY_PERIOD: f32 = 7.0;
+
+/// What the host changes of a glyph with the frame's visual time besides its curve (#2587), on
+/// its own phase: its colours by the unaware mark's breath and by a `shimmer`, its glyph by a
+/// `cycle`, its bands' borders by their sway. The colours here are as the glyph's own: unlit,
+/// so the host lights what the look makes of them as it lights the glyph ([`GlyphLight`],
+/// [`FreeGlyph::glow`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Look {
+    /// In cycles, for all of them.
+    pub phase: f32,
+    /// The breath's far end (`anim::breathe` over [`BREATH_PERIOD`] goes there and back): the
+    /// glyph's colour, then its bands'. The glyph's own ([`FreeGlyph::color`], its
+    /// [`Bands::more`]) are its near end. Between the two the colour moves in linear light.
+    pub breath: Option<[LinearRgba; 4]>,
+    /// Its bands' borders sway up and down on top of their drift, [`SWAY_AMOUNT`] band heights
+    /// over [`SWAY_PERIOD`] seconds.
+    pub sway: bool,
+    /// A `shimmer` or a `cycle`.
+    pub change: Option<Change>,
+}
+
+/// A `shimmer` or a `cycle` of a glyph's [`Look`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Change {
+    /// The glyph's colours move toward `tint` and back, `speed` times a second
+    /// (`anim::shimmer_mix`).
+    Shimmer { speed: f32, tint: LinearRgba },
+    /// The glyph is the frame of the first `count` of `frames` that `anim::cycle_frame` picks at
+    /// `fps` frames a second.
+    Cycle {
+        fps: f32,
+        frames: [char; MAX_CYCLE_FRAMES],
+        count: u8,
+    },
+}
+
+impl Look {
+    /// The glyph `g` as the host draws it at `time`, with no look: what a picture holds still.
+    /// In the order `free_glyph.wgsl` takes them: the breath, the shimmer, the cycle, the sway.
+    fn hold(self, mut g: FreeGlyph, time: f32) -> FreeGlyph {
+        let toward = |g: &mut FreeGlyph, to: &[LinearRgba; 4], t: f32| {
+            let rgb = |c: LinearRgba, to: LinearRgba| {
+                LinearRgba::new(
+                    c.red + (to.red - c.red) * t,
+                    c.green + (to.green - c.green) * t,
+                    c.blue + (to.blue - c.blue) * t,
+                    c.alpha,
+                )
+            };
+            g.color = rgb(g.color, to[0]);
+            for (band, &to) in g.bands.more.iter_mut().zip(&to[1..]) {
+                *band = rgb(*band, to);
+            }
+        };
+        if let Some(far) = &self.breath {
+            toward(&mut g, far, anim::breathe(time, BREATH_PERIOD, self.phase));
+        }
+        match self.change {
+            Some(Change::Shimmer { speed, tint }) => {
+                let t = anim::shimmer_mix(time, speed, self.phase);
+                toward(&mut g, &[tint; 4], t);
+            }
+            Some(Change::Cycle { fps, frames, count }) => {
+                let n = usize::from(count.max(1));
+                g.ch = frames[anim::cycle_frame(time, fps, self.phase, n)];
+            }
+            None => {}
+        }
+        if self.sway {
+            let turn = time / SWAY_PERIOD + self.phase;
+            g.bands.drift += SWAY_AMOUNT * (turn * std::f32::consts::TAU).sin();
+        }
+        g.look = None;
+        g
+    }
 }
 
 impl FreeGlyph {
@@ -105,6 +202,7 @@ impl FreeGlyph {
             curve: None,
             light: GlyphLight::None,
             glow: None,
+            look: None,
         }
     }
 
@@ -118,7 +216,8 @@ impl FreeGlyph {
 
     /// The glyph as it is under `light` on the CPU, as the host draws it ([`GlyphLight`],
     /// [`FreeGlyph::glow`]; `free_glyph.wgsl::lit_colours`): its colours lit, with no light
-    /// left to apply. For a picture of the map that keeps it (the death scene's sheet).
+    /// left to apply. For a picture of the map that keeps it (the death scene's sheet): a glyph
+    /// with a look is held first ([`FreeGlyph::held`]), so the light lights what its look made.
     pub fn resolved(self, light: &VisualLight) -> Self {
         let keep = light.keep();
         let lit = |c: LinearRgba| {
@@ -163,18 +262,21 @@ impl FreeGlyph {
         }
     }
 
-    /// The glyph as its curve has it at `time` (cells of `cell` pixels), on no curve: moved and
-    /// scaled as the shader would draw it then. For a picture that holds the glyph still.
+    /// The glyph as its curve and its look have it at `time` (cells of `cell` pixels), on no
+    /// curve and with no look: moved, scaled, coloured, and drawn as the shader would draw it
+    /// then, before its light ([`FreeGlyph::resolved`] lights it). For a picture that holds the
+    /// glyph still.
     pub fn held(self, time: f32, cell: Vec2) -> Self {
-        let Some(curve) = self.curve else {
-            return self;
+        let g = self.look.map_or(self, |look| look.hold(self, time));
+        let Some(curve) = g.curve else {
+            return g;
         };
         let (offset, scale) = curve.at(time);
         Self {
-            pos: self.pos + offset * cell.x,
+            pos: g.pos + offset * cell.x,
             scale,
             curve: None,
-            ..self
+            ..g
         }
     }
 
@@ -312,6 +414,41 @@ impl FreeGlyphs {
     pub fn glyphs(&self) -> &[FreeGlyph] {
         &self.glyphs
     }
+
+    /// Pushes the glyphs `own` made this frame, or, when they are the ones it pushed the frame
+    /// before, keeps those ([`FreeGlyphs::keep`]): a producer whose glyphs only animate on the
+    /// host (their curves and looks) sends nothing again (#2587). `own` is ready for the next
+    /// frame's.
+    pub fn renew(&mut self, own: &mut Own) {
+        if own.made == own.last {
+            self.keep(&own.last);
+        } else {
+            own.made.iter().for_each(|&g| self.push(g));
+            std::mem::swap(&mut own.made, &mut own.last);
+        }
+        own.made.clear();
+    }
+}
+
+/// A producer's own glyphs (#2587): the ones it pushed the frame before, and this frame's as it
+/// makes them, which [`FreeGlyphs::renew`] pushes, or keeps the others when they are the same.
+#[derive(Debug, Default)]
+pub struct Own {
+    last: Vec<FreeGlyph>,
+    made: Vec<FreeGlyph>,
+}
+
+impl Own {
+    /// Makes `glyph`, one of this frame's.
+    pub fn push(&mut self, glyph: FreeGlyph) {
+        self.made.push(glyph);
+    }
+
+    /// Forgets the glyphs it pushed: the layer was another's meanwhile, so the next are pushed
+    /// anew.
+    pub fn forget(&mut self) {
+        self.last.clear();
+    }
 }
 
 /// What [`compose`] last put in a frame, so the next carries only what differs.
@@ -374,16 +511,17 @@ pub(crate) fn compose(
         !kept || free.glyphs == free.last,
         "kept glyphs that were not there the frame before"
     );
+    let slot = |c| atlas.glyph(c);
     let instances = (resend || !kept).then(|| {
         sent.glyphs = now;
         let origin = grid.level_origin.as_vec2();
-        glyph_instances(&free.glyphs, (atlas.cell.as_vec2(), origin), |c| {
-            atlas.glyph(c)
-        })
+        glyph_instances(&free.glyphs, (atlas.cell.as_vec2(), origin), slot)
     });
+    let looks = instances.as_ref().map(|_| glyph_looks(&free.glyphs, slot));
     frontend::FreeGlyphs {
         params,
         instances,
+        looks,
         split: free.first.unwrap_or(free.glyphs.len()) as u32,
         sky,
     }
@@ -391,13 +529,14 @@ pub(crate) fn compose(
 
 /// One instance per glyph: its unturned rectangle (`cell` scaled about the cell's centre), its
 /// turn, and what it draws; a lit one's points in the map console's cells, the level's
-/// `origin` its cell (0, 0). The shader makes the quad's corners from them
-/// (`frontend::GlyphInstance`).
+/// `origin` its cell (0, 0); a glyph with a look names its row of [`glyph_looks`]. The shader
+/// makes the quad's corners from them (`frontend::GlyphInstance`).
 fn glyph_instances(
     glyphs: &[FreeGlyph],
     (cell, origin): (Vec2, Vec2),
     slot: impl Fn(char) -> u16,
 ) -> Vec<GlyphInstance> {
+    let mut looks = 0;
     glyphs
         .iter()
         .map(|g| {
@@ -428,7 +567,8 @@ fn glyph_instances(
                     GlyphLight::Lit { .. } => GLYPH_LIT,
                     GlyphLight::Light => GLYPH_LIGHT,
                 }
-                | if g.glow.is_some() { GLYPH_GLOW } else { 0 };
+                | if g.glow.is_some() { GLYPH_GLOW } else { 0 }
+                | g.look.map_or(0, look_flags);
             // A lit glyph's points: the centres of its cell where it is and at home.
             let (light, floor) = match g.light {
                 GlyphLight::Lit { at, home, floor } => {
@@ -445,7 +585,12 @@ fn glyph_instances(
             } else {
                 [0.0; 2]
             };
-            let count = u32::from(b.count.min(4));
+            // The band count, and above it the look's row.
+            let mut count = u32::from(b.count.min(4));
+            if g.look.is_some() {
+                count |= looks << 8;
+                looks += 1;
+            }
             GlyphInstance {
                 min: min.to_array(),
                 max: max.to_array(),
@@ -459,6 +604,44 @@ fn glyph_instances(
                 light,
                 shade: [floor, gain],
             }
+        })
+        .collect()
+}
+
+/// The flags of a glyph's look.
+fn look_flags(l: Look) -> u32 {
+    let change = match l.change {
+        Some(Change::Shimmer { .. }) => GLYPH_SHIMMER,
+        Some(Change::Cycle { .. }) => GLYPH_CYCLE,
+        None => 0,
+    };
+    change | if l.breath.is_some() { GLYPH_BREATH } else { 0 } | if l.sway { GLYPH_SWAY } else { 0 }
+}
+
+/// The looks of the glyphs that have one, in order: the rows [`glyph_instances`] names.
+fn glyph_looks(glyphs: &[FreeGlyph], slot: impl Fn(char) -> u16) -> Vec<GlyphLook> {
+    let rgb = |c: LinearRgba| [c.red, c.green, c.blue];
+    (glyphs.iter().filter_map(|g| g.look))
+        .map(|l| {
+            let mut row = GlyphLook {
+                far: l.breath.map_or([[0.0; 3]; 4], |far| far.map(rgb)),
+                phase: l.phase,
+                ..GlyphLook::default()
+            };
+            match l.change {
+                Some(Change::Shimmer { speed, tint }) => {
+                    (row.rate, row.tint) = (speed, rgb(tint));
+                }
+                Some(Change::Cycle { fps, frames, count }) => {
+                    row.rate = fps;
+                    row.count = u32::from(count);
+                    for (i, &c) in frames[..usize::from(count)].iter().enumerate() {
+                        row.frames[i / 2] |= u32::from(slot(c)) << (16 * (i % 2));
+                    }
+                }
+                None => {}
+            }
+            row
         })
         .collect()
 }
@@ -505,6 +688,19 @@ mod tests {
             GLYPH_LIGHT as f32
         );
         assert_eq!(crate::render::shader_const(src, "GLOWS"), GLYPH_GLOW as f32);
+        // A look's flags and numbers (#2587).
+        for (name, value) in [
+            ("BREATH", GLYPH_BREATH as f32),
+            ("SWAY", GLYPH_SWAY as f32),
+            ("SHIMMER", GLYPH_SHIMMER as f32),
+            ("CYCLE", GLYPH_CYCLE as f32),
+            ("LOOKS", frontend::GLYPH_LOOKS as f32),
+            ("BREATH_PERIOD", BREATH_PERIOD),
+            ("SWAY_AMOUNT", SWAY_AMOUNT),
+            ("SWAY_PERIOD", SWAY_PERIOD),
+        ] {
+            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
+        }
         // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `sdf.wgsl`,
         // which the free glyphs and the console share).
         let sdf = crate::render::shader_source!("sdf");
@@ -700,6 +896,137 @@ mod tests {
         layer.free.clear();
         layer.free.push(pulsing);
         assert_eq!(packed(&mut layer, false).instances, Some(first));
+    }
+
+    /// A look with each of its parts: a breath toward white, a cycle of `x` and `y`, a sway.
+    fn look() -> Look {
+        let mut frames = ['?'; MAX_CYCLE_FRAMES];
+        (frames[0], frames[1]) = ('x', 'y');
+        Look {
+            phase: 0.25,
+            breath: Some([LinearRgba::WHITE; 4]),
+            sway: true,
+            change: Some(Change::Cycle {
+                fps: 2.0,
+                frames,
+                count: 2,
+            }),
+        }
+    }
+
+    // #2587: a glyph with a look names its row of the looks, which carries it as the shader reads
+    // it; a glyph without one names none and takes no row.
+    #[test]
+    fn a_glyph_with_a_look_names_its_row() {
+        let slot = |c: char| match c {
+            'x' => 5,
+            'y' => 6,
+            _ => 3,
+        };
+        let plain = glyph(Vec2::ZERO, 1.0);
+        let looking = FreeGlyph {
+            look: Some(look()),
+            bands: Bands {
+                count: 2,
+                ..Bands::NONE
+            },
+            ..plain
+        };
+        let glyphs = [plain, looking, looking];
+        let instances = glyph_instances(&glyphs, (Vec2::new(10.0, 20.0), Vec2::ZERO), slot);
+        let rows = glyph_looks(&glyphs, slot);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(instances[0].glyph, [3, GLYPH_CRISP, 0, 0]);
+        let flags = GLYPH_CRISP | GLYPH_BREATH | GLYPH_SWAY | GLYPH_CYCLE;
+        assert_eq!(instances[1].glyph, [3, flags, 2, 0]);
+        assert_eq!(instances[2].glyph, [3, flags, 2 | 1 << 8, 0]);
+        assert_eq!(rows[1].far, [[1.0; 3]; 4]);
+        assert_eq!((rows[1].phase, rows[1].rate, rows[1].count), (0.25, 2.0, 2));
+        assert_eq!(rows[1].frames, [5 | 6 << 16, 0, 0, 0]);
+        let shimmer = Look {
+            change: Some(Change::Shimmer {
+                speed: 0.5,
+                tint: LinearRgba::rgb(0.25, 0.5, 1.0),
+            }),
+            breath: None,
+            sway: false,
+            ..look()
+        };
+        let one = [FreeGlyph {
+            look: Some(shimmer),
+            ..plain
+        }];
+        let instance = glyph_instances(&one, (Vec2::ONE, Vec2::ZERO), slot)[0];
+        assert_eq!(instance.glyph[1], GLYPH_CRISP | GLYPH_SHIMMER);
+        let row = glyph_looks(&one, slot)[0];
+        assert_eq!((row.tint, row.rate), ([0.25, 0.5, 1.0], 0.5));
+    }
+
+    // #2587: a picture holds a glyph with a look as the shader draws it then: at the top of its
+    // breath in its far colours, its cycle's frame, its bands' borders swayed; with no look.
+    #[test]
+    fn a_held_glyph_is_drawn_as_its_look_has_it() {
+        let g = FreeGlyph {
+            look: Some(look()),
+            bands: Bands {
+                count: 2,
+                more: [LinearRgba::BLACK; 3],
+                drift: 0.0,
+            },
+            ..FreeGlyph::upright(Vec2::ZERO, '@', LinearRgba::new(0.0, 0.0, 0.0, 0.5))
+        };
+        // A quarter of a breath on from its phase of a quarter: halfway, the far end.
+        let time = 0.25 * BREATH_PERIOD;
+        let held = g.held(time, Vec2::ONE);
+        assert_eq!(held.look, None);
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-5;
+        assert!(near(held.color.red, 1.0) && near(held.bands.more[0].green, 1.0));
+        assert_eq!(held.color.alpha, 0.5, "the breath leaves the alpha");
+        // Frames a second 2, two frames, a quarter on: frame `(2t + 0.5)` of two.
+        let frame = anim::cycle_frame(time, 2.0, 0.25, 2);
+        assert_eq!(held.ch, ['x', 'y'][frame]);
+        let turn = time / SWAY_PERIOD + 0.25;
+        assert!(near(
+            held.bands.drift,
+            SWAY_AMOUNT * (turn * std::f32::consts::TAU).sin()
+        ));
+        // Without a look a glyph is held as it was.
+        let plain = glyph(Vec2::ZERO, 1.0);
+        assert_eq!(plain.held(time, Vec2::ONE), plain);
+    }
+
+    // #2587: a producer's glyphs that are the same as the last frame's are kept, and do not
+    // cross again; changed, they are pushed.
+    #[test]
+    fn a_producer_keeps_its_glyphs_while_they_are_the_same() {
+        let mut layer = Layer::default();
+        let mut own = Own::default();
+        let frame = |layer: &mut Layer, own: &mut Own, at: f32| {
+            layer.free.clear();
+            own.push(glyph(Vec2::new(at, 0.0), 1.0));
+            layer.free.renew(own);
+            packed(layer, false).instances.map(|v| v.len())
+        };
+        assert_eq!(frame(&mut layer, &mut own, 0.0), Some(1));
+        assert_eq!(frame(&mut layer, &mut own, 0.0), None);
+        assert_eq!(frame(&mut layer, &mut own, 1.0), Some(1));
+        assert_eq!(frame(&mut layer, &mut own, 1.0), None);
+        // Forgotten (the layer was another's), they are pushed again.
+        own.forget();
+        assert_eq!(frame(&mut layer, &mut own, 1.0), Some(1));
+    }
+
+    // #2587: with its glyphs, a frame sends their looks; with none, none.
+    #[test]
+    fn the_looks_cross_with_the_glyphs() {
+        let mut layer = Layer::default();
+        layer.free.push(FreeGlyph {
+            look: Some(look()),
+            ..glyph(Vec2::ZERO, 1.0)
+        });
+        let first = packed(&mut layer, false);
+        assert_eq!(first.looks.map(|l| l.len()), Some(1));
+        assert_eq!(kept(&mut layer).looks, None);
     }
 
     #[test]

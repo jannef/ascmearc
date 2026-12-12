@@ -5,8 +5,8 @@
 use super::tests::{frame, linear};
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GlyphInstance, Light,
-    LightGrid, LightSources, PointLight,
+    Atlas, Bitmap, Cells, GLYPH_BREATH, GLYPH_CRISP, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT,
+    GlyphInstance, GlyphLook, Light, LightGrid, LightSources, PointLight,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -220,4 +220,37 @@ fn in_dynamic_light_a_glyph_takes_the_point_sources() {
         rows(&gpu, &scene(Light::Sources(sources), glyph())),
         exposure(0.5, 0.2),
     );
+}
+
+/// A glyph's look (#2587) is made of unlit colours and lit after it is made: at the far end of
+/// its breath, a lit glyph draws as the same glyph in its far colour with no look.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_look_is_lit_as_the_glyph_is() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let light = || Light::Grid(grid([Some(0.5); 4]));
+    let at = |glyph: GlyphInstance, looks: Vec<GlyphLook>| {
+        let mut frame = scene(light(), glyph);
+        // Halfway through a breath of `BREATH_PERIOD` (6 s): its far end.
+        frame.map.params.time = 3.0;
+        frame.glyphs.looks = Some(looks);
+        rows(&gpu, &frame)
+    };
+    let mut breathing = white(GLYPH_LIT | GLYPH_BREATH, IN_SECOND, [0.2, 0.0]);
+    breathing.color = [0.2, 0.2, 0.2, 1.0];
+    let row = GlyphLook {
+        far: [[0.8; 3]; 4],
+        ..GlyphLook::default()
+    };
+    let mut plain = white(GLYPH_LIT, IN_SECOND, [0.2, 0.0]);
+    plain.color = [0.8, 0.8, 0.8, 1.0];
+    let wanted = at(plain, Vec::new());
+    let drawn = at(breathing, vec![row]);
+    for (row, wanted) in drawn.into_iter().zip(wanted) {
+        assert!((row - wanted).abs() < 0.008, "{drawn:?}, wanted {wanted}");
+    }
+    // Lit, not as the look has it.
+    assert!(drawn[0] < 0.75, "{drawn:?}");
 }
