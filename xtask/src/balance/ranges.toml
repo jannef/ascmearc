@@ -666,33 +666,37 @@ from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
 range = [7.2, 8]
 from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
 
-# The snow on open ground on a date of the winter, cm (docs/design/snow.md §3, "The season it
-# gives": its medians, the band its middle 80 % of years spans).
+# The snow on open ground on a date of the winter, cm: today's measured mean (200 seeds,
+# Helsinki's climate, #3394) ± a band for the seeds' scatter (docs/design/snow.md §3, "As built").
 
 [snow_depth_darkening_15]
-range = [0, 6]
-from = "snow.md §3: 2 cm (0 to 6)"
+range = [0, 3]
+from = "measured, #3377: 0.5"
 
 [snow_depth_deepwinter_1]
-range = [3, 15]
-from = "snow.md §3: 8 cm (3 to 15)"
+range = [0, 5]
+from = "measured, #3377: 1.6"
 
 [snow_depth_frostmere_1]
-range = [10, 25]
-from = "snow.md §3: 16 cm (10 to 25)"
+range = [3, 14]
+from = "measured, #3377: 7.7"
 
 [snow_depth_thawmonth_15]
-range = [31, 48]
-from = "snow.md §3: 38 cm (31 to 48)"
+range = [13, 30]
+from = "measured, #3377: 20.8"
 
 [snow_depth_seedtide_1]
-range = [34, 51]
-from = "snow.md §3: 42 cm (34 to 51)"
+range = [16, 35]
+from = "measured, #3377: 25.3"
 
 [snow_depth_seedtide_15]
-range = [14, 35]
-from = "snow.md §3: 22 cm (14 to 35)"
+range = [15, 34]
+from = "measured, #3377: 24.2"
 
 [snow_depth_rainmoon_1]
-range = [0, 5]
-from = "snow.md §3: 0 to 5 cm"
+range = [6, 21]
+from = "measured, #3377: 12.9"
+
+[snow_depth_greenleaf_1]
+range = [0, 2]
+from = "gone before the warm months (the season's reckoning starts bare)"

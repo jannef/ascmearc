@@ -2,7 +2,7 @@
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The snow probes (`docs/design/snow.md` §3, "The season it gives"): the snow on open ground
-//! on a date of the winter, by the run's weather (seeds 1 to N), in cm. The pack is reckoned as
+//! on a date of the winter and the spring, by the run's weather (seeds 1 to N), in cm. The pack is reckoned as
 //! the game reckons it (`snow::tick` each ten-minute tick from bare ground at the season's
 //! start under the climate's weather), so the table is the season the built-in climate gives.
 
@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 /// The dates of the season's table: (probe id, year, month, day). Year 1's autumn and year 2's
 /// spring are one season.
-const DATES: [(&str, u64, u32, u32); 7] = [
+const DATES: [(&str, u64, u32, u32); 8] = [
     ("snow_depth_darkening_15", 1, 11, 15),
     ("snow_depth_deepwinter_1", 1, 12, 1),
     ("snow_depth_frostmere_1", 2, 1, 1),
@@ -25,6 +25,7 @@ const DATES: [(&str, u64, u32, u32); 7] = [
     ("snow_depth_seedtide_1", 2, 3, 1),
     ("snow_depth_seedtide_15", 2, 3, 15),
     ("snow_depth_rainmoon_1", 2, 4, 1),
+    ("snow_depth_greenleaf_1", 2, 5, 1),
 ];
 
 pub(super) fn probes() -> Vec<Probe> {

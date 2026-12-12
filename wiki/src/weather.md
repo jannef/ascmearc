@@ -72,7 +72,8 @@ overworld, and slows fire.
 
 Snow piles up through the winter: first a dusting, then more and more. Warm spells melt some of
 it, and by late spring it is gone. The snow on open ground is the same depth everywhere under the
-sky. Some ground holds less of it: in a forest the trees catch some. None lies on water, marsh, thin ice, or anything burning, and none indoors or underground.
+sky. Some ground holds less of it: in a forest the trees catch some. None lies on water, marsh,
+thin ice, or anything burning, and none indoors or underground.
 Snow on thin ice would hide it, so none settles there; [ice](temperature.md#walking-on-ice) thick
 enough to look like ice holds snow like the ground.
 

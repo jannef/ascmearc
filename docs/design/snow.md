@@ -177,6 +177,22 @@ with a balance probe):
 "Initially some snow, and gradually more and more", then a thaw in Seedtide; gone long before
 `season_start` (Emberheat), so reckoning from there is exact.
 
+**As built, on Helsinki's climate** (#3394 replaced the climate before this was built): the
+balance probe (`cargo xtask balance --only snow`, the game's own weather and model, the mean over
+seeds 1 to 200, noon of each date) gives a later, shallower winter with the thaw in Rainmoon;
+it is gone by Greenleaf, still long before `season_start`:
+
+| Date | Depth on open ground (mean) |
+|---|---|
+| Darkening 15 | 0.5 cm |
+| Deepwinter 1 | 1.6 cm |
+| Frostmere 1 | 7.7 cm |
+| Thawmonth 15 | 20.8 cm |
+| Seedtide 1 | 25.3 cm, about the deepest |
+| Seedtide 15 | 24.2 cm |
+| Rainmoon 1 | 12.9 cm |
+| Greenleaf 1 | GREENLEAF |
+
 ## 4. What snow does in play
 
 **One effect: steps are dearer in deeper snow.** By the cell's depth, in `[[snow.band]]`:

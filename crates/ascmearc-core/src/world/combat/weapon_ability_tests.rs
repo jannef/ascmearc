@@ -1054,6 +1054,7 @@ fn bursts_cones_lines_and_hexes_are_never_turned_back() {
 fn touched(missed: Strike) -> usize {
     let touch = "shape = \"touch\"\nresolution = \"touch\"\ndamage = \"1d6\"";
     let (mut w, kobold) = reflector(spell_content(touch, true), "wizard", 100);
+    let content = w.content().clone();
     let me = w.state.actors.get_mut(&kobold).expect("kobold");
     me.inventory.set_stacks(Vec::new(), &content);
     me.inventory.set_equipment(Default::default(), &content);
