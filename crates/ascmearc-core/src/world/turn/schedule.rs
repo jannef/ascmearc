@@ -101,7 +101,7 @@ impl World {
         let actor = &self.state.actors[&id];
         let cost = content.action_cost(actor.creature, kind);
         let speed = match kind {
-            ActionKind::Step => actor.mods(content).get(ItemEffect::MoveSpeed),
+            ActionKind::Step => actor.mods().get(ItemEffect::MoveSpeed),
             _ => 0,
         };
         if speed == 0 {
@@ -154,7 +154,7 @@ impl World {
         let trained = i32::from(actor.benefit_of(content, skills).speed);
         let local = (stack.filter(|_| kind != ActionKind::Throw))
             .map_or(0, |s| Mods::local(s, content).get(ItemEffect::AttackSpeed));
-        let affixes = actor.mods(content).get(ItemEffect::AttackSpeed) + local;
+        let affixes = actor.mods().get(ItemEffect::AttackSpeed) + local;
         // Iron grip: blows with a two-handed weapon come quicker.
         let two_handed = stack.is_some_and(|s| content.object(s.object).two_handed);
         let grip = match kind == ActionKind::Melee && two_handed {
@@ -462,6 +462,8 @@ impl World {
         // Focus follows where the action left the player, before anyone else acts (`anchor.rs`).
         self.refocus();
         let mut schedule = self.turn_order();
+        // Nobody scheduled stands frozen: one may come to only by a freeze from here on.
+        let freezes = self.freezes;
         schedule[0].energy = schedule[0].energy.saturating_sub(price.max(1));
         // The player's action is taken: what eases by actions eases (`weapon_ability.rs`).
         self.spend_actions(player, events);
@@ -507,7 +509,7 @@ impl World {
             let fallen = self.fallen.len();
             let id = schedule[next].id;
             // One put into a frozen chunk since it was scheduled acts no more (`freeze.rs`).
-            if self.frozen_out(&mut schedule, next) {
+            if self.freezes != freezes && self.frozen_out(&mut schedule, next) {
                 continue;
             }
             self.acting = Some(id);
@@ -520,7 +522,9 @@ impl World {
             self.loosen_holds(events);
             // One that stepped into a frozen chunk froze there: it leaves the turn with the
             // energy its step left it (§7.3).
-            self.frozen_out(&mut schedule, next);
+            if self.freezes != freezes {
+                self.frozen_out(&mut schedule, next);
+            }
             // Those who died are gone from the schedule (the player stays, first).
             if self.fallen.len() > fallen {
                 schedule.retain(|s| self.state.actors.contains_key(&s.id));

@@ -630,7 +630,7 @@ fn the_scrolls_are_read_at_a_corpse() {
     let object = content
         .object_id("scroll_of_rouse_the_dead")
         .expect("a scroll");
-    w.player_mut().inventory.clear();
+    w.player_mut().inventory.set_stacks(Vec::new(), &content);
     w.player_mut().inventory.push(Stack::new(object, 2));
     let mana = w.state.player().mana;
     // No corpse there: refused, the scroll kept, no time.

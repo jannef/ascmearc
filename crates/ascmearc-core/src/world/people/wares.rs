@@ -31,7 +31,7 @@ use crate::content::{ActionKind, DialogueId, MAX_ITEM_LEVEL, TradeOffer};
 use crate::lang::{Arg, Msg};
 use crate::magic::describe::{self, LineKind};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::Rng;
 use crate::world::{ActorId, Spent, World};
 use serde::{Deserialize, Serialize};
@@ -169,7 +169,7 @@ impl World {
                 .role("what", what),
         );
         let content = self.content.clone();
-        object::add_to_inventory(self.state.inventory_mut(), item, &content);
+        self.state.inventory_mut().add(item, &content);
         if let Some(w) = self.state.wares.get_mut(&id) {
             w.item = None;
         }

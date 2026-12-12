@@ -54,7 +54,7 @@ use crate::content::{ActionKind, Content, Cutting, Gems, MaterialId};
 use crate::item_parts::ItemPart;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::{SkillId, Use};
 use crate::stats::Stat;
@@ -159,7 +159,7 @@ impl World {
             self.say(msg::crafting::NOTHING_WORTH_SAVING);
             return Spent::Nothing;
         }
-        if self.state.player().equipment.holds(item) {
+        if self.state.player().equipment().holds(item) {
             self.say(msg::crafting::TAKE_IT_OFF_FIRST);
             return Spent::Nothing;
         }
@@ -228,7 +228,7 @@ impl World {
         };
         let me = self.state.player();
         let still = (me.inventory.get(item)).filter(|s| {
-            salvageable(&content, s) && !me.equipment.holds(item) && !self.item_protected(s)
+            salvageable(&content, s) && !me.equipment().holds(item) && !self.item_protected(s)
         });
         let Some(stack) = still else {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_ON);
@@ -272,12 +272,8 @@ impl World {
             });
         }
         let name = self.salvage_name(&batch, taken);
-        let me = self.player_mut();
-        if me.inventory[item].count > taken {
-            me.inventory[item].count -= taken;
-        } else {
-            crate::world::fixtures::outcome::remove_stacks(me, &[item]);
-        }
+        let content = self.content.clone();
+        self.player_mut().inventory.spend(item, taken, &content);
         let one = batch;
         self.say(Msg::new(msg::crafting::TAKE_APART).role("what", name));
         for line in caught.lines {
@@ -327,7 +323,7 @@ impl World {
             let what = stacks_arg(&saved, self.lore());
             self.say(Msg::new(msg::crafting::YOU_SAVE).role("what", what));
             for stack in saved {
-                object::add_to_inventory(self.state.inventory_mut(), stack, &content);
+                self.state.inventory_mut().add(stack, &content);
             }
         }
         let mut practised: Vec<SkillId> = Vec::new();

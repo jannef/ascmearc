@@ -24,7 +24,8 @@ fn world() -> World {
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
     let me = w.player_mut();
     me.stats = Stats::new(PerStat::splat(14), PerStat::splat(14));
-    me.equipment = Default::default();
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     w
 }
 
@@ -40,8 +41,9 @@ fn wield(w: &mut World, object: &str) {
     let object = content.object_id(object).expect(object);
     me.inventory.push(Stack::new(object, 1));
     let item = me.inventory.len() - 1;
-    let slot = free_slot(&content, &me.equipment, object).expect("a free slot");
-    me.equipment.put(&slots_taken(&content, object, slot), item);
+    let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
+    me.inventory
+        .put_on(&slots_taken(&content, object, slot), item, &content);
 }
 
 #[test]
@@ -106,7 +108,9 @@ fn crusher_drives_bludgeoning_blows_through_protection() {
     give(&mut w, "crusher", None);
     assert_eq!(melee(&w), mace + 2, "a mace crushes");
     // A sword cuts and stabs: Crusher does nothing for it.
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &content);
     wield(&mut w, "long_sword");
     let sword = w.state.player().melee(&content);
     let bare = sword.penetration;
@@ -123,7 +127,9 @@ fn crusher_drives_bludgeoning_blows_through_protection() {
             .penetration
     );
     // Bare hands strike.
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &content);
     assert_eq!(melee(&w), 2, "fists crush too");
 }
 

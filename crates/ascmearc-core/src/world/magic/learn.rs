@@ -49,7 +49,7 @@
 //! casting, not learning, trains Spellcraft (#1270).
 
 use super::spell::Caster;
-use crate::action::{Event, Positions};
+use crate::action::Event;
 use crate::check;
 use crate::content::{
     ActionKind, Band, Content, CreatureSpawn, Drain, MAX_SPELL_RANK, Mishap, MishapEffect,
@@ -320,13 +320,8 @@ impl World {
                 return;
             }
         }
-        let player = self.player_mut();
-        let stack = &mut player.inventory[at];
-        stack.count -= 1;
-        if stack.count == 0 {
-            player.inventory.remove(at);
-            player.equipment.after_removal(&Positions::of([at]));
-        }
+        let content = self.content.clone();
+        self.player_mut().inventory.spend(at, 1, &content);
         self.say(msg::magic::GRIMOIRE_CRUMBLES);
     }
 

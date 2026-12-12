@@ -18,8 +18,10 @@ fn arena() -> (World, ActorId, ActorId) {
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     let at = w.player_pos();
     let a = goblin(&mut w, Pos::new(at.x + 1, at.y));
     let b = goblin(&mut w, Pos::new(at.x - 1, at.y));
@@ -59,7 +61,7 @@ fn wield(w: &mut World, id: &str) {
     let me = w.player_mut();
     me.inventory.push(stack);
     let item = me.inventory.len() - 1;
-    me.equipment.put(&slots, item);
+    me.inventory.put_on(&slots, item, &content);
 }
 
 /// `foe` hurts the player by `damage` with a blow.
@@ -89,7 +91,9 @@ fn owed(w: &World) -> u32 {
 
 /// The player's description of their own `stack`, identified, in English.
 fn described(w: &mut World, item: usize) -> Vec<String> {
-    w.player_mut().inventory[item].identify();
+    w.player_mut()
+        .inventory
+        .change(item, &crate::test_support::CONTENT, |s| s.identify());
     let stack = w.state.player().inventory[item].clone();
     let content = w.content().clone();
     (w.perception().describe_item(&stack).into_iter())
@@ -211,7 +215,9 @@ fn the_wrecend_bears_a_grudge_against_each_creature_that_struck() {
     assert_eq!(grudges.get(&a).map(|g| g.hits), Some(3));
     assert_eq!(grudges.get(&b).map(|g| g.hits), Some(1));
     // Drawn, it deals 2 more a grudge to that one creature: 6 against a, 2 against b.
-    w.player_mut().inventory.clear();
+    w.player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     wield(&mut w, "wrecend");
     let player = w.state.player;
     let profile = w.state.player().melee(w.content());

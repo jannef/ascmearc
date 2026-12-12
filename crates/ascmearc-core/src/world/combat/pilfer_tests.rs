@@ -55,11 +55,12 @@ fn object(id: &str) -> Stack {
 fn equip(w: &mut World, items: &[(&str, Stack)]) {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory = items.iter().map(|(_, s)| s.clone()).collect();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(items.iter().map(|(_, s)| s.clone()).collect(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     for (i, (slot, _)) in items.iter().enumerate() {
-        me.equipment
-            .put(&[content.slot_id(slot).expect("the slot")], i);
+        me.inventory
+            .put_on(&[content.slot_id(slot).expect("the slot")], i, &content);
     }
 }
 
@@ -177,8 +178,9 @@ fn snaffle_takes_whatever_is_left_once_the_coins_are_gone() {
     let mut w = snaffling();
     let foe = kobold(&w);
     // Only the apples left loose.
-    (w.state.actors.get_mut(&foe).expect("kobold").inventory)
-        .retain(|s| CONTENT.object(s.object).id != "gold_coin");
+    (w.state.actors.get_mut(&foe).expect("kobold").inventory).edit_stacks(&CONTENT, |v| {
+        v.retain(|s| CONTENT.object(s.object).id != "gold_coin")
+    });
     rig_pilfer(&mut w, |r| r.below(100) == 10);
     strike(&mut w);
     assert_eq!(carried(&w, "apple"), 2, "the apples come away");
@@ -189,8 +191,12 @@ fn snaffle_takes_nothing_from_empty_pockets_and_says_nothing() {
     let mut w = snaffling();
     let foe = kobold(&w);
     let kobold = w.state.actors.get_mut(&foe).expect("kobold");
-    kobold.inventory.clear();
-    kobold.equipment = Default::default();
+    kobold
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    kobold
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     // A roll that would disarm and one that would take: nothing in hand, nothing loose.
     for roll in [0, 10] {
         rig_pilfer(&mut w, |r| r.below(100) == roll);

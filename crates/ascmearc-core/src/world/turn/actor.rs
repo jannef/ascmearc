@@ -18,6 +18,7 @@ use crate::equipment::Equipment;
 use crate::geom::Pos;
 use crate::hunger::Hunger;
 use crate::ident::Ident;
+use crate::inventory::Inventory;
 use crate::magic::Mods;
 use crate::noise::Heard;
 use crate::object::{Stack, Weight, weight_of};
@@ -146,11 +147,11 @@ pub struct Actor {
     /// creature's AI wait): it is still, and harder to notice (`[notice] still`). Set by each
     /// action it takes.
     pub waited: bool,
-    /// What it carries, lettered `a` on (see [`crate::object`]).
-    pub inventory: Vec<Stack>,
-    /// What of its inventory it wears and wields, by slot ([`crate::equipment`]). Others see
+    /// What it carries, lettered `a` on (see [`crate::object`]), and what of it it wears and
+    /// wields, by slot ([`crate::equipment`]), with what that does to it, summed as it changes
+    /// ([`crate::inventory`]): read through `&`, changed only through its methods. Others see
     /// what a creature wears and wields; never what else it carries.
-    pub equipment: Equipment,
+    pub inventory: Inventory,
     /// Its scores and potentials ([`crate::stats`]): from its creature type,
     /// the player's from the scenario. Known to the rules (and dev tools) for every actor; the
     /// player is shown only their own scores. Rules read them through
@@ -266,23 +267,30 @@ impl Actor {
 
     /// What everything it wears and wields does to it (their global
     /// effects, [`Mods::worn`]).
-    pub fn mods(&self, content: &Content) -> Mods {
-        Mods::worn(&self.inventory, &self.equipment, content)
+    pub fn mods(&self) -> &Mods {
+        self.inventory.worn()
+    }
+
+    /// What of its inventory it wears and wields, by slot.
+    pub fn equipment(&self) -> &Equipment {
+        self.inventory.equipment()
     }
 
     /// The vision profile (an index into [`Content::vision_profiles`]) a unique item it wears
     /// lets it see with (Vision), if any: the first.
     pub fn worn_vision(&self, content: &Content) -> Option<usize> {
-        crate::magic::worn_powers(&self.inventory, &self.equipment, content).find_map(|p| match p {
-            crate::content::Power::Vision(index) => Some(*index),
-            _ => None,
-        })
+        crate::magic::worn_powers(&self.inventory, self.equipment(), content).find_map(
+            |p| match p {
+                crate::content::Power::Vision(index) => Some(*index),
+                _ => None,
+            },
+        )
     }
 
     /// The key of what it is told when a unique item it wears wards off `status` (Ward), if one
     /// does: the item's `power.message`, a line of data (`content::data_line::ward`).
     pub fn ward(&self, content: &Content, status: StatusId) -> Option<String> {
-        self.equipment.items().find_map(|(_, item)| {
+        self.equipment().items().find_map(|(_, item)| {
             let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
             match content.unique(id)?.power.as_ref()? {
                 crate::content::Power::Ward { status: s, .. } if *s == status => {
@@ -373,7 +381,7 @@ impl Actor {
     /// Strength and Dexterity), and its stat damage. The penalties add up; no score goes
     /// below 1. Every rule that reads a score reads these.
     pub fn effective_stats(&self, content: &Content) -> Stats {
-        self.stats_with(content, &self.mods(content))
+        self.stats_with(content, self.mods())
     }
 
     /// What it adds to a check of `stat` (#1551): the modifier of its effective score and
@@ -393,8 +401,8 @@ impl Actor {
 
     /// Its own scores raised by what it wears and wields, before what its status effects,
     /// hunger, and stat damage take (the character screen marks the scores those lower).
-    pub fn raised_stats(&self, content: &Content) -> Stats {
-        self.raised_with(&self.mods(content))
+    pub fn raised_stats(&self) -> Stats {
+        self.raised_with(self.mods())
     }
 
     fn raised_with(&self, mods: &Mods) -> Stats {
@@ -489,8 +497,9 @@ impl Actor {
         let talents = match self.rare().talents.is_empty() {
             true => Vec::new(),
             false => {
-                let mods = self.talent_mods(content).into_owned();
-                let mut skills = mods.growth.skills;
+                // Borrowed: the shared mods are read, never cloned whole (#3367).
+                let mods = self.talent_mods(content);
+                let mut skills = mods.growth.skills.clone();
                 // Master of none: every trained skill counts higher.
                 if mods.growth.trained_skills != 0 {
                     let trained = self
@@ -502,10 +511,10 @@ impl Actor {
                 skills
             }
         };
-        if self.equipment.is_empty() && talents.is_empty() {
+        if self.equipment().is_empty() && talents.is_empty() {
             return Vec::new();
         }
-        let mut bonus = self.mods(content).skills().to_vec();
+        let mut bonus = self.mods().skills().to_vec();
         bonus.extend(talents);
         bonus
     }
@@ -513,8 +522,8 @@ impl Actor {
     /// Its maximum hit points: its (effective) Toughness plus [`Actor::hp_base`] plus what it
     /// wears and wields adds, at least 1. Toughness damage lowers it, as in D&D 3.5.
     pub fn max_hp(&self, content: &Content) -> i32 {
-        let mods = self.mods(content);
-        let toughness = self.stats_with(content, &mods).score(Stat::Toughness);
+        let mods = self.mods();
+        let toughness = self.stats_with(content, mods).score(Stat::Toughness);
         // A companion's grade above its type (`companion.rs`).
         let grown = self.growth_hp(content);
         let max = self.frail(
@@ -546,8 +555,8 @@ impl Actor {
     /// something that raised them leaves it no more hit points than this (a penalty passes; the
     /// hit points it keeps under one stay).
     pub fn lasting_max_hp(&self, content: &Content) -> i32 {
-        let mods = self.mods(content);
-        let toughness = self.raised_with(&mods).score(Stat::Toughness);
+        let mods = self.mods();
+        let toughness = self.raised_with(mods).score(Stat::Toughness);
         let max = self.frail(
             content,
             combat::max_hp(toughness, self.hp_base + mods.get(ItemEffect::MaxHp)),
@@ -558,8 +567,8 @@ impl Actor {
     /// Whether it has all its hit points ([`Actor::max_hp`]) and mana ([`Actor::max_mana`]),
     /// what it wears and its stats worked out once for both.
     pub fn is_whole(&self, content: &Content) -> bool {
-        let mods = self.mods(content);
-        let stats = self.stats_with(content, &mods);
+        let mods = self.mods();
+        let stats = self.stats_with(content, mods);
         let max_hp = combat::max_hp(
             stats.score(Stat::Toughness),
             self.hp_base + mods.get(ItemEffect::MaxHp),
@@ -576,8 +585,8 @@ impl Actor {
     /// percent ([`Actor::mana_scaled`]). Damage to those stats
     /// lowers it, as Toughness damage lowers the hit points.
     pub fn max_mana(&self, content: &Content) -> i32 {
-        let mods = self.mods(content);
-        let stats = self.stats_with(content, &mods);
+        let mods = self.mods();
+        let stats = self.stats_with(content, mods);
         let pool = crate::mana::max_mana(&stats, self.mana_base + mods.get(ItemEffect::MaxMana));
         self.mana_scaled(content, self.deeper_pool(content, pool))
     }
@@ -600,8 +609,8 @@ impl Actor {
     /// [`Actor::lasting_max_hp`]: its mental stats raised by what it wears and wields, not
     /// lowered by its statuses, hunger, or stat damage.
     pub fn lasting_max_mana(&self, content: &Content) -> i32 {
-        let mods = self.mods(content);
-        let stats = self.raised_with(&mods);
+        let mods = self.mods();
+        let stats = self.raised_with(mods);
         let pool = crate::mana::max_mana(&stats, self.mana_base + mods.get(ItemEffect::MaxMana));
         self.mana_scaled(content, self.deeper_pool(content, pool))
     }
@@ -644,13 +653,13 @@ impl Actor {
     /// (a duelist's parry, sword and board's shield, added to a held
     /// shield's). Its combat stance and its status effects add their Dodge and Parry.
     pub fn defence(&self, content: &Content, burden: Burden, race: Option<&RaceDef>) -> Defence {
-        let mods = self.mods(content);
+        let mods = self.mods();
         let weapon = self.weapon_item(content);
         let style = self.benefit(content, self.style(content, AttackKind::Melee, None));
         let parry_skill = self.benefit(content, self.melee_skill(content)).parry + style.parry;
         // The style's Shield bonus, or a grown hand's shield's (`extra_limbs.rs`).
         let block = self.block(content);
-        let equipped: Vec<(usize, &ObjectDef, Mods, bool)> = (self.equipment.items())
+        let equipped: Vec<(usize, &ObjectDef, Mods, bool)> = (self.equipment().items())
             .filter_map(|(slot, item)| {
                 Some((item, content.slot(slot).hand, self.inventory.get(item)?))
             })
@@ -663,7 +672,7 @@ impl Actor {
                 )
             })
             .collect();
-        let dexterity = self.stats_with(content, &mods).modifier(Stat::Dexterity);
+        let dexterity = self.stats_with(content, mods).modifier(Stat::Dexterity);
         // A piece's armour skill raises its cap (`armour_skill.rs`); Pack mule the burden's.
         let talents = self.talent_mods(content);
         let worn = (equipped.iter()).filter_map(|(_, o, m, _)| {
@@ -776,7 +785,7 @@ impl Actor {
         race: Option<&RaceDef>,
         more: i32,
     ) -> Protection {
-        let worn: Vec<&Stack> = (self.equipment.items())
+        let worn: Vec<&Stack> = (self.equipment().items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .collect();
         let base: i32 = worn.iter().map(|s| s.protection(content)).sum();
@@ -801,7 +810,7 @@ impl Actor {
     /// a tunic: none of those, #1173) is no armour, nor is a unique that counts as none
     /// (`counts_as_unarmoured`, Hǣrsceorp's, #2115). Step of the wind asks for none.
     pub fn wears_body_armour(&self, content: &Content) -> bool {
-        self.equipment.items().any(|(slot, item)| {
+        self.equipment().items().any(|(slot, item)| {
             let armour = |s: &Stack| {
                 let def = content.object(s.object);
                 let unique =
@@ -824,7 +833,7 @@ impl Actor {
         }
         let mut shield = false;
         let mut pieces = 0;
-        for (slot, item) in self.equipment.items() {
+        for (slot, item) in self.equipment().items() {
             let Some(stack) = self.inventory.get(item) else {
                 continue;
             };
@@ -847,7 +856,7 @@ impl Actor {
         &'c self,
         content: &'c Content,
     ) -> impl Iterator<Item = &'c crate::content::UniqueDef> + 'c {
-        self.equipment.items().filter_map(move |(_, item)| {
+        self.equipment().items().filter_map(move |(_, item)| {
             let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
             content.unique(id)
         })
@@ -863,10 +872,10 @@ impl Actor {
         let born = race.map_or(&[][..], |r| r.resist.as_slice());
         let def = content.creature(self.creature);
         let innate = (def.resist.iter()).chain(born).copied();
-        let worn = (self.equipment.items())
+        let worn = (self.equipment().items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .flat_map(|s| s.resists(content).iter().copied());
-        let magic = self.mods(content);
+        let magic = self.mods();
         // Talents (Elemental ward) count as gear does.
         let talents = (self
             .talent_mods(content)
@@ -943,7 +952,7 @@ impl Actor {
         race: Option<&'c RaceDef>,
     ) -> Option<Result<ObjectId, &'c Hide>> {
         let mut best: Option<(i32, ObjectId)> = None;
-        for (_, item) in self.equipment.items() {
+        for (_, item) in self.equipment().items() {
             let Some(stack) = self.inventory.get(item) else {
                 continue;
             };
@@ -998,7 +1007,7 @@ impl Actor {
     /// Where in its inventory the weapon it wields is, if any: the first hand that holds one.
     pub fn weapon_item(&self, content: &Content) -> Option<usize> {
         content.hand_slots().find_map(|slot| {
-            let item = self.equipment.get(slot)?;
+            let item = self.equipment().get(slot)?;
             let stack = self.inventory.get(item)?;
             content.object(stack.object).attack.as_ref().map(|_| item)
         })
@@ -1013,7 +1022,7 @@ impl Actor {
     /// Where in its inventory the shield it can bash with lies: the first hand that holds one.
     pub fn shield_item(&self, content: &Content) -> Option<usize> {
         content.hand_slots().find_map(|slot| {
-            let item = self.equipment.get(slot)?;
+            let item = self.equipment().get(slot)?;
             let stack = self.inventory.get(item)?;
             content.object(stack.object).bash.as_ref().map(|_| item)
         })
@@ -1116,7 +1125,7 @@ impl Actor {
     ) -> Vec<(usize, &'c ObjectDef)> {
         let mut held: Vec<usize> = Vec::new();
         for slot in content.hand_slots() {
-            let Some(item) = self.equipment.get(slot) else {
+            let Some(item) = self.equipment().get(slot) else {
                 continue;
             };
             if self.inventory.get(item).is_some() && !held.contains(&item) {
@@ -1308,7 +1317,7 @@ impl Actor {
             if def.action != ActionKind::Ready {
                 return None;
             }
-            let item = self.equipment.get(slot)?;
+            let item = self.equipment().get(slot)?;
             let object = content.object(self.inventory.get(item)?.object);
             object.launches.as_ref()?;
             object.attack.as_ref().map(|_| item)
@@ -1357,7 +1366,7 @@ impl Actor {
             if def.action != ActionKind::Ready {
                 return None;
             }
-            let item = self.equipment.get(slot)?;
+            let item = self.equipment().get(slot)?;
             let stack = self.inventory.get(item)?;
             content.fires(launcher, stack.object).then_some(item)
         })
@@ -1371,7 +1380,7 @@ impl Actor {
             if def.action != ActionKind::Ready {
                 return None;
             }
-            let item = self.equipment.get(slot)?;
+            let item = self.equipment().get(slot)?;
             let stack = self.inventory.get(item)?;
             content.object(stack.object).can_throw().then_some(item)
         })
@@ -1380,7 +1389,7 @@ impl Actor {
     /// The digging tool it has ready: the first thing it wears or wields, in
     /// slot order, that digs (a pick-axe in the Tool slot), and its power.
     pub fn dig_tool(&self, content: &Content) -> Option<(ObjectId, u16)> {
-        self.equipment.items().find_map(|(_, item)| {
+        self.equipment().items().find_map(|(_, item)| {
             let stack = self.inventory.get(item)?;
             (content.object(stack.object).dig).map(|power| (stack.object, power))
         })
@@ -1390,7 +1399,7 @@ impl Actor {
     /// wields, in slot order, that gives light carried (a lantern in the Tool slot), and where in
     /// its inventory it is. Lit or not.
     pub fn ready_light(&self, content: &Content) -> Option<usize> {
-        self.equipment.items().find_map(|(_, item)| {
+        self.equipment().items().find_map(|(_, item)| {
             let stack = self.inventory.get(item)?;
             (content.object(stack.object).carried_light).map(|_| item)
         })
@@ -1447,7 +1456,7 @@ impl Actor {
         content: &Content,
         natural: Option<&crate::content::NaturalAttack>,
     ) -> Profile {
-        let mods = self.mods(content);
+        let mods = self.mods();
         let weapon = self.weapon_item(content).map(|i| &self.inventory[i]);
         let talents = self.talent_mods(content);
         // Bare hands roll the die of their Unarmed value (#3011).
@@ -1475,7 +1484,7 @@ impl Actor {
         // Bare hands: no weapon, or a wielded thing that is none (a shield in the main hand).
         let fists = natural.is_none() && weapon.is_none_or(|s| s.attack(content).is_none());
         let benefit = self.attack_benefit(content, AttackKind::Melee, None);
-        let mut profile = Profile::melee(&attack, &self.stats_with(content, &mods)).with(&benefit);
+        let mut profile = Profile::melee(&attack, &self.stats_with(content, mods)).with(&benefit);
         profile.penetration = penetration;
         // A natural attack's own `on_hit` (a giant rat's poison), first of what a hit causes:
         // each of several natural attacks its own (`natural.rs`); bare hands carry the
@@ -1572,9 +1581,9 @@ impl Actor {
     pub fn held_blow(&self, content: &Content, item: usize) -> Option<(ObjectId, Profile)> {
         let stack = self.inventory.get(item)?;
         let attack = stack.attack(content)?;
-        let mods = self.mods(content);
+        let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Melee, Some(stack.object));
-        let mut profile = Profile::melee(&attack, &self.stats_with(content, &mods)).with(&benefit);
+        let mut profile = Profile::melee(&attack, &self.stats_with(content, mods)).with(&benefit);
         profile.penetration = content.object(stack.object).penetration;
         let penalty = content.weapon_skills().two_weapons().off;
         profile.to_hit += TwoWeapons::eased(penalty, benefit.ease_off);
@@ -1595,7 +1604,7 @@ impl Actor {
     /// of the launcher, of its ammunition, and of everything it wears and wields; and its combat
     /// stance.
     pub fn ranged(&self, content: &Content) -> Option<Profile> {
-        let mods = self.mods(content);
+        let mods = self.mods();
         let launcher = &self.inventory[self.launcher_item(content)?];
         let def = content.object(launcher.object);
         let mut attack = launcher.attack(content)?;
@@ -1604,7 +1613,7 @@ impl Actor {
         attack.strength =
             (attack.strength).map(|s| u8::try_from((i32::from(s) - draw).max(1)).unwrap_or(1));
         let benefit = self.attack_benefit(content, AttackKind::Ranged, None);
-        let mut profile = Profile::ranged(&attack, &self.stats_with(content, &mods)).with(&benefit);
+        let mut profile = Profile::ranged(&attack, &self.stats_with(content, mods)).with(&benefit);
         profile.penetration = def.penetration;
         // Added damage: the launcher's own, its affixes', the ammunition's own, its affixes'.
         profile.riders.extend(def.added);
@@ -1628,9 +1637,9 @@ impl Actor {
         let stack = self.inventory.get(item)?;
         let def = content.object(stack.object);
         let attack = stack.attack(content).filter(|_| def.can_throw())?;
-        let mods = self.mods(content);
+        let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Thrown, Some(stack.object));
-        let mut profile = Profile::thrown(&attack, &self.stats_with(content, &mods));
+        let mut profile = Profile::thrown(&attack, &self.stats_with(content, mods));
         if def.is_improvised() {
             profile = profile.improvised();
         }
@@ -1648,9 +1657,9 @@ impl Actor {
     /// and its combat stance.
     pub fn hurled(&self, content: &Content) -> Option<Profile> {
         let throw = content.creature(self.creature).throw.as_ref()?;
-        let mods = self.mods(content);
+        let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Thrown, Some(throw.object));
-        let stats = self.stats_with(content, &mods);
+        let stats = self.stats_with(content, mods);
         let mut profile = Profile::thrown(&throw.attack.attack, &stats).with(&benefit);
         mods.sharpen(&mut profile);
         Some(self.stanced(content, profile))
@@ -1671,8 +1680,8 @@ impl Actor {
         let shield = self.inventory.get(item)?.object;
         let attack = content.object(shield).bash.as_ref()?;
         let benefit = self.attack_benefit(content, AttackKind::Melee, Some(shield));
-        let mods = self.mods(content);
-        let mut profile = Profile::melee(attack, &self.stats_with(content, &mods)).with(&benefit);
+        let mods = self.mods();
+        let mut profile = Profile::melee(attack, &self.stats_with(content, mods)).with(&benefit);
         if let Some(banes) = self.shield_banes(content) {
             profile.to_hit += banes.to_hit;
         }
@@ -1710,7 +1719,7 @@ impl Actor {
     /// power's fire rides it.
     pub fn kick(&self, content: &Content) -> Profile {
         let skill = content.weapon_skills().of_role(Role::Unarmed);
-        let mods = self.mods(content);
+        let mods = self.mods();
         let talents = self.talent_mods(content);
         let mut fists = Attack::unarmed(content.unarmed_damage());
         let hands = self.fist_sides(content);
@@ -1721,7 +1730,7 @@ impl Actor {
             None => crate::dice::Dice::of(1, hands),
         };
         fists.damage = die.into();
-        let mut profile = Profile::melee(&fists, &self.stats_with(content, &mods))
+        let mut profile = Profile::melee(&fists, &self.stats_with(content, mods))
             .with(&self.benefit(content, skill));
         mods.sharpen(&mut profile);
         // Sindertread's Firewalk: the kick burns (`world/levels/firewalk.rs`).

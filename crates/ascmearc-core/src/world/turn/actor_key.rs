@@ -333,10 +333,11 @@ mod tests {
     /// (#3271): 40 bytes smaller than with the four as `String`s (1,016 bytes); with the rare
     /// fields in their block (`actor_rare.rs`), 416 bytes; with its key's second and counter in
     /// one word (24 bytes, not 32), its patrol, equipment, and the moment it froze packed
-    /// (#3354), 376.
+    /// (#3354), 376; with the sum of what it wears kept behind one pointer, `None` while that is
+    /// nothing (#3369), 384.
     #[test]
     fn an_actor_keeps_its_ids_in_pointers() {
         assert!(std::mem::size_of::<ActorKey>() <= 24);
-        assert!(std::mem::size_of::<crate::world::Actor>() <= 376);
+        assert!(std::mem::size_of::<crate::world::Actor>() <= 384);
     }
 }

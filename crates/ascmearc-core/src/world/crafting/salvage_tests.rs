@@ -63,8 +63,10 @@ fn world(kobold: bool, seed: u64) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in ["metalcraft", "woodcraft", "jewelcraft"] {
         train(&mut w, id, None);
@@ -128,7 +130,9 @@ fn staff(w: &World) -> Stack {
 /// What `make` makes, in the pack's first place.
 fn give(w: &mut World, make: impl FnOnce(&World) -> Stack) {
     let stack = make(w);
-    w.player_mut().inventory.insert(0, stack);
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
 }
 
 fn pack(w: &World) -> Vec<String> {
@@ -487,8 +491,9 @@ fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
     let mut w = world(false, 3);
     let (sword, staff) = (object(&w, "long_sword"), object(&w, "quarterstaff"));
     let loaf = super::work_on::rotting_loaf(&w);
-    let pack = &mut w.player_mut().inventory;
-    pack.extend([loaf, Stack::one(sword), Stack::one(staff)]);
+    (w.player_mut().inventory).edit_stacks(&crate::test_support::CONTENT, |pack| {
+        pack.extend([loaf, Stack::one(sword), Stack::one(staff)]);
+    });
     w.apply(&Action::Salvage { item: 1 });
     assert!(
         said(&w, "Your loaf of bread has rotted away."),

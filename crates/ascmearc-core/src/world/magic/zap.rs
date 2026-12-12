@@ -37,7 +37,7 @@ impl Actor {
             if def.action != ActionKind::Ready {
                 return None;
             }
-            let item = self.equipment.get(slot)?;
+            let item = self.equipment().get(slot)?;
             let stack = self.inventory.get(item)?;
             content.object(stack.object).wand.map(|_| item)
         })
@@ -59,7 +59,7 @@ impl World {
         if stack.charges_left(&content) == Some(0) {
             self.say(msg::magic::NOTHING_HAPPENS);
             // Now the player knows it is empty.
-            self.player_mut().inventory[item].identify_charges(&content);
+            (self.player_mut().inventory).change(item, &content, |s| s.identify_charges(&content));
             return Spent::Nothing;
         }
         let casts = i64::from(content.spell(wand.spell).casts);
@@ -76,11 +76,14 @@ impl World {
     /// so: "You zap the oak wand." A wand type used for the first time is identified: "It is a
     /// wand of fireball."
     pub(super) fn use_charge(&mut self, item: usize) {
-        let Some(stack) = self.player_mut().inventory.get_mut(item) else {
+        if item >= self.state.player().inventory.len() {
             return;
-        };
-        stack.use_charge();
-        let wand = stack.clone();
+        }
+        let content = self.content.clone();
+        let wand = (self.player_mut().inventory).change(item, &content, |stack| {
+            stack.use_charge();
+            stack.clone()
+        });
         let title = self.lore().title_phrase(&wand);
         self.say(Msg::new(msg::magic::ZAP).role("what", title));
         if self.learn_scroll(wand.object) {

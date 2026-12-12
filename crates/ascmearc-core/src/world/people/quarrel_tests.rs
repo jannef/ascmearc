@@ -291,11 +291,9 @@ fn dagger_thrown_at_the_scholar(rolled: Rolled) -> World {
     let mut w = given();
     let dagger = w.content().object_id("dagger").expect("dagger");
     let content = w.content().clone();
-    crate::object::add_to_inventory(
-        w.state.inventory_mut(),
-        crate::object::Stack::one(dagger),
-        &content,
-    );
+    w.state
+        .inventory_mut()
+        .add(crate::object::Stack::one(dagger), &content);
     let item = (w.state.player().inventory.iter())
         .position(|s| s.object == dagger)
         .expect("the dagger");

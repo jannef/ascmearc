@@ -919,7 +919,11 @@ fn a_loaded_run_eats_as_the_saved_one_does() {
 fn rotting_with_a_remedy(shows: bool) -> World {
     let mut w = world("pantry");
     let root = object(&w, "angelica_root");
-    w.player_mut().inventory.insert(0, Stack::new(root, 2));
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| {
+            v.insert(0, Stack::new(root, 2))
+        });
     run(&mut w, "infect:grave_rot");
     if shows {
         let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");

@@ -1170,7 +1170,7 @@ no sample. `Content::music()` is `Pieces`: each `MusicPiece` (its id, its `packe
 
 | Module | What |
 |---|---|
-| `load.rs` | the folder: the files paired by stem, each piece compiled, its halves joined, packed (its patches found and its voices counted by `pack`), and its size held; every error naming its file, and its line where it has one |
+| `load.rs` | the folder: the files paired by stem, each piece compiled, its halves joined, packed (its patches found and its voices counted by `pack`), and its size held; every error naming its file, and its line where it has one; or a piece packed at build time taken ("Packed at build time"), and `prepack`, which packs them |
 | `file.rs` | `PerformanceFile`, a piece's `.toml`: its `[score]` and `[play]` halves, and `PerformanceFile::join` ("The performance file"); `cargo xtask music` reads a piece with it too |
 | `voices.rs` | `place`: `pack`'s voice refusals placed in the piece's texts ("The voice count") |
 | `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run; `"death"`, the death screen is open) and a `piece`; a place at most once, and unknown fields and places refused; or of a `performer` (a creature type), its `instrument` (a terrain), its `loudness` (a noise's, 1 to 300), and a `piece` (`Performer`, #2457: "A piece placed in the world"), a creature type once, its creature and terrain found once they are loaded (`Pieces::resolve`, from `Content::load`); a content without them (the campaign left out, or a typo) loads, and the performer plays nowhere, with a warning (`Pieces::warnings`). Optional: with no cue nothing plays |
@@ -1230,6 +1230,30 @@ partials) and the fixture's `sine`. With them the Vorspiel's peak is 63 and the 
 looped from bar 1 on `data/sounds/organ.toml`'s `portative`, a patch in a file of its own (a
 patch may stand in any sounds file): peak 6, 11.28 planning voices. The organist plays it
 ("A piece placed in the world").
+
+### Packed at build time
+
+The embedded content's pieces can be compiled, checked, and packed once, at build time (#3370):
+ascmearc-assets' `packed-music` feature makes its build script (`crates/ascmearc-assets/packed_music.rs`)
+run `music::prepack` over `assets/music/` (the test world's too with `showcase`): the loader
+above, every check made, giving each piece as a `Prepacked`, its `MusicPiece` and warnings with
+`key`, a 64-bit FNV-1a hash of every text it was packed from (its `.abc` and `.toml`,
+`defaults.toml`, `limits.toml`, and every file of the sounds' table, the patches and the mix).
+The script writes the bytes into `OUT_DIR` and `ascmearc_assets::files()` hands them to the load
+(`ContentFiles::insert_prepacked`). For each piece the loader takes the one whose `key` is the
+hash of the texts it is loading the piece from, as it is; any other piece (a mod's file, or one
+under the sounds, a content directory's, a test's edit) is compiled at load as above. The
+checks that read every piece (the patches, the cues, `music_kib`) run at load either way.
+
+- **An error** fails the build with the load's message, its file and line
+  (`error: music/x.abc: 9: ...`), since it is the same code.
+- **Off by default**: the build script then builds ascmearc-core a second time, for the host
+  (docs/dev/merging.md "One build of ascmearc-core"). The game's `packed-music` feature forwards
+  it; `cargo xtask web` turns it on. Without it the load compiles every piece, as a mod's.
+- **Tests**: `content/music/prepack_tests.rs` (a piece packed ahead is taken, a changed score or
+  sound file is compiled again, the build's refusal is the load's), and ascmearc-assets'
+  `the_music_packed_at_build_time_is_the_loads`, run with `cargo test -p ascmearc-assets
+  --features packed-music` (the embedded pieces equal a load-time pack of the same files).
 
 ### The performance file
 

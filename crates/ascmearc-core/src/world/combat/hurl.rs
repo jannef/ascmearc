@@ -31,7 +31,7 @@
 
 use super::fight::{End, Guard, Verb, Words, attack_message};
 use super::shoot::Flight;
-use crate::action::{AttackKind, Event, Positions};
+use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::{ActionKind, Content, CreatureId, DamageTypeId, ObjectId, Throw};
 use crate::fov::radius2;
@@ -122,11 +122,7 @@ impl World {
         let Some(at) = supply_at(me, object) else {
             return;
         };
-        me.inventory[at].count -= 1;
-        if me.inventory[at].count == 0 {
-            me.inventory.remove(at);
-            me.equipment.after_removal(&Positions::of([at]));
-        }
+        me.inventory.spend(at, 1, &self.content);
     }
 }
 
@@ -135,7 +131,7 @@ impl World {
 fn supply_at(actor: &Actor, object: ObjectId) -> Option<usize> {
     (0..actor.inventory.len())
         .rev()
-        .find(|&i| actor.inventory[i].object == object && !actor.equipment.holds(i))
+        .find(|&i| actor.inventory[i].object == object && !actor.equipment().holds(i))
 }
 
 /// The throw of `attacker`'s type, if an attack of `kind` made `with` an object was one.

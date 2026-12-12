@@ -88,12 +88,7 @@ fn form_adds_its_table_to_base_scores() {
         .expect("a bear's table")
         .stats[Stat::Dexterity]
         .min();
-    let raised = i32::from(
-        w.state
-            .player()
-            .raised_stats(&content)
-            .score(Stat::Dexterity),
-    );
+    let raised = i32::from(w.state.player().raised_stats().score(Stat::Dexterity));
     shape(&mut w, "bear_form");
     let shaped = w
         .state

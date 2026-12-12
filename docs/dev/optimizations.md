@@ -40,8 +40,35 @@ branch on GitHub so the code can be found again.
   no field, was within ±2 % on every row (and its first form read generation +5 to +10 %, gone
   after one change of form). A no-op control, one `#[inline(never)]` on code the rows never run,
   was within ±1 % but for one worst turn. Before adding a state field, measure it alone.
+  On #3363 (after O12, #3357, read every turn row 2 to 4 % slower) callgrind on `bench-turns
+  hub delf` read +2.8 % instructions with nothing of O12's own on the profile (its checks, a
+  few thousand instructions): `BTreeSet` iterators and sorts elsewhere had moved out of line.
+  O12's five call sites put back on `Actors::set_pos` read +0.2 %; `#[cold]` or `#[inline]` /
+  `#[inline(never)]` on its wrapper changed nothing. The crossing reported by the index
+  (`Actors::step`) read +1.3 % and put `delf` and `long` back to before O12 in time, while
+  `walk`, `hub`, `vast`, `world`, and `forest` stayed 2 to 4 % over it. Profile instruction
+  counts before calling a turn row's few percent a cost of the new code.
 
 ## Rejected
+
+### The worn sum kept lazily, keyed by a copy of the equipment (#3369, PR #3376), 2026-12-12
+
+- **Tried:** `Actor::mods` built a whole `Mods` (`Mods::worn`) on every read. PR #3376 kept the
+  sum in a `OnceLock<Box<_>>` on an `Inventory` that read and wrote as its `Vec<Stack>` through
+  `Deref`/`DerefMut`: every `DerefMut` dropped the sum, and a read checked a clone of the
+  equipment and the content's address against what the sum was built for, building afresh on a
+  miss. A first form, a `Mutex<Option<Arc<Mods>>>` keyed by a global write counter, was dropped in
+  the same PR: its hit path's lock and reference counts cost about what the build did (arena avg
+  turn +2.6 %, walk +3.3 %, measured).
+- **Measured (on Linux, under the measurement lock, main and branch alternated, 3 runs each,
+  `bench-turns`):** rests arena **−8.4 %**, walk **−7.4 %**, delf −2 %; the average turn arena
+  +0.5 % (noise), delf **−1.5 %**, walk **+1.2 %** (worse, in every run). Callgrind: `Mods::worn`'s
+  share of `World::apply` from 3.55 / 3.01 / 1.74 % (arena / delf / walk) to 1.02 / 0.74 / 0.34 %.
+- **Rejected (by the owner) because** of its caching rules: a sum kept by a key (a copy of the
+  equipment, the content's address) and dropped by every mutable borrow of the list, rather than
+  one inventory whose few changing paths keep the sum right. Built instead (#3369): `Inventory`
+  (`inventory.rs`) with private stacks, equipment, and sum, changed only through its methods,
+  each summing again when what is worn changes (docs/dev/equipment.md "The inventory").
 
 ### The GPU visual light, a slice at a time (#2544; built whole instead), 2026-12-12
 

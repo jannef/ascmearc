@@ -1023,7 +1023,7 @@ mod tests {
         let player = world.state().player();
         let s = start(&CONTENT, "human,male,ranger", 1);
         // The ranger's kit, first, then the world's rations; its dried meat joins the kit's.
-        assert_eq!(player.equipment, s.kit.equipment);
+        assert_eq!(*player.equipment(), s.kit.equipment);
         let count = |name: &str| {
             (player.inventory.iter())
                 .filter(|st| st.object == id(name))
@@ -1055,7 +1055,7 @@ mod tests {
         }
         let showcase = World::new(CONTENT.clone(), "showcase", None).expect("showcase");
         assert_eq!(
-            showcase.state().player().inventory,
+            *showcase.state().player().inventory,
             [Stack::one(id("lantern"))]
         );
         // A chosen character in the showcase starts with the kit: there is no pack on top.
@@ -1068,7 +1068,7 @@ mod tests {
             stacks.iter().map(|s| (s.object, s.count)).collect()
         };
         assert_eq!(goods(&kitted.state().player().inventory), goods(&kit.items));
-        assert_eq!(kitted.state().player().equipment, kit.equipment);
+        assert_eq!(*kitted.state().player().equipment(), kit.equipment);
     }
 
     #[test]
@@ -1143,7 +1143,7 @@ mod tests {
             .slot_ids()
             .find(|(_, s)| s.id == "tool")
             .expect("a tool slot");
-        let item = player.equipment.get(tool.0).expect("a tool");
+        let item = player.equipment().get(tool.0).expect("a tool");
         assert_eq!(player.inventory[item].object, id("pick_axe"));
     }
 

@@ -277,7 +277,7 @@ impl World {
         };
         // Toughness as what the player wears raises it, but not as a status effect lowers it:
         // the penalty passes, these hit points stay.
-        let toughness = (self.state.player().raised_stats(content)).modifier(Stat::Toughness);
+        let toughness = (self.state.player().raised_stats()).modifier(Stat::Toughness);
         (race_hp / 2 + toughness).max(1)
     }
 

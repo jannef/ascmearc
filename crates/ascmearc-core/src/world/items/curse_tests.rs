@@ -112,9 +112,7 @@ fn cursed(w: &World, object: &str, id: &str, value: i32) -> Stack {
 
 /// Puts `stack` in the player's pack; its letter's position.
 fn carry(w: &mut World, stack: Stack) -> usize {
-    let pack = &mut w.player_mut().inventory;
-    pack.push(stack);
-    pack.len() - 1
+    w.player_mut().inventory.push(stack)
 }
 
 fn letter(i: usize) -> String {
@@ -133,7 +131,7 @@ fn gold(w: &World) -> u32 {
 }
 
 fn worn(w: &World, item: usize) -> bool {
-    w.state().player().equipment.holds(item)
+    w.state().player().equipment().holds(item)
 }
 
 #[test]
@@ -157,7 +155,7 @@ fn the_curses_work_their_effects_the_other_way() {
     // Plodding: steps cost more, at most double.
     let boots = carry_cursed(&mut w, "leather_boots", "plodding", 10);
     run(&mut w, &format!("equip:feet:{}", letter(boots)));
-    let mods = w.state().player().mods(&content);
+    let mods = w.state().player().mods();
     assert_eq!(mods.get(Effect::MoveSpeed), -10);
     assert_eq!(crate::magic::mods::faster(1000, -10), 1100);
     assert_eq!(
@@ -224,7 +222,7 @@ fn a_bound_thing_will_not_come_off_and_refusing_takes_no_time() {
     assert!(out.took_turn);
     let pack = &w.state().player().inventory;
     assert_eq!(pack.len(), 1, "only the cursed ring is left");
-    assert!(w.state().player().equipment.holds(0));
+    assert!(w.state().player().equipment().holds(0));
     // The other ring goes on the other hand as ever.
     assert!(
         texts(&w)
@@ -255,7 +253,7 @@ fn a_cursed_weapon_thrown_leaps_into_the_main_hand() {
         "The dagger twists in your grip and will not leave your hand."
     );
     let main = w.content().hand_slots().next().expect("main hand");
-    assert_eq!(w.state().player().equipment.get(main), Some(dagger));
+    assert_eq!(w.state().player().equipment().get(main), Some(dagger));
     assert!(!worn(&w, sword), "the sword is back in the pack");
     let content = w.content().clone();
     let stack = &w.state().player().inventory[dagger];
@@ -452,7 +450,7 @@ fn a_cursed_two_hander_is_paid_for_once() {
     let main = w.content().hand_slots().collect::<Vec<_>>();
     assert!(
         main.iter()
-            .all(|&s| w.state().player().equipment.get(s) == Some(sword))
+            .all(|&s| w.state().player().equipment().get(s) == Some(sword))
     );
     assert_eq!(w.cursed_worn(), 1);
     let out = run(&mut w, "ask:E:decurse");
