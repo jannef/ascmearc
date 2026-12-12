@@ -15,8 +15,10 @@ A cell's light is the sum of:
 - the level's **ambient** light (zero in most [dungeons](dungeons.md), so they are dark),
 - **[sunlight](sun.md#the-suns-path), [moonlight](sun.md#moonlight), and [sky light](sun.md#sky-light)** under the open sky, dimmed by [clouds](weather.md#clouds-and-light) (see
   [Sun, moon, and sky](sun.md) and [Weather](weather.md)),
-- every **light source** that reaches the cell, and
-- a little **bounced** light.
+- every **light source** that reaches the cell.
+
+Light does not bounce: a cell just past a light's reach is dark, however bright the floor beside
+it.
 
 A [special room](special-rooms.md) can change that. A [shadowed room](special-rooms.md#room-shadowed)
 drains all of it, and a [sanctuary](special-rooms.md#room-sanctuary) adds a faint warm glow of its
@@ -65,13 +67,6 @@ own light counts too: a kobold's torch lights up whoever creeps toward it. The P
 [Inner light](horoscope.md#talent-inner-light) and the profane gift
 [Ember-veined](profane-gifts.md#talent-ember-veined) are faint glows, but glows all the same: their
 bearer is always a beacon, if only a dim one.
-
-## Bounce
-
-Surfaces reflect a little light. Lit floor and walls glow faintly into the cells next to them, in a
-tint that depends on the surface: a grassy meadow bounces green-yellow, [water](terrain.md#water)
-bounces blue. Bounce never crosses a wall, reaches only three cells from the surface, and is never
-more than about an eighth of the direct light.
 
 ## Walls
 

@@ -51,6 +51,7 @@ fn done(w: &mut World, quests: &[&str]) {
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
     w.state.quests = serde_json::from_str(&json).expect("quests");
+    w.state.quests.rebuild(&w.content);
 }
 
 fn bonus(w: &World, town: &str) -> u32 {

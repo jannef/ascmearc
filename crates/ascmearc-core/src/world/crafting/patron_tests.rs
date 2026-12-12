@@ -184,7 +184,7 @@ fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
             .objective
             .starts_with("Your patron wants you to bring them a Fine ")
     );
-    assert!(w.state.quests.records.is_empty());
+    assert!(w.state.quests.records().next().is_none());
     // Kept by its keys (the work, the patron, their words): it reads the same once loaded.
     assert!(logged.name.starts_with("Commission: a"), "{}", logged.name);
     assert!(logged.offer.contains("Fine or better"), "{}", logged.offer);
@@ -241,7 +241,10 @@ fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
         "the plain one kept"
     );
     assert!(w.perception().commission().is_none());
-    assert!(w.state.quests.records.is_empty(), "counted as no quest");
+    assert!(
+        w.state.quests.records().next().is_none(),
+        "counted as no quest"
+    );
     // The next at once.
     act(&mut w, "chat:E");
     assert!(spoke(&w).contains("Fine or better"), "{}", spoke(&w));

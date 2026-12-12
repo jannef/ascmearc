@@ -6,7 +6,6 @@ use crate::action::{AttackKind, Event};
 use crate::content::{ActionKind, Content, ContentFiles};
 use crate::geom::{Dir, Pos};
 use crate::noise::{Heard, SoundKind, Volume};
-use crate::perception::Perception;
 use crate::test_support::{known, noticed, run, said};
 use crate::world::allies::ally::AllySource;
 use crate::world::creatures::ai::Route;
@@ -70,7 +69,7 @@ fn with_kobold(map: &str, at: Pos, player: Pos) -> (World, ActorId) {
 
 /// The player's perception, computed afresh.
 fn look(w: &mut World) {
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 /// Actor `actor` suffers status `id` (afresh, if it already does).

@@ -942,16 +942,14 @@ impl World {
             world.take_scenario_picks(&own)?;
             // Stamina full again by what the picks made of it (a Toughness gift, Deep lungs).
             world.hold_everyones_pool();
-            *world.perception =
-                Perception::compute(&world.state, &world.content, &mut world.lights);
+            *world.perception = world.computed_perception();
         }
         if world.started_with_kit() {
             world.take_creation(&own)?;
             world.tell_background();
             world.player_mut().mana = world.state.player().max_mana(&world.content);
             world.hold_everyones_pool();
-            *world.perception =
-                Perception::compute(&world.state, &world.content, &mut world.lights);
+            *world.perception = world.computed_perception();
             world
                 .perception
                 .remember_in(&mut world.state, &world.content);
@@ -1423,6 +1421,8 @@ impl World {
             actor.inventory.sum(&content);
         }
         character::stat_training::schedule(&mut state, &content);
+        // What the quests protect, never saved (`Quests::protected`).
+        state.quests.rebuild(&content);
         state.refresh_heavens(&content);
         // A world-sized level's actors are indexed by chunk too (`actors.rs`).
         let chunked: Vec<String> = (state.levels.iter())
@@ -1433,7 +1433,11 @@ impl World {
             state.actors.chunk_level(id);
         }
         let mut lights = LightCache::default();
-        let perception = Box::new(Perception::compute(&state, &content, &mut lights));
+        // The snow cover of the moment, for the first look (`world/levels/snow.rs`).
+        let mut ice_curves = levels::ice_curve::IceCurves::default();
+        levels::snow::bring_cover(&mut ice_curves, &state, &content);
+        let cover = ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
+        let perception = Box::new(Perception::compute(&state, &content, &mut lights, &cover));
         perception.remember_in(&mut state, &content);
         let time = state.time;
         let player = state.player;
@@ -1447,7 +1451,7 @@ impl World {
             chunk_cache: Default::default(),
             worker: Default::default(),
             ice_ticked: None,
-            ice_curves: Default::default(),
+            ice_curves,
             labels,
             said: 0,
             working: false,
@@ -1792,6 +1796,11 @@ impl World {
         debug_assert!(
             self.state.actors.values().all(Actor::rare_is_tight),
             "an actor holds an empty block of rare fields"
+        );
+        // A quest record changed past `Quests::edit` would leave the protected set behind.
+        debug_assert!(
+            self.state.quests.protected_is_fresh(&self.content),
+            "the quests' protected objects are stale"
         );
         // Every change to what an actor wears sums it again (`inventory.rs`).
         debug_assert!(

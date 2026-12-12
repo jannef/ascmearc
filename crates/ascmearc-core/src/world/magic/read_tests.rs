@@ -150,8 +150,7 @@ fn every_builtin_scroll_can_be_read() {
     base.state
         .current_mut()
         .set_pile(Pos::new(2, 1), vec![stack]);
-    *base.perception =
-        crate::perception::Perception::compute(&base.state, &base.content, &mut base.lights);
+    *base.perception = base.computed_perception();
     for object in (0..content.object_defs().len()).map(|i| ObjectId(i as u16)) {
         let def = content.object(object);
         if content.item_class(def.class).id != "scrolls" || !def.id.starts_with("scroll_of_") {

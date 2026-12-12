@@ -124,6 +124,7 @@ fn plain(content: &Content, id: &str, kind: LevelKind, terrain: Grid<TerrainId>)
         places: Default::default(),
         regions: Vec::new(),
         rooms: Vec::new(),
+        folk: Default::default(),
         pervading: None,
         shops: Vec::new(),
         exit: None,

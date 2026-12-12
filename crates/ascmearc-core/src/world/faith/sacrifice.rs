@@ -93,8 +93,8 @@ pub(crate) fn offerings_lie(
     if content.piety().is_none_or(|p| p.sacrifice.is_none()) {
         return false;
     }
-    let quest = crate::world::combat::item_damage::quest_objects(content, quests);
-    (pile.iter()).any(|s| judge(content, faith, &quest, s).is_some())
+    let quest = quests.protected();
+    (pile.iter()).any(|s| judge(content, faith, quest, s).is_some())
         || living.is_some_and(|c| judge_living(content, faith, c).is_some())
 }
 
@@ -111,7 +111,7 @@ impl World {
         let piety = content.piety()?;
         let rules = piety.sacrifice.as_ref()?;
         let faith = hearer.asks.filter(|_| hearer.worships)?;
-        let quest = self.quest_objects();
+        let quest = self.quest_objects().clone();
         let pile = self.state.current().objects_at(at).to_vec();
         let mut worth: u64 = 0;
         let mut gravest: Option<Offence> = None;

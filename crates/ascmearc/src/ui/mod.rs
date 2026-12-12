@@ -106,6 +106,7 @@ mod settle;
 mod sign_screen;
 mod skills_screen;
 mod slow_eyes;
+mod snow;
 mod sounds;
 mod spell_glow;
 mod spells;
@@ -466,8 +467,9 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// Only visible terrain without objects or traps animates. Visible cells keep
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
-/// light ([`Console::tilt`]); a surface's is not. Char and then blood the player knows of tint its cell first
-/// ([`scorch::charred`], [`blood::stained`]), unless `show_blood` is off.
+/// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
+/// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
+/// unless `show_blood` is off.
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -477,6 +479,7 @@ fn draw_map(
 ) {
     let covered = &key.covered;
     let content = view.content();
+    let snow_def = content.climate().snow();
     let (ox, oy) = (grid.level_origin.x, grid.level_origin.y);
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
@@ -502,6 +505,7 @@ fn draw_map(
             let band = chest.and_then(|c| content.chests().bands.get(c.band));
             let trap = (view.trap(p).filter(|_| chest.is_none())).map(|t| content.trap(t));
             let stain = view.blood(p).filter(|_| show_blood);
+            let snow = snow_def.map(|def| (view.snow(p), def));
             let char = view.scorch(p).filter(|_| show_blood);
             let zone = view.zone_at(p);
             // A seal gate or stone in its mark's colour (`content/seal.rs`).
@@ -530,6 +534,11 @@ fn draw_map(
                     None => def.tint,
                 };
                 let bg = ground_tint::tinted(view.bg(p, t), tint, p);
+                // Snow first, the char and the blood over it (`snow.rs`).
+                let (fg, bg) = match snow {
+                    Some((mm, def)) => snow::covered((fg, bg), mm, def, over),
+                    None => (fg, bg),
+                };
                 let (fg, bg) = match char {
                     Some(char) => scorch::charred((fg, bg), char, wall, over),
                     None => (fg, bg),

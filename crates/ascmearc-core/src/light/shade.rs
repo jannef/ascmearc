@@ -22,7 +22,7 @@
 //! read against a fresh march.
 
 use super::Sky;
-use super::bounce::Area;
+use super::area::Area;
 use super::sun::March;
 use crate::chunk::{CHUNK, CHUNK_CELLS, Chunk};
 use crate::content::{Content, TerrainId};

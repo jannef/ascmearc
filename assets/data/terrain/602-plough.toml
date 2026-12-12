@@ -8,7 +8,6 @@ glyph = "≡"
 fg = "#94744c"
 bg = "#2a1f12"
 tint = 0.08
-bounce = "#c4a47c"
 # Clods and furrows: a little slow.
 move_cost = 120
 step_noise = 80

@@ -4,6 +4,8 @@
 [[terrain]]
 id = "burning_web"
 name = "burning web"
+# Fire melts the snow.
+snow = 0
 description = "Strands of web curl and blaze, dropping burning threads."
 glyph = "\""
 fg = "#ffb050"

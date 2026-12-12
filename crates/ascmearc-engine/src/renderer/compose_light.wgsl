@@ -9,14 +9,13 @@
 //   in alpha the intensity gain the shading applies), which every shader that lights by the map
 //   reads (`lighting.wgsl`).
 //
-// A cell's light is its base light (ambient, bounce, what is not a light of the table) and the
+// A cell's light is its base light (ambient, what is not a light of the table) and the
 // sky's (the sun's under the cloud shadows, less a creature's shadow line), with the table's
 // lights that reach it: each one's colour times its falloff at the cell's centre, the cell's
 // share, its modulation, and what the creatures in its way keep of it (`light_way`). All of
-// that eases in where the game's light rose (`light_ease`). Then the flashes' bounce light by
-// their fade, and the lights the darkening leaves alone (they never ease). In dynamic light the table's lights
-// are left out of the open cells, which `lighting.wgsl::sources_at` lights per pixel; walls take
-// them here, flat, in both modes.
+// that eases in where the game's light rose (`light_ease`). Then the lights the darkening leaves
+// alone (they never ease). In dynamic light the table's lights are left out of the open cells,
+// which `lighting.wgsl::sources_at` lights per pixel; walls take them here, flat, in both modes.
 
 // `LightParams` in `frontend/layers.rs`, as `bytes::compose` packs it.
 struct ComposeParams {
@@ -25,12 +24,10 @@ struct ComposeParams {
     // The share of light the spells' darkening keeps, and slow eyes' factor.
     keep: f32,
     eyes: f32,
-    // The share of the flashes' bounce light drawn.
-    bounce_fade: f32,
     // The visual time the running ease began, and how long it takes.
     ease_start: f32,
     ease_seconds: f32,
-    // `FLICKER`, `DYNAMIC`, `SKY`, `BOUNCE`, `EASE`, `CLOUDS`, `CLOUDS_MOVE`.
+    // `FLICKER`, `DYNAMIC`, `SKY`, `EASE`, `CLOUDS`, `CLOUDS_MOVE`.
     switches: u32,
     // The frame's visual time, in seconds (the frame's own parameters are the vertex stages').
     time: f32,
@@ -47,16 +44,14 @@ struct ComposeParams {
 @group(1) @binding(0) var<uniform> compose_params: ComposeParams;
 @group(1) @binding(1) var light_base: texture_2d<f32>;
 @group(1) @binding(2) var light_sky: texture_2d<f32>;
-@group(1) @binding(3) var light_bounce: texture_2d<f32>;
-@group(1) @binding(4) var light_ease: texture_2d<f32>;
+@group(1) @binding(3) var light_ease: texture_2d<f32>;
 
 const FLICKER: u32 = 1u;
 const DYNAMIC: u32 = 2u;
 const SKY: u32 = 4u;
-const BOUNCE: u32 = 8u;
-const EASE: u32 = 16u;
-const CLOUDS: u32 = 32u;
-const CLOUDS_MOVE: u32 = 64u;
+const EASE: u32 = 8u;
+const CLOUDS: u32 = 16u;
+const CLOUDS_MOVE: u32 = 32u;
 
 const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 const TAU: f32 = 6.2831853;
@@ -301,10 +296,6 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             lights += lit;
             weight += vec2(mods.a, 1.0) * (lit.r + lit.g + lit.b);
         }
-    }
-    if switched(BOUNCE) {
-        steady += textureLoad(light_bounce, t, 0).rgb
-            * (compose_params.bounce_fade * compose_params.keep * compose_params.eyes);
     }
     weight += vec2(steady.r + steady.g + steady.b);
     let gain = select(1.0, weight.x / weight.y, weight.y > 0.0);

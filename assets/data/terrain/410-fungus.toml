@@ -8,5 +8,4 @@ glyph = '"'
 fg = "#70e8a8"
 ground = "floor"
 light = "fungus"
-bounce = "#90ffc0"
 glow = 0.25

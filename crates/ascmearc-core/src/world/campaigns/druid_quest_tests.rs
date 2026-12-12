@@ -105,6 +105,7 @@ fn rats_killed_before_the_giving_still_count() {
     let mut w = town("warrior");
     w.state.quests =
         serde_json::from_str(r#"{"kills": {"cealdhlaw:1": {"rat": 5}}}"#).expect("quests");
+    w.state.quests.rebuild(&w.content);
     act(&mut w, "ask:E:quest-barrow_rats ask:E:quest-barrow_rats");
     assert_eq!(
         w.quests().record("barrow_rats").map(|r| r.completed),

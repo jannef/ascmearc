@@ -34,6 +34,7 @@ fn put_player(world: &mut World, at: Pos) {
 fn ask_peran(world: &mut World) {
     let json = r#"{"records": {"gnome_letter": {"stage": "done", "completed": 1}}}"#;
     world.state.quests = serde_json::from_str(json).expect("quests");
+    world.state.quests.rebuild(&world.content);
     put_player(world, PERAN.step(Dir::W));
     act(world, "ask:E:quest-gnome_reply");
     let stage = world.state.quests.record("gnome_reply").map(|r| r.stage);

@@ -67,7 +67,7 @@ pub(in crate::world) fn cast_at(
     let kobold = w.state.actors.get_mut(&target).expect("the kobold");
     kobold.pos = Pos::new(here.x + tx, here.y + ty);
     kobold.hp = 10_000;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let at = Pos::new(here.x + dx, here.y + dy);
     let out = w.apply(&Action::Cast("arcane_bolt".into(), Some(at)));
     let strikes = (out.events.iter())

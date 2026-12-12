@@ -871,7 +871,7 @@ id on another rarity than unique, and a unique without its id.
   `light_blind`, none while one is worn) is what the perception's sight, `glare.rs`, and the
   rest's watch read, and `World::sees_flash` passes the wearer by (Flare's `only_sighted`).
   `World::out_of_the_dark` (the wearer's and the target's cells on the current level, by
-  `sight::light` with the normal eye, bounce too) is asked in `World::resolve` (a fair blow, shot,
+  `sight::light` with the normal eye) is asked in `World::resolve` (a fair blow, shot,
   or throw) and `cast.rs::spell_attack` (`attack` and `touch` resolutions): `to_hit` added,
   `World::caught_in_light` takes Dexterity and Dodge off the target's Defence (`surprise.rs`'s
   `FLAT_FOOTED`), and `sneaks` is asked as if unaware; nothing else of surprise. No
