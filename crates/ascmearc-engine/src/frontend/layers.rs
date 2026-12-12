@@ -372,49 +372,71 @@ pub struct GridAnim {
     pub glint: f32,
 }
 
-/// The visual light of the map console, in one of two modes (the client's setting).
+/// How the map console reads its light (the client's settings).
 ///
-/// - [`Light::Grid`], basic light: one value a cell, which the shader interpolates between
-///   the open cells' centres.
-/// - [`Light::Sources`], dynamic light: the same grid for the light that is not one of its
-///   point sources (ambient, the sky, bounce, darkvision's glow, walls' light, the sources past
-///   [`MAX_LIGHTS`]), and the point sources themselves, which the shader sums per pixel with
-///   the gameplay falloff. A source lights only cells the grid marks lit and its bit in
-///   [`LightSources::reach`] names, weighed between cells as the grid's light is: the visual
-///   light never lights a cell the game calls dark.
-///
-/// The host builds the lit pipelines (the map, the particles) for both modes when it starts,
-/// and draws with the one the last light given asks for.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Light {
-    Grid(LightGrid),
-    Sources(LightSources),
+/// The renderer keeps a pipeline of the map's console for each, built when it is made, and
+/// draws with the one the frame's [`LightParams::mode`] asks for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LightMode {
+    /// A pixel takes its own cell's light as it is: one read, nothing between cells (the
+    /// lowest graphics quality).
+    Flat,
+    /// One value a cell, which the shader interpolates between the centres of open cells.
+    #[default]
+    Basic,
+    /// The table's point lights summed per pixel, with the gameplay falloff from each light's
+    /// place and shadows along the walls the player knows; the grid carries the rest. A light
+    /// lights only cells the flags mark lit and its bit in [`LightCells::reach`] names, weighed
+    /// between cells as the grid's light is: the visual light never lights a cell the game
+    /// calls dark.
+    Dynamic,
 }
 
-impl Light {
-    /// The per-cell grid both modes carry.
-    pub fn grid(&self) -> &LightGrid {
-        match self {
-            Self::Grid(grid) => grid,
-            Self::Sources(sources) => &sources.grid,
-        }
-    }
-}
-
-/// The per-cell light of the map console: two textures of one texel a cell, aligned with the
-/// map grid plus a margin the shader knows.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct LightGrid {
-    /// Columns and rows, each at least 1.
+/// The game's light on the map console, as the client has it from the game: sent when it
+/// changed, about once a turn. The renderer makes the light the map is drawn with from it on
+/// the GPU (the compose pass, `compose_light.wgsl`), again on every frame something in it moves
+/// ([`LightParams::moves`]), with no more from the client than [`LightParams`].
+///
+/// Every texture is one texel a cell, aligned with the map console's grid plus a margin of one
+/// cell on each side, so `size` is the grid's plus 2 each way.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Light {
+    /// In cells, the margin included.
     pub size: [u32; 2],
-    /// `Rgba32Float`, as native-endian bytes (16 a cell): red, green, and blue light (1 is
-    /// fully lit, more is overbright) and the colour saturation.
-    pub light: Vec<u8>,
-    /// `Rgba8Uint`: the cell's flags, its intensity gain, and its field light: the level a
-    /// field's light range is tested against ([`EmitterRow::field`](super::EmitterRow::field)),
-    /// a `u16` over [`FIELD_LIGHT_SCALE`] in blue (low byte) and alpha ([`field_light_bytes`]).
-    /// What light that is, is the client's choice; a cell not lit has none.
+    /// `Rgba8Uint`: the cell's flags (which cells are lit, which are walls, where a creature
+    /// stands: `light_table.wgsl`), its colour saturation (a byte over 255), and its field
+    /// light: the level a field's light range is tested against
+    /// ([`EmitterRow::field`](super::EmitterRow::field)), a `u16` over [`FIELD_LIGHT_SCALE`] in
+    /// blue (low byte) and alpha ([`field_light_bytes`]). What light that is, is the client's
+    /// choice; a cell not lit has none.
     pub flags: Vec<u8>,
+    /// The light itself, when it changed (the flags alone change more often).
+    pub cells: Option<LightCells>,
+}
+
+/// The per-cell light of a [`Light`].
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LightCells {
+    /// `Rgba32Float`, as native-endian bytes (16 a cell): the red, green, and blue light that
+    /// is steady and no light of the table's (1 is fully lit, more is overbright); alpha
+    /// unused.
+    pub base: Vec<u8>,
+    /// `Rgba32Uint`, native-endian (16 a cell): bit `i` of the first three words set where
+    /// light `i` of [`LightParams::lights`] reaches the cell in the game; the fourth word the
+    /// share of those lights' red, green, and blue the cell takes, a byte each from the
+    /// lowest, over 128 (the light at the cell's centre is then what the game gives it), and
+    /// in its highest byte the share of a free light's light the cell keeps, over 128 too.
+    pub reach: Vec<u8>,
+    /// `Rgba32Float`: the sky's light (the sun's, or by night the brighter moon's), which the
+    /// cloud shadows and the creatures' shadow lines scale; `None` where there is none.
+    pub sky: Option<Vec<u8>>,
+    /// `Rgba32Float`: the bounce light of the spells' flashes, drawn by
+    /// [`LightParams::bounce_fade`]; `None` when there is none.
+    pub bounce: Option<Vec<u8>>,
+    /// `Rgba8Unorm`: the share of the steady light (the base, the sky, the lights that are not
+    /// [`PointLight::bright`]) a running ease starts from, per channel
+    /// ([`LightParams::ease`]); `None` when nothing eases.
+    pub ease: Option<Vec<u8>>,
 }
 
 /// [`Cells::fg`]'s alpha on a cell whose glyph is an object (an item, a feature): shape light
@@ -423,37 +445,118 @@ pub struct LightGrid {
 /// `console.wgsl`).
 pub const TILTED_ALPHA: u8 = 254;
 
-/// The steps of a unit of [`LightGrid::flags`]'s field light: levels 0 to 64, about 0.001 apart.
+/// The steps of a unit of [`Light::flags`]'s field light: levels 0 to 64, about 0.001 apart.
 pub const FIELD_LIGHT_SCALE: u32 = 1024;
 
-/// A field light `level` as [`LightGrid::flags`]'s blue and alpha bytes, clamped to what they
+/// A field light `level` as [`Light::flags`]'s blue and alpha bytes, clamped to what they
 /// hold (0 to 64).
 pub fn field_light_bytes(level: f32) -> [u8; 2] {
     let steps = (level * FIELD_LIGHT_SCALE as f32).round();
     (steps.clamp(0.0, 65535.0) as u16).to_le_bytes()
 }
 
-/// The most point sources the shader sums per pixel: one bit each in [`LightSources::reach`].
-pub const MAX_LIGHTS: usize = 32;
+/// The most lights [`LightCells::reach`] has a bit for.
+pub const MAX_LIGHTS: usize = 96;
 
-/// Dynamic light ([`Light::Sources`]).
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct LightSources {
-    /// The light that is not one of [`LightSources::lights`], as basic light has it.
-    pub grid: LightGrid,
-    /// `Rg32Uint`, as native-endian bytes (8 a cell, the grid's size): bit `i` of the first
-    /// word set where light `i` reaches the cell in the game; the second word the share of the
-    /// lights' red, green, blue, and fourth channel the cell takes, a byte each from the lowest,
-    /// over 128 (the light at the cell's centre is then what the game gives it).
-    pub reach: Vec<u8>,
-    /// Linear RGB the fourth channel of a light ([`PointLight::uv`]) is drawn in.
-    pub uv_tint: [f32; 3],
-    /// At most [`MAX_LIGHTS`]; the rest are not drawn.
+/// What of the map's light a frame says anew: the table of point lights and what scales the
+/// light with time. Every frame carries it; the renderer composes the light again only when it
+/// or the [`Light`] changed, or while [`LightParams::moves`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct LightParams {
+    pub mode: LightMode,
+    /// The point lights, at most [`MAX_LIGHTS`]: first the [`LightParams::reached`] ones the
+    /// cells' reach names, then the free ones (a moving light, a spell effect's), which light
+    /// every lit cell they have a way to past the walls the player knows.
     pub lights: Vec<PointLight>,
+    pub reached: u32,
+    /// The lights flicker by their [`PointLight::flicker`] and the frame's visual time.
+    pub flicker: bool,
+    /// The share of light kept while spell effects darken the view (but for the
+    /// [`PointLight::bright`] ones): 1 for all of it.
+    pub keep: f32,
+    /// Slow eyes: a factor on all of the light, 1 for none.
+    pub eyes: f32,
+    /// The share of [`LightCells::bounce`] drawn.
+    pub bounce_fade: f32,
+    /// The running ease of [`LightCells::ease`].
+    pub ease: Option<LightEase>,
+    /// The cloud shadows over [`LightCells::sky`]; `None` where there are none.
+    pub clouds: Option<CloudShadows>,
+    /// The creatures' shadows (the flagged cells shade the light behind them); `None` for none.
+    pub shadows: Option<CreatureShadows>,
+    /// The level position of the light grid's first cell (the clouds are the level's).
+    pub origin: [i32; 2],
 }
 
-/// A point light of [`LightSources`].
+impl Default for LightParams {
+    fn default() -> Self {
+        Self {
+            mode: <LightMode as Default>::default(),
+            lights: <Vec<PointLight> as Default>::default(),
+            reached: 0,
+            flicker: false,
+            keep: 1.0,
+            eyes: 1.0,
+            bounce_fade: 1.0,
+            ease: None,
+            clouds: None,
+            shadows: None,
+            origin: [0; 2],
+        }
+    }
+}
+
+impl LightParams {
+    /// Whether the light made from these changes with the visual time alone at `time`
+    /// (seconds): a light flickers, the clouds drift, or light is easing in. The renderer
+    /// composes again every frame while it does, and the client keeps the frames coming.
+    pub fn moves(&self, time: f32) -> bool {
+        (self.flicker && self.lights.iter().any(|l| l.fade > 0.0 && !l.flicker.is_steady()))
+            || self.clouds.is_some_and(|c| c.moves)
+            || (self.ease).is_some_and(|e| time < e.start + e.seconds)
+    }
+}
+
+/// Light easing in: the share of the steady light drawn goes from [`LightCells::ease`] to all
+/// of it over `seconds` from visual time `start`, fast at first (ease-out).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct LightEase {
+    pub start: f32,
+    pub seconds: f32,
+}
+
+/// Cloud shadows: soft patches of value noise over the level, where the sky's light is dimmer.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CloudShadows {
+    /// Cells to one unit of the noise: the patches are about this wide.
+    pub size: f32,
+    /// The wind, cells a second.
+    pub wind: [f32; 2],
+    /// Whether they drift with the visual time (else they stand as at time 0).
+    pub moves: bool,
+    /// The most of the sky's light a patch takes, at its heart.
+    pub depth: f32,
+    /// The noise (0 to 1) below which there is no cloud.
+    pub threshold: f32,
+    /// How far above the threshold the noise rises to the patch's full depth: its soft edge.
+    pub edge: f32,
+}
+
+/// The creatures' shadows: a creature in a light's way keeps `keep` of it right behind it,
+/// easing back to all of it `reach` cells away.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CreatureShadows {
+    pub keep: f32,
+    pub reach: f32,
+    /// The sky's shadow line: the cells one step along it lies from a creature (away from the
+    /// sun or the moon), and how many steps long it is; `steps` 0 for none.
+    pub sky_step: [f32; 2],
+    pub sky_steps: u32,
+}
+
+/// A point light of [`LightParams::lights`]. The default is a steady light of no colour, drawn
+/// in full.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PointLight {
     /// Where it is, in cells of the light grid: its cell (0, 0) spans 0 to 1 on each axis.
     pub at: [f32; 2],
@@ -464,13 +567,59 @@ pub struct PointLight {
     pub soft: bool,
     /// Linear red, green, and blue at the light (1 is fully lit, more is overbright).
     pub rgb: [f32; 3],
-    /// The fourth channel (UV light), drawn in [`LightSources::uv_tint`].
-    pub uv: f32,
+    /// The spells' darkening leaves it alone, and it never eases in (a spell's own light, a
+    /// flash).
+    pub bright: bool,
+    /// The share of it drawn: 1 for all of it, 0 for a light not shown yet or faded out.
+    pub fade: f32,
+    /// Seeds its flicker: stable for as long as the light is the same light.
+    pub key: u32,
+    pub flicker: Flicker,
+}
+
+/// How a light's drawn light varies with the visual time; all zeros is steady.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Flicker {
+    /// The intensity drifts smoothly within ±`amount` (0.1 is ±10 %), about `speed` changes a
+    /// second.
+    pub amount: f32,
+    pub speed: f32,
+    /// The hue turns back and forth within ±`degrees`, its luminance kept.
+    pub degrees: f32,
+    pub hue_speed: f32,
+    /// About once every `dip_every` seconds, at an irregular moment, the intensity eases down
+    /// by up to `dip_depth` and back over `dip_length` seconds, and the hue turns toward its
+    /// deep end.
+    pub dip_depth: f32,
+    pub dip_every: f32,
+    pub dip_length: f32,
+}
+
+impl Flicker {
+    /// Whether the light never varies.
+    pub fn is_steady(&self) -> bool {
+        self.amount == 0.0 && self.degrees == 0.0 && self.dip_depth == 0.0
+    }
+}
+
+impl Default for PointLight {
+    fn default() -> Self {
+        Self {
+            at: [0.0; 2],
+            reach2: 0.0,
+            soft: false,
+            rgb: [0.0; 3],
+            bright: false,
+            fade: 1.0,
+            key: 0,
+            flicker: <Flicker as Default>::default(),
+        }
+    }
 }
 
 impl PointLight {
     /// The share of its colour the light gives at `p` (cells of the light grid), as
-    /// `lighting.wgsl` computes it.
+    /// `light_table.wgsl` computes it.
     pub fn falloff(&self, p: [f32; 2]) -> f32 {
         let d = [p[0] - self.at[0], p[1] - self.at[1]];
         let d2 = d[0] * d[0] + d[1] * d[1];

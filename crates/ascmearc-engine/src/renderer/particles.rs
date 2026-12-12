@@ -10,6 +10,7 @@
 //! its data. It knows only what the device forces: a list past the device's largest storage
 //! buffer is cut at its end, and that is logged once.
 
+use super::compose::Lit;
 use super::bytes::{self, DRAW_ROW, EMITTER_ROW, KIND_ROW};
 use super::gpu::Gpu;
 use super::store::{Rows, Texels, Uniform};
@@ -105,16 +106,14 @@ impl ParticleLayer {
     }
 
     /// Makes the bind group if it was dropped: the layer's own, the smooth atlas and its
-    /// sampler, and the map's light and its flags, its point sources and their reach (at
-    /// `lighting.wgsl`'s numbers).
+    /// sampler, and the map's light ([`Lit`]).
     pub(super) fn bind(
         &mut self,
         device: &wgpu::Device,
         layout: &wgpu::BindGroupLayout,
         smooth: &Texels,
         sampler: &wgpu::Sampler,
-        light: [&Texels; 2],
-        (sources, reach): (&Uniform, &Texels),
+        lit: Lit<'_>,
     ) {
         if self.group.is_some() {
             return;
@@ -128,12 +127,11 @@ impl ParticleLayer {
             (4, view(&self.mask)),
             (6, view(smooth)),
             (7, wgpu::BindingResource::Sampler(sampler)),
-            (9, view(light[0])),
-            (10, view(light[1])),
-            (12, sources.binding()),
-            (13, view(reach)),
         ]
-        .map(|(binding, resource)| wgpu::BindGroupEntry { binding, resource });
+        .into_iter()
+        .chain(lit.bindings())
+        .map(|(binding, resource)| wgpu::BindGroupEntry { binding, resource })
+        .collect::<Vec<_>>();
         self.group = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("particles"),
             layout,

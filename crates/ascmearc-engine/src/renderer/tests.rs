@@ -5,9 +5,10 @@
 
 use super::test_gpu::SharedGpu;
 use super::*;
+use crate::frontend::{Light, LightCells, LightMode, LightParams};
 use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphInstance, Light, LightGrid, LightSources, Multisampling, PointLight, Rect,
+    GLYPH_MORPH, GlyphInstance, Multisampling, PointLight, Rect,
     SDF_EDGE, SDF_RANGE, Tint,
 };
 
@@ -809,12 +810,78 @@ fn a_change_of_multisampling_draws_as_a_new_renderer_does() {
     }
 }
 
+/// A test's light as a grid of what the map is drawn with: `light` red, green, blue, and
+/// saturation a cell (floats), `flags` the cell's flags, a byte unused, and the field light.
+#[derive(Clone, Debug, Default)]
+pub(super) struct LightGrid {
+    pub size: [u32; 2],
+    pub light: Vec<u8>,
+    pub flags: Vec<u8>,
+}
+
+/// A grid with point lights: `reach` a word of bits and a word of shares (a byte a channel over
+/// 128) a cell.
+#[derive(Clone, Debug, Default)]
+pub(super) struct LightSources {
+    pub grid: LightGrid,
+    pub reach: Vec<u8>,
+    pub lights: Vec<PointLight>,
+}
+
+/// A test's light: basic light of a grid, or dynamic light of a grid and point lights.
+#[derive(Clone, Debug)]
+pub(super) enum TestLight {
+    Grid(LightGrid),
+    Sources(LightSources),
+}
+
+impl TestLight {
+    /// The frame's [`Light`] and its parameters for this: the grid's light as the base light,
+    /// its saturation in the flags, and the point lights as the table.
+    pub(super) fn put(self, frame: &mut Frame) {
+        let (grid, sources) = match self {
+            Self::Grid(grid) => (grid, None),
+            Self::Sources(sources) => (sources.grid.clone(), Some(sources)),
+        };
+        let texels = (grid.size[0] * grid.size[1]) as usize;
+        let mut flags = grid.flags.clone();
+        let mut base = grid.light.clone();
+        for i in 0..texels {
+            let alpha = i * 16 + 12..i * 16 + 16;
+            let saturation = f32::from_ne_bytes(base[alpha.clone()].try_into().unwrap());
+            flags[i * 4 + 1] = (saturation * 255.0).round() as u8;
+            base[alpha].fill(0);
+        }
+        let mut reach = vec![0; texels * 16];
+        let params = &mut frame.light_params;
+        *params = LightParams::default();
+        if let Some(sources) = sources {
+            for (to, from) in reach.chunks_mut(16).zip(sources.reach.chunks(8)) {
+                to[..4].copy_from_slice(&from[..4]);
+                to[12..].copy_from_slice(&from[4..]);
+            }
+            params.mode = LightMode::Dynamic;
+            params.reached = sources.lights.len() as u32;
+            params.lights = sources.lights;
+        }
+        frame.light = Some(Light {
+            size: grid.size,
+            flags,
+            cells: Some(LightCells {
+                base,
+                reach,
+                ..LightCells::default()
+            }),
+        });
+    }
+}
+
 /// Flat light of `level` on every cell of a map of `cells`, as walls (lit and opaque, so each
 /// cell takes its own light), with the shader's margin of one cell around it.
-fn light(cells: [u32; 2], level: f32) -> Light {
+fn light(cells: [u32; 2], level: f32) -> TestLight {
     let size = cells.map(|side| side + 2);
     let texels = (size[0] * size[1]) as usize;
-    Light::Grid(LightGrid {
+    TestLight::Grid(LightGrid {
         size,
         light: [level, level, level, 1.0]
             .map(f32::to_ne_bytes)
@@ -826,7 +893,7 @@ fn light(cells: [u32; 2], level: f32) -> Light {
 
 /// A row of four open cells of four pixels, white backgrounds with no ink, lit but in no light
 /// of the grid's: what dynamic light's point sources light alone (`lighting.wgsl`).
-fn open_row(light: Light) -> Frame {
+fn open_row(light: TestLight) -> Frame {
     let mut frame = frame();
     let empty = Bitmap {
         size: [8, 4],
@@ -847,7 +914,7 @@ fn open_row(light: Light) -> Frame {
         bg: WHITE.repeat(4),
         anims: vec![0; 16],
     });
-    frame.light = Some(light);
+    light.put(&mut frame);
     frame
 }
 
@@ -876,8 +943,8 @@ fn dynamic_light_without_sources_is_basic_light() {
         ..LightSources::default()
     };
     let size = [16, 4];
-    let basic = fresh(&gpu, &open_row(Light::Grid(grid)), size);
-    assert_eq!(fresh(&gpu, &open_row(Light::Sources(sources)), size), basic);
+    let basic = fresh(&gpu, &open_row(TestLight::Grid(grid)), size);
+    assert_eq!(fresh(&gpu, &open_row(TestLight::Sources(sources)), size), basic);
 }
 
 /// Dynamic light's 2D shadows: a wall the player knows between a point light and a pixel keeps
@@ -887,7 +954,7 @@ fn dynamic_light_without_sources_is_basic_light() {
 fn a_wall_between_shadows_a_point_light() {
     let Some(gpu) = gpu() else { return };
     // The light in the map's first cell reaches all four in the game, but the second is a wall
-    // the player knows (lit, opaque, and blocking: 1 | 2 | 8), taking no light of its own.
+    // the player knows (lit, opaque, and blocking: 1 | 2 | 8).
     let mut reach = vec![0u8; 6 * 3 * 8];
     for x in 1..=4 {
         let i = (6 + x) * 8;
@@ -901,24 +968,25 @@ fn a_wall_between_shadows_a_point_light() {
         reach2: 30.0,
         soft: false,
         rgb: [1.0; 3],
-        uv: 0.0,
+        ..PointLight::default()
     };
     let sources = LightSources {
         grid,
         reach,
-        uv_tint: [0.0; 3],
         lights: vec![light],
     };
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
-    renderer.take(&mut open_row(Light::Sources(sources)));
+    renderer.take(&mut open_row(TestLight::Sources(sources)));
     let row: Vec<u8> = drawn(&gpu, &mut renderer, [16, 4])[16..32]
         .iter()
         .map(|p| p[0])
         .collect();
-    // Lit before the wall; the wall flat in the grid's (no) light; dark behind it: the
-    // readability floor, 97 in sRGB.
+    // Lit before the wall, per pixel; the wall takes the light flat, as at its centre (the
+    // compose pass sums the table's lights on walls); dark behind it: the readability floor,
+    // 97 in sRGB.
     assert!(row[..4].iter().all(|&p| p > 200), "{row:?}");
-    assert!(row[4..].iter().all(|&p| p == 97), "{row:?}");
+    assert!(row[4] > 200 && row[4..8].iter().all(|&p| p == row[4]), "{row:?}");
+    assert!(row[8..].iter().all(|&p| p == 97), "{row:?}");
 }
 
 /// A point light in the first cell lights the row per pixel, brighter toward it inside each
@@ -940,16 +1008,15 @@ fn a_point_light_lights_each_pixel_by_its_distance() {
         reach2: 20.0,
         soft: false,
         rgb: [1.0; 3],
-        uv: 0.0,
+        ..PointLight::default()
     };
     let sources = LightSources {
         grid: dark_open_grid(),
         reach,
-        uv_tint: [0.0; 3],
         lights: vec![light],
     };
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
-    renderer.take(&mut open_row(Light::Sources(sources)));
+    renderer.take(&mut open_row(TestLight::Sources(sources)));
     let size = [16, 4];
     let row: Vec<u8> = drawn(&gpu, &mut renderer, size)[16..32]
         .iter()
@@ -1015,7 +1082,7 @@ fn wider() -> Frame {
         bg: [BLACK, GREEN, BLACK, BLACK, BLACK, BLACK].concat(),
         anims: vec![0; 24],
     });
-    wider.light = Some(light([3, 2], 0.5));
+    light([3, 2], 0.5).put(&mut wider);
     wider.glyphs.params.clip_max = [6.0, 4.0];
     wider
 }
@@ -1039,7 +1106,7 @@ fn a_resize_reallocates() {
     for (bloom, frosts) in [(true, false), (false, false), (true, true), (false, true)] {
         let frosts = if frosts { vec![glass] } else { Vec::new() };
         let mut first = frame();
-        first.light = Some(light([2, 2], 1.0));
+        light([2, 2], 1.0).put(&mut first);
         first.glyphs.instances = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
         first.post.bloom = bloom;
         first.post.frosts = frosts.clone();

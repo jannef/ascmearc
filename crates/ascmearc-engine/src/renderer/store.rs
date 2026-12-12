@@ -11,17 +11,29 @@ pub(super) struct Texels {
     label: &'static str,
     format: TextureFormat,
     size: [u32; 2],
+    /// Drawn into too (the compose pass's targets), and read back by the tests.
+    target: bool,
     texture: wgpu::Texture,
     pub view: wgpu::TextureView,
 }
 
 impl Texels {
     pub(super) fn new(device: &wgpu::Device, label: &'static str, format: TextureFormat) -> Self {
-        let (texture, view) = Self::create(device, label, format, [1, 1]);
+        Self::make(device, label, format, false)
+    }
+
+    /// A texture a pass draws into ([`Texels::resize`] sizes it), read as the others are.
+    pub(super) fn target(device: &wgpu::Device, label: &'static str, format: TextureFormat) -> Self {
+        Self::make(device, label, format, true)
+    }
+
+    fn make(device: &wgpu::Device, label: &'static str, format: TextureFormat, target: bool) -> Self {
+        let (texture, view) = Self::create(device, label, format, [1, 1], target);
         Self {
             label,
             format,
             size: [1, 1],
+            target,
             texture,
             view,
         }
@@ -32,7 +44,12 @@ impl Texels {
         label: &str,
         format: TextureFormat,
         [width, height]: [u32; 2],
+        target: bool,
     ) -> (wgpu::Texture, wgpu::TextureView) {
+        let mut usage = wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST;
+        if target {
+            usage |= wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC;
+        }
         // wgpu gives a new texture zeros.
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(label),
@@ -45,7 +62,7 @@ impl Texels {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            usage,
             view_formats: &[],
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -65,8 +82,7 @@ impl Texels {
         }
         let made = size != self.size;
         if made {
-            (self.texture, self.view) = Self::create(&gpu.device, self.label, self.format, size);
-            self.size = size;
+            self.resize(&gpu.device, size);
         }
         gpu.queue.write_texture(
             self.texture.as_image_copy(),
@@ -79,6 +95,31 @@ impl Texels {
             self.texture.size(),
         );
         made
+    }
+}
+
+impl Texels {
+    /// Makes the texture anew at `size` (zeros) unless it has it. True when made, so the bind
+    /// groups that name it must be made again.
+    pub(super) fn resize(&mut self, device: &wgpu::Device, size: [u32; 2]) -> bool {
+        let made = size != self.size && size[0] > 0 && size[1] > 0;
+        if made {
+            (self.texture, self.view) =
+                Self::create(device, self.label, self.format, size, self.target);
+            self.size = size;
+        }
+        made
+    }
+
+    #[cfg(test)]
+    pub(super) fn size(&self) -> [u32; 2] {
+        self.size
+    }
+
+    /// The texture itself (the tests read a target back).
+    #[cfg(test)]
+    pub(super) fn texture(&self) -> &wgpu::Texture {
+        &self.texture
     }
 }
 

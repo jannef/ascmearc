@@ -62,6 +62,8 @@ pub(super) struct Scenes {
     pub console: Scene,
     /// The map's console with dynamic light.
     pub console_dynamic: Scene,
+    /// The map's console with flat light (the lowest graphics quality).
+    pub console_flat: Scene,
     pub glyphs: Scene,
     /// The free glyphs with dynamic light.
     pub glyphs_dynamic: Scene,
@@ -84,6 +86,12 @@ pub(super) struct Pipelines {
     /// Bloom's screen pass's third group: the LOS mask (`sight.wgsl`).
     pub sight_layout: BindGroupLayout,
     pub frost_layout: BindGroupLayout,
+    pub modulate_layout: BindGroupLayout,
+    pub compose_layout: BindGroupLayout,
+    /// The compose pass's two draws (`compose_light.wgsl`): the lights' modulation, and the
+    /// map's light.
+    pub modulate: RenderPipeline,
+    pub compose: RenderPipeline,
     /// The scene's pipelines, at the samples a pixel the scene is drawn with, and their
     /// shaders.
     pub scenes: Scenes,
@@ -106,6 +114,12 @@ pub(super) struct Pipelines {
 /// The stages a layout entry is visible to: on Metal an entry is bound once for each, so each
 /// names only the stages whose shaders read it (`shaders.rs`'s tests hold every layout to its
 /// shaders' uses).
+/// The map's light, one texel a cell: the compose pass's target, full floats (light is far
+/// above 1 by a spell, and the cells' steps must not show).
+pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
+/// The lights' modulation, one texel a light.
+pub(super) const MODS_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
+
 const V: ShaderStages = ShaderStages::VERTEX;
 const F: ShaderStages = ShaderStages::FRAGMENT;
 const VF: ShaderStages = ShaderStages::VERTEX_FRAGMENT;
@@ -213,7 +227,8 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(8, F),
     texels(9, F),
     uints(10, F),
-    uniform(12, F),
+    texels(11, F),
+    rows(12, F),
     uints(13, F),
     uniform(14, F),
     texels(15, F),
@@ -233,7 +248,8 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     rows(6, V),
     texels(9, V),
     uints(10, V),
-    uniform(12, V),
+    texels(11, V),
+    rows(12, V),
     uints(13, V),
 ];
 
@@ -255,8 +271,28 @@ pub(super) const PARTICLES_ENTRIES: &[BindGroupLayoutEntry] = &[
     sampler(7, F),
     texels(9, V),
     uints(10, V),
-    uniform(12, V),
+    texels(11, V),
+    rows(12, V),
     uints(13, V),
+];
+
+/// `compose_light.wgsl::modulate` (and `light_table.wgsl`): the parameters and the table of
+/// lights.
+pub(super) const MODULATE_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), rows(12, F)];
+
+/// `compose_light.wgsl::compose`: the parameters, the base light, the sky's, the flashes'
+/// bounce, and the ease's start; `light_table.wgsl`: the flags, the lights' modulation, the
+/// table, and the cells' reach.
+pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
+    uniform(0, F),
+    texels(1, F),
+    texels(2, F),
+    texels(3, F),
+    texels(4, F),
+    uints(10, F),
+    texels(11, F),
+    rows(12, F),
+    uints(13, F),
 ];
 
 /// `tint.wgsl`: the parameters.
@@ -393,20 +429,15 @@ impl Scenes {
         output: TextureFormat,
         samples: u32,
     ) -> Self {
-        // A layer over what is below it, in straight alpha; `dynamic` sets `REAL_LIGHTS`.
+        // A layer over what is below it, in straight alpha, with `lighting.wgsl`'s `constants`.
         let scene_with = |label: &str,
                           layer: &BindGroupLayout,
                           module: &wgpu::ShaderModule,
                           entries: [&str; 2],
                           buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
                           topology: wgpu::PrimitiveTopology,
-                          dynamic: bool| {
+                          constants: &[(&str, f64)]| {
             let over = Some(wgpu::BlendState::ALPHA_BLENDING);
-            let constants: &[(&str, f64)] = if dynamic {
-                &[("REAL_LIGHTS", 1.0)]
-            } else {
-                &[]
-            };
             let recipe = Recipe {
                 label,
                 layer,
@@ -429,7 +460,7 @@ impl Scenes {
                      entries: [&str; 2],
                      buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
                      topology: wgpu::PrimitiveTopology| {
-            scene_with(label, layer, module, entries, buffers, topology, false)
+            scene_with(label, layer, module, entries, buffers, topology, &[])
         };
 
         let glow_attributes = wgpu::vertex_attr_array![
@@ -454,6 +485,7 @@ impl Scenes {
             tint: tint_module,
         } = modules;
         let console = layouts.console;
+        let dynamic: &[(&str, f64)] = &[("REAL_LIGHTS", 1.0)];
         let strip = wgpu::PrimitiveTopology::TriangleStrip;
         Self {
             console: scene("console", console, console_module, SCREEN, &[], LIST),
@@ -464,7 +496,16 @@ impl Scenes {
                 SCREEN,
                 &[],
                 LIST,
-                true,
+                dynamic,
+            ),
+            console_flat: scene_with(
+                "console, flat light",
+                console,
+                console_module,
+                SCREEN,
+                &[],
+                LIST,
+                &[("FLAT_LIGHT", 1.0)],
             ),
             // A glyph an instance: the shader makes its quad's six corners.
             glyphs: scene(
@@ -482,7 +523,7 @@ impl Scenes {
                 QUADS,
                 &glyph_vertices,
                 LIST,
-                true,
+                dynamic,
             ),
             glow: scene(
                 "glow",
@@ -510,7 +551,7 @@ impl Scenes {
                 QUADS,
                 &[],
                 strip,
-                true,
+                dynamic,
             ),
             tint: scene("tint", layouts.tint, tint_module, SCREEN, &[], LIST),
         }
@@ -536,6 +577,8 @@ impl Pipelines {
         let bloom_layout = layout("bloom", BLOOM_ENTRIES);
         let sight_layout = layout("sight", SIGHT_ENTRIES);
         let frost_layout = layout("frost", FROST_ENTRIES);
+        let modulate_layout = layout("light modulation", MODULATE_ENTRIES);
+        let compose_layout = layout("light compose", COMPOSE_ENTRIES);
 
         let module = |label: &str, source: String| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -582,6 +625,22 @@ impl Pipelines {
             let over = Some(wgpu::BlendState::ALPHA_BLENDING);
             pipeline(device, &frame_layout, &recipe, HDR_FORMAT, over, 1)
         };
+        let compose_module = module("compose light", shaders::compose_light());
+        let light = |label: &str, layer: &BindGroupLayout, fragment: &str, format| {
+            let recipe = Recipe {
+                label,
+                layer,
+                after: None,
+                module: &compose_module,
+                entries: ["fullscreen", fragment],
+                buffers: &[],
+                topology: LIST,
+                constants: &[],
+            };
+            pipeline(device, &frame_layout, &recipe, format, None, 1)
+        };
+        let modulate = light("light modulation", &modulate_layout, "modulate", MODS_FORMAT);
+        let compose = light("light compose", &compose_layout, "compose", LIGHT_FORMAT);
         let layouts = SceneLayouts {
             frame: &frame_layout,
             console: &console_layout,
@@ -616,6 +675,10 @@ impl Pipelines {
             bloom_layout,
             sight_layout,
             frost_layout,
+            modulate_layout,
+            compose_layout,
+            modulate,
+            compose,
         }
     }
 

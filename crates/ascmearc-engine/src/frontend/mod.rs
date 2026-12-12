@@ -28,8 +28,9 @@ pub use frame::{
 pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
     Atlas, BURN_LOOKS, BURN_TINTS, Bitmap, Burn, BurnField, BurnLook, BurnMode, BurnParams, Cells,
-    Console, ConsoleParams, FIELD_LIGHT_SCALE, GRID_ANIMS, GridAnim, GridAnims, Light, LightGrid,
-    LightSources, MAP_SPAN_MOST, MAX_LIGHTS, MapTexel, PointLight, SDF_EDGE, SDF_RANGE,
+    CloudShadows, Console, ConsoleParams, CreatureShadows, FIELD_LIGHT_SCALE, Flicker, GRID_ANIMS,
+    GridAnim, GridAnims, Light, LightCells, LightEase, LightMode, LightParams, MAP_SPAN_MOST,
+    MAX_LIGHTS, MapTexel, PointLight, SDF_EDGE, SDF_RANGE,
     TILTED_ALPHA, field_light_bytes,
 };
 pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
