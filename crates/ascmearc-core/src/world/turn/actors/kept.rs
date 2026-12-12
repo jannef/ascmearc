@@ -5,9 +5,9 @@
 //! turn begins ([`Actors::keep_focus`](super::Actors::keep_focus) for one span of chunks,
 //! [`Actors::keep_loaded`](super::Actors::keep_loaded) for the chunks loaded then) and kept in
 //! step with the chunk index by the same methods that change it. A reader is handed a set only
-//! when it asks for the chunks it was made for (or, in focus, for some of them, read through a
-//! filter: [`Near`]), so a focus moved, or a chunk loaded or stored, since is never read stale,
-//! only built as before.
+//! when it asks for the chunks it was made for, so a focus moved, or a chunk loaded or stored,
+//! since is never read stale, only built as before. A narrower ask in focus reads neither: it
+//! merges the chunk index's own sets of its chunks ([`Near`]).
 //!
 //! Derived like the rest of the index: never saved or hashed, and no part of the actors'
 //! equality (two runs with the same actors are equal whatever each has kept).
