@@ -79,7 +79,7 @@ use super::craft::{
 };
 use super::fletch;
 use super::work::{Job, Task, Work};
-use crate::action::{Event, Positions};
+use crate::action::Event;
 use crate::combat;
 use crate::content::data_line;
 use crate::content::{
@@ -1238,13 +1238,7 @@ impl World {
         spends.sort_by_key(|s| std::cmp::Reverse(s.at));
         for spend in spends {
             let gone = spend.gone(&content, made);
-            let me = self.player_mut();
-            let stack = &mut me.inventory[spend.at];
-            stack.count -= gone.min(stack.count);
-            if stack.count == 0 {
-                me.inventory.remove(spend.at);
-                me.equipment.after_removal(&Positions::of([spend.at]));
-            }
+            self.player_mut().inventory.spend(spend.at, gone, &content);
         }
     }
 
@@ -1288,7 +1282,7 @@ impl World {
         }
         stack.identify();
         self.say(Msg::new(msg::crafting::YOU_MAKE).role("what", self.lore().phrase(&stack)));
-        crate::object::add_to_inventory(&mut self.player_mut().inventory, stack, &content);
+        self.player_mut().inventory.add(stack, &content);
     }
 
     /// What came of a check made by `margin` on `resolved`: the item
@@ -1369,8 +1363,7 @@ impl World {
         made.identify();
         self.learn_scroll(made.object);
         let name = self.lore().phrase(&made);
-        let pack = &mut self.player_mut().inventory;
-        crate::object::add_to_inventory(pack, made, &content);
+        self.player_mut().inventory.add(made, &content);
         let said = match grade {
             Grade::Masterwork => msg::crafting::MADE_MASTERWORK,
             Grade::Marvellous => msg::crafting::MADE_MARVELLOUS,
@@ -1405,8 +1398,7 @@ impl World {
         made.identify();
         self.learn_scroll(object);
         let name = self.lore().phrase(&made);
-        let pack = &mut self.player_mut().inventory;
-        crate::object::add_to_inventory(pack, made, &content);
+        self.player_mut().inventory.add(made, &content);
         self.say(Msg::new(msg::crafting::LEFT_WITH).role("what", name));
     }
 }

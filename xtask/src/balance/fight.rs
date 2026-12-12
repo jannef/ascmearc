@@ -141,7 +141,10 @@ fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
     let unarmed = (c.weapon_skills().of_role(Role::Unarmed)).expect("a skill of bare hands");
     let w = rig::edit(w, |actors| {
         let me = actors.get_mut(&player).expect("the player");
-        me.equipment = Default::default();
+        let worn: Vec<usize> = me.equipment().items().map(|(_, i)| i).collect();
+        for i in worn {
+            me.inventory.take_off(i, &c);
+        }
         me.weapon_skills.set(
             unarmed,
             Trained {

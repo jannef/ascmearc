@@ -263,7 +263,7 @@ fn the_criminals_items_work_for_them() {
         let at = (actor.inventory.iter())
             .position(|s| s.magic().and_then(|m| m.unique.as_deref()) == Some(unique))
             .unwrap_or_else(|| panic!("{id} carries no {unique}"));
-        assert!(actor.equipment.holds(at), "{id}: {unique}");
+        assert!(actor.equipment().holds(at), "{id}: {unique}");
     }
     // Brother Osrick sees in the dark through the Bedes.
     let osrick = &w.state.actors[&of_type(&w, "osrick")];

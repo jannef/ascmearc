@@ -232,8 +232,7 @@ fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -411,7 +410,7 @@ fn hounds_nose_smells_blood_and_rot() {
         )));
         stack
     };
-    w.player_mut().inventory.clear();
+    w.player_mut().inventory.set_stacks(Vec::new(), &content);
     let view = w.perception();
     assert_eq!(view.smell(&made(1)), Some(Freshness::Fresh));
     assert_eq!(view.smell(&made(3)), Some(Freshness::Turning));

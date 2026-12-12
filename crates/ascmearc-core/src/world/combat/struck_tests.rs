@@ -82,10 +82,10 @@ fn wear(w: &mut World, slot: &str, stack: Stack) {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory = vec![stack];
-    me.equipment = Default::default();
-    me.equipment
-        .put(&[content.slot_id(slot).expect("the slot")], 0);
+    me.inventory.set_stacks(vec![stack], &content);
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory
+        .put_on(&[content.slot_id(slot).expect("the slot")], 0, &content);
 }
 
 /// The adders, west of the player first, then east, then the far one.

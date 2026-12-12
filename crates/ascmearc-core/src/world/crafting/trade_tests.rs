@@ -132,7 +132,7 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
         let player = world.state().player();
         let at = (player.inventory.iter()).position(|s| s.object == axe);
         assert!(at.is_some(), "{character}");
-        assert_eq!(player.equipment.get(tool) == at, readied, "{character}");
+        assert_eq!(player.equipment().get(tool) == at, readied, "{character}");
     }
     // The gem is uncut; the scroll is known by its name.
     let world = start("human,female,craftsperson", &["gemcutter"], 3).expect("starts");

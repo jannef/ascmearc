@@ -454,7 +454,6 @@ impl Actor {
             // Turns, not the clock (module docs).
             noticed: _,
             waited: _,
-            equipment: _,
             stats: _,
             hp: _,
             hp_base: _,
@@ -474,7 +473,7 @@ impl Actor {
             inventory,
             rare,
         } = self;
-        inventory.iter_mut().for_each(|s| s.shift(by));
+        inventory.shift(by);
         if let Some(rare) = rare {
             rare.shift(by);
         }

@@ -42,6 +42,7 @@ use crate::content::StatUse;
 use crate::content::{ActionKind, Content, MAX_FAVOUR, ShopId, ShopPlan, Shops, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::inventory::Inventory;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::object::{self, Stack};
@@ -262,23 +263,24 @@ pub fn count_of(stacks: &[Stack], object: crate::content::ObjectId) -> u32 {
         .sum()
 }
 
-/// Takes `amount` of `object` out of `stacks`, from the last stack back. Returns the positions
-/// of the stacks that emptied and are gone (to follow with the equipment).
+/// Takes `amount` of `object` out of `inventory`, from the last stack back; the stacks that
+/// empty are gone. Returns their positions.
 pub(in crate::world) fn take(
-    stacks: &mut Vec<Stack>,
+    inventory: &mut Inventory,
     object: crate::content::ObjectId,
     amount: u32,
+    content: &Content,
 ) -> Positions {
     let mut left = amount;
-    for stack in stacks.iter_mut().rev() {
-        if stack.object == object && left > 0 {
-            let taken = stack.count.min(left);
-            stack.count -= taken;
+    for at in (0..inventory.len()).rev() {
+        if inventory[at].object == object && left > 0 {
+            let taken = inventory[at].count.min(left);
+            inventory.change(at, content, |s| s.count -= taken);
             left -= taken;
         }
     }
-    let gone = Positions::of((0..stacks.len()).filter(|&i| stacks[i].count == 0));
-    stacks.retain(|s| s.count > 0);
+    let gone = Positions::of((0..inventory.len()).filter(|&i| inventory[i].count == 0));
+    inventory.remove(&gone, content);
     gone
 }
 
@@ -506,14 +508,13 @@ impl World {
     /// service's price).
     pub(super) fn hand_over(&mut self, from: ActorId, to: ActorId, amount: u32) {
         let currency = self.shop_kinds().currency;
-        if let Some(giver) = self.state.actors.get_mut(&from) {
-            let gone = take(&mut giver.inventory, currency, amount);
-            giver.equipment.after_removal(&gone);
-        }
         let content = self.content.clone();
+        if let Some(giver) = self.state.actors.get_mut(&from) {
+            take(&mut giver.inventory, currency, amount, &content);
+        }
         if let Some(taker) = self.state.actors.get_mut(&to) {
             let gold = Stack::new(currency, amount);
-            object::add_to_inventory(&mut taker.inventory, gold, &content);
+            taker.inventory.add(gold, &content);
         }
     }
 
@@ -577,8 +578,7 @@ impl World {
             .map(|(s, &n)| part_of(s, s.count - n))
             .filter(|s| s.count > 0)
             .collect();
-        *self.state.inventory_mut() = kept;
-        self.player_mut().equipment.after_removal(&gone);
+        self.state.inventory_mut().keep(kept, &gone, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();
@@ -856,9 +856,10 @@ mod tests {
         let unpaid = [s(a, 1), s(b, 6)];
         assert_eq!(unpaid_parts(&inventory, &unpaid), [0, 3, 1, 3]);
         assert_eq!(unpaid_parts(&inventory, &[]), [0, 0, 0, 0]);
-        let mut pack = inventory.to_vec();
-        let gone = take(&mut pack, b, 4);
-        assert_eq!(pack, [s(a, 1), s(b, 4), s(a, 1)]);
+        let content = crate::test_support::builtin();
+        let mut pack = Inventory::new(inventory.to_vec(), Default::default(), &content);
+        let gone = take(&mut pack, b, 4, &content);
+        assert_eq!(*pack, [s(a, 1), s(b, 4), s(a, 1)]);
         assert_eq!(gone, Positions::of([3]));
         assert_eq!(count_of(&pack, b), 4);
     }

@@ -81,7 +81,7 @@ fn give(w: &mut World, object: ObjectId, quality: Option<Quality>) {
         stack.set_worked(worked);
     }
     let content = w.content.clone();
-    crate::object::add_to_inventory(w.state.inventory_mut(), stack, &content);
+    w.state.inventory_mut().add(stack, &content);
 }
 
 #[test]

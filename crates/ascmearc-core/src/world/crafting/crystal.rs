@@ -40,7 +40,7 @@
 //! [`Crystals::colour_of_affix`]: crate::content::Crystals::colour_of_affix
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
-use crate::action::{Meal, Positions};
+use crate::action::Meal;
 use crate::combat;
 use crate::content::{ActionKind, AffixKind, Content, ObjectId, StatUse};
 use crate::lang::{Arg, Msg, Phrase};
@@ -93,13 +93,10 @@ impl World {
     fn take_crystal(&mut self, meal: Meal) -> Stack {
         match meal {
             Meal::Pack(i) => {
+                let content = self.content.clone();
                 let player = self.player_mut();
                 let one = player.inventory[i].single();
-                player.inventory[i].count -= 1;
-                if player.inventory[i].count == 0 {
-                    player.inventory.remove(i);
-                    player.equipment.after_removal(&Positions::of([i]));
-                }
+                player.inventory.spend(i, 1, &content);
                 one
             }
             Meal::Floor(i) => {

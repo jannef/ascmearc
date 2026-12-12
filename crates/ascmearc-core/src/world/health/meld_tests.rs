@@ -23,8 +23,10 @@ fn bare_in(content: Arc<Content>) -> World {
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w = World::with_character(content, "showcase", Some(1), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Equipment::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Equipment::default(), &crate::test_support::CONTENT);
     w
 }
 
@@ -35,7 +37,8 @@ fn hold(w: &mut World, at: &str, id: &str) -> usize {
     let me = w.player_mut();
     me.inventory.push(Stack::new(object, 1));
     let item = me.inventory.len() - 1;
-    me.equipment.put(&[slot], item);
+    me.inventory
+        .put_on(&[slot], item, &crate::test_support::CONTENT);
     item
 }
 
@@ -107,7 +110,7 @@ fn third_hand_and_its_weapon_back_after_bear_shape() {
     shape(&mut w, "bear_form");
     unshape(&mut w, "bear_form");
     let me = w.state.player();
-    assert_eq!(me.equipment.get(third), Some(dagger));
+    assert_eq!(me.equipment().get(third), Some(dagger));
     assert_eq!(
         me.inventory[dagger].object,
         w.content().object_id("dagger").expect("daggers")
@@ -143,7 +146,7 @@ fn stack_gained_in_form_joins_the_pack_after() {
     unshape(&mut w, "bear_form");
     let me = w.state.player();
     let main = w.content().slot_id("main_hand").expect("a main hand");
-    assert_eq!(me.equipment.get(main), Some(sword));
+    assert_eq!(me.equipment().get(main), Some(sword));
     assert!(me.inventory.iter().any(|s| s.object == bread), "kept");
 }
 
@@ -208,7 +211,12 @@ fn creature_dying_in_form_drops_what_it_carried() {
     let kobold = kobold_at(&mut w, (1, 0), 10);
     let dagger = w.content().object_id("dagger").expect("daggers");
     let at = w.state.actors[&kobold].pos;
-    w.state.actors.get_mut(&kobold).expect("there").inventory = vec![Stack::new(dagger, 1)];
+    w.state
+        .actors
+        .get_mut(&kobold)
+        .expect("there")
+        .inventory
+        .set_stacks(vec![Stack::new(dagger, 1)], &crate::test_support::CONTENT);
     let bear = w.content().status_id("bear_form").expect("a bear's form");
     w.afflict(kobold, bear, 1, None, &mut Vec::new());
     let player = w.state.player;

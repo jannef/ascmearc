@@ -34,11 +34,8 @@ fn magic(w: &World, object: &str, id: &str, value: i32) -> Stack {
 
 /// Puts `stack` in the player's pack; its letter.
 fn carry(w: &mut World, stack: Stack) -> String {
-    let pack = &mut w.player_mut().inventory;
-    pack.push(stack);
-    crate::action::letter(pack.len() - 1)
-        .expect("a letter")
-        .to_string()
+    let at = w.player_mut().inventory.push(stack);
+    crate::action::letter(at).expect("a letter").to_string()
 }
 
 /// A cursed ring and cursed boots worn, and a cursed ring in the pack.

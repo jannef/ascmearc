@@ -27,7 +27,7 @@
 //! **The scroll of restoration** casts no spell ([`Reading::Cleanse`], `restore.rs`): read on
 //! oneself, it mends every point of stat damage and gives back every point drains took.
 
-use crate::action::{AttackKind, Event, Positions, ReadTarget};
+use crate::action::{AttackKind, Event, ReadTarget};
 use crate::content::StatUse;
 use crate::content::{ActionKind, Reading, percent_of};
 use crate::geom::Pos;
@@ -282,13 +282,10 @@ impl World {
         if keep > 0 && draw!(self, "read/kept/player").chance(u32::from(keep)) {
             return Some((one, true));
         }
+        let content = self.content.clone();
         let player = self.player_mut();
-        let stack = player.inventory.get_mut(item)?;
-        stack.count -= 1;
-        if stack.count == 0 {
-            player.inventory.remove(item);
-            player.equipment.after_removal(&Positions::of([item]));
-        }
+        player.inventory.get(item)?;
+        player.inventory.spend(item, 1, &content);
         Some((one, false))
     }
 }

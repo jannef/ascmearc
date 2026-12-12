@@ -33,12 +33,12 @@
 //! marks' training chances are the training stream's.
 
 use crate::ability::Ability;
-use crate::action::{Event, Positions};
+use crate::action::Event;
 use crate::check::{self, Checked};
 use crate::content::{ActionKind, Content, ObjectId, SpellData, SpellId, StatUse};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::Use;
 use crate::talent::ManaPrice;
@@ -199,11 +199,9 @@ impl World {
             }
         }
         self.use_up_blank(at);
-        object::add_to_inventory(
-            self.state.inventory_mut(),
-            Stack::one(writing.scroll),
-            &content,
-        );
+        self.state
+            .inventory_mut()
+            .add(Stack::one(writing.scroll), &content);
         self.learn_scroll(writing.scroll);
         let what = Phrase::id(format!("object:{}", content.object(writing.scroll).id));
         self.say(Msg::new(msg::magic::YOU_WRITE).role("what", what.count(1)));
@@ -211,11 +209,7 @@ impl World {
 
     /// One blank scroll of the player's stack `at` used up (the equipment's letters followed).
     fn use_up_blank(&mut self, at: usize) {
-        let me = self.player_mut();
-        me.inventory[at].count -= 1;
-        if me.inventory[at].count == 0 {
-            me.inventory.remove(at);
-            me.equipment.after_removal(&Positions::of([at]));
-        }
+        let content = self.content.clone();
+        self.player_mut().inventory.spend(at, 1, &content);
     }
 }

@@ -52,7 +52,10 @@ fn world(gifts: &[&str]) -> World {
     )
     .expect("world");
     let me = w.player_mut();
-    me.equipment = equipment::Equipment::default();
+    me.inventory.set_equipment(
+        equipment::Equipment::default(),
+        &crate::test_support::CONTENT,
+    );
     for gift in gifts {
         w.apply(&Action::Profane((*gift).into()));
         assert!(w.state.player().rare().talents.has(gift), "{gift} held");
@@ -87,7 +90,7 @@ fn hold(w: &mut World, held: &[(&str, &str)]) {
         let item = me.inventory.len() - 1;
         run(w, &format!("equip:{at}:{item}"));
         assert_eq!(
-            w.state.player().equipment.get(slot(w, at)),
+            w.state.player().equipment().get(slot(w, at)),
             Some(item),
             "{id} in {at}: {:?}",
             w.messages()
@@ -314,7 +317,7 @@ fn a_two_handed_weapon_takes_the_pair_and_leaves_the_third_hand() {
     );
     let me = w.state.player();
     assert!(
-        me.equipment.get(slot(&w, "off_hand")).is_some(),
+        me.equipment().get(slot(&w, "off_hand")).is_some(),
         "both hands"
     );
     assert_eq!(grip(&w), Some(Grip::TwoHanded));
@@ -392,7 +395,7 @@ fn losing_the_gift_drops_what_the_limb_held() {
     }
     assert!(said(&w, "Your third arm withers, and is gone."));
     let me = w.state.player();
-    assert!(me.equipment.is_empty());
+    assert!(me.equipment().is_empty());
     assert_eq!(me.stats.score(Stat::Presence), presence + 2);
 }
 
