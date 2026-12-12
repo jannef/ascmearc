@@ -40,6 +40,14 @@ branch on GitHub so the code can be found again.
   no field, was within ±2 % on every row (and its first form read generation +5 to +10 %, gone
   after one change of form). A no-op control, one `#[inline(never)]` on code the rows never run,
   was within ±1 % but for one worst turn. Before adding a state field, measure it alone.
+  On #3363 (after O12, #3357, read every turn row 2 to 4 % slower) callgrind on `bench-turns
+  hub delf` read +2.8 % instructions with nothing of O12's own on the profile (its checks, a
+  few thousand instructions): `BTreeSet` iterators and sorts elsewhere had moved out of line.
+  O12's five call sites put back on `Actors::set_pos` read +0.2 %; `#[cold]` or `#[inline]` /
+  `#[inline(never)]` on its wrapper changed nothing. The crossing reported by the index
+  (`Actors::step`) read +1.3 % and put `delf` and `long` back to before O12 in time, while
+  `walk`, `hub`, `vast`, `world`, and `forest` stayed 2 to 4 % over it. Profile instruction
+  counts before calling a turn row's few percent a cost of the new code.
 
 ## Rejected
 

@@ -710,7 +710,8 @@ guard, for the player stands 100 cells or more from the edge of focus. **A creat
 is the one thing that enters a frozen chunk (#3349, the design's O12, §7.3): every move by rule
 within a level (a step, a stride, a drive, a teleport, a swap) goes through `World::move_actor`,
 and one that crosses into a frozen chunk's cell freezes there and then, its own `frozen_at` now
-(one test of the chunk per step, the rest out of line). It leaves the turn under way with the
+(the actor index's move, `Actors::step`, tells it of a crossing of a chunked level's line;
+nothing more on a dense level, and the rest out of line). It leaves the turn under way with the
 energy its step left it (`World::frozen_out`, `schedule.rs`; asked only once the world's count
 of freezes has moved since the turn began, so a turn where nobody freezes pays one compare an
 action, #3363) and keeps its mind and patrol
