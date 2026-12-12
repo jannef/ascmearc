@@ -9,7 +9,10 @@
 //!
 //! The halos are added in the **screen pass** (`composite`), one fixed pass from the scene to
 //! the screen: the scene times the exposure ([`exposure`](super::exposure)), then the halos,
-//! all of it read where the warp ([`Post::warp`](crate::frontend::Post)) moves it.
+//! all of it read where the warp ([`Post::warp`](crate::frontend::Post)) moves it. The halos
+//! show only over the map's cells in sight and off the map: the LOS mask (`sight.wgsl`, #2544),
+//! applied there, after everything that blurs, so no halo reaches a cell the player does not
+//! see.
 //! Each term is neutral when nothing glows (an exposure of exactly 1, halos of 0), so such a
 //! frame is the same picture as without bloom. The UI is not in the scene: it is drawn over
 //! the screen, in the same format the scene was, so neither term touches it, and the screen
@@ -288,13 +291,15 @@ impl Bloom {
     }
 
     /// The passes after the scene was drawn into [`Bloom::scene`], at the parameters
-    /// [`Bloom::write`] gave them: the result goes to `screen`.
+    /// [`Bloom::write`] gave them, the halos kept to the map's cells in sight by `sight` (the
+    /// LOS mask's group): the result goes to `screen`.
     pub(super) fn run(
         &self,
         pipelines: &Pipelines,
         encoder: &mut wgpu::CommandEncoder,
         frame: &wgpu::BindGroup,
         screen: &wgpu::TextureView,
+        sight: &wgpu::BindGroup,
     ) {
         let [bright, across, tight] = &self.halves;
         let [small, wide_across, wide] = &self.quarters;
@@ -312,13 +317,12 @@ impl Bloom {
         ]
         .into_iter()
         .chain(reduces)
-        .chain([
-            (&self.adapt, &pipelines.adapt, &self.next),
-            (&self.composite, &pipelines.composite, screen),
-        ]);
+        .chain([(&self.adapt, &pipelines.adapt, &self.next)]);
         for (pass, pipeline, target) in passes {
             pass.draw(encoder, pipeline, frame, target);
         }
+        let composite = &pipelines.composite;
+        (self.composite).draw_with(encoder, composite, frame, screen, Some(sight));
         // This frame's exposure is the next one's last.
         let [last, next] = &self.exposure;
         encoder.copy_texture_to_texture(next.as_image_copy(), last.as_image_copy(), next.size());
@@ -364,6 +368,19 @@ impl Pass {
         frame: &wgpu::BindGroup,
         target: &wgpu::TextureView,
     ) {
+        self.draw_with(encoder, pipeline, frame, target, None);
+    }
+
+    /// One triangle over `target`, with the screen pass's LOS mask (`sight`, group 2) when the
+    /// pipeline reads one.
+    pub(super) fn draw_with(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        pipeline: &wgpu::RenderPipeline,
+        frame: &wgpu::BindGroup,
+        target: &wgpu::TextureView,
+        sight: Option<&wgpu::BindGroup>,
+    ) {
         let mut draw = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("bloom"),
             color_attachments: &[Some(super::attachment(target))],
@@ -372,6 +389,9 @@ impl Pass {
         draw.set_pipeline(pipeline);
         draw.set_bind_group(0, frame, &[]);
         draw.set_bind_group(1, &self.group, &[]);
+        if let Some(sight) = sight {
+            draw.set_bind_group(2, sight, &[]);
+        }
         draw.draw(0..3, 0..1);
     }
 }

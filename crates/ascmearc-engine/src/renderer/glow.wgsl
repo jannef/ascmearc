@@ -10,7 +10,8 @@
 // The map's per-cell flags (`light_flags`, `lighting.rs`) keep the halo to what the player sees:
 // it fades by the cell under its pixel, softly across cell edges; nothing over unseen or
 // remembered cells or walls, nothing over a cell holding another glyph (a creature, an object, a
-// torch), the glyph's own cell left out.
+// torch), the glyph's own cell left out. Then the LOS mask (`sight.wgsl`, joined before this),
+// last: no halo or glint on a pixel whose cell is out of sight, a hard edge.
 
 
 struct GlowParams {
@@ -132,9 +133,17 @@ fn show_cell(cell: vec2<i32>, own: vec2<i32>) -> f32 {
     return 1.0;
 }
 
+// Whether the map cell under framebuffer position `frag` is in sight (`sight.wgsl`).
+fn sight_at(frag: vec2<f32>) -> bool {
+    return in_sight(light_flags, vec2<i32>(floor((frag - params.grid_origin) / params.cell_size)));
+}
+
 // `show_cell` at framebuffer position `frag`, eased from cell to cell over `SOFT` either side
-// of their edge: a soft edge, never a cut.
+// of their edge: a soft edge, but for the LOS mask's, a cut (none on a pixel out of sight).
 fn show_at(frag: vec2<f32>, own: vec2<i32>) -> f32 {
+    if !sight_at(frag) {
+        return 0.0;
+    }
     let c = (frag - params.grid_origin) / params.cell_size - vec2(0.5);
     let base = vec2<i32>(floor(c));
     let f = smoothstep(vec2(0.5 - SOFT), vec2(0.5 + SOFT), c - floor(c));
@@ -192,6 +201,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         return vec4(0.0);
     }
     if params.top == 1u {
+        if !sight_at(frag) {
+            return vec4(0.0);
+        }
         let g = in.color;
         let a_glint = glyph_tex.b * glint(glint_phase(seed, 0u), GLINT_PERIOD_A, clock);
         let b_glint = glyph_tex.a * glint(glint_phase(seed, 1u), GLINT_PERIOD_B, clock);

@@ -951,7 +951,11 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   texture (`CellFx`, written by `ui/effects.rs::draw_cell_fx`): haze moves where glyph coverage is
   sampled (backgrounds and light stay put); after lighting, colors are clamped to 1 (overbright
   light alone never blooms) and glowing glyphs are multiplied past 1. Free glyphs do the same
-  through their HDR vertex color (`post::in_range`, `post::emissive`).
+  through their HDR vertex color (`post::in_range`, `post::emissive`). Neither glow nor haze,
+  nor bloom's halos or the glow layer's, shows over a cell out of sight: the LOS mask
+  (`docs/dev/client.md` "The LOS mask"), which also lets them over the cells a running spell
+  effect or a burning missile was seen over in the dark (`lighting::MARKED`, from the
+  particles' marks).
 - **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
   special room the player knows (`PerceptionView::room`), an effect's `haze` (percent of the full
   haze: a hot room's) goes into the cells' haze byte, under the `distortion` switch, and its
