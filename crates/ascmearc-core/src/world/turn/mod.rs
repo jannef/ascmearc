@@ -28,6 +28,7 @@ cfg_if! {
     if #[cfg(test)] {
         mod anchor_tests;
         mod cost_tests;
+        mod crossing_tests;
         mod crowd_tests;
         mod focus_tests;
         mod freeze_tests;
