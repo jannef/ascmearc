@@ -180,7 +180,10 @@ fn a_straight_walk_asks_for_each_square_well_ahead_of_its_commit() {
     let leads = leads_walking(1, 0);
     assert_eq!(leads.len(), 5, "the move's new ring: {leads:?}");
     let short: Vec<_> = leads.iter().filter(|(_, lead)| *lead < LEAD).collect();
-    assert!(short.is_empty(), "asked fewer than {LEAD} actions ahead: {short:?}");
+    assert!(
+        short.is_empty(),
+        "asked fewer than {LEAD} actions ahead: {short:?}"
+    );
 }
 
 #[test]
@@ -188,5 +191,8 @@ fn a_diagonal_walk_asks_for_each_square_well_ahead_of_its_commit() {
     let leads = leads_walking(1, 1);
     assert_eq!(leads.len(), 9, "the move's new ring: {leads:?}");
     let short: Vec<_> = leads.iter().filter(|(_, lead)| *lead < LEAD).collect();
-    assert!(short.is_empty(), "asked fewer than {LEAD} actions ahead: {short:?}");
+    assert!(
+        short.is_empty(),
+        "asked fewer than {LEAD} actions ahead: {short:?}"
+    );
 }
