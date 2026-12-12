@@ -10,7 +10,7 @@ hit points a level gives) is `docs/dev/experience.md`.
 | Where | What |
 |---|---|
 | `content/talent.rs` | `TalentBook` from `data/talents/trees/` and `data/talents/systems/` (one `[[tree]]` or `[[system]]` a file, `NNN-<id>.toml`, the number keeping their order) and `data/talents/*.toml` (one `[[talent]]` a file, `ContentFiles::table("talents")` order; `TalentId` an index, saves name talents by id so it is **not** in the content fingerprint). `TalentDef` (tree, `needs`, `effects`, `choice`, `systems`, `granted`), `Needs`/`Need` (the prerequisite kinds and their words: talents, stat scores, skill values, weapon-skill ranks, any skill of a role (`any_weapon_skill`), `chosen`, level, race, class, a class ability held from any source (`active = "rage"`, `Need::Active`, met by `TalentMods::has_active`: the berserker's table and a profane gift alike, since a gift cannot be named in `talents`, its talents loading after the needs resolve), eyes (never an alignment band: alignment bars nothing, `docs/dev/alignment.md`), and `either`, any one of several, `Need::Either`), `TalentEffect` (the typed effects: one wrapper per area, its deserializer, `check`), `Choice::options`/`name` (`school`: a spell school or a non-physical damage type, #400). The load checks only that the table is well formed ("Loading" below). |
-| `talent.rs` | The runtime: `Talents` (`Vec<Taken { id, choice }>` on `Actor::talents`, `holds(id, choice)`, `has(id)`, saved and hashed, left out of the JSON while empty), `TalentMods` (every effect summed; `Talents::mods(content, effects)`, the effects under a status counted while the holder suffers it, / `Actor::talent_mods`, the sum kept on `Talents` until they change (`mods_cached`, a `SharedMods`; "The kept sum" below), one shared empty sum for an actor without talents; a field per area, each area in `talent/<area>.rs`, "Areas" below), `Candidate` (what prerequisites read: `Candidate::player`), `unmet`, `may_take` → `Refusal` (in words; `Held`, "You have Hardy already."; `Stripped`, a talent the ratfolk craving took for good, `Candidate::stripped` from `Progress::stripped`, docs/dev/craving.md), `openings`, `offers` (the pick list, tree by tree). |
+| `talent.rs` | The runtime: `Talents` (`Vec<Taken { id, choice }>` on `Actor::talents`, `holds(id, choice)`, `has(id)`, saved and hashed), `TalentMods` (every effect summed; `Talents::mods(content, effects)`, the effects under a status counted while the holder suffers it, / `Actor::talent_mods`, the sum kept on `Talents` until they change (`mods_cached`, a `SharedMods`; "The kept sum" below), one shared empty sum for an actor without talents; a field per area, each area in `talent/<area>.rs`, "Areas" below), `Candidate` (what prerequisites read: `Candidate::player`), `unmet`, `may_take` → `Refusal` (in words; `Held`, "You have Hardy already."; `Stripped`, a talent the ratfolk craving took for good, `Candidate::stripped` from `Progress::stripped`, docs/dev/craving.md), `openings`, `offers` (the pick list, tree by tree). |
 | `world/character/talent.rs` | `Due { level, talents }` in `Progress::due` (lowest level first); `World::level_up(from, to)` from `grant_xp` (a pick every `Experience::talent_every` levels, and the per-level hit points of talents held); `refuse_due` (the first line of `player_acts`: everything but `Talent`, `Advance`, `LevelUpAuto` is refused with "You have skill rolls to spend." or "You must choose a talent first."); `take_talent` (the first due with a pick, so a talent may come before the rolls), `level_up_auto` (dev); `settle_due` drops talent picks nothing can be spent on (`offers` empty and no roll left) and rolls when no skill is trained, asked again after each pick. `Due { level, talents, rolls, bonus, free }`: a level with rolls but no pick is due too; `free` are a talent's `free_pick`s (the dwarves' Sworn foe, spent before a bonus pick, docs/dev/oaths.md); `bonus` are level 1's bonus picks, the class's `creation_bonus` (the craftsperson's trades: a talent of its trees spends one before an ordinary pick; "You must choose a talent of ..."), dropped like the others when nothing fits; no later level brings one (#2807: classes have no `bonus_talents`). |
 | `world/character/creation.rs` | Creation picks (#236; below): `creation_count`, `World::open_creation` (a level 1 `Due` from `begin`, for a run with the kit), `take_creation` (from `start_run`: the spec's picks, else `take_random` on the `character/talents/<spec>` stream; recorded in `CharacterSpec::talents`), `World::draft` / `creation_offers` / `random_creation` (character creation's Talents step), `chosen_with_talents` and `parse_talents` (`--talents`). `World::learn` (`world/character/talent.rs`) is `take_talent` without its words. |
 | `world/classes/class.rs` | Class abilities (#246): `grant` gives the talents a class's level table names up to a level that the player lacks (`hand_out` for hit points by level, stat gifts, and `weapon_ranks`; `hold` gives the alternative resources a talent's `grants_resource` names, as it is handed out and again on `grant_class`), at creation (`start_run`, level 1), as each level comes (`level_up`, with the news "You gain Pack mule."), and on `from_state` (a grown table reaches saves; nothing is taken away; one raced row a level, `other_raced`, so a race changed by polymorph brings no other race's row); `table_race` (the race a table's raced rows read: the lineage, so a half-elf, a human holding the half-elf template, reads `half_elf`; `start_run` passes the race chosen, the template not yet given) and `class_school` (the school a raced row's spell trains, a class skill on a level-up roll, `skill_roll`'s `school`; #3113); `bonus_trees_at` (level 1's creation trees); `appraise_carried` (Lore, Arcane lore, Old lore, from `World::live` for the player). |
@@ -91,7 +91,7 @@ wiki's effect text appends "while raging".
 | `max_dex` | `Actor::defence`: the burden's cap on Dexterity (only while burdened) |
 | `protection` | `Actor::protection`, with the creature type's natural Protection |
 | `threat`, `reroll_fumble` | `Actor::stanced` (every attack profile; never below 3), `World::resolve` → `combat::strike_with` |
-| `streak` | `World::resolve` → `World::relentless` (`world/character/gifts.rs`): +1 to hit a blow in the streak, to `max`, from `Actor::streak` (saved and hashed, left out while `None`) |
+| `streak` | `World::resolve` → `World::relentless` (`world/character/gifts.rs`): +1 to hit a blow in the streak, to `max`, from `Actor::streak` (saved and hashed) |
 | `ease`, `poison_spares_scores` | `World::live` (`Effect::until_eases`/`until_eases_every`), `Actor::penalty` (`Effects::penalty_for`) |
 | `disease_checks` | `World::expose` and `disease_turn` |
 | `swimmer` | `World::step_price` (wading terrain: `world/character/stars.rs::wading`), `World::wade` |
@@ -238,7 +238,7 @@ wiki's effect text appends "while raging".
 | `quest_gold_percent` | `World::complete` (`quest.rs`) |
 | `favour_percent` | `world::people::shop::favour` (before the cap, `MAX_FAVOUR`) |
 | `gem_worth` | `PerceptionView::appraisal` → `magic::describe::appraised` (the describe screen) |
-| `identify_carried` | `World::appraise_carried` from `live`: `Magic::carried` counts the seconds (saved, left out while 0) |
+| `identify_carried` | `World::appraise_carried` from `live`: `Magic::carried` counts the seconds (saved) |
 | `coin_find_percent` | `magic::finder::Finder::coins` (`Finder::of`), read by `wealth::purse` alone (the coins' chance, then past certain their amount, by `wealth::scale`), for a row whose `finder` is true. No talent has it yet |
 | `gem_find_percent` | `magic::finder::Finder::gems` (`Finder::of`), read by `wealth::purse` alone (the gems' chance, then past certain their count, by `wealth::scale`), for a row whose `finder` is true: every purse a player finds (`docs/dev/wealth.md`); the finder reaches it through `mapgen::Visit` from `level_template`, `World::loot_of`, `leave_loot` |
 | `skill` (its `skill` left out: the chosen one, Skill focus) | `Actor::skill_effect`, as magic items' skill bonuses |
@@ -261,7 +261,7 @@ Birth sign gifts, the Roc to the Barghest (#267), and their hooks:
 | `smell_rot` | `PerceptionView::smell(stack)` (a `Freshness` word from `rot::stage`, never an age), the eat list's mark |
 | `free_blow` `gatekeeper` | `World::second_blow` on `Cue::Approaches` (`World::step_up` from `creature_steps`); with `one_in` (the Gatekeeper gift's 4) `OffenceMods::gatekeeper_one_in`, a chance the stance scales (`World::gatekeeper_odds`, `gatekeeper_draw`), else `FreeBlows::gatekeeper`, every time |
 
-`Progress::once` (saved, left out while empty) holds what may happen once in a life; the
+`Progress::once` (saved) holds what may happen once in a life; the
 `talents` dump and `OwnTalent::spent` mark Rise from the ashes "(spent)" once it has.
 
 Sign-limited picks (#270; `world/character/sign_picks.rs`), and their hooks:
@@ -365,8 +365,7 @@ walks, `--scenario` alone): no picks, so those replays keep their hashes. The hu
 (design §7.2) is Versatile's (#241): `creation_count` adds the `extra_pick` at level 1 of the
 race's granted talents, so a human picks 3 and a human bard 4.
 
-`CharacterSpec::talents` is left out of the JSON while empty (old saves and replays load and
-start as before); `Display` stays `race,gender,class`, so the character's other streams are
+`CharacterSpec::talents` reads as empty where a replay has none (`#[serde(default)]`); `Display` stays `race,gender,class`, so the character's other streams are
 unchanged, and `same_choice` compares without the picks (`default_name`).
 
 **Heritage** (#697): a talent with `needs = { creation = true }` (`Need::Creation`, "to be a
@@ -444,8 +443,7 @@ Picks are replayed actions; prerequisites read stored scores. Talents draw from 
 stream only where their condition arises (Light step's check, Ambusher's die on a hit at an
 unaware creature), and some draw less (Swimmer's plunge, Nature's ward's wading, Iron stomach),
 so a run without them draws as before. The hash covers `Actor::talents`, `Progress::due`,
-`Progress::empathy_broken`, and `levels_rng`, each left out of the JSON while unused, so runs
-without talents hash as before this change. Saves change (`Actor::talents`, `Progress::due`,
+`Progress::empathy_broken`, and `levels_rng`. Saves change (`Actor::talents`, `Progress::due`,
 `Progress::empathy_broken`, `levels_rng`, all with serde defaults; the new light preset shifts the
 light ids after it). A run without talents content (fixtures) never has a pick due.
 

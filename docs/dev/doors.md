@@ -39,8 +39,7 @@ are taken before the check, `Use::Pick` trains Open lock, and a picked lock is r
 door opened by `swing_open` (so a trapped door's trap goes off at the picker); a failure changes
 nothing, so trying again is free but for time. The ability is `Ability::PickLock`
 (`ascmearc_core::ability`, Open lock's use; `KeyCommand::PickLock`, unbound). `Lock::difficulty`
-is saved only when a level gives one (`skip_serializing_if`), so locks without one hash as
-before. Level legends lock with `lock = "id"` or
+is `None` while a level gives none. Level legends lock with `lock = "id"` or
 `locked = true` (and `lock_difficulty = N`); objects are keys with `key = "id"` (`"*"`: skeleton).
 `level.rs::parse_lock` refuses a lock on anything but a closed door or a shut chest, an empty
 lock id or `*`, a `lock` with `locked = false`, and a `lock_difficulty` without a lock, each a
@@ -76,8 +75,7 @@ a direction prompt like open/close, bash, and dig) and bursts the door terrain's
 (replay text `wedge:DIR`, priced as a wait, `ActionKind::Wait` as Listen is), `Ability::Wedge` (had by
 whoever is trained in a skill with `Effect::Wedge`: Woodcraft's second benefit in `skills/`, curve
 `[[0, 0], [100, 8], [200, 12]]`, mark `wedge` 100 %; tests `world/skills/wedge_tests.rs`). A wedged door is
-`LevelState::wedged: BTreeMap<Pos, u8>` (the points; saved with `skip_serializing_if`, so levels
-without one hash as before; hashed through the state; ground truth only, so perception shows nothing),
+`LevelState::wedged: BTreeMap<Pos, u8>` (the points; saved, and hashed through the state; ground truth only, so perception shows nothing),
 dropped by `World::set_terrain` whenever the cell stops being a closed door. The AI paths through a
 wedged door at `ai::WEDGE` extra cost, and `creature_steps` makes a door-opening creature kick it
 (`World::creature_kicks_wedge`: a `kick`'s price, `kick_breaks(Strength score, sturdiness + points)`,
@@ -95,8 +93,7 @@ spec/07-generation.md "Seals") are `world/fixtures/seal.rs`, dispatched by one l
 `data/seals.toml` (`content/seal.rs`, `SealRules`, `Content::seals`; the loader requires
 `seal_gate`, `seal_gate_open`, and `seal_stone`, the gates solid and transparent, the open one
 walkable, none a door or breaking). A level keeps them as `Seals` (`LevelTemplate::seals`,
-`ChunkRecord::seals`, by cell: a gate's mark and `inner` side, a stone's mark and `struck`; saved,
-left out when empty; hashed through the state). A gate is no door, so `open_door`, `kick`
+`ChunkRecord::seals`, by cell: a gate's mark and `inner` side, a stone's mark and `struck`; saved, and hashed through the state). A gate is no door, so `open_door`, `kick`
 (`doors.kick_hurts`), `pick_lock`, Knock, `blast_doors`, and digging refuse it as any wall;
 walking into it from the front says its sign and costs nothing; from a cell across its line on
 the `inner` side (`SealGate::from_inside`, a diagonal from that side counts) it becomes
@@ -133,7 +130,7 @@ behind a gate waits on that gate's mark:
 a stone behind its own gate, or a ring, is refused. A vault turns its gates' `inner` with it
 (`vault_turn.rs`) and the stamp copies them (`mapgen/vault.rs`); the validator's check 4 keeps
 such a gate shut (`docs/dev/mapgen.md`). Striking a stone of the run also adds its mark to
-`WorldState::seals_struck` (a sorted set, saved and hashed, left out while empty); with no gate of
+`WorldState::seals_struck` (a sorted set, saved and hashed); with no gate of
 it on the level the line is `fixtures.seal_stone_far` ("Far off, stone grinds on stone", the place
 unnamed). `World::open_struck_gates` runs in `travel.rs::travel` as the player arrives on any level:
 each shut gate whose mark is struck opens, with no word. Generation never reads the run's state,

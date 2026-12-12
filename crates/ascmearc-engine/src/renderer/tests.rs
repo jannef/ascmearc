@@ -289,6 +289,41 @@ fn what_a_frame_does_not_carry_stays_as_it_was() {
     );
 }
 
+/// A long list of free glyphs, then a short one and frames that carry none (#3335): the
+/// glyphs' buffer shrinks to fit within some frames, and the frames after it still draw the
+/// short list's glyph.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn the_glyph_buffer_shrinks_and_keeps_drawing_what_it_was_given() {
+    let Some(gpu) = gpu() else { return };
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    let mut long = frame();
+    long.glyphs.instances = Some(glyph([0.0, 2.0], [1.0; 4]).repeat(16));
+    renderer.take(&mut long);
+    let mut short = frame();
+    short.glyphs.instances = Some(glyph([0.0, 2.0], [1.0; 4]));
+    let whole = picture(&gpu, std::slice::from_ref(&short));
+    renderer.take(&mut short.clone());
+    let size = |renderer: &Renderer| {
+        let slice = renderer.glyph_instances.slice().expect("glyphs");
+        slice.buffer().size()
+    };
+    let long_size = size(&renderer);
+    let mut next = short;
+    next.atlas = None;
+    next.map.cells = None;
+    next.glyphs.instances = None;
+    // Well past the frames it waits.
+    for _ in 0..10_000 {
+        if size(&renderer) < long_size {
+            break;
+        }
+        renderer.take(&mut next.clone());
+    }
+    assert!(size(&renderer) * 4 <= long_size, "{}", size(&renderer));
+    assert_eq!(shown(&gpu, &mut renderer), whole);
+}
+
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn bloom_adds_a_halo_to_what_is_overbright_and_changes_nothing_else() {

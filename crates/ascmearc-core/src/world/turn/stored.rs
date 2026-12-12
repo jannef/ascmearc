@@ -18,7 +18,7 @@
 //! chunk not loaded (a rising there waits until it is loaded back, `world/fixtures/curse.rs`). A
 //! stored chunk's actors stay in the one actor map (§7.1).
 
-use super::level::{LevelState, by_pos, piles};
+use super::level::{LevelState, by_pos};
 use super::stamp::{moved, put, shifted};
 use super::stored_rare::Rare;
 use super::terrain::ChunkCells;
@@ -34,27 +34,21 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stored {
     /// Its cells whose terrain differs from the base, by index in its row-major cells.
-    #[serde(deserialize_with = "crate::exact::vec")]
     terrain: Vec<(u16, TerrainId)>,
     /// Its cells the player has seen, as run lengths, not seen first (`crate::seen::runs`).
-    #[serde(deserialize_with = "crate::exact::vec")]
     seen: Vec<u32>,
     /// Its cells seen whose terrain changed since, by index, each with the terrain remembered
     /// there (`terrain.rs`).
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "crate::exact::vec"
-    )]
+    #[serde(default)]
     outdated: Vec<(u16, TerrainId)>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "piles")]
+    #[serde(default, with = "by_pos")]
     objects: BTreeMap<Pos, Vec<Stack>>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     ground: BTreeMap<Pos, TerrainId>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     lights: BTreeMap<Pos, LightId>,
     /// Its other layers (`stored_rare.rs`): `None` while every one is empty.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     rare: Option<Box<Rare>>,
 }
 
@@ -336,8 +330,8 @@ mod tests {
         let c = level.anchor.expect("an anchor");
         assert!(level.store(c, None), "the anchor's chunk is stored");
         let stored = level.chunks[&c].stored.as_deref().expect("stored");
-        let text = serde_json::to_string(stored).expect("text");
-        let read: Stored = serde_json::from_str(&text).expect("read");
+        let bytes = postcard::to_allocvec(stored).expect("bytes");
+        let read: Stored = postcard::from_bytes(&bytes).expect("read");
         assert!(!read.seen.is_empty(), "the player has seen some of it");
         assert_eq!(read.terrain.capacity(), read.terrain.len());
         assert_eq!(read.seen.capacity(), read.seen.len());

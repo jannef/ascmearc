@@ -86,14 +86,14 @@ pub struct Death {
     pub place: Arg,
     /// What killed them, if they saw it: a creature type. `None`: something unseen, a status,
     /// or no creature at all (see `cause`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub by: Option<CreatureId>,
     /// The status effect that killed them, if one did (they bled to death).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub of: Option<StatusId>,
     /// What killed them when it was neither a creature's attack nor a status effect: starving,
     /// or choking on a meal, or a trap.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub cause: Option<Cause>,
 }
 

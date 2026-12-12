@@ -37,11 +37,11 @@ pub const LOCK_DIFFICULTY: u8 = 14;
 pub struct Lock {
     /// Which keys fit it, besides a skeleton key: those with this lock id. `None`: only a
     /// skeleton key.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub id: Option<String>,
     /// How hard it is to pick, if the level gave it a difficulty of its own; `None`:
     /// [`LOCK_DIFFICULTY`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub difficulty: Option<u8>,
 }
 

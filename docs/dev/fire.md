@@ -119,7 +119,7 @@ that blocks steps, Webbed) does not flee.
 ## State, determinism, tests
 
 `LevelState::burning` (`BTreeMap<Pos, Blaze>`), `LevelState::catching`, and
-`LevelState::burn_due` are saved and hashed, left out while empty. The burning is game time only; one roll per burn, keyed as above; nothing
+`LevelState::burn_due` are saved and hashed. The burning is game time only; one roll per burn, keyed as above; nothing
 else draws. Tests: `world/levels/fire_tests.rs` (what burns, the catch per terrain, the remains,
 a chain across mixed terrain, wet ground, the harm, a douse, creatures, the overworld, saves, the soot, a
 rest), `world/levels/web_tests.rs` (a web's fire).

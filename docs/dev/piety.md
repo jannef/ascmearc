@@ -18,7 +18,7 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
 | `world/faith/standing.rs` | `World::standing(faith)`: `standing_of` over `Progress::piety`. Prayer answers at `heard` or better (`Standing::answers`, `docs/dev/prayer.md` "Who answers") and pays its price through `World::pay_piety` |
 | `world/faith/worship.rs` | Worship (`docs/dev/prayer.md` "Worship"): `[worship]`'s `piety` added through `please_god` with `cap` as its cap, `daily` times between dawns |
 | `world/faith/sacrifice.rs` | Sacrifice (`docs/dev/prayer.md` "Sacrifice"): the wanted things on the altar consumed, their worth's piety added through `please_god` |
-| `world/character/experience.rs` | `Progress::piety: BTreeMap<FaithId, Piety>`, saved and hashed, left out while empty; `Progress::worship`, the day's worship |
+| `world/character/experience.rs` | `Progress::piety: BTreeMap<FaithId, Piety>`, saved and hashed; `Progress::worship`, the day's worship |
 
 ## The rules
 
@@ -145,8 +145,7 @@ Dumps: the `stats` layer's `Standing heard`; the `progress` dev layer's `piety m
 
 ## Saves, determinism
 
-`Progress::piety` and `Progress::worship` are `#[serde(default)]`, left out while empty: a run whose class has no starting
-value and whose god noticed nothing saves and hashes as before. Nothing in piety draws. A
+`Progress::piety` and `Progress::worship` are saved and hashed. Nothing in piety draws. A
 conversion changes the saved `Actor::faith` in play (saves are pinned to the version: no shim).
 
 ## Tests

@@ -7,7 +7,7 @@
 //!
 //! [`LevelState`]: super::level::LevelState
 
-use super::level::{Fire, by_pos, piles};
+use super::level::{Fire, by_pos};
 use crate::blood::Stain;
 use crate::chest::Chest;
 use crate::content::{
@@ -27,71 +27,71 @@ use std::collections::{BTreeMap, BTreeSet};
 /// A stored chunk's rare layers (module docs).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct Rare {
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) ground_memory: BTreeMap<Pos, TerrainId>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) altars: BTreeMap<Pos, Altar>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) flow: BTreeMap<Pos, Flow>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "piles")]
+    #[serde(default, with = "by_pos")]
     pub(super) object_memory: BTreeMap<Pos, Vec<Stack>>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) fires: BTreeMap<Pos, Fire>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) flashes: BTreeMap<Pos, LightId>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) locks: BTreeMap<Pos, Lock>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) wedged: BTreeMap<Pos, u8>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) chests: BTreeMap<Pos, Chest>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) statues: BTreeMap<Pos, Statue>,
     #[serde(
         default,
-        skip_serializing_if = "super::hash::unhashed_map",
+        skip_serializing_if = "crate::unhashed::unhashed",
         with = "by_pos"
     )]
     pub(super) graves: BTreeMap<Pos, Arg>,
     #[serde(
         default,
-        skip_serializing_if = "super::hash::unhashed_map",
+        skip_serializing_if = "crate::unhashed::unhashed",
         with = "by_pos"
     )]
     pub(super) buried: BTreeMap<Pos, TerrainId>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) secrets: BTreeMap<Pos, Secret>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) hidden: BTreeMap<Pos, HiddenLocation>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) places: BTreeMap<Pos, Place>,
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(super) hollows: BTreeSet<Pos>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) blood: BTreeMap<Pos, Stain>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) blood_memory: BTreeMap<Pos, Stain>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) scorch: BTreeMap<Pos, Stain>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) scorch_memory: BTreeMap<Pos, Stain>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) dug: BTreeMap<Pos, u32>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) zone_memory: BTreeMap<Pos, ZoneKind>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) webs: BTreeMap<Pos, Web>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) burning: BTreeMap<Pos, Blaze>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) catching: BTreeMap<Pos, GameTime>,
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(super) burn_due: BTreeSet<(GameTime, Pos)>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) traps: BTreeMap<Pos, Trap>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) trap_memory: BTreeMap<Pos, TrapId>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(super) ice: BTreeMap<Pos, Ice>,
 }
 

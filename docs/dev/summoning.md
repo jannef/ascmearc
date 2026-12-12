@@ -34,8 +34,7 @@ A fiend the player's own act makes is counted against the First Law (`docs/dev/a
 - **The cooldown is a status** (`data/status/` `summoning`: no tick, eases 6 s a degree, max
   100, refresh, no `seen`): the one shape of an ability limit (`ability.rs` module docs). It is
   saved with the actor's `effects`, as every status is; nothing counts uses.
-- **State**: `Actor::summoner: Option<ActorId>` (`serde(default, skip_serializing_if =
-  "Option::is_none")`): who called it. Hashes are as before for an actor without one. `World::live_summons(id)` counts the actors that name `id`, on any level.
+- **State**: `Actor::summoner: Option<ActorId>` : who called it. `World::live_summons(id)` counts the actors that name `id`, on any level.
 - **Rules** (`world/creatures/summon.rs`, one line in `ai.rs::fight`, before throws, shots, and spells,
   and one arm in `creature_turn`): `World::summons_at` (the conditions: a hostile it sees within
   `range`, casting not blocked, the status off, `Actor::mana_cost` of the cost at hand, fewer

@@ -342,8 +342,8 @@ read through `ContentFiles::table("uniques")` after objects, affixes, and gems a
 everything that places objects): `UniqueDef` with its `name`, base `object`, the template
 `stack` (one, unidentified, made by `level::magic_of` and `item_part`, the code an
 `[[item]]` uses, then given `Rarity::Unique`), its `power` (`Power`), `phrase`, `lore`, and
-`campaign`. `Magic::unique` is the item's id (saved, hashed; `skip_serializing_if` none, so
-other items' saves are unchanged); `Magic::check` refuses an unknown id, another base, a unique
+`campaign`. `Magic::unique` is the item's id (saved, hashed; `None` on
+every other item); `Magic::check` refuses an unknown id, another base, a unique
 id on another rarity than unique, and a unique without its id.
 
 - **The rarity** (#1975): `Rarity::Unique`, after `Rare` (so `>= Magic` and `!= Normal` tests
@@ -665,8 +665,7 @@ id on another rarity than unique, and a unique without its id.
   level**: `mapgen::Loot::taken` starts as the run's set (`Visit::dropped`) and every pass of
   the level hands it to its finds (vault cells, floor, dens' and tempting hoards, room loot,
   vault chests, chests, treasure rooms, a mimic's carry). **Once a run**:
-  `WorldState::uniques_dropped` (saved, left out while empty, so other saves and replays hash as
-  before), written only by `WorldState::note_dropped`, takes every pool unique a made level
+  `WorldState::uniques_dropped` (saved), written only by `WorldState::note_dropped`, takes every pool unique a made level
   holds (`instantiate_level`: its piles, chests, and spawns' carry, so the quarry's showcase
   counts), each creature drop (`World::creature_dies`, after `loot_of`, which finds with a copy
   of the run's set), and feature loot (`leave_loot`). A level whose generation the pool changes
@@ -748,7 +747,7 @@ id on another rarity than unique, and a unique without its id.
   stages of that rage it adds while worn, `Actor::wakes_stages`, `docs/dev/resources.md` "Rage"): `World::rage_wakes` (`world/health/wakes.rs`), from
   `World::hurt` once the hit points are down and the actor still lives (before a sleeper wakes):
   below `below` % of its maximum, not in the pool's status (Raging), and past
-  `Actor::rage_sleeps` (saved, left out while `None`), the status's `follows` (Exhausted) is
+  `Actor::rage_sleeps` (saved), the status's `follows` (Exhausted) is
   taken off through `World::ended`, then `grant_resource_with_status` grants the pool and
   Raging, free; one whose own Rage it is (`martial.rage`) has it set to `resource_max`, anyone
   else holds it at its `start` (12), and `World::gain_resource` never builds such a lent pool
@@ -912,7 +911,7 @@ id on another rarity than unique, and a unique without its id.
   breath, blast, or trap). Pain: a hit that does damage adds `gain` (a critical `critical`) to
   that pool, up to `World::resource_max`; none to one without it. Scars: a critical makes one
   draw (`unique/scar/<wearer>`) among `magic::scars::Scar::ALL` and adds it to the worn stack's
-  `Stack::scars` (saved with the stack, left out while none; `Stack::is_valid_for` allows it on
+  `Stack::scars` (saved with the stack; `Stack::is_valid_for` allows it on
   a unique only), which `Mods::add_magic` reads as the affixes of those effects (Armour local
   on armour, maximum hit points and Toughness global), without end; the player is told
   `uniques.scarred`, and the description counts them (`uniques.scars`, only once identified).
@@ -953,8 +952,7 @@ id on another rarity than unique, and a unique without its id.
   for `turns` on the cell stepped off (`World::lay_cells`), by the wearer.
   `Power::Momentum { max, die }` (`{ momentum = 3, die = 6 }`, worn armour, `max` 2 or 3: the
   status bar's words; #2116) and `Power::Gather` (`{ gather = "dodge" }`, worn armour; #2128)
-  share one count, `Actor::gathered` (`Gathered::Momentum(n)` or `Gathered::Dodge(n)`, saved,
-  left out while `None`), and one module, `world/combat/gather.rs` (its module docs): a step
+  share one count, `Actor::gathered` (`Gathered::Momentum(n)` or `Gathered::Dodge(n)`, saved), and one module, `world/combat/gather.rs` (its module docs): a step
   (`make_step_noise` → `note_step`, a transient `World::footwork`) builds momentum as the
   action ends (`gather_turn`, `schedule.rs` beside `plant_turn`; anything else empties it, and
   a count of other boots or none is dropped); `momentum_blow` in `World::resolve` (after Holy
@@ -999,7 +997,7 @@ id on another rarity than unique, and a unique without its id.
   approach = 3 }`, the Stampers', #2120, worn armour only): `world/combat/approach.rs` (its
   module docs). `World::count_unseen_step` (from `enter.rs::enter_cell`, after the step's
   noise) counts the player's steps no hostile on the level sees (`sees_now` and not `unaware`)
-  in `WorldState::unseen_steps` (saved, left out while 0) up to `steps`, a seen step setting it
+  in `WorldState::unseen_steps` (saved) up to `steps`, a seen step setting it
   to 0; `World::approach_struck`, asked in `World::resolve`, takes the count on any attack of
   the player's and makes a melee blow after a full count count as unaware, a sneak attack
   whatever the target knows (×M). Its steps are silent while Unburdened (`noise::noise`,

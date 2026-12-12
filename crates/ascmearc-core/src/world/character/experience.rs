@@ -31,66 +31,66 @@ use std::collections::{BTreeMap, BTreeSet};
 /// while empty.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Progress {
-    #[serde(default, skip_serializing_if = "Discovered::is_empty")]
+    #[serde(default)]
     pub(crate) discovered: Discovered,
     /// The choices levels still ask for, the lowest level's first (`world/character/talent.rs`).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub(crate) due: Vec<Due>,
     /// The highest level the player has lost (Unmade,
     /// `World::lose_level`): a level up to it, gained again, gives back its hit points and mana
     /// but not its choices, which were made the first time. 0: none lost.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub(crate) peak: u8,
     /// The highest danger of any place the player arrived on, as arrival paid for it
     /// ([`World::discover_level`]): the score's danger term (`perception/score.rs`). A
     /// player-scaled area's danger at arrival is kept here, since read again at the end it
     /// would follow the player's final level. 0: none.
-    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[serde(default)]
     pub(crate) peak_danger: u32,
     /// The creature types (by id) of animal factions a Beast-friend has attacked, which stand
     /// toward them as their faction does again (`world/allies/beast_friend.rs`).
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) empathy_broken: BTreeSet<String>,
     /// What may happen once in a life and has (`risen`, the Phoenix's
     /// rising; `world/character/stars.rs`).
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) once: BTreeSet<String>,
     /// The unique creature types (by id) a population has brought, never again
     /// (`world/creatures/spawn.rs`).
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) uniques: BTreeSet<String>,
     /// The creature types (by id) with a first-sight line the player has seen, whose line was
     /// said (`world/creatures/first_sight.rs`).
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) sighted: BTreeSet<String>,
     /// The strain of the priest's prayers (`world/faith/pray.rs`), once they have prayed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) prayer: Option<crate::world::faith::pray::Strain>,
     /// How many times divine wrath has been rolled in the run (`world/faith/wrath.rs`): the
     /// count its draws are keyed by.
-    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[serde(default)]
     pub(crate) wrath: u32,
     /// How often the player has broken each of the two laws (`world/character/laws.rs`).
-    #[serde(default, skip_serializing_if = "super::laws::Broken::is_empty")]
+    #[serde(default)]
     pub(crate) laws: super::laws::Broken,
     /// The talents (by id) the ratfolk craving has taken for good (`world/character/craving.rs`):
     /// never granted, picked, or given again.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) stripped: BTreeSet<String>,
     /// The player's oath kills, one running total across all their oaths (`world/character/oath.rs`).
-    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[serde(default)]
     pub(crate) oath_kills: u32,
     /// What each god thinks of the player, by faith (`world/faith/piety.rs`): an entry once a
     /// god has an opinion.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default)]
     pub(crate) piety: BTreeMap<crate::content::FaithId, crate::piety::Piety>,
     /// The player's last worship that counted, and how many counted that day
     /// (`world/faith/worship.rs`); `None` before the first.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) worship: Option<crate::world::faith::worship::Worshipped>,
     /// The factions turned against the player for the rest of the run: an outraged town's
     /// (`world/people/town_outrage.rs`).
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) turned_factions: BTreeSet<crate::content::FactionId>,
 }
 
@@ -119,19 +119,11 @@ impl Progress {
     }
 }
 
-fn is_zero(n: &u8) -> bool {
-    *n == 0
-}
-
-fn is_zero_u32(n: &u32) -> bool {
-    *n == 0
-}
-
 /// What the player has been rewarded for discovering.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Discovered {
     /// The creature types (by id) whose first kill has paid.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) kills: BTreeSet<String>,
 }
 

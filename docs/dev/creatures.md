@@ -403,8 +403,7 @@ its branch's at the depth; `None`: danger 0). The rules are `world/creatures/spa
 `spawn/<level id>`, `Rng::spawn`, and `walkable`, the place's walkable cells the cap is counted
 by: counted once when the level is made, `Spawner::count`, and kept as terrain changes by
 `LevelState::put_terrain`, never scanned at an attempt; a burial's cells leave it as it was, as
-the state hash sees the level unburied; made with a level that has a danger rule, else absent so other
-levels hash as before), `spawn_tick` (one call at the end of `run_turn`: every attempt due on the
+the state hash sees the level unburied; made with a level that has a danger rule, else absent), `spawn_tick` (one call at the end of `run_turn`: every attempt due on the
 current level), `arrive_spawner` (one line in `travel`: frozen floors), `attempt` (the cap by `World::stance` against the record's count, the chance, the draw, the
 cell out of a freshly computed `Perception`'s sight and `[spawn] away` cells off (`data/rules/tuning.toml`), the route by
 `mapgen::out_and_back`, then `travel::make_creature`, the one way a creature is made from a
@@ -511,7 +510,7 @@ Splitting and dying into (docs/design/monster-dread.md §5.5, #1129): `CreatureD
 line in `fight.rs::resolve` after a blow that left the target alive; `World::dies_into`, one
 line in `fight.rs::dies` before `creature_dies` (its line is said after the death's break
 lines); `World::offspring_share` in `dies` for the credit; `Actor::split_from` (`Split::Half`,
-`Split::Corpse`; saved, left out while `None`). Look mode's ", writhing" is the UI's
+`Split::Corpse`; saved). Look mode's ", writhing" is the UI's
 (`ui/look.rs`). Tests: `world/creatures/split_tests.rs`, `ui::look::tests::what_lives_in_a_wormhost_shows_writhing`.
 Where the rosters are met (#531): the showcase's Depths has a danger (its depth) but draws nobody (its patrol of rats, bats,
 and kobolds only; there is no general candidate pool). In the Ascmearc a type of level 17 or less

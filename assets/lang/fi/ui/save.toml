@@ -16,6 +16,10 @@ text = "Jatkaminen ei onnistunut: {error:bare}. Vanha tallennus säilytettiin ni
 of = "d50314"
 text = "Jatkaminen ei onnistunut: {error:bare}. Vanha tallennus jätettiin paikalleen."
 
+[damaged]
+of = "f7732a"
+text = "tallennustiedosto on vioittunut"
+
 [game_saved]
 of = "7c0a1c"
 text = "Peli tallennettu."
