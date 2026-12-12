@@ -69,7 +69,7 @@ fn talking_to_the_farmer_gives_his_words() {
         .map(|d| (*d, at.step(d.opposite())))
         .find(|(_, p)| {
             let here = w.state.current_level.to_string();
-            w.state.current().is_walkable(&CONTENT, *p) && w.actor_at(&here, *p).is_none()
+            w.state.current().is_walkable(&CONTENT, *p) && w.state.actor_at(&here, *p).is_none()
         })
         .expect("a free cell beside the farmer");
     act(&mut w, &format!("goto:{},{}", beside.1.x, beside.1.y));
