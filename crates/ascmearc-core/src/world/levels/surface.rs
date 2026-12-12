@@ -109,6 +109,8 @@ impl World {
         self.state.current_mut().anchor = Some(at);
         self.ask_ahead(SURFACE, at);
         let starts = self.load_around(SURFACE);
+        // Its shade within the new focus (`light/shade.rs`).
+        self.state.reshade(&self.content);
         let Some(&cell) = starts.get(&at) else {
             return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
         };

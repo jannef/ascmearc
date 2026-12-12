@@ -26,6 +26,7 @@ mod cache;
 #[cfg(test)]
 mod chunk_tests;
 mod moon;
+pub(crate) mod shade;
 mod sun;
 
 pub(crate) use bounce::{Area, Bounce};

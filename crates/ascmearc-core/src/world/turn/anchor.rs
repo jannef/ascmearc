@@ -90,6 +90,10 @@ impl World {
         self.load_around(id);
         // The shops come into focus catch up (`restock.rs`).
         self.restock_shops();
+        // The current level's shade follows its focus (`light/shade.rs`).
+        if self.state.current_level == id {
+            self.state.reshade(&self.content);
+        }
         thawed
     }
 }

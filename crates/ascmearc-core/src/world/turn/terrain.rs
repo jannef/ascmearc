@@ -16,12 +16,19 @@
 //!   with its memory (`stored.rs`).
 //! - [`Terrain::decorate`]: the graves only (`graves.rs`), decoration the memory follows.
 //! - [`Terrain::remember`]: the player sees or learns what is at a cell.
+//!
+//! **The shade** of the sun and the moons on the current level ([`Shade`], `light/shade.rs`) is
+//! derived from the cells, so every writer above that changes them tells it what changed; the
+//! world sets it for the sky of the moment ([`Terrain::reshade`]) and drops it as the player
+//! leaves the level ([`Terrain::unshade`]). Never saved or compared.
 
 use super::level::by_pos;
 use crate::chunk::{CHUNK, CHUNK_CELLS, Chunk};
 use crate::content::TerrainId;
 use crate::geom::Pos;
 use crate::level_grid::LevelGrid;
+use crate::light::Area;
+use crate::light::shade::Shade;
 use crate::seen::{self, Seen};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -37,6 +44,9 @@ pub struct Terrain {
     /// The cells seen whose terrain changed since, each with the terrain remembered there.
     #[serde(default, with = "by_pos")]
     outdated: BTreeMap<Pos, TerrainId>,
+    /// The shade of the sun and the moons on its cells, while it is the current level's.
+    #[serde(skip)]
+    shade: Shade,
 }
 
 /// A [`Terrain`] as a save holds it, checked before it is one.
@@ -67,6 +77,7 @@ impl TryFrom<RawTerrain> for Terrain {
             grid,
             seen,
             outdated,
+            shade: Shade::default(),
         })
     }
 }
@@ -98,6 +109,7 @@ impl Terrain {
             seen: Seen::like(&grid),
             grid,
             outdated: BTreeMap::new(),
+            shade: Shade::default(),
         }
     }
 
@@ -150,6 +162,7 @@ impl Terrain {
             }
         }
         self.grid.set(p, terrain);
+        self.shade.changed(&self.grid, p, was, terrain);
         Some(was)
     }
 
@@ -157,20 +170,27 @@ impl Terrain {
     /// `terrain`. Only the graves (`graves.rs`): the run's dead laid in a level's burial places
     /// and taken out for the state hash, as if the level had been made with them.
     pub(in crate::world) fn decorate(&mut self, p: Pos, terrain: TerrainId) {
-        if self.grid.set(p, terrain) && !self.outdated.is_empty() {
+        let Some(&was) = self.grid.get(p) else {
+            return;
+        };
+        self.grid.set(p, terrain);
+        if !self.outdated.is_empty() {
             self.outdated.remove(&p);
         }
+        self.shade.changed(&self.grid, p, was, terrain);
     }
 
     /// Loads chunk `c` of a world just made: its terrain (row-major), nothing of it seen.
     pub(super) fn load_made(&mut self, c: Chunk, cells: Vec<TerrainId>) {
         self.grid.load(c, cells);
         self.seen.load(c, vec![0; seen::CHUNK_WORDS]);
+        self.shade.loaded(&self.grid, c);
     }
 
     /// Takes loaded chunk `c` out of the grid with its memory; `None` where it is not loaded.
     pub(super) fn store(&mut self, c: Chunk) -> Option<ChunkCells> {
         let cells = self.grid.unload(c)?;
+        self.shade.unloaded(&self.grid, c);
         let words = self.seen.unload(c).unwrap_or_default();
         // Its column of entries at a time: cells are ordered by x, then y.
         let o = c.origin();
@@ -195,6 +215,7 @@ impl Terrain {
     pub(super) fn unstore(&mut self, c: Chunk, chunk: ChunkCells) {
         let words = seen::from_runs(&chunk.seen, CHUNK_CELLS).unwrap_or_default();
         self.grid.load(c, chunk.cells);
+        self.shade.loaded(&self.grid, c);
         self.seen.load(c, words);
         let o = c.origin();
         for (i, t) in chunk.outdated {
@@ -204,6 +225,29 @@ impl Terrain {
                 self.outdated.insert(p, t);
             }
         }
+    }
+
+    /// The shade of the sun and the moons on it (`light/shade.rs`): kept only while it is the
+    /// current level's.
+    pub(crate) fn shade(&self) -> &Shade {
+        &self.shade
+    }
+
+    /// Keeps its shade for the bodies of the sky casting `shadows` (`light::shade::shadows`)
+    /// within `bound` (a world's focus; `None`: all of it), `content` giving the terrain's
+    /// heights and roofs.
+    pub(crate) fn reshade(
+        &mut self,
+        content: &crate::content::Content,
+        shadows: &[Option<[i16; 2]>],
+        bound: Option<Area>,
+    ) {
+        self.shade.set(&self.grid, content, shadows, bound);
+    }
+
+    /// Drops its shade: the level is no longer the player's.
+    pub(crate) fn unshade(&mut self) {
+        self.shade.clear();
     }
 
     /// Every terrain the player remembers other than the terrain now (a guard for loaded saves).
@@ -223,6 +267,7 @@ impl Terrain {
     /// Unloads chunk `c` of a world, its memory with it.
     pub(super) fn unload(&mut self, c: Chunk) {
         self.grid.unload(c);
+        self.shade.unloaded(&self.grid, c);
         self.seen.unload(c);
     }
 

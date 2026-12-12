@@ -29,6 +29,7 @@
 use super::Light;
 use super::astro::{self, Place, SUNRISE};
 use super::bounce::Area;
+use super::shade::Shade;
 use crate::content::SkyDef;
 use crate::geom::Pos;
 use crate::time::GameTime;
@@ -205,30 +206,54 @@ pub(crate) struct Sunlight {
     pub cells: Vec<(Pos, Light)>,
 }
 
-impl Sunlight {
-    /// Where the `light` of a body in the sky whose shadow per unit of height is `shadow` (the
-    /// sun's or a moon's; `[0, 0]` while it is down) falls within `area`: on every cell `exposed`
-    /// (not roofed) that no taller cell shades. `height` gives a cell's height (0 off the level)
-    /// and `tallest` bounds it, which bounds how far shadows reach.
-    pub fn compute(
-        shadow: [i16; 2],
-        light: Light,
+/// The march toward a body in the sky that finds the shade: the cells of the longest shadow,
+/// nearest first ([`ShadowSteps`] for the tallest terrain), and how many of them the shadow of a
+/// cell `d` taller than the receiver covers. Two shadows with one march shade the same cells:
+/// the shade stored on a level is kept for its march (`shade.rs`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct March {
+    steps: Vec<(i32, i32)>,
+    /// `reach[d]`: how many steps the shadow of a cell `d` taller than the receiver covers.
+    reach: Vec<usize>,
+}
+
+impl March {
+    /// The march for a body whose shadow per unit of height is `shadow`, terrain at most
+    /// `tallest` high.
+    pub fn new(shadow: [i16; 2], tallest: u8) -> Self {
+        Self {
+            steps: ShadowSteps::new(shadow, tallest).collect(),
+            reach: (0..=tallest)
+                .map(|h| ShadowSteps::new(shadow, h).len())
+                .collect(),
+        }
+    }
+
+    /// How far from a cell the march reads, along either axis.
+    pub fn margin(&self) -> i32 {
+        (self.steps.last()).map_or(0, |&(dx, dy)| dx.abs().max(dy.abs()))
+    }
+
+    /// The cell farthest from `p` whose shade a change at `p` may change: the end of the
+    /// longest shadow `p` casts (the march's cells all lie between them).
+    pub fn farthest(&self, p: Pos) -> Pos {
+        let (dx, dy) = self.steps.last().copied().unwrap_or((0, 0));
+        Pos::new(p.x + dx, p.y + dy)
+    }
+
+    /// Row-major over `area`: whether the body's light reaches each cell, on every cell
+    /// `exposed` (not roofed) that no taller cell shades. `height` gives a cell's height (0 off
+    /// the level).
+    pub fn sunny(
+        &self,
         area: Area,
-        tallest: u8,
         height: impl Fn(Pos) -> u8,
         exposed: impl Fn(Pos) -> bool,
-        is_opaque: impl Fn(Pos) -> bool,
-    ) -> Self {
-        #[cfg(test)]
-        MARCHES.with(|n| n.set(n.get() + 1));
-        let up = !light.is_dark();
-        let steps: Vec<(i32, i32)> = ShadowSteps::new(shadow, tallest).collect();
-        // `reach[d]`: how many steps the shadow of a cell `d` taller than the receiver covers.
-        let reach: Vec<usize> = (0..=tallest)
-            .map(|h| ShadowSteps::new(shadow, h).len())
-            .collect();
+    ) -> Vec<bool> {
+        let tallest = (self.reach.len() - 1) as u8;
+        let (steps, reach) = (&self.steps, &self.reach);
         // Heights around the area, out to the longest shadow, so the march reads an array.
-        let margin = steps.last().map_or(0, |&(dx, dy)| dx.abs().max(dy.abs()));
+        let margin = self.margin();
         let around = Area {
             min: Pos::new(area.min.x - margin, area.min.y - margin),
             max: Pos::new(area.max.x + margin, area.max.y + margin),
@@ -236,7 +261,7 @@ impl Sunlight {
         let heights: Vec<u8> = (0..around.len()).map(|i| height(around.pos(i))).collect();
         let height_at = |p: Pos| around.index(p).map_or(0, |i| heights[i]);
 
-        // Whether the sun reaches `p`: marching toward the sun, the cell `k + 1` steps away
+        // Whether the light reaches `p`: marching toward the body, the cell `k + 1` steps away
         // shades `p` if it is taller and `p` lies within its shadow.
         let sunny = |p: Pos| {
             if !exposed(p) {
@@ -253,7 +278,79 @@ impl Sunlight {
                 });
             !shaded
         };
-        let lit: Vec<bool> = (0..area.len()).map(|i| up && sunny(area.pos(i))).collect();
+        (0..area.len()).map(|i| sunny(area.pos(i))).collect()
+    }
+}
+
+impl Sunlight {
+    /// Where the `light` of a body in the sky whose shadow per unit of height is `shadow` (the
+    /// sun's or a moon's; `[0, 0]` while it is down) falls within `area`: on every cell `exposed`
+    /// (not roofed) that no taller cell shades. `height` gives a cell's height (0 off the level)
+    /// and `tallest` bounds it, which bounds how far shadows reach. Marched afresh: a reader on
+    /// a level takes [`Sunlight::of`], which reads the stored shade.
+    pub fn compute(
+        shadow: [i16; 2],
+        light: Light,
+        area: Area,
+        tallest: u8,
+        height: impl Fn(Pos) -> u8,
+        exposed: impl Fn(Pos) -> bool,
+        is_opaque: impl Fn(Pos) -> bool,
+    ) -> Self {
+        #[cfg(test)]
+        MARCHES.with(|n| n.set(n.get() + 1));
+        Self::marched(shadow, light, area, tallest, height, exposed, is_opaque)
+    }
+
+    /// [`Sunlight::compute`], uncounted.
+    fn marched(
+        shadow: [i16; 2],
+        light: Light,
+        area: Area,
+        tallest: u8,
+        height: impl Fn(Pos) -> u8,
+        exposed: impl Fn(Pos) -> bool,
+        is_opaque: impl Fn(Pos) -> bool,
+    ) -> Self {
+        let lit = if light.is_dark() {
+            vec![false; area.len()]
+        } else {
+            March::new(shadow, tallest).sunny(area, height, exposed)
+        };
+        Self::lit(area, light, lit, is_opaque)
+    }
+
+    /// [`Sunlight::compute`] for body `body` of the sky (`shade.rs`: 0 the sun, then the moons)
+    /// on a level whose stored shade is `shade`: read from it where it holds `area` for this
+    /// `shadow`, else marched afresh (a level not under the sky, or a clock a test moved). Debug
+    /// builds check a read against a fresh march.
+    #[allow(clippy::too_many_arguments)]
+    pub fn of(
+        shade: &Shade,
+        body: usize,
+        (shadow, light): ([i16; 2], Light),
+        area: Area,
+        tallest: u8,
+        height: impl Fn(Pos) -> u8,
+        exposed: impl Fn(Pos) -> bool,
+        is_opaque: impl Fn(Pos) -> bool,
+    ) -> Self {
+        if !shade.holds(body, shadow, area) {
+            return Self::compute(shadow, light, area, tallest, height, exposed, is_opaque);
+        }
+        let up = !light.is_dark();
+        let lit = (area.cells()).map(|p| up && shade.reaches(body, p)).collect();
+        let stored = Self::lit(area, light, lit, &is_opaque);
+        debug_assert_eq!(
+            stored,
+            Self::marched(shadow, light, area, tallest, height, exposed, is_opaque),
+            "the stored shade is the shade marched afresh"
+        );
+        stored
+    }
+
+    /// The light of `light` on the cells of `area` that `lit` (row-major) marks.
+    fn lit(area: Area, light: Light, lit: Vec<bool>, is_opaque: impl Fn(Pos) -> bool) -> Self {
         let cells = lit
             .iter()
             .enumerate()

@@ -107,25 +107,28 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
 
     // Under the open sky: the sun and each moon that shines where no taller terrain shades a
     // cell, the sky everywhere (none of them under a roof).
-    let mut bodies: Vec<(u64, Emitter, [i16; 2], Light)> = Vec::new();
+    // Each with its place in the level's stored shade (`light/shade.rs`): the sun first.
+    let mut bodies: Vec<(u64, Emitter, usize, [i16; 2], Light)> = Vec::new();
     if let Some(sky) = &v.sky {
         if sky.sun.is_up() {
             let sun = sky.sun;
-            bodies.push((SUN_KEY, Emitter::Sun(sun), sun.shadow, sun.light));
+            bodies.push((SUN_KEY, Emitter::Sun(sun), 0, sun.shadow, sun.light));
         }
         for moon in sky.moons.iter().filter(|m| m.shines()) {
-            let emitter = Emitter::Moon(*moon);
-            bodies.push((moon_key(moon.index), emitter, moon.shadow, moon.light));
+            let (emitter, body) = (Emitter::Moon(*moon), 1 + usize::from(moon.index));
+            bodies.push((moon_key(moon.index), emitter, body, moon.shadow, moon.light));
         }
     }
+    let shade = level.terrain.shade();
     let beams: Vec<(u64, Emitter, Sunlight)> = match area {
         Some(area) => (bodies.into_iter())
-            .map(|(key, emitter, shadow, light)| {
+            .map(|(key, emitter, body, shadow, light)| {
                 let height = |p: Pos| v.terrain(p).map_or(0, |t| t.height);
                 let tallest = content.tallest_terrain();
                 let exposed = |p: Pos| v.exposed(p);
+                let cast = (shadow, light);
                 let cells =
-                    Sunlight::compute(shadow, light, area, tallest, height, exposed, is_opaque);
+                    Sunlight::of(shade, body, cast, area, tallest, height, exposed, is_opaque);
                 (key, emitter, cells)
             })
             .collect(),

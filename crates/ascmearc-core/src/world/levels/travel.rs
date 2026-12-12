@@ -470,7 +470,12 @@ impl World {
         let player = self.state.player;
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
+        // The shade is the current level's alone (`light/shade.rs`).
+        if let Some(left) = self.state.levels.get_mut(&from).filter(|_| from != to) {
+            left.terrain.unshade();
+        }
         self.state.current_level = to.to_string();
+        self.state.reshade(&self.content);
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);
         self.state.overworld_step = None;

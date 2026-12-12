@@ -239,20 +239,23 @@ pub(crate) fn light_but(
     // nothing taller shades the area's cells (as the player's perception has them), and the
     // sky's glow.
     let sky = state.sky(content);
-    let mut bodies: Vec<([i16; 2], Light)> = Vec::new();
+    // Each with its place in the level's stored shade (`light/shade.rs`): the sun first.
+    let mut bodies: Vec<(usize, [i16; 2], Light)> = Vec::new();
     if let Some(sky) = &sky {
         if sky.sun.is_up() {
-            bodies.push((sky.sun.shadow, sky.sun.light));
+            bodies.push((0, sky.sun.shadow, sky.sun.light));
         }
         for moon in sky.moons.iter().filter(|m| m.shines()) {
-            bodies.push((moon.shadow, moon.light));
+            bodies.push((1 + usize::from(moon.index), moon.shadow, moon.light));
         }
     }
+    let shade = level.terrain.shade();
     let beams: Vec<Sunlight> = (bodies.into_iter())
-        .map(|(shadow, light)| {
+        .map(|(body, shadow, light)| {
             let height = |q: Pos| terrain(q).map_or(0, |t| t.height);
             let tallest = content.tallest_terrain();
-            Sunlight::compute(shadow, light, area, tallest, height, exposed, is_opaque)
+            let cast = (shadow, light);
+            Sunlight::of(shade, body, cast, area, tallest, height, exposed, is_opaque)
         })
         .collect();
     let glow = sky.as_ref().map_or(Light::DARK, |s| eye.perceive(s.glow()));

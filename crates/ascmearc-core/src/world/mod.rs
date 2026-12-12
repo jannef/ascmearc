@@ -561,6 +561,28 @@ impl WorldState {
         let clear = Sky::clear(self.time, content.sky());
         let weather = self.weather(content, None);
         self.heavens = Heavens(Some((self.time, self.seed, clear, weather)));
+        self.reshade(content);
+    }
+
+    /// Keeps the current level's shade for the sky of the moment ([`WorldState::heavens`],
+    /// `light/shade.rs`): on a level under the sky, within its focus on a world; called where the
+    /// clock moves (by [`WorldState::refresh_heavens`]) and where the player's level or its
+    /// anchor changes. A level without the sky has none.
+    pub(crate) fn reshade(&mut self, content: &Content) {
+        let Some((_, _, clear, _)) = &self.heavens.0 else {
+            return;
+        };
+        let shadows = crate::light::shade::shadows(clear);
+        let Some(level) = self.levels.get_mut(&self.current_level) else {
+            return;
+        };
+        let records = std::iter::once(&level.record).chain(level.chunks.values());
+        if records.into_iter().any(|r| r.kind.is_sky_exposed()) {
+            let bound = level.focus_bound();
+            level.terrain.reshade(content, &shadows, bound);
+        } else {
+            level.terrain.unshade();
+        }
     }
 
     /// What overrides the day's weather on level `id`: the level's own weather

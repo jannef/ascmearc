@@ -29,8 +29,15 @@ the crossing from the height's formula, three passes for the declination, then t
 by asking `Sun::is_up`) for resting until dawn or dusk (`world/turn/rest.rs`) and the wiki's
 daylight table. `time::DAWN` (06:00) is only the day's turn for the daily checks, not the
 sunrise. `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer
-creature shadows both use it). `Sunlight::compute` marches each cell of the bounce area toward the
-sun (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is
+creature shadows both use it). The shade is marched cell by cell toward the sun (`March` in
+`light/sun.rs`: terrain `height`, `Content::tallest_terrain` bounds the reach) and **stored on the
+current level** (`light/shade.rs`, #3398): a bit per body per cell, on a dense level all of it and
+on a world its focus, kept by the terrain's writers (`world/turn/terrain.rs`: a changed cell's
+shadow, a chunk loaded or put away) and by `WorldState::reshade` where the clock moves, the level
+changes, or the anchor moves, which marches a body again only when its `March` (the rounded line of
+cells, not the exact shadow) changed. Never saved or hashed; a level left drops it.
+`Sunlight::of` reads it (a debug assertion checks each read against a fresh march) and marches
+afresh where it holds nothing for the shadow of the moment (a clock a test moved). The sun is
 a `SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
 `Emitter::Point { pos, preset }`; use `SeenLight::pos()`/`preset()`), last in `light_sources()`;
 sky light goes into base light. `PerceptionView::sun()` gives the sun and sky of the moment on a
@@ -54,7 +61,7 @@ there. **`WorldState::heavens`** keeps the clear sky and the climate's weather o
 `World::assemble`; `WorldState::sky` reads it (a debug assertion checks it against a fresh
 computation) and computes afresh when the clock was moved another way (tests). A moon that
 `shines()` is a `SeenLight` with key `moon_key(index)` and `Emitter::Moon(moon)` after the sun in
-`light_sources()`, lit by `Sunlight::compute(shadow, light, ...)` like the sun;
+`light_sources()`, lit by `Sunlight::of` like the sun (its bit the moon's index plus one);
 `Emitter::shadow_steps` gives the shadow line of either. `PerceptionView::sky()` has the moons.
 The pause menu tells the phase in words and the date (`ui/almanac.rs`: `MoonPhase`, the
 day as an ordinal, `Calendar::month_name`); the status bar shows neither. Tune moonlight with
