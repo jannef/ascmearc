@@ -79,7 +79,12 @@ fn turns_to_reach(wolf: Pos, player: Pos) -> Option<usize> {
     // Made in one place for both (a place's danger makes the creature), then put at `wolf`.
     let id = creature_at(&mut w, "wolf", cell(EDGE, 60, 110), Vec::new());
     w.state.actors.set_pos(id, wolf);
-    w.state.actors.get_mut(&id).expect("the wolf").mind.last_seen = Some(player);
+    w.state
+        .actors
+        .get_mut(&id)
+        .expect("the wolf")
+        .mind
+        .last_seen = Some(player);
     (0..20).find(|_| {
         let near = w.state.actors[&id].pos.chebyshev(w.player_pos()) <= 1;
         if !near {
@@ -205,7 +210,9 @@ fn a_companion_left_in_a_frozen_chunk_arrives_thawed_by_its_gap() {
     // The player goes west: the anchor's move leaves the companion's chunk frozen.
     stand_at(&mut w, cell(ANCHOR, 60, 60));
     w.refocus();
-    let froze = w.state.actors[&id].frozen_at.expect("it froze with its chunk");
+    let froze = w.state.actors[&id]
+        .frozen_at
+        .expect("it froze with its chunk");
     w.state.time += DAY;
     let to = start_level(&w);
     run(&mut w, &format!("travel:{to}"));

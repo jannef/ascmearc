@@ -134,7 +134,12 @@ impl World {
     #[cold]
     fn stepped_in(&mut self, id: ActorId, to: Pos) {
         let now = self.state.time;
-        let Some(actor) = self.state.actors.get(&id).filter(|_| id != self.state.player) else {
+        let Some(actor) = self
+            .state
+            .actors
+            .get(&id)
+            .filter(|_| id != self.state.player)
+        else {
             return;
         };
         let frozen = (self.state.levels.get(actor.level.as_str()))
