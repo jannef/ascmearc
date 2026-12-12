@@ -20,7 +20,7 @@ fn at_the_edge() -> World {
     let mut w = World::new(content(), "forest", None).expect("the forest");
     let level = w.state.current();
     assert!(level.exit.is_some(), "an edge exit");
-    let (content, id) = (w.content().clone(), level.record.id.clone());
+    let (content, id) = (w.content().clone(), level.record.id);
     let free = (0..level.terrain.height())
         .map(|y| Pos::new(0, y))
         .find(|&p| {

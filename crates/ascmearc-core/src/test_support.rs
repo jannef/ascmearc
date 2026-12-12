@@ -591,20 +591,20 @@ pub(crate) fn chunked_world_made(
     let grass = content.terrain_id("grass").expect("grass");
     let cells = vec![grass; CHUNK_CELLS];
     let record = |id: &str| crate::world::ChunkRecord {
-        name: crate::lang::Phrase::literal(id).into(),
-        id: id.to_owned(),
+        name: crate::ident::Name::new(crate::lang::Phrase::literal(id).into()),
+        id: crate::ident::Ident::new(id),
         kind: crate::content::LevelKind::Outdoor,
         ambient: crate::light::Light::DARK,
         statics: Default::default(),
         floor: None,
-        seals: crate::content::Seals::default(),
+        seals: None,
         no_teleport: false,
         pervading: None,
         temperature: None,
         ice_until: crate::ice::tick_floor(made),
         spawner: (content.spawning(id)).map(|(_, _, spawning)| {
             let walkable = Spawner::count(&content, cells.iter());
-            Spawner::new(0, id, made, spawning.every, walkable)
+            Box::new(Spawner::new(0, id, made, spawning.every, walkable))
         }),
         stairs: Vec::new(),
         frozen_at: None,
@@ -662,7 +662,7 @@ fn put_on(level: crate::world::LevelState, at: crate::geom::Pos) -> World {
 
 /// [`put_on`] in `world`.
 fn put_in(mut world: World, level: crate::world::LevelState, at: crate::geom::Pos) -> World {
-    let id = level.record.id.clone();
+    let id = level.record.id.to_string();
     let state = world.state_mut();
     state.insert_level(level);
     let me = state.player;

@@ -31,6 +31,7 @@ use super::travel::{made_level, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, LevelKind, SURFACE};
 use crate::geom::Pos;
+use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
 use crate::light::{Light, RING};
 use crate::time::GameTime;
@@ -48,9 +49,11 @@ pub(in crate::world) fn surface(
 ) -> Option<LevelState> {
     let map = content.overworld_of(campaign)?;
     let record = ChunkRecord {
-        id: SURFACE.to_owned(),
-        name: (content.said_level_name(campaign, &map.id))
-            .unwrap_or_else(|| Phrase::literal(&map.name).into()),
+        id: Ident::new(SURFACE),
+        name: Name::new(
+            (content.said_level_name(campaign, &map.id))
+                .unwrap_or_else(|| Phrase::literal(&map.name).into()),
+        ),
         kind: LevelKind::Outdoor,
         ambient: Light::DARK,
         statics: BTreeMap::new(),
@@ -219,7 +222,7 @@ impl World {
         if content.local_area(&state.campaign, &id).is_none()
             && let Some(name) = content.square_name(&state.campaign, c)
         {
-            record.name = name;
+            record.name = Name::new(name);
         }
         let statics = crate::light::statics_of(&part, &content);
         record.statics = statics

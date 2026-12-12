@@ -484,7 +484,7 @@ impl<'a> PerceptionView<'a> {
         if !rules.holds(terrain) {
             return None;
         }
-        rules.mark(self.level.record.seals.mark_at(p)?)
+        rules.mark(self.level.record.seals().mark_at(p)?)
     }
 
     /// What look mode says of the seal at `p` ([`Self::seal_mark`]): "It bears the sign of the
