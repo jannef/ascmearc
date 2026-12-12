@@ -518,8 +518,7 @@ fn build<'c>(
     };
     let keep_out = level.map(|(map, at)| (at, (map.terrain.width(), map.terrain.height())));
     water::streams(&mut land, courses, ports, streams, keep_out);
-    let lived = folk.is_some_and(|f| !f.is_empty());
-    let farm = farm_plan.map(|plan| steading::lay(&mut land, setting, ports, plan, lived));
+    let farm = farm_plan.map(|plan| steading::lay(&mut land, setting, ports, plan));
     let junction = match (&farm, stamp) {
         (Some(farm), _) => Some(farm.yard),
         (None, Some(Stamp::Level { map, at })) => {

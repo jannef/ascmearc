@@ -290,7 +290,7 @@ is like the land next to it, and you leave it by any edge, as you leave a
 - **The farm** is a house and one or two outbuildings (a barn, a byre) round a yard of trodden
   earth. Beside the house are a fenced garden, in beds of [barley](terrain.md#terrain-crop) and
   [ploughland](terrain.md#terrain-plough), and a fenced orchard of trees in rows. Sometimes the
-  house has burnt down, but never where people live.
+  house has burnt down.
 - **Two to four fields** lie round the farm, each closed in by a [fence](terrain.md#terrain-fence),
   ploughed in strips or left as pasture. Every garden, orchard, and field has one
   [gate](terrain.md#terrain-gate-closed), on its side towards the yard.

@@ -24,8 +24,7 @@
 //!    the farm are grass ([`graze`]).
 //! 6. **The folk** (#3391): the household the overworld's legend gives the steading
 //!    (`content/folk.rs`), placed last, when the land is made ([`settle`]), each on a free cell of
-//!    the part of the farm it keeps to, spread along that part's cells in row order; no draw. A
-//!    lived-in steading's house is an intact one (`ruin = false`), never the burnt one.
+//!    the part of the farm it keeps to, spread along that part's cells in row order; no draw.
 //!
 //! Nothing here touches the rim but the road's stubs, which are the road's own. Every gate is a
 //! closed door, which the join and the checks count as a way (`reach.rs`); the orchard's trees
@@ -181,14 +180,13 @@ enum Tier {
     House,
 }
 
-/// Draws the plan (module docs, 1) of `tier`; a `lived` steading's house is an intact one.
-fn plan(land: &Land, rng: &mut Rng, tier: Tier, lived: bool) -> Layout {
+/// Draws the plan (module docs, 1) of `tier`.
+fn plan(land: &Land, rng: &mut Rng, tier: Tier) -> Layout {
     let compact = tier == Tier::House;
     let content = land.content;
     let of = |part: SteadingPart| {
         let mut v: Vec<&Vault> = (content.vaults().iter())
             .filter(|v| v.is_outdoor() && v.steading == Some(part))
-            .filter(|v| !(lived && part == SteadingPart::House && v.ruin))
             .collect();
         v.sort_by(|a, b| a.id().cmp(b.id()));
         v
@@ -392,25 +390,19 @@ fn site(land: &Land, setting: &Setting, ports: &[Port], size: (i32, i32)) -> Opt
 }
 
 /// Lays the farm of a steading's square (module docs, 1 to 4) from its plan's stream `rng`: what
-/// the rest of the making needs of it. A `lived` one (with folk) has an intact house.
-pub(super) fn lay(
-    land: &mut Land,
-    setting: &Setting,
-    ports: &[Port],
-    rng: &mut Rng,
-    lived: bool,
-) -> Farm {
+/// the rest of the making needs of it.
+pub(super) fn lay(land: &mut Land, setting: &Setting, ports: &[Port], rng: &mut Rng) -> Farm {
     // The most of the plan a clear site holds; none, the house and its yard where it fits best.
     let mut chosen = None;
     for tier in [Tier::Whole, Tier::NoOutbuildings] {
-        let layout = plan(land, rng, tier, lived);
+        let layout = plan(land, rng, tier);
         if let Some((at, true)) = site(land, setting, ports, layout.size) {
             chosen = Some((layout, at));
             break;
         }
     }
     let (layout, at) = chosen.unwrap_or_else(|| {
-        let compact = plan(land, rng, Tier::House, lived);
+        let compact = plan(land, rng, Tier::House);
         let found = site(land, setting, ports, compact.size);
         let (w, h) = (land.width(), land.height());
         let middle = Pos::new((w - compact.size.0) / 2, (h - compact.size.1) / 2);
