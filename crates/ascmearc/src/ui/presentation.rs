@@ -544,6 +544,8 @@ impl MapPresentation {
         let (marks, mask) = (&mut m.marks, &mut m.mask);
         let layer = &mut self.particles;
         particle_mask::update(marks, mask, layer);
+        // The same cells pass the LOS mask: the effects' bloom shows over them (`sight.wgsl`).
+        self.light.mark(marks);
     }
 
     /// How much the spell effects and slow eyes darken everything else on the map, 0 for not at

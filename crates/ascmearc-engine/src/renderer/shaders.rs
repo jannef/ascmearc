@@ -10,6 +10,8 @@ const FRAME: &str = include_str!("frame.wgsl");
 /// The vertex shader of everything that covers the screen.
 const FULLSCREEN: &str = include_str!("fullscreen.wgsl");
 const LIGHTING: &str = include_str!("lighting.wgsl");
+/// The LOS mask, applied by the console, the glow, and bloom's screen pass.
+const SIGHT: &str = include_str!("sight.wgsl");
 /// The atlas's distance field, read by the free glyphs (morphs).
 const SDF: &str = include_str!("sdf.wgsl");
 /// Shape light, read by the console and the free glyphs alike.
@@ -45,9 +47,13 @@ pub(super) fn console() -> String {
         // A renamed or reworded switch would leave the skips on, and the test comparing
         // nothing.
         assert_ne!(burn, BURN, "no `BURN_SKIP` switch in burn.wgsl");
-        return join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, &burn, ANIM, CONSOLE]);
+        return join(&[
+            FRAME, FULLSCREEN, LIGHTING, SIGHT, SHAPE, &burn, ANIM, CONSOLE,
+        ]);
     }
-    join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, BURN, ANIM, CONSOLE])
+    join(&[
+        FRAME, FULLSCREEN, LIGHTING, SIGHT, SHAPE, BURN, ANIM, CONSOLE,
+    ])
 }
 
 #[cfg(test)]
@@ -64,7 +70,7 @@ pub(super) fn free_glyph() -> String {
 
 /// The glow: `vertex` and `fragment`.
 pub(super) fn glow() -> String {
-    join(&[FRAME, GLOW])
+    join(&[FRAME, SIGHT, GLOW])
 }
 
 /// The tint: `fullscreen` and `fragment`.
@@ -72,9 +78,9 @@ pub(super) fn tint() -> String {
     join(&[FRAME, FULLSCREEN, TINT])
 }
 
-/// Bloom: `fullscreen`, and `bright`, `blur`, and `composite`.
+/// Bloom: `fullscreen`, and `bright`, `blur`, and `composite` (with the LOS mask).
 pub(super) fn bloom() -> String {
-    join(&[FRAME, FULLSCREEN, BLOOM])
+    join(&[FRAME, FULLSCREEN, SIGHT, BLOOM])
 }
 
 /// The frost: `fullscreen` and `fragment`.
@@ -161,12 +167,12 @@ mod tests {
     /// Every bind group layout entry is visible to exactly the stages whose entry points read
     /// it (`pipelines.rs`): one too few fails at pipeline creation, one too many costs a binding
     /// a draw on Metal. Group 0 is every module's; group 1 its layer's, which the bloom passes
-    /// all share.
+    /// all share; group 2 bloom's screen pass's LOS mask.
     #[test]
     fn every_layout_entry_is_visible_to_the_stages_that_read_it() {
         use super::super::pipelines::{
             BLOOM_ENTRIES, CONSOLE_ENTRIES, FRAME_ENTRIES, FROST_ENTRIES, GLOW_ENTRIES,
-            GLYPHS_ENTRIES, PARTICLES_ENTRIES, TINT_ENTRIES,
+            GLYPHS_ENTRIES, PARTICLES_ENTRIES, SIGHT_ENTRIES, TINT_ENTRIES,
         };
         use std::collections::BTreeMap;
         use wgpu::ShaderStages;
@@ -185,6 +191,9 @@ mod tests {
                 .collect::<BTreeMap<_, _>>()
         };
         let mut frame = BTreeMap::new();
+        let mut sight: BTreeMap<_, _> = (SIGHT_ENTRIES.iter())
+            .map(|e| (e.binding, ShaderStages::NONE))
+            .collect();
         for (name, source) in modules() {
             let (module, info) = compile_with_info(name, &source);
             // Every binding of the layout, with no stage until one reads it.
@@ -209,6 +218,9 @@ mod tests {
                         1 => (layer.get_mut(&at.binding)).unwrap_or_else(|| {
                             panic!("{name}: binding {} not laid out", at.binding)
                         }),
+                        2 if name == "bloom" => (sight.get_mut(&at.binding)).unwrap_or_else(|| {
+                            panic!("sight: binding {} not laid out", at.binding)
+                        }),
                         group => panic!("{name}: group {group}"),
                     };
                     *stages |= stage;
@@ -217,6 +229,7 @@ mod tests {
             assert_eq!(visible(entries), layer, "{name}: (binding, stages)");
         }
         assert_eq!(visible(FRAME_ENTRIES), frame, "frame: (binding, stages)");
+        assert_eq!(visible(SIGHT_ENTRIES), sight, "sight: (binding, stages)");
     }
 
     /// The members of the struct `name` in a module, each its name and offset, and the struct's
@@ -274,6 +287,11 @@ mod tests {
             ),
             (&glow, "GlowParams", bytes::glow(&GlowParams::default(), 0)),
             (&tint, "TintParams", bytes::tint(&none)),
+            (
+                &bloom,
+                "SightParams",
+                bytes::sight(&ConsoleParams::default()),
+            ),
             (
                 &bloom,
                 "BloomParams",
