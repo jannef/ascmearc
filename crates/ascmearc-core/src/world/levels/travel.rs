@@ -324,7 +324,8 @@ impl World {
 
     /// `>` on an overworld cell that is not a location: enters the cell's local area, arriving
     /// on the side the player walked onto the cell from (stepping east, on its west side), or at
-    /// its start (the middle) if they did not walk there.
+    /// its start (the middle) if they did not walk there; on a run whose surface is the walk,
+    /// comes down onto the walk instead (`walk_map.rs`).
     pub(super) fn enter_local_area(&mut self, events: &mut Vec<Event>) -> bool {
         let id = local_area_id(self.player_pos());
         let Some(area) = self.content.local_area(&self.state.campaign, &id) else {
@@ -334,6 +335,11 @@ impl World {
         let what = Phrase::id(format!("terrain:{}", self.content.terrain(area.terrain).id));
         if !self.can_move() {
             return false;
+        }
+        // On a run whose surface is the walk, it comes down onto the walk (`walk_map.rs`).
+        let at = self.player_pos();
+        if self.walks(at) {
+            return self.come_down(at, what, events);
         }
         let from = self.state.current_level.clone();
         let step = self.state.overworld_step;
@@ -489,9 +495,11 @@ impl World {
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
-        // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`).
+        // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`), and
+        // is stored whole (`evict.rs`, §5.2's z rule).
         if from != to {
             self.freeze_focus(&from);
+            self.store_left(&from);
         }
         // An escort brought home completes its quest (`escort.rs`).
         self.escorts_home();
