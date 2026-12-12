@@ -115,7 +115,9 @@ fn the_gate_floor_is_laid_down_full_of_its_folk() {
         let gate = floor(seed, 1);
         let folk = (gate.creatures.iter())
             .filter(|c| {
-                spawning.population.contains(&c.creature) || spawning.generic.contains(&c.creature)
+                // A family (the panoply) is listed by its first member.
+                let kind = CONTENT.family(c.creature);
+                spawning.population.contains(&kind) || spawning.generic.contains(&kind)
             })
             .count();
         assert!(folk >= least, "seed {seed}: {folk} of at least {least}");
