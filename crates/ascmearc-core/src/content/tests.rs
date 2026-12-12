@@ -641,12 +641,10 @@ fn a_first_floor_draw_gone_far_above_danger_may_bring_the_deepest_type() {
         .take_while(|c| c.0 != deepest)
         .map(weigh)
         .sum();
-    let own_weight = weigh(
-        generic
-            .iter()
-            .find(|c| c.0 == deepest)
-            .expect("its candidate"),
-    );
+    let candidate = *(generic.iter())
+        .find(|c| c.0 == deepest)
+        .expect("its candidate");
+    let own_weight = weigh(&candidate);
     let band = from..from + own_weight;
     let mut rng = crate::test_support::rigged_stream("far", |r| {
         // The stray and out-of-depth rolls; one deeper for free, then a deeper roll under 95 for
@@ -656,7 +654,8 @@ fn a_first_floor_draw_gone_far_above_danger_may_bring_the_deepest_type() {
         (2..at).all(|_| r.below(100) < 95) && r.below(100) >= 95 && band.contains(&r.below(total))
     });
     let drawn = danger::draw(&mut rng, &own, &generic, 1, &odds).expect("a draw");
-    assert_eq!(drawn, deepest);
+    // A family's draw gives its member of that level.
+    assert_eq!(drawn, danger::member(candidate, at));
 }
 
 #[test]
