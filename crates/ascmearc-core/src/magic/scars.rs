@@ -22,16 +22,12 @@ impl Scar {
 /// The scars on an item, by what each adds.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Scars {
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub armour: u16,
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub max_hp: u16,
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub toughness: u16,
-}
-
-fn is_zero(n: &u16) -> bool {
-    *n == 0
 }
 
 impl Scars {

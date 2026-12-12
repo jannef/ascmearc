@@ -103,8 +103,7 @@ Shops restock as the player gains levels (#1735). The numbers are `data/rules/re
 is made at item level 1); the rules are `world/people/restock.rs` (its module docs say each step).
 `World::restock_shops` is called from `experience.rs::rise_from` and after a level is first
 made in `travel.rs` (`travel`, `visit`): every shop of every level in `WorldState::levels` (all
-levels made are kept there, so none waits on a visit) catches up from `Shop::stocked` (saved,
-hashed, left out while 0, so a level-1 run hashes as before) to the player's level, one
+levels made are kept there, so none waits on a visit) catches up from `Shop::stocked` (saved, hashed) to the player's level, one
 `World::restock` per level, each from its own stream `restock/<level>/<shop index>/<player
 level>`. A level made later catches up as it is made, with the bonuses of that moment; a level
 lost and regained restocks nothing. Only an open shop restocks (its `stocked` still moves).

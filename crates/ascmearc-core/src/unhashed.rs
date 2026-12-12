@@ -1,7 +1,8 @@
-//! Decoration the state hash leaves out (`world/turn/hash.rs`): a field marked with one of
-//! these in `skip_serializing_if` is skipped while [`crate::world::WorldState::hash`] serializes
-//! the state, and when empty; saves keep it. Its own module, so plain data outside the world (a
-//! [`crate::statue::Statue`]) can mark a field too.
+//! Decoration the state hash leaves out (`world/turn/hash.rs`): a field marked
+//! `skip_serializing_if = "crate::unhashed::unhashed"` is skipped while
+//! [`crate::world::WorldState::hash`] serializes the state, and only then: saves keep it, as a
+//! save's format reads every field it wrote, in order (`docs/dev/saves.md`). Its own module, so
+//! plain data outside the world (a [`crate::statue::Statue`]) can mark a field too.
 
 use std::cell::Cell;
 
@@ -12,17 +13,8 @@ thread_local! {
 }
 
 /// For `skip_serializing_if` on decoration the state hash leaves out (the graveyard's names,
-/// `world/fixtures/graveyard.rs`): skipped while hashing, and when empty; saves keep it.
-pub(crate) fn unhashed_vec<T>(items: &[T]) -> bool {
-    items.is_empty() || HASHING.with(Cell::get)
-}
-
-/// [`unhashed_vec`] for an optional value.
-pub(crate) fn unhashed_option<T>(value: &Option<T>) -> bool {
-    value.is_none() || HASHING.with(Cell::get)
-}
-
-/// [`unhashed_vec`] for a map (a level's gravestones, `world/fixtures/graves.rs`).
-pub(crate) fn unhashed_map<K, V>(map: &std::collections::BTreeMap<K, V>) -> bool {
-    map.is_empty() || HASHING.with(Cell::get)
+/// `world/fixtures/graveyard.rs`; a level's gravestones, `world/fixtures/graves.rs`): skipped
+/// while hashing, never in a save.
+pub(crate) fn unhashed<T>(_: &T) -> bool {
+    HASHING.with(Cell::get)
 }

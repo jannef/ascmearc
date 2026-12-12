@@ -66,31 +66,23 @@ pub struct Magic {
     /// Its prefixes, then its suffixes, each in the order rolled.
     pub affixes: Vec<Affix>,
     /// A rare item's name ("Grim Bite").
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub name: Option<String>,
     /// Whether the player knows its affixes.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub identified: bool,
     /// The seconds the player has carried it unidentified while carrying taught them (Connoisseur),
     /// up to what that asks.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub carried: u32,
     /// Whether the player knows it is cursed without having identified it (#1754): put on or
     /// thrown, its curse showed itself. Which affix is the curse, and the rest, stay unknown.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub curse_known: bool,
     /// The unique item it is (an id in `data/uniques/`), by which its
     /// power and lore are found: a rare item with its set name and affixes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub unique: Option<String>,
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
-}
-
-fn is_false(b: &bool) -> bool {
-    !*b
 }
 
 /// An affix an item has, resolved: its definition and what it rolled.

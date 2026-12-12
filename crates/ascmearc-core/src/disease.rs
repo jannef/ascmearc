@@ -22,18 +22,6 @@ use crate::content::{Content, DiseaseId};
 use crate::world::ActorId;
 use serde::{Deserialize, Serialize};
 
-fn is_zero_u16(n: &u16) -> bool {
-    *n == 0
-}
-
-fn is_zero_u8(n: &u8) -> bool {
-    *n == 0
-}
-
-fn is_false(b: &bool) -> bool {
-    !*b
-}
-
 /// One disease an actor carries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Infection {
@@ -42,16 +30,16 @@ pub struct Infection {
     /// At least 1.
     pub left: u32,
     /// Whether its incubation is over: it shows, and the actor is Diseased.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub shown: bool,
     /// How many times it has progressed (a check each).
-    #[serde(default, skip_serializing_if = "is_zero_u16")]
+    #[serde(default)]
     pub progressions: u16,
     /// Checks won in a row: enough of them shake it off.
-    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    #[serde(default)]
     pub streak: u8,
     /// Who gave it, if anyone did: a creature it kills counts as killed by them.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub by: Option<ActorId>,
 }
 

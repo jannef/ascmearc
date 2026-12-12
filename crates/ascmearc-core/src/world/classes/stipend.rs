@@ -10,7 +10,7 @@
 //! to `rarity`, its gold to `coins`; the player's own finder counts for neither. Each level
 //! draws one fork from its own stream, `stipend/<level>` ([`Rng::fork`]: its items, its coins,
 //! and its gems each on a generator of their own), so nothing else moves. It accumulates in [`WorldState::stipend`] (saved
-//! and hashed; left out while empty).
+//! and hashed).
 //!
 //! A town's `servant` for `stipend` (`content/town.rs`) is placed as its level is made
 //! ([`place_servant`], one line in `travel.rs::instantiate_level`), only in a run with the
@@ -47,15 +47,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Stipend {
     /// Gold coins.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub gold: u32,
     /// The finds kept, in the order they came.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub items: Vec<Stack>,
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
 }
 
 impl Stipend {

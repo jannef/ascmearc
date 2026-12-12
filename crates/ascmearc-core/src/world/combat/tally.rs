@@ -28,15 +28,15 @@ use crate::world::{Actor, ActorId, ActorKind, World};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// What an actor's unique weapons keep of the blows it took (`Actor::tallies`): left out of saves
-/// and hashes while empty, so runs without one save and hash as before.
+/// What an actor's unique weapons keep of the blows it took (`Actor::tallies`; saved
+/// and hashed).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tallies {
     /// The hit points a Tally is owed (Wergild's blood-price), at most its cap.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub owed: u32,
     /// The grudges a Grudge holds (the Wrecend's), by the creature that earned them.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default)]
     pub grudges: BTreeMap<ActorId, Grudge>,
 }
 
@@ -45,10 +45,6 @@ pub struct Tallies {
 pub struct Grudge {
     pub creature: CreatureId,
     pub hits: u32,
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
 }
 
 impl Tallies {

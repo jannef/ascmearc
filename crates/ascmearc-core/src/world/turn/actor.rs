@@ -66,23 +66,23 @@ pub struct Patrol {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mind {
     /// Where it last saw a hostile it has since lost sight of: it goes there.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub last_seen: Option<Pos>,
     /// Where it heard a noise whose source it could not see: it goes to look.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub noise: Option<Pos>,
     /// Where it left its routine (its patrol route, or the cell it waited on) to fight or look:
     /// it walks back there once nothing is about, then carries on.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub post: Option<Pos>,
     /// The turn a blow of the player's found it while it was unseen (`world/creatures/unseen.rs`): the
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub glimpsed: Option<u64>,
     /// It quailed at a roaring weapon's kill (`world/combat/roar.rs`): it is not checked again
     /// until it goes back to its routine, the fight over for it. Not part of its routine:
     /// [`Mind::is_calm`] ignores it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub heard_roar: bool,
 }
 
@@ -92,7 +92,7 @@ impl Mind {
         self.last_seen.is_none() && self.noise.is_none() && self.post.is_none()
     }
 
-    /// Whether it holds nothing at all (left out of saves).
+    /// Whether it holds nothing at all.
     pub fn is_empty(&self) -> bool {
         *self == Mind::default()
     }
@@ -132,8 +132,8 @@ pub struct Actor {
     /// faction and side read [`Actor::true_type`].
     pub creature: CreatureId,
     /// Its own self under a form (`world/health/form.rs`): its true type, the form status, and
-    /// what the form adds to its scores. `None` in its own body, and left out of saves then.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// what the form adds to its scores. `None` in its own body.
+    #[serde(default)]
     pub underneath: Option<crate::world::Underneath>,
     pub level: Ident,
     pub pos: Pos,
@@ -147,36 +147,28 @@ pub struct Actor {
     /// list is what it may react to in its next action ([`crate::World`]'s `creature_turn`, where
     /// the AI reads it) and is cleared as it acts; the player's covers the turn that last passed
     /// and becomes the perceived sounds.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub heard: Vec<Heard>,
     /// What a creature has in mind (`world/creatures/ai.rs`).
-    #[serde(default, skip_serializing_if = "Mind::is_empty")]
+    #[serde(default)]
     pub mind: Mind,
     /// The actors it has noticed (`world/combat/notice.rs`), by [`Actor::key`], each with the
     /// turn it last saw it (`WorldState::turn`): it sees a hostile only once noticed. Forgotten
-    /// `[notice] memory_turns` after it last saw it, at its next look. Left out of saves while
-    /// empty; a `BTreeMap`, so no hash order.
-    #[serde(
-        default,
-        skip_serializing_if = "BTreeMap::is_empty",
-        serialize_with = "super::actor_key::save_noticed"
-    )]
+    /// `[notice] memory_turns` after it last saw it, at its next look. A `BTreeMap`, so no hash
+    /// order.
+    #[serde(default, serialize_with = "super::actor_key::save_noticed")]
     pub noticed: Noticed,
     /// Whether its last action was a wait (the player's `s`, each turn of `S` and `b`; a
     /// creature's AI wait): it is still, and harder to notice (`[notice] still`). Set by each
     /// action it takes.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub waited: bool,
     /// What it carries, lettered `a` on (see [`crate::object`]).
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "crate::exact::vec"
-    )]
+    #[serde(default)]
     pub inventory: Vec<Stack>,
     /// What of its inventory it wears and wields, by slot ([`crate::equipment`]). Others see
     /// what a creature wears and wields; never what else it carries.
-    #[serde(default, skip_serializing_if = "Equipment::is_empty")]
+    #[serde(default)]
     pub equipment: Equipment,
     /// Its scores and potentials ([`crate::stats`]): from its creature type,
     /// the player's from the scenario. Known to the rules (and dev tools) for every actor; the
@@ -193,118 +185,116 @@ pub struct Actor {
     /// game time at the normal pace: each second adds its healing rate in
     /// percent (100 normally, 200 resting, less or none while a status slows it), and every
     /// [`combat::regen_seconds`] × 100 of it is a hit point.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub regen: u32,
     /// Mana left: the second pool beside hit points, which magic spends
     /// (`World::spend_mana`, the one way).
-    #[serde(default, skip_serializing_if = "is_nought")]
+    #[serde(default)]
     pub mana: i32,
     /// What its maximum mana adds to its mental stats' modifiers: the creature type's `mana`, the
     /// player's race and class (the scenario's `mana`) and what their levels added.
-    #[serde(default, skip_serializing_if = "is_nought")]
+    #[serde(default)]
     pub mana_base: i32,
     /// Progress toward its next point of mana back, like [`Actor::regen`] toward a hit point:
     /// each second adds its mana rate in percent, and every [`crate::mana::regen_seconds`] × 100
     /// of it is a point.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub mana_regen: u32,
     /// The alternative resources it holds ([`crate::resource`]): pools
     /// beside hit points and mana that something granted it (Rage, Inspiration), in resource order.
     /// None for most actors (creatures get none); changed only through `World::grant_resource`,
     /// `gain_resource`, `spend_resource`, `end_resource`, and time passing (`World::live`).
-    #[serde(default, skip_serializing_if = "Pools::is_empty")]
+    #[serde(default)]
     pub resources: Pools,
     /// Its trained skills, with their values and training marks ([`crate::skills`]): its creature
     /// type's, the player's from their race and class. Every other skill is untrained: it gives
     /// nothing. Known to the rules (and dev tools) for every actor; the player is shown only their
     /// own trained skills' values.
-    #[serde(default, skip_serializing_if = "Skills::is_empty")]
+    #[serde(default)]
     pub skills: Skills,
     /// Its stat training marks, a signed pile per stat (`World::train_stat`):
     /// the player's, paid out by the checks (`World::settle`); creatures earn none. Never shown.
-    #[serde(default, skip_serializing_if = "unmarked")]
+    #[serde(default)]
     pub stat_marks: PerStat<i32>,
     /// The status effects it suffers ([`crate::status`]).
-    #[serde(default, skip_serializing_if = "Effects::is_empty")]
+    #[serde(default)]
     pub effects: Effects,
     /// The diseases it carries, incubating or showing ([`crate::disease`]).
-    #[serde(default, skip_serializing_if = "Diseases::is_empty")]
+    #[serde(default)]
     pub diseases: Diseases,
     /// The points its diseases took off its scores, mending once none shows ([`StatDamage`]).
-    #[serde(default, skip_serializing_if = "StatDamage::is_none")]
+    #[serde(default)]
     pub damage: StatDamage,
     /// The points drains took off its scores for good, by stat (`World::drain`): already off
     /// [`Actor::stats`], counted so a temple's mending can give them back.
-    #[serde(default, skip_serializing_if = "undrained")]
+    #[serde(default)]
     pub drained: PerStat<u8>,
     /// Its rank and marks in every weapon skill ([`crate::weapon_skills`]): a creature's from its
     /// type, the player's from their race and class. Only the player trains. The player is shown
     /// their own ranks; what a rank gives stays hidden.
-    #[serde(default, skip_serializing_if = "WeaponSkills::is_empty")]
+    #[serde(default)]
     pub weapon_skills: WeaponSkills,
     /// The faction its level placed it in, if not its type's (`faction` in a level legend entry:
     /// peaceful creatures in the showcase). Read the one that counts with [`Actor::faction`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub faction_override: Option<FactionId>,
     /// Its grade ([`crate::grade`]): −1 lesser, +1 greater, 0
-    /// neither, drawn as it is made. Read through [`Actor::graded`]. Left out of saves at 0.
-    #[serde(default, skip_serializing_if = "is_ungraded")]
+    /// neither, drawn as it is made. Read through [`Actor::graded`].
+    #[serde(default)]
     pub grade: i8,
     /// The creature that summoned it (`world/creatures/summon.rs`), if one did: it
-    /// counts toward that summoner's live summons. Left out of saves while `None`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// counts toward that summoner's live summons.
+    #[serde(default)]
     pub summoner: Option<ActorId>,
     /// What it was made of, a half cut off one of its type or what crawled out of a corpse
     /// (docs/design/monster-dread.md §5.5, `world/creatures/split.rs`): its kill pays less and counts for
-    /// no quest. Left out of saves while `None`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// no quest.
+    #[serde(default)]
     pub split_from: Option<crate::world::creatures::split::Split>,
     /// Whose ally it is, and what it was told (`world/allies/ally.rs`): a summon or a
-    /// companion on the player's side. `None` for every other actor, and left out of saves
-    /// then, so runs without allies save and hash as before.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// companion on the player's side. `None` for every other actor.
+    #[serde(default)]
     pub ally: Option<Ally>,
     /// When a risen creature that serves no one departs (`world/magic/corpse_spell.rs`: Rouse the
     /// dead's berserk), or a summoned one the player struck (its ally's `until`,
-    /// `world/people/provoke.rs`): it leaves nothing when it falls again. `None` for every other actor, and
-    /// left out of saves and hashes then.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// `world/people/provoke.rs`): it leaves nothing when it falls again. `None` for every other actor.
+    #[serde(default)]
     pub risen: Option<GameTime>,
     /// Its alignment score ([`crate::alignment`]): the player's, when the
     /// content has alignment rules; creatures have none, and stand where [`Actor::nature`]
     /// says. Moved only by `World::shift_alignment`; never shown as a number.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub alignment: Option<Score>,
     /// Where its level placed it between good and evil, if not where its type stands (an
     /// `alignment` in a level legend entry). Read the one that counts with [`Actor::nature`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub alignment_override: Option<Alignment>,
     /// The faith it professes (`content/faith.rs`): the player's, their people's from creation
     /// (changed only by heresy); `None` professes nothing (every creature, and a character of
-    /// content without faiths). Left out of saves and hashes while `None`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// content without faiths).
+    #[serde(default)]
     pub faith: Option<crate::content::FaithId>,
     /// How fed it is: the player's, when the content has hunger; creatures
     /// do not hunger (`None`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub satiation: Option<Satiation>,
     /// Its combat stance: the player chooses theirs; creatures stay neutral.
-    #[serde(default, skip_serializing_if = "CombatStance::is_neutral")]
+    #[serde(default)]
     pub stance: CombatStance,
     /// The free blows it is given: none until talents and class
     /// abilities give them. Read through `World::free_blows_of`.
-    #[serde(default, skip_serializing_if = "FreeBlows::is_none")]
+    #[serde(default)]
     pub free_blows: FreeBlows,
     /// The talents it holds ([`crate::talent`]), by id: the player's picks;
     /// a creature's empty until data gives it some. What they do is read through
     /// [`Actor::talent_mods`].
-    #[serde(default, skip_serializing_if = "Talents::is_empty")]
+    #[serde(default)]
     pub talents: Talents,
     /// The talents an old altar gave it for life (Chosen, a
     /// talent; Forsaken, a flaw), each also held in [`Actor::talents`]: never a
     /// level's pick, put back with a race's and a birth sign's gifts whenever those are
     /// (`world/character/stars.rs`), and marked as the altar's where talents are shown.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub boons: Vec<crate::talent::Taken>,
     /// The spells it has learned for good (`world/magic/learn.rs`), each with the
     /// rank it knows it at (1 to `MAX_SPELL_RANK`; `world/magic/spell_rank.rs`): learned from
@@ -312,76 +302,56 @@ pub struct Actor {
     /// class's spell is not here: its talents give it); both are what [`Actor::knows_spell`]
     /// asks, and [`Actor::spell_rank`] reads the rank. Rank 0 is a class's spell forgotten by a
     /// miscast (`world/magic/forget.rs`): not known.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default)]
     pub spells: BTreeMap<SpellId, u8>,
     /// Its streak of melee blows at one creature (Relentless): `None`
     /// for an actor without the talent, or before its first blow.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub streak: Option<crate::world::Streak>,
     /// The unique character its level made it (`npc` in a level legend entry), whose dialogue it
     /// speaks rather than its type's.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub npc: Option<Ident>,
     /// How far its talk has got: which line comes next, which mutter, and
     /// whether the player has met it.
-    #[serde(default, skip_serializing_if = "Talk::is_new")]
+    #[serde(default)]
     pub talk: Talk,
     /// The level it first left following the player down or up a staircase
     /// (`world/levels/stair_followers.rs`), where its kill counts for a quest; `None` for one that
     /// never followed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub home: Option<Ident>,
     /// Until when the rage of a unique's Wakes power it wears sleeps, once it woke in it
     /// (Beornhama's, `world/health/wakes.rs`); `None` before it ever woke.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub rage_sleeps: Option<GameTime>,
     /// What its unique weapons keep of the blows it took: a Tally's debt, a Grudge's grudges
-    /// (`world/combat/tally.rs`). Left out of saves and hashes while empty.
-    #[serde(
-        default,
-        skip_serializing_if = "crate::world::combat::tally::Tallies::is_empty"
-    )]
+    /// (`world/combat/tally.rs`).
+    #[serde(default)]
     pub tallies: crate::world::combat::tally::Tallies,
     /// Where it stood as its last turn ended and how many turns in a row ended there, while it
     /// bears a unique shield with the Plant power (the Eorðfæst, `world/combat/plant.rs`); `None`
     /// for everyone else.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub planted: Option<crate::world::Planted>,
     /// What its unique boots have gathered (Lēohtfōt's momentum, Fǣgerfōt's Dodge,
     /// `world/combat/gather.rs`); `None` for everyone else.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub gathered: Option<crate::world::Gathered>,
     /// Whether it has checked against a unique's Parley, and whether it holds its hand
     /// (the Friþwebbe's, `world/creatures/parley.rs`); `None` for one that never checked.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub truce: Option<crate::world::Truce>,
     /// Its shield: temporary hit points that damage takes first, until a moment
     /// (`world/health/shield.rs`). Read through [`Actor::shield_at`]; `None` for one that holds
-    /// none, and left out of saves then.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// none.
+    #[serde(default)]
     pub shield: Option<crate::world::Shield>,
     /// When it froze, while it stands in a chunk of a world out of focus
     /// (`docs/design/continuous-world.md` §5.3, `world/turn/freeze.rs`): its own moment, for it
-    /// may have come there after the chunk froze. `None` while it runs, and left out of saves
-    /// then.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// may have come there after the chunk froze. `None` while it runs.
+    #[serde(default)]
     pub frozen_at: Option<GameTime>,
-}
-
-fn is_ungraded(n: &i8) -> bool {
-    *n == 0
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
-}
-
-fn is_nought(n: &i32) -> bool {
-    *n == 0
-}
-
-fn unmarked(marks: &PerStat<i32>) -> bool {
-    marks.iter().all(|(_, n)| n == 0)
 }
 
 /// Whether no drain took anything ([`Actor::drained`]).

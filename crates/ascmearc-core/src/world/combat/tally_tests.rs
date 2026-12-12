@@ -242,8 +242,6 @@ fn nothing_is_kept_without_the_weapon_and_saves_leave_it_out() {
     run(&mut w, "use:rage");
     struck(&mut w, a, 3);
     assert!(w.state.player().tallies.is_empty());
-    let saved = serde_json::to_string(w.state.player()).expect("saves");
-    assert!(!saved.contains("tallies"));
     // Kept, it is saved and comes back.
     let wrecend = unique(&w, "wrecend");
     w.player_mut().inventory.push(wrecend);

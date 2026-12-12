@@ -312,6 +312,4 @@ fn a_run_that_never_invests_saves_no_stake() {
     let w = run("human,male,merchant");
     assert!(w.state.fund.is_empty());
     assert_eq!(w.state.fund, Fund::default());
-    let json = serde_json::to_string(&w.state).expect("saves");
-    assert!(!json.contains("\"fund\""));
 }

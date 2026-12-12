@@ -11,10 +11,10 @@ use std::collections::BTreeMap;
 pub struct Entry {
     pub turn: u64,
     pub id: MessageId,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default)]
     pub args: BTreeMap<Role, Arg>,
     /// Repeats in a row, 1 for a line said once (and then not written).
-    #[serde(default = "one", skip_serializing_if = "is_one")]
+    #[serde(default = "one")]
     pub count: u32,
     /// Noted while a long action went on and did not stop it (#1789): the message line passes
     /// over it. Presentation only: not saved, not hashed.
@@ -24,10 +24,6 @@ pub struct Entry {
 
 fn one() -> u32 {
     1
-}
-
-fn is_one(n: &u32) -> bool {
-    *n == 1
 }
 
 impl Entry {
@@ -122,15 +118,6 @@ mod tests {
         assert!(said.repeats(&literal("You open the door.")));
         assert!(!said.repeats(&literal("You close the door.")));
         assert_eq!(entry.literal_text(), None);
-    }
-
-    #[test]
-    fn a_line_said_once_with_no_roles_writes_neither() {
-        let entry = Entry::new(2, Msg::new(HIT));
-        let text = toml::to_string(&entry).expect("serializes");
-        assert!(!text.contains("count") && !text.contains("args"), "{text}");
-        let back: Entry = toml::from_str(&text).expect("parses");
-        assert_eq!(back, entry);
     }
 
     #[test]

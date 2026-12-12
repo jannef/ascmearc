@@ -1,5 +1,5 @@
 //! Two unique boots that keep a count on their wearer (docs/dev/magic-items.md "Unique items"),
-//! one mechanism: [`Actor::gathered`] ([`Gathered`], saved, left out while there is none), kept
+//! one mechanism: [`Actor::gathered`] ([`Gathered`], saved), kept
 //! for the power of the boots worn and gone when they come off or change.
 //!
 //! - **Momentum** (Lēohtfōt, #2116, [`Power::Momentum`]): every step the wearer takes (a move,
