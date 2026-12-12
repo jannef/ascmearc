@@ -147,6 +147,13 @@ mod tests {
         Content::builtin().expect("built-in content")
     }
 
+    /// What an actor wears is one boxed list of slots and positions, empty for most creatures
+    /// (#3354): 16 bytes inline and no allocation while nothing is worn.
+    #[test]
+    fn equipment_is_one_boxed_list() {
+        assert!(std::mem::size_of::<Equipment>() <= 16);
+    }
+
     fn slot(c: &Content, id: &str) -> SlotId {
         c.slot_id(id).unwrap_or_else(|| panic!("slot {id}"))
     }

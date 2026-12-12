@@ -241,7 +241,7 @@ mod tests {
     /// fields in their block (`actor_rare.rs`), 360 bytes, the moment it froze included.
     #[test]
     fn an_actor_keeps_its_ids_in_pointers() {
-        assert!(std::mem::size_of::<ActorKey>() <= 32);
-        assert!(std::mem::size_of::<crate::world::Actor>() <= 416);
+        assert!(std::mem::size_of::<ActorKey>() <= 24);
+        assert!(std::mem::size_of::<crate::world::Actor>() <= 376);
     }
 }

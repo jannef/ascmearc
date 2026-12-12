@@ -929,6 +929,20 @@ pub fn add_to_inventory_at(inventory: &mut Vec<Stack>, stack: Stack, content: &C
 mod tests {
     use super::*;
 
+    /// A stack keeps its object and count inline and every field most stacks leave empty behind
+    /// one pointer (#3354): 16 bytes, where it was 80.
+    #[test]
+    fn a_stack_keeps_its_rare_fields_behind_one_pointer() {
+        assert!(std::mem::size_of::<Stack>() <= 16);
+    }
+
+    /// An item's parts and affixes name their ids by pointer, with no text of their own (#3354).
+    #[test]
+    fn item_ids_are_pointers() {
+        assert!(std::mem::size_of::<ItemPart>() <= 32);
+        assert!(std::mem::size_of::<crate::magic::Affix>() <= 16);
+    }
+
     fn content() -> Content {
         Content::builtin().expect("built-in content")
     }

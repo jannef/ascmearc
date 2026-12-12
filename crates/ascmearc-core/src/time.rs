@@ -283,6 +283,13 @@ mod tests {
     use super::*;
     use proptest::prelude::*;
 
+    /// A moment leaves one value of its 64 bits unused, so a moment that may be missing is still
+    /// 8 bytes (#3354): `Actor::frozen_at`, a food's `died`, a square's `frozen_at`.
+    #[test]
+    fn an_optional_moment_takes_eight_bytes() {
+        assert_eq!(std::mem::size_of::<Option<GameTime>>(), 8);
+    }
+
     #[test]
     fn calendar_fields_of_known_moments() {
         let t = GameTime::from_calendar(1, 4, 12, 14, 32).expect("valid date");
