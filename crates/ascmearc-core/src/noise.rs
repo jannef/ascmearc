@@ -688,7 +688,7 @@ pub(crate) fn hearers(state: &WorldState, content: &Content, noise: Noise) -> Ve
     let reach = i32::from(noise.loudness / STEP_LOSS);
     // A listener outside focus is frozen: it does not hear, then or later (§5.4).
     let near = state.in_focus_near(&level.record.id, noise.at, reach);
-    let listeners: Vec<(ActorId, Pos)> = (state.actors.of(&near))
+    let listeners: Vec<(ActorId, Pos)> = (state.actors.of_near(&near))
         .filter(|a| Some(a.id) != noise.maker)
         .filter(|a| a.pos.chebyshev(noise.at) <= reach)
         .filter(|a| content.creature(a.creature).ears.is_some())

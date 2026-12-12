@@ -485,7 +485,11 @@ the same calls that move an actor between chunks in the index (`Actors::set_pos`
 `insert`, `remove`, `retain`) move it in or out of the kept set (`world/turn/actors/kept.rs`). A
 reader is handed the kept set, borrowed, only when it asks for the same chunks it was made for, so
 a focus moved since (an arrival, a test that sets the anchor) is built afresh as before; the debug
-check after every action (`Actors::indexed`) compares it with one built from the actors. The schedule (`World::turn_order` in
+check after every action (`Actors::indexed`) compares it with one built from the actors. Who is
+loaded (`Actors::loaded`) is kept the same way (#3382): `WorldState::keep_focus` keeps the ids of
+the chunks loaded then (`Actors::keep_loaded`), the same calls move an actor in or out of it, and a
+reader is handed it, borrowed, only while the same chunks are loaded; a chunk stored or loaded
+since (an arrival, a test) is read afresh until the next turn keeps it again. The schedule (`World::turn_order` in
 `world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
 (`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it.
 
@@ -526,7 +530,10 @@ an aura leaves an actor outside it untouched (§5.4). A reader that looks only w
 one cell (a stride's way and the foes it keeps clear of, `world/turn/stride.rs`; the hearers of a
 noise, `noise.rs`; the mimics a search finds, `world/skills/search.rs`) asks
 `WorldState::in_focus_near` instead: the ids of the focus chunks that reach there, so on the
-surface a creature's look round reads a few chunks, not all 25 (#3203). Who stands on a cell (`WorldState::actor_at`,
+surface a creature's look round reads a few chunks, not all 25 (#3203). While focus is where it
+was kept, that is the kept focus set, borrowed and read for those chunks alone
+(`Actors::in_focus_near`, `Actors::of_near`: the same actors in the same id order, #3382), not a
+set built for each ask. Who stands on a cell (`WorldState::actor_at`,
 a sacrifice's victim, ice's shock) reads only the chunk that holds the cell (`Actors::at_cell`), in
 focus or frozen. A level other than the current one (a forgotten or endless floor) is read through
 its own `on_level`. The whole map (`Actors::values`) is read only for an id or identity link (an
