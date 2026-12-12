@@ -16,14 +16,14 @@ use crate::world::World;
 use crate::world::levels::ice_curve::IceCurves;
 use std::sync::{Arc, LazyLock};
 
-/// An open field under the sky: grass, forest floor, marsh, thin ice, and a roofed floor,
+/// An open field under the sky: grass, forest floor, marsh, and a roofed floor,
 /// walled in by stone that digging breaks.
 const FIELD: &str = r##"
 name = "Snowfield"
 kind = "outdoor"
 map = '''
 ##########
-#gggfmirg#
+#gggfmgrg#
 #g@gggggg#
 ##########
 '''
@@ -32,7 +32,6 @@ map = '''
 "g" = "grass"
 "f" = "forest_floor"
 "m" = "marsh"
-"i" = "thin_ice"
 "r" = "flagged_floor"
 "@" = { terrain = "grass", spawn = "player" }
 "##;
@@ -125,7 +124,6 @@ const PLAYER: Pos = Pos::new(2, 2);
 const GRASS: Pos = Pos::new(3, 2);
 const FOREST: Pos = Pos::new(4, 1);
 const MARSH: Pos = Pos::new(5, 1);
-const THIN_ICE: Pos = Pos::new(6, 1);
 const ROOFED: Pos = Pos::new(7, 1);
 const WALL: Pos = Pos::new(1, 3);
 
@@ -239,9 +237,12 @@ fn a_cell_holds_its_terrains_share_under_the_open_sky() {
     let deep = pack(20).depth();
     assert_eq!(w.snow_at(GRASS), deep);
     assert_eq!(w.snow_at(FOREST), deep * 60 / 100);
-    for p in [MARSH, THIN_ICE, ROOFED] {
+    for p in [MARSH, ROOFED] {
         assert_eq!(w.snow_at(p), 0, "{p:?}");
     }
+    // Thin ice holds none, so it shows (a level lays ice on water: its look is asked of here).
+    let thin = w.content().terrain_id("thin_ice").expect("thin ice");
+    assert_eq!(crate::snow::share(w.state.current(), w.content(), GRASS, thin), 0);
     let mut cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
     lay(&mut cellar, 20);
     assert_eq!(cellar.snow_at(Pos::new(1, 1)), 0, "underground");
