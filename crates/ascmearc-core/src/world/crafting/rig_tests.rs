@@ -86,7 +86,7 @@ fn last(world: &World) -> String {
 fn carry(world: &mut World, object: &str, count: u32) {
     let id = world.content.object_id(object).expect(object);
     let content = world.content.clone();
-    crate::object::add_to_inventory(world.state.inventory_mut(), Stack::new(id, count), &content);
+    world.state.inventory_mut().add(Stack::new(id, count), &content);
 }
 
 /// A billet of wood and a knife.

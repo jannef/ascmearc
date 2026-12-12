@@ -402,7 +402,7 @@ impl World {
             let content = self.content.clone();
             if let Some(actor) = self.state.actors.get_mut(&id) {
                 for stack in stacks {
-                    object::add_to_inventory(&mut actor.inventory, stack, &content);
+                    actor.inventory.add(stack, &content);
                 }
             }
         }

@@ -273,6 +273,7 @@ use crate::lang::Msg;
 use crate::light::{LightCache, Sky};
 use crate::messages::{Message, MessageLog};
 use crate::noise::Recent;
+use crate::inventory::Inventory;
 use crate::object::Stack;
 use crate::perception::{Perception, PerceptionView};
 use crate::rng::{Draws, Rng};
@@ -606,7 +607,7 @@ impl WorldState {
     }
 
     /// The player's inventory.
-    fn inventory_mut(&mut self) -> &mut Vec<Stack> {
+    fn inventory_mut(&mut self) -> &mut Inventory {
         let player = self.player;
         &mut self
             .actors
@@ -1047,8 +1048,7 @@ impl World {
             mind: Mind::default(),
             noticed: Default::default(),
             waited: false,
-            inventory: pack.items,
-            equipment: pack.equipment,
+            inventory: Inventory::new(pack.items, pack.equipment, &content),
             stats,
             hp: 0,
             hp_base,
@@ -1113,7 +1113,7 @@ impl World {
             classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
         player.hp = player.max_hp(&content);
         player.mana = player.max_mana(&content);
-        crate::rot::made_at(&mut player.inventory, &content, def.start);
+        (player.inventory).change_each(&content, |_, s| crate::rot::made_at([s], &content, def.start));
         state.actors.insert(ActorId(0), player);
         if let (Some(from), Some((s, _))) = (pit_from, levels::pit::pit_of(&content, &start_id)) {
             state.pits.insert(s, levels::pit::Pit::new(from));
@@ -1262,7 +1262,7 @@ impl World {
         if let Some(actor) = state.actors.values().find(|a| {
             usize::from(a.creature.0) >= creatures
                 || !a.inventory.iter().all(|s| s.is_valid_for(&content))
-                || !a.equipment.is_valid_for(&a.inventory, &content)
+                || !a.equipment().is_valid_for(&a.inventory, &content)
                 || a.skills.iter().any(|(id, _)| usize::from(id.0) >= skills)
                 || !a.weapon_skills.is_valid_for(content.weapon_skills())
         }) {
@@ -1324,6 +1324,10 @@ impl World {
     }
 
     fn assemble(content: Arc<Content>, mut state: WorldState) -> Self {
+        // What each actor wears is summed once, as it is loaded (`inventory.rs`).
+        for actor in state.actors.values_mut() {
+            actor.inventory.sum(&content);
+        }
         character::stat_training::schedule(&mut state, &content);
         // A world-sized level's actors are indexed by chunk too (`actors.rs`).
         let chunked: Vec<String> = (state.levels.iter())
@@ -1675,6 +1679,11 @@ impl World {
         debug_assert!(
             self.state.actors.values().all(Actor::rare_is_tight),
             "an actor holds an empty block of rare fields"
+        );
+        // Every change to what an actor wears sums it again (`inventory.rs`).
+        debug_assert!(
+            (self.state.actors.values()).all(|a| a.inventory.summed(&self.content)),
+            "an actor's kept sum of what it wears is stale"
         );
         Outcome {
             took_turn: self.state.turn != turn,

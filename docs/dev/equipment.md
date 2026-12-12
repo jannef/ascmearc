@@ -57,8 +57,9 @@ creature or an ally never wears there; what reads the equipment itself (`Mods::w
 `Actor::weapon`) reads whatever is in it, so a ring there works as on either hand. Objects say where they go (`slot` = a slot's `fits`,
 `two_handed`, `light_weapon` (any hand; a shield, anything with `bash`, too: two-shield
 fighting, `docs/dev/weapon-skills.md`), `ammo`, `launches`; `Content::fits`, `Content::fires`, `Content::hand_slots`).
-`equipment.rs` holds the runtime side: `Equipment` (slot → inventory position, on
-`Actor::equipment`, saved and hashed; equipped stacks stay in the inventory and keep weighing),
+`equipment.rs` holds the runtime side: `Equipment` (slot → inventory position, in the actor's
+`Inventory`, read with `Actor::equipment`, saved and hashed; equipped stacks stay in the
+inventory and keep weighing),
 `slots_taken` (every hand for a two-handed object), `free_slot` (spawn data), `mark` ("being
 worn"); the equipment screen's verbs per action are its UI text (`equipment_screen.rs::verbs`). `world/items/equip.rs` is the rules: `Action::Equip {
 slot, item }` / `Action::Remove(slot)` take off what is in the way (a swap) and cost the slot
@@ -110,3 +111,34 @@ one and anything else with one; `docs/dev/weapon-skills.md` "Armour skills"). Sp
 the armour hindrance (`world/magic/hindrance.rs`, #2820: every worn or held piece of a
 `[somatic]` armour class of `data/spells.toml` hinders by its real weight; the cost's and the
 miscast difficulty's armour term for a somatic spell, `docs/dev/spells.md`).
+
+## The inventory
+
+An actor's stacks and its `Equipment` live together in one `Inventory` (`inventory.rs`, #3369),
+the field `Actor::inventory`, with what everything worn does summed (`Mods::worn`), which
+`Actor::mods` returns. All three are private. Reading goes through `&`: the inventory reads as
+its stacks (`[Stack]`: `inventory[i]`, `.get(i)`, `.iter()`, `.len()`), and `equipment()` and
+`worn()` give the rest. Every change goes through one of its methods, which fix the equipment's
+positions and sum what is worn again when the change can alter it:
+
+| method | what it does | sums again |
+|---|---|---|
+| `new(stacks, equipment, content)` | an inventory, made where actors are made | always |
+| `put_on(slots, item, content)`, `take_off(item, content)` | wear or stop wearing a stack | always (take off: if worn) |
+| `add(stack, content)` | joins a like stack, else last (`object::add_to_inventory_at`); where it is | if it joined a worn stack |
+| `push(stack)` | last, a place of its own; where it is | never: nothing wears it yet |
+| `remove(positions, content)`, `remove_one(item, content)` | out of the pack, off the actor, the rest moved up (`Equipment::after_removal`) | if a removed one was worn |
+| `spend(item, count, content)` | `count` off one stack, removed when none is left | as `change`, or `remove` |
+| `keep(kept, gone, content)` | a pack worked out from the old one: those `gone` names out, the others in place, changed or not | always |
+| `change(item, content, f)`, `change_each(content, f)` | a stack changed in place: its magic, charges, scars, object, count | `change`: if worn; `change_each`: always |
+| `replace(stacks, equipment, content)` | a whole new pack (a form's meld, a story's kit), giving back the old | always |
+
+The sum is derived: never saved, hashed, or compared (`Inventory`'s `PartialEq` and `Debug` go
+by the stacks and equipment alone); a save holds the stacks and equipment as two fields of the
+actor, the bytes they always were (`actor_save.rs`). A loaded actor is summed once, in
+`World::assemble`, before anything reads it. A creature that wears nothing magic keeps no sum
+(`None`, 8 bytes in the actor; `worn()` gives the shared `Mods::NONE`). In debug builds
+`World::apply` checks after every action that each actor's sum equals a fresh `Mods::worn`, so
+a change that skipped a sum fails the test that made it. Test set-up may put a pack or the
+equipment in place outright (`set_stacks`, `set_equipment`, `edit_stacks`: test builds only),
+summed the same way.

@@ -25,8 +25,8 @@ fn arena(seed: u64) -> World {
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     let sword = object(&w, "long_sword");
     wield(&mut w, Stack::new(sword, 1));
     let (floor, wall) = (
@@ -60,7 +60,7 @@ fn wield(w: &mut World, stack: Stack) {
     let me = w.player_mut();
     me.inventory.push(stack);
     let item = me.inventory.len() - 1;
-    me.equipment.put(&slots, item);
+    me.inventory.put_on(&slots, item, &crate::test_support::CONTENT);
 }
 
 /// A creature of type `kind` at `p`, of the undead (hostile to the player).
@@ -85,7 +85,7 @@ fn put(w: &mut World, kind: &str, p: Pos) -> ActorId {
 
 fn main_hand(w: &World) -> Option<usize> {
     let hand = w.content().hand_slots().next().expect("a hand");
-    w.state.player().equipment.get(hand)
+    w.state.player().equipment().get(hand)
 }
 
 /// Lets `foe` strike until the player's main hand is empty (at most `tries` hits); how many it
@@ -172,7 +172,7 @@ fn a_failed_hold_drops_the_weapon_on_an_open_cell_beside_the_player() {
     assert_ne!(at, me.step(Dir::E), "never under the ultroloth");
     assert!(w.state.current().is_walkable(w.content(), at));
     assert!(w.state.player().inventory.is_empty(), "out of the pack");
-    assert!(w.state.player().equipment.is_empty());
+    assert!(w.state.player().equipment().is_empty());
     assert_eq!(
         last(&w),
         [
@@ -275,8 +275,8 @@ fn a_two_handed_grip_holds_better_than_one_hand() {
     let me = w.state.player();
     let lone = rank(&w, me.style(content, AttackKind::Melee, None));
     let one = super::knock_away::hold(content, me, sword) - rank(&w, content.object(sword).skill);
-    w.player_mut().inventory.clear();
-    w.player_mut().equipment = Default::default();
+    w.player_mut().inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    w.player_mut().inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     let great = object(&w, "great_sword");
     wield(&mut w, Stack::new(great, 1));
     let two = super::knock_away::hold(content, w.state.player(), great)

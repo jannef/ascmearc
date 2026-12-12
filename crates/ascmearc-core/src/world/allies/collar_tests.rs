@@ -88,7 +88,7 @@ fn name(w: &World) -> String {
 fn collar(w: &World) -> Option<String> {
     let neck = BUILTIN.slot_id("neck").expect("neck");
     let a = beast(w);
-    let on = a.equipment.get(neck)?;
+    let on = a.equipment().get(neck)?;
     Some(BUILTIN.object(a.inventory[on].object).id.clone())
 }
 
@@ -167,10 +167,10 @@ fn what_the_player_wears_comes_off_first_and_pays_for_it() {
     let item = carry(&mut w, plain("jade_amulet"));
     run(&mut w, &format!("equip:neck:{item}"));
     let neck = BUILTIN.slot_id("neck").expect("neck");
-    assert_eq!(w.state.player().equipment.get(neck), Some(item));
+    assert_eq!(w.state.player().equipment().get(neck), Some(item));
     let time = w.time();
     w.apply(&give(item));
-    assert_eq!(w.state.player().equipment.get(neck), None);
+    assert_eq!(w.state.player().equipment().get(neck), None);
     assert_eq!(collar(&w).as_deref(), Some("jade_amulet"));
     assert!(w.time().since(time) > wearing(), "the taking off too");
 }
@@ -224,7 +224,7 @@ fn a_familiar_wears_a_collar_as_a_companion_does() {
     assert_eq!(w.time().since(time), wearing());
     let familiar = &w.state.actors[&id];
     let slot = w.content.slot_id("neck").expect("the neck slot");
-    let on = familiar.equipment.get(slot).expect("worn");
+    let on = familiar.equipment().get(slot).expect("worn");
     let worn = w.content.object(familiar.inventory[on].object);
     assert_eq!(worn.id, "jade_amulet");
     let name = familiar.kept().expect("kept").name.clone();

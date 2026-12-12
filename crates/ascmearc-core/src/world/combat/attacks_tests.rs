@@ -142,13 +142,13 @@ fn an_unknown_affix_moves_nothing_until_identified() {
     magic
         .check(content.object(object), &content)
         .expect("valid");
-    me.inventory[sword] = Stack::with_magic(object, 1, magic);
+    me.inventory.change(sword, &crate::test_support::CONTENT, |s| *s = Stack::with_magic(object, 1, magic));
     let unknown = w.perception().own_attacks()[0].clone();
     assert_eq!(unknown.to_hit, plain.to_hit);
     assert_eq!(unknown.damage_text(&content), plain.damage_text(&content));
     // The rules know better all along.
     assert_eq!(w.state().player().melee(&content).to_hit, plain.to_hit + 1);
-    w.player_mut().inventory[sword].identify();
+    w.player_mut().inventory.change(sword, &crate::test_support::CONTENT, |s| s.identify());
     let known = w.perception().own_attacks()[0].clone();
     assert_eq!(known.to_hit, plain.to_hit + 1);
     assert!(

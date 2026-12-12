@@ -649,7 +649,7 @@ impl<'a> PerceptionView<'a> {
 
     /// What of their inventory the player wears and wields, by slot.
     pub fn equipment(&self) -> &'a Equipment {
-        &self.player.equipment
+        self.player.equipment()
     }
 
     /// What the player has ready to shoot: their missile weapon, where

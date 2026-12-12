@@ -32,8 +32,8 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 fn world(content: Arc<Content>, scenario: &str) -> World {
     let mut w = World::new(content, scenario, None).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.skills = Default::default();
     w
 }
@@ -255,7 +255,7 @@ fn crafting_untrained_built_in_unknown_or_out_of_reach_is_refused_with_no_time()
 #[test]
 fn jewelcrafts_rows_are_cut_set_and_the_jewellery() {
     let mut w = world(FIXTURE.clone(), "showcase");
-    w.player_mut().inventory.clear();
+    w.player_mut().inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
     // Jewelcraft's are the trained's alone.
     assert!(rows(&w, "jewelcraft").is_empty());
     let jewel = skill(&w, "jewelcraft");

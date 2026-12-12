@@ -67,7 +67,7 @@ fn a_legend_places_its_body_of_its_material() {
     let body = candlestick.inventory.first().expect("a body");
     assert_eq!(body.object, object);
     assert_eq!(candlestick.inventory.len(), 1, "nothing else");
-    assert!(candlestick.equipment.is_empty(), "in no slot");
+    assert!(candlestick.equipment().is_empty(), "in no slot");
     let silver = content.material_id("silver").expect("silver");
     assert_eq!(body.parts(content)[0].material, silver);
     // Seen by what it is made of: the candlestick's glyph in silver's colour.
@@ -321,7 +321,7 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
     let mut w2 = hall(0);
     let actor = w2.state.actors.get_mut(&teapot).expect("it");
     actor.creature = content.creature_id("animated_book").expect("the type");
-    actor.inventory = vec![crate::object::Stack::one(book)];
+    actor.inventory.set_stacks(vec![crate::object::Stack::one(book)], &crate::test_support::CONTENT);
     let pile = kill_at(&mut w2, Pos::new(4, 2));
     let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
     assert_eq!(names, ["a leather hide"]);

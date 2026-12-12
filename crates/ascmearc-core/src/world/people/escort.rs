@@ -255,22 +255,10 @@ impl World {
             return;
         };
         let at = actor.pos;
-        let mut held: Vec<usize> = (taken.iter())
-            .filter_map(|&s| actor.equipment.get(s))
-            .collect();
-        held.sort_unstable();
-        held.dedup();
-        for &i in &held {
-            actor.equipment.take_off(i);
-        }
-        let old: Vec<Stack> = held
-            .iter()
-            .rev()
-            .map(|&i| actor.inventory.remove(i))
-            .collect();
-        actor
-            .equipment
-            .after_removal(&Positions::of(held.iter().copied()));
+        let held = Positions::of((taken.iter()).filter_map(|&s| actor.equipment().get(s)));
+        // Last first, as they come off.
+        let mut old = actor.inventory.remove(&held, &content);
+        old.reverse();
         let what = self.lore().phrase(&gift);
         actor_put(self, escort, gift, &taken);
         let puts = match action {
@@ -299,9 +287,9 @@ impl World {
 
 /// `gift` at the end of actor `id`'s pack, on in `slots`.
 fn actor_put(world: &mut World, id: ActorId, gift: Stack, slots: &[SlotId]) {
+    let content = world.content.clone();
     if let Some(actor) = world.state.actors.get_mut(&id) {
-        actor.inventory.push(gift);
-        let on = actor.inventory.len() - 1;
-        actor.equipment.put(slots, on);
+        let on = actor.inventory.push(gift);
+        actor.inventory.put_on(slots, on, &content);
     }
 }

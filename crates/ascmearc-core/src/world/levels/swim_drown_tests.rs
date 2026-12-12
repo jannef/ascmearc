@@ -71,9 +71,7 @@ fn water(w: &World, p: Pos) -> bool {
 fn give(w: &mut World, object: &str, count: u32) {
     let id = w.content().object_id(object).expect(object);
     let content = w.content().clone();
-    crate::object::add_to_inventory(
-        &mut w.player_mut().inventory,
-        Stack::new(id, count),
+    w.player_mut().inventory.add(Stack::new(id, count),
         &content,
     );
 }

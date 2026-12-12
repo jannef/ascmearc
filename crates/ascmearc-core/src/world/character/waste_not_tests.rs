@@ -51,8 +51,8 @@ fn world(waste_not: bool) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     for id in ["metalcraft", "woodcraft"] {
         let s: SkillId = w.content.skill_id(id).expect(id);
         let skills = &mut w.player_mut().skills;
@@ -142,7 +142,7 @@ fn a_salvage_by_the_thrifty_gives_back_three_quarters() {
     // draw decides it.
     let mut w = world(true);
     let staff = one(&w, "quarterstaff");
-    w.player_mut().inventory.insert(0, staff);
+    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, staff));
     w.apply(&Action::Salvage { item: 0 });
     assert_eq!(pack(&w), ["8 wood billets"]);
 }
@@ -199,7 +199,7 @@ fn a_failed_temper_spoils_nothing_and_counts() {
         by: None,
         marked: false,
     });
-    w.player_mut().inventory.insert(0, sword);
+    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, sword));
     assert!(fail(&mut w, &Action::Temper { item: 0 }, spared));
     let after = w.state.player().inventory[0]
         .worked()
@@ -217,7 +217,7 @@ fn a_failed_temper_spoils_nothing_and_counts() {
         by: None,
         marked: false,
     });
-    w.player_mut().inventory.insert(0, sword);
+    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, sword));
     assert!(fail(&mut w, &Action::Temper { item: 0 }, spared));
     let after = w.state.player().inventory[0]
         .worked()
@@ -228,7 +228,7 @@ fn a_failed_temper_spoils_nothing_and_counts() {
     // Without the talent the same failure cracks it.
     let mut w = world(false);
     let sword = one(&w, "long_sword");
-    w.player_mut().inventory.insert(0, sword);
+    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, sword));
     assert!(fail(
         &mut w,
         &Action::Temper { item: 0 },
@@ -243,7 +243,7 @@ fn adamantium_withstands_before_waste_not_spares() {
     let m = w.content.material_id("adamantium").expect("adamantium");
     let part = crate::item_parts::ItemPart::material(&w.content, None, m);
     let sword = one(&w, "long_sword").with_parts(vec![part]);
-    w.player_mut().inventory.insert(0, sword);
+    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, sword));
     let withstood = "The work goes wrong, but no harm is done.";
     assert!(fail(&mut w, &Action::Temper { item: 0 }, withstood));
     assert!(!said(
@@ -262,7 +262,7 @@ fn a_failed_whittle_spoils_nothing() {
     let mut w = world(true);
     let (knife, bow) = (one(&w, "knife"), one(&w, "short_bow"));
     w.player_mut().inventory.push(knife);
-    w.player_mut().inventory.insert(0, bow);
+    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, bow));
     assert!(fail(
         &mut w,
         &Action::Whittle { item: 0 },

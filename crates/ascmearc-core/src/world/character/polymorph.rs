@@ -165,13 +165,7 @@ impl World {
     /// The player's stacks at `chosen` fall to their cell, taken off first if worn.
     fn drop_stacks(&mut self, chosen: &Positions) {
         let content = self.content.clone();
-        let inventory = self.state.player().inventory.clone();
-        let (dropped, kept): (Vec<_>, Vec<_>) =
-            (inventory.into_iter().enumerate()).partition(|(i, _)| chosen.contains(*i));
-        let unzip = |v: Vec<(usize, object::Stack)>| v.into_iter().map(|(_, s)| s).collect();
-        let (dropped, kept): (Vec<_>, Vec<_>) = (unzip(dropped), unzip(kept));
-        *self.state.inventory_mut() = kept;
-        self.player_mut().equipment.after_removal(chosen);
+        let dropped = self.state.inventory_mut().remove(chosen, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();

@@ -64,7 +64,7 @@ impl World {
         });
         let rate = rate * self.room_pace(actor, room) / 100;
         let faster = actor
-            .mods(&self.content)
+            .mods()
             .get(ItemEffect::ManaRegeneration)
             .max(0);
         // Talents (Tidal) add their percent to the affixes'.
@@ -216,7 +216,7 @@ impl Actor {
     /// with, and what [`World::spend_mana`] takes: spells, rods, Inspire, a summoner's cost, the
     /// dev drain.
     pub fn mana_cost(&self, content: &Content, base: impl Into<ManaPrice>) -> i32 {
-        let worn = self.mods(content).get(crate::content::Effect::ManaCost);
+        let worn = self.mods().get(crate::content::Effect::ManaCost);
         self.talent_mods(content).magic.mana_cost(base, worn)
     }
 }

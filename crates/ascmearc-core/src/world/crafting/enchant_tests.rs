@@ -61,8 +61,8 @@ fn world(seed: u64) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     train(&mut w, 100);
     w
@@ -135,9 +135,11 @@ fn magic_sword(w: &mut World, affixes: &[&str], rare: bool, identified: bool) {
 /// The last stack of the pack made of `quality`.
 fn worked_as(w: &mut World, quality: Quality) {
     let content = w.content.clone();
-    let stack = w.player_mut().inventory.last_mut().expect("a stack");
-    let worked = quality.worked(content.object(stack.object)).expect("arms");
-    stack.set_worked(worked);
+    let at = w.state.player().inventory.len() - 1;
+    w.player_mut().inventory.change(at, &content, |stack| {
+        let worked = quality.worked(content.object(stack.object)).expect("arms");
+        stack.set_worked(worked);
+    });
 }
 
 /// The kinds of `magic`'s affixes, in order.
@@ -892,7 +894,7 @@ fn imbued_from_one_stack(count: u8) -> World {
     item(&mut w, "long_sword", 1);
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "red");
-    w.player_mut().inventory[1].count = 4;
+    w.player_mut().inventory.change(1, &crate::test_support::CONTENT, |s| s.count = 4);
     let counts = w.content.affixes().rare_counts.clone();
     rig(&mut w, "enchant/affixes/player", |r| {
         pick_weighted(r, &counts) == Some(&count)
@@ -953,14 +955,14 @@ fn a_failed_imbue_spends_all_three_crystals() {
     item(&mut w, "long_sword", 1); // b
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "blue"); // c
-    w.player_mut().inventory[2].count = 2;
+    w.player_mut().inventory.change(2, &crate::test_support::CONTENT, |s| s.count = 2);
     let picks = [Some(1), Some(0), Some(2), Some(2)];
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Failed);
     assert!(said(&w, "The crystals go dark in your hands."));
     assert_eq!(pack(&w), ["a Masterwork long sword"]);
     // Failed by `warps_by`: it warps, and the crystals around it are spent all the same.
     let red = crystal_object(&w.content, "red");
-    w.player_mut().inventory.insert(0, Stack::one(red));
+    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, Stack::one(red)));
     w.player_mut().inventory.push(Stack::new(red, 2));
     let picks = [Some(1), Some(0), Some(2), Some(2)];
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Warped);
@@ -1029,9 +1031,10 @@ fn ennoble_asks_room_for_one_affix_more() {
     assert_eq!(last(&w), "It would not hold so much.");
     assert_eq!(w.state.time, before);
     let content = w.content.clone();
-    let stack = &mut w.player_mut().inventory[0];
-    let worked = Quality::Marvellous.worked(content.object(stack.object));
-    stack.set_worked(worked.expect("arms"));
+    w.player_mut().inventory.change(0, &content, |stack| {
+        let worked = Quality::Marvellous.worked(content.object(stack.object));
+        stack.set_worked(worked.expect("arms"));
+    });
     apply(&mut w, "craft:ennoble:a,b");
     assert_eq!(w.state.time.since(before).as_seconds(), 5400);
 }
@@ -1059,12 +1062,14 @@ fn a_warp_on_a_stack_warps_one_and_a_proof_item_says_it_withstood() {
     magic_sword(&mut w, &["sharp"], false, true);
     let content = w.content.clone();
     let adamantium = content.material_id("adamantium").expect("adamantium");
-    let sword = w.player_mut().inventory.last_mut().expect("the sword");
-    *sword = sword
-        .clone()
-        .with_parts(vec![crate::item_parts::ItemPart::material(
-            &content, None, adamantium,
-        )]);
+    let at = w.state.player().inventory.len() - 1;
+    w.player_mut().inventory.change(at, &content, |sword| {
+        *sword = sword
+            .clone()
+            .with_parts(vec![crate::item_parts::ItemPart::material(
+                &content, None, adamantium,
+            )]);
+    });
     enchant_out_for_test(&mut w, "unbind", &[Some(0)], EnchantBand::Warped);
     assert!(!damaged(&w.state.player().inventory[0]));
     assert_eq!(last(&w), "The work goes wrong, but no harm is done.");
@@ -1161,7 +1166,7 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
     w.player_mut().inventory.push(stack);
     assert_eq!(strength(&w), bare);
     let tool = w.content.slot_id("tool").expect("tool");
-    w.player_mut().equipment.put(&[tool], 0);
+    w.player_mut().inventory.put_on(&[tool], 0, &crate::test_support::CONTENT);
     assert_eq!(strength(&w), bare + 1);
 }
 

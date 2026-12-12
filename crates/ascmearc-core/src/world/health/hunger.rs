@@ -38,7 +38,7 @@ impl World {
         // signed percent of that pace, at least 1. Sustenance does nothing for one the ratfolk
         // craving has stripped (`craving.rs`); of Hunger still bites.
         let player = self.state.player();
-        let worn = player.mods(&self.content).get(Effect::Hunger);
+        let worn = player.mods().get(Effect::Hunger);
         let worn = if worn > 0 && self.unshielded() {
             0
         } else {

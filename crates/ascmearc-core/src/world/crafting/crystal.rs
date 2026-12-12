@@ -93,13 +93,10 @@ impl World {
     fn take_crystal(&mut self, meal: Meal) -> Stack {
         match meal {
             Meal::Pack(i) => {
+                let content = self.content.clone();
                 let player = self.player_mut();
                 let one = player.inventory[i].single();
-                player.inventory[i].count -= 1;
-                if player.inventory[i].count == 0 {
-                    player.inventory.remove(i);
-                    player.equipment.after_removal(&Positions::of([i]));
-                }
+                player.inventory.spend(i, 1, &content);
                 one
             }
             Meal::Floor(i) => {

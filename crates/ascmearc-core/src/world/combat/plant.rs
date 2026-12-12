@@ -35,7 +35,7 @@ impl Actor {
     /// the stance it fights in plants (both add).
     fn plant_power(&self, content: &Content) -> Option<u8> {
         let worn =
-            (crate::magic::worn_powers(&self.inventory, &self.equipment, content)).find_map(|p| {
+            (crate::magic::worn_powers(&self.inventory, self.equipment(), content)).find_map(|p| {
                 match p {
                     Power::Plant { per_turn } => Some(*per_turn),
                     _ => None,

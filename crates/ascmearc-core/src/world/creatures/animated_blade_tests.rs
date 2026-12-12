@@ -154,7 +154,7 @@ fn a_blade_wields_a_melee_weapon_of_its_level_with_a_rank() {
         assert_eq!(blade.inventory.len(), 1, "one weapon");
         let weapon = &blade.inventory[0];
         let def = content.object(weapon.object);
-        assert_eq!(blade.equipment.get(main), Some(0), "wielded");
+        assert_eq!(blade.equipment().get(main), Some(0), "wielded");
         assert_eq!(def.class, melee);
         assert!(def.level <= level && def.frequency > 0, "{}", def.id);
         // 10 + 3.5 L in its skill (#1169), rounded down.
@@ -184,7 +184,7 @@ fn a_blade_is_composed_from_the_actors_own_stream() {
     let pack = crate::animated::compose_slots(content, &mut rng, actor.creature);
     assert_eq!(
         (pack.items, pack.equipment),
-        (actor.inventory.clone(), actor.equipment.clone())
+        (actor.inventory.clone(), actor.equipment().clone())
     );
 }
 
@@ -328,7 +328,7 @@ fn a_composite_shows_its_materials_in_bands() {
         let object = content.object_id(id).expect(id);
         actor.inventory.push(Stack::one(object));
         let slot = content.slot_id(slot).expect(slot);
-        actor.equipment.put(&[slot], actor.inventory.len() - 1);
+        actor.inventory.put_on(&[slot], actor.inventory.len() - 1, &crate::test_support::CONTENT);
     }
     w.perceive(&mut Vec::new());
     let fg = |id: &str| content.object(content.object_id(id).expect(id)).fg;

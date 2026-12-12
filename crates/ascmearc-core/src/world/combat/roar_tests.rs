@@ -50,7 +50,7 @@ fn world() -> World {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("main_hand").expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
     w
 }
 
@@ -146,7 +146,7 @@ fn a_kick_or_another_weapon_never_roars() {
     let mut w = world();
     let axe = w.content().object_id("great_axe").expect("great axe");
     let item = w.state.player().weapon_item(w.content()).expect("wielded");
-    w.player_mut().inventory[item] = crate::object::Stack::new(axe, 1);
+    w.player_mut().inventory.change(item, &crate::test_support::CONTENT, |s| *s = crate::object::Stack::new(axe, 1));
     let skills = axe_skills(&w);
     w.roar(player, (AttackKind::Melee, None, skills), &mut Vec::new());
     assert!(!frightened(&w, at(&w, 4, 1)));

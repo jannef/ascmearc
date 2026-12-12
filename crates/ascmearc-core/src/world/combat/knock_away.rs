@@ -93,7 +93,7 @@ impl World {
         let Some(hand) = content.hand_slots().next() else {
             return;
         };
-        let held = self.state.player().equipment.get(hand);
+        let held = self.state.player().equipment().get(hand);
         // A cursed weapon will not leave the hand (`curse.rs`).
         let Some(item) = held.filter(|&i| {
             (self.state.player().inventory.get(i))
@@ -129,8 +129,7 @@ impl World {
         let line = Msg::new(msg::combat::KNOCKED_FROM_HAND).role("who", who);
         self.say(line.role("what", what));
         let me = self.player_mut();
-        let stack = me.inventory.remove(item);
-        me.equipment.after_removal(&Positions::of([item]));
+        let stack = me.inventory.remove_one(item, &content);
         let level = self.state.current_mut();
         let mut pile = level.objects_at(at).to_vec();
         object::add_to_pile(&mut pile, &[stack], &content);

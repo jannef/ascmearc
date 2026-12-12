@@ -63,7 +63,7 @@ impl World {
             None => me.weapon_item(content),
         };
         let mut powers = Vec::new();
-        for (_, item) in me.equipment.items() {
+        for (_, item) in me.equipment().items() {
             let unique = (me.inventory.get(item))
                 .and_then(|s| s.magic()?.unique.as_deref())
                 .and_then(|id| content.unique(id));
@@ -135,8 +135,7 @@ impl World {
             return;
         };
         let at = them.pos;
-        let stack = them.inventory.remove(item);
-        them.equipment.after_removal(&Positions::of([item]));
+        let stack = them.inventory.remove_one(item, &content);
         let what = Phrase::id(format!("object:{}", content.object(stack.object).id));
         let floor = self.state.current_mut();
         let mut pile = floor.objects_at(at).to_vec();

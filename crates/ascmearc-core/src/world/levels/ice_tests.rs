@@ -178,7 +178,7 @@ fn mm(world: &World, p: Pos) -> u32 {
 fn carry_rocks(world: &mut World, id: ActorId, n: u32) {
     let rock = world.content().object_id("rock").expect("rock");
     let actor = world.state.actors.get_mut(&id).expect("actor");
-    actor.inventory = vec![Stack::new(rock, n)];
+    actor.inventory.set_stacks(vec![Stack::new(rock, n)], &crate::test_support::CONTENT);
 }
 
 const PLUNGE: &str = "The ice cracks beneath you and you plunge into the freezing water!";

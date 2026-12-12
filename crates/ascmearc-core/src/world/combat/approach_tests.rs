@@ -45,10 +45,9 @@ fn shod(w: &mut World) {
     let boots = CONTENT.unique("stampers").expect("the Stampers");
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory = vec![boots.stack.clone()];
-    me.equipment = Default::default();
-    me.equipment
-        .put(&[content.slot_id("feet").expect("feet")], 0);
+    me.inventory.set_stacks(vec![boots.stack.clone()], &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.put_on(&[content.slot_id("feet").expect("feet")], 0, &crate::test_support::CONTENT);
 }
 
 fn kobold(w: &World) -> ActorId {
@@ -123,7 +122,7 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
     );
     // Without the Stampers the count is nothing.
     let mut bare = me.clone();
-    bare.equipment = Default::default();
+    bare.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     w.state.actors.insert(player, bare);
     w.state.actors.insert(foe, them.clone());
     w.state.unseen_steps = 3;
@@ -153,10 +152,9 @@ fn the_stampers_steps_are_silent_while_unburdened() {
     let plain = Stack::new(CONTENT.object_id("leather_boots").expect("boots"), 1);
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory = vec![plain];
-    me.equipment = Default::default();
-    me.equipment
-        .put(&[content.slot_id("feet").expect("feet")], 0);
+    me.inventory.set_stacks(vec![plain], &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.put_on(&[content.slot_id("feet").expect("feet")], 0, &crate::test_support::CONTENT);
     assert!(loud(&w).is_some());
     shod(&mut w);
     assert_eq!(loud(&w), None);

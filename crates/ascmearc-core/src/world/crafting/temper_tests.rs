@@ -55,8 +55,8 @@ fn world(kobold: bool) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     w
 }
 
@@ -67,7 +67,7 @@ fn object(w: &World, id: &str) -> crate::content::ObjectId {
 /// One of `id` in the pack's first place.
 fn give(w: &mut World, id: &str) {
     let stack = Stack::one(object(w, id));
-    w.player_mut().inventory.insert(0, stack);
+    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn set_worked(w: &mut World, improved: Vec<Aspect>, attempts: u8, damaged: bool)
         by: None,
         marked: false,
     };
-    w.player_mut().inventory[0].set_worked(worked);
+    w.player_mut().inventory.change(0, &crate::test_support::CONTENT, |s| s.set_worked(worked));
 }
 
 #[test]
@@ -603,7 +603,7 @@ fn the_numbers_follow_the_improvements() {
     assert_eq!(is.to_hit, was.to_hit + 1);
     assert_eq!(is.damage, was.damage.plus(1));
 
-    w.player_mut().inventory.clear();
+    w.player_mut().inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
     give(&mut w, "chain_mail");
     let plain = Numbers::of(first(&w), &c).defence.expect("defence");
     set_worked(&mut w, vec![Aspect::Defence, Aspect::Protection], 2, false);
@@ -613,7 +613,7 @@ fn the_numbers_follow_the_improvements() {
     // What an actor wearing it stands behind.
     let slot = c.slot_id("body").expect("body");
     let bare = w.state.player().protection(&c, None).base;
-    w.player_mut().equipment.put(&[slot], 0);
+    w.player_mut().inventory.put_on(&[slot], 0, &crate::test_support::CONTENT);
     let worn = w.state.player().protection(&c, None).base;
     assert_eq!(worn - bare, plain.pv.expect("pv") + 1);
 }
@@ -634,7 +634,7 @@ fn the_attacks_read_the_dice_as_they_were_worked() {
     let c = w.content.clone();
     give(&mut w, "long_sword");
     let slot = c.slot_id("main_hand").expect("main hand");
-    w.player_mut().equipment.put(&[slot], 0);
+    w.player_mut().inventory.put_on(&[slot], 0, &crate::test_support::CONTENT);
     let before = w.state.player().melee(&c).damage;
     set_worked(&mut w, vec![Aspect::Die], 1, false);
     assert_eq!(w.state.player().melee(&c).damage, before.grow(2));
@@ -692,7 +692,7 @@ fn the_name_shows_ahead_of_the_rest_whatever_is_identified() {
     let lore = w.lore();
     assert_eq!(lore.describe(first(&w)), "a Marvellous long sword (magic)");
     assert_eq!(lore.title(first(&w)), "Marvellous long sword");
-    w.player_mut().inventory[0].identify();
+    w.player_mut().inventory.change(0, &crate::test_support::CONTENT, |s| s.identify());
     let known = w.lore().describe(first(&w));
     assert!(known.starts_with("a Marvellous "), "{known}");
     let affix = first(&w).magic().expect("magic").rolled(&w.content)[0]
@@ -715,7 +715,7 @@ fn a_rare_item_keeps_its_name_first() {
     magic.rarity = Rarity::Rare;
     magic.name = Some("Grim Bite".into());
     magic.identified = true;
-    w.player_mut().inventory[0] = Stack::with_magic(id, 1, magic);
+    w.player_mut().inventory.change(0, &crate::test_support::CONTENT, |s| *s = Stack::with_magic(id, 1, magic));
     set_worked(&mut w, vec![Aspect::ToHit], 1, false);
     assert_eq!(w.lore().describe(first(&w)), "Grim Bite, a Fine long sword");
 }

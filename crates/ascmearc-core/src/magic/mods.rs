@@ -86,7 +86,13 @@ pub struct Mods {
 
 impl Default for Mods {
     fn default() -> Self {
-        Self {
+        Self::NONE
+    }
+}
+
+impl Mods {
+    /// No effects at all: what nothing worn sums to.
+    pub const NONE: Mods = Mods {
             values: [0; Effect::COUNT],
             light: None,
             skills: Vec::new(),
@@ -104,10 +110,9 @@ impl Default for Mods {
             grows: None,
             first_blood: false,
             silent: None,
-            devour: false,
-            spreads: None,
-        }
-    }
+        devour: false,
+        spreads: None,
+    };
 }
 
 /// Adds `value` to `tag`'s entry in `list`, or appends one.

@@ -105,13 +105,11 @@ impl World {
             1 => loose[0],
             n => loose[rng.index(n)],
         };
-        let me = self.player_mut();
-        let stack = me.inventory.remove(pick);
-        me.equipment.after_removal(&Positions::of([pick]));
+        let stack = self.player_mut().inventory.remove_one(pick, &content);
         let Some(robber) = self.state.actors.get_mut(&thief) else {
             return;
         };
-        object::add_to_inventory(&mut robber.inventory, stack.clone(), &content);
+        robber.inventory.add(stack.clone(), &content);
         let pos = robber.pos;
         let who = fight::creature(content.creature(robber.creature));
         self.afflict(thief, steals.status, steals.degrees, None, events);

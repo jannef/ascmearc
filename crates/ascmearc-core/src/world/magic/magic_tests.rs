@@ -86,11 +86,11 @@ fn wear(w: &mut World, slot: &str, stack: Stack) -> usize {
     let object = actor.inventory[item].object;
     let taken = crate::equipment::slots_taken(&content, object, slot);
     for &s in &taken {
-        if let Some(other) = actor.equipment.get(s) {
-            actor.equipment.take_off(other);
+        if let Some(other) = actor.equipment().get(s) {
+            actor.inventory.take_off(other, &crate::test_support::CONTENT);
         }
     }
-    actor.equipment.put(&taken, item);
+    actor.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
     item
 }
 
@@ -480,7 +480,7 @@ fn stealth_quiets_footsteps_and_light_shines_from_the_wearer() {
         glowing(&w),
         "an unidentified glowing ring lights its wearer too"
     );
-    assert_eq!(me(&w).mods(w.content()).light, Some(glow));
+    assert_eq!(me(&w).mods().light, Some(glow));
 }
 
 #[test]
@@ -772,7 +772,7 @@ fn skill_affixes_raise_what_skills_give() {
     assert_eq!(quiet(&w), 12);
     assert_eq!(loud(&w), before.0);
     let stealth = w.content().skill_id("stealth").expect("stealth");
-    assert_eq!(me(&w).mods(w.content()).skills(), [(stealth, 30)]);
+    assert_eq!(me(&w).mods().skills(), [(stealth, 30)]);
     let item = me(&w).inventory.len() - 1;
     let text = crate::magic::describe::lines(&me(&w).inventory[item], w.content());
     assert!(

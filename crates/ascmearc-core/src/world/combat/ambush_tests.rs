@@ -288,9 +288,9 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
             me.inventory.push(crate::object::Stack::new(object, 1));
             let item = me.inventory.len() - 1;
             let slot =
-                crate::equipment::free_slot(&content, &me.equipment, object).expect("a slot");
+                crate::equipment::free_slot(&content, me.equipment(), object).expect("a slot");
             let slots = crate::equipment::slots_taken(&content, object, slot);
-            me.equipment.put(&slots, item);
+            me.inventory.put_on(&slots, item, &crate::test_support::CONTENT);
         }
         // Sure hands: only a fumble misses.
         for name in ["long_blades", "daggers", "twin_blades"] {

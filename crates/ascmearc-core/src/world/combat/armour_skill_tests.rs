@@ -30,8 +30,8 @@ fn alone() -> World {
     let content = crate::content::Content::load(&files).expect("content");
     let mut w = world_with(Arc::new(content), "wizard");
     let me = w.player_mut();
-    for (_, item) in me.equipment.items().collect::<Vec<_>>() {
-        me.equipment.take_off(item);
+    for (_, item) in me.equipment().items().collect::<Vec<_>>() {
+        me.inventory.take_off(item, &crate::test_support::CONTENT);
     }
     w
 }
@@ -45,7 +45,7 @@ fn wear(w: &mut World, slot: &str, object: &str) {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
 }
 
 fn skill(w: &World, id: &str) -> WeaponSkillId {

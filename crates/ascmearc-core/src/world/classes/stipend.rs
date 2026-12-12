@@ -258,7 +258,7 @@ impl World {
             if load.carried + stack.weight(&content) > load.limit {
                 left.push(stack);
             } else {
-                object::add_to_inventory(self.state.inventory_mut(), stack.clone(), &content);
+                self.state.inventory_mut().add(stack.clone(), &content);
                 taken.push(stack);
             }
         }

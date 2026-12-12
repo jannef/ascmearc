@@ -58,7 +58,7 @@ fn wear_on(w: &mut World, who: ActorId, slot: &str, stack: crate::object::Stack)
     let item = a.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, a.inventory[item].object, slot);
-    a.equipment.put(&taken, item);
+    a.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
     item
 }
 
@@ -146,7 +146,7 @@ fn a_creature_wearing_tiptoe_springs_nothing() {
     // Barefoot without Hushfoot: the trap springs.
     let other = (w.state.actors.values())
         .find(|a| a.id == kobold)
-        .map(|a| a.equipment.items().collect::<Vec<_>>())
+        .map(|a| a.equipment().items().collect::<Vec<_>>())
         .expect("kobold");
     for (_, item) in other {
         w.state
@@ -207,7 +207,7 @@ fn hushfoot_rewards_bare_feet_only() {
     assert!(!w.state.player().treads_over_traps(&content));
     w.feel_traps();
     assert!(!known(&w, PIT), "shod feet feel nothing");
-    w.player_mut().equipment.take_off(shoes);
+    w.player_mut().inventory.take_off(shoes, &crate::test_support::CONTENT);
     assert!(w.state.player().treads_over_traps(&content));
     assert_eq!(loud(&w), 0, "bare feet make no sound");
     assert_eq!(dodge(&w), plain_dodge + 3);

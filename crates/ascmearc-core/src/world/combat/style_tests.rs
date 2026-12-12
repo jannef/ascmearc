@@ -306,9 +306,9 @@ fn arm(w: &mut World, objects: &[&str]) {
         };
         me.inventory.push(crate::object::Stack::new(object, count));
         let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, &me.equipment, object).expect("a free slot");
+        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
         let slots = equipment::slots_taken(&content, object, slot);
-        me.equipment.put(&slots, item);
+        me.inventory.put_on(&slots, item, &crate::test_support::CONTENT);
     }
 }
 
@@ -650,7 +650,7 @@ fn the_off_hand_takes_only_light_weapons() {
     let off = content.slot_id("off_hand").expect("off hand");
     let me = w.state.player();
     assert_eq!(
-        (me.equipment.get(main), me.equipment.get(off)),
+        (me.equipment().get(main), me.equipment().get(off)),
         (Some(0), Some(1))
     );
     assert_eq!(melee_style(&w).as_deref(), Some("twin_blades"));

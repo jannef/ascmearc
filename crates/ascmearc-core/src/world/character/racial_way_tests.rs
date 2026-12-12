@@ -26,7 +26,7 @@ fn world(character: &str) -> World {
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
     me.stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    me.equipment = Default::default();
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     w
 }
 
@@ -37,8 +37,8 @@ fn wield(w: &mut World, object: &str) -> usize {
     let object = content.object_id(object).expect(object);
     me.inventory.push(Stack::new(object, 1));
     let item = me.inventory.len() - 1;
-    let slot = free_slot(&content, &me.equipment, object).expect("a free slot");
-    me.equipment.put(&slots_taken(&content, object, slot), item);
+    let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
+    me.inventory.put_on(&slots_taken(&content, object, slot), item, &crate::test_support::CONTENT);
     item
 }
 

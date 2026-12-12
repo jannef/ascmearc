@@ -28,9 +28,8 @@ fn arena() -> World {
     w.state.actors.retain(|&id, _| id == player);
     let me = w.player_mut();
     for i in (0..me.inventory.len()).rev() {
-        if !me.equipment.holds(i) {
-            me.inventory.remove(i);
-            me.equipment.after_removal(&Positions::of([i]));
+        if !me.equipment().holds(i) {
+            me.inventory.remove_one(i, &crate::test_support::CONTENT);
         }
     }
     let (floor, wall) = (
@@ -255,7 +254,7 @@ fn a_snatch_is_the_players_steal_contest_against_their_willpower() {
 #[test]
 fn a_snatch_never_takes_what_is_worn_or_wielded() {
     let (mut w, nymph) = nymph();
-    assert!((0..w.state.player().inventory.len()).any(|i| w.state.player().equipment.holds(i)));
+    assert!((0..w.state.player().inventory.len()).any(|i| w.state.player().equipment().holds(i)));
     let count = w.state.player().inventory.len();
     snatch(&mut w, nymph, true);
     assert_eq!(w.state.player().inventory.len(), count);
@@ -276,7 +275,7 @@ fn a_snatch_takes_the_loose_loaf_and_leaves_the_kit_on() {
     snatch(&mut w, nymph, true);
     assert_eq!(carries(&w, nymph, "bread"), 1);
     assert_eq!(w.state.player().inventory.len(), count);
-    assert!((0..count).all(|i| w.state.player().equipment.holds(i)));
+    assert!((0..count).all(|i| w.state.player().equipment().holds(i)));
 }
 
 #[test]
@@ -377,7 +376,7 @@ fn it_never_steals_from_a_creature() {
     let nymph = put(&mut w, "nymph", Pos::new(me.x + 5, me.y));
     let victim = put(&mut w, "kobold", Pos::new(me.x + 6, me.y));
     let bread = w.content().object_id("bread").expect("bread");
-    w.state.actors.get_mut(&victim).expect("kobold").inventory = vec![Stack::new(bread, 2)];
+    w.state.actors.get_mut(&victim).expect("kobold").inventory.set_stacks(vec![Stack::new(bread, 2)], &crate::test_support::CONTENT);
     for _ in 0..200 {
         clear_status(&mut w, nymph, "theft");
         w.snatch(nymph, victim, AttackKind::Melee, &mut Vec::new());

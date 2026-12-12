@@ -320,7 +320,7 @@ fn take_every_cut(w: &mut World) {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("the slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
 }
 
 #[test]

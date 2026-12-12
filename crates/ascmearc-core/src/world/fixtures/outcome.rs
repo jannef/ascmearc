@@ -468,9 +468,8 @@ impl World {
         }
         found(self);
         let i = known[draw!(self, "outcome/forget/player").index(known.len())];
-        if let Some(stack) = self.player_mut().inventory.get_mut(i) {
-            stack.forget();
-        }
+        let content = self.content.clone();
+        self.player_mut().inventory.change(i, &content, Stack::forget);
         true
     }
 
@@ -493,16 +492,16 @@ impl World {
             .collect();
         let me = self.player_mut();
         let mut emptied = Vec::new();
-        for (i, stack) in me.inventory.iter_mut().enumerate() {
-            if Some(content.object(stack.object).class) != coins || kept[i] {
+        for i in 0..me.inventory.len() {
+            if Some(content.object(me.inventory[i].object).class) != coins || kept[i] {
                 continue;
             }
-            stack.count -= stack.count * u32::from(percent) / 100;
-            if stack.count == 0 {
+            me.inventory.change(i, &content, |s| s.count -= s.count * u32::from(percent) / 100);
+            if me.inventory[i].count == 0 {
                 emptied.push(i);
             }
         }
-        remove_stacks(me, &emptied);
+        remove_stacks(me, &emptied, &content);
     }
 
     /// The most valuable stack the player carries (worn and wielded things too; the first of
@@ -519,7 +518,7 @@ impl World {
             return false;
         };
         found(self);
-        remove_stacks(self.player_mut(), &[i]);
+        remove_stacks(self.player_mut(), &[i], &content);
         true
     }
 
@@ -697,14 +696,11 @@ fn found_once<'f, W>(found: &'f mut impl FnMut(&mut W)) -> impl FnOnce(&mut W) +
 }
 
 /// Takes the stacks at `positions` out of `actor`'s pack (and off them).
-pub(in crate::world) fn remove_stacks(actor: &mut crate::world::Actor, positions: &[usize]) {
-    let mut sorted = positions.to_vec();
-    sorted.sort_unstable();
-    sorted.dedup();
-    for &i in sorted.iter().rev() {
-        if i < actor.inventory.len() {
-            actor.inventory.remove(i);
-        }
-    }
-    actor.equipment.after_removal(&Positions::of(sorted));
+pub(in crate::world) fn remove_stacks(
+    actor: &mut crate::world::Actor,
+    positions: &[usize],
+    content: &Content,
+) {
+    let positions = Positions::of(positions.iter().copied());
+    actor.inventory.remove(&positions, content);
 }

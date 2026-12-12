@@ -281,8 +281,8 @@ fn a_damaged_weapon_is_weaker_in_a_creatures_hand() {
         let mut pack = Pack::default();
         let at = pack.put(sword, &CONTENT);
         pack.equip(at, &CONTENT);
-        a.inventory = pack.items;
-        a.equipment = pack.equipment;
+        a.inventory.set_stacks(pack.items, &crate::test_support::CONTENT);
+        a.inventory.set_equipment(pack.equipment, &crate::test_support::CONTENT);
         a.melee(&CONTENT)
     };
     let mut rusted = Worked::default();

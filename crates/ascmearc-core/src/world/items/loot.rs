@@ -61,9 +61,11 @@ impl World {
         };
         let typed = self.learn_scroll(object);
         let content = self.content.clone();
-        let stack = &mut self.player_mut().inventory[item];
-        let charges = stack.identify_charges(&content);
-        if !stack.identify() && !typed && !charges {
+        let (charges, identified) = (self.player_mut().inventory).change(item, &content, |stack| {
+            let charges = stack.identify_charges(&content);
+            (charges, stack.identify())
+        });
+        if !identified && !typed && !charges {
             return Identified::Known;
         }
         Identified::Now(self.lore().describe(&self.state.player().inventory[item]))

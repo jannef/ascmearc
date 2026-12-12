@@ -56,8 +56,8 @@ fn world(seed: u64) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     let id = w.content.skill_id("enchanting").expect("enchanting");
     let mut all: Vec<_> = (w.player_mut().skills.iter())
@@ -120,9 +120,11 @@ fn sword(w: &mut World, affixes: &[&str], rare: bool) {
 fn plain_sword(w: &mut World) {
     item(w, "long_sword", 1);
     let content = w.content.clone();
-    let stack = w.player_mut().inventory.last_mut().expect("the sword");
-    let worked = Quality::Masterwork.worked(content.object(stack.object));
-    stack.set_worked(worked.expect("arms"));
+    let at = w.state.player().inventory.len() - 1;
+    w.player_mut().inventory.change(at, &content, |stack| {
+        let worked = Quality::Masterwork.worked(content.object(stack.object));
+        stack.set_worked(worked.expect("arms"));
+    });
 }
 
 /// The index of family `category` in `[[family]]` (a seal's pick).

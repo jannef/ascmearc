@@ -211,8 +211,8 @@ fn acting_overloaded_costs_dexterity_marks_but_waiting_searching_and_dropping_do
     set_stats(&mut w, 18);
     let boulder = w.content().object_id("boulder").expect("boulder");
     let p = w.player_mut();
-    p.inventory = vec![Stack::new(boulder, 10)];
-    p.equipment = Default::default();
+    p.inventory.set_stacks(vec![Stack::new(boulder, 10)], &crate::test_support::CONTENT);
+    p.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     let load = w.load_of(w.state.player);
     assert_eq!(load.burden(), Burden::Overloaded);
     run(&mut w, "wait*3 search search:3");

@@ -25,8 +25,8 @@ fn acid_resistance_halves_the_chance() {
 fn dressed(w: &mut World, pieces: &[(&str, &str, Option<&str>)]) -> Vec<usize> {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     let mut at = Vec::new();
     for &(object, slot, material) in pieces {
         let mut stack = Stack::one(content.object_id(object).expect(object));
@@ -37,7 +37,7 @@ fn dressed(w: &mut World, pieces: &[(&str, &str, Option<&str>)]) -> Vec<usize> {
         let item = w.state.player().inventory.len();
         w.player_mut().inventory.push(stack);
         let slot = content.slot_id(slot).expect(slot);
-        w.player_mut().equipment.put(&[slot], item);
+        w.player_mut().inventory.put_on(&[slot], item, &crate::test_support::CONTENT);
         at.push(item);
     }
     at
@@ -139,7 +139,7 @@ fn a_hezrous_hit_on_damaged_mail_eats_it_away() {
     hits(&mut w, (hezrou, player), 1);
     assert_eq!(last(&w), "The acid eats your chain mail shirt away.");
     assert!(w.state.player().inventory.is_empty());
-    assert!(w.state.player().equipment.is_empty(), "nothing worn");
+    assert!(w.state.player().equipment().is_empty(), "nothing worn");
 }
 
 #[test]
@@ -333,14 +333,14 @@ fn leather_takes_no_rust_and_says_so_once_in_a_life() {
 fn wearing_uniques(w: &mut World) {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     for (id, slot) in [("turncoat", "body"), ("widowmaker", "main_hand")] {
         let stack = content.unique(id).expect(id).stack.clone();
         let item = w.state.player().inventory.len();
         w.player_mut().inventory.push(stack);
         let slot = content.slot_id(slot).expect(slot);
-        w.player_mut().equipment.put(&[slot], item);
+        w.player_mut().inventory.put_on(&[slot], item, &crate::test_support::CONTENT);
     }
 }
 

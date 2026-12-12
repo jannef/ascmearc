@@ -463,7 +463,7 @@ fn forge(seed: u64) -> World {
     );
     let content = Arc::new(Content::load(&files).expect("content"));
     let mut w = World::new(content, "test_forge", Some(seed)).expect("world");
-    w.player_mut().inventory.clear();
+    w.player_mut().inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
     w
 }
 

@@ -120,7 +120,7 @@ fn resolve(
     if let Some(text) = refusal(content, stack) {
         return Err(text);
     }
-    if player.equipment.holds(item) {
+    if player.equipment().holds(item) {
         return Err(msg::crafting::TAKE_IT_OFF_FIRST);
     }
     let stone = pack.get(gem).ok_or(msg::crafting::CARRY_NO_SUCH_THING)?;
@@ -135,7 +135,7 @@ pub(super) fn lack(content: &Content, player: &Actor) -> Option<RecipeLack> {
     let pack = player.inventory.iter().enumerate();
     if !pack
         .clone()
-        .any(|(at, s)| settable(content, s) && !player.equipment.holds(at))
+        .any(|(at, s)| settable(content, s) && !player.equipment().holds(at))
     {
         return Some(RecipeLack::Setting);
     }
@@ -158,7 +158,7 @@ pub(super) fn steps(content: &Content, lore: Lore<'_>, player: &Actor) -> Vec<Cr
     };
     let pack = player.inventory.iter().enumerate();
     let items = (pack.clone())
-        .filter(|&(at, s)| settable(content, s) && !player.equipment.holds(at))
+        .filter(|&(at, s)| settable(content, s) && !player.equipment().holds(at))
         .map(|(at, s)| option(at, s, lore.title(s)))
         .collect();
     let gems = pack
@@ -315,7 +315,7 @@ impl World {
         let gem_name = Phrase::id(format!("material:{}", content.material(gem).id));
         if band == SetBand::Set {
             let at = self.set_apart(work.item);
-            self.player_mut().inventory[at] = made;
+            self.player_mut().inventory.change(at, &content, |s| *s = made);
             let name = self.lore().phrase(&self.state.player().inventory[at]);
             let said = Msg::new(msg::crafting::SET_GEM)
                 .role("gem", gem_name.clone())
@@ -324,7 +324,7 @@ impl World {
         }
         // One gem is spent, set or not; a chipped one comes back.
         let stone = self.set_apart(work.gem);
-        crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &[stone]);
+        crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &[stone], &content);
         if band == SetBand::Set {
             return;
         }
@@ -339,7 +339,7 @@ impl World {
         let part = ItemPart::gem(&content, None, gem, less);
         let chipped = Stack::new(gems.object, 1).with_parts(vec![part]);
         self.say(Msg::new(msg::crafting::IT_IS_NOW).role("what", self.lore().phrase(&chipped)));
-        object::add_to_inventory(self.state.inventory_mut(), chipped, &content);
+        self.state.inventory_mut().add(chipped, &content);
     }
 }
 

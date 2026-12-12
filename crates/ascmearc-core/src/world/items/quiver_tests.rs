@@ -11,7 +11,7 @@ fn quivered(w: &World) -> Option<(String, u32)> {
     let content = w.content();
     let slot = content.slot_id("missiles").expect("missiles slot");
     let me = w.state().player();
-    let item = me.equipment.get(slot)?;
+    let item = me.equipment().get(slot)?;
     let stack = &me.inventory[item];
     Some((content.object(stack.object).id.clone(), stack.count))
 }
@@ -111,7 +111,7 @@ fn fine_arrows(w: &World, count: u32) -> Stack {
 fn quivered_is_worked(w: &World) -> bool {
     let slot = w.content().slot_id("missiles").expect("missiles slot");
     let me = w.state().player();
-    let item = me.equipment.get(slot).expect("something readied");
+    let item = me.equipment().get(slot).expect("something readied");
     me.inventory[item].worked().is_some()
 }
 

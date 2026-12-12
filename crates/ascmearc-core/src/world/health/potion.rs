@@ -51,7 +51,7 @@ impl Actor {
     /// unless the talent alone is above it.
     pub fn potion_kept(&self, content: &Content) -> u8 {
         let talent = self.talent_mods(content).magic.potion_kept;
-        let worn = self.mods(content).get(Effect::PotionKept).max(0);
+        let worn = self.mods().get(Effect::PotionKept).max(0);
         let most = content.tuning().potion_kept.most;
         let sum = (i32::from(talent) + worn).min(i32::from(most.max(talent)));
         u8::try_from(sum).unwrap_or(talent)
@@ -255,14 +255,11 @@ impl World {
         let kept = keep > 0 && draw!(self, "potion/kept/player").chance(u32::from(keep));
         match meal {
             Meal::Pack(i) => {
+                let content = self.content.clone();
                 let player = self.player_mut();
                 let one = player.inventory[i].single();
                 if !kept {
-                    player.inventory[i].count -= 1;
-                    if player.inventory[i].count == 0 {
-                        player.inventory.remove(i);
-                        player.equipment.after_removal(&Positions::of([i]));
-                    }
+                    player.inventory.spend(i, 1, &content);
                 }
                 (one, kept)
             }

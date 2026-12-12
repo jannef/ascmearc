@@ -42,7 +42,7 @@ impl Actor {
     /// only rungs from outside its stats on an own cast's roll (the dev `progress` layer's
     /// `+N worn`).
     pub fn worn_spell_mods(&self, content: &Content) -> SpellMods {
-        let worn = self.mods(content);
+        let worn = self.mods();
         let count = |e: ItemEffect| u32::try_from(worn.get(e)).unwrap_or(0);
         SpellMods {
             rungs: worn.get(ItemEffect::SpellRungs).max(0),

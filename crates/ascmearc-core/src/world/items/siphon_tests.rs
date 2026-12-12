@@ -93,7 +93,7 @@ fn amulet(w: &mut World, who: ActorId, affix: Option<(&str, i32)>) {
     let actor = w.state.actors.get_mut(&who).expect("an actor");
     actor.inventory.push(stack);
     let at = actor.inventory.len() - 1;
-    actor.equipment.put(&[neck], at);
+    actor.inventory.put_on(&[neck], at, &crate::test_support::CONTENT);
 }
 
 /// A kobold with one hit point `dx` cells east of the player.

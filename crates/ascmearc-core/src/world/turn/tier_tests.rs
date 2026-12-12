@@ -17,8 +17,8 @@ fn world() -> World {
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     w
 }
 
@@ -109,8 +109,8 @@ fn a_heavy_crossbow_reloads_for_1500() {
     let crossbow = carry(&mut w, "heavy_crossbow", None);
     let object = w.state.player().inventory[crossbow].object;
     let me = w.player_mut();
-    let slot = equipment::free_slot(&CONTENT, &me.equipment, object).expect("a free slot");
-    me.equipment.put(&[slot], crossbow);
+    let slot = equipment::free_slot(&CONTENT, me.equipment(), object).expect("a free slot");
+    me.inventory.put_on(&[slot], crossbow, &crate::test_support::CONTENT);
     assert_eq!(
         w.reload_price(w.player_id(), AttackSkills::default()),
         1500 * 6

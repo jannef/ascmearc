@@ -145,8 +145,7 @@ pub(in crate::world) fn beside_at(world: &mut World, creature: &str, hp: i32, di
         pos: at,
         patrol: None,
         grade: 0,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -474,7 +473,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
             let at = w.state.player().inventory.len();
             (w.player_mut().inventory).push(crate::object::Stack::new(object, 1));
             run(&mut w, &format!("equip:body:{at}"));
-            assert!(w.state.player().equipment.get(body).is_some(), "in plate");
+            assert!(w.state.player().equipment().get(body).is_some(), "in plate");
         } else {
             // Clothes at most: no armour.
             assert!(!w.state.player().wears_body_armour(w.content()), "bare");
@@ -719,7 +718,7 @@ fn bare_ascetic(level: u8) -> World {
     if level > 1 {
         reach(&mut w, level);
     }
-    w.player_mut().equipment = Default::default();
+    w.player_mut().inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     w
 }
 

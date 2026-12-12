@@ -161,7 +161,7 @@ impl World {
             // `what` is the side struck, never `Both` (that is the creature's, `corrode`).
             CorrodesWhat::Armour | CorrodesWhat::Both => {
                 let mut worn: Vec<usize> = Vec::new();
-                for (_, item) in me.equipment.items() {
+                for (_, item) in me.equipment().items() {
                     let kind = (me.inventory.get(item)).and_then(|s| content.object(s.object).kind);
                     let protects = kind
                         .is_some_and(|k| k.is_armour() || k == crate::content::ItemKind::Shield);

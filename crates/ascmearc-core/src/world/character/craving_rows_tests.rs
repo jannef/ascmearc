@@ -94,7 +94,7 @@ fn wear_ring(w: &mut World, affix: &str, value: i32) {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("a ring slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
 }
 
 /// A row as the test reads it: the count, the talent, the message, St/Dx/To, In, Pr, the pace.
@@ -422,8 +422,8 @@ fn at_a_hundred_the_softeners_are_stripped_for_good() {
     let mut h = human();
     wear_ring(&mut h, "of_sustenance", 10);
     assert_eq!(h.hunger_percent(), 90, "a human's ring works");
-    cursed.player_mut().inventory.clear();
-    cursed.player_mut().equipment = Default::default();
+    cursed.player_mut().inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    cursed.player_mut().inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     wear_ring(&mut cursed, "of_hunger", 20);
     assert!(cursed.hunger_percent() > 154, "{}", cursed.hunger_percent());
     // Never picked again: Lean is refused, with the reason.

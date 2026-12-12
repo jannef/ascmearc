@@ -243,15 +243,11 @@ impl World {
         };
         match dish.meal {
             Meal::Pack(i) => {
+                let content = self.content.clone();
                 let player = self.player_mut();
                 let at = find(&player.inventory, i)?;
                 let one = player.inventory[at].single();
-                if player.inventory[at].count > 1 {
-                    player.inventory[at].count -= 1;
-                } else {
-                    player.inventory.remove(at);
-                    player.equipment.after_removal(&Positions::of([at]));
-                }
+                player.inventory.spend(at, 1, &content);
                 Some(one)
             }
             Meal::Floor(i) => {

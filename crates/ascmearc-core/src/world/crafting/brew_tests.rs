@@ -54,7 +54,7 @@ fn world_asking(value: u16, asking: Option<&str>) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
     train(&mut w, value);
     w
 }

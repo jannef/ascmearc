@@ -346,12 +346,12 @@ fn as_character(scenario: &str, spec: &str) -> World {
 fn carry(w: &mut World, id: ActorId, kg: u32) {
     let ingot = w.content().object_id("ingot").expect("ingot");
     let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.inventory = if kg == 0 {
+    actor.inventory.set_stacks(if kg == 0 {
         Vec::new()
     } else {
         vec![Stack::new(ingot, kg)]
-    };
-    actor.equipment = Default::default();
+    }, &crate::test_support::CONTENT);
+    actor.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
 }
 
 fn total(outs: &[Outcome]) -> u64 {
@@ -605,7 +605,7 @@ fn burden_caps_dexterity_in_defence_and_the_lower_cap_wins() {
         let me = w.player_mut();
         me.inventory.push(Stack::one(mail));
         let item = me.inventory.len() - 1;
-        me.equipment.put(&[body], item);
+        me.inventory.put_on(&[body], item, &crate::test_support::CONTENT);
         seen.push((burden(&w), dv(&w)));
     }
     assert_eq!(

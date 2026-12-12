@@ -52,11 +52,11 @@ fn wear(w: &mut World, slot: &str, stack: Stack) {
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
     for &s in &taken {
-        if let Some(other) = actor.equipment.get(s) {
-            actor.equipment.take_off(other);
+        if let Some(other) = actor.equipment().get(s) {
+            actor.inventory.take_off(other, &crate::test_support::CONTENT);
         }
     }
-    actor.equipment.put(&taken, item);
+    actor.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
 }
 
 #[test]

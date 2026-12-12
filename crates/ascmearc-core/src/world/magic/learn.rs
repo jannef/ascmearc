@@ -320,13 +320,8 @@ impl World {
                 return;
             }
         }
-        let player = self.player_mut();
-        let stack = &mut player.inventory[at];
-        stack.count -= 1;
-        if stack.count == 0 {
-            player.inventory.remove(at);
-            player.equipment.after_removal(&Positions::of([at]));
-        }
+        let content = self.content.clone();
+        self.player_mut().inventory.spend(at, 1, &content);
         self.say(msg::magic::GRIMOIRE_CRUMBLES);
     }
 

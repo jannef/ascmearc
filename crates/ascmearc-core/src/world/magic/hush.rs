@@ -19,7 +19,7 @@ impl World {
         let content = &self.content;
         let near = self.state.in_focus(&me.level);
         (self.state.actors.of(&near))
-            .filter(|a| !a.in_retinue() && !a.equipment.is_empty())
+            .filter(|a| !a.in_retinue() && !a.equipment().is_empty())
             .any(|a| {
                 let silence = (a.worn_uniques(content).map(|u| u.silence)).max();
                 silence.is_some_and(|r| r > 0 && a.pos.chebyshev(me.pos) <= i32::from(r))

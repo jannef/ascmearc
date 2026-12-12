@@ -340,7 +340,7 @@ impl World {
         // more than `most_cut` off: a trap always hurts.
         let most = self.content.trap_harm().most_cut;
         let percent = (self.state.actors.get(&target)).map_or(0, |a| {
-            let worn = a.mods(&self.content).get(Effect::TrapDamage);
+            let worn = a.mods().get(Effect::TrapDamage);
             (a.talent_mods(&self.content).delving.trap_damage_percent - worn).max(-most)
         });
         if percent != 0 {

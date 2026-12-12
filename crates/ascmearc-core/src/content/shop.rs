@@ -377,7 +377,7 @@ impl Shops {
             route: Vec::new(),
             npc: None,
             carry: self.keeper.carry.clone(),
-            equipment: self.keeper.equipment.clone(),
+            equipment: self.keeper.equipment().clone(),
             rolls_gear: false,
             asleep: false,
             status: Vec::new(),
@@ -535,7 +535,7 @@ mod tests {
         );
         let keeper = shops.keeper_spawn(Pos::new(3, 4));
         assert!(
-            !keeper.equipment.is_empty(),
+            !keeper.equipment().is_empty(),
             "a keeper is armed and armoured"
         );
     }

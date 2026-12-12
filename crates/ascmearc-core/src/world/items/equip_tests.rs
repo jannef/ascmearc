@@ -259,7 +259,7 @@ fn an_aristocrat_alone_has_three_extra_ring_slots() {
     );
     // What is worn there counts as worn: magic read through the equipment reads it.
     let player = w.state().player();
-    let items: Vec<usize> = player.equipment.items().map(|(_, i)| i).collect();
+    let items: Vec<usize> = player.equipment().items().map(|(_, i)| i).collect();
     assert_eq!(items, [f, g]);
     // A ring nobody names a slot for goes to the hands' rings, never an extra one.
     let mut hands = equipment::Equipment::default();
@@ -407,7 +407,7 @@ fn a_save_whose_equipment_does_not_fit_its_inventory_is_refused() {
     let player = state.player;
     let head = w.content().slot_id("head").expect("slot");
     if let Some(p) = state.actors.get_mut(&player) {
-        p.equipment.put(&[head], 4); // chain mail on the head
+        p.inventory.put_on(&[head], 4, &crate::test_support::CONTENT); // chain mail on the head
     }
     assert!(matches!(
         World::from_state(w.content().clone(), state),
@@ -443,7 +443,7 @@ fn creatures_wear_and_wield_what_they_carry_and_are_seen_doing_it() {
         .collect::<Vec<_>>();
     assert_eq!(behind.len(), 1);
     assert_eq!(
-        behind[0].equipment.items().count(),
+        behind[0].equipment().items().count(),
         2,
         "a spear and a jerkin"
     );
@@ -498,7 +498,7 @@ fn spawn_equipment_is_checked() {
     let ring = content.object_id("silver_ring").expect("ring");
     let ringed = (level.creatures.iter()).find(|c| c.carry.iter().any(|s| s.object == ring));
     let ringed = ringed.expect("a kobold with two rings");
-    let slots: Vec<&str> = (ringed.equipment.iter())
+    let slots: Vec<&str> = (ringed.equipment().iter())
         .map(|(s, _)| content.slot(s).id.as_str())
         .collect();
     assert_eq!(slots, ["left_ring", "right_ring"]);

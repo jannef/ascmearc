@@ -17,8 +17,8 @@ fn world() -> World {
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.weapon_skills = Default::default();
     me.rare_mut().talents = Default::default();
     w
@@ -58,7 +58,7 @@ fn carry(w: &mut World, stack: Stack) -> usize {
 fn wear(w: &mut World, slot: &str, stack: Stack) {
     let item = carry(w, stack);
     let slot = CONTENT.slot_id(slot).expect(slot);
-    w.player_mut().equipment.put(&[slot], item);
+    w.player_mut().inventory.put_on(&[slot], item, &crate::test_support::CONTENT);
 }
 
 /// Raises the player's weapon skill or style `id` to `value`.

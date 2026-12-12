@@ -478,13 +478,13 @@ impl World {
     /// The stack at `item`, one of it set apart at the end of the pack when there are several:
     /// the position of the one to work.
     pub(super) fn set_apart(&mut self, item: usize) -> usize {
+        let content = self.content.clone();
         let pack = &mut self.player_mut().inventory;
-        match pack.get_mut(item) {
+        match pack.get(item) {
             Some(stack) if stack.count > 1 => {
-                stack.count -= 1;
                 let one = stack.single();
-                pack.push(one);
-                pack.len() - 1
+                pack.change(item, &content, |s| s.count -= 1);
+                pack.push(one)
             }
             _ => item,
         }

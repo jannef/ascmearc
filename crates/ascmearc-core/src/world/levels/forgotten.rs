@@ -147,7 +147,7 @@ impl World {
                 .map(|(i, _)| i)
                 .collect();
             found.extend(at.iter().map(|&i| a.inventory[i].clone()));
-            remove_stacks(a, &at);
+            remove_stacks(a, &at, &content);
         }
         let Some(level) = self.state.levels.get_mut(id) else {
             return found;

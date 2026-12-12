@@ -55,7 +55,7 @@ fn damage(w: &mut World, at: usize, attempts: u8) {
         worked.attempted();
     }
     worked.damage(ItemHarm::Rust);
-    w.player_mut().inventory[at].set_worked(worked);
+    w.player_mut().inventory.change(at, &crate::test_support::CONTENT, |s| s.set_worked(worked));
 }
 
 fn worked(w: &World, at: usize) -> Worked {

@@ -45,7 +45,7 @@ impl World {
         let Some(actor) = self.state.actors.get(&target) else {
             return;
         };
-        let powers: Vec<(usize, Power)> = (actor.equipment.items())
+        let powers: Vec<(usize, Power)> = (actor.equipment().items())
             .filter_map(|(_, item)| {
                 let id = actor.inventory.get(item)?.magic()?.unique.as_deref()?;
                 let power = self.content.unique(id)?.power.clone()?;
@@ -89,8 +89,8 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&wearer) else {
             return;
         };
-        if let Some(stack) = actor.inventory.get_mut(item) {
-            stack.add_scar(scar);
+        if item < actor.inventory.len() {
+            actor.inventory.change(item, &self.content, |s| s.add_scar(scar));
         }
         if wearer == self.state.player {
             self.news.push(msg::uniques::SCARRED.into());

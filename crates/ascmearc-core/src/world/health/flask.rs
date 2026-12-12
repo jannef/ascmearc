@@ -66,13 +66,8 @@ impl World {
         }
         // Priced as the throw begins, with the flask still in the pack.
         let price = self.attack_price(player, ActionKind::Throw, None, AttackSkills::default());
-        let me = self.player_mut();
-        let flask = me.inventory[item].single();
-        me.inventory[item].count -= 1;
-        if me.inventory[item].count == 0 {
-            me.inventory.remove(item);
-            me.equipment.after_removal(&Positions::of([item]));
-        }
+        let flask = self.state.player().inventory[item].single();
+        self.player_mut().inventory.spend(item, 1, &content);
         let title = self.lore().title_phrase(&flask);
         self.say(Msg::new(msg::health::THROW_FLASK).role("what", title));
         self.make_noise(player, Act::Attack(AttackKind::Thrown));

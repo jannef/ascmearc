@@ -100,7 +100,7 @@ impl World {
 
     /// Puts `stack` in the player's pack (joining a stack of the same, else last).
     fn carry_new(&mut self, content: &Content, stack: Stack) {
-        object::add_to_inventory(&mut self.player_mut().inventory, stack, content);
+        self.player_mut().inventory.add(stack, content);
     }
 
     /// Puts the heirloom in the pack and readies it in its own slot (the main hand, the missile
@@ -108,15 +108,14 @@ impl World {
     fn wield_heirloom(&mut self, content: &Content, stack: Stack) {
         let object = stack.object;
         let player = self.player_mut();
-        player.inventory.push(stack);
-        let item = player.inventory.len() - 1;
+        let item = player.inventory.push(stack);
         let own = content.object(object).slot.as_ref();
         let Some((slot, _)) = content.slot_ids().find(|(_, s)| own == Some(&s.fits)) else {
             return;
         };
         let slots = equipment::slots_taken(content, object, slot);
-        if slots.iter().all(|&s| player.equipment.get(s).is_none()) {
-            player.equipment.put(&slots, item);
+        if slots.iter().all(|&s| player.equipment().get(s).is_none()) {
+            player.inventory.put_on(&slots, item, content);
         }
     }
 }

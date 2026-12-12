@@ -49,9 +49,9 @@ fn gorb() -> Stack {
 fn wield(w: &mut World, stack: Stack) {
     let hand = (w.content().hand_slots().next()).expect("a hand");
     let me = w.player_mut();
-    me.inventory = vec![stack];
-    me.equipment = Default::default();
-    me.equipment.put(&[hand], 0);
+    me.inventory.set_stacks(vec![stack], &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.put_on(&[hand], 0, &crate::test_support::CONTENT);
 }
 
 fn kobold(w: &World) -> (ActorId, Pos) {

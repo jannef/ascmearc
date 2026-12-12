@@ -152,7 +152,7 @@ pub(super) fn refusal(
     if !stack.is_identified() {
         return Some(msg::crafting::MUST_KNOW_FIRST);
     }
-    if player.equipment.holds(at) {
+    if player.equipment().holds(at) {
         return Some(msg::crafting::TAKE_IT_OFF_FIRST);
     }
     let magic = stack.magic();
@@ -808,7 +808,7 @@ impl World {
                 let title = (made.magic())
                     .and_then(|m| Some(name::name_phrase(m.name.as_deref()?, m.unique.is_some())))
                     .unwrap_or_else(|| name.clone());
-                self.player_mut().inventory[at] = made;
+                self.player_mut().inventory.change(at, &content, |s| *s = made);
                 let text = match (kind, stone) {
                     (EnchantKind::Unbind, _) | (_, None) => Msg::new(msg::crafting::MAGIC_GOES_OUT)
                         .role("item", thing)
@@ -884,19 +884,20 @@ impl World {
         let mut sorted = crystals.to_vec();
         sorted.sort_unstable();
         let mut gone = Vec::new();
+        let content = self.content.clone();
         let pack = &mut self.player_mut().inventory;
         for (n, &at) in sorted.iter().enumerate() {
             if n > 0 && sorted[n - 1] == at {
                 continue;
             }
             let times = sorted.iter().filter(|&&c| c == at).count() as u32;
-            match pack.get_mut(at) {
-                Some(stack) if stack.count > times => stack.count -= times,
+            match pack.get(at) {
+                Some(stack) if stack.count > times => pack.change(at, &content, |s| s.count -= times),
                 Some(_) => gone.push(at),
                 None => {}
             }
         }
-        crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &gone);
+        crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &gone, &content);
     }
 
     /// `stack` after kind `kind`'s work, made (the draws in the module docs' order).

@@ -305,9 +305,9 @@ impl World {
         let Some(coin) = crate::wealth::currency(&self.content) else {
             return;
         };
+        let content = self.content.clone();
         let player = self.player_mut();
-        let gone = crate::world::people::shop::take(&mut player.inventory, coin, gold);
-        player.equipment.after_removal(&gone);
+        crate::world::people::shop::take(&mut player.inventory, coin, gold, &content);
         let now = self.state.time.seconds() / WEEK;
         let fund = &mut self.state.fund;
         if fund.cents == 0 {

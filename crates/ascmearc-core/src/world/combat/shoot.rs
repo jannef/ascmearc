@@ -374,16 +374,12 @@ impl World {
         let Some(me) = self.state.actors.get_mut(&shooter) else {
             return;
         };
-        let Some(stack) = me.inventory.get_mut(loose.item) else {
+        let Some(stack) = me.inventory.get(loose.item) else {
             return;
         };
         let missile = stack.single();
         let ammo = stack.object;
-        stack.count -= 1;
-        if stack.count == 0 {
-            me.inventory.remove(loose.item);
-            me.equipment.after_removal(&Positions::of([loose.item]));
-        }
+        me.inventory.spend(loose.item, 1, &content);
         let def = content.object(ammo);
         // What is lit flies as another object (a burning arrow), its magic gone; anything else
         // keeps its magic as it flies and lands, and a durable one breaks

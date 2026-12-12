@@ -51,11 +51,11 @@ fn world(worn: bool, more: Vec<Stack>) -> World {
     let mut w = World::new(CONTENT.clone(), "curio", Some(1)).expect("world");
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.equipment = Default::default();
-    me.inventory = vec![fyrwit()];
-    me.inventory.extend(more);
+    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.set_stacks(vec![fyrwit()], &crate::test_support::CONTENT);
+    me.inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.extend(more));
     if worn {
-        me.equipment.put(&[neck], 0);
+        me.inventory.put_on(&[neck], 0, &crate::test_support::CONTENT);
     }
     *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
     w

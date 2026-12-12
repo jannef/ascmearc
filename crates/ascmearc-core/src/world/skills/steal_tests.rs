@@ -133,7 +133,7 @@ fn an_unnoticed_theft_takes_one_loose_stack_never_what_is_wielded() {
     assert_eq!(left.len(), 2, "{left:?}");
     assert_eq!(left[0], "short_sword");
     let k = &w.state.actors[&kobold];
-    assert!(k.equipment.holds(0) && k.equipment.is_valid_for(&k.inventory, w.content()));
+    assert!(k.equipment().holds(0) && k.equipment().is_valid_for(&k.inventory, w.content()));
     let got = if left.contains(&"apple".to_string()) {
         "7 copper coins"
     } else {
@@ -333,9 +333,9 @@ fn a_shopkeepers_purse_can_be_lifted_and_the_shop_stays_open() {
     assert_eq!(w.stance(w.player_id(), keeper), Stance::Neutral);
     // What it wears and wields stays on it.
     let k = &w.state.actors[&keeper];
-    assert!(k.equipment.is_valid_for(&k.inventory, w.content()));
+    assert!(k.equipment().is_valid_for(&k.inventory, w.content()));
     assert_eq!(
-        k.equipment.items().count(),
+        k.equipment().items().count(),
         worn,
         "the spear, the shield, the mail, the helm"
     );

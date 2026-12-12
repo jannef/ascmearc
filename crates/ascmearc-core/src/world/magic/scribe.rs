@@ -199,9 +199,7 @@ impl World {
             }
         }
         self.use_up_blank(at);
-        object::add_to_inventory(
-            self.state.inventory_mut(),
-            Stack::one(writing.scroll),
+        self.state.inventory_mut().add(Stack::one(writing.scroll),
             &content,
         );
         self.learn_scroll(writing.scroll);
@@ -211,11 +209,7 @@ impl World {
 
     /// One blank scroll of the player's stack `at` used up (the equipment's letters followed).
     fn use_up_blank(&mut self, at: usize) {
-        let me = self.player_mut();
-        me.inventory[at].count -= 1;
-        if me.inventory[at].count == 0 {
-            me.inventory.remove(at);
-            me.equipment.after_removal(&Positions::of([at]));
-        }
+        let content = self.content.clone();
+        self.player_mut().inventory.spend(at, 1, &content);
     }
 }

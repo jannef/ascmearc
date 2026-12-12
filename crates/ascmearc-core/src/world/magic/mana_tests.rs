@@ -608,7 +608,7 @@ fn magic_items_raise_the_maximum_and_the_pace_and_taking_them_off_lowers_it() {
     let ring = magic(&w, "gold_ring", "mystic", 5);
     let amulet = magic(&w, "jade_amulet", "of_clarity", 50);
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.inventory.extend([ring, amulet]);
+    me.inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.extend([ring, amulet]));
     run(&mut w, "equip:left_ring:a equip:neck:b");
     let me = w.state().player();
     assert_eq!(me.max_mana(w.content()), 107, "+5 to maximum mana");

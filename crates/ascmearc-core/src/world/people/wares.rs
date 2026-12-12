@@ -169,7 +169,7 @@ impl World {
                 .role("what", what),
         );
         let content = self.content.clone();
-        object::add_to_inventory(self.state.inventory_mut(), item, &content);
+        self.state.inventory_mut().add(item, &content);
         if let Some(w) = self.state.wares.get_mut(&id) {
             w.item = None;
         }

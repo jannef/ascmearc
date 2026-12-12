@@ -849,7 +849,7 @@ fn a_spawn_rolls_its_gear_from_its_own_stream() {
     let mut condition = crate::gear::condition::stream(w.state.seed, &key);
     crate::gear::condition::apply(&w.content, &mut condition, (actor.creature, 1), &mut pack);
     assert_eq!(
-        (&actor.inventory, &actor.equipment),
+        (&actor.inventory, actor.equipment()),
         (&pack.items, &pack.equipment)
     );
 }
