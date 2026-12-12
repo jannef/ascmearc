@@ -25,7 +25,7 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, TerrainId};
 use crate::geom::Pos;
 use crate::ice::{self, Ice};
-use crate::snow::{Cover, Pack};
+use crate::snow::{self, Cover, Pack};
 use crate::temperature::Temperature;
 use crate::time::GameTime;
 use crate::weather::Override;
@@ -126,7 +126,37 @@ impl IceCurves {
     /// the climate's own weather; worked out again from the start if `k` is in another season or
     /// before the tick it is at. Nothing without snow in the climate.
     pub(in crate::world) fn snow_to(&mut self, content: &Content, seed: u64, k: u64) {
-        let _ = (content, seed, k);
+        let Some(def) = content.climate().snow() else {
+            return;
+        };
+        let start = ice::season_start(k * ice::TICK, content.climate()) / ice::TICK;
+        let curve = self.snow.get_or_insert_with(SnowCurve::default);
+        if curve.start != start || curve.tick > k || curve.hours.is_empty() {
+            *curve = SnowCurve {
+                start,
+                tick: start,
+                ..SnowCurve::default()
+            };
+            curve.hours.push(0);
+        }
+        let climate = content.climate();
+        for j in curve.tick + 1..=k {
+            // The tally at the start of each hour, as its first tick begins.
+            if (j - start - 1) % snow::TICKS_PER_HOUR == 0 && j > start + 1 {
+                curve.hours.push(u32::try_from(curve.total).unwrap_or(u32::MAX));
+            }
+            let moment = GameTime::from_seconds(ice::tick_moment(j));
+            let fell = (crate::weather::snowfall(seed, moment, climate, None))
+                .map_or(0, |w| snow::falls(w, def));
+            // Bare ground and nothing falling: nothing to reckon, the air need not be asked.
+            if fell == 0 && curve.pack.water == 0 {
+                continue;
+            }
+            let air = crate::temperature::outdoors(seed, moment, climate, None);
+            curve.pack = snow::tick(curve.pack, air, fell, def);
+            curve.total += u64::from(fell);
+        }
+        curve.tick = k;
     }
 
     /// The snow cover as of the tick it was last brought to ([`IceCurves::snow_to`]); none

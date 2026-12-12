@@ -47,8 +47,13 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
 }
 
 /// `blood`, the cells whose blood the player sees, without those the snow has buried.
-pub(super) fn unburied(v: &Viewing<'_>, cover: &Cover<'_>, blood: Vec<Pos>) -> Vec<Pos> {
-    let _ = cover;
-    let _ = v;
+pub(super) fn unburied(v: &Viewing<'_>, cover: &Cover<'_>, mut blood: Vec<Pos>) -> Vec<Pos> {
+    if v.sky.is_none() || cover.total == 0 {
+        return blood;
+    }
+    blood.retain(|p| {
+        (v.level.blood.get(p))
+            .is_none_or(|stain| !crate::snow::buries(v.level, v.content, cover, *p, stain.spilled))
+    });
     blood
 }

@@ -27,15 +27,24 @@ pub(in crate::world) fn bring_cover(
     state: &WorldState,
     content: &Content,
 ) -> bool {
-    let _ = (curves, state, content);
-    false
+    if content.climate().snow().is_none() || !state.current().record.kind.is_sky_exposed() {
+        return false;
+    }
+    let k = state.time.seconds() / crate::ice::TICK;
+    if curves.snow_tick() == Some(k) {
+        return false;
+    }
+    curves.snow_to(content, state.seed, k);
+    true
 }
 
 impl crate::world::LevelState {
     /// Drops the marks fresh snow has filled under `cover`: where the snow fallen since a mark
     /// reaches the pack's (all of them when the pack has melted).
     pub(in crate::world) fn drop_filled_marks(&mut self, cover: &Cover<'_>) {
-        let _ = cover;
+        let deep = cover.pack.depth();
+        self.snow_marks
+            .retain(|_, &mut since| cover.fallen_depth(since) < deep);
     }
 }
 
@@ -50,18 +59,31 @@ impl World {
     /// How much dearer a step onto `p` is for its snow, in percent: its depth band's `step`
     /// (`[snow]` in `data/weather.toml`); 0 without snow.
     pub(in crate::world) fn snow_step(&self, p: Pos) -> u32 {
-        let _ = p;
-        0
+        let Some(def) = self.content.climate().snow() else {
+            return 0;
+        };
+        def.band(self.snow_at(p) / 1000)
+            .map_or(0, |band| u32::from(band.step))
     }
 
     /// Resets the snow at `p` on the player's level now, if it holds any (module docs).
     pub(in crate::world) fn mark_snow(&mut self, p: Pos) {
-        let _ = p;
+        if self.snow_at(p) > 0 {
+            let now = self.state.time;
+            self.state.current_mut().snow_marks.insert(p, now);
+        }
     }
 
     /// Brings the snow cover up to the clock, and drops the marks on the player's level fresh
     /// snow has filled (module docs).
     pub(in crate::world) fn update_snow(&mut self) {
-        bring_cover(&mut self.ice_curves, &self.state, &self.content);
+        if !bring_cover(&mut self.ice_curves, &self.state, &self.content) {
+            return;
+        }
+        let cover = self.ice_curves.cover().unwrap_or(Cover::NONE);
+        let level = self.state.current_mut();
+        if !level.snow_marks.is_empty() {
+            level.drop_filled_marks(&cover);
+        }
     }
 }

@@ -248,8 +248,11 @@ pub fn snowfall(
     climate: &Climate,
     over: Option<&Override>,
 ) -> Option<Weather> {
-    let _ = (seed, time, climate, over);
-    None
+    let below = i32::from(climate.snow()?.snow_below) * 10;
+    let weather = weather_at(seed, time, climate, over);
+    (weather.is_rain()
+        && crate::temperature::outdoors(seed, time, climate, over).tenths() <= below)
+        .then_some(weather)
 }
 
 /// Whether it snows at `time` ([`snowfall`]): the one test the rules, perception, and the snow

@@ -609,10 +609,27 @@ impl World {
     }
 
     /// A message when the weather the player sees changes under the open sky (never on
-    /// arriving there: the status bar shows it). Rain starting or growing heavier stops a rest;
-    /// clouds gathering or parting and rain easing or stopping are only logged.
+    /// arriving there: the status bar shows it), each a weather and whether it snows. Rain or
+    /// snow starting or growing heavier stops a rest; clouds gathering or parting, and rain or
+    /// snow easing, stopping, or turning to the other, are only logged.
     pub(super) fn weather_news(&mut self, from: (Weather, bool), to: (Weather, bool)) {
-        self.rain_news(from.0, to.0);
+        use Weather::{Clear, HeavyRain, Overcast, Rain};
+        let text = match (from, to) {
+            ((_, false), (_, false)) => return self.rain_news(from.0, to.0),
+            ((Rain | HeavyRain, false), (Rain | HeavyRain, true)) => msg::turn::RAIN_TURNS_TO_SNOW,
+            ((Rain | HeavyRain, true), (Rain | HeavyRain, false)) => msg::turn::SNOW_TURNS_TO_RAIN,
+            ((Clear | Overcast, _), (Rain | HeavyRain, true)) => msg::turn::STARTS_TO_SNOW,
+            ((Rain, true), (HeavyRain, true)) => msg::turn::SNOW_GROWS_HEAVY,
+            ((HeavyRain, true), (Rain, true)) => msg::turn::SNOW_EASES,
+            ((Rain | HeavyRain, true), (Overcast, _)) => msg::turn::SNOW_STOPS,
+            ((Rain | HeavyRain, true), (Clear, _)) => msg::turn::SNOW_STOPS_SKY_CLEARS,
+            _ => return,
+        };
+        if to.0.is_rain() && to.0 > from.0 {
+            self.say(text);
+        } else {
+            self.note(text);
+        }
     }
 
     /// The rain's news: [`World::weather_news`] where no snow falls.

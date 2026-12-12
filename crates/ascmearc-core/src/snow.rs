@@ -76,8 +76,33 @@ pub fn falls(weather: Weather, def: &SnowDef) -> u32 {
 /// The pack after one tick at temperature `t`, with `fell` µm of water falling on it as snow
 /// (module docs).
 pub fn tick(pack: Pack, t: Temperature, fell: u32, def: &SnowDef) -> Pack {
-    let _ = (t, fell, def);
-    pack
+    let fresh = u64::from(def.fresh) * MILLI;
+    let settled = u64::from(def.settled) * MILLI;
+    let (mut water, mut density) = (u64::from(pack.water), u64::from(pack.density));
+    // Fresh snow mixes in by depth: the water of both over their depths together.
+    if fell > 0 {
+        let old = u64::from(depth(pack.water, pack.density));
+        let new = u64::from(fell) * 1000 * MILLI / fresh;
+        water += u64::from(fell);
+        density = water * 1000 * MILLI / (old + new).max(1);
+    }
+    // It settles toward `settled`: `settle` percent of the gap an hour.
+    if water > 0 && density < settled {
+        density += (settled - density) * u64::from(def.settle) / (100 * TICKS_PER_HOUR);
+    }
+    // Above 0 °C it melts by the degree-day, keeping its density.
+    let tenths = t.tenths();
+    if tenths > 0 {
+        let melt = u64::from(def.melt) * u64::from(tenths.unsigned_abs()) / (10 * TICKS_PER_DAY);
+        water = water.saturating_sub(melt);
+    }
+    if water == 0 {
+        return Pack::default();
+    }
+    Pack {
+        water: u32::try_from(water).unwrap_or(u32::MAX),
+        density: u32::try_from(density).unwrap_or(u32::MAX),
+    }
 }
 
 /// The snow cover of the moment as the ice curves keep it (`world/levels/ice_curve.rs`): the
@@ -110,8 +135,17 @@ impl Cover<'_> {
     /// The water fallen as snow since `time`, in µm: the tally now less the tally at the start
     /// of `time`'s hour (all of this season's for a moment before it began).
     pub fn fallen_since(&self, time: GameTime) -> u64 {
-        let _ = time;
-        0
+        let t = time.seconds();
+        if t <= self.start {
+            return self.total;
+        }
+        let tick = crate::ice::TICK;
+        let hour = ((t / tick) - self.start / tick) / TICKS_PER_HOUR;
+        let then = usize::try_from(hour)
+            .ok()
+            .and_then(|h| self.hours.get(h))
+            .map_or(self.total, |&h| u64::from(h));
+        self.total.saturating_sub(then)
     }
 
     /// How deep the snow fallen since `time` lies, in µm: at the pack's density, never deeper
@@ -131,8 +165,11 @@ pub(crate) fn share(
     p: Pos,
     t: crate::content::TerrainId,
 ) -> u32 {
-    let _ = (level, content, p, t);
-    0
+    let terrain = content.terrain(t);
+    if terrain.roofed || !level.record_at(p).kind.is_sky_exposed() {
+        return 0;
+    }
+    u32::from(terrain.snow)
 }
 
 /// The snow at `p` on `level` under `cover`, in µm: the pack's depth times the cell's
@@ -144,8 +181,18 @@ pub(crate) fn on_cell(
     p: Pos,
     marked: bool,
 ) -> u32 {
-    let _ = (level, content, cover, p, marked);
-    0
+    if cover.pack.water == 0 {
+        return 0;
+    }
+    let Some(&t) = level.terrain.get(p) else {
+        return 0;
+    };
+    let share = u64::from(share(level, content, p, t));
+    let lying = match level.snow_marks.get(&p).filter(|_| marked) {
+        Some(&since) => cover.fallen_depth(since),
+        None => cover.pack.depth(),
+    };
+    (u64::from(lying) * share / 100) as u32
 }
 
 /// Whether blood spilled at `spilled` on `p` is buried (`docs/design/snow.md` §5): the cell
@@ -158,8 +205,14 @@ pub(crate) fn buries(
     p: Pos,
     spilled: GameTime,
 ) -> bool {
-    let _ = (level, content, cover, p, spilled);
-    false
+    let (Some(def), Some(&t)) = (content.climate().snow(), level.terrain.get(p)) else {
+        return false;
+    };
+    let share = u64::from(share(level, content, p, t));
+    let fallen = cover.fallen_since(spilled);
+    // As it fell: its water over the fresh density, in µm, on this cell's share.
+    let deep = fallen * 1000 / u64::from(def.fresh.max(1)) * share / 100;
+    share > 0 && deep > u64::from(def.buries) * 10_000
 }
 
 #[cfg(test)]
