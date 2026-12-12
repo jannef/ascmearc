@@ -122,9 +122,9 @@ fn a_creature_stepping_into_a_frozen_chunk_freezes_there_and_resumes_as_it_was()
         until: now + Duration::hours(26),
     };
     let a = w.state.actors.get_mut(&rat).expect("the rat");
-    a.rage_sleeps = Some(rage);
-    a.risen = Some(risen);
-    a.shield = Some(shield);
+    a.rare_mut().rage_sleeps = Some(rage);
+    a.rare_mut().risen = Some(risen);
+    a.rare_mut().shield = Some(shield);
 
     run(&mut w, "wait");
     let inside = cell(RING, 0, 60);
@@ -151,9 +151,9 @@ fn a_creature_stepping_into_a_frozen_chunk_freezes_there_and_resumes_as_it_was()
     let a = &w.state.actors[&rat];
     assert_eq!(a.frozen_at, None);
     assert_eq!((a.pos, a.energy, a.mind), (inside, energy, mind));
-    assert_eq!(a.rage_sleeps, Some(rage + gap));
-    assert_eq!(a.risen, Some(risen + gap));
-    assert_eq!(a.shield.map(|s| s.until), Some(shield.until + gap));
+    assert_eq!(a.rare().rage_sleeps, Some(rage + gap));
+    assert_eq!(a.rare().risen, Some(risen + gap));
+    assert_eq!(a.rare().shield.map(|s| s.until), Some(shield.until + gap));
 
     run(&mut w, "wait");
     let a = &w.state.actors[&rat];
@@ -204,8 +204,8 @@ fn a_companion_left_in_a_frozen_chunk_arrives_thawed_by_its_gap() {
         until: now + Duration::hours(26),
     };
     let a = w.state.actors.get_mut(&id).expect("the wolf");
-    a.ally.as_mut().expect("an ally").source = AllySource::Companion(data);
-    a.shield = Some(shield);
+    a.rare_mut().ally.as_mut().expect("an ally").source = AllySource::Companion(data);
+    a.rare_mut().shield = Some(shield);
     w.state.actors.set_pos(id, cell(RING, 50, 60));
     // The player goes west: the anchor's move leaves the companion's chunk frozen.
     stand_at(&mut w, cell(ANCHOR, 60, 60));
@@ -220,7 +220,7 @@ fn a_companion_left_in_a_frozen_chunk_arrives_thawed_by_its_gap() {
     assert_eq!(a.level.as_str(), to.as_str(), "it came along");
     assert_eq!(a.frozen_at, None);
     let gap = w.state.time.since(froze);
-    assert_eq!(a.shield.map(|s| s.until), Some(shield.until + gap));
+    assert_eq!(a.rare().shield.map(|s| s.until), Some(shield.until + gap));
 }
 
 /// §7.1, §7.6: a creature of a stored chunk (a quest's quarry stands there as well as any) is in
