@@ -231,6 +231,7 @@ fn at_the_hermit(when: RevealWhen) -> (World, Dir) {
     w.state.quests =
         serde_json::from_str(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#)
             .expect("quests");
+    w.state.quests.rebuild(&w.content);
     let hermit = w.content().creature_id("hermit").expect("hermit");
     let at = (w.state.actors.values())
         .find(|a| a.creature == hermit)
@@ -445,6 +446,7 @@ fn a_quest_reveals_every_location_of_its_list() {
     w.state.quests =
         serde_json::from_str(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#)
             .expect("quests");
+    w.state.quests.rebuild(&w.content);
     let hermit = w.content().creature_id("hermit").expect("hermit");
     let at = (w.state.actors.values())
         .find(|a| a.creature == hermit)

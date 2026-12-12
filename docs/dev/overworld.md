@@ -205,8 +205,13 @@ then a track of `dirt_road` from each by `connect::cheapest_path` round the farm
 (bridging a stream), else one track from the nearest way port; the lanes run to the yard. No
 ruins, no dead-end trail; after `cover::grow`, `steading::graze` turns `bush` and `tall_grass`
 within `GRAZED` (8) of the farm to `grass`; the square's start is the yard's middle, where the
-stairs arrive. `steading_tests.rs`: the snapshot, the house off the rim near water, the yard on a
-track, every plot gated and joined, the ports round each square meeting), and
+stairs arrive. **The folk**: the overworld legend's `folk` for the cell (`LevelTemplate::folk`,
+`content/folk.rs`) are placed last, after the beasts, by `steading::settle`: each part's folk
+spread evenly over its free cells in row order (walkable plain ground, no feature or door, no
+pile, no creature, not the start), an outbuilding's or a part with too few free cells falling
+back to the yard; no draw, so the same map and seed place them alike on the dense level and in a
+chunk; a household may live in a burnt house's roofed half. `steading_tests.rs`: the snapshot, the house off the rim near water, the yard on a
+track, every plot gated and joined, the ports round each square meeting, the folk at home), and
 `reach.rs` (trails; `dry_way`, the cheapest path from a port to the middle with water dear and
 obstacles cleared, deep water forded, leaving a cell of the area's ground (any deep water beside
 it made shallow) where it would wade more than its limit in a row; `close_corners`, which closes a corner nothing could join; joining
@@ -487,7 +492,11 @@ the same calls that move an actor between chunks in the index (`Actors::set_pos`
 `insert`, `remove`, `retain`) move it in or out of the kept set (`world/turn/actors/kept.rs`). A
 reader is handed the kept set, borrowed, only when it asks for the same chunks it was made for, so
 a focus moved since (an arrival, a test that sets the anchor) is built afresh as before; the debug
-check after every action (`Actors::indexed`) compares it with one built from the actors. The schedule (`World::turn_order` in
+check after every action (`Actors::indexed`) compares it with one built from the actors. Who is
+loaded (`Actors::loaded`) is kept the same way (#3382): `WorldState::keep_focus` keeps the ids of
+the chunks loaded then (`Actors::keep_loaded`), the same calls move an actor in or out of it, and a
+reader is handed it, borrowed, only while the same chunks are loaded; a chunk stored or loaded
+since (an arrival, a test) is read afresh until the next turn keeps it again. The schedule (`World::turn_order` in
 `world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
 (`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it.
 
@@ -528,7 +537,9 @@ an aura leaves an actor outside it untouched (§5.4). A reader that looks only w
 one cell (a stride's way and the foes it keeps clear of, `world/turn/stride.rs`; the hearers of a
 noise, `noise.rs`; the mimics a search finds, `world/skills/search.rs`) asks
 `WorldState::in_focus_near` instead: the ids of the focus chunks that reach there, so on the
-surface a creature's look round reads a few chunks, not all 25 (#3203). Who stands on a cell (`WorldState::actor_at`,
+surface a creature's look round reads a few chunks, not all 25 (#3203). It borrows the chunk
+index's own sets of those chunks and merges them in id order as they are read
+(`Actors::in_focus_near`, `Actors::of_near`, #3382), so no set is built for each ask. Who stands on a cell (`WorldState::actor_at`,
 a sacrifice's victim, ice's shock) reads only the chunk that holds the cell (`Actors::at_cell`), in
 focus or frozen. A level other than the current one (a forgotten or endless floor) is read through
 its own `on_level`. The whole map (`Actors::values`) is read only for an id or identity link (an
@@ -711,14 +722,37 @@ The stamp moves **stairs and seals** too (`LevelState::stamp`): they are on the 
 moved to the chunk's cells, and read at the cell (`LevelState::stairs_at` reads
 `record_at(p)`; a seal's gate and stone are read at the record of the stone's chunk); an arrival
 on a world finds the stairs back among its chunks' records (`World::travel`). A shop restocks
-only while it is in focus (`LevelState::in_focus`; `restock.rs`): one frozen or stored with its
-chunk waits, unmarked, and catches up as an anchor's move brings it into focus (`anchor.rs`);
+only while it is in focus and its chunk not frozen (`LevelState::in_focus`, the record's
+`frozen_at`; `restock.rs`): one frozen or stored with its chunk, the level's focus left
+included, waits, unmarked, and catches up as an anchor's move brings it into focus (`anchor.rs`);
 its town is the one of the place it stands in (`record_at(shop.min)`).
+
+**The map and the walk** (#3351, the design's O17a, §9.1, §9.5; `world/levels/walk_map.rs`,
+`walk_map_tests.rs`). On a run whose surface is the walk (one that holds `world:0`: today only the
+`walk` dev scenario's), `<` on the surface is the quick leave (`quick_leave.rs`: refused with
+enemies about, priced as stairs) to the campaign's map at the square under the player
+(`World::walk_exit`); the retinue comes along as on any travel. The level left is stored whole
+(below, "Eviction", `World::store_left`): nothing of it is loaded while the player is on the map,
+and map steps pass the run's clock only. `>` on the map onto a square the walk makes
+(`Content::surface_square`, where today's `>` would enter a local area) is an **arrival**, never an
+anchor's move (`World::descend_onto_walk`): the surface is anchored at the square, its focus made or
+loaded back and thawed at once (moved on by the time away, "Freezing"), its ring queued; then the
+player comes down on the side they walked onto the map's cell from (`mapgen::local::arrival` on
+the square's cells), or, with no map step since `<`, on the walkable cell nearest its middle. A
+location's square still leads into its level by its stairs. **The map's marker**: each square the surface's anchor comes to
+(an arrival, or the player more than the margin into it) is marked seen on the map as a cell seen
+there is (`World::mark_on_map`, from the anchor's move, never an ordinary step); nothing while the
+map is not made (the `walk` scenario starts on the surface, and its first `<` makes the map).
+Every other run's `<`, `>`, and local areas are unchanged.
 
 **Eviction and the cache** (#3205, the design's O10b, §3.3, §8.4; `world/levels/evict.rs`). When
 the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored
 chunk inside it is loaded back, then and there, not by the queue (`World::evict_around`, from
-the anchor's move and an arrival), each in world-coordinate order. Storing is the stamp in
+the anchor's move and an arrival), each in world-coordinate order. **A level left is stored
+whole** (#3351, §5.2's z rule, §9.1): as the player leaves a world-sized level (`<` to the map,
+stairs), every chunk still loaded freezes and is stored (`World::store_left`, from
+`World::travel`), its anchor kept but read by nothing until an arrival moves it and loads back
+the 5 × 5 around it. Storing is the stamp in
 reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave the terrain grid
 with their memory (`Terrain::store`, `world/turn/terrain.rs`), and every position-keyed layer's entries in it are taken out by its columns
 (a range of each map: cells order by x, then y), moved to the chunk's own cells, and kept in its
@@ -749,7 +783,8 @@ the same, and leaving and coming back restores every chunk exactly (`evict_tests
 **Freezing** (#3303, the design's O11, §5.3, §5.4; `world/turn/freeze.rs`). A chunk of a
 world-sized level out of focus is frozen, and comes back exactly as it was. It **freezes** as
 the anchor's move leaves it out of focus, as the player leaves the level (`World::freeze_focus`,
-from `World::travel`, §5.2's z rule), or as it is made in the ring (`surface.rs`): its record's
+from `World::travel`, §5.2's z rule: then it is stored too, "Eviction" above), or as it is made
+in the ring (`surface.rs`): its record's
 `frozen_at` is set to now, and so is each actor's standing in it (`Actor::frozen_at`: an actor
 may come there later than the chunk froze, §7.3), its fires' events leave the queue
 (`LevelState::pause_fires`, `world/levels/fire.rs`), and a spell zone with cells on both sides of

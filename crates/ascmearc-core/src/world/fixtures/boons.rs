@@ -197,7 +197,7 @@ impl World {
         let Some(me) = self.state.actors.get_mut(&actor) else {
             return false;
         };
-        me.rare_mut().talents.take(id, choice);
+        me.take_talent(&content, id, choice);
         class::hand_out(&content, me, def, level);
         me.rare_mut().boons.push(Taken {
             id: id.to_string(),
@@ -209,12 +209,13 @@ impl World {
             let stripped = std::mem::take(&mut self.state.progress.stripped);
             let me = self.player_mut();
             let boons = std::mem::take(&mut me.rare_mut().boons);
+            let slotted = me.slotted(&content);
             crate::world::character::stars::grant(
                 &content,
                 character.as_ref(),
                 &boons,
                 &stripped,
-                &mut me.rare_mut().talents,
+                (slotted, &mut me.rare_mut().talents),
             );
             me.rare_mut().boons = boons;
             self.state.progress.stripped = stripped;

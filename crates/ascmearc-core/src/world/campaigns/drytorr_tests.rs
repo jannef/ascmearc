@@ -134,8 +134,8 @@ fn every_wizards_top_is_warm_under_the_roof_and_the_balcony_is_not() {
         assert_eq!(w.state.current_level, t.top);
         assert!(heard(&w, "Braziers keep these rooms warm."), "{branch}");
         let level = w.state.current();
-        assert_eq!(level.rooms.len(), 1, "{branch}");
-        assert_eq!(level.rooms[0].effect, hearth, "{branch}");
+        assert_eq!(level.rooms().len(), 1, "{branch}");
+        assert_eq!(level.rooms()[0].effect, hearth, "{branch}");
         let balcony = (level.terrain.iter())
             .find_map(|(p, &t)| (t == flagstones).then_some(p))
             .expect("a balcony");

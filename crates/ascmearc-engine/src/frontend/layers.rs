@@ -431,9 +431,6 @@ pub struct LightCells {
     /// `Rgba32Float`: the sky's light (the sun's, or by night the brighter moon's), which the
     /// cloud shadows and the creatures' shadow lines scale; `None` where there is none.
     pub sky: Option<Vec<u8>>,
-    /// `Rgba32Float`: the bounce light of the spells' flashes, drawn by
-    /// [`LightParams::bounce_fade`]; `None` when there is none.
-    pub bounce: Option<Vec<u8>>,
     /// `Rgba8Unorm`: the share of the steady light (the base, the sky, the lights that are not
     /// [`PointLight::bright`]) a running ease starts from, per channel
     /// ([`LightParams::ease`]); `None` when nothing eases.
@@ -477,8 +474,6 @@ pub struct LightParams {
     pub keep: f32,
     /// Slow eyes: a factor on all of the light, 1 for none.
     pub eyes: f32,
-    /// The share of [`LightCells::bounce`] drawn.
-    pub bounce_fade: f32,
     /// The running ease of [`LightCells::ease`].
     pub ease: Option<LightEase>,
     /// The cloud shadows over [`LightCells::sky`]; `None` where there are none.
@@ -498,7 +493,6 @@ impl Default for LightParams {
             flicker: false,
             keep: 1.0,
             eyes: 1.0,
-            bounce_fade: 1.0,
             ease: None,
             clouds: None,
             shadows: None,

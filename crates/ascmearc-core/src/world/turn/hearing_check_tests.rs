@@ -60,7 +60,7 @@ fn fixture(even: bool) -> World {
 
 /// The player's perception, computed afresh.
 fn look(w: &mut World) {
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn goblin(w: &World) -> ActorId {
@@ -195,7 +195,7 @@ fn quiet_talents_count_on_steps_and_doors_as_the_design_s_table() {
     let talents = |ids: &[&str]| {
         let mut w = w.clone();
         for id in ids {
-            w.player_mut().rare_mut().talents.take(id, None);
+            w.player_takes(id, None);
         }
         w
     };

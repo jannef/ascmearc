@@ -82,7 +82,7 @@ fn world_with(map: &str, more: &str) -> World {
             actor.energy = -1_000_000_000;
         }
     }
-    w.player_mut().rare_mut().talents.take("charge", None);
+    w.player_takes("charge", None);
     let stamina = w.content().resource_id(STAMINA).expect("stamina");
     w.grant_resource(player, stamina);
     set_stamina(&mut w, 40);
@@ -283,10 +283,7 @@ const WHIRL: &str = "##########\n#..p.p...#\n#@......p#\n#...f.p..#\n##########\
 fn whirling_charge_strikes_each_hostile_beside_the_way_once_and_the_target_once() {
     let mut w = world(WHIRL);
     let player = w.player_id();
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("whirling_charge", None);
+    w.player_takes("whirling_charge", None);
     let passed = [at(&w, 3, 1), at(&w, 5, 1), at(&w, 6, 3)];
     let (friend, target) = (at(&w, 4, 3), at(&w, 8, 2));
     let outcome = use_(&mut w, "use:charge:8,2");
@@ -323,10 +320,7 @@ fn whirling_charge_strikes_each_hostile_beside_the_way_once_and_the_target_once(
 #[test]
 fn a_foe_felled_on_the_way_does_not_stop_the_charge() {
     let mut w = world("##########\n#..p.....#\n#@......p#\n#........#\n##########\n");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("whirling_charge", None);
+    w.player_takes("whirling_charge", None);
     let passed = at(&w, 3, 1);
     w.state.actors.get_mut(&passed).expect("the post").hp = 1;
     let outcome = use_(&mut w, "use:charge:8,2");
@@ -341,10 +335,7 @@ fn rhythm_twins(hp: i32) -> [(World, Outcome); 2] {
     [false, true].map(|rhythm| {
         let mut w = world("######\n#@p..#\n######\n");
         if rhythm {
-            w.player_mut()
-                .rare_mut()
-                .talents
-                .take("battle_rhythm", None);
+            w.player_takes("battle_rhythm", None);
         }
         set_stamina(&mut w, 0);
         let post = at(&w, 2, 1);
@@ -381,10 +372,7 @@ fn battle_rhythm_gives_a_point_a_melee_hit_and_two_a_kill() {
     // Never past the pool's maximum.
     let mut w = world("######\n#@p..#\n######\n");
     let player = w.player_id();
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("battle_rhythm", None);
+    w.player_takes("battle_rhythm", None);
     let id = w.content().resource_id(STAMINA).expect("stamina");
     let max = (w.state.player()).resource_max(w.content(), id, 1);
     set_stamina(&mut w, max - 1);
@@ -598,7 +586,7 @@ fn whirling_charge_is_offered_only_to_a_holder_of_charge() {
         may(&w, "whirling_charge"),
         Err(crate::talent::Refusal::Unmet(_))
     ));
-    w.player_mut().rare_mut().talents.take("charge", None);
+    w.player_takes("charge", None);
     assert_eq!(may(&w, "whirling_charge"), Ok(()));
 }
 
@@ -610,7 +598,7 @@ fn a_warrior_still_holds_charge_at_level_1() {
     let short: Vec<_> = (stat_needs(&w, "charge").into_iter())
         .map(|(stat, score)| (stat, score - 1))
         .collect();
-    w.player_mut().rare_mut().talents.forget("charge");
+    w.player_forgets("charge");
     set_scores(&mut w, &short);
     let content = w.content().clone();
     let character = w.state.character.clone();

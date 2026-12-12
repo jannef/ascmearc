@@ -145,6 +145,7 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         places,
         regions,
         rooms,
+        folk: _,
         pervading,
         shops,
         exit,
@@ -222,6 +223,7 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         regions: (regions.iter()).map(|r| turned_region(r, at)).collect(),
         // A vault marks no special rooms and has no shops (`Vault::new`).
         rooms: rooms.clone(),
+        folk: Default::default(),
         pervading: *pervading,
         shops: shops.clone(),
         exit: exit.clone(),

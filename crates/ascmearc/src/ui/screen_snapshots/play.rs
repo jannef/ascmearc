@@ -102,6 +102,21 @@ fn looking_at_a_seal_gate() {
     check(&case);
 }
 
+/// #3377: look mode on the courtyard a month into the snow (the `winter` scenario's Frostmere
+/// dawn, then a month on) names how deep the snow lies on the grass.
+#[test]
+fn looking_at_snow() {
+    let case = Case {
+        name: "look-snow",
+        scenario: "winter",
+        run: true,
+        actions: "skip:720h",
+        keys: Some("l Up"),
+        ..BASE
+    };
+    check(&case);
+}
+
 /// #2815: Heretogaburg's gate floor has two `<`; the one the player came in by is the way out,
 /// and says so on the message line as they step back onto it, and look mode on it names where
 /// it leads.

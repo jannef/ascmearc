@@ -3,7 +3,6 @@
 //! determinism.
 
 use crate::content::{ContentFiles, CreatureSpawn, LevelTemplate};
-use crate::perception::Perception;
 use crate::test_support::{builtin, rig_level, run, said};
 use crate::time::{Duration, GameTime};
 use crate::world::*;
@@ -212,7 +211,7 @@ fn what_comes_comes_out_of_sight_near_the_danger_and_within_the_cap() {
         let danger = w.danger("haunt");
         let mut chiefs = 0;
         for _ in 0..30 {
-            let seen = Perception::compute(&w.state, &w.content, &mut w.lights);
+            let seen = w.computed_perception();
             let Some(id) = w.attempt(true) else {
                 continue;
             };
@@ -441,10 +440,7 @@ fn an_attempt_puts_the_next_off_by_the_levels_every() {
 #[test]
 fn off_the_beaten_track_puts_the_next_attempt_off_twice_as_long() {
     let mut w = haunt(4);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("off_the_beaten_track", None);
+    w.player_takes("off_the_beaten_track", None);
     let at = due(&w);
     w.state.time = at;
     w.spawn_tick();

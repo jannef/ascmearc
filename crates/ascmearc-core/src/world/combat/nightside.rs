@@ -9,7 +9,7 @@
 //!   shot, a throw in `fight.rs::resolve`; a spell's in `cast.rs::spell_attack`) whether its
 //!   maker wears it, the light on their own cell is below its `dark_below`, and the light on the
 //!   target's is `lit_from` or more, both on the current level as a normal eye perceives it (the
-//!   light the status bar's Light reads: `sight::light`, bounce light too). If so the attack gets
+//!   light the status bar's Light reads: `sight::light`). If so the attack gets
 //!   its `to_hit` and finds the target flat-footed ([`World::caught_in_light`]: no Dexterity or
 //!   Dodge), and it is a sneak attack (`ambush.rs::sneaks`, counted as unaware). Nothing
 //!   else of surprise.
@@ -59,7 +59,7 @@ impl World {
         } = self;
         let normal = content.vision_index("normal").unwrap_or(0);
         let eye = &content.vision_profiles()[normal];
-        let mut light = |p| sight::light(state, content, lights, p, eye, true).brightness();
+        let mut light = |p| sight::light(state, content, lights, p, eye).brightness();
         (light(from) < dark_below && light(at) >= lit_from).then_some(to_hit)
     }
 

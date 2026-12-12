@@ -45,10 +45,7 @@ fn knowing(class: &str) -> World {
         true,
     )
     .expect("world");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("zephyr_stance", None);
+    w.player_takes("zephyr_stance", None);
     w
 }
 

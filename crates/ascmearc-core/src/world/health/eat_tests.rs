@@ -189,7 +189,7 @@ fn widening() -> Arc<Content> {
 fn widen_drawn(gourmand: bool, draw: u32) -> (World, u8) {
     let mut w = pantry(&widening());
     if gourmand {
-        w.player_mut().rare_mut().talents.take("gourmand", None);
+        w.player_takes("gourmand", None);
     }
     lay(&mut w, "beetle", 0);
     let mut meal = w.clone();
@@ -234,7 +234,7 @@ fn a_widened_potential_leaves_the_score() {
 #[test]
 fn gourmand_doubles_a_corpses_marks() {
     let mut w = pantry(&widening());
-    w.player_mut().rare_mut().talents.take("gourmand", None);
+    w.player_takes("gourmand", None);
     let before = marks(&w, Stat::Toughness);
     eat(&mut w, "beetle", 0);
     assert_eq!(marks(&w, Stat::Toughness), before + 120);

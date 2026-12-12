@@ -237,14 +237,12 @@ impl World {
         // Stepping away from beside a hostile opportunist, they are struck as they turn to go
         // (`free_blow.rs`), and may not live to take the step.
         if !self.step_away(player, to, events) {
-            let onto = self.state.current().terrain[to];
-            return Spent::Turn(self.step_price(player, self.content.terrain(onto), fleeing));
+            return Spent::Turn(self.step_price_at(player, to, fleeing));
         }
         // Ice there may give way (then it is a step into the water); climbing out onto it from
         // the water takes longer.
         let footing = self.tread(player, from, to);
-        let onto = self.state.current().terrain[to];
-        let step = self.step_price(player, self.content.terrain(onto), fleeing);
+        let step = self.step_price_at(player, to, fleeing);
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
         let overworld = self.state.current().record.kind == LevelKind::Overworld;
@@ -324,7 +322,8 @@ impl World {
 
     /// `>` on an overworld cell that is not a location: enters the cell's local area, arriving
     /// on the side the player walked onto the cell from (stepping east, on its west side), or at
-    /// its start (the middle) if they did not walk there.
+    /// its start (the middle) if they did not walk there; on a run whose surface is the walk,
+    /// comes down onto the walk instead (`walk_map.rs`).
     pub(super) fn enter_local_area(&mut self, events: &mut Vec<Event>) -> bool {
         let id = local_area_id(self.player_pos());
         let Some(area) = self.content.local_area(&self.state.campaign, &id) else {
@@ -334,6 +333,11 @@ impl World {
         let what = Phrase::id(format!("terrain:{}", self.content.terrain(area.terrain).id));
         if !self.can_move() {
             return false;
+        }
+        // On a run whose surface is the walk, it comes down onto the walk (`walk_map.rs`).
+        let at = self.player_pos();
+        if self.walks(at) {
+            return self.descend_onto_walk(at, what, events);
         }
         let from = self.state.current_level.clone();
         let step = self.state.overworld_step;
@@ -489,9 +493,11 @@ impl World {
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
-        // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`).
+        // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`), and
+        // is stored whole (`evict.rs`, §5.2's z rule).
         if from != to {
             self.freeze_focus(&from);
+            self.store_left(&from);
         }
         // An escort brought home completes its quest (`escort.rs`).
         self.escorts_home();
@@ -643,7 +649,11 @@ impl World {
 /// entered and returns what they are told; from then on they know it (look mode names it).
 pub(in crate::world) fn enter_room(state: &mut WorldState, content: &Content) -> Option<Msg> {
     let here = state.player().pos;
-    let room = (state.current_mut().rooms.iter_mut()).find(|r| r.contains(here))?;
+    let room = state
+        .current_mut()
+        .rooms_mut()
+        .iter_mut()
+        .find(|r| r.contains(here))?;
     if room.entered {
         return None;
     }

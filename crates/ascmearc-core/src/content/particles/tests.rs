@@ -682,7 +682,11 @@ fn every_builtin_kind_and_placement_loads() {
     let creatures = content.creature_defs().iter().flat_map(|c| &c.particles);
     let objects = content.object_defs().iter().flat_map(|o| &o.particles);
     let effects = content.effects().iter().flat_map(|e| &e.particles);
-    let weather = (Weather::ALL.into_iter()).flat_map(|w| &content.climate().def(w).particles);
+    // A weather's own, and what it draws while it snows.
+    let weather = (Weather::ALL.into_iter()).flat_map(|w| {
+        let def = content.climate().def(w);
+        def.particles.iter().chain(&def.snow)
+    });
     let placed: Vec<&Placement> = (terrain.chain(creatures).chain(objects))
         .chain(effects)
         .chain(weather)

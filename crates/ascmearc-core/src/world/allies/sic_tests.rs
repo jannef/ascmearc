@@ -6,7 +6,6 @@ use crate::character::CharacterSpec;
 use crate::combat::Strike;
 use crate::content::{ActionKind, CreatureSpawn, StatusId};
 use crate::geom::Pos;
-use crate::perception::Perception;
 use crate::replay::Replay;
 use crate::test_support::{CONTENT as BUILTIN, last, run};
 use crate::world::creatures::ai::Plan;
@@ -40,14 +39,7 @@ fn plain_ranger() -> World {
 
 /// Gives the player talent `id`, as the table's level would.
 fn grant(w: &mut World, id: &str) {
-    let me = w.player_mut();
-    let mut talents: Vec<crate::talent::Taken> = me.rare().talents.iter().cloned().collect();
-    talents.push(crate::talent::Taken {
-        id: id.into(),
-        choice: None,
-    });
-    me.rare_mut().talents =
-        serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
+    w.player_takes(id, None);
 }
 
 fn set_stamina(w: &mut World, value: u16) {
@@ -83,7 +75,7 @@ fn creature_at(w: &mut World, id: &str, p: Pos) -> ActorId {
 
 /// Looks again, as a turn's end does, after a test moved or made someone.
 fn look(w: &mut World) {
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn pet(w: &World) -> ActorId {

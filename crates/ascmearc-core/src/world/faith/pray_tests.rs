@@ -25,7 +25,7 @@ pub(super) fn priest(level: u8) -> World {
     if level > 1 {
         reach(&mut w, level);
     }
-    w.player_mut().rare_mut().talents.forget("ordained");
+    w.player_forgets("ordained");
     let content = w.content().clone();
     let me = w.player_mut();
     me.rare_mut().alignment = Some(Score::new(0));
@@ -631,11 +631,11 @@ fn the_progress_dump_shows_the_prayer_strain() {
 #[test]
 fn ordained_takes_its_percent_off_the_price() {
     let mut w = priest(1);
-    w.player_mut().rare_mut().talents.take("ordained", None);
+    w.player_takes("ordained", None);
     let percent =
         (w.state.player().talent_mods(w.content()).faith.prayer_price).expect("Ordained held");
     let mut plain = w.clone();
-    plain.player_mut().rare_mut().talents.forget("ordained");
+    plain.player_forgets("ordained");
     let price = |w: &mut World| {
         hurt(w);
         let before = piety(w);

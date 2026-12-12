@@ -89,7 +89,7 @@ fn old_craft_cuts_only_familiar_spells() {
     let with = w.state.player().clone();
     let mut without = with.clone();
     assert!(with.rare().talents.has("old_craft"));
-    without.rare_mut().talents.forget("old_craft");
+    without.forget_talent(&content, "old_craft");
     let cost = |a: &Actor, spell: &str| {
         let def = content.spell(content.spell_id(spell).expect(spell));
         a.spell_mods(&content, def).cost

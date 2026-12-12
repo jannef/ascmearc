@@ -251,7 +251,19 @@ Nothing else ever uses it while it is shut, and searching will not find it.
 Four lone farms, [steadings](overworld.md#steadings), stand on their own in the march:
 **Hwætestede** by the fields west of the north road, **Æppelstede** on the grass south-east of the
 town, **Berewīc** beside the east road, and **Ēastede** beside the south road past the river. Each
-has its house, outbuildings, garden, orchard, and fields, but the farms stand empty for now.
+has its house, outbuildings, garden, orchard, and fields, and its people at home. They are
+friendly, they stay at their farm, and they [talk](npcs.md#chatting): about the farm, the
+weather, the town, the roads, and the dungeons nearby.
+
+- **Hwætestede**, the wheat farm, is Ēadwine's. His wife Ēadgyth keeps the house, Cola the
+  farmhand is meant to be scaring rooks, and a dog watches the yard. Ēadwine knows Holtwīc up the
+  road and the little cave by the pass.
+- **Æppelstede**, the apple orchard, is old Ēadburh's. Her grandson Lēofa is usually up a tree,
+  and hens scratch in the garden. Ēadburh presses cider, and knows Līctūn and the barrows.
+- **Berewīc**, the barley farm, is Goda's. She brews ale for half the east road, and her quiet
+  husband Brand keeps the sheep. Goda knows the east road and the downs.
+- **Ēastede**, the river farm, is Wulfhere's. He traps eels in the river with his daughter Æbbe,
+  and a dog watches the yard. Wulfhere knows the river, the fen, and the steps in the grass.
 
 ### The dungeons
 

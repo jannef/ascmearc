@@ -82,11 +82,7 @@ pub(in crate::world) fn reach(world: &mut World, level: u8) {
     }
     assert_eq!(world.due(), None, "every choice spent");
     // The picks may have taken Battle trance: these tests are of the rage's own course.
-    world
-        .player_mut()
-        .rare_mut()
-        .talents
-        .forget("battle_trance");
+    world.player_forgets("battle_trance");
 }
 
 /// The player untrained in athletics: `levelup:auto` spends the skill rolls on the first trained
@@ -462,7 +458,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         let mut w = world("berserker");
         reach(&mut w, 40);
         for id in ["wild_guard", "headlong", "blood_frenzy"] {
-            w.player_mut().rare_mut().talents.take(id, None);
+            w.player_takes(id, None);
         }
         at_normal_speed(&mut w);
         // Strong enough that plate is no burden, raging or not.
@@ -481,7 +477,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         let without = |w: &World| {
             let mut plain = w.clone();
             for id in ["wild_guard", "headlong", "blood_frenzy"] {
-                plain.player_mut().rare_mut().talents.forget(id);
+                plain.player_forgets(id);
             }
             soak_step_blow(&plain)
         };
@@ -689,7 +685,7 @@ fn exposed(level: u8, pure: bool) -> (bool, u64) {
     let player = w.state.player;
     reach(&mut w, level);
     if !pure {
-        w.player_mut().rare_mut().talents.forget("purity_of_body");
+        w.player_forgets("purity_of_body");
     }
     let fever = content.disease_id("filth_fever").expect("a disease");
     let def = content.disease(fever);

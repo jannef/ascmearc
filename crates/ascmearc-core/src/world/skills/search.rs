@@ -99,11 +99,11 @@ impl World {
             .map(|(p, t)| (*p, Hidden::Trap(t.kind)));
         // A disguised mimic (`mimic.rs`) passes for a chest until found out.
         let ids = (self.state).in_focus_near(&level.record.id, here, reach);
-        let mimics = (self.state.actors.of(&ids))
+        let mimics = (self.state.actors.of_near(&ids))
             .filter(|a| near(&a.pos) && a.effects.hides(&self.content))
             .map(|a| (a.pos, Hidden::Mimic(a.id)));
         let content = &self.content;
-        let hollows = (level.rooms.iter())
+        let hollows = (level.rooms().iter())
             .filter_map(|r| r.breach)
             .filter(|p| near(p) && !level.hollows.contains(p) && level.breach_at(content, *p))
             .map(|p| (p, Hidden::Hollow));

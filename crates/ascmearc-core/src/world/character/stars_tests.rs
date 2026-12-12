@@ -177,9 +177,9 @@ fn gifts_are_granted_afresh_on_restore_and_picks_are_kept() {
     let mut state = w.state().clone();
     let actor = state.actors.get_mut(&state.player).expect("player");
     actor.rare_mut().talents = Default::default();
-    actor.rare_mut().talents.take("drilled", None); // the warrior's own ability, held before the pick
-    actor.rare_mut().talents.take("charge", None); // and its table's Charge
-    actor.rare_mut().talents.take("hardy", None);
+    actor.take_talent(w.content(), "drilled", None); // the warrior's own ability, held before the pick
+    actor.take_talent(w.content(), "charge", None); // and its table's Charge
+    actor.take_talent(w.content(), "hardy", None);
     let restored = World::from_state(w.content().clone(), state).expect("restores");
     assert_eq!(
         held(&restored),
@@ -195,7 +195,7 @@ fn gifts_are_granted_afresh_on_restore_and_picks_are_kept() {
     // And the hash is the same as the run's that never lost them... once the pick is the same.
     let mut picked = w.state().clone();
     let actor = picked.actors.get_mut(&picked.player).expect("player");
-    actor.rare_mut().talents.take("hardy", None);
+    actor.take_talent(w.content(), "hardy", None);
     let picked = World::from_state(w.content().clone(), picked).expect("restores");
     assert_eq!(picked.state_hash(), restored.state_hash());
 }

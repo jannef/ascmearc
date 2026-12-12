@@ -25,9 +25,10 @@
 # one of the run's dead: the grave terrain it becomes when one is laid there, the same in every
 # rule, checked at load; docs/dev/graves.md), stairs ("up"/"down"),
 # light (a preset in lights.toml the terrain emits; terrain that is not transparent, a wall torch
-# set in its wall, sheds it from its cell into the open cells beside it and never through itself), bounce (gameplay: the tint of the
-# light the surface bounces, "#rrggbb", default white = neutral), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0),
+# set in its wall, sheds it from its cell into the open cells beside it and never through itself), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0),
 # roofed (gameplay: under a roof, never lit by the sun or the sky; default false),
+# snow (gameplay: the percent of the open ground's snow it holds under the open sky, 0 to 100;
+# default 100 if walkable, else 0; water, thin ice, and fire hold none, a canopy catches some),
 # brink (gameplay: not walkable, yet nothing solid, as lava, open air, and the overworld's rivers and lakes: a foe driven toward
 # it by a knockback stops at its brink with no slam, as at deep water's `swim`; default false),
 # stains (presentation-only: whether blood stains it; default true; water, lava,

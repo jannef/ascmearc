@@ -126,8 +126,7 @@ fn calls(w: &World) -> Vec<&Actor> {
 }
 
 fn take(w: &mut World, talent: &str) {
-    let player = w.state.player;
-    (w.state.actors.get_mut(&player).unwrap().rare_mut().talents).take(talent, None);
+    w.player_takes(talent, None);
 }
 
 #[test]
@@ -265,7 +264,7 @@ fn a_slain_call_leaves_no_corpse_and_nothing_else() {
     let rat = calls(&w)[0].id;
     let at = w.state.actors[&rat].pos;
     w.state.actors.get_mut(&rat).unwrap().hp = 1;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let before = w.state.current().objects_at(at).to_vec();
     w.apply(&Action::Cast("magic_missile".into(), Some(at)));
     assert!(!w.state.actors.contains_key(&rat), "{:?}", said(&w));

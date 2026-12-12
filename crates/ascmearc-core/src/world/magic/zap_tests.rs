@@ -48,7 +48,7 @@ fn rat(w: &mut World) -> ActorId {
     actor.pos = Pos::new(here.x + 2, here.y);
     actor.hp = 1000;
     actor.hp_base = 1000;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     rat
 }
 
@@ -254,7 +254,7 @@ fn a_wand_casts_at_its_own_rung_and_wand_mastery_raises_it() {
     let one = with_rung(&w.state.player().inventory[4], Some(1));
     w.player_mut().inventory.change(4, &content, |s| *s = one);
     assert_eq!(roll(&w), "6d6");
-    w.player_mut().rare_mut().talents.take("wand_mastery", None);
+    w.player_takes("wand_mastery", None);
     assert_eq!(roll(&w), "8d6", "a rung higher");
 }
 

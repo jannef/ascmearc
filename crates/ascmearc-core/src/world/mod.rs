@@ -920,16 +920,14 @@ impl World {
             world.take_scenario_picks(&own)?;
             // Stamina full again by what the picks made of it (a Toughness gift, Deep lungs).
             world.hold_everyones_pool();
-            *world.perception =
-                Perception::compute(&world.state, &world.content, &mut world.lights);
+            *world.perception = world.computed_perception();
         }
         if world.started_with_kit() {
             world.take_creation(&own)?;
             world.tell_background();
             world.player_mut().mana = world.state.player().max_mana(&world.content);
             world.hold_everyones_pool();
-            *world.perception =
-                Perception::compute(&world.state, &world.content, &mut world.lights);
+            *world.perception = world.computed_perception();
             world
                 .perception
                 .remember_in(&mut world.state, &world.content);
@@ -1158,12 +1156,13 @@ impl World {
             }
             .boxed(),
         };
+        let slotted = player.slotted(&content);
         character::stars::grant(
             &content,
             state.character.as_ref(),
             &[],
             &Default::default(),
-            &mut player.rare_mut().talents,
+            (slotted, &mut player.rare_mut().talents),
         );
         // The class abilities of level 1.
         // A lineage's template is given after this (below), so the race chosen is the one its
@@ -1334,6 +1333,14 @@ impl World {
                 actor.id
             )));
         }
+        // What is derived and never saved, made afresh from what was read back: each level's
+        // room index and each actor's talent sum (both checked against the content above).
+        for level in state.levels.values_mut() {
+            level.index_rooms();
+        }
+        for actor in state.actors.values_mut() {
+            actor.resum_talents(&content);
+        }
         if let Some(actor) = state
             .actors
             .values()
@@ -1369,12 +1376,13 @@ impl World {
         // gifts first.
         if let Some(player) = state.actors.get_mut(&state.player) {
             let boons = std::mem::take(&mut player.rare_mut().boons);
+            let slotted = player.slotted(&content);
             character::stars::grant(
                 &content,
                 state.character.as_ref(),
                 &boons,
                 &state.progress.stripped,
-                &mut player.rare_mut().talents,
+                (slotted, &mut player.rare_mut().talents),
             );
             player.rare_mut().boons = boons;
         }
@@ -1391,6 +1399,8 @@ impl World {
             actor.inventory.sum(&content);
         }
         character::stat_training::schedule(&mut state, &content);
+        // What the quests protect, never saved (`Quests::protected`).
+        state.quests.rebuild(&content);
         state.refresh_heavens(&content);
         // A world-sized level's actors are indexed by chunk too (`actors.rs`).
         let chunked: Vec<String> = (state.levels.iter())
@@ -1401,7 +1411,11 @@ impl World {
             state.actors.chunk_level(id);
         }
         let mut lights = LightCache::default();
-        let perception = Box::new(Perception::compute(&state, &content, &mut lights));
+        // The snow cover of the moment, for the first look (`world/levels/snow.rs`).
+        let mut ice_curves = levels::ice_curve::IceCurves::default();
+        levels::snow::bring_cover(&mut ice_curves, &state, &content);
+        let cover = ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
+        let perception = Box::new(Perception::compute(&state, &content, &mut lights, &cover));
         perception.remember_in(&mut state, &content);
         let time = state.time;
         let player = state.player;
@@ -1415,7 +1429,7 @@ impl World {
             chunk_cache: Default::default(),
             worker: Default::default(),
             ice_ticked: None,
-            ice_curves: Default::default(),
+            ice_curves,
             labels,
             said: 0,
             working: false,
@@ -1630,6 +1644,20 @@ impl World {
             .map_or_else(Here::default, |l| l.effects_at(&self.content, pos))
     }
 
+    /// Checks what is kept derived against what it is derived from, made afresh (debug builds,
+    /// before each action): the current level's room index, and every actor's talent sum.
+    #[cfg(debug_assertions)]
+    fn check_derived(&self) {
+        assert!(
+            self.state.current().rooms_indexed(),
+            "the room index is stale"
+        );
+        if let Some(actor) = (self.state.actors.values()).find(|a| !a.talents_summed(&self.content))
+        {
+            panic!("actor {}'s talent sum is stale", actor.id);
+        }
+    }
+
     /// Applies one player action and runs the rest of the turn if it took time. Once the run is
     /// over ([`World::run_over`]: the player died or left), nothing more happens: every action is
     /// refused.
@@ -1637,6 +1665,8 @@ impl World {
         if self.run_over() {
             return Outcome::default();
         }
+        #[cfg(debug_assertions)]
+        self.check_derived();
         self.fallen.clear();
         self.stroked = false;
         let (turn, time) = (self.state.turn, self.state.time);
@@ -1744,6 +1774,11 @@ impl World {
         debug_assert!(
             self.state.actors.values().all(Actor::rare_is_tight),
             "an actor holds an empty block of rare fields"
+        );
+        // A quest record changed past `Quests::edit` would leave the protected set behind.
+        debug_assert!(
+            self.state.quests.protected_is_fresh(&self.content),
+            "the quests' protected objects are stale"
         );
         // Every change to what an actor wears sums it again (`inventory.rs`).
         debug_assert!(
@@ -2024,4 +2059,20 @@ pub(crate) fn stance_between(
         return Stance::Neutral;
     }
     (state.progress).stance_of(content, a.faction(content), b.faction(content))
+}
+
+#[cfg(test)]
+impl World {
+    /// Gives the player talent `id` for `choice`, its sum made again, as a pick does
+    /// (`Actor::take_talent`).
+    pub(crate) fn player_takes(&mut self, id: &str, choice: Option<&str>) {
+        let content = self.content().clone();
+        self.player_mut().take_talent(&content, id, choice);
+    }
+
+    /// Lets the player's talent `id` go, its sum made again (`Actor::forget_talent`).
+    pub(crate) fn player_forgets(&mut self, id: &str) {
+        let content = self.content().clone();
+        self.player_mut().forget_talent(&content, id);
+    }
 }

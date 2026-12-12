@@ -60,7 +60,7 @@ fn on(w: &mut World, id: ActorId, name: &str) {
 }
 
 fn look(w: &mut World) {
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 /// A kobold beside the player (east), of `hp` hit points, and the player cloaked in fire.
@@ -246,7 +246,7 @@ fn the_water_borne_wade_free_and_after_it_pay_again() {
     w.player_mut().effects.remove(s);
     assert_eq!(price(&w, "water"), wet);
     // The talent asks through the same question.
-    w.player_mut().rare_mut().talents.take("undertow", None);
+    w.player_takes("undertow", None);
     assert!(w.state.player().wades_free(w.content()));
     assert_eq!(price(&w, "water"), dry);
 }

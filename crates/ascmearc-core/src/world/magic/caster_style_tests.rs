@@ -75,7 +75,7 @@ fn casts(w: &mut World, target: ActorId, (tx, ty): (i32, i32), n: usize) -> (Vec
         them.pos = Pos::new(here.x + tx, here.y + ty);
         them.hp = 10_000;
         them.effects = Default::default();
-        *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+        *w.perception = w.computed_perception();
         let at = Pos::new(here.x + tx, here.y + ty);
         let out = w.apply(&Action::Cast("arcane_bolt".into(), Some(at)));
         for e in &out.events {
@@ -167,7 +167,7 @@ fn cast(w: &mut World, name: &str, at: Option<(i32, i32)>) -> Vec<Event> {
         .insert(spell, crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     let here = w.player_pos();
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let at = at.map(|(dx, dy)| Pos::new(here.x + dx, here.y + dy));
     let out = w.apply(&Action::Cast(name.into(), at));
     assert!(out.took_turn, "{name} went off: {:?}", said(w).last());
@@ -341,10 +341,7 @@ fn a_touch_reaches_the_cell_beside_and_no_farther() {
     let mut w = touch_wizard();
     let content = w.content().clone();
     for school in ["evocation", "necromancy", "conjuration"] {
-        w.player_mut()
-            .rare_mut()
-            .talents
-            .take("school_focus", Some(school));
+        w.player_takes("school_focus", Some(school));
     }
     values(&mut w, &[("toucher", 100), ("sniper", 100)]);
     let me = w.state.player();

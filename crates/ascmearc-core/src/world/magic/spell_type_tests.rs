@@ -88,7 +88,7 @@ pub(in crate::world) fn cast(
     w.player_mut().mana_base = 400;
     w.player_mut().mana = 400;
     w.player_mut().weapon_skills = Default::default();
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let out = w.apply(&Action::Cast(spell.into(), Some(at)));
     (out.events.iter())
         .filter_map(|e| match e {
@@ -147,7 +147,7 @@ fn burning_kobold() -> (World, ActorId, crate::content::LightId) {
     let target = kobold_at(&mut w, (10, 0), 10_000);
     let burning = status(&w, "burning");
     w.afflict(target, burning, 1, None, &mut Vec::new());
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let ember = w.content().light_id("ember").expect("ember");
     (w, target, ember)
 }
@@ -176,7 +176,7 @@ fn a_creature_not_burning_sheds_no_ember() {
         .expect("there")
         .effects
         .remove(burning);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     assert!(!sheds(&w, target, ember));
 }
 
@@ -387,7 +387,7 @@ fn the_rider_hook_stays_for_a_talent_beside_the_types_own() {
                 rider = { status = \"sluggish\", severity = 1 }, when = [\"fire\"] }]\n";
     files.insert("data/talents/scorcher.toml", text);
     let mut w = start(Arc::new(Content::load(&files).expect("loads")), 1);
-    w.player_mut().rare_mut().talents.take("scorcher", None);
+    w.player_takes("scorcher", None);
     let sluggish = status(&w, "sluggish");
     let at = cell(12, 3);
     let target = kobold_at(&mut w, (10, 0), 10_000);

@@ -101,10 +101,7 @@ fn room() -> World {
     );
     let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
     let mut w = World::new(content, "fade_room", Some(7)).expect("world");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("duergar_invisibility", None);
+    w.player_takes("duergar_invisibility", None);
     w
 }
 
@@ -196,10 +193,7 @@ fn glamour_is_an_illusion_and_gnomish_illusionist_takes_a_quarter_off_it() {
     };
     let (glamour, frost) = (cost(&w, "glamour"), cost(&w, "frost"));
     assert_eq!(glamour, 8, "a level-8 spell");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("gnomish_illusionist", None);
+    w.player_takes("gnomish_illusionist", None);
     assert_eq!(cost(&w, "glamour"), 6, "a quarter off 8");
     assert_eq!(cost(&w, "frost"), frost, "other schools are untouched");
 }
@@ -211,15 +205,9 @@ fn school_focus_follows_glamour_into_illusion() {
         w.state.player().spell_cost(w.content(), def)
     };
     let mut w = world_with(QUIET.clone(), "wizard");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("school_focus", Some("abjuration"));
+    w.player_takes("school_focus", Some("abjuration"));
     assert_eq!(cost(&w), 8, "no longer abjuration");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("school_focus", Some("illusion"));
+    w.player_takes("school_focus", Some("illusion"));
     assert!(cost(&w) < 8);
     // Illusion is a school a choice may name, and its glow has a colour.
     let options = crate::content::Choice::School.options(&QUIET);

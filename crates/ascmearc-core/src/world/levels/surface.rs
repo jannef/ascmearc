@@ -116,8 +116,7 @@ impl World {
         let me = self.state.player;
         self.state.actors.set_pos(me, cell);
         // What they see there, remembered, as a run's start is (`World::assemble`).
-        let seen =
-            crate::perception::Perception::compute(&self.state, &self.content, &mut self.lights);
+        let seen = self.computed_perception();
         seen.remember_in(&mut self.state, &self.content);
         *self.perception = seen;
         Ok(())

@@ -75,7 +75,7 @@ pub use reach::{arrival, arrival_opposite};
 use super::{GenError, out_and_back};
 use crate::chunk::Chunk;
 use crate::content::{
-    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, Fill, HiddenLocation, LandDef,
+    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, Fill, Folk, HiddenLocation, LandDef,
     LandKind, Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink,
     TerrainId,
 };
@@ -385,6 +385,8 @@ fn make_in(
     // A location with a square of its own is a steading (design §6.6): its farm is planned from
     // a stream of its own, the same in every attempt.
     let steading = content.terrain(area.terrain).stairs.is_some() && holds.is_none();
+    // Its household, if the overworld's legend gives it one (`steading::settle`).
+    let folk = (area.overworld.folk.get(&area.pos)).filter(|_| steading);
     for attempt in 0..ATTEMPTS {
         effort.attempts = attempt + 1;
         // The last attempt cannot fail (docs/design/continuous-world.md §8.6): it joins every
@@ -395,7 +397,7 @@ fn make_in(
         let course = (&ports[..], streams);
         let land = (&setting, def, beast);
         let mut plan = steading.then(|| Rng::stream(seed, &format!("steading/{id}")));
-        let laid = (plan.as_mut(), stamp);
+        let laid = ((plan.as_mut(), folk), stamp);
         let Some((land, start)) = build(content, kit, land, course, (draws, last), laid) else {
             continue;
         };
@@ -424,6 +426,7 @@ fn make_in(
             places: Default::default(),
             regions: Vec::new(),
             rooms: Vec::new(),
+            folk: Default::default(),
             pervading: None,
             shops: Vec::new(),
             exit: Some(EdgeExit {
@@ -506,19 +509,23 @@ fn courses(seed: u64, id: &str) -> Rng {
 /// A land's wild beast, its creature looked up, and how many roam (least, most).
 type Roaming = (CreatureId, (i32, i32));
 
+/// A steading's square: its farm plan's stream and its household.
+type Steading<'a> = (Option<&'a mut Rng>, Option<&'a Vec<Folk>>);
+
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
 /// from `rng` (the attempt's), its streams, road, and ways crossing the sides at `ports`, a
 /// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
 /// start (the middle, for arrivals not from a side; a steading's yard). The `last` attempt always
 /// has both ([`reach::join`]). A steading's square (`farm_plan`, its plan's stream) has its farm
-/// laid after the streams, its road ending in its yard, and no ruins.
+/// laid after the streams, its road ending in its yard, and no ruins, and its household (`folk`)
+/// placed last.
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
-    (farm_plan, stamp): (Option<&mut Rng>, Option<Stamp>),
+    ((farm_plan, folk), stamp): (Steading<'_>, Option<Stamp>),
 ) -> Option<(Land<'c>, Pos)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
     water::sides(&mut land, setting);
@@ -606,6 +613,10 @@ fn build<'c>(
     if let Some((beast, (lo, hi))) = beast {
         let count = land.per_cells(rng.range(lo, hi));
         graze(&mut land, rng, beast, count, start);
+    }
+    // Last, so the land and its beasts are what they were before the folk came.
+    if let (Some(farm), Some(folk)) = (&farm, folk) {
+        steading::settle(&mut land, farm, folk, start);
     }
     Some((land, start))
 }

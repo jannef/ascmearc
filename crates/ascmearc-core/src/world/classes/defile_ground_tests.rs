@@ -78,11 +78,12 @@ fn priest_with(
         Some(crate::alignment::Alignment::Evil) => -1,
         _ => 1,
     };
+    let content = w.content.clone();
     let me = w.player_mut();
     me.rare_mut().faith = Some(faith);
     me.rare_mut().alignment = Some(Score::new(lean));
-    me.rare_mut().talents.take("consecrate", None);
-    me.rare_mut().talents.take("defile", None);
+    me.take_talent(&content, "consecrate", None);
+    me.take_talent(&content, "defile", None);
     me.mana_base = 60;
     me.mana = 60;
     w
@@ -99,7 +100,7 @@ fn cursed(w: &World) -> crate::content::RoomEffectId {
 /// Defile is refused free: the line, no time, no mana, the level's rooms and effect unchanged.
 fn refused(w: &mut World) {
     let level = w.state.current();
-    let before = (level.rooms.len(), level.record.pervading);
+    let before = (level.rooms().len(), level.record.pervading);
     let (turn, mana) = (w.state.turn, w.state.player().mana);
     run(w, "use:defile");
     assert!(
@@ -109,7 +110,7 @@ fn refused(w: &mut World) {
     );
     assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
     let level = w.state.current();
-    assert_eq!((level.rooms.len(), level.record.pervading), before);
+    assert_eq!((level.rooms().len(), level.record.pervading), before);
 }
 
 #[test]
@@ -126,8 +127,8 @@ fn defile_curses_the_ground_up_to_a_wall_and_a_door() {
     assert!(w.state.time.since(start) >= crate::time::Duration::minutes(1));
     assert_eq!(w.state.player().mana, mana - 15);
     let level = w.state.current();
-    let [room] = level.rooms.as_slice() else {
-        panic!("one room: {:?}", level.rooms);
+    let [room] = level.rooms() else {
+        panic!("one room: {:?}", level.rooms());
     };
     assert_eq!(room.effect, cursed(&w));
     // Four steps west reach x 2; the door at (8, 2) and the room beyond it stay plain.
@@ -151,7 +152,7 @@ fn cursed_again_inside_it_the_whole_level_is_cursed() {
         w.messages()
     );
     assert_eq!(w.state.current().record.pervading, Some(cursed(&w)));
-    assert_eq!(w.state.current().rooms.len(), 1, "the room stays");
+    assert_eq!(w.state.current().rooms().len(), 1, "the room stays");
     // A level a whole curse covers is refused.
     refused(&mut w);
 }
@@ -244,7 +245,7 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
         &w,
         "A stillness settles over the room: it is consecrated."
     ));
-    assert!(w.state.current().rooms.is_empty());
+    assert!(w.state.current().rooms().is_empty());
     assert!(w.risings().is_empty());
 }
 
@@ -262,11 +263,11 @@ fn an_altar_is_taken_before_the_ground() {
         "{:?}",
         w.messages()
     );
-    assert!(w.state.current().rooms.is_empty(), "no curse yet");
+    assert!(w.state.current().rooms().is_empty(), "no curse yet");
     // With the altar old, the next rite curses the ground.
     run(&mut w, "use:defile");
     assert!(said(&w, "The ground sours under your hands."));
-    assert_eq!(w.state.current().rooms.len(), 1);
+    assert_eq!(w.state.current().rooms().len(), 1);
 }
 
 #[test]
@@ -276,7 +277,7 @@ fn the_ground_and_its_reach_are_data() {
         files.replace_in_table("prayer", "reach = 4", "reach = 2");
     });
     run(&mut w, "use:defile");
-    let [room] = w.state.current().rooms.as_slice() else {
+    let [room] = w.state.current().rooms() else {
         panic!("one room");
     };
     assert_eq!(Some(room.effect), w.content.room_effects().id("draining"));
@@ -290,5 +291,5 @@ fn defiled_ground_is_saved() {
     let json = serde_json::to_string(&w.state).expect("saves");
     let back: WorldState = serde_json::from_str(&json).expect("loads");
     let level = &back.levels["test_defile"];
-    assert_eq!(level.rooms, w.state.current().rooms);
+    assert_eq!(level.rooms(), w.state.current().rooms());
 }

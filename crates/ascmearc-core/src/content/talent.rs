@@ -1957,7 +1957,7 @@ systems = ["hit_points"]
         let content = load(SETTINGS, &[("fury", FURY), ("wild", WILD)]).expect("loads");
         let mut talents = crate::talent::Talents::default();
         for id in held {
-            talents.take(id, None);
+            talents.take(&content, true, id, None);
         }
         let (stats, skills, weapons) = Default::default();
         let who = crate::talent::Candidate {

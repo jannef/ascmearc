@@ -4,6 +4,8 @@
 [[terrain]]
 id = "burning_doorway"
 name = "burning doorway"
+# Fire melts the snow.
+snow = 0
 description = "The door hangs open, burning in its frame."
 glyph = "'"
 fg = "#ffb050"

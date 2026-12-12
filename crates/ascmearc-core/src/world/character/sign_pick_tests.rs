@@ -58,7 +58,7 @@ fn born(animal: &str, element: &str) -> World {
 /// `born`, with the pick `id` taken as a level-up takes it (its prerequisites unchecked).
 fn with(animal: &str, element: &str, id: &str) -> World {
     let mut w = born(animal, element);
-    w.player_mut().rare_mut().talents.take(id, None);
+    w.player_takes(id, None);
     w
 }
 
@@ -403,7 +403,7 @@ fn tentacles_strike_harder_with_the_off_hand() {
         .off_hand_blow(&content)
         .expect("an off hand");
     let main = w.state.player().melee(&content);
-    w.player_mut().rare_mut().talents.take("tentacles", None);
+    w.player_takes("tentacles", None);
     let (_, kraken) = w
         .state
         .player()
@@ -577,7 +577,7 @@ fn tempered_threatens_lower_with_the_best_skill_only() {
     raise(&mut w, "axes", 30);
     let before = w.state.player().benefit(&content, Some(long)).threat;
     let axes_before = w.state.player().benefit(&content, Some(axes)).threat;
-    w.player_mut().rare_mut().talents.take("tempered", None);
+    w.player_takes("tempered", None);
     let me = w.state.player();
     assert_eq!(me.benefit(&content, Some(long)).threat, before + 1);
     assert_eq!(me.benefit(&content, Some(axes)).threat, axes_before);

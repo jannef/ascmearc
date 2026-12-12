@@ -6,7 +6,8 @@ Under the open sky (outdoor areas and the [overworld](overworld.md)) there is we
 
 The [pause menu](the-screen.md#menus) (`Esc`) tells the weather while you are under the sky, for
 example *The 12th of Rainmoon, 1444, under a waxing gibbous moon, rain at 9 °C, the world waits.*
-It calls clear weather *clear skies* and overcast *grey skies*.
+It calls clear weather *clear skies* and overcast *grey skies*. In the cold it says *snow* and
+*heavy snow* (see [Snow](#snow)).
 
 ## How the weather changes
 
@@ -59,6 +60,47 @@ Rain does not put out a fire, but wet grass and wood take much longer to catch f
 [fire](fire.md#how-it-spreads) beside them. In rain a grass fire dies out where it started, unless
 something that burns long, such as a tree, keeps it going.
 
+## Snow
+
+When it rains in the cold, it snows instead: rain falls as light snow and heavy rain as heavy
+snow. Everything rain does, snow does too: it darkens the sky, shortens your sight on the
+overworld, and slows fire.
+
+{{#include generated/snow-falls.md}}
+
+### Snow on the ground
+
+Snow piles up through the winter: first a dusting, then more and more. Warm spells melt some of
+it, and by late spring it is gone. The snow on open ground is the same depth everywhere under the
+sky. Some ground holds less of it: in a forest the trees catch some. None lies on water, marsh,
+thin ice, or anything burning, and none indoors or underground.
+Snow on thin ice would hide it, so none settles there; [ice](temperature.md#walking-on-ice) thick
+enough to look like ice holds snow like the ground.
+
+Deeper snow is slower to walk through:
+
+{{#include generated/snow-depths.md}}
+
+This counts as rough ground: the [Balance](skills.md#skill-balance) skill takes away part of the
+extra time, and walking through it trains Balance. On the overworld, deep snow makes a journey
+take longer in the same way, and Survival shortens it as usual. Creatures wade through it too.
+
+> **Example: a day of heavy snow.** Heavy snow falls all day on bare ground, well below freezing.
+> It brings 14.4 mm of water: 14.4 cm of snow as it falls. It settles as it lies, so by the end
+> of the day it is 11 cm deep.
+
+### Tracks and melted patches
+
+Every step into the snow leaves a footprint: yours, and every creature's. A trodden cell holds
+only the snow that has fallen since, so a trail across a snowy field shows, and fills in again
+as more snow falls. [Fire](fire.md#how-it-spreads), a burst of heat, and digging melt or clear the
+snow the same way. A track costs as much to walk as the snow around it.
+
+### Blood on snow
+
+[Blood](hit-points.md#blood) shows red on the snow, until enough fresh snow falls on it to cover
+it (see the table above). Then you no longer see it.
+
 ## Messages and resting
 
 When the weather changes while you are under the sky, the [message line](the-screen.md#messages) says so:
@@ -73,12 +115,19 @@ When the weather changes while you are under the sky, the [message line](the-scr
 | Rain or heavy rain | Overcast | "The rain stops." |
 | Rain or heavy rain | Clear | "The rain stops and the sky clears." |
 | Overcast | Clear | "The sky clears." |
+| Clear or overcast | Snow or heavy snow | "It starts to snow." |
+| Snow | Heavy snow | "The snow grows heavy." |
+| Heavy snow | Snow | "The snow eases." |
+| Snow or heavy snow | Overcast | "The snow stops." |
+| Snow or heavy snow | Clear | "The snow stops and the sky clears." |
+| Rain | Snow | "The rain turns to snow." |
+| Snow | Rain | "The snow turns to rain." |
 
 Arriving under the sky says nothing; the pause menu tells the weather.
 
-Rain starting, or growing heavier, wakes you: it stops a [rest](resting.md). Other news (clouds
-gathering or parting, the rain easing or stopping) is written to the message line but does not
-stop a rest.
+Rain or snow starting, or growing heavier, wakes you: it stops a [rest](resting.md). Other news
+(clouds gathering or parting, the rain or snow easing, stopping, or turning to the other) is
+written to the message line but does not stop a rest.
 
 ## What you see
 
@@ -88,6 +137,12 @@ Drops are lit like everything else, so you hardly see them at night except in th
 [lantern](lantern.md). The Weather switch in the [settings](settings.md), and [reduced
 effects](settings.md), turn the falling rain off. The darker light stays, since it is part of what
 you see.
+
+While it snows, faint flakes drift slowly down instead, under the sky only. The Weather switch
+turns them off too. Snow on the ground shows as the cells turning white, more the deeper it lies;
+[look mode](controls-prompts.md#look-mode) names it (*snow-dusted*, *snow-covered*, *snow-buried*
+grass). It is part of what you see, so no switch hides it. Cells you remember show the snow of
+today.
 
 See also: [Sun and moon](sun.md), [Temperature and ice](temperature.md), and
 [The overworld](overworld.md).

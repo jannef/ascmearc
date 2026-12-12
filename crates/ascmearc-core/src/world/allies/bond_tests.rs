@@ -78,7 +78,7 @@ fn hall_content(kobold: bool, door: char) -> Arc<Content> {
 }
 
 fn bond(w: &mut World) {
-    w.player_mut().rare_mut().talents.take("hunters_bond", None);
+    w.player_takes("hunters_bond", None);
 }
 
 fn put(w: &mut World, id: ActorId, at: Pos) {
@@ -86,7 +86,7 @@ fn put(w: &mut World, id: ActorId, at: Pos) {
 }
 
 fn compute(w: &mut World) -> Perception {
-    Perception::compute(&w.state, &w.content, &mut w.lights)
+    w.computed_perception()
 }
 
 fn status(w: &World, id: &str) -> StatusId {

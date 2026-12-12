@@ -259,6 +259,8 @@ impl World {
         };
         self.state.current_mut().dug.remove(&p);
         self.set_terrain(p, breaks.becomes);
+        // Dug open, it holds none of the snow that lay on the open ground (`snow.rs`).
+        self.mark_snow(p);
         for dir in Dir::ALL {
             let q = p.step(dir);
             let level = self.state.current();

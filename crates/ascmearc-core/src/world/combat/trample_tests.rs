@@ -97,10 +97,10 @@ fn berserker(
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max;
     if kinbane {
-        w.player_mut().rare_mut().talents.take("fury_hearted", None);
+        w.player_takes("fury_hearted", None);
     }
     for talent in talents {
-        w.player_mut().rare_mut().talents.take(talent, None);
+        w.player_takes(talent, None);
     }
     let player = w.player_id();
     for actor in w.state.actors.values_mut() {
