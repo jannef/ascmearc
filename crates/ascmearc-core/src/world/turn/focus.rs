@@ -173,12 +173,11 @@ impl WorldState {
         let focus = self.levels.get(level).and_then(LevelState::focus_bound);
         // A chunk's place is monotonic in a cell's, so the chunks of the overlap of the two
         // areas are the overlap of their chunks.
-        // Read through `Actors::of_near`: the kept focus set, filtered to those chunks (#3382).
         let near = focus.map(|f| Area {
             min: Pos::new(f.min.x.max(p.x - reach), f.min.y.max(p.y - reach)),
             max: Pos::new(f.max.x.min(p.x + reach), f.max.y.min(p.y + reach)),
         });
-        self.actors.in_focus_near(level, focus, near)
+        self.actors.in_focus_near(level, near)
     }
 
     /// The ids of the actors on level `level` whose chunk is loaded

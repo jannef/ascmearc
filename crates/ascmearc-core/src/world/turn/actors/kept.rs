@@ -40,14 +40,8 @@ impl Span {
         (self.lo.x..=self.hi.x).contains(&c.x) && (self.lo.y..=self.hi.y).contains(&c.y)
     }
 
-    /// Whether every one of `other`'s chunks is among them (an empty `other` is).
-    pub(super) fn holds(self, other: Self) -> bool {
-        let empty = other.lo.x > other.hi.x || other.lo.y > other.hi.y;
-        empty || (self.covers(other.lo) && self.covers(other.hi))
-    }
-
     /// Its chunks, row by row.
-    fn chunks(self) -> impl Iterator<Item = Chunk> {
+    pub(super) fn chunks(self) -> impl Iterator<Item = Chunk> {
         let Self { lo, hi } = self;
         (lo.y..=hi.y).flat_map(move |y| (lo.x..=hi.x).map(move |x| Chunk::new(x, y)))
     }
@@ -157,28 +151,43 @@ impl KeptSets {
 }
 
 /// Who is in focus near a cell ([`WorldState::in_focus_near`](crate::world::WorldState)): a set
-/// of ids, in id order, and, when it is the kept focus set asked for some of its chunks, those
-/// chunks, the only ones of it read ([`Actors::of_near`](super::Actors::of_near)).
-pub(crate) struct Near<'a> {
-    pub(super) ids: Cow<'a, BTreeSet<ActorId>>,
-    pub(super) within: Option<Span>,
+/// of ids, or, on a chunked level, the chunk index's sets of the chunks asked for, read merged in
+/// id order ([`Actors::of_near`](super::Actors::of_near)).
+pub(crate) enum Near<'a> {
+    Ids(Cow<'a, BTreeSet<ActorId>>),
+    Chunks(Vec<&'a BTreeSet<ActorId>>),
+}
+
+impl Near<'_> {
+    /// Its ids, in id order: an actor is in one chunk, so the chunks' sets never share one.
+    pub(super) fn ids(&self) -> impl Iterator<Item = &ActorId> {
+        let (set, mut chunks) = match self {
+            Self::Ids(ids) => (Some(ids.iter()), Vec::new()),
+            Self::Chunks(sets) => (None, (sets.iter()).map(|s| s.iter().peekable()).collect()),
+        };
+        set.into_iter().flatten().chain(std::iter::from_fn(move || {
+            let next = (chunks.iter_mut().enumerate())
+                .filter_map(|(i, it)| it.peek().map(|id| (*id, i)))
+                .min()?;
+            chunks[next.1].next()
+        }))
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::Near;
     use crate::chunk::{CHUNK, Chunk};
     use crate::geom::Pos;
     use crate::light::Area;
     use crate::test_support::chunked_run;
     use crate::world::ActorId;
     use crate::world::turn::focus_tests::{anchor_at, rat_at};
-    use std::borrow::Cow;
 
-    /// A look round within a reach reads the focus set kept as the turn began, borrowed, never
-    /// one built for its chunks (#3382), and hands out the actors such a built one holds, in
-    /// the same order.
+    /// A look round within a reach reads the chunk index's sets of its chunks, never a set built
+    /// for them (#3382), and hands out the actors such a built one holds, in the same order.
     #[test]
-    fn a_look_round_reads_the_kept_focus_set_and_hands_out_what_a_built_one_holds() {
+    fn a_look_round_reads_the_chunk_sets_and_hands_out_what_a_built_one_holds() {
         let loaded = [0, 1, 2].map(|x| Chunk::new(x, 0));
         let mut w = chunked_run(
             &[loaded.as_slice(), &[Chunk::new(1, 1)]].concat(),
@@ -206,7 +215,7 @@ mod tests {
         ];
         for (p, reach) in asks {
             let near = w.state.in_focus_near("world:0", p, reach);
-            assert!(matches!(near.ids, Cow::Borrowed(_)), "{p:?} ± {reach}");
+            assert!(matches!(near, Near::Chunks(_)), "{p:?} ± {reach}");
             let read: Vec<ActorId> = w.state.actors.of_near(&near).map(|a| a.id).collect();
             let area = Area {
                 min: Pos::new(focus.min.x.max(p.x - reach), focus.min.y.max(p.y - reach)),

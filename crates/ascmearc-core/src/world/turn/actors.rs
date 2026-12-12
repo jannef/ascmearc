@@ -286,50 +286,30 @@ impl Actors {
         }
     }
 
-    /// [`Actors::in_focus`] for a reader that wants only the chunks of `near`, which `focus`
-    /// holds ([`WorldState::in_focus_near`](crate::world::WorldState)): the kept focus set,
-    /// borrowed and read for `near`'s chunks alone ([`Actors::of_near`]), when it is `focus`'s;
-    /// else the ids of `near`'s chunks, built as [`Actors::in_focus`] builds them. Either way
-    /// [`Actors::of_near`] hands out the same actors in the same (id) order.
-    pub(crate) fn in_focus_near(
-        &self,
-        level: &str,
-        focus: Option<Area>,
-        near: Option<Area>,
-    ) -> Near<'_> {
-        let (Some(focus), Some(near)) = (focus, near) else {
-            return Near {
-                ids: self.in_focus(level, near),
-                within: None,
-            };
-        };
-        let (span, within) = (Span::of(focus), Span::of(near));
-        if let Some(kept) = self.kept.focus.get(level)
-            && kept.of == Of::Span(span)
-            && span.holds(within)
+    /// [`Actors::in_focus`] for a reader that wants only the chunks of `near`
+    /// ([`WorldState::in_focus_near`](crate::world::WorldState)): on a chunked level the chunk
+    /// index's own sets of those chunks, borrowed, which [`Actors::of_near`] merges in id order
+    /// (no set built); else [`Actors::in_focus`]'s set.
+    pub(crate) fn in_focus_near(&self, level: &str, near: Option<Area>) -> Near<'_> {
+        if let Some(near) = near
+            && let Some(chunks) = self.by_chunk.get(level)
         {
-            return Near {
-                ids: Cow::Borrowed(&kept.ids),
-                within: Some(within),
-            };
+            return Near::Chunks(
+                Span::of(near)
+                    .chunks()
+                    .filter_map(|c| chunks.get(&c))
+                    .collect(),
+            );
         }
-        Near {
-            ids: self.in_focus(level, Some(near)),
-            within: None,
-        }
+        Near::Ids(self.in_focus(level, near))
     }
 
-    /// The actors of `near` ([`Actors::in_focus_near`]), in id order: of a kept set read for
-    /// some of its chunks, those on them alone.
+    /// The actors of `near` ([`Actors::in_focus_near`]), in id order.
     pub(crate) fn of_near<'a>(
         &'a self,
         near: &'a Near<'_>,
     ) -> impl Iterator<Item = &'a Actor> + 'a {
-        near.ids.iter().filter_map(move |id| {
-            let actor = &self[id];
-            let within = near.within.is_none_or(|w| w.covers(Chunk::of(actor.pos)));
-            within.then(|| self.read(id))
-        })
+        near.ids().map(move |id| self.read(id))
     }
 
     /// The actors on level `level` in the chunk that holds `p`, in id order: on a dense level
