@@ -46,7 +46,6 @@ use super::danger::{
     CountSpec, DangerRule, DangerSpec, OddsSpec, SpawnSpec, Spawning, SpawningSpec, StrayPool,
 };
 use super::faction::FactionId;
-use crate::ident::Ident;
 use super::flow::Flow;
 use super::light::LightId;
 use super::monster_pool::{MonsterPoolSpec, VaultMonsters};
@@ -64,6 +63,7 @@ use crate::door::{Lock, check_lock_id};
 use crate::equipment::{self, Equipment};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::ident::Ident;
 use crate::item_parts::{self, ItemPart};
 use crate::lang::Arg;
 use crate::light::Light;
@@ -889,7 +889,7 @@ pub(super) fn parse_level(
                 stairs.push(StairsLink {
                     pos,
                     dir,
-                    to: detail.and_then(|d| d.to.clone()),
+                    to: detail.and_then(|d| d.to.as_deref()).map(Ident::new),
                     name: place.as_ref().map(Place::name_arg),
                 });
             } else if detail.is_some_and(|d| d.to.is_some()) {
@@ -1532,7 +1532,7 @@ fn parse_hidden_way(spec: &HiddenSpec, content: &Content) -> Result<HiddenLocati
     Ok(HiddenLocation {
         id: id.clone(),
         terrain: entrance,
-        to: spec.to.clone(),
+        to: spec.to.as_deref().map(Ident::new),
         name: spec.name.clone(),
         opens: spec.opens.clone(),
     })
@@ -1810,7 +1810,7 @@ pub(super) fn magic_of(
             .ok_or_else(|| format!("`{id}` has no tier {tier}"))?;
         highest = highest.max(t.level);
         affixes.push(Affix {
-            id: id.to_string(),
+            id: id.into(),
             tier,
             value: t.max,
         });
@@ -1824,7 +1824,7 @@ pub(super) fn magic_of(
         rarity,
         level: level.unwrap_or(highest),
         affixes,
-        name,
+        name: name.as_deref().map(Ident::new),
         identified: false,
         carried: 0,
         curse_known: false,

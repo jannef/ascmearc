@@ -62,7 +62,12 @@ impl ActorKey {
                 y: pos.y,
                 word: MADE | second << N_BITS | u64::from(n),
             },
-            _ => Self::other(&format!("{}/{},{}@{second}#{n}", level.as_str(), pos.x, pos.y)),
+            _ => Self::other(&format!(
+                "{}/{},{}@{second}#{n}",
+                level.as_str(),
+                pos.x,
+                pos.y
+            )),
         }
     }
 
@@ -280,7 +285,8 @@ mod tests {
     /// made key whose second or counter does not fit is kept as its text and is still itself.
     #[test]
     fn keys_sort_by_kind_then_parts() {
-        let made = |level: &str, x, second, n| ActorKey::made(level.into(), Pos::new(x, 0), second, n);
+        let made =
+            |level: &str, x, second, n| ActorKey::made(level.into(), Pos::new(x, 0), second, n);
         let sorted = [
             ActorKey::PLAYER,
             made("a", -3, 9, 0),

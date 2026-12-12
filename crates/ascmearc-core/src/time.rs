@@ -364,9 +364,18 @@ mod tests {
         for s in [0, 1, 44_909_884_800, HOLE - 1, HOLE + 1, u64::MAX] {
             let t = GameTime::from_seconds(s);
             assert_eq!(t.seconds(), s);
-            assert_eq!(postcard::to_allocvec(&t).ok(), postcard::to_allocvec(&s).ok());
-            assert_eq!(serde_json::to_string(&t).ok(), serde_json::to_string(&s).ok());
-            assert_eq!(serde_json::from_str::<GameTime>(&s.to_string()).ok(), Some(t));
+            assert_eq!(
+                postcard::to_allocvec(&t).ok(),
+                postcard::to_allocvec(&s).ok()
+            );
+            assert_eq!(
+                serde_json::to_string(&t).ok(),
+                serde_json::to_string(&s).ok()
+            );
+            assert_eq!(
+                serde_json::from_str::<GameTime>(&s.to_string()).ok(),
+                Some(t)
+            );
             assert!(t >= GameTime::EPOCH && GameTime::from_seconds(u64::MAX) >= t);
         }
         assert!(GameTime::from_seconds(HOLE - 1) < GameTime::from_seconds(HOLE + 1));

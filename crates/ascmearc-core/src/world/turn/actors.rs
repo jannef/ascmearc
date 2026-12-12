@@ -199,7 +199,7 @@ impl Actors {
     /// level as it is made or loaded, `World::assemble`).
     pub(crate) fn chunk_level(&mut self, level: &str) {
         let chunks = chunk_index(&self.store, level);
-        self.by_chunk.insert(level.to_string(), chunks);
+        self.by_chunk.insert(Ident::new(level), chunks);
         self.rekeep();
     }
 
@@ -226,7 +226,7 @@ impl Actors {
     /// Every kept set made again from the chunk index (after a change to the whole index).
     fn rekeep(&mut self) {
         for (level, kept) in &mut self.kept.0 {
-            *kept = match self.by_chunk.get(level) {
+            *kept = match self.by_chunk.get(level.as_str()) {
                 Some(chunks) => Kept::of(chunks, kept.lo, kept.hi),
                 None => Kept::of(&ByChunk::new(), kept.lo, kept.hi),
             };

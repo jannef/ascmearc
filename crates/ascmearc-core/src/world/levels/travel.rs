@@ -385,7 +385,7 @@ impl World {
             });
             return false;
         };
-        let Some(to) = link.to else {
+        let Some(to) = link.to.map(String::from) else {
             self.say(msg::levels::STAIRS_LEAD_NOWHERE);
             return false;
         };

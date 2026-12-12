@@ -305,7 +305,7 @@ impl LevelState {
             traps: template.traps.clone(),
             trap_memory: BTreeMap::new(),
             ice,
-            below: template.below.clone(),
+            below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
         };
         let iced: Vec<Pos> = level.ice.keys().copied().collect();

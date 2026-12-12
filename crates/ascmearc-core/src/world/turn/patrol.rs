@@ -167,7 +167,10 @@ mod tests {
             assert_eq!(bytes, postcard::to_allocvec(&old).expect("writes"));
             let json = serde_json::to_string(&patrol).expect("writes");
             assert_eq!(json, serde_json::to_string(&old).expect("writes"));
-            assert_eq!(postcard::from_bytes::<Patrol>(&bytes).expect("reads"), patrol);
+            assert_eq!(
+                postcard::from_bytes::<Patrol>(&bytes).expect("reads"),
+                patrol
+            );
         }
         assert_eq!(Patrol::new(&[]), None);
         assert!(serde_json::from_str::<Patrol>(r#"{"route":["E"],"step":1}"#).is_err());

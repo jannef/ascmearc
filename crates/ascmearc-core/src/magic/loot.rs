@@ -867,7 +867,7 @@ fn pick(
     let tier = rng.index(tiers_rolled(a, level).len());
     let t = &a.tiers[tier];
     Some(Affix {
-        id: a.id.clone(),
+        id: a.id.as_str().into(),
         tier: u8::try_from(tier + 1).unwrap_or(1),
         value: rng.range(t.min, t.max),
     })

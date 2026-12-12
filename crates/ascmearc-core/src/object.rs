@@ -231,7 +231,10 @@ impl Stack {
 
     /// It takes one more scar of `scar` (`world/combat/struck.rs`).
     pub(crate) fn add_scar(&mut self, scar: Scar) {
-        self.rare_mut().scars.get_or_insert_with(Box::default).add(scar);
+        self.rare_mut()
+            .scars
+            .get_or_insert_with(Box::default)
+            .add(scar);
     }
 
     /// What its anvil work calls it, ahead of the rest of its name, whatever is identified:
@@ -355,7 +358,8 @@ impl Stack {
         }
         if let Some(wand) = content.object(self.object).wand {
             let (lo, hi) = (i32::from(wand.min_rung), i32::from(wand.max_rung));
-            self.rare_mut().wand_rung = Some(u8::try_from(rng.range(lo, hi)).unwrap_or(wand.min_rung));
+            self.rare_mut().wand_rung =
+                Some(u8::try_from(rng.range(lo, hi)).unwrap_or(wand.min_rung));
         }
     }
 
@@ -387,7 +391,10 @@ impl Stack {
         if self.charges_known(content) {
             return false;
         }
-        self.rare_mut().charges.get_or_insert_with(Charges::default).known = true;
+        self.rare_mut()
+            .charges
+            .get_or_insert_with(Charges::default)
+            .known = true;
         true
     }
 

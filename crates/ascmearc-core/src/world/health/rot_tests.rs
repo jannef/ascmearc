@@ -315,7 +315,9 @@ fn a_quests_food_never_rots_away_from_the_floor() {
 #[test]
 fn stacks_of_food_keep_the_oldest_age_when_they_join() {
     let (mut w, _) = carrying();
-    let made = find(&w, &w.state.player().inventory, "bread").unwrap().died();
+    let made = find(&w, &w.state.player().inventory, "bread")
+        .unwrap()
+        .died();
     run(&mut w, "skip:100h");
     // A fresh loaf lies underfoot; picked up, it joins the old ones, which keep their age.
     let bread = object(&w, "bread");
@@ -571,7 +573,9 @@ fn in_the_store(rotten: bool) -> (World, Stack) {
         .cloned()
         .expect("the meat");
     if rotten {
-        meat.set_died(Some(GameTime::from_seconds(w.time().seconds() - 61 * 24 * 3600)));
+        meat.set_died(Some(GameTime::from_seconds(
+            w.time().seconds() - 61 * 24 * 3600,
+        )));
         w.state.current_mut().set_pile(MEAT_AT, vec![meat.clone()]);
     }
     w.perceive(&mut Vec::new());

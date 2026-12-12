@@ -837,7 +837,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         content,
     )?;
     magic.rarity = Rarity::Unique;
-    magic.unique = Some(spec.id.clone());
+    magic.unique = Some(spec.id.as_str().into());
     let mut stack = Stack::with_magic(object, 1, magic);
     if !spec.parts.is_empty() {
         let own = (spec.parts.iter())
@@ -974,13 +974,13 @@ fn off_tier(
                 .split_once('d')
                 .and_then(|(n, _)| n.parse::<u8>().ok());
             if let Some(count) = count.filter(|&n| n != tier.dice) {
-                dice.push((affix.id.clone(), count));
+                dice.push((affix.id.to_string(), count));
             }
         } else if let Some(light) = content.light_id(value)
             && tier.light.is_some()
             && tier.light != Some(light)
         {
-            lights.push((affix.id.clone(), light));
+            lights.push((affix.id.to_string(), light));
         }
     }
     (dice, lights)
