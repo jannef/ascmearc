@@ -72,6 +72,7 @@ cfg_if! {
         mod swim_drown_tests;
         mod swim_tests;
         mod tower_tests;
+        mod walk_map_tests;
         mod way_out_tests;
         mod web_tests;
         mod worker_tests;
