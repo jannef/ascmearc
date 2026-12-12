@@ -107,9 +107,14 @@ impl World {
     /// one that swims or is in it ([`World::afloat_in`]), or lava for a firewalker
     /// (`firewalk.rs`). Incorporeal creatures and doors are their callers' business.
     pub(in crate::world) fn open_to(&self, id: ActorId, def: &TerrainDef) -> bool {
-        def.walkable
-            || (def.swim && (self.swims(id) || self.afloat_in(id)))
-            || self.walks_on(id, def)
+        def.walkable || self.opens_to(id)(def)
+    }
+
+    /// [`World::open_to`] for creature `id` over many cells (a path search): whether it swims
+    /// or is afloat is asked once, not once per cell.
+    pub(in crate::world) fn opens_to(&self, id: ActorId) -> impl Fn(&TerrainDef) -> bool + '_ {
+        let swims = self.swims(id) || self.afloat_in(id);
+        move |def: &TerrainDef| def.walkable || (def.swim && swims) || self.walks_on(id, def)
     }
 
     /// Whether actor `id` is in deep water. A creature that does not swim gets there only when

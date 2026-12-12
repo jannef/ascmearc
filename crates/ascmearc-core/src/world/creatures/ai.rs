@@ -572,8 +572,8 @@ impl World {
         let fire = (self.content.fire())
             .filter(|_| !level.burning.is_empty() && !self.fireproof(id))
             .map_or(0, |rules| rules.avoid);
-        // One that swims goes through deep water as over ground (`swim.rs`).
-        let open = |def: &crate::content::TerrainDef| self.open_to(id, def);
+        // One that swims, or is afloat, goes through deep water as over ground (`swim.rs`).
+        let open = self.opens_to(id);
         let cost = |p: Pos| {
             let Some(def) = level.terrain.get(p).map(|t| self.content.terrain(*t)) else {
                 return Cost::Impassable;
@@ -610,7 +610,7 @@ impl World {
         };
         let free_goal = |p: Pos| {
             let def = level.terrain.get(p).map(|t| self.content.terrain(*t));
-            goal(p) && !occupied(p) && (def.is_some_and(open) || phaseable(p))
+            goal(p) && !occupied(p) && (def.is_some_and(&open) || phaseable(p))
         };
         match search.first_step(cost, free_goal) {
             Some(dir) if occupied(me.pos.step(dir)) => Route::Wait,
