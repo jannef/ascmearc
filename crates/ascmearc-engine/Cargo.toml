@@ -148,6 +148,9 @@ assert_no_alloc.workspace = true
 # getrandom with no wasm32 backend, which broke the `web-host` example's build (#2547).
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 proptest.workspace = true
+# `host/headless.rs`'s test of a long run counts the device's buffers: wgpu's counters, which
+# without the feature read zero.
+wgpu = { version = "=30.0.1", default-features = false, features = ["counters"] }
 
 [[example]]
 name = "web-host"

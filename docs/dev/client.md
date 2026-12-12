@@ -1484,7 +1484,10 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
 - **`--window` and `--scale`** in a window: `--window` alone is in points of the display's
   scale; with `--scale S` the window is that many points of scale `S` (so `--scale 1` is exact
   pixels), and the client is told `S` whatever the display (`Window::scale`).
-- **A capture's run** is unpaced (the headless loop waits for no display) and draws only the
+- **A capture's run** waits for no display, only for the GPU: each turn of the headless loop
+  submits what the frame uploaded, drawn or not, and waits for the turn before's work, so the
+  loop is never more than a frame ahead of the GPU and holds no more memory at the end of a
+  long run than early on (#3295: it grew by about 160 MB a second). It draws only the
   frame it captures (`ASCMEARC_DRAW_EVERY_FRAME=1`, dev only and read by `desktop.rs`, has it
   draw them all, `host::Draw::Every`: `cargo xtask bench-frames` sets it). So a capture
   without `--freeze-time` is taken with the visual clock barely moved, however many frames it
