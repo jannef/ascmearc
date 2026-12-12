@@ -132,6 +132,7 @@ pub use sensed::Sensed;
 pub use shop::{Sale, ShopView};
 pub use view::PerceptionView;
 
+pub(crate) use seeing::Found;
 use seeing::{Los, Seeing};
 use seen::allies_of;
 
@@ -328,39 +329,68 @@ fn stained(v: &Viewing, seeing: &Seeing, stains: &BTreeMap<Pos, Stain>) -> Vec<P
 /// placed it (`world/turn/hearing.rs`).
 fn heard(
     v: &Viewing,
-    seeing: &Seeing,
+    sight: &Window<Sight>,
     concealed: &[crate::world::Concealed],
 ) -> Vec<PerceivedSound> {
     let viewer = v.viewer;
     let hidden = |p: Pos| {
         p != viewer
-            && (seeing.sight.get(p) == Some(&Sight::Hidden) || concealed.iter().any(|c| c.pos == p))
+            && (sight.get(p) == Some(&Sight::Hidden) || concealed.iter().any(|c| c.pos == p))
     };
     noise::perceive(&v.state.player().heard, hidden)
+}
+
+/// What every step reads, made for the player of `state` with `talents`, `eye`, and `sky`.
+fn viewing<'a>(
+    state: &'a WorldState,
+    content: &'a Content,
+    talents: &'a TalentMods,
+    eye: VisionProfile,
+    sky: Option<Sky>,
+) -> Viewing<'a> {
+    let level = state.current();
+    Viewing {
+        state,
+        content,
+        level,
+        viewer: state.player().pos,
+        talents,
+        eye,
+        sky,
+        // On the overworld, daylight (and moonlight, and rain) sets how far one sees; light
+        // does not matter.
+        overworld: level.record.kind == LevelKind::Overworld,
+    }
 }
 
 impl Perception {
     /// Computes what the player perceives on their current level: line of sight, light, and
     /// visibility. Light masks come from (and are added to) `lights`.
+    pub(crate) fn compute(state: &WorldState, content: &Content, lights: &mut LightCache) -> Self {
+        Self::look(state, content, lights).0
+    }
+
+    /// [`Perception::compute`], and what its creatures step read of the cells seen, for
+    /// [`Perception::see_actors_again`].
     ///
     /// The steps, in order: line of sight (`seeing.rs`), light on the cells in it
     /// (`lighting.rs`), the cells seen by that light, light on the wall faces seen, the walls
-    /// seen by it, then the creatures seen (`actors.rs`), and the zones, blood, char, and sounds.
-    pub(crate) fn compute(state: &WorldState, content: &Content, lights: &mut LightCache) -> Self {
+    /// seen by it, the zones, blood, char, music, and the level below; then what depends on the
+    /// actors ([`Perception::see_actors`]).
+    pub(crate) fn look(
+        state: &WorldState,
+        content: &Content,
+        lights: &mut LightCache,
+    ) -> (Self, Found) {
         let level = state.current();
         let talents = state.player().talent_mods(content);
-        let v = Viewing {
+        let v = viewing(
             state,
             content,
-            level,
-            viewer: state.player().pos,
-            talents: &talents,
-            eye: state.eyes(content),
-            sky: state.sky(content),
-            // On the overworld, daylight (and moonlight, and rain) sets how far one sees; light
-            // does not matter.
-            overworld: level.record.kind == LevelKind::Overworld,
-        };
+            &talents,
+            state.eyes(content),
+            state.sky(content),
+        );
         let los = seeing::line_of_sight(&v);
         let mut lighting = lighting::light(&v, &los, lights);
         let mut seeing = Seeing::see(&v, &los, &lighting.light, lights);
@@ -368,56 +398,107 @@ impl Perception {
         seeing.see_walls(&v, &los, &lighting.light);
         let flash_bounce = lighting.flash_bounce(&seeing);
         let sources = lighting.sources(&seeing);
-        let seen = actors::seen(&v, &seeing, &lighting.light, lights);
         let zones = zones_seen(&v, &los, &seeing);
         // Blood and char: on an open cell in sight; on a wall, where a stained face is seen.
         let blood = stained(&v, &seeing, &level.blood);
         let scorch = stained(&v, &seeing, &level.scorch);
-        let sounds = heard(&v, &seeing, &seen.concealed);
         let played = played::played(&v, &seeing);
         let below = below::see(&v, &seeing);
-        let sensed = sensed::sensed(&v, &seeing, &seen.disguises);
         // The player feels the air where they stand: fixed underground, the weather's under the
         // open sky, and what a hot or a cold room adds.
         let temperature = state.temperature_at(level, content, state.time, v.viewer);
-        Self {
+        let Seeing {
+            sight,
+            visible_cells,
+            dazzled,
+            scented,
+            by_eye,
+            bond_known,
+            ..
+        } = seeing;
+        let found = Found {
+            scented,
+            by_eye,
+            bond_known,
+        };
+        let mut perception = Self {
             viewer: v.viewer,
             eye: v.eye,
             ambient: lighting.ambient,
-            sky: v.sky,
+            sky: v.sky.clone(),
             temperature,
             base: lighting.base,
             flash_bounce,
-            sight: seeing.sight,
-            visible_cells: seeing.visible_cells,
+            sight,
+            visible_cells,
             light: lighting.light,
             sources,
-            actors: seen.actors,
-            gear: seen.gear,
-            effects: seen.effects,
-            sounds,
+            actors: Vec::new(),
+            gear: Vec::new(),
+            effects: Vec::new(),
+            sounds: Vec::new(),
             played,
             blood,
             scorch,
-            images: seen.images,
-            dazzled: seeing.dazzled,
-            averted: seen.averted,
-            disguises: seen.disguises,
-            concealed: seen.concealed,
-            reached: seen.reached,
-            draught: seen.draught,
+            images: Vec::new(),
+            dazzled,
+            averted: false,
+            disguises: Vec::new(),
+            concealed: Vec::new(),
+            reached: Vec::new(),
+            draught: false,
             zones,
-            allies: allies_of(state, content),
-            ally_ailments: crate::heal::of_allies(&crate::world::allies_beside(state), content),
-            kept_beside: (crate::world::allies_beside(state).into_iter())
-                .filter(|(_, a)| a.kept().is_some() || a.escorting().is_some())
-                .map(|(d, _)| d)
-                .collect(),
-            escort_beside: (crate::world::allies_beside(state).into_iter())
-                .any(|(_, a)| a.escorting().is_some()),
+            allies: Vec::new(),
+            ally_ailments: Vec::new(),
+            kept_beside: Vec::new(),
+            escort_beside: false,
             below,
-            sensed,
-        }
+            sensed: Vec::new(),
+        };
+        perception.see_actors(&v, &found, lights);
+        (perception, found)
+    }
+
+    /// The second pass of a turn's snapshot, after the player's look changed whom they have
+    /// noticed (`World::look_round`): the creatures seen and all that depends on them made
+    /// again, over the cells, light, and the rest the first pass (`found`) found, which the
+    /// look does not change.
+    pub(crate) fn see_actors_again(
+        &mut self,
+        state: &WorldState,
+        content: &Content,
+        lights: &mut LightCache,
+        found: &Found,
+    ) {
+        let talents = state.player().talent_mods(content);
+        let v = viewing(state, content, &talents, self.eye, self.sky.clone());
+        self.see_actors(&v, found, lights);
+    }
+
+    /// The steps that depend on the actors: the creatures seen (`actors.rs`), the sounds placed
+    /// on the cells of the unseen, what Sense finds, and the player's allies.
+    fn see_actors(&mut self, v: &Viewing, found: &Found, lights: &mut LightCache) {
+        let (state, content) = (v.state, v.content);
+        let seen = actors::seen(v, &self.sight, found, &self.light, lights);
+        self.sounds = heard(v, &self.sight, &seen.concealed);
+        self.sensed = sensed::sensed(v, &self.sight, &seen.disguises);
+        self.actors = seen.actors;
+        self.gear = seen.gear;
+        self.effects = seen.effects;
+        self.images = seen.images;
+        self.averted = seen.averted;
+        self.disguises = seen.disguises;
+        self.concealed = seen.concealed;
+        self.reached = seen.reached;
+        self.draught = seen.draught;
+        self.allies = allies_of(state, content);
+        let beside = crate::world::allies_beside(state);
+        self.ally_ailments = crate::heal::of_allies(&beside, content);
+        self.kept_beside = (beside.iter())
+            .filter(|(_, a)| a.kept().is_some() || a.escorting().is_some())
+            .map(|(d, _)| *d)
+            .collect();
+        self.escort_beside = beside.iter().any(|(_, a)| a.escorting().is_some());
     }
 
     /// The perception without its flash bounce, and the flash bounce (a test's comparison).
