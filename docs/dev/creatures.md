@@ -538,10 +538,16 @@ key's text, so draw labels, saves, and hashes hold the bytes a `String` gave. Th
 every actor leaves empty (a form, allies, factions and alignments set by a level, diseases and stat
 damage, resources, talents and boons, talk, the uniques' counters, ...) sit in one `Rare` block
 behind `Actor::rare` (`world/turn/actor_rare.rs`, #3271): `None` while all are empty, so a creature
-is 416 bytes, not 992 (computed: 360 for the rest, and the 56-byte `Mind`). The mind (where it last
+is 416 bytes, not 992 (computed: 360 for the rest, and the 56-byte `Mind`), and 376 with the bulk fields below packed. The mind (where it last
 saw a foe, a noise, its post) stays inline: a fight reads and writes it for every creature in it
 each turn, and behind the pointer it cost the delf benchmark about 1.5 % a turn (measured on Linux, #3341).
-`frozen_at` stays inline too: nearly every creature of a stored square holds one. `rare()` reads
+`frozen_at` stays inline too: nearly every creature of a stored square holds one. The bulk fields
+are packed (#3354), each saving as before: a `GameTime` keeps one second unused, so an
+`Option<GameTime>` is 8 bytes; a patrol route (`world/turn/patrol.rs`) of up to 21 steps is three
+bits a step in one word beside its length and next step (16 bytes, no allocation; longer routes
+from level data are boxed); `Equipment` is one boxed list of slots and positions (empty, no
+allocation, for a creature that wears nothing); and an `ActorKey` keeps the second and the
+counter in one word (24 bytes). `rare()` reads
 them (the empty block when there is none); `rare_mut()` writes them, making the block on the first
 write and dropping it when a write leaves every field empty, so no actor holds an empty block (a
 debug assertion after every action checks it); `rare_held_mut()` changes a field already set in

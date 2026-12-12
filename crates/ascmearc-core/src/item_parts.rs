@@ -15,13 +15,14 @@
 //! ([`ObjectDef::made_of`]).
 
 use crate::content::{Content, Cutting, MAX_OBJECT_PARTS, MaterialId, ObjectDef, Part, PartId};
+use crate::ident::Ident;
 use serde::{Deserialize, Serialize};
 
 /// A gem's size and cut, by their ids in `data/gems.toml`, as a stack saves them.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct GemCut {
-    pub size: String,
-    pub cut: String,
+    pub size: Ident,
+    pub cut: Ident,
 }
 
 /// One part of an item that differs from its base item's.
@@ -29,9 +30,9 @@ pub struct GemCut {
 pub struct ItemPart {
     /// What part it is: a part id in `data/parts.toml` (`pommel`); `None` for the main part.
     #[serde(default)]
-    pub part: Option<String>,
+    pub part: Option<Ident>,
     /// What it is made of: a material id.
-    pub of: String,
+    pub of: Ident,
     /// A gem's size and cut (a part of a gem material has one, any other none).
     #[serde(default)]
     pub gem: Option<GemCut>,
@@ -44,11 +45,11 @@ impl ItemPart {
             .gems()
             .expect("gems are cut only with data/gems.toml");
         Self {
-            part: part.map(|p| content.part_defs()[usize::from(p.0)].id.clone()),
-            of: content.material(gem).id.clone(),
+            part: part.map(|p| Ident::new(&content.part_defs()[usize::from(p.0)].id)),
+            of: Ident::new(&content.material(gem).id),
             gem: Some(GemCut {
-                size: gems.size(cutting.size).id.clone(),
-                cut: gems.cut(cutting.cut).id.clone(),
+                size: Ident::new(&gems.size(cutting.size).id),
+                cut: Ident::new(&gems.cut(cutting.cut).id),
             }),
         }
     }
@@ -57,8 +58,8 @@ impl ItemPart {
     /// material than its base item (a variant, #193).
     pub fn material(content: &Content, part: Option<PartId>, material: MaterialId) -> Self {
         Self {
-            part: part.map(|p| content.part_defs()[usize::from(p.0)].id.clone()),
-            of: content.material(material).id.clone(),
+            part: part.map(|p| Ident::new(&content.part_defs()[usize::from(p.0)].id)),
+            of: Ident::new(&content.material(material).id),
             gem: None,
         }
     }

@@ -619,7 +619,7 @@ impl World {
             return;
         };
         actor.mind.post.get_or_insert(from);
-        self.state.actors.set_pos(id, to);
+        self.move_actor(id, to);
         let swapped = match seen {
             true => Msg::new(msg::talk::SWAP_PLACES)
                 .role("who", self.called_phrase(&self.state.actors[&id])),

@@ -179,10 +179,7 @@ fn a_follower_keeps_its_hit_points_and_statuses_and_hunts_on() {
         actor.hp -= 1;
         actor.mind.post = Some(Pos::new(3, 2));
         actor.mind.noise = Some(Pos::new(1, 1));
-        actor.patrol = Some(Patrol {
-            route: vec![crate::geom::Dir::E],
-            step: 0,
-        });
+        actor.patrol = Patrol::new(&[crate::geom::Dir::E]);
         actor.hp
     };
     let bleeding = w.content.status_id("bleeding").expect("bleeding");

@@ -16,6 +16,12 @@
 //!   attempt), its fires' events go back in the queue, and each actor standing in it moves on by
 //!   its own gap ([`Actor::shift`]). `frozen_at` is `None` again. Then each burnable cell beside
 //!   fire across one of its lines starts its wait (`fire.rs`, [`World::fire_across`]).
+//! - **A creature stepping in** ([`World::move_actor`], §7.3): one in focus that moves into a
+//!   frozen chunk of the ring freezes there and then, its own `frozen_at` now, and leaves the turn
+//!   under way with the energy its step left it (`schedule.rs`); it keeps its mind and route, and
+//!   the chunk's thaw moves it on by its own gap. One that changes level while frozen (a
+//!   companion left behind, coming along) arrives thawed by its gap (`World::cross_to`,
+//!   `world/levels/travel.rs`, §7.4).
 //! - **One function per timed type**, each an exhaustive destructure (`let Self { a, b } =
 //!   self;`, no `..`), so a field added to one does not compile until it is shifted here or
 //!   named as untimed ([`crate::object::Stack::shift`] is beside its private fields).
@@ -107,6 +113,41 @@ impl World {
             }
         }
         true
+    }
+
+    /// Moves actor `id` to `to` on its level (`Actors::set_pos`): the way every
+    /// move by rule within a level goes (a step, a stride, a drive, a teleport, a swap), arrivals
+    /// and the player's being put somewhere aside. One that crosses into a frozen chunk freezes
+    /// there and then, at its own moment (§7.3, `frozen_at`); it keeps its energy, mind, and
+    /// route, and the chunk's thaw moves it on by its own gap. Where it stood, if it is anywhere.
+    pub(in crate::world) fn move_actor(&mut self, id: ActorId, to: Pos) -> Option<Pos> {
+        let from = self.state.actors.set_pos(id, to)?;
+        // Within a chunk (every step but one in 120), nothing more to ask.
+        if Chunk::of(from) != Chunk::of(to) {
+            self.stepped_in(id, to);
+        }
+        Some(from)
+    }
+
+    /// Actor `id`, just come onto `to` from another chunk, freezes if that chunk is frozen
+    /// ([`World::move_actor`]); a dense level has no chunk records, and nothing freezes there.
+    #[cold]
+    fn stepped_in(&mut self, id: ActorId, to: Pos) {
+        let now = self.state.time;
+        let Some(actor) = self
+            .state
+            .actors
+            .get(&id)
+            .filter(|_| id != self.state.player)
+        else {
+            return;
+        };
+        let frozen = (self.state.levels.get(actor.level.as_str()))
+            .and_then(|l| l.chunks.get(&Chunk::of(to)))
+            .is_some_and(|r| r.frozen_at.is_some());
+        if let Some(actor) = self.state.actors.get_mut(&id).filter(|_| frozen) {
+            actor.frozen_at.get_or_insert(now);
+        }
     }
 
     /// The ids of the actors standing in chunk `c` of level `id`, in id order.
@@ -398,7 +439,7 @@ impl crate::world::Underneath {
 
 impl Actor {
     /// Its moments moved on by `by`, its own gap since it froze (module docs).
-    fn shift(&mut self, by: Duration) {
+    pub(in crate::world) fn shift(&mut self, by: Duration) {
         let Actor {
             id: _,
             key: _,

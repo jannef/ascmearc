@@ -45,7 +45,7 @@ pub(crate) fn judged(
     let label = format!(
         "freshness/{}/{}/{}",
         content.object(stack.object).id,
-        stack.died?.seconds(),
+        stack.died()?.seconds(),
         now.seconds() / HOUR
     );
     let told = Rng::stream(seed, &label).chance(chance as u32);

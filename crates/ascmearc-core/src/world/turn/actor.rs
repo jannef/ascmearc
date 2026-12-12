@@ -1,6 +1,7 @@
 //! Actors: the player and creatures.
 
 pub use super::actor_key::{ActorKey, Noticed, PLAYER_KEY};
+pub use super::patrol::Patrol;
 use crate::action::AttackKind;
 use crate::alignment::{Alignment, Band};
 use crate::burden::Burden;
@@ -14,7 +15,7 @@ use crate::content::{
 use crate::damage::{Protection, Resistances};
 use crate::door::{Key, Lock};
 use crate::equipment::Equipment;
-use crate::geom::{Dir, Pos};
+use crate::geom::Pos;
 use crate::hunger::Hunger;
 use crate::ident::Ident;
 use crate::magic::Mods;
@@ -47,14 +48,6 @@ impl fmt::Display for ActorId {
 pub enum ActorKind {
     Player,
     Creature,
-}
-
-/// A fixed, looping patrol route: what a creature does while no hostile is about.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Patrol {
-    pub route: Vec<Dir>,
-    /// Index of the next step to take.
-    pub step: usize,
 }
 
 /// What a creature remembers between its actions; all `None` while

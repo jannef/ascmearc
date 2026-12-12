@@ -41,54 +41,32 @@ use crate::variant;
 
 pub use crate::piece::break_up;
 use serde::{Deserialize, Serialize};
+
+mod rare;
 use std::borrow::Cow;
 
 /// Some number of one object, and what it rolled if it is magic.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+///
+/// Its object and count inline, everything else in its rare block (`object/rare.rs`): what a
+/// magic or rare item rolled (ground truth: the rules read it, presentation only through
+/// [`Stack::known_magic`]); what it is made of where it differs from its base item
+/// ([`crate::item_parts`]); a food's age, when it was made (a corpse: when its creature died),
+/// the moment it rots from ([`Stack::died`]; `None` for everything else, and for food in content
+/// that has not come into the world yet, [`crate::rot::made_at`]); a wand's charges used and what
+/// the player knows of them (`None` for a wand as it is made: full, its charges unknown;
+/// presentation reads them only through [`Stack::known_charges`]); a wand's rung on its spell's
+/// damage ladder (the spell scaling design §7.4, [`Stack::draw_wand_rung`]); a carried light's
+/// mode, kept with the item wherever it goes (`WorldState::carried_light`); what an anvil's work
+/// has done to it (Temper; [`Worked`]), or the make of a stack of ammunition (a worked item is
+/// like no other and never stacks, but for ammunition of one make); and the scars a unique with
+/// the Scars power took from its wearers' critical hits ([`crate::magic::scars`]).
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Stack {
     pub object: ObjectId,
     /// At least 1; always 1 for objects that do not stack.
     pub count: u32,
-    /// What a magic or rare item rolled (boxed: most stacks have none). Ground truth: the rules
-    /// read it, presentation only through [`Stack::known_magic`].
-    #[serde(default)]
-    magic: Option<Box<Magic>>,
-    /// What it is made of where it differs from its base item ([`crate::item_parts`]): a loose
-    /// gem's gem, a gem it was set with. Boxed: most stacks have none.
-    #[serde(default)]
-    parts: Option<Box<[ItemPart]>>,
-    /// Food: when it was made (a corpse: when its creature died), the moment it rots from (rules
-    /// and dev tools only: food does not show its age, so presentation cannot read it). `None`
-    /// for everything else, and for food in content that has not come into the world yet
-    /// ([`crate::rot::made_at`]).
-    #[serde(default)]
-    pub(crate) died: Option<GameTime>,
-    /// A wand's charges used and what the player knows of them; `None` for everything else, and for
-    /// a wand as it is made: full, its charges unknown. Ground truth: presentation reads them only
-    /// through [`Stack::known_charges`].
-    #[serde(default)]
-    charges: Option<Charges>,
-    /// A wand's rung on its spell's damage ladder (the spell
-    /// scaling design §7.4), drawn evenly in its kind's `rungs` as it is made
-    /// ([`Stack::draw_wand_rung`]); `None` for everything else. A wand without one casts at rung
-    /// 0. Ground truth: presentation reads it only through [`Stack::known_wand_rung`].
-    #[serde(default)]
-    wand_rung: Option<u8>,
-    /// A carried light's mode (a lantern unlit, lit, or hooded), kept
-    /// with the item wherever it goes; it gives light only ready in the Tool slot
-    /// (`WorldState::carried_light`). Unlit for everything else.
-    #[serde(default)]
-    light: LightMode,
-    /// What an anvil's work has done to it (Temper; [`Worked`]), or the make of a stack of
-    /// ammunition as found or fletched; `None` for an item no one has worked. Boxed: most stacks
-    /// have none. A worked item is like no other and never stacks, but for ammunition of one
-    /// make. Its attempts are ground truth, for the rules and the dev dump.
-    #[serde(default)]
-    worked: Option<Box<Worked>>,
-    /// The scars a unique with the Scars power took from its wearers' critical hits
-    /// ([`crate::magic::scars`]); `None` for every other item, and for one unscarred.
-    #[serde(default)]
-    scars: Option<Box<Scars>>,
+    /// The fields most stacks leave empty (`object/rare.rs`); `None` while every one is.
+    rare: Option<Box<rare::Rare>>,
 }
 
 /// The mode of a carried light ([`Stack`]'s `light`): what `u`, the
@@ -137,14 +115,7 @@ impl Stack {
         Self {
             object,
             count,
-            magic: None,
-            parts: None,
-            died: None,
-            charges: None,
-            wand_rung: None,
-            light: LightMode::Unlit,
-            worked: None,
-            scars: None,
+            rare: None,
         }
     }
 
@@ -154,9 +125,22 @@ impl Stack {
 
     /// A corpse, `object`, of a creature that died at `died`.
     pub fn corpse(object: ObjectId, died: GameTime) -> Self {
-        Self {
-            died: Some(died),
-            ..Self::new(object, 1)
+        let mut corpse = Self::new(object, 1);
+        corpse.set_died(Some(died));
+        corpse
+    }
+
+    /// Food: when it was made (a corpse: when its creature died), the moment it rots from (rules
+    /// and dev tools only: food does not show its age). `None` for everything else, and for food
+    /// in content that has not come into the world yet ([`crate::rot::made_at`]).
+    pub(crate) fn died(&self) -> Option<GameTime> {
+        self.rare().died
+    }
+
+    /// Sets when it was made ([`Stack::died`]).
+    pub(crate) fn set_died(&mut self, died: Option<GameTime>) {
+        if self.died() != died {
+            self.rare_mut().died = died;
         }
     }
 
@@ -164,9 +148,10 @@ impl Stack {
     /// it died, so it rots from where it froze. One destructure names every field, so a field
     /// added here does not compile until it is shifted or named as untimed.
     pub(crate) fn shift(&mut self, by: crate::time::Duration) {
-        let Self {
-            object: _,
-            count: _,
+        let Some(rare) = self.rare.as_deref_mut() else {
+            return;
+        };
+        let rare::Rare {
             magic: _,
             parts: _,
             died,
@@ -175,7 +160,7 @@ impl Stack {
             light: _,
             worked: _,
             scars: _,
-        } = self;
+        } = rare;
         if let Some(died) = died {
             *died += by;
         }
@@ -183,18 +168,15 @@ impl Stack {
 
     /// `count` of `object` that rolled `magic`.
     pub(crate) fn with_magic(object: ObjectId, count: u32, magic: Magic) -> Self {
-        Self {
-            magic: Some(Box::new(magic)),
-            ..Self::new(object, count)
-        }
+        let mut stack = Self::new(object, count);
+        stack.rare_mut().magic = Some(Box::new(magic));
+        stack
     }
 
     /// This stack made of `parts` where it differs from its base item ([`crate::item_parts`]).
-    pub fn with_parts(self, parts: Vec<ItemPart>) -> Self {
-        Self {
-            parts: Some(parts.into_boxed_slice()),
-            ..self
-        }
+    pub fn with_parts(mut self, parts: Vec<ItemPart>) -> Self {
+        self.rare_mut().parts = Some(parts.into_boxed_slice());
+        self
     }
 
     /// One of this stack: the same object, magic, and parts.
@@ -210,44 +192,49 @@ impl Stack {
     pub(crate) fn as_known(&self) -> Self {
         let mut known = self.clone();
         if !known.is_identified() {
-            known.magic = None;
+            known.rare_mut().magic = None;
         }
         known
     }
 
     /// What it rolled, identified or not: ground truth, for the rules and dev tools.
     pub(crate) fn magic(&self) -> Option<&Magic> {
-        self.magic.as_deref()
+        self.rare().magic.as_deref()
     }
 
     /// Its magic made `magic`, or none (an enchanting recipe, `world/crafting/enchant.rs`).
     pub(crate) fn set_magic(&mut self, magic: Option<Magic>) {
-        self.magic = magic.map(Box::new);
+        if magic.is_some() || self.magic().is_some() {
+            self.rare_mut().magic = magic.map(Box::new);
+        }
     }
 
     /// What it rolled, to change (the trim, [`crate::magic::capacity::trim`]).
     pub(crate) fn magic_mut(&mut self) -> Option<&mut Magic> {
-        self.magic.as_deref_mut()
+        self.rare.as_deref_mut()?.magic.as_deref_mut()
     }
 
     /// What an anvil's work has done to it, if any: ground truth, for the rules and dev tools.
     pub(crate) fn worked(&self) -> Option<&Worked> {
-        self.worked.as_deref()
+        self.rare().worked.as_deref()
     }
 
     /// Sets what an anvil's work has done to it (`world/crafting/temper.rs`).
     pub(crate) fn set_worked(&mut self, worked: Worked) {
-        self.worked = Some(Box::new(worked));
+        self.rare_mut().worked = Some(Box::new(worked));
     }
 
     /// The scars it bears (the Scars power, [`crate::magic::scars`]), if any.
     pub fn scars(&self) -> Option<&Scars> {
-        self.scars.as_deref()
+        self.rare().scars.as_deref()
     }
 
     /// It takes one more scar of `scar` (`world/combat/struck.rs`).
     pub(crate) fn add_scar(&mut self, scar: Scar) {
-        self.scars.get_or_insert_with(Box::default).add(scar);
+        self.rare_mut()
+            .scars
+            .get_or_insert_with(Box::default)
+            .add(scar);
     }
 
     /// What its anvil work calls it, ahead of the rest of its name, whatever is identified:
@@ -262,7 +249,7 @@ impl Stack {
     pub fn attack(&self, content: &Content) -> Option<Attack> {
         let def = content.object(self.object);
         let mut attack = def.attack?;
-        if self.parts.is_some() {
+        if self.rare().parts.is_some() {
             let more = variant::dice(def, &self.parts(content), content);
             attack.damage = attack.damage.more(more);
         }
@@ -274,7 +261,7 @@ impl Stack {
 
     /// Normal, magic, rare, or unique: this the player sees at once.
     pub fn rarity(&self) -> Rarity {
-        self.magic.as_ref().map_or(Rarity::Normal, |m| m.rarity)
+        self.magic().map_or(Rarity::Normal, |m| m.rarity)
     }
 
     /// Whether it is a unique item (#1975): never harmed, never crafted, never spent.
@@ -285,7 +272,7 @@ impl Stack {
     /// Whether the player knows what it does: a normal item always, a magic or rare one once
     /// identified.
     pub fn is_identified(&self) -> bool {
-        self.magic.as_ref().is_none_or(|m| m.identified)
+        self.magic().is_none_or(|m| m.identified)
     }
 
     /// Whether it is cursed (#1754), whatever the player knows: for the rules.
@@ -304,7 +291,7 @@ impl Stack {
     /// is cursed.
     pub(crate) fn show_curse(&mut self, content: &Content) -> bool {
         let cursed = self.is_cursed(content);
-        if let Some(magic) = self.magic.as_deref_mut()
+        if let Some(magic) = self.magic_mut()
             && cursed
         {
             magic.curse_known = true;
@@ -321,39 +308,43 @@ impl Stack {
     /// (Connoisseur), if it is magic and unidentified, or a wand
     /// whose charges they do not know; returns whether it has now been carried `needed` seconds.
     pub(crate) fn carry_for(&mut self, content: &Content, seconds: u64, needed: u64) -> bool {
-        let carried = match self.magic.as_mut() {
-            Some(m) if !m.identified => &mut m.carried,
-            _ if content.object(self.object).wand.is_some() => {
-                let charges = self.charges.get_or_insert_with(Charges::default);
+        let wand = content.object(self.object).wand.is_some();
+        let add = |carried: &mut u32| {
+            let total = u64::from(*carried).saturating_add(seconds).min(needed);
+            *carried = u32::try_from(total).unwrap_or(u32::MAX);
+            total >= needed
+        };
+        match self.magic_mut() {
+            Some(m) if !m.identified => add(&mut m.carried),
+            _ if wand => {
+                let mut rare = self.rare_mut();
+                let charges = rare.charges.get_or_insert_with(Charges::default);
                 if charges.known {
                     return false;
                 }
-                &mut charges.carried
+                add(&mut charges.carried)
             }
-            _ => return false,
-        };
-        let total = u64::from(*carried).saturating_add(seconds).min(needed);
-        *carried = u32::try_from(total).unwrap_or(u32::MAX);
-        total >= needed
+            _ => false,
+        }
     }
 
     /// The charges it has left, if it is a wand: ground truth, for the rules and dev tools.
     pub(crate) fn charges_left(&self, content: &Content) -> Option<u8> {
         let wand = content.object(self.object).wand?;
-        let used = self.charges.map_or(0, |c| c.used);
+        let used = self.rare().charges.map_or(0, |c| c.used);
         Some(wand.charges.saturating_sub(used))
     }
 
     /// Whether the player knows how many charges it has left (a wand identified); true for
     /// anything that is no wand.
     pub fn charges_known(&self, content: &Content) -> bool {
-        content.object(self.object).wand.is_none() || self.charges.is_some_and(|c| c.known)
+        content.object(self.object).wand.is_none() || self.rare().charges.is_some_and(|c| c.known)
     }
 
     /// The charges it has left, if it is a wand whose charges the player knows: all
     /// presentation may know of them.
     pub fn known_charges(&self, content: &Content) -> Option<u8> {
-        (self.charges.is_some_and(|c| c.known))
+        (self.rare().charges.is_some_and(|c| c.known))
             .then(|| self.charges_left(content))
             .flatten()
     }
@@ -362,12 +353,13 @@ impl Stack {
     /// pile, a kit, each from the stream it already draws from): evenly in its kind's `rungs`,
     /// one draw of `rng` (none when the range is one rung). Anything else draws nothing.
     pub(crate) fn draw_wand_rung(&mut self, content: &Content, rng: &mut Rng) {
-        if self.wand_rung.is_some() {
+        if self.rare().wand_rung.is_some() {
             return;
         }
         if let Some(wand) = content.object(self.object).wand {
             let (lo, hi) = (i32::from(wand.min_rung), i32::from(wand.max_rung));
-            self.wand_rung = Some(u8::try_from(rng.range(lo, hi)).unwrap_or(wand.min_rung));
+            self.rare_mut().wand_rung =
+                Some(u8::try_from(rng.range(lo, hi)).unwrap_or(wand.min_rung));
         }
     }
 
@@ -375,7 +367,7 @@ impl Stack {
     /// before rungs were drawn): ground truth, for the rules and dev tools.
     pub(crate) fn wand_rung(&self, content: &Content) -> Option<u8> {
         content.object(self.object).wand?;
-        Some(self.wand_rung.unwrap_or(0))
+        Some(self.rare().wand_rung.unwrap_or(0))
     }
 
     /// Its rung, if it is a wand whose type the player knows (the rung comes with the type):
@@ -388,7 +380,8 @@ impl Stack {
 
     /// Uses up one of its charges (a wand with one left).
     pub(crate) fn use_charge(&mut self) {
-        let charges = self.charges.get_or_insert_with(Charges::default);
+        let mut rare = self.rare_mut();
+        let charges = rare.charges.get_or_insert_with(Charges::default);
         charges.used = charges.used.saturating_add(1);
     }
 
@@ -398,13 +391,16 @@ impl Stack {
         if self.charges_known(content) {
             return false;
         }
-        self.charges.get_or_insert_with(Charges::default).known = true;
+        self.rare_mut()
+            .charges
+            .get_or_insert_with(Charges::default)
+            .known = true;
         true
     }
 
     /// Identifies it; returns whether there was anything to learn.
     pub(crate) fn identify(&mut self) -> bool {
-        match self.magic.as_mut() {
+        match self.magic_mut() {
             Some(m) if !m.identified => {
                 m.identified = true;
                 true
@@ -416,7 +412,7 @@ impl Stack {
     /// Forgets what it is (a prayer's Muddled): an identified magic
     /// item is unidentified again, and what carrying it taught is lost. Whether it was known.
     pub(crate) fn forget(&mut self) -> bool {
-        match self.magic.as_mut() {
+        match self.magic_mut() {
             Some(m) if m.identified => {
                 m.identified = false;
                 m.carried = 0;
@@ -433,12 +429,12 @@ impl Stack {
         let def = content.object(self.object);
         let each = match (self.gem(content), content.gems()) {
             (Some((_, cutting)), Some(gems)) => u64::from(gems.size(cutting.size).weight),
-            _ if self.parts.is_some() => {
+            _ if self.rare().parts.is_some() => {
                 u64::from(variant::weight(def, &self.parts(content), content))
             }
             _ => u64::from(def.weight),
         } * u64::from(crate::piece::unit(content, def, self));
-        let lighter = match self.magic {
+        let lighter = match self.magic() {
             Some(_) => Mods::local(self, content).get(Effect::Weight),
             None => 0,
         };
@@ -449,7 +445,7 @@ impl Stack {
     /// [`Stack::base_protection`]), plus what a Protection affix adds (the one reader of that
     /// effect; rules only, as the player knows it only once identified).
     pub(crate) fn protection(&self, content: &Content) -> i32 {
-        let more = match self.magic.is_some() || self.worked.is_some() {
+        let more = match self.magic().is_some() || self.worked().is_some() {
             true => Mods::local(self, content).get(Effect::Protection),
             false => 0,
         };
@@ -461,7 +457,7 @@ impl Stack {
     /// hidden: the item description shows it.
     pub fn base_protection(&self, content: &Content) -> i32 {
         let def = content.object(self.object);
-        match self.parts {
+        match self.rare().parts {
             Some(_) => variant::protection(def, &self.parts(content), content),
             None => def.protection,
         }
@@ -471,7 +467,7 @@ impl Stack {
     /// weight ([`variant::attack_cost`]); `None` for what has no cost of its own.
     pub fn attack_cost(&self, content: &Content) -> Option<u32> {
         let def = content.object(self.object);
-        match self.parts {
+        match self.rare().parts {
             Some(_) => variant::attack_cost(def, &self.parts(content), content),
             None => def.attack_cost,
         }
@@ -485,7 +481,7 @@ impl Stack {
         if def.kind != Some(crate::content::ItemKind::Shield) {
             return None;
         }
-        let grams = match self.parts {
+        let grams = match self.rare().parts {
             Some(_) => variant::weight(def, &self.parts(content), content),
             None => def.weight,
         };
@@ -512,7 +508,7 @@ impl Stack {
     /// What it is made of where it differs from its base item, as saved: its own parts
     /// ([`crate::item_parts`]), if any. Materials are not hidden.
     pub fn own_parts(&self) -> Option<&[ItemPart]> {
-        self.parts.as_deref()
+        self.rare().parts.as_deref()
     }
 
     /// What it is made of, part by part, the main part first:
@@ -520,7 +516,7 @@ impl Stack {
     /// not hidden: the player sees them, identified or not.
     pub fn parts<'a>(&self, content: &'a Content) -> Cow<'a, [Part]> {
         let base = &content.object(self.object).parts;
-        match &self.parts {
+        match &self.rare().parts {
             Some(own) => Cow::Owned(item_parts::resolve(base, own, content)),
             None => Cow::Borrowed(base),
         }
@@ -599,7 +595,7 @@ impl Stack {
         }
         let object = Phrase::id(format!("object:{}", def.id));
         let material = |m: MaterialId| Word::id(format!("material:{}", content.material(m).id));
-        if self.parts.is_none() {
+        if self.rare().parts.is_none() {
             // The ore is one object for every metal: its own (iron) is said too, as another's is,
             // where a language's word for it names no metal ("malmikimpale").
             if content.mining().is_some_and(|m| m.ore == self.object) {
@@ -638,7 +634,7 @@ impl Stack {
     /// [`variant::color`]).
     pub fn fg(&self, content: &Content) -> Rgb {
         let def = content.object(self.object);
-        if self.parts.is_none() {
+        if self.rare().parts.is_none() {
             return def.fg;
         }
         let gem_color = || {
@@ -676,7 +672,7 @@ impl Stack {
         let made = self.made_phrase(content);
         let (word, count, magic) = (self.worked_word(), self.count, self.magic());
         let phrase = name::phrase(made, word, count, magic, (known, cursed), content);
-        match self.light.word() {
+        match self.rare().light.word() {
             Some(mode) => phrase.note(name::tag(mode)),
             None => phrase,
         }
@@ -684,12 +680,14 @@ impl Stack {
 
     /// Its mode, if it is a carried light (a lantern: unlit, lit, or hooded); unlit otherwise.
     pub fn light_mode(&self) -> LightMode {
-        self.light
+        self.rare().light
     }
 
     /// Sets its mode (`World::use_tool`): only a carried light has one.
     pub(crate) fn set_light_mode(&mut self, mode: LightMode) {
-        self.light = mode;
+        if mode != self.light_mode() {
+            self.rare_mut().light = mode;
+        }
     }
 
     /// What it is called as the player knows it, without an article or count: "long sword",
@@ -758,40 +756,44 @@ impl Stack {
                 Some(own) => item_parts::check(def, own, content).is_ok(),
                 None => !loose,
             }
-            && self.died.is_some() == def.food.is_some()
-            && (self.charges).is_none_or(|c| def.wand.is_some_and(|w| c.used <= w.charges))
-            && (self.wand_rung.is_none() || def.wand.is_some())
-            && (self.light.is_unlit() || def.carried_light.is_some())
+            && self.died().is_some() == def.food.is_some()
+            && (self.rare().charges).is_none_or(|c| def.wand.is_some_and(|w| c.used <= w.charges))
+            && (self.rare().wand_rung.is_none() || def.wand.is_some())
+            && (self.rare().light.is_unlit() || def.carried_light.is_some())
             && (self.worked()).is_none_or(|w| {
                 (self.count == 1 || crate::magic::worked::ammunition(def)) && w.is_valid(def)
             })
-            && (self.scars.is_none() || self.is_unique())
+            && (self.scars().is_none() || self.is_unique())
     }
 
     /// The same goods as `other`: the same object made the same way, and as worked at an anvil
     /// (what a shop's bill counts by, whatever the magic or age).
     pub fn same_goods(&self, other: &Stack) -> bool {
-        self.object == other.object && self.parts == other.parts && self.worked == other.worked
+        self.object == other.object
+            && self.rare().parts == other.rare().parts
+            && self.rare().worked == other.rare().worked
     }
 
     /// `count` of these goods as a shop's bill counts them: the object, what it is made of, and
     /// what an anvil has done to it, without magic or age.
     pub(crate) fn goods(&self, count: u32) -> Stack {
-        Stack {
-            parts: self.parts.clone(),
-            worked: self.worked.clone(),
-            ..Stack::new(self.object, count)
+        let mut goods = Stack::new(self.object, count);
+        if self.rare().parts.is_some() || self.worked().is_some() {
+            let mut rare = goods.rare_mut();
+            rare.parts = self.rare().parts.clone();
+            rare.worked = self.rare().worked.clone();
         }
+        goods
     }
 
     /// `count` of it as a shop's bill keeps it (#1709): its goods with its magic as the player
     /// knew it when it was taken, which the bill is priced by.
     pub(crate) fn bill_line(&self, count: u32) -> Stack {
         let mut line = self.goods(count);
-        line.magic = self.magic.clone().map(|mut m| {
+        line.set_magic(self.magic().cloned().map(|mut m| {
             m.carried = 0;
             m
-        });
+        }));
         line
     }
 
@@ -892,13 +894,13 @@ pub fn phrase_with(
 /// arrows Fine arrows, never plain or Marvellous ones ([`crate::magic::worked::ammunition`]).
 fn join(stacks: &mut [Stack], stack: &Stack, content: &Content) -> Option<usize> {
     let def = content.object(stack.object);
-    if !def.stackable || (stack.worked.is_some() && !crate::magic::worked::ammunition(def)) {
+    if !def.stackable || (stack.worked().is_some() && !crate::magic::worked::ammunition(def)) {
         return None;
     }
-    let at = (stacks.iter()).position(|s| s.same_goods(stack) && s.magic == stack.magic)?;
+    let at = (stacks.iter()).position(|s| s.same_goods(stack) && s.magic() == stack.magic())?;
     let same = &mut stacks[at];
     same.count += stack.count;
-    same.died = oldest(same.died, stack.died);
+    same.set_died(oldest(same.died(), stack.died()));
     Some(at)
 }
 
@@ -928,6 +930,124 @@ pub fn add_to_inventory_at(inventory: &mut Vec<Stack>, stack: Stack, content: &C
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A stack keeps its object and count inline and every field most stacks leave empty behind
+    /// one pointer (#3354): 16 bytes, where it was 80.
+    #[test]
+    fn a_stack_keeps_its_rare_fields_behind_one_pointer() {
+        assert!(std::mem::size_of::<Stack>() <= 16);
+    }
+
+    /// A stack as every field inline saved it (#3354): the fields in that order.
+    #[derive(Serialize)]
+    struct Old {
+        object: ObjectId,
+        count: u32,
+        magic: Option<Box<Magic>>,
+        parts: Option<Box<[ItemPart]>>,
+        died: Option<GameTime>,
+        charges: Option<Charges>,
+        wand_rung: Option<u8>,
+        light: LightMode,
+        worked: Option<Box<Worked>>,
+        scars: Option<Box<Scars>>,
+    }
+
+    /// A stack with every rare field set saves the bytes and the text its fields inline wrote,
+    /// and reads back as itself; a plain one holds no block.
+    #[test]
+    fn a_stack_saves_every_field_as_before() {
+        let magic = Magic {
+            rarity: Rarity::Rare,
+            level: 12,
+            affixes: vec![crate::magic::Affix {
+                id: "sharp".into(),
+                tier: 2,
+                value: 3,
+            }],
+            name: Some("Grim Bite".into()),
+            identified: true,
+            carried: 5,
+            curse_known: false,
+            unique: Some("the_one".into()),
+        };
+        let part = ItemPart {
+            part: Some("pommel".into()),
+            of: "ruby".into(),
+            gem: Some(crate::item_parts::GemCut {
+                size: "large".into(),
+                cut: "brilliant".into(),
+            }),
+        };
+        let charges = Charges {
+            used: 2,
+            known: true,
+            carried: 9,
+        };
+        let worked = Worked {
+            attempts: 1,
+            ..Worked::default()
+        };
+        let scars = Scars {
+            armour: 1,
+            max_hp: 0,
+            toughness: 2,
+        };
+        let mut stack = Stack::new(ObjectId(4), 3);
+        {
+            let mut rare = stack.rare_mut();
+            rare.magic = Some(Box::new(magic.clone()));
+            rare.parts = Some(vec![part.clone()].into_boxed_slice());
+            rare.died = Some(GameTime::from_seconds(77));
+            rare.charges = Some(charges);
+            rare.wand_rung = Some(1);
+            rare.light = LightMode::Hooded;
+            rare.worked = Some(Box::new(worked.clone()));
+            rare.scars = Some(Box::new(scars));
+        }
+        let old = Old {
+            object: ObjectId(4),
+            count: 3,
+            magic: Some(Box::new(magic)),
+            parts: Some(vec![part].into_boxed_slice()),
+            died: Some(GameTime::from_seconds(77)),
+            charges: Some(charges),
+            wand_rung: Some(1),
+            light: LightMode::Hooded,
+            worked: Some(Box::new(worked)),
+            scars: Some(Box::new(scars)),
+        };
+        let bytes = postcard::to_allocvec(&stack).expect("writes");
+        assert_eq!(bytes, postcard::to_allocvec(&old).expect("writes"));
+        assert_eq!(postcard::from_bytes::<Stack>(&bytes).expect("reads"), stack);
+        let json = serde_json::to_string(&stack).expect("writes");
+        assert_eq!(json, serde_json::to_string(&old).expect("writes"));
+        assert_eq!(serde_json::from_str::<Stack>(&json).expect("reads"), stack);
+        let plain: Stack = serde_json::from_str(r#"{"object":4,"count":1}"#).expect("reads");
+        assert!(plain.rare.is_none());
+        assert_eq!(plain, Stack::one(ObjectId(4)));
+    }
+
+    /// A write that leaves every rare field empty drops the block: no stack holds an empty one.
+    #[test]
+    fn emptying_the_rare_fields_drops_the_block() {
+        let mut stack = Stack::one(ObjectId(1));
+        stack.set_light_mode(LightMode::Lit);
+        assert!(stack.rare.is_some());
+        stack.set_light_mode(LightMode::Unlit);
+        assert!(stack.rare.is_none());
+        stack.set_died(Some(GameTime::EPOCH));
+        stack.set_died(None);
+        assert_eq!(stack, Stack::one(ObjectId(1)));
+        assert!(stack.rare.is_none());
+    }
+
+    /// An item's parts and affixes name their ids by pointer, with no text of their own (#3354).
+    #[test]
+    fn item_ids_are_pointers() {
+        assert!(std::mem::size_of::<ItemPart>() <= 32);
+        assert!(std::mem::size_of::<crate::magic::Affix>() <= 16);
+    }
 
     fn content() -> Content {
         Content::builtin().expect("built-in content")
@@ -992,9 +1112,10 @@ mod tests {
     #[test]
     fn food_joins_whatever_its_age_and_keeps_the_oldest() {
         let c = content();
-        let made = |count, hour: u64| Stack {
-            died: Some(GameTime::from_seconds(hour * 3600)),
-            ..stack(&c, "bread", count)
+        let made = |count, hour: u64| {
+            let mut bread = stack(&c, "bread", count);
+            bread.set_died(Some(GameTime::from_seconds(hour * 3600)));
+            bread
         };
         let mut inventory = vec![made(2, 10)];
         add_to_inventory(&mut inventory, made(1, 4), &c);

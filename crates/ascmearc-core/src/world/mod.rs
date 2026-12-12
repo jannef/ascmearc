@@ -1031,7 +1031,7 @@ impl World {
         };
         let mut player = Actor {
             id: ActorId(0),
-            key: ActorKey::Player,
+            key: ActorKey::PLAYER,
             kind: ActorKind::Player,
             creature: player_creature,
             level: Ident::new(&start_id),

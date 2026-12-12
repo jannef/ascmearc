@@ -14,6 +14,7 @@ mod glare;
 pub(in crate::world) mod hash;
 mod hearing;
 pub(in crate::world) mod level;
+pub(in crate::world) mod patrol;
 mod perceive;
 pub(in crate::world) mod phrase;
 pub(in crate::world) mod record;
@@ -32,6 +33,7 @@ cfg_if! {
         mod actor_save_tests;
         mod anchor_tests;
         mod cost_tests;
+        mod crossing_tests;
         mod crowd_tests;
         mod focus_tests;
         mod freeze_tests;

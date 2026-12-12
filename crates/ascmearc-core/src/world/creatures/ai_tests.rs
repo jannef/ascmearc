@@ -680,10 +680,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             creature,
             level: "search".into(),
             pos: Pos::new(4, 1),
-            patrol: Some(Patrol {
-                route: vec![Dir::E, Dir::E, Dir::W, Dir::W],
-                step: 0,
-            }),
+            patrol: Patrol::new(&[Dir::E, Dir::E, Dir::W, Dir::W]),
             energy: 0,
             heard: Vec::new(),
             mind: Mind {

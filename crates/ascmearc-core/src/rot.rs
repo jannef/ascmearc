@@ -63,7 +63,7 @@ impl Stage {
 /// without `data/hunger.toml` (food does not rot then).
 pub(crate) fn stage(content: &Content, stack: &Stack, now: GameTime) -> Option<Stage> {
     content.hunger()?;
-    let made = stack.died?;
+    let made = stack.died()?;
     let food = content.object(stack.object).food?;
     Some(food.stage(now.since(made)))
 }
@@ -71,7 +71,7 @@ pub(crate) fn stage(content: &Content, stack: &Stack, now: GameTime) -> Option<S
 /// When `stack` has rotted away (`None` as for [`stage`], and for food that lasts for ever).
 pub(crate) fn gone_at(content: &Content, stack: &Stack) -> Option<GameTime> {
     content.hunger()?;
-    let made = stack.died?;
+    let made = stack.died()?;
     Some(made + content.object(stack.object).food?.lasts?)
 }
 
@@ -84,8 +84,8 @@ pub(crate) fn made_at<'a>(
     now: GameTime,
 ) {
     for stack in stacks {
-        if stack.died.is_none() && content.object(stack.object).food.is_some() {
-            stack.died = Some(now);
+        if stack.died().is_none() && content.object(stack.object).food.is_some() {
+            stack.set_died(Some(now));
         }
     }
 }
