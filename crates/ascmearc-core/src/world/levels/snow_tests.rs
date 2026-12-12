@@ -18,7 +18,7 @@ use std::sync::{Arc, LazyLock};
 
 /// An open field under the sky: grass, forest floor, marsh, thin ice, and a roofed floor,
 /// walled in by stone that digging breaks.
-const FIELD: &str = r#"
+const FIELD: &str = r##"
 name = "Snowfield"
 kind = "outdoor"
 map = '''
@@ -35,10 +35,10 @@ map = '''
 "i" = "thin_ice"
 "r" = "flagged_floor"
 "@" = { terrain = "grass", spawn = "player" }
-"#;
+"##;
 
 /// A cellar: no sky.
-const CELLAR: &str = r#"
+const CELLAR: &str = r##"
 name = "Cellar"
 map = '''
 ###
@@ -48,7 +48,7 @@ map = '''
 [legend]
 "#" = "wall"
 "@" = { terrain = "floor", spawn = "player" }
-"#;
+"##;
 
 /// A climate that is −10 °C at every moment and always pours: it snows heavily from the middle
 /// of the first month (the season's start, every month being as warm) on.
