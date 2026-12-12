@@ -268,4 +268,10 @@ impl crate::world::World {
     pub(crate) fn worker_took(&self) -> usize {
         self.worker.took()
     }
+
+    /// What the worker is asked for now, first first (tests).
+    #[cfg(test)]
+    pub(in crate::world) fn worker_asked(&self) -> Vec<Key> {
+        self.worker.asked.clone()
+    }
 }
