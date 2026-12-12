@@ -128,11 +128,11 @@ fn a_stored_square_coming_back_takes_its_base_from_the_worker() {
 
 /// How many actions ahead of its commit the worker must have been asked for a square: the
 /// anchor's move, past the edge of its square, makes or loads back up to 9 squares (a diagonal
-/// one), committed one an action from the move on, the last 8 actions after the first. Measured
-/// in release, a square takes the worker about 9 ms against a walking turn of about 1 ms (a run,
-/// the bench's walk): about 90 actions for 10 squares by the last commit, 80 before the first, so
-/// a walk at machine speed does not wait on the worker after the arrival (#3413).
-const LEAD: usize = 80;
+/// one), committed one an action from the move on. Measured in release, a square takes the worker
+/// about 9 ms against a walking turn of about 1 ms (a run, the bench's walk): about 80 actions
+/// for a diagonal move's squares, and 79 is as early as a player in the middle of the anchor's
+/// square can be asked from (#3413).
+const LEAD: usize = 79;
 
 /// Walks from the middle of the anchor's chunk one cell an action by `(dx, dy)`, past the
 /// anchor's move into the next chunk and on until that move's ring is committed, the arrival's
@@ -149,7 +149,8 @@ fn leads_walking(dx: i32, dy: i32) -> Vec<(Chunk, usize)> {
     let made = |w: &World| -> Vec<Chunk> { w.state.current().chunks.keys().copied().collect() };
     let key = |w: &World, c: Chunk| {
         let square = w.content.surface_square(&w.state.campaign, c);
-        (w.state.campaign.clone(), w.state.seed, square.expect("a square"))
+        let square = square.expect("a square");
+        (w.state.campaign.clone(), w.state.seed, square)
     };
     let start = middle(a);
     // Asked since the end of which action, by square.

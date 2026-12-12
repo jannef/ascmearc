@@ -317,12 +317,12 @@ impl World {
 
 /// How near the edge of the anchor's square, in cells, the player is when the worker is asked for
 /// what the anchor's move across it would make ([`World::ask_ahead`]): the move comes when they
-/// stand `MARGIN` (20) cells past the edge (`world/turn/focus.rs`), so a straight walk asks ASK +
-/// MARGIN + 1 = 80 actions before it. A move makes up to 9 squares (a diagonal one), committed
-/// one an action from the move on; measured on the worker in release, a square takes about 9 ms
-/// (6 to 18), against a walking turn of about 1 ms, so 80 actions cover a diagonal move's squares
-/// at the median (#3413). The largest under half a chunk, so a player in the middle of the square
-/// asks for no move.
+/// stand more than `MARGIN` (20) cells past the edge (`world/turn/focus.rs`), so a straight walk
+/// asks ASK + MARGIN = 79 actions before it. A move makes up to 9 squares (a diagonal one),
+/// committed one an action from the move on; measured on the worker in release, a square takes
+/// about 9 ms (6 to 18), against a walking turn of about 1 ms, so that covers a diagonal move's
+/// squares at the median (#3413). The largest under half a chunk, so a player in the middle of
+/// the square asks for no move.
 const ASK: i32 = 59;
 
 /// The moves of anchor `a` the player at cell `p` may be heading for: across each edge of its
