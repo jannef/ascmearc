@@ -288,45 +288,23 @@ pub enum SaveCommand {
     LoadSnapshot,
 }
 
-/// A character's save, how far its count of turns has come, and its level: an autosave (or the
-/// web's parked copy) is due when one of them is new.
+/// A character's save, how far its count of turns has come, and its level: an autosave is due
+/// when one of them is new.
 type SavedAt = (String, u64, String);
 
 /// What the client remembers of its saving from frame to frame (`Client::saving`). Its steps
 /// run in `Client::frame` after the frame's actions are applied: [`Saving::commands`], then
-/// [`Saving::autosave`], then on the web `Saving::park`; [`Saving::on_quit`] in the last frame.
+/// [`Saving::autosave`]; [`Saving::on_quit`] in the last frame. On the web,
+/// [`Saving::on_page_hidden`] runs between frames.
 #[derive(Debug, Default)]
 pub struct Saving {
     /// Set once the quit command has saved, so the last frame does not save again.
     quit_saved: bool,
     /// What the last autosave wrote.
     autosaved: Option<SavedAt>,
-    /// Web: `Some` once the page's listeners are installed, with what is parked for them.
-    #[cfg(target_arch = "wasm32")]
-    parks: Option<Option<SavedAt>>,
 }
 
 impl Saving {
-    /// The saving of a client whose saves are in `store`. On the web a store that can be
-    /// written also saves when the page is hidden or closed. A hidden tab runs no frames, so no
-    /// step of a frame can do it: after each turn a copy of the state (cheap: 2 to 25 µs
-    /// natively in release, the vast level the dearest, #1565; encoding is not, 0.2 to 10 ms)
-    /// and the character's summary are parked in `storage::web` (`Saving::park`), and the
-    /// `visibilitychange`/`pagehide` listeners installed here encode and write them as the
-    /// character's files, so hiding the page loses no turn.
-    #[cfg_attr(not(target_arch = "wasm32"), allow(unused_variables))]
-    pub fn new(store: &SaveStore) -> Self {
-        #[cfg(target_arch = "wasm32")]
-        if store.writable().is_some() {
-            crate::storage::web::hook_page_hide();
-            return Self {
-                parks: Some(None),
-                ..Self::default()
-            };
-        }
-        Self::default()
-    }
-
     /// Whether the quit command has saved the run (so the last frame leaves it be).
     #[cfg(test)]
     pub(crate) fn saved_to_quit(&self) -> bool {
@@ -399,35 +377,16 @@ impl Saving {
         }
     }
 
-    /// Web: parks the run as it is after this frame's turn for the page's listeners
-    /// ([`Saving::new`]), or nothing when there is no run to save.
-    #[cfg(target_arch = "wasm32")]
-    pub(crate) fn park(&mut self, game: Option<&Game>) {
-        use crate::storage::web;
-        let Some(parked) = &mut self.parks else {
-            return;
-        };
-        // No run, or one that is over (never saved again): nothing to save on hiding.
-        let Some(game) = game.filter(|g| !g.world.run_over()) else {
-            if parked.take().is_some() {
-                web::set_pending(None);
-            }
-            return;
-        };
-        let key = (
-            game.save_id.clone(),
-            game.world.turn(),
-            game.world.perception().level_id().to_string(),
-        );
-        if parked.as_ref() != Some(&key) {
-            let summary = Summary::of(&game.world, characters::now());
-            web::set_pending(Some(web::Pending {
-                state: game.world.state().clone(),
-                fingerprint: game.world.fingerprint(),
-                file: save_file(&game.save_id),
-                beside: (summary_file(&game.save_id), summary.to_text()),
-            }));
-            *parked = Some(key);
+    /// Web: the page is being hidden or left (`Client::on_page_hidden`, between frames: a
+    /// hidden page runs none), so the run is saved as it stands, unless the quit command saved
+    /// it. Nothing is copied ahead of this in the frames: the listener reaches the client
+    /// itself (#3368). A failure is only logged; the page is going.
+    pub(crate) fn on_page_hidden(&self, store: &SaveStore, game: Option<&Game>) {
+        if let Some(game) = game
+            && !self.quit_saved
+            && let Err(e) = store.save_run(&game.save_id, &game.world)
+        {
+            tracing::warn!("could not save on page hide: {e}");
         }
     }
 

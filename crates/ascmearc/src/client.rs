@@ -167,7 +167,7 @@ impl Client {
             motion: pace::Motion::default(),
             content: GameContent(start.content).into(),
             run: start.run.map(Tracked::new),
-            saving: Saving::new(&saves),
+            saving: Saving::default(),
             saves,
             graveyard: start.graveyard,
             rendering: Rendering::new(args, &start.settings, font),
@@ -280,8 +280,6 @@ impl Client {
             quit |= (self.saving).commands(&self.save_commands, &self.saves, run);
             self.saving.autosave(&self.saves, run);
         }
-        #[cfg(target_arch = "wasm32")]
-        self.saving.park(self.run.as_deref());
 
         // The screens follow the run: what it opens, and the wait at `--more--`.
         self.follow(console.0);
@@ -409,6 +407,13 @@ impl Client {
         (self.sound).turn(self.run.as_ref(), self.rendering.effects.motion);
         let (settings, content) = (&self.settings.audio, &self.content.0);
         (self.sound).frame(settings, content, &acts, dt, quiet)
+    }
+
+    /// The page is being hidden or left (web: its `visibilitychange` and `pagehide` listener,
+    /// `page.rs`, between frames): the run is saved as it stands, since a hidden page runs no
+    /// frame that could (`Saving::on_page_hidden`).
+    pub fn on_page_hidden(&self) {
+        (self.saving).on_page_hidden(&self.saves, self.run.as_deref());
     }
 
     /// The maker of the sound's buffers, for the host to render with on its set-up thread
@@ -710,6 +715,24 @@ mod tests {
         let last = client.frame(&[InputEvent::CloseRequested], 0.0);
         assert!(last.quit && save.is_file());
         assert!(!client.frame(&[], 0.0).quit, "asked once");
+        std::fs::remove_dir_all(&dir).expect("the test's folder");
+    }
+
+    // The page being hidden (web, #3368): the run is saved as it stands then, though no frame
+    // copied it ahead.
+    #[test]
+    fn hiding_the_page_saves_the_run_as_it_stands() {
+        let (mut client, dir) = client_in("hide");
+        client.run = Some(run());
+        client.frame(&[], 0.0);
+        let world = &mut client.run.as_mut().expect("a run").world;
+        world.apply(&ascmearc_core::Action::Wait);
+        let turn = world.turn();
+        client.on_page_hidden();
+        let crate::save::Resume::Loaded(saved) = client.saves.resume("tamsin-1", &content()) else {
+            panic!("the run was saved");
+        };
+        assert_eq!(saved.turn(), turn);
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
 

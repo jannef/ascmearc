@@ -306,9 +306,9 @@ frame's presses); then the warnings held since the start are logged
 5. what the input asked, as plain calls on the client's own state: a changed setting's
    language is shown (`settings::apply_language`), the frame's actions are applied to the run
    (`game::apply_queued`), the save commands are acted on (`save::Saving::commands`: Save and
-   quit, the dev snapshots), the autosave writes if it is due (`Saving::autosave`), and on the
-   web the run is parked for the page's listeners (`Saving::park`); then the screens follow the
-   run (`Client::follow`: the open ones read it again, `screens::refresh`; then what it opens,
+   quit, the dev snapshots), and the autosave writes if it is due (`Saving::autosave`); then
+   the screens follow the run (`Client::follow`: the open ones read it again,
+   `screens::refresh`; then what it opens,
    in this order: the story as a run begins, the dialogue, what was identified, the death
    screen, an encounter's question, a parting's, the level-up screen; and the message line
    waits at `--more--`, `more::wait`);
@@ -324,9 +324,11 @@ frame's presses); then the warnings held since the start are logged
 8. the `Frame` is given, with `quit` if this was the last.
 
 **What saves outside a frame.** The web build saves when the page is hidden or closed, and a
-hidden page runs no frames: after each turn `save::Saving::park` (step 5 of the frame) parks
-a copy of the state, and a `visibilitychange`/`pagehide` listener writes it (`storage.rs`,
-`docs/dev/saves.md`; `Saving::new` installs the listeners when the client starts). The listener, the reload, and the keymap's file picker are
+hidden page runs no frames: the page's start (`page.rs`) keeps the client in an
+`Rc<RefCell<_>>` shared by the host and a `visibilitychange`/`pagehide` listener, which calls
+`Client::on_page_hidden` between frames, and that saves the run as it stands (`storage.rs`,
+`docs/dev/saves.md`). The page's events never come inside a frame, so the listener's borrow
+is free. The listener, the reload, and the keymap's file picker are
 `web-sys`, the client's own, and no host's business.
 
 **How the process ends.** On `Frame::quit`, after the frame that saved: the player's quit, the
@@ -365,7 +367,7 @@ and what the screens that follow the run remember of it; the map's presentation
 (`render::console::Console`) and what the UI's draw remembers of what it drew (`ui::Drawn`);
 and what the rendering keeps (`Client::rendering`, "The rendering's state", below). Each
 step over them is a plain function or method that `Client::frame` calls with the fields
-it needs (`game::apply_queued`, `Saving::commands`, `Saving::autosave`, `Saving::park`,
+it needs (`game::apply_queued`, `Saving::commands`, `Saving::autosave`,
 `Saving::on_quit`, `settings::apply_language`, `Persisted::persist`, `Rendering::layout`,
 `Rendering::compose`; the input's, the screens', and the UI's draw are the methods of
 `crates/ascmearc/src/client/steps.rs`), and what a step remembers from frame to frame is a
