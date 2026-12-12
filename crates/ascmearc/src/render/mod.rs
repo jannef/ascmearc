@@ -6,8 +6,8 @@
 //! glow of buffed and hexed actors' glyphs and the altars' halos (the glow layer, [`glow`], from [`glyph_glow`]), the free-glyph
 //! layer (creatures, particles, and glyphs that move or grow; [`free_glyph`], [`particles`]), and
 //! the UI console (text, panels, overlays). Both consoles are drawn by the same console material;
-//! the map grid's is lit by the visual light ([`lighting`], with creature [`shadows`] and each
-//! source's [`modulation`]). Post-processing ([`post`]) adds bloom for glowing glyphs and screen
+//! the map grid's is lit by the visual light ([`lighting`]: the game's light packed once a turn,
+//! its flicker, creature shadows, and clouds made on the GPU). Post-processing ([`post`]) adds bloom for glowing glyphs and screen
 //! tints; heat haze is drawn by the console material.
 
 pub mod anim;
