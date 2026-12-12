@@ -88,8 +88,8 @@ fn old_craft_cuts_only_familiar_spells() {
     let content = w.content().clone();
     let with = w.state.player().clone();
     let mut without = with.clone();
-    assert!(with.talents.has("old_craft"));
-    without.talents.forget("old_craft");
+    assert!(with.rare().talents.has("old_craft"));
+    without.rare_mut().talents.forget("old_craft");
     let cost = |a: &Actor, spell: &str| {
         let def = content.spell(content.spell_id(spell).expect(spell));
         a.spell_mods(&content, def).cost
@@ -136,11 +136,11 @@ fn a_familiars_lift_outlasts_its_masters_levels() {
 fn top_rung_templates(spell: &str, lean: i32) -> Vec<String> {
     let mut w = witch_of_presence(30);
     learn(&mut w, spell);
-    w.player_mut().alignment = Some(crate::alignment::Score::new(lean));
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(lean));
     run(&mut w, &format!("use:{spell}"));
     let id = w.familiar().expect("a familiar");
     let content = w.content().clone();
-    (w.state.actors[&id].boons.iter())
+    (w.state.actors[&id].rare().boons.iter())
         .filter(|b| {
             (content.talents().id(&b.id)).is_some_and(|t| content.templates().template(t).is_some())
         })

@@ -61,7 +61,7 @@ impl Ailment {
 
 /// Whether `actor` knows which disease `d` they have.
 fn knows(actor: &Actor, d: DiseaseId) -> bool {
-    actor.diseases.get(d).is_some_and(|i| i.is_known())
+    actor.rare().diseases.get(d).is_some_and(|i| i.is_known())
 }
 
 /// Disease `d` by its name as the data writes it, with its own article if it has one ("the
@@ -85,14 +85,14 @@ pub fn phrase_for(content: &Content, actor: &Actor, d: DiseaseId) -> Phrase {
 pub fn may_treat(actor: &Actor, content: &Content, ailment: Ailment) -> bool {
     match ailment {
         Ailment::Status(s) => content.status(s).treat.is_some() && actor.effects.get(s).is_some(),
-        Ailment::Disease(d) => (actor.diseases.get(d)).is_some_and(|i| i.shown),
+        Ailment::Disease(d) => (actor.rare().diseases.get(d)).is_some_and(|i| i.shown),
     }
 }
 
 /// Everything `actor` may treat now, in status order, then disease order.
 pub fn treatable(actor: &Actor, content: &Content) -> Vec<Ailment> {
     let statuses = (actor.effects.iter()).map(|e| Ailment::Status(e.status));
-    let diseases = (actor.diseases.iter()).map(|i| Ailment::Disease(i.disease));
+    let diseases = (actor.rare().diseases.iter()).map(|i| Ailment::Disease(i.disease));
     (statuses.chain(diseases))
         .filter(|&a| may_treat(actor, content, a))
         .collect()

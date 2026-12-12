@@ -339,15 +339,14 @@ struct Locked {
 /// shops, made after [`lock_rooms`], left the key nearer a locked door than a third of the
 /// floor's longest walk: their fittings can lengthen that walk (#3180: an armoury's made it 79
 /// steps against the 78 the key was placed for). The floor then locks nothing, as when no spot
-/// was that far.
+/// was that far. The blocking things the floor's contents stand later keep the rule themselves
+/// (`place.rs`, #3333).
 fn keep_key_far(canvas: &mut Canvas, Locked { key, at, doors }: Locked) {
     let Some(up) = canvas.up else {
         return;
     };
-    let (w, h) = (canvas.width(), canvas.height());
-    let passable = |p: Pos| canvas.is_passable(p);
-    let least = longest_walk(w, h, up, passable).div_ceil(3);
-    if (doors.iter()).all(|&door| walks(w, h, door, passable)[at] >= least) {
+    let size = (canvas.width(), canvas.height());
+    if key_far(size, up, (at, &doors), |p| canvas.is_passable(p)) {
         return;
     }
     if let Some(pile) = canvas.objects.get_mut(&at) {
@@ -359,6 +358,19 @@ fn keep_key_far(canvas: &mut Canvas, Locked { key, at, doors }: Locked) {
     for door in doors {
         canvas.locks.remove(&door);
     }
+}
+
+/// The rule a locked room's key keeps (docs/design/level-generators.md §2.4): walking over
+/// `passable` from the `<` at `up`, the key at `at` lies at least a third of the floor's longest
+/// walk from each of `doors`.
+pub(super) fn key_far(
+    (w, h): (i32, i32),
+    up: Pos,
+    (at, doors): (Pos, &[Pos]),
+    passable: impl Fn(Pos) -> bool,
+) -> bool {
+    let least = longest_walk(w, h, up, &passable).div_ceil(3);
+    (doors.iter()).all(|&door| walks(w, h, door, &passable)[at] >= least)
 }
 
 /// Rooms but the arrival room and vaults with a single door, not locked, may become a shop,

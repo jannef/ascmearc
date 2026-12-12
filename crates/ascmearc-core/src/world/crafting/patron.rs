@@ -225,7 +225,7 @@ impl World {
         let words = self.patron_words(dialogue)?.clone();
         let rules = *self.content.patron()?;
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.talk.met = true;
+            actor.rare_mut().talk.met = true;
         }
         let mut spent = Spent::Turn(self.price_of(self.state.player, ActionKind::Chat));
         match self.state.patron.open.clone() {
@@ -277,11 +277,11 @@ impl World {
                     }
                     // Waiting: a one-liner (the rotation), then the reminder.
                     None => {
-                        let said = self.state.actors[&id].talk.said;
+                        let said = self.state.actors[&id].rare().talk.said;
                         let d = content.dialogue(dialogue);
                         let one = self.said(id, self.one_liner(id, d, said));
                         if let Some(actor) = self.state.actors.get_mut(&id) {
-                            actor.talk.said += 1;
+                            actor.rare_mut().talk.said += 1;
                         }
                         let waiting = with_work(self.said(id, &words.waiting));
                         self.answer(id, vec![one, waiting], None, events);

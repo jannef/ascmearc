@@ -167,8 +167,14 @@ fn a_faction_override_changes_no_tag() {
         .actors
         .get_mut(&kobold)
         .expect("kobold")
+        .rare_mut()
         .faction_override = Some(merchants);
-    w.state.actors.get_mut(&rat).expect("rat").faction_override = Some(kobolds);
+    w.state
+        .actors
+        .get_mut(&rat)
+        .expect("rat")
+        .rare_mut()
+        .faction_override = Some(kobolds);
     kill(&mut w, kobold, Harm::Actor(player));
     kill(&mut w, rat, Harm::Actor(player));
     assert_eq!(status(&w, "cull"), "1 / 150 killed.");

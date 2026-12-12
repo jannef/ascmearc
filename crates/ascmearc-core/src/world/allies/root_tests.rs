@@ -39,14 +39,23 @@ fn stay_off(w: &mut World, cells: i32) {
     let id = rat(w).expect("the rat").id;
     let actor = w.state.actors.get_mut(&id).expect("the rat");
     actor.pos = at;
-    actor.ally.as_mut().expect("an ally").order = Order::Stay { at };
+    actor
+        .rare_held_mut()
+        .and_then(|r| r.ally.as_mut())
+        .expect("an ally")
+        .order = Order::Stay { at };
 }
 
 #[test]
 fn a_beast_beside_its_wielder_stays_another_minute_again_and_again() {
     let mut w = world(true);
     run(&mut w, "rest:5m");
-    let ally = rat(&w).expect("still here").ally.clone().expect("an ally");
+    let ally = rat(&w)
+        .expect("still here")
+        .rare()
+        .ally
+        .clone()
+        .expect("an ally");
     assert!(ally.rooted, "said rooted");
     let until = ally.until.expect("a time");
     assert!(until > w.time() && until <= w.time() + Duration::minutes(1));
@@ -63,7 +72,7 @@ fn farther_off_or_without_the_staff_it_leaves() {
     stay_off(&mut w, 3);
     run(&mut w, "rest:2m");
     assert!(
-        rat(&w).is_some_and(|a| a.ally.as_ref().unwrap().rooted),
+        rat(&w).is_some_and(|a| a.rare().ally.as_ref().unwrap().rooted),
         "three cells"
     );
     stay_off(&mut w, 4);

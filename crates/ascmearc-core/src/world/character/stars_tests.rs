@@ -40,7 +40,7 @@ fn held(w: &World) -> Vec<String> {
     let class = (w.character()).and_then(|c| c.spec.class(w.content()).ok());
     let tabled =
         |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(l, t)| *l == 1 && t == id));
-    (w.state.player().talents.iter())
+    (w.state.player().rare().talents.iter())
         .filter(|t| {
             book.id(&t.id)
                 .is_none_or(|id| !book.tree(book.get(id).tree).class)
@@ -176,10 +176,10 @@ fn gifts_are_granted_afresh_on_restore_and_picks_are_kept() {
     // A save that lost them (or predates them) gets them back; a picked talent stays after.
     let mut state = w.state().clone();
     let actor = state.actors.get_mut(&state.player).expect("player");
-    actor.talents = Default::default();
-    actor.talents.take("drilled", None); // the warrior's own ability, held before the pick
-    actor.talents.take("charge", None); // and its table's Charge
-    actor.talents.take("hardy", None);
+    actor.rare_mut().talents = Default::default();
+    actor.rare_mut().talents.take("drilled", None); // the warrior's own ability, held before the pick
+    actor.rare_mut().talents.take("charge", None); // and its table's Charge
+    actor.rare_mut().talents.take("hardy", None);
     let restored = World::from_state(w.content().clone(), state).expect("restores");
     assert_eq!(
         held(&restored),
@@ -195,7 +195,7 @@ fn gifts_are_granted_afresh_on_restore_and_picks_are_kept() {
     // And the hash is the same as the run's that never lost them... once the pick is the same.
     let mut picked = w.state().clone();
     let actor = picked.actors.get_mut(&picked.player).expect("player");
-    actor.talents.take("hardy", None);
+    actor.rare_mut().talents.take("hardy", None);
     let picked = World::from_state(w.content().clone(), picked).expect("restores");
     assert_eq!(picked.state_hash(), restored.state_hash());
 }

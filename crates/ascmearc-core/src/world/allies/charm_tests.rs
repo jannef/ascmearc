@@ -96,7 +96,7 @@ fn a_charmed_kobold_is_the_players_ally_against_its_band() {
     let (w, near, far) = charmed();
     assert_eq!(last_said(&w), "The kobold takes you for a friend.");
     let kobold = &w.state.actors[&near];
-    let ally = kobold.ally.as_ref().expect("an ally");
+    let ally = kobold.rare().ally.as_ref().expect("an ally");
     assert_eq!(ally.master, w.state.player);
     assert_eq!(ally.source.id(), "charmed");
     let AllySource::Charmed { faction, .. } = ally.source else {
@@ -154,14 +154,16 @@ fn the_kill_of_a_charmed_one_is_the_players() {
 fn the_charm_ends_and_it_is_hostile_where_it_stands() {
     let (mut w, near, _) = charmed();
     let now = w.state.time;
-    let ally = (w.state.actors.get_mut(&near)).and_then(|a| a.ally.as_mut());
+    let ally = (w.state.actors.get_mut(&near))
+        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()));
     ally.expect("an ally").until = Some(now);
     let pos = w.state.actors[&near].pos;
     run(&mut w, "order:stay wait");
     let kobold = &w.state.actors[&near];
-    assert!(kobold.ally.is_none());
+    assert!(kobold.rare().ally.is_none());
     assert_eq!(
-        kobold.faction_override, None,
+        kobold.rare().faction_override,
+        None,
         "its faction is its own again"
     );
     assert_eq!(kobold.pos, pos, "where it stood");
@@ -175,13 +177,14 @@ fn what_it_summoned_while_charmed_goes_back_with_it() {
     // The far kobold stands for one the charmed one called: on the player's side with it.
     let mine = w.state.player().faction(w.content());
     let called = w.state.actors.get_mut(&far).expect("there");
-    called.summoner = Some(near);
-    called.faction_override = mine;
+    called.rare_mut().summoner = Some(near);
+    called.rare_mut().faction_override = mine;
     let now = w.state.time;
-    let ally = (w.state.actors.get_mut(&near)).and_then(|a| a.ally.as_mut());
+    let ally = (w.state.actors.get_mut(&near))
+        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()));
     ally.expect("an ally").until = Some(now);
     run(&mut w, "wait");
-    assert_eq!(w.state.actors[&far].faction_override, None);
+    assert_eq!(w.state.actors[&far].rare().faction_override, None);
     assert_eq!(w.stance(w.state.player, far), Stance::Hostile);
 }
 
@@ -197,8 +200,8 @@ fn the_charm_ends_when_the_player_leaves_and_it_stays_behind() {
     let kobold = &w.state.actors[&near];
     assert_eq!(kobold.level, "hall", "left behind");
     assert_eq!(kobold.pos, Pos::new(3, 1));
-    assert!(kobold.ally.is_none(), "the charm is over");
-    assert_eq!(kobold.faction_override, None);
+    assert!(kobold.rare().ally.is_none(), "the charm is over");
+    assert_eq!(kobold.rare().faction_override, None);
     // The witch's familiar came along; the kobold is no one's.
     assert!(!w.allies_of(w.state.player).contains(&near));
     assert!(!said(&w, "Your kobold is left behind."));
@@ -214,9 +217,10 @@ fn a_charm_keeps_a_faction_its_level_gave() {
         .actors
         .get_mut(&near)
         .expect("there")
+        .rare_mut()
         .faction_override = Some(peaceful);
     run(&mut w, "use:beguile:5,1");
-    let ally = w.state.actors[&near].ally.clone().expect("an ally");
+    let ally = w.state.actors[&near].rare().ally.clone().expect("an ally");
     assert_eq!(
         ally.source,
         AllySource::Charmed {
@@ -226,9 +230,15 @@ fn a_charm_keeps_a_faction_its_level_gave() {
     );
     let now = w.state.time;
     let a = w.state.actors.get_mut(&near).expect("there");
-    a.ally.as_mut().expect("an ally").until = Some(now);
+    a.rare_held_mut()
+        .and_then(|r| r.ally.as_mut())
+        .expect("an ally")
+        .until = Some(now);
     run(&mut w, "wait");
-    assert_eq!(w.state.actors[&near].faction_override, Some(peaceful));
+    assert_eq!(
+        w.state.actors[&near].rare().faction_override,
+        Some(peaceful)
+    );
 }
 
 #[test]
@@ -286,7 +296,10 @@ fn a_save_keeps_the_charm() {
     let state = w.state().clone();
     let text = serde_json::to_string(&state).expect("saves");
     let back: WorldState = serde_json::from_str(&text).expect("loads");
-    assert_eq!(back.actors[&near].ally, state.actors[&near].ally);
+    assert_eq!(
+        back.actors[&near].rare().ally,
+        state.actors[&near].rare().ally
+    );
 }
 
 #[test]

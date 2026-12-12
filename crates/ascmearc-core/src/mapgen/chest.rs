@@ -72,6 +72,7 @@ pub(super) fn fill(
         let level = super::place::Level {
             level: template,
             content,
+            stamped,
         };
         let Some(at) = super::place::blocking(&level, at, |q| free.contains(&q)) else {
             continue;

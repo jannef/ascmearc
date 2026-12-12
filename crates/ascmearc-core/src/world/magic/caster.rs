@@ -16,7 +16,7 @@ impl World {
         let book = self.content.talents();
         let gives =
             |def: &&crate::content::TalentDef| data_line::reprieves(def).any(|(o, _)| o == once);
-        let held = (self.state.player().talents.iter())
+        let held = (self.state.player().rare().talents.iter())
             .filter_map(|taken| book.id(&taken.id).map(|id| book.get(id)))
             .filter(gives)
             .last();
@@ -68,7 +68,7 @@ impl World {
         ) else {
             return blow;
         };
-        if by.talents.is_empty() {
+        if by.rare().talents.is_empty() {
             return blow;
         }
         let more: i32 = (by.talent_mods(&self.content).offence.status_damage.iter())

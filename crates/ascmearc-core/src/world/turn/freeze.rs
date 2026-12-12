@@ -453,7 +453,6 @@ impl Actor {
             mind: _,
             // Turns, not the clock (module docs).
             noticed: _,
-            streak: _,
             waited: _,
             equipment: _,
             stats: _,
@@ -463,28 +462,47 @@ impl Actor {
             mana: _,
             mana_base: _,
             mana_regen: _,
-            resources: _,
             skills: _,
-            stat_marks: _,
             // Banks of seconds lived (module docs).
             effects: _,
+            weapon_skills: _,
+            grade: _,
+            stance: _,
+            spells: _,
+            // Its thaw's, taken by it.
+            frozen_at: _,
+            inventory,
+            rare,
+        } = self;
+        inventory.iter_mut().for_each(|s| s.shift(by));
+        if let Some(rare) = rare {
+            rare.shift(by);
+        }
+    }
+}
+
+impl crate::world::Rare {
+    /// Its moments moved on by `by` (module docs); a shift never empties a field, so the block
+    /// stays.
+    fn shift(&mut self, by: Duration) {
+        let crate::world::Rare {
+            streak: _,
+            resources: _,
+            stat_marks: _,
+            // Banks of seconds lived (module docs).
             diseases: _,
             damage: _,
             drained: _,
-            weapon_skills: _,
             faction_override: _,
-            grade: _,
             summoner: _,
             split_from: _,
             alignment: _,
             alignment_override: _,
             faith: _,
             satiation: _,
-            stance: _,
             free_blows: _,
             talents: _,
             boons: _,
-            spells: _,
             npc: _,
             talk: _,
             home: _,
@@ -492,10 +510,7 @@ impl Actor {
             planted: _,
             gathered: _,
             truce: _,
-            // Its thaw's, taken by it.
-            frozen_at: _,
             underneath,
-            inventory,
             ally,
             risen,
             rage_sleeps,
@@ -504,7 +519,6 @@ impl Actor {
         if let Some(underneath) = underneath {
             underneath.shift(by);
         }
-        inventory.iter_mut().for_each(|s| s.shift(by));
         if let Some(ally) = ally {
             ally.shift(by);
         }

@@ -385,7 +385,7 @@ fn the_rider_hook_stays_for_a_talent_beside_the_types_own() {
                 rider = { status = \"sluggish\", severity = 1 }, when = [\"fire\"] }]\n";
     files.insert("data/talents/scorcher.toml", text);
     let mut w = start(Arc::new(Content::load(&files).expect("loads")), 1);
-    w.player_mut().talents.take("scorcher", None);
+    w.player_mut().rare_mut().talents.take("scorcher", None);
     let sluggish = status(&w, "sluggish");
     let at = cell(12, 3);
     let target = kobold_at(&mut w, (10, 0), 10_000);

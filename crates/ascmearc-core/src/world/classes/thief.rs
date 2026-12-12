@@ -26,7 +26,7 @@ use crate::world::{Actor, ActorId, World};
 
 /// The Hide actor `me`'s Lurk adds on a wait turn: none without it.
 pub(crate) fn lurk_hide(content: &Content, me: &Actor) -> i32 {
-    if me.talents.is_empty() {
+    if me.rare().talents.is_empty() {
         return 0;
     }
     me.talent_mods(content).stealth.lurk.unwrap_or(0)
@@ -41,7 +41,7 @@ impl World {
         keeper.id == self.state.player
             && keeper.waited
             && self.lurk_turn != Some(self.state.turn)
-            && !keeper.talents.is_empty()
+            && !keeper.rare().talents.is_empty()
             && keeper.talent_mods(&self.content).stealth.lurk.is_some()
             && !notice::knows(&self.state, &self.content, mover, keeper)
             && !self.averted(keeper.id)
@@ -52,7 +52,7 @@ impl World {
     /// talents name for that (Light-footed), if any.
     pub(in crate::world) fn vanishing_act(&mut self, attacker: ActorId, events: &mut Vec<Event>) {
         let status = (self.state.actors.get(&attacker))
-            .filter(|a| !a.talents.is_empty())
+            .filter(|a| !a.rare().talents.is_empty())
             .and_then(|a| a.talent_mods(&self.content).stealth.sneak_kill_status);
         if let Some(status) = status {
             self.afflict(attacker, status, 1, Some(attacker), events);

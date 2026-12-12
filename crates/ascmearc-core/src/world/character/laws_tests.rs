@@ -74,7 +74,7 @@ fn eat(w: &mut World, creature: &str) {
     w.state
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
-    w.player_mut().satiation = Some(crate::hunger::Satiation::new(1000));
+    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
 }
 

@@ -63,7 +63,10 @@ impl World {
                     let Some(actor) = self.state.actors.get_mut(&target) else {
                         return;
                     };
-                    if let Some(pool) = actor.resources.get_mut(resource) {
+                    if let Some(pool) = actor
+                        .rare_held_mut()
+                        .and_then(|r| r.resources.get_mut(resource))
+                    {
                         let paid = if critical { more } else { gain };
                         pool.value = pool.value.saturating_add(paid).min(max);
                     }

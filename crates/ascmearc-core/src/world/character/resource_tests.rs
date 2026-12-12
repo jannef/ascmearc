@@ -98,7 +98,7 @@ fn held(w: &World, name: &str) -> Option<u16> {
 
 fn set(w: &mut World, name: &str, value: u16) {
     let r = id(w, name);
-    w.player_mut().resources.set(r, value);
+    w.player_mut().rare_mut().resources.set(r, value);
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn rage_decays_a_point_a_base_turn_and_ends_at_zero_with_its_bar() {
         "its end is an event"
     );
     assert_eq!(held(&w, "rage"), None, "it ended, and its bar went with it");
-    assert!(w.state.player().resources.is_empty());
+    assert!(w.state.player().rare().resources.is_empty());
     assert!(
         w.messages()
             .iter()
@@ -164,7 +164,7 @@ fn it_makes_no_difference_how_time_is_cut_up() {
         set(&mut w, "stamina", 1);
         set(&mut w, "poise", 2);
         run(&mut w, actions);
-        let state = w.state.player().resources.clone();
+        let state = w.state.player().rare().resources.clone();
         (state, w.time())
     };
     // 45 seconds: by waits of 6 and a skip-free half turn's worth of rest are not comparable,
@@ -218,6 +218,7 @@ fn a_regenerating_resource_stays_at_its_maximum_and_never_ends() {
     assert_eq!(
         w.state
             .player()
+            .rare()
             .resources
             .get(id(&w, "poise"))
             .map(|p| p.progress),
@@ -293,7 +294,7 @@ fn events_build_what_is_held_up_to_its_maximum() {
     let player = w.state.player;
     w.gain_resource(player, Build::Kill);
     assert!(
-        w.state.player().resources.is_empty(),
+        w.state.player().rare().resources.is_empty(),
         "nothing held, nothing built"
     );
     run(&mut w, "resource:inspiration resource:poise resource:rage");
@@ -352,7 +353,7 @@ fn den_with_grit(hp: i32) -> (World, ActorId) {
 
 /// What the player holds of Grit now (the state's, not the last perception's).
 fn grit(w: &World) -> u16 {
-    (w.state.player().resources.get(id(w, "grit"))).map_or(0, |p| p.value)
+    (w.state.player().rare().resources.get(id(w, "grit"))).map_or(0, |p| p.value)
 }
 
 /// One blow of `attacker` at `target`, rigged to come to `rolled`: what it came to.

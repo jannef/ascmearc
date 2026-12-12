@@ -222,7 +222,7 @@ fn a_rooted_gate_summons_to_its_cap_and_stays() {
     let at = pos(&w, gate);
     run(&mut w, "wait*30");
     let called = (w.state.actors.values())
-        .filter(|a| a.summoner == Some(gate))
+        .filter(|a| a.rare().summoner == Some(gate))
         .count();
     assert_eq!(called, 2, "called to its `most`");
     assert_eq!(pos(&w, gate), at, "the gate never moved");

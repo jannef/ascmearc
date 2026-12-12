@@ -254,7 +254,7 @@ is not called. Either way nothing runs.
 | The look unchanged | §3's list; each slice posts before/after captures at the same settings |
 | The web build | WebGPU only on the web (`docs/dev/client.md` "The engine's renderer": wgpu's `webgpu` alone on wasm32); an `Rgba32Float` render target with no blending is core WebGPU; `cargo xtask web-smoke` per slice |
 | Dynamic light | Built on, not beside: its light table, reach, and share become the one path; its per-pixel `sources_at` and `shadowed` stay as they are, times the modulation row |
-| LOS mask | Slice 2: after bloom, the glow, and the heat haze, a pixel whose map cell is not `LIT` takes none of them |
+| LOS mask | Slice 2: after bloom, the glow, and the heat haze, a pixel whose map cell is not `LIT` takes none of them; a cell the rules say a spell effect or burning missile was seen over in the dark (`MARKED`, the particles' marks) counts as in sight (built: `docs/dev/client.md` "The LOS mask") |
 | Lowest quality | Slice 8 (§8) |
 | Reduced effects | No creature shadows (§4): nothing of them runs |
 

@@ -172,7 +172,10 @@ fn of_the_alchemist_taken_off_keeps_nothing_and_draws_nothing() {
 #[test]
 fn of_the_alchemist_adds_to_thrifty_drinker_and_never_past_the_cap() {
     let mut w = world(false);
-    w.player_mut().talents.take("thrifty_drinker", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("thrifty_drinker", None);
     assert_eq!(kept(&w), 25, "the talent alone");
     wear(
         &mut w,
@@ -196,7 +199,10 @@ fn of_the_alchemist_adds_to_thrifty_drinker_and_never_past_the_cap() {
 #[test]
 fn a_talent_above_the_cap_keeps_its_own_chance() {
     let mut w = world(true);
-    w.player_mut().talents.take("thrifty_drinker", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("thrifty_drinker", None);
     wear(
         &mut w,
         "left_ring",
@@ -226,7 +232,7 @@ fn of_wands_raises_a_wands_rung_beside_wand_mastery() {
     assert_eq!(rung(&w), 2, "unidentified as it is");
     wear(&mut w, "hands", "leather_gloves", "fixture_of_wands", 1);
     assert_eq!(rung(&w), 3, "two pieces add");
-    w.player_mut().talents.take("wand_mastery", None);
+    w.player_mut().rare_mut().talents.take("wand_mastery", None);
     assert_eq!(
         rung(&w),
         4,

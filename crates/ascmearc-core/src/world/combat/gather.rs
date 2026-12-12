@@ -72,7 +72,7 @@ impl Actor {
 
     /// The Dodge its gathered misses give (Fǣgerfōt's): one a miss; 0 without the boots.
     pub fn gathered_dodge(&self, content: &Content) -> i32 {
-        match self.gathered {
+        match self.rare().gathered {
             Some(Gathered::Dodge(n)) if self.gathering(content) == Some(Power::Gather) => {
                 i32::from(n)
             }
@@ -82,7 +82,7 @@ impl Actor {
 
     /// Its momentum's points and the power's `max` and `die`, while it wears Lēohtfōt.
     pub fn momentum(&self, content: &Content) -> Option<(u8, u8, u8)> {
-        match (self.gathered, self.gathering(content)) {
+        match (self.rare().gathered, self.gathering(content)) {
             (Some(Gathered::Momentum(n)), Some(Power::Momentum { max, die })) => {
                 Some((n, max, die))
             }
@@ -107,10 +107,10 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        if actor.gathered.is_none() && !stepped {
+        if actor.rare().gathered.is_none() && !stepped {
             return;
         }
-        actor.gathered = match (actor.gathering(content), actor.gathered) {
+        let gathered = match (actor.gathering(content), actor.rare().gathered) {
             (Some(Power::Momentum { max, .. }), was) if stepped => {
                 let n = match was {
                     Some(Gathered::Momentum(n)) => n.saturating_add(1).min(max),
@@ -121,6 +121,11 @@ impl World {
             (Some(Power::Gather), Some(Gathered::Dodge(n))) => Some(Gathered::Dodge(n)),
             _ => None,
         };
+        // Written only when it changes: every step of every creature comes here, and most
+        // gather nothing (no block of rare fields made for an unchanged `None`).
+        if gathered != actor.rare().gathered {
+            actor.rare_mut().gathered = gathered;
+        }
     }
 
     /// `blow`, an attack of `kind` made `with` a missile, a shield, or the off hand's weapon (or
@@ -146,7 +151,7 @@ impl World {
         let from = me.pos;
         let to = self.state.actors.get(&target).map_or(from, |a| a.pos);
         if let Some(me) = self.state.actors.get_mut(&attacker) {
-            me.gathered = None;
+            me.rare_mut().gathered = None;
         }
         let hit = matches!(blow.strike, Strike::Hit { .. });
         if points >= max {
@@ -217,7 +222,7 @@ impl World {
         if actor.gathering(content) != Some(Power::Gather) {
             return;
         }
-        actor.gathered = match (blow.strike, actor.gathered) {
+        actor.rare_mut().gathered = match (blow.strike, actor.rare().gathered) {
             (Strike::Missed { .. }, Some(Gathered::Dodge(n))) => {
                 Some(Gathered::Dodge(n.saturating_add(1)))
             }
@@ -228,8 +233,10 @@ impl World {
 
     /// A sneak attack landed on actor `id`: what its boots gathered is lost.
     pub(in crate::world) fn lose_gathering(&mut self, id: ActorId) {
-        if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.gathered = None;
+        if let Some(actor) =
+            (self.state.actors.get_mut(&id)).filter(|a| a.rare().gathered.is_some())
+        {
+            actor.rare_mut().gathered = None;
         }
     }
 }

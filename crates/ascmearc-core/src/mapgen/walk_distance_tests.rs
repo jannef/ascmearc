@@ -149,6 +149,17 @@ fn a_special_room_leaves_no_key_near_its_door() {
     assert!(walks.is_none(), "the floor still locks: {walks:?}");
 }
 
+/// #3333: `depths:8` at this seed stood a chest at (4, 4) in the far corner's room, across the
+/// diagonal the floor's longest walk took, after its key had been placed: the walk grew from 84
+/// to 85 steps and left the key 28 steps from the locked door at (73, 16). The chest now stands
+/// where it lengthens no walk past the key's third.
+#[test]
+fn a_chest_leaves_no_key_near_its_door() {
+    for (door, d, most) in key_walks(&depths(4626698185946113847, 8)).unwrap_or_default() {
+        assert!(d * 3 >= most, "key {d} steps from {door} of {most}");
+    }
+}
+
 /// The levels of a few branches of every generator kind, with their campaign.
 fn floors() -> Vec<(String, String)> {
     (CONTENT.dungeons())

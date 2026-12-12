@@ -209,9 +209,9 @@ impl World {
                 continue;
             };
             if hostile {
-                actor.faction_override = Some(feud);
-            } else if actor.faction_override == Some(feud) {
-                actor.faction_override = None;
+                actor.rare_mut().faction_override = Some(feud);
+            } else if actor.rare().faction_override == Some(feud) {
+                actor.rare_mut().faction_override = None;
             }
         }
     }
@@ -359,7 +359,7 @@ impl World {
     /// The player attacked actor `target`: a wizard of a quarrel the player has heard of who is
     /// not hostile yet turns on them, as refusing would (a parting they paid is answered).
     pub(in crate::world) fn wizard_attacked(&mut self, target: ActorId) {
-        let Some(npc) = self.state.actors.get(&target).and_then(|a| a.npc) else {
+        let Some(npc) = self.state.actors.get(&target).and_then(|a| a.rare().npc) else {
             return;
         };
         let content = self.content.clone();
@@ -390,7 +390,7 @@ impl World {
             .state
             .actors
             .get(&id)
-            .and_then(|a| a.npc.map(String::from))
+            .and_then(|a| a.rare().npc.map(String::from))
         else {
             return;
         };

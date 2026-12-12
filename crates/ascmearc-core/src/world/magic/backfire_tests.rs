@@ -151,12 +151,12 @@ fn a_summon_comes_hostile() {
     for &id in &came {
         let it = &w.state.actors[&id];
         assert_eq!(w.content().creature(it.creature).id, "kobold");
-        assert!(it.ally.is_none() && it.summoner.is_none());
+        assert!(it.rare().ally.is_none() && it.rare().summoner.is_none());
         // Berserk (#1311): hostile to the caster, to a kobold of its own kind, and to the other.
         assert_eq!(
             w.content()
                 .factions()
-                .def(it.faction_override.expect("a faction"))
+                .def(it.rare().faction_override.expect("a faction"))
                 .id,
             "berserk"
         );
@@ -179,7 +179,7 @@ fn a_summon_comes_hostile() {
     assert_eq!(came.len(), 1);
     let wolf = &w.state.actors[&came[0]];
     assert_eq!(w.content().creature(wolf.creature).id, "wolf");
-    assert!(wolf.ally.is_none());
+    assert!(wolf.rare().ally.is_none());
     let wolf = wolf.id;
     assert_eq!(w.stance(wolf, w.state.player), Stance::Hostile);
     assert!(w.allies_of(w.state.player).is_empty());

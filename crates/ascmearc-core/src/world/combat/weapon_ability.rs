@@ -67,7 +67,7 @@ impl Actor {
     /// stays 0.
     pub fn ability_value(&self, content: &Content, skill: WeaponSkillId) -> u16 {
         let value = self.weapon_skills.value(skill);
-        if value == 0 || self.talents.is_empty() {
+        if value == 0 || self.rare().talents.is_empty() {
             return value;
         }
         let def = content.weapon_skills().skill(skill);

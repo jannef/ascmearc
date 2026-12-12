@@ -392,7 +392,10 @@ fn a_disease_slows_mana_once_it_shows_and_not_while_it_incubates() {
     assert_eq!(w.mana_rate(player), 100, "not while it incubates");
     // It shows (`disease.rs`'s onset, set here).
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.diseases.get_mut(fog).expect("caught").shown = true;
+    me.rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(fog))
+        .expect("caught")
+        .shown = true;
     assert_eq!(w.mana_rate(player), 10);
 }
 
@@ -401,7 +404,7 @@ fn starving_stops_mana() {
     let mut w = world();
     let player = w.player_id();
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.satiation = Some(crate::hunger::Satiation::new(-1));
+    me.rare_mut().satiation = Some(crate::hunger::Satiation::new(-1));
     assert_eq!(
         w.perception().own_hunger(),
         Some(crate::hunger::Hunger::Starving)
@@ -461,12 +464,15 @@ fn damage_to_the_mental_stats_cuts_mana_down() {
     let fog = w.content().disease_id("fog").expect("fog");
     assert!(w.infect(player, fog, None));
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.diseases.get_mut(fog).expect("caught").shown = true;
+    me.rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(fog))
+        .expect("caught")
+        .shown = true;
     assert_eq!(mana(&w), 100 + 2 - 5, "full");
     let now = w.time();
     w.disease_turn(player, fog, now, &mut Vec::new());
     let me = w.state().player();
-    assert!(me.damage.is_damaged(), "the check was lost");
+    assert!(me.rare().damage.is_damaged(), "the check was lost");
     assert_eq!(me.max_mana(w.content()), 100 - 5);
     assert_eq!(mana(&w), 95, "cut down to the new maximum");
 }
