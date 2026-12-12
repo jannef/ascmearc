@@ -130,14 +130,13 @@ fn text_never_moves_the_fingerprint() {
 fn a_text_mod_adds_a_language() {
     let base = Content::builtin().expect("base");
     let content = load(&[("tiny_language", test_mod("tiny_language"))]);
-    let xx = content.language("xx").expect("the mod's language");
+    let xx = content.shown_language("xx").expect("the mod's language");
     assert_eq!(xx.name(), "Tiny");
     let written = |id: &str| xx.templates().get(id).map(|t| t.written());
     assert_eq!(written("doors.open").as_deref(), Some("Abres la puerta."));
     assert_eq!(written("doors.unlock"), None, "English renders the rest");
-    let chain: Vec<&str> = (content.shown_chain("xx").iter())
-        .map(|l| l.code())
-        .collect();
+    let shown = content.shown_chain("xx");
+    let chain: Vec<&str> = (shown.chain().into_iter()).map(|l| l.code()).collect();
     assert_eq!(chain, ["xx", "en"]);
     assert!(content.content_mods().is_empty());
     assert_eq!(
@@ -170,8 +169,8 @@ fn a_text_mod_lays_over_the_shipped_finnish() {
             ),
         ]),
     )]);
-    let base_fi = base.language("fi").expect("fi");
-    let fi = modded.language("fi").expect("fi");
+    let base_fi = &*base.shown_language("fi").expect("fi");
+    let fi = &*modded.shown_language("fi").expect("fi");
     let rat = crate::lang::Phrase::id("creature:rat");
     let kobold = crate::lang::Phrase::id("creature:kobold");
     assert_eq!(fi.phrase(&rat, "nom", modded.lexicon()), "rotta");

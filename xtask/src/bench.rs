@@ -670,7 +670,10 @@ pub fn frames(window: &str) -> Result<(), String> {
         }
         args
     };
-    let rows: [(&str, Vec<std::ffi::OsString>); 8] = [
+    // The title scene behind the main menu: some 15,000 painted dabs, their sky, and the
+    // scene's bloom (docs/dev/rendering.md, "The title scene"; #3295).
+    let title = vec!["--screen".into(), "main".into()];
+    let rows: [(&str, Vec<std::ffi::OsString>); 9] = [
         ("hub", scenario("showcase")),
         ("steady", flat),
         ("vast", scenario("vast")),
@@ -679,6 +682,7 @@ pub fn frames(window: &str) -> Result<(), String> {
         ("rain", vec!["--replay".into(), rain.into_os_string()]),
         ("fire", burning(None)),
         ("f-off", burning(Some(&still))),
+        ("title", title),
     ];
     let mut failed = false;
     let mut times = Vec::new();

@@ -7,71 +7,177 @@
 //! app shows the one the player chose (`language` in the settings, `--lang`); dumps take
 //! `--lang` and are English by default. A language renders what it has and English the rest
 //! ([`Content::shown_chain`]).
+//!
+//! **Only the language shown is held** (#3294): the load checks every language and keeps its
+//! files ([`ContentFiles::language`], borrowed from the binary when built in), and the one asked
+//! for ([`Content::shown_language`]) is loaded then, replacing the one held before.
 
+use super::files::Kept;
 use super::{Content, ContentError, ContentFiles};
 use crate::lang::Language;
+use std::sync::{Arc, PoisonError, RwLock};
+
+/// The languages beside English: each one's name and files, and the one shown, loaded.
+#[derive(Debug, Default)]
+pub(super) struct Languages {
+    /// Every language the content has, English first, then by code.
+    names: Vec<LanguageName>,
+    /// The files of each language but English, by code, in `names`' order.
+    kept: Vec<(String, Kept)>,
+    /// The language last shown, loaded; none while English is.
+    held: RwLock<Option<Arc<Language>>>,
+}
+
+/// A language as the settings offer it: its code and its own name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LanguageName {
+    code: String,
+    name: String,
+}
+
+impl LanguageName {
+    /// `"en"`, `"fi"`.
+    pub fn code(&self) -> &str {
+        &self.code
+    }
+
+    /// In the language itself: `"English"`, `"suomi"`.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+/// The languages a line is rendered through ([`Content::shown_chain`]): the language shown,
+/// then English.
+#[derive(Debug)]
+pub struct Shown<'a> {
+    language: Option<Arc<Language>>,
+    english: &'a Language,
+}
+
+impl Shown<'_> {
+    /// The chain, for `render_entry`: the language shown, then English.
+    pub fn chain(&self) -> Vec<&Language> {
+        (self.language.as_deref().into_iter())
+            .chain([self.english])
+            .collect()
+    }
+}
 
 impl Content {
-    /// Reads every language under `lang/` but English, by code; after English.
+    /// Checks every language under `lang/` but English, by code, after English, and keeps its
+    /// files to load it when it is shown.
     pub(super) fn load_languages(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let codes: Vec<String> = (files.paths())
             .filter_map(|p| p.strip_prefix("lang/")?.strip_suffix("/lang.toml"))
             .filter(|code| !code.contains('/') && *code != "en")
             .map(String::from)
             .collect();
+        let english = LanguageName {
+            code: self.english.code().to_string(),
+            name: self.english.name().to_string(),
+        };
+        self.languages.names.push(english);
         for code in codes {
-            let path = format!("lang/{code}/lang.toml");
-            let text = files.get_optional(&path).unwrap_or_default();
-            let mut language = crate::lang::from_toml(text, self.plurals.clone())
-                .map_err(|e| ContentError::new(&path, e.message()))?;
-            if language.code() != code {
-                let why = format!(
-                    "its code is `{}`, but its folder is `lang/{code}/`",
-                    language.code()
-                );
-                return Err(ContentError::new(&path, why));
+            let language = self.parse_language(files, &code)?;
+            let name = language.name().to_string();
+            self.languages.names.push(LanguageName {
+                code: code.clone(),
+                name,
+            });
+            // The language the settings will show is held as checked, not parsed again.
+            if files.shown.as_deref() == Some(code.as_str()) {
+                let held = self.languages.held.get_mut();
+                *held.unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(language));
             }
-            for (path, stem, text) in files.in_dir(&format!("lang/{code}/messages")) {
-                (language.add_templates(stem, text))
-                    .map_err(|e| ContentError::new(path, e.message()))?;
-            }
-            for (path, stem, text) in files.in_dir(&format!("lang/{code}/ui")) {
-                (language.add_templates(&format!("ui.{stem}"), text))
-                    .map_err(|e| ContentError::new(path, e.message()))?;
-            }
-            for (path, kind, text) in files.in_dir(&format!("lang/{code}/lexicon")) {
-                (language.add_lexicon(kind, text))
-                    .map_err(|e| ContentError::new(path, e.message()))?;
-            }
-            for (path, kind, text) in files.in_dir(&format!("lang/{code}/data")) {
-                (crate::lang::add_data_file(&mut language, path, kind, text))
-                    .map_err(|e| ContentError::new(path, e.message()))?;
-            }
-            for (path, _, text) in files.in_dir(&format!("lang/{code}/dialogue")) {
-                (crate::lang::add_data_file(&mut language, path, "dialogue", text))
-                    .map_err(|e| ContentError::new(path, e.message()))?;
-            }
-            self.languages.push(language);
+            self.languages
+                .kept
+                .push((code.clone(), files.language(&code)));
         }
         Ok(())
     }
 
+    /// The language `code` from its files: its `lang.toml`, messages, UI text, lexicon, lines
+    /// of data, and dialogue.
+    fn parse_language(&self, files: &ContentFiles, code: &str) -> Result<Language, ContentError> {
+        let path = format!("lang/{code}/lang.toml");
+        let text = files.get_optional(&path).unwrap_or_default();
+        let mut language = crate::lang::from_toml(text, self.plurals.clone())
+            .map_err(|e| ContentError::new(&path, e.message()))?;
+        if language.code() != code {
+            let why = format!(
+                "its code is `{}`, but its folder is `lang/{code}/`",
+                language.code()
+            );
+            return Err(ContentError::new(&path, why));
+        }
+        for (path, stem, text) in files.in_dir(&format!("lang/{code}/messages")) {
+            (language.add_templates(stem, text))
+                .map_err(|e| ContentError::new(path, e.message()))?;
+        }
+        for (path, stem, text) in files.in_dir(&format!("lang/{code}/ui")) {
+            (language.add_templates(&format!("ui.{stem}"), text))
+                .map_err(|e| ContentError::new(path, e.message()))?;
+        }
+        for (path, kind, text) in files.in_dir(&format!("lang/{code}/lexicon")) {
+            (language.add_lexicon(kind, text)).map_err(|e| ContentError::new(path, e.message()))?;
+        }
+        for (path, kind, text) in files.in_dir(&format!("lang/{code}/data")) {
+            (crate::lang::add_data_file(&mut language, path, kind, text))
+                .map_err(|e| ContentError::new(path, e.message()))?;
+        }
+        for (path, _, text) in files.in_dir(&format!("lang/{code}/dialogue")) {
+            (crate::lang::add_data_file(&mut language, path, "dialogue", text))
+                .map_err(|e| ContentError::new(path, e.message()))?;
+        }
+        Ok(language)
+    }
+
     /// Every language the content has, English first, then by code: what the settings offer.
-    pub fn languages(&self) -> impl Iterator<Item = &Language> {
-        std::iter::once(&*self.english).chain(&self.languages)
+    pub fn languages(&self) -> impl Iterator<Item = &LanguageName> {
+        self.languages.names.iter()
     }
 
-    /// The language with `code` (`"en"`, `"fi"`), if the content has it.
-    pub fn language(&self, code: &str) -> Option<&Language> {
-        self.languages().find(|l| l.code() == code)
+    /// Whether the content has the language `code` (`"en"`, `"fi"`).
+    pub fn has_language(&self, code: &str) -> bool {
+        self.languages().any(|l| l.code() == code)
     }
 
-    /// The languages a line is rendered through when `code` is shown: that language, then
-    /// English, which has every id. An unknown code is English alone.
-    pub fn shown_chain(&self, code: &str) -> Vec<&Language> {
-        match self.language(code) {
-            Some(language) if code != "en" => vec![language, &*self.english],
-            _ => vec![&*self.english],
+    /// The language `code` beside English, loaded if it is not the one held, which it then
+    /// replaces (a few milliseconds: the player picked another in the settings). `None` for
+    /// English and a code the content lacks.
+    pub fn shown_language(&self, code: &str) -> Option<Arc<Language>> {
+        let (_, kept) = self.languages.kept.iter().find(|(c, _)| c == code)?;
+        let held = &self.languages.held;
+        let current = held.read().unwrap_or_else(PoisonError::into_inner).clone();
+        if let Some(language) = current.filter(|l| l.code() == code) {
+            return Some(language);
+        }
+        // The load checked these very files, so this parses as it did then.
+        let language = Arc::new(self.parse_language(&kept.files(), code).ok()?);
+        *held.write().unwrap_or_else(PoisonError::into_inner) = Some(language.clone());
+        Some(language)
+    }
+
+    /// Shows the language `code` from now on: holds it, loaded, and no other beside English
+    /// (none for English): the app, when the player picks one.
+    pub fn show(&self, code: &str) {
+        if self.shown_language(code).is_none() {
+            *self
+                .languages
+                .held
+                .write()
+                .unwrap_or_else(PoisonError::into_inner) = None;
+        }
+    }
+
+    /// The languages a line is rendered through when `code` is shown: that language
+    /// ([`Content::shown_language`]), then English, which has every id. An unknown code is
+    /// English alone.
+    pub fn shown_chain(&self, code: &str) -> Shown<'_> {
+        Shown {
+            language: self.shown_language(code),
+            english: &self.english,
         }
     }
 }
@@ -101,10 +207,10 @@ mod tests {
             .map(|l| (l.code(), l.name()))
             .collect();
         assert_eq!(names, [("en", "English"), ("fi", "suomi"), ("xx", "Testi")]);
-        let chain = content.shown_chain("xx");
+        let shown = content.shown_chain("xx");
         let line = |msg: Msg| {
             let entry = Entry::new(0, msg);
-            render_entry(&chain, &entry, content.lexicon(), &written_key)
+            render_entry(&shown.chain(), &entry, content.lexicon(), &written_key)
         };
         assert_eq!(line(Msg::new(doors::OPEN)), "Ovi aukeaa.");
         // What the language lacks reads in English.
@@ -112,8 +218,51 @@ mod tests {
         let title = MessageId::new("ui.settings_screen.title");
         assert_eq!(line(Msg::new(title)), "Asetukset");
         // English and an unknown code show English alone.
-        assert_eq!(content.shown_chain("en").len(), 1);
-        assert_eq!(content.shown_chain("zz").len(), 1);
+        assert_eq!(content.shown_chain("en").chain().len(), 1);
+        assert_eq!(content.shown_chain("zz").chain().len(), 1);
+    }
+
+    /// The codes of the languages beside English the content holds parsed.
+    fn held(content: &Content) -> Vec<String> {
+        let held = content.languages.held.read().expect("held");
+        (held.iter()).map(|l| l.code().to_string()).collect()
+    }
+
+    /// `doors.open` as shown in `code`.
+    fn door_opens(content: &Content, code: &str) -> String {
+        let entry = Entry::new(0, Msg::new(doors::OPEN));
+        let shown = content.shown_chain(code);
+        render_entry(&shown.chain(), &entry, content.lexicon(), &written_key)
+    }
+
+    #[test]
+    fn a_loaded_content_holds_no_language_but_english() {
+        let content = with_xx(XX).expect("loads");
+        assert_eq!(held(&content), Vec::<String>::new());
+        // English is shown without one.
+        assert_eq!(door_opens(&content, "en"), "You open the door.");
+        assert_eq!(held(&content), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_content_loaded_to_show_a_language_holds_it_parsed() {
+        let mut files = ContentFiles::builtin();
+        files.will_show("fi");
+        let content = Content::load(&files).expect("loads");
+        assert_eq!(held(&content), ["fi"]);
+        // Showing it takes the one the load parsed, not a second parse.
+        let loaded = content.languages.held.read().expect("held").clone();
+        let shown = content.shown_language("fi").expect("fi");
+        assert!(loaded.is_some_and(|l| Arc::ptr_eq(&l, &shown)));
+    }
+
+    #[test]
+    fn showing_another_language_swaps_the_one_held() {
+        let content = with_xx(XX).expect("loads");
+        assert_eq!(door_opens(&content, "xx"), "Ovi aukeaa.");
+        assert_eq!(held(&content), ["xx"]);
+        assert_eq!(door_opens(&content, "fi"), "Avaat oven.");
+        assert_eq!(held(&content), ["fi"]);
     }
 
     #[test]
@@ -131,8 +280,9 @@ mod tests {
         let greet = "[ascmearc.hild]\ngreet = \"Terve, {player:address}.\"\n";
         files.insert("lang/zz/dialogue/ceaptun.toml", greet);
         let content = Content::load(&files).expect("loads");
-        let zz = content.language("zz").expect("zz");
-        let chain = content.shown_chain("zz");
+        let zz = content.shown_language("zz").expect("zz");
+        let shown = content.shown_chain("zz");
+        let chain = shown.chain();
         let rat = crate::lang::Phrase::id("creature:rat");
         assert_eq!(zz.phrase(&rat, "ill", content.lexicon()), "rottaan");
         // English never reads another language's words.

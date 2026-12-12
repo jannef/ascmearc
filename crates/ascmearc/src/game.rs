@@ -35,12 +35,13 @@ pub fn load_content(
     args: &Args,
     settings: &crate::settings::Settings,
 ) -> Result<(Arc<Content>, Option<String>), String> {
-    let files = base_files(args)?;
+    let mut files = base_files(args)?;
+    // Held parsed from the load's check: shown at startup without a second parse (#3294).
+    files.will_show(&settings.language);
     #[cfg(not(target_arch = "wasm32"))]
     return crate::mods::load_at_startup(args, &settings.mods, files);
     #[cfg(target_arch = "wasm32")]
     {
-        let _ = settings;
         Content::load(&files)
             .map(|content| (Arc::new(content), None))
             .map_err(|e| format!("invalid content: {e}"))

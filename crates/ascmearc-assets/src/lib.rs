@@ -36,11 +36,11 @@ pub const FONT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/font-subset.tt
 #[cfg(not(feature = "font-subset"))]
 pub const FONT: &[u8] = FULL_FONT;
 
-/// The content compiled into the binary from `assets/`.
+/// The content compiled into the binary from `assets/`, its texts borrowed from the binary.
 pub fn files() -> ContentFiles {
     let mut files = ContentFiles::default();
     for (path, text) in embedded::FILES {
-        files.insert(path, text);
+        files.insert_static(path, text);
     }
     files
 }

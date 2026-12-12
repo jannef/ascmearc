@@ -297,7 +297,8 @@ fn texts_fill_their_slots() {
     c.story = story(&["parents/foundling", "birth/quiet_birth"]);
     assert!(retell(&CONTENT, "ascmearc", &c)[0].contains("which the sisters counted"));
     // The lines and their words are a translation's (#2062): the slot words in their cases.
-    let chain = CONTENT.shown_chain("fi");
+    let shown = CONTENT.shown_chain("fi");
+    let chain = shown.chain();
     let in_fi = |msg: &crate::lang::Msg| {
         let entry = crate::lang::Entry::new(0, msg.clone());
         crate::lang::render_entry(&chain, &entry, CONTENT.lexicon(), &crate::lang::written_key)

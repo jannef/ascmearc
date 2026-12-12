@@ -70,8 +70,9 @@ missing, unreadable, or failing the load starts the game without mods, the main 
 (`client::Start::notice`). The Mods screen (`ui/mods_screen.rs`, docs/dev/screens.md) lists the
 folders, turns them on and off (Enter or Space), orders the ones on (Shift with ↑↓), and Apply
 sends `MenuChoice::ApplyMods`; `mods::apply` loads the content with them and, when it loads,
-swaps the client's `GameContent` and keeps the list in the settings, else keeps the old content;
-the screen tells which. No run exists in the main menu, so nothing holds the old content. A
+swaps the client's `GameContent` and the UI text's (`text::use_content`) and keeps the list in
+the settings, else keeps the old content; the screen tells which. No run exists in the main
+menu, so nothing holds the old content. A
 content change rebuilds the glyph atlas and the animation table (`Rendering::layout`), as a font
 size change does, and loads the font again for the atlas's characters when they changed: a mod's
 glyph anywhere in JuliaMono draws as itself (docs/dev/rendering.md "The font", #3289).
