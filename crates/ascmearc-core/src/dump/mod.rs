@@ -427,21 +427,21 @@ mod tests {
         let actors = layer_rows(&world, Layer::Actors);
         assert!(
             actors[0].contains(
-                "; weapon skills daggers 20 (marks 0/570), thrown 10 (marks 0/90), light_armour 10 \
-                 (marks 0/135), duelist 10 (marks 0/135); stats"
+                "; weapon skills daggers 20 (marks 0), thrown 10 (marks 0), light_armour 10 \
+                 (marks 0), duelist 10 (marks 0); stats"
             ),
             "{}",
             actors[0]
         );
         let kobold = actors.iter().find(|a| a.contains(" kobold at "));
-        assert!(kobold.is_some_and(|k| k.contains("weapon skills spears 10 (marks 0/135)")));
-        // Marks show as a share of the skill's `auto_at` (570 at 20).
+        assert!(kobold.is_some_and(|k| k.contains("weapon skills spears 10 (marks 0)")));
+        // Marks show as a share of the most, 255 (#3358).
         let content = world.content().clone();
         let table = content.weapon_skills();
         let daggers = table.id("daggers").expect("daggers");
         let mut state = world.state().clone();
         let me = state.actors.get_mut(&world.player_id()).expect("player");
-        me.weapon_skills.add_marks(daggers, 228);
+        me.weapon_skills.add_marks(daggers, 102);
         world = World::from_state(content.clone(), state).expect("valid");
         assert_eq!(
             layer_rows(&world, Layer::WeaponSkills)[0],

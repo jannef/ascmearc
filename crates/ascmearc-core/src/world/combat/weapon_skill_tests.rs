@@ -229,7 +229,11 @@ fn content_with(map: &str, tables: &str) -> Arc<Content> {
         ("data/creatures.toml", CREATURES),
         ("data/objects.toml", OBJECTS),
         ("data/slots.toml", SLOTS),
-        ("data/weapon_skills.toml", WEAPON_SKILLS),
+        // Marks worth whole, so a blow's marks are its earned marks (#3358).
+        (
+            "data/weapon_skills.toml",
+            &crate::test_support::whole_worth_text(WEAPON_SKILLS),
+        ),
         (
             "data/materials.toml",
             "[[material]]\nid = \"steel\"\nname = \"steel\"\n",
@@ -297,11 +301,16 @@ fn training(w: &World, name: &str) -> Trained {
 }
 
 /// Sets the player's value and marks in skill `name`.
-fn set(w: &mut World, name: &str, value: u16, marks: u32) {
+fn set(w: &mut World, name: &str, value: u8, marks: u8) {
     let id = skill(w, name);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
     me.weapon_skills.set(id, Trained { value, marks });
+}
+
+/// `earned` marks as a skill holds them.
+fn held(earned: u32) -> u8 {
+    u8::try_from(earned).expect("a few marks")
 }
 
 /// What came of the player's attack in `outcome`.
@@ -359,7 +368,7 @@ fn a_blow_that_hits_earns_a_hits_marks() {
         training(&w, "long_blades"),
         Trained {
             value: 1,
-            marks: earned
+            marks: held(earned)
         }
     );
 }
@@ -375,23 +384,9 @@ fn a_blow_that_misses_earns_a_misses_marks() {
         training(&w, "long_blades"),
         Trained {
             value: 1,
-            marks: earned
+            marks: held(earned)
         }
     );
-}
-
-#[test]
-fn marks_reaching_auto_at_roll_by_themselves_and_spend_half() {
-    let mut w = swordsman(Rolled::Hit);
-    let rules = *w.content().weapon_skills().marks().expect("marks");
-    let auto_at = (w.content().weapon_skills()).auto_at(skill(&w, "long_blades"), 10);
-    set(&mut w, "long_blades", 10, auto_at - 1);
-    w.apply(&Action::Move(Dir::E));
-    let total = auto_at - 1 + rules.earned(true, UNLEVELLED, 10);
-    let spent = w.content().skill_rolls().spent(total);
-    let after = training(&w, "long_blades");
-    assert!(after.value > 10, "rolled: {after:?}");
-    assert_eq!(after.marks, total - spent);
 }
 
 #[test]
@@ -450,7 +445,7 @@ fn in_an_aggressive_stance_a_hit_earns_the_stances_marks() {
         .clone();
     w.apply(&Action::Move(Dir::E));
     let earned = stance.marks(rules.earned(true, UNLEVELLED, 0));
-    assert_eq!(training(&w, "long_blades").marks, earned);
+    assert_eq!(u32::from(training(&w, "long_blades").marks), earned);
 }
 
 #[test]
@@ -469,7 +464,7 @@ fn stronger_opponents_teach_no_more_than_the_full_marks() {
         training(&w, "long_blades"),
         Trained {
             value: 10,
-            marks: earned
+            marks: held(earned)
         }
     );
     // A level-1 dummy at value 10 teaches the plain marks.
@@ -480,11 +475,17 @@ fn stronger_opponents_teach_no_more_than_the_full_marks() {
 fn a_roll_is_said_and_raises_no_other_skill() {
     let mut w = world_on(YARD);
     arm(&mut w, &["sword"]);
-    // One mark short of long blades' automatic roll at 20; short blades has marks of its own.
-    let auto_at = (w.content().weapon_skills()).auto_at(skill(&w, "long_blades"), 20);
-    set(&mut w, "long_blades", 20, auto_at - 1);
+    // A level's roll spent on long blades; short blades has marks of its own.
+    set(&mut w, "long_blades", 20, 100);
     set(&mut w, "short_blades", 10, 5);
-    w.apply(&Action::Move(Dir::E));
+    w.state.progress.due.push(crate::world::Due {
+        level: 2,
+        talents: 0,
+        rolls: 1,
+        bonus: 0,
+        free: 0,
+    });
+    w.advance_skill("long_blades");
     assert!(training(&w, "long_blades").value > 20);
     // Related skills stay as they were: short blades keeps its marks, great blades not held.
     assert_eq!(
@@ -496,19 +497,15 @@ fn a_roll_is_said_and_raises_no_other_skill() {
     );
     assert_eq!(training(&w, "great_blades"), Trained::default());
     let said = messages(&w);
-    let long = (said.iter())
-        .position(|m| m == "You feel more skilled with long blades.")
-        .expect("said");
+    assert!(
+        said.iter()
+            .any(|m| m == "You feel more skilled with long blades.")
+    );
     assert!(
         !said
             .iter()
             .any(|m| m.contains("short blades") || m.contains("great blades"))
     );
-    // After the blow that earned it.
-    let blow = (said.iter())
-        .position(|m| m.starts_with("You hit") || m.starts_with("You miss"))
-        .expect("the blow");
-    assert!(blow < long, "{said:#?}");
     // No numbers.
     assert!(
         !said
@@ -732,78 +729,6 @@ fn ranks_change_to_hit_damage_threat_defence_and_cost() {
 }
 
 #[test]
-fn an_attack_is_priced_as_it_begins_so_a_rank_it_earns_quickens_only_the_next() {
-    // The clock keeps whole seconds and leftover energy carries: what is left of the player's
-    // energy after an action tells what it cost.
-    let energy = |w: &World| w.state.player().energy;
-    let after = |energy: i64, price: i64| (energy - price).rem_euclid(1000);
-    let player = ActorId(0);
-    // Daggers 7 makes a blow quicker; the stone golem (level 6) teaches a rank-6 fighter
-    // something with every blow.
-    let mut w = world_on("######\n#.@g.#\n######\n");
-    arm(&mut w, &["dagger"]);
-    let content = w.content().clone();
-    let blow_price = |w: &World| {
-        let me = w.state.player();
-        let skills = me.attack_skills(&content, AttackKind::Melee, None);
-        w.attack_price(player, ActionKind::Melee, me.weapon_item(&content), skills)
-    };
-    let auto_at = content.weapon_skills().auto_at(skill(&w, "daggers"), 65);
-    set(&mut w, "daggers", 65, auto_at - 1);
-    let (was, start) = (blow_price(&w), energy(&w));
-    w.apply(&Action::Move(Dir::E));
-    // A roll at 65 adds at least 2 (3d4 at a full reservoir, halved): the straight speed line
-    // (#2834 §6) crosses a whole percent by 67.
-    assert!(
-        training(&w, "daggers").value >= 67,
-        "the blow made the value"
-    );
-    let now = blow_price(&w);
-    assert!(now < was, "rank 7 is quicker");
-    assert_eq!(
-        energy(&w),
-        after(start, was),
-        "the blow cost what it began at"
-    );
-    let start = energy(&w);
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(energy(&w), after(start, now), "the next blow is quicker");
-    // Crossbows 2 makes reloading quicker: the shot that earns it still costs what it began at.
-    let mut w = world_on(YARD);
-    arm(&mut w, &["crossbow", "bolt"]);
-    let shot_price = |w: &World| {
-        let me = w.state.player();
-        let skills = me.attack_skills(&content, AttackKind::Ranged, None);
-        let shoot = w.attack_price(
-            player,
-            ActionKind::Shoot,
-            me.launcher_item(&content),
-            skills,
-        );
-        shoot + w.reload_price(player, skills)
-    };
-    let auto_at = content.weapon_skills().auto_at(skill(&w, "crossbows"), 10);
-    set(&mut w, "crossbows", 10, auto_at - 1);
-    let dummy = Pos::new(3, 2);
-    let (was, start) = (shot_price(&w), energy(&w));
-    w.apply(&Action::Fire(dummy));
-    assert!(
-        training(&w, "crossbows").value >= 13,
-        "the shot made the value"
-    );
-    let now = shot_price(&w);
-    assert!(now < was, "rank 2 reloads quicker");
-    assert_eq!(
-        energy(&w),
-        after(start, was),
-        "the shot cost what it began at"
-    );
-    let start = energy(&w);
-    w.apply(&Action::Fire(dummy));
-    assert_eq!(energy(&w), after(start, now), "the next shot is quicker");
-}
-
-#[test]
 fn creatures_fight_with_the_ranks_their_type_gives() {
     let w = world_on("#####\n#.@r#\n#####\n");
     let content = w.content().clone();
@@ -984,11 +909,7 @@ fn a_save_keeps_the_weapon_skills() {
 }
 
 #[test]
-fn a_save_with_values_past_999_is_refused() {
-    let (content, w, _) = sword_and_buckler();
-    let player = w.player_id();
-    let mut broken = w.state().clone();
-    let me = broken.actors.get_mut(&player).expect("the player");
-    me.weapon_skills = serde_json::from_str("[{\"value\":1000}]").expect("parses");
-    assert!(World::from_state(content, broken).is_err());
+fn a_save_with_values_past_255_is_refused() {
+    let parsed = serde_json::from_str::<WeaponSkills>("[{\"value\":256}]");
+    assert!(parsed.is_err(), "a value is a byte (#3358)");
 }

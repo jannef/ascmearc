@@ -2,8 +2,8 @@
 //! every skill the player has, in one list of sections (the skill scale design §11, #2841): the
 //! regular skills in skill order, then the weapon skills, the armour skills (#2821), then the
 //! fighting styles, the caster styles among them (`docs/design/skill-scale.md`). Each row is a value and, dimmer, a short
-//! meter of how practised it is (its training marks' step on the skill ladder, in quarters,
-//! read in percent of the skill's `auto_at`: `━━──`): how big its next level-up roll is. The
+//! meter of how practised it is (its training marks' step on the one skill ladder, in quarters:
+//! `━━──`): how big its next level-up roll is. The
 //! fighting styles the player fights or casts in now are marked `•` after the meter, and their
 //! heading carries the legend. Skills not held are not there: they do not exist for the player.
 //! Never a benefit's number, a mark, or a chance: perception has none of them. The selected

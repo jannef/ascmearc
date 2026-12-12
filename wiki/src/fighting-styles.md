@@ -14,8 +14,8 @@ you have never fought in is not yours: your first attack in it gives it to you a
 
 You train a style by fighting in it. Every attack you make while you hold your weapons its way
 earns marks in the style as well as in the weapon's own skill. The rules are the same: more for a
-hit, more against stronger opponents, a roll of its own when the marks are many, and your level's
-rolls to spend on it (see [Raising a weapon skill](weapon-skills.md#raising-a-weapon-skill)). A [dagger](weapon-skills.md#weapon-skill-daggers) alone in your hand
+hit, more against stronger opponents, and your level's rolls to spend on it, bigger for the
+marks gathered (see [Raising a weapon skill](weapon-skills.md#raising-a-weapon-skill)). A [dagger](weapon-skills.md#weapon-skill-daggers) alone in your hand
 trains [Duelist](fighting-styles.md#style-duelist). The same dagger beside a sword trains [Twin Blades](fighting-styles.md#style-twin-blades). A shield alone is no style at
 all, and neither is a [shield bash](abilities.md#ability-shield-bash) with an empty other hand.
 

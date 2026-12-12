@@ -208,7 +208,7 @@ fn best_weapon_skill(
     skills: &crate::weapon_skills::WeaponSkills,
 ) -> Option<WeaponSkillId> {
     let table = content.weapon_skills();
-    let mut best: Option<(WeaponSkillId, u16)> = None;
+    let mut best: Option<(WeaponSkillId, u8)> = None;
     for (id, t) in skills.trained() {
         if !table.skill(id).role.attacks() || t.value == 0 {
             continue;

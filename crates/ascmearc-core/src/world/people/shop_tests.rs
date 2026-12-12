@@ -846,7 +846,7 @@ fn a_dead_keepers_goods_are_free_to_take() {
 
 /// The shop with the player trained in Negotiation alone, under training stream `training`,
 /// buying the dagger and paying for it: the Negotiation marks it leaves.
-fn negotiation_marks_of_a_deal(training: crate::rng::Rng) -> Option<u32> {
+fn negotiation_marks_of_a_deal(training: crate::rng::Rng) -> Option<u8> {
     let mut w = in_shop();
     let negotiation = w.content().skill_id("negotiation").expect("negotiation");
     let me = w.player_mut();

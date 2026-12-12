@@ -30,6 +30,10 @@ impl Progress {
         a: Option<FactionId>,
         b: Option<FactionId>,
     ) -> Stance {
+        // Most runs turn no faction: then the player's faction (a lookup by name) is not needed.
+        if self.turned_factions.is_empty() {
+            return content.stance_of(a, b);
+        }
         let player = content.factions().id(PLAYER_FACTION);
         let turned = |x: Option<FactionId>, y: Option<FactionId>| {
             x.is_some_and(|x| self.turned_factions.contains(&x)) && y.is_some() && y == player

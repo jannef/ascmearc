@@ -13,31 +13,7 @@ mod desktop;
 #[cfg(target_arch = "wasm32")]
 mod page;
 
-use ascmearc::Client;
-use ascmearc::frontend::{Frame, InputEvent};
-use ascmearc_engine::host;
 use std::process::ExitCode;
-
-/// The client as the engine's host runs it.
-struct Hosted(Client);
-
-impl host::App for Hosted {
-    fn frame(&mut self, input: &[InputEvent], dt: f32) -> Frame {
-        self.0.frame(input, dt)
-    }
-
-    fn captures(&self) -> bool {
-        self.0.captures()
-    }
-
-    fn sound(&mut self) -> Option<Box<dyn ascmearc::frontend::BufferMaker>> {
-        self.0.sound()
-    }
-
-    fn streams(&mut self) -> Vec<(u16, Box<dyn ascmearc::frontend::StreamMaker>)> {
-        self.0.streams()
-    }
-}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> ExitCode {
