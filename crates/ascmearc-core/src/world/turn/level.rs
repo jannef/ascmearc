@@ -699,7 +699,7 @@ pub(in crate::world) mod by_pos {
 
 /// Serde adapter: piles by position, written and read as [`by_pos`] does, each pile then given
 /// room for its stacks and no more (#3292, `crate::exact`).
-mod piles {
+pub(super) mod piles {
     use super::*;
     use serde::Deserializer;
 

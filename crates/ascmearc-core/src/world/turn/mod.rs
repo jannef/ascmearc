@@ -21,6 +21,7 @@ mod run_stairs;
 mod schedule;
 pub(in crate::world) mod stamp;
 pub(in crate::world) mod stored;
+mod stored_rare;
 pub(in crate::world) mod stride;
 pub(in crate::world) mod terrain;
 mod voice;
