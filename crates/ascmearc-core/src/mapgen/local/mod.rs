@@ -492,6 +492,9 @@ fn courses(seed: u64, id: &str) -> Rng {
 /// A land's wild beast, its creature looked up, and how many roam (least, most).
 type Roaming = (CreatureId, (i32, i32));
 
+/// A steading's square: its farm plan's stream and its household.
+type Steading<'a> = (Option<&'a mut Rng>, Option<&'a Vec<Folk>>);
+
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
 /// from `rng` (the attempt's), its streams, road, and ways crossing the sides at `ports`, a
 /// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
@@ -505,7 +508,7 @@ fn build<'c>(
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
-    ((farm_plan, folk), stamp): ((Option<&mut Rng>, Option<&Vec<Folk>>), Option<Stamp>),
+    ((farm_plan, folk), stamp): (Steading<'_>, Option<Stamp>),
 ) -> Option<(Land<'c>, Pos)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
     water::sides(&mut land, setting);
