@@ -40,7 +40,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
     let (level, actors) = world.ground_truth();
     let now = world.time();
     let food = |where_: String, s: &crate::object::Stack| {
-        let made = s.died?;
+        let made = s.died()?;
         let stage = crate::rot::stage(content, s, now)?;
         let (what, verb) = match content.object(s.object).corpse {
             Some(_) => ("corpse", "died"),
@@ -135,7 +135,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             } else {
                 format!("; skills {}", skills.join(", "))
             };
-            let hunger = match (a.satiation, a.hunger(content)) {
+            let hunger = match (a.rare().satiation, a.hunger(content)) {
                 (Some(s), Some(h)) => format!("; nutrition {} ({})", s.nutrition, h.id()),
                 _ => String::new(),
             };
@@ -150,7 +150,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             let diseases = disease_text(a, content);
             // Its alternative resources: value/maximum, and the progress
             // toward the next point over time in hundredths of a second.
-            let resources: Vec<String> = (a.resources.iter())
+            let resources: Vec<String> = (a.rare().resources.iter())
                 .map(|p| {
                     let id = &content.resource(p.resource).id;
                     let max = a.resource_max(content, p.resource, world.holder_level(a.id));
@@ -165,10 +165,10 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             let weapons = actor_weapon_skills(content, a)
                 .map_or(String::new(), |s| format!("; weapon skills {s}"));
             // Who it is and how far its talk has got, if anything.
-            let npc = (a.npc.as_ref()).map_or(String::new(), |n| format!("; npc {n}"));
+            let npc = (a.rare().npc.as_ref()).map_or(String::new(), |n| format!("; npc {n}"));
             // Where it stands between good and evil: its score and band
             // (the player's), or its nature.
-            let alignment = match a.alignment {
+            let alignment = match a.rare().alignment {
                 Some(score) => format!("; alignment {} ({})", score.value(), a.band(content).id()),
                 None => format!("; alignment {}", a.nature(content).id()),
             };
@@ -198,14 +198,14 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 court
             };
             // Who summoned it, and so whose side it took.
-            let court = match a.summoner {
+            let court = match a.rare().summoner {
                 Some(by) => format!("{court}; summoned by {by}"),
                 None => court,
             };
             // Whose ally it is, what made it one, how long it stays, and its order: `; ally of #0
             // (summoned, 4 min; follow)`, `(companion; stay at (12, 5))`,
             // `(summoned; follow; retinue)`.
-            let court = match &a.ally {
+            let court = match &a.rare().ally {
                 Some(ally) => {
                     let lasts = match ally.until {
                         Some(until) => {
@@ -239,7 +239,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 None => court,
             };
             // Risen berserk, serving no one (`world/magic/corpse_spell.rs`): its faction and its clock.
-            let court = match a.risen {
+            let court = match a.rare().risen {
                 Some(until) => {
                     let faction = (a.faction(content))
                         .map_or("none", |f| content.factions().def(f).id.as_str());
@@ -276,11 +276,11 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 }
                 false => court,
             };
-            let talk = if a.talk.is_new() {
+            let talk = if a.rare().talk.is_new() {
                 String::new()
             } else {
-                let met = if a.talk.met { ", met" } else { "" };
-                let (said, muttered) = (a.talk.said, a.talk.muttered);
+                let met = if a.rare().talk.met { ", met" } else { "" };
+                let (said, muttered) = (a.rare().talk.said, a.rare().talk.muttered);
                 format!("; talk said {said}, muttered {muttered}{met}")
             };
             // Whether it has seen the player (`surprise.rs`); the player's own set is theirs, below.
@@ -385,7 +385,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
 /// days and hours; empty without any.
 pub(super) fn disease_text(a: &crate::world::Actor, content: &crate::content::Content) -> String {
     let mut out = String::new();
-    let infections: Vec<String> = (a.diseases.iter())
+    let infections: Vec<String> = (a.rare().diseases.iter())
         .map(|i| {
             let id = &content.disease(i.disease).id;
             let left = u64::from(i.left);
@@ -406,12 +406,12 @@ pub(super) fn disease_text(a: &crate::world::Actor, content: &crate::content::Co
         let _ = write!(out, "; diseases {}", infections.join(", "));
     }
     let damaged: Vec<String> = (Stat::ALL.iter())
-        .filter(|&&s| a.damage.get(s) > 0)
+        .filter(|&&s| a.rare().damage.get(s) > 0)
         .map(|&s| {
             format!(
                 "{} {}",
                 content.english_word(s.abbrev(), "bare"),
-                a.damage.get(s)
+                a.rare().damage.get(s)
             )
         })
         .collect();
@@ -419,12 +419,12 @@ pub(super) fn disease_text(a: &crate::world::Actor, content: &crate::content::Co
         let _ = write!(out, "; damage {}", damaged.join(" "));
     }
     let drained: Vec<String> = (Stat::ALL.iter())
-        .filter(|&&s| a.drained[s] > 0)
+        .filter(|&&s| a.rare().drained[s] > 0)
         .map(|&s| {
             format!(
                 "{} {}",
                 content.english_word(s.abbrev(), "bare"),
-                a.drained[s]
+                a.rare().drained[s]
             )
         })
         .collect();

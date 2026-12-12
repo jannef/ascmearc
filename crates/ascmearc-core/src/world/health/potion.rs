@@ -110,7 +110,7 @@ impl World {
                     self.cure(player, cure, events);
                 }
                 if *diseases {
-                    let all: Vec<_> = (self.state.player().diseases.iter())
+                    let all: Vec<_> = (self.state.player().rare().diseases.iter())
                         .map(|i| i.disease)
                         .collect();
                     for disease in all {

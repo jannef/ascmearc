@@ -220,7 +220,7 @@ fn a_kept_beast_reads_as_ungraded() {
         .clone();
     a.grade = 1;
     assert_eq!(a.graded(), 1);
-    a.ally = Some(crate::world::Ally {
+    a.rare_mut().ally = Some(crate::world::Ally {
         master: w.state().player,
         source: crate::world::AllySource::Companion(crate::world::CompanionData {
             name: "Snel".into(),

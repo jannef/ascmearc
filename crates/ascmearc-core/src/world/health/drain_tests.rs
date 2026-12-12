@@ -180,7 +180,7 @@ fn a_failed_check_takes_points_for_good() {
     );
     let me = w.state.player();
     assert_eq!(me.stats.score(Stat::Strength), 11);
-    assert_eq!(me.drained[Stat::Strength], 1);
+    assert_eq!(me.rare().drained[Stat::Strength], 1);
 }
 
 #[test]
@@ -204,7 +204,7 @@ fn a_made_check_takes_nothing() {
     );
     let me = w.state.player();
     assert_eq!(me.stats.score(Stat::Strength), 12);
-    assert_eq!(me.drained[Stat::Strength], 0);
+    assert_eq!(me.rare().drained[Stat::Strength], 0);
 }
 
 /// [`VICTIM`] beside the drinker, its touch rigged to land and drain in the turn a wait passes.
@@ -243,8 +243,12 @@ fn the_player_sees_the_drained_score() {
 fn a_drain_is_no_stat_damage() {
     let mut w = drained_in_a_turn();
     w.apply(&Action::Wait);
-    assert_eq!(w.state.player().drained[Stat::Strength], 1, "the premise");
-    assert!(!w.state.player().damage.is_damaged());
+    assert_eq!(
+        w.state.player().rare().drained[Stat::Strength],
+        1,
+        "the premise"
+    );
+    assert!(!w.state.player().rare().damage.is_damaged());
 }
 
 /// A drain of five points that no check holds (40 is out of Willpower 1's reach: no sure ends,
@@ -269,7 +273,7 @@ fn no_drain_goes_below_the_floor() {
     w.drain(player, sure(Stat::Strength), None, &mut Vec::new());
     let me = w.state.player();
     assert_eq!(me.stats.score(Stat::Strength), DRAIN_FLOOR);
-    assert_eq!(me.drained[Stat::Strength], 6 - DRAIN_FLOOR);
+    assert_eq!(me.rare().drained[Stat::Strength], 6 - DRAIN_FLOOR);
 }
 
 /// At the floor, a failed check takes nothing, and says only the chill.
@@ -298,7 +302,10 @@ fn a_failed_check_at_the_floor_takes_nothing() {
 fn no_drain_goes_below_the_stat_damage() {
     let mut w = world_on(BESIDE, "stats = { willpower = 1 }\nhp = 1000", 1);
     let player = w.player_id();
-    w.player_mut().damage.take(Stat::Dexterity, 6, 10);
+    w.player_mut()
+        .rare_mut()
+        .damage
+        .take(Stat::Dexterity, 6, 10);
     w.drain(player, sure(Stat::Dexterity), None, &mut Vec::new());
     w.drain(player, sure(Stat::Dexterity), None, &mut Vec::new());
     assert_eq!(w.state.player().stats.score(Stat::Dexterity), 7);
@@ -401,7 +408,7 @@ fn holds_with(talents: &[&str], natural: i32) -> bool {
     let me = w.player_mut();
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in talents {
-        me.talents.take(id, None);
+        me.rare_mut().talents.take(id, None);
     }
     crate::test_support::rig(&mut w, "drain/resist/player", |r| {
         crate::combat::roll_natural(r) == natural
@@ -415,7 +422,7 @@ fn talent_bonus(talents: &[&str]) -> i32 {
     let mut w = World::new(BUILTIN.clone(), "showcase", Some(1)).expect("world");
     let me = w.player_mut();
     for id in talents {
-        me.talents.take(id, None);
+        me.rare_mut().talents.take(id, None);
     }
     let bonus = me.talent_mods(&BUILTIN);
     bonus.vigour.drain_checks + bonus.vigour.check(Stat::Willpower)
@@ -459,7 +466,7 @@ fn a_temples_mending_gives_drained_points_back() {
     let me = w.state.player();
     assert_eq!(me.stats.score(Stat::Strength), 12);
     assert_eq!(me.stats.potential(Stat::Strength), 15);
-    assert!(crate::world::turn::actor::undrained(&me.drained));
+    assert!(crate::world::turn::actor::undrained(&me.rare().drained));
 }
 
 #[test]
@@ -480,7 +487,7 @@ fn a_turn_with_a_drain_replays() {
     let drains = |seed: &u64| {
         let mut w = world_on(BESIDE, VICTIM, *seed);
         w.apply(&Action::Wait);
-        w.state.player().drained[Stat::Strength] > 0
+        w.state.player().rare().drained[Stat::Strength] > 0
     };
     let seed = (0..2_000).find(drains).expect("a seed drains");
     let mut w = world_on(BESIDE, VICTIM, seed);
@@ -490,7 +497,11 @@ fn a_turn_with_a_drain_replays() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert_eq!(w.state.player().drained[Stat::Strength], 1, "the premise");
+    assert_eq!(
+        w.state.player().rare().drained[Stat::Strength],
+        1,
+        "the premise"
+    );
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content)

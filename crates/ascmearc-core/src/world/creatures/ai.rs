@@ -62,7 +62,7 @@ use crate::sight::{self, LineOfSight};
 use crate::skills::Use;
 use crate::world::combat::notice::{self, Look};
 use crate::world::turn::stride::Coarse;
-use crate::world::{Actor, ActorId, Mind, World, WorldState};
+use crate::world::{Actor, ActorId, Mind, Patrol, World, WorldState};
 
 /// Extra cost of a path through a cell another actor stands on, in steps: a creature walks a
 /// detour of up to this many more steps around someone in its way, else waits behind them.
@@ -262,7 +262,7 @@ impl World {
     /// last acted, does now. Updates its mind.
     fn decide(&mut self, id: ActorId, heard: &[Heard]) -> Plan {
         // An ally has a mind of its own (`ally.rs`): its master's enemies, then its order.
-        if self.state.actors[&id].ally.is_some() {
+        if self.state.actors[&id].rare().ally.is_some() {
             return self.ally_plan(id);
         }
         let seen = self.nearest_hostile_in_sight(id);
@@ -705,7 +705,7 @@ impl World {
         };
         let onto = self.content.terrain(self.state.current().terrain[to]);
         let price = self.step_price(id, onto, fleeing) + self.tread_price(id, footing);
-        self.state.actors.set_pos(id, to);
+        self.move_actor(id, to);
         events.push(Event::ActorMoved {
             actor: id,
             from,
@@ -728,14 +728,14 @@ impl World {
     /// The routine: the next step of the creature's patrol route; it waits when blocked (or
     /// opens a closed door in the way, if it can) and when it has no route. Returns the price.
     fn patrol(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
-        let Some(dir) = (self.state.actors[&id].patrol.as_ref()).map(|p| p.route[p.step]) else {
+        let Some(dir) = (self.state.actors[&id].patrol.as_ref()).map(Patrol::next) else {
             return self.price_of(id, ActionKind::Wait);
         };
         let (stepped, price) = self.step_or_wait(id, dir, events);
         if let Stepped::Moved(_) = stepped
             && let Some(patrol) = (self.state.actors.get_mut(&id)).and_then(|a| a.patrol.as_mut())
         {
-            patrol.step = (patrol.step + 1) % patrol.route.len();
+            patrol.advance(1);
         }
         price
     }

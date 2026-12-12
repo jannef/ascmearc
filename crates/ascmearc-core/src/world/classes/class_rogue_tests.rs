@@ -94,13 +94,6 @@ fn beside(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        npc: None,
-        faction_override: None,
-        summoner: None,
-        ally: None,
-        risen: None,
-        alignment_override: None,
-        faith: None,
         inventory: Vec::new(),
         equipment: Default::default(),
         stats: def.stats,
@@ -110,6 +103,17 @@ fn beside(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
         hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            faction_override: None,
+            summoner: None,
+            ally: None,
+            risen: None,
+            alignment_override: None,
+            faith: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     world.state.actors.insert(id, actor);
@@ -247,7 +251,7 @@ fn a_ranger_who_has_killed_many_of_one_kind_gets_no_bonus_against_it() {
     reach(&mut w, 60);
     // The picks of sixty levels swear the ranger against every kind, vermin too: let go of
     // those, to see the kill count's alone.
-    w.player_mut().talents.forget("sworn_foe");
+    w.player_mut().rare_mut().talents.forget("sworn_foe");
     for _ in 0..20 {
         w.tally_kill(content.creature_id("rat").expect("rat"), "hub");
     }
@@ -423,12 +427,12 @@ fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
     let mut state = w.state().clone();
     let player = state.player;
     let me = state.actors.get_mut(&player).expect("the player");
-    let mut talents: Vec<crate::talent::Taken> = me.talents.iter().cloned().collect();
+    let mut talents: Vec<crate::talent::Taken> = me.rare().talents.iter().cloned().collect();
     talents.push(crate::talent::Taken {
         id: "trapfinding".into(),
         choice: None,
     });
-    me.talents =
+    me.rare_mut().talents =
         serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
     let refused = World::from_state(BUILTIN.clone(), state)
         .err()
@@ -494,7 +498,7 @@ fn the_thiefs_25_gives_the_burden_lines_first_two_steps() {
     let mut t = world("thief");
     reach(&mut t, 25);
     let me = t.state.player();
-    assert!(me.talents.holds("pack_mule", None) && me.talents.holds("porter", None));
+    assert!(me.rare().talents.holds("pack_mule", None) && me.rare().talents.holds("porter", None));
 }
 
 #[test]
@@ -520,7 +524,13 @@ fn fast_healer_hastens_resting_by_its_percent() {
     // Measured against a twin without it (the level's own pick may move the pace too).
     let mut twin = b.state().clone();
     let player = twin.player;
-    (twin.actors.get_mut(&player).expect("player").talents).forget("fast_healer");
+    (twin
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .rare_mut()
+        .talents)
+        .forget("fast_healer");
     let before = (twin.actors[&player].talent_mods(&content))
         .vigour
         .resting_percent;
@@ -578,9 +588,15 @@ fn jack_of_all_trades_takes_up_every_skill_but_the_schools_then_master_of_none_r
     let mut b = world("bard");
     reach(&mut b, 24);
     let before = skill_values(&b);
-    assert!(!b.state.player().talents.has("jack_of_all_trades"));
+    assert!(!b.state.player().rare().talents.has("jack_of_all_trades"));
     reach(&mut b, 25);
-    assert!(b.state.player().talents.holds("jack_of_all_trades", None));
+    assert!(
+        b.state
+            .player()
+            .rare()
+            .talents
+            .holds("jack_of_all_trades", None)
+    );
     let after = skill_values(&b);
     let content = b.content().clone();
     for (id, skill) in content.skill_ids() {
@@ -612,7 +628,13 @@ fn jack_of_all_trades_takes_up_every_skill_but_the_schools_then_master_of_none_r
     reach(&mut b, 49);
     let kept = skill_values(&b);
     reach(&mut b, 50);
-    assert!(b.state.player().talents.holds("master_of_none", None));
+    assert!(
+        b.state
+            .player()
+            .rare()
+            .talents
+            .holds("master_of_none", None)
+    );
     assert!(said(&b).contains(&"You gain Master of none.".to_string()));
     // Master of none takes nothing up: the skills only grow by the level's rolls.
     assert_eq!(skill_values(&b).len(), kept.len());
@@ -635,14 +657,14 @@ fn a_restored_bard_past_50_is_given_both_and_a_skill_added_later_is_taken_up() {
     let mut state = b.state().clone();
     let player = state.player;
     let me = state.actors.get_mut(&player).expect("player");
-    me.talents.forget("jack_of_all_trades");
-    me.talents.forget("master_of_none");
+    me.rare_mut().talents.forget("jack_of_all_trades");
+    me.rare_mut().talents.forget("master_of_none");
     let skills = me.skills.clone();
     let restored = World::from_state(content.clone(), state).expect("restored");
     // Both talents, the first's skills taken up on the way (no news on a restore).
     let me = restored.state.player();
-    assert!(me.talents.holds("jack_of_all_trades", None));
-    assert!(me.talents.holds("master_of_none", None));
+    assert!(me.rare().talents.holds("jack_of_all_trades", None));
+    assert!(me.rare().talents.holds("master_of_none", None));
     assert_eq!(me.talent_mods(&content).growth.trained_skills, 5);
     let juggling = content.skill_id("juggling").expect("juggling");
     assert!((2..=5).contains(&me.skills.value(juggling).expect("taken up")));
@@ -700,8 +722,8 @@ fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
     let daggers = content.weapon_skills().id("daggers").expect("daggers");
     w.player_mut().weapon_skills.raise(daggers, 80);
     reach(&mut w, 59);
-    if !w.state.player().talents.has("ambusher") {
-        w.player_mut().talents.take("ambusher", None);
+    if !w.state.player().rare().talents.has("ambusher") {
+        w.player_mut().rare_mut().talents.take("ambusher", None);
     }
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 6);
     reach(&mut w, 60);

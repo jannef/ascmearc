@@ -79,14 +79,17 @@ impl Warped {
         self.composite.params.write(gpu, &params);
     }
 
-    /// The scene, read as [`Warped::write`] said, into `screen`.
+    /// The scene, read as [`Warped::write`] said, into `screen`; `sight` is the LOS mask's group,
+    /// which the pass binds (it has no halos to mask).
     pub(super) fn run(
         &self,
         pipelines: &Pipelines,
         encoder: &mut wgpu::CommandEncoder,
         frame: &wgpu::BindGroup,
         screen: &wgpu::TextureView,
+        sight: &wgpu::BindGroup,
     ) {
-        (self.composite).draw(encoder, &pipelines.composite, frame, screen);
+        let composite = &pipelines.composite;
+        (self.composite).draw_with(encoder, composite, frame, screen, Some(sight));
     }
 }

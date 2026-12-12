@@ -154,7 +154,7 @@ fn protected() -> [Stack; 3] {
         identified: false,
         carried: 0,
         curse_known: false,
-        unique: unique.map(String::from),
+        unique: unique.map(Into::into),
     };
     [
         Stack::with_magic(sword, 1, magic(Some("widowmaker"), &[])),

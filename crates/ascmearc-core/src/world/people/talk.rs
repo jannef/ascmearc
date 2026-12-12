@@ -239,7 +239,7 @@ impl World {
     /// The dialogue `actor` speaks: its npc's, else its type's.
     pub(in crate::world) fn dialogue_of(&self, actor: &Actor) -> Option<DialogueId> {
         self.content
-            .dialogue_of(actor.creature, actor.npc.as_deref())
+            .dialogue_of(actor.creature, actor.rare().npc.as_deref())
     }
 
     /// The creature the player sees on `at`, if any.
@@ -255,7 +255,7 @@ impl World {
     /// and the player's allies never do; the player sees who they are.
     pub(in crate::world) fn disturbs_rest(&self, actor: &Actor) -> bool {
         actor.kind == ActorKind::Creature
-            && actor.ally.is_none()
+            && actor.rare().ally.is_none()
             && self.stance(self.state.player, actor.id) == Stance::Hostile
     }
 
@@ -321,7 +321,7 @@ impl World {
         if let Some(spent) = self.patron_chat(id, dialogue, events) {
             return spent;
         }
-        let talk = self.state.actors[&id].talk;
+        let talk = self.state.actors[&id].rare().talk;
         let line = self.opening(id, dialogue);
         self.answer(id, line, None, events);
         self.train_stat(StatUse::Chat);
@@ -336,7 +336,7 @@ impl World {
     /// player for their alignment.
     pub(in crate::world) fn opening(&mut self, id: ActorId, dialogue: DialogueId) -> Arg {
         let d = self.content.dialogue(dialogue);
-        let talk = self.state.actors[&id].talk;
+        let talk = self.state.actors[&id].rare().talk;
         let cold = self.cold_greeting(id, d, talk.said);
         let line = match (cold, &d.greet) {
             (Some(cold), _) => cold,
@@ -347,9 +347,9 @@ impl World {
         let counted = talk.met || d.greet.is_none();
         if let Some(actor) = self.state.actors.get_mut(&id) {
             if counted {
-                actor.talk.said += 1;
+                actor.rare_mut().talk.said += 1;
             }
-            actor.talk.met = true;
+            actor.rare_mut().talk.met = true;
         }
         line
     }
@@ -508,7 +508,7 @@ impl World {
             return;
         }
         let key = self.rotation_key(id, b"mutters");
-        let line = &mutter.lines[rotation(key, actor.talk.muttered, mutter.lines.len())];
+        let line = &mutter.lines[rotation(key, actor.rare().talk.muttered, mutter.lines.len())];
         let line = self.said(id, line);
         let verb = match &mutter.verb_key {
             Some(key) => Arg::said(key.clone()),
@@ -516,7 +516,7 @@ impl World {
         };
         let at = actor.pos;
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.talk.muttered += 1;
+            actor.rare_mut().talk.muttered += 1;
         }
         self.make_noise(id, Act::Mutter);
         self.mutters.push(Mutter {
@@ -619,7 +619,7 @@ impl World {
             return;
         };
         actor.mind.post.get_or_insert(from);
-        self.state.actors.set_pos(id, to);
+        self.move_actor(id, to);
         let swapped = match seen {
             true => Msg::new(msg::talk::SWAP_PLACES)
                 .role("who", self.called_phrase(&self.state.actors[&id])),

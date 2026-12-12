@@ -79,8 +79,8 @@ fn told(w: &World) -> bool {
 /// `prepare` (given the world and the kobold).
 fn blighted(talent: &str, prepare: impl Fn(&mut World, ActorId)) -> i32 {
     let mut w = world("witch");
-    w.player_mut().talents.take(talent, None);
-    w.player_mut().talents.take("blight", None);
+    w.player_mut().rare_mut().talents.take(talent, None);
+    w.player_mut().rare_mut().talents.take("blight", None);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     w.player_mut().mana = 200;

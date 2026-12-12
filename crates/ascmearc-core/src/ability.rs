@@ -809,7 +809,7 @@ impl Ability {
             Ability::Weapon(skill, id) => actor.weapon_abilities(content).contains(&(skill, id)),
             // Everyone, while the game has faiths or an altar: the faithless see it greyed.
             Ability::Pray => {
-                actor.faith.is_some()
+                actor.rare().faith.is_some()
                     || !content.faiths().is_empty()
                     || offered(content, Offer::Pray)
             }
@@ -1011,7 +1011,7 @@ impl Ability {
         };
         let book = content.talents();
         let (mut own, mut profane) = (false, false);
-        for taken in actor.talents.iter() {
+        for taken in actor.rare().talents.iter() {
             let Some(id) = book.id(&taken.id) else {
                 continue;
             };
@@ -1383,7 +1383,7 @@ impl Ability {
                 .is_none()
                 .then_some(Unavailable::NoShield),
             // Away from an altar (the perception asks the altar first).
-            Ability::Pray => match actor.faith {
+            Ability::Pray => match actor.rare().faith {
                 None => Some(Unavailable::Faithless),
                 Some(faith) => (!content.faith(faith).hears_anywhere())
                     .then_some(Unavailable::Unanswered(faith)),
@@ -1550,7 +1550,7 @@ pub(crate) fn class_cost(
 /// Why `actor` cannot use an ability that costs `cost`:
 /// [`Unavailable::Short`] while they do not hold the resource or hold less than it costs.
 fn short_of(actor: &Actor, cost: ResourceCost) -> Option<Unavailable> {
-    let held = actor.resources.get(cost.resource).map(|p| p.value);
+    let held = actor.rare().resources.get(cost.resource).map(|p| p.value);
     (held.is_none_or(|v| v < cost.amount)).then_some(Unavailable::Short(cost.resource))
 }
 

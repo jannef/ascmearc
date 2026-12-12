@@ -48,7 +48,7 @@ fn inspiration(w: &World) -> ResourceId {
 }
 
 fn held(w: &World) -> Option<u16> {
-    (w.state.player().resources.get(inspiration(w))).map(|p| p.value)
+    (w.state.player().rare().resources.get(inspiration(w))).map(|p| p.value)
 }
 
 /// The songs the abilities menu lists for the player, by id, with why each is unavailable.
@@ -109,7 +109,7 @@ fn a_warrior_trained_in_music_sings_each_song() {
         ]
     );
     // Inspire, paid in three inspiration as anyone pays it.
-    w.player_mut().resources.set(pool, 3);
+    w.player_mut().rare_mut().resources.set(pool, 3);
     let mana = w.state.player().mana;
     assert!(mana >= 6, "a warrior's mana: {mana}");
     let turn = w.state.turn;
@@ -162,7 +162,7 @@ fn a_bard_sings_from_level_1_and_its_talents_enhance_the_songs() {
         amount: 2,
     })));
     assert_eq!(cost(&w, "inspire"), two);
-    w.player_mut().resources.set(pool, 2);
+    w.player_mut().rare_mut().resources.set(pool, 2);
     train(&mut w, "music", 50);
     run(&mut w, "sing:inspire");
     assert_eq!((held(&w), degrees(&w, "inspired")), (Some(0), 2));

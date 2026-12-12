@@ -252,7 +252,7 @@ fn a_wand_casts_at_its_own_rung_and_wand_mastery_raises_it() {
     let one = with_rung(&w.state.player().inventory[4], Some(1));
     w.player_mut().inventory[4] = one;
     assert_eq!(roll(&w), "6d6");
-    w.player_mut().talents.take("wand_mastery", None);
+    w.player_mut().rare_mut().talents.take("wand_mastery", None);
     assert_eq!(roll(&w), "8d6", "a rung higher");
 }
 

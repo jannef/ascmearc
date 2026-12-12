@@ -142,7 +142,7 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
         return;
     };
     let (race, gender) = (character.spec.race.clone(), character.spec.gender);
-    if !state.player().talents.has(&servant.talent) {
+    if !state.player().rare().talents.has(&servant.talent) {
         return;
     }
     let npc = servant.npc_for(&race).to_string();
@@ -217,17 +217,17 @@ impl World {
         let words = d.stipend.as_ref()?;
         let price = self.price_of(self.state.player, ActionKind::Chat);
         if self.state.stipend.is_empty() {
-            let said = self.state.actors[&id].talk.said;
+            let said = self.state.actors[&id].rare().talk.said;
             let line = self.said(id, self.one_liner(id, d, said));
             if let Some(actor) = self.state.actors.get_mut(&id) {
-                actor.talk.said += 1;
-                actor.talk.met = true;
+                actor.rare_mut().talk.said += 1;
+                actor.rare_mut().talk.met = true;
             }
             self.answer(id, line, None, events);
         } else {
             let line = self.said(id, &words.handover);
             if let Some(actor) = self.state.actors.get_mut(&id) {
-                actor.talk.met = true;
+                actor.rare_mut().talk.met = true;
             }
             self.answer(id, line, None, events);
             self.hand_over_stipend();

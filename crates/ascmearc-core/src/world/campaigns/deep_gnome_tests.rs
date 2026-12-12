@@ -50,7 +50,10 @@ fn the_town_is_peaceful_and_its_people_are_deep_gnomes() {
             def.id
         );
     }
-    let npcs: Vec<&str> = townsfolk.iter().filter_map(|a| a.npc.as_deref()).collect();
+    let npcs: Vec<&str> = townsfolk
+        .iter()
+        .filter_map(|a| a.rare().npc.as_deref())
+        .collect();
     for npc in ["kerensa", "morwenna", "peran", "senara", "tregear"] {
         assert!(npcs.contains(&npc), "{npc}: {npcs:?}");
     }

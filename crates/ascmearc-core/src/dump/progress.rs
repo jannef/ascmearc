@@ -152,7 +152,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
         let tired = if prayer.tired { " (tired)" } else { "" };
         let uses: Vec<&str> = prayer.uses.iter().map(|u| u.id()).collect();
         let answers = prayer.answers.map_or("all".to_string(), |n| n.to_string());
-        let faith = (world.state().player().faith).map_or(String::new(), |f| {
+        let faith = (world.state().player().rare().faith).map_or(String::new(), |f| {
             format!(", faith {}", world.content().faith(f).id)
         });
         rows.push(format!(
@@ -176,7 +176,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
     // Each stat's pile with the price in force: the rise's, or the drop's for a negative pile.
     let player = world.state().player();
     let rules = world.content().stat_training();
-    let marked: Vec<String> = (player.stat_marks.iter())
+    let marked: Vec<String> = (player.rare().stat_marks.iter())
         .filter_map(|(stat, n)| {
             let stats = &player.stats;
             let price = rules.price_for(n, stats.score(stat), stats.potential(stat))?;
@@ -245,7 +245,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
 fn profane_row(world: &World) -> String {
     let content = world.content();
     let player = world.state().player();
-    let held = (player.talents.iter())
+    let held = (player.rare().talents.iter())
         .filter_map(|t| content.talents().id(&t.id))
         .filter(|&t| content.profane().gift(t).is_some())
         .count();

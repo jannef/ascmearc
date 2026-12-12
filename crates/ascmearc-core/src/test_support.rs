@@ -63,7 +63,7 @@ pub(crate) fn profess(world: &mut World, id: &str) {
     let faith = world.content().faiths().id(id).expect("a faith");
     let player = world.state().player;
     if let Some(me) = world.state_mut().actors.get_mut(&player) {
-        me.faith = Some(faith);
+        me.rare_mut().faith = Some(faith);
     }
 }
 

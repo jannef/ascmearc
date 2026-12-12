@@ -143,9 +143,9 @@ fn fill(w: &mut World) -> [ActorId; 2] {
     let def = content.status(silenced);
     let rat = w.state.actors.get_mut(&risen).expect("the rat");
     rat.effects.add(silenced, def, 3, None);
-    rat.risen = Some(at(200));
-    rat.rage_sleeps = Some(at(40));
-    rat.shield = Some(Shield {
+    rat.rare_mut().risen = Some(at(200));
+    rat.rare_mut().rage_sleeps = Some(at(40));
+    rat.rare_mut().shield = Some(Shield {
         hp: 5,
         until: at(70),
     });
@@ -201,7 +201,7 @@ fn seen(w: &World, rats: [ActorId; 2]) -> Vec<String> {
     }
     for (p, pile) in level.objects.iter().filter(|(p, _)| inside(p)) {
         for s in pile {
-            let died = s.died.map(|d| rel(w, d));
+            let died = s.died().map(|d| rel(w, d));
             out.push(format!("pile {p:?} {:?} {died:?}", s.object));
         }
     }
@@ -212,15 +212,20 @@ fn seen(w: &World, rats: [ActorId; 2]) -> Vec<String> {
             out.push(format!("{id:?} gone"));
             continue;
         };
-        let until = a.ally.as_ref().and_then(|x| x.until).map(|t| rel(w, t));
-        let shield = a.shield.map(|s| (s.hp, rel(w, s.until)));
+        let until = a
+            .rare()
+            .ally
+            .as_ref()
+            .and_then(|x| x.until)
+            .map(|t| rel(w, t));
+        let shield = a.rare().shield.map(|s| (s.hp, rel(w, s.until)));
         out.push(format!(
             "{id:?} {:?} {} {:?} ally {until:?} risen {:?} rage {:?} shield {shield:?}",
             a.pos,
             a.hp,
             a.effects,
-            a.risen.map(|t| rel(w, t)),
-            a.rage_sleeps.map(|t| rel(w, t)),
+            a.rare().risen.map(|t| rel(w, t)),
+            a.rare().rage_sleeps.map(|t| rel(w, t)),
         ));
     }
     out

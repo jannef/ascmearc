@@ -142,13 +142,13 @@ fn wrath_keeps_stat_damage_and_hit_points_within_what_is_left() {
     let me = w.player_mut();
     me.stats = Stats::new(PerStat::splat(5), PerStat::splat(5));
     for stat in Stat::ALL {
-        me.damage.take(stat, 4, 5);
+        me.rare_mut().damage.take(stat, 4, 5);
     }
     let max = me.max_hp(&content);
     w.player_mut().hp = max;
     befall(&mut w, "wrath");
     let me = w.state.player();
-    assert!(me.damage.is_valid_for(&me.stats));
+    assert!(me.rare().damage.is_valid_for(&me.stats));
     assert!(me.hp <= me.max_hp(&w.content));
 }
 
@@ -218,20 +218,20 @@ fn unmade_at_level_one_takes_the_experience_toward_the_next() {
 #[test]
 fn chosen_gives_a_talent_for_life_outside_the_picks() {
     let mut w = world();
-    let held = w.state.player().talents.len();
+    let held = w.state.player().rare().talents.len();
     befall(&mut w, "chosen");
     assert!(said(&w, "You have been chosen."));
     let me = w.state.player();
-    assert_eq!(me.talents.len(), held + 1);
-    assert_eq!(me.boons.len(), 1);
-    let boon = me.boons[0].clone();
-    assert!(me.talents.holds(&boon.id, boon.choice.as_deref()));
+    assert_eq!(me.rare().talents.len(), held + 1);
+    assert_eq!(me.rare().boons.len(), 1);
+    let boon = me.rare().boons[0].clone();
+    assert!(me.rare().talents.holds(&boon.id, boon.choice.as_deref()));
     assert!(w.due().is_none(), "no pick spent or owed");
     assert!(talent_rows(&w).contains("(altar)"), "{}", talent_rows(&w));
     // Restored, it is held still.
     let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
     let me = loaded.state.player();
-    assert!(me.talents.holds(&boon.id, boon.choice.as_deref()));
+    assert!(me.rare().talents.holds(&boon.id, boon.choice.as_deref()));
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
@@ -241,11 +241,11 @@ fn forsaken_marks_with_a_flaw_kept_through_a_save() {
     befall(&mut w, "forsaken");
     assert!(said(&w, "You have been marked."));
     let me = w.state.player();
-    assert_eq!(me.boons.len(), 1);
-    let flaw = me.boons[0].id.clone();
+    assert_eq!(me.rare().boons.len(), 1);
+    let flaw = me.rare().boons[0].id.clone();
     let book = w.content.talents();
     assert!(book.get(book.id(&flaw).expect("talent")).flaw);
-    assert!(me.talents.has(&flaw));
+    assert!(me.rare().talents.has(&flaw));
     assert!(
         talent_rows(&w).contains("(altar, flaw)"),
         "{}",
@@ -253,7 +253,7 @@ fn forsaken_marks_with_a_flaw_kept_through_a_save() {
     );
     // Restored, the granted talents are put back: the flaw with them.
     let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
-    assert!(loaded.state.player().talents.has(&flaw));
+    assert!(loaded.state.player().rare().talents.has(&flaw));
     assert_eq!(loaded.state_hash(), w.state_hash());
     // Every flaw held: nothing more to mark.
     let mut w = world();
@@ -262,14 +262,14 @@ fn forsaken_marks_with_a_flaw_kept_through_a_save() {
         .map(|(_, d)| d.id.clone())
         .collect();
     for f in &flaws {
-        w.player_mut().talents.take(f, None);
+        w.player_mut().rare_mut().talents.take(f, None);
     }
     befall(&mut w, "forsaken");
     assert!(said(
         &w,
         "Something marks you, and finds the mark already made."
     ));
-    assert!(w.state.player().boons.is_empty());
+    assert!(w.state.player().rare().boons.is_empty());
 }
 
 #[test]

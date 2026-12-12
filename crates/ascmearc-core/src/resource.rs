@@ -36,6 +36,11 @@ pub struct Pool {
 pub struct Pools(Vec<Pool>);
 
 impl Pools {
+    /// No pool: what [`Default`] gives, at compile time (an actor's empty rare fields).
+    pub(crate) const fn none() -> Self {
+        Self(Vec::new())
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }

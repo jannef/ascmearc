@@ -83,7 +83,7 @@ impl Actor {
     /// Who answers its prayers: its faith's face; `None` without a faith or for a faith with no
     /// face (the Frogs Beyond, the Big Ones).
     pub fn prayer_face(&self, content: &Content) -> Option<Face> {
-        self.faith.and_then(|f| content.faith(f).face)
+        self.rare().faith.and_then(|f| content.faith(f).face)
     }
 }
 
@@ -96,7 +96,7 @@ pub(crate) fn held_prayer(
     actor: &Actor,
     piety: &BTreeMap<FaithId, Piety>,
 ) -> Option<Prayer> {
-    let standing = super::piety::standing_of(content, piety, actor.faith?);
+    let standing = super::piety::standing_of(content, piety, actor.rare().faith?);
     content.prayer()?.held(standing)
 }
 
@@ -109,7 +109,7 @@ pub(crate) fn prayer_title<'c>(
     actor: &Actor,
     piety: &BTreeMap<FaithId, Piety>,
 ) -> Option<(Face, &'c Favour)> {
-    let faith = actor.faith?;
+    let faith = actor.rare().faith?;
     if !content.faith(faith).hears_anywhere() {
         return None;
     }
@@ -179,7 +179,7 @@ impl World {
     pub fn prayer_state(&self) -> Option<PrayerState> {
         let rules = self.content.prayer()?;
         let me = self.state.player();
-        if !self.content.faith(me.faith?).hears_anywhere() {
+        if !self.content.faith(me.rare().faith?).hears_anywhere() {
             return None;
         }
         let prayer = self.held_prayer()?;
@@ -188,7 +188,7 @@ impl World {
             strain,
             tired: rules.asks_too_much(strain),
             face: me.prayer_face(&self.content)?,
-            standing: self.standing(me.faith?),
+            standing: self.standing(me.rare().faith?),
             uses: (rules.uses.iter())
                 .map(|u| u.id)
                 .filter(|&u| prayer.answers_to(u))
@@ -235,7 +235,7 @@ impl World {
             self.say(refusal);
             return Spent::Nothing;
         }
-        let (Some(faith), Some(face)) = (me.faith, me.prayer_face(&content)) else {
+        let (Some(faith), Some(face)) = (me.rare().faith, me.prayer_face(&content)) else {
             return Spent::Nothing;
         };
         let hearer = Hearer {
@@ -366,14 +366,15 @@ impl World {
         let me = self.state.player();
         let suffers = |status: Option<_>| status.is_some_and(|s| me.effects.has(s));
         match id {
-            PrayerUse::Disease => me.diseases.iter().any(|i| i.shown),
+            PrayerUse::Disease => me.rare().diseases.iter().any(|i| i.shown),
             PrayerUse::Poison => suffers(content.ids().poisoned),
             PrayerUse::Wounds => suffers(content.ids().bleeding) || me.hp < me.max_hp(content),
             PrayerUse::Release => rules.release.iter().any(|&s| me.effects.has(s)),
             PrayerUse::Mana => me.mana < me.max_mana(content),
             PrayerUse::Hunger => me.hunger(content).is_some_and(|h| h <= Hunger::Hungry),
             PrayerUse::Restoration => {
-                me.damage.is_damaged() || !crate::world::turn::actor::undrained(&me.drained)
+                me.rare().damage.is_damaged()
+                    || !crate::world::turn::actor::undrained(&me.rare().drained)
             }
             PrayerUse::Curse => self.cursed_worn() > 0,
             PrayerUse::Identify => !self.unidentified().is_empty(),
@@ -394,7 +395,7 @@ impl World {
         let dark = face == Face::Dark;
         match id {
             PrayerUse::Disease => {
-                let diseases: Vec<_> = (self.state.player().diseases.iter())
+                let diseases: Vec<_> = (self.state.player().rare().diseases.iter())
                     .map(|i| i.disease)
                     .collect();
                 for &disease in &diseases {
@@ -438,7 +439,11 @@ impl World {
                 } else {
                     hunger.states.satiated
                 };
-                if let Some(satiation) = self.player_mut().satiation.as_mut() {
+                if let Some(satiation) = self
+                    .player_mut()
+                    .rare_held_mut()
+                    .and_then(|r| r.satiation.as_mut())
+                {
                     satiation.nutrition = satiation.nutrition.max(to);
                 }
             }
@@ -475,12 +480,12 @@ impl World {
     /// Every resource pool the player holds fills to its maximum (Miracle's).
     fn fill_pools(&mut self) {
         let player = self.state.player;
-        let pools: Vec<_> = (self.state.player().resources.iter())
+        let pools: Vec<_> = (self.state.player().rare().resources.iter())
             .map(|p| p.resource)
             .collect();
         for resource in pools {
             let max = self.resource_max(player, resource);
-            self.player_mut().resources.set(resource, max);
+            self.player_mut().rare_mut().resources.set(resource, max);
         }
     }
 }

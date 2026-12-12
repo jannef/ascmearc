@@ -72,7 +72,7 @@ impl World {
         ) else {
             return blow;
         };
-        if by.talents.is_empty() || !holds_good_passive(&self.content, by, is_holy_wrath) {
+        if by.rare().talents.is_empty() || !holds_good_passive(&self.content, by, is_holy_wrath) {
             return blow;
         }
         let mods = by.talent_mods(&self.content);
@@ -155,7 +155,7 @@ pub(super) fn holds_good_passive(
     is: fn(&TalentEffect) -> bool,
 ) -> bool {
     let book = content.talents();
-    (actor.talents.iter())
+    (actor.rare().talents.iter())
         .filter_map(|taken| book.id(&taken.id).map(|id| book.get(id)))
         .any(|def| def.effects.iter().any(is) && def.held_for(actor))
 }

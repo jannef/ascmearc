@@ -347,7 +347,7 @@ fn a_risen_or_summoned_thief_never_steals() {
         let (now, player) = (w.state.time, w.state.player);
         let them = w.state.actors.get_mut(&nymph).expect("nymph");
         match summoned {
-            false => them.risen = Some(now),
+            false => them.rare_mut().risen = Some(now),
             true => {
                 w.state.actors.set_ally(
                     nymph,

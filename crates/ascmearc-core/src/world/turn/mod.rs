@@ -2,6 +2,8 @@
 
 pub(in crate::world) mod actor;
 pub(in crate::world) mod actor_key;
+pub(in crate::world) mod actor_rare;
+mod actor_save;
 pub(in crate::world) mod actors;
 mod anchor;
 mod dev;
@@ -12,6 +14,7 @@ mod glare;
 pub(in crate::world) mod hash;
 mod hearing;
 pub(in crate::world) mod level;
+pub(in crate::world) mod patrol;
 mod perceive;
 pub(in crate::world) mod phrase;
 pub(in crate::world) mod record;
@@ -21,13 +24,16 @@ mod run_stairs;
 mod schedule;
 pub(in crate::world) mod stamp;
 pub(in crate::world) mod stored;
+mod stored_rare;
 pub(in crate::world) mod stride;
 pub(in crate::world) mod terrain;
 mod voice;
 cfg_if! {
     if #[cfg(test)] {
+        mod actor_save_tests;
         mod anchor_tests;
         mod cost_tests;
+        mod crossing_tests;
         mod crowd_tests;
         mod focus_tests;
         mod freeze_tests;

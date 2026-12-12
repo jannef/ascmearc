@@ -555,7 +555,7 @@ impl World {
             .copied()
             .collect();
         let sick: Vec<_> = if diseases {
-            me.diseases.iter().map(|i| i.disease).collect()
+            me.rare().diseases.iter().map(|i| i.disease).collect()
         } else {
             Vec::new()
         };

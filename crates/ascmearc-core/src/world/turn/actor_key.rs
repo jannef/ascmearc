@@ -6,6 +6,7 @@
 use crate::geom::Pos;
 use crate::ident::Ident;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt::{self, Write};
 
@@ -15,39 +16,94 @@ pub const PLAYER_KEY: &str = "player";
 /// An actor's key (the module docs). Two keys are equal exactly when their texts are: a key is
 /// made only by the player's, [`ActorKey::made`], or from its text ([`ActorKey::parse`]), which
 /// gives the parts back whenever the text is a made key's.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum ActorKey {
-    /// The player's: `player`.
+///
+/// 24 bytes (#3354): the level (`None` for the player's), the cell, and one word holding the
+/// second and the counter of a made key (`MADE` set) or nothing (the player's, any other text).
+/// A made key whose second or counter does not fit (some 4 million years on, or 65 536 actors
+/// made on one cell in one second) is kept as its text: still equal to itself, read back as it was.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ActorKey {
+    level: Option<Ident>,
+    x: i32,
+    y: i32,
+    word: u64,
+}
+
+/// The word's bit that says a key is a made one.
+const MADE: u64 = 1 << 63;
+/// Bits of the counter, below the second's.
+const N_BITS: u32 = 16;
+/// Bits of the second, between the counter's and [`MADE`].
+const SECOND_BITS: u32 = 63 - N_BITS;
+
+/// The kinds of key, in the order keys sort: the player's, made ones, any other text.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Kind {
     Player,
-    /// A creature's: made on `level` at (`x`, `y`) in `second`, the `n`-th made on that cell
-    /// then (`<level>/<x>,<y>@<second>#<n>`).
-    Made {
-        level: Ident,
-        x: i32,
-        y: i32,
-        second: u64,
-        n: u32,
-    },
-    /// Any other text (a test's own key): never made in play.
-    Other(Ident),
+    Made,
+    Other,
 }
 
 impl ActorKey {
+    /// The player's: `player`.
+    pub const PLAYER: ActorKey = ActorKey {
+        level: None,
+        x: 0,
+        y: 0,
+        word: 0,
+    };
+
     /// The key of the `n`-th actor made on `level` at `pos` in `second`.
     pub fn made(level: Ident, pos: Pos, second: u64, n: u32) -> Self {
-        Self::Made {
-            level,
-            x: pos.x,
-            y: pos.y,
-            second,
-            n,
+        match (second < 1 << SECOND_BITS, u16::try_from(n)) {
+            (true, Ok(n)) => Self {
+                level: Some(level),
+                x: pos.x,
+                y: pos.y,
+                word: MADE | second << N_BITS | u64::from(n),
+            },
+            _ => Self::other(&format!(
+                "{}/{},{}@{second}#{n}",
+                level.as_str(),
+                pos.x,
+                pos.y
+            )),
         }
+    }
+
+    /// The key of any other text: never made in play.
+    fn other(text: &str) -> Self {
+        Self {
+            level: Some(Ident::new(text)),
+            x: 0,
+            y: 0,
+            word: 0,
+        }
+    }
+
+    fn kind(&self) -> Kind {
+        match self.level {
+            None => Kind::Player,
+            Some(_) if self.word & MADE != 0 => Kind::Made,
+            Some(_) => Kind::Other,
+        }
+    }
+
+    /// A made key's second and counter.
+    fn second_n(&self) -> (u64, u64) {
+        let bits = self.word & !MADE;
+        (bits >> N_BITS, bits & ((1 << N_BITS) - 1))
+    }
+
+    /// Whether it is the player's.
+    pub fn is_player(&self) -> bool {
+        self.kind() == Kind::Player
     }
 
     /// The key whose text is `text`: its parts when it is a made key's text, else as it is.
     pub fn parse(text: &str) -> Self {
         if text == PLAYER_KEY {
-            return Self::Player;
+            return Self::PLAYER;
         }
         let made = || -> Option<Self> {
             let (rest, n) = text.rsplit_once('#')?;
@@ -64,7 +120,7 @@ impl ActorKey {
             // Only a text the parts print back exactly (no `+1`, no `01`).
             key.is(text).then_some(key)
         };
-        made().unwrap_or_else(|| Self::Other(Ident::new(text)))
+        made().unwrap_or_else(|| Self::other(text))
     }
 
     /// Whether its text is `text`, with nothing written out.
@@ -83,17 +139,30 @@ impl ActorKey {
 
     /// Writes its text to `out`.
     fn write(&self, out: &mut impl Write) -> fmt::Result {
-        match self {
-            Self::Player => out.write_str(PLAYER_KEY),
-            Self::Made {
-                level,
-                x,
-                y,
-                second,
-                n,
-            } => write!(out, "{}/{x},{y}@{second}#{n}", level.as_str()),
-            Self::Other(text) => out.write_str(text),
+        match (self.kind(), self.level) {
+            (Kind::Made, Some(level)) => {
+                let (second, n) = self.second_n();
+                write!(out, "{}/{},{}@{second}#{n}", level.as_str(), self.x, self.y)
+            }
+            (_, Some(text)) => out.write_str(&text),
+            (_, None) => out.write_str(PLAYER_KEY),
         }
+    }
+}
+
+/// The player's first, then made keys by level, cell, second, and counter, then any other text by
+/// its text: the order an enum of the three kinds with those fields sorted in.
+impl Ord for ActorKey {
+    fn cmp(&self, other: &Self) -> Ordering {
+        (self.kind().cmp(&other.kind()))
+            .then_with(|| self.level.cmp(&other.level))
+            .then_with(|| (self.x, self.y, self.word).cmp(&(other.x, other.y, other.word)))
+    }
+}
+
+impl PartialOrd for ActorKey {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
     }
 }
 
@@ -197,19 +266,43 @@ mod tests {
         assert_eq!(made.to_string(), "depths:1/12,-5@3600#2");
         for key in [
             made,
-            ActorKey::Player,
+            ActorKey::PLAYER,
             ActorKey::made("a/b@c#d".into(), Pos::new(0, 0), 0, 0),
         ] {
             assert_eq!(ActorKey::parse(&key.to_string()), key);
         }
         for text in ["crowd/3", "k1/true", "depths:1/01,2@3#4", "x/1,2@3#+4", ""] {
             let key = ActorKey::parse(text);
-            assert!(matches!(key, ActorKey::Other(_)), "{text}");
+            assert_eq!(key, ActorKey::other(text), "{text}");
             assert_eq!(key.to_string(), text);
         }
-        assert_eq!(ActorKey::parse(PLAYER_KEY), ActorKey::Player);
-        assert_eq!(format!("{:>8}|", ActorKey::Player), "  player|");
+        assert_eq!(ActorKey::parse(PLAYER_KEY), ActorKey::PLAYER);
+        assert_eq!(format!("{:>8}|", ActorKey::PLAYER), "  player|");
         assert_eq!(format!("{made:?}"), format!("{:?}", made.to_string()));
+    }
+
+    /// Keys sort as an enum of the player's, made keys by their parts, and other texts did; a
+    /// made key whose second or counter does not fit is kept as its text and is still itself.
+    #[test]
+    fn keys_sort_by_kind_then_parts() {
+        let made =
+            |level: &str, x, second, n| ActorKey::made(level.into(), Pos::new(x, 0), second, n);
+        let sorted = [
+            ActorKey::PLAYER,
+            made("a", -3, 9, 0),
+            made("a", 2, 1, 7),
+            made("a", 2, 2, 0),
+            made("b", 0, 0, 0),
+            ActorKey::parse("aaa"),
+            ActorKey::parse("zz/1"),
+        ];
+        assert!(sorted.windows(2).all(|w| w[0] < w[1]), "{sorted:?}");
+        for (second, n) in [(1 << 47, 0), (5, 1 << 16)] {
+            let key = made("w:0", 1, second, n);
+            let text = format!("w:0/1,0@{second}#{n}");
+            assert_eq!(key.to_string(), text);
+            assert_eq!((ActorKey::parse(&text), key), (key, ActorKey::other(&text)));
+        }
     }
 
     /// A noticed set saves in its keys' texts' order, as a map by `String` keys did.
@@ -237,11 +330,13 @@ mod tests {
     }
 
     /// An actor keeps its level, key, npc id, and home as ids, with no text of its own
-    /// (#3271): 40 bytes smaller than with the four as `String`s (1,016 bytes), and 16 back for
-    /// the moment it froze (`frozen_at`, #3303: a rare field, for #3271's cold block).
+    /// (#3271): 40 bytes smaller than with the four as `String`s (1,016 bytes); with the rare
+    /// fields in their block (`actor_rare.rs`), 416 bytes; with its key's second and counter in
+    /// one word (24 bytes, not 32), its patrol, equipment, and the moment it froze packed
+    /// (#3354), 376.
     #[test]
     fn an_actor_keeps_its_ids_in_pointers() {
-        assert!(std::mem::size_of::<ActorKey>() <= 32);
-        assert!(std::mem::size_of::<crate::world::Actor>() <= 976 + 16);
+        assert!(std::mem::size_of::<ActorKey>() <= 24);
+        assert!(std::mem::size_of::<crate::world::Actor>() <= 376);
     }
 }

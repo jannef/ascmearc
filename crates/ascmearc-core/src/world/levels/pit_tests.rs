@@ -213,7 +213,7 @@ fn the_first_floors_way_up_leads_to_the_mouth_after_a_climb() {
     let up = |w: &World| {
         (w.state.current().record.stairs.iter())
             .find(|l| l.dir == StairsDir::Up)
-            .and_then(|l| l.to.clone())
+            .and_then(|l| l.to)
     };
     assert_eq!(up(&w).as_deref(), Some("hub"));
     take(&mut w, StairsDir::Down, None);

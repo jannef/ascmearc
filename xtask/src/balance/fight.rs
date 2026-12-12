@@ -92,7 +92,11 @@ fn kobold_vs_rat(content: &Arc<Content>, seed: u64) -> Ended {
     let (c, player) = (content.clone(), w.player_id());
     let mut w = rig::edit(w, |actors| {
         rig::ungrade(&c, actors, player);
-        actors.get_mut(&rat).expect("the rat").faction_override = c.factions().id("arena_rats");
+        actors
+            .get_mut(&rat)
+            .expect("the rat")
+            .rare_mut()
+            .faction_override = c.factions().id("arena_rats");
     });
     for turn in 1..=LONGEST {
         w.apply(&Action::Wait);

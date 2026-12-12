@@ -178,13 +178,13 @@ impl World {
         let level = &self.state.current_level;
         let actor = (self.state.actors.at_cell(level, at))
             .find(|a| a.pos == at && !a.in_retinue() && a.id != player)?;
-        let ally = actor.ally.as_ref();
-        let summoned = actor.summoner.is_some()
-            || actor.risen.is_some()
+        let ally = actor.rare().ally.as_ref();
+        let summoned = actor.rare().summoner.is_some()
+            || actor.rare().risen.is_some()
             || ally.is_some_and(|a| matches!(a.source, AllySource::Summoned { .. }));
         let spared = summoned
             || actor.kind != ActorKind::Creature
-            || actor.npc.is_some()
+            || actor.rare().npc.is_some()
             || self.content.creature(actor.creature).unique
             || ally.is_some_and(|a| a.source.is_escort())
             || self.dummy(actor.id).is_some();
@@ -218,7 +218,7 @@ impl World {
         let mut pile = self.state.current().objects_at(at).to_vec();
         for gone in &body {
             let found = (pile.iter_mut().rev())
-                .find(|s| s.same_goods(gone) && (s.died.is_none() || s.died == gone.died));
+                .find(|s| s.same_goods(gone) && (s.died().is_none() || s.died() == gone.died()));
             if let Some(stack) = found {
                 stack.count = stack.count.saturating_sub(gone.count);
             }

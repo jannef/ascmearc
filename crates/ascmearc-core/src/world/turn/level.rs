@@ -216,7 +216,7 @@ pub struct LevelState {
     /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
     #[serde(default)]
-    pub(crate) below: Option<String>,
+    pub(crate) below: Option<Ident>,
     /// How many storeys above `below` it stands; 0 without one.
     #[serde(default)]
     pub(crate) storey: u8,
@@ -307,7 +307,7 @@ impl LevelState {
             traps: template.traps.clone(),
             trap_memory: BTreeMap::new(),
             ice,
-            below: template.below.clone(),
+            below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
         };
         let iced: Vec<Pos> = level.ice.keys().copied().collect();

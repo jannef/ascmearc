@@ -15,9 +15,9 @@
 //! - `light` (`Rgba32Float`): red, green, and blue light (1.0 = fully lit, more = overbright)
 //!   and color saturation;
 //! - `light_flags` (`Rgba8Uint`): [`LIT`] on visible cells, [`OPAQUE`] on walls ([`IN_WALL`] on
-//!   a wall torch in one), and
-//!   [`OCCUPIED`] on cells with a glyph of their own (red, [`cell_flags`]; the glow layer's
-//!   shader reads it too), the intensity gain (green, see [`gain_byte`]), and the field light
+//!   a wall torch in one), [`OCCUPIED`] on cells with a glyph of their own (red, [`cell_flags`];
+//!   the glow layer's shader reads it too), and [`MARKED`] on cells out of sight a running
+//!   effect was seen over (the LOS mask's, [`VisualLight::mark`]), the intensity gain (green, see [`gain_byte`]), and the field light
 //!   (blue and alpha, [`frontend::field_light_bytes`]): the level a particle field's light range
 //!   is tested against, the brightest channel of the snapshot's steady light (below) before it
 //!   eases, so a field never pops with a flash, a spell's or a missile's light, flicker, a
@@ -101,6 +101,11 @@ pub const BLOCKS: u8 = 8;
 /// open faces with the body dim (`lighting.wgsl::wall_light`), and its glyph flat, so the cell
 /// is no brighter box in its wall line (#2508).
 pub const IN_WALL: u8 = 16;
+
+/// Cell flag: a cell out of sight that a running spell effect or a burning missile was seen
+/// over this frame, in the dark ([`VisualLight::mark`]): the LOS mask (the engine's
+/// `sight.wgsl`) lets bloom's halos and the glow over it as over a [`LIT`] cell.
+pub const MARKED: u8 = 32;
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
 /// for a wall ([`IN_WALL`] too for a wall torch in it) and [`OCCUPIED`] for another glyph on
@@ -950,6 +955,28 @@ impl VisualLight {
         self.store(origin, size, (cells.to_vec(), flags, fields), 1.0, None);
     }
 
+    /// Marks the cells of `marked` that are out of sight [`MARKED`], and no other: this frame's
+    /// cells a running spell effect or a burning missile was seen over (the particles' marks,
+    /// `ui/particle_mask.rs`), after the composite. Changed only if they did.
+    pub fn mark(&mut self, marked: &[Pos]) {
+        let mut on: Vec<usize> = (marked.iter())
+            .filter_map(|p| cell_index(self.origin, self.size, IVec2::new(p.x, p.y)))
+            .filter(|&i| self.flags[i] & LIT == 0)
+            .collect();
+        on.sort_unstable();
+        for (i, flag) in self.flags.iter_mut().enumerate() {
+            let want = if on.binary_search(&i).is_ok() {
+                *flag | MARKED
+            } else {
+                *flag & !MARKED
+            };
+            if want != *flag {
+                *flag = want;
+                self.dirty = true;
+            }
+        }
+    }
+
     /// Keeps the light of the `size` cells from `origin` on (their light, flags, and field light),
     /// marked changed only if it is.
     fn store(
@@ -1051,6 +1078,42 @@ mod tests {
         }
         let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
         assert!(src.contains(&luma), "LUMA");
+    }
+
+    /// The LOS mask's flags and margin (`sight.wgsl`) are the composite's.
+    #[test]
+    fn the_sight_constants_match() {
+        let src = crate::render::shader_source!("sight");
+        for (name, value) in [
+            ("SIGHT_LIT", f32::from(LIT)),
+            ("SIGHT_MARKED", f32::from(MARKED)),
+            ("SIGHT_MARGIN", MARGIN as f32),
+        ] {
+            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
+        }
+    }
+
+    /// The cells a running effect was seen over (`mark`) pass the LOS mask when they are out of
+    /// sight: `MARKED` on them alone, never on a lit cell or past the grid, and gone again when
+    /// nothing marks them; the light is sent again only when that changed.
+    #[test]
+    fn marked_cells_out_of_sight_pass_the_mask() {
+        let mut light = VisualLight {
+            origin: IVec2::new(10, 20),
+            size: UVec2::new(4, 1),
+            flags: vec![LIT, 0, BLOCKS, 0],
+            ..VisualLight::default()
+        };
+        let marked = [10, 11, 12, 14].map(|x| Pos::new(x, 20));
+        light.mark(&marked);
+        assert_eq!(light.flags, [LIT, MARKED, BLOCKS | MARKED, 0]);
+        assert!(light.is_dirty());
+        light.dirty = false;
+        light.mark(&marked);
+        assert!(!light.is_dirty());
+        light.mark(&[]);
+        assert_eq!(light.flags, [LIT, 0, BLOCKS, 0]);
+        assert!(light.is_dirty());
     }
 
     #[test]
