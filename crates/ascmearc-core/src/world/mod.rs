@@ -561,13 +561,13 @@ impl WorldState {
         let clear = Sky::clear(self.time, content.sky());
         let weather = self.weather(content, None);
         self.heavens = Heavens(Some((self.time, self.seed, clear, weather)));
-        self.reshade(content);
     }
 
     /// Keeps the current level's shade for the sky of the moment ([`WorldState::heavens`],
-    /// `light/shade.rs`): on a level under the sky, within its focus on a world; called where the
-    /// clock moves (by [`WorldState::refresh_heavens`]) and where the player's level or its
-    /// anchor changes. A level without the sky has none.
+    /// `light/shade.rs`): on a level under the sky, within its focus on a world; called as the
+    /// player perceives, where the clock moves outside a long action (a rest's turns pass
+    /// without perception, so none of its many marches at a low sun is read), and where the
+    /// player's level or its anchor changes. A level without the sky has none.
     pub(crate) fn reshade(&mut self, content: &Content) {
         let Some((_, _, clear, _)) = &self.heavens.0 else {
             return;
@@ -1424,6 +1424,7 @@ impl World {
         // What the quests protect, never saved (`Quests::protected`).
         state.quests.rebuild(&content);
         state.refresh_heavens(&content);
+        state.reshade(&content);
         // A world-sized level's actors are indexed by chunk too (`actors.rs`).
         let chunked: Vec<String> = (state.levels.iter())
             .filter(|(_, level)| level.terrain.dense().is_none())

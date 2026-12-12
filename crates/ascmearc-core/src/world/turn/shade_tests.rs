@@ -3,7 +3,9 @@
 //! every read against a fresh march, so these tests also check that it is right.
 
 use super::sun_tests::{field, sky_world};
+use crate::action::Rest;
 use crate::light::MARCHES;
+use crate::light::shade::FILLS;
 use crate::time::Duration;
 use crate::world::*;
 
@@ -42,6 +44,20 @@ fn the_shade_follows_the_sun_through_the_day_unmarched() {
         let marched = marches(|| drop(w.apply(&Action::SkipTime(Duration::minutes(10)))));
         assert_eq!(marched, 0, "at {:?}", w.state().time);
     }
+}
+
+#[test]
+fn a_rest_across_the_sunset_marches_the_shade_only_as_the_player_looks() {
+    // The low sun's march changes again and again; a rest's turns pass without perception.
+    let mut w = bush_field("16:00");
+    FILLS.with(|n| n.set(0));
+    w.apply(&Action::Rest(Rest::For(Duration::hours(3))));
+    assert!(
+        !w.perception().sun().is_some_and(|s| s.is_up()),
+        "rested past sunset"
+    );
+    let fills = FILLS.with(std::cell::Cell::get);
+    assert!(fills <= 1, "the shade marched {fills} times");
 }
 
 #[test]

@@ -507,6 +507,10 @@ impl World {
                 let (start, fallen) = (self.state.time, self.fallen.len());
                 self.state.time += Duration::seconds(seconds);
                 self.state.refresh_heavens(&self.content);
+                // The shade for the creatures' reads of light; in a long action, at its next look.
+                if !self.working {
+                    self.state.reshade(&self.content);
+                }
                 // Whoever steps onto the ice next meets the ice of the moment.
                 self.update_ice();
                 self.pass_time(schedule.iter().map(|s| s.id), start, seconds, events);

@@ -33,11 +33,14 @@ creature shadows both use it). The shade is marched cell by cell toward the sun 
 `light/sun.rs`: terrain `height`, `Content::tallest_terrain` bounds the reach) and **stored on the
 current level** (`light/shade.rs`, #3398): a bit per body per cell, on a dense level all of it and
 on a world its focus, kept by the terrain's writers (`world/turn/terrain.rs`: a changed cell's
-shadow, a chunk loaded or put away) and by `WorldState::reshade` where the clock moves, the level
-changes, or the anchor moves, which marches a body again only when its `March` (the rounded line of
+shadow, a chunk loaded or put away) and by `WorldState::reshade` as the player perceives, where the
+clock moves outside a long action (`World::working`: a rest's turns pass without perception, so
+the many march changes of a low sun during one are not marched), the level changes, or the anchor
+moves, which marches a body again only when its `March` (the rounded line of
 cells, not the exact shadow) changed. Never saved or hashed; a level left drops it.
 `Sunlight::of` reads it (a debug assertion checks each read against a fresh march) and marches
-afresh where it holds nothing for the shadow of the moment (a clock a test moved). The sun is
+afresh where it holds nothing for the shadow of the moment (a long action's turns, a clock a test
+moved). The sun is
 a `SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
 `Emitter::Point { pos, preset }`; use `SeenLight::pos()`/`preset()`), last in `light_sources()`;
 sky light goes into base light. `PerceptionView::sun()` gives the sun and sky of the moment on a

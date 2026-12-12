@@ -8,8 +8,8 @@
 //!   only when its height or roof changed) and of a chunk loaded or put away
 //!   ([`Shade::loaded`], [`Shade::unloaded`]: the chunk, and the cells beside it whose march
 //!   reads into it).
-//! - **The sky**: where the clock moves and as a level becomes the player's
-//!   (`WorldState::reshade`), [`Shade::set`] takes each body's shadow and marches a body again
+//! - **The sky**: as the player perceives, where the clock moves outside a long action, and as a
+//!   level becomes the player's (`WorldState::reshade`), [`Shade::set`] takes each body's shadow and marches a body again
 //!   over the whole of it only when its [`March`] changed: its rounded line of cells, not the
 //!   shadow's exact length, which moves every minute. A body that gives no light under a clear
 //!   sky (the sun down, a moon down, new, or drowned by daylight) is not marched.
@@ -29,6 +29,12 @@ use crate::content::{Content, TerrainId};
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::level_grid::LevelGrid;
+
+#[cfg(test)]
+thread_local! {
+    /// How many times a body's shade was marched over everything shaded (tests).
+    pub(crate) static FILLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
 
 /// The bodies a cell's bits can hold: the sun (bit 0) and the first seven moons. A body past
 /// them is marched afresh.
@@ -92,6 +98,13 @@ impl Shade {
         shadows: &[Option<[i16; 2]>],
         bound: Option<Area>,
     ) {
+        // Most calls: no shadow moved (they move about once a game minute) and the bound stayed.
+        let cast = |b: &Option<Body>| b.as_ref().map(|b| b.shadow);
+        if (self.0.as_ref()).is_some_and(|s| {
+            s.bound == bound && s.bodies.iter().map(cast).eq(shadows.iter().copied())
+        }) {
+            return;
+        }
         let tallest = content.tallest_terrain();
         let bodies: Vec<Option<Body>> = (shadows.iter())
             .map(|s| {
@@ -273,6 +286,8 @@ impl Shaded {
 
     /// Marches body `b` over everything shaded.
     fn fill_all(&mut self, grid: &LevelGrid<TerrainId>, b: usize) {
+        #[cfg(test)]
+        FILLS.with(|n| n.set(n.get() + 1));
         let blocks: Vec<Area> = match grid.dense() {
             Some(_) => Area::around(
                 [

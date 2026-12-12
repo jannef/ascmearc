@@ -81,6 +81,8 @@ impl World {
         }
         self.burn_out();
         self.rot_away();
+        // The shade of the sky of the moment, for the readers of light below.
+        self.state.reshade(&self.content);
         let before = self.weather_seen();
         let then = std::mem::replace(&mut self.perceived_at, now);
         let dazzled = self.perception.dazzled();
