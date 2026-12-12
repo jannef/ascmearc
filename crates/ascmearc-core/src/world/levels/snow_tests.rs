@@ -21,6 +21,8 @@ use std::sync::{Arc, LazyLock};
 const FIELD: &str = r##"
 name = "Snowfield"
 kind = "outdoor"
+# Lit as by day whatever the sky: what is seen is the subject, not the light.
+ambient = [255, 255, 255, 0]
 map = '''
 ##########
 #gggfmgrg#

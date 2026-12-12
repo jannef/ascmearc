@@ -846,8 +846,7 @@ mod tests {
 
     // The particles (#2268): a run's kinds, emitters, and cell mask cross in its first frame,
     // and while only time passes nothing of them crosses again: the engine draws every
-    // particle from the rows and the frame's time. In heavy rain, the densest there is: in the
-    // forest's Darkening noon it is cold enough to fall as heavy snow (#3377).
+    // particle from the rows and the frame's time. In heavy rain, the densest there is.
     #[test]
     fn the_particles_cross_once_and_time_alone_sends_none_again() {
         use crate::frontend::particles::EMITTER_FIELD;
@@ -869,8 +868,8 @@ mod tests {
         let emitters = first.particles.emitters.expect("the emitters");
         let fields = emitters.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
         // The motes in the light's row too: it spawns only on roofed cells, of which there are
-        // none here. Snow falls as flakes alone: no splashes, no rings.
-        assert_eq!(fields.count(), 2, "flakes and motes");
+        // none here.
+        assert_eq!(fields.count(), 4, "drops, splashes, rings, and motes");
         let mask = first.particles.mask.expect("the cell mask");
         let grid = first.map.params.grid_size;
         assert_eq!(
