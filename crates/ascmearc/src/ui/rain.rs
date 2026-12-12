@@ -94,7 +94,10 @@ mod tests {
     use super::*;
 
     /// How fast the first of `rows`'s kinds falls, in cells a second.
-    fn drops_speed(rows: &[crate::frontend::particles::EmitterRow], kinds: &ascmearc_core::content::Particles) -> f32 {
+    fn drops_speed(
+        rows: &[crate::frontend::particles::EmitterRow],
+        kinds: &ascmearc_core::content::Particles,
+    ) -> f32 {
         kinds.kinds()[rows[0].kind as usize].velocity[1]
     }
     use crate::frontend::particles::{self as seam, EmitterRow};

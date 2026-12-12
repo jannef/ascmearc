@@ -291,7 +291,13 @@ mod tests {
         };
         // 3 mm of water per °C a day: at 2.4 °C a tick takes 3000 × 24 / 1440 = 50 µm.
         let after = tick(pack, Temperature::from_tenths(24), 0, &d);
-        assert_eq!(after, Pack { water: 9_950, ..pack });
+        assert_eq!(
+            after,
+            Pack {
+                water: 9_950,
+                ..pack
+            }
+        );
         // At 0 °C nothing melts; all of it gone leaves no density behind.
         assert_eq!(tick(pack, Temperature::ZERO, 0, &d), pack);
         let thin = Pack {

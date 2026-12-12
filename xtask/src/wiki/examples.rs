@@ -1218,10 +1218,22 @@ fn weather_a_day_of_heavy_snow() {
         pack = snow::tick(pack, Temperature::degrees(-5), fell, def);
     }
     let tenths = |um: u32| format!("{}.{}", um / 1000, um % 1000 / 100);
-    says(&block, &format!("It brings {} mm of water", tenths(pack.water)));
+    says(
+        &block,
+        &format!("It brings {} mm of water", tenths(pack.water)),
+    );
     let as_fell = pack.water * 1000 / u32::from(def.fresh) / 10;
-    says(&block, &format!("{} cm of snow as it falls", tenths(as_fell)));
-    says(&block, &format!("by the end of the day it is {} cm deep", pack.depth() / 10_000));
+    says(
+        &block,
+        &format!("{} cm of snow as it falls", tenths(as_fell)),
+    );
+    says(
+        &block,
+        &format!(
+            "by the end of the day it is {} cm deep",
+            pack.depth() / 10_000
+        ),
+    );
 }
 
 #[test]

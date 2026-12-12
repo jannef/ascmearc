@@ -48,8 +48,9 @@ fn rainy_files() -> crate::content::ContentFiles {
     files
 }
 
-static RAINY: std::sync::LazyLock<std::sync::Arc<Content>> =
-    std::sync::LazyLock::new(|| std::sync::Arc::new(Content::load(&rainy_files()).expect("content")));
+static RAINY: std::sync::LazyLock<std::sync::Arc<Content>> = std::sync::LazyLock::new(|| {
+    std::sync::Arc::new(Content::load(&rainy_files()).expect("content"))
+});
 
 /// Scenario `scenario` on [`RAINY`].
 fn rainy(scenario: &str) -> World {
@@ -408,14 +409,44 @@ fn the_snow_is_news_as_the_rain_is() {
     let mut w = world("courtyard");
     for (from, to, text, said) in [
         ((Overcast, false), (Rain, true), "It starts to snow.", true),
-        ((Clear, false), (HeavyRain, true), "It starts to snow.", true),
-        ((Rain, true), (HeavyRain, true), "The snow grows heavy.", true),
+        (
+            (Clear, false),
+            (HeavyRain, true),
+            "It starts to snow.",
+            true,
+        ),
+        (
+            (Rain, true),
+            (HeavyRain, true),
+            "The snow grows heavy.",
+            true,
+        ),
         ((HeavyRain, true), (Rain, true), "The snow eases.", false),
         ((Rain, true), (Overcast, false), "The snow stops.", false),
-        ((HeavyRain, true), (Clear, false), "The snow stops and the sky clears.", false),
-        ((Rain, false), (Rain, true), "The rain turns to snow.", false),
-        ((HeavyRain, true), (HeavyRain, false), "The snow turns to rain.", false),
-        ((Rain, false), (HeavyRain, false), "The rain grows heavy.", true),
+        (
+            (HeavyRain, true),
+            (Clear, false),
+            "The snow stops and the sky clears.",
+            false,
+        ),
+        (
+            (Rain, false),
+            (Rain, true),
+            "The rain turns to snow.",
+            false,
+        ),
+        (
+            (HeavyRain, true),
+            (HeavyRain, false),
+            "The snow turns to rain.",
+            false,
+        ),
+        (
+            (Rain, false),
+            (HeavyRain, false),
+            "The rain grows heavy.",
+            true,
+        ),
     ] {
         let before = w.said;
         w.weather_news(from, to);

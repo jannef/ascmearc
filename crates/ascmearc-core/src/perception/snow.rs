@@ -49,7 +49,12 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
     };
     cells.dedup();
     let marked = (cells.into_iter())
-        .map(|p| (p, crate::snow::on_cell(v.level, content, cover, p, true) / 1000))
+        .map(|p| {
+            (
+                p,
+                crate::snow::on_cell(v.level, content, cover, p, true) / 1000,
+            )
+        })
         .collect();
     Some(SeenSnow {
         snows,

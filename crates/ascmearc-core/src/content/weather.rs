@@ -135,7 +135,9 @@ impl SnowDef {
         }
         let ordered = self.band.windows(2).all(|w| w[0].from < w[1].from);
         if self.band.is_empty() || !ordered || self.band[0].from == 0 {
-            return Err("[snow]: the bands go from shallowest to deepest, the first above 0".into());
+            return Err(
+                "[snow]: the bands go from shallowest to deepest, the first above 0".into(),
+            );
         }
         if self.band.iter().any(|b| b.cover > 100) {
             return Err("[snow]: a band's `cover` is a percent (0 to 100)".into());

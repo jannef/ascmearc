@@ -250,8 +250,7 @@ pub fn snowfall(
 ) -> Option<Weather> {
     let below = i32::from(climate.snow()?.snow_below) * 10;
     let weather = weather_at(seed, time, climate, over);
-    (weather.is_rain()
-        && crate::temperature::outdoors(seed, time, climate, over).tenths() <= below)
+    (weather.is_rain() && crate::temperature::outdoors(seed, time, climate, over).tenths() <= below)
         .then_some(weather)
 }
 
@@ -470,13 +469,24 @@ mod tests {
             (&above, None, None),
         ] {
             let falls = |w| snowfall(1, now, climate, Some(&over(w)));
-            assert_eq!((falls(Weather::Rain), falls(Weather::HeavyRain)), (rain, heavy));
+            assert_eq!(
+                (falls(Weather::Rain), falls(Weather::HeavyRain)),
+                (rain, heavy)
+            );
             assert_eq!(falls(Weather::Clear), None);
             assert_eq!(falls(Weather::Overcast), None);
-            assert_eq!(snows(1, now, climate, Some(&over(Weather::Rain))), rain.is_some());
+            assert_eq!(
+                snows(1, now, climate, Some(&over(Weather::Rain))),
+                rain.is_some()
+            );
         }
         // A climate without snow never snows.
-        assert!(!snows(1, now, &Climate::default(), Some(&over(Weather::Rain))));
+        assert!(!snows(
+            1,
+            now,
+            &Climate::default(),
+            Some(&over(Weather::Rain))
+        ));
     }
 
     fn climate() -> Climate {

@@ -40,11 +40,17 @@ mod tests {
         let content = ascmearc_assets::content().expect("builtin content");
         let def = content.climate().snow().expect("snow");
         let white = |(fg, bg): (Rgb, Rgb)| {
-            let d = |c: Rgb| u32::from(def.color.r.abs_diff(c.r)) + u32::from(def.color.g.abs_diff(c.g));
+            let d = |c: Rgb| {
+                u32::from(def.color.r.abs_diff(c.r)) + u32::from(def.color.g.abs_diff(c.g))
+            };
             (d(fg), d(bg))
         };
         let bands: Vec<u32> = def.band.iter().map(|b| u32::from(b.from) * 10).collect();
-        assert_eq!(covered(GRASS, bands[0] - 1, def, false), GRASS, "too thin to show");
+        assert_eq!(
+            covered(GRASS, bands[0] - 1, def, false),
+            GRASS,
+            "too thin to show"
+        );
         let mut last = white(GRASS);
         for mm in bands {
             let now = white(covered(GRASS, mm, def, false));

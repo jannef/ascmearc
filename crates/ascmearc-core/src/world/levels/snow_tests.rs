@@ -92,7 +92,8 @@ cover = 75
 "##;
 
 fn files() -> ContentFiles {
-    let month = "[[month]]\ntemperature = -10\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n";
+    let month =
+        "[[month]]\ntemperature = -10\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n";
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/weather.toml",
@@ -182,7 +183,10 @@ fn the_pack_after_a_skip_is_the_pack_ticked_tick_by_tick() {
         ticked.snow_to(&content, 1, k);
     }
     skipped.snow_to(&content, 1, to);
-    let (a, b) = (ticked.cover().expect("cover"), skipped.cover().expect("cover"));
+    let (a, b) = (
+        ticked.cover().expect("cover"),
+        skipped.cover().expect("cover"),
+    );
     assert!(a.pack.water > 0, "it snowed that winter");
     assert_eq!((a.pack, a.total), (b.pack, b.total));
     for back in [0, HOUR / 2, 7 * HOUR, 3 * DAY, 2 * MONTH] {
@@ -242,7 +246,10 @@ fn a_cell_holds_its_terrains_share_under_the_open_sky() {
     }
     // Thin ice holds none, so it shows (a level lays ice on water: its look is asked of here).
     let thin = w.content().terrain_id("thin_ice").expect("thin ice");
-    assert_eq!(crate::snow::share(w.state.current(), w.content(), GRASS, thin), 0);
+    assert_eq!(
+        crate::snow::share(w.state.current(), w.content(), GRASS, thin),
+        0
+    );
     let mut cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
     lay(&mut cellar, 20);
     assert_eq!(cellar.snow_at(Pos::new(1, 1)), 0, "underground");
@@ -253,7 +260,10 @@ fn a_step_costs_its_bands_percent_more() {
     let mut w = field();
     set_balance(&mut w, None);
     let player = w.state.player;
-    let grass = w.content().terrain(w.state.current().terrain[GRASS]).clone();
+    let grass = w
+        .content()
+        .terrain(w.state.current().terrain[GRASS])
+        .clone();
     let plain = w.step_price(player, &grass, false);
     for (cm, step) in [(0, 100), (5, 100), (15, 115), (35, 140)] {
         lay(&mut w, cm);
@@ -273,7 +283,10 @@ fn balance_spares_a_part_of_snows_surcharge() {
     let spared = w.step_price_at(player, GRASS, false);
     lay(&mut w, 0);
     let plain = w.step_price_at(player, GRASS, false);
-    assert!(plain < spared && spared < unspared, "{plain} {spared} {unspared}");
+    assert!(
+        plain < spared && spared < unspared,
+        "{plain} {spared} {unspared}"
+    );
 }
 
 #[test]
@@ -354,8 +367,12 @@ fn a_marked_cell_holds_the_snow_since_never_more() {
         total: 5000,
         hours: &hours,
     };
-    level.snow_marks.insert(GRASS, GameTime::from_seconds(HOUR + 60));
-    level.snow_marks.insert(FOREST, GameTime::from_seconds(2 * HOUR));
+    level
+        .snow_marks
+        .insert(GRASS, GameTime::from_seconds(HOUR + 60));
+    level
+        .snow_marks
+        .insert(FOREST, GameTime::from_seconds(2 * HOUR));
     let on = |p| crate::snow::on_cell(&level, &content, &cover, p, true);
     // 4 mm of water fell since the second hour, 20 mm of snow at the pack's density, more than
     // the pack's 15 mm now: the pack.
@@ -378,11 +395,17 @@ fn a_mark_is_dropped_once_fresh_snow_fills_it() {
         total: 5000,
         hours: &hours,
     };
-    let (full, filling) = (GameTime::from_seconds(HOUR), GameTime::from_seconds(2 * HOUR));
+    let (full, filling) = (
+        GameTime::from_seconds(HOUR),
+        GameTime::from_seconds(2 * HOUR),
+    );
     level.snow_marks.insert(GRASS, full);
     level.snow_marks.insert(FOREST, filling);
     level.drop_filled_marks(&cover(3000));
-    assert_eq!(level.snow_marks.keys().copied().collect::<Vec<_>>(), vec![FOREST]);
+    assert_eq!(
+        level.snow_marks.keys().copied().collect::<Vec<_>>(),
+        vec![FOREST]
+    );
     level.drop_filled_marks(&cover(0));
     assert!(level.snow_marks.is_empty(), "the pack has melted");
 }
@@ -395,7 +418,10 @@ fn a_stored_squares_marks_are_gone() {
     level.snow_marks.insert(here, GameTime::from_seconds(0));
     level.snow_marks.insert(there, GameTime::from_seconds(0));
     assert!(level.store(away, None) && level.unstore(away, None));
-    assert_eq!(level.snow_marks.keys().copied().collect::<Vec<_>>(), vec![here]);
+    assert_eq!(
+        level.snow_marks.keys().copied().collect::<Vec<_>>(),
+        vec![here]
+    );
 }
 
 #[test]
@@ -439,7 +465,8 @@ fn blood_is_buried_once_enough_snow_has_fallen_on_it() {
 fn the_player_sees_no_buried_blood() {
     let mut w = field();
     let now = w.state.time;
-    let stain = |spilled| crate::blood::Stain::new(20, crate::color::Rgb::new(150, 0, 0), spilled, None);
+    let stain =
+        |spilled| crate::blood::Stain::new(20, crate::color::Rgb::new(150, 0, 0), spilled, None);
     let old = GameTime::from_seconds(now.seconds() - 2 * DAY);
     let level = w.state.current_mut();
     level.blood.insert(GRASS, stain(old));

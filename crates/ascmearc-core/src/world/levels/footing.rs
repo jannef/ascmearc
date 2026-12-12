@@ -26,8 +26,8 @@ impl World {
     /// off the overworld (`snow.rs`), may mark Balance.
     pub(in crate::world) fn train_rough_step(&mut self, onto: TerrainId, to: Pos) {
         let terrain = self.content.terrain(onto);
-        let snowy = self.state.current().record.kind != LevelKind::Overworld
-            && self.snow_step(to) > 0;
+        let snowy =
+            self.state.current().record.kind != LevelKind::Overworld && self.snow_step(to) > 0;
         if (self.rough_step(terrain) || snowy) && self.trains(Use::RoughStep) {
             self.train(Use::RoughStep);
         }

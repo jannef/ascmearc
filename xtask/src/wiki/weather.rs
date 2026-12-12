@@ -32,7 +32,10 @@ pub(super) fn snow_falls(content: &Content) -> String {
     let mut out = String::from(
         "| Weather in the cold | Water an hour | Snow an hour, as it falls |\n|---|---:|---:|\n",
     );
-    for (name, water) in [("Light snow (rain)", snow.light), ("Heavy snow (heavy rain)", snow.heavy)] {
+    for (name, water) in [
+        ("Light snow (rain)", snow.light),
+        ("Heavy snow (heavy rain)", snow.heavy),
+    ] {
         let deep = u64::from(water) * 1000 / u64::from(snow.fresh.max(1));
         let _ = writeln!(out, "| {name} | {} | {} |", mm(u64::from(water)), mm(deep));
     }

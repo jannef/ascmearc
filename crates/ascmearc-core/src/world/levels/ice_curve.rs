@@ -143,7 +143,9 @@ impl IceCurves {
         for j in curve.tick + 1..=k {
             // The tally at the start of each hour, as its first tick begins.
             if (j - start - 1).is_multiple_of(snow::TICKS_PER_HOUR) && j > start + 1 {
-                curve.hours.push(u32::try_from(curve.total).unwrap_or(u32::MAX));
+                curve
+                    .hours
+                    .push(u32::try_from(curve.total).unwrap_or(u32::MAX));
             }
             let moment = GameTime::from_seconds(ice::tick_moment(j));
             let fell = (crate::weather::snowfall(seed, moment, climate, None))
