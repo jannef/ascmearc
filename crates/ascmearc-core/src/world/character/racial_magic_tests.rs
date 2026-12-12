@@ -59,10 +59,11 @@ fn a_new_gnome_knows_glamour_and_a_new_drow_fume_whatever_their_class() {
 }
 
 #[test]
-fn a_racial_spell_is_cast_and_paid_as_any_and_deepened_at_rank_one() {
+fn a_racial_spell_is_cast_and_paid_as_any_and_known_at_value_ten() {
     let mut w = kitted("gnome,male,wizard");
     let me = w.state.player();
-    assert_eq!(me.spell_rank(w.content(), sp("glamour")), Some(1));
+    let known = me.spell_value(w.content(), sp("glamour"));
+    assert_eq!(known, Some(crate::skills::Trained::at(10)));
     // Fume is the drow's at its full price: no discount.
     let drow = kitted("drow,male,wizard");
     let fume = drow.content().spell(sp("fume"));

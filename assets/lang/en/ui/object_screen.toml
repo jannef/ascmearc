@@ -26,10 +26,9 @@ text = "Read the {grimoire:bare}? {what:bare} will be {chance:bare}. Once you be
 [dialog_title]
 text = "Read"
 
-# What reading would do: `spell`, the spell by its name (`spell:<id>`, said `Bare`: "Frost");
-# `rank`, the rank it would bring; `max`, the top rank.
+# What reading would do: `spell`, the spell by its name (`spell:<id>`, said `Bare`: "Frost").
 [deepening]
-text = "Deepening {spell:Bare} to rank {rank:bare} of {max:bare}"
+text = "Deepening {spell:Bare}"
 
 [learning]
 text = "Learning {spell:Bare}"
@@ -111,6 +110,9 @@ text = "You carry no wooden weapon to whittle."
 [name_marked]
 text = "{name:bare} ({mark:bare})"
 
+[mark_deepening]
+text = "deepening: {chance:bare}"
+
 [mark_for_sale]
 text = "for sale, {gold:bare} gold"
 
@@ -122,9 +124,6 @@ text = "looks {word:bare}"
 
 [mark_lying_here]
 text = "lying here"
-
-[mark_rank]
-text = "rank {rank:bare} of {max:bare}: {chance:bare}"
 
 [mark_smells]
 text = "smells {word:bare}"

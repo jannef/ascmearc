@@ -16,10 +16,6 @@ text = "Mana {mana:bare}/{max:bare}"
 of = "4b4dd7"
 text = "Et osaa yhtään loitsua."
 
-[rank]
-of = "4b3a63"
-text = "aste {rank:bare}"
-
 [scroll]
 of = "0d4145"
 text = "{keys:bare} vieritä"

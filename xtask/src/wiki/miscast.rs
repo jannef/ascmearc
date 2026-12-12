@@ -173,9 +173,8 @@ fn effect_text(content: &Content, effect: MishapEffect, protected: bool) -> Stri
             )
         }
         MishapEffect::Mark { stat } => format!("a training mark of {}", stat_name(stat)),
-        MishapEffect::RankLoss { ranks } => format!(
-            "you know the spell {ranks} [rank{}](learning-spells.md#spell-ranks) lower, never below rank 1",
-            if ranks == 1 { "" } else { "s" }
+        MishapEffect::ValueLoss { points } => format!(
+            "the spell's [value](learning-spells.md#how-well-you-know-a-spell) falls by {points}, never below 10"
         ),
         MishapEffect::Forget { spells: Some(1) } => {
             "you [forget](#forgotten-spells) the spell".into()

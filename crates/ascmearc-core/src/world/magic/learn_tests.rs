@@ -1,7 +1,7 @@
 //! Learning spells from grimoires: refusals, the one check against the spell's difficulty, the
 //! time, interruption, the grimoire crumbling (#1742), mishaps by
-//! band, saves and replays. Deepening a known spell by reading its grimoire again ("Ranks", #1264) is
-//! `spell_rank_tests.rs`.
+//! band, saves and replays. Deepening a known spell by reading its grimoire again (#3359) is
+//! `spell_value_tests.rs`.
 
 use super::caster_tests::sp;
 use super::learn::Lesson;
@@ -102,12 +102,17 @@ fn refusals_take_no_time_and_keep_the_grimoire() {
         "read:c:3,1",
         "A grimoire is read, not aimed: `read:a`.",
     );
-    // The grimoire of identify teaches Identify (#592); known at the last rank, it has nothing
-    // more to teach (below it, a reading deepens the spell: `spell_rank_tests.rs`).
+    // The grimoire of identify teaches Identify (#592); known at the top value, it has nothing
+    // more to teach (below it, a reading deepens the spell: `spell_value_tests.rs`).
     let mut knows = w.clone();
-    knows.player_mut().spells.insert(sp("identify"), 10);
+    knows
+        .player_mut()
+        .spells
+        .insert(sp("identify"), crate::skills::Trained::at(255));
     refused(&mut knows, "read:d", "You know all there is of Identify.");
-    w.player_mut().spells.insert(sp("frost"), 10);
+    w.player_mut()
+        .spells
+        .insert(sp("frost"), crate::skills::Trained::at(255));
     refused(&mut w, "read:c", "You know all there is of Frost.");
     assert_eq!(count(&w, "grimoire_of_frost"), 2, "kept");
     // No mana at all: no gift for magic.
@@ -157,8 +162,8 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
         "{said:?}"
     );
     assert!(said.iter().any(|m| m == "The grimoire crumbles to dust."));
-    // It is in the abilities menu at rank 1, and the grimoire now deepens it (a reading twice as
-    // long, for rank 2; `spell_rank_tests.rs`).
+    // It is in the abilities menu at value 10, and the grimoire now deepens it (a reading twice
+    // as long; `spell_value_tests.rs`).
     let abilities = w.perception().abilities();
     assert!(
         abilities
@@ -166,8 +171,8 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
             .any(|a| a.ability == crate::ability::Ability::Spell(sp("frost")))
     );
     assert_eq!(
-        w.state.player().spell_rank(&w.content, sp("frost")),
-        Some(1)
+        w.state.player().spell_value(&w.content, sp("frost")),
+        Some(crate::skills::Trained::at(10))
     );
     let again = run(&mut w, "read:c").remove(0);
     assert!(again.took_turn);
@@ -310,7 +315,7 @@ fn each_mishap_does_what_it_says() {
         item: 0,
         object: w.content.object_id(object).expect("object"),
         spell,
-        rank: None,
+        deepens: false,
         turns: 1,
     };
     let mut w = identified(world());
@@ -372,8 +377,11 @@ fn learned_spells_survive_saves_and_replays() {
     set_decipher(&mut w, CERTAIN);
     run(&mut w, "read:c");
     let json = serde_json::to_string(w.state.player()).expect("json");
-    let saved = format!("\"spells\":{{\"{}\":1}}", sp("frost").0);
-    assert!(json.contains(&saved), "by index, with the rank: {json}");
+    let saved = format!(
+        "\"spells\":{{\"{}\":{{\"value\":10,\"marks\":0}}}}",
+        sp("frost").0
+    );
+    assert!(json.contains(&saved), "by index, with the value: {json}");
     let back: Actor = serde_json::from_str(&json).expect("loads");
     assert_eq!(back.spells, w.state.player().spells);
     let content = w.content.clone();
@@ -402,7 +410,9 @@ fn the_dumps_say_the_spells_known_and_the_study_points() {
         vec!["no spells"],
         "grimoires are no spells"
     );
-    w.player_mut().spells.insert(sp("blessing"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("blessing"), crate::skills::Trained::at(10));
     let rows = layer_rows(&w, spells);
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert!(rows[0].starts_with("Blessing (difficulty 11, "), "{rows:?}");
@@ -428,18 +438,22 @@ fn the_dumps_say_the_spells_known_and_the_study_points() {
 #[test]
 fn the_read_list_tells_the_chance_of_each_grimoire_to_learn() {
     let mut w = world();
-    w.player_mut().spells.insert(sp("identify"), 10);
+    w.player_mut()
+        .spells
+        .insert(sp("identify"), crate::skills::Trained::at(255));
     let studies = w.perception().studies();
-    // Fireball, lightning, and frost, each to learn; not identify, known at its last rank.
+    // Fireball, lightning, and frost, each to learn; not identify, known at the top value.
     let items: Vec<usize> = studies.iter().map(|s| s.item).collect();
     assert_eq!(items, vec![0, 1, 2]);
-    assert!(studies.iter().all(|s| s.rank.is_none()));
+    assert!(studies.iter().all(|s| !s.deepens));
     assert_eq!(studies[2].chance, crate::msg::words::CHANCE_STRUGGLE);
-    // Known below it, identify's grimoire is listed for its next rank.
-    w.player_mut().spells.insert(sp("identify"), 3);
+    // Known below it, identify's grimoire is listed to deepen it.
+    w.player_mut()
+        .spells
+        .insert(sp("identify"), crate::skills::Trained::at(30));
     let studies = w.perception().studies();
     assert_eq!(studies[3].item, 3);
-    assert_eq!(studies[3].rank, Some(4));
+    assert!(studies[3].deepens);
 }
 
 /// A ring of the Scholar worth `value` on the player's left hand.
@@ -673,9 +687,11 @@ fn knowing_other_spells_does_not_raise_the_difficulty_of_frost() {
     let others: Vec<SpellId> = (content.spells_by_difficulty().into_iter())
         .filter(|&s| s != sp("frost"))
         .collect();
-    w.player_mut()
-        .spells
-        .extend(others.into_iter().map(|s| (s, 1)));
+    w.player_mut().spells.extend(
+        others
+            .into_iter()
+            .map(|s| (s, crate::skills::Trained::at(10))),
+    );
     assert_eq!(frost(&w), Some(before));
 }
 

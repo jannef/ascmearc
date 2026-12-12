@@ -15,7 +15,7 @@ use crate::ident::Ident;
 use crate::noise::Heard;
 use crate::object::Stack;
 use crate::resource::Pools;
-use crate::skills::Skills;
+use crate::skills::{Skills, Trained};
 use crate::stats::{PerStat, StatDamage, Stats};
 use crate::status::Effects;
 use crate::talent::{Taken, Talents};
@@ -180,7 +180,7 @@ pub(super) struct In {
     #[serde(default)]
     boons: Vec<Taken>,
     #[serde(default)]
-    spells: BTreeMap<SpellId, u8>,
+    spells: BTreeMap<SpellId, Trained>,
     #[serde(default)]
     streak: Option<Streak>,
     #[serde(default)]
@@ -253,7 +253,7 @@ struct Out<'a> {
     free_blows: &'a FreeBlows,
     talents: &'a Talents,
     boons: &'a Vec<Taken>,
-    spells: &'a BTreeMap<SpellId, u8>,
+    spells: &'a BTreeMap<SpellId, Trained>,
     streak: &'a Option<Streak>,
     npc: &'a Option<Ident>,
     talk: &'a Talk,

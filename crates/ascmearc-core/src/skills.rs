@@ -1005,6 +1005,11 @@ pub struct Trained {
 }
 
 impl Trained {
+    /// Trained at `value`, no marks yet.
+    pub const fn at(value: u8) -> Self {
+        Self { value, marks: 0 }
+    }
+
     /// `by` more marks, kept within [`MOST_MARKS`]: full marks stay full.
     pub fn add_marks(&mut self, by: u32) {
         let by = u8::try_from(by).unwrap_or(MOST_MARKS);

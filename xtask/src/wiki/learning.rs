@@ -1,6 +1,6 @@
 //! Learning spells: the study check's chances and mishaps by how far the spell's difficulty
 //! stands above the reader's bonus, how long a study takes by the spell's difficulty, what a
-//! deepening to each rank adds to the time and the check, how often a failure crumbles the
+//! deepening adds to the time and the check by the value held, how often a failure crumbles the
 //! grimoire, and the mishaps.
 
 use super::util::{stat_name, time_words};
@@ -115,20 +115,23 @@ pub(super) fn times(content: &Content) -> String {
     out
 }
 
-/// What reading a grimoire again for each rank asks: the time, as a
-/// multiple of the learning time, and what the rank adds to the check's difficulty.
+/// What reading a grimoire again asks by the value the spell is known at, 10 to 90 (level from
+/// 90 on): the time, as a multiple of the learning time, and what is added to the check's
+/// difficulty.
 pub(super) fn deepening(content: &Content) -> String {
     let Some(rules) = content.study_rules() else {
         return String::new();
     };
     let mut out =
-        String::from("| Rank sought | Time | Added to the difficulty |\n|:---:|:---:|:---:|\n");
-    for rank in 2..=ascmearc_core::content::MAX_SPELL_RANK {
-        let _ = writeln!(
-            out,
-            "| {rank} | {rank} × the learning time | +{} |",
-            rules.rank_difficulty(rank)
-        );
+        String::from("| Value held | Time | Added to the difficulty |\n|:---:|:---:|:---:|\n");
+    for value in (10..=90).step_by(10) {
+        let (times, harder) = rules.deepening(value);
+        let held = if value == 90 {
+            "90 or more".to_string()
+        } else {
+            format!("{value} to {}", value + 9)
+        };
+        let _ = writeln!(out, "| {held} | {times} × the learning time | +{harder} |");
     }
     out
 }
@@ -216,7 +219,7 @@ fn effect_text(content: &Content, effect: MishapEffect) -> String {
         // The miscast table's only (`miscast.rs` says them).
         MishapEffect::Harm { .. }
         | MishapEffect::StatDamage { .. }
-        | MishapEffect::RankLoss { .. }
+        | MishapEffect::ValueLoss { .. }
         | MishapEffect::Forget { .. }
         | MishapEffect::Refund
         | MishapEffect::Twice

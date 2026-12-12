@@ -1061,7 +1061,9 @@ impl World {
             weapon_skills,
             grade: 0,
             // The scenario's spells, known from the start (a test world's fixture).
-            spells: def.spells.iter().map(|&s| (s, 1)).collect(),
+            spells: (def.spells.iter())
+                .map(|&s| (s, crate::skills::Trained::at(magic::spell_value::LEARNED)))
+                .collect(),
             stance: CombatStance::Neutral,
             frozen_at: None,
             rare: crate::world::Rare {

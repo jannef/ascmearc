@@ -100,7 +100,9 @@ pub(in crate::world) fn sp(name: &str) -> SpellId {
 /// level 1, #3112).
 pub(in crate::world) fn learn(w: &mut World, spell: &str) {
     let id = w.content().spell_id(spell).expect("a spell");
-    w.player_mut().spells.insert(id, 1);
+    w.player_mut()
+        .spells
+        .insert(id, crate::skills::Trained::at(10));
 }
 
 fn own(world: &World, spell: SpellId) -> Option<Option<Unavailable>> {
@@ -406,7 +408,9 @@ fn remove_disease_ends_diseases_and_poison() {
     let mut w = world("priest");
     reach(&mut w, 12);
     // The priest's table no longer gives it (the prayer does its work); its scroll teaches it.
-    w.player_mut().spells.insert(sp("remove_disease"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("remove_disease"), crate::skills::Trained::at(10));
     run(&mut w, "use:remove_disease");
     assert_eq!(last(&w), "There is nothing to cure.");
     assert_eq!(w.state.player().mana, 40);
@@ -484,7 +488,9 @@ fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
 fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     let mut w = world("wizard");
     reach(&mut w, 18);
-    w.player_mut().spells.insert(sp("arcane_bolt"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("arcane_bolt"), crate::skills::Trained::at(10));
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_mut().rare_mut().talents.forget("frugal_caster");
@@ -507,7 +513,9 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
         .rare_mut()
         .talents
         .take("frugal_caster", None);
-    w.player_mut().spells.insert(sp("fireball"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("fireball"), crate::skills::Trained::at(10));
     let far = Pos::new(here.x + 2, here.y);
     let before = w.state.actors[&target].hp;
     w.apply(&Action::Cast("fireball".into(), Some(far)));
@@ -711,7 +719,9 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
     let mut w = world("priest");
     reach(&mut w, 12);
     let content = w.content().clone();
-    w.player_mut().spells.insert(sp("remove_disease"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("remove_disease"), crate::skills::Trained::at(10));
     w.player_mut()
         .rare_mut()
         .talents

@@ -18,7 +18,9 @@ use crate::world::*;
 /// for anything.
 fn caster_of(content: Arc<Content>, spell: &str) -> World {
     let mut w = world_with(content, "wizard");
-    w.player_mut().spells.insert(sp(spell), 1);
+    w.player_mut()
+        .spells
+        .insert(sp(spell), crate::skills::Trained::at(10));
     w.player_mut().inventory.clear();
     // The kit goes, its hands with it: a gem carried first must not read as held (the free hand).
     w.player_mut().equipment = Equipment::default();

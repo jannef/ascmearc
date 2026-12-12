@@ -5,7 +5,8 @@
 //!
 //! ```toml
 //! # data/study.toml
-//! per_rank = 2          # harder per rank already held, for a deepening
+//! per_rank = 2          # harder for each 10 points of the spell's value, for a deepening
+//! marks = 128           # the marks a deepening made gives the spell, before its free roll
 //! turns = [[8, 100], [78, 1500]] # turns of the `study` action by the spell's difficulty
 //! bad_from = 6          # the miss a failure's mishap is bad from (slight below)
 //! terrible_from = 12    # and terrible from
@@ -39,7 +40,7 @@
 //! The miscast table (`data/miscasts/`, `content/miscast.rs`) writes its entries' effects the
 //! same way ([`resolve_effect`]), with kinds of its own: `harm` (`dice`, `damage`), `refund`,
 //! `twice`, `swap`, `boon` (`status`, `severity`), `noise` (`loudness`), `zone` (`zone`,
-//! `radius`, `turns`), `rank_loss` (`ranks`), `forget` (`spells` or `all = true`), and
+//! `radius`, `turns`), `value_loss` (`points`), `forget` (`spells` or `all = true`), and
 //! `backfire`'s `full`; `learn` is the study's only.
 
 use super::{
@@ -51,11 +52,17 @@ use crate::stats::Stat;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+/// The tens of a spell's value a deepening's time and difficulty stop rising at: value 90, the
+/// last step of the spell's table below its top (`content/spell_rank.rs`).
+const DEEPEST: u8 = 9;
+
 /// The study check and its time (`data/study.toml`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StudyRules {
-    /// Harder per rank already held, for a deepening (#1264).
+    /// Harder for each 10 points of value held, for a deepening ([`StudyRules::deepening`]).
     pub per_rank: i32,
+    /// The marks a deepening made gives the spell (#3359), before its free roll.
+    pub marks: u8,
     /// Turns of the `study` action by the spell's difficulty.
     pub turns: DifficultyCurve,
     /// The miss (points short of the difficulty) a failure's mishap is bad from, and terrible
@@ -89,6 +96,7 @@ pub struct ScribeRules {
 #[serde(deny_unknown_fields)]
 struct StudyFile {
     per_rank: i32,
+    marks: u8,
     turns: DifficultyCurve,
     bad_from: i32,
     terrible_from: i32,
@@ -117,6 +125,7 @@ impl StudyRules {
         }
         Ok(Self {
             per_rank: f.per_rank,
+            marks: f.marks,
             turns: f.turns,
             bad_from: f.bad_from,
             terrible_from: f.terrible_from,
@@ -127,10 +136,12 @@ impl StudyRules {
         })
     }
 
-    /// What a deepening to `rank` adds to the difficulty (#1264): `per_rank` for each rank
-    /// already held, `per_rank × (rank − 1)`.
-    pub fn rank_difficulty(&self, rank: u8) -> i32 {
-        self.per_rank * (i32::from(rank) - 1).max(0)
+    /// A deepening of a spell known at `value` (#3359): how many times the learning time it
+    /// takes, and what it adds to the difficulty: for each 10 points of the value, one more
+    /// reading of the book and `per_rank` harder, level from value 90 ([`DEEPEST`]).
+    pub fn deepening(&self, value: u8) -> (u32, i32) {
+        let tens = (value / 10).min(DEEPEST);
+        (u32::from(tens) + 1, self.per_rank * i32::from(tens))
     }
 
     /// The band of a failed study's mishap by the check's `margin` (`check::margin`, below 0):
@@ -191,7 +202,7 @@ impl Band {
     }
 }
 
-/// What a mishap does, or a miscast (`content/miscast.rs`): those from `RankLoss` on are the
+/// What a mishap does, or a miscast (`content/miscast.rs`): those from `ValueLoss` on are the
 /// miscast's only, `Learn` the study's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MishapEffect {
@@ -228,9 +239,9 @@ pub enum MishapEffect {
     Mark {
         stat: Stat,
     },
-    /// The spell cast loses `ranks` ranks, never below 1 (a miscast's only).
-    RankLoss {
-        ranks: u8,
+    /// The spell cast loses `points` of its value, never below 10 (a miscast's only).
+    ValueLoss {
+        points: u8,
     },
     /// The spell cast is forgotten, and `spells − 1` more known spells drawn at random; every
     /// spell known when `spells` is `None` (a miscast's only).
@@ -290,7 +301,7 @@ impl MishapEffect {
             MishapEffect::Summon { .. } => "summon",
             MishapEffect::Learn => "learn",
             MishapEffect::Mark { .. } => "mark",
-            MishapEffect::RankLoss { .. } => "rank_loss",
+            MishapEffect::ValueLoss { .. } => "value_loss",
             MishapEffect::Forget { .. } => "forget",
             MishapEffect::Harm { .. } => "harm",
             MishapEffect::StatDamage { .. } => "stat_damage",
@@ -353,7 +364,6 @@ pub(super) struct EffectSpec {
     zone: Option<String>,
     radius: Option<u8>,
     turns: Option<u16>,
-    ranks: Option<u8>,
     spells: Option<u8>,
     all: Option<bool>,
     gate: Option<String>,
@@ -410,7 +420,7 @@ pub(super) fn resolve_effect(
         "boon",
         "noise",
         "zone",
-        "rank_loss",
+        "value_loss",
         "forget",
         "portal",
     ];
@@ -437,7 +447,6 @@ pub(super) fn resolve_effect(
         ("zone", e.zone.is_some()),
         ("radius", e.radius.is_some()),
         ("turns", e.turns.is_some()),
-        ("ranks", e.ranks.is_some()),
         ("spells", e.spells.is_some()),
         ("all", e.all.is_some()),
         ("gate", e.gate.is_some()),
@@ -454,7 +463,7 @@ pub(super) fn resolve_effect(
         "mark" => &["stat"],
         "noise" => &["loudness"],
         "zone" => &["zone", "radius", "turns"],
-        "rank_loss" => &["ranks"],
+        "value_loss" => &["points"],
         "forget" => &["spells", "all"],
         "portal" => &["gate"],
         _ => &[],
@@ -584,10 +593,10 @@ pub(super) fn resolve_effect(
         "mark" => MishapEffect::Mark {
             stat: stat(&e.stat, false)?.expect("not random"),
         },
-        "rank_loss" => {
-            let ranks = e.ranks.filter(|&r| r > 0);
-            MishapEffect::RankLoss {
-                ranks: ranks.ok_or("a `rank_loss` effect needs `ranks`, at least 1")?,
+        "value_loss" => {
+            let points = e.points.filter(|&p| p > 0);
+            MishapEffect::ValueLoss {
+                points: points.ok_or("a `value_loss` effect needs `points`, at least 1")?,
             }
         }
         "forget" => match (e.spells, e.all) {
@@ -613,16 +622,25 @@ pub fn drawn_among(mishaps: &[Mishap], band: Band) -> impl Iterator<Item = &Mish
 mod tests {
     use super::*;
 
-    const RULES: &str = "per_rank = 2\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\n\
+    const RULES: &str = "per_rank = 2\nmarks = 128\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\n\
         terrible_from = 12\ncrumble = 25\neasy = 96\nstruggle = 36\n\
         [scribe]\nmana_times = 3\noffset = 0\nspoil_by = 6\n";
 
     #[test]
-    fn the_rules_parse_and_say_the_rank_difficulty_band_and_words() {
+    fn the_rules_parse_and_say_the_deepening_band_and_words() {
         let r = StudyRules::parse("study.toml", RULES).expect("valid");
-        assert_eq!(r.rank_difficulty(1), 0, "a learning adds nothing");
-        assert_eq!(r.rank_difficulty(2), 2);
-        assert_eq!(r.rank_difficulty(10), 18, "per_rank for each rank held");
+        assert_eq!(
+            r.deepening(10),
+            (2, 2),
+            "value 10: two readings, per_rank harder"
+        );
+        assert_eq!(r.deepening(19), (2, 2), "whole tens only");
+        assert_eq!(
+            r.deepening(90),
+            (10, 18),
+            "per_rank for each 10 points held"
+        );
+        assert_eq!(r.deepening(200), (10, 18), "level from value 90");
         assert_eq!(r.band(-1), Band::Slight);
         assert_eq!(r.band(-5), Band::Slight);
         assert_eq!(r.band(-6), Band::Bad);

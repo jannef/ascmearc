@@ -49,7 +49,7 @@ fn world(worn: bool) -> World {
         me.equipment
             .put(&[content.slot_id("neck").expect("the neck")], 0);
     }
-    me.spells.insert(light, 1);
+    me.spells.insert(light, crate::skills::Trained::at(10));
     me.mana = 300;
     w
 }
