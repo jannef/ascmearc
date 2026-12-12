@@ -645,6 +645,10 @@ pub struct World {
     /// Creatures that died during the current action, as they were (not saved): what they did
     /// that turn is said when it is perceived.
     fallen: Vec<Actor>,
+    /// How many times an actor has frozen since this world was made or loaded (not saved;
+    /// `World::freeze_chunk`, `World::stepped_in`): a turn asks whether a scheduled creature froze
+    /// only once this has moved since the turn began (`schedule.rs`).
+    freezes: u64,
     /// What the player's kills earned them during the current action (not saved): said after
     /// the attack's own messages.
     news: Vec<Msg>,
@@ -1348,6 +1352,7 @@ impl World {
             said: 0,
             working: false,
             fallen: Vec::new(),
+            freezes: 0,
             news: Vec::new(),
             notes: Vec::new(),
             held: None,

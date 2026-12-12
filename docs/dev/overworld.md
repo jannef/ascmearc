@@ -711,7 +711,9 @@ is the one thing that enters a frozen chunk (#3349, the design's O12, §7.3): ev
 within a level (a step, a stride, a drive, a teleport, a swap) goes through `World::move_actor`,
 and one that crosses into a frozen chunk's cell freezes there and then, its own `frozen_at` now
 (one test of the chunk per step, the rest out of line). It leaves the turn under way with the
-energy its step left it (`World::frozen_out`, `schedule.rs`) and keeps its mind and patrol
+energy its step left it (`World::frozen_out`, `schedule.rs`; asked only once the world's count
+of freezes has moved since the turn began, so a turn where nobody freezes pays one compare an
+action, #3363) and keeps its mind and patrol
 route; as the chunk thaws it moves on by its own gap and acts in its first turn in focus. Paths
 are planned through the ring's cells as through any loaded one; a cell of a chunk not loaded is
 solid, so nobody steps into a stored or unmade chunk. A follower that changes level frozen (a
