@@ -51,7 +51,7 @@ fn smoke_stops_sight_both_ways_and_light_passes() {
             lights,
             ..
         } = w;
-        crate::sight::light(state, content, lights, cell(10, 1), &eye, true)
+        crate::sight::light(state, content, lights, cell(10, 1), &eye)
     };
     let before = lit(&mut w);
 

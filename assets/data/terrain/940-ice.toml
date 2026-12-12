@@ -9,4 +9,3 @@ fg = "#aec4da"
 bg = "#2a3e53"
 ice = 50
 move_cost = 120
-bounce = "#c8dcf4"

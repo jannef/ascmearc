@@ -6,7 +6,6 @@ glyph = "."
 fg = "#bcae6a"
 bg = "#2a2612"
 tint = 0.08
-bounce = "#dcd098"
 # It rustles.
 step_noise = 120
 

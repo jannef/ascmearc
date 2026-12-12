@@ -362,8 +362,7 @@ fn roofed_cells_get_neither_sun_nor_sky() {
     let lit = sunlit(&view);
     assert!(!lit.is_empty(), "the sun lights the field around the porch");
     assert!(lit.iter().all(|p| !porch(*p)), "never under the roof");
-    // Deep under the roof (beyond bounce reach of sunlit ground) the light is exactly what it
-    // would be underground: the lantern's, no sky.
+    // Under the roof the light is exactly what it would be underground: the lantern's, no sky.
     for y in 7..14 {
         for x in 12..19 {
             let p = Pos::new(x, y);
@@ -415,7 +414,7 @@ fn sunlight_never_reaches_into_a_closed_hut() {
             assert_eq!(view.light(p), dark.light(p), "{p}");
         }
     }
-    // Open the door: the sun reaches the doorway and its light bounces in a little way.
+    // Open the door: the sun reaches the doorway.
     w.apply(&Action::Open(Dir::S));
     let view = w.perception();
     assert!(
@@ -509,7 +508,7 @@ proptest! {
     }
 
     /// A roofed, walled room (the player inside, no lantern) next to a random sunny garden: no
-    /// sun, sky, or bounced sunlight gets in at any time of day.
+    /// sun or sky gets in at any time of day.
     #[test]
     fn no_sunlight_is_seen_from_inside_a_closed_room(
         cells in prop::collection::vec(0u8..100, 22 * 9),

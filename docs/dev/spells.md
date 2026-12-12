@@ -1045,7 +1045,7 @@ or a line's cells).
   the player's (`perception/lighting.rs`) and a creature's (`sight.rs::light`) alike (`dark`); the fire's cells
   are sources in `LightCache::sources`, each keyed by `zone_key`, a light of the fire type's
   `fire.light`. A stride stops short of a zone's cell (`stride.rs`), so a coarse turn never crosses one
-  unburnt. Bounce light is not cut: light landing on a dark cell may still bounce faintly beside it.
+  unburnt.
   `smoke` (the potions wave 2 design §9.2, #1225): `LevelState::sight_stops(content, viewer, now)`
   is the closure every viewer's line of sight is computed with (the player's `perception/seeing.rs`, the
   bonded beast's, a creature's in `ai.rs` and `surprise.rs`, the missiles' in `perceive.rs`): opaque
@@ -1172,7 +1172,7 @@ What every spell of a damage type does beyond its damage (the design:
   flashes on the level is perceived at once (it would be gone by the next), and one the player
   sees within `stop_within` stops the action (`Ended::Said`; one farther off goes on, as a fight
   seen far off does). No draw. On screen it fades out after the spell strikes (the light
-  preset's `fade`, visual only; its bounce light with it, `PerceptionView::flash_bounce`;
+  preset's `fade`, visual only;
   docs/dev/rendering.md "Flash fade"). Tests: `world/magic/flash_tests.rs` (the path
   lit that turn and not the next, walls, a deer beside it seen and seeing the caster, a type
   without one, a drow dazzled, a save and a no-time action, a long action stopped by a flash

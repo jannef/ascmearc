@@ -9,7 +9,7 @@ else); terrain `roofed` never does. `Sun::at(time)` reads a per-minute table (`S
 `const fn`s with integer math only (fixed-point sine), so no runtime trig; a test pins a hash of
 the whole table — after a deliberate change to the sun's path or colors, update the hash.
 `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer creature
-shadows both use it). `Sunlight::compute` marches each cell of the bounce area toward the sun
+shadows both use it). `Sunlight::compute` marches each cell of the area in view (and a cell around it) toward the sun
 (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is a
 `SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
 `Emitter::Point { pos, preset }`; use `SeenLight::pos()`/`preset()`), last in `light_sources()`;

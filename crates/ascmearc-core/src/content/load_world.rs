@@ -125,7 +125,6 @@ impl Content {
                 holds: spec.holds.unwrap_or_default(),
                 stairs: spec.stairs,
                 light,
-                bounce: spec.bounce,
                 height,
                 roofed: spec.roofed,
                 stains: spec.stains,

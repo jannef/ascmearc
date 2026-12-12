@@ -8,6 +8,5 @@ fg = "#c89c6c"
 bg = "#3a2814"
 roofed = true
 height = 2
-bounce = "#e0c098"
 # Boards creak.
 step_noise = 120

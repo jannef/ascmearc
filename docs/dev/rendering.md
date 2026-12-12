@@ -656,7 +656,7 @@ whole font and need no subset, since only the outlines in use are loaded.
 
 **Visual lighting** (`render/lighting.rs` + the engine's `lighting.wgsl`, joined before
 `console.wgsl`): every frame `lighting::update` composites the perceived light for the map grid's
-cells plus a one-cell margin, from `PerceptionView::base_light` (ambient plus gameplay bounce light,
+cells plus a one-cell margin, from `PerceptionView::base_light` (ambient plus sky light,
 steady, never shadowed by creatures) and `light_sources()` contributions, less creature shadows,
 and folds in UV (violet tint) and the darkvision fade. It skips the frame (no composite, no
 upload) when the composite would repeat the last one (#785): `Game` and `Shadows` unchanged
@@ -700,8 +700,8 @@ sun lights a cell the player sees: never on remembered cells, in the shade, or b
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
 `WorldState::carried_light`, `world/items/lamp.rs`: a lantern ready in the Tool slot, by its object's
-`light` and the stack's mode, hooded its `hooded` preset; `bounce.rs`: one weak
-bounce; `sun.rs`: sunlight; `moon.rs`: moonlight and `Sky`) and is combined in `perception/lighting.rs`;
+`light` and the stack's mode, hooded its `hooded` preset; `area.rs`: the rectangle the sun's and the
+moons' light is found on; `sun.rs`: sunlight; `moon.rs`: moonlight and `Sky`) and is combined in `perception/lighting.rs`;
 Σ contributions + base light == `light(p)` is a tested invariant. **Creature shadows**
 (`render/shadows.rs`, visual only): each visible creature shades every perceived source that
 lights its cell, except one on its own cell (its carried light). The source is shadowcast
@@ -937,7 +937,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     1.1, and on a dungeon's `ground` only at 2.1, the pool about a brazier, above a carried
     light's). The field light (`render/lighting.rs`, the light flag texture's two last bytes) is
     the brightest channel of the snapshot's steady light, the same in basic and dynamic light: no
-    spell flash or its bounce, spell light, burning missile, flicker, cloud or creature shadow,
+    spell flash, spell light, burning missile, flicker, cloud or creature shadow,
     spell darkening, or eyes' adjustment, and taken before rising light eases. So a field's
     specks never pop in or out with a flash or a flicker; they change only when the turn's light
     does.
@@ -1083,12 +1083,8 @@ keys), and `SpellLights::flash` gives each flash preset's share,
 quadratic ease-out, 0 = no fade). `VisualLight` draws a flash source's contributions times its
 share, measures them so for darkvision (a faded flash looks as the cell did before it), and adds
 them with the spell light, out of the darkening. It never changes which cells are lit: a cell
-the snapshot shows stays at its floor at worst, a dark one stays dark. Its bounce light, part
-of the snapshot's base light (the rules see by all of it), fades with it: on a turn a flash
-lights a cell in line of sight, `perception/lighting.rs` also finds the bounce without the flashes, and
-`PerceptionView::flash_bounce` carries the difference per visible cell; `VisualLight` takes
-`1 − share` of it out of the base light, by the share of the slowest-fading flash preset (in full
-while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. **Afterimage** (`ui/afterimage.rs`, design
+the snapshot shows stays at its floor at worst, a dark one stays dark. Light does not bounce
+(#3373), so no glow of a flash lingers in the base light until the player acts. `motion` off: no fade, the rules' light steady. **Afterimage** (`ui/afterimage.rs`, design
 `fx-eye-candy` 4.10): a jagged bolt with an `afterimage` (Lightning bolt's, Spark's) leaves, from
 its end, the strokes of its last shape (`spells::trace`: its last flicker slot, no forks, on the
 cells seen) drawn still in the afterimage's dark colour at its `opacity`, fading out over its

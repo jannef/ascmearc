@@ -11,7 +11,6 @@ bg = "#0a141f"
 tint = 0.06
 move_cost = 150
 step_noise = 200
-bounce = "#a8c8ff"
 anim = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
 freeze = { below = 0, plunge = 1, damage_type = "cold" }
 

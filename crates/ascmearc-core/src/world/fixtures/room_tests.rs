@@ -104,7 +104,7 @@ fn shadowed_rooms_keep_under_a_third_of_all_light() {
             };
             let (full, kept) = (full.light(), kept.light());
             if dark.effects_at("test_room", p).room.is_some() {
-                // Every part of the light (ambient, bounce, the lantern) keeps 30 %, each
+                // Every part of the light (ambient, the lantern) keeps 30 %, each
                 // rounded down.
                 for c in 0..3 {
                     let all = u32::from(full.rgb[c]) * 30 / 100;

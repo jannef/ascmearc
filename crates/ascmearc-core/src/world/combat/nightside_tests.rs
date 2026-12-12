@@ -76,7 +76,7 @@ fn light(w: &mut World, p: Pos) -> u16 {
         ..
     } = w;
     let eye = &content.vision_profiles()[content.vision_index("normal").unwrap_or(0)];
-    crate::sight::light(state, content, lights, p, eye, true).brightness()
+    crate::sight::light(state, content, lights, p, eye).brightness()
 }
 
 #[test]

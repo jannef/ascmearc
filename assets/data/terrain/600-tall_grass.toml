@@ -8,7 +8,6 @@ glyph = '"'
 fg = "#a4c462"
 bg = "#22401a"
 tint = 0.1
-bounce = "#b4dc8c"
 step_noise = 110
 
 [terrain.burn]

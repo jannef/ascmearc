@@ -4,7 +4,7 @@
 //! have it (see [`crate::perception`]): in line of sight (symmetric shadowcasting from the
 //! creature's cell) within its sight radius, **and** lit at least to its eye's threshold by the
 //! same gameplay light the player sees (ambient, sky, every source, the sun and the moons through
-//! the weather's clouds, bounce, and what a special room does to it: a shadowed room's darkness, a
+//! the weather's clouds, and what a special room does to it: a shadowed room's darkness, a
 //! sanctuary's glow) or within its darkvision radius. On the overworld, sight is at map
 //! scale: line of sight within the daylight (and moonlight, and rain) radius and the creature's
 //! own sight, whatever the light. An actor on an opaque cell is seen
@@ -20,7 +20,7 @@ use crate::content::{Content, LevelKind, VisionProfile};
 use crate::daylight;
 use crate::fov::compute_fov;
 use crate::geom::Pos;
-use crate::light::{Area, BOUNCE_STEPS, Bounce, Light, LightCache, Sunlight};
+use crate::light::{Area, Light, LightCache, Sunlight};
 use crate::world::{ActorId, WorldState};
 
 /// The cells in line of sight from one cell within a radius (symmetric shadowcasting).
@@ -185,27 +185,22 @@ pub(crate) fn lit_for(
     if state.current().is_opaque(content, p) {
         return false;
     }
-    // Bounce light only adds: if the light without it is enough, so is all of it.
-    eye.lit_enough(light(state, content, lights, p, eye, false))
-        || eye.lit_enough(light(state, content, lights, p, eye, true))
+    eye.lit_enough(light(state, content, lights, p, eye))
 }
 
 /// The light `eye` perceives on transparent cell `p` of the current level: exactly the light the
 /// player's perception finds there with the same eye (ambient light, the overworld's night light,
-/// sky light, bounce light, a special room's glow, every source's contribution, and the sun's,
-/// each as a special room there leaves it: a shadowed room keeps part of each). Bounce light needs
-/// the direct light within [`BOUNCE_STEPS`] of the cell, so the sources and the sunlight of that
-/// small area are evaluated (source masks come from, and go into, `lights`). Without `bounce`,
-/// the same light but for bounce light: no more than it, and much cheaper.
+/// sky light, a special room's glow, every source's contribution, and the sun's, each as a
+/// special room there leaves it: a shadowed room keeps part of each). Source masks come from, and
+/// go into, `lights`. Light does not bounce in any rule (#3373).
 pub(crate) fn light(
     state: &WorldState,
     content: &Content,
     lights: &mut LightCache,
     p: Pos,
     eye: &VisionProfile,
-    bounce: bool,
 ) -> Light {
-    light_but(state, content, lights, p, eye, bounce, None)
+    light_but(state, content, lights, p, eye, None)
 }
 
 /// [`light`], leaving out every light actor `but` gives off ([`crate::light::carried_by`]):
@@ -217,21 +212,19 @@ pub(crate) fn light_but(
     lights: &mut LightCache,
     p: Pos,
     eye: &VisionProfile,
-    bounce: bool,
     but: Option<ActorId>,
 ) -> Light {
     let level = state.current();
-    let margin = if bounce { BOUNCE_STEPS } else { 0 };
-    let Some(area) = Area::around([p], margin, level.width(), level.height()) else {
+    let Some(area) = Area::around([p], 0, level.width(), level.height()) else {
         return Light::DARK;
     };
     let is_opaque = |q: Pos| level.is_opaque(content, q);
     let terrain = |q: Pos| level.terrain.get(q).map(|t| content.terrain(*t));
     let exposed = |q: Pos| terrain(q).is_some_and(|t| !t.roofed);
 
-    // The sources that light any cell of the area (a source lights cells within its radius, and
-    // the area's cells lie within 2 · margin of `p`).
-    let mut near = lights.near(state, content, p, 2 * margin);
+    // The sources that light the cell: a source lights cells within `R² = radius² + radius` of it,
+    // so within `radius + 1`.
+    let mut near = lights.near(state, content, p, 1);
     if let Some(but) = but {
         near.retain(|(source, _)| !crate::light::carried_by(source.key, but));
     }
@@ -266,24 +259,11 @@ pub(crate) fn light_but(
     let here = level.record_at(state.player().pos);
     let ambient = eye.perceive(here.ambient.saturating_add(night));
 
-    let bounce = if bounce {
-        let tint = |q: Pos| {
-            let rgb = terrain(q).map(|t| t.bounce);
-            rgb.map_or([0; 3], |c| [c.r, c.g, c.b])
-        };
-        let masks = (near.iter())
-            .filter(|(_, mask)| mask.overlaps(area.min, area.max))
-            .map(|(_, mask)| mask.cells.as_slice());
-        let beams = beams.iter().map(|s| s.cells.as_slice());
-        Bounce::compute(area, masks.chain(beams), is_opaque, tint).at(p)
-    } else {
-        Light::DARK
-    };
-    let bounce = bounce.saturating_add(eye.perceive(level.room_glow(content, p)));
+    let indirect = eye.perceive(level.room_glow(content, p));
     let indirect = if !glow.is_dark() && exposed(p) {
-        bounce.saturating_add(glow)
+        indirect.saturating_add(glow)
     } else {
-        bounce
+        indirect
     };
 
     // In the order the player's perception adds them: base light, the sources, the sun and the

@@ -2,7 +2,7 @@
 //! perceived gameplay light plus visual-only modulation. Gameplay never reads any of it.
 //!
 //! [`VisualLight::composite`] covers the map grid's cells plus a one-cell margin ([`MARGIN`]). For
-//! each visible cell it sums its base light (ambient + bounce, steady) and every source's
+//! each visible cell it sums its base light (ambient + sky, steady) and every source's
 //! contribution, and folds in the presentation rules: UV light as a violet tint (perception
 //! reports UV only to eyes that see it) and the [`darkvision`] fade. Each source is modulated by
 //! its preset's stability ([`super::modulation`]: keyed by the source, driven by [`VisualTime`];
@@ -410,8 +410,8 @@ impl VisualLight {
         let mut sums = vec![Vec4::ZERO; n];
         let mut drawn = vec![Vec4::ZERO; n];
         let mut gains = vec![Vec2::ZERO; n];
-        // The snapshot's steady light, what rising light eases: the base light without the
-        // flashes' bounce, and the sources' contributions but the flashes', unmodulated.
+        // The snapshot's steady light, what rising light eases: the base light, and the sources'
+        // contributions but the flashes', unmodulated.
         let mut steady = vec![Vec4::ZERO; n];
         for (i, flag) in flags.iter_mut().enumerate() {
             *flag = cell_flags(view, at(i));
@@ -420,25 +420,6 @@ impl VisualLight {
                 sums[i] = base;
                 drawn[i] = base;
                 steady[i] = base;
-            }
-        }
-        // The flashes' bounce light (part of the base light) fades with their own light: by the
-        // share of the slowest-fading flash, in full while none fades.
-        let flash_bounce = view.flash_bounce();
-        if !flash_bounce.is_empty() {
-            let share = (spells.flash.iter())
-                .map(|&(_, share)| share)
-                .reduce(f32::max)
-                .unwrap_or(1.0);
-            for &(p, light) in flash_bounce {
-                if let Some(i) = index(p)
-                    && flags[i] & LIT != 0
-                {
-                    let gone = light_vec(light) * (1.0 - share);
-                    sums[i] = (sums[i] - gone).max(Vec4::ZERO);
-                    drawn[i] = sums[i];
-                    steady[i] = (steady[i] - light_vec(light)).max(Vec4::ZERO);
-                }
             }
         }
         for i in 0..n {
@@ -1790,9 +1771,10 @@ mod tests {
     fn a_new_turn_finishes_the_ease_so_a_carried_light_is_never_left_behind() {
         // The player's lantern carried east down the corridor with a move key held, a step every
         // 33 ms (`darkness_chamber`'s walk): each step finishes the last one's ease, so every
-        // cell shows at least the lesser of its light before and after the step.
+        // cell shows at least the lesser of its light before and after the step. The lantern is
+        // lit first (`use_tool`): the corridor's own light is steady.
         let parse = |a: &str| ascmearc_core::action::parse_actions(a).expect("actions parse");
-        let mut world = showcase(&parse(&"move:N ".repeat(6)));
+        let mut world = showcase(&parse(&format!("{}use_tool", "move:N ".repeat(6))));
         let plain = |world: &World| composite_level(&world.perception(), &Shadows::default(), None);
         let mut light = VisualLight::default();
         ease_level(&mut light, &world, running(5.0));
@@ -1946,35 +1928,9 @@ mod tests {
         let rgbs = [rgb(&full), rgb(&half), rgb(&out)];
         assert!(rgbs[0] > rgbs[1] && rgbs[1] > rgbs[2], "{rgbs:?}");
         assert!(rgb(&full) > 0.5, "{}", rgb(&full));
-        // Faded out, only the steady base light is left: the flash's bounce light fades with it.
-        let bounce = |p: Pos| {
-            let found = view.flash_bounce().iter().find(|(q, _)| *q == p);
-            light_vec(found.map_or(Light::DARK, |(_, l)| *l)).truncate()
-        };
-        assert!(!view.flash_bounce().is_empty(), "the flash bounced");
+        // Faded out, only the steady base light is left.
         let base = light_vec(view.base_light(me).expect("in view")).truncate();
-        let steady = (base - bounce(me)).max(Vec3::ZERO).element_sum();
-        assert!((rgb(&out) - steady).abs() < 1e-4, "{rgbs:?}");
-        // Halfway, half of the bounce is left.
-        let (&(p, _), lit) = (view.flash_bounce().iter())
-            .map(|b| (b, view.base_light(b.0)))
-            .find(|(b, _)| {
-                !view
-                    .light_sources()
-                    .iter()
-                    .any(|s| s.contributions.iter().any(|c| c.0 == b.0))
-            })
-            .map(|(b, l)| (b, l.expect("in view")))
-            .expect("a cell lit by the flash's bounce alone");
-        let at_p = |l: &VisualLight| l.sample(center(p)).expect("in view").rgb.element_sum();
-        let lit = light_vec(lit).truncate();
-        assert!((at_p(&full) - lit.element_sum()).abs() < 1e-4);
-        let half_left = (lit - bounce(p) * 0.5).element_sum();
-        assert!(
-            (at_p(&half) - half_left).abs() < 1e-4,
-            "{} {half_left}",
-            at_p(&half)
-        );
+        assert!((rgb(&out) - base.element_sum()).abs() < 1e-4, "{rgbs:?}");
         assert!(rgb(&out) < 0.4 * rgb(&full), "{rgbs:?}");
 
         // The fade changes how bright, never what is visible: a cell the snapshot shows stays
@@ -1998,9 +1954,9 @@ mod tests {
         let (mut full, mut out) = (full, out);
         assert_ne!(rgb(&full), rgb(&out));
         assert_eq!(field_bytes(&mut full), field_bytes(&mut out));
-        // The caster's is its base light without the flash's bounce, as faded out.
+        // The caster's is its base light, as faded out.
         let i = cell_index(IVec2::ZERO, size, IVec2::new(me.x, me.y)).expect("on the level");
-        let unflashed = (base - bounce(me)).max(Vec3::ZERO).max_element();
+        let unflashed = base.max_element();
         assert!(
             (full.fields[i] - unflashed).abs() < 1e-6,
             "{}",

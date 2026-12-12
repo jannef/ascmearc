@@ -270,7 +270,7 @@ color = [150, 170, 360, 0]
 radius = 4
 stability.intensity = { amount = 0.08, speed = 1.2 }
 
-# Darkness chamber: too faint for normal eyes (even in pairs, bounce included: brightness 37 < 40);
+# Darkness chamber: too faint for normal eyes (even in pairs);
 # low-light eyes (12) see it and the floor glowing about two cells around it.
 [[light]]
 id = "fungus"

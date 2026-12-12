@@ -12,22 +12,21 @@
 //! platform.
 //!
 //! Masks are cached per source ([`LightCache`]); the perception phase combines them with the
-//! player's line of sight, adds one weak bounce ([`bounce`]), and applies the wall-face rule (see
-//! [`crate::perception`]). On levels under the open sky the sun and the sky add their light by
+//! player's line of sight and applies the wall-face rule (see [`crate::perception`]). Light does
+//! not bounce in any rule (#3373). On levels under the open sky the sun and the sky add their light by
 //! day ([`Sun`]), and the moons by night ([`Moon`]); [`Sky`] puts them together. A special room
 //! changes the light inside it: a shadowed room keeps only part of every
 //! bit of it, a sanctuary adds a glow; perception and creature sight apply that to each part of a
 //! cell's light alike ([`Light::percent`]).
 
-mod bounce;
+mod area;
 mod cache;
 #[cfg(test)]
 mod chunk_tests;
 mod moon;
 mod sun;
 
-pub(crate) use bounce::{Area, Bounce};
-pub use bounce::{BOUNCE, BOUNCE_STEPS};
+pub(crate) use area::Area;
 #[cfg(test)]
 pub(crate) use cache::Mask;
 pub(crate) use cache::{LightCache, RING, SUN_KEY, carried_by, is_flash, moon_key, statics_of};
