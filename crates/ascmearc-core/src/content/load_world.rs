@@ -793,9 +793,9 @@ fn check_door_ground(defs: &[TerrainDef]) -> Result<(), String> {
 }
 
 /// Checks a terrain type's ice fields: water that freezes or ice, not both; both
-/// are walkable, transparent, give no light, and are neither doors nor stairs (ice and water
-/// trade places as it freezes and thaws, under whoever stands there, so nothing else may change
-/// with them).
+/// are walkable (water that freezes may be deep water instead, `swim`), transparent, give no
+/// light, and are neither doors nor stairs (ice and water trade places as it freezes and thaws,
+/// under whoever stands there, so nothing else may change with them).
 fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
     if spec.freeze.is_none() && spec.ice.is_none() {
         return Ok(());
@@ -803,7 +803,8 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
     if spec.freeze.is_some() && spec.ice.is_some() {
         return Err("terrain is water that freezes (`freeze`) or ice (`ice`), not both".into());
     }
-    let plain = spec.walkable
+    let footing = spec.walkable || (spec.swim && spec.freeze.is_some());
+    let plain = footing
         && spec.transparent
         && spec.light.is_none()
         && spec.stairs.is_none()
@@ -812,8 +813,8 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
         && spec.travel_minutes.is_none();
     if !plain {
         return Err(
-            "water that freezes and ice must be walkable, transparent, without a light, \
-                    and neither a door nor stairs nor overworld terrain"
+            "water that freezes and ice must be walkable (or deep water that freezes), \
+                    transparent, without a light, and neither a door nor stairs nor overworld terrain"
                 .into(),
         );
     }

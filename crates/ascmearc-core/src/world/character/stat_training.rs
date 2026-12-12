@@ -162,10 +162,11 @@ impl World {
 
     /// The player stepped onto `onto` with `footing`: a step through deep water (water that
     /// freezes and that a step wades slowly through, at least [`WADING_COST`]) trains
-    /// Strength, unless its ice held them up.
+    /// Strength, unless its ice held them up. Water over one's head is swum, not waded
+    /// (`swim.rs` trains its stroke).
     pub(in crate::world) fn train_wade(&mut self, onto: TerrainId, footing: Footing) {
         let terrain = self.content.terrain(onto);
-        let deep = terrain.freeze.is_some() && terrain.move_cost >= WADING_COST;
+        let deep = terrain.freeze.is_some() && terrain.move_cost >= WADING_COST && !terrain.swim;
         if deep && !matches!(footing, Footing::Held { .. }) {
             self.train_stat(StatUse::Waded);
         }

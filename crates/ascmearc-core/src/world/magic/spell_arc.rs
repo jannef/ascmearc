@@ -135,10 +135,14 @@ impl World {
     }
 
     /// The body of water of `cell` on the current level: the open water connected to it over 8
-    /// neighbours, none if it is no open water. Ice is not water, so it parts a pond.
+    /// neighbours, none if it is no open water. Ice is not water, so it parts a pond; nor is deep
+    /// water, which is swum, not waded.
     pub(super) fn water_body(&self, cell: Pos) -> BTreeSet<Pos> {
         let level = self.state.current();
-        let water = |p: Pos| level.is_open_water(&self.content, p);
+        let water = |p: Pos| {
+            level.is_open_water(&self.content, p)
+                && (level.terrain.get(p)).is_some_and(|t| !self.content.terrain(*t).swim)
+        };
         let mut body = BTreeSet::new();
         if !water(cell) {
             return body;

@@ -77,7 +77,10 @@ blood; you grow numb and slow." below freezing, "The heat quickens you." as you 
 Below freezing, [still water](terrain.md#terrain-water) grows ice, faster the colder it is. It grows
 quickly at first, then ever more slowly, since the ice keeps the cold from the water beneath it.
 [Running water](terrain.md#terrain-running-water) stays open in a mild frost, and freezes only in a
-hard one, and more slowly. Above freezing, ice melts 7 mm a day for every degree of warmth.
+hard one, and more slowly. [Deep water](terrain.md#deep-water) needs a hard frost too, and is the
+slowest of all: a lake keeps the summer's warmth in its depths. It takes days of hard frost before
+a lake's ice bears you, and a mild night leaves it open. Above freezing, ice melts 7 mm a day for
+every degree of warmth.
 
 Ice does not wait for you to look. It freezes and thaws while you
 [rest](resting.md#how-resting-works), [travel](overworld.md#travel), or are elsewhere, and is as it
@@ -88,6 +91,11 @@ should be when you come back. A pond you first come upon in deep winter is froze
 From open water, at a steady temperature, still water freezes over in:
 
 {{#include generated/ice-growth.md}}
+
+Each kind of water freezes over to ice that bears a person (5 cm) at its own pace. From open
+water, at a steady temperature, that takes:
+
+{{#include generated/freezing-over.md}}
 
 In [Darkening](time.md#the-calendar), a pond under the open sky grows thin ice on clear nights,
 which the afternoon sun thins again. In [Deepwinter](time.md#the-calendar) and
@@ -127,18 +135,21 @@ cold costs you a few [hit points](hit-points.md#hit-points), but never your last
 cannot kill you. If you are trained in [Swim](skills.md#skill-swim), you make a check as you go in:
 [Toughness](stats.md#stat-toughness) plus Swim's points against 11. If you make it, the cold costs
 half as much, rounded down ("You keep your head, and the cold bites less deep."). You are now in
-the water where the ice was, a hole of open water. It freezes over again in time (a few hours in a
+the water where the ice was, a hole of open water. Through the ice of [deep water](terrain.md#deep-water), you
+are swimming: its Swim checks follow at once, and your light goes out. It freezes over again in time (a few hours in a
 hard frost).
 
 - **Climbing out** onto the ice around the hole takes a few turns: the step onto the ice plus a
   climb on top of it (see [Turns and movement](turns.md)). Ice that cannot hold you breaks ahead of
   you as you wade on, without another plunge. Wading out onto the shore is an ordinary step.
-- **What lay on the ice** sinks to the bottom of the hole. The water is shallow, so
-  [wade](terrain.md#terrain-shallow-water) in and pick it up.
+- **What lay on the ice** sinks to the bottom of the hole. Where the water is shallow,
+  [wade](terrain.md#terrain-shallow-water) in and pick it up. In deep water it is out of reach,
+  until the hole freezes over again and it lies on the ice once more.
 - **[Creatures](creatures.md)** fall through too, by the same rules, and climb out the same way.
 
 There is no going back once the ice cracks, but you lose nothing for good: only time and a few
-[hit points](hit-points.md#hit-points).
+[hit points](hit-points.md#hit-points). Deep water is the exception: you can drown in it, ice or
+no ice.
 
 ## Heat and frost
 

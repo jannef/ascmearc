@@ -135,7 +135,7 @@ fn refused(w: &mut World, action: Action, said: &str) {
 fn the_terrain_loads_as_the_issue_has_it_and_a_walkable_one_is_refused() {
     let content = &*CONTENT;
     let def = content.terrain(content.terrain_id("deep_water").expect("deep water"));
-    assert!(def.swim && !def.walkable && def.transparent && def.freeze.is_none());
+    assert!(def.swim && !def.walkable && def.transparent);
     assert!(!def.stains);
     assert_eq!((def.move_cost, def.step_noise), (200, 200));
     let lake = content.terrain(content.terrain_id("lake").expect("lake"));

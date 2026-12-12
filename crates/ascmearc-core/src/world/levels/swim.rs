@@ -238,12 +238,14 @@ impl World {
     }
 
     /// The player, just moved from `from` to `to`: going into deep water from anything else puts
-    /// out their ready light.
-    pub(super) fn dive_in(&mut self, from: Pos, to: Pos) {
+    /// out their ready light. A dive is said; a plunge through the ice (`plunged`) says its own.
+    pub(super) fn dive_in(&mut self, from: Pos, to: Pos, plunged: bool) {
         let level = self.state.current();
         let swim = |p: Pos| self.content.terrain(level.terrain[p]).swim;
         if swim(to) && !swim(from) {
-            self.say(msg::levels::DIVE_IN);
+            if !plunged {
+                self.say(msg::levels::DIVE_IN);
+            }
             self.douse_afloat();
         }
     }

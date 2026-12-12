@@ -240,6 +240,17 @@ fn wading_deep_water_trains_strength_but_not_walking_its_ice() {
 }
 
 #[test]
+fn swimming_deep_water_trains_no_wading() {
+    // A stroke is Swim's to train (`swim.rs`), frozen over or not.
+    let mut w = yard();
+    let deep = SURE.terrain_id("deep_water").expect("deep water");
+    let got = earned(&mut w, |w| {
+        w.train_wade(deep, crate::world::levels::ice::Footing::Plain)
+    });
+    assert_eq!(got[Stat::Strength], 0);
+}
+
+#[test]
 fn hauling_a_heavy_stack_trains_strength_once() {
     let mut w = yard();
     let rock = |n| Stack::new(SURE.object_id("dagger").expect("a dagger"), n);

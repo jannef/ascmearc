@@ -18,6 +18,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("freezing.md", freezing),
     ("ice.md", ice_thickness),
     ("ice-growth.md", ice_growth),
+    ("freezing-over.md", freezing_over),
 ];
 
 /// A temperature in whole degrees, both ways: `-7 °C (19 °F)`.
@@ -157,25 +158,72 @@ pub(super) fn ice_growth(content: &Content) -> String {
     out.push_str("\n|---|");
     out.push_str(&"---:|".repeat(tiers.len()));
     out.push('\n');
-    let ticks_per_hour = 3600 / ice::TICK;
     for c in [-2, -5, -10, -20] {
         let t = Temperature::degrees(c);
         let _ = write!(out, "| {} |", degrees(t));
         for &(mm, _) in tiers {
-            let mut um = 0;
-            let mut ticks = 0u64;
-            while um < u32::from(mm) * 1000 && ticks < 1000 * 144 {
-                um = ice::tick(um, t, &still);
-                ticks += 1;
-            }
-            let hours = ticks.div_ceil(ticks_per_hour);
-            let took = if hours == 1 {
-                "an hour".to_string()
-            } else if hours < 48 {
-                format!("{hours} hours")
-            } else {
-                format!("{} days", (hours + 12) / 24)
-            };
+            let took = freezes_in(&still, t, mm).unwrap_or_else(|| "never".to_string());
+            let _ = write!(out, " {took} |");
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// How long water that freezes by `freeze` takes to grow ice `mm` thick from open water at a
+/// steady `t`, in words; `None` if it never does (in a thousand days).
+fn freezes_in(freeze: &ascmearc_core::content::Freeze, t: Temperature, mm: u16) -> Option<String> {
+    let ticks_per_hour = 3600 / ice::TICK;
+    let mut um = 0;
+    let mut ticks = 0u64;
+    while um < u32::from(mm) * 1000 {
+        if ticks >= 1000 * 144 {
+            return None;
+        }
+        um = ice::tick(um, t, freeze);
+        ticks += 1;
+    }
+    let hours = ticks.div_ceil(ticks_per_hour);
+    Some(if hours == 1 {
+        "an hour".to_string()
+    } else if hours < 48 {
+        format!("{hours} hours")
+    } else {
+        format!("{} days", (hours + 12) / 24)
+    })
+}
+
+/// How long each water that freezes takes to freeze over to ice that holds a person (the
+/// thickness `ice` looks like from) at a few steady temperatures: waters that freeze alike share
+/// a row.
+pub(super) fn freezing_over(content: &Content) -> String {
+    let Some(mm) = (content.terrain_id("ice"))
+        .and_then(|ice| content.ice_terrain().iter().find(|(_, t)| *t == ice))
+        .map(|(mm, _)| *mm)
+    else {
+        return String::new();
+    };
+    let temperatures = [-5, -10, -20].map(Temperature::degrees);
+    let mut out = String::from("| Water |");
+    for t in temperatures {
+        let _ = write!(out, " {} |", degrees(t));
+    }
+    out.push_str("\n|---|");
+    out.push_str(&"---:|".repeat(temperatures.len()));
+    out.push('\n');
+    let mut rows: Vec<(ascmearc_core::content::Freeze, Vec<String>)> = Vec::new();
+    for t in content.terrain_defs() {
+        let Some(f) = t.freeze else { continue };
+        let alike = |g: &ascmearc_core::content::Freeze| (g.below, g.rate) == (f.below, f.rate);
+        match rows.iter_mut().find(|(g, _)| alike(g)) {
+            Some((_, names)) => names.push(t.name.clone()),
+            None => rows.push((f, vec![t.name.clone()])),
+        }
+    }
+    for (f, names) in rows {
+        let _ = write!(out, "| {} |", capital(&names.join(", ")));
+        for t in temperatures {
+            let took = freezes_in(&f, t, mm).unwrap_or_else(|| "never".to_string());
             let _ = write!(out, " {took} |");
         }
         out.push('\n');
