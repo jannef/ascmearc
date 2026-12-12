@@ -47,6 +47,7 @@ fn done(world: &mut World, done: &[&str]) {
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
     world.state.quests = serde_json::from_str(&json).expect("quests");
+    world.state.quests.rebuild(&world.content);
 }
 
 fn rank(world: &World) -> Option<String> {

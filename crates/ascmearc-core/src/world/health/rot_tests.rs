@@ -270,10 +270,10 @@ fn a_quests_food_never_rots_away_from_the_pack() {
     assert_eq!(bread.count, 2);
     assert_eq!(rot::stage(w.content(), bread, later), Some(Age::Gone));
     assert_eq!(said(&w, "Your 2 loaves of bread have rotted away."), 0);
-    let kept = w.untakeable_of(player);
+    let kept = w.quest_objects();
     let inventory = &w.state.player().inventory;
     assert_eq!(
-        crate::world::health::rot::until_rots(inventory, w.content(), later, &kept),
+        crate::world::health::rot::until_rots(inventory, w.content(), later, kept),
         rot::gone_at(
             w.content(),
             find(&w, inventory, "ration").expect("a ration")

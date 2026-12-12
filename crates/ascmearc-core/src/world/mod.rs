@@ -1325,6 +1325,8 @@ impl World {
 
     fn assemble(content: Arc<Content>, mut state: WorldState) -> Self {
         character::stat_training::schedule(&mut state, &content);
+        // What the quests protect, never saved (`Quests::protected`).
+        state.quests.rebuild(&content);
         // A world-sized level's actors are indexed by chunk too (`actors.rs`).
         let chunked: Vec<String> = (state.levels.iter())
             .filter(|(_, level)| level.terrain.dense().is_none())
@@ -1675,6 +1677,11 @@ impl World {
         debug_assert!(
             self.state.actors.values().all(Actor::rare_is_tight),
             "an actor holds an empty block of rare fields"
+        );
+        // A quest record changed past `Quests::edit` would leave the protected set behind.
+        debug_assert!(
+            self.state.quests.protected_is_fresh(&self.content),
+            "the quests' protected objects are stale"
         );
         Outcome {
             took_turn: self.state.turn != turn,

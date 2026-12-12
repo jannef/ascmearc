@@ -363,6 +363,7 @@ fn wanted(w: &mut World, variant: &str) {
             "roll": {{"target": "{variant}", "variant": "{variant}", "count": 1}}}}}}}}"#
     );
     w.state.quests = serde_json::from_str(&json).expect("quests");
+    w.state.quests.rebuild(&w.content);
 }
 
 #[test]
@@ -395,6 +396,7 @@ fn on_the_fen(errand: bool) -> World {
         r#"{"records": {}}"#
     };
     w.state.quests = serde_json::from_str(json).expect("quests");
+    w.state.quests.rebuild(&w.content);
     w
 }
 

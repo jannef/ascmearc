@@ -19,6 +19,7 @@ use crate::msg;
 use crate::object::Stack;
 use crate::rot::{self, Stage};
 use crate::time::GameTime;
+use crate::world::items::untakeable::untakeable_from;
 use crate::world::{ActorId, World};
 use std::collections::BTreeSet;
 
@@ -32,11 +33,13 @@ impl World {
     /// positions; the player is told of each ("Your loaf of bread has rotted away.", logged without
     /// stopping a rest).
     pub(in crate::world) fn rot_pack(&mut self, id: ActorId, now: GameTime) {
-        let kept = self.untakeable_of(id);
         let content = &self.content;
-        let Some(actor) = self.state.actors.get_mut(&id) else {
+        let state = &mut *self.state;
+        let kept = untakeable_from(&state.quests, state.player, id);
+        let Some(actor) = state.actors.get_mut(&id) else {
             return;
         };
+        // Whether it has rotted away first: the quests' objects are asked only then.
         let gone = |s: &Stack| {
             rot::stage(content, s, now) == Some(Stage::Gone) && !kept.contains(&s.object)
         };
@@ -77,11 +80,13 @@ impl World {
         if content.hunger().is_none() {
             return;
         }
-        let kept = self.untakeable_of(self.state.player);
+        let state = &mut *self.state;
+        let kept = state.quests.protected();
         let gone = |s: &Stack| {
             rot::stage(&content, s, now) == Some(Stage::Gone) && !kept.contains(&s.object)
         };
-        let level = self.state.current_mut();
+        let level =
+            (state.levels.get_mut(&state.current_level)).expect("current level is instantiated");
         // A pile in a frozen chunk of a world rots on as it thaws (`world/turn/freeze.rs`).
         let cells: Vec<_> = (level.objects.iter())
             .filter(|(p, pile)| level.in_focus(**p) && pile.iter().any(gone))
@@ -98,16 +103,16 @@ impl World {
 }
 
 /// How long from `now`, in seconds, until the first food in `inventory` rots away (0 when some
-/// already has), but the objects `kept` ([`World::untakeable_of`]); `None` when none will.
+/// already has), but the objects `kept` (`untakeable.rs::untakeable_from`); `None` when none will.
 pub(in crate::world) fn until_rots(
     inventory: &[Stack],
     content: &crate::content::Content,
     now: GameTime,
     kept: &BTreeSet<ObjectId>,
 ) -> Option<u64> {
+    // When it rots away first: the quests' objects are asked only of food that does.
     (inventory.iter())
-        .filter(|s| !kept.contains(&s.object))
-        .filter_map(|s| rot::gone_at(content, s))
+        .filter_map(|s| rot::gone_at(content, s).filter(|_| !kept.contains(&s.object)))
         .map(|at| at.since(now).as_seconds())
         .min()
 }

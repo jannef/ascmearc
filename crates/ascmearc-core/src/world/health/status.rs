@@ -57,6 +57,7 @@ use crate::status::{Added, Effect};
 use crate::time::{Duration, GameTime};
 use crate::world::combat::fight::Harm;
 use crate::world::health::fear::{Degrees, Fear};
+use crate::world::items::untakeable::untakeable_from;
 use crate::world::{
     ActorId, Spent, World, character::resource, health::disease, health::rot, magic::mana,
 };
@@ -512,8 +513,6 @@ impl World {
         if id == self.state.player {
             self.appraise_carried(seconds);
         }
-        // What never rots away from its pack (`untakeable.rs`).
-        let kept = self.untakeable_of(id);
         let mut passed = 0;
         while passed < seconds {
             let now = start + Duration::seconds(passed);
@@ -525,7 +524,10 @@ impl World {
             let stat_check = self.until_stat_check(id, now);
             // A hold's harm where its holder's attack names its own (`hold.rs`).
             let harms = self.hold_harms(id);
-            let Some(actor) = self.state.actors.get_mut(&id) else {
+            // What never rots away from its pack (`untakeable.rs`).
+            let state = &mut *self.state;
+            let kept = untakeable_from(&state.quests, state.player, id);
+            let Some(actor) = state.actors.get_mut(&id) else {
                 return;
             };
             if actor.hp <= 0 {
@@ -536,7 +538,7 @@ impl World {
                 &actor.inventory,
                 &content,
                 start + Duration::seconds(passed),
-                &kept,
+                kept,
             );
             if actor.effects.is_empty()
                 && hungrier.is_none()

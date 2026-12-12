@@ -1807,7 +1807,7 @@ impl<'a> PerceptionView<'a> {
                 continue;
             }
             // A quest's object is kept, never sold (`untakeable.rs`).
-            if crate::world::untakeable_in(self.content, self.quests, &own) {
+            if crate::world::untakeable_in(self.quests, &own) {
                 continue;
             }
             if let Some(offer) = view.offer(&own) {

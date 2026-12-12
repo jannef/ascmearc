@@ -114,14 +114,10 @@ impl World {
         };
         let roll = roll_of(def, drawn);
         let quests = &mut self.state.quests;
-        if let Some(record) = quests.records.get_mut(&def.id) {
-            record.roll = Some(roll);
-        }
+        quests.edit(&content, &def.id, |record| record.roll = Some(roll));
         let given = quests.given(&content, def).into_owned();
         let kills = quests.kills_for(&content, &given);
-        if let Some(record) = quests.records.get_mut(&def.id) {
-            record.counted = kills;
-        }
+        quests.edit(&content, &def.id, |record| record.counted = kills);
         for reveal in &given.reveals {
             if reveal.when == crate::content::RevealWhen::Given {
                 self.reveal_location(&reveal.location);

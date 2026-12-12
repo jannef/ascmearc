@@ -583,6 +583,7 @@ fn the_smith_s_teaching_is_refused_short_of_gold_and_cheaper_with_goodwill() {
     // A quest done for the town takes 5% off, as off the town's other services.
     let json = r#"{"records": {"barrow_rats": {"stage": "done", "completed": 1}}}"#;
     w.state.quests = serde_json::from_str(json).expect("quests");
+    w.state.quests.rebuild(&w.content);
     let price = (w.topics(eadric).into_iter())
         .find(|t| t.id == "train_metalcraft")
         .and_then(|t| t.price);

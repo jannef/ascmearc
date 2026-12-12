@@ -41,8 +41,7 @@ impl World {
         let Some(restock) = &town.restock else {
             return 0;
         };
-        let done =
-            |quest: &str| (self.state.quests.records.get(quest)).is_some_and(|r| r.completed > 0);
+        let done = |quest: &str| (self.state.quests.record(quest)).is_some_and(|r| r.completed > 0);
         let quests: u32 = (restock.quests.iter())
             .filter(|(q, _)| done(q))
             .map(|(_, &b)| b)

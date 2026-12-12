@@ -639,6 +639,7 @@ fn a_reach_quest_needs_its_prerequisite_and_counts_where_the_player_has_been() {
     w.state.quests =
         serde_json::from_str(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#)
             .expect("quests");
+    w.state.quests.rebuild(&w.content);
     take(&mut w, Dir::W, "cellar");
     assert_eq!(
         crate::test_support::quest_log(&w)[0].status,
@@ -666,6 +667,7 @@ fn a_reach_quest_needs_its_prerequisite_and_counts_where_the_player_has_been() {
     w.state.quests =
         serde_json::from_str(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#)
             .expect("quests");
+    w.state.quests.rebuild(&w.content);
     take(&mut w, Dir::W, "cellar");
     assert_eq!(
         last(&w, 1),
@@ -688,6 +690,7 @@ fn a_quest_requiring_a_list_waits_for_all_of_them() {
             .collect();
         let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
         w.state.quests = serde_json::from_str(&json).expect("quests");
+        w.state.quests.rebuild(&w.content);
     };
     let listed = |w: &World| topics_of(w, "elder").contains(&"quest-parcel".to_string());
     assert!(!listed(&w));
@@ -711,6 +714,7 @@ fn a_quest_with_a_min_level_is_listed_but_refused_until_the_player_reaches_it() 
     w.state.quests =
         serde_json::from_str(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#)
             .expect("quests");
+    w.state.quests.rebuild(&w.content);
     assert!(w.player_level() < 3);
     assert!(topics_of(&w, "elder").contains(&"quest-cellar".to_string()));
     assert!(!ask(&mut w, Dir::W, "quest-cellar").took_turn);
@@ -832,6 +836,7 @@ fn a_pack_of_any_size_takes_a_delivery_and_a_reward() {
         r#"{"records": {"pups": {"stage": "active"}}, "kills": {"yard": {"pup": 2}}}"#,
     )
     .expect("quests");
+    w.state.quests.rebuild(&w.content);
     ask(&mut w, Dir::W, "quest-pups");
     assert_eq!(carried(&w, "gold_coin"), 5);
     let here = w.player_pos();

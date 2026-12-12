@@ -45,7 +45,7 @@ impl World {
         if rules.rows.iter().all(|r| r.kind != kind) {
             return;
         }
-        let quest = self.quest_objects();
+        let quest = self.quest_objects().clone();
         // Nothing on a frozen chunk of a world is lost (`docs/design/continuous-world.md` §5.4).
         let level = self.state.current();
         let cells: BTreeSet<Pos> = cells

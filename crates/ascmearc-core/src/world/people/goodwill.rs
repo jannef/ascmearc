@@ -15,7 +15,7 @@ const MOST: u32 = 100;
 impl World {
     /// How many quests the player has completed for `town`'s people.
     pub fn goodwill(&self, town: &TownDef) -> u32 {
-        (self.state.quests.records.iter())
+        (self.state.quests.records())
             .filter_map(|(id, record)| {
                 let q = self.content.quest_id(id)?;
                 let giver = self.content.quest(q).giver;

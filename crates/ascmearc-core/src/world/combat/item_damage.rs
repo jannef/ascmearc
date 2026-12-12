@@ -82,20 +82,22 @@ impl World {
     /// Whether `stack` is protected from all item damage (module docs): what every source,
     /// floor ruin too, reads.
     pub(in crate::world) fn item_protected(&self, stack: &Stack) -> bool {
-        protected(&self.content, &self.quest_objects(), stack)
+        protected(&self.content, self.quest_objects(), stack)
     }
 
     /// The objects protected for the quests' sake: what a quest asks to be brought or
     /// delivered, a fixed quest's until it is done for good (before it is given too: the
     /// chalice lies in its barrow first), a rolled quest's drawn object while it is active, and
     /// the object of every unique marked `quest = true`, always (the ducal ring, #2715). A
-    /// quest's reward is among them only when another quest asks for it.
-    pub(in crate::world) fn quest_objects(&self) -> BTreeSet<ObjectId> {
-        quest_objects(&self.content, &self.state.quests)
+    /// quest's reward is among them only when another quest asks for it. Stored with the
+    /// quests, which keep it as their records change (`Quests::protected`, #3401).
+    pub(in crate::world) fn quest_objects(&self) -> &BTreeSet<ObjectId> {
+        self.state.quests.protected()
     }
 }
 
-/// [`World::quest_objects`] of `quests` (the item description's make lines read it too).
+/// [`World::quest_objects`] of `quests`, worked out afresh: what `Quests` stores
+/// (`Quests::rebuild`) and the debug check after every action compares with.
 pub(crate) fn quest_objects(
     content: &Content,
     quests: &crate::world::Quests,
@@ -122,9 +124,9 @@ pub(crate) fn protected_in(
     quests: &crate::world::Quests,
     stack: &Stack,
 ) -> bool {
-    let quest = quest_objects(content, quests);
+    let quest = quests.protected();
     match stack.is_identified() {
-        true => protected(content, &quest, stack),
+        true => protected(content, quest, stack),
         false => stack.is_unique() || quest.contains(&stack.object),
     }
 }

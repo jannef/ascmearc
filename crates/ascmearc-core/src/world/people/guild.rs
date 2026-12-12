@@ -26,7 +26,7 @@ impl GuildRank<'_> {
 impl Quests {
     /// The rank the player holds in `guild`, by index; `None` before joining.
     pub(crate) fn guild_rank(&self, content: &Content, guild: &GuildDef) -> Option<usize> {
-        let record = |q| self.records.get(&content.quest(q).id);
+        let record = |q| self.record(&content.quest(q).id);
         guild.rank(
             |q| record(q).is_some_and(|r| r.stage == Stage::Active || r.completed > 0),
             |q| record(q).is_some_and(|r| r.completed > 0),

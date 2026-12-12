@@ -98,7 +98,7 @@ impl World {
     /// Floor `id` is about to be forgotten: what must outlive it is saved (the module docs).
     pub(super) fn save_from_floor(&mut self, id: &str) {
         self.escorts_catch_up(id);
-        let quest = self.quest_objects();
+        let quest = self.quest_objects().clone();
         let found = self.take_from_floor(id, &quest);
         if found.is_empty() {
             return;

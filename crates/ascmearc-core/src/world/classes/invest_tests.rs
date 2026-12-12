@@ -77,6 +77,7 @@ fn done(world: &mut World, quests: &[&str]) {
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
     world.state.quests = serde_json::from_str(&json).expect("quest records");
+    world.state.quests.rebuild(&world.content);
 }
 
 #[test]
@@ -235,6 +236,7 @@ fn quests_of_the_town_and_fire_in_the_deep_raise_the_return() {
     let start = w.state.fund.clone();
     let mut plain = w.clone();
     plain.state.quests = Default::default();
+    plain.state.quests.rebuild(&plain.content);
     act(&mut w, &format!("skip:{}s", 20 * WEEK));
     act(&mut plain, &format!("skip:{}s", 20 * WEEK));
     assert!(w.state.fund.cents > plain.state.fund.cents);

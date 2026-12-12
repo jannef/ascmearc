@@ -55,6 +55,7 @@ fn done(world: &mut World, done: &[&str]) {
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
     world.state.quests = serde_json::from_str(&json).expect("quests");
+    world.state.quests.rebuild(&world.content);
 }
 
 /// Grants the player experience, a little at a time, until they reach `level`.
@@ -322,6 +323,7 @@ fn kills_in_cealdhlaw_count_for_the_reeve() {
         r#"{"kills": {"cealdhlaw:1": {"rat": 3}, "cealdhlaw:3": {"rat": 2}}}"#,
     )
     .expect("quests");
+    w.state.quests.rebuild(&w.content);
     beside(&mut w, LEOFRIC);
     act(&mut w, "ask:E:quest-barrow_rats ask:E:quest-barrow_rats");
     assert_eq!(

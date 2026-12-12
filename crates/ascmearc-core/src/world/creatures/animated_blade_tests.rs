@@ -71,6 +71,7 @@ fn hall() -> World {
         r#"{"records": {"blades": {"stage": "active"}, "things": {"stage": "active"}}}"#,
     )
     .expect("records");
+    w.state.quests.rebuild(&w.content);
     w
 }
 

@@ -250,9 +250,9 @@ impl World {
 
     /// Records where wizard `npc` of `def`'s quarrel stands, and sets the factions to match.
     fn stand(&mut self, def: &QuestDef, npc: &str, side: Side) {
-        if let Some(record) = self.state.quests.records.get_mut(&def.id) {
+        self.state.quests.edit(&self.content, &def.id, |record| {
             record.sides.insert(npc.to_string(), side);
-        }
+        });
         self.sync_wizards();
     }
 
@@ -329,9 +329,9 @@ impl World {
             if Side::hostile(Some(now)) && !Side::hostile(was) && !self.npc_slain(npc) {
                 heard.push(npc.to_string());
             }
-            if let Some(r) = self.state.quests.records.get_mut(&def.id) {
+            self.state.quests.edit(&self.content, &def.id, |r| {
                 r.sides.insert(npc.to_string(), now);
-            }
+            });
         }
         self.sync_wizards();
         let joined = self.voiced(id, side_line(def, &side.npc, "join"));
@@ -375,9 +375,9 @@ impl World {
             }
             if self.state.parting.as_ref().is_some_and(|p| p.npc == npc) {
                 self.state.parting = None;
-                if let Some(r) = self.state.quests.records.get_mut(&def.id) {
+                self.state.quests.edit(&self.content, &def.id, |r| {
                     r.parted = true;
-                }
+                });
             }
             self.stand(def, &npc, Side::Hostile);
         }
@@ -459,9 +459,9 @@ impl World {
         let Some(def) = content.quest_id(&pending.quest).map(|q| content.quest(q)) else {
             return Spent::NoTime;
         };
-        if let Some(record) = self.state.quests.records.get_mut(&def.id) {
+        self.state.quests.edit(&self.content, &def.id, |record| {
             record.parted = true;
-        }
+        });
         let Some(taker) = def.quarrel.taker_npc(&pending.npc) else {
             return Spent::NoTime;
         };
