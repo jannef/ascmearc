@@ -573,11 +573,21 @@ impl World {
             if let Some(r) = rots {
                 step = step.min(r.max(1));
             }
+            // What of the talents' sum this pass reads, kept apart from the actor it changes
+            // below (empty lists, so nothing is allocated, for an actor without such talents).
             let talents = actor.talent_mods(&content);
+            let vigour = crate::talent::VigourMods {
+                status_eases: talents.vigour.status_eases.clone(),
+                status_lasts: talents.vigour.status_lasts.clone(),
+                ..Default::default()
+            };
+            let numb_while = (talents.martial.unstoppable.as_ref())
+                .map(|u| u.numb.clone())
+                .zip(talents.martial.rage_status(&content));
+            let wrath = talents.faith.holy_wrath.map(|w| w.status);
             let eases = |e: &crate::status::Effect| {
                 let def = content.status(e.status);
-                def.eases
-                    .map(|every| talents.vigour.eases_every(e.status, every))
+                def.eases.map(|every| vigour.eases_every(e.status, every))
             };
             for e in actor.effects.iter() {
                 let def = content.status(e.status);
@@ -622,15 +632,11 @@ impl World {
                 bled: false,
             };
             // Unstoppable: while raging, some statuses tick nothing.
-            let numb: &[StatusId] = match (
-                &talents.martial.unstoppable,
-                talents.martial.rage_status(&content),
-            ) {
-                (Some(unstoppable), Some(rage)) if actor.effects.has(rage) => &unstoppable.numb,
+            let numb: &[StatusId] = match &numb_while {
+                Some((numb, rage)) if actor.effects.has(*rage) => numb,
                 _ => &[],
             };
             // Holy wrath's turns, each paid for below (`holy_wrath.rs`).
-            let wrath = talents.faith.holy_wrath.map(|w| w.status);
             let mut wrath_turns = 0;
             for e in actor.effects.iter_mut() {
                 let def = content.status(e.status);

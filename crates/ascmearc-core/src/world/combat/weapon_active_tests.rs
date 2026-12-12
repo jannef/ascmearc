@@ -643,7 +643,7 @@ fn kick_post(w: &mut World) -> i32 {
 
 fn breaker(map: &str) -> World {
     let mut w = world(map);
-    w.player_mut().rare_mut().talents.take("breaker", None);
+    w.player_takes("breaker", None);
     w
 }
 
@@ -655,11 +655,7 @@ fn breakers_kick_drives_a_foe_back_where_the_cell_is_free() {
 #[test]
 fn mighty_kick_alone_drives_nobody_back() {
     let mut plain = world(OPEN);
-    plain
-        .player_mut()
-        .rare_mut()
-        .talents
-        .take("mighty_kick", None);
+    plain.player_takes("mighty_kick", None);
     assert_eq!(kick_post(&mut plain), 2);
 }
 
@@ -880,10 +876,7 @@ fn practised_technique_cuts_the_time() {
     values(&mut w, &[("spears", 90)]);
     let lunge = w.content().weapon_ability_id("lunge").unwrap();
     let base = blow_price(&w);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("practised_technique", None);
+    w.player_takes("practised_technique", None);
     assert_eq!(w.active_price(lunge, base), base * 3 / 4);
 }
 
@@ -892,10 +885,7 @@ fn armour_breaker_takes_two_off_sunder() {
     let mut w = world("######\n#@.p.#\n######\n");
     let sunder = w.content().weapon_ability_id("sunder").unwrap();
     let before = w.state.player().weapon_stamina(w.content(), sunder);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("armour_breaker", None);
+    w.player_takes("armour_breaker", None);
     assert_eq!(
         w.state.player().weapon_stamina(w.content(), sunder),
         before - 2

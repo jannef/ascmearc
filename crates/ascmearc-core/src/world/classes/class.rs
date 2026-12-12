@@ -118,7 +118,7 @@ pub(in crate::world) fn grant(
     for id in class.abilities_to(book, level, race) {
         let def = book.get(id);
         if !actor.rare().talents.holds(&def.id, None) && !other_raced(class, actor, &def.id) {
-            actor.rare_mut().talents.take(&def.id, None);
+            actor.take_talent(content, &def.id, None);
             hand_out(content, actor, def, level);
             given.push(id);
         }

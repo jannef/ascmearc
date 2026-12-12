@@ -25,7 +25,7 @@ impl Seen {
         let start = start(content, character, seed);
         let mut held = Talents::default();
         for t in talents {
-            held.take(t, None);
+            held.take(content, true, t, None);
         }
         let trained = (start.weapon_skills.trained())
             .filter(|(_, t)| t.value > 0)

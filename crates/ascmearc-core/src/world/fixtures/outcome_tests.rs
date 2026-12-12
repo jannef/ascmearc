@@ -171,7 +171,7 @@ fn good_player_on_the_banes_share(pious: bool) -> bool {
     let mut w = world_with("neutral", false, Some(EVEN));
     w.player_mut().rare_mut().alignment = Some(Score::new(500));
     if pious {
-        w.player_mut().rare_mut().talents.take("pious", None);
+        w.player_takes("pious", None);
     }
     let table = table(&w);
     let (first_bane, _) = bands(table.kinds)[OutcomeKind::Bane as usize].expect("banes");

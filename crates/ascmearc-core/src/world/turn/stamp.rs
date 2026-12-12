@@ -82,6 +82,7 @@ impl LevelState {
             scorch_memory,
             dug,
             rooms,
+            room_index: _,
             risings,
             zones,
             zone_memory,
@@ -118,10 +119,10 @@ impl LevelState {
         put(&mut self.scorch, scorch, by);
         put(&mut self.scorch_memory, scorch_memory, by);
         put(&mut self.dug, dug, by);
-        self.rooms.extend(rooms.into_iter().map(|mut room| {
+        for mut room in rooms {
             room.shift(by);
-            room
-        }));
+            self.add_room(room);
+        }
         self.risings.extend(risings.into_iter().map(|mut rising| {
             rising.pos = shifted(rising.pos, by);
             rising

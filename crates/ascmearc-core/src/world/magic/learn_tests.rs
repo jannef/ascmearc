@@ -125,7 +125,7 @@ fn quick_study_adds_its_bonus_to_the_check() {
         study_odds(me, &content, sp("frost")).expect("odds").check.0
     };
     let before = bonus(&w);
-    w.player_mut().rare_mut().talents.take("quick_study", None);
+    w.player_takes("quick_study", None);
     let added = w.state.player().talent_mods(&content).magic.study_bonus;
     assert_eq!(bonus(&w), before + added);
 }
@@ -184,7 +184,7 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
 fn quick_study_halves_the_time() {
     let mut w = identified(world());
     set_decipher(&mut w, CERTAIN);
-    w.player_mut().rare_mut().talents.take("quick_study", None);
+    w.player_takes("quick_study", None);
     let out = run(&mut w, "read:c").remove(0);
     assert_eq!(out.elapsed, crate::time::Duration::minutes(11));
 }

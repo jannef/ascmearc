@@ -103,7 +103,7 @@ impl World {
             .filter(|a| near(&a.pos) && a.effects.hides(&self.content))
             .map(|a| (a.pos, Hidden::Mimic(a.id)));
         let content = &self.content;
-        let hollows = (level.rooms.iter())
+        let hollows = (level.rooms().iter())
             .filter_map(|r| r.breach)
             .filter(|p| near(p) && !level.hollows.contains(p) && level.breach_at(content, *p))
             .map(|p| (p, Hidden::Hollow));

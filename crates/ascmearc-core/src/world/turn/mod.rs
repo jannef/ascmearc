@@ -19,6 +19,7 @@ mod perceive;
 pub(in crate::world) mod phrase;
 pub(in crate::world) mod record;
 pub(in crate::world) mod rest;
+mod room_index;
 mod run;
 mod run_stairs;
 mod schedule;
@@ -45,6 +46,7 @@ cfg_if! {
         mod npc_tests;
         mod numbers_tests;
         mod rest_close_tests;
+        mod room_index_tests;
         mod run_stairs_tests;
         mod run_tests;
         mod senses_focus_tests;

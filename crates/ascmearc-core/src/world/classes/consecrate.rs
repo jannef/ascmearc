@@ -61,7 +61,7 @@ impl World {
         let level = self.state.current_mut();
         let text = match hallow {
             Hallow::Room(i) => {
-                level.rooms.remove(i);
+                level.remove_room(i);
                 msg::classes::ROOM_CONSECRATED
             }
             _ => {
@@ -83,7 +83,11 @@ impl World {
 /// The unholy room `here` lies in on `level`, else the level's unholy effect.
 fn unholy_at(level: &LevelState, content: &Content, here: Pos) -> Option<Hallow> {
     let unholy = |id| content.room_effect(id).unholy;
-    if let Some(i) = (level.rooms.iter()).position(|r| r.contains(here) && unholy(r.effect)) {
+    if let Some(i) = level
+        .rooms()
+        .iter()
+        .position(|r| r.contains(here) && unholy(r.effect))
+    {
         return Some(Hallow::Room(i));
     }
     level

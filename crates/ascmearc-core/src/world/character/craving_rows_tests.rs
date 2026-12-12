@@ -254,10 +254,7 @@ fn from_fifty_every_stance_fights_as_the_next_more_aggressive() {
     // holding Neutral without the shift.
     w.player_mut().stance = Defensive;
     let defensive = w.perception().own_defence();
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .forget("craving_unleashed");
+    w.player_forgets("craving_unleashed");
     w.player_mut().stance = Neutral;
     assert_eq!(defensive, w.perception().own_defence());
     w.player_mut().stance = Defensive;
@@ -266,10 +263,7 @@ fn from_fifty_every_stance_fights_as_the_next_more_aggressive() {
         w.perception().own_defence(),
         "a stance's Defence is a real one"
     );
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("craving_unleashed", None);
+    w.player_takes("craving_unleashed", None);
     // What the player sees stays the stance held.
     w.player_mut().stance = Defensive;
     assert_eq!(w.perception().own_stance(), Defensive);
@@ -383,8 +377,8 @@ fn softened() -> World {
         element: "wood".into(),
     });
     let mut w = World::from_state(content, state).expect("restores");
-    w.player_mut().rare_mut().talents.take("lean", None);
-    w.player_mut().rare_mut().talents.take("long_fast", None);
+    w.player_takes("lean", None);
+    w.player_takes("long_fast", None);
     w
 }
 
@@ -590,10 +584,7 @@ fn with_zephyr() -> ContentFiles {
 #[test]
 fn the_floor_ranks_a_martial_stance_as_neutral() {
     let mut w = crossed(world_of(&with_zephyr(), "ratfolk,female,thief"), 200);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("zephyr_stance", None);
+    w.player_takes("zephyr_stance", None);
     let zephyr = w.content().stances().find("zephyr").expect("zephyr");
     let refusal = w.state.player().stance_refusal(w.content(), zephyr);
     assert_eq!(refusal, None, "a Neutral floor allows it");

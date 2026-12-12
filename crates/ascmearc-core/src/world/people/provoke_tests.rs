@@ -243,7 +243,7 @@ fn a_creature_hostile_by_nature_killed_is_a_foe_killed() {
 #[test]
 fn a_neutral_killed_in_blind_fury_does_not_please_the_howl() {
     let mut w = world("berserker");
-    w.player_mut().rare_mut().talents.take("fury_hearted", None);
+    w.player_takes("fury_hearted", None);
     alone(&mut w);
     let howl = w.content().faiths().id("howl").expect("a faith");
     w.player_mut().rare_mut().faith = Some(howl);

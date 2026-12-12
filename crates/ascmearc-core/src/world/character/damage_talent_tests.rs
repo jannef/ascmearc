@@ -30,7 +30,7 @@ fn world() -> World {
 
 /// Gives the player talent `id` (one rank more), for `choice`.
 fn give(w: &mut World, id: &str, choice: Option<&str>) {
-    w.player_mut().rare_mut().talents.take(id, choice);
+    w.player_takes(id, choice);
 }
 
 /// The player wields `object` in the first free slot it fits.

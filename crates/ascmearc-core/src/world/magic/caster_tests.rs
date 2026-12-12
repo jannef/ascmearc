@@ -252,7 +252,7 @@ fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
     for (class, spell) in [("wizard", "burning_hands"), ("witch", "grave_breath")] {
         for seed in 0..12 {
             let mut w = world(class);
-            w.player_mut().rare_mut().talents.take(spell, None);
+            w.player_takes(spell, None);
             w.state.seed = seed;
             let id = w.content().spell_id(spell).expect("the spell");
             assert!(w.state.player().knows_spell(w.content(), id), "{class}");
@@ -425,10 +425,7 @@ fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
     let mut w = world("witch");
     reach(&mut w, 32);
     // Frugal caster, which `levelup:auto` took with the witch's bonus picks before #2807.
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("frugal_caster", None);
+    w.player_takes("frugal_caster", None);
     let near = kobold(&mut w, 3, 50);
     let here = w.player_pos();
     let cell = |dx: i32| Pos::new(here.x + dx, here.y);
@@ -487,7 +484,7 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     w.player_mut().spells.insert(sp("arcane_bolt"), 1);
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
-    w.player_mut().rare_mut().talents.forget("frugal_caster");
+    w.player_forgets("frugal_caster");
     let target = kobold(&mut w, 2, 500);
     let here = w.player_pos();
     let at = Pos::new(here.x + 2, here.y);
@@ -503,10 +500,7 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     // Fireball, learned, at 40: a burst.
     reach(&mut w, 40);
     // Frugal caster, which `levelup:auto` took with the wizard's bonus picks before #2807.
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("frugal_caster", None);
+    w.player_takes("frugal_caster", None);
     w.player_mut().spells.insert(sp("fireball"), 1);
     let far = Pos::new(here.x + 2, here.y);
     let before = w.state.actors[&target].hp;
@@ -664,10 +658,7 @@ fn blight_poisons_everyone_it_reaches() {
     let mut w = world("witch");
     reach(&mut w, 40);
     // Frugal caster, which `levelup:auto` took with the witch's bonus picks before #2807.
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("frugal_caster", None);
+    w.player_takes("frugal_caster", None);
     let target = kobold(&mut w, 3, 500);
     let here = w.player_pos();
     w.apply(&Action::Cast(
@@ -712,10 +703,7 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
     reach(&mut w, 12);
     let content = w.content().clone();
     w.player_mut().spells.insert(sp("remove_disease"), 1);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("frugal_caster", None);
+    w.player_takes("frugal_caster", None);
     let cleanse = content
         .class_spell(sp("remove_disease"))
         .expect("remove disease");
@@ -737,7 +725,7 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
 #[test]
 fn the_hags_bargain_costs_presence_for_good() {
     let mut w = world("witch");
-    w.player_mut().rare_mut().talents.take("hags_bargain", None);
+    w.player_takes("hags_bargain", None);
     let player = w.state.player;
     let presence = w.state.player().stats.score(Stat::Presence);
     let mut events = Vec::new();
@@ -754,7 +742,7 @@ fn the_hags_bargain_costs_presence_for_good() {
 #[test]
 fn poison_lore_hurts_the_poisoned_more() {
     let mut w = world("witch");
-    w.player_mut().rare_mut().talents.take("poison_lore", None);
+    w.player_takes("poison_lore", None);
     let target = kobold(&mut w, 1, 500);
     let player = w.state.player;
     let hit = crate::combat::Blow::plain(5, None);

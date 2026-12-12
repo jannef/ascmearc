@@ -392,7 +392,7 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
     let id = goblin(&w, 2);
     crate::test_support::noticed(&mut w);
     // Beside the player in the light, having noticed them, it sees them.
-    w.player_mut().rare_mut().talents.take("stalkers_eye", None);
+    w.player_takes("stalkers_eye", None);
     assert!(!unaware(&mut w, id));
     // Asleep, it has noticed no one.
     lull(&mut w, id);

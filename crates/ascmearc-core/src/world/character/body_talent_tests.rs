@@ -28,7 +28,7 @@ fn set_scores(world: &mut World, score: u8) {
 
 /// The player takes talent `id`, without a level to pick it at.
 fn give(world: &mut World, id: &str) {
-    world.player_mut().rare_mut().talents.take(id, None);
+    world.player_takes(id, None);
 }
 
 fn status(world: &World, id: &str) -> StatusId {

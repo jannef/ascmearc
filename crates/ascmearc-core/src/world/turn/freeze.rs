@@ -210,6 +210,7 @@ impl LevelState {
             hollows: _,
             dug: _,
             rooms: _,
+            room_index: _,
             webs: _,
             traps: _,
             trap_memory: _,

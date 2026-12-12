@@ -207,10 +207,7 @@ fn of_breath_speeds_the_pace_beside_the_talents() {
     let amulet = magic(&w, "jade_amulet", "fixture_of_breath", 30, true);
     wear(&mut w, "neck", amulet);
     assert_eq!(w.resource_rate(player, stamina), 130);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("steady_breathing", None);
+    w.player_takes("steady_breathing", None);
     assert_eq!(
         w.resource_rate(player, stamina),
         180,
@@ -218,7 +215,7 @@ fn of_breath_speeds_the_pace_beside_the_talents() {
     );
     // Another pool's pace is untouched.
     let rage = pool(&w, "rage");
-    w.player_mut().rare_mut().talents.forget("steady_breathing");
+    w.player_forgets("steady_breathing");
     assert_eq!(w.resource_rate(player, rage), 100);
     run(&mut w, "remove:neck");
     assert_eq!(w.resource_rate(player, stamina), 100);

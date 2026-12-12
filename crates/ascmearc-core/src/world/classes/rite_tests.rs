@@ -29,11 +29,12 @@ fn devote(w: &mut World, faith: Option<&str>, lean: i32) {
     if let Some(faith) = faith {
         w.state.progress.piety.insert(faith, Piety::new(0));
     }
+    let content = w.content.clone();
     let me = w.player_mut();
     me.rare_mut().faith = faith;
     me.rare_mut().alignment = Some(Score::new(lean));
-    me.rare_mut().talents.take("consecrate", None);
-    me.rare_mut().talents.take("defile", None);
+    me.take_talent(&content, "consecrate", None);
+    me.take_talent(&content, "defile", None);
     me.mana_base = 40;
     me.mana = 40;
 }

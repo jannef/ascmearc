@@ -239,7 +239,7 @@ fn the_two_wyrms_sum_and_a_hundred_counts_as_seventy_five() {
 #[test]
 fn a_wyverns_breath_and_the_hate_wyrms_heart_are_one_breath_the_larger() {
     let mut w = eater();
-    w.player_mut().rare_mut().talents.take("fire_breath", None);
+    w.player_takes("fire_breath", None);
     let small = w
         .state
         .player()
@@ -273,7 +273,7 @@ fn a_wyverns_breath_and_the_hate_wyrms_heart_are_one_breath_the_larger() {
     // Taken the other way round, the larger all the same.
     let mut w = eater();
     w.bestow_gift(heart);
-    w.player_mut().rare_mut().talents.take("fire_breath", None);
+    w.player_takes("fire_breath", None);
     let mods = w.state.player().talent_mods(&w.content);
     assert_eq!(
         mods.sign

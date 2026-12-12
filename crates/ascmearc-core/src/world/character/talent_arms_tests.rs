@@ -34,7 +34,7 @@ fn reach(world: &mut World, level: u8) {
 
 /// Gives the player talent `id` (one rank more), for `choice`.
 fn give(w: &mut World, id: &str, choice: Option<&str>) {
-    w.player_mut().rare_mut().talents.take(id, choice);
+    w.player_takes(id, choice);
 }
 
 fn skill(w: &World, name: &str) -> WeaponSkillId {
@@ -302,16 +302,13 @@ fn prerequisites_of_the_trees_are_said_in_words() {
         "You cannot take Deadly aim: you need Dexterity 13 and a missile weapon skill 30."
     );
     // Weapon specialization asks for more of the chosen skill than Weapon focus.
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("weapon_focus", Some("long_blades"));
+    w.player_takes("weapon_focus", Some("long_blades"));
     run(&mut w, "talent:weapon_specialization:long_blades");
     assert_eq!(
         last(&w),
         "You cannot take Weapon specialization (long blades): you need the chosen one at 50.",
     );
-    w.player_mut().rare_mut().talents.forget("weapon_focus");
+    w.player_forgets("weapon_focus");
     // A launcher at 30 meets "a missile weapon skill 30".
     w.player_mut().stats = Stats::new(PerStat::splat(13), PerStat::splat(13));
     set_rank(&mut w, "slings", 30);

@@ -828,9 +828,9 @@ fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
     // Speed only: an action costs the same energy, gained quicker.
     assert_eq!(w.price_of(player, ActionKind::Wait), 6000);
     // Brisk's +5 % and athletics' +5 % add up; Ponderous's −5 % takes it back.
-    w.player_mut().rare_mut().talents.take("fleet_footed", None);
+    w.player_takes("fleet_footed", None);
     assert_eq!(speed(&w), 1100);
-    w.player_mut().rare_mut().talents.take("ponderous", None);
+    w.player_takes("ponderous", None);
     assert_eq!(speed(&w), 1050);
     // Hasted makes prices cheaper, athletics or not, and leaves the speed alone.
     let hasted = w.content.status_id("hasted").expect("hasted");
@@ -866,7 +866,7 @@ fn athletics_never_takes_speed_past_the_cap() {
     set(&mut w, "athletics", Some(100));
     assert_eq!(speed(&w), 1500);
     // Brisk's +5 % would take it to 55 %: the cap, 50 %, holds.
-    w.player_mut().rare_mut().talents.take("fleet_footed", None);
+    w.player_takes("fleet_footed", None);
     assert_eq!(
         i64::from(speed(&w)),
         1000 + 10 * i64::from(crate::content::MAX_SPEED)
@@ -874,7 +874,7 @@ fn athletics_never_takes_speed_past_the_cap() {
     // Below the cap with Ponderous: 50 − 5.
     let mut w = World::new(content, "yard", None).expect("world");
     set(&mut w, "athletics", Some(100));
-    w.player_mut().rare_mut().talents.take("ponderous", None);
+    w.player_takes("ponderous", None);
     assert_eq!(speed(&w), 1450);
 }
 

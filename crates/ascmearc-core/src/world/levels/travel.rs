@@ -644,7 +644,11 @@ impl World {
 /// entered and returns what they are told; from then on they know it (look mode names it).
 pub(in crate::world) fn enter_room(state: &mut WorldState, content: &Content) -> Option<Msg> {
     let here = state.player().pos;
-    let room = (state.current_mut().rooms.iter_mut()).find(|r| r.contains(here))?;
+    let room = state
+        .current_mut()
+        .rooms_mut()
+        .iter_mut()
+        .find(|r| r.contains(here))?;
     if room.entered {
         return None;
     }
