@@ -146,7 +146,7 @@ No draw: the same graveyard lays the same dead in the same places, whenever it i
 ## Out of the state hash
 
 `LevelState::graves` (the inscriptions) and `LevelState::buried` (the changed cells) are skipped
-while hashing (`unhashed_map`); `hash.rs::levels` hashes each level as `LevelState::unburied`
+while hashing (`unhashed.rs::unhashed`); `hash.rs::levels` hashes each level as `LevelState::unburied`
 gives it: the places empty, the way down closed and unlinked, the player's memory of them so.
 A place and its grave are the same in every rule, so a replay verifies under any graveyard, unless
 it steps on an opened way down (the message log says so) or takes it. Saves keep everything.

@@ -66,12 +66,18 @@ fn set_swim(w: &mut World, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
 
-fn marks(w: &World) -> Option<u32> {
+fn marks(w: &World) -> Option<u8> {
     (w.state.player().skills.iter())
         .find(|(id, _)| *id == swim(w))
         .map(|(_, trained)| trained.marks)
@@ -118,7 +124,7 @@ fn the_price_of_wading_falls_by_the_curve() {
 fn swim_never_goes_past_the_talents_that_spare_all_of_it() {
     for talent in ["strong_swimmer", "undertow"] {
         let mut w = world(1);
-        w.player_mut().talents.take(talent, None);
+        w.player_mut().rare_mut().talents.take(talent, None);
         assert_eq!(price(&w, "water"), 6000, "{talent}");
         for value in [0, 100, 200, 400] {
             set_swim(&mut w, Some(value));
@@ -177,7 +183,10 @@ fn wading_steps_mark_swim_one_chance_in_ten() {
     assert_eq!(w.state.training, training);
     assert_eq!(marks(&w), None);
     set_swim(&mut w, Some(10));
-    w.player_mut().talents.take("strong_swimmer", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("strong_swimmer", None);
     w.wade(water, 1);
     assert_eq!(marks(&w), Some(1));
 }
@@ -218,7 +227,7 @@ fn the_untrained_get_no_check_and_no_draw() {
 fn one_a_plunge_cannot_harm_asks_no_check() {
     let mut w = world(3);
     set_swim(&mut w, Some(100));
-    w.player_mut().talents.take("swimmer", None);
+    w.player_mut().rare_mut().talents.take("swimmer", None);
     assert!(w.player_mut().talent_mods(&CONTENT).movement.plunge_proof);
     let player = w.player_id();
     let rng = draws(&w);

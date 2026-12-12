@@ -226,21 +226,20 @@ move it:
   its `per_hit` off (a critical its `per_crit`; a kill of the undead or a `fiend`-tagged creature
   all of it) through `World::ease_strain`, which writes `value = now − amount` (never below 0)
   at the current time. Nothing without strain.
-- **Swīge's `strain_decay`** (#2112): `Strain::pace`, saved and left out while `None` (100).
+- **Swīge's `strain_decay`** (#2112): `Strain::pace`, saved (`None` is 100).
   `World::keep_strain_pace`, once a turn from `run_turn` (beside `allies_lapse`), compares it
   with the fastest `strain_decay` the player wears (`World::strain_pace`) and, when it differs,
   writes the strain down as it stands (`value = now`, `at` = now) with the new pace, so time
   before the change counts at the old pace (up to a turn late). A prayer writes the current
-  pace too. A run without such a unique never writes it, and saves and hashes as before.
+  pace too. A run without such a unique leaves it `None`.
 
 Tests: `world/combat/shrive_tests.rs`, `world/magic/hush_tests.rs` (the pace).
 
 ## Saved state, determinism
 
-`Progress::prayer: Option<Strain { value, at, pace }>`, left out until the first answered
-prayer; `Progress::worship: Option<Worshipped { at, count }>`, left out until the first worship
-that counts; `Progress::wrath: u32`, the count of wrath rolls, left out while 0 (a run that never
-prays saves and hashes as before). The strain is a function of `GameTime`, so however time is
+`Progress::prayer: Option<Strain { value, at, pace }>`, `None` until the first answered
+prayer; `Progress::worship: Option<Worshipped { at, count }>`, `None` until the first worship
+that counts; `Progress::wrath: u32`, the count of wrath rolls. The strain is a function of `GameTime`, so however time is
 cut it passes the same. A heretic prayer adds `heresy_strain` to it. Draws: none for a prayer
 unless it brings wrath, then one keyed `wrath/weary/<n>` (a heretic prayer's always,
 `wrath/heresy/<n>`) plus the outcome's own (`outcome/line/player` for a row of several lines, and

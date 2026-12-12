@@ -377,13 +377,6 @@ fn secrets_save_and_replay() {
 }
 
 #[test]
-fn levels_without_secrets_save_as_before() {
-    let w = world("#####\n#@..#\n#####\n", WARRIOR);
-    let json = serde_json::to_string(w.state.current()).expect("serializes");
-    assert!(!json.contains("secrets"), "{json}");
-}
-
-#[test]
 fn levels_refuse_secrets_that_cannot_be() {
     for (legend, map, message) in [
         (

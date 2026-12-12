@@ -241,15 +241,14 @@ mod tests {
     }
 
     #[test]
-    fn the_log_saves_entries_and_single_messages_without_a_count() {
+    fn the_log_saves_its_entries() {
         let mut log = MessageLog::default();
         log.push(1, crate::lang::literal("Hello."));
         log.push(2, msg::doors::LOCKED);
         let json = serde_json::to_string(&log).unwrap();
-        assert!(!json.contains("count"), "{json}");
         assert_eq!(
             json,
-            r#"{"entries":[{"turn":1,"id":"literal","args":{"text":{"text":"Hello."}}},{"turn":2,"id":"doors.locked"}]}"#
+            r#"{"entries":[{"turn":1,"id":"literal","args":{"text":{"text":"Hello."}},"count":1},{"turn":2,"id":"doors.locked","args":{},"count":1}]}"#
         );
         let back: MessageLog = serde_json::from_str(&json).unwrap();
         assert_eq!(back, log);

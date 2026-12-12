@@ -67,7 +67,7 @@ fn world(waste_not: bool) -> World {
         *skills = all.into_iter().collect();
     }
     if waste_not {
-        w.player_mut().talents.take("waste_not", None);
+        w.player_mut().rare_mut().talents.take("waste_not", None);
     }
     w
 }
@@ -97,7 +97,7 @@ fn the_craftsperson_takes_waste_not_at_level_six() {
     let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let factor = Factor::of(&content, w.state.character.as_ref().map(|c| &c.spec));
-    let held = |w: &World| w.state.player().talents.holds("waste_not", None);
+    let held = |w: &World| w.state.player().rare().talents.holds("waste_not", None);
     for level in 2..=6 {
         assert!(!held(&w), "not before level 6");
         let more = content.experience().threshold_for(level, factor) - w.player_xp();

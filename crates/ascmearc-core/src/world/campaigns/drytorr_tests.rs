@@ -221,7 +221,7 @@ fn rowan_handed_over() -> World {
 fn master_ordgar_keeps_his_top_floor() {
     let w = at_ordgar_with_the_rowan();
     let wizard = (w.state.actor_at("drytorr_top", ORDGAR)).expect("Ordgar");
-    assert_eq!(wizard.npc.as_deref(), Some("ordgar"));
+    assert_eq!(wizard.rare().npc.as_deref(), Some("ordgar"));
 }
 
 #[test]

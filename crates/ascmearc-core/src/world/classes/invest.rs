@@ -31,8 +31,7 @@
 //! - **The partner's death** ([`World::partner_dies`], one line in `fight.rs::dies`): the stake
 //!   is lost with them.
 //!
-//! Saved and hashed: [`WorldState::fund`](crate::world::WorldState), left out while nothing was ever
-//! put in, so other runs hash as before.
+//! Saved and hashed: [`WorldState::fund`](crate::world::WorldState).
 
 use crate::action::Event;
 use crate::content::{ActionKind, DialogueId, InvestRules, PartnerWords, StatUse, TownDef};
@@ -57,15 +56,11 @@ const WHOLE: i128 = 10_000;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Fund {
     /// What it is worth, in hundredths of a gold coin.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub cents: u64,
     /// The last week (since the epoch) whose return it took.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub week: u64,
-}
-
-fn is_zero(n: &u64) -> bool {
-    *n == 0
 }
 
 impl Fund {
@@ -239,7 +234,7 @@ impl World {
             0 => self.said(id, &words.idle),
             gold => self.said(id, &words.worth).with("gold", i64::from(gold)),
         };
-        let met = self.state.actors[&id].talk.met;
+        let met = self.state.actors[&id].rare().talk.met;
         let line = self.opening(id, dialogue);
         self.answer(id, vec![line, worth], None, events);
         self.train_stat(StatUse::Chat);

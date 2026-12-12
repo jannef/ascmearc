@@ -86,7 +86,7 @@ fn world(class: &str) -> World {
 /// The showcase's own player, its talents taken away: no pool until one is granted.
 fn plain_world() -> World {
     let mut w = World::new(content(), "showcase", Some(7)).expect("world");
-    w.player_mut().talents = Default::default();
+    w.player_mut().rare_mut().talents = Default::default();
     w
 }
 
@@ -95,7 +95,7 @@ fn pool(w: &World, id: &str) -> ResourceId {
 }
 
 fn held(w: &World, id: &str) -> Option<u16> {
-    (w.state.player().resources.get(pool(w, id))).map(|p| p.value)
+    (w.state.player().rare().resources.get(pool(w, id))).map(|p| p.value)
 }
 
 fn max(w: &World, id: &str) -> u16 {
@@ -105,7 +105,7 @@ fn max(w: &World, id: &str) -> u16 {
 
 fn set(w: &mut World, id: &str, value: u16) {
     let id = pool(w, id);
-    w.player_mut().resources.set(id, value);
+    w.player_mut().rare_mut().resources.set(id, value);
 }
 
 /// One `object` with the affix `id` at `value`, as loot would make it, identified or not.
@@ -207,7 +207,10 @@ fn of_breath_speeds_the_pace_beside_the_talents() {
     let amulet = magic(&w, "jade_amulet", "fixture_of_breath", 30, true);
     wear(&mut w, "neck", amulet);
     assert_eq!(w.resource_rate(player, stamina), 130);
-    w.player_mut().talents.take("steady_breathing", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("steady_breathing", None);
     assert_eq!(
         w.resource_rate(player, stamina),
         180,
@@ -215,7 +218,7 @@ fn of_breath_speeds_the_pace_beside_the_talents() {
     );
     // Another pool's pace is untouched.
     let rage = pool(&w, "rage");
-    w.player_mut().talents.forget("steady_breathing");
+    w.player_mut().rare_mut().talents.forget("steady_breathing");
     assert_eq!(w.resource_rate(player, rage), 100);
     run(&mut w, "remove:neck");
     assert_eq!(w.resource_rate(player, stamina), 100);
@@ -257,7 +260,7 @@ fn a_wearer_without_talents_gets_the_affixes_too() {
         let slot = w.content().slot_id(slot).expect("slot");
         w.player_mut().equipment.put(&[slot], at);
     }
-    assert!(w.state.player().talents.is_empty());
+    assert!(w.state.player().rare().talents.is_empty());
     assert_eq!(max(&w, "stamina"), before + 2);
     assert_eq!(lunge(&w), 2);
     assert_eq!(w.resource_rate(player, stamina), 150);
@@ -267,7 +270,7 @@ fn a_wearer_without_talents_gets_the_affixes_too() {
 fn one_without_the_pool_gets_nothing() {
     let mut w = world("wizard");
     let stamina = w.content().resource_id("stamina").expect("stamina");
-    w.player_mut().resources.remove(stamina);
+    w.player_mut().rare_mut().resources.remove(stamina);
     let ring = magic(&w, "iron_ring", "fixture_tireless", 5, true);
     wear(&mut w, "left_ring", ring);
     run(&mut w, "wait*20");
@@ -312,7 +315,7 @@ fn a_creatures_gear_does_nothing_for_it() {
     me.equipment.put(&[slot], 0);
     run(&mut w, "wait*3");
     let me = w.state.actors.get(&kobold).expect("kobold");
-    assert!(me.resources.is_empty(), "creatures hold no pools");
+    assert!(me.rare().resources.is_empty(), "creatures hold no pools");
     assert!(w.resource_paces(kobold).is_empty());
     let actors = dump::layer_rows(&w, Layer::Actors).join("\n");
     assert!(actors.contains("Tireless"), "the gear as it is: {actors}");

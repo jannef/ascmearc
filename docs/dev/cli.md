@@ -86,7 +86,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   so a new creation step does not break it. Then the story is up (opened once as the run
   begins): `s` (Wait/search) until a turn passes, Enter while none does; the script sees a turn
   pass by faking the page hidden (`document.hidden` true for one `visibilitychange` event: the
-  page's own save-on-hide listener, `storage.rs`, writes the run's latest turn) before and after
+  page's own save-on-hide listener, `page.rs`, saves the run's latest turn) before and after
   the key and comparing the save (a synthetic `pagehide` would not do: winit takes it as the page
   unloading and stops the game). Each walk fails with a
   message after a bounded number of tries. Each key waits for the page's next two animation
@@ -626,6 +626,7 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Dump a replay's end state | `... dump --replay runs/x.json [--actions "wait"] --format ascii\|json [--state]` |
 | Create a replay | `... replay --create --scenario showcase --actions "move:N wait" -o runs/x.json` |
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
+| Print a save as JSON | `... save saves/brakka-1.sav > brakka-1.json` (a save of this version: its header's fields and its `state`; the content is not checked) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
 | A local area with ports of your own | `... gen --level local:25,20 --edge "E:way@17,W:road@30"` |
 | Dump the whole content | `... content > content.txt` |
@@ -702,8 +703,8 @@ JSON `{game_version, scenario, seed, character, name, kit, mods, steps:[{action,
 - `kit` true when the run started with the character's starting kit, left out otherwise.
 - `mods` the mods laid over the content, in order, `[{id, version}]` (#1731), left out without
   any; a replay plays only on content with the same mods (`Replay::check_mods`).
-- `hash` is the FNV-1a 64 state hash (`World::state_hash`, of the canonical JSON encoding of
-  `WorldState`) after the step, as 16 hex digits. Verification reports the first diverging step.
+- `hash` is the FNV-1a 64 state hash (`World::state_hash`, of the canonical postcard encoding of
+  `WorldState`, a save's format: docs/dev/saves.md "The format") after the step, as 16 hex digits. Verification reports the first diverging step.
 
 ## Dump layers
 
@@ -764,7 +765,7 @@ world-sized level stays 360 rows of at most 360 cells.
   `Resistant to cold`, `Vulnerable to fire`, `Immune to poison`.
 - `skills`: the player's trained skills in skill order, `Stealth 17`.
 - `weapon_skills`: the player's weapon skills and fighting styles they hold, in file order, with
-  their value and their marks as a share of the skill's `auto_at`, `Long blades 20 (40%)`, the caster
+  their value and their marks as a share of the most, 255, `Long blades 20 (40%)`, the caster
   styles among them, `Sniper 20 (10%)` (JSON `caster_styles` has those alone), those in use
   marked `Duelist 10 (0%), in use`.
 - `attacks`: the player's ready attacks as the character screen shows them: `Main hand long
@@ -834,7 +835,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   spear`; magic items as they truly are, `an iron ring of the Bear (unidentified)`, a wand's rung
   `(rung 2)`, an anvil's work `(attempts 2: die to_hit)`), what its magic items do to it by
   effect id (`magic strength +1 light item_glow`), its burden and carrying limit (`unburdened
-  (limit 31.5 kg)`), its weapon skills with value and marks against `auto_at` (`weapon skills spears 10 (marks 0/135)`), its
+  (limit 31.5 kg)`), its weapon skills with value and marks (`weapon skills spears 10 (marks 0)`), its
   stats as score/potential (`St 12/15`), its trained skills with their marks toward the next
   point (`skills stealth 17 (2/5)`), its status effects with severities (`effects bleeding 2`),
   its diseases (progressions, checks won in a row, or `incubating`, and time to their next turn,
@@ -927,7 +928,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   `known_locations` (`[{pos, name}]`), `chests` (seen or remembered: `pos`, `band`, `state`,
   `locked` with Chest-wise, else null).
 - `stats` (scores by stat id), `skills` (trained skills by skill id with their values),
-  `weapon_skills` (by held skill id: `value`, `progress`, the marks a percent of `auto_at`),
+  `weapon_skills` (by held skill id: `value`, `progress`, the marks a percent of 255),
   `caster_styles` (the caster styles alone), `styles_in_use` (style ids), `attacks` (`source`,
   `kind`, `name`, `to_hit`, `damage` (the text), `range`).
 - `talents` (in the order taken: `id`, `name`, `choice`, `class`, `granted`, `flaw`, and
@@ -1282,7 +1283,7 @@ None takes game time unless said.
   as if taken up at its altar (#2810: everyone starts faithless), their score with it untouched;
   refused for an unknown faith. For a test, replay, or capture of prayer or a god's gifts without
   walking to an altar.
-- `weapon:long_blades:50`: a weapon skill or style at that value, 0 to 999, and saying what it
+- `weapon:long_blades:50`: a weapon skill or style at that value, 0 to 255, and saying what it
   teaches, as a step risen would (docs/dev/weapon-abilities.md).
 - `skip:DURATION` skips hours of game time (the dev hour skip; F6 records `skip:1h`).
 - `weather:KIND` is the weather override, `KIND` = `clear`, `overcast`, `rain`, `heavy`, for

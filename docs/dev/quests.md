@@ -27,7 +27,7 @@ giver who scorns them still offers it, #692); `complete` makes the quest's
 `alignment` shift, `docs/dev/alignment.md`); `Quests` in
 `WorldState` (records by quest id: stage, completed, counted, reached, roll; the kill tally by
 level and creature id, for every type, and `slain`, the unique types that
-died), each left out of the JSON while empty so runs without quests hash as before. Hooks:
+died). Hooks:
 `fight.rs::creature_dies` (every creature death, at any hand) adds a dying unique type to
 `Quests::slain`, and a kill goal on a unique type (a named monster; `count` 1, checked at load)
 is met by `slain` alone, whenever and however it died (the guild design §8.4: no softlock);
@@ -59,8 +59,8 @@ are applied in `complete_saying` after the items, by `World::teach_skills`: a sk
 untrained in is trained at `start` (`Skills::add`, rolled on `levels_rng`, the stream background
 and level rolls use, never a keyed one), a trained one gets `marks` training marks at once,
 after the reward's words, through `World::mark_skill(id, by)` (`world/character/skill_roll.rs`, the one hook
-every mark of the player's goes through), so marks reaching `[rolls] auto_at` roll the skill at
-once (#1328; Grave goods' 100 marks roll a trained Heal once); never both. The words are the
+every mark of the player's goes through; Grave goods' 100 marks fill a trained Heal's reservoir
+for its next level-up roll, no roll of their own since #3358); never both. The words are the
 reward's `taught` and `more`, else defaults; never numbers. Load refuses an unknown skill and an
 entry with neither `start` nor `marks`.
 A quest done for one of a town's people (`data/towns/`) also raises that town's goodwill, its

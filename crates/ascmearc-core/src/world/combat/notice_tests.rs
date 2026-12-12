@@ -113,7 +113,13 @@ fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
     let skill = w.content.skill_id(skill).expect("skill");
     let skills = &mut w.state.actors.get_mut(&id).expect("actor").skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((skill, Trained { value, marks: 0 }));
+    all.push((
+        skill,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     *skills = all.into_iter().collect();
 }
 
@@ -217,7 +223,7 @@ fn shadow_wise_adds_to_hide_and_a_creatures_hide_is_its_skill() {
     score(&mut w, k, Stat::Willpower, AVERAGE - 1);
     put(&mut w, player, 11);
     assert_eq!(rules(&w).base + passive(&mut w, k, player), 15);
-    w.player_mut().talents.take("shadow_wise", None);
+    w.player_mut().rare_mut().talents.take("shadow_wise", None);
     let needed = rules(&w).base + passive(&mut w, k, player);
     assert_eq!(needed, 17);
     assert_eq!(check::ways(-1, needed), 28);
@@ -320,7 +326,7 @@ fn inner_light_is_a_faint_beacon() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 8);
-    w.player_mut().talents.take("inner_light", None);
+    w.player_mut().rare_mut().talents.take("inner_light", None);
     assert_eq!(passive(&mut w, k, player), -1);
 }
 
@@ -417,7 +423,12 @@ fn the_not_hostile_are_noticed_with_no_check() {
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 9);
     let peaceful = w.content.factions().id("peaceful").expect("peaceful");
-    w.state.actors.get_mut(&k).expect("kobold").faction_override = Some(peaceful);
+    w.state
+        .actors
+        .get_mut(&k)
+        .expect("kobold")
+        .rare_mut()
+        .faction_override = Some(peaceful);
     let before = draws(&w);
     assert_eq!(look(&mut w, k, player), Look::Seen);
     assert_eq!(draws(&w), before, "no check");
@@ -530,7 +541,7 @@ fn unnoticed_it_is_unaware_and_stalkers_eye_says_so() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 9);
-    w.player_mut().talents.take("stalkers_eye", None);
+    w.player_mut().rare_mut().talents.take("stalkers_eye", None);
     w.apply(&Action::SetVision("darkvision".to_string()));
     put(&mut w, player, 9);
     w.state.actors.get_mut(&k).expect("kobold").noticed.clear();

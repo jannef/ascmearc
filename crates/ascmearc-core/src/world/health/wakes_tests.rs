@@ -63,7 +63,7 @@ fn status(w: &World, id: &str) -> bool {
 
 fn rage(w: &World) -> Option<u16> {
     let rage = w.content().resource_id("rage").expect("rage");
-    w.state.player().resources.get(rage).map(|p| p.value)
+    w.state.player().rare().resources.get(rage).map(|p| p.value)
 }
 
 /// The player, set to full health, is hurt to `hp` hit points (a harm no talent eases).
@@ -88,14 +88,17 @@ fn below_a_quarter_the_bear_wakes_and_lends_a_rage_of_twelve() {
     // At a quarter and a point, nothing.
     hurt_to(&mut w, quarter + 1);
     assert!(!status(&w, "raging"));
-    assert_eq!(w.state.player().rage_sleeps, None);
+    assert_eq!(w.state.player().rare().rage_sleeps, None);
     // Below it, the rage, lent at its start.
     hurt_to(&mut w, quarter - 1);
     assert!(status(&w, "raging"));
     assert_eq!(rage(&w), Some(12));
     assert!(texts(&w).iter().any(|t| t == "The bear wakes in you!"));
     let sleep = Duration::seconds(BASE_TURN.as_seconds() * 1000);
-    assert_eq!(w.state.player().rage_sleeps, Some(w.state.time + sleep));
+    assert_eq!(
+        w.state.player().rare().rage_sleeps,
+        Some(w.state.time + sleep)
+    );
     // No frenzy: the rage is not their own.
     assert_ne!(w.state.player().stance, CombatStance::Frenzy);
 }
@@ -132,9 +135,9 @@ fn it_wakes_through_exhaustion_but_not_in_a_rage_and_then_sleeps_a_thousand_turn
     assert!(!status(&w, "exhausted"), "Exhausted ends");
     assert!(status(&w, "raging"));
     // Already raging, a second wound wakes nothing more.
-    let slept = w.state.player().rage_sleeps;
+    let slept = w.state.player().rare().rage_sleeps;
     hurt_to(&mut w, quarter - 2);
-    assert_eq!(w.state.player().rage_sleeps, slept);
+    assert_eq!(w.state.player().rare().rage_sleeps, slept);
     // The rage over, it sleeps: a wound wakes nothing until its thousand turns are up.
     let rage = w.content().resource_id("rage").expect("rage");
     w.end_resource(player, rage, &mut Vec::new());

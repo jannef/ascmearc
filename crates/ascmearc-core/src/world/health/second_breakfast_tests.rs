@@ -54,11 +54,16 @@ const HALFLING: &str = "halfling,male,thief";
 const HUMAN: &str = "human,female,thief";
 
 fn nutrition(w: &World) -> i32 {
-    w.state.player().satiation.expect("hungers").nutrition
+    w.state
+        .player()
+        .rare()
+        .satiation
+        .expect("hungers")
+        .nutrition
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
-    w.player_mut().satiation = Some(crate::hunger::Satiation::new(n));
+    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 fn hunger(w: &World) -> Hunger {
@@ -66,7 +71,7 @@ fn hunger(w: &World) -> Hunger {
 }
 
 fn marks(w: &World) -> PerStat<i32> {
-    w.state.player().stat_marks
+    w.state.player().rare().stat_marks
 }
 
 fn total(w: &World) -> i32 {
@@ -86,6 +91,7 @@ fn halflings_are_given_second_breakfast_and_others_are_not() {
         as_character(&content, HALFLING)
             .state
             .player()
+            .rare()
             .talents
             .has("second_breakfast")
     );
@@ -93,6 +99,7 @@ fn halflings_are_given_second_breakfast_and_others_are_not() {
         !as_character(&content, HUMAN)
             .state
             .player()
+            .rare()
             .talents
             .has("second_breakfast")
     );
@@ -247,8 +254,8 @@ fn bloated_training_does_not_depend_on_how_time_is_cut() {
     }
     assert!(total(&at_once) > total(&fed()));
     assert_eq!(
-        cut.state.player().satiation,
-        at_once.state.player().satiation
+        cut.state.player().rare().satiation,
+        at_once.state.player().rare().satiation
     );
     assert_eq!(marks(&cut), marks(&at_once));
 }

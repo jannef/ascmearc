@@ -229,9 +229,9 @@ fn a_kick_at_a_statue_earns_strength_marks() {
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "stone_hall", None).expect("world");
     stone_the_kobold(&mut w);
-    let marks = w.state.player().stat_marks[Stat::Strength];
+    let marks = w.state.player().rare().stat_marks[Stat::Strength];
     run(&mut w, "kick:E");
-    assert!(w.state.player().stat_marks[Stat::Strength] > marks);
+    assert!(w.state.player().rare().stat_marks[Stat::Strength] > marks);
 }
 
 /// The player stiffened three degrees reads the scroll of restoration, its writing made out
@@ -278,7 +278,13 @@ fn treated(value: u16, made: bool) -> World {
     let heal: SkillId = w.content().skill_id("heal").expect("Heal");
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != heal).collect();
-    all.push((heal, Trained { value, marks: 0 }));
+    all.push((
+        heal,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     *skills = all.into_iter().collect();
     run(&mut w, "afflict:stiffening*2");
     rig(&mut w, "heal/player", |rng| {

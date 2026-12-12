@@ -846,7 +846,7 @@ fn a_dead_keepers_goods_are_free_to_take() {
 
 /// The shop with the player trained in Negotiation alone, under training stream `training`,
 /// buying the dagger and paying for it: the Negotiation marks it leaves.
-fn negotiation_marks_of_a_deal(training: crate::rng::Rng) -> Option<u32> {
+fn negotiation_marks_of_a_deal(training: crate::rng::Rng) -> Option<u8> {
     let mut w = in_shop();
     let negotiation = w.content().skill_id("negotiation").expect("negotiation");
     let me = w.player_mut();
@@ -972,7 +972,7 @@ fn presence_damage_prices_as_the_score_it_leaves() {
     // At 10, 4 points of Presence damage: as off-putting as a 6.
     set_presence(&mut w, 10);
     assert!(price(&w, &dagger) < off_putting, "undamaged it is cheaper");
-    assert!(!w.player_mut().damage.take(Stat::Presence, 4, 10));
+    assert!(!w.player_mut().rare_mut().damage.take(Stat::Presence, 4, 10));
     assert_eq!(price(&w, &dagger), off_putting);
 }
 

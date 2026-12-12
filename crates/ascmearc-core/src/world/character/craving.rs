@@ -45,11 +45,13 @@ impl Actor {
             true => self.stance,
             false => CombatStance::Neutral,
         };
-        if self.talents.is_empty() {
+        if self.rare().talents.is_empty() {
             return held;
         }
         match content.craving() {
-            Some(rules) if rules.stance_shift(content, &self.talents) => held.more_aggressive(),
+            Some(rules) if rules.stance_shift(content, &self.rare().talents) => {
+                held.more_aggressive()
+            }
             _ => held,
         }
     }
@@ -62,7 +64,9 @@ impl Actor {
         content: &Content,
         stance: CombatStance,
     ) -> Option<StanceRefusal> {
-        let floor = content.craving()?.stance_floor(content, &self.talents)?;
+        let floor = content
+            .craving()?
+            .stance_floor(content, &self.rare().talents)?;
         match floor {
             CombatStance::Aggressive => Some(StanceRefusal::OneWay),
             _ if calmer(stance, floor) => Some(StanceRefusal::Craving),
@@ -72,7 +76,7 @@ impl Actor {
 
     /// The damage types its talents make it immune to (the craving's `immune`).
     pub(in crate::world) fn talent_immune_kinds(&self, content: &Content) -> Vec<DamageTypeId> {
-        if self.talents.is_empty() {
+        if self.rare().talents.is_empty() {
             return Vec::new();
         }
         self.talent_mods(content).vigour.immune_kinds.clone()
@@ -139,14 +143,14 @@ impl World {
     /// The calmest stance the player may hold, if a row crossed sets one.
     pub(in crate::world) fn stance_floor(&self) -> Option<CombatStance> {
         let rules = self.content.craving()?;
-        rules.stance_floor(&self.content, &self.state.player().talents)
+        rules.stance_floor(&self.content, &self.state.player().rare().talents)
     }
 
     /// Whether the player's hunger softeners are stripped: worn Sustenance does nothing for them
     /// ([`World::hunger_percent`]).
     pub(in crate::world) fn unshielded(&self) -> bool {
         (self.content.craving())
-            .is_some_and(|r| r.unshielded(&self.content, &self.state.player().talents))
+            .is_some_and(|r| r.unshielded(&self.content, &self.state.player().rare().talents))
     }
 
     /// The player, who has now eaten `eaten` sapient corpses, ate one more (module docs).
@@ -171,7 +175,7 @@ impl World {
         let mut crossed = false;
         for row in (rules.thresholds.iter()).filter(|t| CravingRules::at(t.eaten, scale) == count) {
             let id = &book.get(row.talent).id;
-            if self.state.player().talents.has(id) {
+            if self.state.player().rare().talents.has(id) {
                 continue;
             }
             crossed = true;
@@ -261,7 +265,7 @@ impl World {
     fn strip_softeners(&mut self) {
         let content = self.content.clone();
         let book = content.talents();
-        let softeners: Vec<(String, TalentId)> = (self.state.player().talents.iter())
+        let softeners: Vec<(String, TalentId)> = (self.state.player().rare().talents.iter())
             .filter_map(|t| book.id(&t.id))
             .filter(|&t| {
                 TalentMods::of(&content, book.get(t).effects.iter().cloned())
@@ -272,8 +276,8 @@ impl World {
             .collect();
         for (id, talent) in &softeners {
             let me = self.player_mut();
-            me.talents.forget(id);
-            me.boons.retain(|b: &Taken| &b.id != id);
+            me.rare_mut().talents.forget(id);
+            me.rare_mut().boons.retain(|b: &Taken| &b.id != id);
             self.state.progress.stripped.insert(id.clone());
             let name = content.talent_phrase(*talent);
             self.say(Msg::new(msg::character::CRAVING_TAKES).role("talent", name));

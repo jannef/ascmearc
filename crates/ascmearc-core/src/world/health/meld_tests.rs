@@ -41,7 +41,7 @@ fn hold(w: &mut World, at: &str, id: &str) -> usize {
 
 fn gift(w: &mut World, id: &str) {
     w.apply(&Action::Profane(id.into()));
-    assert!(w.state.player().talents.has(id), "{id} held");
+    assert!(w.state.player().rare().talents.has(id), "{id} held");
 }
 
 /// Whether object `id` lies at the player's feet.

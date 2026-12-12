@@ -225,7 +225,7 @@ fn quick_hands_rigs_in_half_the_time() {
     let took = |quick: bool| {
         let mut w = world(HALL);
         if quick {
-            w.player_mut().talents.take("quick_hands", None);
+            w.player_mut().rare_mut().talents.take("quick_hands", None);
         }
         carry(&mut w, "arrow", 3);
         let listed = w.perception().rigs()[0].time;

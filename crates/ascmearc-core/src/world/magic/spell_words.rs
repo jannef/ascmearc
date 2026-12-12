@@ -148,7 +148,7 @@ mod tests {
         let mut w = world_of(BUILTIN.clone(), &dwarf);
         super::super::cast_tests::scores(&mut w, &[(Stat::Intelligence, 19)]);
         for id in ["brimming", "sure_hand"] {
-            w.player_mut().talents.take(id, None);
+            w.player_mut().rare_mut().talents.take(id, None);
         }
         for spell in ["fireball", "cure_wounds", "haste"] {
             w.player_mut().spells.insert(sp(spell), 1);

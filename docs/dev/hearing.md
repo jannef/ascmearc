@@ -29,7 +29,8 @@ hearers), the talent's `noise` (60) for `Act::Cackle` (Cackle, `world/classes/wi
 a new noisy action gets an `Act` variant there, and its call site in the feature's module (the makers are `world/turn/hearing.rs`) is one
 `self.make_noise(actor, Act::…)` where the action happens. `World::make_noise_at` delivers it at once (`World::spread_noise`, `world/turn/hearing.rs`) to
 every other actor on the level it arrives at, not deaf (`noise::hearers`; `propagate`: integer Dijkstra,
-10 a step, 14 diagonally, plus terrain `muffle`; solid terrain blocks unless it has a muffle, and
+10 a step, 14 diagonally, plus terrain `muffle`, stopped once every listener's loudness is final,
+`propagate_to`; solid terrain blocks unless it has a muffle, and
 so does terrain with `blocks_sound`, one light and sight pass: none built in, it is there for
 mods, #2480; a wall torch set in its wall is solid, `wall_sconce`, #2492; `TerrainDef::muffle`
 is `None` for all of them),

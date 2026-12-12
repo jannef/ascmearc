@@ -51,7 +51,7 @@ impl World {
             return 0;
         }
         let statuses = actor.effects.mana_regen(&self.content);
-        let mut rate = u32::from(statuses.min(actor.diseases.mana_regen(&self.content)));
+        let mut rate = u32::from(statuses.min(actor.rare().diseases.mana_regen(&self.content)));
         if self.resting && id == self.state.player {
             // Resting's pace, and half again with Meditation.
             let faster = actor.talent_mods(&self.content).magic.mana_resting_percent;

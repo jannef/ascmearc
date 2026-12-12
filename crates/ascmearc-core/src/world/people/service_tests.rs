@@ -85,18 +85,21 @@ fn gold(w: &World) -> u32 {
 }
 
 fn sick(w: &World) -> bool {
-    w.state().player().diseases.iter().next().is_some()
+    w.state().player().rare().diseases.iter().next().is_some()
 }
 
 /// Dexterity damage on the player, `points` of it.
 fn hurt(w: &mut World, points: i32) {
     let player = w.player_mut();
     let score = player.stats.score(Stat::Dexterity);
-    player.damage.take(Stat::Dexterity, points, score);
+    player
+        .rare_mut()
+        .damage
+        .take(Stat::Dexterity, points, score);
 }
 
 fn damage(w: &World) -> u8 {
-    w.state().player().damage.get(Stat::Dexterity)
+    w.state().player().rare().damage.get(Stat::Dexterity)
 }
 
 /// The player catches the shakes, and they show at once: the onset its incubation would end in
@@ -106,7 +109,10 @@ fn shaking(w: &mut World) {
     let shakes = w.content().disease_id("the_shakes").expect("the shakes");
     let (player, now) = (w.state.player, w.state.time);
     w.disease_turn(player, shakes, now, &mut Vec::new());
-    assert!(w.state().player().diseases.shows(), "the shakes show");
+    assert!(
+        w.state().player().rare().diseases.shows(),
+        "the shakes show"
+    );
 }
 
 #[test]
@@ -180,7 +186,7 @@ fn after_a_cure_the_conversation_goes_on_on_the_service_asked_for() {
 fn a_cure_ends_a_disease_still_incubating() {
     let mut w = world(100);
     run(&mut w, "infect:the_shakes");
-    assert!(sick(&w) && !w.state().player().diseases.shows());
+    assert!(sick(&w) && !w.state().player().rare().diseases.shows());
     run(&mut w, "ask:E:cure");
     assert!(!sick(&w));
     assert_eq!(gold(&w), 40);
@@ -259,7 +265,7 @@ fn a_cure_then_a_mending_make_the_sick_whole() {
 #[test]
 fn pious_pays_half_and_a_cure_mends_a_point() {
     let mut w = world(100);
-    w.player_mut().talents.take("pious", None);
+    w.player_mut().rare_mut().talents.take("pious", None);
     let prices: Vec<Option<u32>> = w.topics(ActorId(1)).iter().map(|t| t.price).collect();
     assert_eq!(prices, [None, Some(30), Some(20)]);
     run(&mut w, "infect:the_shakes");

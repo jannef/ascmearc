@@ -63,10 +63,15 @@ fn failed(text: text::UiText, error: impl std::fmt::Display) -> Msg {
     Msg::from(text).role("error", Arg::text(error.to_string()))
 }
 
-/// Why a save could not be read: a refused generator in the player's words, else the save's own.
+/// Why a save could not be read: a refused generator or a damaged save in the player's words
+/// (the decoder's own detail logged), else the save's own.
 fn reason(error: &save::SaveError) -> Arg {
     match error {
         save::SaveError::GeneratorMismatch => Msg::from(text::save::OTHER_GENERATOR).into(),
+        save::SaveError::Corrupt(why) => {
+            tracing::warn!("a damaged save: {why}");
+            Msg::from(text::save::DAMAGED).into()
+        }
         // lang: error the save's own words
         other => Arg::text(other.to_string()),
     }
@@ -283,45 +288,23 @@ pub enum SaveCommand {
     LoadSnapshot,
 }
 
-/// A character's save, how far its count of turns has come, and its level: an autosave (or the
-/// web's parked copy) is due when one of them is new.
+/// A character's save, how far its count of turns has come, and its level: an autosave is due
+/// when one of them is new.
 type SavedAt = (String, u64, String);
 
 /// What the client remembers of its saving from frame to frame (`Client::saving`). Its steps
 /// run in `Client::frame` after the frame's actions are applied: [`Saving::commands`], then
-/// [`Saving::autosave`], then on the web `Saving::park`; [`Saving::on_quit`] in the last frame.
+/// [`Saving::autosave`]; [`Saving::on_quit`] in the last frame. On the web,
+/// [`Saving::on_page_hidden`] runs between frames.
 #[derive(Debug, Default)]
 pub struct Saving {
     /// Set once the quit command has saved, so the last frame does not save again.
     quit_saved: bool,
     /// What the last autosave wrote.
     autosaved: Option<SavedAt>,
-    /// Web: `Some` once the page's listeners are installed, with what is parked for them.
-    #[cfg(target_arch = "wasm32")]
-    parks: Option<Option<SavedAt>>,
 }
 
 impl Saving {
-    /// The saving of a client whose saves are in `store`. On the web a store that can be
-    /// written also saves when the page is hidden or closed. A hidden tab runs no frames, so no
-    /// step of a frame can do it: after each turn a copy of the state (cheap: 2 to 25 µs
-    /// natively in release, the vast level the dearest, #1565; encoding is not, 0.2 to 10 ms)
-    /// and the character's summary are parked in `storage::web` (`Saving::park`), and the
-    /// `visibilitychange`/`pagehide` listeners installed here encode and write them as the
-    /// character's files, so hiding the page loses no turn.
-    #[cfg_attr(not(target_arch = "wasm32"), allow(unused_variables))]
-    pub fn new(store: &SaveStore) -> Self {
-        #[cfg(target_arch = "wasm32")]
-        if store.writable().is_some() {
-            crate::storage::web::hook_page_hide();
-            return Self {
-                parks: Some(None),
-                ..Self::default()
-            };
-        }
-        Self::default()
-    }
-
     /// Whether the quit command has saved the run (so the last frame leaves it be).
     #[cfg(test)]
     pub(crate) fn saved_to_quit(&self) -> bool {
@@ -394,35 +377,16 @@ impl Saving {
         }
     }
 
-    /// Web: parks the run as it is after this frame's turn for the page's listeners
-    /// ([`Saving::new`]), or nothing when there is no run to save.
-    #[cfg(target_arch = "wasm32")]
-    pub(crate) fn park(&mut self, game: Option<&Game>) {
-        use crate::storage::web;
-        let Some(parked) = &mut self.parks else {
-            return;
-        };
-        // No run, or one that is over (never saved again): nothing to save on hiding.
-        let Some(game) = game.filter(|g| !g.world.run_over()) else {
-            if parked.take().is_some() {
-                web::set_pending(None);
-            }
-            return;
-        };
-        let key = (
-            game.save_id.clone(),
-            game.world.turn(),
-            game.world.perception().level_id().to_string(),
-        );
-        if parked.as_ref() != Some(&key) {
-            let summary = Summary::of(&game.world, characters::now());
-            web::set_pending(Some(web::Pending {
-                state: game.world.state().clone(),
-                fingerprint: game.world.fingerprint(),
-                file: save_file(&game.save_id),
-                beside: (summary_file(&game.save_id), summary.to_text()),
-            }));
-            *parked = Some(key);
+    /// Web: the page is being hidden or left (`Client::on_page_hidden`, between frames: a
+    /// hidden page runs none), so the run is saved as it stands, unless the quit command saved
+    /// it. Nothing is copied ahead of this in the frames: the listener reaches the client
+    /// itself (#3368). A failure is only logged; the page is going.
+    pub(crate) fn on_page_hidden(&self, store: &SaveStore, game: Option<&Game>) {
+        if let Some(game) = game
+            && !self.quit_saved
+            && let Err(e) = store.save_run(&game.save_id, &game.world)
+        {
+            tracing::warn!("could not save on page hide: {e}");
         }
     }
 
@@ -594,21 +558,50 @@ mod tests {
         let s = store("generator");
         s.save_run("tamsin-1", &world()).expect("save");
         let file = dir(&s).join("saves/tamsin-1.sav");
-        let mut json = Vec::new();
+        let mut plain = Vec::new();
         let bytes = std::fs::read(&file).expect("read");
         flate2::read::GzDecoder::new(&bytes[..])
-            .read_to_end(&mut json)
+            .read_to_end(&mut plain)
             .expect("gunzip");
-        let mut envelope: serde_json::Value = serde_json::from_slice(&json).expect("json");
-        envelope["mapgen_version"] = (ascmearc_core::mapgen::MAPGEN_VERSION + 1).into();
-        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-        gz.write_all(envelope.to_string().as_bytes()).expect("gzip");
+        // The header's magic, version, and fingerprint, then the generators' version.
+        type Head = (String, String, u64, u32);
+        let ((magic, version, fingerprint, mapgen), rest): (Head, _) =
+            postcard::take_from_bytes(&plain).expect("a header");
+        let head = (magic, version, fingerprint, mapgen + 1);
+        let mut other = postcard::to_allocvec(&head).expect("a header");
+        other.extend_from_slice(rest);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(&other).expect("gzip");
         std::fs::write(&file, gz.finish().expect("gzip")).expect("write");
         let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
             panic!("expected failure");
         };
         // The reason is the language's text, never the error's English.
         let reason = Arg::from(Msg::from(text::save::OTHER_GENERATOR));
+        assert!(msg.args.values().any(|a| *a == reason), "{msg:?}");
+    }
+
+    /// A damaged save is refused in the player's words, never the decoder's English.
+    #[test]
+    fn a_damaged_save_says_so() {
+        use std::io::{Read, Write};
+        let s = store("damaged");
+        s.save_run("tamsin-1", &world()).expect("save");
+        let file = dir(&s).join("saves/tamsin-1.sav");
+        let mut plain = Vec::new();
+        let bytes = std::fs::read(&file).expect("read");
+        flate2::read::GzDecoder::new(&bytes[..])
+            .read_to_end(&mut plain)
+            .expect("gunzip");
+        // The header whole, then the state cut short.
+        plain.truncate(plain.len() / 2);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(&plain).expect("gzip");
+        std::fs::write(&file, gz.finish().expect("gzip")).expect("write");
+        let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
+            panic!("expected failure");
+        };
+        let reason = Arg::from(Msg::from(text::save::DAMAGED));
         assert!(msg.args.values().any(|a| *a == reason), "{msg:?}");
     }
 
@@ -732,17 +725,17 @@ mod tests {
         (summary.played, summary.version) = (summary.played + 60, "0.1.0".into());
         std::fs::write(&file, summary.to_text()).expect("write");
         let save = dir.join("saves/osric-1.sav");
-        let mut json = Vec::new();
+        let mut plain = Vec::new();
         let bytes = std::fs::read(&save).expect("save");
-        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&bytes[..]), &mut json)
+        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&bytes[..]), &mut plain)
             .expect("gunzip");
-        let text = String::from_utf8(json).expect("utf-8").replacen(
-            &format!("\"game_version\":\"{}\"", ascmearc_core::GAME_VERSION),
-            "\"game_version\":\"0.1.0\"",
-            1,
-        );
-        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-        std::io::Write::write_all(&mut gz, text.as_bytes()).expect("gzip");
+        // The header's magic and version, written by 0.1.0.
+        let ((magic, _), rest): ((String, String), _) =
+            postcard::take_from_bytes(&plain).expect("a header");
+        let mut other = postcard::to_allocvec(&(magic, "0.1.0")).expect("a header");
+        other.extend_from_slice(rest);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        std::io::Write::write_all(&mut gz, &other).expect("gzip");
         std::fs::write(&save, gz.finish().expect("gzip")).expect("write");
         assert_eq!(ids(&s), ["osric-1", "brakka-1"]);
         assert!(!s.characters()[0].playable());

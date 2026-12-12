@@ -58,7 +58,13 @@ fn train(w: &mut World, value: Option<u16>) {
         .filter(|(s, _)| *s != id && *s != herbalism)
         .collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -281,7 +287,7 @@ fn food_found_is_fresh() {
     let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
     let made: Vec<_> = (w.state.player().inventory.iter())
         .filter(|s| ground.finds.iter().any(|(o, _)| *o == s.object))
-        .map(|s| s.died)
+        .map(|s| s.died())
         .collect();
     assert!(made.contains(&Some(w.state.time)), "made as it was found");
 }

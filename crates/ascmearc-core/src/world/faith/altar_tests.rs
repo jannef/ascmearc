@@ -53,8 +53,8 @@ fn at_seeded(altar: &str, class: &str, faith: Option<&str>, seed: Option<u64>) -
     let mut w = World::new(content, "test_chapel", seed).expect("world");
     let faith = faith.map(|f| w.content.faiths().id(f).expect("a faith"));
     let me = w.player_mut();
-    me.faith = faith;
-    me.alignment = Some(Score::new(0));
+    me.rare_mut().faith = faith;
+    me.rare_mut().alignment = Some(Score::new(0));
     me.hp_base = 1000;
     hurt(&mut w);
     w.state.progress.prayer = None;
@@ -87,7 +87,7 @@ fn strain(w: &World) -> u16 {
 }
 
 fn score(w: &World) -> i32 {
-    w.state.player().alignment.map_or(0, Score::value)
+    w.state.player().rare().alignment.map_or(0, Score::value)
 }
 
 fn faith(w: &World, id: &str) -> crate::content::FaithId {
@@ -195,7 +195,7 @@ fn a_home_altar_is_its_churchs_own_at_half_price() {
     // A priest pays as anyone, from 0 as anyone (#2810: no class starts with a vow): half of 50
     // (Ordained aside: its own test, `pray_tests`).
     let mut priest = at(&named("mynster", false), "priest", Some("mynster"));
-    priest.player_mut().talents.forget("ordained");
+    priest.player_mut().rare_mut().talents.forget("ordained");
     pray(&mut priest);
     assert_eq!((strain(&priest), piety(&priest, "mynster")), (100, -25));
 }
@@ -295,7 +295,10 @@ fn a_holy_believer_prays_only_at_their_own_faiths_altar() {
         (strain(&dwarf), piety(&dwarf, "spark"), score(&dwarf)),
         (0, 0, 0)
     );
-    assert_eq!(dwarf.state.player().faith, Some(faith(&dwarf, "spark")));
+    assert_eq!(
+        dwarf.state.player().rare().faith,
+        Some(faith(&dwarf, "spark"))
+    );
     let text = |w: &World| (w.perception().pray_place()).map(|m| english_of(w.content(), &m));
     assert_eq!(
         text(&dwarf).as_deref(),
@@ -326,7 +329,7 @@ fn the_big_ones_pray_only_at_their_own_altar_at_the_plain_price() {
         assert_eq!(pray(&mut w), 0, "{altar}");
         assert!(said(&w, "This is not your god's altar."), "{altar}");
         assert!(!healed(&w));
-        assert_eq!(w.state.player().faith, Some(faith(&w, "big_ones")));
+        assert_eq!(w.state.player().rare().faith, Some(faith(&w, "big_ones")));
     }
     // And a Mynster sister at the Big Ones' altar: not hers either, and no heresy.
     let mut sister = at(&named("big_ones", false), "warrior", Some("mynster"));

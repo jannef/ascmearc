@@ -125,14 +125,14 @@ impl World {
             self.say(Msg::new(msg::health::CANNOT_CONSUME).role("what", what));
             return Spent::Nothing;
         };
-        if content.hunger().is_none() || self.state.player().satiation.is_none() {
+        if content.hunger().is_none() || self.state.player().rare().satiation.is_none() {
             self.say(msg::health::NO_NEED_TO_EAT);
             return Spent::Nothing;
         }
         Spent::Meal(Dish {
             meal,
             object: stack.object,
-            died: stack.died,
+            died: stack.died(),
             turns: food.turns,
         })
     }
@@ -233,7 +233,7 @@ impl World {
     /// food, else the first stack like it there (of the same age if there is one: corpses do not
     /// join). Returns the one taken, with its age, if there was one.
     fn take_one(&mut self, dish: &Dish) -> Option<Stack> {
-        let same = |s: &Stack| s.object == dish.object && s.died == dish.died;
+        let same = |s: &Stack| s.object == dish.object && s.died() == dish.died;
         let like = |s: &Stack| s.object == dish.object;
         let find = |stacks: &[Stack], i: usize| {
             (stacks.get(i).filter(|s| same(s)).map(|_| i))
@@ -536,7 +536,7 @@ impl World {
         let Some(def) = content.hunger() else {
             return;
         };
-        let Some(nutrition) = self.state.player().satiation.map(|s| s.nutrition) else {
+        let Some(nutrition) = self.state.player().rare().satiation.map(|s| s.nutrition) else {
             return;
         };
         if self.state.player().talent_mods(&content).hunger.no_bloating {
@@ -544,7 +544,11 @@ impl World {
             if nutrition.saturating_add(points) > most {
                 self.say(msg::health::EAT_YOUR_FILL);
             }
-            if let Some(fed) = self.player_mut().satiation.as_mut() {
+            if let Some(fed) = self
+                .player_mut()
+                .rare_held_mut()
+                .and_then(|r| r.satiation.as_mut())
+            {
                 fed.feed(points, most);
             }
             return;
@@ -575,7 +579,11 @@ impl World {
             }
             self.say(msg::health::HARD_TIME_GETTING_DOWN);
         }
-        if let Some(fed) = self.player_mut().satiation.as_mut() {
+        if let Some(fed) = self
+            .player_mut()
+            .rare_held_mut()
+            .and_then(|r| r.satiation.as_mut())
+        {
             fed.feed(points, max);
         }
     }
@@ -587,7 +595,8 @@ impl World {
         let Some(bloated) = self.content.hunger().map(|h| h.states.bloated) else {
             return false;
         };
-        let Some(fed) = self.player_mut().satiation.as_mut() else {
+        let Some(fed) = (self.player_mut().rare_held_mut()).and_then(|r| r.satiation.as_mut())
+        else {
             return false;
         };
         let before = fed.nutrition;
@@ -602,7 +611,11 @@ impl World {
             return;
         };
         self.say(msg::health::VOMIT);
-        if let Some(fed) = self.player_mut().satiation.as_mut() {
+        if let Some(fed) = self
+            .player_mut()
+            .rare_held_mut()
+            .and_then(|r| r.satiation.as_mut())
+        {
             fed.nutrition = fed.nutrition.min(leaves);
         }
         self.stat_deed(crate::content::StatDeed::Vomited);

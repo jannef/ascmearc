@@ -1,8 +1,8 @@
 // Bloom (`bloom.rs`): what the scene has brighter than 1 (a glowing glyph, a glint, a spell's
 // light) spreads a faint halo about itself, added on top, so every colour within display range
 // stays exactly as it was drawn. The halo is two: a tight one close about the glow, and a wide,
-// fainter one that a thin line barely lights but a broad glow (a fireball) does. `frame.wgsl`
-// and `fullscreen.wgsl` are joined before it.
+// fainter one that a thin line barely lights but a broad glow (a fireball) does. `frame.wgsl`,
+// `fullscreen.wgsl`, and `sight.wgsl` are joined before it.
 //
 // Six kinds of pass, each one triangle over its target:
 //   `bright`     the scene's overbright part, into a target of half the size;
@@ -13,8 +13,10 @@
 //   `adapt`      the exposure (eye adaptation, `exposure.rs`), into one texel;
 //   `composite`  the screen pass: the scene times the exposure, plus the two halos, into the
 //                screen (`screen.rs`), that the frosts and the UI are then drawn over; read
-//                where the warp (`Post::warp`) moves it. Without bloom it runs alone, with
-//                no halos and an exposure of 1 (`warp.rs`), while a warp is set;
+//                where the warp (`Post::warp`) moves it. The halos only over the map's cells
+//                in sight (the LOS mask, `sight.wgsl`, joined before this; group 2). Without
+//                bloom it runs alone, with no halos and an exposure of 1 (`warp.rs`), while a
+//                warp is set;
 //   `present`    the screen into the output, with bloom or without (`screen.rs`). No
 //                tonemapping: the output clamps what is still over 1.
 
@@ -55,6 +57,28 @@ struct BloomParams {
 // `adapt`: the last frame's exposure; `composite`: this frame's (in the red channel). The other
 // passes read nothing of it.
 @group(1) @binding(5) var exposure: texture_2d<f32>;
+
+// `composite`'s LOS mask (group 2, `SightParams` in `bytes.rs`): the map console's clip, its
+// cell (0, 0)'s top-left corner, and its cell size, in pixels; and the map's light flags.
+struct SightParams {
+    clip_min: vec2<f32>,
+    clip_max: vec2<f32>,
+    origin: vec2<f32>,
+    cell_size: vec2<f32>,
+}
+
+@group(2) @binding(0) var<uniform> sight: SightParams;
+@group(2) @binding(1) var sight_flags: texture_2d<u32>;
+
+// How much of the halos shows at `p`, in pixels: none over a map cell out of sight, all of it
+// over one in sight and off the map.
+fn halo_shown(p: vec2<f32>) -> f32 {
+    if any(p < sight.clip_min) || any(p >= sight.clip_max) {
+        return 1.0;
+    }
+    let cell = vec2<i32>(floor((p - sight.origin) / sight.cell_size));
+    return select(0.0, 1.0, in_sight(sight_flags, cell));
+}
 
 // Colours up to this bloom nothing (`BLOOM_THRESHOLD` in bloom.rs).
 const THRESHOLD: f32 = 1.0;
@@ -201,10 +225,10 @@ fn scene_at(at: vec2<f32>) -> vec4<f32> {
 
 // The screen pass, into the output: the scene times the exposure (what is over white less, the
 // flash not at all), then the two halos added undimmed (the wide one filtered up from its quarter
-// size). Each term is neutral when nothing glows: an
+// size), where the LOS mask lets them (`halo_shown`). Each term is neutral when nothing glows: an
 // exposure of exactly 1 and halos of 0 leave the scene as it was drawn. Where the warp moves
 // the picture, all of it is read at `p − d`, kept half a pixel inside the clip
-// (`Warp::source`); where it does not, at the pixel itself, as without a warp.
+// (`Warp::source`), the mask too; where it does not, at the pixel itself, as without a warp.
 @fragment
 fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
     let d = displacement(in.position.xy);
@@ -222,7 +246,8 @@ fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
     let exposed = textureLoad(exposure, vec2(0), 0).r;
     let lit = clamp((max(base.r, max(base.g, base.b)) - 1.0) / EXPOSURE_KNEE, 0.0, 1.0);
     let dim = exposed + (1.0 - exposed) * lit;
-    return vec4(base.rgb * dim + params.gain * tight + params.wide_gain * broad, base.a);
+    let halos = (params.gain * tight + params.wide_gain * broad) * halo_shown(at);
+    return vec4(base.rgb * dim + halos, base.a);
 }
 
 // The screen pass's result (`scene` here), the UI drawn over it, into the output as it is.

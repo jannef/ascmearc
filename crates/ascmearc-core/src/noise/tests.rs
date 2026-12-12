@@ -121,15 +121,14 @@ fn actor(content: &Content, creature: &str) -> Actor {
         key: "test".into(),
         kind: ActorKind::Creature,
         creature: content.creature_id(creature).expect("creature"),
-        underneath: None,
         level: "t".into(),
         pos: Pos::new(1, 1),
         patrol: None,
         energy: 0,
         heard: Vec::new(),
+        mind: Default::default(),
         inventory: Vec::new(),
         equipment: Default::default(),
-        mind: Default::default(),
         noticed: Default::default(),
         waited: false,
         stats: Default::default(),
@@ -139,40 +138,44 @@ fn actor(content: &Content, creature: &str) -> Actor {
         mana: 0,
         mana_base: 0,
         mana_regen: 0,
-        resources: Default::default(),
         skills: Default::default(),
         effects: Default::default(),
-        diseases: Default::default(),
-        damage: Default::default(),
-        drained: Default::default(),
         weapon_skills: Default::default(),
-        faction_override: None,
         grade: 0,
-        summoner: None,
-        split_from: None,
-        ally: None,
-        risen: None,
-        alignment: None,
-        alignment_override: None,
-        faith: None,
-        npc: None,
-        talk: Default::default(),
-        home: None,
-        rage_sleeps: None,
-        tallies: Default::default(),
-        planted: None,
-        gathered: None,
-        truce: None,
-        shield: None,
-        frozen_at: None,
         spells: Default::default(),
-        streak: None,
-        satiation: None,
         stance: Default::default(),
-        free_blows: Default::default(),
-        talents: Default::default(),
-        boons: Vec::new(),
-        stat_marks: Default::default(),
+        frozen_at: None,
+        rare: crate::world::Rare {
+            underneath: None,
+            resources: Default::default(),
+            diseases: Default::default(),
+            damage: Default::default(),
+            drained: Default::default(),
+            faction_override: None,
+            summoner: None,
+            split_from: None,
+            ally: None,
+            risen: None,
+            alignment: None,
+            alignment_override: None,
+            faith: None,
+            npc: None,
+            talk: Default::default(),
+            home: None,
+            rage_sleeps: None,
+            tallies: Default::default(),
+            planted: None,
+            gathered: None,
+            truce: None,
+            shield: None,
+            streak: None,
+            satiation: None,
+            free_blows: Default::default(),
+            talents: Default::default(),
+            boons: Vec::new(),
+            stat_marks: Default::default(),
+        }
+        .boxed(),
     }
 }
 
@@ -504,6 +507,24 @@ mod props {
             let ab = propagate(&level, &content, a, loudness, 1).at(b);
             let ba = propagate(&level, &content, b, loudness, 1).at(a);
             prop_assert_eq!(ab, ba);
+        }
+
+        #[test]
+        fn a_search_for_some_cells_finds_them_as_loud_as_the_whole_field(
+            walls in cells(), doors in cells(),
+            ox in 1i32..11, oy in 1i32..11, loudness in 1u16..200,
+            targets in prop::collection::vec((0i32..12, 0i32..12), 0..6),
+        ) {
+            let map = map(&walls, &doors);
+            let content = content(&map);
+            let level = level(&content);
+            let origin = Pos::new(ox, oy);
+            let targets: Vec<Pos> = targets.into_iter().map(|(x, y)| Pos::new(x, y)).collect();
+            let whole = propagate(&level, &content, origin, loudness, 1);
+            let some = propagate_to(&level, &content, origin, loudness, &targets);
+            for &p in &targets {
+                prop_assert_eq!(some.at(p), whole.at(p), "at {}", p);
+            }
         }
 
         #[test]

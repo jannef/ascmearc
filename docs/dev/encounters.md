@@ -141,7 +141,7 @@ The design's §14 Q3 default, which the owner widened to foraging (§15 Q3).
   from eyes). The party always finds the camp: made, **met** (woken in time); failed,
   **ambushed**. Never the drop, never pass by. Marks `Use::Hear` (Listen), not `Use::Lookout`.
   A forager's lookouts are the traveller's two.
-- **What is said**: `Pending::woken` (saved, left out while false) words the dialog for a rest:
+- **What is said**: `Pending::woken` (saved) words the dialog for a rest:
   "You wake to the sound of NAME close by your camp." (met), "You wake to find NAME at your
   camp." (peaceful), "... near your camp." (wildlife); ambushed: "You wake with NAME upon you!".
   The line is a `say`, so `keep_at` stops: "You stop resting after 2 hours." / "You stop
@@ -206,7 +206,7 @@ player perceives.
 ## Saved state and hashes
 
 `WorldState::encounters` (`Option<Rng>`), `encounter` (`Option<Pending>`), `parties`
-(`Vec<Party>`), each left out while empty, so runs without encounters hash as before. A campaign
+(`Vec<Party>`). A campaign
 without tables (the showcase) draws nothing: no replay moves. A run of the Ascmearc draws the
 rate roll on every overworld step onto a local area's cell from `encounters` alone, so its
 draws and hash change only from a step that meets someone. Tests that walk the

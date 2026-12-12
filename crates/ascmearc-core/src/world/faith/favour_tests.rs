@@ -66,7 +66,7 @@ fn each_standing_names_the_prayer_for_both_faces_the_same_for_every_class() {
         ("priest", "dark"),
     ] {
         let mut w = world_with(BUILTIN.clone(), class);
-        w.player_mut().faith = w.content().faiths().id(faith);
+        w.player_mut().rare_mut().faith = w.content().faiths().id(faith);
         let dark = faith == "dark";
         for (piety, holy, dark_name) in [
             (-60, "Bede", "Mutter"),

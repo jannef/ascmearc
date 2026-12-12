@@ -17,7 +17,7 @@ const CACKLE: ClassActive = ClassActive::Cackle;
 /// A witch with Cackle, alone on the level.
 fn witch() -> World {
     let mut w = world("witch");
-    w.player_mut().talents.take("cackle", None);
+    w.player_mut().rare_mut().talents.take("cackle", None);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     w

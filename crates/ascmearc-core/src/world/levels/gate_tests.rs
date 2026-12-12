@@ -132,7 +132,7 @@ fn let_through() -> (World, ActorId, ActorId) {
 /// Those gate `g` let through.
 fn called(w: &World, g: ActorId) -> Vec<&Actor> {
     (w.state.actors.values())
-        .filter(|a| a.summoner == Some(g))
+        .filter(|a| a.rare().summoner == Some(g))
         .collect()
 }
 
@@ -165,7 +165,12 @@ fn a_gate_at_its_most_lets_no_more_through() {
             status: Vec::new(),
         };
         let fiend = super::travel::make_creature(&mut w.state, &content, &level, &spawn);
-        w.state.actors.get_mut(&fiend).expect("the fiend").summoner = Some(g);
+        w.state
+            .actors
+            .get_mut(&fiend)
+            .expect("the fiend")
+            .rare_mut()
+            .summoner = Some(g);
     }
     // Its cooldown over: only its `most` holds it back.
     (w.state.actors.get_mut(&g).expect("the gate").effects).remove(summon.status);

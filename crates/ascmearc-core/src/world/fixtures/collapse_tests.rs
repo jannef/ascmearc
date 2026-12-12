@@ -184,7 +184,7 @@ fn a_burdened_step_holds_on_a_draw_of_twice_the_chance() {
 #[test]
 fn old_delver_never_falls_and_draws_nothing() {
     let mut w = world();
-    w.player_mut().talents.take("old_delver", None);
+    w.player_mut().rare_mut().talents.take("old_delver", None);
     let rng = draws(&w);
     assert_eq!(falls(&mut w, CRACKED, 500), 0);
     assert_eq!(draws(&w), rng);

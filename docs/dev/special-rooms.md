@@ -253,8 +253,7 @@ hostile to the player, not unique), placed by `travel::make_creature` (`rolls_ge
 no route) on a cell from `guard_cells`: the room's walkable cells with no actor, door, or stairs,
 those on its edge (a neighbour outside the room or not walkable) first, among them first the
 cells the last perception does not see (`Perception::sees_actors_at`), then the seen ones, then
-the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialRoom`, each left
-out while 0/false, so other rooms hash as before. The `rooms` dev layer adds `, lifted N` and
+the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialRoom`. The `rooms` dev layer adds `, lifted N` and
 `, sealed`.
 
 ## Treasure rooms
@@ -306,7 +305,7 @@ out while 0/false, so other rooms hash as before. The `rooms` dev layer adds `, 
   treasure room, but its way in must be beside a walkable cell reached from the up staircase
   (`treasury::reached`, a flood through walkable cells and closed doors, as `validate` reaches;
   passed to `spots`/`door_spots`), and no door is made: the drawn cell becomes
-  `SpecialRoom::breach` (saved, hashed, left out while `None`). On a rooms level
+  `SpecialRoom::breach` (saved, hashed). On a rooms level
   `rooms::special_rooms` stamps it in place of making the drawn room special (after the
   corridors, stairs, patrols, and keys, so nothing leads to it or lies in it); on a cave level
   `special::cave_rooms` does, as for a treasure room. Eligibility is `fits_box`, asked before the
@@ -325,7 +324,7 @@ out while 0/false, so other rooms hash as before. The `rooms` dev layer adds `, 
 - **The hollow wall** (`world/skills/search.rs`): `Hidden::Hollow`, listed by `hidden_near` for each
   room's breach in reach that still stands (`LevelState::breach_at`) and is not yet found, at
   `search().secret_door` plus the branch's depth; ease 0; the stone sense notices it. Found:
-  `LevelState::hollows` (a `BTreeSet<Pos>`, saved, left out while empty), the wall remembered,
+  `LevelState::hollows` (a `BTreeSet<Pos>`, saved), the wall remembered,
   "The wall here sounds hollow.". `World::set_terrain` drops it from `hollows` as it drops a
   secret, so a dug or blasted breach is no longer hollow. `PerceptionView::hollow` and
   `known_hollows` read it; look mode says "a hollow stone wall"; JSON dumps `known_hollows`.
@@ -468,13 +467,13 @@ drawn, `bestow`: `Talents::take`, `class::hand_out`, and pushed to
 `Actor::boons`), and `flaw` (Forsaken: the `flaw` talents not held, by id, one drawn, given
 likewise); `rarity` (`magic`/`rare`, only with `loot`) is the relic's floor, the `LootGrade`
 of the feature row's `loot::find`; `purse` (only with `loot`) its coins and gems after it (the
-purse table's `feature` row, `docs/dev/wealth.md`: the altar's two `any` loot boons have one). No outcome grants a wish. `Actor::boons` (saved, left out while empty) is read by
+purse table's `feature` row, `docs/dev/wealth.md`: the altar's two `any` loot boons have one). No outcome grants a wish. `Actor::boons` (saved) is read by
 `stars::grant`, which passes its ids to `Talents::regrant` beside the race's and the sign's
 (the flaws, being granted, are dropped and put back there) and `Talents::take`s the rest.
 `World::lose_level` takes the experience to `threshold_for(level - 1)`, the level's
 `level_hp` (up to `hp_level`), the talents' `hp_at`/`mana_at` growth, and
 `level_mana` (up to `mana_level`) off the bases (hit points never below 1), drops `Due`s of
-that level and above, and raises `Progress::peak` (saved, left out at 0): `level_up` gives a
+that level and above, and raises `Progress::peak` (saved): `level_up` gives a
 level up to `peak` its hit points and mana again but no `Due`, no stat checks, and no class
 news. Perception's `OwnTalent::boon`
 marks them: `(altar)`/`(altar, flaw)` in the talents dump, "altar" on the Talents page, left
@@ -587,8 +586,7 @@ has one (`move:N*5 drink`). Tests: `world/fixtures/spring_tests.rs`.
 
 `LevelState::rooms` (`SpecialRoom`: effect, box, a blob's cells, `entered`, `glimpsed`) and
 `ChunkRecord::pervading: Option<RoomEffectId>` (from the template: a level file's top-level
-`effect`, never on the overworld; or the generator's draw), saved and hashed, each left out while
-empty, so other levels hash as before. The rules ask one question, `LevelState::effects_at` (public:
+`effect`, never on the overworld; or the generator's draw), saved and hashed. The rules ask one question, `LevelState::effects_at` (public:
 `World::effects_at`), which returns a `Here { room, level }`; every reader folds it the same way
 (`Here::light`, `shade`, `glow`, `noise`, `regen`, `mana_regen`, `shunned`): percents multiply,
 glows add, flags OR. Readers: perception light and creature sight together (`room_shade` on every
@@ -610,7 +608,7 @@ under Old delver (`DelvingMods::grave_warden`), `rises_as` draws the type from t
 stream (`rise_candidates`: the faction's non-unique types, shared or the run's campaign's, of the
 nearest level to the dead's, the lower on a tie, in id order; one `below(n)` draw, none for a
 single candidate) and pushes a `Rising { at, pos, from, into }` on the dead's level
-(`LevelState::risings`, saved and hashed, left out while empty; `Rising::is_valid_for` in the
+(`LevelState::risings`, saved and hashed; `Rising::is_valid_for` in the
 save guard). The twitch line goes with the death's break lines when the player's last perception
 sees the cell. `World::rise_tick` runs at the end of `run_turn`, after `spawn_tick`: the current
 level's risings with `at` ≤ now, in order; each takes one corpse of `from` (by object, not by

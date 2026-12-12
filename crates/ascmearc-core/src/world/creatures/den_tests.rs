@@ -226,7 +226,7 @@ fn sleepers_are_unaware_so_sneak_attacks_land() {
     // Beside it, in a lit hall, it has seen no one.
     w.player_mut().pos = Pos::new(6, 3);
     assert!(w.unaware(id, player));
-    w.player_mut().talents.take("ambusher", None);
+    w.player_mut().rare_mut().talents.take("ambusher", None);
     assert!(w.sneaking(player, id, false));
     // Awake, it sees them.
     w.wake(id);

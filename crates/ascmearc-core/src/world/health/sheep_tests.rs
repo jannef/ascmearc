@@ -47,7 +47,7 @@ fn sheep_turns_the_player_into_a_sheep_for_a_while() {
     let me = w.state.player();
     assert_eq!(me.creature, creature(&w, "sheep"));
     // A form, over the player's own self, which comes back as it eases.
-    assert!(me.underneath.is_some(), "a temporary form");
+    assert!(me.rare().underneath.is_some(), "a temporary form");
 }
 
 #[test]

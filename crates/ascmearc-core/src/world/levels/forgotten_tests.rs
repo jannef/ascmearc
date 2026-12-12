@@ -192,7 +192,7 @@ fn an_escort_left_on_a_forgotten_floor_catches_up() {
     let a = &w.state.actors[&girl];
     assert_eq!(a.level, floor(2), "she crossed");
     assert!(a.pos.chebyshev(w.player_pos()) <= 2, "beside the player");
-    assert_eq!(a.ally.as_ref().map(|x| x.order), Some(Order::Follow));
+    assert_eq!(a.rare().ally.as_ref().map(|x| x.order), Some(Order::Follow));
     assert!(
         w.state.quests.is_active(CONTENT.quest(quest)),
         "the quest goes on"

@@ -406,12 +406,12 @@ impl World {
             }
             MishapEffect::LoseMark => {
                 let marked: Vec<Stat> = (Stat::ALL.iter().copied())
-                    .filter(|&s| self.state.player().stat_marks[s] > 0)
+                    .filter(|&s| self.state.player().rare().stat_marks[s] > 0)
                     .collect();
                 if !marked.is_empty() {
                     let i =
                         draw!(self, "learn/lose_mark/player").below(marked.len() as u32) as usize;
-                    let marks = &mut self.player_mut().stat_marks[marked[i]];
+                    let marks = &mut self.player_mut().rare_mut().stat_marks[marked[i]];
                     *marks -= 1;
                 }
             }

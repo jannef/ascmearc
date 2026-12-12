@@ -17,7 +17,13 @@ fn train_of(w: &mut World, id: ActorId, skill: &str, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&id).expect("there").skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = value {
-        all.push((skill, Trained { value, marks: 0 }));
+        all.push((
+            skill,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -97,6 +103,7 @@ fn the_untrained_the_mindless_and_the_friendly_draw_nothing() {
         .actors
         .get_mut(&kobold)
         .expect("there")
+        .rare_mut()
         .faction_override = Some(peaceful);
     assert_eq!(rider_draws(&mut w, player, kobold), 0, "not hostile");
     w.state.actors.remove(&kobold);
@@ -179,7 +186,10 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
         let mut w = liar("thief", Some(bluff));
         let player = w.state.player;
         if practised {
-            w.player_mut().talents.take("practised_feint", None);
+            w.player_mut()
+                .rare_mut()
+                .talents
+                .take("practised_feint", None);
         }
         let kobold = foe_beside(&mut w, "kobold", score);
         let me = w.state.player();
@@ -221,7 +231,10 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
 fn feint_rigged(made: bool) -> (World, ActorId, ActorId) {
     let mut w = liar("thief", Some(200));
     let player = w.state.player;
-    w.player_mut().talents.take("practised_feint", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("practised_feint", None);
     let kobold = foe_beside(&mut w, "kobold", 10);
     let content = w.content().clone();
     let me = w.state.player();
@@ -269,7 +282,10 @@ fn a_failed_feint_is_silent() {
 #[test]
 fn a_bump_attack_feints_after_its_blows() {
     let mut w = liar("thief", Some(200));
-    w.player_mut().talents.take("practised_feint", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("practised_feint", None);
     let kobold = foe_beside(&mut w, "kobold", 3);
     // Rigged so the kobold falls for it.
     crate::test_support::rig_trial(
@@ -293,7 +309,10 @@ fn practised_feint_raises_the_feint() {
     let content = builtin();
     let mut w = liar("thief", Some(1));
     assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 0);
-    w.player_mut().talents.take("practised_feint", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("practised_feint", None);
     assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 4);
 }
 
@@ -321,7 +340,7 @@ fn bluffs_curves_are_split_feint_and_talk_past() {
 
 /// A thief of Bluff 1 beside a kobold too wilful to fool, the training stream rigged so that
 /// every chance a feint's check draws there is `each`'s: the Bluff marks after one feint.
-fn bluff_marks(each: fn(u32) -> bool) -> u32 {
+fn bluff_marks(each: fn(u32) -> bool) -> u8 {
     let mut w = liar("thief", Some(1));
     plain_marks(&mut w);
     let player = w.state.player;
@@ -349,7 +368,10 @@ fn a_feints_check_marks_no_bluff_on_a_training_draw_that_fails() {
 #[test]
 fn bump_attacks_with_a_feint_replay() {
     let mut w = liar("thief", Some(200));
-    w.player_mut().talents.take("practised_feint", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("practised_feint", None);
     foe_beside(&mut w, "kobold", 3);
     let mut twin = w.clone();
     for _ in 0..4 {

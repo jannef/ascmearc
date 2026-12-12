@@ -186,7 +186,7 @@ impl World {
         let overworld = self.state.current().record.kind == LevelKind::Overworld;
         for &escort in &escorts {
             // Only an ally walks in the retinue; an escort not yet joined stands beside them.
-            let retinue = overworld && self.state.actors[&escort].ally.is_some();
+            let retinue = overworld && self.state.actors[&escort].rare().ally.is_some();
             let pos = match retinue {
                 true => arrival,
                 false => self.free_cell_near(&here, arrival),
@@ -194,7 +194,7 @@ impl World {
             self.cross_to(escort, &here, pos);
             if let Some(a) = self.state.actors.get_mut(&escort) {
                 a.mind = Mind::default();
-                if let Some(ally) = a.ally.as_mut() {
+                if let Some(ally) = a.rare_held_mut().and_then(|r| r.ally.as_mut()) {
                     ally.retinue = retinue;
                     ally.order = Order::Follow;
                 }

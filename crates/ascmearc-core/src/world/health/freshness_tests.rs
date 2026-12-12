@@ -40,7 +40,7 @@ fn breads(w: &World, count: u64) -> Vec<Stack> {
         .map(|i| {
             let mut s = Stack::new(bread, 1);
             let ago = 3600 * (i + 1) + 17 * i;
-            s.died = Some(GameTime::from_seconds(w.time().seconds() - ago));
+            s.set_died(Some(GameTime::from_seconds(w.time().seconds() - ago)));
             s
         })
         .collect()
@@ -63,7 +63,7 @@ fn the_untrained_are_told_nothing() {
 /// Bread made `ago` seconds before now.
 fn bread_made(w: &World, ago: u64) -> Stack {
     let mut s = Stack::new(w.content().object_id("bread").expect("bread"), 1);
-    s.died = Some(GameTime::from_seconds(w.time().seconds() - ago));
+    s.set_died(Some(GameTime::from_seconds(w.time().seconds() - ago)));
     s
 }
 
@@ -91,7 +91,7 @@ fn judged_rigged(ago: u64, under: bool) -> Option<rot::Stage> {
     let label = format!(
         "freshness/{}/{}/{}",
         content.object(food.object).id,
-        food.died.expect("made").seconds(),
+        food.died().expect("made").seconds(),
         now.seconds() / crate::time::HOUR
     );
     let seed = crate::test_support::rig_seed(&label, |r| r.below(100) == chance - u32::from(under));
@@ -214,7 +214,7 @@ fn a_new_object_type_does_not_re_decide_what_is_told() {
         (0..40u64)
             .map(|i| {
                 let mut food = Stack::new(bread, 1);
-                food.died = Some(GameTime::from_seconds(now.seconds() - 3600 * (i + 1)));
+                food.set_died(Some(GameTime::from_seconds(now.seconds() - 3600 * (i + 1))));
                 super::freshness::judged(content, me, w.state.seed, &food, now)
             })
             .collect()

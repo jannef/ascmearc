@@ -28,15 +28,15 @@ use crate::world::{Actor, ActorId, ActorKind, World};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// What an actor's unique weapons keep of the blows it took (`Actor::tallies`): left out of saves
-/// and hashes while empty, so runs without one save and hash as before.
+/// What an actor's unique weapons keep of the blows it took (`Actor::tallies`; saved
+/// and hashed).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tallies {
     /// The hit points a Tally is owed (Wergild's blood-price), at most its cap.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub owed: u32,
     /// The grudges a Grudge holds (the Wrecend's), by the creature that earned them.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default)]
     pub grudges: BTreeMap<ActorId, Grudge>,
 }
 
@@ -45,10 +45,6 @@ pub struct Tallies {
 pub struct Grudge {
     pub creature: CreatureId,
     pub hits: u32,
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
 }
 
 impl Tallies {
@@ -94,7 +90,7 @@ impl Actor {
         }
         match unique_power(stack, content) {
             Some(Power::Tally { .. }) => {
-                let owed = self.tallies.owed;
+                let owed = self.rare().tallies.owed;
                 let Some(cap) = self.tally_cap(content).filter(|_| owed > 0) else {
                     return Vec::new();
                 };
@@ -109,7 +105,7 @@ impl Actor {
                 vec![key.into()]
             }
             Some(Power::Grudge { .. }) => {
-                let mut held: Vec<&Grudge> = self.tallies.grudges.values().collect();
+                let mut held: Vec<&Grudge> = self.rare().tallies.grudges.values().collect();
                 // The most first; by id among equals (the map's order, kept by a stable sort).
                 held.sort_by_key(|g| std::cmp::Reverse(g.hits));
                 (held.into_iter())
@@ -163,11 +159,16 @@ impl World {
             return;
         };
         if let Some(cap) = cap {
-            let owed = actor.tallies.owed.saturating_add(lost.unsigned_abs());
-            actor.tallies.owed = owed.min(cap);
+            let owed = actor
+                .rare()
+                .tallies
+                .owed
+                .saturating_add(lost.unsigned_abs());
+            actor.rare_mut().tallies.owed = owed.min(cap);
         }
         if grudge {
-            let held = (actor.tallies.grudges.entry(by)).or_insert(Grudge { creature, hits: 0 });
+            let mut rare = actor.rare_mut();
+            let held = (rare.tallies.grudges.entry(by)).or_insert(Grudge { creature, hits: 0 });
             held.hits = held.hits.saturating_add(1);
         }
     }
@@ -189,11 +190,16 @@ impl World {
         };
         match keeps {
             Keeps::Debt if super::frenzy::raging(actor, &self.content) => {
-                profile.once += i32::try_from(actor.tallies.owed).unwrap_or(i32::MAX);
+                profile.once += i32::try_from(actor.rare().tallies.owed).unwrap_or(i32::MAX);
             }
             Keeps::Debt => {}
             Keeps::Grudges(per_hit) => {
-                let hits = actor.tallies.grudges.get(&target).map_or(0, |g| g.hits);
+                let hits = actor
+                    .rare()
+                    .tallies
+                    .grudges
+                    .get(&target)
+                    .map_or(0, |g| g.hits);
                 let more = i64::from(per_hit) * i64::from(hits);
                 profile.bonus += i32::try_from(more).unwrap_or(i32::MAX);
             }
@@ -208,7 +214,7 @@ impl World {
             return;
         }
         if let Some(actor) = self.state.actors.get_mut(&attacker) {
-            actor.tallies.owed = 0;
+            actor.rare_mut().tallies.owed = 0;
         }
     }
 
@@ -218,8 +224,8 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        if actor.tallies.owed > 0 && !super::frenzy::raging(actor, content) {
-            actor.tallies.owed = 0;
+        if actor.rare().tallies.owed > 0 && !super::frenzy::raging(actor, content) {
+            actor.rare_mut().tallies.owed = 0;
         }
     }
 
@@ -227,8 +233,8 @@ impl World {
     pub(in crate::world) fn grudges_end(&mut self, id: ActorId) {
         // The whole map: grudges against its id, wherever they are held (§6.1).
         for actor in self.state.actors.values_mut() {
-            if !actor.tallies.grudges.is_empty() {
-                actor.tallies.grudges.remove(&id);
+            if !actor.rare().tallies.grudges.is_empty() {
+                actor.rare_mut().tallies.grudges.remove(&id);
             }
         }
     }

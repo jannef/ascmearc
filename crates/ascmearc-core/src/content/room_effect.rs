@@ -1112,33 +1112,29 @@ pub struct SpecialRoom {
     pub min: Pos,
     pub max: Pos,
     /// Its cells, sorted; empty when it is the whole box.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     cells: Vec<Pos>,
     /// Whether the player has been inside it: they were told what it is, and look mode names it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub entered: bool,
     /// Whether the player has seen a cell of it (its `near` line was said, if it has one).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub glimpsed: bool,
     /// How many stacks the player has lifted inside it (a tempting hoard's count toward sealing).
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub lifted: u8,
     /// Whether a tempting hoard has sealed it: its doors locked, its guardians come.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub sealed: bool,
     /// Its hidden side, for a room whose effect has `sides` (an old altar's): good,
     /// neutral, or evil. Never told in words.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub side: Option<Alignment>,
     /// The wall cell of a room with no door (a greater treasure room's, `sealed = "dig"`) that is
     /// guaranteed to open it when broken: on its rim, beside a cell reached from the up staircase
     /// and a walkable cell of the room. Found by searching (a hollow wall). Ground truth.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub breach: Option<Pos>,
-}
-
-fn is_zero(n: &u8) -> bool {
-    *n == 0
 }
 
 impl SpecialRoom {
@@ -1406,12 +1402,7 @@ mod tests {
         assert!(!rect.overlaps(&blob));
         let touching = SpecialRoom::rect(id, Pos::new(4, 3), Pos::new(5, 3));
         assert!(rect.overlaps(&touching) && blob.overlaps(&touching));
-        // Saved compactly: a box has no cell list, a room not entered no flag.
         let json = serde_json::to_string(&rect).expect("serializes");
-        assert_eq!(
-            json,
-            r#"{"effect":0,"min":{"x":2,"y":1},"max":{"x":4,"y":3}}"#
-        );
         let back: SpecialRoom = serde_json::from_str(&json).expect("deserializes");
         assert_eq!(back, rect);
     }

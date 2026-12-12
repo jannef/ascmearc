@@ -92,7 +92,7 @@ fn lay_on_hands_overheal_becomes_a_shield() {
     let hands = mods.faith.lay_on_hands.expect("a paladin lays on hands");
     let now = w.state.time;
     run(&mut w, "use:lay_on_hands");
-    let shield = w.state.player().shield.expect("a shield");
+    let shield = w.state.player().rare().shield.expect("a shield");
     let until = now + crate::time::Duration::seconds(u64::from(hands.shield_seconds));
     assert_eq!(
         (shield.hp, shield.until),

@@ -614,7 +614,7 @@ fn riposte_from_the_style_and_a_switch_together_is_one() {
     let (player, brute) = (w.player_id(), at(&w, 2, 1));
     give(&mut w, player, "wa_foil");
     values(&mut w, player, &[("long_blades", 10), ("duelist", 40)]);
-    w.player_mut().free_blows.riposte = true;
+    w.player_mut().rare_mut().free_blows.riposte = true;
     // The brute's blow in the next wait turned by the player's Parry.
     let parried = move |out: &Outcome| {
         (out.events.iter())
@@ -653,7 +653,10 @@ fn brace_of_steel_staggers_a_braced_foe() {
     let (player, brute) = (w.player_id(), at(&w, 4, 1));
     give(&mut w, player, "spear");
     values(&mut w, player, &[("spears", 50)]);
-    w.player_mut().talents.take("brace_of_steel", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("brace_of_steel", None);
     let mut staggered = false;
     for _ in 0..4 {
         let outcome = w.apply(&Action::Wait);
@@ -788,7 +791,10 @@ fn early_mastery_teaches_a_rank_sooner() {
     let knows =
         |w: &World| (w.state.player().weapon_abilities(&content).iter()).any(|(_, a)| *a == deep);
     assert!(!knows(&w));
-    w.player_mut().talents.take("early_mastery", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("early_mastery", None);
     assert!(knows(&w));
 }
 

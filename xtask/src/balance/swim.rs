@@ -72,7 +72,13 @@ fn stroke(content: &Arc<Content>, seed: u64, swim: Option<u16>, burdened: bool) 
         let me = actors.get_mut(&player).expect("the player");
         let mut all: Vec<_> = me.skills.iter().filter(|(s, _)| *s != skill).collect();
         if let Some(value) = swim {
-            all.push((skill, Trained { value, marks: 0 }));
+            all.push((
+                skill,
+                Trained {
+                    value: u8::try_from(value).unwrap_or(u8::MAX),
+                    marks: 0,
+                },
+            ));
         }
         me.skills = all.into_iter().collect();
         me.pos = IN_WATER;

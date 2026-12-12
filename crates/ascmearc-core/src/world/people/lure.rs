@@ -122,7 +122,7 @@ impl World {
     /// binding's status on it for good.
     fn bind(&mut self, id: ActorId, binding: &crate::content::Binding, events: &mut Vec<Event>) {
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.faction_override = Some(binding.faction);
+            actor.rare_mut().faction_override = Some(binding.faction);
             actor.stance = CombatStance::Neutral;
             actor.patrol = None;
             actor.mind = Default::default();
@@ -173,7 +173,7 @@ impl World {
             a.mind.post = None;
             a.mind.last_seen = Some(at);
             // It has noticed the player, so it follows them (`notice.rs`).
-            a.noticed.insert(crate::world::ActorKey::Player, turn);
+            a.noticed.insert(crate::world::ActorKey::PLAYER, turn);
         }
         let name = Phrase::id(format!("creature:{}", content.creature(creature).id));
         self.say(Msg::new(msg::people::LURE_DEV).role("who", name));

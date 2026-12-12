@@ -324,9 +324,12 @@ fn channeler_cuts_a_rods_cost_before_frugal_caster() {
     let content = w.content.clone();
     let rod = (content.object(w.state.player().inventory[2].object).rod).expect("a rod");
     assert_eq!(w.state.player().rod_cost(&content, &rod), 12);
-    w.player_mut().talents.take("channeler", None);
+    w.player_mut().rare_mut().talents.take("channeler", None);
     assert_eq!(w.state.player().rod_cost(&content, &rod), 9);
-    w.player_mut().talents.take("frugal_caster", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("frugal_caster", None);
     assert_eq!(w.state.player().rod_base(&content, &rod).asked, 9);
     assert_eq!(
         w.state.player().rod_cost(&content, &rod),
@@ -349,8 +352,11 @@ fn a_stack_of_mana_cuts_never_takes_a_rod_below_half() {
     let rod = (content.object(w.state.player().inventory[2].object).rod).expect("a rod");
     let plain = w.state.player().rod_cost(&content, &rod);
     // Channeler's quarter, Frugal caster's fifth, and a ring of Thrift's fifth (#3038).
-    w.player_mut().talents.take("channeler", None);
-    w.player_mut().talents.take("frugal_caster", None);
+    w.player_mut().rare_mut().talents.take("channeler", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("frugal_caster", None);
     let magic = crate::magic::Magic {
         rarity: crate::magic::Rarity::Magic,
         level: 1,
@@ -417,11 +423,6 @@ fn a_rod_and_a_launcher_share_the_missile_weapon_slot_and_a_rod_saves_as_any_sta
     assert_eq!(w.state.player().rod_item(&w.content), Some(0));
     assert!(w.perception().ready_rod().is_some());
     assert!(w.perception().ready_wand().is_none());
-    let json = serde_json::to_string(&w.state.player().inventory[0]).expect("json");
-    assert!(
-        !json.contains("charges"),
-        "nothing on a rod's stack: {json}"
-    );
     run(&mut w, "fire:12,2");
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("decodes");
     assert_eq!(loaded.state_hash(), w.state_hash());

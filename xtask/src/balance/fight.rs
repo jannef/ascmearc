@@ -92,7 +92,11 @@ fn kobold_vs_rat(content: &Arc<Content>, seed: u64) -> Ended {
     let (c, player) = (content.clone(), w.player_id());
     let mut w = rig::edit(w, |actors| {
         rig::ungrade(&c, actors, player);
-        actors.get_mut(&rat).expect("the rat").faction_override = c.factions().id("arena_rats");
+        actors
+            .get_mut(&rat)
+            .expect("the rat")
+            .rare_mut()
+            .faction_override = c.factions().id("arena_rats");
     });
     for turn in 1..=LONGEST {
         w.apply(&Action::Wait);
@@ -138,7 +142,13 @@ fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
     let w = rig::edit(w, |actors| {
         let me = actors.get_mut(&player).expect("the player");
         me.equipment = Default::default();
-        me.weapon_skills.set(unarmed, Trained { value, marks: 0 });
+        me.weapon_skills.set(
+            unarmed,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        );
     });
     duel(w, "orc_warrior", Pos::new(START.x + 6, START.y), |_, _| {
         None

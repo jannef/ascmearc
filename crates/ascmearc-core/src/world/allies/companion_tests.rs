@@ -246,7 +246,14 @@ fn adopt(w: &mut World, kind: &str, name: &str) -> ActorId {
         .find(|a| a.creature == kind && a.master() == Some(w.state.player))
         .map(|a| a.id)
         .expect("an ally of that type");
-    let ally = w.state.actors.get_mut(&id).unwrap().ally.as_mut().unwrap();
+    let ally = w
+        .state
+        .actors
+        .get_mut(&id)
+        .unwrap()
+        .rare_held_mut()
+        .and_then(|r| r.ally.as_mut())
+        .unwrap();
     ally.source = AllySource::Companion(CompanionData {
         quarry: None,
         name: name.into(),
@@ -357,7 +364,10 @@ fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither()
         "its master's level, never below its own"
     );
     assert_eq!(beast.hp, beast.max_hp(content), "whole");
-    assert!(beast.ally.as_ref().unwrap().until.is_none(), "for good");
+    assert!(
+        beast.rare().ally.as_ref().unwrap().until.is_none(),
+        "for good"
+    );
     assert_eq!(
         beast.faction(content),
         w.state.player().faction(content),
@@ -487,7 +497,11 @@ fn the_companion_grows_with_its_masters_level() {
     assert_eq!(data.grade, level.max(own));
     let above = i32::from(data.grade - own);
     let mut plain = beast.clone();
-    plain.ally.as_mut().unwrap().source = AllySource::Summoned { spell: None };
+    plain
+        .rare_held_mut()
+        .and_then(|r| r.ally.as_mut())
+        .unwrap()
+        .source = AllySource::Summoned { spell: None };
     assert_eq!(beast.grade_above(content), above);
     assert_eq!(plain.grade_above(content), 0);
     let stat_up = above / growth.stat_every;
@@ -614,7 +628,7 @@ fn a_companion_comes_along_from_anywhere() {
     let beast = &w.state.actors[&snel];
     assert_eq!(beast.level, "below");
     assert!(beast.pos.chebyshev(w.state.player().pos) <= 2);
-    assert_eq!(beast.ally.as_ref().unwrap().order, Order::Follow);
+    assert_eq!(beast.rare().ally.as_ref().unwrap().order, Order::Follow);
     assert!(said(&w).contains(&"Snel comes with you.".to_string()));
     assert_eq!(w.companion(), Some(snel), "always at hand");
 }

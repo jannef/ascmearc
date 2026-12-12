@@ -206,7 +206,7 @@ readies (`ScenarioDef::wield`, `wield = ["lantern"]`, put in the first free slot
 then its `carry`. Every race without darkvision has a lantern ready in its kit
 (`{ wield = "lantern" }`: elf, half-elf, human, halfling, gnome, lizardfolk, ratfolk; #643);
 the halfling's apples gave way to it, so the weakest halfling paladin stays Unburdened. `WorldState::kit`
-(saved, hashed, left out while false, so other runs hash as before) records it, and
+(saved, hashed) records it, and
 `Replay::new` copies it into the replay. `kit::starting_pack(content, scenario, kit)` is the one
 place the starting pack is put together (the kit, if any, else the scenario's `wield`, then `carry` on top): used by
 `World::start_run` and the summary (`ui/chargen_screen.rs::kit_words`, names from
@@ -303,8 +303,7 @@ player is not, never a lineage (`polymorph/<cause>/player`: the potion's and the
 keys), and changes to it. A template is a boon, so it survives the change: a half-elf turned
 dwarf is a dwarf holding the `half_elf` template, whose lineage `Races::lineage_of` still names
 `half_elf`. `Character::species_id` is the id a graveyard record keeps (`Fallen::words` and
-`Content::species_phrase` name a creature type's). `Character::species` is left out of saves
-while `None`.
+`Content::species_phrase` name a creature type's). `Character::species` is saved.
 
 ## Birth signs' gifts and lucky days (#265)
 
@@ -321,7 +320,7 @@ fixture, grants nothing). `Content::lucky`, `Character::lucky`/`title`/`titled_n
 The lucky days' gifts (#269): Scourge and Warden of the gate are data only (`free_blow`
 `cleave`/`opportunist`, `protection`, `penalty_percent`). Reborn whole is `reborn_whole`, read in
 `World::rise_from_ashes` (`world/character/stars.rs`, the Phoenix's `rise_from_ashes` kind; the once is
-`Progress::once`'s `RISEN`, saved and hashed with `Progress`, left out while empty) through
+`Progress::once`'s `RISEN`, saved and hashed with `Progress`) through
 `World::reborn_whole` (`world/character/lucky.rs`). Drowning grip is `grip { status = "held" }`
 (`OffenceMods::grip`): `World::grip`, one line at the end of `World::resolve`, holds the target of
 a melee hit (a status caused by the holder) and lets go of every other it held (a miss lets go
@@ -345,8 +344,7 @@ The gifts from the Salamander to the Basilisk (#266) that are more than a read a
 `world/character/gifts.rs`: the actives (`SignActive` in `content/horoscope.rs`, `Ability::Sign` under
 `Source::Sign`, `Action::Gift`, `World::use_gift`: Horn's grace, the Transfixing stare at
 its effect's `range`, creature sight through `World::sees_now` in `ambush.rs`), Relentless's streak
-(`Streak { target, count, turn }` on `Actor::streak`, saved and hashed and left out of the JSON
-while `None`; a blow continues it at the same target while `turn <= streak.turn + 1`, the player's
+(`Streak { target, count, turn }` on `Actor::streak`, saved and hashed; a blow continues it at the same target while `turn <= streak.turn + 1`, the player's
 turn counter, so anything else in between starts it over), Barbed hide (`World::barbed`,
 `Harm::Barbs`), and Slip away (`World::slipped`). The cooldowns and the stare's hold are statuses
 (`graceless`, `spent_eyed`, `transfixed` in `data/status/`). Most scenarios' characters are

@@ -28,7 +28,7 @@ fn set_scores(world: &mut World, score: u8) {
 
 /// The player takes talent `id`, without a level to pick it at.
 fn give(world: &mut World, id: &str) {
-    world.player_mut().talents.take(id, None);
+    world.player_mut().rare_mut().talents.take(id, None);
 }
 
 fn status(world: &World, id: &str) -> StatusId {
@@ -214,15 +214,17 @@ fn after_one_good_check(fever_proof: bool) -> bool {
     assert_eq!(w.content().disease(fever).recovery, 2);
     run(&mut w, "infect:filth_fever");
     let player = w.state.player;
-    (w.player_mut().diseases.get_mut(fever))
-        .expect("caught")
-        .shown = true;
+    (w.player_mut()
+        .rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(fever)))
+    .expect("caught")
+    .shown = true;
     crate::test_support::rig(&mut w, "disease/turn/player", |r| {
         crate::combat::roll_natural(r) == crate::combat::HIGHEST
     });
     let now = w.time();
     assert!(w.disease_turn(player, fever, now, &mut Vec::new()));
-    w.state.player().diseases.has(fever)
+    w.state.player().rare().diseases.has(fever)
 }
 
 #[test]

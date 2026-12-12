@@ -88,7 +88,13 @@ fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
     let skill = w.content.skill_id(skill).expect("skill");
     let skills = &mut w.state.actors.get_mut(&id).expect("actor").skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((skill, Trained { value, marks: 0 }));
+    all.push((
+        skill,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     *skills = all.into_iter().collect();
 }
 
@@ -189,7 +195,7 @@ fn quiet_talents_count_on_steps_and_doors_as_the_design_s_table() {
     let talents = |ids: &[&str]| {
         let mut w = w.clone();
         for id in ids {
-            w.player_mut().talents.take(id, None);
+            w.player_mut().rare_mut().talents.take(id, None);
         }
         w
     };
@@ -411,7 +417,7 @@ fn thiefs_step(n: i32) -> World {
     w
 }
 
-fn stealth_marks(w: &World) -> u32 {
+fn stealth_marks(w: &World) -> u8 {
     let stealth = w.content.skill_id("stealth").expect("stealth");
     w.state.player().skills.get(stealth).map_or(0, |t| t.marks)
 }

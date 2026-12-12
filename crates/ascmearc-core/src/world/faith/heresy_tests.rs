@@ -45,8 +45,8 @@ fn at(altar: &str, class: &str, faith: &str, piety: i32) -> World {
     let mut w = World::new(content, "test_chapel", None).expect("world");
     let faith = id(&w, faith);
     let me = w.player_mut();
-    me.faith = Some(faith);
-    me.alignment = Some(Score::new(0));
+    me.rare_mut().faith = Some(faith);
+    me.rare_mut().alignment = Some(Score::new(0));
     me.hp_base = 1000;
     let max = w.state.player().max_hp(&w.content);
     w.player_mut().hp = max;
@@ -77,11 +77,11 @@ fn piety(w: &World, faith: &str) -> i32 {
 }
 
 fn faith_of(w: &World) -> Option<&str> {
-    (w.state.player().faith).map(|f| w.content.faith(f).id.as_str())
+    (w.state.player().rare().faith).map(|f| w.content.faith(f).id.as_str())
 }
 
 fn alignment(w: &World) -> i32 {
-    w.state.player().alignment.map_or(0, Score::value)
+    w.state.player().rare().alignment.map_or(0, Score::value)
 }
 
 /// Prays once; returns the seconds it took.

@@ -78,7 +78,13 @@ fn set_swim(w: &mut World, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
     w.perceive(&mut Vec::new());
@@ -318,7 +324,7 @@ fn wading_prices_apply_to_deep_water() {
     assert_eq!(price_of(&w), 8400, "Swim spares part of it");
     for talent in ["strong_swimmer", "undertow", "swimmer"] {
         let mut w = swimmer(1);
-        w.player_mut().talents.take(talent, None);
+        w.player_mut().rare_mut().talents.take(talent, None);
         assert_eq!(price_of(&w), 6000, "{talent}");
     }
 }

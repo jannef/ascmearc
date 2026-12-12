@@ -85,7 +85,8 @@ to every race ([Who may take which](classes.md#who-may-take-which)). Your year o
 [horoscope](horoscope.md) sign. Characters are not balanced, on purpose: some are a challenge.
 
 Six [stats](stats.md) describe you and every creature. [Skills](skills.md) such as
-[Stealth](skills.md#skill-stealth) and [Open lock](skills.md#skill-open-lock) grow with use. Every
+[Stealth](skills.md#skill-stealth) and [Open lock](skills.md#skill-open-lock) grow by the rolls
+each level gives you, more for the use you made of them. Every
 kill you make earns [experience](experience.md); [levels](experience.md#levels) run to 60. One
 [menu](abilities.md#the-abilities-menu) (`a`) holds everything you can do because of who you are.
 

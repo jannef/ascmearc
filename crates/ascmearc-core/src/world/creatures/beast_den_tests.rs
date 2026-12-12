@@ -172,7 +172,7 @@ fn a_beast_den_holds_at_most_a_corpse_a_piece() {
 
 #[test]
 fn a_beast_dens_kills_are_made_fresh_when_the_level_is_entered() {
-    assert!(LAIR.hoard().iter().all(|s| s.died.is_none()));
+    assert!(LAIR.hoard().iter().all(|s| s.died().is_none()));
 }
 
 #[test]

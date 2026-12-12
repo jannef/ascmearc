@@ -60,13 +60,18 @@ fn eat(w: &mut World, creature: &str) {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
     let player = w.state.player;
-    w.state.actors.get_mut(&player).unwrap().satiation = Some(crate::hunger::Satiation::new(1000));
+    w.state
+        .actors
+        .get_mut(&player)
+        .unwrap()
+        .rare_mut()
+        .satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
 }
 
 fn holds(w: &World, id: &str) -> bool {
     let me = w.state.player();
-    me.talents.has(id) && me.boons.iter().any(|b| b.id == id)
+    me.rare().talents.has(id) && me.rare().boons.iter().any(|b| b.id == id)
 }
 
 fn give(w: &mut World, id: &str) {
@@ -97,7 +102,7 @@ fn the_pools_after_each_of_ten_meals() {
         rows.push(format!("{keeper}: {}", profane_row(&w)));
     }
     let book = w.content.talents();
-    let held: Vec<String> = (w.state.player().boons.iter())
+    let held: Vec<String> = (w.state.player().rare().boons.iter())
         .filter(|b| (book.id(&b.id)).is_some_and(|t| w.content.profane().gift(t).is_some()))
         .map(|b| b.id.clone())
         .collect();

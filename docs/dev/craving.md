@@ -109,7 +109,7 @@ and `eat.rs::finish` returns after `ate_flesh`, so the corpse never feeds, sicke
 held whose own effects soften hunger (`HungerMods::softens`, by effect, not by name: Lean, Long
 fast, Evergreen, Ageless today), in the order held, is taken out of `Actor::talents`
 (`Talents::forget`) and `Actor::boons`, its id put in **`Progress::stripped`** (saved, a
-`BTreeSet<String>`, left out while empty), and said: "The craving takes Lean from you." Then, if
+`BTreeSet<String>`), and said: "The craving takes Lean from you." Then, if
 any went or Sustenance is worn, "Nothing shields you from hunger any more." No softener has a
 `stat` effect, so nothing is handed back. A stripped talent never comes back: `stars::grant` skips
 it (a sign's Evergreen on a restore, a profane gift's regrant, a `bestow`), `World::bestow` and
@@ -127,8 +127,7 @@ says "Immune to poison"), the statuses are refused in `status.rs::afflict_one` b
 (nothing rolled). Food's sickness is `poisoned` (`data/hunger.toml` `sickness`), so from 400
 rotten food never sickens a ratfolk either. `profane::forbidden` bars `immune` from every gift.
 
-**Saved.** `Progress::stripped`, `Progress::laws.craving_gifts`, and `Progress::laws.craving_from`
-(left out while `None`). The rows crossed are the craving count against the table, scaled
+**Saved.** `Progress::stripped`, `Progress::laws.craving_gifts`, and `Progress::laws.craving_from`. The rows crossed are the craving count against the table, scaled
 (`World::craving_crossed()`, `CravingRules::crossed_by`), the talents held are `Actor::boons`, put back by `stars::grant`, and
 the floor, the shift, the harm, and Sustenance's silence follow from the talents held.
 

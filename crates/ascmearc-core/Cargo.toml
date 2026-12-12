@@ -25,6 +25,7 @@ ascmearc-sfx = { workspace = true, features = ["serde"] }
 # The sound files read straight into the synthesiser's types (content/sound/).
 ascmearc-synth = { workspace = true, features = ["serde"] }
 flate2.workspace = true
+postcard.workspace = true
 rand_chacha.workspace = true
 rand_core.workspace = true
 serde.workspace = true

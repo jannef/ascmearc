@@ -211,7 +211,7 @@ impl World {
             let points = wither.roll(&mut rng);
             let actor = self.player_mut();
             let score = actor.stats.score(stat);
-            actor.damage.take(stat, points, score);
+            actor.rare_mut().damage.take(stat, points, score);
             done = true;
         }
         if let Some((stat, points)) = effect.drain_stat
@@ -328,7 +328,8 @@ impl World {
         let actor = self.state.player();
         let cures = |by: &[String]| by.iter().any(|c| c == means);
         (actor.effects.iter()).any(|e| cures(&self.content.status(e.status).cured_by))
-            || (actor.diseases.iter()).any(|i| cures(&self.content.disease(i.disease).cured_by))
+            || (actor.rare().diseases.iter())
+                .any(|i| cures(&self.content.disease(i.disease).cured_by))
     }
 
     /// The player's nutrition `states` states better (or worse), from the least of the state
@@ -358,7 +359,11 @@ impl World {
         let Some(least) = def.least(target) else {
             return;
         };
-        if let Some(fed) = self.player_mut().satiation.as_mut() {
+        if let Some(fed) = self
+            .player_mut()
+            .rare_held_mut()
+            .and_then(|r| r.satiation.as_mut())
+        {
             fed.nutrition = least;
             fed.banked = 0;
         }

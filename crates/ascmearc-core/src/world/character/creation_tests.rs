@@ -32,7 +32,7 @@ fn picked(world: &World) -> Vec<String> {
     let given = |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(_, t)| t == id));
     // Nor a birth gift of a tree others pick from (the Griffin's Keen ears).
     let sign = (world.state().character.as_ref()).map_or(Vec::new(), |c| c.grants(world.content()));
-    (world.state().player().talents.iter())
+    (world.state().player().rare().talents.iter())
         .filter(|t| book.id(&t.id).is_some_and(|id| !book.get(id).granted))
         .filter(|t| !given(&t.id) && !sign.contains(&t.id.as_str()))
         .map(|t| crate::world::pick_text(&t.id, t.choice.as_deref()))
@@ -174,10 +174,6 @@ fn replays_and_saves_carry_the_picks() {
     let back = Replay::from_json(&text).expect("parses");
     let again = back.start(CONTENT.clone()).expect("starts");
     assert_eq!(again.state_hash(), world.state_hash());
-    // An old replay of a run without picks (no `talents`) starts without them.
-    let old = spec("halfling,female,thief");
-    let json = serde_json::to_string(&old).expect("json");
-    assert!(!json.contains("talents"), "{json}");
 }
 
 /// A wizard starts with the spell of the raced row that names its race, and no other raced
@@ -193,7 +189,7 @@ fn a_wizard_starts_with_the_spell_of_its_race() {
         for (talent, races) in &wizard.raced {
             let mine = races.contains(&race.id);
             assert_eq!(
-                player.talents.holds(talent, None),
+                player.rare().talents.holds(talent, None),
                 mine,
                 "{} {talent}",
                 race.id

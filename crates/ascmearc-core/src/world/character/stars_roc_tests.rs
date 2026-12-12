@@ -46,7 +46,7 @@ fn mods(w: &World) -> crate::talent::TalentMods {
 /// The gifts held, by id, in grant order (a class's abilities left out).
 fn gifts(w: &World) -> Vec<String> {
     let book = w.content().talents();
-    (w.state.player().talents.iter())
+    (w.state.player().rare().talents.iter())
         .filter(|t| book.id(&t.id).is_some_and(|id| book.get(id).granted))
         .filter(|t| {
             book.id(&t.id)
@@ -179,7 +179,7 @@ fn the_griffin_is_born_with_keen_ears() {
     assert_eq!(mods(&w).senses.listen, 2);
     let listen = |w: &World| w.state.player().listen(w.content()).expect("hears");
     assert_eq!(listen(&w), listen(&unborn()) + 2);
-    assert!(w.state.player().talents.holds("keen_ears", None));
+    assert!(w.state.player().rare().talents.holds("keen_ears", None));
     assert!(w.content().talents().id("watchful").is_none());
 }
 
@@ -232,13 +232,6 @@ fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        npc: None,
-        faction_override: None,
-        summoner: None,
-        ally: None,
-        risen: None,
-        alignment_override: None,
-        faith: None,
         inventory: Vec::new(),
         equipment: Default::default(),
         stats: def.stats,
@@ -248,6 +241,17 @@ fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
         hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            faction_override: None,
+            summoner: None,
+            ally: None,
+            risen: None,
+            alignment_override: None,
+            faith: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     world.state.actors.insert(id, actor);
@@ -334,7 +338,7 @@ fn the_phoenix_still_starves_and_others_never_rise() {
 fn the_phoenix_is_frail() {
     let w = born_under("phoenix", "fire");
     let mut whole = w.state.player().clone();
-    whole.talents = Default::default();
+    whole.rare_mut().talents = Default::default();
     let content = w.content();
     let full = whole.max_hp(content);
     assert_eq!(w.state.player().max_hp(content), (full * 90 / 100).max(1));
@@ -402,9 +406,9 @@ fn hounds_nose_smells_blood_and_rot() {
     let now = w.state.time;
     let made = |days: u64| {
         let mut stack = Stack::one(bread);
-        stack.died = Some(crate::time::GameTime::from_seconds(
+        stack.set_died(Some(crate::time::GameTime::from_seconds(
             now.seconds() - Duration::hours(24 * days).as_seconds(),
-        ));
+        )));
         stack
     };
     w.player_mut().inventory.clear();

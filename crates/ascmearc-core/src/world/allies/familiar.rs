@@ -42,7 +42,7 @@ use crate::world::{Actor, ActorId, AllySource, CompanionData, World, WorldState}
 impl Actor {
     /// Its familiar data, if it is someone's familiar.
     pub fn familiar(&self) -> Option<&CompanionData> {
-        match &self.ally.as_ref()?.source {
+        match &self.rare().ally.as_ref()?.source {
             AllySource::Familiar(data) => Some(data),
             _ => None,
         }
@@ -137,7 +137,7 @@ impl World {
             }
             // Its grade raised its maximum: it starts whole.
             actor.hp = actor.max_hp(&content);
-            if overworld && let Some(ally) = actor.ally.as_mut() {
+            if overworld && let Some(ally) = actor.rare_held_mut().and_then(|r| r.ally.as_mut()) {
                 ally.retinue = true;
             }
         }

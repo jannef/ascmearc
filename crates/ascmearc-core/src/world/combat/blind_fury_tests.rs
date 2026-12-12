@@ -11,7 +11,7 @@ use crate::world::*;
 /// A berserker who holds Kinbane, alone on the level, raging if `raging`.
 fn kinbane(raging: bool) -> World {
     let mut w = world("berserker");
-    w.player_mut().talents.take("fury_hearted", None);
+    w.player_mut().rare_mut().talents.take("fury_hearted", None);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     if raging {
@@ -47,7 +47,7 @@ fn deer_beside(w: &mut World) -> (ActorId, Dir) {
 fn ally_beside(w: &mut World) -> (ActorId, Dir) {
     run(w, "ally:panther");
     let ally = (w.state.actors.values())
-        .find(|a| a.ally.is_some())
+        .find(|a| a.rare().ally.is_some())
         .expect("an ally");
     let (here, at) = (w.player_pos(), ally.pos);
     let dir = Dir::from_delta(at.x - here.x, at.y - here.y).expect("beside the player");
@@ -114,7 +114,7 @@ fn blind_fury_bashes_an_ally() {
 #[test]
 fn blind_fury_cleaves_an_ally() {
     let mut w = kinbane(true);
-    w.player_mut().free_blows.cleave = true;
+    w.player_mut().rare_mut().free_blows.cleave = true;
     // A kobold of one hit point beside the player, then an ally: the blow kills the kobold,
     // and the cleave falls on the one other beside the player.
     let dir = open_way(&w);
@@ -145,7 +145,7 @@ fn blind_fury_sweeps_an_ally() {
 #[test]
 fn blind_fury_war_cry_frightens_an_ally() {
     let mut w = kinbane(true);
-    w.player_mut().talents.take("war_cry", None);
+    w.player_mut().rare_mut().talents.take("war_cry", None);
     let (ally, _) = ally_beside(&mut w);
     w.perceive(&mut Vec::new());
     // Its nerve fails: a natural 2 on its check.
@@ -187,7 +187,7 @@ fn blind_fury_gatekeeper_strikes_an_ally_stepping_up() {
     // The player's own free blow at one stepping up beside them (Gatekeeper, and Lurk's on the
     // same path, `World::step_up`).
     let mut w = kinbane(true);
-    w.player_mut().free_blows.gatekeeper = true;
+    w.player_mut().rare_mut().free_blows.gatekeeper = true;
     let (ally, _) = ally_beside(&mut w);
     let (near, far) = two_off(&w);
     w.state.actors.get_mut(&ally).expect("the ally").pos = near;
@@ -204,7 +204,7 @@ fn blind_fury_gatekeeper_strikes_an_ally_stepping_up() {
 #[test]
 fn blind_fury_opportunist_strikes_an_ally_stepping_away() {
     let mut w = kinbane(true);
-    w.player_mut().free_blows.opportunist = true;
+    w.player_mut().rare_mut().free_blows.opportunist = true;
     let (ally, _) = ally_beside(&mut w);
     let (_, far) = two_off(&w);
     let mut events = Vec::new();

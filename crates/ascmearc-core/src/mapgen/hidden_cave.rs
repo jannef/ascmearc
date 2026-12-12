@@ -634,7 +634,7 @@ pub(super) fn fill_treasure(
     content: &Content,
     hollows: &mut Hollows,
     (visit, taken): (&Visit, &mut BTreeSet<String>),
-    (pal, plan): (Palette, &LevelPlan),
+    (pal, plan, stamped): (Palette, &LevelPlan, &Grid<bool>),
 ) {
     let Some(treasure) = content.room_effect(hollows.effect).treasure else {
         return;
@@ -655,6 +655,7 @@ pub(super) fn fill_treasure(
             .collect();
         let rng = &mut hollows.rng;
         let hoard = (&traps[..], visit, &mut *taken);
-        super::treasury::lay(template, content, rng, (&room, free, treasure), hoard);
+        let treasure = (&room, free, treasure);
+        super::treasury::lay(template, content, rng, treasure, hoard, stamped);
     }
 }

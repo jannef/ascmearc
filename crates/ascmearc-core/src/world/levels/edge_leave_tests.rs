@@ -102,6 +102,7 @@ fn a_peaceful_creature_at_the_players_side_does_not_hold_them() {
         .actors
         .get_mut(&kobold)
         .expect("the kobold")
+        .rare_mut()
         .faction_override = Some(peaceful);
     assert_ne!(w.stance(player, kobold), Stance::Hostile);
     assert_eq!(act(&mut w, "move:W"), [true]);

@@ -86,14 +86,14 @@ pub struct Death {
     pub place: Arg,
     /// What killed them, if they saw it: a creature type. `None`: something unseen, a status,
     /// or no creature at all (see `cause`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub by: Option<CreatureId>,
     /// The status effect that killed them, if one did (they bled to death).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub of: Option<StatusId>,
     /// What killed them when it was neither a creature's attack nor a status effect: starving,
     /// or choking on a meal, or a trap.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub cause: Option<Cause>,
 }
 
@@ -394,8 +394,8 @@ fn object_phrase(def: &ObjectDef) -> Phrase {
 /// a summoned ally, or one risen from a corpse, berserk too (`corpse_spell.rs`). Such a thief
 /// never steals (`snatch.rs`), or what it took would go with it.
 pub(in crate::world) fn leaves_nothing(actor: &Actor) -> bool {
-    actor.risen.is_some()
-        || (actor.ally.as_ref())
+    actor.rare().risen.is_some()
+        || (actor.rare().ally.as_ref())
             .is_some_and(|a| matches!(a.source, crate::world::AllySource::Summoned { .. }))
 }
 
@@ -1046,7 +1046,7 @@ impl World {
         let level = self.level_of(target);
         // A talent may roll a fumble again (a birth sign's Winner's luck).
         let lucky = (self.state.actors.get(&attacker)).is_some_and(|a| {
-            !a.talents.is_empty() && a.talent_mods(&self.content).offence.reroll_fumble
+            !a.rare().talents.is_empty() && a.talent_mods(&self.content).offence.reroll_fumble
         });
         // What a hit causes besides its damage (a unique weapon's Inflict power).
         let made = profile.as_ref().map_or_else(Vec::new, |p| p.on_hit.clone());
@@ -1231,28 +1231,27 @@ impl World {
 
     /// The player used weapon skill `skill` against an opponent of `level`: a `success` (a hit,
     /// a blow blocked) or not. It earns its marks ([`crate::content::MarkRules`],
-    /// [`World::mark_weapon`]), and a roll they make waits in `news` to be said after the
-    /// attack's own messages: "You feel more skilled with long blades." No numbers.
+    /// [`World::mark_weapon`]), counted at the skill's `worth` (#3358). Nothing is said.
     pub(in crate::world) fn practise(&mut self, skill: WeaponSkillId, success: bool, level: u32) {
         self.practise_at(skill, success, level, 100);
     }
 
-    /// [`World::practise`] for `percent` of the marks (a target dummy's, `dummy.rs`). Returns
-    /// whether the skill rolled.
+    /// [`World::practise`] for `percent` of the marks (a target dummy's, `dummy.rs`).
     pub(in crate::world) fn practise_at(
         &mut self,
         skill: WeaponSkillId,
         success: bool,
         level: u32,
         percent: u32,
-    ) -> bool {
+    ) {
         let content = self.content.clone();
         let table = content.weapon_skills();
         let Some(rules) = table.marks() else {
-            return false;
+            return;
         };
         let me = self.player_mut();
-        let marks = rules.earned(success, level, me.weapon_skills.value(skill));
+        let value = me.weapon_skills.value(skill);
+        let marks = rules.earned(success, level, value);
         let marks = (marks * percent + 50) / 100;
         // The stance: aggressive and frenzy ×1.25.
         let marks = content.stance_def(me.fought_as(&content)).marks(marks);
@@ -1260,7 +1259,10 @@ impl World {
         let marks = (me.talent_mods(&content))
             .offence
             .marks(table.skill(skill).role, marks);
-        marks > 0 && self.mark_weapon(skill, marks)
+        let marks = self.worth_marks(skill, value, marks);
+        if marks > 0 {
+            self.mark_weapon(skill, marks);
+        }
     }
 
     /// The news of the player's weapon skill `risen` (a step gained), and of the weapon abilities
@@ -1459,7 +1461,7 @@ impl World {
                 let (percent, counts) = self.offspring_share(id, percent);
                 self.earn_kill_at(creature, percent);
                 // One that followed the player counts where it came from (`stair_followers.rs`).
-                let home = self.actor_or_fallen(id).and_then(|a| a.home);
+                let home = self.actor_or_fallen(id).and_then(|a| a.rare().home);
                 // Else in the place of the cell it died on (`LevelState::record_at`).
                 let level = home.map_or_else(|| self.place_at(at).to_owned(), String::from);
                 if counts {

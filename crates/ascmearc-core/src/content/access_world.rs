@@ -243,7 +243,7 @@ impl Content {
     /// The hand-made level whose stairs (or hidden location) lead to level `id`, if one does:
     /// where an endless branch's or a way up's first floor climbs out to, however it was reached.
     pub fn way_into(&self, id: &str) -> Option<&str> {
-        let leads = |to: &Option<String>| to.as_deref() == Some(id);
+        let leads = |to: &Option<crate::ident::Ident>| to.as_deref() == Some(id);
         (self.levels.iter())
             .find(|(_, l)| {
                 l.stairs.iter().any(|s| leads(&s.to)) || l.hidden.values().any(|h| leads(&h.to))

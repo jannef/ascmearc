@@ -140,12 +140,7 @@ fn the_classes_that_cast_start_on_the_ladder_and_warriors_do_not() {
 
 /// The marks the player holds in `name` toward its next rank.
 fn marks(w: &World, name: &str) -> u32 {
-    let table = w.content().weapon_skills();
-    (w.state
-        .player()
-        .weapon_skills
-        .progress(table, skill(w, name)))
-    .map_or(0, |(m, _)| m)
+    u32::from(w.state.player().weapon_skills.get(skill(w, name)).marks)
 }
 
 /// The marks a cast earns in a caster style at `value`: a `success` or an attempt, against
@@ -326,7 +321,10 @@ fn a_touch_reaches_the_cell_beside_and_no_farther() {
     let mut w = touch_wizard();
     let content = w.content().clone();
     for school in ["evocation", "necromancy", "conjuration"] {
-        w.player_mut().talents.take("school_focus", Some(school));
+        w.player_mut()
+            .rare_mut()
+            .talents
+            .take("school_focus", Some(school));
     }
     values(&mut w, &[("toucher", 100), ("sniper", 100)]);
     let me = w.state.player();

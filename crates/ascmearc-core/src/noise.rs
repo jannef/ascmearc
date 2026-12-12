@@ -409,7 +409,7 @@ pub fn noise(
     let plain = plain_noise(content, level, actor, burden, act)?;
     if let Act::Attack(_) = act {
         // The thief's Silent tread: quieter attacks.
-        if actor.talents.is_empty() {
+        if actor.rare().talents.is_empty() {
             return Some(plain);
         }
         let percent = actor.talent_mods(content).stealth.attack_noise_percent;
@@ -468,7 +468,7 @@ pub fn plain_noise(
             let footsteps = u32::from(content.creature(actor.creature).footsteps);
             // Its talents may sound the terrain as another (Cold-blooded's quiet wading).
             let sounds_as = |t: TerrainId| {
-                if actor.talents.is_empty() {
+                if actor.rare().talents.is_empty() {
                     return t;
                 }
                 (actor.talent_mods(content).movement.sounds_as.iter())
@@ -586,6 +586,31 @@ pub fn propagate(
     loudness: u16,
     floor: u16,
 ) -> SoundField {
+    spread(level, content, at, loudness, floor, None)
+}
+
+/// [`propagate`] (floor 1) for a reader that wants the loudness at `targets` only: the search
+/// stops once each is final, so the field is exact there and may fall short elsewhere.
+pub(crate) fn propagate_to(
+    level: &LevelState,
+    content: &Content,
+    at: Pos,
+    loudness: u16,
+    targets: &[Pos],
+) -> SoundField {
+    spread(level, content, at, loudness, 1, Some(targets))
+}
+
+/// [`propagate`], stopping early with `until` once each of its cells is final: the loudest
+/// sound left to spread is no louder than any of them, and a step only loses loudness.
+fn spread(
+    level: &LevelState,
+    content: &Content,
+    at: Pos,
+    loudness: u16,
+    floor: u16,
+    until: Option<&[Pos]>,
+) -> SoundField {
     let reach = i32::from(loudness / STEP_LOSS);
     let side = 2 * reach + 1;
     let mut field = SoundField {
@@ -603,9 +628,19 @@ pub fn propagate(
     field.loudness[start] = loudness;
     // Loudest first: Dijkstra over the loudness lost.
     let mut queue = BinaryHeap::from([(loudness, at)]);
+    // The loudness `until` was last checked at: what is popped only grows quieter.
+    let mut checked = u16::MAX;
     while let Some((l, p)) = queue.pop() {
         if l < field.at(p) {
             continue;
+        }
+        if let Some(targets) = until
+            && l < checked
+        {
+            checked = l;
+            if targets.iter().all(|&t| field.at(t) >= l) {
+                break;
+            }
         }
         for dir in Dir::ALL {
             let q = p.step(dir);
@@ -662,9 +697,12 @@ pub(crate) fn hearers(state: &WorldState, content: &Content, noise: Noise) -> Ve
     if listeners.is_empty() {
         return Vec::new();
     }
-    let field = propagate(level, content, noise.at, noise.loudness, 1);
     // The player listening at a door: the sound whose loudest path comes by it.
     let listening = state.listening;
+    let targets: Vec<Pos> = (listeners.iter().map(|&(_, pos)| pos))
+        .chain(listening.map(|door| door.at))
+        .collect();
+    let field = propagate_to(level, content, noise.at, noise.loudness, &targets);
     (listeners.into_iter())
         .filter_map(|(id, pos)| {
             let loudness = field.at(pos);

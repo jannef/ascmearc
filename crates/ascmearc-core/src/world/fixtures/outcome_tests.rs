@@ -169,9 +169,9 @@ const EVEN: &str = "seconds = 60\nkinds = { boon = 10, bane = 10 }\nexhaust = 0\
 /// prayer ends rigged to the first index of the banes' band: whether a bane befell them.
 fn good_player_on_the_banes_share(pious: bool) -> bool {
     let mut w = world_with("neutral", false, Some(EVEN));
-    w.player_mut().alignment = Some(Score::new(500));
+    w.player_mut().rare_mut().alignment = Some(Score::new(500));
     if pious {
-        w.player_mut().talents.take("pious", None);
+        w.player_mut().rare_mut().talents.take("pious", None);
     }
     let table = table(&w);
     let (first_bane, _) = bands(table.kinds)[OutcomeKind::Bane as usize].expect("banes");
@@ -504,9 +504,9 @@ fn a_tithe_never_takes_a_quests_object() {
 fn banes_sicken_wither_hex_and_displace() {
     let mut w = world("neutral", false);
     befall(&mut w, "sickened");
-    assert!(w.state.player().diseases.iter().next().is_some());
+    assert!(w.state.player().rare().diseases.iter().next().is_some());
     befall(&mut w, "withered");
-    assert!(w.state.player().damage.is_damaged());
+    assert!(w.state.player().rare().damage.is_damaged());
     befall(&mut w, "hexed");
     let hexed = w.content.status_id("ill_wished").expect("ill_wished");
     assert!(w.state.player().effects.has(hexed));
@@ -515,7 +515,7 @@ fn banes_sicken_wither_hex_and_displace() {
     assert_ne!(w.player_pos(), from);
     // Restored and cleansed mend what was done.
     befall(&mut w, "restored");
-    assert!(!w.state.player().damage.is_damaged());
+    assert!(!w.state.player().rare().damage.is_damaged());
     befall(&mut w, "cleansed");
     assert!(said(&w, "A sickness leaves you."));
 }
@@ -571,10 +571,10 @@ fn the_altar_bursts_hurting_everyone_near_and_leaves_rubble() {
 #[test]
 fn the_gamble_moves_no_alignment() {
     // A dead god asks nothing: no deed at an old altar, whatever it gave.
-    let score = |w: &World| w.state.player().alignment.map(Score::value);
+    let score = |w: &World| w.state.player().rare().alignment.map(Score::value);
     for _ in 0..3 {
         let mut w = world("neutral", false);
-        w.player_mut().alignment = Some(Score::ZERO);
+        w.player_mut().rare_mut().alignment = Some(Score::ZERO);
         w.apply(&Action::Pray);
         assert_eq!(score(&w), Some(0));
     }

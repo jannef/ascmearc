@@ -162,7 +162,7 @@ fn rolls_survive_a_replay_exactly() {
     let content = content_with(&BOUNTY.replacen("giver = \"godgifu\"", "giver = \"hild\"", 1));
     let mut w = World::new(content, "ceaptun", Some(5)).expect("a run in Cēaptūn");
     let at = (w.state.actors.values())
-        .find(|a| a.npc.as_deref() == Some("hild") && a.level == w.state.current_level)
+        .find(|a| a.rare().npc.as_deref() == Some("hild") && a.level == w.state.current_level)
         .map(|a| a.pos.step(Dir::NW))
         .expect("Hild in Cēaptūn");
     let mut replay = Replay::new(&w);
@@ -593,7 +593,10 @@ fn sworn_foe_hits_its_kind_surer_and_harder() {
     let (kobold, rat) = (first(&w, "kobold_archer"), first(&w, "rat"));
     let profile = w.state.player().melee(&content);
     assert_eq!(w.favoured(player, kobold, profile.clone()), profile);
-    w.player_mut().talents.take("sworn_foe", Some("kobold"));
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("sworn_foe", Some("kobold"));
     let sworn = w.favoured(player, kobold, profile.clone());
     assert_eq!(
         (sworn.to_hit, sworn.bonus),

@@ -146,7 +146,7 @@ impl World {
                 Some(SongCost::Resource(cost)) => Some(cost.resource),
                 _ => None,
             })
-            .filter(|&r| me.resources.get(r).is_none())
+            .filter(|&r| me.rare().resources.get(r).is_none())
             .collect();
         if !pools.is_empty() {
             hold(&content, self.player_mut(), &pools, level);

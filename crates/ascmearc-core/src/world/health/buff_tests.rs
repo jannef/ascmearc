@@ -432,7 +432,7 @@ fn a_status_blocking_hold_back_refuses_vigour() {
 #[test]
 fn raging_still_war_cries() {
     let mut w = world(ALONE);
-    w.player_mut().talents.take("war_cry", None);
+    w.player_mut().rare_mut().talents.take("war_cry", None);
     run(&mut w, "resource:rage");
     let out = run(&mut w, "use:war_cry").remove(0);
     assert!(out.took_turn, "{}", last_message(&w));

@@ -75,7 +75,7 @@ fn heirloom_weapon(race: &str) -> String {
 fn the_heritage_talents_are_only_for_creation() {
     let world =
         start("human,male,warrior", &["family_wealth", "fathers_sword"], 1).expect("starts");
-    let talents = &world.state().player().talents;
+    let talents = &world.state().player().rare().talents;
     assert!(talents.has("family_wealth") && talents.has("fathers_sword"));
     // Father's sword needs Family wealth.
     let err = start("human,male,warrior", &["fathers_sword"], 1).expect_err("needs Family wealth");
@@ -103,7 +103,7 @@ fn the_heritage_talents_are_only_for_creation() {
         said,
         "You cannot take Family wealth: you need to be a new character."
     );
-    assert!(!world.state().player().talents.has("family_wealth"));
+    assert!(!world.state().player().rare().talents.has("family_wealth"));
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn the_aristocrat_is_born_to_family_wealth() {
     // Their class gives it at level 1 (#1404), handed down as the run begins: the kit's 255 gold
     // and at most 450 more, two or three gems beside the kit's one, kitted or not.
     let world = start("human,male,aristocrat", &[], 4).expect("starts");
-    assert!(world.state().player().talents.has("family_wealth"));
+    assert!(world.state().player().rare().talents.has("family_wealth"));
     assert_eq!(gold(&world), 705);
     assert!((3..=4).contains(&gems(&world)), "{}", gems(&world));
     // Never their pick (it is theirs), but Father's sword is open to their first.
@@ -146,7 +146,7 @@ fn the_aristocrat_is_born_to_family_wealth() {
     assert!(err.to_string().contains("Family wealth"), "{err}");
     let world = start("human,male,aristocrat", &["fathers_sword"], 4).expect("starts");
     let player = world.state().player();
-    assert!(player.talents.has("fathers_sword"));
+    assert!(player.rare().talents.has("fathers_sword"));
     let sword = CONTENT
         .object_id(&heirloom_weapon("human"))
         .expect("a weapon");

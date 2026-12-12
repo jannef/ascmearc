@@ -141,10 +141,10 @@ impl RulesFile for SealRules {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Seals {
     /// Every gate, shut or open, with its mark and its inner side.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub gates: BTreeMap<Pos, SealGate>,
     /// Every stone, with its mark and whether it has been struck.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub stones: BTreeMap<Pos, SealStone>,
 }
 
@@ -181,7 +181,7 @@ impl SealGate {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SealStone {
     pub mark: String,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub struck: bool,
 }
 

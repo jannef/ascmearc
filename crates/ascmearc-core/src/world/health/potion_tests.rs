@@ -109,9 +109,12 @@ fn an_antidote_cures_poison_and_cure_disease_every_disease() {
     let player = w.state.player;
     let rot = w.content.disease_id("filth_fever").expect("filth fever");
     assert!(w.infect(player, rot, None));
-    assert!(!w.state.player().diseases.is_empty());
+    assert!(!w.state.player().rare().diseases.is_empty());
     run(&mut w, "eat:a");
-    assert!(w.state.player().diseases.is_empty(), "every disease ends");
+    assert!(
+        w.state.player().rare().diseases.is_empty(),
+        "every disease ends"
+    );
 }
 
 #[test]
@@ -134,7 +137,7 @@ fn a_murky_draught_sickens_and_gives_no_marks() {
     assert!(has(&w, "poisoned"));
     let lines = said(&w);
     assert!(lines.iter().any(|m| m == "You feel sick."), "{lines:?}");
-    let marks = w.state.player().stat_marks;
+    let marks = w.state.player().rare().stat_marks;
     assert!(crate::stats::Stat::ALL.iter().all(|&s| marks[s] == 0));
 }
 
@@ -142,7 +145,7 @@ fn a_murky_draught_sickens_and_gives_no_marks() {
 fn a_potion_gives_its_marks_by_count() {
     let mut w = world("[\"potion_of_healing\", \"potion_of_mana\", \"potion_of_greater_healing\"]");
     run(&mut w, "eat:a");
-    let marks = |w: &World| w.state.player().stat_marks;
+    let marks = |w: &World| w.state.player().rare().stat_marks;
     assert_eq!(marks(&w)[crate::stats::Stat::Toughness], 15);
     run(&mut w, "eat:a");
     assert_eq!(marks(&w)[crate::stats::Stat::Willpower], 15);
@@ -280,7 +283,10 @@ fn thrifty_drinker_keeps_potions_by_its_chance_and_draws_only_when_held() {
         &[("data/talents/thrifty_drinker.toml", sure)],
     );
     let mut w = World::new(content, "potion_hall", Some(7)).expect("world");
-    w.player_mut().talents.take("thrifty_drinker", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("thrifty_drinker", None);
     run(&mut w, "eat:a");
     assert_eq!(count(&w, "potion_of_antidote"), 3);
     assert!(

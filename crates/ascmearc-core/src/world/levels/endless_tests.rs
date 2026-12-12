@@ -404,7 +404,7 @@ fn a_hostile_beside_follows_down_and_up_and_the_floors_left_are_gone() {
     assert_eq!(kobold.level, floor(2), "it came down");
     assert_eq!(kobold.pos.chebyshev(me), 1, "and stands beside the player");
     assert_eq!(floors(&w), vec![&floor(2)], "floor 1 is forgotten");
-    assert_eq!(kobold.home.as_deref(), Some(floor(1).as_str()));
+    assert_eq!(kobold.rare().home.as_deref(), Some(floor(1).as_str()));
     w.state.check().expect("consistent");
     // The kobold is beside them still: it comes up too, and floor 2 goes.
     let me = w.player_pos();
@@ -514,7 +514,7 @@ fn many_stair_uses_with_a_follower_keep_the_state_consistent() {
 fn the_dump_and_every_other_branch_are_as_they_were() {
     // A run that never goes there keeps no state of it.
     let w = World::new(CONTENT.clone(), "ascmearc", Some(1)).expect("world");
-    assert!(w.state.endless.is_empty());
+    assert_eq!(w.state.endless, Default::default());
     // The location shows no danger of its own, and a dump of the floor reads.
     let w = start(13);
     let text = dump::layer_rows(&w, Layer::Truth).join("\n");

@@ -38,7 +38,7 @@ fn side(w: &World, npc: &str) -> Option<Side> {
 /// The actor of unique character `npc`, on any level.
 fn wizard(w: &World, npc: &str) -> Option<ActorId> {
     (w.state.actors.values())
-        .find(|a| a.npc.as_deref() == Some(npc))
+        .find(|a| a.rare().npc.as_deref() == Some(npc))
         .map(|a| a.id)
 }
 
@@ -253,7 +253,7 @@ fn taking_a_side_turns_every_other_wizard_at_once() {
     // The giver, on a level already made, turns at once, there.
     let scholar = wizard(&w, "scholar").expect("him");
     let feud = w.content().factions().id("feuding_wizards");
-    assert_eq!(w.state.actors[&scholar].faction_override, feud);
+    assert_eq!(w.state.actors[&scholar].rare().faction_override, feud);
     assert!(hostile(&w, "scholar"));
     // The maker's top is made now, its wizard hostile, yet he parleys first.
     assert!(wizard(&w, "maker").is_none());

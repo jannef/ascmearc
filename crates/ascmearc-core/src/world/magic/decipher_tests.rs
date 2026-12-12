@@ -68,7 +68,13 @@ fn train(w: &mut World, id: &str, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = value {
-        all.push((skill, Trained { value, marks: 0 }));
+        all.push((
+            skill,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -81,7 +87,7 @@ fn carried(w: &World, object: &str) -> u32 {
         .sum()
 }
 
-fn marks(w: &World, id: &str) -> u32 {
+fn marks(w: &World, id: &str) -> u8 {
     let skill = w.content.skill_id(id).expect("a skill");
     (w.state.player().skills.get(skill)).map_or(0, |t| t.marks)
 }
@@ -188,7 +194,7 @@ fn a_refusal_comes_first_with_no_draw_and_no_mark() {
 /// [`world`] with a scroll of restoration by `reader`, a point of Strength damaged.
 fn hurt(reader: Reader) -> World {
     let mut w = world(RESTORATION, reader, 0);
-    w.player_mut().damage.take(Stat::Strength, 1, 10);
+    w.player_mut().rare_mut().damage.take(Stat::Strength, 1, 10);
     w
 }
 
@@ -208,7 +214,7 @@ fn untrained_a_scroll_with_no_spell_is_a_check_whose_failure_mends_nothing() {
     assert!(said(&w, SWIMS));
     assert!(out[0].took_turn);
     assert_eq!(carried(&w, "scroll_of_restoration"), 1);
-    assert!(w.state.player().damage.is_damaged());
+    assert!(w.state.player().rare().damage.is_damaged());
 }
 
 #[test]

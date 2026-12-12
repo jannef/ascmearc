@@ -46,8 +46,8 @@ fn world() -> World {
     let mut w = World::new(content, "test_dark", None).expect("world");
     let content = w.content.clone();
     let me = w.player_mut();
-    me.alignment = Some(Score::new(-150));
-    me.faith = content.faiths().id("dark");
+    me.rare_mut().alignment = Some(Score::new(-150));
+    me.rare_mut().faith = content.faiths().id("dark");
     me.hp = me.max_hp(&content);
     me.mana_base = 20;
     me.mana = 20;
@@ -60,7 +60,7 @@ fn world() -> World {
 /// The player turned to the Mynster: the holy face answers them.
 fn holy(w: &mut World) {
     let mynster = w.content().faiths().id("mynster").expect("the Mynster");
-    w.player_mut().faith = Some(mynster);
+    w.player_mut().rare_mut().faith = Some(mynster);
     (w.state.progress.piety).insert(mynster, crate::piety::Piety::new(1500));
 }
 
@@ -91,7 +91,10 @@ fn sicken(w: &mut World, id: &str) -> crate::content::DiseaseId {
     let player = w.state.player;
     assert!(w.infect(player, disease, None));
     let me = w.player_mut();
-    me.diseases.get_mut(disease).expect("caught").shown = true;
+    me.rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(disease))
+        .expect("caught")
+        .shown = true;
     disease
 }
 
@@ -103,17 +106,17 @@ fn the_plague_passes_to_the_nearest_creature_seen() {
     let player = w.state.player;
     assert!(w.infect(player, shakes, None), "a brewing one goes too");
     run(&mut w, "pray");
-    assert!(w.state.player().diseases.is_empty());
+    assert!(w.state.player().rare().diseases.is_empty());
     assert!(said(&w, "You whisper to the dark."));
     assert!(said(&w, "The sickness leaves you, and finds another."));
     let k = &w.state.actors[&at(&w, K)];
-    assert!(k.diseases.has(fever) && k.diseases.has(shakes));
+    assert!(k.rare().diseases.has(fever) && k.rare().diseases.has(shakes));
     assert!(
-        !k.diseases.get(fever).expect("caught").shown,
+        !k.rare().diseases.get(fever).expect("caught").shown,
         "it incubates"
     );
     assert!(
-        !w.state.actors[&at(&w, J)].diseases.has(fever),
+        !w.state.actors[&at(&w, J)].rare().diseases.has(fever),
         "the nearest only"
     );
 }
@@ -125,7 +128,7 @@ fn the_holy_face_passes_nothing_on() {
     let fever = sicken(&mut w, "filth_fever");
     run(&mut w, "afflict:poisoned*3 pray");
     assert!(said(&w, "The sickness leaves you."));
-    assert!(!w.state.actors[&at(&w, K)].diseases.has(fever));
+    assert!(!w.state.actors[&at(&w, K)].rare().diseases.has(fever));
     w.state.progress.prayer = None;
     run(&mut w, "pray");
     assert_eq!(degrees(&w, at(&w, K), "poisoned"), 0);
@@ -188,13 +191,20 @@ fn the_dark_feeds_to_the_brim() {
     let mut w = world();
     let hunger = w.content.hunger().expect("hunger").states;
     w.player_mut()
+        .rare_mut()
         .satiation
         .as_mut()
         .expect("hungers")
         .nutrition = hunger.hungry;
     run(&mut w, "pray");
     assert!(said(&w, "You feel glutted."));
-    let fed = w.state.player().satiation.expect("hungers").nutrition;
+    let fed = w
+        .state
+        .player()
+        .rare()
+        .satiation
+        .expect("hungers")
+        .nutrition;
     // One short of Bloated, less what the prayer's own time digested.
     assert!(fed < hunger.bloated && fed > hunger.satiated, "{fed}");
 }

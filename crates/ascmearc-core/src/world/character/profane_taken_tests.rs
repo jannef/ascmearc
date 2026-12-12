@@ -41,7 +41,7 @@ fn receive_up_to(w: &mut World, n: usize) {
 /// The profane gifts the player holds now.
 fn held(w: &World) -> Vec<TalentId> {
     let content = w.content.clone();
-    (w.state.player().boons.iter())
+    (w.state.player().rare().boons.iter())
         .filter_map(|b| content.talents().id(&b.id))
         .filter(|&t| content.profane().gift(t).is_some())
         .collect()
@@ -83,7 +83,7 @@ fn the_thirteenth_gift_ends_the_character() {
         "Taken by the Profane"
     );
     // The gift itself took before the end.
-    assert!(w.state.player().boons.iter().any(|b| b.id == last));
+    assert!(w.state.player().rare().boons.iter().any(|b| b.id == last));
 }
 
 #[test]

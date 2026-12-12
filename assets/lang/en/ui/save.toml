@@ -15,6 +15,11 @@ text = "Could not resume: {error:bare}. The old save was kept as {file:bare}."
 [could_not_resume_left]
 text = "Could not resume: {error:bare}. The old save was left in place."
 
+# A save that cannot be read (cut short, or its bytes changed), said as the `error` of
+# `could_not_resume_kept` or `could_not_resume_left`.
+[damaged]
+text = "the save file is damaged"
+
 [game_saved]
 text = "Game saved."
 

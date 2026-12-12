@@ -76,7 +76,7 @@ fn run(world: &mut World, actions: &str) {
 }
 
 fn marks(world: &World) -> PerStat<i32> {
-    world.state.player().stat_marks
+    world.state.player().rare().stat_marks
 }
 
 /// The marks `f` earned, stat by stat.
@@ -257,7 +257,7 @@ fn hauling_a_heavy_stack_trains_strength_once() {
 fn acting_while_hungry_trains_toughness_and_waiting_or_weakness_does_not() {
     let mut w = yard();
     let feed = |w: &mut World, n| {
-        w.player_mut().satiation = Some(crate::hunger::Satiation::new(n));
+        w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
     };
     feed(&mut w, 1000);
     assert_eq!(w.player_hunger(), Some(crate::hunger::Hunger::Hungry));
@@ -465,7 +465,7 @@ fn the_first_chat_with_someone_trains_presence_twice_and_later_ones_once() {
     let player = w.state.player;
     // Someone who will talk, beside the player.
     let npc = (w.state.actors.values())
-        .find(|a| a.id != player && a.npc.is_some() && a.level == w.state.player().level)
+        .find(|a| a.id != player && a.rare().npc.is_some() && a.level == w.state.player().level)
         .map(|a| a.id)
         .expect("someone to talk to");
     let at = w.state.actors[&player].pos.step(Dir::E);
@@ -482,7 +482,7 @@ fn the_first_chat_with_the_business_partner_trains_presence_twice() {
     plain_marks(&mut w);
     let player = w.state.player;
     let wulfrun = (w.state.actors.values())
-        .find(|a| a.npc.as_deref() == Some("wulfrun"))
+        .find(|a| a.rare().npc.as_deref() == Some("wulfrun"))
         .map(|a| a.id)
         .expect("Factor Wulfrun");
     let at = w.state.actors[&player].pos.step(Dir::E);
@@ -497,7 +497,7 @@ fn inspiring_song_trains_presence() {
     crate::world::combat::vitals_tests::train(&mut w, "music", 10);
     run(&mut w, "wait");
     let pool = w.content().resource_id("inspiration").expect("inspiration");
-    w.player_mut().resources.set(pool, 3);
+    w.player_mut().rare_mut().resources.set(pool, 3);
     let got = earned(&mut w, |w| run(w, "sing:inspire"));
     assert_eq!(got[Stat::Presence], 1, "{:#?}", w.messages());
 }

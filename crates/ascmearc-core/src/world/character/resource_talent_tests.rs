@@ -44,19 +44,19 @@ fn id(name: &str) -> ResourceId {
 }
 
 fn held(w: &World, name: &str) -> Option<u16> {
-    (w.state.player().resources.get(id(name))).map(|p| p.value)
+    (w.state.player().rare().resources.get(id(name))).map(|p| p.value)
 }
 
 /// The player takes talent `id`, without a level to pick it at.
 fn give(w: &mut World, talent: &str) {
     assert!(CONTENT.talents().id(talent).is_some(), "{talent}");
-    w.player_mut().talents.take(talent, None);
+    w.player_mut().rare_mut().talents.take(talent, None);
 }
 
 /// A twin of `w` without its talents.
 fn plain(w: &World) -> World {
     let mut twin = World::from_state(CONTENT.clone(), w.state().clone()).expect("restores");
-    twin.player_mut().talents = Default::default();
+    twin.player_mut().rare_mut().talents = Default::default();
     twin
 }
 
@@ -115,7 +115,7 @@ fn the_resource_talents_need_their_class_and_level() {
             free: 0,
         });
         run(&mut w, &format!("talent:{talent}"));
-        w.state.player().talents.holds(talent, None)
+        w.state.player().rare().talents.holds(talent, None)
     };
     assert!(pick("human,male,berserker", 6, "battle_trance"));
     assert!(

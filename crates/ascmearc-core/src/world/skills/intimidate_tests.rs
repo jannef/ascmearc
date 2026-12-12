@@ -34,13 +34,6 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         creature,
         pos: at,
         patrol: None,
-        npc: None,
-        faction_override: None,
-        summoner: None,
-        ally: None,
-        risen: None,
-        alignment_override: None,
-        faith: None,
         inventory: Vec::new(),
         equipment: Default::default(),
         stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
@@ -51,6 +44,17 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         hp_base: 50,
         hp: 50,
         level: w.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            faction_override: None,
+            summoner: None,
+            ally: None,
+            risen: None,
+            alignment_override: None,
+            faith: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     w.state.actors.insert(id, actor);
@@ -65,7 +69,13 @@ fn intimidate_at(w: &mut World, value: Option<u16>) {
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
     if let Some(value) = value {
-        all.push((intimidate, Trained { value, marks: 0 }));
+        all.push((
+            intimidate,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -165,12 +175,14 @@ fn refusals_take_no_time_and_no_draw() {
         .actors
         .get_mut(&kobold)
         .expect("there")
+        .rare_mut()
         .faction_override = Some(peaceful);
     refused(&mut w, at, "The kobold is no foe of yours.");
     w.state
         .actors
         .get_mut(&kobold)
         .expect("there")
+        .rare_mut()
         .faction_override = None;
     intimidate_at(&mut w, None);
     refused(&mut w, at, "You do not know how to intimidate.");

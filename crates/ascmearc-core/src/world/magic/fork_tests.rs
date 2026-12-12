@@ -38,7 +38,7 @@ fn wizard_with(content: Arc<Content>, staff: bool) -> World {
     let mut w = world_with(content.clone(), "wizard");
     reach(&mut w, 18);
     crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
-    w.player_mut().talents.forget("frugal_caster");
+    w.player_mut().rare_mut().talents.forget("frugal_caster");
     let stack = if staff {
         content.unique("twifeald").expect("Twifeald").stack.clone()
     } else {

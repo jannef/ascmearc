@@ -133,13 +133,6 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
         creature,
         pos: at,
         patrol: None,
-        npc: None,
-        faction_override: None,
-        summoner: None,
-        ally: None,
-        risen: None,
-        alignment_override: None,
-        faith: None,
         grade: 0,
         inventory: Vec::new(),
         equipment: Default::default(),
@@ -150,6 +143,17 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
         hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            faction_override: None,
+            summoner: None,
+            ally: None,
+            risen: None,
+            alignment_override: None,
+            faith: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     world.state.actors.insert(id, actor);
@@ -248,7 +252,7 @@ fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
     for (class, spell) in [("wizard", "burning_hands"), ("witch", "grave_breath")] {
         for seed in 0..12 {
             let mut w = world(class);
-            w.player_mut().talents.take(spell, None);
+            w.player_mut().rare_mut().talents.take(spell, None);
             w.state.seed = seed;
             let id = w.content().spell_id(spell).expect("the spell");
             assert!(w.state.player().knows_spell(w.content(), id), "{class}");
@@ -407,10 +411,10 @@ fn remove_disease_ends_diseases_and_poison() {
     assert_eq!(last(&w), "There is nothing to cure.");
     assert_eq!(w.state.player().mana, 40);
     run(&mut w, "infect:the_shakes afflict:poisoned*2");
-    assert!(!w.state.player().diseases.is_empty());
+    assert!(!w.state.player().rare().diseases.is_empty());
     run(&mut w, "use:remove_disease");
     let me = w.state.player();
-    assert!(me.diseases.is_empty());
+    assert!(me.rare().diseases.is_empty());
     assert!(!suffers(&w, w.state.player, "poisoned"));
     assert_eq!(w.state.player().mana, 29, "level 11's 11");
     assert!(said(&w).contains(&"A cleansing warmth runs through you.".to_string()));
@@ -421,7 +425,10 @@ fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
     let mut w = world("witch");
     reach(&mut w, 32);
     // Frugal caster, which `levelup:auto` took with the witch's bonus picks before #2807.
-    w.player_mut().talents.take("frugal_caster", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("frugal_caster", None);
     let near = kobold(&mut w, 3, 50);
     let here = w.player_pos();
     let cell = |dx: i32| Pos::new(here.x + dx, here.y);
@@ -452,7 +459,7 @@ fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
     assert!(suffers(&w, near, "weakened"), "{:?}", said(&w));
     cast(&mut w, "curse_of_sloth", cell(3));
     assert!(suffers(&w, near, "sluggish"));
-    assert!(w.state.player().talents.has("frugal_caster"));
+    assert!(w.state.player().rare().talents.has("frugal_caster"));
     // Level 3 at the floor, 4 each, less Frugal caster's fifth (`levelup:auto` took it).
     assert_eq!(w.state.player().mana, 31, "3 each");
     // Presence 14 (+2): one degree more of each hex, so it lasts twice as long.
@@ -480,7 +487,7 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     w.player_mut().spells.insert(sp("arcane_bolt"), 1);
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
-    w.player_mut().talents.forget("frugal_caster");
+    w.player_mut().rare_mut().talents.forget("frugal_caster");
     let target = kobold(&mut w, 2, 500);
     let here = w.player_pos();
     let at = Pos::new(here.x + 2, here.y);
@@ -496,13 +503,16 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     // Fireball, learned, at 40: a burst.
     reach(&mut w, 40);
     // Frugal caster, which `levelup:auto` took with the wizard's bonus picks before #2807.
-    w.player_mut().talents.take("frugal_caster", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("frugal_caster", None);
     w.player_mut().spells.insert(sp("fireball"), 1);
     let far = Pos::new(here.x + 2, here.y);
     let before = w.state.actors[&target].hp;
     w.apply(&Action::Cast("fireball".into(), Some(far)));
     assert!(w.state.actors[&target].hp < before);
-    assert!(w.state.player().talents.has("frugal_caster"));
+    assert!(w.state.player().rare().talents.has("frugal_caster"));
     // Level 11 × 2.4 for a burst of radius 2 (26), less Frugal caster's fifth (21).
     assert_eq!(w.state.player().mana, 19);
 }
@@ -576,7 +586,15 @@ fn a_call_of_the_wild_says_so_and_brings_a_wolf_for_a_while() {
     );
     assert_eq!(last(&w), "A wolf comes to your call.");
     assert_eq!(of_kind(&w, "wolf"), 1);
-    assert!(pack(&w)[0].ally.as_ref().expect("an ally").until.is_some());
+    assert!(
+        pack(&w)[0]
+            .rare()
+            .ally
+            .as_ref()
+            .expect("an ally")
+            .until
+            .is_some()
+    );
 }
 
 #[test]
@@ -646,7 +664,10 @@ fn blight_poisons_everyone_it_reaches() {
     let mut w = world("witch");
     reach(&mut w, 40);
     // Frugal caster, which `levelup:auto` took with the witch's bonus picks before #2807.
-    w.player_mut().talents.take("frugal_caster", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("frugal_caster", None);
     let target = kobold(&mut w, 3, 500);
     let here = w.player_pos();
     w.apply(&Action::Cast(
@@ -654,7 +675,7 @@ fn blight_poisons_everyone_it_reaches() {
         Some(Pos::new(here.x + 3, here.y)),
     ));
     assert!(suffers(&w, target, "poisoned"));
-    assert!(w.state.player().talents.has("frugal_caster"));
+    assert!(w.state.player().rare().talents.has("frugal_caster"));
     // Level 7 × 2.4 (17), less Frugal caster's fifth.
     assert_eq!(w.state.player().mana, 26, "14");
 }
@@ -691,7 +712,10 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
     reach(&mut w, 12);
     let content = w.content().clone();
     w.player_mut().spells.insert(sp("remove_disease"), 1);
-    w.player_mut().talents.take("frugal_caster", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("frugal_caster", None);
     let cleanse = content
         .class_spell(sp("remove_disease"))
         .expect("remove disease");
@@ -713,7 +737,7 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
 #[test]
 fn the_hags_bargain_costs_presence_for_good() {
     let mut w = world("witch");
-    w.player_mut().talents.take("hags_bargain", None);
+    w.player_mut().rare_mut().talents.take("hags_bargain", None);
     let player = w.state.player;
     let presence = w.state.player().stats.score(Stat::Presence);
     let mut events = Vec::new();
@@ -730,7 +754,7 @@ fn the_hags_bargain_costs_presence_for_good() {
 #[test]
 fn poison_lore_hurts_the_poisoned_more() {
     let mut w = world("witch");
-    w.player_mut().talents.take("poison_lore", None);
+    w.player_mut().rare_mut().talents.take("poison_lore", None);
     let target = kobold(&mut w, 1, 500);
     let player = w.state.player;
     let hit = crate::combat::Blow::plain(5, None);

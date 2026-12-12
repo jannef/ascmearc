@@ -256,6 +256,16 @@ pub(super) fn glow(p: &GlowParams, top: u32) -> Packed {
         .end(8)
 }
 
+/// `SightParams` in `bloom.wgsl`: the LOS mask's place, the map console's (`p`).
+pub(super) fn sight(p: &ConsoleParams) -> Packed {
+    Block::default()
+        .vec2("clip_min", p.clip_min)
+        .vec2("clip_max", p.clip_max)
+        .vec2("origin", p.origin)
+        .vec2("cell_size", p.cell_size)
+        .end(8)
+}
+
 /// `TintParams` in `tint.wgsl`. A flat tint's factor is `ends` [1, 1], exactly 1 anywhere.
 pub(super) fn tint(t: &Tint) -> Packed {
     let flat = Falloff {

@@ -70,6 +70,7 @@ pub(super) fn lay(
                     let level = super::place::Level {
                         level: template,
                         content,
+                        stamped,
                     };
                     let may = |q: Pos| {
                         cells.contains(&q) && fits(template, content, pal, &claimed, leaving, q)

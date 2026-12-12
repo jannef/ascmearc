@@ -306,9 +306,9 @@ frame's presses); then the warnings held since the start are logged
 5. what the input asked, as plain calls on the client's own state: a changed setting's
    language is shown (`settings::apply_language`), the frame's actions are applied to the run
    (`game::apply_queued`), the save commands are acted on (`save::Saving::commands`: Save and
-   quit, the dev snapshots), the autosave writes if it is due (`Saving::autosave`), and on the
-   web the run is parked for the page's listeners (`Saving::park`); then the screens follow the
-   run (`Client::follow`: the open ones read it again, `screens::refresh`; then what it opens,
+   quit, the dev snapshots), and the autosave writes if it is due (`Saving::autosave`); then
+   the screens follow the run (`Client::follow`: the open ones read it again,
+   `screens::refresh`; then what it opens,
    in this order: the story as a run begins, the dialogue, what was identified, the death
    screen, an encounter's question, a parting's, the level-up screen; and the message line
    waits at `--more--`, `more::wait`);
@@ -324,9 +324,11 @@ frame's presses); then the warnings held since the start are logged
 8. the `Frame` is given, with `quit` if this was the last.
 
 **What saves outside a frame.** The web build saves when the page is hidden or closed, and a
-hidden page runs no frames: after each turn `save::Saving::park` (step 5 of the frame) parks
-a copy of the state, and a `visibilitychange`/`pagehide` listener writes it (`storage.rs`,
-`docs/dev/saves.md`; `Saving::new` installs the listeners when the client starts). The listener, the reload, and the keymap's file picker are
+hidden page runs no frames: the page's start (`page.rs`) keeps the client in an
+`Rc<RefCell<_>>` shared by the host and a `visibilitychange`/`pagehide` listener, which calls
+`Client::on_page_hidden` between frames, and that saves the run as it stands (`storage.rs`,
+`docs/dev/saves.md`). The page's events never come inside a frame, so the listener's borrow
+is free. The listener, the reload, and the keymap's file picker are
 `web-sys`, the client's own, and no host's business.
 
 **How the process ends.** On `Frame::quit`, after the frame that saved: the player's quit, the
@@ -365,7 +367,7 @@ and what the screens that follow the run remember of it; the map's presentation
 (`render::console::Console`) and what the UI's draw remembers of what it drew (`ui::Drawn`);
 and what the rendering keeps (`Client::rendering`, "The rendering's state", below). Each
 step over them is a plain function or method that `Client::frame` calls with the fields
-it needs (`game::apply_queued`, `Saving::commands`, `Saving::autosave`, `Saving::park`,
+it needs (`game::apply_queued`, `Saving::commands`, `Saving::autosave`,
 `Saving::on_quit`, `settings::apply_language`, `Persisted::persist`, `Rendering::layout`,
 `Rendering::compose`; the input's, the screens', and the UI's draw are the methods of
 `crates/ascmearc/src/client/steps.rs`), and what a step remembers from frame to frame is a
@@ -514,7 +516,10 @@ host").
   size)` draws what was last taken. What a frame carries only when it changed is kept
   (`renderer/store.rs`): a texture is written in place, or made anew when its size changed
   (and the bind groups that name it with it); the free glyphs' instance buffer and the glow's
-  vertex buffer grow; the glow alone has an index buffer. A uniform keeps the bytes it was last
+  vertex buffer grow, and the free glyphs' shrinks to fit again when its use stays at most a
+  quarter of its size for 300 frames (`store.rs::SHRINK_AFTER`: the title's ~14,500 dabs
+  against a run's tens, #3335; a copy on the GPU, so a frame that sends no list keeps its
+  glyphs); the glow alone has an index buffer. A uniform keeps the bytes it was last
   given and skips a write of the same bytes (`store.rs::Uniform`): most parameters are the same
   from frame to frame.
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
@@ -640,6 +645,17 @@ host").
   frame with nothing overbright is the same picture with bloom and without (tested). The
   numbers are the look, and the owner reviews it (the goldens hold it). It is the costliest
   thing in a frame (`docs/perf.md`).
+- **The LOS mask** (`renderer/sight.wgsl`; #2544, `docs/design/gpu-visual-light.md` §9 slice
+  2; the owner: only cells in sight get the visual effects, applied after anything that blurs):
+  a map cell is in sight where the map's light flags (`Frame::light`, with its one-cell
+  margin) have `LIT` (1) or `MARKED` (32: out of sight, but a running spell effect or a burning
+  missile was seen over it this frame, `render/lighting.rs::VisualLight::mark`). Bloom's halos
+  are added in the screen pass only over the cells in sight and off the map console's clip
+  (`halo_shown`: a third bind group, `pipelines::SIGHT_ENTRIES`, the map console's place
+  and the flags), read where the warp moves the picture; a hard edge, last. The console draws
+  no glow byte and no heat haze over a cell out of sight, and the glow layer no halo or glint
+  over one. A map without light (a 1×1 flags texture: the UI, a frame before the first light)
+  is masked nowhere. GPU tests in `renderer/sight_tests.rs`.
 - **Eye adaptation** (`renderer/exposure.rs`; #2257, the owner's idea): when something very
   bright appears (a lightning bolt, a fireball), the rest of the screen dims hard and briefly,
   as eyes adapt, so the flash pops against a dark world, and the world comes back as the eyes

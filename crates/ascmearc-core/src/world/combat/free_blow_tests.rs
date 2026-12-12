@@ -169,7 +169,11 @@ fn content_with(map: &str, light: u8) -> Arc<Content> {
         ("data/creatures.toml", CREATURES),
         ("data/objects.toml", OBJECTS),
         ("data/slots.toml", SLOTS),
-        ("data/weapon_skills.toml", WEAPON_SKILLS),
+        // Marks worth whole, so a blow's marks are its earned marks (#3358).
+        (
+            "data/weapon_skills.toml",
+            &crate::test_support::whole_worth_text(WEAPON_SKILLS),
+        ),
         ("data/stances.toml", STANCES),
         (
             "data/materials.toml",
@@ -215,7 +219,13 @@ fn arm(w: &mut World, object: &str) {
 
 /// Switches actor `id`'s free blows as `set` does.
 fn switch(w: &mut World, id: ActorId, set: impl FnOnce(&mut FreeBlows)) {
-    set(&mut w.state.actors.get_mut(&id).expect("the actor").free_blows);
+    set(&mut w
+        .state
+        .actors
+        .get_mut(&id)
+        .expect("the actor")
+        .rare_mut()
+        .free_blows);
 }
 
 /// Who stands at (`x`, `y`).
@@ -648,20 +658,11 @@ fn the_switches_are_hashed_state() {
 }
 
 #[test]
-fn switches_are_not_written_when_off() {
-    // Old saves and hashes stand.
-    let w = world("#####\n#.@c#\n#####\n");
-    let json = serde_json::to_string(w.state.player()).expect("json");
-    assert!(!json.contains("free_blows"), "{json}");
-}
-
-#[test]
 fn a_switch_on_round_trips() {
     let mut w = world("#####\n#.@c#\n#####\n");
     let player = w.player_id();
     switch(&mut w, player, |f| f.riposte = true);
     let json = serde_json::to_string(w.state.player()).expect("json");
-    assert!(json.contains(r#""free_blows":{"riposte":true}"#), "{json}");
     let back: Actor = serde_json::from_str(&json).expect("an actor");
-    assert_eq!(back.free_blows, w.state.player().free_blows);
+    assert_eq!(back.rare().free_blows, w.state.player().rare().free_blows);
 }

@@ -74,7 +74,7 @@ pub(crate) const PROFANE_RISEN: &str = "profane_risen";
 fn rising_sources(actor: &crate::world::Actor, content: &Content) -> (bool, bool) {
     let book = content.talents();
     let (mut sign, mut profane) = (false, false);
-    for taken in actor.talents.iter() {
+    for taken in actor.rare().talents.iter() {
         let Some(id) = book.id(&taken.id) else {
             continue;
         };

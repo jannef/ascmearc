@@ -48,10 +48,6 @@ use serde::{Deserialize, Serialize};
 /// point. Bleeding lists it. `world/health/magic_heal.rs` applies it.
 pub const MAGICAL_HEALING: &str = "magical_healing";
 
-fn is_zero(n: &u32) -> bool {
-    *n == 0
-}
-
 /// One status on an actor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Effect {
@@ -60,14 +56,14 @@ pub struct Effect {
     pub severity: u16,
     /// Degree-seconds toward its next tick: each second adds its severity, and every `tick` of
     /// them is a tick. Always below the status's `tick`.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub tick: u32,
     /// Seconds toward easing by a degree; always below the status's `eases`.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub wear: u32,
     /// Who caused it (the last to add to it), if anyone did: a creature that dies of it counts
     /// as killed by them (experience, #133, credits the player's wounds to the player).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub by: Option<ActorId>,
 }
 

@@ -1145,7 +1145,7 @@ The craftsperson's passive at level 60 (#1426; the craftsperson design §7.10): 
   (+1, `magic/capacity.rs`), the description's line (`magic/describe.rs::mark_line`: "It bears
   {name}'s mark." with the character's name from `PerceptionView::describe_item`, "It bears its
   maker's mark." from the nameless `lines`), the dev dump's ` (marked)`.
-- **Saves**: `Worked::marked` is new saved state, left out while false (saves pinned to the
+- **Saves**: `Worked::marked` is new saved state (saves pinned to the
   version).
 - **Tests**: `world/crafting/makers_mark_tests.rs` (the level, a made sword marked and worth half again, the
   description, the capacity, a brew and an ingot unmarked, the patron's pay, no mark without the

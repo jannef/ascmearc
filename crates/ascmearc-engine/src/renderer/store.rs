@@ -126,7 +126,14 @@ impl Uniform {
     }
 }
 
-/// A buffer that grows to hold what it is given (never shrinks): a quad layer's vertices, or
+/// How many frames in a row a [`Growing`] buffer's use stays at most a quarter of its size before
+/// it shrinks to fit: some seconds at the frame pace (#3335), so a list that is small for a
+/// moment (the title's dabs before they rise) keeps its room, and one that stays small (a run's
+/// free glyphs after the title's ~14,500 dabs) gives the rest back.
+const SHRINK_AFTER: u32 = 300;
+
+/// A buffer that grows to hold what it is given, and shrinks to fit when its use stays at most a
+/// quarter of its size for [`SHRINK_AFTER`] frames: a quad layer's vertices, the free glyphs, or
 /// the indices the quad layers share.
 #[derive(Debug)]
 pub(super) struct Growing {
@@ -135,33 +142,73 @@ pub(super) struct Growing {
     buffer: Option<wgpu::Buffer>,
     /// Bytes in use.
     len: u64,
+    /// Frames in a row the use has been at most a quarter of the size.
+    low: u32,
 }
 
 impl Growing {
     pub(super) fn new(label: &'static str, usage: wgpu::BufferUsages) -> Self {
         Self {
             label,
-            usage: usage | wgpu::BufferUsages::COPY_DST,
+            // The source of the copy when it shrinks.
+            usage: usage | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
             buffer: None,
             len: 0,
+            low: 0,
         }
+    }
+
+    /// The size of a buffer for `len` bytes: room to grow into, in whole words.
+    fn fit(len: u64) -> u64 {
+        len.next_power_of_two().max(4)
+    }
+
+    fn create(&self, gpu: &Gpu, size: u64) -> wgpu::Buffer {
+        gpu.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some(self.label),
+            size,
+            usage: self.usage,
+            mapped_at_creation: false,
+        })
     }
 
     /// Replaces the contents.
     pub(super) fn set(&mut self, gpu: &Gpu, bytes: &[u8]) {
         self.len = bytes.len() as u64;
         if self.buffer.as_ref().is_none_or(|b| b.size() < self.len) {
-            self.buffer = Some(gpu.device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some(self.label),
-                // Room to grow into, in whole words.
-                size: self.len.next_power_of_two().max(4),
-                usage: self.usage,
-                mapped_at_creation: false,
-            }));
+            self.buffer = Some(self.create(gpu, Self::fit(self.len)));
         }
         if let Some(buffer) = self.buffer.as_ref().filter(|_| self.len > 0) {
             gpu.queue.write_buffer(buffer, 0, bytes);
         }
+    }
+
+    /// Once a frame, after the frame's [`set`](Self::set): counts the frames the use has stayed
+    /// low, and after [`SHRINK_AFTER`] of them moves the bytes in use to a buffer that fits them
+    /// (a copy on the GPU, so it works on a frame that sent nothing new).
+    pub(super) fn settle(&mut self, gpu: &Gpu) {
+        let Some(old) = self.buffer.as_ref() else {
+            return;
+        };
+        let fit = Self::fit(self.len);
+        if fit * 4 > old.size() {
+            self.low = 0;
+            return;
+        }
+        self.low += 1;
+        if self.low < SHRINK_AFTER {
+            return;
+        }
+        self.low = 0;
+        let new = self.create(gpu, fit);
+        if self.len > 0 {
+            let mut encoder =
+                (gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+            encoder.copy_buffer_to_buffer(old, 0, &new, 0, self.len);
+            gpu.queue.submit([encoder.finish()]);
+        }
+        // wgpu keeps the old buffer until the copy is done.
+        self.buffer = Some(new);
     }
 
     pub(super) fn len(&self) -> u64 {
@@ -172,5 +219,88 @@ impl Growing {
     pub(super) fn slice(&self) -> Option<wgpu::BufferSlice<'_>> {
         let buffer = self.buffer.as_ref().filter(|_| self.len > 0)?;
         Some(buffer.slice(..self.len))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The title's list, and a run's.
+    const BIG: usize = 1 << 14;
+    const SMALL: usize = 64;
+
+    fn bytes(len: usize) -> Vec<u8> {
+        (0..len).map(|i| (i % 251) as u8).collect()
+    }
+
+    fn size(growing: &Growing) -> u64 {
+        growing.buffer.as_ref().map_or(0, wgpu::Buffer::size)
+    }
+
+    /// `frames` frames in which the list stays as it is.
+    fn settle(gpu: &Gpu, growing: &mut Growing, frames: u32) {
+        for _ in 0..frames {
+            growing.settle(gpu);
+        }
+    }
+
+    #[test]
+    #[ignore = "draws on the GPU: cargo test -p ascmearc-engine --lib -- --ignored"]
+    fn shrinks_after_its_use_stays_low() {
+        let Some(gpu) = super::super::test_gpu::shared() else {
+            return;
+        };
+        let mut growing = Growing::new("test", wgpu::BufferUsages::VERTEX);
+        growing.set(&gpu, &bytes(BIG));
+        growing.set(&gpu, &bytes(SMALL));
+        settle(&gpu, &mut growing, SHRINK_AFTER);
+        assert_eq!(size(&growing), SMALL as u64);
+    }
+
+    #[test]
+    #[ignore = "draws on the GPU: cargo test -p ascmearc-engine --lib -- --ignored"]
+    fn keeps_its_size_through_a_brief_dip() {
+        let Some(gpu) = super::super::test_gpu::shared() else {
+            return;
+        };
+        let mut growing = Growing::new("test", wgpu::BufferUsages::VERTEX);
+        // A frame each: the big list for one, the small one for all but the last frame it
+        // would take to shrink, the big list again, and as many small frames again.
+        for _ in 0..2 {
+            growing.set(&gpu, &bytes(BIG));
+            settle(&gpu, &mut growing, 1);
+            growing.set(&gpu, &bytes(SMALL));
+            settle(&gpu, &mut growing, SHRINK_AFTER - 1);
+        }
+        assert_eq!(size(&growing), BIG as u64);
+    }
+
+    #[test]
+    #[ignore = "draws on the GPU: cargo test -p ascmearc-engine --lib -- --ignored"]
+    fn keeps_its_bytes_when_it_shrinks() {
+        let Some(gpu) = super::super::test_gpu::shared() else {
+            return;
+        };
+        let mut growing = Growing::new("test", wgpu::BufferUsages::VERTEX);
+        growing.set(&gpu, &bytes(BIG));
+        growing.set(&gpu, &bytes(SMALL));
+        settle(&gpu, &mut growing, SHRINK_AFTER);
+        let buffer = growing.buffer.as_ref().expect("a buffer");
+        let read = gpu.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("readback"),
+            size: SMALL as u64,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder =
+            (gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        encoder.copy_buffer_to_buffer(buffer, 0, &read, 0, SMALL as u64);
+        gpu.queue.submit([encoder.finish()]);
+        read.map_async(wgpu::MapMode::Read, .., |result| result.unwrap());
+        gpu.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .unwrap();
+        assert_eq!(*read.get_mapped_range(..).unwrap(), bytes(SMALL)[..]);
     }
 }

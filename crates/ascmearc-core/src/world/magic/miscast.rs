@@ -259,13 +259,13 @@ impl World {
                     return;
                 };
                 let marked: Vec<Stat> = (Stat::ALL.iter().copied())
-                    .filter(|&s| me.stat_marks[s] > 0)
+                    .filter(|&s| me.rare().stat_marks[s] > 0)
                     .collect();
                 if !marked.is_empty() {
                     let i = draw!(self, "miscast/lose_mark/{}", me.key).below(marked.len() as u32)
                         as usize;
                     if let Some(me) = self.state.actors.get_mut(&caster) {
-                        me.stat_marks[marked[i]] -= 1;
+                        me.rare_mut().stat_marks[marked[i]] -= 1;
                     }
                 }
             }
@@ -274,7 +274,7 @@ impl World {
             }
             MishapEffect::Mark { stat } => {
                 if let Some(me) = self.state.actors.get_mut(&caster) {
-                    me.stat_marks[stat] = me.stat_marks[stat].saturating_add(1);
+                    me.rare_mut().stat_marks[stat] = me.rare().stat_marks[stat].saturating_add(1);
                 }
             }
             MishapEffect::RankLoss { ranks } => self.miscast_rank_loss(caster, cast.spell, ranks),
@@ -411,10 +411,10 @@ impl World {
         let Some(me) = self.state.actors.get_mut(&caster) else {
             return;
         };
-        let before = me.damage.get(stat);
-        me.damage
-            .take(stat, i32::from(points), me.stats.score(stat));
-        let took = me.damage.get(stat) > before;
+        let before = me.rare().damage.get(stat);
+        let score = me.stats.score(stat);
+        me.rare_mut().damage.take(stat, i32::from(points), score);
+        let took = me.rare().damage.get(stat) > before;
         me.hp = me.hp.min(me.max_hp(&content)).max(1);
         me.mana = me.mana.min(me.max_mana(&content));
         if took && caster == self.state.player {

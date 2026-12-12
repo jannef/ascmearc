@@ -64,13 +64,15 @@ pub(in crate::world) fn upkeep(actor: &mut Actor, content: &Content, turns: u64)
     }
     let stamina = content.everyone_resource();
     for _ in 0..turns {
-        let held = (stamina.and_then(|s| actor.resources.get(s))).map_or(0, |p| p.value);
+        let held = (stamina.and_then(|s| actor.rare().resources.get(s))).map_or(0, |p| p.value);
         if held < wrath.stamina || actor.mana < wrath.mana {
             let on = actor.effects.get(wrath.status).copied();
             actor.effects.remove(wrath.status);
             return on;
         }
-        if let Some(pool) = stamina.and_then(|s| actor.resources.get_mut(s)) {
+        if let Some(pool) =
+            stamina.and_then(|s| actor.rare_held_mut().and_then(|r| r.resources.get_mut(s)))
+        {
             pool.value -= wrath.stamina;
         }
         actor.mana -= wrath.mana;

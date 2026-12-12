@@ -35,7 +35,10 @@ fn school_focus_cheapens_and_lengthens_only_its_own_spells() {
         cost_and_range(&w, "mend"),
     );
     // Cold: Ray of frost (evocation, cold), not Magic missile (force).
-    w.player_mut().talents.take("school_focus", Some("cold"));
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("school_focus", Some("cold"));
     let cold = cost_and_range(&w, "ray_of_frost");
     assert_eq!(cost_and_range(&w, "magic_missile"), missile);
     assert_eq!(cold.1, frost.1.map(|r| r + 1), "a step farther");
@@ -46,6 +49,7 @@ fn school_focus_cheapens_and_lengthens_only_its_own_spells() {
     );
     // Evocation: Magic missile too, a cell past its ladder (only the engine's reach holds it).
     w.player_mut()
+        .rare_mut()
         .talents
         .take("school_focus", Some("evocation"));
     let (cost, range) = cost_and_range(&w, "magic_missile");
@@ -73,7 +77,13 @@ fn school_focus_is_chosen_among_schools_and_elements() {
 #[test]
 fn arcane_training_reads_decipher_script_ten_points_deeper_for_the_trained_only() {
     let mut w = world_with(BUILTIN.clone(), "wizard");
-    assert!(w.state.player().talents.holds("arcane_training", None));
+    assert!(
+        w.state
+            .player()
+            .rare()
+            .talents
+            .holds("arcane_training", None)
+    );
     let decipher = w.content.skill_id("decipher_script").expect("skill");
     let study = |w: &World| w.state.player().skill_effect(&w.content, Effect::Study);
     let curve = (w.content.skill(decipher).benefits.iter())
@@ -125,9 +135,9 @@ fn wizard() -> World {
 /// The player holds the optional talents of `mask` and no other of them.
 fn holding(w: &mut World, mask: u32) {
     for (i, (id, choice)) in OPTIONAL.iter().enumerate() {
-        w.player_mut().talents.forget(id);
+        w.player_mut().rare_mut().talents.forget(id);
         if mask & (1 << i) != 0 {
-            w.player_mut().talents.take(id, *choice);
+            w.player_mut().rare_mut().talents.take(id, *choice);
         }
     }
 }
@@ -183,7 +193,7 @@ fn plain_wizard(talents: &[(&str, Option<&str>)]) -> World {
     let mut w = world_with(BUILTIN.clone(), "wizard");
     crate::world::magic::cast_tests::scores(&mut w, &[]);
     for (id, choice) in talents {
-        w.player_mut().talents.take(id, *choice);
+        w.player_mut().rare_mut().talents.take(id, *choice);
     }
     w
 }
@@ -240,7 +250,7 @@ fn scroll_adept_reads_a_spell_scroll_a_rung_higher() {
             .map(|r| r.to_string())
     };
     assert_eq!(at(&w).as_deref(), Some("10d6"));
-    w.player_mut().talents.forget("scroll_adept");
+    w.player_mut().rare_mut().talents.forget("scroll_adept");
     assert_eq!(at(&w).as_deref(), Some("8d6"), "the scroll's own rung");
 }
 

@@ -43,7 +43,7 @@ impl World {
     /// it ("Your horns are in the way.").
     pub(super) fn barred_words(&self, slot: SlotId) -> Option<Msg> {
         let me = self.state.player();
-        if me.talents.is_empty() {
+        if me.rare().talents.is_empty() {
             return None;
         }
         let mods = me.talent_mods(&self.content);
@@ -51,7 +51,7 @@ impl World {
         // Said by the key of the first talent held that bars the slot with these words.
         let slot = &self.content.slot(slot).id;
         let book = self.content.talents();
-        let talent = (me.talents.iter())
+        let talent = (me.rare().talents.iter())
             .filter_map(|taken| book.id(&taken.id).map(|id| book.get(id)))
             .find(|def| {
                 let whiles = def.effects_while.iter().map(|(_, e)| e);

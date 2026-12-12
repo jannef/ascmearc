@@ -95,7 +95,7 @@ impl World {
         let first = (self.content.horoscope())
             .and_then(|h| h.elements.iter().find(|e| e.id == sign.element))
             .and_then(|e| e.grants.first());
-        if first.is_none_or(|g| g != gift) || !self.state.player().talents.has(gift) {
+        if first.is_none_or(|g| g != gift) || !self.state.player().rare().talents.has(gift) {
             return 0;
         }
         flavour.season_more(&sign.element, self.state.time)

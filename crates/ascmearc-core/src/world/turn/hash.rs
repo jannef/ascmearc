@@ -2,7 +2,7 @@
 
 use crate::world::{World, WorldState};
 
-pub(crate) use crate::unhashed::{HASHING, unhashed_map};
+pub(crate) use crate::unhashed::HASHING;
 
 /// Clears [`HASHING`] when dropped, so a panic while hashing leaves it as it was.
 struct Hashing;
@@ -61,16 +61,16 @@ pub(crate) fn fnv1a(bytes: &[u8]) -> u64 {
 }
 
 impl WorldState {
-    /// FNV-1a over the canonical JSON encoding of the state, streamed into the hasher (no buffer
-    /// of the whole state). All maps are `BTreeMap`s, so the encoding is deterministic.
-    /// Decoration marked [`unhashed_vec`], [`unhashed_option`], or [`unhashed_map`] is left out.
-    /// The hash therefore also rests on `serde_json`'s output and `rand_chacha`'s serde format
-    /// (`docs/dev/merging.md`, "Random streams").
+    /// FNV-1a over the state's encoding in a save's format, postcard (`save.rs`), streamed into
+    /// the hasher (no buffer of the whole state). It is canonical: every map is a `BTreeMap`, and
+    /// a number has one encoding (`save::tests::the_same_state_gives_the_same_bytes`).
+    /// Decoration marked [`crate::unhashed::unhashed`] is left out. The hash therefore also rests
+    /// on postcard's format and `rand_chacha`'s serde form (`docs/dev/merging.md`, "Random
+    /// streams").
     pub fn hash(&self) -> u64 {
         HASHING.with(|h| h.set(true));
         let _reset = Hashing;
-        let mut hasher = Fnv(FNV_OFFSET);
-        serde_json::to_writer(&mut hasher, self).expect("world state serializes to JSON");
+        let hasher = postcard::to_io(self, Fnv(FNV_OFFSET)).expect("the world state serializes");
         hasher.0
     }
 }
@@ -93,15 +93,15 @@ mod tests {
         assert_eq!(fnv1a(b"foobar"), 0x8594_4171_f739_67e8);
     }
 
-    /// Streaming the state into the hasher hashes exactly the bytes of its JSON encoding, so
-    /// every recorded replay hash stays as it was.
+    /// Streaming the state into the hasher hashes exactly the bytes of its encoding (postcard,
+    /// the unhashed decoration left out).
     #[test]
     fn streamed_hash_is_the_hash_of_the_encoding() {
         let content = crate::test_support::builtin();
         let world = World::new(content, "showcase", None).expect("world");
         HASHING.with(|h| h.set(true));
-        let json = serde_json::to_vec(&world.state).expect("serializes");
+        let bytes = postcard::to_allocvec(&world.state).expect("serializes");
         HASHING.with(|h| h.set(false));
-        assert_eq!(world.state_hash(), fnv1a(&json));
+        assert_eq!(world.state_hash(), fnv1a(&bytes));
     }
 }

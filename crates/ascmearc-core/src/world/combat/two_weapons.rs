@@ -61,7 +61,7 @@ impl Actor {
             return 100;
         };
         let value = self.weapon_skills.value(id);
-        let by = match self.talents.is_empty() {
+        let by = match self.rare().talents.is_empty() {
             true => 0,
             false => {
                 let offence = &self.talent_mods(content).offence;

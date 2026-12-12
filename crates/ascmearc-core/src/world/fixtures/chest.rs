@@ -239,7 +239,7 @@ impl World {
     /// is trapped: an arrow trap."). No draw: the talent sees it.
     pub(in crate::world) fn chest_wise_look(&mut self) {
         let level = self.state.current();
-        if level.chests.is_empty() || self.state.player().talents.is_empty() {
+        if level.chests.is_empty() || self.state.player().rare().talents.is_empty() {
             return;
         }
         if !self

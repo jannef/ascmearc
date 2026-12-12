@@ -16,7 +16,7 @@
 //!   (`world/levels/fire.rs`, docs/dev/fire.md); as it burns out, [`World::web_burnt`] gives
 //!   back the ground it covered and frees whoever it held.
 //!
-//! Saves: a web is terrain; what more a cell needs is [`LevelState::webs`], left out while empty.
+//! Saves: a web is terrain; what more a cell needs is [`LevelState::webs`].
 //! Determinism: one check per catch (`web/catch/<actor>`); nothing else draws, and a level
 //! without webs costs a look at its terrain on a step.
 
@@ -40,7 +40,7 @@ use serde::{Deserialize, Serialize};
 pub struct Web {
     /// The ground a laid web covers, which it leaves when it burns; none: what its `burn` leaves,
     /// else the ground its cell keeps (a generator's web, `crate::ground`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) under: Option<TerrainId>,
 }
 

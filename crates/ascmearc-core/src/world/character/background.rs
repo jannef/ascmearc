@@ -68,7 +68,7 @@ impl World {
             return Vec::new();
         };
         let player = self.state.player();
-        let faith = player.faith.map(|f| content.faith(f).id.as_str());
+        let faith = player.rare().faith.map(|f| content.faith(f).id.as_str());
         let deeds = Deeds {
             ending: id,
             outcome: def.outcome,
@@ -92,7 +92,7 @@ impl World {
         let companion = (self.companion()).map(|id| self.state.actors[&id].creature);
         let player = self.state.player();
         let band = (content.alignment())
-            .zip(player.alignment)
+            .zip(player.rare().alignment)
             .map(|(rules, score)| rules.band(score));
         Witness {
             character,
@@ -101,7 +101,7 @@ impl World {
             lucky: character.lucky(content).is_some(),
             band,
             skills: &player.skills,
-            talents: &player.talents,
+            talents: &player.rare().talents,
             trained,
             candidate: self.candidate(),
             campaign: &self.state.campaign,
@@ -139,8 +139,8 @@ impl World {
             }
             Rolled::Alignment(by) => {
                 let player = self.player_mut();
-                if let Some(score) = player.alignment {
-                    player.alignment = Some(Score::new(score.value() + by));
+                if let Some(score) = player.rare().alignment {
+                    player.rare_mut().alignment = Some(Score::new(score.value() + by));
                 }
             }
             Rolled::Talent(id, choice) => {
@@ -208,7 +208,7 @@ fn best_weapon_skill(
     skills: &crate::weapon_skills::WeaponSkills,
 ) -> Option<WeaponSkillId> {
     let table = content.weapon_skills();
-    let mut best: Option<(WeaponSkillId, u16)> = None;
+    let mut best: Option<(WeaponSkillId, u8)> = None;
     for (id, t) in skills.trained() {
         if !table.skill(id).role.attacks() || t.value == 0 {
             continue;

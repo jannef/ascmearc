@@ -307,9 +307,10 @@ they were, and PRs in flight no longer conflict over them. The scheme is `rng.rs
   `Rng::stream` in a `World` method is reviewed for the uniqueness and stability above.
 
 **The state hash's format.** `World::state_hash` (`world/turn/hash.rs`) is FNV-1a over the
-`serde_json` encoding of `WorldState`, streamed into the hasher. It therefore also depends on
-`serde_json`'s output and on `rand_chacha`'s serde format for every kept stream (`rng.rs`): a
-dependency bump that changes either changes every replay's recorded hashes with no rule change.
+postcard encoding of `WorldState` (a save's format, `docs/dev/saves.md` "The format"), streamed
+into the hasher. It therefore also depends on postcard's format and on `rand_chacha`'s serde
+format for every kept stream (`rng.rs`): a dependency bump that changes either changes every
+replay's recorded hashes with no rule change.
 Such a bump says so in its PR and re-creates the test replays (`cargo dev-cli replay --create`,
 then `--verify`); old replay files then warn on load, as any divergence does.
 

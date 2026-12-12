@@ -17,12 +17,12 @@ pub(crate) fn shifted(p: Pos, by: Pos) -> Pos {
 }
 
 /// `layer`'s entries moved by `by` into `into`.
-fn put<T>(into: &mut BTreeMap<Pos, T>, layer: BTreeMap<Pos, T>, by: Pos) {
+pub(super) fn put<T>(into: &mut BTreeMap<Pos, T>, layer: BTreeMap<Pos, T>, by: Pos) {
     into.extend(layer.into_iter().map(|(p, v)| (shifted(p, by), v)));
 }
 
 /// `cells` moved by `by`.
-fn moved(cells: impl IntoIterator<Item = Pos>, by: Pos) -> impl Iterator<Item = Pos> {
+pub(super) fn moved(cells: impl IntoIterator<Item = Pos>, by: Pos) -> impl Iterator<Item = Pos> {
     cells.into_iter().map(move |p| shifted(p, by))
 }
 
@@ -42,10 +42,9 @@ impl LevelState {
     }
 
     /// Puts every layer of `part` (the position-keyed ones, and the lists) into this level,
-    /// moved by `by`: a level made apart as it is stamped, or a stored chunk's layers as it is
-    /// loaded back (`stored.rs`). One destructure names every field, so a layer added to
+    /// moved by `by`: a level made apart as it is stamped. One destructure names every field, so a layer added to
     /// [`LevelState`] does not compile until it is shifted here.
-    pub(super) fn put_layers(&mut self, by: Pos, part: LevelState) {
+    fn put_layers(&mut self, by: Pos, part: LevelState) {
         let LevelState {
             // Its record is the chunk's; a made level has no chunks, no anchor, nothing
             // remembered, and on the surface no start, edge, or level below. Its grids are

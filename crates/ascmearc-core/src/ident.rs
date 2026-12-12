@@ -1,12 +1,15 @@
 //! Interned ids (#3271): a level's id, an npc id, a level a follower came from, kept on every
-//! actor as one pointer to its one copy instead of a `String` of its own.
+//! actor as one pointer to its one copy instead of a `String` of its own; and an item's ids
+//! (#3354): its affixes', its unique's, its parts' and materials', a gem's size and cut, a rare
+//! item's name.
 //!
 //! An [`Ident`] is made from its text once ([`Ident::new`]) and is then that text everywhere: it
 //! reads as a `&str` (`Deref`), compares and orders by its text (so a map keyed by idents walks
 //! in the order a map keyed by the same strings would), hashes as its text, and saves as its
 //! text (the bytes a `String` writes). Two idents of one text are the same pointer, so equality
 //! is a pointer test. The text of each distinct id is kept for the rest of the process: the ids
-//! interned are a world's level ids and npc ids, a few thousand at most, never per-actor text.
+//! interned are a world's level ids, npc ids, and content's ids, and the rare names its name
+//! lists can make, a few thousand at most, never text a player types.
 //! Which number or address an ident has is never observable, so the interning order (threads,
 //! tests running side by side) decides nothing.
 
@@ -223,7 +226,9 @@ impl<'de> Deserialize<'de> for Ident {
                 Ok(Ident::new(text))
             }
         }
-        d.deserialize_str(Text)
+        // As an owned text: a save is read from a stream, whose reader lends no text for longer
+        // than the call (`save.rs`).
+        d.deserialize_string(Text)
     }
 }
 

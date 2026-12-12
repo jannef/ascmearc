@@ -97,10 +97,10 @@ fn berserker(
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max;
     if kinbane {
-        w.player_mut().talents.take("fury_hearted", None);
+        w.player_mut().rare_mut().talents.take("fury_hearted", None);
     }
     for talent in talents {
-        w.player_mut().talents.take(talent, None);
+        w.player_mut().rare_mut().talents.take(talent, None);
     }
     let player = w.player_id();
     for actor in w.state.actors.values_mut() {
@@ -317,13 +317,13 @@ fn a_drive_tramples_and_ends_the_chain() {
     me.inventory = vec![boots];
     me.equipment = Default::default();
     me.equipment.put(&[feet], 0);
-    me.gathered = Some(Gathered::Momentum(1));
+    me.rare_mut().gathered = Some(Gathered::Momentum(1));
     let (_, max, _) = w
         .state
         .player()
         .momentum(&content)
         .expect("the boots' momentum");
-    w.player_mut().gathered = Some(Gathered::Momentum(max));
+    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(max));
     rig(&mut w, &[ox], &[true]);
     w.apply(&Action::Move(Dir::E));
     assert!(alive(&w, ox), "the ox stands");
@@ -338,7 +338,7 @@ fn blind_fury_chains_into_an_ally() {
     let foe = at(&w, 2, 2);
     run(&mut w, "ally:wt_foe");
     let ally = (w.state.actors.values())
-        .find(|a| a.ally.is_some())
+        .find(|a| a.rare().ally.is_some())
         .expect("an ally")
         .id;
     w.state.actors.set_pos(ally, Pos::new(3, 2));

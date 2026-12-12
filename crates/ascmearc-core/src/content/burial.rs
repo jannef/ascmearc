@@ -128,7 +128,7 @@ impl Burial {
         Some(StairsLink {
             pos: stairs.pos,
             dir: StairsDir::Down,
-            to: Some(stairs.to.clone()?),
+            to: Some(stairs.to.as_deref()?.into()),
             name: None,
         })
     }

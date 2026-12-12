@@ -103,7 +103,7 @@ impl Actor {
         let worn = content.resource_id(STAMINA).map_or(0, |stamina| {
             (self.mods(content)).resource(ItemEffect::ActiveStamina, stamina)
         });
-        if self.talents.is_empty() && worn == 0 {
+        if self.rare().talents.is_empty() && worn == 0 {
             return u16::try_from(own).unwrap_or(0);
         }
         let talents = self.talent_mods(content);
@@ -202,7 +202,7 @@ impl World {
             .active
             .map_or(100, |a| a.percent);
         let me = self.state.player();
-        let cut = if me.talents.is_empty() {
+        let cut = if me.rare().talents.is_empty() {
             0
         } else {
             me.talent_mods(&self.content).offence.weapon_energy_percent
@@ -406,7 +406,7 @@ impl World {
         if let Some(why) = self.stops_at(to, |_| true) {
             return Err(why);
         }
-        self.state.actors.set_pos(target, to);
+        self.move_actor(target, to);
         events.push(Event::ActorMoved {
             actor: target,
             from,

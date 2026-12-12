@@ -35,7 +35,7 @@ pub struct Terrain {
     /// The cells the player has seen.
     seen: Seen,
     /// The cells seen whose terrain changed since, each with the terrain remembered there.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     outdated: BTreeMap<Pos, TerrainId>,
 }
 

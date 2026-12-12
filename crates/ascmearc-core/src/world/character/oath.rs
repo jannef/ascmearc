@@ -31,10 +31,11 @@ impl World {
             return;
         };
         let me = self.state.player();
-        if me.talents.is_empty() {
+        if me.rare().talents.is_empty() {
             return;
         }
-        let sworn = (rules.tags(&content, &me.talents)).any(|tag| content.has_tag(creature, tag));
+        let sworn =
+            (rules.tags(&content, &me.rare().talents)).any(|tag| content.has_tag(creature, tag));
         if !sworn {
             return;
         }
@@ -45,7 +46,7 @@ impl World {
         let book = content.talents();
         for band in rules.bands.iter().filter(|b| b.kills == kills) {
             let id = &book.get(band.talent).id;
-            if self.state.player().talents.has(id) {
+            if self.state.player().rare().talents.has(id) {
                 continue;
             }
             self.bestow(self.state.player, id, None);

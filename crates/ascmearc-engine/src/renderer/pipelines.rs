@@ -81,6 +81,8 @@ pub(super) struct Pipelines {
     pub particles_layout: BindGroupLayout,
     pub tint_layout: BindGroupLayout,
     pub bloom_layout: BindGroupLayout,
+    /// Bloom's screen pass's third group: the LOS mask (`sight.wgsl`).
+    pub sight_layout: BindGroupLayout,
     pub frost_layout: BindGroupLayout,
     /// The scene's pipelines, at the samples a pixel the scene is drawn with, and their
     /// shaders.
@@ -269,15 +271,21 @@ pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(5, F),
 ];
 
+/// `sight.wgsl` in bloom's screen pass (`composite`), group 2: the LOS mask's parameters and the
+/// map's light flags.
+pub(super) const SIGHT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints(1, F)];
+
 /// `frost.wgsl`: the parameters, the blurred screen, its sampler.
 pub(super) const FROST_ENTRIES: &[BindGroupLayoutEntry] =
     &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
-/// What a pipeline draws, apart from its target: its layer's layout, its shader and the shader's
-/// two entry points (vertex, fragment), its vertices, and the shader's constants.
+/// What a pipeline draws, apart from its target: its layer's layout (and a third group's, bloom's
+/// screen pass's LOS mask), its shader and the shader's two entry points (vertex, fragment), its
+/// vertices, and the shader's constants.
 struct Recipe<'a> {
     label: &'a str,
     layer: &'a BindGroupLayout,
+    after: Option<&'a BindGroupLayout>,
     module: &'a wgpu::ShaderModule,
     entries: [&'a str; 2],
     buffers: &'a [Option<wgpu::VertexBufferLayout<'a>>],
@@ -298,6 +306,7 @@ fn pipeline(
     let Recipe {
         label,
         layer,
+        after,
         module,
         entries,
         buffers,
@@ -308,9 +317,10 @@ fn pipeline(
         constants,
         ..Default::default()
     };
+    let groups = [Some(frame_layout), Some(layer), after];
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some(label),
-        bind_group_layouts: &[Some(frame_layout), Some(layer)],
+        bind_group_layouts: &groups[..2 + usize::from(after.is_some())],
         immediate_size: 0,
     });
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -398,6 +408,7 @@ impl Scenes {
             let recipe = Recipe {
                 label,
                 layer,
+                after: None,
                 module,
                 entries,
                 buffers,
@@ -521,6 +532,7 @@ impl Pipelines {
         let particles_layout = layout("particles", PARTICLES_ENTRIES);
         let tint_layout = layout("tint", TINT_ENTRIES);
         let bloom_layout = layout("bloom", BLOOM_ENTRIES);
+        let sight_layout = layout("sight", SIGHT_ENTRIES);
         let frost_layout = layout("frost", FROST_ENTRIES);
 
         let module = |label: &str, source: String| {
@@ -538,10 +550,11 @@ impl Pipelines {
         };
         let bloom_module = module("bloom", shaders::bloom());
         let frost_module = module("frost", shaders::frost());
-        let pass = |label: &str, fragment: &str, format: TextureFormat| {
+        let pass_after = |label: &str, fragment: &str, format, after| {
             let recipe = Recipe {
                 label,
                 layer: &bloom_layout,
+                after,
                 module: &bloom_module,
                 entries: ["fullscreen", fragment],
                 buffers: &[],
@@ -551,11 +564,13 @@ impl Pipelines {
             // No blending: each pass replaces its target (the exposure's full floats blend not).
             pipeline(device, &frame_layout, &recipe, format, None, 1)
         };
+        let pass = |label: &str, fragment: &str, format| pass_after(label, fragment, format, None);
         // Over the screen pass's result, at one sample a pixel.
         let screen = |label: &str, layer: &BindGroupLayout, module: &wgpu::ShaderModule| {
             let recipe = Recipe {
                 label,
                 layer,
+                after: None,
                 module,
                 entries: SCREEN,
                 buffers: &[],
@@ -580,7 +595,12 @@ impl Pipelines {
             blur: pass("bloom blur", "blur", HDR_FORMAT),
             reduce: pass("exposure reduce", "reduce", HDR_FORMAT),
             adapt: pass("exposure adapt", "adapt", EXPOSURE_FORMAT),
-            composite: pass("bloom composite", "composite", HDR_FORMAT),
+            composite: pass_after(
+                "bloom composite",
+                "composite",
+                HDR_FORMAT,
+                Some(&sight_layout),
+            ),
             present: pass("bloom present", "present", output),
             ui: screen("ui console", &console_layout, &modules.console),
             frost: screen("frost", &frost_layout, &frost_module),
@@ -592,6 +612,7 @@ impl Pipelines {
             particles_layout,
             tint_layout,
             bloom_layout,
+            sight_layout,
             frost_layout,
         }
     }

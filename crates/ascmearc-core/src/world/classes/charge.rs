@@ -73,7 +73,8 @@ impl World {
         let cells = u16::try_from(path.len()).unwrap_or(u16::MAX);
         let price = base.map(|b| charge_price(b.amount, per_cell, cells));
         if let (Some(cost), Some(amount)) = (base, price) {
-            let held = (self.state.player().resources.get(cost.resource)).map_or(0, |p| p.value);
+            let held =
+                (self.state.player().rare().resources.get(cost.resource)).map_or(0, |p| p.value);
             if held < amount {
                 self.say(msg::classes::SHORT_OF_BREATH_FOR_CHARGE);
                 return Spent::Nothing;

@@ -260,8 +260,6 @@ pub mod web {
     //! `window.localStorage` access and the page-hide hook.
 
     pub use super::BROWSER_PREFIX as PREFIX;
-    use ascmearc_core::world::WorldState;
-    use std::cell::{Cell, RefCell};
     use std::io;
     use wasm_bindgen::JsCast;
     use wasm_bindgen::closure::Closure;
@@ -317,51 +315,6 @@ pub mod web {
         storage.remove_item(from).map_err(js_err)
     }
 
-    /// A run's state waiting for the page to be hidden, and where it goes.
-    pub struct Pending {
-        pub state: WorldState,
-        /// The content fingerprint of the content it was played with.
-        pub fingerprint: u64,
-        /// The save's name (`saves/<id>.sav`).
-        pub file: String,
-        /// A file written beside it, by name, and its text: the save list's summary.
-        pub beside: (String, String),
-    }
-
-    thread_local! {
-        /// The run's state as of the last turn, waiting for the page to be hidden. Frames stop
-        /// running in a hidden tab, so the listener cannot ask the world for a save; it encodes
-        /// and writes this copy instead. Only the clone is made per turn: encoding costs
-        /// milliseconds on big levels.
-        static PENDING: RefCell<Option<Pending>> = const { RefCell::new(None) };
-        static HOOKED: Cell<bool> = const { Cell::new(false) };
-    }
-
-    /// Replaces (or with `None` clears) the state saved when the page is hidden or closed.
-    pub fn set_pending(pending: Option<Pending>) {
-        PENDING.with(|p| *p.borrow_mut() = pending);
-    }
-
-    fn flush() {
-        PENDING.with(|p| {
-            let Some(pending) = p.borrow().as_ref().map(|pending| {
-                // A state that cannot be encoded writes nothing: the old save is kept (#1580).
-                let bytes =
-                    // The web has no mods (#1731).
-                    ascmearc_core::save::try_encode_state(&pending.state, pending.fingerprint, &[])
-                        .map_err(|e| std::io::Error::other(e.to_string()))?;
-                let (beside, text) = &pending.beside;
-                set(&pending.file, &super::encode_base64(&bytes))
-                    .and_then(|()| set(beside, &super::encode_base64(text.as_bytes())))
-            }) else {
-                return;
-            };
-            if let Err(e) = pending {
-                tracing::warn!("could not save on page hide: {e}");
-            }
-        });
-    }
-
     /// Reloads the page (a web page cannot quit; it comes back as a fresh main menu).
     pub fn reload() {
         if let Some(window) = web_sys::window() {
@@ -369,23 +322,22 @@ pub mod web {
         }
     }
 
-    /// Installs the `visibilitychange` (to hidden) and `pagehide` listeners once.
-    pub fn hook_page_hide() {
-        if HOOKED.replace(true) {
-            return;
-        }
+    /// Installs `save` as the `pagehide` listener and the `visibilitychange` one (when the page
+    /// is hidden). A hidden page runs no frames, so it is called between frames; on a phone a
+    /// `pagehide` may be the last thing a page is given, so it saves at once.
+    pub fn hook_page_hide(save: impl Fn() + Clone + 'static) {
         let Some(window) = web_sys::window() else {
             return;
         };
-        let on_pagehide = Closure::<dyn FnMut()>::new(flush);
+        let on_pagehide = Closure::<dyn Fn()>::new(save.clone());
         let _ = window
             .add_event_listener_with_callback("pagehide", on_pagehide.as_ref().unchecked_ref());
         on_pagehide.forget();
         if let Some(document) = window.document() {
             let doc = document.clone();
-            let on_visibility = Closure::<dyn FnMut()>::new(move || {
+            let on_visibility = Closure::<dyn Fn()>::new(move || {
                 if doc.hidden() {
-                    flush();
+                    save();
                 }
             });
             let _ = document.add_event_listener_with_callback(

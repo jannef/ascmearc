@@ -78,9 +78,9 @@ impl World {
                 return;
             };
             let stat = rule.stat;
-            let before = actor.stat_marks[stat];
+            let before = actor.rare().stat_marks[stat];
             let after = before.saturating_sub(i32::try_from(taken).unwrap_or(i32::MAX));
-            actor.stat_marks[stat] = after;
+            actor.rare_mut().stat_marks[stat] = after;
             let price = rules.drop_price(actor.stats.score(stat));
             let in_play = |marks: i32| marks < 0 && rules.in_play(marks, price);
             if in_play(after) && !in_play(before) {

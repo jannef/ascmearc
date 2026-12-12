@@ -27,7 +27,7 @@ impl World {
         {
             return false;
         }
-        let diseases: Vec<_> = (self.state.player().diseases.iter())
+        let diseases: Vec<_> = (self.state.player().rare().diseases.iter())
             .map(|i| i.disease)
             .collect();
         for disease in diseases {
@@ -105,7 +105,7 @@ impl World {
     /// The status actor `id`'s melee hits hold with, if it has Drowning grip.
     fn grip_of(&self, id: ActorId) -> Option<crate::content::StatusId> {
         (self.state.actors.get(&id))
-            .filter(|a| !a.talents.is_empty())
+            .filter(|a| !a.rare().talents.is_empty())
             .and_then(|a| a.talent_mods(&self.content).offence.grip)
     }
 }

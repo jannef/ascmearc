@@ -53,13 +53,13 @@ pub(in crate::world) fn stamina(world: &World) -> crate::content::ResourceId {
 
 /// How much stamina the player holds.
 pub(in crate::world) fn held_stamina(world: &World) -> Option<u16> {
-    (world.state.player().resources.get(stamina(world))).map(|p| p.value)
+    (world.state.player().rare().resources.get(stamina(world))).map(|p| p.value)
 }
 
 /// Sets the player's stamina to `value`.
 pub(in crate::world) fn set_stamina(world: &mut World, value: u16) {
     let id = stamina(world);
-    world.player_mut().resources.set(id, value);
+    world.player_mut().rare_mut().resources.set(id, value);
 }
 
 /// What using `talent`'s class active costs, by its data, and in which pool.
@@ -82,7 +82,11 @@ pub(in crate::world) fn reach(world: &mut World, level: u8) {
     }
     assert_eq!(world.due(), None, "every choice spent");
     // The picks may have taken Battle trance: these tests are of the rage's own course.
-    world.player_mut().talents.forget("battle_trance");
+    world
+        .player_mut()
+        .rare_mut()
+        .talents
+        .forget("battle_trance");
 }
 
 /// The player untrained in athletics: `levelup:auto` spends the skill rolls on the first trained
@@ -140,14 +144,7 @@ pub(in crate::world) fn beside_at(world: &mut World, creature: &str, hp: i32, di
         creature,
         pos: at,
         patrol: None,
-        npc: None,
-        faction_override: None,
         grade: 0,
-        summoner: None,
-        ally: None,
-        risen: None,
-        alignment_override: None,
-        faith: None,
         inventory: Vec::new(),
         equipment: Default::default(),
         stats: def.stats,
@@ -157,6 +154,17 @@ pub(in crate::world) fn beside_at(world: &mut World, creature: &str, hp: i32, di
         hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            faction_override: None,
+            summoner: None,
+            ally: None,
+            risen: None,
+            alignment_override: None,
+            faith: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     world.state.actors.insert(id, actor);
@@ -194,11 +202,11 @@ fn untalented_miss(w: &World, id: &str, foe: ActorId) -> (u32, u32) {
     let table = w.content().weapon_skills();
     let trained = w.state.player().weapon_skills.get(table.id(id).expect(id));
     let rules = table.marks().expect("mark rules");
-    let earned = rules.earned(false, w.level_of(foe), trained.value);
-    (trained.marks, earned)
+    let earned = rules.earned(false, w.level_of(foe), u16::from(trained.value));
+    (u32::from(trained.marks), earned)
 }
 
-fn marks_of(w: &World, id: &str) -> u32 {
+fn marks_of(w: &World, id: &str) -> u8 {
     let table = w.content().weapon_skills();
     w.state
         .player()
@@ -220,18 +228,20 @@ fn talented(w: &World, role: crate::content::Role, earned: u32) -> u32 {
 fn drilled_adds_half_the_marks_to_an_armour_skill() {
     // The warrior's hardened leather jerkin is light armour; a kobold's blow misses it.
     let mut w = world("warrior");
+    crate::test_support::whole_worth(&mut w);
     let kobold = beside(&mut w, "kobold", 1000);
     let (before, earned) = untalented_miss(&w, "light_armour", kobold);
     let player = w.state.player;
     w.armour_struck((kobold, player), crate::combat::Strike::Missed { by: None });
     let expected = talented(&w, crate::content::Role::Armour, earned);
-    assert_eq!(marks_of(&w, "light_armour") - before, expected);
+    assert_eq!(u32::from(marks_of(&w, "light_armour")) - before, expected);
 }
 
 #[test]
 fn drilled_adds_half_the_marks_to_a_style() {
     // The warrior's sword and shield: a missed blow at a kobold practises Sword and board.
     let mut w = world("warrior");
+    crate::test_support::whole_worth(&mut w);
     let kobold = beside(&mut w, "kobold", 1000);
     let (before, earned) = untalented_miss(&w, "sword_and_board", kobold);
     let player = w.state.player;
@@ -247,7 +257,10 @@ fn drilled_adds_half_the_marks_to_a_style() {
     );
     assert!(blow.is_some(), "a blow");
     let expected = talented(&w, crate::content::Role::Style, earned);
-    assert_eq!(marks_of(&w, "sword_and_board") - before, expected);
+    assert_eq!(
+        u32::from(marks_of(&w, "sword_and_board")) - before,
+        expected
+    );
 }
 
 /// The level table is all a class gives: at 60 the warrior holds no class-tree talent its table
@@ -260,7 +273,7 @@ fn a_warrior_at_60_holds_no_class_talent_off_its_table() {
     let content = w.content().clone();
     let book = content.talents();
     let table = &content.class("warrior").expect("warrior").abilities;
-    let off: Vec<&str> = (w.state.player().talents.iter())
+    let off: Vec<&str> = (w.state.player().rare().talents.iter())
         .filter(|t| (book.id(&t.id)).is_some_and(|id| book.tree(book.get(id).tree).class))
         .filter(|t| !table.iter().any(|(_, a)| *a == t.id))
         .map(|t| t.id.as_str())
@@ -353,7 +366,7 @@ fn exhaustion_refuses_a_rage() {
 /// The player's rage (the Rage resource), if they hold it.
 fn rage(w: &World) -> Option<u16> {
     let rage = w.content().resource_id("rage").expect("rage");
-    w.state.player().resources.get(rage).map(|p| p.value)
+    w.state.player().rare().resources.get(rage).map(|p| p.value)
 }
 
 /// The Rage resource's data.
@@ -388,6 +401,7 @@ fn own_mods(content: &Content, id: &str) -> crate::talent::TalentMods {
 fn set_rage(w: &mut World, value: u16) {
     let rage = w.content().resource_id("rage").expect("rage");
     w.player_mut()
+        .rare_mut()
         .resources
         .get_mut(rage)
         .expect("raging")
@@ -449,7 +463,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         let mut w = world("berserker");
         reach(&mut w, 40);
         for id in ["wild_guard", "headlong", "blood_frenzy"] {
-            w.player_mut().talents.take(id, None);
+            w.player_mut().rare_mut().talents.take(id, None);
         }
         at_normal_speed(&mut w);
         // Strong enough that plate is no burden, raging or not.
@@ -468,7 +482,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         let without = |w: &World| {
             let mut plain = w.clone();
             for id in ["wild_guard", "headlong", "blood_frenzy"] {
-                plain.player_mut().talents.forget(id);
+                plain.player_mut().rare_mut().talents.forget(id);
             }
             soak_step_blow(&plain)
         };
@@ -502,7 +516,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
 fn a_level_60_berserker_holds_none_of_the_removed_steps() {
     let mut w = world("berserker");
     reach(&mut w, 60);
-    let talents = &w.state.player().talents;
+    let talents = &w.state.player().rare().talents;
     for id in [
         "battle_scarred",
         "brutal_critical",
@@ -634,7 +648,7 @@ fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     );
     // Exactly 0: not held (`side = "good"` in its data), so not listed and refused free.
     w.player_mut().mana = 1;
-    w.player_mut().alignment = Some(crate::alignment::Score::new(0));
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(0));
     assert_eq!(own(&w, ClassActive::LayOnHands), None, "not listed");
     w.player_mut().hp = 1;
     let turn = w.state.turn;
@@ -644,7 +658,7 @@ fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     assert_eq!(w.state.player().hp, 1, "nothing healed");
     assert_eq!(w.state.player().mana, 1, "no mana spent");
     // One point toward good is enough.
-    w.player_mut().alignment = Some(crate::alignment::Score::new(1));
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(1));
     run(&mut w, "use:lay_on_hands");
     assert!(said(&w).contains(&"Warmth flows from your hands.".to_string()));
     // Smite (`smite_tests.rs` has its numbers): a blow with more dice, for stamina and mana.
@@ -658,7 +672,7 @@ fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     assert!(w.state.actors.contains_key(&kobold));
     // Callous: the smite is not held: refused free, no blow, no stamina spent.
     set_stamina(&mut w, cost);
-    w.player_mut().alignment = Some(crate::alignment::Score::new(-200));
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(-200));
     let (turn, hp) = (w.state.turn, w.state.actors[&kobold].hp);
     run(&mut w, "use:smite:E");
     assert_eq!(last(&w), "You have no such ability.");
@@ -676,7 +690,7 @@ fn exposed(level: u8, pure: bool) -> (bool, u64) {
     let player = w.state.player;
     reach(&mut w, level);
     if !pure {
-        w.player_mut().talents.forget("purity_of_body");
+        w.player_mut().rare_mut().talents.forget("purity_of_body");
     }
     let fever = content.disease_id("filth_fever").expect("a disease");
     let def = content.disease(fever);

@@ -56,7 +56,7 @@ fn done(world: &mut World, done: &[&str]) {
 /// Headman Peran's cell in Gimmwīc.
 fn peran(world: &World) -> Pos {
     (world.state.actors.values())
-        .find(|a| a.npc.as_deref() == Some("peran"))
+        .find(|a| a.rare().npc.as_deref() == Some("peran"))
         .map(|a| a.pos)
         .expect("Headman Peran")
 }

@@ -108,7 +108,7 @@ pub(super) fn allies_of(state: &WorldState, content: &Content) -> Vec<AllyView> 
     (state.actors.allied())
         .filter(|a| a.master() == Some(player))
         .filter_map(|a| {
-            let ally = a.ally.as_ref()?;
+            let ally = a.rare().ally.as_ref()?;
             let lasts = ally.until.map(|until| {
                 let seconds = until.since(state.time).as_seconds();
                 u32::try_from(seconds.div_ceil(60)).unwrap_or(u32::MAX)

@@ -100,7 +100,14 @@ fn every_end_of_the_rage_leaves_the_berserker_aggressive() {
     let mut w = world("berserker");
     run(&mut w, "use:rage");
     let rage = w.content().resource_id("rage").expect("rage");
-    let held = w.state.player().resources.get(rage).expect("held").value;
+    let held = w
+        .state
+        .player()
+        .rare()
+        .resources
+        .get(rage)
+        .expect("held")
+        .value;
     assert!(w.spend_resource(player, rage, held, &mut Vec::new()));
     assert!(!raging(&w));
     assert_eq!(stance(&w), Aggressive);
@@ -141,7 +148,7 @@ fn the_frenzy_hits_harder_and_more_often_and_guards_worse_than_the_aggressive() 
     assert_eq!(damage_b - damage_a, frenzy.damage - aggressive.damage);
     assert_eq!(dv_b - dv_a, frenzy.dodge - aggressive.dodge);
     // Wild guard halves the frenzy's Dodge penalty.
-    w.player_mut().talents.take("wild_guard", None);
+    w.player_mut().rare_mut().talents.take("wild_guard", None);
     let (_, _, dv_wild) = measure(&mut w, Frenzy);
     assert_eq!(dv_wild - dv_b, -frenzy.dodge - (-frenzy.dodge) / 2);
 }

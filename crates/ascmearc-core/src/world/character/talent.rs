@@ -36,16 +36,16 @@ pub struct Due {
     /// The level that brought the choices.
     pub level: u8,
     /// Talent picks left.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub talents: u8,
     /// Skill rolls left (`world/character/skill_roll.rs`).
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub rolls: u8,
     /// Bonus talent picks left, from the class's trees.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub bonus: u8,
     /// Free picks left, of the talents a `free_pick` names for the level (a dwarf's Sworn foe).
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub free: u8,
 }
 
@@ -55,10 +55,6 @@ enum Pick {
     Free,
     Bonus,
     Talent,
-}
-
-fn is_zero(n: &u8) -> bool {
-    *n == 0
 }
 
 impl Due {
@@ -363,7 +359,7 @@ impl World {
         // Its hit points by level come now (each later level grows them), and its gifts.
         let level = self.player_level();
         let player = self.player_mut();
-        player.talents.take(id, choice);
+        player.rare_mut().talents.take(id, choice);
         class::hand_out(&content, player, def, level);
         self.take_up_skills(def.effects.iter().cloned());
         self.train_skills(self.state.player, &def.effects);

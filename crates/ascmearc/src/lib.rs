@@ -50,3 +50,5 @@ pub use logging::create_log_file;
 #[cfg(not(target_arch = "wasm32"))]
 pub use startup::file_command;
 pub use startup::{Failed, Prepared, locate, prepare};
+#[cfg(target_arch = "wasm32")]
+pub use storage::web::hook_page_hide;

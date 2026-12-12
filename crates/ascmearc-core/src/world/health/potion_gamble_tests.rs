@@ -76,7 +76,7 @@ fn trolls_blood_lends_renewing_and_poisons_at_once() {
     );
     // The outcome's line tells it, not the statuses' own start lines.
     assert!(!lines.iter().any(|m| m == "You feel sick."), "{lines:?}");
-    assert_eq!(w.state.player().stat_marks[Stat::Toughness], 15);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Toughness], 15);
     assert!(w.state.player().inventory.is_empty());
 }
 
@@ -120,13 +120,13 @@ fn a_drain_stat_outcome_drains_for_good_and_restoration_gives_it_back() {
     run(&mut w, "eat:a");
     let me = w.state.player();
     assert_eq!(me.stats.score(Stat::Strength), before - 1);
-    assert_eq!(me.drained[Stat::Strength], 1);
+    assert_eq!(me.rare().drained[Stat::Strength], 1);
     assert_eq!(said(&w).last().map(String::as_str), Some("Sapped."));
     // The potion of restoration (the last stack) gives it back.
     let letter = crate::action::position_text(w.state.player().inventory.len() - 1);
     run(&mut w, &format!("eat:{letter}"));
     assert_eq!(w.state.player().stats.score(Stat::Strength), before);
-    assert_eq!(w.state.player().drained[Stat::Strength], 0);
+    assert_eq!(w.state.player().rare().drained[Stat::Strength], 0);
     // At the drain's floor nothing is lost, and the `otherwise` line is said instead.
     w.player_mut().stats.drain(Stat::Strength, 30, 0);
     let floor = w.state.player().stats.score(Stat::Strength);

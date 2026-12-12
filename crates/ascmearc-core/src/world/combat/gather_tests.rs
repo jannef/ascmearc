@@ -92,7 +92,7 @@ fn adder_beside(w: &mut World) -> ActorId {
 }
 
 fn gathered(w: &World) -> Option<Gathered> {
-    w.state.player().gathered
+    w.state.player().rare().gathered
 }
 
 fn hit(damage: i32) -> Blow {
@@ -130,13 +130,13 @@ fn a_bare_handed_hit_adds_a_d6_a_point_and_full_tilt_drives_the_foe_back() {
     let foe = adder_beside(&mut w);
     let player = w.state.player;
     // Two points: two dice, no tilt.
-    w.player_mut().gathered = Some(Gathered::Momentum(2));
+    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(2));
     let blow = w.momentum_blow((player, foe), (AttackKind::Melee, None), hit(5));
     assert!((7..=17).contains(&blow.damage), "{}", blow.damage);
     assert_eq!(gathered(&w), None, "spent");
     assert!(!w.full_tilt(player));
     // Three: three dice, the flurry free, and the foe driven a cell back once the attack ends.
-    w.player_mut().gathered = Some(Gathered::Momentum(3));
+    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(3));
     let blow = w.momentum_blow((player, foe), (AttackKind::Melee, None), hit(5));
     assert!((8..=23).contains(&blow.damage), "{}", blow.damage);
     assert!(w.full_tilt(player));
@@ -155,7 +155,7 @@ fn an_armed_blow_a_shot_or_a_miss_adds_nothing() {
     let foe = adder_beside(&mut w);
     let player = w.state.player;
     // A miss spends it, adds nothing, and drives no one.
-    w.player_mut().gathered = Some(Gathered::Momentum(3));
+    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(3));
     let missed = Blow::missed(Some(Category::Dodge));
     let blow = w.momentum_blow((player, foe), (AttackKind::Melee, None), missed);
     assert_eq!(blow, missed);
@@ -164,7 +164,7 @@ fn an_armed_blow_a_shot_or_a_miss_adds_nothing() {
     w.tilt_knock(&mut Vec::new());
     assert_eq!(w.state.actors[&foe].pos, at);
     // A shot or a blow with a shield keeps it.
-    w.player_mut().gathered = Some(Gathered::Momentum(3));
+    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(3));
     let shot = w.momentum_blow((player, foe), (AttackKind::Ranged, None), hit(5));
     assert_eq!(shot.damage, 5);
     assert_eq!(gathered(&w), Some(Gathered::Momentum(3)));
@@ -217,11 +217,18 @@ fn full_tilt_pays_for_the_flurry() {
     let at = me.inventory.len() - 1;
     me.equipment.put(&[feet], at);
     let stamina = w.content().resource_id("stamina").expect("stamina");
-    w.player_mut().resources.set(stamina, 5);
+    w.player_mut().rare_mut().resources.set(stamina, 5);
     let kobold = beside(&mut w, "kobold", 500);
     let player = w.state.player;
-    let held = |w: &World| w.state.player().resources.get(stamina).map(|p| p.value);
-    w.player_mut().gathered = Some(Gathered::Momentum(3));
+    let held = |w: &World| {
+        w.state
+            .player()
+            .rare()
+            .resources
+            .get(stamina)
+            .map(|p| p.value)
+    };
+    w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(3));
     w.momentum_blow((player, kobold), (AttackKind::Melee, None), hit(1));
     assert!(w.flurry(player, kobold, &mut Vec::new()).is_some());
     assert_eq!(held(&w), Some(5), "the run-up paid");
@@ -283,7 +290,7 @@ fn a_sneak_attack_that_lands_loses_the_gathering() {
     wear(&mut w, unique("faegerfot"));
     let player = w.state.player;
     let adder = adder_beside(&mut w);
-    w.player_mut().gathered = Some(Gathered::Dodge(7));
+    w.player_mut().rare_mut().gathered = Some(Gathered::Dodge(7));
     // A sneak attack that misses keeps it; a plain hit is `gather_on`'s.
     let missed = Blow::missed(Some(Category::Dodge));
     w.ambushed((adder, player), true, Some(missed));

@@ -130,8 +130,8 @@ fn hit_points_follow_a_toughness_elixir_and_mana_an_intelligence_one() {
 fn an_elixir_gives_sixty_marks() {
     let mut w = world("[\"elixir_of_grace\"]");
     run(&mut w, "eat:a");
-    assert_eq!(w.state.player().stat_marks[Stat::Dexterity], 60);
-    assert_eq!(w.state.player().stat_marks[Stat::Strength], 0);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Dexterity], 60);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Strength], 0);
 }
 
 #[test]

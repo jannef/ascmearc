@@ -1,7 +1,7 @@
 //! Zones (the spell types design `docs/design/spell-types-and-new-spells.md` §7 "Zones"; #1000):
 //! an area that lies on the floor for a time, laid by a spell's `[spell.effect] zone` over the
 //! cells of its shape, or by the dev action `zone:KIND@X,Y,R`. Kept in [`LevelState::zones`],
-//! saved and hashed, left out while empty. One reader a kind, each at an existing moment:
+//! saved and hashed. One reader a kind, each at an existing moment:
 //!
 //! - **fire** (Balefire): a creature that starts its turn on it ([`World::zone_turn_start`], from
 //!   `creature_turn` and `run_turn`) or steps onto it ([`World::zone_tread`], from `after_tread`)
@@ -75,18 +75,14 @@ pub struct Zone {
     /// Whose kill it is, never who it spares.
     pub(crate) by: ActorId,
     /// A fire's harm, rolled as it was laid.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub(crate) harm: i32,
     /// A fire's light on each cell.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) light: Option<LightId>,
     /// The spell that laid it: its words, and a death of its caster by it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) spell: Option<SpellId>,
-}
-
-fn is_zero(n: &i32) -> bool {
-    *n == 0
 }
 
 impl Zone {

@@ -141,7 +141,7 @@ impl World {
         let won = self.counted_marks(percent, count);
         let player = self.state.player;
         if let Some(actor) = self.state.actors.get_mut(&player) {
-            let marks = &mut actor.stat_marks[stat];
+            let marks = &mut actor.rare_mut().stat_marks[stat];
             *marks = marks.saturating_add(i32::try_from(won).unwrap_or(i32::MAX));
         }
     }
@@ -354,7 +354,7 @@ impl World {
                 return moved;
             };
             let (score, potential) = (actor.stats.score(stat), actor.stats.potential(stat));
-            let marks = actor.stat_marks[stat];
+            let marks = actor.rare().stat_marks[stat];
             let price = rules.price_for(marks, score, potential);
             let odds = price.map_or(0, |price| rules.odds(marks.unsigned_abs(), price));
             let draw = match check {
@@ -369,12 +369,13 @@ impl World {
             let actor = self.state.actors.get_mut(&player).expect("the player");
             if marks < 0 {
                 // A score always carries the stat damage on it.
-                let floor = actor.damage.get(stat).saturating_add(1);
+                let floor = actor.rare().damage.get(stat).saturating_add(1);
                 if !actor.stats.untrain(stat, floor) {
                     continue;
                 }
                 // A drop pays its price back; a pile short of it goes to zero, no credit.
-                actor.stat_marks[stat] = (i64::from(marks) + i64::from(price)).min(0) as i32;
+                actor.rare_mut().stat_marks[stat] =
+                    (i64::from(marks) + i64::from(price)).min(0) as i32;
                 // The most hit points and mana may have fallen: never below 1, a drop never
                 // kills.
                 actor.hp = actor.hp.min(actor.max_hp(&content)).max(1);
@@ -387,7 +388,7 @@ impl World {
                 continue;
             }
             // A rise pays its price; a pile short of it goes to zero, no debt.
-            actor.stat_marks[stat] = (i64::from(marks) - i64::from(price)).max(0) as i32;
+            actor.rare_mut().stat_marks[stat] = (i64::from(marks) - i64::from(price)).max(0) as i32;
             // A Toughness rise adds a hit point to the maximum: it comes at once.
             let grown = actor.max_hp(&content) - before;
             if grown > 0 {

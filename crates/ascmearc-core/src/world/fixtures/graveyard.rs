@@ -22,7 +22,6 @@
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::rng::Rng;
-use crate::unhashed::unhashed_vec;
 use crate::world::{World, WorldState};
 use serde::{Deserialize, Serialize};
 
@@ -32,18 +31,11 @@ pub use crate::statue::Fallen;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Graveyard {
     /// The dead, the most recent first.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub fallen: Vec<Fallen>,
     /// Those who left by an ending that was a loss, the most recent first.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub departed: Vec<Departed>,
-}
-
-impl Graveyard {
-    /// For `skip_serializing_if`: decoration the state hash leaves out, and nothing when empty.
-    pub(crate) fn unhashed(&self) -> bool {
-        unhashed_vec(&self.fallen) && unhashed_vec(&self.departed)
-    }
 }
 
 /// One character of a past run who left the campaign by an ending that was a loss, as a statue
@@ -54,21 +46,21 @@ pub struct Departed {
     /// The character's name.
     pub name: String,
     /// Their race, by id (`dwarf`); one this content lacks is named by its id.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     pub race: String,
     /// Their class, by id (`warrior`); one this content lacks is named by its id.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     pub class: String,
     /// The ending row they took, by id (`Content::ending`): one this content lacks, or a
     /// victory, stands on no plinth.
     pub ending: String,
     /// The row's `record` in the app's words ("Left the showcase by the cart road,
     /// empty-handed."); empty when not given, and the row's line is said instead.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     pub record: String,
     /// The run's score (`PerceptionView::own_score`), by which the winners stand
     /// (`world/fixtures/graves.rs`); `None` for a record written before the score.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub score: Option<u32>,
 }
 

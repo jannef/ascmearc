@@ -135,13 +135,13 @@ fn hooded_in_the_dark_the_player_gets_too_little_light_for_any_eyes() {
 }
 
 #[test]
-fn the_mode_is_saved_with_the_item_and_left_out_while_unlit() {
+fn the_mode_is_saved_with_the_item() {
     let mut w = showcase();
     let item = |w: &World| {
         let at = w.perception().ready_light().expect("ready");
         serde_json::to_value(&w.state().player().inventory[at]).expect("stack")
     };
-    assert!(item(&w).get("light").is_none(), "unlit: left out");
+    assert_eq!(item(&w)["light"], "unlit");
     let unlit = w.state_hash();
     w.apply(&Action::UseTool);
     assert_eq!(item(&w)["light"], "lit");

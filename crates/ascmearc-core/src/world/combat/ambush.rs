@@ -245,7 +245,7 @@ impl World {
             return profile;
         }
         let me = self.state.player();
-        if me.talents.is_empty() {
+        if me.rare().talents.is_empty() {
             return profile;
         }
         let mods = me.talent_mods(&self.content);

@@ -32,11 +32,11 @@ impl WorldState {
     /// [`WorldState::vision`], the race's; the dev override wins over all.
     pub(crate) fn base_vision(&self, content: &Content) -> usize {
         let player = self.player();
-        let talent = (!self.vision_dev && !player.talents.is_empty())
+        let talent = (!self.vision_dev && !player.rare().talents.is_empty())
             .then(|| player.talent_mods(content).senses.vision)
             .flatten();
         // A form's eyes in place of their own (`world/health/form.rs`).
-        let body = (player.underneath.is_some())
+        let body = (player.rare().underneath.is_some())
             .then(|| content.species(crate::content::Species::Type(player.creature)))
             .flatten()
             .and_then(|t| content.vision_index(&t.vision));

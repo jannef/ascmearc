@@ -173,7 +173,10 @@ impl World {
             return;
         };
         let recovery = super::disease::recovery_of(def, &actor.talent_mods(&content));
-        let Some(infection) = actor.diseases.get_mut(disease) else {
+        let Some(infection) = actor
+            .rare_held_mut()
+            .and_then(|r| r.diseases.get_mut(disease))
+        else {
             return;
         };
         if !made {

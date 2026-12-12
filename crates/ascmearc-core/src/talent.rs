@@ -86,7 +86,7 @@ pub const MAX_MANA_CUT: i32 = 50;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Taken {
     pub id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub choice: Option<String>,
 }
 
@@ -151,6 +151,11 @@ struct Kept {
 }
 
 impl Talents {
+    /// No talent: what [`Default`] gives, at compile time (an actor's empty rare fields).
+    pub(crate) const fn none() -> Self {
+        Self(Vec::new(), ModsCache(OnceLock::new()))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -532,18 +537,19 @@ impl<'a> Candidate<'a> {
         let spec = character.map(|c| &c.spec);
         let race = spec.and_then(|s| content.race(&s.race));
         // Its eyes: a talent's (the half-elf template's, Deep-eyed's), else its race's.
-        let talent_eyes = (!actor.talents.is_empty())
+        let talent_eyes = (!actor.rare().talents.is_empty())
             .then(|| actor.talent_mods(content).senses.vision)
             .flatten()
             .and_then(|i| content.vision_profiles().get(i));
         Candidate {
-            talents: &actor.talents,
+            talents: &actor.rare().talents,
             stats: &actor.stats,
             skills: &actor.skills,
             weapon_skills: &actor.weapon_skills,
             level,
             // Its lineage: a half-elf is a human holding the `half_elf` template (§3).
-            race: spec.map(|s| (content.races()).lineage_of(&s.race, |t| actor.talents.has(t))),
+            race: spec
+                .map(|s| (content.races()).lineage_of(&s.race, |t| actor.rare().talents.has(t))),
             class: spec.map(|s| s.class.as_str()),
             eyes: talent_eyes
                 .map(|v| v.id.as_str())
@@ -893,7 +899,7 @@ mod tests {
         let json = serde_json::to_string(&talents).expect("json");
         assert_eq!(
             json,
-            r#"[{"id":"hardy"},{"id":"weapon_focus","choice":"bows"},{"id":"weapon_focus","choice":"slings"}]"#
+            r#"[{"id":"hardy","choice":null},{"id":"weapon_focus","choice":"bows"},{"id":"weapon_focus","choice":"slings"}]"#
         );
         let back: Talents = serde_json::from_str(&json).expect("back");
         assert_eq!(back, talents);

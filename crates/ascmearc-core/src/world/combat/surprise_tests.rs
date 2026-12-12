@@ -258,7 +258,12 @@ fn the_stunned_strike_nothing_out_of_their_turn() {
         gatekeeper: true,
         ..FreeBlows::default()
     };
-    w.state.actors.get_mut(&id).expect("goblin").free_blows = all;
+    w.state
+        .actors
+        .get_mut(&id)
+        .expect("goblin")
+        .rare_mut()
+        .free_blows = all;
     assert_eq!(w.free_blows_of(&w.state.actors[&id]), all);
     let stunned = stunned_status(&w);
     w.afflict(id, stunned, 1, None, &mut Vec::new());
@@ -387,7 +392,7 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
     let id = goblin(&w, 2);
     crate::test_support::noticed(&mut w);
     // Beside the player in the light, having noticed them, it sees them.
-    w.player_mut().talents.take("stalkers_eye", None);
+    w.player_mut().rare_mut().talents.take("stalkers_eye", None);
     assert!(!unaware(&mut w, id));
     // Asleep, it has noticed no one.
     lull(&mut w, id);

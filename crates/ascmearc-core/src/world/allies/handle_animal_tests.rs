@@ -54,7 +54,7 @@ fn pick(w: &mut World, id: &str) {
         .get(content.talents().id(id).expect("shipped"));
     let level = w.player_level();
     let me = w.player_mut();
-    me.talents.take(id, None);
+    me.rare_mut().talents.take(id, None);
     crate::world::classes::class::hand_out(&content, me, def, level);
 }
 
@@ -81,13 +81,19 @@ fn kobold_at(w: &mut World, p: Pos) -> ActorId {
 /// `actor`'s skill `id` trained at `value`.
 fn set_skill(actor: &mut Actor, id: SkillId, value: u16) {
     let mut all: Vec<(SkillId, Trained)> = actor.skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     actor.skills = all.into_iter().collect();
 }
 
 fn stamina(w: &World) -> Option<u16> {
     let id = w.content().resource_id("stamina").expect("stamina");
-    w.state.player().resources.get(id).map(|p| p.value)
+    w.state.player().rare().resources.get(id).map(|p| p.value)
 }
 
 #[test]

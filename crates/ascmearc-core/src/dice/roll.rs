@@ -236,7 +236,7 @@ impl Serialize for Roll {
 }
 
 impl<'de> Deserialize<'de> for Roll {
-    /// From the text form, or from an integer (a fixed number).
+    /// From the text form, or in a text format from an integer (a fixed number).
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct RollVisitor;
 
@@ -264,7 +264,12 @@ impl<'de> Deserialize<'de> for Roll {
             }
         }
 
-        deserializer.deserialize_any(RollVisitor)
+        // A text format (the content's TOML) says which; a save's binary one holds the text.
+        if deserializer.is_human_readable() {
+            deserializer.deserialize_any(RollVisitor)
+        } else {
+            deserializer.deserialize_string(RollVisitor)
+        }
     }
 }
 

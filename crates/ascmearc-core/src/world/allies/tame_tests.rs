@@ -59,7 +59,13 @@ fn train(w: &mut World, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -228,13 +234,13 @@ fn no_level_gate_a_bear_may_be_tried() {
 fn a_failed_try_costs_only_the_time() {
     let (w, bear, _) = failed_at_the_bear();
     assert_eq!(last(&w), "The bear snaps at you and backs away.");
-    assert!(w.state.actors[&bear].ally.is_none());
+    assert!(w.state.actors[&bear].rare().ally.is_none());
     assert_eq!(w.stance(w.state.player, bear), Stance::Neutral);
 }
 
 /// Handle animal's marks after a failed try at the bear whose mark's draw (the training
 /// stream's first of the try) is rigged to `wins`.
-fn marks_after_a_try(wins: bool) -> u32 {
+fn marks_after_a_try(wins: bool) -> u8 {
     let mut w = world("bear");
     train(&mut w, Some(0));
     w.state.training = crate::test_support::rigged_stream("training", |r| r.chance(50) == wins);
@@ -315,7 +321,7 @@ fn a_blow_stops_the_taming_with_nothing_lost_but_the_time() {
     w.afflict(player, bleeding, 3, None, &mut Vec::new());
     let out = tame(&mut w);
     assert!(out.took_turn);
-    assert!(w.state.actors[&hound].ally.is_none(), "not tamed");
+    assert!(w.state.actors[&hound].rare().ally.is_none(), "not tamed");
     let said = texts(&w);
     assert!(
         said.iter().any(|t| t == "You stop taming the hound."),
@@ -398,11 +404,11 @@ fn a_quests_food_is_never_fed_to_a_beast() {
 /// and the alignment.
 fn hearths(w: &mut World) -> impl Fn(&World) -> (Option<i32>, i32) + use<> {
     let hearth = w.content().faiths().id("hearth").expect("the Hearth");
-    w.player_mut().faith = Some(hearth);
-    w.player_mut().alignment = Some(crate::alignment::Score::new(0));
+    w.player_mut().rare_mut().faith = Some(hearth);
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(0));
     move |w: &World| {
         let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
-        let alignment = w.state.player().alignment.map_or(0, |s| s.value());
+        let alignment = w.state.player().rare().alignment.map_or(0, |s| s.value());
         (piety, alignment)
     }
 }

@@ -62,7 +62,7 @@ impl World {
         let Some(aura) = content.creature(me.creature).aura.as_ref() else {
             return;
         };
-        if me.ally.is_some() || me.effects.get(aura.cooldown).is_some() {
+        if me.rare().ally.is_some() || me.effects.get(aura.cooldown).is_some() {
             return;
         }
         let (pos, level) = (me.pos, me.level);
