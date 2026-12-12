@@ -67,6 +67,8 @@ fn running_to_the_stairs_up_makes_for_the_way_on() {
     // the gate, on the way out.
     alone(&mut w);
     let level = w.state.current_mut();
+    // Nor does anyone come to it during the run.
+    level.record.spawner = None;
     level.locks.clear();
     for y in 0..level.terrain.height() {
         for x in 0..level.terrain.width() {
