@@ -77,8 +77,9 @@ impl From<String> for Role {
     }
 }
 
-/// An argument of a message, by kind.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// An argument of a message, by kind. Ordered (by its parts, an order that means nothing) so a
+/// set can hold one copy of each, as core's interned names do.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 #[non_exhaustive]
