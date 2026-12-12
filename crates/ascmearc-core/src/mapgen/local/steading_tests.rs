@@ -46,8 +46,8 @@ fn a_steading_with_a_to_is_refused() {
     let path = "campaigns/ascmearc/levels/ascmearc.toml";
     let text = include_str!("../../../../../assets/campaigns/ascmearc/levels/ascmearc.toml")
         .replacen(
-            "name = \"Hwætestede\" }",
-            "name = \"Hwætestede\", to = \"ceaptun\" }",
+            "name = \"Hwætestede\",",
+            "name = \"Hwætestede\", to = \"ceaptun\",",
             1,
         );
     files.insert(path, &text);

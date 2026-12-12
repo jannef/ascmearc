@@ -210,7 +210,7 @@ stairs arrive. **The folk**: the overworld legend's `folk` for the cell (`LevelT
 spread evenly over its free cells in row order (walkable plain ground, no feature or door, no
 pile, no creature, not the start), an outbuilding's or a part with too few free cells falling
 back to the yard; no draw, so the same map and seed place them alike on the dense level and in a
-chunk. A steading with folk draws its house among the intact ones only (`ruin = false`). `steading_tests.rs`: the snapshot, the house off the rim near water, the yard on a
+chunk; a household may live in a burnt house's roofed half. `steading_tests.rs`: the snapshot, the house off the rim near water, the yard on a
 track, every plot gated and joined, the ports round each square meeting, the folk at home), and
 `reach.rs` (trails; `dry_way`, the cheapest path from a port to the middle with water dear and
 obstacles cleared, deep water forded, leaving a cell of the area's ground (any deep water beside
