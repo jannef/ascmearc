@@ -22,7 +22,7 @@ growth:
 | Re-read, check failed | nothing, may crumble | the same |
 | Casting it | trains nothing in the spell | 1 mark per own cast |
 | A level-up roll | cannot go to a spell | may be spent on a spell (`advance:fireball`) |
-| The top | rank 10 | value 100 (option A, §9) |
+| The top | rank 10 | the skills' generic cap, 255 (`MAX_VALUE`); the table is level from 100 (owner, §5) |
 
 The owner's approved recommendations, kept as written: (1) the re-read keeps the whole study check
 (time, difficulty, crumbling), success gives marks and the free roll, failure nothing; (2) a read
@@ -69,13 +69,14 @@ The same study as today's deepening, read on the value:
 
 | | Formula (day one equal to today's) |
 |---|---|
-| Time | learning time × (value ÷ 10 + 1) (today: × the rank sought) |
-| Difficulty | spell difficulty + `per_rank` × (value ÷ 10) (today: × the ranks held) |
+| Time | learning time × (min(value ÷ 10, 9) + 1) (today: × the rank sought, at most 10) |
+| Difficulty | spell difficulty + `per_rank` × min(value ÷ 10, 9) (today: × the ranks held, at most 9) |
 | Made | `marks` marks (new key in `study.toml`, 128; counted through `World::mark_skill`, so the race's `skill_marks_percent` applies), saturating at 255; then **one free roll at once** through `World::roll_skill`: the same die, `levels_rng`, words ("Your Fireball improves."), and spend as a level-up roll; no `Due` touched. The grimoire crumbles. |
 | Failed | the time gone, no mishap, the grimoire crumbles by `crumble` — as today |
-| Refused, no time | the spell at value 100 ("You know all there is of Frost.", as today at rank 10) |
+| Refused, no time | the spell at value 255, the generic cap ("You know all there is of Frost.", as today at rank 10) |
 
-÷ is whole division. Order of draws: the check's two (gameplay stream), then the roll's
+÷ is whole division. Time and difficulty level at value 90, today's last deepening, so a read past
+100 stays possible (it buys marks and a roll; the table gives nothing more there). Order of draws: the check's two (gameplay stream), then the roll's
 (`levels_rng`, its own stream), then the crumbling's one on a failure, so no other draw moves.
 
 Computed on **today's** `[ladder]` (marks as percent of 100): 128 marks reach step `3d4` (7.5 on
@@ -96,13 +97,14 @@ small unless its grimoire is read.
 ### 3.5 Spending level-up rolls on spells
 
 - `SkillRef` gains `Spell(SpellId)`. `advance:<spell id>` (no spell id collides with a skill or
-  weapon skill id today; the loader refuses a collision) spends a roll on a spell known below 100.
+  weapon skill id today; the loader refuses a collision) spends a roll on a spell known below 255.
 - The roll is the skills' own: `Ladder::die(step(marks))` on the one `[ladder]` (#3358's 0–255
   reading), `spend` 50 % of the marks. **No known-for step and no +1** (no class or race lists a
-  spell; nothing reaches spells that does not reach them today). `gain`'s divisor starts at 100,
-  so below the cap every point is whole.
-- The value stops at 100 (option A, §9): `Trained::grow`'s result is clamped there for a spell.
-- The level-up screen's skill-roll step lists the spells known below 100 after the fighting
+  spell; nothing reaches spells that does not reach them today). `gain`'s divisor applies as to any
+  skill (whole below 100, halved from 100).
+- The value stops only at the skills' generic `MAX_VALUE` (255), as any skill's (owner, §5); no
+  spell-only cap.
+- The level-up screen's skill-roll step lists the spells known below 255 after the fighting
   styles, under the Magic page's heading "Spells", each with its value, meter, and dice, as the
   other sections. `levelup:auto` is unchanged (the first trained skill).
 
@@ -137,8 +139,9 @@ stored. Saves are pinned to the version, so there is no conversion (`docs/dev/me
 save format"). Replays that deepen a spell or cast one change their hash (marks, the free roll's
 `levels_rng` draws); the build PR re-creates those it names.
 
-`MAX_SPELL_RANK` becomes `MAX_SPELL_VALUE = 100` (the table's last point, 10 × 10) in
-`content/spell_rank.rs`: the format's bound, as today's constant is.
+`MAX_SPELL_RANK` is deleted with no replacement: a spell's value is capped by the skills'
+generic `MAX_VALUE` (255), and the table's last point ("10", value 100) is only where its curve
+levels.
 
 ### 3.10 What the player sees (en and fi)
 
@@ -152,7 +155,7 @@ dimmer meter (`skills::progress`), read from perception (`PerceptionView::own_sp
 | `ui/object_screen` `deepening` | "Deepening {spell} to rank {rank} of {max}" → "Deepening {spell}" | "{spell:Gen} syventäminen asteelle {rank}/{max}" → "{spell:Gen} syventäminen" |
 | `ui/object_screen` `mark_rank` | "rank {rank} of {max}: {chance}" → renamed `mark_deepening`, "deepening: {chance}" | "aste {rank}/{max}: {chance}" → "syventäminen: {chance}" |
 | `messages/describe` `grimoire_known` | "You know it at rank {n} of {most}: reading it would deepen it." → "You know it: reading it would deepen it." | "Osaat sen tasolla {n}/{most}: …" → "Osaat sen: sen lukeminen syventäisi taitoasi." |
-| `messages/describe` `grimoire_known_all` | "You know it at rank {most} of {most}: it has nothing more to teach." → "You know it fully: it has nothing more to teach." | → "Osaat sen täysin: sillä ei ole enää mitään opetettavaa." |
+| `messages/describe` `grimoire_known_all` | "You know it at rank {most} of {most}: it has nothing more to teach." → "You know it fully: it has nothing more to teach." (at 255) | → "Osaat sen täysin: sillä ei ole enää mitään opetettavaa." |
 | `messages/magic` `words_settle_deeper` | "The words settle deeper: you know {spell} at rank {rank} of {most}." → "The words settle deeper." (then the roll's own "Your {skill} improves.") | → "Sanat painuvat syvemmälle." |
 
 Unchanged: `know_all_of`, `words_add_nothing` ("The words add nothing new."), the miscast's "You know Fireball less well than
@@ -162,7 +165,7 @@ you did."; the level-up screen's "Spells" heading reuses `ui/magic_screen` `spel
 
 | Page | Change |
 |---|---|
-| `learning-spells.md` | "Spell ranks" becomes "How well you know a spell": value 10 to 100, marks from casting and from each read, the free roll, level-up rolls on spells; the deepening paragraph's times and difficulties by value |
+| `learning-spells.md` | "Spell ranks" becomes "How well you know a spell": value from 10 (the table grows to 100, the value goes on to 255), marks from casting and from each read, the free roll, level-up rolls on spells; the deepening paragraph's times and difficulties by value |
 | generated `spell-ranks.md` (`xtask/src/wiki/spells.rs`) | the table by value (20 … 100) |
 | generated `deepening.md` (`xtask/src/wiki/learning.rs`) | time and difficulty by value held, 10 … 90 |
 | `miscasts.md` | the ease "−1 for each 10 points of the spell's value above 10"; lost ranks → lost value, never below 10 (`xtask/src/wiki/miscast.rs` words) |
@@ -186,14 +189,14 @@ list and the Magic page), `cli.md` (`advance:` takes spell ids; the `spells` dum
   `learn_tests.rs`, `necromancy_rank_tests.rs`, `transmutation_rank_tests.rs`,
   `tests/spell_ranks_abjuration_enchantment_restoration.rs`, `racial_magic_tests.rs`.
 - Added: `SkillRef::Spell`, `Ranks::at_value`, `study.toml` `marks`, `spells.toml` `cast_marks`,
-  `MAX_SPELL_VALUE`. No new system, screen, or stream.
+  no new constant. No new system, screen, or stream.
 
 ## 4. Proof (test first)
 
 - A read of a known spell, made: marks + `marks` (capped at 255), then one roll on `levels_rng`;
   failed: value and marks unchanged.
 - An own cast marks the spell once; a scroll's or wand's cast does not.
-- `advance:fireball` raises the value by the ladder's die at its marks; refused at 100.
+- `advance:fireball` raises the value by the ladder's die at its marks; refused at 255; past 100 the spell's mods stay level.
 - `Ranks::at_value(10·r) == Ranks::at(r)` for every spell and r (the day-one equality), and a
   point between runs straight, rounded down.
 - `forget` of a class spell writes value 0; `value_loss` stops at 10.
@@ -201,9 +204,13 @@ list and the Magic page), `cli.md` (`advance:` takes spell ids; the `spells` dum
 
 ## 5. Questions for the owner
 
-**A. Where a spell's value stops.** (A) at **100**, the table's last point: no roll and no read is
-spent where nothing more comes, the read refused as today at rank 10 — *recommended*. (B) at 255
-like every skill: rolls past 100 buy nothing, so the level-up screen would offer dead rolls.
+**A. Where a spell's value stops — decided (B).** The owner (2026-12-12): "no specific stopping
+point. just generic enforced cap of 255". A spell's value is capped only by the skills' generic
+`MAX_VALUE` (255), with no spell constant; grimoire reads and level-up rolls are allowed up to it
+and refused only at 255, as for any skill at its cap. The rank table and the miscast ease stay
+level from 100.
+
+No question is left open.
 
 ## 6. Choices made along the way
 
