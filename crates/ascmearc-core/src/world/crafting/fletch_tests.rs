@@ -363,7 +363,7 @@ fn no_head_makes_brittle_arrows_of_the_shafts_wood() {
     // Even a master of Woodcraft, or a ranger: no heads, no plain arrows.
     let mut w = equipped(false, 5, "short_bow");
     set_skill(&mut w, "woodcraft", Some(200));
-    w.player_mut().rare_mut().talents.take("fletcher", None);
+    w.player_takes("fletcher", None);
     pieces(&mut w, "wood", 1);
     scores(&mut w, 60);
     assert_eq!(craft(&mut w, "craft:arrows:-,c"), 300, "Fletcher's half");
@@ -625,7 +625,7 @@ fn a_ranger_fletches_by_the_numbers_of_the_talent() {
 fn bone_batch(fletches: bool) -> World {
     let mut w = equipped(false, 0, "short_bow");
     if fletches {
-        w.player_mut().rare_mut().talents.take("fletcher", None);
+        w.player_takes("fletcher", None);
     }
     pieces(&mut w, "bone", 1); // c
     pieces(&mut w, "wood", 2); // d
@@ -892,10 +892,7 @@ fn the_counts_share_reads_the_bonused_skill() {
     let per = i32::from(content.fletch().expect("fletch").value_per_count);
     assert_eq!(per, 25);
     assert_eq!(super::fletch::share(&content, w.state.player(), def), 0);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("master_of_none", None);
+    w.player_takes("master_of_none", None);
     assert_eq!(
         w.state
             .player()

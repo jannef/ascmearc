@@ -12,7 +12,7 @@ use crate::world::WorldState;
 pub(in crate::world) fn arrive_lines(state: &WorldState, content: &Content) -> Vec<Msg> {
     let here = state.player().pos;
     let mut effects: Vec<RoomEffectId> = Vec::new();
-    for room in &state.current().rooms {
+    for room in state.current().rooms() {
         if room.entered || room.contains(here) {
             continue;
         }

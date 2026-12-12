@@ -44,7 +44,9 @@ fn world(seed: u64) -> World {
     let mut w = World::with_character(content(), "hall", Some(seed), Some(&spec)).expect("world");
     for id in ["soulglass", "leech"] {
         let spell = w.content().spell_id(id).expect("the spell");
-        w.player_mut().spells.insert(spell, 1);
+        w.player_mut()
+            .spells
+            .insert(spell, crate::skills::Trained::at(10));
     }
     // No familiar in the way.
     w.state.actors.retain(|_, a| a.rare().ally.is_none());

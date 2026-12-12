@@ -398,7 +398,7 @@ fn the_professions_skills_load_can_be_trained_and_rolled() {
 fn wizard_one_mark(id: &str, talented: bool) -> u8 {
     let mut w = world("elf,male,wizard");
     if !talented {
-        w.player_mut().rare_mut().talents.forget("arcane_training");
+        w.player_forgets("arcane_training");
     }
     set(&mut w, id, 20, 0);
     w.state.training = crate::test_support::rigged_stream("training", |r| r.chance(1));

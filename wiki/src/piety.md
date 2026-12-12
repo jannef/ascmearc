@@ -109,7 +109,7 @@ Worship takes the time of a prayer and costs nothing. It adds no
 
 {{#include generated/piety-worship.md}}
 
-Only the first worship of a day counts, from one dawn (6 in the morning) to the next. Worship
+Only the first worship of a day counts, from 06:00 one day to 06:00 the next. Worship
 again the same day and you hear "Your god has had your worship today." Once your piety reaches
 the cap, worship gives nothing more, and you hear "Your god has all it wants of your worship."
 Above the cap only deeds raise it.

@@ -80,12 +80,13 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   gem (item levels 1 and 8); rings and weapons found set with a gem (item level 5); a skeleton
   warrior's rolled arms of bronze, its tribe's material. The rules are core's `world/items`
   tests (#2931 moved these here from them).
-- **Growth** (`growth.rs`, #3358): a human warrior, thief, and wizard grown from level 1 to 45 on
+- **Growth** (`growth.rs`, #3358): a human warrior, thief, and two wizards grown from level 1 to 45 on
   a model of play, no run played: `32 × L^1.33` blows a level against foes of level L, 3 in 5
   hits; the fighter's long blades and Sword and board take every blow, the thief's Stealth a
   sneak a blow and daggers every other, the wizard's Spellcraft a cast every fifth and Sniper a
-  ray every tenth; marks by the rules (a regular skill's chance, a weapon's earned marks at its
-  `worth`), and at each level-up one roll on the second skill and the rest on the first (core's
+  ray every tenth, and a second wizard's (the mage's) Spellcraft and Magic missile a cast every
+  fifth (#3359: a spell's `cast_marks` a cast, no grimoire read); marks by the rules (a regular
+  skill's chance, a weapon's earned marks at its `worth`), and at each level-up one roll on the second skill and the rest on the first (core's
   `skill_roll` and `Trained::grow`). Measured: each skill's value at levels 5, 10, 25, and 45, and
   the first skill's mean ladder step over levels 1–10, 11–25, and 26–45. Main before #3358 (the
   automatic roll) is in that PR's table.

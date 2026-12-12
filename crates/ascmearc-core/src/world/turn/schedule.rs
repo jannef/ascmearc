@@ -77,8 +77,8 @@ impl World {
     }
 
     /// The energy price of actor `id`'s cast of `spell`: the `cast` action for each of the
-    /// spell's `casts`, slowed by its burden, then its rank's `time` percent off (or on;
-    /// `spell_rank.rs`), never more than nine tenths off.
+    /// spell's `casts`, slowed by its burden, then its value's `time` percent off (or on;
+    /// `spell_value.rs`), never more than nine tenths off.
     pub(in crate::world) fn cast_price(
         &self,
         id: ActorId,
@@ -488,6 +488,7 @@ impl World {
             if seconds > 0 {
                 let (start, fallen) = (self.state.time, self.fallen.len());
                 self.state.time += Duration::seconds(seconds);
+                self.state.refresh_heavens(&self.content);
                 // Whoever steps onto the ice next meets the ice of the moment.
                 self.update_ice();
                 self.pass_time(schedule.iter().map(|s| s.id), start, seconds, events);

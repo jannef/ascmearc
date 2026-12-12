@@ -584,11 +584,13 @@ fn rest_ends_exactly_at_its_goal_at_any_player_speed() {
             (0..i64::from(speed)).contains(&energy),
             "speed {speed}: ready then"
         );
+        let sky = w.content().sky().clone();
+        let sunset = crate::light::Sun::next_set(w.time(), &sky).expect("the sun sets");
         w.apply(&Action::Rest(Rest::Dusk));
-        assert_eq!((w.time().hour(), w.time().minute()), (18, 0));
-        assert_eq!(w.time().second(), 0, "speed {speed}");
+        assert_eq!(w.time(), sunset, "speed {speed}");
+        let sunrise = crate::light::Sun::next_rise(w.time(), &sky).expect("the sun rises");
         w.apply(&Action::Rest(Rest::Dawn));
-        assert_eq!(w.time().second_of_day(), 6 * 3600, "speed {speed}");
+        assert_eq!(w.time(), sunrise, "speed {speed}");
         // Waiting goes on as before, with whatever energy is left over.
         let left = u64::try_from(player_energy(&w)).expect("ready");
         let out = w.apply(&Action::Wait);

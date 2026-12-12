@@ -123,7 +123,7 @@ fn eyes_of_the_heights_see_farther_on_the_overworld_by_day_and_by_night() {
 }
 
 fn daylight_phase(w: &World) -> crate::daylight::DayPhase {
-    crate::daylight::phase(w.state.time)
+    crate::daylight::phase(&crate::light::Sun::at(w.state.time, w.content.sky()))
 }
 
 #[test]

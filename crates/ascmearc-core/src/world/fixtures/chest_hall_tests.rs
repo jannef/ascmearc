@@ -39,7 +39,7 @@ fn the_chest_hall_holds_every_kind_of_chest() {
     assert!(w.disguised(mimic.id));
     // Both rooms, hinted on arrival.
     let effect = |id: &str| w.content().room_effects().id(id).expect(id);
-    let effects: Vec<_> = level.rooms.iter().map(|r| r.effect).collect();
+    let effects: Vec<_> = level.rooms().iter().map(|r| r.effect).collect();
     assert_eq!(effects, [effect("treasury"), effect("great_treasury")]);
     assert!(said(
         &w,

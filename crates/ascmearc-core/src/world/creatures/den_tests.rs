@@ -226,7 +226,7 @@ fn sleepers_are_unaware_so_sneak_attacks_land() {
     // Beside it, in a lit hall, it has seen no one.
     w.player_mut().pos = Pos::new(6, 3);
     assert!(w.unaware(id, player));
-    w.player_mut().rare_mut().talents.take("ambusher", None);
+    w.player_takes("ambusher", None);
     assert!(w.sneaking(player, id, false));
     // Awake, it sees them.
     w.wake(id);
@@ -525,4 +525,20 @@ fn a_blow_wakes_the_player() {
     w.hurt(player, 1, Harm::Actor(kobold), &mut Vec::new());
     assert!(!w.state.player().effects.has(asleep));
     assert!(crate::test_support::said_text(&w, "You wake up."));
+}
+
+#[test]
+fn a_sleeper_still_wakes_to_a_fellow_s_loud_step() {
+    // Creatures pay no heed to the calm sounds of their own side, but a sleeper listens to all:
+    // `b`'s step of 40 beside `a`, heard loud, wakes `a`.
+    let mut w = world("");
+    keen(&mut w);
+    let b = at(&w, 10);
+    w.state.actors.get_mut(&b).expect("b").pos = Pos::new(8, 3);
+    w.spread_noise(Noise {
+        kind: SoundKind::Footsteps,
+        maker: Some(b),
+        ..noise(&w, 8, 40)
+    });
+    assert!(!sleeps(&w, 7), "a woke");
 }

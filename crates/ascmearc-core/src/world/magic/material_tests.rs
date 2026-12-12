@@ -18,7 +18,9 @@ use crate::world::*;
 /// for anything.
 fn caster_of(content: Arc<Content>, spell: &str) -> World {
     let mut w = world_with(content, "wizard");
-    w.player_mut().spells.insert(sp(spell), 1);
+    w.player_mut()
+        .spells
+        .insert(sp(spell), crate::skills::Trained::at(10));
     w.player_mut()
         .inventory
         .set_stacks(Vec::new(), &crate::test_support::CONTENT);
@@ -187,7 +189,7 @@ fn the_count_of_casts_is_unknown_for_gems_of_unknown_worth() {
     let need = material(&w, "sunfire");
     let count = |w: &World| w.perception().own_spell_material(sp("sunfire"));
     assert_eq!(count(&w), Some((need, None)), "worth unknown");
-    w.player_mut().rare_mut().talents.take("gem_lore", None);
+    w.player_takes("gem_lore", None);
     assert_eq!(count(&w), Some((need, Some(2))), "with Gem lore");
 }
 

@@ -161,7 +161,7 @@ fn bile_spit_reaches_only_a_short_way() {
 #[test]
 fn two_breaths_of_two_types_are_two_abilities_that_share_drained() {
     let mut w = world();
-    w.player_mut().rare_mut().talents.take("fire_breath", None);
+    w.player_takes("fire_breath", None);
     give(&mut w, "frost_breathed");
     w.perceive(&mut Vec::new());
     let fire = row(&w, SignActive::FireBreath).expect("the sign's");

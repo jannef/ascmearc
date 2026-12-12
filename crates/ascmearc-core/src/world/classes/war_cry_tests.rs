@@ -63,7 +63,7 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
 /// A raging berserker with War cry, alone on the level, Strength `strength` (the rest 14).
 fn crier(strength: u8) -> World {
     let mut w = world("berserker");
-    w.player_mut().rare_mut().talents.take("war_cry", None);
+    w.player_takes("war_cry", None);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     let mut scores = PerStat::splat(14);
@@ -102,7 +102,7 @@ fn near(w: &World) -> Pos {
 #[test]
 fn war_cry_without_rage_is_refused_for_want_of_it() {
     let mut w = world("berserker");
-    w.player_mut().rare_mut().talents.take("war_cry", None);
+    w.player_takes("war_cry", None);
     let rage_id = w.content().resource_id("rage").expect("rage");
     assert_eq!(own(&w), Some(Some(Unavailable::Short(rage_id))));
     assert_eq!(
@@ -137,7 +137,7 @@ fn war_cry_without_rage_is_refused_for_want_of_it() {
 #[test]
 fn picked_war_cry_is_listed_under_talents() {
     let mut w = world("berserker");
-    w.player_mut().rare_mut().talents.take("war_cry", None);
+    w.player_takes("war_cry", None);
     let source = |active| {
         (w.perception().abilities().into_iter())
             .find(|a| a.ability == Ability::Class(active))

@@ -20,7 +20,7 @@ impl World {
         let content = &self.content;
         let level = self.state.current_mut();
         let mut lines = Vec::new();
-        for room in level.rooms.iter_mut().filter(|r| !r.glimpsed) {
+        for room in level.rooms_mut().iter_mut().filter(|r| !r.glimpsed) {
             if !room.cells().into_iter().any(|p| perception.is_visible(p)) {
                 continue;
             }
@@ -55,7 +55,7 @@ impl World {
         let level = self.state.current();
         let gives = |e| self.content.room_effect(e).status.is_some();
         level.record.pervading.is_some_and(gives)
-            || level.rooms.iter().any(|r| gives(r.effect))
+            || level.rooms().iter().any(|r| gives(r.effect))
             || level.has_shrine(&self.content)
     }
 

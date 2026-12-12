@@ -5,7 +5,8 @@
 //! learned from grimoires ([`Actor::spells`], saved). A grimoire ([`crate::content::grimoire`])
 //! teaches the spell of its scroll, and is known on sight (no label):
 //!
-//! - **Refusals** (no time): a spell known at its last rank ("You know all there is of Frost."),
+//! - **Refusals** (no time): a spell known at the skills' [`MAX_VALUE`] ("You know all there
+//!   is of Frost."),
 //!   no mana at all ("You have no gift for magic."), no training in Decipher script
 //!   ([`UNTRAINED`]), and whatever a status blocks (Raging blocks `study`).
 //! - **Who may study** ([`Actor::can_study`]): one trained in the skill with the `study` benefit
@@ -29,21 +30,23 @@
 //!   summoned next to the reader, or the spell learned anyway.
 //! - **The grimoire crumbles** (#1742, [`World::crumble`]): a read that teaches uses it up,
 //!   one of its stack ("The grimoire crumbles to dust."): a spell learned (the "learned anyway"
-//!   mishap too) or a rank gained, so one grimoire gives at most one step. A failed read uses it
+//!   mishap too) or a deepening made, so one grimoire gives at most one step. A failed read uses it
 //!   up by [`StudyRules::crumble`] percent, one draw; else it may be read again at once (no
 //!   limit but the time). A refusal or an interrupted study keeps it.
-//! - **Deepening** (#1264, `spell_rank.rs`): the grimoire of a spell already known, below
-//!   [`MAX_SPELL_RANK`], is read for the next rank. The same reading, `rank` times as long (the
-//!   rank sought) and the same check, [`StudyRules::rank_difficulty`] harder (`per_rank` for
-//!   each rank held). Made: the rank is one higher ("The
-//!   words settle deeper: you know Frost at rank 3 of 10."). Failed: "The words add nothing
-//!   new.", the time gone, no mishap, and the grimoire crumbles by chance as above. A spell a
-//!   class gives is deepened like any other.
+//! - **Deepening** (#3359, `spell_value.rs`): the grimoire of a spell already known, below
+//!   [`MAX_VALUE`], is read again. The same reading, longer and harder by the value held
+//!   ([`StudyRules::deepening`]: one more reading of the book and `per_rank` harder for each 10
+//!   points, level from value 90), and the same check. Made: "The words settle deeper.", the
+//!   spell gains the study rules' `marks` ([`World::mark_spell`]) and at once one free roll
+//!   ([`World::roll_skill`], the level-up roll's own: "Your Frost improves."). Failed: "The
+//!   words add nothing new.", the time gone, no mishap, and the grimoire crumbles by chance as
+//!   above. A spell a class gives is deepened like any other.
 //!
 //! Determinism: the check's two draws, the mishap's one draw only on
 //! a failure, then the effect's own (a backfire's damage roll, a drain's, a teleport's hash),
 //! then the crumbling's one draw (`learn/crumble/player`) on a failure the reader survives that
-//! taught nothing.
+//! taught nothing. A deepening made draws the marks' count from the `training` stream and its
+//! roll from the `levels` stream, each its own.
 //! Training: the `study` use (Decipher script, Intelligence, the spell's school skill) at the
 //! end, whatever comes of it;
 //! casting, not learning, trains Spellcraft (#1270).
@@ -52,38 +55,39 @@ use super::spell::Caster;
 use crate::action::Event;
 use crate::check;
 use crate::content::{
-    ActionKind, Band, Content, CreatureSpawn, Drain, MAX_SPELL_RANK, Mishap, MishapEffect,
-    ObjectId, School, SpellId, StudyRules, data_line,
+    ActionKind, Band, Content, CreatureSpawn, Drain, Mishap, MishapEffect, ObjectId, School,
+    SpellId, StudyRules, data_line,
 };
 use crate::geom::Dir;
 use crate::lang::{Arg, MessageId, Msg};
 use crate::msg;
 use crate::rng::draw;
-use crate::skills::{Effect, Use};
+use crate::skills::{Effect, MAX_VALUE, Trained, Use};
 use crate::stats::Stat;
-use crate::world::{Actor, Cause, Ended, Spent, World};
+use crate::world::{Actor, Cause, Ended, SkillRef, Spent, World};
 use std::cell::Cell;
 
 /// What a character not trained in Decipher script is told when they would read a grimoire.
 pub const UNTRAINED: MessageId = msg::magic::UNTRAINED_DECIPHER;
 
 /// A study under way: the grimoire read (its position and object as the study began), the
-/// spell it teaches, the rank it is read for (`None`: to learn it), and the turns it takes.
+/// spell it teaches, whether it deepens a spell known (else it teaches it), and the turns it
+/// takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) struct Lesson {
     pub(super) item: usize,
     pub(super) object: ObjectId,
     pub(super) spell: SpellId,
-    pub(super) rank: Option<u8>,
+    pub(super) deepens: bool,
     pub(super) turns: u32,
 }
 
-/// How a study of a spell would go: the rank it would bring (`None`: it would teach the
-/// spell), and its check's bonus and difficulty.
+/// How a study of a spell would go: whether it would deepen a spell known (else teach it), and
+/// its check's bonus and difficulty.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Odds {
-    /// The rank a deepening would reach, for a spell known; `None` for one to learn.
-    pub rank: Option<u8>,
+    /// A deepening of a spell known; `false` for one to learn.
+    pub deepens: bool,
     /// The check's bonus and difficulty.
     pub check: (i32, i32),
 }
@@ -97,21 +101,19 @@ impl Odds {
 
 impl Actor {
     /// Whether it knows `spell`: learned, or its class abilities give it,
-    /// and not forgotten (rank 0 in [`Actor::spells`], `spell_rank.rs`).
+    /// and not forgotten (value 0 in [`Actor::spells`], `spell_value.rs`).
     pub fn knows_spell(&self, content: &Content, spell: SpellId) -> bool {
         match self.spells.get(&spell) {
-            Some(&rank) => rank > 0,
+            Some(t) => t.value > 0,
             None => self.talent_mods(content).magic.has_spell(spell),
         }
     }
 
-    /// The rank a reading of `spell`'s grimoire would bring it to: the next, for a spell known
-    /// below [`MAX_SPELL_RANK`]; `None` for one not known (a reading would teach it) or at
-    /// its last rank (nothing to read for).
-    fn rank_sought(&self, content: &Content, spell: SpellId) -> Option<u8> {
-        (self.spell_rank(content, spell))
-            .filter(|&rank| rank < MAX_SPELL_RANK)
-            .map(|rank| rank + 1)
+    /// How it knows `spell`, if a reading of its grimoire would deepen it: known below
+    /// [`MAX_VALUE`]; `None` for one not known (a reading would teach it) or at the top
+    /// (nothing to read for).
+    fn deepenable(&self, content: &Content, spell: SpellId) -> Option<Trained> {
+        (self.spell_value(content, spell)).filter(|t| u16::from(t.value) < MAX_VALUE)
     }
 
     /// The spells it knows that the content has, in menu order (by difficulty, then path
@@ -130,28 +132,27 @@ impl Actor {
 }
 
 /// How `actor` would study `spell` (module docs): to learn it, or, knowing
-/// it, to deepen it to the next rank; `None` when it cannot learn from a grimoire
-/// ([`Actor::can_study`]), knows the spell at its last rank, or without the study rules or the
-/// spell's file.
+/// it, to deepen it; `None` when it cannot learn from a grimoire ([`Actor::can_study`]), knows
+/// the spell at [`MAX_VALUE`], or without the study rules or the spell's file.
 pub fn study_odds(actor: &Actor, content: &Content, spell: SpellId) -> Option<Odds> {
     let (study, def) = (content.study_rules()?, content.spell_of(spell)?);
     if !actor.can_study(content) {
         return None;
     }
-    let rank = if actor.knows_spell(content, spell) {
-        Some(actor.rank_sought(content, spell)?)
+    let held = if actor.knows_spell(content, spell) {
+        Some(actor.deepenable(content, spell)?)
     } else {
         None
     };
     let bonus = study_bonus(actor, content, def.school);
-    let difficulty = i32::from(def.difficulty) + rank.map_or(0, |r| study.rank_difficulty(r));
+    let harder = held.map_or(0, |t| study.deepening(t.value).1);
     Some(Odds {
-        rank,
-        check: (bonus, difficulty),
+        deepens: held.is_some(),
+        check: (bonus, i32::from(def.difficulty) + harder),
     })
 }
 
-/// The study check's bonus for `actor` on a spell of `school`, with no rank (module docs): the
+/// The study check's bonus for `actor` on a spell of `school` (module docs): the
 /// Intelligence modifier, the skills' `study` benefit (Decipher script), the school's skill, and
 /// Quick study's bonus. A scribing's check asks the same (`scribe.rs`).
 pub fn study_bonus(actor: &Actor, content: &Content, school: School) -> i32 {
@@ -185,9 +186,9 @@ impl World {
             return Spent::Nothing;
         };
         let object = stack.object;
-        // A spell known is read for its next rank; at the last there is nothing to read for.
-        let rank = me.rank_sought(&content, spell);
-        if me.knows_spell(&content, spell) && rank.is_none() {
+        // A spell known is read to deepen it; at the top there is nothing to read for.
+        let held = me.deepenable(&content, spell);
+        if me.knows_spell(&content, spell) && held.is_none() {
             match content.spell_of(spell) {
                 Some(def) => {
                     let spell = content.spell_phrase(def);
@@ -210,15 +211,16 @@ impl World {
             return Spent::Nothing;
         };
         let percent = me.talent_mods(&content).magic.study_percent;
-        // A deepening reads the whole book over, rank times.
-        let turns = study_turns(rules, def.difficulty, percent) * u32::from(rank.unwrap_or(1));
+        // A deepening reads the whole book over, more times the more is known.
+        let times = held.map_or(1, |t| rules.deepening(t.value).0);
+        let turns = study_turns(rules, def.difficulty, percent) * times;
         let title = self.lore().title_phrase(&stack.single());
         self.say(Msg::new(msg::magic::BEGIN_TO_READ).role("what", title));
         Spent::Study(Lesson {
             item,
             object,
             spell,
-            rank,
+            deepens: held.is_some(),
             turns,
         })
     }
@@ -246,7 +248,7 @@ impl World {
     }
 
     /// The last turn of a study is done: the check, and the spell learned or a mishap (a
-    /// deepening: the rank gained, or nothing); then the grimoire crumbles, or may.
+    /// deepening: its marks and free roll, or nothing); then the grimoire crumbles, or may.
     fn finish_study(&mut self, lesson: Lesson, events: &mut Vec<Event>) {
         let pack = &self.state.player().inventory;
         let at = match pack.get(lesson.item) {
@@ -272,9 +274,9 @@ impl World {
             }) => check::roll(&mut draw!(self, "learn/study/player"), bonus, difficulty),
         };
         let learned = checked == check::Checked::Made;
-        if let Some(rank) = lesson.rank {
+        if lesson.deepens {
             if learned {
-                self.deepen_spell(lesson.spell, rank);
+                self.deepen_spell(lesson.spell);
             } else {
                 self.say(msg::magic::WORDS_ADD_NOTHING);
             }
@@ -331,26 +333,26 @@ impl World {
             .map_or_else(Arg::empty, |d| self.content.spell_phrase(d).into())
     }
 
-    /// The player knows `spell` at `rank` from now on (module docs: "Deepening").
-    fn deepen_spell(&mut self, spell: SpellId, rank: u8) {
-        let name = self.spell_name(spell);
-        self.player_mut().set_spell_rank(spell, rank);
-        self.say(
-            Msg::new(msg::magic::WORDS_SETTLE_DEEPER)
-                .role("spell", name)
-                .role("rank", i64::from(rank))
-                .role("most", i64::from(MAX_SPELL_RANK)),
-        );
+    /// A deepening of `spell` made (module docs: "Deepening"): the study rules' `marks`, then
+    /// one free roll on the spell at once.
+    fn deepen_spell(&mut self, spell: SpellId) {
+        self.say(msg::magic::WORDS_SETTLE_DEEPER);
+        let marks = self.content.study_rules().map_or(0, |r| r.marks);
+        self.mark_spell(spell, u32::from(marks));
+        if let Some(trained) = self.state.player().spell_value(&self.content, spell) {
+            self.roll_skill(SkillRef::Spell(spell), trained);
+        }
     }
 
-    /// The player learns `spell` for good, at rank 1 (a spell known already keeps its rank).
-    /// A forgotten spell (`spell_rank.rs`) is learned again as if for the first time, its
-    /// experience paid again: there is no guard against it (#1289).
+    /// The player learns `spell` for good, at value 10 (a spell known already keeps its
+    /// value). A forgotten spell (`spell_value.rs`) is learned again as if for the first time,
+    /// no marks, its experience paid again: there is no guard against it (#1289).
     pub(super) fn learn_spell(&mut self, spell: SpellId) {
         let name = self.spell_name(spell);
         let new = !self.state.player().knows_spell(&self.content, spell);
         if new {
-            self.player_mut().set_spell_rank(spell, 1);
+            let learned = Trained::at(super::spell_value::LEARNED);
+            self.player_mut().set_spell(spell, learned);
         }
         self.say(Msg::new(msg::magic::LEARNED_SPELL).role("spell", name.clone()));
         // A spell learned by one's own effort pays each time it is learned: once, unless a
@@ -432,7 +434,7 @@ impl World {
             // The miscast's only (`world/magic/miscast.rs`): the loader keeps them off the study's table.
             MishapEffect::Harm { .. }
             | MishapEffect::StatDamage { .. }
-            | MishapEffect::RankLoss { .. }
+            | MishapEffect::ValueLoss { .. }
             | MishapEffect::Forget { .. }
             | MishapEffect::Refund
             | MishapEffect::Twice

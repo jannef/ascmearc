@@ -413,10 +413,11 @@ fn overworld_sight_reaches_as_far_as_daylight_and_mountains_block_it() {
     let mut world = World::new(content, "world", None).expect("world");
     let viewer = world.player_pos();
     let at = |dx: i32, dy: i32| Pos::new(viewer.x + dx, viewer.y + dy);
-    // 08:00 is day; skip to noon, dusk, and night.
+    // Without a sky file the land is on the equator of an untilted world: the sun sets at about
+    // 18:04 and is 6° down about 18:28. 08:00 is day; skip to noon, the dusk at 18:15, and night.
     for (skip, radius) in [
         (Duration::hours(4), SIGHT_DAY),
-        (Duration::hours(6), SIGHT_TWILIGHT),
+        (Duration::minutes(6 * 60 + 15), SIGHT_TWILIGHT),
         (Duration::hours(4), SIGHT_NIGHT),
     ] {
         world.apply(&Action::SkipTime(skip));
@@ -434,7 +435,7 @@ fn overworld_sight_reaches_as_far_as_daylight_and_mountains_block_it() {
         assert!(view.is_visible(at(-1, -1)) && view.is_visible(at(1, 1)));
     }
     world.apply(&Action::SkipTime(Duration::hours(14)));
-    assert_eq!(world.time().hour(), 12);
+    assert_eq!((world.time().hour(), world.time().minute()), (12, 15));
     let view = world.perception();
     assert!(view.is_visible(at(2, 0)), "the mountain itself is seen");
     assert!(!view.is_visible(at(4, 0)), "but not what lies behind it");

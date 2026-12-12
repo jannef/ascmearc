@@ -97,7 +97,7 @@ impl LineOfSight {
 pub(crate) fn sight_radius(state: &WorldState, content: &Content, sight: i32) -> i32 {
     match (state.current().record.kind, state.sky(content)) {
         (LevelKind::Overworld, Some(sky)) => {
-            sight.min(daylight::sight_under(state.time, &sky, content.climate()))
+            sight.min(daylight::sight_under(&sky, content.climate()))
         }
         _ => sight,
     }

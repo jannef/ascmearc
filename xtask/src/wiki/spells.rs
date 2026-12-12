@@ -1,12 +1,12 @@
 //! Spells: the shapes' and resolutions' cost multipliers, the
-//! spell list by difficulty, each spell's components, each spell's ranks, the classes'
+//! spell list by difficulty, each spell's components, what each spell's value gives, the classes'
 //! guaranteed spells, the armour that makes casting dearer, and the wands.
 
 use super::util::{Term, anchored, capital, damage_link, link};
 use super::util::{ladder_scores, ladder_words};
 use ascmearc_core::content::{
-    BurstIce, Component, Content, CorpseUse, MAX_SPELL_RANK, Resolution, RodDoes, RodShape, RuinOf,
-    Shape, SpellData, SpellMaterial, SpellMods, SpellPurpose, TalentEffect, ZoneKind,
+    BurstIce, Component, Content, CorpseUse, Resolution, RodDoes, RodShape, RuinOf, Shape,
+    SpellData, SpellMaterial, SpellMods, SpellPurpose, TalentEffect, ZoneKind,
 };
 use ascmearc_core::talent::MagicEffect;
 use std::fmt::Write as _;
@@ -282,24 +282,25 @@ pub(super) fn needs(components: &[Component], and: &str) -> String {
     words.join(&format!(" {and} "))
 }
 
-/// Every spell with a rank table (`[spell.ranks]`), by difficulty then
-/// name: what reaching each rank adds, and what a cast at rank 10 has in all. A spell without a
-/// table is left out (its ranks give nothing).
+/// Every spell with a table (`[spell.ranks]`), by difficulty then name: what reaching each
+/// value adds (entry N at value 10 × N), and what a cast at value 100 has in all. A spell
+/// without a table is left out (its value gives nothing).
 pub(super) fn ranks(content: &Content) -> String {
     let mut spells: Vec<&SpellData> = (content.spells().iter())
         .filter(|s| !s.ranks.is_empty())
         .collect();
     spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
     if spells.is_empty() {
-        return "No spell has a rank table yet: every spell casts the same at every rank.\n".into();
+        return "No spell has a table yet: every spell casts the same at every value.\n".into();
     }
     let mut out = String::from(
-        "| Spell | Difficulty | Rank | Adds | At rank 10, in all |\n|---|:---:|:---:|---|---|\n",
+        "| Spell | Difficulty | Value | Adds | At 100, in all |\n|---|:---:|:---:|---|---|\n",
     );
     for spell in spells {
         let steps = spell.ranks.steps();
-        let all = rank_words(&spell.ranks.at(MAX_SPELL_RANK));
-        for (i, (rank, mods)) in steps.iter().enumerate() {
+        let all = entry_words(&spell.ranks.at_value(100));
+        for (i, (point, mods)) in steps.iter().enumerate() {
+            let value = u16::from(*point) * 10;
             let (name, level, total) = if i == 0 {
                 (
                     link(super::util::Term::Spell, &spell.id, &spell.name),
@@ -311,16 +312,16 @@ pub(super) fn ranks(content: &Content) -> String {
             };
             let _ = writeln!(
                 out,
-                "| {name} | {level} | {rank} | {} | {total} |",
-                rank_words(mods)
+                "| {name} | {level} | {value} | {} | {total} |",
+                entry_words(mods)
             );
         }
     }
     out
 }
 
-/// What a rank's [`SpellMods`] add, in words (`+1 on the roll; a cell farther; 10 % less mana`).
-fn rank_words(mods: &SpellMods) -> String {
+/// What a table entry's [`SpellMods`] add, in words (`+1 on the roll; a cell farther; 10 % less mana`).
+fn entry_words(mods: &SpellMods) -> String {
     let count = |n: i32, one: &str, many: &str| {
         if n == 1 {
             one.to_string()

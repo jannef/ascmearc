@@ -12,8 +12,8 @@
 # burst's at its radius), × its resolution's `cost` percent, × (100 + the hindrance of the armour
 # worn, `[somatic]` below, for a spell with a somatic component) %, rounded to the nearest and at
 # least 1; then the talents (Archmage, Empower,
-# Brimming, School focus, Frugal caster), the spell's rank (spells/README.toml `[spell.ranks]`,
-# `mana_off`), and the items (of Thrift). A spell's own `mana` (Identify's)
+# Brimming, School focus, Frugal caster), the caster's value in the spell (spells/README.toml
+# `[spell.ranks]`, `mana_off`), and the items (of Thrift). A spell's own `mana` (Identify's)
 # stands in for its difficulty, shape, and resolution: a known spell costs the same whoever casts it,
 # and the mana pool is the gate.
 #
@@ -36,7 +36,13 @@
 #   area    everyone in the shape, no roll (Evasion halves)
 #   touch   an attack roll at adjacency only; cheaper
 #
+# cast_marks: the training marks a spell gains from each cast of it from its caster's own mana
+# that goes off (a fizzle, a scroll, a wand, or a flask marks nothing in it), counted by the
+# race's percent (races.toml `skill_marks_percent`), at most 255: they set its next roll's die
+# (skills.toml `[ladder]`; spells-as-skills, #3359).
+#
 # First guesses, to be tuned by play (the magic design §12).
+cast_marks = 1
 
 [shapes]
 ray = 100

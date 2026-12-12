@@ -29,9 +29,9 @@ pub const YEAR: u64 = MONTHS_PER_YEAR * MONTH;
 pub const MINUTES_PER_DAY: u32 = 24 * 60;
 /// [`GameTime::day_fraction`] of a whole day (16-bit fixed point).
 pub const DAY_FRACTION_ONE: u32 = 1 << 16;
-/// Dawn and dusk as seconds of the day (06:00 and 18:00), the targets of resting.
+/// The day's turn as seconds of the day (06:00): when the daily checks come (the stats, the
+/// worship of the day, a birthday). The sun's own rising is [`crate::light::Sun::next_rise`].
 pub const DAWN: u64 = 6 * HOUR;
-pub const DUSK: u64 = 18 * HOUR;
 
 /// A span of game time in whole seconds.
 #[derive(
@@ -439,7 +439,7 @@ mod tests {
         assert_eq!(day(1, 18, 0).next_at(DAWN), day(2, 6, 0));
         assert_eq!(day(1, 5, 59).next_at(DAWN), day(1, 6, 0));
         assert_eq!(day(1, 6, 0).next_at(DAWN), day(2, 6, 0));
-        assert_eq!(day(1, 8, 0).next_at(DUSK), day(1, 18, 0));
+        assert_eq!(day(1, 8, 0).next_at(18 * HOUR), day(1, 18, 0));
         // Month and year boundaries roll over.
         let last = GameTime::from_calendar(1, 12, 30, 20, 0).expect("valid");
         assert_eq!(

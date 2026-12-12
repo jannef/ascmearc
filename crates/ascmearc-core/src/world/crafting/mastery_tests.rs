@@ -66,7 +66,7 @@ fn world(talents: &[&str]) -> World {
         *skills = all.into_iter().collect();
     }
     for talent in talents {
-        w.player_mut().rare_mut().talents.take(talent, None);
+        w.player_takes(talent, None);
     }
     w
 }

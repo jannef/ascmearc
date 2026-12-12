@@ -694,7 +694,7 @@ fn beast_bond_is_read_through_the_master_with_the_shipped_talent() {
     let profile = w.state.actors[&rat].melee(&content);
     assert_eq!(w.ally_blow(rat, profile.clone()).to_hit, profile.to_hit);
     let player = w.state.player;
-    (w.state.actors.get_mut(&player).unwrap().rare_mut().talents).take("beast_bond", None);
+    w.player_takes("beast_bond", None);
     assert_eq!(w.protection_of(rat).base, plain + 1);
     assert_eq!(w.ally_blow(rat, profile.clone()).to_hit, profile.to_hit + 1);
     // Nobody else's blows or hide change.

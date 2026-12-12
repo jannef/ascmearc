@@ -185,8 +185,9 @@ to open, read keys for, or draw one:
   magic`; the spell scaling design §11): page 5, no `KeyCommand` of its own
   (reached by its number or Tab). One column of rows built once when it opens (`rows`): `Mana
   a/b` and the spells, filtered from
-  `PerceptionView::abilities` in its order, each with its rank (`PerceptionView::own_spell_rank`,
-  `rank 3` in a column of `RANK_W`; #1264) and
+  `PerceptionView::abilities` in its order, each with its value and the Skills screen's meter
+  (`PerceptionView::own_spell`, `own_spell_progress`, `skills_screen::meter`, in a column of
+  `VALUE_W`; #3359) and
   `abilities_screen::spell_head` (the menu's row,
   "2d4 force, 4 mana", plus ", aimed" where `needs(aim)` says anything). The name column
   narrows to the longest name for a long detail (#1910); a detail still too long goes on under
@@ -394,9 +395,11 @@ to open, read keys for, or draw one:
   `PerceptionView::skill_roll` and a line of `roll_count`'s parts, three rows taller,
   `ROLLS_EXTRA`; after the skills, the weapon skills and fighting styles held under the Skills
   screen's headings (`Group::Weapons`, `Group::Styles`, #2841), their dice from
-  `PerceptionView::weapon_skill_roll`, a letter `advance:<weapon id>`; snapshots
+  `PerceptionView::weapon_skill_roll`, a letter `advance:<weapon id>`; then the spells known
+  below `MAX_VALUE` under the Magic page's "Spells" (`Group::Spells`, `spell_rolls`, #3359),
+  their dice from `PerceptionView::spell_roll`, a letter `advance:<spell id>`; snapshots
   `level-up-rolls`, `level-up-rolls-marks` at 80×25, `level-up-rolls-halved`,
-  `level-up-rolls-weapon-divided` (`(dice)/4` past `gain`'s 70)), `ui/talents_screen.rs` (`TalentsScreen`, the Talents
+  `level-up-rolls-weapon-divided` (`(dice)/4` past `gain`'s 70), `level-up-rolls-spells`), `ui/talents_screen.rs` (`TalentsScreen`, the Talents
   page: own talents, then the others with `NeedView`s, scrolling), `ui/chargen_talents_screen.rs`
   (`ChargenTalentsScreen`, the creation step: a `World::draft` held for the screen's life, marks
   checked with `creation_offers`, Random and Done under Chance; its marks are
@@ -414,7 +417,7 @@ gone; the mode shows the title "Inventory: drop", no page tabs (the info-page ke
 `I` (`Inventory` screen), `i` (`Equipment` screen), `@` (`Character` screen), `W` (the `Skills`
 screen at its Weapons section, `ScreenName::WeaponSkills`), `v` (`KeyCommand::Messages`: the `Messages` screen), `r` (`Read` screen, `KeyCommand::Read`: a basic command, not an ability; the scrolls and the
 grimoires carried, a grimoire in `PerceptionView::studies` marked with the chance in words
-(`learning: a struggle`, or `rank 3 of 10: a struggle` for a spell known that it would deepen, #1264) and
+(`learning: a struggle`, or `deepening: a struggle` for a spell known that it would deepen, #3359) and
 asking in the one dialog before its `Action::Read`; there is no Study command of its own, #1260), `p`
 (`KeyCommand::Pay`), `=` (`KeyCommand::Stances`: the `Stances` screen), `a` (`KeyCommand::Abilities`: the `Abilities` screen), `X`
 (`KeyCommand::RepeatAbility`), bash (`KeyCommand::Bash`, unbound), disarm

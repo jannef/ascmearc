@@ -436,7 +436,7 @@ fn anointed_after(deed: Deed) -> (i32, i32, i32) {
     profess(&mut w, "mynster");
     let percent = i32::from(w.state.player().talent_mods(w.content()).faith.piety_gain);
     let mut plain = w.clone();
-    plain.player_mut().rare_mut().talents.forget("anointed");
+    plain.player_forgets("anointed");
     w.player_did(deed);
     plain.player_did(deed);
     let score = |w: &World| score(w, "mynster").expect("a score");

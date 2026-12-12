@@ -12,7 +12,9 @@ use crate::world::*;
 fn caster(spells: &[&str], status: &str) -> World {
     let mut w = world_with(Arc::new(quiet()), "wizard");
     for spell in spells {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     if !status.is_empty() {
         run(&mut w, &format!("afflict:{status}"));

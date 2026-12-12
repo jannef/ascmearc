@@ -21,7 +21,7 @@ fn world() -> World {
 
 /// The level's rooms: the treasure room (behind the secret door), then the greater one.
 fn room(w: &World, i: usize) -> crate::content::SpecialRoom {
-    w.state.current().rooms[i].clone()
+    w.state.current().rooms()[i].clone()
 }
 
 /// Whether `p` is inside the walled-up greater treasure room.
@@ -148,7 +148,7 @@ fn the_blink_spell_beside_the_breach_never_lands_walled_in() {
     let mut w = world();
     let blink = w.content().spell_id("blink").expect("blink");
     let me = w.player_mut();
-    me.spells.insert(blink, 1);
+    me.spells.insert(blink, crate::skills::Trained::at(10));
     (me.mana_base, me.mana) = (400, 400);
     me.pos = BESIDE;
     // A master of Spellcraft: the check, made before the spell goes off, never fizzles it

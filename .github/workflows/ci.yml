@@ -324,6 +324,10 @@ jobs:
       # that feature before `cargo xtask web` on main (#2591).
       - name: The font subset
         run: cargo check --locked --package ascmearc-assets --features font-subset
+      # The music packed at build time (#3370): the embedded packs equal a load-time pack of the
+      # same files. Releases build with the feature; nothing else tests it before them.
+      - name: The music packed at build time
+        run: cargo test --locked --package ascmearc-assets --features packed-music the_music_packed_at_build_time_is_the_loads
 
   # Builds the browser version on main only, and not for a push of prose alone (`changes`); PRs
   # get the quicker wasm32 check above.

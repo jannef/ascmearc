@@ -52,7 +52,9 @@ fn hall(race: &str) -> World {
     w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     for spell in ["lightning_bolt", "ray_of_frost"] {
         let id = w.content.spell_id(spell).expect("a spell");
-        w.player_mut().spells.insert(id, 1);
+        w.player_mut()
+            .spells
+            .insert(id, crate::skills::Trained::at(10));
     }
     w.player_mut().mana_base = 400;
     w.player_mut().mana = 400;

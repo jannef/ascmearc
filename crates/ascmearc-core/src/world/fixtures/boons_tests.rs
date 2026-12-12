@@ -262,7 +262,7 @@ fn forsaken_marks_with_a_flaw_kept_through_a_save() {
         .map(|(_, d)| d.id.clone())
         .collect();
     for f in &flaws {
-        w.player_mut().rare_mut().talents.take(f, None);
+        w.player_takes(f, None);
     }
     befall(&mut w, "forsaken");
     assert!(said(

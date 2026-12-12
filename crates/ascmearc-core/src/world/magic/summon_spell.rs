@@ -91,7 +91,7 @@ impl World {
             .min(cells.len());
         let minutes = cast.degrees.unwrap_or(call.minutes).max(1);
         let until = Some(self.state.time + Duration::minutes(u64::from(minutes)));
-        let mods = self.state.player().talent_mods(&content);
+        let mods = self.state.player().talent_mods(&content).into_owned();
         let mut came: Vec<(CreatureId, u32)> = Vec::new();
         for &at in cells.iter().take(count) {
             let creature = self.summon_draw(player, &call.pool, &mods.ally.summon_bias);

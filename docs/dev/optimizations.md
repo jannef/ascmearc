@@ -115,6 +115,17 @@ branch on GitHub so the code can be found again.
     (`MAPPABLE_PRIMARY_BUFFERS`, native only) or immediates in place of those writes.
   - Neither was built.
 
+### Creatures on a task skip their full look (#3272 first draft), 2026-12-12
+
+- **Tried (design only, no code):** a hunting, patrolling, or fleeing creature looks at its
+  target alone (a cheap target check) and makes its full look only every `[hunt] look_every`
+  turns, the first draft of `docs/design/creature-hearing.md`.
+- **Measured:** the whole look is **1.9 % of a `walk` turn and 2.8 % of a `delf` turn** (`perf`,
+  Linux, main `05d00cd9a`); hearing was 50.8 % of a `delf` turn in the same profile.
+- **Rejected (by the owner, 2026-12-12) because** at most those 1.9–2.8 % could be saved, for a
+  change in play and a new tuning number. The design turned to hearing instead: option F,
+  creatures ignore the calm sounds of those not hostile to them, was built (#3272).
+
 ### The worn sum kept lazily, keyed by a copy of the equipment (#3369, PR #3376), 2026-12-12
 
 - **Tried:** `Actor::mods` built a whole `Mods` (`Mods::worn`) on every read. PR #3376 kept the

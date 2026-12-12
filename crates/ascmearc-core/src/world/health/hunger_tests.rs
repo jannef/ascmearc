@@ -236,7 +236,7 @@ fn fighting_burns_extra_by_the_race() {
 fn hungry_is_told_and_stops_a_rest() {
     let mut w = world("pantry");
     set_nutrition(&mut w, 1450);
-    let out = w.apply(&Action::Rest(Rest::Dawn));
+    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(20))));
     assert_eq!(hunger(&w), Hunger::Hungry);
     assert!(said(&w, "You are getting hungry."));
     assert!(
@@ -316,7 +316,7 @@ fn long_fast_is_never_weakened_by_hunger_nor_faints() {
     let content = content_with(&[("chance = 5", "chance = 100")]);
     let mut w = world_in(&content, "pantry");
     let fed = w.perception().own_scores();
-    w.player_mut().rare_mut().talents.take("long_fast", None);
+    w.player_takes("long_fast", None);
     set_nutrition(&mut w, 500);
     assert_eq!(hunger(&w), Hunger::Weak);
     assert_eq!(w.perception().own_scores(), fed, "Weak takes nothing off");
@@ -981,13 +981,13 @@ fn iron_stomach_keeps_rotten_food_and_too_much_down() {
         ("[rotten]\nvomit = 50", "[rotten]\nvomit = 100"),
     ]);
     let mut w = world_in(&content, "pantry");
-    w.player_mut().rare_mut().talents.take("iron_stomach", None);
+    w.player_takes("iron_stomach", None);
     set_nutrition(&mut w, 6000);
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert!(!said(&w, "You vomit!"));
     assert!(said(&w, "You have a hard time getting it all down."));
     let mut w = world_in(&content, "pantry");
-    w.player_mut().rare_mut().talents.take("iron_stomach", None);
+    w.player_takes("iron_stomach", None);
     let corpse = object(&w, "kobold_corpse");
     let died = GameTime::from_seconds(w.time().seconds() - 10 * 3600);
     let here = w.player_pos();

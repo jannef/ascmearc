@@ -23,7 +23,9 @@ fn whole(w: &World) -> bool {
 /// themselves), mana topped up.
 fn cast(w: &mut World, name: &str, at: Option<(i32, i32)>) {
     let spell = w.content().spell_id(name).expect(name);
-    w.player_mut().spells.insert(spell, 1);
+    w.player_mut()
+        .spells
+        .insert(spell, crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     let here = w.player_pos();
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
@@ -50,7 +52,9 @@ fn a_heal_spell_on_a_whole_body_still_stops_deep_bleeding() {
 fn a_whole_body_that_does_not_bleed_has_nothing_to_heal() {
     let mut w = world_with(BUILTIN.clone(), "wizard");
     let spell = w.content().spell_id("cure_wounds").expect("cure wounds");
-    w.player_mut().spells.insert(spell, 1);
+    w.player_mut()
+        .spells
+        .insert(spell, crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     let here = w.player_pos();
     let out = w.apply(&Action::Cast("cure_wounds".into(), Some(here)));

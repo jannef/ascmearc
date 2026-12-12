@@ -47,14 +47,7 @@ fn world(lurk: bool) -> World {
         actor.skills = Default::default();
     }
     if lurk {
-        let me = w.player_mut();
-        let mut talents: Vec<crate::talent::Taken> = me.rare().talents.iter().cloned().collect();
-        talents.push(crate::talent::Taken {
-            id: "lurk".into(),
-            choice: None,
-        });
-        me.rare_mut().talents =
-            serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
+        w.player_takes("lurk", None);
     }
     w
 }

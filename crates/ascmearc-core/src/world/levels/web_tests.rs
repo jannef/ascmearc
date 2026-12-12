@@ -21,7 +21,9 @@ fn status(w: &World, id: &str) -> StatusId {
 fn hall() -> World {
     let mut w = start(HALL.clone(), 1);
     for spell in ["web", "fireball", "frost"] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }

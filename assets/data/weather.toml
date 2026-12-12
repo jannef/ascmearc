@@ -7,102 +7,130 @@
 #
 # Chances of each weather in percent, one [[month]] per month in calendar order (exactly 12, see
 # calendar.toml); each month's chances add up to 100. Over many days each weather comes up exactly
-# as often as its chance says. (Snow may come later; for now winter rains too.)
+# as often as its chance says. (Snow is not in yet, #3377: for now winter's snow falls as rain.)
 #
 # Temperature: under the open sky it follows the month, the time of day,
 # and the weather, from the seed and the time alone like the weather itself. Each [[month]] gives
 # its mean `temperature` in °C (-40 to 40; the middle of the month has it, the days between two
 # middles go from one to the other). Over the day it swings around the mean, coldest at 04:00 and
-# warmest at 16:00: `swing` (below, 0 to 30) °C from the coldest to the warmest under a clear sky,
-# less under clouds (each weather's `swing`, below). Without this file every month is a mild 10 °C
-# with a swing of 8.
+# warmest at 16:00: `swing` (0 to 30) °C from the coldest to the warmest under a clear sky (a
+# month's own `swing`, else the one below), less under clouds (each weather's `swing`, below).
+# Without this file every month is a mild 10 °C with a swing of 8.
+#
+# The climate is Helsinki's, the game's months on the calendar's (Frostmere on January, as the
+# sun's year in sky.toml), from the Finnish Meteorological Institute's 1991–2020 normals for
+# Helsinki Kaisaniemi (Jokinen et al., "Tilastoja Suomen ilmastosta 1991–2020", FMI Reports
+# 2021:8; the sunshine shares as the climate table of Wikipedia's "Helsinki" article gives them):
+# - `temperature`: the month's mean daily temperature, rounded to the degree;
+# - `swing`: the mean daily range (mean maximum less mean minimum, 4 to 8 °C) over the share of
+#   it the month's mix of weathers keeps (the weathers' `swing` below), so the month's days
+#   average out to the normals' range: about 10 °C on a clear day, 8 to 12 by season;
+# - `clear`: the share of the possible sunshine the normals record (15 % in Deepwinter, 53 % in
+#   Greenleaf and Highsun);
+# - `rain` and `heavy_rain`: about a third of the share of days with precipitation (0.1 mm or
+#   more: 19 days in Frostmere, 11 in Greenleaf), since it rains only part of a wet day; heavy
+#   rain is likelier in the summer's showers and in Harvestide, the wettest month (81 mm);
+# - `overcast`: the rest.
 
-# A clear day's swing, in °C: clear nights are cold, clear afternoons warm.
+# A clear day's swing, in °C, for a month without its own: clear nights are cold, clear afternoons
+# warm.
 swing = 10
 
-[[month]] # Frostmere
-temperature = -7
-clear = 40
-overcast = 40
-rain = 15
-heavy_rain = 5
-
-[[month]] # Thawmonth
+[[month]] # Frostmere (January)
 temperature = -3
-clear = 35
+swing = 10
+clear = 18
+overcast = 61
+rain = 17
+heavy_rain = 4
+
+[[month]] # Thawmonth (February)
+temperature = -4
+swing = 9
+clear = 27
+overcast = 53
+rain = 16
+heavy_rain = 4
+
+[[month]] # Seedtide (March)
+temperature = -1
+swing = 10
+clear = 38
+overcast = 47
+rain = 12
+heavy_rain = 3
+
+[[month]] # Rainmoon (April)
+temperature = 4
+swing = 11
+clear = 45
+overcast = 41
+rain = 11
+heavy_rain = 3
+
+[[month]] # Greenleaf (May)
+temperature = 10
+swing = 12
+clear = 53
 overcast = 35
-rain = 22
-heavy_rain = 8
-
-[[month]] # Seedtide
-temperature = 3
-clear = 40
-overcast = 30
-rain = 22
-heavy_rain = 8
-
-[[month]] # Rainmoon: the wettest month
-temperature = 8
-clear = 20
-overcast = 30
-rain = 35
-heavy_rain = 15
-
-[[month]] # Greenleaf
-temperature = 13
-clear = 40
-overcast = 30
-rain = 22
-heavy_rain = 8
-
-[[month]] # Highsun: the driest month
-temperature = 18
-clear = 70
-overcast = 18
 rain = 9
 heavy_rain = 3
 
-[[month]] # Emberheat: dry, with a rare downpour
-temperature = 22
-clear = 65
-overcast = 20
-rain = 10
+[[month]] # Highsun (June)
+temperature = 15
+swing = 11
+clear = 53
+overcast = 31
+rain = 11
 heavy_rain = 5
 
-[[month]] # Harvestide
+[[month]] # Emberheat (July)
 temperature = 18
-clear = 55
-overcast = 25
-rain = 14
+swing = 11
+clear = 52
+overcast = 34
+rain = 9
+heavy_rain = 5
+
+[[month]] # Harvestide (August)
+temperature = 17
+swing = 10
+clear = 49
+overcast = 36
+rain = 9
 heavy_rain = 6
 
-[[month]] # Leaffall
+[[month]] # Leaffall (September)
 temperature = 12
-clear = 40
-overcast = 30
-rain = 22
-heavy_rain = 8
-
-[[month]] # Mistmoon
-temperature = 6
-clear = 30
+swing = 10
+clear = 39
 overcast = 45
-rain = 18
-heavy_rain = 7
+rain = 12
+heavy_rain = 4
 
-[[month]] # Darkening
-temperature = 1
+[[month]] # Mistmoon (October)
+temperature = 7
+swing = 9
 clear = 30
-overcast = 35
-rain = 25
-heavy_rain = 10
+overcast = 52
+rain = 13
+heavy_rain = 5
 
-[[month]] # Deepwinter
-temperature = -4
-clear = 35
-overcast = 45
+[[month]] # Darkening (November)
+temperature = 2
+swing = 8
+clear = 16
+overcast = 64
 rain = 15
 heavy_rain = 5
+
+[[month]] # Deepwinter (December)
+temperature = -1
+swing = 9
+clear = 15
+overcast = 64
+rain = 17
+heavy_rain = 4
 
 # What each weather does (clear weather is the sky as it is):
 #   direct   percent of the direct light of the sun and the moons that gets through the clouds

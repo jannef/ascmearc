@@ -56,7 +56,7 @@
 #                 shoves (default: as its type; Magic missile)
 #   mana          its base mana cost given outright, in place of its difficulty's: the floor, the
 #                 shape, and the resolution do not count; the armour worn, the talents, and the
-#                 ranks still do. For a spell whose price is not its difficulty (Identify)
+#                 caster's value in it (`[spell.ranks]`) still do. For a spell whose price is not its difficulty (Identify)
 #   damage        a `damage` spell's base roll: a roll, `"2d6"`, `"3d6+1d10"`, `"5d6+2"` (dice
 #                 of 2 to 20 sides, a d7 or a d9 like any other; never below 0)
 #   aim           an `attack` or `touch` damage spell's: the stat whose modifier is added to
@@ -155,16 +155,18 @@
 #                 `max`). A caster whose effective score reaches a rung's `AT` casts that rung;
 #                 below the first, the base. Talents and items may add rungs and change the
 #                 roll (the six hooks, ../talents/README.toml `spell_mod`).
-#   [spell.ranks]  its ranks (#1264): what a caster gains as they
-#                 deepen the spell by reading its grimoire again. A spell is known at rank 1 as
-#                 it is learned (or as a class gives it), up to rank 10. One entry a rank, keyed
-#                 by the rank (`2` to `10`, any of them, in any order), each an inline table of
-#                 what REACHING THAT RANK ADDS. Entries are cumulative: a cast at rank N has
-#                 everything the entries for ranks 2 to N add. Rank 1 is the spell as written
-#                 above and never has an entry. A spell with no `[spell.ranks]` gains nothing
-#                 from its ranks (it still has them). Only a cast from mana reads them: a scroll
-#                 or a wand casts at rank 1. Every field a whole number, each optional, an entry
-#                 never empty:
+#   [spell.ranks]  what a caster gains as their value in the spell grows (#3359): a spell
+#                 is known at a value, as a skill is (10 as it is learned or as a class gives
+#                 it, up to 255), raised by its grimoire, casting, and level-up rolls
+#                 (../study.toml, ../spells.toml `cast_marks`). One entry a point, keyed `2` to
+#                 `10` (any of them, in any order): entry N is the point at value 10 × N, an
+#                 inline table of what REACHING THAT POINT ADDS. Entries are cumulative, and
+#                 between two points each field runs straight, whole points only (`dice = 1` at
+#                 `5` comes whole at value 50; `mana_off = 10` at `6` is 5 at value 55); the
+#                 table is level from value 100 on. Value 10 is the spell as written above and
+#                 never has an entry. A spell with no `[spell.ranks]` gains nothing from its
+#                 value. Only a cast from mana reads it: a scroll or a wand casts at value 10.
+#                 Every field a whole number, each optional, an entry never empty:
 #     reroll      faces rolled again: a die of the roll showing this or less is drawn once more
 #                 (`reroll = 1`: 1s rolled again; cumulative, so a second `reroll = 1` makes 2s)
 #     sides       every die of the roll this many sides bigger (`sides = 2`: d6s are d8s)
@@ -183,8 +185,8 @@
 #     threat      the critical threat range this much wider: a natural 22 threatens for anyone,
 #                 `threat = 1` makes it 21 too (the same spells; never below the blows' floor)
 #                 Each entry is checked as it loads, like a ladder: a field the spell could never
-#                 read is refused ("ranks: rank 3: `radius` is for a `burst`"). Nothing bounds
-#                 how much a rank adds. A worked example, magic_missile.toml (an auto bolt) and
+#                 read is refused ("ranks: point 3: `radius` is for a `burst`"). Nothing bounds
+#                 how much an entry adds. A worked example, magic_missile.toml (an auto bolt) and
 #                 ray_of_frost.toml (an attack ray, which may take `to_hit` and `threat`):
 #                   [spell.ranks]
 #                   2 = { bonus = 1 }
@@ -193,8 +195,8 @@
 #                   5 = { mana_off = 10 }
 #                   ...
 #                   10 = { time_off = 50 }
-#                 Rank 1 is the baseline. A spell that is too strong at rank 1 may hold some of
-#                 its power back for its ranks (a smaller base roll, a rung moved to rank 5).
+#                 Value 10 is the baseline. A spell that is too strong there may hold some of
+#                 its power back for its table (a smaller base roll, a rung moved to point 5).
 #                 The deepening itself (the time, the check) is ../study.toml's.
 #
 # Authoring conventions (templates, not checks; the spell scaling design §6.4):

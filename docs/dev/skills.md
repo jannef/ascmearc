@@ -27,8 +27,9 @@ of `[value, divisor]` points, `[[100, 2]]`: halved from 100) and spends
 `RollRules::spent` of the marks. The dice and the count are each computed in one public
 function the rule and the level-up screen share (#543): `world::skill_roll` (a `SkillRoll`: the
 marks, the practice die, the known-for step, the die, the `RollBonus` and why, the `divisor` and
-the value it starts from; a `SkillRef` names a skill or a weapon skill, which grow by the same
-rolls, docs/dev/weapon-skills.md) and
+the value it starts from; a `SkillRef` names a skill, a weapon skill, or a spell known
+(`SkillRef::Spell`, #3359: no step up, no +1, refused at `MAX_VALUE`; docs/dev/spells.md
+"Values"), which grow by the same rolls, docs/dev/weapon-skills.md) and
 `world::roll_count` (a `RollCount`: class, race, Intelligence, talents), read by the screen
 through `PerceptionView::skill_roll`/`roll_count` and by the dev `progress` dump (`rolls a
 level ...`, `roll dice athletics 1d3, ...`). `levelup:auto` spends rolls on the first trained skill

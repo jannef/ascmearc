@@ -147,7 +147,7 @@ Three races start knowing a little magic, whatever their class:
 
 The two spells work as any spell you know. You cast them from the
 [abilities menu](abilities.md#the-abilities-menu) and pay their [mana](mana.md#spending-it) in full,
-and reading their grimoire deepens them ([Spell ranks](learning-spells.md#spell-ranks)).
+and they grow as any spell does ([How well you know a spell](learning-spells.md#how-well-you-know-a-spell)).
 
 Invisibility is in the menu's Racial group. It takes no time and no mana, but it is heard, as a
 chant is. You are [Invisible](status-list.md#status-invisible) for two minutes: no creature that

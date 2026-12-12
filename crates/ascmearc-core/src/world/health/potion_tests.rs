@@ -283,10 +283,7 @@ fn thrifty_drinker_keeps_potions_by_its_chance_and_draws_only_when_held() {
         &[("data/talents/thrifty_drinker.toml", sure)],
     );
     let mut w = World::new(content, "potion_hall", Some(7)).expect("world");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("thrifty_drinker", None);
+    w.player_takes("thrifty_drinker", None);
     run(&mut w, "eat:a");
     assert_eq!(count(&w, "potion_of_antidote"), 3);
     assert!(

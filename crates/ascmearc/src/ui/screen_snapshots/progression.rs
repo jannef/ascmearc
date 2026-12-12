@@ -30,6 +30,15 @@ cases! {
         size: (80, 40),
         ..BASE
     },
+    // A wizard's level 2: her spells listed after the skills, under "Spells", each with its
+    // value, meter, and dice (#3359).
+    level_up_rolls_spells: Case {
+        name: "level-up-rolls-spells",
+        character: Some("human,female,wizard"),
+        actions: "xp:461",
+        size: (100, 50),
+        ..BASE
+    },
     level_up_talent: Case {
         name: "level-up-talent",
         character: Some("human,male,warrior"),

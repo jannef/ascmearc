@@ -277,19 +277,20 @@ fn resting_passes_turns_until_the_goal() {
         "other levels stand still"
     );
 
+    // Dusk and dawn are the sun's setting and rising, solved from its path.
+    let sky = w.content().sky().clone();
+    let sunset = crate::light::Sun::next_set(w.time(), &sky).expect("the sun sets");
     let out = w.apply(&Action::Rest(Rest::Dusk));
-    assert_eq!(w.time(), at(12, 18, 0));
-    assert_eq!(out.elapsed, at(12, 18, 0).since(time + Duration::hours(1)));
+    assert_eq!(w.time(), sunset);
+    assert_eq!(out.elapsed, sunset.since(time + Duration::hours(1)));
     assert_eq!(last_message(&w), "You rest until dusk.");
+    let sunrise = crate::light::Sun::next_rise(w.time(), &sky).expect("the sun rises");
     w.apply(&Action::Rest(Rest::Dawn));
-    assert_eq!(w.time(), at(13, 6, 0), "dawn is the next morning");
+    assert_eq!(w.time(), sunrise, "dawn is the next morning");
+    assert_eq!(w.time().day(), 13);
     assert_eq!(last_message(&w), "You rest until dawn.");
     w.apply(&Action::Rest(Rest::Dawn));
-    assert_eq!(
-        w.time(),
-        at(14, 6, 0),
-        "at dawn, the next dawn is a day away"
-    );
+    assert_eq!(w.time().day(), 14, "at dawn, the next dawn is a day away");
 }
 
 #[test]

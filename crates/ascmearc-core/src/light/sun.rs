@@ -1,17 +1,19 @@
 //! Sunlight and sky light on levels under the open sky.
 //!
-//! **The sun's path** is one table entry per minute of the day ([`Sun::at`]), computed at compile
-//! time with integer math only (a fixed-point sine), so it is the same on every platform. The sun
-//! rises at 06:00 in the east (+x), stands high in the south (+y) at noon, and sets at 18:00 in
-//! the west. Its hour angle runs from 0 at sunrise to half a turn at sunset; its horizontal
-//! direction is `(cos, sin)` of that angle, and its elevation is [`NOON_ELEVATION`] times the
-//! sine, so it is below the horizon at night and twilight is short.
+//! **Where the sun stands** is a function of the moment and the sky's frame ([`Sun::at`],
+//! [`super::astro`]): the land's latitude, the world's tilt, and the day of the year. The sun
+//! rises in the east and sets in the west, stands due south at noon (12:00) north of the tropics,
+//! and climbs higher and stays up longer toward midsummer. Nothing is stored: whether it is day,
+//! twilight, or night follows from its height alone. At Helsinki's latitude with Earth's tilt
+//! (the built-in sky) midsummer has about 19 hours of sun and a night that never gets darker than
+//! a deep twilight, and midwinter under 6 hours of a low sun.
 //!
-//! **Light** follows the elevation: [`Sun::light`] is warm, dim, and orange just after sunrise and
+//! **Light** follows the height: [`Sun::light`] is warm, dim, and orange just after sunrise and
 //! before sunset, and bright neutral white once the sun is high; [`Sun::sky`] is a dimmer bluish
-//! light from the whole sky, which also glows faintly in the twilight while the sun is less than
-//! 6° below the horizon. At night both are dark, and the moons light the land
-//! ([`super::Moon`], which walk the same path).
+//! light from the whole sky, which also glows in the twilight, fading out as the sun sinks to
+//! 12° below the horizon. Below that both are dark, and the moons light the land
+//! ([`super::Moon`]). The sun is up from the moment its rim clears the horizon
+//! ([`super::astro::SUNRISE`]).
 //!
 //! **Shadows** are directional: terrain stands [`crate::content::TerrainDef::height`] cells tall,
 //! and a cell `h` tall casts a shadow `h ×` [`Sun::shadow`] long, away from the sun: long at dawn
@@ -19,15 +21,18 @@
 //! through ([`Sun::shadow_steps`]); a cell is in shade if, marching from it toward the sun, a
 //! cell taller than itself is within that cell's shadow ([`Sunlight`]). Moons cast their shadows
 //! the same way. Roofed terrain never receives sun, moon, or sky.
+//!
+//! The sun's place is floating point with `libm` ([`super::astro`]); it is rounded to tenths of
+//! a degree and 1/[`SHADOW_ONE`] cells here, and everything after is integer math, so the sun is
+//! the same on every platform.
 
 use super::Light;
+use super::astro::{self, Place, SUNRISE};
 use super::bounce::Area;
+use crate::content::SkyDef;
 use crate::geom::Pos;
-use crate::time::{GameTime, MINUTES_PER_DAY};
+use crate::time::GameTime;
 use serde::Serialize;
-
-/// The sun's elevation at noon, in degrees (it rises and sets at 0°).
-pub const NOON_ELEVATION: i32 = 60;
 
 /// [`Sun::shadow`] is in these fractions of a cell.
 pub const SHADOW_ONE: i32 = 256;
@@ -36,13 +41,17 @@ pub const SHADOW_ONE: i32 = 256;
 /// otherwise cast shadows across any level).
 pub const MAX_SHADOW: i32 = 12;
 
-/// The sun and the sky at one minute of the day.
+/// How deep the sun is below the horizon, in tenths of a degree, when the evening twilight ends
+/// and the night begins (the civil twilight's −6°).
+pub const CIVIL_TWILIGHT: i16 = -60;
+
+/// The sun and the sky at one moment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Sun {
     /// Height above the horizon in tenths of a degree; negative below it.
     pub elevation: i16,
     /// The shadow a cell one unit tall casts, pointing away from the sun, in 1/[`SHADOW_ONE`]
-    /// cells (`x` east, `y` south): `[0, 0]` while the sun is down.
+    /// cells (`x` east, `y` south): `[0, 0]` while the sun is down (or straight overhead).
     pub shadow: [i16; 2],
     /// Direct sunlight on a cell it reaches; dark while the sun is down.
     pub light: Light,
@@ -51,14 +60,41 @@ pub struct Sun {
 }
 
 impl Sun {
-    /// The sun at `time` (only the minute of day counts; seasons may come later).
-    pub fn at(time: GameTime) -> Sun {
-        SUN_PATH[time.minute_of_day() as usize]
+    /// The sun at `time` under the sky `sky`.
+    pub fn at(time: GameTime, sky: &SkyDef) -> Sun {
+        Sun::of(astro::sun(time, sky))
     }
 
-    /// The sun at `minute` of the day, 0 (midnight) to 1439.
-    pub fn at_minute(minute: u32) -> Sun {
-        SUN_PATH[(minute % MINUTES_PER_DAY) as usize]
+    /// The sun standing at `place`.
+    fn of(place: Place) -> Sun {
+        let height = place.elevation();
+        let hundredths = libm::round(height * 100.0) as i32;
+        let up = height > SUNRISE;
+        let light = if up {
+            // Never quite dark while it is up: `is_up` reads the light.
+            let [r, g, b] = color_at(&SUN_COLORS, hundredths).rgb;
+            Light::new(r.max(1), g, b, 0)
+        } else {
+            Light::DARK
+        };
+        Sun {
+            elevation: libm::round(height * 10.0) as i16,
+            shadow: if up { shadow_of(place) } else { [0, 0] },
+            light,
+            sky: color_at(&SKY_COLORS, hundredths),
+        }
+    }
+
+    /// The first moment after `from` (within three days) at which the sun has risen: the
+    /// first second it [`Sun::is_up`]; `None` in a polar night.
+    pub fn next_rise(from: GameTime, sky: &SkyDef) -> Option<GameTime> {
+        astro::sun_crossing(from, sky, true, |t| Sun::at(t, sky).is_up())
+    }
+
+    /// The first moment after `from` (within three days) at which the sun has set: the first
+    /// second it is no longer up; `None` in a polar day.
+    pub fn next_set(from: GameTime, sky: &SkyDef) -> Option<GameTime> {
+        astro::sun_crossing(from, sky, false, |t| Sun::at(t, sky).is_up())
     }
 
     /// Whether the sun is up: it shines and casts shadows.
@@ -77,6 +113,28 @@ impl Sun {
     pub fn shadow_steps(&self, height: u8) -> ShadowSteps {
         ShadowSteps::new(self.shadow, height)
     }
+}
+
+/// The shadow per unit of height of a body in the sky at `place` (the sun's or a moon's), in
+/// 1/[`SHADOW_ONE`] cells, pointing away from it: `cot h` long, at most [`MAX_SHADOW`] (and that
+/// long while it is on or just below the horizon); `[0, 0]` when it stands straight overhead.
+pub(crate) fn shadow_of(place: Place) -> [i16; 2] {
+    let across = libm::sqrt(place.east * place.east + place.north * place.north);
+    if across < 1e-9 {
+        return [0, 0];
+    }
+    let max = f64::from(MAX_SHADOW);
+    let length = if place.up <= 0.0 {
+        max
+    } else {
+        (across / place.up).min(max)
+    };
+    let k = length * f64::from(SHADOW_ONE) / across;
+    // Away from the body: west of an eastern sun (x east), south of a northern one (y south).
+    [
+        libm::round(-place.east * k) as i16,
+        libm::round(place.north * k) as i16,
+    ]
 }
 
 /// Iterator over the cells of a shadow; see [`Sun::shadow_steps`].
@@ -155,7 +213,7 @@ impl Sunlight {
         exposed: impl Fn(Pos) -> bool,
         is_opaque: impl Fn(Pos) -> bool,
     ) -> Self {
-        let up = shadow != [0, 0] && !light.is_dark();
+        let up = !light.is_dark();
         let steps: Vec<(i32, i32)> = ShadowSteps::new(shadow, tallest).collect();
         // `reach[d]`: how many steps the shadow of a cell `d` taller than the receiver covers.
         let reach: Vec<usize> = (0..=tallest)
@@ -212,17 +270,6 @@ impl Sunlight {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// The table, computed at compile time with integer math.
-
-/// Angles are in 1/65 536 of a full turn.
-pub(crate) const TURN: i64 = 1 << 16;
-const QUARTER: i64 = TURN / 4;
-/// Sines and cosines are in 1/65 536.
-pub(crate) const ONE: i64 = 1 << 16;
-/// 2π in 1/65 536.
-const TAU: i64 = 411_775;
-
 /// `a / b` rounded to the nearest integer, halves away from zero; `b > 0`.
 pub(super) const fn round_div(a: i64, b: i64) -> i64 {
     if a >= 0 {
@@ -232,200 +279,178 @@ pub(super) const fn round_div(a: i64, b: i64) -> i64 {
     }
 }
 
-/// An angle of `d` degrees.
-const fn degrees(d: i64) -> i64 {
-    round_div(d * TURN, 360)
-}
-
-/// `sin(a)` for `0 ≤ a ≤` a quarter turn: its Taylor series up to `x⁹` (error below 10⁻⁵).
-const fn sin_quadrant(a: i64) -> i64 {
-    let x = a * TAU / TURN;
-    let x2 = x * x / ONE;
-    let mut t = ONE - x2 / 72;
-    t = ONE - x2 * t / ONE / 42;
-    t = ONE - x2 * t / ONE / 20;
-    t = ONE - x2 * t / ONE / 6;
-    let s = x * t / ONE;
-    if s > ONE { ONE } else { s }
-}
-
-/// `sin(a)` for any angle, exactly antisymmetric and mirrored around a quarter turn.
-const fn sin(a: i64) -> i64 {
-    let a = a.rem_euclid(TURN);
-    if a <= QUARTER {
-        sin_quadrant(a)
-    } else if a <= 2 * QUARTER {
-        sin_quadrant(2 * QUARTER - a)
-    } else if a <= 3 * QUARTER {
-        -sin_quadrant(a - 2 * QUARTER)
-    } else {
-        -sin_quadrant(TURN - a)
-    }
-}
-
-pub(crate) const fn cos(a: i64) -> i64 {
-    sin(a + QUARTER)
-}
-
-/// Sunlight by elevation (degrees): deep orange as it rises, warm gold, then bright neutral white.
-const SUN_COLORS: [(i64, [i64; 3]); 7] = [
-    (0, [0, 0, 0]),
-    (2, [150, 60, 25]),
-    (6, [230, 115, 50]),
-    (12, [290, 190, 115]),
-    (25, [320, 275, 215]),
-    (40, [325, 312, 280]),
-    (90, [325, 312, 280]),
+/// Sunlight by the sun's height (hundredths of a degree): deep orange as it rises, warm gold,
+/// then bright neutral white.
+const SUN_COLORS: [(i32, [i32; 3]); 7] = [
+    (-83, [0, 0, 0]),
+    (200, [150, 60, 25]),
+    (600, [230, 115, 50]),
+    (1200, [290, 190, 115]),
+    (2500, [320, 275, 215]),
+    (4000, [325, 312, 280]),
+    (9000, [325, 312, 280]),
 ];
 
-/// Sky light by the sun's elevation (degrees): none until 6° below the horizon, a dim violet
-/// twilight, then a bluish light that grows with the sun.
-const SKY_COLORS: [(i64, [i64; 3]); 7] = [
-    (-6, [0, 0, 0]),
-    (-3, [16, 14, 30]),
-    (0, [40, 34, 60]),
-    (6, [48, 48, 78]),
-    (20, [55, 66, 100]),
-    (40, [58, 72, 110]),
-    (90, [58, 72, 110]),
+/// Sky light by the sun's height (hundredths of a degree): none until 12° below the horizon, then
+/// a violet twilight that grows quickly: by the end of the evening's civil twilight (6° below)
+/// normal eyes (threshold 40) still just make out open ground, and toward sunrise the sky is a
+/// little brighter than that; then a bluish light that grows with the sun. A midsummer night at
+/// Helsinki's latitude, the sun 6.4° below, stays a dim twilight.
+const SKY_COLORS: [(i32, [i32; 3]); 9] = [
+    (-1200, [0, 0, 0]),
+    (-900, [10, 9, 18]),
+    (-600, [42, 38, 64]),
+    (-300, [48, 44, 72]),
+    (0, [52, 48, 78]),
+    (600, [54, 56, 86]),
+    (2000, [55, 66, 100]),
+    (4000, [58, 72, 110]),
+    (9000, [58, 72, 110]),
 ];
 
-/// The color at elevation `angle`, interpolated between `keys`; dark below the first key.
-const fn color_at(keys: &[(i64, [i64; 3]); 7], angle: i64) -> Light {
-    let mut i = 0;
-    while i + 1 < keys.len() {
-        let (lo, hi) = (degrees(keys[i].0), degrees(keys[i + 1].0));
-        if angle >= lo && angle <= hi {
-            let (a, b) = (keys[i].1, keys[i + 1].1);
-            let mut rgb = [0u16; 3];
-            let mut c = 0;
-            while c < 3 {
-                rgb[c] = (a[c] + (b[c] - a[c]) * (angle - lo) / (hi - lo)) as u16;
-                c += 1;
-            }
-            return Light::new(rgb[0], rgb[1], rgb[2], 0);
+/// The color at `height` (hundredths of a degree), interpolated between `keys`; dark below the
+/// first key.
+fn color_at<const N: usize>(keys: &[(i32, [i32; 3]); N], height: i32) -> Light {
+    for pair in keys.windows(2) {
+        let ((lo, a), (hi, b)) = (pair[0], pair[1]);
+        if (lo..=hi).contains(&height) {
+            let c = |i: usize| (a[i] + (b[i] - a[i]) * (height - lo) / (hi - lo)) as u16;
+            return Light::new(c(0), c(1), c(2), 0);
         }
-        i += 1;
     }
     Light::DARK
 }
 
-/// The sun at `minute` of the day.
-const fn sun_at(minute: i64) -> Sun {
-    // Hour angle from sunrise, symmetric around noon: a quarter turn at noon.
-    let from_noon = minute - 12 * 60;
-    let offset = from_noon.abs() * TURN / (24 * 60);
-    let hour = if from_noon < 0 {
-        QUARTER - offset
-    } else {
-        QUARTER + offset
-    };
-    let elevation = degrees(NOON_ELEVATION as i64) * sin(hour) / ONE;
-    let shadow = if elevation > 0 {
-        // Shadow length per unit of height: cot(elevation), capped.
-        let mut length = cos(elevation) * SHADOW_ONE as i64 / sin(elevation);
-        let max = (MAX_SHADOW * SHADOW_ONE) as i64;
-        if length > max {
-            length = max;
-        }
-        // Away from the sun, whose direction is (cos, sin) of the hour angle.
-        [
-            (-length * cos(hour) / ONE) as i16,
-            (-length * sin(hour) / ONE) as i16,
-        ]
-    } else {
-        [0, 0]
-    };
-    let light = if shadow[0] == 0 && shadow[1] == 0 {
-        Light::DARK
-    } else {
-        color_at(&SUN_COLORS, elevation)
-    };
-    Sun {
-        elevation: round_div(elevation * 3600, TURN) as i16,
-        shadow,
-        light,
-        sky: color_at(&SKY_COLORS, elevation),
-    }
-}
-
-const fn sun_path() -> [Sun; MINUTES_PER_DAY as usize] {
-    let night = Sun {
-        elevation: 0,
-        shadow: [0, 0],
-        light: Light::DARK,
-        sky: Light::DARK,
-    };
-    let mut table = [night; MINUTES_PER_DAY as usize];
-    let mut minute = 0;
-    while minute < table.len() {
-        table[minute] = sun_at(minute as i64);
-        minute += 1;
-    }
-    table
-}
-
-/// The sun at every minute of the day.
-static SUN_PATH: [Sun; MINUTES_PER_DAY as usize] = sun_path();
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::time::GameTime;
+    use crate::time::{Duration, MINUTE};
 
-    fn at(hour: u32, minute: u32) -> Sun {
-        Sun::at(GameTime::from_calendar(1, 3, 4, hour, minute).expect("valid"))
+    /// Helsinki's latitude and Earth's tilt, midsummer on the 21st of the sixth month (the
+    /// built-in sky's numbers, pinned here so the tests pin the math, not the content).
+    fn helsinki() -> SkyDef {
+        SkyDef {
+            latitude: 60.17,
+            tilt: 23.44,
+            midsummer: 5 * 30 + 20,
+            moons: Vec::new(),
+        }
+    }
+
+    fn at(month: u32, day: u32, hour: u32, minute: u32) -> GameTime {
+        GameTime::from_calendar(1, month, day, hour, minute).expect("valid")
+    }
+
+    fn sun(month: u32, day: u32, hour: u32, minute: u32) -> Sun {
+        Sun::at(at(month, day, hour, minute), &helsinki())
+    }
+
+    /// Minutes from the first sunrise of the day to the sunset after it.
+    fn day_length(sky: &SkyDef, month: u32, day: u32) -> u64 {
+        let rise = Sun::next_rise(at(month, day, 0, 0), sky).expect("the sun rises");
+        let set = Sun::next_set(rise, sky).expect("and sets");
+        set.since(rise).as_seconds() / MINUTE
     }
 
     #[test]
-    fn the_sun_path_is_pinned() {
-        // FNV-1a over every entry: the table is integer math evaluated at compile time, so it is
-        // the same on every platform. A deliberate change to the sun updates this value.
-        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-        for sun in &SUN_PATH {
-            let [r, g, b] = sun.light.rgb;
-            let [sr, sg, sb] = sun.sky.rgb;
-            let words = [sun.elevation, sun.shadow[0], sun.shadow[1]];
-            let colors = [r, g, b, sr, sg, sb];
-            let bytes = (words.iter().flat_map(|w| w.to_le_bytes()))
-                .chain(colors.iter().flat_map(|c| c.to_le_bytes()));
-            for byte in bytes {
-                hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
-            }
+    fn helsinki_has_19_hours_of_sun_at_midsummer_and_under_6_at_midwinter() {
+        // Helsinki's sunrise to sunset: 18 h 57 min at midsummer, 5 h 49 min at midwinter.
+        let summer = day_length(&helsinki(), 6, 21);
+        assert!(
+            summer.abs_diff(18 * 60 + 57) <= 5,
+            "midsummer: {summer} minutes"
+        );
+        let winter = day_length(&helsinki(), 12, 21);
+        assert!(
+            winter.abs_diff(5 * 60 + 49) <= 5,
+            "midwinter: {winter} minutes"
+        );
+        // The equinoxes, a quarter of a year either side: about twelve hours (a little more:
+        // the sun is up while its rim shows, and the air lifts it).
+        for (month, day) in [(3, 21), (9, 21)] {
+            let equinox = day_length(&helsinki(), month, day);
+            assert!(
+                (12 * 60..12 * 60 + 20).contains(&equinox),
+                "{month}/{day}: {equinox}"
+            );
         }
-        assert_eq!(hash, 0xf36e_8991_853c_fa0a, "sun path hash {hash:#018x}");
     }
 
     #[test]
-    fn integer_sine_is_accurate_and_exact_at_the_quarters() {
-        assert_eq!(sin(0), 0);
-        assert_eq!(sin(QUARTER), ONE);
-        assert_eq!(sin(2 * QUARTER), 0);
-        assert_eq!(sin(3 * QUARTER), -ONE);
-        assert_eq!(cos(QUARTER), 0);
-        // sin 30° = 0.5, sin 60° = 0.866 025 (angles are rounded to 1/65 536 of a turn).
-        assert!((sin(degrees(30)) - ONE / 2).abs() <= 4);
-        assert!((sin(degrees(60)) - 56_756).abs() <= 4);
-        for a in (0..TURN).step_by(97) {
-            assert_eq!(sin(a), -sin(-a), "antisymmetric at {a}");
-            assert_eq!(sin(a), sin(2 * QUARTER - a), "mirrored at {a}");
+    fn the_noon_sun_stands_53_degrees_high_at_midsummer_and_6_at_midwinter() {
+        // 90° − 60.17° ± 23.44°.
+        assert!((531..=535).contains(&sun(6, 21, 12, 0).elevation));
+        assert!((62..=66).contains(&sun(12, 21, 12, 0).elevation));
+        // Noon is the day's highest moment, and its shadow points due north.
+        let noon = sun(6, 21, 12, 0);
+        assert!(noon.elevation >= sun(6, 21, 11, 50).elevation);
+        assert!(noon.elevation >= sun(6, 21, 12, 10).elevation);
+        assert_eq!(noon.shadow[0], 0);
+        assert!(noon.shadow[1] < 0);
+    }
+
+    #[test]
+    fn a_midsummer_night_never_gets_dark() {
+        // The sun sinks no deeper than 6.4° (90° − 60.17° − 23.44°): a twilight all night.
+        for minute in (0..24 * 60).step_by(5) {
+            let s = sun(6, 21, minute / 60, minute % 60);
+            assert!(s.elevation > -70, "{minute}: {s:?}");
+            assert!(!s.sky.is_dark() && !s.is_night(), "{minute}: {s:?}");
         }
+        assert!(!sun(6, 21, 0, 0).is_up(), "but the sun does set");
+        // At midwinter the night is dark from evening to morning.
+        assert!(sun(12, 21, 0, 0).is_night());
+        assert!(sun(12, 21, 19, 0).is_night());
+    }
+
+    #[test]
+    fn on_the_equator_of_an_untilted_world_the_sun_rises_at_six_every_day() {
+        let flat = SkyDef::default();
+        for month in [1, 4, 7, 10] {
+            let rise = Sun::next_rise(at(month, 1, 0, 0), &flat).expect("rises");
+            let early = at(month, 1, 6, 0).since(rise).as_seconds();
+            assert!(early > 0 && early < 5 * MINUTE, "{rise}");
+            assert_eq!(Sun::at(at(month, 1, 12, 0), &flat).elevation, 900);
+        }
+    }
+
+    #[test]
+    fn rise_and_set_are_the_moments_the_sun_comes_up_and_goes_down() {
+        let sky = helsinki();
+        let from = at(4, 10, 0, 0);
+        let rise = Sun::next_rise(from, &sky).expect("rises");
+        let before = GameTime::from_seconds(rise.seconds() - 1);
+        assert!(Sun::at(rise, &sky).is_up() && !Sun::at(before, &sky).is_up());
+        let set = Sun::next_set(rise, &sky).expect("sets");
+        let before = GameTime::from_seconds(set.seconds() - 1);
+        assert!(!Sun::at(set, &sky).is_up() && Sun::at(before, &sky).is_up());
+        // Strictly after: from the very moment of sunrise, the next is tomorrow's.
+        let next = Sun::next_rise(rise, &sky).expect("rises again");
+        assert!(next.since(rise) > Duration::hours(23));
+        // A polar night: no sunrise at all.
+        let polar = SkyDef {
+            latitude: 80.0,
+            ..helsinki()
+        };
+        assert_eq!(Sun::next_rise(at(12, 21, 0, 0), &polar), None);
+        assert_eq!(Sun::next_set(at(6, 21, 0, 0), &polar), None);
     }
 
     #[test]
     fn the_sun_rises_in_the_east_and_sets_in_the_west() {
-        let rise = at(6, 30);
-        assert!(rise.is_up());
-        assert!(rise.shadow[0] < 0, "morning shadows point west: {rise:?}");
-        let noon = at(12, 0);
-        assert_eq!(noon.shadow[0], 0, "noon shadows point due north");
-        assert!(noon.shadow[1] < 0);
-        assert_eq!(noon.elevation, 600);
-        let set = at(17, 30);
-        assert!(set.shadow[0] > 0, "evening shadows point east: {set:?}");
-        // Morning and evening mirror each other.
-        assert_eq!(set.shadow, [-rise.shadow[0], rise.shadow[1]]);
-        assert_eq!((set.light, set.sky), (rise.light, rise.sky));
+        let morning = sun(6, 21, 8, 0);
+        assert!(morning.is_up() && morning.shadow[0] < 0, "{morning:?}");
+        let evening = sun(6, 21, 16, 0);
+        assert!(evening.shadow[0] > 0, "{evening:?}");
+        // Midsummer's day is symmetric about its noon.
+        assert_eq!(evening.shadow, [-morning.shadow[0], morning.shadow[1]]);
+        assert_eq!((evening.light, evening.sky), (morning.light, morning.sky));
+        // At midsummer the sun rises north of east: its first shadows point south-west.
+        let early = sun(6, 21, 4, 0);
+        assert!(
+            early.is_up() && early.shadow[0] < 0 && early.shadow[1] > 0,
+            "{early:?}"
+        );
     }
 
     #[test]
@@ -434,28 +459,28 @@ mod tests {
         // turns toward an axis.
         let length = |s: Sun| f64::from(s.shadow[0]).hypot(f64::from(s.shadow[1]));
         let mut last = (i16::MIN, f64::MAX);
-        for minute in (6 * 60 + 1)..=(12 * 60) {
-            let sun = Sun::at_minute(minute);
-            let now = (sun.elevation, length(sun));
-            assert!(
-                now.0 >= last.0 && now.1 <= last.1 + 1.5,
-                "{minute}: {sun:?}"
-            );
+        for minute in (4 * 60)..=(12 * 60) {
+            let s = sun(6, 21, minute / 60, minute % 60);
+            let now = (s.elevation, length(s));
+            assert!(now.0 >= last.0 && now.1 <= last.1 + 1.5, "{minute}: {s:?}");
             last = now;
         }
-        // Noon: cot 60° ≈ 0.58 cells per unit of height; 07:00: about 3.6.
-        assert_eq!(at(12, 0).shadow_steps(1).len(), 1);
-        assert_eq!(at(12, 0).shadow_steps(2).len(), 1);
-        assert!((3..=4).contains(&at(7, 0).shadow_steps(1).len()));
-        assert!((7..=8).contains(&at(7, 0).shadow_steps(2).len()));
-        let dawn = at(6, 1);
-        assert_eq!(dawn.shadow_steps(1).len(), MAX_SHADOW as usize, "capped");
+        // Noon at midsummer: cot 53.3° ≈ 0.75 cells per unit of height.
+        assert_eq!(sun(6, 21, 12, 0).shadow_steps(1).len(), 1);
+        assert_eq!(sun(6, 21, 12, 0).shadow_steps(4).len(), 3);
+        // A winter noon: cot 6.4° ≈ 8.9.
+        assert_eq!(sun(12, 21, 12, 0).shadow_steps(1).len(), 9);
+        let rise = Sun::next_rise(at(3, 21, 0, 0), &helsinki()).expect("rises");
+        let first = Sun::at(rise, &helsinki());
+        let length = f64::from(first.shadow[0]).hypot(f64::from(first.shadow[1]));
+        let cap = f64::from(MAX_SHADOW * SHADOW_ONE);
+        assert!((length - cap).abs() <= 1.0, "capped: {first:?}");
     }
 
     #[test]
     fn light_is_warm_and_dim_low_and_bright_white_high() {
-        let low = at(6, 20);
-        let high = at(12, 0);
+        let low = sun(6, 21, 4, 30);
+        let high = sun(6, 21, 12, 0);
         let [r, g, b] = low.light.rgb;
         assert!(r > g && g > b, "orange at dawn: {low:?}");
         assert!(low.light.luma() < high.light.luma());
@@ -468,36 +493,50 @@ mod tests {
         assert!(b > g && g > r, "the sky is bluish: {high:?}");
         assert!(high.sky.luma() < high.light.luma() / 3, "and dimmer");
         assert!(high.sky.luma() >= 40, "shade stays visible to normal eyes");
+        // A winter noon is a low, warm sun.
+        let winter = sun(12, 21, 12, 0);
+        assert!(winter.is_up() && winter.light.luma() < high.light.luma() / 2);
     }
 
     #[test]
-    fn night_is_dark_with_a_short_twilight() {
-        for (h, m) in [(0, 0), (3, 0), (5, 30), (18, 30), (22, 0), (23, 59)] {
-            let sun = at(h, m);
-            assert!(sun.is_night(), "{h}:{m}: {sun:?}");
-            assert_eq!(sun.shadow_steps(4).len(), 0);
-        }
-        for (h, m) in [(5, 50), (18, 10)] {
-            let sun = at(h, m);
-            assert!(!sun.is_up() && !sun.is_night(), "twilight {h}:{m}: {sun:?}");
-        }
-        assert!(!at(6, 0).is_up(), "on the horizon");
-        assert!(at(6, 1).is_up() && at(17, 59).is_up());
-        assert!(!at(18, 0).is_up());
+    fn the_sun_is_the_same_bits_everywhere() {
+        // libm's pure-Rust functions and IEEE arithmetic: the same on every platform. A
+        // deliberate change to the sun's math updates these values.
+        let sky = helsinki();
+        let up = |t| astro::sun(t, &sky).up.to_bits();
+        assert_eq!(up(at(6, 21, 12, 0)), 0x3fe9_a594_eef5_6cb4);
+        assert_eq!(up(at(12, 21, 9, 30)), 0x3f91_6507_af45_4570);
+        assert_eq!(up(at(3, 14, 18, 47)), 0xbfc2_1e63_fc23_7be8);
+        let pinned = [
+            sun(6, 21, 12, 0),
+            sun(12, 21, 9, 30),
+            sun(3, 14, 18, 47),
+            sun(9, 2, 5, 13),
+        ]
+        .map(|s| (s.elevation, s.shadow, s.light.rgb, s.sky.rgb));
+        assert_eq!(
+            pinned,
+            [
+                (533, [0, -191], [325, 312, 280], [58, 72, 110]),
+                (10, [-1716, -2548], [95, 38, 15], [52, 49, 79]),
+                (-81, [0, 0], [0, 0, 0], [19, 17, 31]),
+                (8, [-2982, 739], [85, 34, 14], [52, 49, 79]),
+            ]
+        );
     }
 
     #[test]
     fn shadow_lines_are_unbroken_and_point_away_from_the_sun() {
-        for minute in (6 * 60 + 1)..(18 * 60) {
-            let sun = Sun::at_minute(minute);
+        for minute in (0..24 * 60).step_by(3) {
+            let s = sun(6, 21, minute / 60, minute % 60);
             let mut last = (0, 0);
-            for (dx, dy) in sun.shadow_steps(4) {
+            for (dx, dy) in s.shadow_steps(4) {
                 assert!(
                     (dx - last.0).abs() <= 1 && (dy - last.1).abs() <= 1 && (dx, dy) != last,
                     "{minute}: step from {last:?} to {:?}",
                     (dx, dy)
                 );
-                assert!(dx * i32::from(sun.shadow[0]) >= 0 && dy * i32::from(sun.shadow[1]) >= 0);
+                assert!(dx * i32::from(s.shadow[0]) >= 0 && dy * i32::from(s.shadow[1]) >= 0);
                 last = (dx, dy);
             }
         }
@@ -579,34 +618,30 @@ mod tests {
         let tree = format!("{}T{}", ".".repeat(10), ".".repeat(10));
         let map = [&row[..], &row, &row, &row, &tree, &row, &row, &row, &row];
         // Noon: a short shadow due north.
-        assert_eq!(shade_cells(&sunlight(&at(12, 0), &map)), [(10, 3)]);
+        assert_eq!(shade_cells(&sunlight(&sun(6, 21, 12, 0), &map)), [(10, 3)]);
         let mut last = usize::MAX;
         for hour in [7, 8, 9, 10, 11, 12] {
-            let sun = at(hour, 0);
-            let morning = shade_cells(&sunlight(&sun, &map));
-            assert_eq!(morning.len(), sun.shadow_steps(2).len(), "{hour}:00");
+            let s = sun(6, 21, hour, 0);
+            let morning = shade_cells(&sunlight(&s, &map));
+            assert_eq!(morning.len(), s.shadow_steps(2).len(), "{hour}:00");
             assert!(morning.len() <= last, "shorter as the sun climbs");
             last = morning.len();
-            // The sun is in the east and south: shade lies west and north of the tree.
-            assert!(
-                morning.iter().all(|&(x, y)| x <= 10 && y <= 4),
-                "{morning:?}"
-            );
-            if hour < 11 {
-                assert!(morning.iter().any(|&(x, _)| x < 10), "{morning:?}");
-            }
+            // The sun is in the east: shade lies west of the tree.
+            assert!(morning.iter().all(|&(x, _)| x <= 10), "{morning:?}");
             // The evening at the same distance from noon is the mirror image.
-            let mut evening = shade_cells(&sunlight(&at(24 - hour, 0), &map));
+            let mut evening = shade_cells(&sunlight(&sun(6, 21, 24 - hour, 0), &map));
             evening.sort();
             let mut mirrored: Vec<_> = morning.iter().map(|&(x, y)| (20 - x, y)).collect();
             mirrored.sort();
             assert_eq!(evening, mirrored, "{hour}:00 and {}:00", 24 - hour);
         }
-        assert!(last < 3 && shade_cells(&sunlight(&at(7, 0), &map)).len() >= 7);
         // Night: no sun anywhere.
-        assert!(sunlight(&at(22, 0), &map).iter().all(|r| !r.contains('.')));
+        assert!(
+            sunlight(&sun(12, 21, 22, 0), &map)
+                .iter()
+                .all(|r| !r.contains('.'))
+        );
     }
-
     #[test]
     fn taller_casters_shade_lower_ones_and_roofs_keep_the_sun_out() {
         // 1.5 cells per unit of height: walls 2 cells, trees 3, boulders 5 (rounded).

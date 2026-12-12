@@ -241,11 +241,12 @@ cases! {
         size: (112, 40),
         ..BASE
     },
-    // A witch of level 18: more spells, their ranks (a wizard learns none from its levels).
+    // A witch of level 18: more spells (a wizard learns none from its levels), Charnel burst
+    // raised by level-up rolls: its value and meter (#3359).
     magic_screen_trained: Case {
         name: "magic-screen-trained",
         character: Some("human,female,witch"),
-        actions: "xp:105209 advance:alchemy*51 talent:petrifying_gaze talent:undertow \
+        actions: "xp:105209 advance:alchemy*45 advance:charnel_burst*6 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:healthy talent:poison_lore talent:mighty_kick",
         screen: Some("magic"),
         size: (112, 40),

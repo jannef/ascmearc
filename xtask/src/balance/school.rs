@@ -79,7 +79,7 @@ fn cast(content: &Arc<Content>, seed: u64, school: bool, name: &str, far: i32) -
             .get_mut(&player)
             .expect("the player")
             .spells
-            .insert(spell, 1);
+            .insert(spell, ascmearc_core::skills::Trained::at(10));
     });
     let before = w.messages().len();
     let turn = w.turn();

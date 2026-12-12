@@ -5,7 +5,7 @@ use ascmearc_core::content::{Content, LightId};
 use ascmearc_core::daylight::{
     MOONLIGHT_PER_CELL, SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT, overworld_sight,
 };
-use ascmearc_core::light::{Light, Moon, Sky};
+use ascmearc_core::light::{Light, Moon, Sky, Sun};
 use ascmearc_core::perception::VIEW_RADIUS;
 use ascmearc_core::time::GameTime;
 use ascmearc_core::weather::{Clouds, Conditions, Weather};
@@ -62,17 +62,17 @@ fn brightest_moon(content: &Content) -> Option<Light> {
 
 pub(super) fn overworld_sight_table(content: &Content) -> String {
     let mut out = String::from("| When | Sight on the overworld |\n|---|---:|\n");
-    let _ = writeln!(out, "| Day (06:30 to 17:30) | {SIGHT_DAY} cells |");
+    let _ = writeln!(out, "| Day: the sun is up | {SIGHT_DAY} cells |");
     let _ = writeln!(
         out,
-        "| Twilight (half an hour either side of 06:00 and 18:00) | {SIGHT_TWILIGHT} cells |"
+        "| Twilight: the sun is down, less than 6° below the horizon | {SIGHT_TWILIGHT} cells |"
     );
     let _ = writeln!(out, "| Night, no moonlight | {SIGHT_NIGHT} cells |");
     let midnight = GameTime::from_calendar(1, 1, 1, 0, 0).expect("a valid date");
     if let Some(full) = brightest_moon(content) {
         let half = Light::new(full.rgb[0] / 2, full.rgb[1] / 2, full.rgb[2] / 2, 0);
         for (name, light) in [("half", half), ("full", full)] {
-            let sight = overworld_sight(midnight, light, 0);
+            let sight = overworld_sight(&Sun::at(midnight, content.sky()), light, 0);
             let _ = writeln!(
                 out,
                 "| Night, a {name} moon high in the sky | {sight} cells |"
@@ -88,8 +88,8 @@ pub(super) fn overworld_sight_table(content: &Content) -> String {
                 weather,
                 clouds: Clouds::of(def),
             };
-            let moonlight = Sky::at(full_moon, content.moons(), conditions).moonlight();
-            let sight = overworld_sight(full_moon, moonlight, def.sight);
+            let sky = Sky::at(full_moon, content.sky(), conditions);
+            let sight = overworld_sight(&sky.sun, sky.moonlight(), def.sight);
             let under = match weather {
                 Weather::Overcast => "overcast".to_string(),
                 w => format!("in {}", word(w.name(), "bare")),
@@ -104,7 +104,7 @@ pub(super) fn overworld_sight_table(content: &Content) -> String {
     for weather in [Weather::Rain, Weather::HeavyRain] {
         let lost = content.climate().def(weather).sight;
         if lost > 0 {
-            let sight = overworld_sight(noon, Light::DARK, lost);
+            let sight = overworld_sight(&Sun::at(noon, content.sky()), Light::DARK, lost);
             let name = word(weather.name(), "bare");
             let _ = writeln!(out, "| Day, in {name} | {sight} cells |");
         }

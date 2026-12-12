@@ -39,7 +39,9 @@ impl LevelState {
 
     /// Whether the level has a shrine of a side.
     pub(crate) fn has_shrine(&self, content: &Content) -> bool {
-        (self.rooms.iter()).any(|r| content.room_effect(r.effect).shrine.is_some())
+        self.rooms()
+            .iter()
+            .any(|r| content.room_effect(r.effect).shrine.is_some())
     }
 }
 

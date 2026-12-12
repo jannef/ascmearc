@@ -12,7 +12,9 @@ use crate::world::*;
 fn hall(seed: u64) -> World {
     let mut w = start(Arc::new(Content::load(&files()).expect("content")), seed);
     for spell in ["fume", "flare", "gale"] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }
