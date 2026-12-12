@@ -70,6 +70,14 @@ impl Content {
             .map(|i| TerrainId(i as u16))
     }
 
+    /// The most lights the renderer draws as lights of their own at once (flickering, shaded
+    /// by creatures, and in dynamic light per pixel): `slots` at the top of `data/lights.toml`,
+    /// 1 to 96. The lights past them are drawn steady, with the cells' other light. Presentation
+    /// only: the rules never read it.
+    pub fn light_slots(&self) -> usize {
+        self.light_slots
+    }
+
     pub fn light(&self, id: LightId) -> &LightPreset {
         &self.lights[usize::from(id.0)]
     }

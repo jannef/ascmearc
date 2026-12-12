@@ -1,5 +1,6 @@
-// The animation curves the console (in-cell `wave`) and the free glyphs (a glyph's curve:
-// `wave` and `pulse`) share, joined before both. Each mirrors its function of the same name in
+// The animation curves the console (in-cell `wave`, `shimmer`, `cycle`) and the free glyphs (a
+// glyph's curve, `wave` and `pulse`, and its look: `shimmer`, `cycle`, the unaware mark's
+// breath) share, joined before both. Each mirrors its function of the same name in
 // the client's `render/anim.rs`, whose constants are the curves' numbers; its
 // `shader_constants_match` test holds these against them.
 
@@ -40,4 +41,27 @@ fn heartbeat(beat: f32) -> f32 {
 // `pulse_scale`: a `pulse` glyph's scale at `t` (1 at rest).
 fn pulse_scale(t: f32, bpm: f32, amount: f32, phase: f32) -> f32 {
     return 1.0 + amount * heartbeat(t * bpm / 60.0 + phase);
+}
+
+// `shimmer_mix`: how far a `shimmer` has moved toward its colour at `t`, in [0, 1].
+fn shimmer_mix(t: f32, speed: f32, phase: f32) -> f32 {
+    return 0.5 - 0.5 * cos(TAU * (t * speed + phase));
+}
+
+// `breathe`: a slow breath at `t`, in [0, 1]: 0 at the start of each `period` seconds (shifted
+// by `phase`, in periods), 1 halfway through.
+fn breathe(t: f32, period: f32, phase: f32) -> f32 {
+    return 0.5 - 0.5 * cos(TAU * (t / period + phase));
+}
+
+// `cycle_frame`: the frame a `cycle` of `count` frames shows at `t`.
+fn cycle_frame(t: f32, fps: f32, phase: f32, count: u32) -> u32 {
+    let n = i32(max(count, 1u));
+    let step = i32(floor(t * fps + phase * f32(n)));
+    return u32(((step % n) + n) % n);
+}
+
+// Frame `i`'s atlas slot of a `cycle`'s frames, two 16-bit slots to a word, the first low.
+fn cycle_slot(frames: vec4<u32>, i: u32) -> u32 {
+    return (frames[i / 2u] >> ((i % 2u) * 16u)) & 0xffffu;
 }

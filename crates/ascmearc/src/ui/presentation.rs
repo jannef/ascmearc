@@ -25,26 +25,26 @@ use super::{
     glyphs, morph_demo, particle_mask, rain, sensed, spell_glow, target, title_scene,
 };
 use crate::client::watch::{Seen, Tracked};
-use crate::frontend;
+use crate::frontend::{self, LightMode, LightParams};
 use crate::game::{Game, GameContent};
 use crate::input::InputMode;
 use crate::render::Rect;
 use crate::render::anim::AnimTable;
 use crate::render::atlas::{self, Font, GlyphAtlas};
+use crate::render::clouds;
 use crate::render::console::Console;
 use crate::render::death::{Brushwork, Sheet};
-use crate::render::free_glyph::{self, FreeGlyphs};
+use crate::render::free_glyph::{self, FreeGlyphs, Own};
 use crate::render::glow::{self, Glows};
 use crate::render::glyph_glow::GlyphGlow;
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{self, LightInputs, SpellLights, Transients, VisualLight};
+use crate::render::lighting::{self, Moment, Setup, SpellLights, Transients, VisualLight};
 use crate::render::particle_budget::Budget;
 use crate::render::particles::{self, Placer};
 use crate::render::post::{self, ScreenTints};
-use crate::render::shadows::{self, Shadows};
 use crate::render::title::Easel;
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
-use crate::settings::{Lighting, Palette, Role, Settings};
+use crate::settings::{Palette, Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::content::{Content, ShapeLight};
 use glam::{IVec2, UVec2};
@@ -62,7 +62,9 @@ pub(crate) struct Shared<'a> {
     pub font: &'a Font,
     pub visual: &'a VisualTime,
     pub effects: &'a Effects,
-    pub lighting: Lighting,
+    /// How the map reads its light, and whether creatures cast shadows.
+    pub light_mode: LightMode,
+    pub creature_shadows: bool,
 }
 
 impl<'a> Shared<'a> {
@@ -75,7 +77,8 @@ impl<'a> Shared<'a> {
             font: &rendering.font,
             visual: &rendering.visual,
             effects: &rendering.effects,
-            lighting: rendering.lighting,
+            light_mode: rendering.light_mode,
+            creature_shadows: rendering.creature_shadows,
         }
     }
 }
@@ -97,7 +100,12 @@ pub(crate) struct MapPresentation {
     tints: ScreenTints,
     /// The visual light, with what it is composited from beyond the run.
     light: VisualLight,
-    shadows: Tracked<Shadows>,
+    /// The frame's part of the light (`Frame::light_params`): a run's, or none under the
+    /// title and the death scene, whose light is shown as it is.
+    light_params: LightParams,
+    /// The share of light (and of the readability floor) the darkened view keeps
+    /// (`Moment::keep`): 1 when nothing darkens it.
+    keep: f32,
     transients: Transients,
     spell_lights: SpellLights,
     /// The eyes getting used to a sharp change of light.
@@ -145,8 +153,7 @@ struct Memory {
     /// What the map grid was last drawn for, and the run and the overlays then.
     drawn: Option<MapKey>,
     map: [Seen; 2],
-    shadows: Seen,
-    light: [Seen; 2],
+    light: Seen,
     school_colors: spell_glow::SchoolColors,
     glowing: spell_glow::Glowing,
     spell_glow: [Seen; 2],
@@ -155,6 +162,11 @@ struct Memory {
     sources: effects::Sources,
     effects: Seen,
     burning: flames::Burning,
+    /// The glyphs of the creatures and the terrain on the free-glyph layer, of the sensed
+    /// marks, and of the line of fire, as last pushed (`FreeGlyphs::renew`).
+    creatures: Own,
+    sensed: Own,
+    path: Own,
     /// Fire on the ground by its own clock, and its burn mask (`Frame::burn` in a run).
     fire: fire_burn::Fire,
     /// The cells running spell effects and burning missiles were seen over, this frame.
@@ -201,12 +213,19 @@ impl MapPresentation {
     /// emitters took with it (the scene's dabs and tiles are many): a run holds none of the
     /// scene (#3293).
     fn take(&mut self, owner: Layers) {
+        if owner != Layers::Run {
+            // A scene's light is shown as it is: no table, nothing darkening it.
+            (self.light_params, self.keep) = (LightParams::default(), 1.0);
+        }
         let m = &mut self.memory;
         if m.owner.replace(owner) != Some(owner) {
             m.drawn = None;
             m.title = title_scene::Memory::default();
             m.death.forget();
             m.mask = particle_mask::Mask::default();
+            for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
+                own.forget();
+            }
             self.light.invalidate();
             self.free.sky = Default::default();
             self.free.release();
@@ -235,6 +254,10 @@ impl MapPresentation {
         self.memory.death = death_scene::Memory::default();
         self.memory.burn = death_burn::Memory::default();
         self.memory.fire = fire_burn::Fire::default();
+        let m = &mut self.memory;
+        for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
+            own.forget();
+        }
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -284,7 +307,7 @@ impl MapPresentation {
             let (seconds, cell) = (shared.visual.seconds, self.grid.cell);
             // Lit as the host lit it: the sheet keeps its colours.
             let glyphs: Vec<_> = (self.free.glyphs().iter())
-                .map(|g| g.held(seconds, cell).resolved(&self.light))
+                .map(|g| g.held(seconds, cell).resolved(&self.light, self.keep))
                 .collect();
             // The title's grid: the UI console's cells and one more on every side.
             let (cols, rows) = (shared.console.cols(), shared.console.rows());
@@ -355,7 +378,8 @@ impl MapPresentation {
             font,
             visual,
             effects,
-            lighting,
+            light_mode,
+            creature_shadows,
         } = shared;
         self.take(Layers::Run);
         let m = &mut self.memory;
@@ -409,25 +433,25 @@ impl MapPresentation {
 
         missiles::lights(game, visual, &self.missiles, &mut self.transients);
         spells::lights(game, visual, effects, &self.spells, &mut self.spell_lights);
-        shadows::update(game, &mut self.shadows, &mut m.shadows);
-        lighting::update(
-            game,
-            grid,
-            visual,
-            effects,
-            &self.shadows,
-            LightInputs {
-                transients: &self.transients,
-                spells: &self.spell_lights,
-                eyes: self.eyes.factor(),
-                ease: effects.motion.then_some(visual),
-                clouds: crate::render::clouds::clock(&game.world.perception(), effects, visual),
-            },
-            lighting == Lighting::Dynamic,
-            &mut self.light,
-            &mut m.light,
-        );
-        let light = &self.light;
+        let view = game.world.perception();
+        // The lowest quality draws the game's light and no more of it.
+        let flat = light_mode == LightMode::Flat;
+        let setup = Setup {
+            mode: light_mode,
+            flicker: effects.flicker && !flat,
+            ease: (effects.motion && !flat).then_some(visual),
+            clouds: clouds::shadows(&view, effects).filter(|_| !flat),
+            shadows: creature_shadows,
+        };
+        let moment = Moment {
+            transients: &self.transients,
+            spells: &self.spell_lights,
+            eyes: self.eyes.factor(),
+        };
+        lighting::update(game, grid, setup, &mut self.light, &mut m.light);
+        self.light_params = self.light.params(game.world.content(), moment, setup);
+        self.keep = moment.keep();
+        let keep = self.keep;
 
         spell_glow::emit(
             game,
@@ -436,7 +460,7 @@ impl MapPresentation {
             visual,
             effects,
             settings,
-            light,
+            keep,
             (font, atlas),
             &mut self.glows,
             &mut m.school_colors,
@@ -447,7 +471,7 @@ impl MapPresentation {
         altar_halo::emit(
             game,
             grid,
-            light,
+            keep,
             (font, atlas),
             &mut self.glows,
             &mut m.halos,
@@ -484,11 +508,20 @@ impl MapPresentation {
         rain::emit(game, effects, placer, m.mask.sight(), emitters);
         fields::emit(game, effects, placer, m.mask.sight(), emitters);
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
-        sensed::emit(game, grid, settings, free);
+        sensed::emit(game, grid, settings, (&mut m.sensed, free));
         // The dead fading, under the living.
         let shape = game.world.content().shape_light();
         dying::emit(grid, visual, settings, shape, &self.dying, free);
-        glyphs::emit(game, grid, &self.motion, visual, effects, settings, free);
+        let creatures = (&mut m.creatures, &mut *free);
+        glyphs::emit(
+            game,
+            grid,
+            &self.motion,
+            visual,
+            effects,
+            settings,
+            creatures,
+        );
         missiles::emit(
             game,
             grid,
@@ -501,7 +534,7 @@ impl MapPresentation {
             emitters,
             &mut m.marks,
         );
-        target::emit_path(game, mode, grid, settings, free);
+        target::emit_path(game, mode, grid, settings, (&mut m.path, free));
         // The particles of the layer `over` go between what is pushed above and below here.
         free.split();
         // Burning terrain's standing flames (`flames.rs`), under the spells.
@@ -577,6 +610,10 @@ impl MapPresentation {
         match (self.memory.owner, run) {
             (Some(Layers::Title), _) => of(content, |s| s.title),
             (Some(Layers::Death), _) => of(content, |s| s.death),
+            // Flat light (the lowest graphics quality) is the game's light and no more: no tilt.
+            (_, Some(run)) if self.light_params.mode == LightMode::Flat => {
+                (0.0, *run.world.content().shape_light())
+            }
             (_, Some(run)) => of(run.world.content(), |s| s.map),
             (_, None) => of(content, |s| s.map),
         }
@@ -585,9 +622,12 @@ impl MapPresentation {
     /// The visual light for the frame (`Frame::light`), when it changed or the host asked
     /// again (`resend`).
     pub(crate) fn pack_light(&mut self, resend: bool) -> Option<frontend::Light> {
-        (self.light.is_dirty() || resend)
-            .then(|| self.light.take_texels(resend))
-            .flatten()
+        self.light.take(resend)
+    }
+
+    /// The frame's part of the light (`Frame::light_params`).
+    pub(crate) fn light_params(&self) -> LightParams {
+        self.light_params.clone()
     }
 
     /// The burn mask for the frame (`Frame::burn`): the death scene's, or a run's fire on the
@@ -617,7 +657,7 @@ impl MapPresentation {
         shared: Shared,
         lean: f32,
     ) -> frontend::FreeGlyphs {
-        let grid = (&self.grid, lean, self.light.keep());
+        let grid = (&self.grid, lean, self.keep);
         free_glyph::compose(resend, &self.free, grid, shared.atlas, &mut self.free_sent)
     }
 

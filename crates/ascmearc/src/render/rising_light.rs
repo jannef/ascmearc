@@ -65,10 +65,12 @@ impl Easing {
         *self = Self::default();
     }
 
-    /// Takes the steady light of a new composite of `level`'s `size` cells from `origin` on
+    /// Takes the steady light of a new pack of `level`'s `size` cells from `origin` on
     /// (`None` where a cell is not lit) on `turn` at visual time `clock` (`None`: the `motion` effect is
-    /// off, and nothing eases), and returns, per cell, the share of that light to draw now, per
-    /// channel, at most 1; `None` when every cell is drawn in full.
+    /// off, and nothing eases), and returns, per cell, the share of that light the ease that
+    /// runs now began from at [`Easing::start`], per channel, at most 1; `None` when every cell
+    /// is drawn in full. The GPU draws the share rising from there to all of it over
+    /// [`EASE_SECONDS`] (`compose_light.wgsl`, the same ease-out as [`Easing::share`]).
     pub fn update(
         &mut self,
         level: &str,
@@ -115,18 +117,19 @@ impl Easing {
         }
         self.turn = turn;
         (self.origin, self.size) = (origin, size);
-        let share = self.share(now);
         self.runs(now).then(|| {
             (self.cells.iter())
                 .map(|c| match *c {
-                    Some((from, to)) => {
-                        let drawn = from + (to - from) * share;
-                        Vec4::select(to.cmpgt(Vec4::ZERO), drawn / to, Vec4::ONE)
-                    }
+                    Some((from, to)) => Vec4::select(to.cmpgt(Vec4::ZERO), from / to, Vec4::ONE),
                     None => Vec4::ONE,
                 })
                 .collect()
         })
+    }
+
+    /// The visual time the running ease began.
+    pub fn start(&self) -> f32 {
+        self.start
     }
 
     /// The cell at level position `p` in the last composite, if it was lit.
@@ -193,8 +196,10 @@ mod tests {
         );
         assert_eq!(shares[1], Vec4::ONE, "falling light is at once");
         let half = step(&mut easing, [Some(bright), Some(dim)], 1.06).expect("easing");
-        assert!(half[0].x > 0.25 && half[0].x < 1.0);
-        assert_eq!((half[0].y, half[0].z, half[0].w), (1.0, 1.0, 1.0));
+        // While it runs a pack of the same light names the same start: the GPU draws the rise
+        // from there by the time since.
+        assert_eq!(half, shares);
+        assert_eq!(easing.start(), 1.0);
         assert_eq!(step(&mut easing, [Some(bright), Some(dim)], 1.12), None);
         assert!(!easing.runs(1.12));
         // A drop in the middle of an ease is at once too, and never shows more than the light.

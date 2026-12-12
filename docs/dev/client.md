@@ -107,11 +107,12 @@ before. It has now:
 | `atlas` | the glyph atlas's bitmaps (`Atlas`: the 1:1 one, the supersampled one, and the slots' distance field, "Morphing" below), **when it changed**: new textures, which the console layers and the free-glyph layer then read |
 | `anims` | the console shader's animation table (`GridAnims`), **when it changed**: both console layers' uniform |
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes) |
-| `light` | the map's visual light **when it changed** (`Light`: `Grid`, basic light, the light texture's and the flag texture's bytes, the latter's blue and alpha the cell's field light, the level a field's `light` range is tested against (`FIELD_LIGHT_SCALE`, `field_light_bytes`; the client sends its steady light, `docs/dev/rendering.md` "The content's own fields"); or `Sources`, dynamic light, that grid and the point lights the shader sums per pixel with their reach texture, `docs/dev/rendering.md` "Dynamic light"): the map and the particles are drawn with the pipelines of the mode the last one asks for |
+| `light` | the game's light on the map **when it changed**, about once a turn (`Light`; #2544): the flags' texture (the cells in sight, the walls, the noticed creatures' cells; the saturation; in blue and alpha the cell's field light, the level a field's `light` range is tested against, `FIELD_LIGHT_SCALE`, `field_light_bytes`: the client sends its steady light, `docs/dev/rendering.md` "The content's own fields") and, when they changed, its cells (`LightCells`: the base light, each cell's reach and share of the table's lights, and the sky's light, the flashes' bounce, and the ease's start where there are any). The renderer makes the light the map is drawn with from it on the GPU (the compose pass, `renderer/compose.rs`; `docs/dev/rendering.md` "Visual lighting") |
+| `light_params` | the frame's part of the light, every frame (`LightParams`): the mode (`LightMode`: flat, basic, or dynamic; the map is drawn with that mode's pipelines), the table of point lights with their fades and flicker, the spells' darkening, slow eyes, the running ease, the cloud shadows, and the creature shadows. The renderer composes the light again only when this or `light` changed, or while `LightParams::moves` (a flicker, the clouds, an ease) and the time is another |
 | `burn` | the map console's burn mask (`Burn`, #2400, #2421; `renderer/burn.wgsl`): its parameters every frame (`BurnParams`: on or off, the field's place and texel size in pixels, the time, the front's noise `fray` and `grain`, the stages' seconds `scorch`, `flame`, `cooling`, and `ash`, and their colours: up to `BURN_TINTS` scorching `tints`, `heat`, `charcoal`, `glow`, `embers`), and **when it changed** the field (`BurnField`: `Rgba32Float` texels, the colour shown once burnt away and the moment the place catches). A map pixel reads the moment between the texels' centres (bilinear, by hand), puts it off either way by up to `fray` seconds by a value noise of pieces about `grain` pixels across, and picks its own stage from the time since: before `scorch` the cell as it is; then the cell's lit colours tinted (its glyph sinking in); then, in place of the cell and unlit, flames, char, and ash crumbling away (a second noise) into the field's colour. Outside the field, with the mask off (the default; the shader branches on it first, so every other scene draws as without it), and on the UI console it draws nothing. A moment must be finite. That is its scene mode (`BurnMode::Scene`), the death scene's (`docs/dev/rendering.md` "The death scene"). Its map mode (`BurnMode::Map`, a run's fire on the ground: `docs/dev/rendering.md` "Fire transitions") takes a field of `MapTexel`s, a texel a map console cell (`BurnField::map`: the moments it catches and burns out, its look plus 1, 0 far from the fire, -1 beside it, and its span), a table of `BURN_LOOKS` `BurnLook`s (the char light and heavy, a soot share, the paint, the hot colour, the flame, the glow), the noise's anchor `level`, and `settle`, `flare`, `warmth`, `edge`; a pixel of a cell far from the fire returns after one texture load, one in it is drawn toward the look's colours before the light and gives off light after it. The client sends one or the other: the death scene's under it, the run's fire otherwise; GPU tests in `renderer/burn_tests.rs` |
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
 | `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
-| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many glyphs are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the glyphs (`GlyphInstance`, one a glyph: its quad's unturned rectangle, its turn as a cosine and sine, what it draws, its curve, and the point whose light it takes; 148 bytes, #2535, #2543, #2554, #2544) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
+| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many glyphs are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the glyphs (`GlyphInstance`, one a glyph: its quad's unturned rectangle, its turn as a cosine and sine, what it draws, its curve, and the point whose light it takes; 148 bytes, #2535, #2543, #2554, #2544), and with them the rows of their looks (`GlyphLook`, #2587) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
 | `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the screen and so to the output (`renderer/bloom.rs`, `renderer/screen.rs`) |
 | `post.tints` | the tint overlays over the map, drawn in order (later over earlier): each its clip, its colour, and its `falloff`, `None` for the same opacity everywhere, or a shape (`Falloff`: the opacity times `mix(ends[0], ends[1], s)`, `s` rising smoothly from 0 at the ellipse `inner × radius` about `center` to 1 at the ellipse `radius`; a vignette, the side a blow came from, a flash about a blast). `Tint::opacity` is the CPU reference `tint.wgsl` keeps to. Each is one blended triangle with its own uniform. The client sends one flat tint, the running fades merged (`render/post.rs::compose`), or none |
 | `post.frosts` | frosted glass over rectangles, drawn in order over the tints and under the UI console (`Frost`: its `clip`; its `sigma`, the blur in cell heights of the map, as bloom's sigmas; its `tint`, linear RGB over the blur, the alpha how much). Everything below the UI under the clip is shown blurred, the tints included; the UI over it stays crisp ("Frosted glass" below). The client sends one under each glass panel over the title scene (`ui/frosted.rs`, #2299; `docs/dev/rendering.md` "The title scene") |
@@ -120,7 +121,7 @@ before. It has now:
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
 | `audio` | not the renderer's: the window host forwards it to its sound output, if it has one ("The desktop's output"); the client sends the default (silence) until it makes sound |
 | `measure_fill` | asks the host to measure how fast its GPU blends particles (the renderer's fill probe, "The engine's renderer"); it answers in a later frame's input with `InputEvent::FillMeasured`. Asked once, when the game picks the graphics quality (`client/quality.rs`) |
-| `wait` | not the renderer's: how long the window's and the page's hosts may let pass before the next frame if nothing happens (`host/pump.rs::Pump::rest`, at most `MAX_WAIT`, 100 ms; a frame due within `EARLY`, 2 ms, is made now, so a page's animation frame that comes a few microseconds short of a one-refresh wait is not skipped). The host counts it from where the last tick was due, not from when it came (`Pump::frame`, `Pump::wait`; #2617): a tick late (a timer wakes after its deadline) or early (within `EARLY`) makes the next wait that much shorter or longer, so a timer's lateness does not add up until a tick slips past a display refresh and its frame is shown twice (counted from each tick, a 60 Hz window at 60 doubled about one frame in 75 with up to 0.5 ms of lateness, simulated); one off by half the wait or more (a stall), or brought by input or a wake, starts the schedule again; input, a resize, or the system's redraw brings it at once, and the host with no window ignores it. Zero, the default, is a frame as soon as the display takes one. The client asks for one so that a window draws at the frame pace the graphics quality takes, not at the display's rate (`Client::wait`; `assets/data/pace.toml`: at most `frames`, 40, 40, or 60 a second, while anything moves, and `still`, 20, while nothing does; #2538, #2574). Over a run, a frame of the one or the other from the frame's start, where the host counts the wait from (`client/pace.rs::Motion::moves`): a frame moves when it sends anything the host does not hold already (a payload sent only on change, a layer's parameters but its clock), when a tint fades or there is a warp (`MapPresentation::pack_tints` says which tints fade), or when what the host holds moves with the time on the GPU (a console cell with an animation table entry, or with haze while haze is drawn; a free glyph on a curve; glints with motion on; particle emitters; the burn mask; the exposure while the host says it eases, `InputEvent::ExposureEasing`, after a flash for about 1.2 s). Only on a frame none of that holds are the free glyphs, which a run's producers push anew every frame, compared with the last such frame's, so a frame that moves anyway compares and copies no list (the first still frame after one that moved is drawn at `frames` once more). So a slide, a missile, a fade, the settle, flicker, glyph animation, or particles keep the pace up while they run, and a still dungeon (reduced effects, or nothing lit that flickers, no particles, nothing animated in view) is drawn at `still`; the first frame of a change comes at once on its input, and a change that starts by itself waits at most a `still` frame. On a still screen, until the scene's next moment (`MapPresentation::still_for`): the title scene behind the menus, and the death scene once its burn is over (`title_scene::frame_rate`, `docs/dev/rendering.md` "The title scene"; with no scene, as long as the host lets it). Never during the burn, under a tint or a warp but over a run, while a sound waits to start, while a fill measure is out (#2479), or over a run without `pace.toml` |
+| `wait` | not the renderer's: how long the window's and the page's hosts may let pass before the next frame if nothing happens (`host/pump.rs::Pump::rest`, at most `MAX_WAIT`, 100 ms; a frame due within `EARLY`, 2 ms, is made now, so a page's animation frame that comes a few microseconds short of a one-refresh wait is not skipped). The host counts it from where the last tick was due, not from when it came (`Pump::frame`, `Pump::wait`; #2617): a tick late (a timer wakes after its deadline) or early (within `EARLY`) makes the next wait that much shorter or longer, so a timer's lateness does not add up until a tick slips past a display refresh and its frame is shown twice (counted from each tick, a 60 Hz window at 60 doubled about one frame in 75 with up to 0.5 ms of lateness, simulated); one off by half the wait or more (a stall), or brought by input or a wake, starts the schedule again; input, a resize, or the system's redraw brings it at once, and the host with no window ignores it. Zero, the default, is a frame as soon as the display takes one. The client asks for one so that a window draws at the frame pace the graphics quality takes, not at the display's rate (`Client::wait`; `assets/data/pace.toml`: at most `frames`, 40, 40, or 60 a second, while anything moves, and `still`, 20, while nothing does; #2538, #2574). Over a run, a frame of the one or the other from the frame's start, where the host counts the wait from (`client/pace.rs::Motion::moves`): a frame moves when it sends anything the host does not hold already (a payload sent only on change, a layer's parameters but its clock), when a tint fades or there is a warp (`MapPresentation::pack_tints` says which tints fade), or when what the host holds moves with the time on the GPU (a console cell with an animation table entry, or with haze while haze is drawn; a free glyph on a curve or with a look; glints with motion on; particle emitters; the burn mask; the exposure while the host says it eases, `InputEvent::ExposureEasing`, after a flash for about 1.2 s). Only on a frame none of that holds are the free glyphs, when a producer pushed them anew, compared with the last such frame's, so a frame that moves anyway compares and copies no list (the first still frame after one that moved is drawn at `frames` once more when a producer pushed its glyphs anew; the run's producers of what stands still keep theirs, so it is at `still`). So a slide, a missile, a fade, the settle, flicker, glyph animation, or particles keep the pace up while they run, and a still dungeon (reduced effects, or nothing lit that flickers, no particles, nothing animated in view) is drawn at `still`; the first frame of a change comes at once on its input, and a change that starts by itself waits at most a `still` frame. On a still screen, until the scene's next moment (`MapPresentation::still_for`): the title scene behind the menus, and the death scene once its burn is over (`title_scene::frame_rate`, `docs/dev/rendering.md` "The title scene"; with no scene, as long as the host lets it). Never during the burn, under a tint or a warp but over a run, while a sound waits to start, while a fill measure is out (#2479), or over a run without `pace.toml` |
 
 That is everything the renderer needs: nothing is read past the frame. The rule for what
 crosses: **the frame carries data ready for the GPU, as the shaders take it** (per-cell byte
@@ -142,25 +143,39 @@ frame's visual time (`renderer/anim.wgsl`, joined before it and the console), wh
 scales its cell as the client did and drops `GLYPH_CRISP` while the curve has it off its rest:
 its instance is the same while it only animates, so the client sends no glyphs for an altar
 that pulses or a creature that bobs in place (`renderer/curve_tests.rs` holds the drawing to
-the glyph placed by hand).
+the glyph placed by hand). A glyph with a **look** (#2587: the flags `GLYPH_BREATH`, the unaware
+mark's breath; `GLYPH_SWAY`, its bands' borders swaying; `GLYPH_SHIMMER`; `GLYPH_CYCLE`) names a
+row of `FreeGlyphs::looks` (`GlyphLook`, 112 bytes, sent with the instances; the row is
+`GlyphInstance::glyph[2]`'s bits above the band count), a storage table the vertex shader reads:
+it makes the glyph's colours, its bands' drift, and its atlas slot from the row and the visual
+time (`free_glyph.wgsl::looked_colours`; `renderer/look_tests.rs`). The colours in the instance
+and the row are unlit: the breath goes from the one to the other, a shimmer toward the row's
+tint, and the light then lights what they made, as below. Only glyphs with a look take a row;
+no instance grows for it.
 A glyph **lit by the map's light** (`GLYPH_LIT`; #2544) carries its unlit colour and bands,
 the point whose light it takes and its home (`GlyphInstance::light`, in the map console's
 cells), and its readability floor (`GlyphInstance::shade`); the vertex shader lights them there
-as the console lights a map glyph (`free_glyph.wgsl::lit_colours`: `lighting.wgsl::light_at`
+(after its look, if it has one) as the console lights a map glyph
+(`free_glyph.wgsl::lit_colours`: `lighting.wgsl::light_at`
 and `shade`, the home's light where the point is not lit, the floor times
 `FreeGlyphParams::keep`, the darkened view's share). `GLYPH_LIGHT` (a burning missile) is only
 darkened by `keep`; `GLYPH_GLOW` then keeps the colours at most 1 and multiplies them by the
 glow's gain (`post::emissive`). So a creature's instance is the same while the light under it
 flickers (`renderer/lit_glyph_tests.rs`); the client's `FreeGlyph::resolved` is the same on
-the CPU, for the death scene's sheet.
+the CPU, for the death scene's sheet (a glyph with a look held first, `FreeGlyph::held`).
 The glow crosses as a list of vertices, four a quad (corners clockwise from the top left; the
 host makes the indices), as one interleaved buffer the renderer uploads as it is. An empty
 list draws nothing. The client's producers
 keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the glows again
 only when they differ, and the free glyphs whenever any was pushed anew: a scene that was not
 painted again keeps its glyphs (`FreeGlyphs::keep`; the title's dabs and the death scene's
-between their moments), and a frame of kept glyphs only sends none. Nothing compares the
-glyphs (#2536): glyphs pushed anew cross, and the renderer writes them whole. A diff of the
+between their moments), and a frame of kept glyphs only sends none. A run's producers of what
+stands still (the creatures and `pulse` terrain, `ui/glyphs.rs`; the sensed marks; the line of
+fire) make their glyphs every frame and keep the last frame's when they are the same
+(`FreeGlyphs::renew` with the producer's `free_glyph::Own`, forgotten when the map's layers
+change hands; #2587): with what only animates in the shader, a scene where nothing moves and
+the light holds sends no glyphs. Nothing else compares the glyphs (#2536): glyphs pushed anew
+cross, and the renderer writes them whole. A diff of the
 bytes was tried and dropped: a title or death scene repaint changes 80 to 98 % of its dabs,
 scattered over the list, so the one span from the first changed to the last is about the whole
 buffer, and a play frame's glyphs are tens. The particles are no quads: the client sends rows
@@ -231,8 +246,8 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   the light flags it already binds (`is_wall`: `LIT`, `OPAQUE`, and `BLOCKS`; a neighbour with
   `BLOCKS` is solid): no new data. A free glyph flagged
   `frontend::GLYPH_SHAPED` carries only its tilt and its turn in its instance
-  (`GlyphInstance::tilt`); the free-glyph pipeline binds the map's light, its flags, the point
-  sources, and their reach too (bindings 9, 10, 12, and 13, `lighting.wgsl` joined before
+  (`GlyphInstance::tilt`); the free-glyph pipeline binds the map's light, its flags, the lights'
+  modulation, the table, and the reach too (bindings 9 to 13, `light_table.wgsl` and `lighting.wgsl` joined before
   `free_glyph.wgsl`), and its vertex shader
   reads the sides at the centre of the glyph's rectangle at rest, before its curve moves it
   (`lighting.wgsl::light_sides_at`: the cells' `light_sides` weighed bilinearly between their
@@ -415,7 +430,7 @@ counted by the screens that open on the frame's action (`screens::converse`,
 **The map's presentation** (`crates/ascmearc/src/ui/presentation.rs`).
 `MapPresentation` is one field of the client, `Client::map`, with everything that shows a
 run on the map: the map grid, the motion, the missiles, the spell effects, the bursts, the
-sound markers, the screen tints, the visual light with the shadows and the transient and
+sound markers, the screen tints, the visual light with the transient and
 spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 23 steps (the last `--morph`'s demo) are
 plain functions of their modules; `MapPresentation::present` calls
 them in a fixed order, only while there is a run. What a step remembers is a
@@ -476,9 +491,7 @@ The rules, which keep every skip where it was:
 
 Watched this way: the run, the settings, the keys, and the content; the screen stack, the
 input mode, and the developer overlays (the UI's draw, the map's
-draw, and the parting's dialog look at them); the shadows
-(`Tracked<Shadows>`, given a new revision only when they differ; the
-light's composite looks at them). The packing looks at the animation table with a `Seen` of
+draw, and the parting's dialog look at them; the light's pack looks at the run). The packing looks at the animation table with a `Seen` of
 `AnimTable::revision` (`Rendering::compose`), and the UI's draw compares
 `ConsoleLayout::generation`.
 The glyph atlas keeps its own number (`GlyphAtlas::revision`, #2237): what reads it stores the
@@ -522,7 +535,7 @@ host").
   from frame to frame.
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
   with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
-  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,
+  is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `light_table.wgsl`, `lighting.wgsl`,
   `shape.wgsl`, `burn.wgsl`, `anim.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
   client's tests (`render::shader_source`, `docs/dev/rendering.md`).
 - **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
@@ -538,12 +551,14 @@ host").
   the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
   cast), and a test holds each one's size against its
   struct in the shader.
-- **The pipelines are built once**, twenty-four of them: the five layers' (console, glow,
+- **The pipelines are built once**, twenty-eight of them: the five layers' (console, glow,
   particles, free glyphs, tint), each for the output's format and for the HDR one, and the lit
   three (the map's console, the free glyphs, the particles) again with `lighting.wgsl`'s
   pipeline constant `REAL_LIGHTS` set, for dynamic light (`Pipelines::console_dynamic`,
   `Pipelines::glyphs_dynamic`, `Pipelines::particles_dynamic`: switching the mode is choosing
-  the other pipeline, nothing is compiled); bloom's six (`bright`;
+  the other pipeline, nothing is compiled) and the map's console once more with `FLAT_LIGHT`
+  (`Pipelines::console_flat`, the lowest graphics quality); the compose pass's two
+  (`modulate` and `compose`, `compose_light.wgsl`, each with a layout of its own); bloom's six (`bright`;
   `blur`, run five times: across and down for each halo, and once of no reach to take the
   overbright part to a quarter of the size; the exposure's `reduce` and `adapt`, this one
   into a full-float texel (`pipelines::EXPOSURE_FORMAT`); the screen

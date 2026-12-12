@@ -11,65 +11,11 @@
 //! buffer is cut at its end, and that is logged once.
 
 use super::bytes::{self, DRAW_ROW, EMITTER_ROW, KIND_ROW};
+use super::compose::Lit;
 use super::gpu::Gpu;
-use super::store::{Texels, Uniform};
+use super::store::{Rows, Texels, Uniform};
 use crate::frontend::{self, EmitterRow, KindRow, ParticleDraw, Particles};
-use wgpu::{BindGroup, BufferUsages, TextureFormat};
-
-/// A table of rows in a storage buffer that grows to hold what it is given (never shrinks).
-#[derive(Debug)]
-struct Rows {
-    label: &'static str,
-    buffer: wgpu::Buffer,
-    /// Bytes of one row.
-    row: usize,
-}
-
-impl Rows {
-    /// A table of one row of zeros: a buffer must have something to bind.
-    fn new(device: &wgpu::Device, label: &'static str, row: usize) -> Self {
-        Self {
-            label,
-            buffer: Self::create(device, label, row as u64),
-            row,
-        }
-    }
-
-    fn create(device: &wgpu::Device, label: &str, size: u64) -> wgpu::Buffer {
-        device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some(label),
-            size,
-            usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        })
-    }
-
-    /// The most rows a table may have on this device.
-    fn most(&self, gpu: &Gpu) -> usize {
-        let limit = gpu.device.limits().max_storage_buffer_binding_size;
-        (limit / self.row as u64) as usize
-    }
-
-    /// Replaces the rows (at most [`Rows::most`] of them). True when the buffer is another
-    /// one, so the bind group that names it must be made again.
-    #[must_use]
-    fn set(&mut self, gpu: &Gpu, bytes: &[u8]) -> bool {
-        let len = bytes.len() as u64;
-        let made = self.buffer.size() < len;
-        if made {
-            // Room to grow into, in whole rows, and never past what the device binds.
-            let rows = (bytes.len() / self.row)
-                .next_power_of_two()
-                .min(self.most(gpu));
-            let size = (rows * self.row) as u64;
-            self.buffer = Self::create(&gpu.device, self.label, size.max(len));
-        }
-        if !bytes.is_empty() {
-            gpu.queue.write_buffer(&self.buffer, 0, bytes);
-        }
-        made
-    }
-}
+use wgpu::{BindGroup, TextureFormat};
 
 /// The particles: what the frames gave, and the draws they make.
 #[derive(Debug)]
@@ -160,16 +106,14 @@ impl ParticleLayer {
     }
 
     /// Makes the bind group if it was dropped: the layer's own, the smooth atlas and its
-    /// sampler, and the map's light and its flags, its point sources and their reach (at
-    /// `lighting.wgsl`'s numbers).
+    /// sampler, and the map's light ([`Lit`]).
     pub(super) fn bind(
         &mut self,
         device: &wgpu::Device,
         layout: &wgpu::BindGroupLayout,
         smooth: &Texels,
         sampler: &wgpu::Sampler,
-        light: [&Texels; 2],
-        (sources, reach): (&Uniform, &Texels),
+        lit: Lit<'_>,
     ) {
         if self.group.is_some() {
             return;
@@ -183,12 +127,11 @@ impl ParticleLayer {
             (4, view(&self.mask)),
             (6, view(smooth)),
             (7, wgpu::BindingResource::Sampler(sampler)),
-            (9, view(light[0])),
-            (10, view(light[1])),
-            (12, sources.binding()),
-            (13, view(reach)),
         ]
-        .map(|(binding, resource)| wgpu::BindGroupEntry { binding, resource });
+        .into_iter()
+        .chain(lit.bindings())
+        .map(|(binding, resource)| wgpu::BindGroupEntry { binding, resource })
+        .collect::<Vec<_>>();
         self.group = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("particles"),
             layout,

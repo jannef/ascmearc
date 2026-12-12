@@ -23,7 +23,6 @@ pub mod glyph_glow;
 pub mod grid;
 pub mod light_sources;
 pub mod lighting;
-pub mod modulation;
 pub mod particle_budget;
 pub mod particles;
 pub mod post;
@@ -31,7 +30,6 @@ pub mod rect;
 pub mod rising_light;
 pub mod rng;
 pub mod sdf;
-pub mod shadows;
 pub mod spells;
 pub mod title;
 pub mod water;
@@ -71,9 +69,9 @@ pub(crate) use shader_source;
 
 use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};
-use crate::frontend;
+use crate::frontend::{self, LightMode};
 use crate::game::GameContent;
-use crate::settings::{Lighting, Palette, Role, Settings};
+use crate::settings::{Palette, Role, Settings};
 use anim::AnimTable;
 use ascmearc_core::content::ShapeLight;
 use atlas::{Font, GlyphAtlas, glyph_set};
@@ -132,8 +130,10 @@ pub(crate) struct Rendering {
     pub font: Font,
     pub visual: VisualTime,
     pub effects: Effects,
-    /// The lighting drawn (`Settings::effective_lighting`), made with the effects.
-    pub lighting: Lighting,
+    /// How the map reads its light (`Settings::light_mode`) and whether creatures cast shadows
+    /// (`Settings::creature_shadows`), made with the effects.
+    pub light_mode: LightMode,
+    pub creature_shadows: bool,
     /// What the layout last laid out for: glyph animation and the palette, and the content.
     animated: Option<(bool, Palette)>,
     content: Seen,
@@ -160,7 +160,8 @@ impl Rendering {
                 frozen: args.freeze_time.is_some(),
             },
             effects: settings.effective_effects(args.reduced_effects),
-            lighting: settings.effective_lighting(args.reduced_effects),
+            light_mode: settings.light_mode(args.reduced_effects),
+            creature_shadows: settings.creature_shadows(args.reduced_effects),
             animated: None,
             content: Seen::default(),
             settings: Seen::default(),
@@ -178,7 +179,8 @@ impl Rendering {
             self.visual.seconds += dt;
         }
         self.effects = settings.effective_effects(reduced);
-        self.lighting = settings.effective_lighting(reduced);
+        self.light_mode = settings.light_mode(reduced);
+        self.creature_shadows = settings.creature_shadows(reduced);
     }
 
     /// Fits `console` to the surface; rebuilds the atlas when the font size or display scale

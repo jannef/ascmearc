@@ -7,8 +7,9 @@
 
 use crate::frontend::{
     BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
-    FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphInstance, GridAnim, GridAnims, KindRow,
-    MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PointLight, Tint, Warp,
+    FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphInstance, GlyphLook, GridAnim, GridAnims,
+    KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, Tint,
+    Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -181,22 +182,77 @@ fn rgb([r, g, b]: [f32; 3]) -> [f32; 4] {
     [r, g, b, 0.0]
 }
 
-/// `LightSources` in `lighting.wgsl`: the lights given (at most [`MAX_LIGHTS`]), the rest of
-/// the table zeros. Basic light's is all zeros.
-pub(super) fn light_sources(uv_tint: [f32; 3], lights: &[PointLight]) -> Packed {
-    let lights = &lights[..lights.len().min(MAX_LIGHTS)];
-    let mut table = Vec::with_capacity(MAX_LIGHTS * 8);
-    for l in lights {
-        let soft = if l.soft { 1.0 } else { 0.0 };
-        table.extend([l.at[0], l.at[1], l.reach2, soft]);
-        table.extend([l.rgb[0], l.rgb[1], l.rgb[2], l.uv]);
-    }
-    table.resize(MAX_LIGHTS * 8, 0.0);
-    let [r, g, b] = uv_tint;
-    Block::default()
+/// Bytes of `LightTable`'s head in `light_table.wgsl`, and of one of its lights.
+pub(super) const LIGHT_TABLE_HEAD: usize = 32;
+pub(super) const LIGHT_ROW: usize = 80;
+
+/// `LightTable` in `light_table.wgsl`: its head and the lights given (at most [`MAX_LIGHTS`]),
+/// or one light of zeros when there are none (a buffer's array must have an element).
+pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
+    let lights = &params.lights[..params.lights.len().min(MAX_LIGHTS)];
+    let shadows = params.shadows.unwrap_or_default();
+    let head = Block::default()
         .u32("count", lights.len() as u32)
-        .vec4("uv_tint", [r, g, b, 0.0])
-        .field("lights", 16, table.into_iter().map(f32::to_ne_bytes))
+        .u32("reached", params.reached.min(lights.len() as u32))
+        .u32("casters", u32::from(params.shadows.is_some()))
+        .vec4("shadow", [shadows.keep, shadows.reach, 0.0, 0.0])
+        .end(16);
+    let mut bytes = head.bytes;
+    for l in lights {
+        let f = &l.flicker;
+        let kind = u32::from(l.soft) | (u32::from(l.bright) << 1);
+        let floats = [
+            [l.at[0], l.at[1], l.reach2, l.fade],
+            [l.rgb[0], l.rgb[1], l.rgb[2], 0.0],
+            [f.amount, f.speed, f.degrees, f.hue_speed],
+            [f.dip_depth, f.dip_every, f.dip_length, 0.0],
+        ];
+        bytes.extend(floats.as_flattened().iter().flat_map(|v| v.to_ne_bytes()));
+        bytes.extend([l.key, kind, 0, 0].iter().flat_map(|v| v.to_ne_bytes()));
+    }
+    bytes.resize(bytes.len().max(LIGHT_TABLE_HEAD + LIGHT_ROW), 0);
+    bytes
+}
+
+/// Where `ComposeParams`'s `time` lies: the renderer writes the frame's there when it makes
+/// the light (`compose.rs`), so that a frame that makes none writes nothing.
+pub(super) const COMPOSE_TIME: usize = 32;
+
+/// `ComposeParams` in `compose_light.wgsl` at time 0, with which of the light's layers there are (`sky`,
+/// `bounce`, `ease`).
+pub(super) fn compose(params: &LightParams, [sky, bounce, ease]: [bool; 3]) -> Packed {
+    let clouds = params.clouds.filter(|_| sky);
+    let ease = params.ease.filter(|_| ease);
+    let dynamic = params.mode == LightMode::Dynamic;
+    let switches = [
+        params.flicker,
+        dynamic,
+        sky,
+        bounce,
+        ease.is_some(),
+        clouds.is_some(),
+        clouds.is_some_and(|c| c.moves),
+    ];
+    let switches =
+        (switches.iter().enumerate()).fold(0, |all, (i, on)| all | (u32::from(*on) << i));
+    let c = clouds.unwrap_or_default();
+    let e = ease.unwrap_or_default();
+    let s = params.shadows.unwrap_or_default();
+    Block::default()
+        .vec2("origin", params.origin.map(|v| v as f32))
+        .f32("keep", params.keep)
+        .f32("eyes", params.eyes)
+        .f32("bounce_fade", params.bounce_fade)
+        .f32("ease_start", e.start)
+        .f32("ease_seconds", e.seconds)
+        .u32("switches", switches)
+        .f32("time", 0.0)
+        .vec4("clouds", [c.size.max(1e-3), c.wind[0], c.wind[1], c.depth])
+        .vec4("cloud_edge", [c.threshold, c.edge.max(1e-6), 0.0, 0.0])
+        .vec4(
+            "sky_shadow",
+            [s.sky_step[0], s.sky_step[1], s.sky_steps as f32, 0.0],
+        )
         .end(16)
 }
 
@@ -446,6 +502,27 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
 /// Bytes of one [`GlyphInstance`] in the free glyphs' instance buffer.
 pub(super) const GLYPH_INSTANCE: usize = 148;
 
+/// Bytes of one [`GlyphLook`] in the free glyphs' looks table.
+pub(super) const GLYPH_LOOK: usize = 112;
+
+/// `Look` in `free_glyph.wgsl`: one row of the free glyphs' looks.
+pub(super) fn glyph_look(l: &GlyphLook) -> Packed {
+    let rgb = |[r, g, b]: [f32; 3]| [r, g, b, 0.0];
+    Block::default()
+        .vec4s("far", l.far.map(rgb))
+        .vec4("tint", rgb(l.tint))
+        .uvec4("frames", l.frames)
+        .f32("phase", l.phase)
+        .f32("rate", l.rate)
+        .u32("count", l.count)
+        .end(16)
+}
+
+/// The free glyphs' looks table.
+pub(super) fn glyph_looks(rows: &[GlyphLook]) -> Vec<u8> {
+    rows.iter().flat_map(|l| glyph_look(l).bytes).collect()
+}
+
 /// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
 pub(super) const GLOW_VERTEX: usize = 52;
 
@@ -551,6 +628,10 @@ mod tests {
         assert_eq!(
             glow_vertices(&[GlowVertex::default(); 3]).len(),
             3 * GLOW_VERTEX
+        );
+        assert_eq!(
+            glyph_looks(&[GlyphLook::default(); 3]).len(),
+            3 * GLYPH_LOOK
         );
     }
 

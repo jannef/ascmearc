@@ -1,0 +1,312 @@
+// The compose pass (#2544): the map's light made on the GPU from the game's light as the client
+// sends it about once a turn (`Light` in `frontend/layers.rs`) and what moves with time. Two
+// draws of one triangle, each only on a frame something in it changed (`compose.rs`):
+//
+// - `modulate`, into `light_mods` (one texel a light of the table): the light's flicker now,
+//   a pure function of its key, its stability, and the frame's visual time, with what scales
+//   all of its light alike (its fade, the spells' darkening, slow eyes);
+// - `compose`, into the map's light texture (one texel a cell: red, green, and blue light, and
+//   in alpha the intensity gain the shading applies), which every shader that lights by the map
+//   reads (`lighting.wgsl`).
+//
+// A cell's light is its base light (ambient, bounce, what is not a light of the table) and the
+// sky's (the sun's under the cloud shadows, less a creature's shadow line), with the table's
+// lights that reach it: each one's colour times its falloff at the cell's centre, the cell's
+// share, its modulation, and what the creatures in its way keep of it (`light_way`). All of
+// that eases in where the game's light rose (`light_ease`). Then the flashes' bounce light by
+// their fade, and the lights the darkening leaves alone (they never ease). In dynamic light the table's lights
+// are left out of the open cells, which `lighting.wgsl::sources_at` lights per pixel; walls take
+// them here, flat, in both modes.
+
+// `LightParams` in `frontend/layers.rs`, as `bytes::compose` packs it.
+struct ComposeParams {
+    // The level position of the light grid's first cell (the clouds are the level's).
+    origin: vec2<f32>,
+    // The share of light the spells' darkening keeps, and slow eyes' factor.
+    keep: f32,
+    eyes: f32,
+    // The share of the flashes' bounce light drawn.
+    bounce_fade: f32,
+    // The visual time the running ease began, and how long it takes.
+    ease_start: f32,
+    ease_seconds: f32,
+    // `FLICKER`, `DYNAMIC`, `SKY`, `BOUNCE`, `EASE`, `CLOUDS`, `CLOUDS_MOVE`.
+    switches: u32,
+    // The frame's visual time, in seconds (the frame's own parameters are the vertex stages').
+    time: f32,
+    // The cloud shadows: a patch's size (cells), the wind (cells a second), and the most of
+    // the sun's light a patch takes.
+    clouds: vec4<f32>,
+    // The noise below which there is no cloud, and how far above it a patch is at its depth.
+    cloud_edge: vec4<f32>,
+    // The sky's shadow line: the cells a step along it (from a creature, away from the sun or
+    // the moon), and its steps.
+    sky_shadow: vec4<f32>,
+}
+
+@group(1) @binding(0) var<uniform> compose_params: ComposeParams;
+@group(1) @binding(1) var light_base: texture_2d<f32>;
+@group(1) @binding(2) var light_sky: texture_2d<f32>;
+@group(1) @binding(3) var light_bounce: texture_2d<f32>;
+@group(1) @binding(4) var light_ease: texture_2d<f32>;
+
+const FLICKER: u32 = 1u;
+const DYNAMIC: u32 = 2u;
+const SKY: u32 = 4u;
+const BOUNCE: u32 = 8u;
+const EASE: u32 = 16u;
+const CLOUDS: u32 = 32u;
+const CLOUDS_MOVE: u32 = 64u;
+
+const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
+const TAU: f32 = 6.2831853;
+// Salts that give the hue, the dips, and the second octave their own streams per light.
+const HUE: u32 = 0x4f6cdd1du;
+const DIPS: u32 = 0x676a9a99u;
+const DIP_DEPTH: u32 = 0xd9b4e019u;
+const OCTAVE: u32 = 0x9e3779b9u;
+// The cloud noise's seed.
+const CLOUD_SEED: u32 = 0x636c6f75u;
+// The most steps of the sky's shadow line walked.
+const SKY_STEPS: i32 = 32;
+
+fn switched(which: u32) -> bool {
+    return (compose_params.switches & which) != 0u;
+}
+
+// A 32-bit hash (lowbias32).
+fn hash(x: u32) -> u32 {
+    var h = x;
+    h ^= h >> 16u;
+    h *= 0x7feb352du;
+    h ^= h >> 15u;
+    h *= 0x846ca68bu;
+    h ^= h >> 16u;
+    return h;
+}
+
+// A hash as a number in 0 to 1.
+fn unit(h: u32) -> f32 {
+    return f32(h >> 8u) / 16777216.0;
+}
+
+// A random value in -1 to 1 for `key` at lattice index `i`.
+fn lattice(key: u32, i: i32) -> f32 {
+    return unit(hash(key ^ hash(bitcast<u32>(i)))) * 2.0 - 1.0;
+}
+
+// Value noise in -1 to 1: random values at whole `x`, eased in between.
+fn value_noise(key: u32, x: f32) -> f32 {
+    let i = floor(x);
+    let t = x - i;
+    let ease = t * t * (3.0 - 2.0 * t);
+    return mix(lattice(key, i32(i)), lattice(key, i32(i) + 1), ease);
+}
+
+// Smooth noise in -1 to 1: two octaves, the second faster and weaker, so a light drifts calmly
+// with a little life in it.
+fn noise(key: u32, x: f32) -> f32 {
+    return 0.7 * value_noise(key, x) + 0.3 * value_noise(key ^ OCTAVE, x * 2.3 + 0.37);
+}
+
+// How deep into a dip a light is at `time`: 0 outside dips, rising smoothly to between 0.5 and
+// 1 (drawn per dip) and back. Time is cut into slots of `every` seconds; each holds one dip of
+// `length` seconds at a moment drawn from the key and the slot, so dips never overlap and come
+// about once every `every` seconds, irregularly.
+fn dip(key: u32, every: f32, length: f32, time: f32) -> f32 {
+    let slot = floor(time / every);
+    let index = i32(slot);
+    let at = 0.5 * (lattice(key ^ DIPS, index) + 1.0);
+    let start = (slot + at * (1.0 - length / every)) * every;
+    let x = (time - start) / length;
+    if x < 0.0 || x >= 1.0 {
+        return 0.0;
+    }
+    let strength = 0.5 + 0.25 * (lattice(key ^ DIP_DEPTH, index) + 1.0);
+    return strength * 0.5 * (1.0 - cos(TAU * x));
+}
+
+// Per-channel multipliers that turn the hue of light of colour `color` by `degrees` (positive
+// turns red toward yellow), keeping its luminance. The turn scales the two weaker channels
+// together against the strongest, as a flame's colour moves when it burns hotter or cooler; a
+// colour whose weaker channels are equal (grey, pure red) has no hue to turn this way.
+fn hue_tint(color: vec3<f32>, degrees: f32) -> vec3<f32> {
+    var top = 2;
+    if color.r >= color.g && color.r >= color.b {
+        top = 0;
+    } else if color.g >= color.b {
+        top = 1;
+    }
+    let next = (top + 1) % 3;
+    let prev = (top + 2) % 3;
+    let toward = select(-1.0, 1.0, color[next] >= color[prev]);
+    let mid = max(color[next], color[prev]);
+    let low = min(color[next], color[prev]);
+    if mid - low <= 0.0 || color[top] <= 0.0 {
+        return vec3(1.0);
+    }
+    // Where the hue lies between the strongest channel's primary (0) and the secondary toward
+    // the middle channel (1), in steps of 60 degrees; scaling the weaker channels by `f` moves
+    // it to f·(mid − low) / (top − f·low).
+    let at = (mid - low) / (color[top] - low);
+    let to = clamp(at + toward * degrees / 60.0, 0.0, 1.0);
+    var tint = vec3(to * color[top] / (mid - low + to * low));
+    tint[top] = 1.0;
+    let turned = dot(color * tint, LUMA);
+    if turned <= 0.0 {
+        return vec3(1.0);
+    }
+    return tint * (dot(color, LUMA) / turned);
+}
+
+// A light's modulation now: its hue's tint times what scales all of its light alike, and in
+// alpha its intensity.
+@fragment
+fn modulate(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    let i = u32(position.x);
+    if i >= light_table.count {
+        return vec4(0.0, 0.0, 0.0, 1.0);
+    }
+    let light = light_table.lights[i];
+    var tint = vec3(1.0);
+    var gain = 1.0;
+    if switched(FLICKER) {
+        let key = light.kind.x;
+        let time = compose_params.time;
+        var deep = 0.0;
+        if light.dips.x != 0.0 {
+            deep = dip(key, light.dips.y, light.dips.z, time);
+            gain -= light.dips.x * deep;
+        }
+        if light.drift.x != 0.0 {
+            gain += light.drift.x * noise(key, time * light.drift.y);
+        }
+        if light.drift.z != 0.0 {
+            // A dip pulls the drift toward the deep end: all the way at its bottom.
+            let drift = noise(key ^ HUE, time * light.drift.w) * (1.0 - deep) - deep;
+            tint = hue_tint(light.color.rgb, light.drift.z * drift);
+        }
+    }
+    let kept = select(compose_params.keep, 1.0, (light.kind.y & BRIGHT) != 0u);
+    return vec4(tint * (light.place.w * kept * compose_params.eyes), gain);
+}
+
+// Value noise in 0 to 1 over the plane: random values at whole points, eased in between.
+fn value_noise_2d(seed: u32, p: vec2<f32>) -> f32 {
+    let cell = floor(p);
+    let f0 = p - cell;
+    let f = f0 * f0 * (3.0 - 2.0 * f0);
+    let c = vec2<i32>(cell);
+    let h = hash(seed);
+    let a = unit(hash(bitcast<u32>(c.x) ^ hash(bitcast<u32>(c.y) ^ h)));
+    let b = unit(hash(bitcast<u32>(c.x + 1) ^ hash(bitcast<u32>(c.y) ^ h)));
+    let c0 = unit(hash(bitcast<u32>(c.x) ^ hash(bitcast<u32>(c.y + 1) ^ h)));
+    let d = unit(hash(bitcast<u32>(c.x + 1) ^ hash(bitcast<u32>(c.y + 1) ^ h)));
+    return mix(mix(a, b, f.x), mix(c0, d, f.x), f.y);
+}
+
+// The share of the sun's light the cell whose centre is `at` (level cells) keeps under the
+// cloud shadows: two octaves of value noise carried by the wind, 1 in the open, down to
+// 1 less the depth under a patch's heart.
+fn cloud(at: vec2<f32>) -> f32 {
+    if !switched(CLOUDS) {
+        return 1.0;
+    }
+    let time = select(0.0, compose_params.time, switched(CLOUDS_MOVE));
+    let p = (at - compose_params.clouds.yz * time) / compose_params.clouds.x;
+    let folds = (value_noise_2d(CLOUD_SEED, p) + 0.5 * value_noise_2d(CLOUD_SEED ^ OCTAVE, p * 2.0)) / 1.5;
+    let cover = smoothstep(0.0, 1.0, (folds - compose_params.cloud_edge.x) / compose_params.cloud_edge.y);
+    return 1.0 - compose_params.clouds.w * cover;
+}
+
+// The share of the sky's light light grid cell `t` keeps behind the creatures along the sky's
+// shadow line toward the sun or the moon, up to the first wall: the shadow's keep next to a
+// creature, easing back to all of the light one step past the shadow's end.
+fn sky_way(t: vec2<i32>) -> f32 {
+    let steps = min(i32(compose_params.sky_shadow.z), SKY_STEPS);
+    if light_table.casters == 0u || steps <= 0 {
+        return 1.0;
+    }
+    var kept = 1.0;
+    for (var k = 1; k <= steps; k++) {
+        let off = compose_params.sky_shadow.xy * f32(k);
+        // Halves round away from zero, as the game's shadow lines do.
+        let cell = t - vec2<i32>(sign(off) * floor(abs(off) + 0.5));
+        let flags = flags_at(cell).r;
+        if (flags & BLOCKS) != 0u {
+            break;
+        }
+        if (flags & CASTER) != 0u {
+            kept *= caster_keep(1.0 + f32(k - 1) * (light_table.shadow.y - 1.0) / f32(steps));
+        }
+    }
+    return kept;
+}
+
+@fragment
+fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    let t = vec2<i32>(position.xy);
+    let flags = flags_at(t).r;
+    if (flags & LIT) == 0u {
+        return vec4(0.0, 0.0, 0.0, 1.0);
+    }
+    let centre = vec2<f32>(t) + 0.5;
+    // The share of the steady light drawn while it eases in.
+    var ease = vec3(1.0);
+    if switched(EASE) {
+        let began = textureLoad(light_ease, t, 0).rgb;
+        let x = clamp(
+            (compose_params.time - compose_params.ease_start) / max(compose_params.ease_seconds, 1e-6),
+            0.0,
+            1.0,
+        );
+        ease = began + (vec3(1.0) - began) * (1.0 - (1.0 - x) * (1.0 - x));
+    }
+    // The steady light, which the darkening scales and the ease eases.
+    var steady = textureLoad(light_base, t, 0).rgb;
+    if switched(SKY) {
+        let sky = textureLoad(light_sky, t, 0).rgb;
+        steady += sky * cloud(centre + compose_params.origin) * sky_way(t);
+    }
+    steady *= ease * (compose_params.keep * compose_params.eyes);
+    // The lights' light, and each one's intensity gain weighed by how much light it draws (x)
+    // with those weights (y).
+    var lights = vec3(0.0);
+    var weight = vec2(0.0);
+    // The table's lights: on every cell in basic light, on walls (flat) in dynamic light.
+    let count = min(light_table.count, arrayLength(&light_table.lights));
+    if count > 0u && (!switched(DYNAMIC) || (flags & OPAQUE) != 0u) {
+        let reach = textureLoad(light_reach, t, 0);
+        let shares = unpack4x8unorm(reach.w) * (255.0 / 128.0);
+        for (var i = 0u; i < count; i++) {
+            let free = i >= light_table.reached;
+            if !free && !reached(reach, i) {
+                continue;
+            }
+            let light = light_table.lights[i];
+            let falloff = light_falloff(light, centre);
+            if falloff <= 0.0 {
+                continue;
+            }
+            let mods = textureLoad(light_mods, vec2<i32>(i32(i), 0), 0);
+            var lit = light.color.rgb * mods.rgb
+                * (falloff * light_way(light.place.xy, centre, free));
+            if free {
+                lit *= shares.a;
+            } else if (light.kind.y & BRIGHT) != 0u {
+                lit *= shares.rgb;
+            } else {
+                lit *= shares.rgb * ease;
+            }
+            lights += lit;
+            weight += vec2(mods.a, 1.0) * (lit.r + lit.g + lit.b);
+        }
+    }
+    if switched(BOUNCE) {
+        steady += textureLoad(light_bounce, t, 0).rgb
+            * (compose_params.bounce_fade * compose_params.keep * compose_params.eyes);
+    }
+    weight += vec2(steady.r + steady.g + steady.b);
+    let gain = select(1.0, weight.x / weight.y, weight.y > 0.0);
+    return vec4(steady + lights, gain);
+}

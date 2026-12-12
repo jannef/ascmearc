@@ -11,7 +11,7 @@
 //! plan"): a field is added in the change that makes the host read it from here, never before.
 //! Positions and sizes are in framebuffer pixels, colours linear RGBA, as the shaders take them.
 
-use super::layers::{Atlas, Burn, Console, GridAnims, Light};
+use super::layers::{Atlas, Burn, Console, GridAnims, Light, LightParams};
 use super::particles::Particles;
 use super::quads::{FreeGlyphs, Glow};
 use std::path::PathBuf;
@@ -26,8 +26,11 @@ pub struct Frame {
     pub anims: Option<Box<GridAnims>>,
     /// The map grid: the bottom layer, lit by [`Frame::light`].
     pub map: Console,
-    /// The map's visual light, when it changed.
+    /// The game's light on the map, when it changed: the renderer makes the light the map is
+    /// drawn with from it.
     pub light: Option<Light>,
+    /// What of the map's light this frame says anew: its point lights, and what scales it.
+    pub light_params: LightParams,
     /// The map console's burn mask: off unless the client turns it on.
     pub burn: Burn,
     /// The glow: the glowing glyphs' halos over the map, and their glints over
