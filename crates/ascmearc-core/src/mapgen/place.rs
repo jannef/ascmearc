@@ -10,6 +10,11 @@
 //! `<` itself, a staircase, a hidden way, a creature's cell or a cell of its patrol, a cell where
 //! something lies, and the four cells beside a seal-stone are never taken.
 //!
+//! On the valid level ([`Level`]) a placement also cuts a way when it lengthens the floor's walks
+//! so that a key lying on it comes nearer a door it opens than a third of the floor's longest walk,
+//! where it lay that far before (`rooms::key_far`, the rule `rooms::keep_key_far` placed it by;
+//! #3333: a chest across the diagonal the longest walk took).
+//!
 //! The check is cheap where it can be: a cell whose walkable neighbours are joined round it (by
 //! the eight cells about it) cuts nothing, and only a cell that could cut is flooded, once with it
 //! and once without.
@@ -23,7 +28,9 @@
 use super::Canvas;
 use super::connect::{distances, flood};
 use crate::content::{Content, LevelTemplate};
+use crate::door::Key;
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 
 /// A level being generated, as the placement step sees it.
 pub(super) trait Ways {
@@ -41,6 +48,11 @@ pub(super) trait Ways {
     /// A cell a blocking thing never takes: a staircase, a hidden way, a creature or its patrol,
     /// something lying.
     fn kept(&self, p: Pos) -> bool;
+    /// Whether blocking `p` would leave a key lying on the floor nearer a door it opens than a
+    /// third of the floor's longest walk, where it lay that far before (module docs).
+    fn brings_key_near(&self, _p: Pos) -> bool {
+        false
+    }
 }
 
 /// Where a blocking thing drawn for `at` stands (module docs): `at` when it cuts no way, else the
@@ -69,6 +81,9 @@ pub(super) fn cuts(map: &impl Ways, p: Pos) -> bool {
     }
     if !map.passable(p) {
         return false;
+    }
+    if map.brings_key_near(p) {
+        return true;
     }
     let passable = |q: Pos| map.passable(q);
     let unlocked = |q: Pos| map.unlocked(q);
@@ -170,10 +185,46 @@ impl Ways for Canvas<'_> {
     }
 }
 
-/// A valid level, before its later steps lay their things on it.
+/// A valid level, before its later steps lay their things on it, with its vaults' cells.
 pub(super) struct Level<'a> {
     pub level: &'a LevelTemplate,
     pub content: &'a Content,
+    pub stamped: &'a Grid<bool>,
+}
+
+impl Level<'_> {
+    /// Each key lying on the level that opens a lock of its own id, with where it lies and the
+    /// doors it opens.
+    fn keys(&self) -> Vec<(Pos, Vec<Pos>)> {
+        let mut keys = Vec::new();
+        for (&at, pile) in &self.level.objects {
+            for stack in pile {
+                let Some(key @ Key::Lock(_)) = &self.content.object(stack.object).key else {
+                    continue;
+                };
+                let doors: Vec<Pos> = (self.level.locks.iter())
+                    .filter(|(_, lock)| key.opens(lock))
+                    .map(|(&door, _)| door)
+                    .collect();
+                if !doors.is_empty() {
+                    keys.push((at, doors));
+                }
+            }
+        }
+        keys
+    }
+
+    /// What the key's walks are measured over, as `rooms::keep_key_far` measured them: walkable
+    /// or a door that opens; a secret door hidden since was a door then and counts, a vault's
+    /// (on a stamped cell) had its wall's look already and does not.
+    fn key_way(&self, p: Pos) -> bool {
+        let open = self.level.terrain.get(p).is_some_and(|t| {
+            let def = self.content.terrain(*t);
+            def.walkable || def.is_closed_door()
+        });
+        open || (self.level.secrets.contains_key(&p)
+            && !self.stamped.get(p).copied().unwrap_or(false))
+    }
 }
 
 impl Ways for Level<'_> {
@@ -210,5 +261,18 @@ impl Ways for Level<'_> {
             || self.level.objects.contains_key(&p)
             || walked(&self.level.creatures, p)
             || beside_stone(&self.level.seals, p)
+    }
+
+    fn brings_key_near(&self, p: Pos) -> bool {
+        let Some(up) = self.arrival() else {
+            return false;
+        };
+        let size = self.size();
+        let way = |q: Pos| self.key_way(q);
+        let blocked = |q: Pos| q != p && self.key_way(q);
+        (self.keys().iter()).any(|(at, doors)| {
+            super::rooms::key_far(size, up, (*at, doors), way)
+                && !super::rooms::key_far(size, up, (*at, doors), blocked)
+        })
     }
 }
