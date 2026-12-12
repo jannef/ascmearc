@@ -331,7 +331,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   five after one untimed), 150 ms; a dusk-to-dawn rest 500 ms (on `delf`
   too: far creatures take coarse turns while the player rests, `docs/dev/creatures.md`), also
   beside the arena's fight going on unseen until one side is dead (a walk that gets the player
-  killed starts over, untimed), and rested on to dawn when rain wakes the player.
+  killed starts over, untimed; a level it gains has its choices made, untimed, `levelup:auto`), and rested on to dawn when rain wakes the player.
 - **Light stress benchmark**, `cargo test --release -p ascmearc-core turn_cost -- --ignored
   --nocapture`: 400×300, 825 lights; again outdoors at 06:15.
 - **Synth finish timing**, `cargo test --release -p ascmearc-core finish_step -- --ignored
