@@ -349,8 +349,9 @@ proptest! {
             let flow = bank.flow.get(&Pos::new(east, y));
             prop_assert_eq!(flow.map(|f| f.dir), Some(Dir::S), "{}", y);
         }
+        // The lake's deep water reaches the east side, facing the lake's square (#3343).
         let lake = area(seed, 65, 28);
-        prop_assert_eq!(lake.terrain[Pos::new(east, 20)], id("water"));
+        prop_assert_eq!(lake.terrain[Pos::new(east, 20)], id("deep_water"));
     }
 }
 
@@ -475,8 +476,8 @@ fn print_areas() {
     }
 }
 
-/// A lake has deep water inside and a wadeable shore (#1020): deep cells never lie on the map's
-/// edge, and only lakes have them.
+/// A lake has deep water inside and a wadeable shore (#1020): deep cells lie on the map's edge
+/// only where it faces the lake's square (#3343), and only lakes have them.
 #[test]
 fn lakes_have_deep_water_and_a_wadeable_shore() {
     let deep = id("deep_water");
@@ -488,7 +489,9 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
         id("bridge"),
         id("dirt_road"),
     ];
-    let (w, h) = SIZE;
+    let id65 = local_area_id(Pos::new(65, 28));
+    let place = CONTENT.local_area("showcase", &id65).expect("an area");
+    let fills = Setting::read(&CONTENT, &place, 0, SIZE).fills;
     for seed in 0..8 {
         let a = area(seed, 65, 28);
         let cells: Vec<Pos> = (a.terrain.iter())
@@ -497,15 +500,26 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
             .collect();
         assert!(cells.len() > 100, "seed {seed}: {}", cells.len());
         for p in &cells {
+            // Its neighbours off the map lie only in the lake's square.
+            let (w, h) = SIZE;
+            let side = |v: i32, n: i32| (v >= n) as i32 - (v < 0) as i32;
+            let squares: Vec<Option<Dir>> = (Dir::ALL.iter())
+                .map(|d| p.step(*d))
+                .filter(|q| !a.terrain.in_bounds(*q))
+                .map(|q| Dir::from_delta(side(q.x, w), side(q.y, h)))
+                .collect();
             assert!(
-                p.x > 0 && p.y > 0 && p.x < w - 1 && p.y < h - 1,
-                "seed {seed}: {p:?}"
+                squares
+                    .iter()
+                    .all(|d| d.is_some_and(|d| fills.contains(&d))),
+                "seed {seed}: {p:?} {squares:?}"
             );
             // Shallow water, or a road's bridge, lies between it and the land.
-            let ringed = Dir::ALL
-                .iter()
+            let inside = (Dir::ALL.iter()).filter(|d| a.terrain.in_bounds(p.step(**d)));
+            let ringed = inside
+                .clone()
                 .all(|d| shallow.contains(&a.terrain[p.step(*d)]));
-            let around: Vec<&str> = (Dir::ALL.iter())
+            let around: Vec<&str> = inside
                 .map(|d| CONTENT.terrain(a.terrain[p.step(*d)]).id.as_str())
                 .collect();
             assert!(ringed, "seed {seed}: {p:?} {around:?}");

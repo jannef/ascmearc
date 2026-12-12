@@ -84,7 +84,8 @@ them ahead and a stored one keeps its differences from them): the surface's squa
 local area (`Content::fill_at`: a lake or a river by its `landscape`, the mountains and the
 volcano by their `levels`). **The fill**: a lake's or a river's square (`local:x,y`) is
 `deep_water` in every cell, outdoors; the land beside it lays the shore, its band along that side
-covering its rim (`local/water.rs`). **The rock chunk** (`rock:x,y,z`, `content::rock_id`; its
+covering its rim, deep on the rim where the band's deep water reaches it, so deep meets deep across
+the edge (`local/water.rs`, #3343). **The rock chunk** (`rock:x,y,z`, `content::rock_id`; its
 record's id `rock`, `content::ROCK`): `void` behind a rim of `wall` (its face, so the land sees a
 cliff and can dig into it), a dungeon's kind (no sky, the underground's fixed temperature), and
 ore veins grown as a floor's are (`vein::grow`) from interior rock, by `data/mining.toml`'s
