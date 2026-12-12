@@ -342,15 +342,21 @@ proptest! {
     #[test]
     fn landscapes_keep_their_fixed_features(seed: u64) {
         prop_assert!(share(&area(seed, 40, 23), &["dirt_road"]) > 0, "a road on roads");
-        // The river runs along the east side, south as on the overworld.
+        // The river runs along the east side, south as on the overworld, deep where it meets
+        // the river's square (#3352).
         let bank = area(seed, 57, 12);
         let east = bank.terrain.width() - 1;
-        for y in 0..bank.terrain.height() {
-            let flow = bank.flow.get(&Pos::new(east, y));
-            prop_assert_eq!(flow.map(|f| f.dir), Some(Dir::S), "{}", y);
+        prop_assert!(!bank.flow.is_empty(), "running water");
+        for (p, flow) in &bank.flow {
+            prop_assert_eq!(flow.dir, Dir::S, "{}", p);
         }
+        for y in 0..bank.terrain.height() {
+            let t = &CONTENT.terrain(bank.terrain[Pos::new(east, y)]).id;
+            prop_assert_eq!(t.as_str(), "deep_water", "{}", y);
+        }
+        // The lake's deep water reaches the east side, facing the lake's square (#3343).
         let lake = area(seed, 65, 28);
-        prop_assert_eq!(lake.terrain[Pos::new(east, 20)], id("water"));
+        prop_assert_eq!(lake.terrain[Pos::new(east, 20)], id("deep_water"));
     }
 }
 
@@ -429,10 +435,10 @@ fn ruins_are_outdoor_vaults_stamped_with_their_objects() {
 #[test]
 fn arrivals_prefer_dry_ground_near_the_middle_of_the_side() {
     let level = area(1, 57, 12);
-    let (w, h) = SIZE;
-    // The east side is all river: wading in there is the only way, as near the middle as can be.
-    let east = arrival(&level.terrain, &CONTENT, Dir::E).expect("east");
-    assert_eq!(east, Pos::new(w - 1, h / 2));
+    let h = SIZE.1;
+    // The east side is all the river's deep water, as its square is (#3352): no one arrives
+    // there.
+    assert_eq!(arrival(&level.terrain, &CONTENT, Dir::E), None);
     let west = arrival(&level.terrain, &CONTENT, Dir::W).expect("west");
     assert_eq!(west.x, 0);
     assert!(CONTENT.terrain(level.terrain[west]).move_cost <= 100);
@@ -475,8 +481,8 @@ fn print_areas() {
     }
 }
 
-/// A lake has deep water inside and a wadeable shore (#1020): deep cells never lie on the map's
-/// edge, and only lakes have them.
+/// A lake has deep water inside and a wadeable shore (#1020): water lies between the deep and
+/// the land, in this square and across its rim, as the band's world function lays it (#3352).
 #[test]
 fn lakes_have_deep_water_and_a_wadeable_shore() {
     let deep = id("deep_water");
@@ -484,11 +490,12 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
         deep,
         id("water"),
         id("shallow_water"),
+        id("thigh_deep_water"),
+        id("running_water"),
         id("reeds"),
         id("bridge"),
         id("dirt_road"),
     ];
-    let (w, h) = SIZE;
     for seed in 0..8 {
         let a = area(seed, 65, 28);
         let cells: Vec<Pos> = (a.terrain.iter())
@@ -497,28 +504,20 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
             .collect();
         assert!(cells.len() > 100, "seed {seed}: {}", cells.len());
         for p in &cells {
-            assert!(
-                p.x > 0 && p.y > 0 && p.x < w - 1 && p.y < h - 1,
-                "seed {seed}: {p:?}"
-            );
             // Shallow water, or a road's bridge, lies between it and the land.
-            let ringed = Dir::ALL
-                .iter()
+            let inside = (Dir::ALL.iter()).filter(|d| a.terrain.in_bounds(p.step(**d)));
+            let ringed = inside
+                .clone()
                 .all(|d| shallow.contains(&a.terrain[p.step(*d)]));
-            let around: Vec<&str> = (Dir::ALL.iter())
+            let around: Vec<&str> = inside
                 .map(|d| CONTENT.terrain(a.terrain[p.step(*d)]).id.as_str())
                 .collect();
             assert!(ringed, "seed {seed}: {p:?} {around:?}");
         }
-        // Ponds, rivers, and streams stay wadeable (a fen's pools have deep water of their own,
-        // `fen_tests.rs`).
-        for (x, y) in [(42, 19), (57, 12)] {
-            let other = area(seed, x, y);
-            assert!(
-                !other.terrain.cells().contains(&deep),
-                "seed {seed}: {x},{y}"
-            );
-        }
+        // A pond and its streams stay wadeable (a fen's pools have deep water of their own,
+        // `fen_tests.rs`; a river's band is deep in the middle, as its square is).
+        let other = area(seed, 42, 19);
+        assert!(!other.terrain.cells().contains(&deep), "seed {seed}");
     }
 }
 

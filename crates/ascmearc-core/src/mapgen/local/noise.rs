@@ -131,15 +131,6 @@ impl World {
         (crate::rng::lattice(self.seed, name, 0, self.cell(p)) % u64::from(n.max(1))) as i32
     }
 
-    /// A line of world noise `name` at `t` along it, from 0 to [`MAX`]: lattice values every
-    /// `span`, eased between (a band's width along a side).
-    pub fn along(self, name: &str, t: i32, span: i32) -> i32 {
-        let span = span.max(1);
-        let (g, e) = (t.div_euclid(span), ease(t.rem_euclid(span), span));
-        let value = |g| (crate::rng::lattice(self.seed, name, 0, (g, 0)) % (MAX as u64 + 1)) as i32;
-        lerp(value(g), value(g + 1), e)
-    }
-
     /// The world field `name` over a `width`×`height` square: as [`field`], each octave's lattice
     /// values a hash of the seed, the name, the octave, and the lattice point.
     pub fn field(self, name: &str, width: i32, height: i32, octaves: &[(i32, i32)]) -> Grid<i32> {

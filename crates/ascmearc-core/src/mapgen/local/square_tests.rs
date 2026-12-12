@@ -58,9 +58,13 @@ fn port_cell_ok(t: TerrainId, kind: PortKind, floor: Option<TerrainId>) -> bool 
         PortKind::Road => t == id("dirt_road") || t == id("bridge"),
         PortKind::Lane => t == id("dirt_road"),
         PortKind::Way => Some(t) == floor,
-        PortKind::Stream => {
-            [id("shallow_water"), id("water"), id("running_water")].contains(&laid(t))
-        }
+        PortKind::Stream => [
+            id("shallow_water"),
+            id("water"),
+            id("running_water"),
+            id("deep_water"),
+        ]
+        .contains(&laid(t)),
     }
 }
 
