@@ -111,7 +111,7 @@ fn carry(w: &mut World, level: Burden) {
     let content = w.content().clone();
     while w.actor_load(w.state.player).expect("load").burden() < level {
         let stack = Stack::new(rock, 1);
-        crate::object::add_to_inventory(&mut w.player_mut().inventory, stack, &content);
+        w.player_mut().inventory.add(stack, &content);
     }
 }
 
@@ -233,7 +233,7 @@ fn the_difficulty_grows_untrained_burdened_and_by_the_weight_worn() {
     let rules = content.swim().expect("rules").clone();
     let worn = |w: &World| {
         let me = w.state.player();
-        let grams: u64 = (me.equipment.items())
+        let grams: u64 = (me.equipment().items())
             .map(|(_, at)| me.inventory[at].weight(&content))
             .sum();
         i32::try_from(grams / 2000).expect("grams")

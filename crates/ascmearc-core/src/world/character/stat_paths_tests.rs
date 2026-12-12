@@ -304,9 +304,12 @@ fn a_weapon_ability_paid_in_stamina_trains_toughness() {
     let me = w.player_mut();
     me.inventory.push(Stack::new(spear, 1));
     let item = me.inventory.len() - 1;
-    let slot = crate::equipment::free_slot(&content, &me.equipment, spear).expect("a free slot");
-    me.equipment
-        .put(&crate::equipment::slots_taken(&content, spear, slot), item);
+    let slot = crate::equipment::free_slot(&content, me.equipment(), spear).expect("a free slot");
+    me.inventory.put_on(
+        &crate::equipment::slots_taken(&content, spear, slot),
+        item,
+        &content,
+    );
     let table = content.weapon_skills();
     let spears = table.id("spears").expect("spears");
     w.player_mut().weapon_skills = crate::weapon_skills::WeaponSkills::from_values([(spears, 90)]);

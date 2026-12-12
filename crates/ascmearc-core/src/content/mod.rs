@@ -752,6 +752,8 @@ pub struct Content {
     recipes: Recipes,
     /// Unique items (`data/uniques/`, each campaign's too).
     uniques: Uniques,
+    /// Every object any quest may ask for, gathered once at load ([`Content::quest_objects`]).
+    quest_objects: BTreeSet<ObjectId>,
     /// Equipment slots, in display order.
     slots: Vec<SlotDef>,
     /// Trap types, in file order.
@@ -1681,6 +1683,8 @@ impl Content {
         content.check_campaigns()?;
         // After the levels' own checks: it places checked levels.
         content.load_worlds(files)?;
+        // Last: it reads the quests, the dungeons' populations, and the uniques.
+        content.quest_objects = content.gather_quest_objects();
         files.check_all_read()?;
         Ok(content)
     }

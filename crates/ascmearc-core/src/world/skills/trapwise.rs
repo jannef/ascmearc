@@ -28,7 +28,7 @@ impl Actor {
     /// The Barefoot power of a unique it wears, while the slot that power names is empty.
     pub fn barefoot(&self, content: &Content) -> Option<Barefoot> {
         self.worn_uniques(content).find_map(|u| match u.power {
-            Some(Power::Barefoot(bare)) if self.equipment.get(bare.slot).is_none() => Some(bare),
+            Some(Power::Barefoot(bare)) if self.equipment().get(bare.slot).is_none() => Some(bare),
             _ => None,
         })
     }

@@ -201,13 +201,7 @@ impl World {
             self.say(why);
             return;
         }
-        let me = self.player_mut();
-        me.inventory[item].count -= 1;
-        if me.inventory[item].count == 0 {
-            me.inventory.remove(item);
-            me.equipment
-                .after_removal(&crate::action::Positions::of([item]));
-        }
+        self.player_mut().inventory.spend(item, 1, &content);
         self.set_terrain(at, anvil);
         self.say(msg::crafting::MAKESHIFT_ANVIL);
     }

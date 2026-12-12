@@ -432,6 +432,7 @@ impl World {
     /// What came of an attempt `made` or failed by `craft` on the stack at `at`, one item, with
     /// `worked` its state so far (the attempt counted): whether it survived.
     fn work_out(&mut self, craft: Craft, at: usize, mut worked: Worked, made: bool) -> bool {
+        let content = self.content.clone();
         let [good, bad, mended, ended, spared] = craft.lines();
         let is_proof = proof(&self.content, &self.state.player().inventory[at]);
         if !made
@@ -445,13 +446,17 @@ impl World {
         {
             // Waste not: the item as it was, the attempt counted; a proof
             // item withstands below instead, with its own line.
-            self.player_mut().inventory[at].set_worked(worked);
+            self.player_mut()
+                .inventory
+                .change(at, &content, |s| s.set_worked(worked));
             self.say(spared);
             return true;
         }
         if !made {
             // A failure is item damage like any other (`item_damage.rs`).
-            self.player_mut().inventory[at].set_worked(worked);
+            self.player_mut()
+                .inventory
+                .change(at, &content, |s| s.set_worked(worked));
             let (line, survived) = match self.harm_item(at, ItemHarm::Work) {
                 Harmed::Withstood => (WITHSTOOD, true),
                 Harmed::Damaged => (bad, true),
@@ -471,20 +476,22 @@ impl World {
             good
         };
         self.say(line);
-        self.player_mut().inventory[at].set_worked(worked);
+        self.player_mut()
+            .inventory
+            .change(at, &content, |s| s.set_worked(worked));
         true
     }
 
     /// The stack at `item`, one of it set apart at the end of the pack when there are several:
     /// the position of the one to work.
     pub(super) fn set_apart(&mut self, item: usize) -> usize {
+        let content = self.content.clone();
         let pack = &mut self.player_mut().inventory;
-        match pack.get_mut(item) {
+        match pack.get(item) {
             Some(stack) if stack.count > 1 => {
-                stack.count -= 1;
                 let one = stack.single();
-                pack.push(one);
-                pack.len() - 1
+                pack.change(item, &content, |s| s.count -= 1);
+                pack.push(one)
             }
             _ => item,
         }

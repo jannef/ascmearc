@@ -25,7 +25,6 @@
 //! the same witness, read as the character is at the end, with the end's deeds
 //! ([`background::Deeds`]); it gives nothing, and its ids are saved on the ending.
 
-use crate::action::Positions;
 use crate::alignment::Score;
 use crate::background::{self, Deeds, Rolled, Told, Witness};
 use crate::character::Character;
@@ -159,25 +158,11 @@ impl World {
         };
         let player = self.player_mut();
         if by > 0 {
-            crate::object::add_to_inventory(
-                &mut player.inventory,
-                Stack::new(gold, by as u32),
-                content,
-            );
+            player.inventory.add(Stack::new(gold, by as u32), content);
             return;
         }
-        let mut left = by.unsigned_abs();
-        for stack in player.inventory.iter_mut().rev() {
-            if stack.object == gold && left > 0 {
-                let taken = stack.count.min(left);
-                stack.count -= taken;
-                left -= taken;
-            }
-        }
-        let gone =
-            Positions::of((0..player.inventory.len()).filter(|&i| player.inventory[i].count == 0));
-        player.inventory.retain(|s| s.count > 0);
-        player.equipment.after_removal(&gone);
+        let left = by.unsigned_abs();
+        crate::world::people::shop::take(&mut player.inventory, gold, left, content);
     }
 
     /// An item into the pack as a kit line puts it: worn or wielded in a free slot, else carried.
@@ -188,16 +173,16 @@ impl World {
             self.state.known_scrolls.insert(stack.object);
         }
         let player = self.player_mut();
-        let mut pack = Pack {
-            items: std::mem::take(&mut player.inventory),
-            equipment: std::mem::take(&mut player.equipment),
-        };
+        let (items, equipment) =
+            (player.inventory).replace(Vec::new(), Default::default(), content);
+        let mut pack = Pack { items, equipment };
         let at = pack.put(stack, content);
         if keep != Keep::Carry {
             pack.equip(at, content);
         }
-        player.inventory = pack.items;
-        player.equipment = pack.equipment;
+        player
+            .inventory
+            .replace(pack.items, pack.equipment, content);
     }
 }
 

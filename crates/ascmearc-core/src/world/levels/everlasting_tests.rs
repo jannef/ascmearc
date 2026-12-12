@@ -98,10 +98,12 @@ fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
     assert_eq!(pile, vec![corpse.clone()]);
     // In a pack: it never rots away, and no step of time ends at it.
     let player = w.state.player;
-    w.player_mut().inventory = vec![corpse.clone()];
+    w.player_mut()
+        .inventory
+        .set_stacks(vec![corpse.clone()], &crate::test_support::CONTENT);
     let later = now + Duration::seconds(365 * DAY);
     w.rot_pack(player, later);
-    assert_eq!(w.state.player().inventory, vec![corpse.clone()]);
+    assert_eq!(*w.state.player().inventory, vec![corpse.clone()]);
     assert_eq!(
         crate::world::health::rot::until_rots(
             &w.state.player().inventory,

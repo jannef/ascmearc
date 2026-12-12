@@ -26,7 +26,9 @@ fn own(w: &World, active: ClassActive) -> Option<Option<Unavailable>> {
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     if level > 1 {
         reach(&mut w, level);
     }

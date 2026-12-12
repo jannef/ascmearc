@@ -101,23 +101,17 @@ impl World {
                 one
             })
             .collect();
+        let content = self.content.clone();
         let player = self.player_mut();
         for &(at, count) in &picks {
-            player.inventory[at].count -= count;
+            (player.inventory).change(at, &content, |s| s.count -= count);
         }
-        let emptied: Vec<usize> = (picks.iter())
-            .map(|&(at, _)| at)
-            .filter(|&at| player.inventory[at].count == 0)
-            .collect();
-        // Last first, so the positions still hold as each goes.
-        let mut gone = emptied.clone();
-        gone.sort_unstable_by(|a, b| b.cmp(a));
-        for at in gone {
-            player.inventory.remove(at);
-        }
-        if !emptied.is_empty() {
-            player.equipment.after_removal(&Positions::of(emptied));
-        }
+        let emptied = Positions::of(
+            (picks.iter())
+                .map(|&(at, _)| at)
+                .filter(|&at| player.inventory[at].count == 0),
+        );
+        player.inventory.remove(&emptied, &content);
         for stack in taken {
             let what = self.lore().title_phrase(&stack).count(stack.count);
             self.say(Msg::new(msg::magic::CRUMBLES_TO_DUST).role("what", what));

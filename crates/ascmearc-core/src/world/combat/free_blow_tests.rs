@@ -212,9 +212,12 @@ fn arm(w: &mut World, object: &str) {
     let object = content.object_id(object).expect("an object");
     me.inventory.push(crate::object::Stack::new(object, 1));
     let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, &me.equipment, object).expect("a free slot");
-    me.equipment
-        .put(&equipment::slots_taken(&content, object, slot), item);
+    let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
+    me.inventory.put_on(
+        &equipment::slots_taken(&content, object, slot),
+        item,
+        &content,
+    );
 }
 
 /// Switches actor `id`'s free blows as `set` does.

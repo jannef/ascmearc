@@ -28,7 +28,7 @@ impl Actor {
     /// The Wakes power it wears, if any: below which percent of its hit points, every how many
     /// base turns, and the rage's pool.
     fn wakes(&self, content: &Content) -> Option<(u8, u32, ResourceId)> {
-        let mut powers = crate::magic::worn_powers(&self.inventory, &self.equipment, content);
+        let mut powers = crate::magic::worn_powers(&self.inventory, self.equipment(), content);
         powers.find_map(|p| match *p {
             Power::Wakes {
                 below,
@@ -43,7 +43,7 @@ impl Actor {
     /// The stages of the rage of pool `resource` the Wakes powers it wears add
     /// (`Actor::rage_stages`).
     pub(in crate::world) fn wakes_stages(&self, content: &Content, resource: ResourceId) -> u16 {
-        let powers = crate::magic::worn_powers(&self.inventory, &self.equipment, content);
+        let powers = crate::magic::worn_powers(&self.inventory, self.equipment(), content);
         powers
             .filter_map(|p| match *p {
                 Power::Wakes {

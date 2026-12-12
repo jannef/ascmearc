@@ -76,10 +76,13 @@ fn wield_gar(w: &mut World, id: ActorId) {
     let content = w.content().clone();
     let gar = content.unique("gar").expect("Gār").stack.clone();
     let me = w.state.actors.get_mut(&id).expect("the actor");
-    me.inventory = vec![gar];
-    me.equipment = Default::default();
-    me.equipment
-        .put(&[content.slot_id("main_hand").expect("the main hand")], 0);
+    me.inventory.set_stacks(vec![gar], &content);
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.put_on(
+        &[content.slot_id("main_hand").expect("the main hand")],
+        0,
+        &content,
+    );
 }
 
 fn at(w: &World, x: i32) -> ActorId {
