@@ -112,6 +112,7 @@ scroll_spoiled = { text = "Muste leviää ja tahraa: tyhjä käärö on pilalla.
 shrugs_it_off = { by = "who.person", you = "Karistat sen yltäsi.", other = "{who:Nom} karistaa sen yltään.", of = "0dd687" }
 slip = { text = "Liukastut liukkaassa maassa!", of = "73a616" }
 slips = { text = "{who:Nom} liukastuu.", of = "ced626" }
+spell_improves = { text = "{spell:Nom_si} kehittyy.", of = "798cb1" }
 spell_listed = { text = "{spell:Nom}", of = "ba06db" }
 spell_takes_hold_of = { text = "Loitsusi tarttuukin {who:ill}.", of = "af0c48" }
 spend_mana_dev = { text = "Käytät {cost:bare} manaa (dev).", of = "4a1a29" }
@@ -126,7 +127,7 @@ touch_next_to_you = { text = "Voit koskea vain vieressäsi olevaan.", of = "13ba
 untrained_decipher = { text = "Et ole harjaantunut kirjoitusten tulkintaan: et ymmärrä, miten loitsu opitaan loitsukirjasta.", of = "7f3beb" }
 vanishes = { by = "who.person", you = "Katoat!", other = "{who:Nom} katoaa!", of = "d5bd46" }
 words_add_nothing = { text = "Sanat eivät tuo mitään uutta.", of = "3b222f" }
-words_settle_deeper = { text = "Sanat painuvat syvemmälle: osaat {spell:Acc} asteella {rank:bare}/{most:bare}.", of = "00e49b" }
+words_settle_deeper = { text = "Sanat painuvat syvemmälle.", of = "d39818" }
 words_twist_away = { text = "Sanat kiemurtelevat otteestasi.", of = "a8ffca" }
 words_will_not_take = { text = "Sanat eivät tartu sivulle.", of = "f63671" }
 wounds_close = { text = "Haavasi umpeutuvat.", of = "c2be56" }

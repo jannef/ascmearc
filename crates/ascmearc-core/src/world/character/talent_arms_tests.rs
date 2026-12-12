@@ -60,8 +60,9 @@ fn arm(w: &mut World, objects: &[&str]) {
         let object = content.object_id(name).expect(name);
         me.inventory.push(Stack::new(object, 1));
         let item = me.inventory.len() - 1;
-        let slot = free_slot(&content, &me.equipment, object).expect("a free slot");
-        me.equipment.put(&slots_taken(&content, object, slot), item);
+        let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
+        me.inventory
+            .put_on(&slots_taken(&content, object, slot), item, &content);
     }
 }
 

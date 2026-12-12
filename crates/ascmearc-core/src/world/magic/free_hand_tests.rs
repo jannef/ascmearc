@@ -13,7 +13,9 @@ use crate::world::*;
 fn caster(class: &str, spells: &[&str]) -> World {
     let mut w = world_with(Arc::new(quiet()), class);
     for spell in spells {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }
@@ -24,17 +26,20 @@ fn hold(w: &mut World, objects: &[&str]) {
     let content = w.content().clone();
     let me = w.player_mut();
     for slot in content.hand_slots().collect::<Vec<_>>() {
-        if let Some(item) = me.equipment.get(slot) {
-            me.equipment.take_off(item);
+        if let Some(item) = me.equipment().get(slot) {
+            me.inventory.take_off(item, &content);
         }
     }
     for id in objects {
         let object = content.object_id(id).expect(id);
         me.inventory.push(Stack::new(object, 1));
         let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, &me.equipment, object).expect("a free hand");
-        me.equipment
-            .put(&equipment::slots_taken(&content, object, slot), item);
+        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free hand");
+        me.inventory.put_on(
+            &equipment::slots_taken(&content, object, slot),
+            item,
+            &content,
+        );
     }
 }
 
@@ -144,7 +149,9 @@ fn every_class_kit_leaves_a_hand_for_its_spells() {
             })
             .collect();
         for &spell in &spells {
-            w.player_mut().spells.insert(spell, 1);
+            w.player_mut()
+                .spells
+                .insert(spell, crate::skills::Trained::at(10));
         }
         for spell in spells {
             let why = Ability::Spell(spell).unavailable(w.state.player(), &content);

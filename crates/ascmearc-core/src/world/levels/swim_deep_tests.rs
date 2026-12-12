@@ -111,7 +111,7 @@ fn carry(w: &mut World, level: Burden) {
     let content = w.content().clone();
     while w.actor_load(w.state.player).expect("load").burden() < level {
         let stack = Stack::new(rock, 1);
-        crate::object::add_to_inventory(&mut w.player_mut().inventory, stack, &content);
+        w.player_mut().inventory.add(stack, &content);
     }
 }
 
@@ -135,7 +135,7 @@ fn refused(w: &mut World, action: Action, said: &str) {
 fn the_terrain_loads_as_the_issue_has_it_and_a_walkable_one_is_refused() {
     let content = &*CONTENT;
     let def = content.terrain(content.terrain_id("deep_water").expect("deep water"));
-    assert!(def.swim && !def.walkable && def.transparent && def.freeze.is_none());
+    assert!(def.swim && !def.walkable && def.transparent);
     assert!(!def.stains);
     assert_eq!((def.move_cost, def.step_noise), (200, 200));
     let lake = content.terrain(content.terrain_id("lake").expect("lake"));
@@ -233,7 +233,7 @@ fn the_difficulty_grows_untrained_burdened_and_by_the_weight_worn() {
     let rules = content.swim().expect("rules").clone();
     let worn = |w: &World| {
         let me = w.state.player();
-        let grams: u64 = (me.equipment.items())
+        let grams: u64 = (me.equipment().items())
             .map(|(_, at)| me.inventory[at].weight(&content))
             .sum();
         i32::try_from(grams / 2000).expect("grams")

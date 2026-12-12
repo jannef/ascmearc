@@ -79,12 +79,12 @@ fn smoker_in(content: &Arc<Content>, scenario: &str, race: &str, nutrition: i32)
         World::with_character(content.clone(), scenario, Some(5), Some(&spec)).expect("world");
     let content = w.content.clone();
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     me.inventory
         .push(Stack::one(content.object_id("pipe").expect("pipe")));
-    me.equipment
-        .put(&[content.slot_id("tool").expect("tool")], 0);
+    me.inventory
+        .put_on(&[content.slot_id("tool").expect("tool")], 0, &content);
     me.rare_mut().satiation = Some(Satiation::new(nutrition));
     w
 }
@@ -129,8 +129,11 @@ fn a_pipe_wants_a_full_belly_and_a_halfling() {
     let lantern = w.content.object_id("lantern").expect("lantern");
     let tool = w.content.slot_id("tool").expect("tool");
     let me = w.player_mut();
-    me.inventory[0] = Stack::one(lantern);
-    me.equipment.put(&[tool], 0);
+    me.inventory.change(0, &crate::test_support::CONTENT, |s| {
+        *s = Stack::one(lantern)
+    });
+    me.inventory
+        .put_on(&[tool], 0, &crate::test_support::CONTENT);
     run(&mut w, "use_tool");
     assert_eq!(last(&w), "You light your lantern.");
 }

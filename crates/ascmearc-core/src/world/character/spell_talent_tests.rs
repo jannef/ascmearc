@@ -121,7 +121,9 @@ fn wizard() -> World {
     reach(&mut w, 60);
     w.player_mut().mana_base = 500;
     for spell in ["fireball", "magic_missile", "ray_of_frost"] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }

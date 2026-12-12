@@ -3,7 +3,8 @@
 //! made where the action happens, heard at once by everyone it reaches.
 //!
 //! - **Who listens**: everyone a noise arrives at ([`noise::hearers`]: loudness left above 0
-//!   where it stands, not deaf), but its maker.
+//!   where it stands, not deaf), but its maker, and an awake creature for a calm sound (a step,
+//!   a door, a voice) made by a creature not hostile to it ([`World::pays_no_heed`], #3272).
 //! - **Seen**: a listener that sees who made the noise (made where its maker stands or beside
 //!   it: a step, a door, a blow; the player by their perception, a creature by
 //!   `World::sees_now`, never asleep) hears it as it was, loud, with no check.
@@ -84,6 +85,9 @@ impl World {
         let mut woken = Vec::new();
         let mut missed = false;
         for r in reached {
+            if self.pays_no_heed(r.id, noise) {
+                continue;
+            }
             let Some(heard) = self.hears(r, noise) else {
                 missed |= r.id != self.state.player;
                 continue;
@@ -99,6 +103,25 @@ impl World {
             self.wake(id);
         }
         missed
+    }
+
+    /// Whether listener `id` pays no heed to `noise` (#3272, `docs/design/creature-hearing.md`):
+    /// it is an awake creature, and the noise is a calm one (`SoundKind::calm`) made by a creature
+    /// not hostile to it. The player and sleepers listen to everything, and everyone to the
+    /// player's noises.
+    fn pays_no_heed(&self, id: ActorId, noise: Noise) -> bool {
+        let player = self.state.player;
+        if id == player || !noise.kind.calm() {
+            return false;
+        }
+        let Some(maker) = noise.maker.filter(|&m| m != player) else {
+            return false;
+        };
+        let (Some(me), Some(them)) = (self.state.actors.get(&id), self.state.actors.get(&maker))
+        else {
+            return false;
+        };
+        !self.asleep(id) && !notice::hostile(&self.state, &self.content, me, them)
     }
 
     /// What listener `r.id` makes of `noise`, which reached it (module docs): `None` if its

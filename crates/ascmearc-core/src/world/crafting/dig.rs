@@ -176,7 +176,7 @@ impl World {
         // Breaker, a Delving tool or gear, and
         // Mining (#1343): more work a turn.
         let faster = player.talent_mods(&self.content).delving.dig_percent
-            + player.mods(&self.content).get(Effect::DigPercent)
+            + player.mods().get(Effect::DigPercent)
             + player.skill_effect(&self.content, SkillEffect::Dig);
         let work = TalentMods::scaled(u64::from(dig_work(power, strength)), faster);
         let work = u32::try_from(work).unwrap_or(u32::MAX);

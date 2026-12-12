@@ -14,7 +14,9 @@ use crate::world::*;
 fn hall(seed: u64) -> World {
     let mut w = start(HALL_CONTENT.clone(), seed);
     for spell in ["balefire", "reek", "mirk", "slick", "frost"] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }

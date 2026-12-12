@@ -26,13 +26,12 @@
 //! in a shop is the shop's (`shop.rs`: picking it up is owing for it, and leaving owing any way
 //! but the door is theft).
 
-use crate::action::Positions;
 use crate::check;
 use crate::content::{ActionKind, Stance};
 use crate::geom::Dir;
 use crate::lang::Msg;
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::{Rng, draw};
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
@@ -126,7 +125,7 @@ impl World {
             return Vec::new();
         };
         let loose: Vec<usize> = (0..actor.inventory.len())
-            .filter(|&i| !actor.equipment.holds(i))
+            .filter(|&i| !actor.equipment().holds(i))
             .collect();
         let coins = crate::wealth::currency(&self.content);
         let purse: Vec<usize> = (loose.iter().copied())
@@ -139,14 +138,13 @@ impl World {
     /// Stack `pick` of `victim`'s pack, all of it, leaves it (its letters follow) for the
     /// player's pack; returns what was taken.
     pub(in crate::world) fn take_from(&mut self, victim: ActorId, pick: usize) -> Option<Stack> {
+        let content = self.content.clone();
         let actor = self.state.actors.get_mut(&victim)?;
         if pick >= actor.inventory.len() {
             return None;
         }
-        let stack = actor.inventory.remove(pick);
-        actor.equipment.after_removal(&Positions::of([pick]));
-        let content = self.content.clone();
-        object::add_to_inventory(self.state.inventory_mut(), stack.clone(), &content);
+        let stack = actor.inventory.remove_one(pick, &content);
+        self.state.inventory_mut().add(stack.clone(), &content);
         Some(stack)
     }
 

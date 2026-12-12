@@ -10,6 +10,7 @@
 //! drawn, the masks, the light, and the order of the layers.
 
 use super::test_gpu::SharedGpu;
+use super::tests::{LightGrid, TestLight};
 use super::*;
 use crate::frontend::particles::{
     EMITTER_FIELD, EMITTER_MARKED, EMITTER_OVER, EMITTER_TRAIL, EMITTER_UNDIMMED, Instance,
@@ -18,8 +19,8 @@ use crate::frontend::particles::{
 };
 use crate::frontend::{
     Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FIELD_LIGHT_SCALE,
-    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, Light, LightGrid, ParticleParams,
-    Particles, field_light_bytes,
+    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams, Particles,
+    field_light_bytes,
 };
 use crate::reference_tests::{burst_at, emitter, firework, kind, looks};
 
@@ -778,13 +779,13 @@ fn the_particles_lie_about_the_free_glyphs_first_part() {
 
 /// Light of `level` on the map's cells but for (1, 2), which has `there`, drawn and as the field
 /// light alike; every cell takes its own light flat (as walls do).
-fn light(level: f32, there: f32) -> Light {
+fn light(level: f32, there: f32) -> TestLight {
     lights([level, there], [level, there])
 }
 
 /// [`light`] with the light drawn and the field light apart: each the first on the map's cells
 /// but for (1, 2), which has the second.
-fn lights(drawn: [f32; 2], field: [f32; 2]) -> Light {
+fn lights(drawn: [f32; 2], field: [f32; 2]) -> TestLight {
     let (mut light, mut flags) = (Vec::new(), Vec::new());
     for y in 0..6 {
         for x in 0..6 {
@@ -796,7 +797,7 @@ fn lights(drawn: [f32; 2], field: [f32; 2]) -> Light {
             flags.extend([1 | 2, 128, low, high]);
         }
     }
-    Light::Grid(LightGrid {
+    TestLight::Grid(LightGrid {
         size: [6, 6],
         light,
         flags,
@@ -828,7 +829,7 @@ fn a_lit_particle_is_shaded_and_a_glowing_one_is_not() {
     };
     let shown = |kind: KindRow, level: f32, dim: f32, emitter: EmitterRow| {
         let mut frame = with(kind, emitter);
-        frame.light = Some(light(level, level));
+        light(level, level).put(&mut frame);
         frame.particles.params.dim = dim;
         frame.particles.params.glow_gain = 1.0;
         cell(&picture(&gpu, &[frame]), 1, 2)
@@ -881,7 +882,7 @@ fn a_field_spawns_on_the_cells_its_mask_and_its_light_allow() {
     assert_eq!(cells(&picture(&gpu, &[some])), [(3, 0), (1, 2)]);
     // Only where the light is strong: one cell.
     let mut bright = with(steady, field(1, [0.9, f32::MAX]));
-    bright.light = Some(light(0.4, 1.0));
+    light(0.4, 1.0).put(&mut bright);
     assert_eq!(
         cells(&picture(&gpu, std::slice::from_ref(&bright))),
         [(1, 2)]
@@ -919,13 +920,13 @@ fn a_field_tests_the_field_light_not_the_drawn_light() {
     // Bright as drawn everywhere, but the field light is bright at (1, 2) alone.
     // Fully lit, not overbright: overbright light leaves the test map's cells not black.
     let mut frame = with(steady, field);
-    frame.light = Some(lights([1.0, 1.0], [0.5, 3.0]));
+    lights([1.0, 1.0], [0.5, 3.0]).put(&mut frame);
     assert_eq!(
         cells(&picture(&gpu, std::slice::from_ref(&frame))),
         [(1, 2)]
     );
     // Dim as drawn, and a bright field light everywhere.
-    frame.light = Some(lights([0.2, 0.2], [3.0, 3.0]));
+    lights([0.2, 0.2], [3.0, 3.0]).put(&mut frame);
     assert_eq!(cells(&picture(&gpu, &[frame])).len(), 16);
 }
 
@@ -1263,15 +1264,16 @@ fn particle_demo() {
                     anims: vec![0; cells * 4],
                 }),
             },
-            light: (step == 0).then(|| {
-                Light::Grid(LightGrid {
-                    size: [VIEW[0] + 2, VIEW[1] + 2],
-                    light: light.clone(),
-                    flags: [1, 128, 0, 0].repeat(light.len() / 16),
-                })
-            }),
             ..Frame::default()
         };
+        if step == 0 {
+            TestLight::Grid(LightGrid {
+                size: [VIEW[0] + 2, VIEW[1] + 2],
+                light: light.clone(),
+                flags: [1, 128, 0, 0].repeat(light.len() / 16),
+            })
+            .put(&mut frame);
+        }
         frame.post.bloom = true;
         frame.particles.params = ParticleParams {
             clip_max: pixels,

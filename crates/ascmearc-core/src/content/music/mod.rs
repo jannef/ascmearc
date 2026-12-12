@@ -5,7 +5,8 @@
 //! only: the loader makes no sample.
 //!
 //! - `load.rs`: the files paired by stem, each piece compiled, checked, and packed, every error
-//!   naming its file and line.
+//!   naming its file and line; or taken as packed ahead of the load ([`Prepacked`], the embedded
+//!   content's at build time) when the texts it was packed from are the ones loaded.
 //! - `file.rs`: a performance file's schema, its `[score]` and `[play]` halves, and their join
 //!   by the voices' ids.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
@@ -21,6 +22,8 @@ mod load;
 #[cfg(test)]
 mod pieces_tests;
 #[cfg(test)]
+mod prepack_tests;
+#[cfg(test)]
 mod score_tests;
 #[cfg(test)]
 mod tests;
@@ -35,6 +38,7 @@ pub use cues::{Cue, Performer, Place};
 pub use file::PerformanceFile;
 pub use limits::MusicLimits;
 pub(in crate::content) use load::load;
+pub use load::prepack;
 
 /// A piece as it loaded: its id (the files' stem) and its packed bytes, what crosses to the
 /// audio side (`ascmearc_music::pack`).
@@ -48,6 +52,23 @@ pub struct MusicPiece {
     pub timed_size: usize,
     /// The most notes that ever sound at once, tails and the loop's turn counted (design §9.4).
     pub peak: u32,
+}
+
+/// A piece packed ahead of its load ([`prepack`]): by ascmearc-assets' build script, with its
+/// `packed-music` feature, for the embedded content (docs/dev/music.md "Packed at build time").
+/// The loader takes it in place of compiling the piece when `key` is the hash of the texts it is
+/// loading the piece from ([`ContentFiles::insert_prepacked`](crate::content::ContentFiles::
+/// insert_prepacked)); a mod's file, or a content directory's, differs, and is compiled.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Prepacked {
+    /// The hash (64-bit FNV-1a) of every text the piece was packed from: its score and
+    /// performance, `music/defaults.toml` and `music/limits.toml`, and every file of the sounds'
+    /// table (its patches and the mix).
+    pub key: u64,
+    /// The piece as its load makes it.
+    pub piece: MusicPiece,
+    /// Its score's warnings ([`Pieces::warnings`]).
+    pub warnings: Vec<String>,
 }
 
 /// The content's pieces, in their ids' order, with the limits they were held to, the warnings

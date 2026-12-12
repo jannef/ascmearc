@@ -14,7 +14,7 @@ const LIMITS: &str = include_str!("../../../../../assets/music/limits.toml");
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
 
 /// Four notes and a held one, two voices: `A` on the sine, `B` on the sine.
-const SCORE: &str = "\
+pub(super) const SCORE: &str = "\
 %abc-2.1
 X:1
 T:Test
@@ -28,7 +28,7 @@ V:B
 C,4 | G,,4 |]
 ";
 
-const PERFORMANCE: &str = "\
+pub(super) const PERFORMANCE: &str = "\
 [[score.voice]]
 id = \"A\"
 
@@ -46,7 +46,7 @@ patch = \"sine\"
 
 /// The shipped sound and music numbers and patches, with the piece `t` (`music/t.abc` and
 /// `.toml`).
-fn files(score: &str, performance: &str) -> ContentFiles {
+pub(super) fn files(score: &str, performance: &str) -> ContentFiles {
     let mut files = ContentFiles::default();
     files.insert("data/sounds/limits.toml", SOUND_LIMITS);
     files.insert("data/sounds/mix.toml", SOUND_MIX);
@@ -58,7 +58,7 @@ fn files(score: &str, performance: &str) -> ContentFiles {
     files
 }
 
-fn loaded(files: &ContentFiles) -> Result<Pieces, ContentError> {
+pub(super) fn loaded(files: &ContentFiles) -> Result<Pieces, ContentError> {
     let sounds = sound::load(files)?;
     load(files, &sounds)
 }

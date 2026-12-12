@@ -116,8 +116,12 @@ fn hall(map: &str) -> World {
     set_decipher(&mut w, 0);
     let spellcraft = content.skill_id("spellcraft").expect("spellcraft");
     w.player_mut().skills.add(spellcraft, 999);
-    w.player_mut().spells.insert(sp("grave_breath"), 1);
-    w.player_mut().spells.insert(sp("spark"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("grave_breath"), crate::skills::Trained::at(10));
+    w.player_mut()
+        .spells
+        .insert(sp("spark"), crate::skills::Trained::at(10));
     w
 }
 

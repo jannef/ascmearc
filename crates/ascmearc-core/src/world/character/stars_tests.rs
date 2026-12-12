@@ -292,7 +292,7 @@ fn pure_blood_spares_the_scores_from_poison() {
     assert_ne!(before, after, "strong poison weakens");
     assert_eq!(
         player(&unicorn).effective_stats(&BUILTIN).scores(),
-        player(&unicorn).raised_stats(&BUILTIN).scores(),
+        player(&unicorn).raised_stats().scores(),
         "but not the pure of blood"
     );
     assert_eq!(mods(&unicorn).vigour.disease_checks, 4);

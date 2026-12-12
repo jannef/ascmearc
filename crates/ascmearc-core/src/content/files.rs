@@ -1,5 +1,6 @@
 //! The raw content files a [`Content`] is loaded from, and which of them were read.
 
+use super::music::Prepacked;
 use super::{CAMPAIGNS, ContentError, ModStamp, walk};
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -28,6 +29,9 @@ pub struct ContentFiles {
     pub(super) layers: BTreeMap<String, Vec<String>>,
     /// The language the content will be shown in ([`ContentFiles::will_show`]).
     pub(super) shown: Option<String>,
+    /// Pieces packed ahead of the load ([`ContentFiles::insert_prepacked`]): the music's loader
+    /// takes one in place of compiling it when the texts it was packed from are these files'.
+    pub(super) prepacked: Vec<Prepacked>,
 }
 
 impl ContentFiles {
@@ -83,6 +87,19 @@ impl ContentFiles {
     pub fn insert_static(&mut self, path: &str, text: &'static str) {
         self.layers.remove(path);
         self.files.insert(path.to_string(), Cow::Borrowed(text));
+    }
+
+    /// Hands the music's loader pieces packed ahead of it (`music::prepack`; the embedded
+    /// content's, packed by ascmearc-assets' build script with its `packed-music` feature): each
+    /// is taken as it is when the texts it was packed from are the ones loaded (its
+    /// [`Prepacked::key`]), and the piece is compiled at load otherwise, as a mod's is.
+    pub fn insert_prepacked(&mut self, pieces: Vec<Prepacked>) {
+        self.prepacked = pieces;
+    }
+
+    /// The piece `id` packed ahead of the load from texts whose hash is `key`, if there is one.
+    pub(super) fn prepacked(&self, id: &str, key: u64) -> Option<&Prepacked> {
+        (self.prepacked.iter()).find(|p| p.key == key && p.piece.id == id)
     }
 
     /// Leaves a file out, e.g. `data/weather.toml` for an always clear sky, or a whole directory

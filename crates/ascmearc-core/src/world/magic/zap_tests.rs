@@ -99,7 +99,9 @@ fn an_empty_wand_does_nothing_and_takes_no_time() {
     let target = rat(&mut w);
     run(&mut w, "equip:missile_weapon:a");
     for _ in 0..12 {
-        w.player_mut().inventory[0].use_charge();
+        w.player_mut()
+            .inventory
+            .change(0, &crate::test_support::CONTENT, |s| s.use_charge());
     }
     let hp = w.state.actors[&target].hp;
     let out = fire_at_rat(&mut w, target);
@@ -250,7 +252,7 @@ fn a_wand_casts_at_its_own_rung_and_wand_mastery_raises_it() {
     // The wand's own rung, whatever the user's Intelligence: rung 1 is 6d6.
     super::cast_tests::scores(&mut w, &[(crate::stats::Stat::Intelligence, 25)]);
     let one = with_rung(&w.state.player().inventory[4], Some(1));
-    w.player_mut().inventory[4] = one;
+    w.player_mut().inventory.change(4, &content, |s| *s = one);
     assert_eq!(roll(&w), "6d6");
     w.player_takes("wand_mastery", None);
     assert_eq!(roll(&w), "8d6", "a rung higher");
@@ -262,7 +264,9 @@ fn zap_at_rung(rung: u8, roll: &str, rigged: impl Fn(i32) -> bool) -> (i32, i32)
     let mut w = world();
     let target = rat(&mut w);
     let wand = with_rung(&w.state.player().inventory[0], Some(rung));
-    w.player_mut().inventory[0] = wand;
+    w.player_mut()
+        .inventory
+        .change(0, &crate::test_support::CONTENT, |s| *s = wand);
     run(&mut w, "equip:missile_weapon:a");
     let label = format!("cast/auto/player/{}", w.state.actors.key(target));
     let roll: crate::dice::Roll = roll.parse().expect("a roll");
@@ -345,14 +349,18 @@ fn a_wand_saved_without_a_rung_casts_at_rung_0_and_a_rung_is_saved() {
     // A wand of a save made before rungs were drawn: no `wand_rung`, read as 0.
     let old = with_rung(&w.state.player().inventory[4], None);
     assert_eq!(old.wand_rung(&content), Some(0));
-    w.player_mut().inventory[4] = with_rung(&old, Some(2));
+    w.player_mut()
+        .inventory
+        .change(4, &content, |s| *s = with_rung(&old, Some(2)));
     let before = w.state_hash();
-    w.player_mut().inventory[4] = with_rung(&old, Some(1));
+    w.player_mut()
+        .inventory
+        .change(4, &content, |s| *s = with_rung(&old, Some(1)));
     assert_ne!(w.state_hash(), before, "hashed");
     let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("decodes");
     let rung = |w: &World| w.state.player().inventory[4].wand_rung(&content);
     assert_eq!(rung(&loaded), Some(1));
-    w.player_mut().inventory[4] = old;
+    w.player_mut().inventory.change(4, &content, |s| *s = old);
     let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("decodes");
     assert_eq!(rung(&loaded), Some(0));
 }
@@ -371,7 +379,9 @@ fn the_rung_shows_with_the_type_and_not_before() {
     );
     assert!(!rows(&w).contains("(rung"), "{}", rows(&w));
     let one = with_rung(&w.state.player().inventory[4], Some(1));
-    w.player_mut().inventory[4] = one;
+    w.player_mut()
+        .inventory
+        .change(4, &crate::test_support::CONTENT, |s| *s = one);
     run(&mut w, "read:d:e");
     assert_eq!(rung_of(&w), Some(1));
     assert!(rows(&w).contains("(rung 1)"), "{}", rows(&w));

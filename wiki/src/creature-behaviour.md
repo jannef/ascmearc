@@ -34,7 +34,8 @@ a hostile faction), it goes for the nearest one:
   it gives up.
 - When it **[hears](hearing.md#the-hearing-check)** something it cannot see, it goes to have a
   look where it placed the sound, as long as it has enemies at all. Wildlife does not bother.
-  See [Hearing](hearing.md).
+  The footsteps, doors, and voices of creatures that are not its enemies it ignores; their
+  fighting and cries it comes to. See [Hearing](hearing.md#creatures-hear-you).
 - With nothing left to chase, it walks back to where it left its routine and carries on.
 - If it is beside you when you take the [stairs](terrain.md#stairs), it comes along.
 

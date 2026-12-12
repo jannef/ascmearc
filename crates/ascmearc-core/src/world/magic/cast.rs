@@ -108,9 +108,9 @@ pub struct Reach {
 impl Actor {
     /// What `spell` asks of it before its talents cut the price: the cost table's price
     /// ([`crate::content::SpellRules::mana`], with its armour), then the cost hook's percent
-    /// (School focus's and its rank's, [`Actor::spell_mods`]) and Brimming's
+    /// (School focus's and its value's, [`Actor::spell_mods`]) and Brimming's
     /// (`spell_mana_percent`), at least 1: what is asked. Its full price is the
-    /// table's with its rank's percent alone (the spell's own, not a talent's or an item's),
+    /// table's with its value's percent alone (the spell's own, not a talent's or an item's),
     /// what the cap of every cut is counted from (#3038). What a cast gives
     /// [`World::spend_mana`], which takes [`Actor::mana_cost`] (Frugal caster) off it.
     pub fn spell_base(&self, content: &Content, spell: &SpellData) -> ManaPrice {
@@ -121,9 +121,9 @@ impl Actor {
         let armour = self.spell_hindrance(content, spell);
         let price = rules.mana(spell, armour);
         let price = u16::try_from(price).unwrap_or(u16::MAX);
-        let rank = self.rank_mods(content, spell).cost;
+        let own = self.value_mods(content, spell).cost;
         ManaPrice {
-            full: MagicMods::default().spell_mana_with(price, rank),
+            full: MagicMods::default().spell_mana_with(price, own),
             asked: (mods.magic).spell_mana_with(price, self.spell_mods(content, spell).cost),
         }
     }
@@ -206,6 +206,9 @@ impl World {
                 self.train_spell(def);
                 self.train_school(crate::skills::Use::Cast, def.school);
                 self.practise_cast(&cast);
+                // The spell's own marks (#3359), after its school's and its style's.
+                let marks = content.spell_rules().map_or(0, |r| r.cast_marks);
+                self.mark_spell(spell, u32::from(marks));
             }
             // The miscast it drew, if any: in its place, or after it (`miscast.rs`).
             self.after_cast(player, &cast, super::miscast::Aim::Player(target), events);
@@ -1374,7 +1377,7 @@ impl<'c> Cast<'c> {
     }
 
     /// `caster`'s cast of `def`, paid by `pay`: its hooks summed once with the caster style's
-    /// ([`Actor::spell_mods_in_style_by`]: the caster's rank counts for an own cast only), the
+    /// ([`Actor::spell_mods_in_style_by`]: the caster's value counts for an own cast only), the
     /// roll at the rung of who casts it (its own, a scroll's, a wand's), the reach and the
     /// degrees the caster's own.
     fn settle(

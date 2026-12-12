@@ -291,8 +291,12 @@ fn the_burden_line_eases_each_level_a_step_further() {
     let mut scores = PerStat::splat(14);
     scores[Stat::Dexterity] = 30;
     w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
-    w.player_mut().equipment = Default::default();
-    w.player_mut().inventory = Vec::new();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     w.player_mut().skills = Default::default();
     let content = w.content().clone();
     let dex = (w.state.player().stats).modifier(Stat::Dexterity);
@@ -304,7 +308,9 @@ fn the_burden_line_eases_each_level_a_step_further() {
     // Carries `num`/`den` of the limit now: the burden, the penalty, a wait's price, Defence.
     let at = |w: &mut World, num: u64, den: u64| {
         let count = u32::try_from(w.load_of(me).limit * num / den / weight).expect("count");
-        w.player_mut().inventory = vec![Stack::new(dagger, count)];
+        w.player_mut()
+            .inventory
+            .set_stacks(vec![Stack::new(dagger, count)], &content);
         let load = w.load_of(me);
         let wait = w.price_of(me, crate::content::ActionKind::Wait);
         (

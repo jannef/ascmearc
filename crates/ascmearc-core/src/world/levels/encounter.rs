@@ -496,7 +496,7 @@ impl World {
             region: area.overworld.region_at(cell).map(str::to_string),
             landscape: area.landscape,
             terrain: area.terrain,
-            phase: daylight::phase(self.state.time),
+            phase: daylight::phase(&crate::light::Sun::at(self.state.time, self.content.sky())),
             weather: now.weather,
             level: self.player_level(),
             days: u32::try_from(days).unwrap_or(u32::MAX),

@@ -15,7 +15,7 @@ use crate::ident::Ident;
 use crate::noise::Heard;
 use crate::object::Stack;
 use crate::resource::Pools;
-use crate::skills::Skills;
+use crate::skills::{Skills, Trained};
 use crate::stats::{PerStat, StatDamage, Stats};
 use crate::status::Effects;
 use crate::talent::{Taken, Talents};
@@ -78,8 +78,7 @@ impl From<In> for Actor {
             mind: i.mind,
             noticed: i.noticed,
             waited: i.waited,
-            inventory: i.inventory,
-            equipment: i.equipment,
+            inventory: crate::inventory::Inventory::unsummed(i.inventory, i.equipment),
             stats: i.stats,
             hp: i.hp,
             hp_base: i.hp_base,
@@ -180,7 +179,7 @@ pub(super) struct In {
     #[serde(default)]
     boons: Vec<Taken>,
     #[serde(default)]
-    spells: BTreeMap<SpellId, u8>,
+    spells: BTreeMap<SpellId, Trained>,
     #[serde(default)]
     streak: Option<Streak>,
     #[serde(default)]
@@ -222,7 +221,7 @@ struct Out<'a> {
     #[serde(serialize_with = "noticed")]
     noticed: &'a Noticed,
     waited: &'a bool,
-    inventory: &'a Vec<Stack>,
+    inventory: &'a [Stack],
     equipment: &'a Equipment,
     stats: &'a Stats,
     hp: &'a i32,
@@ -253,7 +252,7 @@ struct Out<'a> {
     free_blows: &'a FreeBlows,
     talents: &'a Talents,
     boons: &'a Vec<Taken>,
-    spells: &'a BTreeMap<SpellId, u8>,
+    spells: &'a BTreeMap<SpellId, Trained>,
     streak: &'a Option<Streak>,
     npc: &'a Option<Ident>,
     talk: &'a Talk,
@@ -284,8 +283,8 @@ impl<'a> Out<'a> {
             mind: &a.mind,
             noticed: &a.noticed,
             waited: &a.waited,
-            inventory: &a.inventory,
-            equipment: &a.equipment,
+            inventory: a.inventory.stacks(),
+            equipment: a.inventory.equipment(),
             stats: &a.stats,
             hp: &a.hp,
             hp_base: &a.hp_base,

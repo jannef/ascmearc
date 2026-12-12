@@ -81,7 +81,9 @@ fn hall(seed: u64) -> World {
 
 fn learn(w: &mut World, spell: &str) {
     let id = w.content.spell_id(spell).expect("a spell");
-    w.player_mut().spells.insert(id, 1);
+    w.player_mut()
+        .spells
+        .insert(id, crate::skills::Trained::at(10));
 }
 
 fn cell(x: i32, y: i32) -> Pos {
@@ -380,6 +382,21 @@ fn a_caster_on_the_shore_is_not_struck() {
     assert!(!cast(&mut w, "zz_zap", cell(8, 2)).contains(&me));
     assert_eq!(lost(&w, target), 8);
     assert_eq!(lost(&w, me), 0);
+}
+
+#[test]
+fn deep_water_carries_nothing() {
+    // Swimmers are not waders: a column of deep water, frozen or not, parts the pond as ice does.
+    let mut w = hall(1);
+    let content = w.content().clone();
+    let deep = content.terrain_id("deep_water").expect("deep water");
+    for y in 2..=4 {
+        w.state
+            .current_mut()
+            .put_terrain(&content, cell(9, y), deep);
+    }
+    assert_eq!(w.water_body(cell(8, 2)).len(), 3);
+    assert!(w.water_body(cell(9, 3)).is_empty(), "deep water");
 }
 
 #[test]

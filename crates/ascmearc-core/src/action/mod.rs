@@ -583,9 +583,9 @@ pub enum Command {
 pub enum Rest {
     /// For this long (at most a day).
     For(Duration),
-    /// Until the next dawn, 06:00.
+    /// Until the next sunrise (the sun's path: [`crate::light::Sun::next_rise`]).
     Dawn,
-    /// Until the next dusk, 18:00.
+    /// Until the next sunset ([`crate::light::Sun::next_set`]).
     Dusk,
 }
 

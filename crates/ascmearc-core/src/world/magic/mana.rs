@@ -63,10 +63,7 @@ impl World {
             level.effects_at(&self.content, actor.pos).mana_regen()
         });
         let rate = rate * self.room_pace(actor, room) / 100;
-        let faster = actor
-            .mods(&self.content)
-            .get(ItemEffect::ManaRegeneration)
-            .max(0);
+        let faster = actor.mods().get(ItemEffect::ManaRegeneration).max(0);
         // Talents (Tidal) add their percent to the affixes'.
         let faster = faster + actor.talent_mods(&self.content).magic.mana_regen_percent;
         // Concentration adds its percent to theirs.
@@ -158,7 +155,7 @@ impl World {
                 .scenario(&self.state.scenario)
                 .map_or(0, |s| i32::from(s.mana)),
         };
-        let mind = mana::level_modifier(&self.state.player().raised_stats(content));
+        let mind = mana::level_modifier(&self.state.player().raised_stats());
         (race_mana / 2 + mind).max(0)
     }
 
@@ -216,7 +213,7 @@ impl Actor {
     /// with, and what [`World::spend_mana`] takes: spells, rods, Inspire, a summoner's cost, the
     /// dev drain.
     pub fn mana_cost(&self, content: &Content, base: impl Into<ManaPrice>) -> i32 {
-        let worn = self.mods(content).get(crate::content::Effect::ManaCost);
+        let worn = self.mods().get(crate::content::Effect::ManaCost);
         self.talent_mods(content).magic.mana_cost(base, worn)
     }
 }

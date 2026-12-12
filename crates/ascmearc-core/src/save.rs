@@ -434,7 +434,7 @@ mod tests {
             .find(|(_, a)| !a.inventory.is_empty())
             .expect("an actor carries something");
         let entry = postcard::to_allocvec(&(id, carrier)).expect("entry");
-        let inventory = postcard::to_allocvec(&carrier.inventory).expect("inventory");
+        let inventory = postcard::to_allocvec(carrier.inventory.stacks()).expect("inventory");
         let count = postcard::to_allocvec(&carrier.inventory.len()).expect("count");
         let huge = postcard::to_allocvec(&(usize::MAX >> 1)).expect("count");
         let counted = [&huge[..], &inventory[count.len()..]].concat();

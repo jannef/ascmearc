@@ -562,7 +562,8 @@ impl World {
     /// `plunge` hit points, cold damage it resists like any (never the
     /// last hit point: the cold does not kill yet, [`Harm::Spared`]); none, and no draw, for a
     /// Swimmer. A creature's fall is said when the player perceives it ([`World::perceive`]);
-    /// the player's where it happens.
+    /// the player's where it happens. In deep water the player's light goes out, as on a dive
+    /// (a burst's fall comes by no step, so [`World::dive_in`] never sees it).
     pub(super) fn fall_in(&mut self, id: ActorId, at: Pos, events: &mut Vec<Event>) {
         let water = self.state.current().water_at(&self.content, at);
         let proof = (self.state.actors.get(&id))
@@ -585,6 +586,9 @@ impl World {
         let taken = self.resisted(id, crate::damage::Damage::new(damage, kind));
         self.hurt(id, taken, Harm::Spared, events);
         self.quench(id, events);
+        if id == self.state.player {
+            self.douse_afloat();
+        }
         events.push(Event::FellThroughIce { actor: id, at });
     }
 

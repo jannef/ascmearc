@@ -1,8 +1,8 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The growth probes (#3358): how a fighter's, a thief's, and a caster's skills grow from level 1
-//! to 45 by the rules of marks and rolls, on a model of play (no run is played: core's own
+//! The growth probes (#3358): how a fighter's, a thief's, and a caster's skills, and a caster's
+//! spell (#3359), grow from level 1 to 45 by the rules of marks and rolls, on a model of play (no run is played: core's own
 //! pieces are driven, `skill_roll`, `Trained::grow`, `MarkRules::earned`, the weapon `worth`).
 //!
 //! The model, per level L, against opponents of level L: `32 × L^1.33` blows (about the melee
@@ -14,9 +14,12 @@
 //! | fighter | human warrior | long blades (every blow), sword and board (every blow) |
 //! | thief | human thief | stealth (a sneak a blow), daggers (a blow every other) |
 //! | caster | human wizard | spellcraft (a cast every fifth blow), sniper (a ray every tenth) |
+//! | mage | human wizard | spellcraft (a cast every fifth blow), magic missile (the same casts) |
 //!
 //! A regular skill's use earns a mark with its rule's chance (`mark` in `data/skills/`; the race's
-//! marks percent left out); a weapon skill's, its earned marks counted at its `worth`. At each
+//! marks percent left out); a weapon skill's, its earned marks counted at its `worth`; a spell's
+//! cast, `cast_marks` (`data/spells.toml`). No grimoire is read: a spell grows by its casts and
+//! rolls alone (a deepening's marks and free roll come on top). At each
 //! level-up the level's rolls (`roll_count`) are spent: one on the second skill, the rest on the
 //! first. Measured: each skill's value at levels 5, 10, 25, and 45, and the mean ladder step (0
 //! the lowest, `1d2`; 8 the top, `4d5`) the first skill's spent rolls threw over levels 1 to 10,
@@ -25,9 +28,9 @@
 use super::{Probe, Unit};
 use ascmearc_core::World;
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{Content, WeaponSkillId};
+use ascmearc_core::content::{Content, SpellId, WeaponSkillId};
 use ascmearc_core::rng::Rng;
-use ascmearc_core::skills::{SkillId, Use};
+use ascmearc_core::skills::{SkillId, Trained, Use};
 use ascmearc_core::world::{SkillRef, roll_count, skill_roll};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -57,7 +60,7 @@ struct Archetype {
     skills: [Trains; 2],
 }
 
-const ARCHETYPES: [Archetype; 3] = [
+const ARCHETYPES: [Archetype; 4] = [
     Archetype {
         id: "fighter",
         character: "human,male,warrior",
@@ -103,6 +106,22 @@ const ARCHETYPES: [Archetype; 3] = [
                 id: "sniper",
                 by: None,
                 tenths: 1,
+            },
+        ],
+    },
+    Archetype {
+        id: "mage",
+        character: "human,male,wizard",
+        skills: [
+            Trains {
+                id: "spellcraft",
+                by: Some(Use::Cast),
+                tenths: 2,
+            },
+            Trains {
+                id: "magic_missile",
+                by: None,
+                tenths: 2,
             },
         ],
     },
@@ -163,6 +182,7 @@ fn run(content: &Arc<Content>, archetype: usize, seed: u64) -> Option<Rc<Run>> {
 enum Held {
     Skill(SkillId),
     Weapon(WeaponSkillId),
+    Spell(SpellId),
 }
 
 impl Held {
@@ -170,6 +190,7 @@ impl Held {
         match *self {
             Held::Skill(id) => SkillRef::Skill(id),
             Held::Weapon(id) => SkillRef::Weapon(id),
+            Held::Spell(id) => SkillRef::Spell(id),
         }
     }
 }
@@ -182,14 +203,16 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
     let player = super::rig::actor(&world, world.player_id())?;
     let table = content.weapon_skills();
     let marks = table.marks()?;
+    let cast_marks = content.spell_rules().map_or(0, |r| r.cast_marks);
     let held = arch.skills.map(|s| match content.skill_id(s.id) {
         Some(id) => Some(Held::Skill(id)),
-        None => table.id(s.id).map(Held::Weapon),
+        None => (table.id(s.id).map(Held::Weapon)).or(content.spell_id(s.id).map(Held::Spell)),
     });
     let held = [held[0]?, held[1]?];
     let mut trained = held.map(|h| match h {
         Held::Skill(id) => player.skills.get(id).unwrap_or_default(),
         Held::Weapon(id) => player.weapon_skills.get(id),
+        Held::Spell(id) => (player.spells.get(&id).copied()).unwrap_or(Trained::at(10)),
     });
     let rolls = roll_count(content, player, Some(character)).total();
     let mut rng = Rng::stream(seed, "balance/growth");
@@ -224,6 +247,7 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
                         }
                         t.add_marks(got);
                     }
+                    (Held::Spell(_), _) => t.add_marks(u32::from(cast_marks)),
                     (Held::Skill(_), None) => return None,
                 }
             }
@@ -239,7 +263,7 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
             }
             let rolled = roll.dice().roll(&mut rng);
             let gain = match held[s] {
-                Held::Skill(_) => &content.skill_rolls().gain,
+                Held::Skill(_) | Held::Spell(_) => &content.skill_rolls().gain,
                 Held::Weapon(_) => table.gain(),
             };
             t.grow(rolled, gain, content.skill_rolls());

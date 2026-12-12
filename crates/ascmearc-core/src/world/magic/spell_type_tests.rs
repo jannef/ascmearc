@@ -48,7 +48,9 @@ pub(in crate::world) fn start(content: Arc<Content>, seed: u64) -> World {
         .into_iter()
         .chain(["magic_missile", "blight", "grave_breath"])
     {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }

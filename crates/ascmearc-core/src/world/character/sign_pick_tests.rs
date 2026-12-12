@@ -101,8 +101,7 @@ fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -388,15 +387,15 @@ fn tentacles_strike_harder_with_the_off_hand() {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.equipment = Default::default();
-    me.inventory.clear();
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.set_stacks(Vec::new(), &content);
     for name in ["long_sword", "dagger"] {
         let object = content.object_id(name).expect(name);
         me.inventory.push(crate::object::Stack::new(object, 1));
         let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, &me.equipment, object).expect("a slot");
+        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a slot");
         let slots = equipment::slots_taken(&content, object, slot);
-        me.equipment.put(&slots, item);
+        me.inventory.put_on(&slots, item, &content);
     }
     let (_, plain) = w
         .state

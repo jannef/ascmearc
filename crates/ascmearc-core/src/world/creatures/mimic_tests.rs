@@ -232,7 +232,9 @@ fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
 fn a_blow_or_harm_reveals_it() {
     // A missile stops at it.
     let mut w = world("mimics");
-    w.player_mut().inventory.clear();
+    w.player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     let dagger = w.content().object_id("dagger").expect("dagger");
     w.player_mut()
         .inventory

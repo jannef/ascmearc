@@ -163,7 +163,7 @@ pub struct EmitterRow {
     /// [`emitter_flags`].
     pub flags: u32,
     /// A field: columns, rows, and the range of the cell's field light it spawns in
-    /// ([`LightGrid::flags`](super::LightGrid::flags)). Any other emitter: its source's last move (where it came from, and when the slide began and ended).
+    /// ([`Light::flags`](super::Light::flags)). Any other emitter: its source's last move (where it came from, and when the slide began and ended).
     pub field: [f32; 4],
 }
 

@@ -479,11 +479,15 @@ fn carrying_rotten_bread() -> World {
     let (mut w, _) = carrying();
     let bread = object(&w, "bread");
     let made = GameTime::from_seconds(w.time().seconds() - KEEPS * 3600);
-    for stack in &mut w.player_mut().inventory {
-        if stack.object == bread {
-            stack.set_died(Some(made));
-        }
-    }
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |pack| {
+            for stack in pack {
+                if stack.object == bread {
+                    stack.set_died(Some(made));
+                }
+            }
+        });
     w.perceive(&mut Vec::new());
     w
 }
@@ -611,9 +615,7 @@ fn rotten_food_taken_in_a_shop_is_owed_nothing() {
 fn carried_in_the_store(rotten: bool) -> (World, usize) {
     let (mut w, meat) = in_the_store(rotten);
     w.state.current_mut().set_pile(MEAT_AT, Vec::new());
-    let pack = &mut w.player_mut().inventory;
-    pack.push(meat);
-    let at = pack.len() - 1;
+    let at = w.player_mut().inventory.push(meat);
     w.perceive(&mut Vec::new());
     (w, at)
 }

@@ -240,6 +240,17 @@ fn wading_deep_water_trains_strength_but_not_walking_its_ice() {
 }
 
 #[test]
+fn swimming_deep_water_trains_no_wading() {
+    // A stroke is Swim's to train (`swim.rs`), frozen over or not.
+    let mut w = yard();
+    let deep = SURE.terrain_id("deep_water").expect("deep water");
+    let got = earned(&mut w, |w| {
+        w.train_wade(deep, crate::world::levels::ice::Footing::Plain)
+    });
+    assert_eq!(got[Stat::Strength], 0);
+}
+
+#[test]
 fn hauling_a_heavy_stack_trains_strength_once() {
     let mut w = yard();
     let rock = |n| Stack::new(SURE.object_id("dagger").expect("a dagger"), n);
@@ -304,9 +315,12 @@ fn a_weapon_ability_paid_in_stamina_trains_toughness() {
     let me = w.player_mut();
     me.inventory.push(Stack::new(spear, 1));
     let item = me.inventory.len() - 1;
-    let slot = crate::equipment::free_slot(&content, &me.equipment, spear).expect("a free slot");
-    me.equipment
-        .put(&crate::equipment::slots_taken(&content, spear, slot), item);
+    let slot = crate::equipment::free_slot(&content, me.equipment(), spear).expect("a free slot");
+    me.inventory.put_on(
+        &crate::equipment::slots_taken(&content, spear, slot),
+        item,
+        &content,
+    );
     let table = content.weapon_skills();
     let spears = table.id("spears").expect("spears");
     w.player_mut().weapon_skills = crate::weapon_skills::WeaponSkills::from_values([(spears, 90)]);

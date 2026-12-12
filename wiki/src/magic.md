@@ -14,7 +14,7 @@ More about magic:
 
 - [How spells work](spellcasting.md): shapes, targeting, spell types, zones, and how a spell grows
   with your stats.
-- [Learning spells](learning-spells.md): grimoires, the study check, and a spell's ranks.
+- [Learning spells](learning-spells.md): grimoires, the study check, and how well you know a spell.
 - [Schools and caster styles](schools.md): the eight schools of magic, the Magic page, and the
   styles you cast in.
 - [Miscasts](miscasts.md): what can go wrong when you cast, and the miscast table.
@@ -120,7 +120,7 @@ cone), [Mend](#spell-mend) 3 (a touch). Anyone trained in
 [Decipher script](skills.md#skill-decipher-script) can learn one: with no bonus at all, the check against difficulty 8 is made 123 times in 144.
 
 What a spell does comes from its own roll and ladders (the list above) and its
-[rank](learning-spells.md#spell-ranks), whatever its difficulty.
+[value](learning-spells.md#how-well-you-know-a-spell), whatever its difficulty.
 
 ## What a spell costs
 
@@ -134,15 +134,15 @@ A spell's mana cost is worked out in steps:
 3. For a spell with a gesture, add your armour's
    [hindrance](spellcasting.md#armour-and-gestures) as a percent.
 4. Round to the nearest point, once, and never below 1.
-5. Apply your talents and the spell's [rank](learning-spells.md#spell-ranks), their percents added together,
+5. Apply your talents and your [value](learning-spells.md#how-well-you-know-a-spell) in the spell, their percents added together,
    rounding down and never below 1:
    *[School focus](talents-mind.md#talent-school-focus)* takes 10 % off the spells of its school or
-   element, while *[Brimming](talents-mind.md#talent-brimming)* adds 10 %; a rank takes off what the
+   element, while *[Brimming](talents-mind.md#talent-brimming)* adds 10 %; the value takes off what the
    spell's own table says.
 6. Last, *[Frugal caster](talents-mind.md#talent-frugal-caster)* takes a fifth off, and
    [magic items](magic-items.md) *of Thrift* their percent with it (see [Mana](mana.md)).
 7. All the talents and items together never take off more than half of what the spell would
-   cost with its rank alone (steps 1 to 4, then the rank's percent), rounded to the nearest.
+   cost with its value alone (steps 1 to 4, then the value's percent), rounded to the nearest.
    Once the cuts reach half, more of them save no more mana, unless Brimming has raised the
    price first.
 

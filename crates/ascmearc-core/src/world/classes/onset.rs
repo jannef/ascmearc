@@ -33,10 +33,12 @@ pub(crate) struct Onset {
 impl Actor {
     /// The onset of a unique it wears, if any (module docs).
     pub(crate) fn onset(&self, content: &Content) -> Option<Onset> {
-        crate::magic::worn_powers(&self.inventory, &self.equipment, content).find_map(|p| match p {
-            &Power::Onset { knockback, noise } => Some(Onset { knockback, noise }),
-            _ => None,
-        })
+        crate::magic::worn_powers(&self.inventory, self.equipment(), content).find_map(
+            |p| match p {
+                &Power::Onset { knockback, noise } => Some(Onset { knockback, noise }),
+                _ => None,
+            },
+        )
     }
 }
 

@@ -198,14 +198,9 @@ impl World {
     /// The turns are done: the food, the check, the mark, and what comes of it (module docs).
     fn tame_check(&mut self, beast: ActorId) {
         let who = self.beast_phrase(beast);
+        let content = self.content.clone();
         let fed = self.first_food().is_some_and(|i| {
-            let player = self.player_mut();
-            if player.inventory[i].count > 1 {
-                player.inventory[i].count -= 1;
-            } else {
-                player.inventory.remove(i);
-                (player.equipment).after_removal(&crate::Positions::of([i]));
-            }
+            self.player_mut().inventory.spend(i, 1, &content);
             true
         });
         let (modifier, difficulty) = self.tame_odds(beast, fed);

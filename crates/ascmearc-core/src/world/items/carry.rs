@@ -67,7 +67,7 @@ impl World {
         }
         let inventory = self.state.inventory_mut();
         let places: Vec<usize> = (chosen.iter())
-            .map(|i| object::add_to_inventory_at(inventory, pile[i].clone(), &content))
+            .map(|i| inventory.add(pile[i].clone(), &content))
             .collect();
         let (got, left) = split(&pile, &chosen);
         self.state.current_mut().set_pile(here, left);
@@ -128,10 +128,9 @@ impl World {
         // Priced at the load the player has as they begin.
         let spent = self.price_for(&kinds);
         let (dropped, kept) = split(&inventory, &chosen);
-        *self.state.inventory_mut() = kept;
-        self.player_mut().equipment.after_removal(&chosen);
-        let here = self.player_pos();
         let content = self.content.clone();
+        self.state.inventory_mut().keep(kept, &chosen, &content);
+        let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();
         object::add_to_pile(&mut pile, &dropped, &content);

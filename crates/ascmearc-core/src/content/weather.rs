@@ -79,6 +79,9 @@ struct MonthSpec {
     rain: u8,
     heavy_rain: u8,
     temperature: i8,
+    /// The month's own clear-day swing, in °C (default the file's `swing`).
+    #[serde(default)]
+    swing: Option<u8>,
 }
 
 #[derive(Deserialize)]
@@ -102,8 +105,8 @@ pub struct Climate {
     months: [[u8; 4]; MONTHS_PER_YEAR as usize],
     /// Per month (calendar order), its mean temperature in °C.
     temperatures: [i8; MONTHS_PER_YEAR as usize],
-    /// The day's swing of temperature under a clear sky, in °C.
-    swing: u8,
+    /// Per month (calendar order), the day's swing of temperature under a clear sky, in °C.
+    swings: [u8; MONTHS_PER_YEAR as usize],
     /// In [`Weather::ALL`] order.
     defs: [WeatherDef; 4],
 }
@@ -114,7 +117,7 @@ impl Default for Climate {
         Self {
             months: [[100, 0, 0, 0]; MONTHS_PER_YEAR as usize],
             temperatures: [MILD; MONTHS_PER_YEAR as usize],
-            swing: MILD_SWING,
+            swings: [MILD_SWING; MONTHS_PER_YEAR as usize],
             defs: [
                 WeatherDef::CLEAR,
                 WeatherDef::CLEAR,
@@ -137,8 +140,10 @@ impl Climate {
         }
         let mut months = [[0; 4]; MONTHS_PER_YEAR as usize];
         let mut temperatures = [0; MONTHS_PER_YEAR as usize];
+        let mut swings = [0; MONTHS_PER_YEAR as usize];
         for (i, m) in parsed.month.iter().enumerate() {
             temperatures[i] = m.temperature;
+            swings[i] = m.swing.unwrap_or(parsed.swing);
             let chances = [m.clear, m.overcast, m.rain, m.heavy_rain];
             let sum: u32 = chances.iter().map(|&c| u32::from(c)).sum();
             if sum != 100 {
@@ -160,7 +165,7 @@ impl Climate {
         Ok(Self {
             months,
             temperatures,
-            swing: parsed.swing,
+            swings,
             defs: [
                 WeatherDef::CLEAR,
                 parsed.overcast,
@@ -186,10 +191,10 @@ impl Climate {
         self.temperatures[month % self.temperatures.len()]
     }
 
-    /// The day's swing of temperature under a clear sky, in °C: from the coldest hour, before
-    /// dawn, to the warmest, in the afternoon.
-    pub fn swing(&self) -> u8 {
-        self.swing
+    /// The day's swing of temperature under a clear sky in the month with index `month` (0 to
+    /// 11), in °C: from the coldest hour, before dawn, to the warmest, in the afternoon.
+    pub fn swing(&self, month: usize) -> u8 {
+        self.swings[month % self.swings.len()]
     }
 }
 
@@ -261,7 +266,7 @@ mod tests {
         assert_eq!(Climate::default().chances(5), [100, 0, 0, 0]);
         // Temperature: the months' means, the clear sky's swing, and what each weather keeps of
         // it and how much it cools the air.
-        assert_eq!((climate.temperature(11), climate.swing()), (-4, 10));
+        assert_eq!((climate.temperature(11), climate.swing(11)), (-4, 10));
         assert_eq!((rain.swing, rain.chill), (100, 0));
         assert_eq!(climate.def(Weather::Overcast).swing, 50);
         assert_eq!(climate.def(Weather::HeavyRain).chill, 3);

@@ -37,7 +37,7 @@ fn ranger(survival: u16, bow: bool) -> World {
         let item = me.inventory.len() - 1;
         let slot = content.slot_id("missile_weapon").expect("slot");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.equipment.put(&taken, item);
+        me.inventory.put_on(&taken, item, &content);
     }
     w
 }

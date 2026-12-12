@@ -18,7 +18,6 @@ use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::color::LinearRgba;
 use crate::render::glow::{GlowInstance, Glows};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::VisualLight;
 use crate::render::post::emissive;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
@@ -50,7 +49,7 @@ pub(super) fn emit(
     visual: &VisualTime,
     effects: &Effects,
     settings: &Tracked<Settings>,
-    light: &VisualLight,
+    keep: f32,
     (font, atlas): (&Font, &GlyphAtlas),
     out: &mut Glows,
     colors: &mut SchoolColors,
@@ -137,7 +136,7 @@ pub(super) fn emit(
             center: grid.to_screen(at) + ink.center(),
             color,
             own: false,
-            keep: light.keep(),
+            keep,
             cell: grid.to_console(pos),
             glyph: drawn,
             seed: id.0,
