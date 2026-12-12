@@ -28,7 +28,7 @@ impl Actor {
     /// holds the pool (at any value, nought too).
     pub(crate) fn oath_pays(&self, content: &Content, cost: ResourceCost) -> bool {
         self.oath(content).is_some_and(|(r, _)| r == cost.resource)
-            && self.resources.get(cost.resource).is_some()
+            && self.rare().resources.get(cost.resource).is_some()
     }
 }
 
@@ -37,7 +37,11 @@ impl World {
     /// the rest once the ability is done (0 when they hold enough, or have no Oath for it).
     pub(in crate::world) fn oath_short(&self, cost: ResourceCost) -> (u16, i32) {
         let me = self.state.player();
-        let held = me.resources.get(cost.resource).map_or(0, |p| p.value);
+        let held = me
+            .rare()
+            .resources
+            .get(cost.resource)
+            .map_or(0, |p| p.value);
         let oath = me.oath(&self.content).filter(|&(r, _)| r == cost.resource);
         match oath {
             Some((_, hp)) if held < cost.amount => {

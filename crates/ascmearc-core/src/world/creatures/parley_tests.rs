@@ -77,7 +77,7 @@ fn creature(w: &World, id: &str, y: i32) -> ActorId {
 }
 
 fn truce(w: &World, id: ActorId) -> Option<Truce> {
-    w.state.actors[&id].truce
+    w.state.actors[&id].rare().truce
 }
 
 #[test]
@@ -179,8 +179,14 @@ fn a_blow_a_spell_or_a_theft_of_the_players_side_breaks_it_for_good() {
     wear(&mut w);
     let kobold = creature(&w, "kobold", 1);
     let player = w.state.player;
-    let hold =
-        |w: &mut World| w.state.actors.get_mut(&kobold).expect("kobold").truce = Some(Truce::Holds);
+    let hold = |w: &mut World| {
+        w.state
+            .actors
+            .get_mut(&kobold)
+            .expect("kobold")
+            .rare_mut()
+            .truce = Some(Truce::Holds)
+    };
     // A creature's blow breaks nothing.
     hold(&mut w);
     let cambion = creature(&w, "cambion", 1);
@@ -225,7 +231,12 @@ fn a_struck_creature_that_held_its_hand_turns_hostile_in_play() {
     let mut w = world(1);
     wear(&mut w);
     let kobold = creature(&w, "kobold", 1);
-    w.state.actors.get_mut(&kobold).expect("kobold").truce = Some(Truce::Holds);
+    w.state
+        .actors
+        .get_mut(&kobold)
+        .expect("kobold")
+        .rare_mut()
+        .truce = Some(Truce::Holds);
     let player = w.state.player;
     let beside = w.player_pos().step(crate::geom::Dir::E);
     w.state.actors.get_mut(&kobold).expect("kobold").pos = beside;
@@ -270,12 +281,12 @@ fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
 #[test]
 fn peace_made_is_a_little_good() {
     let mut w = world(1);
-    w.player_mut().alignment = Some(crate::alignment::Score::new(0));
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(0));
     w.player_did(crate::world::character::alignment::Deed::MadePeace);
     let made = w.content().alignment().expect("rules").shift.make_peace;
     assert!(made > 0);
     assert_eq!(
-        w.state.player().alignment,
+        w.state.player().rare().alignment,
         Some(crate::alignment::Score::new(made))
     );
 }

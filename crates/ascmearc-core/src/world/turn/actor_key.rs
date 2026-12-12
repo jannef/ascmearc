@@ -237,11 +237,11 @@ mod tests {
     }
 
     /// An actor keeps its level, key, npc id, and home as ids, with no text of its own
-    /// (#3271): 40 bytes smaller than with the four as `String`s (1,016 bytes), and 16 back for
-    /// the moment it froze (`frozen_at`, #3303: a rare field, for #3271's cold block).
+    /// (#3271): 40 bytes smaller than with the four as `String`s (1,016 bytes); with the rare
+    /// fields in their block (`actor_rare.rs`), 360 bytes, the moment it froze included.
     #[test]
     fn an_actor_keeps_its_ids_in_pointers() {
         assert!(std::mem::size_of::<ActorKey>() <= 32);
-        assert!(std::mem::size_of::<crate::world::Actor>() <= 976 + 16);
+        assert!(std::mem::size_of::<crate::world::Actor>() <= 416);
     }
 }

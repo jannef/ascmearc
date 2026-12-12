@@ -60,7 +60,7 @@ fn give(w: &mut World, id: &str) {
     let turn = w.turn();
     w.apply(&crate::action::Action::Profane(id.into()));
     assert_eq!(w.turn(), turn, "a dev action takes no time");
-    assert!(w.state.player().talents.has(id), "{id} held");
+    assert!(w.state.player().rare().talents.has(id), "{id} held");
 }
 
 fn said(w: &World, line: &str) -> bool {
@@ -290,7 +290,10 @@ fn deep_eyed_gives_a_human_the_darkvision_eyes() {
         &w,
         "The thin dark you saw through closes over, and opens wider."
     ));
-    assert!(!w.state.player().talents.has("barrow_eyed"), "replaced");
+    assert!(
+        !w.state.player().rare().talents.has("barrow_eyed"),
+        "replaced"
+    );
     let profile = w.content.vision("darkvision").expect("darkvision");
     assert_eq!(w.eyes().id, "darkvision");
     assert_eq!(w.eyes().threshold, profile.threshold);

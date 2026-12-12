@@ -17,7 +17,7 @@ fn world_of(who: &str) -> World {
     let spec: CharacterSpec = who.parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    w.player_mut().alignment = Some(Score::new(0));
+    w.player_mut().rare_mut().alignment = Some(Score::new(0));
     // Everyone starts faithless (#2810): of the faith of their people, as if taken up.
     let race = w
         .state
@@ -28,7 +28,7 @@ fn world_of(who: &str) -> World {
         .race
         .clone();
     let own = w.content().race(&race).and_then(|r| r.faith);
-    w.player_mut().faith = own;
+    w.player_mut().rare_mut().faith = own;
     w
 }
 
@@ -39,7 +39,7 @@ fn faith(w: &World, id: &str) -> FaithId {
 /// The player turned to faith `id`.
 fn profess(w: &mut World, id: &str) {
     let f = faith(w, id);
-    w.player_mut().faith = Some(f);
+    w.player_mut().rare_mut().faith = Some(f);
 }
 
 /// The player's score with faith `id`, `None` before it has an opinion.
@@ -213,7 +213,7 @@ fn the_hooks_count_their_deeds() {
     w.state
         .current_mut()
         .set_pile(here, vec![Stack::new(bread, 1)]);
-    w.player_mut().satiation = Some(crate::hunger::Satiation::new(1000));
+    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert_eq!(score(&w, "hearth"), Some(1), "{:?}", said(&w));
 }
@@ -225,7 +225,7 @@ fn the_dawn_moves_no_score() {
     let mut w = world_of("human,female,priest");
     set(&mut w, "mynster", 300);
     set(&mut w, "dark", -5);
-    w.player_mut().alignment = Some(Score::new(-800));
+    w.player_mut().rare_mut().alignment = Some(Score::new(-800));
     for _ in 0..30 {
         w.greet_dawn();
     }
@@ -261,7 +261,7 @@ fn the_dev_action_sets_the_own_faiths_score() {
     assert_eq!(score(&w, "mynster"), Some(-60));
     // Without a faith, refused.
     let mut w = world_of("human,male,warrior");
-    w.player_mut().faith = None;
+    w.player_mut().rare_mut().faith = None;
     let before = w.state.progress.piety.clone();
     run(&mut w, "piety:400");
     assert_eq!(w.state.progress.piety, before);
@@ -314,7 +314,7 @@ fn a_band_crossed_says_its_line_once() {
 #[test]
 fn prayer_hears_by_the_standing() {
     let mut w = warrior_of("mynster");
-    w.player_mut().alignment = Some(Score::new(-800));
+    w.player_mut().rare_mut().alignment = Some(Score::new(-800));
     // Wicked, but only deeds move the Light: heard.
     assert_eq!(standing(&w, "mynster"), Standing::Heard);
     set(&mut w, "mynster", -1);
@@ -338,9 +338,9 @@ fn prayer_hears_by_the_standing() {
 #[test]
 fn piety_writes_nothing_of_the_craving() {
     let mut w = world_of("ratfolk,female,thief");
-    assert_eq!(w.state.player().faith, Some(faith(&w, "never_full")));
+    assert_eq!(w.state.player().rare().faith, Some(faith(&w, "never_full")));
     let laws = serde_json::to_string(&w.state.progress.laws).unwrap();
-    let talents = w.state.player().talents.clone();
+    let talents = w.state.player().rare().talents.clone();
     let stripped = w.state.progress.stripped.clone();
     for _ in 0..50 {
         w.greet_dawn();
@@ -361,7 +361,7 @@ fn piety_writes_nothing_of_the_craving() {
         w.greet_dawn();
     }
     assert_eq!(serde_json::to_string(&w.state.progress.laws).unwrap(), laws);
-    assert_eq!(w.state.player().talents, talents);
+    assert_eq!(w.state.player().rare().talents, talents);
     assert_eq!(w.state.progress.stripped, stripped);
     assert!(
         score(&w, "never_full").is_some(),
@@ -436,7 +436,7 @@ fn anointed_after(deed: Deed) -> (i32, i32, i32) {
     profess(&mut w, "mynster");
     let percent = i32::from(w.state.player().talent_mods(w.content()).faith.piety_gain);
     let mut plain = w.clone();
-    plain.player_mut().talents.forget("anointed");
+    plain.player_mut().rare_mut().talents.forget("anointed");
     w.player_did(deed);
     plain.player_did(deed);
     let score = |w: &World| score(w, "mynster").expect("a score");

@@ -126,7 +126,7 @@ impl World {
         let Some(me) = self.state.actors.get(&target) else {
             return false;
         };
-        if me.talents.is_empty() {
+        if me.rare().talents.is_empty() {
             return false;
         }
         let Some(cost) = me.talent_mods(&self.content).martial.catch_missiles else {

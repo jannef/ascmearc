@@ -270,13 +270,13 @@ fn the_nearest_level_stands_in_when_none_has_the_dead_s() {
 #[test]
 fn old_delver_keeps_the_player_s_kills_down() {
     let mut w = world(false);
-    w.player_mut().talents.take("old_delver", None);
+    w.player_mut().rare_mut().talents.take("old_delver", None);
     let player = w.state.player;
     kill(&mut w, INSIDE, Some(player));
     assert!(w.risings().is_empty());
     // A death the player did not cause still rises.
     let mut w = world(false);
-    w.player_mut().talents.take("old_delver", None);
+    w.player_mut().rare_mut().talents.take("old_delver", None);
     kill(&mut w, INSIDE, None);
     assert_eq!(w.risings().len(), 1);
 }
@@ -334,9 +334,9 @@ fn priest(pervaded: bool) -> World {
         .piety
         .insert(mynster, crate::piety::Piety::new(0));
     let me = w.player_mut();
-    me.faith = Some(mynster);
-    me.talents.take("consecrate", None);
-    me.alignment = Some(Score::new(500));
+    me.rare_mut().faith = Some(mynster);
+    me.rare_mut().talents.take("consecrate", None);
+    me.rare_mut().alignment = Some(Score::new(500));
     me.mana_base = 40;
     me.mana = 40;
     w
@@ -347,7 +347,7 @@ fn consecrate_lifts_a_cursed_room_for_good() {
     let mut w = priest(false);
     run(&mut w, "move:E*10");
     assert_eq!(w.state.player().pos, Pos::new(11, 1));
-    let alignment = w.state.player().alignment;
+    let alignment = w.state.player().rare().alignment;
     let mana = w.state.player().mana;
     let start = w.state.time;
     // A corpse that would rise.
@@ -372,7 +372,7 @@ fn consecrate_lifts_a_cursed_room_for_good() {
     assert!(w.state.current().rooms.is_empty(), "a plain room");
     assert!(w.risings().is_empty(), "nothing rises there now");
     assert_eq!(w.state.player().mana, mana - 15);
-    assert!(w.state.player().alignment > alignment, "a good deed");
+    assert!(w.state.player().rare().alignment > alignment, "a good deed");
     run(&mut w, "rest:3m");
     assert!(at(&w, INSIDE).is_none());
     // Now there is nothing to consecrate: refused, no time.

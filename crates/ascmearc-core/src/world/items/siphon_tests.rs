@@ -111,7 +111,7 @@ fn put(w: &mut World, id: ActorId, dx: i32) {
 
 fn stamina(w: &World) -> u16 {
     let id = w.content().resource_id("stamina").expect("stamina");
-    (w.state.player().resources.get(id)).map_or(0, |p| p.value)
+    (w.state.player().rare().resources.get(id)).map_or(0, |p| p.value)
 }
 
 /// The player does `action` at `target`, kept `dx` cells east, with no mana, no stamina, and
@@ -123,7 +123,7 @@ fn kill(w: &mut World, target: ActorId, dx: i32, action: &str) -> (i32, u16) {
     let max = w.state.player().max_hp(w.content());
     let me = w.player_mut();
     (me.hp, me.mana, me.mana_regen) = (max, 0, 0);
-    me.resources.set(stamina_id, 0);
+    me.rare_mut().resources.set(stamina_id, 0);
     let act = |w: &mut World| {
         for a in &actions {
             w.apply(a);
@@ -245,7 +245,7 @@ fn never_past_the_maximum() {
     let id = w.content().resource_id("stamina").expect("stamina");
     let level = w.player_level();
     let full = (w.state.player()).resource_max(w.content(), id, level);
-    w.player_mut().resources.set(id, full - 1);
+    w.player_mut().rare_mut().resources.set(id, full - 1);
     let target = foe(&mut w, 1);
     w.siphon(player, (target, w.state.actors[&target].pos));
     assert_eq!(stamina(&w), full);
@@ -326,10 +326,10 @@ fn one_without_the_pool_or_the_gear_gets_nothing() {
     let player = w.player_id();
     amulet(&mut w, player, Some(("fixture_of_the_hunt", 2)));
     let id = w.content().resource_id("stamina").expect("stamina");
-    w.player_mut().resources = Default::default();
+    w.player_mut().rare_mut().resources = Default::default();
     let target = foe(&mut w, 1);
     w.siphon(player, (target, w.state.actors[&target].pos));
-    assert!(w.state.player().resources.get(id).is_none());
+    assert!(w.state.player().rare().resources.get(id).is_none());
     // Nothing worn: the kill changes nothing at all.
     let mut w = world();
     w.player_mut().mana = 0;

@@ -63,7 +63,7 @@ fn stunning_strike_comes_at_level_twelve_in_place_of_deflect_missiles() {
     // Had, with no foe beside to strike (#1327).
     let none = Unavailable::NoTarget(crate::beside::Target::Foe);
     assert_eq!(own(&w), Some(Some(none)));
-    let talents = &w.state.player().talents;
+    let talents = &w.state.player().rare().talents;
     assert!(talents.has("stunning_strike"));
     // Dodge missiles (`deflect_missiles`) left the table (a Finesse pick now); a bonus pick may still take it.
     assert!(w.content().classes().iter().all(|c| {
@@ -159,6 +159,7 @@ fn stunned_is_flat_footed_by_the_field() {
         .actors
         .get_mut(&kobold)
         .expect("kobold")
+        .rare_mut()
         .free_blows
         .riposte = true;
     let struck = Target::bare(Defence::from_bonuses([

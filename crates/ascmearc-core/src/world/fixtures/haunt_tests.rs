@@ -194,9 +194,9 @@ fn consecrate_lifts_the_haunting() {
     let mut w = world();
     let mynster = w.content.faiths().id("mynster").expect("a faith");
     let me = w.player_mut();
-    me.faith = Some(mynster);
-    me.talents.take("consecrate", None);
-    me.alignment = Some(crate::alignment::Score::new(500));
+    me.rare_mut().faith = Some(mynster);
+    me.rare_mut().talents.take("consecrate", None);
+    me.rare_mut().alignment = Some(crate::alignment::Score::new(500));
     me.mana_base = 40;
     me.mana = 40;
     stand(&mut w, INSIDE);

@@ -12,10 +12,10 @@ use crate::frontend::{
 };
 
 const SIZE: [u32; 2] = [4, 4];
-const RED: [u8; 4] = [255, 0, 0, 255];
+pub(super) const RED: [u8; 4] = [255, 0, 0, 255];
 const GREEN: [u8; 4] = [0, 255, 0, 255];
-const BLACK: [u8; 4] = [0, 0, 0, 255];
-const WHITE: [u8; 4] = [255, 255, 255, 255];
+pub(super) const BLACK: [u8; 4] = [0, 0, 0, 255];
+pub(super) const WHITE: [u8; 4] = [255, 255, 255, 255];
 
 /// The device the crate's GPU tests share, this test's alone until it is dropped.
 fn gpu() -> Option<SharedGpu> {
@@ -74,7 +74,7 @@ pub(crate) fn frame() -> Frame {
 }
 
 /// A free glyph of solid ink over the cell whose top-left corner is `at`.
-fn glyph(at: [f32; 2], color: [f32; 4]) -> Vec<GlyphInstance> {
+pub(super) fn glyph(at: [f32; 2], color: [f32; 4]) -> Vec<GlyphInstance> {
     vec![GlyphInstance {
         min: at,
         max: [at[0] + 2.0, at[1] + 2.0],
@@ -86,7 +86,7 @@ fn glyph(at: [f32; 2], color: [f32; 4]) -> Vec<GlyphInstance> {
 }
 
 /// Takes the frames in order and draws the last: the picture's pixels, row by row.
-fn picture(gpu: &Gpu, frames: &[Frame]) -> Vec<[u8; 4]> {
+pub(super) fn picture(gpu: &Gpu, frames: &[Frame]) -> Vec<[u8; 4]> {
     let mut renderer = Renderer::new(gpu, OFFSCREEN_FORMAT);
     for frame in frames {
         renderer.take(&mut frame.clone());
@@ -107,7 +107,7 @@ fn drawn(gpu: &Gpu, renderer: &mut Renderer, size: [u32; 2]) -> Vec<[u8; 4]> {
 }
 
 /// The pixel at (x, y), y down.
-fn at(picture: &[[u8; 4]], x: usize, y: usize) -> [u8; 4] {
+pub(super) fn at(picture: &[[u8; 4]], x: usize, y: usize) -> [u8; 4] {
     picture[y * SIZE[0] as usize + x]
 }
 

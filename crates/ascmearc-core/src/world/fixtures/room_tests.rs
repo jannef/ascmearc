@@ -617,10 +617,10 @@ fn old_hand_quickens_a_room_s_quickening_half_again() {
     let mut w = hall("sanctuary");
     let player = w.state.player().clone();
     assert_eq!(w.room_pace(&player, 300), 300);
-    w.player_mut().talents.take("old_delver", None);
+    w.player_mut().rare_mut().talents.take("old_delver", None);
     let player = w.state.player().clone();
     assert_eq!(w.room_pace(&player, 300), 300, "not with Old delver alone");
-    w.player_mut().talents.take("old_hand", None);
+    w.player_mut().rare_mut().talents.take("old_hand", None);
     let player = w.state.player().clone();
     assert_eq!(
         w.room_pace(&player, 300),

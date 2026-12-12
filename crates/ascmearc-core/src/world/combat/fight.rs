@@ -394,8 +394,8 @@ fn object_phrase(def: &ObjectDef) -> Phrase {
 /// a summoned ally, or one risen from a corpse, berserk too (`corpse_spell.rs`). Such a thief
 /// never steals (`snatch.rs`), or what it took would go with it.
 pub(in crate::world) fn leaves_nothing(actor: &Actor) -> bool {
-    actor.risen.is_some()
-        || (actor.ally.as_ref())
+    actor.rare().risen.is_some()
+        || (actor.rare().ally.as_ref())
             .is_some_and(|a| matches!(a.source, crate::world::AllySource::Summoned { .. }))
 }
 
@@ -1046,7 +1046,7 @@ impl World {
         let level = self.level_of(target);
         // A talent may roll a fumble again (a birth sign's Winner's luck).
         let lucky = (self.state.actors.get(&attacker)).is_some_and(|a| {
-            !a.talents.is_empty() && a.talent_mods(&self.content).offence.reroll_fumble
+            !a.rare().talents.is_empty() && a.talent_mods(&self.content).offence.reroll_fumble
         });
         // What a hit causes besides its damage (a unique weapon's Inflict power).
         let made = profile.as_ref().map_or_else(Vec::new, |p| p.on_hit.clone());
@@ -1459,7 +1459,7 @@ impl World {
                 let (percent, counts) = self.offspring_share(id, percent);
                 self.earn_kill_at(creature, percent);
                 // One that followed the player counts where it came from (`stair_followers.rs`).
-                let home = self.actor_or_fallen(id).and_then(|a| a.home);
+                let home = self.actor_or_fallen(id).and_then(|a| a.rare().home);
                 // Else in the place of the cell it died on (`LevelState::record_at`).
                 let level = home.map_or_else(|| self.place_at(at).to_owned(), String::from);
                 if counts {

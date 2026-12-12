@@ -116,7 +116,10 @@ fn twenty_quests_make_the_town_s_services_free() {
     beside(&mut w, HILD);
     // Caught and incubating: a cure ends it as well, without days of rest to make it show.
     act(&mut w, "infect:the_shakes ask:E:cure");
-    assert!(w.state().player().diseases.iter().next().is_none(), "cured");
+    assert!(
+        w.state().player().rare().diseases.iter().next().is_none(),
+        "cured"
+    );
     assert_eq!(gold(&w), before, "nothing paid");
     assert!(!texts(&w).iter().any(|m| m.starts_with("You pay")));
 }

@@ -548,7 +548,7 @@ fn a_talent_makes_a_quest_pay_more_gold() {
     );
     let content = Content::load(&files).expect("test content is valid");
     let mut w = World::new(Arc::new(content), "yard", None).expect("world");
-    w.player_mut().talents.take("patron", None);
+    w.player_mut().rare_mut().talents.take("patron", None);
     take(&mut w, Dir::W, "pups");
     kill(&mut w, "pup", 2);
     let xp = w.player_xp();

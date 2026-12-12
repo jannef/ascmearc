@@ -242,6 +242,7 @@ fn world(map: &str) -> World {
 fn refill(w: &mut World) {
     let stamina = w.content().resource_id(STAMINA).expect("stamina");
     w.player_mut()
+        .rare_mut()
         .resources
         .get_mut(stamina)
         .expect("the pool")
@@ -293,7 +294,12 @@ fn lost_hp(w: &World, id: ActorId) -> i32 {
 
 fn stamina(w: &World) -> u16 {
     let id = w.content().resource_id(STAMINA).expect("stamina");
-    w.state.player().resources.get(id).map_or(0, |p| p.value)
+    w.state
+        .player()
+        .rare()
+        .resources
+        .get(id)
+        .map_or(0, |p| p.value)
 }
 
 fn use_(w: &mut World, text: &str) -> Outcome {
@@ -637,7 +643,7 @@ fn kick_post(w: &mut World) -> i32 {
 
 fn breaker(map: &str) -> World {
     let mut w = world(map);
-    w.player_mut().talents.take("breaker", None);
+    w.player_mut().rare_mut().talents.take("breaker", None);
     w
 }
 
@@ -649,7 +655,11 @@ fn breakers_kick_drives_a_foe_back_where_the_cell_is_free() {
 #[test]
 fn mighty_kick_alone_drives_nobody_back() {
     let mut plain = world(OPEN);
-    plain.player_mut().talents.take("mighty_kick", None);
+    plain
+        .player_mut()
+        .rare_mut()
+        .talents
+        .take("mighty_kick", None);
     assert_eq!(kick_post(&mut plain), 2);
 }
 
@@ -827,7 +837,11 @@ fn a_short_pool_and_the_wrong_grip_grey_the_row_and_refuse() {
     };
     assert_eq!(row(&w).unavailable, None);
     let stamina_id = content.resource_id(STAMINA).unwrap();
-    w.player_mut().resources.get_mut(stamina_id).unwrap().value = 2;
+    w.player_mut()
+        .rare_held_mut()
+        .and_then(|r| r.resources.get_mut(stamina_id))
+        .unwrap()
+        .value = 2;
     assert_eq!(row(&w).unavailable, Some(Unavailable::Short(stamina_id)));
     assert_eq!(
         crate::test_support::english_of(&content, &Unavailable::Short(stamina_id).reason(&content)),
@@ -866,7 +880,10 @@ fn practised_technique_cuts_the_time() {
     values(&mut w, &[("spears", 90)]);
     let lunge = w.content().weapon_ability_id("lunge").unwrap();
     let base = blow_price(&w);
-    w.player_mut().talents.take("practised_technique", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("practised_technique", None);
     assert_eq!(w.active_price(lunge, base), base * 3 / 4);
 }
 
@@ -875,7 +892,10 @@ fn armour_breaker_takes_two_off_sunder() {
     let mut w = world("######\n#@.p.#\n######\n");
     let sunder = w.content().weapon_ability_id("sunder").unwrap();
     let before = w.state.player().weapon_stamina(w.content(), sunder);
-    w.player_mut().talents.take("armour_breaker", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("armour_breaker", None);
     assert_eq!(
         w.state.player().weapon_stamina(w.content(), sunder),
         before - 2

@@ -63,7 +63,7 @@ fn kobold(w: &World) -> (ActorId, Pos) {
 }
 
 fn nutrition(w: &World) -> i32 {
-    w.state.player().satiation.expect("hunger").nutrition
+    w.state.player().rare().satiation.expect("hunger").nutrition
 }
 
 fn said(w: &World, text: &str) -> bool {
@@ -72,7 +72,11 @@ fn said(w: &World, text: &str) -> bool {
 
 /// The player kills the kobold with what they wield, at `nutrition`: where it fell.
 fn kill(w: &mut World, nutrition: i32) -> Pos {
-    if let Some(fed) = w.player_mut().satiation.as_mut() {
+    if let Some(fed) = w
+        .player_mut()
+        .rare_held_mut()
+        .and_then(|r| r.satiation.as_mut())
+    {
         fed.nutrition = nutrition;
     }
     let (foe, at) = kobold(w);

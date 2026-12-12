@@ -326,7 +326,10 @@ fn a_touch_reaches_the_cell_beside_and_no_farther() {
     let mut w = touch_wizard();
     let content = w.content().clone();
     for school in ["evocation", "necromancy", "conjuration"] {
-        w.player_mut().talents.take("school_focus", Some(school));
+        w.player_mut()
+            .rare_mut()
+            .talents
+            .take("school_focus", Some(school));
     }
     values(&mut w, &[("toucher", 100), ("sniper", 100)]);
     let me = w.state.player();

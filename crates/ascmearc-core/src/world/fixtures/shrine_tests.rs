@@ -57,8 +57,8 @@ fn with_player(side: &str, faith: Option<&str>, score: i32) -> World {
     let mut w = world(side, "", "neutral");
     let faith = faith.map(|f| w.content.faiths().id(f).expect("a faith"));
     let me = w.player_mut();
-    me.faith = faith;
-    me.alignment = Some(Score::new(score));
+    me.rare_mut().faith = faith;
+    me.rare_mut().alignment = Some(Score::new(score));
     w
 }
 

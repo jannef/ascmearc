@@ -118,7 +118,7 @@ fn the_price_of_wading_falls_by_the_curve() {
 fn swim_never_goes_past_the_talents_that_spare_all_of_it() {
     for talent in ["strong_swimmer", "undertow"] {
         let mut w = world(1);
-        w.player_mut().talents.take(talent, None);
+        w.player_mut().rare_mut().talents.take(talent, None);
         assert_eq!(price(&w, "water"), 6000, "{talent}");
         for value in [0, 100, 200, 400] {
             set_swim(&mut w, Some(value));
@@ -177,7 +177,10 @@ fn wading_steps_mark_swim_one_chance_in_ten() {
     assert_eq!(w.state.training, training);
     assert_eq!(marks(&w), None);
     set_swim(&mut w, Some(10));
-    w.player_mut().talents.take("strong_swimmer", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("strong_swimmer", None);
     w.wade(water, 1);
     assert_eq!(marks(&w), Some(1));
 }
@@ -218,7 +221,7 @@ fn the_untrained_get_no_check_and_no_draw() {
 fn one_a_plunge_cannot_harm_asks_no_check() {
     let mut w = world(3);
     set_swim(&mut w, Some(100));
-    w.player_mut().talents.take("swimmer", None);
+    w.player_mut().rare_mut().talents.take("swimmer", None);
     assert!(w.player_mut().talent_mods(&CONTENT).movement.plunge_proof);
     let player = w.player_id();
     let rng = draws(&w);

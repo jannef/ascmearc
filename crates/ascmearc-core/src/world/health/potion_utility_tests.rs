@@ -35,11 +35,16 @@ fn world(pack: &str) -> World {
 }
 
 fn nutrition(w: &World) -> i32 {
-    w.state.player().satiation.expect("hungers").nutrition
+    w.state
+        .player()
+        .rare()
+        .satiation
+        .expect("hungers")
+        .nutrition
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
-    w.player_mut().satiation = Some(crate::hunger::Satiation::new(n));
+    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 #[test]
@@ -55,7 +60,7 @@ fn sustenance_feeds_a_meals_worth_never_into_bloated() {
             .iter()
             .any(|m| m == "It fills you as a good meal would.")
     );
-    assert_eq!(w.state.player().stat_marks[Stat::Toughness], 15);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Toughness], 15);
     // Near Bloated it stops below it.
     let bloated = w.content.hunger().expect("hunger").states.bloated;
     set_nutrition(&mut w, bloated - 200);
@@ -77,9 +82,9 @@ fn restoration_mends_damage_restores_drains_and_ends_stiffening() {
     let mut w = world("[\"potion_of_restoration\", \"potion_of_restoration\"]");
     let strength = w.state.player().stats.score(Stat::Strength);
     let me = w.player_mut();
-    me.damage.take(Stat::Dexterity, 3, 10);
+    me.rare_mut().damage.take(Stat::Dexterity, 3, 10);
     let lost = me.stats.drain(Stat::Strength, 2, 3);
-    me.drained[Stat::Strength] = lost;
+    me.rare_mut().drained[Stat::Strength] = lost;
     assert!(lost > 0);
     let stiffening = w.content.status_id("stiffening").expect("stiffening");
     let player = w.state.player;
@@ -89,11 +94,11 @@ fn restoration_mends_damage_restores_drains_and_ends_stiffening() {
     let out = run(&mut w, "eat:a");
     assert!(out[0].took_turn);
     let me = w.state.player();
-    assert!(!me.damage.is_damaged());
-    assert_eq!(me.drained[Stat::Strength], 0);
+    assert!(!me.rare().damage.is_damaged());
+    assert_eq!(me.rare().drained[Stat::Strength], 0);
     assert_eq!(me.stats.score(Stat::Strength), strength);
     assert!(!me.effects.has(stiffening));
-    assert_eq!(me.stat_marks[Stat::Willpower], 15);
+    assert_eq!(me.rare().stat_marks[Stat::Willpower], 15);
     let lines = said(&w);
     for line in [
         "You feel your strength return.",
@@ -123,7 +128,11 @@ fn blinking_moves_the_drinker_to_a_free_cell_without_a_draw() {
             .iter()
             .any(|m| m == "In a blink, you are elsewhere.")
     );
-    assert_eq!(w.state.player().stat_marks, Default::default(), "no marks");
+    assert_eq!(
+        w.state.player().rare().stat_marks,
+        Default::default(),
+        "no marks"
+    );
     assert_eq!(draws(&w), rng, "the blink draws nothing");
     // The same run blinks to the same cell.
     let mut again = world("[\"potion_of_blinking\"]");
@@ -173,7 +182,7 @@ fn clear_head_ends_the_clouded_mind_and_the_numbed_body() {
         assert!(!w.state.player().effects.has(status), "{id} ends");
     }
     assert!(w.state.player().effects.has(poisoned), "not a poison");
-    assert_eq!(w.state.player().stat_marks[Stat::Willpower], 15);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Willpower], 15);
 }
 
 #[test]

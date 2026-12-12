@@ -92,7 +92,7 @@ impl World {
         me.grow_mana_base(&content, mana);
         // Under a form the body stays the form's: only the self beneath it changes, and the
         // form's shift is now from the new table.
-        match &mut me.underneath {
+        match me.rare_held_mut().and_then(|r| r.underneath.as_mut()) {
             Some(under) => {
                 under.creature = own;
                 for stat in Stat::ALL {

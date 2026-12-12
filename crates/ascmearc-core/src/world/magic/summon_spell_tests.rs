@@ -125,7 +125,7 @@ fn calls(w: &World) -> Vec<&Actor> {
 
 fn take(w: &mut World, talent: &str) {
     let player = w.state.player;
-    (w.state.actors.get_mut(&player).unwrap().talents).take(talent, None);
+    (w.state.actors.get_mut(&player).unwrap().rare_mut().talents).take(talent, None);
 }
 
 #[test]
@@ -138,7 +138,7 @@ fn a_call_brings_its_count_beside_the_caster_on_their_side() {
     assert_eq!(pack.len(), 2, "{:?}", said(&w));
     let me = w.state.player().pos;
     for a in &pack {
-        let ally = a.ally.as_ref().expect("an ally");
+        let ally = a.rare().ally.as_ref().expect("an ally");
         assert_eq!(ally.source, AllySource::Summoned { spell: Some(spell) });
         assert_eq!(ally.order, Order::Follow);
         assert_eq!(ally.until, Some(time + Duration::minutes(5)));
@@ -170,7 +170,9 @@ fn past_its_most_the_oldest_gives_way_and_a_call_always_brings_one() {
     run(&mut w, "use:zz_call_rats use:zz_call_rats");
     let spell = w.content().spell_id("zz_call_rats").expect("the spell");
     let rats = (calls(&w).into_iter())
-        .filter(|a| a.ally.as_ref().unwrap().source == AllySource::Summoned { spell: Some(spell) })
+        .filter(|a| {
+            a.rare().ally.as_ref().unwrap().source == AllySource::Summoned { spell: Some(spell) }
+        })
         .count();
     assert_eq!(rats, 3);
 }
@@ -349,6 +351,6 @@ fn a_call_survives_a_save_and_runs_the_same_twice() {
     let loaded = crate::save::decode(&bytes, a.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), a.state_hash());
     for (x, y) in calls(&a).into_iter().zip(calls(&loaded)) {
-        assert_eq!(x.ally, y.ally);
+        assert_eq!(x.rare().ally, y.rare().ally);
     }
 }

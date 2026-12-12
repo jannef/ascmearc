@@ -66,8 +66,8 @@ impl World {
         let me = self.state.player();
         (Stat::ALL.into_iter())
             .filter(|&stat| {
-                (cleansing.mends && me.damage.get(stat) > 0)
-                    || (cleansing.restores && me.drained[stat] > 0)
+                (cleansing.mends && me.rare().damage.get(stat) > 0)
+                    || (cleansing.restores && me.rare().drained[stat] > 0)
             })
             .collect()
     }
@@ -87,7 +87,7 @@ impl World {
         if cleansing.mends
             && let Some(actor) = self.state.actors.get_mut(&player)
         {
-            actor.damage.mend_all();
+            actor.rare_mut().damage.mend_all();
         }
         if cleansing.restores {
             self.restore_drained(player);

@@ -722,7 +722,7 @@ fn an_enchanting_trains_willpower() {
 #[test]
 fn quick_hands_halves_the_hour() {
     let mut w = world(1);
-    w.player_mut().talents.take("quick_hands", None);
+    w.player_mut().rare_mut().talents.take("quick_hands", None);
     item(&mut w, "long_sword", 1);
     crystal(&mut w, "red");
     let id = recipe(&w, "kindle");

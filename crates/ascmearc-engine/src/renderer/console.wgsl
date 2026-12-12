@@ -1,7 +1,7 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, `shape.wgsl`, `burn.wgsl` (the map's burn mask: the death scene's, and
-// fire on the ground's), and `anim.wgsl` (the curves it shares with the free glyphs: `PI`,
-// `TAU`, `wave_offset`) are joined before it.
+// `lighting.wgsl`, `sight.wgsl` (the LOS mask), `shape.wgsl`, `burn.wgsl` (the map's burn mask:
+// the death scene's, and fire on the ground's), and `anim.wgsl` (the curves it shares with the
+// free glyphs: `PI`, `TAU`, `wave_offset`) are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
 // cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
@@ -19,7 +19,8 @@
 //
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze
 // distorts glyphs over hot cells by shifting where their coverage is read. Both come from per-cell
-// bytes next to the animation data, and are off (0) on the UI console and with reduced effects.
+// bytes next to the animation data, and are off (0) on the UI console and with reduced effects,
+// and on a map cell out of sight (the LOS mask, `sight.wgsl`).
 // The depth blur softens a glyph seen far below (a tower's window view, one step per storey) and
 // pulls it toward its background; it is off with haze (the `distortion` switch).
 //
@@ -315,9 +316,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     let cell = vec2<i32>(floor(px / params.cell_size));
     let local = px - vec2<f32>(cell) * params.cell_size;
+    // The LOS mask (`sight.wgsl`): a cell out of sight takes neither haze nor glow.
+    let seen = in_sight(light_flags, cell);
     // Heat haze: glyphs read their coverage from a slightly moved position (sub-pixel, so sampled
     // smoothly). Backgrounds and light stay put, so cell edges stay straight.
-    let haze = haze_at(px);
+    let haze = select(0.0, haze_at(px), seen);
     let hazed = haze > 0.0;
     var glyph_local = local;
     if hazed {
@@ -413,7 +416,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Effects: lit colors stay within display range, so bright light alone never blooms; then
     // glowing glyphs (not their backgrounds) go past 1, and bloom puts a halo around them.
     if params.glow_gain > 0.0 {
-        fg = min(fg, vec3(1.0)) * (1.0 + f32(a.b) / 255.0 * params.glow_gain);
+        let glow = select(0.0, f32(a.b) / 255.0, seen);
+        fg = min(fg, vec3(1.0)) * (1.0 + glow * params.glow_gain);
         bg = vec4(min(bg.rgb, vec3(1.0)), bg.a);
     }
     // The fire's light, given off past the light (bloom takes what is over 1).

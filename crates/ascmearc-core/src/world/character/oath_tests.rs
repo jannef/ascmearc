@@ -27,7 +27,7 @@ fn creature(w: &World, id: &str) -> crate::content::CreatureId {
 
 /// The player holds talent `id` for `choice`, given outright.
 fn hold(w: &mut World, id: &str, choice: Option<&str>) {
-    w.player_mut().talents.take(id, choice);
+    w.player_mut().rare_mut().talents.take(id, choice);
 }
 
 /// The levels whose dues hold a free pick.
@@ -72,8 +72,8 @@ fn a_dwarf_swears_a_free_foe_at_creation() {
     assert_eq!(sworn.len(), 1, "{:?}", spec.talents);
     // The two everyone picks besides it.
     assert_eq!(spec.talents.len(), 3, "{:?}", spec.talents);
-    assert!(w.state.player().talents.has("old_grudges"));
-    assert!(w.state.player().talents.has("sworn_foe"));
+    assert!(w.state.player().rare().talents.has("old_grudges"));
+    assert!(w.state.player().rare().talents.has("sworn_foe"));
     let content = w.content().clone();
     assert_eq!(creation_free(&content, spec), 1);
     assert_eq!(
@@ -95,7 +95,7 @@ fn a_dwarf_gets_a_free_pick_at_its_levels_and_no_other() {
 #[test]
 fn a_human_never_gets_a_free_pick() {
     let mut w = human();
-    assert!(!w.state.player().talents.has("old_grudges"));
+    assert!(!w.state.player().rare().talents.has("old_grudges"));
     run(&mut w, "xp:4000000000");
     assert!(free_levels(&w).is_empty());
     assert!(w.state.progress.due.len() > 50, "the levels came");
@@ -120,9 +120,15 @@ fn the_free_pick_is_spent_on_sworn_foe_alone_and_first() {
         "{:?}",
         said(&w)
     );
-    assert!(!w.state.player().talents.has("hardy"));
+    assert!(!w.state.player().rare().talents.has("hardy"));
     run(&mut w, "talent:sworn_foe:undead");
-    assert!(w.state.player().talents.holds("sworn_foe", Some("undead")));
+    assert!(
+        w.state
+            .player()
+            .rare()
+            .talents
+            .holds("sworn_foe", Some("undead"))
+    );
     assert!(w.due().is_none(), "the free pick is spent");
     // With an ordinary pick due too, the Sworn foe spends the free one first.
     w.state.progress.due.push(Due {
@@ -140,7 +146,7 @@ fn the_free_pick_is_spent_on_sworn_foe_alone_and_first() {
 #[test]
 fn slayers_oath_needs_the_sworn_foe_of_its_tag_and_a_dwarf() {
     let mut w = dwarf();
-    w.player_mut().talents.forget("sworn_foe");
+    w.player_mut().rare_mut().talents.forget("sworn_foe");
     hold(&mut w, "sworn_foe", Some("kobold"));
     let content = w.content().clone();
     let def = content
@@ -206,11 +212,11 @@ fn a_band_is_crossed_once_and_gives_its_talent() {
     w.state.progress.oath_kills = 8;
     w.oath_kill(kobold);
     assert!(
-        !w.state.player().talents.has("oath_blooded"),
+        !w.state.player().rare().talents.has("oath_blooded"),
         "9 is no band"
     );
     w.oath_kill(kobold);
-    assert!(w.state.player().talents.has("oath_blooded"));
+    assert!(w.state.player().rare().talents.has("oath_blooded"));
     let message = "Ten of them lie dead by your oath. The debt has begun to be paid.";
     let told = |w: &World| spoken(w, &w.news).iter().filter(|n| *n == message).count();
     assert_eq!(told(&w), 1);
@@ -298,7 +304,14 @@ fn the_oath_kills_are_saved_and_dumped() {
     assert_eq!(back.progress.oath_kills, 75);
     let restored = World::from_state(w.content().clone(), back).expect("restored");
     assert_eq!(restored.oath_kills(), 75);
-    assert!(restored.state.player().talents.has("oath_iron_armed"));
+    assert!(
+        restored
+            .state
+            .player()
+            .rare()
+            .talents
+            .has("oath_iron_armed")
+    );
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Progress);
     assert!(
         rows.contains(&"oath kills 75, 3 bands".to_string()),

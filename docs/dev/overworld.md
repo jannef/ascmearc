@@ -654,8 +654,11 @@ the anchor's move and an arrival), each in world-coordinate order. Storing is th
 reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave the terrain grid
 with their memory (`Terrain::store`, `world/turn/terrain.rs`), and every position-keyed layer's entries in it are taken out by its columns
 (a range of each map: cells order by x, then y), moved to the chunk's own cells, and kept in its
-record (`ChunkRecord::stored`, saved and hashed) in a level of the chunk's size whose grids hold
-nothing, one destructure naming every field. Its ice is not kept: it is dropped as it is
+record (`ChunkRecord::stored`, saved and hashed), one destructure naming every field. It keeps
+the entries and nothing around them (#3298): the three layers stored chunks commonly hold (piles,
+the ground under features, placed lights) in it, and the other 29, which almost every chunk
+leaves empty, in one block behind a pointer, made only where one of them holds anything
+(`world/turn/stored_rare.rs`). Its ice is not kept: it is dropped as it is
 stored, its cells showing their water again, and the weather's is given as it is loaded back
 (`World::let_ice_go`, `World::ice_as_weather_left_it`; `docs/dev/temperature.md`, #3269). Its terrain is kept as the cells that differ from
 its **base**, the terrain its square's generator makes (a pure function of the seed and the
@@ -663,8 +666,7 @@ place; a chunk that holds no square of the surface keeps all of it), and its mem
 lengths of its cells seen and not, and the cells seen whose terrain changed since, each with what
 is remembered there (#3269; a cell of thin ice seen is one of them once its ice is let go).
 Loading it back
-(`LevelState::unstore`) puts each where it was, and `LevelState::put_layers` (the stamp's own)
-puts back its layers. The level's lists (its special rooms, shops, spell zones, and risings) stay
+(`LevelState::unstore`) puts each where it was, its layers with the stamp's own helpers. The level's lists (its special rooms, shops, spell zones, and risings) stay
 in the level (a rising due on a chunk out of focus waits until it is in focus again,
 `World::rise_tick`), and a stored chunk's actors stay in the one actor map (§7.1). A stored
 chunk keeps its `frozen_at`, so one loaded back thaws as one kept in the ring does. The **cache**

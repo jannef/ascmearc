@@ -17,7 +17,9 @@
 //! there is one, the UI console. All in one pass, each over the last with straight alpha, into
 //! the output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s
 //! screen pass dims it a little about a bright flash ([`exposure`]) and adds the halos, into
-//! the screen (`screen.rs`), read where the warp moves it; with a warp and no bloom the same
+//! the screen (`screen.rs`), read where the warp moves it, the halos only over the map's cells
+//! in sight (the LOS mask, `sight.wgsl`, which also keeps a glyph's glow, the heat haze, and the
+//! glow's halos off the cells out of sight); with a warp and no bloom the same
 //! screen pass without halos or exposure (`warp.rs`); with frosts alone the pass goes into the
 //! screen itself. The
 //! frosts (`frost.rs`) are drawn over the screen, the UI over them, untouched, and the whole
@@ -50,6 +52,8 @@ mod screen;
 mod shaders;
 #[cfg(test)]
 mod shape_tests;
+#[cfg(test)]
+mod sight_tests;
 mod store;
 #[cfg(test)]
 pub(crate) mod test_gpu;
@@ -158,6 +162,10 @@ pub struct Renderer {
     glow_quads: Quads,
     glow_atlas: Texels,
     glow_groups: Option<[BindGroup; 2]>,
+    /// The LOS mask of bloom's screen pass (`sight.wgsl`): where the map console is, and its
+    /// light flags; the group `None` when the flags' texture was made anew.
+    sight_params: Uniform,
+    sight_group: Option<BindGroup>,
     /// One uniform and bind group for each tint a frame has had at most: a uniform can't be
     /// rewritten between two draws of one submission.
     tints: Vec<(Uniform, BindGroup)>,
@@ -389,6 +397,8 @@ impl Renderer {
             glow_quads: Quads::new("glow quads", bytes::GLOW_VERTEX),
             glow_atlas: Texels::new(device, "glow atlas", TextureFormat::Rgba8Unorm),
             glow_groups: None,
+            sight_params: Uniform::new(device, "sight", &bytes::sight(&Default::default())),
+            sight_group: None,
             tints: Vec::new(),
             indices: Growing::new("quad indices", wgpu::BufferUsages::INDEX),
             post: Post::default(),
@@ -472,12 +482,14 @@ impl Renderer {
             };
             self.dynamic = matches!(light, Light::Sources(_));
             if values || flags || reach {
-                // The glow reads the map's flags too, and the particles and the free glyphs
-                // all of it (their light, and shape light).
+                // The glow and the LOS mask read the map's flags too, and the particles and the
+                // free glyphs all of it (their light, and shape light).
                 (self.map.group, self.glow_groups, self.glyph_group) = (None, None, None);
-                self.particles.group = None;
+                (self.particles.group, self.sight_group) = (None, None);
             }
         }
+
+        (self.sight_params).write(gpu, &bytes::sight(&frame.map.params));
 
         let burn = &mut frame.burn;
         self.map.burn.write(gpu, &bytes::burn(&burn.params));
@@ -655,6 +667,13 @@ impl Renderer {
             [&self.map.light, &self.map.light_flags],
             (&self.map.light_sources, &self.map.light_reach),
         );
+        self.sight_group.get_or_insert_with(|| {
+            group(
+                device,
+                &self.pipelines.sight_layout,
+                &[self.sight_params.binding(), view(&self.map.light_flags)],
+            )
+        });
         self.glow_groups.get_or_insert_with(|| {
             [0, 1].map(|top: usize| {
                 group(
@@ -738,11 +757,12 @@ impl Renderer {
             self.samples = Some(made);
         }
         let samples = self.samples.as_ref();
-        let (Some(map), Some(ui), Some(glyphs), Some(glows)) = (
+        let (Some(map), Some(ui), Some(glyphs), Some(glows), Some(sight)) = (
             &self.map.group,
             &self.ui.group,
             &self.glyph_group,
             &self.glow_groups,
+            &self.sight_group,
         ) else {
             return;
         };
@@ -801,10 +821,10 @@ impl Renderer {
         if let Some(screen) = screen {
             let (pipelines, frame) = (&self.pipelines, &self.frame_group);
             if let Some(bloom) = bloom {
-                bloom.run(pipelines, &mut encoder, frame, &screen.view);
+                bloom.run(pipelines, &mut encoder, frame, &screen.view, sight);
                 self.exposure_watch.copy(&mut encoder, bloom.exposure());
             } else if let Some((warped, _)) = warped {
-                warped.run(pipelines, &mut encoder, frame, &screen.view);
+                warped.run(pipelines, &mut encoder, frame, &screen.view, sight);
             }
             if let Some(frosts) = self.frosts.as_mut().filter(|_| frosted) {
                 frosts.run(

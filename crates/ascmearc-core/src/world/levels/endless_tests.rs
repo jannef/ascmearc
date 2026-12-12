@@ -404,7 +404,7 @@ fn a_hostile_beside_follows_down_and_up_and_the_floors_left_are_gone() {
     assert_eq!(kobold.level, floor(2), "it came down");
     assert_eq!(kobold.pos.chebyshev(me), 1, "and stands beside the player");
     assert_eq!(floors(&w), vec![&floor(2)], "floor 1 is forgotten");
-    assert_eq!(kobold.home.as_deref(), Some(floor(1).as_str()));
+    assert_eq!(kobold.rare().home.as_deref(), Some(floor(1).as_str()));
     w.state.check().expect("consistent");
     // The kobold is beside them still: it comes up too, and floor 2 goes.
     let me = w.player_pos();

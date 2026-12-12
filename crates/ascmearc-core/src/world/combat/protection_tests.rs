@@ -309,7 +309,7 @@ fn a_soaked_bite_still_feeds_the_rage() {
     wear(&mut w, &[(one("leather_jerkin"), "body")]);
     w.apply(&"resource:rage".parse().expect("action"));
     let rage = w.content().resource_id("rage").expect("rage");
-    let held = |w: &World| (w.state.player().resources.get(rage)).map(|p| p.value);
+    let held = |w: &World| (w.state.player().rare().resources.get(rage)).map(|p| p.value);
     let start = held(&w).expect("raging");
     let hp = w.state.player().hp;
     let player = w.state.player;

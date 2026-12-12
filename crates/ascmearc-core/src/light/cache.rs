@@ -431,7 +431,7 @@ impl LevelLights {
                 });
             }
             // The light it always sheds (Inner light).
-            if !actor.talents.is_empty() {
+            if !actor.rare().talents.is_empty() {
                 let talents = actor.talent_mods(content);
                 if let Some(preset) = talents.senses.inner_light {
                     // A full moon brightens it (the flavour).

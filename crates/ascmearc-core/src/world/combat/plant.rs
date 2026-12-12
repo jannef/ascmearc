@@ -51,7 +51,7 @@ impl Actor {
     /// The Protection its planted shield gives now: its turns planted times the power's
     /// `per_turn`; 0 without one.
     pub fn planted_protection(&self, content: &Content) -> i32 {
-        match (self.planted, self.plant_power(content)) {
+        match (self.rare().planted, self.plant_power(content)) {
             (Some(planted), Some(per_turn)) => {
                 let total = u64::from(planted.turns) * u64::from(per_turn);
                 i32::try_from(total).unwrap_or(i32::MAX)
@@ -70,11 +70,13 @@ impl World {
             return;
         };
         if actor.plant_power(content).is_none() {
-            actor.planted = None;
+            if actor.rare().planted.is_some() {
+                actor.rare_mut().planted = None;
+            }
             return;
         }
         let at = actor.pos;
-        actor.planted = Some(match actor.planted {
+        actor.rare_mut().planted = Some(match actor.rare().planted {
             Some(p) if p.at == at => Planted {
                 at,
                 turns: p.turns.saturating_add(1),

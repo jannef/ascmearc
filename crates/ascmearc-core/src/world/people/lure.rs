@@ -122,7 +122,7 @@ impl World {
     /// binding's status on it for good.
     fn bind(&mut self, id: ActorId, binding: &crate::content::Binding, events: &mut Vec<Event>) {
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.faction_override = Some(binding.faction);
+            actor.rare_mut().faction_override = Some(binding.faction);
             actor.stance = CombatStance::Neutral;
             actor.patrol = None;
             actor.mind = Default::default();

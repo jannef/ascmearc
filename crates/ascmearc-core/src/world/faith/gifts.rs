@@ -32,11 +32,11 @@ impl World {
                 continue;
             };
             let def = book.get(id);
-            if self.state.player().talents.holds(&def.id, None) {
+            if self.state.player().rare().talents.holds(&def.id, None) {
                 continue;
             }
             let player = self.player_mut();
-            player.talents.take(&def.id, None);
+            player.rare_mut().talents.take(&def.id, None);
             class::hand_out(&content, player, def, level);
             self.take_up_skills(def.effects.iter().cloned());
             if def.held_for(self.state.player()) {
