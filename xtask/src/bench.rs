@@ -249,6 +249,11 @@ fn measure(
             deaths += 1;
             world = fresh()?;
         }
+        // A level gained on the walk (its kills): its choices made, untimed, or every action
+        // after it is refused and the walk ends short of its turns (#3272).
+        if world.due().is_some() {
+            world.apply(&Action::LevelUpAuto);
+        }
     }
     if deaths > 0 {
         eprintln!("{scenario}: the walk was killed {deaths} times (restarted, untimed)");

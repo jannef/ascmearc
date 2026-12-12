@@ -226,21 +226,26 @@ fn a_sound_is_heard_where_it_arrives_and_never_by_the_deaf() {
 }
 
 #[test]
-fn creatures_hear_those_that_act_after_them() {
+fn those_who_act_first_hear_the_steps_made_after_them_but_creatures_not_their_own_side_s() {
     let mut w = world("yard");
     w.apply(&Action::Wait);
-    // Ids go by spawn order, row by row: #2 is the upper rat, #3 the lower. #2 acted first, so
-    // it heard #3's step after it; #3 heard #2's step before its own action, which spent it.
+    // Ids go by spawn order, row by row: #2 is the upper rat, #3 the lower. The player acted
+    // first and heard both rats' steps after it (but sees them, so perceives none). The rats
+    // and the mole, factionless, are hostile to no one: an awake creature pays no heed to the
+    // calm sounds of those not hostile to it (#3272), so none of them kept a step.
     let (upper, lower) = (
         w.state.actors[&ActorId(2)].pos,
         w.state.actors[&ActorId(3)].pos,
     );
     assert_eq!((upper, lower), (Pos::new(4, 3), Pos::new(4, 4)));
-    assert_eq!(heard_as(&w, 2), [(SoundKind::Footsteps, lower, 70)]);
-    assert!(heard(&w, 3).is_empty());
-    // The mole heard both, the player too (but sees them, so perceives none).
-    assert_eq!(heard(&w, 1).len(), 2);
-    assert_eq!(heard(&w, 0).len(), 2);
+    let player: Vec<(SoundKind, Pos)> = heard(&w, 0).iter().map(|h| (h.kind, h.at)).collect();
+    assert_eq!(
+        player,
+        [(SoundKind::Footsteps, upper), (SoundKind::Footsteps, lower)]
+    );
+    for creature in [1, 2, 3] {
+        assert!(heard(&w, creature).is_empty(), "#{creature}");
+    }
     assert!(w.perception().sounds().is_empty(), "seen sources are seen");
 }
 
