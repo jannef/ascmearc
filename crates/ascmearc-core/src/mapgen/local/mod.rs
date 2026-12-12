@@ -46,6 +46,7 @@
 //! hash-map iteration.
 
 mod cover;
+mod crossing;
 mod fall;
 mod farm;
 mod fen;
@@ -55,6 +56,7 @@ mod land;
 mod lanes;
 mod noise;
 mod open;
+mod pass;
 mod placed;
 mod ports;
 mod reach;
@@ -65,6 +67,7 @@ mod water;
 mod woods;
 
 pub(crate) use kit::Kit;
+pub(super) use pass::way as pass_way;
 pub use placed::embed;
 pub use ports::{Port, PortKind};
 pub use reach::{arrival, arrival_opposite};
@@ -72,8 +75,9 @@ pub use reach::{arrival, arrival_opposite};
 use super::{GenError, out_and_back};
 use crate::chunk::Chunk;
 use crate::content::{
-    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, HiddenLocation, LandDef, LandKind,
-    Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink, TerrainId,
+    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, Fill, Folk, HiddenLocation, LandDef,
+    LandKind, Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink,
+    TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -113,6 +117,9 @@ pub(super) struct Setting {
     pub world: World,
     /// The square's width and height in cells ([`SIZE`] in the game).
     pub size: (i32, i32),
+    /// A crossing's square on the world (a bridge, a ford): the river through it
+    /// (`crossing.rs`).
+    pub crossing: Option<crossing::Crossing>,
 }
 
 /// Whether the overworld's road runs diagonally from cell `p` to cell `q`: `p` is a road cell
@@ -186,6 +193,7 @@ impl Setting {
                 origin: Pos::new(area.pos.x * w, area.pos.y * h),
             },
             size,
+            crossing: crossing::of(content, area),
         };
         let levels = |land: Landscape| content.lands().get(land).map(|d| d.levels);
         for dir in Dir::ALL {
@@ -302,8 +310,9 @@ pub(super) fn make_square(
 }
 
 /// The area square `pos` of campaign `campaign`'s map is made as on the world: its local area,
-/// else a location's square, made as a road's square is (the land of most of its neighbours, its
-/// roads coming in; docs/design/continuous-world.md §9.3).
+/// else a location's square or a crossing's (a bridge, a ford: the river through it,
+/// `crossing.rs`), made as a road's square is (the land of most of its neighbours, its roads
+/// coming in; docs/design/continuous-world.md §9.2, §9.3).
 pub(super) fn world_area<'c>(
     content: &'c Content,
     campaign: &str,
@@ -315,7 +324,8 @@ pub(super) fn world_area<'c>(
     }
     let terrain = *map.terrain.get(pos)?;
     let def = content.terrain(terrain);
-    if def.stairs.is_none() || !def.walkable {
+    let crossing = matches!(content.fill_at(map, pos), Some(Fill::Crossing(_)));
+    if !crossing && (def.stairs.is_none() || !def.walkable) {
         return None;
     }
     Some(LocalArea {
@@ -345,6 +355,15 @@ fn make_in(
     .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
     let setting = Setting::read(content, &area, seed, size);
+    // A crossing's road is laid over the river as its map terrain says: a bridge, a ford's
+    // shallows (`crossing.rs`).
+    let kit = match &setting.crossing {
+        Some(c) => Kit {
+            bridge: c.surface,
+            ..kit
+        },
+        None => kit,
+    };
     let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
     let on_world = world.then_some(campaign);
     let routed = ports::route_in(content, &area, &setting, &streams, on_world);
@@ -366,6 +385,8 @@ fn make_in(
     // A location with a square of its own is a steading (design §6.6): its farm is planned from
     // a stream of its own, the same in every attempt.
     let steading = content.terrain(area.terrain).stairs.is_some() && holds.is_none();
+    // Its household, if the overworld's legend gives it one (`steading::settle`).
+    let folk = (area.overworld.folk.get(&area.pos)).filter(|_| steading);
     for attempt in 0..ATTEMPTS {
         effort.attempts = attempt + 1;
         // The last attempt cannot fail (docs/design/continuous-world.md §8.6): it joins every
@@ -376,7 +397,7 @@ fn make_in(
         let course = (&ports[..], streams);
         let land = (&setting, def, beast);
         let mut plan = steading.then(|| Rng::stream(seed, &format!("steading/{id}")));
-        let laid = (plan.as_mut(), stamp);
+        let laid = ((plan.as_mut(), folk), stamp);
         let Some((land, start)) = build(content, kit, land, course, (draws, last), laid) else {
             continue;
         };
@@ -405,6 +426,7 @@ fn make_in(
             places: Default::default(),
             regions: Vec::new(),
             rooms: Vec::new(),
+            folk: Default::default(),
             pervading: None,
             shops: Vec::new(),
             exit: Some(EdgeExit {
@@ -436,7 +458,7 @@ fn make_in(
         }
         let valid = match last {
             true => reach::validate_joined(&template, content),
-            false => reach::validate(&template, content, &ports),
+            false => reach::validate(&template, content, kit, &ports),
         };
         if valid.is_ok() {
             super::shallows::grade(&mut template.terrain, content);
@@ -487,19 +509,23 @@ fn courses(seed: u64, id: &str) -> Rng {
 /// A land's wild beast, its creature looked up, and how many roam (least, most).
 type Roaming = (CreatureId, (i32, i32));
 
+/// A steading's square: its farm plan's stream and its household.
+type Steading<'a> = (Option<&'a mut Rng>, Option<&'a Vec<Folk>>);
+
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
 /// from `rng` (the attempt's), its streams, road, and ways crossing the sides at `ports`, a
 /// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
 /// start (the middle, for arrivals not from a side; a steading's yard). The `last` attempt always
 /// has both ([`reach::join`]). A steading's square (`farm_plan`, its plan's stream) has its farm
-/// laid after the streams, its road ending in its yard, and no ruins.
+/// laid after the streams, its road ending in its yard, and no ruins, and its household (`folk`)
+/// placed last.
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
-    (farm_plan, stamp): (Option<&mut Rng>, Option<Stamp>),
+    ((farm_plan, folk), stamp): (Steading<'_>, Option<Stamp>),
 ) -> Option<(Land<'c>, Pos)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
     water::sides(&mut land, setting);
@@ -523,6 +549,10 @@ fn build<'c>(
         (None, Some(Stamp::Entrance(_))) => {
             let middle = land.center();
             road::lay_to(&mut land, courses, &setting.roads, ports, Some(middle)).or(Some(middle))
+        }
+        // A crossing's road is built straight across the river (`crossing.rs`).
+        (None, None) if setting.crossing.is_some() => {
+            road::straight(&mut land, &setting.roads, ports)
         }
         (None, None) => road::lay(&mut land, courses, &setting.roads, ports),
     };
@@ -583,6 +613,10 @@ fn build<'c>(
     if let Some((beast, (lo, hi))) = beast {
         let count = land.per_cells(rng.range(lo, hi));
         graze(&mut land, rng, beast, count, start);
+    }
+    // Last, so the land and its beasts are what they were before the folk came.
+    if let (Some(farm), Some(folk)) = (&farm, folk) {
+        steading::settle(&mut land, farm, folk, start);
     }
     Some((land, start))
 }
@@ -722,6 +756,8 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
     }
 }
 
+#[cfg(test)]
+mod crossing_tests;
 #[cfg(test)]
 mod farm_tests;
 #[cfg(test)]

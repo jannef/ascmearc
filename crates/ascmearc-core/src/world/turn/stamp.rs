@@ -108,6 +108,8 @@ impl LevelState {
             traps,
             trap_memory,
             ice,
+            // A level made apart has no footprints yet.
+            snow_marks: _,
             shops,
         } = part;
         put(&mut self.ground, ground, by);

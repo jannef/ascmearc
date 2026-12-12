@@ -92,8 +92,7 @@ impl World {
             return None;
         }
         let (them, their_key, my_key) = (them.id, them.key, me.key);
-        let onto = content.terrain(state.current().terrain[to]);
-        let price = self.step_price(id, onto, false);
+        let price = self.step_price_at(id, to, false);
         let shown = self.perception.shows(id);
         let who = self.called_phrase(me);
         let turn = self.state.turn;

@@ -82,7 +82,7 @@ fn weakened() -> (World, u8) {
         points: 2,
     };
     befalls(&mut w, effect);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     (w, before)
 }
 

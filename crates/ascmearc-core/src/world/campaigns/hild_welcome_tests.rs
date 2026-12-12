@@ -90,6 +90,7 @@ fn whichever_of_her_quests_comes_first_pays() {
     w.state.quests =
         serde_json::from_str(r#"{"records": {"grave_goods": {"stage": "done", "completed": 1}}}"#)
             .expect("quests");
+    w.state.quests.rebuild(&w.content);
     let before = potions(&w);
     act(&mut w, "ask:E:quest-fen_minster");
     assert_eq!(potions(&w), before + 1);

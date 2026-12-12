@@ -2,13 +2,14 @@
 [[terrain]]
 id = "pine"
 name = "pine"
+# Snow on its boughs: the look only.
+snow = 50
 glyph = "♠"
 fg = "#3c9c5c"
 bg = "#0c2412"
 walkable = false
 transparent = false
 height = 3
-bounce = "#88b890"
 
 [terrain.burn]
 burns = 90

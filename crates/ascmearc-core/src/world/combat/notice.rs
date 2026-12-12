@@ -171,7 +171,7 @@ pub(in crate::world) fn passive(
     let cell = if state.current().is_opaque(content, p) {
         Light::DARK
     } else {
-        sight::light_but(state, content, lights, p, eye, true, Some(other))
+        sight::light_but(state, content, lights, p, eye, Some(other))
     };
     let brightness = i32::from(eye.perceive(cell).brightness());
     let busy = busy(state, content, rules, me, Some(them.key));

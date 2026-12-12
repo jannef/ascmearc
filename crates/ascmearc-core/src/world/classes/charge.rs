@@ -97,8 +97,7 @@ impl World {
                 self.say(msg::classes::RUN_INTO_SOMETHING);
                 return Spent::Turn(time.max(self.price_of(player, ActionKind::Step)));
             }
-            let terrain = self.state.current().terrain[to];
-            let price = self.step_price(player, content.terrain(terrain), false);
+            let price = self.step_price_at(player, to, false);
             // The way holds no ice and no deep water: plain footing (`charge_path`).
             let entry = Entry {
                 from,

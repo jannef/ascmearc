@@ -215,7 +215,7 @@ fn a_faithless_paladin_at_plus_1_smites() {
     let shield = me.shield_item(&content).expect("the paladin's shield");
     me.inventory.take_off(shield, &content);
     let kobold = beside(&mut w, "kobold", 5000);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let smite = (w.perception().abilities().into_iter())
         .find(|o| o.ability == crate::ability::Ability::Class(crate::content::ClassActive::Smite))
         .map(|o| o.unavailable);

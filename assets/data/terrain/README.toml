@@ -25,9 +25,10 @@
 # one of the run's dead: the grave terrain it becomes when one is laid there, the same in every
 # rule, checked at load; docs/dev/graves.md), stairs ("up"/"down"),
 # light (a preset in lights.toml the terrain emits; terrain that is not transparent, a wall torch
-# set in its wall, sheds it from its cell into the open cells beside it and never through itself), bounce (gameplay: the tint of the
-# light the surface bounces, "#rrggbb", default white = neutral), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0),
+# set in its wall, sheds it from its cell into the open cells beside it and never through itself), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0),
 # roofed (gameplay: under a roof, never lit by the sun or the sky; default false),
+# snow (gameplay: the percent of the open ground's snow it holds under the open sky, 0 to 100;
+# default 100 if walkable, else 0; water, thin ice, and fire hold none, a canopy catches some),
 # brink (gameplay: not walkable, yet nothing solid, as lava, open air, and the overworld's rivers and lakes: a foe driven toward
 # it by a knockback stops at its brink with no slam, as at deep water's `swim`; default false),
 # stains (presentation-only: whether blood stains it; default true; water, lava,
@@ -85,7 +86,10 @@
 # with no local area of its own that rises beside one, the mountains and the volcano: `{ canopy,
 # age, height, wetness }`, 0 to 1000, the world-field levels a neighbouring local area blends
 # towards on the side facing it, as towards a neighbouring land's in lands.toml; a low height
-# raises crags along that side).
+# raises crags along that side), crossing (where a road crosses a river, a bridge or a ford: the
+# terrain the road is laid as over the water when the walk makes its square, the river running
+# through it), and cut (the pass: the ground of the way cut through the rock its square is on
+# the walk).
 # Presentation-only effects: glow (0-1, the glyph blooms), haze (0-1, heat haze rises
 # above the cell), and [[terrain.particles]] placements of a particle kind (the kinds and every
 # field are in particles/README.toml):

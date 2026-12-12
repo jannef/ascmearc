@@ -162,8 +162,8 @@ lives there:
   household things of a house's work asleep about them.
 
 Fyrdelf favours [armouries](special-rooms.md#room-armoury), and on its bottom floor an armoury is
-where a panoply stands. No dungeon of the [Ascmearc](ascmearc.md) goes deep enough for a panoply to
-walk its halls.
+where a panoply stands. Panoplies walk the halls of
+[Heretogaburg](dungeon-guide.md#heretogaburg), the dead duke's castle, on every floor.
 
 ## In numbers
 

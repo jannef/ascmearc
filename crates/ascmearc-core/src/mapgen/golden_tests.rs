@@ -110,3 +110,46 @@ fn a_rock_chunk_s_terrain_is_unchanged() {
         |seed| square_terrain(&CONTENT, ("ascmearc", seed), "rock:4,12,0", SQUARE),
     );
 }
+
+/// A bridge square: the Wildlands' bridge's west square (62, 21), the river with the road over
+/// it (docs/design/continuous-world.md §9.2; `local/crossing.rs`).
+#[test]
+fn a_bridge_square_s_terrain_is_unchanged() {
+    check(
+        "the bridge",
+        [
+            4291978156199375328,
+            17966453107793906911,
+            8323913277728361273,
+        ],
+        |seed| square_terrain(&CONTENT, ("showcase", seed), "local:62,21", SQUARE),
+    );
+}
+
+/// A ford square: the Ascmearc's ford's west square (85, 28).
+#[test]
+fn a_ford_square_s_terrain_is_unchanged() {
+    check(
+        "the ford",
+        [
+            13620928905122563410,
+            3194594855436970167,
+            5032897519383007556,
+        ],
+        |seed| square_terrain(&CONTENT, ("ascmearc", seed), "local:85,28", SQUARE),
+    );
+}
+
+/// The pass, Beorggeat (12, 28): rock with a way cut through it (`fill.rs`).
+#[test]
+fn the_pass_s_terrain_is_unchanged() {
+    check(
+        "the pass",
+        [
+            13012132439081543893,
+            17441960073840351125,
+            2102690009988646125,
+        ],
+        |seed| square_terrain(&CONTENT, ("ascmearc", seed), "local:12,28", SQUARE),
+    );
+}

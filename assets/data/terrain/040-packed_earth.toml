@@ -7,7 +7,6 @@ fg = "#9a6a40"
 bg = "#22160c"
 walkable = false
 transparent = false
-bounce = "#c8a888"
 # A minute with a pick-axe.
 hardness = 100
 becomes = "rubble"

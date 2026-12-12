@@ -30,6 +30,7 @@ cfg_if! {
         mod outlaw_tests;
         mod provoke_tests;
         mod quarrel_tests;
+        mod quest_protected_tests;
         mod quest_roll_tests;
         mod quest_tests;
         mod restock_tests;

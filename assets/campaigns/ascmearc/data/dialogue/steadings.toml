@@ -1,0 +1,286 @@
+# The folk of the four steadings, the Ascmearc's lone farms (#3391; docs/dev/campaign.md "The
+# steadings, the Ascmearc's lone farms"): each household placed at its farm by the overworld
+# legend's `folk` (levels/ascmearc.toml), each person an npc of the `cottar` type. Country folk:
+# they talk as the commoners of the march do, as Holtwīc's cottars, each in a voice of their own.
+# The fields: data/dialogue.toml.
+
+# Hwætestede, the wheat farm by the north road, below Holtwīc.
+
+# Ēadwine, the farmer: slow, proud of his wheat, wary of the hills.
+[[dialogue]]
+npc = "eadwine"
+name = "Ēadwine"
+greet = "Afternoon. Mind the wheat as yer come through. Every ear's counted."
+greet_evil = [
+    "Off my land. I've a flail and I know 'ow to swing it.",
+    "Nothin' 'ere for yer sort. Road's that way.",
+]
+lines = [
+    "Best wheat in the march, this. Cēaptūn's bread is 'alf mine.",
+    "Sow in the back end, reap in the dog days. Same as me father.",
+    "Rooks 'ad the top field again. Cola's meant to be scarin' 'em.",
+    "Ash on the ears some years. Still makes flour, if yer wash it.",
+    "Holtwīc's an hour up the road. Good folk. Bit odd, mind.",
+    "Mountains behind us, wood in front. Nobody's land but ours, 'ere.",
+]
+mutter = { chance = 2, lines = [
+    "Rain'd do it good. Not too much, mind.",
+    "Rooks. Always the rooks.",
+    "Scythe wants peenin'.",
+] }
+
+[[dialogue.topic]]
+id = "wheat"
+name = "The wheat"
+reply = "Wheat on the long fields, beans on the short, and one lyin' fallow, turn and turn about. Cart goes down to Cēaptūn after 'arvest, to the mill and the market. Good year, we eat well all winter. Bad year, we eat the seed corn and pray."
+
+[[dialogue.topic]]
+id = "holtwic"
+name = "Holtwīc"
+reply = "Up the road, where it stops. Cottars, a dozen 'ouseholds, and old Gammer Wynflæd that knows the wood. Good neighbours. They won't go in the trees after dark, and nor would I."
+
+[[dialogue.topic]]
+id = "lytelscraef"
+name = "The little cave"
+reply = "There's a cave in the foot of the mountain, south of 'ere by the pass. Lytelscræf, they call it. Rats and bats and little dog-faced things, kobolds. Lads go in to prove themselves and come out bitten. Most of 'em come out."
+
+# Ēadgyth, his wife: brisk, runs the house and the hens' money.
+[[dialogue]]
+npc = "eadgyth"
+name = "Ēadgyth"
+greet = "Wipe yer feet. I've only just swept."
+greet_evil = [
+    "I've seen yer like before. Out, before I fetch Ēadwine.",
+    "Don't you come in my kitchen. Not one step.",
+]
+lines = [
+    "Bread's in the oven. No, yer can't 'ave any.",
+    "Ēadwine talks about 'is wheat like it's 'is children. Ask 'im, go on.",
+    "Market day, I take the eggs to Cēaptūn. Back before dark, always.",
+    "Nobody comes out this way but carters and lost folk. Which are you?",
+    "A bit o' rowan over the door. My mother's 'abit, from Holtwīc.",
+    "Cola eats more than the three of us. Works, mind. When 'e's watched.",
+]
+mutter = { chance = 2, lines = [
+    "Flour everywhere. Everywhere.",
+    "Where's that lad got to?",
+    "Fire wants buildin' up.",
+] }
+
+[[dialogue.topic]]
+id = "ceaptun"
+name = "Cēaptūn"
+reply = "Market town, down the road where the roads cross. Everythin' costs twice what it should, and the reeve takes 'is tithe of what's left. Still. Sister Hild at the Mynster set my arm when I broke it, and charged fair."
+
+# Cola, the farmhand: young, idle, full of the road's tales.
+[[dialogue]]
+npc = "cola"
+name = "Cola"
+greet = "'Ello! Yer not from round 'ere. Nobody's from round 'ere but us."
+greet_evil = [
+    "I ain't scared o' you. Much.",
+    "Ēadwine! Ēadwine, there's someone!",
+]
+lines = [
+    "I'm scarin' rooks. Lookin' at 'em, any'ow.",
+    "Gonna be an adventurer one day. Soon as the 'arvest's in.",
+    "Carter said there's gold under the barrows. Dead men's gold, mind.",
+    "Went in Lytelscræf once. Only to the bend. There was a smell.",
+    "Folk say there's a road under the mountain, for little men. Daft, innit.",
+]
+mutter = { chance = 3, lines = [
+    "Shoo! Go on, shoo!",
+    "Me arms are killin' me.",
+    "Bet I could take a kobold. Bet I could.",
+] }
+
+[[dialogue.topic]]
+id = "rumours"
+name = "Rumours"
+reply = "Carter what comes for the grain, 'e says there's a barrow out east on the downs, Cealdhlāw, where the dead walk about of a night. And a cave by the pass full o' kobolds. And somethin' big in the mountain what smokes. I'd go see, only Ēadwine says 'oo'd do the rooks."
+
+# Æppelstede, the orchard farm on the grass south-east of the town.
+
+# Ēadburh, an old widow: the orchard and its cider, sharp and fond.
+[[dialogue]]
+npc = "eadburh"
+name = "Ēadburh"
+greet = "Come in under the trees, dear. Mind the windfalls, they're slippy."
+greet_evil = [
+    "There's rot in you, I can smell it. Off my orchard.",
+    "My trees don't want you near 'em. Nor do I.",
+]
+lines = [
+    "Forty trees. My 'usband planted the first, God rest 'im.",
+    "Pick 'em in the back end, press 'em by the new moon. That's cider.",
+    "Wassail the trees at Twelfth Night, or they sulk all year.",
+    "Lēofa's a good boy. Climbs like a squirrel, eats like a pig.",
+    "Bells from Līctūn when someone's buried. I count 'em, at my age.",
+    "Frost in the blossom, no apples. Nothin' to be done but pray.",
+]
+mutter = { chance = 2, lines = [
+    "Codlins, pippins, russets...",
+    "Wasps in the windfalls again.",
+    "My old knees.",
+] }
+
+[[dialogue.topic]]
+id = "orchard"
+name = "The orchard"
+reply = "Sweet apples for eatin', sharp ones for the press. We take the cider to the Gæsthūs in Cēaptūn, and Godgifu pays in coin, which is more than most do. Every winter we sing to the trees and pour a cup on their roots. Laugh if you like. They bear, don't they."
+
+[[dialogue.topic]]
+id = "lictun"
+name = "Līctūn"
+reply = "The churchyard, up the road towards the town. Old Dudda digs the graves and Sister Hild says the words. My man's there. I walk up when my legs let me. Dudda says the ground's quiet. Mostly, 'e says. I don't ask about the rest."
+
+[[dialogue.topic]]
+id = "barrows"
+name = "The barrows"
+reply = "Up on the downs, north and east, there's the old mounds. Cealdhlāw by the road, and further up a whole field of 'em, more than you can count. Lights on 'em some nights. My 'usband said leave the dead their gold, and 'e was right about most things."
+
+# Lēofa, her grandson: a boy up the trees.
+[[dialogue]]
+npc = "leofa"
+name = "Lēofa"
+greet = "I'm up 'ere! No, 'ere! In the tree!"
+greet_evil = [
+    "Gran! Gran, there's a bad 'un!",
+    "I'm stayin' up 'ere till you're gone.",
+]
+lines = [
+    "I can climb the big tree right to the top. Gran says I mustn't.",
+    "Best apples are at the top. Everyone knows that.",
+    "Me mum and dad died of the fever. Gran's got me now.",
+    "I seen a wolf once. From up a tree. It weren't that big.",
+    "Wasps got me twice today. Don't tell Gran I cried.",
+]
+mutter = { chance = 3, lines = [
+    "One for the basket, one for me...",
+    "Ow. Wasps.",
+    "Dare meself to the top branch.",
+] }
+
+# Berewīc, the barley farm on the east road, below the barrow downs.
+
+# Goda, the alewife: loud, generous, brews for half the road.
+[[dialogue]]
+npc = "goda"
+name = "Goda"
+greet = "Ah, a thirsty face! Sit yerself down, love. There's ale."
+greet_evil = [
+    "No ale for you. Not today, not ever.",
+    "Brand! Fetch the stick. We've a wrong 'un.",
+]
+lines = [
+    "Barley in the fields, malt in the barn, ale in the barrel. That's Berewīc.",
+    "Every carter on the east road stops 'ere. They say it's the ale. It's me.",
+    "The ford's a day east. Mind the river when it's up, it takes 'orses.",
+    "Brand's out with the sheep. Or asleep in the barn. One or the other.",
+    "Brewed this batch on a thunder day. Kicks like a mule, that does.",
+    "Seen the lights up on the downs? Don't go lookin'. Folk don't come back.",
+]
+mutter = { chance = 2, lines = [
+    "Mash wants stirrin'.",
+    "Where's that man of mine?",
+    "Hops? We don't need no 'ops.",
+] }
+
+[[dialogue.topic]]
+id = "ale"
+name = "The ale"
+reply = "Barley's steeped, sprouted on the barn floor, dried over the fire, then mashed and boiled and left to work. Takes a week, and a good nose. I sell to the carters, and to the Gæsthūs when Godgifu runs short, which is every 'arvest. Nobody brews like Goda, love. Ask anyone on the road."
+
+[[dialogue.topic]]
+id = "east_road"
+name = "The east road"
+reply = "East from Cēaptūn, over the downs, to the ford on the black water and the village past it. Carters, drovers, the odd pedlar. Bandits too, some years, and worse things after dark. You walk it by day, love, and you stop at Goda's."
+
+[[dialogue.topic]]
+id = "downs"
+name = "The downs"
+reply = "Hlāwdūn, north of us, all grass and old mounds. Cealdhlāw's the big barrow by the road, cold as the grave, which it is. There's a whole field of 'em further up. Sheep won't graze near either, and sheep 'ave more sense than adventurers."
+
+# Brand, her husband: a quiet shepherd of few words.
+[[dialogue]]
+npc = "brand"
+name = "Brand"
+greet = "Mm. Mornin'."
+greet_evil = [
+    "No.",
+    "Go on. Away.",
+]
+lines = [
+    "Sheep's fine.",
+    "Goda does the talkin'. I do the sheep.",
+    "Wind's from the downs. Cold one comin'.",
+    "Don't drink the dark ale. Not if yer walkin' after.",
+    "Lost a ewe near the barrows. Didn't go fetch 'er.",
+]
+mutter = { chance = 2, lines = [
+    "Mm.",
+    "Come by, come by.",
+    "Rain.",
+] }
+
+# Ēastede, the river farm by the south road, past the bright river.
+
+# Wulfhere, the farmer: fields by the river, eels and a boat.
+[[dialogue]]
+npc = "wulfhere"
+name = "Wulfhere"
+greet = "Afternoon. Smell o' fish is the eels, not me. Mostly."
+greet_evil = [
+    "I'll put yer in the river with the eels. Go.",
+    "Nothin' for yer 'ere. Not even a fish 'ead.",
+]
+lines = [
+    "Eel traps in the river, oats on the bank. Never go 'ungry, 'ere.",
+    "River floods every spring. Leaves good mud. Takes the odd sheep.",
+    "Road goes on east past us, to the fen. Nobody goes as far as that.",
+    "Smoked eel keeps all winter. Folk in Cēaptūn pay well for it.",
+    "Æbbe minds the traps now. Better at it than me, she is.",
+    "Saw steps goin' down in the grass, south, way out past the road. Left 'em be.",
+]
+mutter = { chance = 2, lines = [
+    "Willow wants cuttin' for the traps.",
+    "River's up.",
+    "Boat's leakin' again.",
+] }
+
+[[dialogue.topic]]
+id = "river"
+name = "The river"
+reply = "Beorhtburna, the bright river, comes down off the mountains and runs east into the black water. Clear and cold, full of eels and trout. Willow traps at night, empty 'em at dawn. Only in flood is she bad. Then she takes what she likes."
+
+[[dialogue.topic]]
+id = "fen"
+name = "The fen"
+reply = "Micelfenn, east where the rivers meet. Reeds and black water as far as yer can see. Lights out on it at night, movin' about. Folk say there's an old church sunk in it somewhere, bells and all. I've 'eard the bells. Once. I don't fish that way now."
+
+[[dialogue.topic]]
+id = "steps"
+name = "The steps in the grass"
+reply = "Out south, in the empty grass, there's steps cut in bare rock goin' down. No 'ouse, no wall, just steps. My grandad said they go down for ever, and never to the same place twice. Folk go in. Some come back up, with odd tales."
+
+# Æbbe, his daughter: keen, minds the eel traps.
+[[dialogue]]
+npc = "aebbe"
+name = "Æbbe"
+greet = "Careful! That's an eel trap yer standin' by. Don't kick it."
+greet_evil = [
+    "Dad! There's a stranger, and 'e looks wrong!",
+    "I've a gutting knife and I'm not scared to use it.",
+]
+lines = [
+    "Eighteen eels last night. Record, that is.",
+    "You 'ave to know the river. Where it's deep, where it's quick.",
+    "I'll 'ave me own boat one day. Paint it red.",
+    "Dad won't go east no more. Not since the bells.",
+    "Cēaptūn lads come out to fish and catch nothin'. Makes me laugh.",
+]
+mutter = { chance = 3, lines = [
+    "Slippery thing. Got yer.",
+    "Bait, bait, where's the bait.",
+    "Nineteen tonight. Nineteen.",
+] }

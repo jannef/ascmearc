@@ -52,6 +52,7 @@ fn grown(
         crossings: Vec::new(),
         world,
         size: SIZE,
+        crossing: None,
     };
     let mut land = Land::new(&CONTENT, kit, world, ground, SIZE);
     let fields = Fields::new(&land, &setting);

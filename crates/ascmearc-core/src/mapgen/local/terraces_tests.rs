@@ -35,6 +35,7 @@ fn setting(world: World) -> Setting {
         crossings: Vec::new(),
         world,
         size: SIZE,
+        crossing: None,
     }
 }
 

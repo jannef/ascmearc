@@ -69,7 +69,7 @@ A place's terrain says whom it holds: `holds = "fallen"` (the default), `"depart
 look mode reads.
 
 The burial terrain pairs (`burial = "<grave terrain>"` in `assets/data/terrain/`) are checked at
-load to be the same in every rule (walkable, transparent, height, roofed, stone, bounce, muffle,
+load to be the same in every rule (walkable, transparent, height, roofed, stone, muffle,
 step noise, cost) and to be neither a light, stairs, door, chest, statue, station, nor
 breakable: a place filled changes only what is drawn and read. A new pair needs the same.
 

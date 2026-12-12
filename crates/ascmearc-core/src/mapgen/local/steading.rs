@@ -22,6 +22,9 @@
 //!    port.
 //! 5. **Grazed land**: after the land has grown, bushes and tall grass within [`GRAZED`] cells of
 //!    the farm are grass ([`graze`]).
+//! 6. **The folk** (#3391): the household the overworld's legend gives the steading
+//!    (`content/folk.rs`), placed last, when the land is made ([`settle`]), each on a free cell of
+//!    the part of the farm it keeps to, spread along that part's cells in row order; no draw.
 //!
 //! Nothing here touches the rim but the road's stubs, which are the road's own. Every gate is a
 //! closed door, which the join and the checks count as a way (`reach.rs`); the orchard's trees
@@ -32,7 +35,7 @@ use super::Setting;
 use super::fields::Fields;
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
-use crate::content::{SteadingPart, Turn, Vault};
+use crate::content::{CreatureSpawn, FarmPart, Folk, SteadingPart, Turn, Vault};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
@@ -145,12 +148,15 @@ struct Layout {
 }
 
 /// What the rest of the square's making needs of the farm.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Farm {
     /// The middle of the yard: where the road and the lanes end, and where the square starts.
     pub yard: Pos,
     /// The farm and its fields.
     bounds: Rect,
+    /// The cells of each part of the farm a household keeps to ([`settle`]): each building's own
+    /// (its vault's cells), the yard, and the inside of the garden and the orchard.
+    homes: Vec<(FarmPart, Vec<Pos>)>,
 }
 
 /// The way a rectangle lies flipped top to bottom (`flip`) and mirrored left to right (`mirror`).
@@ -417,8 +423,26 @@ pub(super) fn lay(land: &mut Land, setting: &Setting, ports: &[Port], rng: &mut 
             land.set(p, k.road);
         }
     }
+    let mut homes = vec![(FarmPart::Yard, yard_rect.cells().collect())];
     for (p, vault) in &layout.buildings {
-        super::stamp(land, vault, Pos::new(origin.x + p.x, origin.y + p.y));
+        let at = Pos::new(origin.x + p.x, origin.y + p.y);
+        super::stamp(land, vault, at);
+        let part = match vault.steading {
+            Some(SteadingPart::House) => FarmPart::House,
+            _ => FarmPart::Outbuilding,
+        };
+        let own = (vault.template.terrain.iter())
+            .filter(|(_, t)| **t != land.kit.void)
+            .map(|(q, _)| Pos::new(at.x + q.x, at.y + q.y));
+        homes.push((part, own.collect()));
+    }
+    for (r, plot) in &layout.plots {
+        let part = match plot {
+            Plot::Garden => FarmPart::Garden,
+            _ => FarmPart::Orchard,
+        };
+        let r = r.shifted(origin);
+        homes.push((part, r.cells().filter(|p| !r.on_border(*p)).collect()));
     }
     let mut farm = Grid::new(land.width(), land.height(), false);
     for (r, plot) in &layout.plots {
@@ -459,7 +483,76 @@ pub(super) fn lay(land: &mut Land, setting: &Setting, ports: &[Port], rng: &mut 
     for from in starts {
         track(land, &farm, from, yard_rect);
     }
-    Farm { yard, bounds }
+    Farm {
+        yard,
+        bounds,
+        homes,
+    }
+}
+
+/// Places the steading's `folk` (module docs, 6): each on a free cell of its part of the farm
+/// (an outbuilding's, else the yard's; the yard's when its part has no free cell), the folk of
+/// one part spread evenly along its free cells in row order. A free cell is walkable plain ground
+/// (no feature, no door), holds no pile and no creature, and is not the square's start.
+pub(super) fn settle(land: &mut Land, farm: &Farm, folk: &[Folk], start: Pos) {
+    let content = land.content;
+    let free = |land: &Land, p: Pos| {
+        land.in_bounds(p)
+            && p != start
+            && land.is_walkable(p)
+            && (land.get(p)).is_some_and(|t| !content.terrain(t).stands_on_ground())
+            && !land.objects.contains_key(&p)
+            && !land.creatures.iter().any(|c| c.pos == p)
+    };
+    let cells = |land: &Land, part: FarmPart| -> Vec<Pos> {
+        let mut cells: Vec<Pos> = (farm.homes.iter())
+            .filter(|(p, _)| *p == part)
+            .flat_map(|(_, cells)| cells.iter().copied())
+            .filter(|p| free(land, *p))
+            .collect();
+        cells.sort_by_key(|p| (p.y, p.x));
+        cells
+    };
+    for part in [
+        FarmPart::House,
+        FarmPart::Outbuilding,
+        FarmPart::Garden,
+        FarmPart::Orchard,
+        FarmPart::Yard,
+    ] {
+        let here: Vec<&Folk> = folk.iter().filter(|f| f.at == part).collect();
+        if here.is_empty() {
+            continue;
+        }
+        let mut open = cells(land, part);
+        if open.len() < here.len() {
+            open = cells(land, FarmPart::Yard);
+        }
+        let n = here.len();
+        for (k, f) in here.into_iter().enumerate() {
+            // Spread along the cells; one taken already (a yard shared with a part placed
+            // before) moves on to the next free one.
+            let from = (2 * k + 1) * open.len() / (2 * n);
+            let Some(&at) =
+                (open[from..].iter().chain(open[..from].iter())).find(|p| free(land, **p))
+            else {
+                continue;
+            };
+            land.creatures.push(CreatureSpawn {
+                creature: f.creature,
+                faction: None,
+                alignment: None,
+                npc: f.npc.clone(),
+                pos: at,
+                route: Vec::new(),
+                carry: Vec::new(),
+                equipment: Default::default(),
+                rolls_gear: true,
+                asleep: false,
+                status: Vec::new(),
+            });
+        }
+    }
 }
 
 /// The one of `cells` nearest `to` (row order breaks ties), alone.

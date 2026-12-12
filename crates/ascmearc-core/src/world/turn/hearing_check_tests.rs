@@ -60,7 +60,7 @@ fn fixture(even: bool) -> World {
 
 /// The player's perception, computed afresh.
 fn look(w: &mut World) {
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn goblin(w: &World) -> ActorId {

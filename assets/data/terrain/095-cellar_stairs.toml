@@ -12,5 +12,4 @@ ground = "plank_floor"
 stairs = "down"
 roofed = true
 height = 2
-bounce = "#e0c098"
 step_noise = 120

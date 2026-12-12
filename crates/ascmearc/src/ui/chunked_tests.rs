@@ -3,11 +3,11 @@
 //! `goto:`, and the client's whole frame (`Client::frame`: the layout, the camera, the map's
 //! presentation, the UI) run over it.
 //!
-//! The Hall's square, (46, 23) of the Wildlands' map, is made a bridge here ([`CONTENT`]): a
-//! crossing's square stays unmade on the surface until the continuous world's O15 (solid, and
-//! unknown to the player) while the land squares around it are made; a location's square, as
-//! the Hall's is in the game, is made since O16 (#3305). [`CORNER`] is the cell beside the corner
-//! where it meets three made squares.
+//! The Hall's square, (46, 23) of the Wildlands' map, is made `void` here ([`CONTENT`]), a
+//! terrain the walk makes no square of (no land, water, rock, crossing, or location), so it stays
+//! unmade on the surface (solid, and unknown to the player) while the land squares around it are
+//! made; every square of the game's maps is made since O15 (#3350). [`CORNER`] is the cell beside
+//! the corner where it meets three made squares.
 
 use super::look;
 use super::target::{Aim, AimKind};
@@ -24,7 +24,7 @@ use ascmearc_core::{Action, Dir, Pos, World};
 use clap::Parser;
 use std::sync::{Arc, LazyLock};
 
-/// The built-in content with the Hall's cell of the Wildlands a bridge, whose square stays unmade
+/// The built-in content with the Hall's cell of the Wildlands `void`, whose square stays unmade
 /// (the module docs), loaded once for every test here and the map's snapshot of the corner
 /// (`screen_snapshots/play.rs`).
 pub(super) static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
@@ -33,7 +33,7 @@ pub(super) static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let hall = r#""H" = { terrain = "hall", to = "hub" }"#;
     let text = include_str!("../../../../assets/campaigns/showcase/levels/overworld.toml");
     assert!(text.contains(hall), "the Hall's legend");
-    let text = text.replace(hall, r#""H" = "bridge""#);
+    let text = text.replace(hall, r#""H" = "void""#);
     files.insert(path, &text);
     Arc::new(Content::load(&files).expect("content"))
 });

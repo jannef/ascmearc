@@ -57,7 +57,7 @@ fn a_creatures_fizzled_spark_harms_nothing_and_spends_its_mana() {
     let (mut w, shaman) = wizard(c.clone());
     let spark = c.spell_id("spark").expect("spark");
     let cost = w.state.actors[&shaman].spell_cost(&c, c.spell(spark));
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let player = w.state.player;
     let hp = w.state.player().hp;
     // One cast: Spark never misses (`resolution = "auto"`) and its 2d4 does 2 at the least, so a

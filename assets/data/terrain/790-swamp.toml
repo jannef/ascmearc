@@ -1,6 +1,8 @@
 [[terrain]]
 id = "swamp"
 name = "swamp"
+# Snow falls into the wet: none lies on it.
+snow = 0
 glyph = "≈"
 fg = "#7a9a52"
 bg = "#0b1209"
