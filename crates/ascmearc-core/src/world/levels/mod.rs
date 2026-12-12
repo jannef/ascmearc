@@ -56,6 +56,7 @@ cfg_if! {
         mod gate_tests;
         mod goto_dev_tests;
         mod ground_tests;
+        mod ice_deep_tests;
         mod ice_load_tests;
         mod ice_tests;
         mod layer_boss_tests;
