@@ -315,7 +315,7 @@ fn actor(world: &World, id: ActorId) -> &Actor {
 
 /// How far along its route a patrolling creature is.
 fn patrol_step(world: &World, id: ActorId) -> usize {
-    actor(world, id).patrol.as_ref().expect("patrols").step
+    actor(world, id).patrol.as_ref().expect("patrols").step()
 }
 
 fn speed(world: &World, id: ActorId) -> i64 {
@@ -447,7 +447,7 @@ fn play_counting_steps(w: &mut World, actions: &str, times: usize, ids: &[ActorI
             let before: Vec<_> = ids.iter().map(|id| patrol_step(w, *id)).collect();
             assert!(w.apply(action).took_turn, "{action}");
             for (i, id) in ids.iter().enumerate() {
-                let len = actor(w, *id).patrol.as_ref().unwrap().route.len();
+                let len = actor(w, *id).patrol.as_ref().unwrap().len();
                 steps[i] += ((patrol_step(w, *id) + len - before[i]) % len) as i64;
             }
         }

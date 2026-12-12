@@ -53,7 +53,7 @@ pub(super) fn valued(
     };
     let tier = u8::try_from(index + 1).map_err(|_| format!("`{id}` has too many tiers"))?;
     let affix = Affix {
-        id: id.to_string(),
+        id: id.into(),
         tier,
         value,
     };

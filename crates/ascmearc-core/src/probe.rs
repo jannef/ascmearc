@@ -117,12 +117,14 @@ fn tally_magic(
         return;
     };
     if magic.rarity == Rarity::Unique {
-        let id = magic.unique.clone().unwrap_or_default();
+        let id = magic.unique.map(String::from).unwrap_or_default();
         *uniques.entry(id).or_default() += 1;
         return;
     }
     for affix in &magic.affixes {
-        *affixes.entry((affix.id.clone(), affix.tier)).or_default() += 1;
+        *affixes
+            .entry((affix.id.to_string(), affix.tier))
+            .or_default() += 1;
     }
 }
 

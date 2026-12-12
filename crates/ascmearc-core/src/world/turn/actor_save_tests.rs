@@ -70,6 +70,13 @@ fn an_actor_keeps_its_rare_fields_behind_one_pointer() {
     assert!(std::mem::size_of::<Actor>() <= 416);
 }
 
+/// A patrol route of up to 21 steps is kept in the actor itself, its step beside it (#3354): 16
+/// bytes and no allocation, where a `Vec` and a `usize` took 32 and a heap chunk.
+#[test]
+fn a_patrol_route_is_kept_inline() {
+    assert!(std::mem::size_of::<Option<crate::world::Patrol>>() <= 16);
+}
+
 /// A creature read from a save with none of the rare fields holds no block for them.
 #[test]
 fn a_plain_creature_reads_without_a_block() {

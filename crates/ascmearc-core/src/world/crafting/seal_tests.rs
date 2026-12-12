@@ -91,7 +91,7 @@ fn sword(w: &mut World, affixes: &[&str], rare: bool) {
     let content = w.content.clone();
     let affixes = (affixes.iter())
         .map(|id| Affix {
-            id: (*id).to_string(),
+            id: (*id).into(),
             tier: 1,
             value: content.affixes().get(id).expect(id).tiers[0].min,
         })
@@ -100,7 +100,7 @@ fn sword(w: &mut World, affixes: &[&str], rare: bool) {
         rarity: if rare { Rarity::Rare } else { Rarity::Magic },
         level: 1,
         affixes,
-        name: rare.then(|| "Grim Bite".to_string()),
+        name: rare.then(|| "Grim Bite".into()),
         identified: true,
         carried: 0,
         curse_known: false,

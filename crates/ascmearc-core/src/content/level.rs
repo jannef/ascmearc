@@ -63,6 +63,7 @@ use crate::door::{Lock, check_lock_id};
 use crate::equipment::{self, Equipment};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::ident::Ident;
 use crate::item_parts::{self, ItemPart};
 use crate::lang::Arg;
 use crate::light::Light;
@@ -579,7 +580,7 @@ pub struct StairsLink {
     pub pos: Pos,
     pub dir: StairsDir,
     /// Target level id; `None` for stairs that lead nowhere yet.
-    pub to: Option<String>,
+    pub to: Option<Ident>,
     /// What the place it leads to is called, when not its level's name: a legend's named
     /// place's, a revealed hidden location's (lines of data), the Pit's.
     #[serde(default)]
@@ -595,7 +596,7 @@ pub struct HiddenLocation {
     /// The terrain the cell becomes when revealed: an entrance, stairs down.
     pub terrain: TerrainId,
     /// The level it leads to; `None`: nowhere yet.
-    pub to: Option<String>,
+    pub to: Option<Ident>,
     /// What it is called once known.
     pub name: String,
     /// What the player is told as a quest reveals it, instead of "<Giver> marks <name> on your
@@ -888,7 +889,7 @@ pub(super) fn parse_level(
                 stairs.push(StairsLink {
                     pos,
                     dir,
-                    to: detail.and_then(|d| d.to.clone()),
+                    to: detail.and_then(|d| d.to.as_deref()).map(Ident::new),
                     name: place.as_ref().map(Place::name_arg),
                 });
             } else if detail.is_some_and(|d| d.to.is_some()) {
@@ -1531,7 +1532,7 @@ fn parse_hidden_way(spec: &HiddenSpec, content: &Content) -> Result<HiddenLocati
     Ok(HiddenLocation {
         id: id.clone(),
         terrain: entrance,
-        to: spec.to.clone(),
+        to: spec.to.as_deref().map(Ident::new),
         name: spec.name.clone(),
         opens: spec.opens.clone(),
     })
@@ -1809,7 +1810,7 @@ pub(super) fn magic_of(
             .ok_or_else(|| format!("`{id}` has no tier {tier}"))?;
         highest = highest.max(t.level);
         affixes.push(Affix {
-            id: id.to_string(),
+            id: id.into(),
             tier,
             value: t.max,
         });
@@ -1823,7 +1824,7 @@ pub(super) fn magic_of(
         rarity,
         level: level.unwrap_or(highest),
         affixes,
-        name,
+        name: name.as_deref().map(Ident::new),
         identified: false,
         carried: 0,
         curse_known: false,

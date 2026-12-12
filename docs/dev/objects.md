@@ -16,7 +16,10 @@ directories" in `docs/dev/content.md`. Every creature has a base `weight`. `obje
 others are stacks of one (a stack worked at an anvil, `Stack::worked`, `magic/worked.rs`, is like no other and never joins one, but ammunition of one make joins its like, docs/dev/special-rooms.md "Ammunition's make"; `Worked::marked`, saved, default false, is a craftsperson's Maker's mark: a marked plain item carries a `Worked` with nothing else on it; `Worked::value` adds `TalentBook::mark_percent` to its worth, `magic/capacity.rs` one enchantment, `world/crafting/patron.rs` through the worth, `magic/describe.rs::mark_line` "It bears Brakka's mark.", the dev `actors` dump ` (marked)`; docs/dev/crafting.md "Maker's mark"); food knows when it was made, `Stack::died`, and joins whatever its age,
 keeping the oldest: `docs/dev/hunger.md`), piles (`add_to_pile`: dropped stacks go on top, index 0 is the top the
 map shows), inventories (`add_to_inventory`: any number of stacks, weight is the only limit; new
-stacks go last),
+stacks go last; a stack is its object, its count, and one pointer to the block of the fields most
+stacks leave empty, its magic, own parts, age, a wand's charges and rung, a light's mode, an
+anvil's work, and scars: `object/rare.rs`, `None` while all are empty, so a plain stack is 16
+bytes, not 80, and it saves every field as before, #3354),
 `Weight` (base + carried), `format_weight`, and `phrase` for messages. An area spell may destroy
 items lying in piles (`world/magic/ruin.rs`, `data/ruin.toml`; docs/dev/spells.md "Ruin"). Piles live in
 `LevelState::objects` (by position, never empty) with `object_memory` beside them (piles as last
@@ -88,7 +91,8 @@ and replays).
 **Instance parts** (#191; `item_parts.rs`): a stack may carry its own parts beside its magic,
 `Stack::parts` (field, `Option<Box<[ItemPart]>>`, saved and hashed; read with `Stack::own_parts`, built with
 `Stack::with_parts`). An `ItemPart` is a part (`None`: the main part), a material, and a gem's
-size and cut (`GemCut`), **all by id** (like affixes: adding content keeps saves). Each takes the
+size and cut (`GemCut`), **all by id** (like affixes: adding content keeps saves), each an
+interned `Ident` (one pointer, saved as its text, #3354). Each takes the
 place of the base part of its name (the main part for `None` or the main part's own name),
 keeping its share, or comes after the base parts with share 0 (`item_parts::resolve`, which
 `Stack::parts` calls). `item_parts::check` is the guard for saves (`Stack::is_valid_for`), level

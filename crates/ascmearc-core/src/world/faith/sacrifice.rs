@@ -218,7 +218,7 @@ impl World {
         let mut pile = self.state.current().objects_at(at).to_vec();
         for gone in &body {
             let found = (pile.iter_mut().rev())
-                .find(|s| s.same_goods(gone) && (s.died.is_none() || s.died == gone.died));
+                .find(|s| s.same_goods(gone) && (s.died().is_none() || s.died() == gone.died()));
             if let Some(stack) = found {
                 stack.count = stack.count.saturating_sub(gone.count);
             }
