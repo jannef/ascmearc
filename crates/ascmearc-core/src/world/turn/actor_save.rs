@@ -78,7 +78,7 @@ impl From<In> for Actor {
             mind: i.mind,
             noticed: i.noticed,
             waited: i.waited,
-            inventory: i.inventory,
+            inventory: i.inventory.into(),
             equipment: i.equipment,
             stats: i.stats,
             hp: i.hp,

@@ -127,7 +127,7 @@ fn two_weapons_feint_once_an_action() {
     let dagger = content.object_id("dagger").expect("dagger");
     let slot = |s: &str| content.slot_id(s).expect(s);
     let me = w.player_mut();
-    me.inventory = vec![
+    *me.inventory = vec![
         crate::object::Stack::one(dagger),
         crate::object::Stack::one(dagger),
     ];

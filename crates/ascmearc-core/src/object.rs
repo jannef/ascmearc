@@ -42,7 +42,9 @@ use crate::variant;
 pub use crate::piece::break_up;
 use serde::{Deserialize, Serialize};
 
+mod inventory;
 mod rare;
+pub use inventory::Inventory;
 use std::borrow::Cow;
 
 /// Some number of one object, and what it rolled if it is magic.

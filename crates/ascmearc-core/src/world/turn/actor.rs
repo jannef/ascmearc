@@ -20,7 +20,7 @@ use crate::hunger::Hunger;
 use crate::ident::Ident;
 use crate::magic::Mods;
 use crate::noise::Heard;
-use crate::object::{Stack, Weight, weight_of};
+use crate::object::{Inventory, Stack, Weight, weight_of};
 use crate::skills::{Effect, SkillId, Skills};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::status::Effects;
@@ -146,8 +146,9 @@ pub struct Actor {
     /// creature's AI wait): it is still, and harder to notice (`[notice] still`). Set by each
     /// action it takes.
     pub waited: bool,
-    /// What it carries, lettered `a` on (see [`crate::object`]).
-    pub inventory: Vec<Stack>,
+    /// What it carries, lettered `a` on (see [`crate::object`]), with the kept sum of what it
+    /// wears ([`Actor::mods`]), which every write to it drops.
+    pub inventory: Inventory,
     /// What of its inventory it wears and wields, by slot ([`crate::equipment`]). Others see
     /// what a creature wears and wields; never what else it carries.
     pub equipment: Equipment,
@@ -265,9 +266,16 @@ impl Actor {
     }
 
     /// What everything it wears and wields does to it (their global
-    /// effects, [`Mods::worn`]).
-    pub fn mods(&self, content: &Content) -> Mods {
-        Mods::worn(&self.inventory, &self.equipment, content)
+    /// effects, [`Mods::worn`]): summed once and kept until what it wears or carries changes
+    /// (`magic/worn.rs`, #3369).
+    pub fn mods(&self, content: &Content) -> Cow<'_, Mods> {
+        self.inventory.worn(&self.equipment, content)
+    }
+
+    /// Whether the sum [`Actor::mods`] keeps, if it would be read, is what a fresh one is
+    /// (checked after every action in debug builds).
+    pub(crate) fn mods_are_fresh(&self, content: &Content) -> bool {
+        self.inventory.worn_is_fresh(&self.equipment, content)
     }
 
     /// The vision profile (an index into [`Content::vision_profiles`]) a unique item it wears

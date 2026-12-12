@@ -366,7 +366,7 @@ fn a_flaming_daggers_blows_carry_a_fire_die_after_the_point() {
     let w = world();
     let content = w.content().clone();
     let mut me = w.state.player().clone();
-    me.inventory = vec![magic("dagger", "flaming", 4, 4, false)];
+    *me.inventory = vec![magic("dagger", "flaming", 4, 4, false)];
     me.equipment = Default::default();
     me.equipment
         .put(&[content.slot_id("main_hand").expect("main hand")], 0);
@@ -381,7 +381,7 @@ fn a_flaming_arrows_shot_carries_the_arrows_own_fire() {
     let w = world();
     let content = w.content().clone();
     let mut me = w.state.player().clone();
-    me.inventory = vec![one("short_bow"), one("flaming_arrow")];
+    *me.inventory = vec![one("short_bow"), one("flaming_arrow")];
     me.equipment = Default::default();
     me.equipment
         .put(&[content.slot_id("missile_weapon").expect("slot")], 0);
@@ -429,7 +429,7 @@ fn every_elemental_rider_lands_on_a_hit_and_is_never_soaked() {
         let (sides, dice) = (a.tiers[top].max, u32::from(a.tiers[top].dice));
         let element = a.damage_type.expect("an elemental affix names its kind");
         let mut me = w.state.player().clone();
-        me.inventory = vec![magic("dagger", &a.id, a.tiers.len() as u8, sides, false)];
+        *me.inventory = vec![magic("dagger", &a.id, a.tiers.len() as u8, sides, false)];
         me.equipment = Default::default();
         me.equipment
             .put(&[content.slot_id("main_hand").expect("main hand")], 0);

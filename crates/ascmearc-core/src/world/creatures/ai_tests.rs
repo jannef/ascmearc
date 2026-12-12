@@ -692,7 +692,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             },
             noticed: Default::default(),
             waited: false,
-            inventory: Vec::new(),
+            inventory: Vec::new().into(),
             equipment: Default::default(),
             stats: Default::default(),
             hp: 10,

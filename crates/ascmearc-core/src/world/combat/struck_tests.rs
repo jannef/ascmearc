@@ -82,7 +82,7 @@ fn wear(w: &mut World, slot: &str, stack: Stack) {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory = vec![stack];
+    *me.inventory = vec![stack];
     me.equipment = Default::default();
     me.equipment
         .put(&[content.slot_id(slot).expect("the slot")], 0);

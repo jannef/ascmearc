@@ -43,7 +43,7 @@ fn world(worn: bool) -> World {
     let scroll = Stack::one(content.object_id("scroll_of_light").expect("a scroll"));
     let light = content.spell_id("light").expect("Light");
     let me = w.player_mut();
-    me.inventory = vec![swige, scroll];
+    *me.inventory = vec![swige, scroll];
     me.equipment = Default::default();
     if worn {
         me.equipment

@@ -338,7 +338,7 @@ fn a_panoply_is_composed_from_the_actors_own_stream() {
     let pack = crate::animated::compose_slots(content, &mut rng, actor.creature);
     assert_eq!(
         (pack.items, pack.equipment),
-        (actor.inventory.clone(), actor.equipment.clone())
+        (actor.inventory.to_vec(), actor.equipment.clone())
     );
 }
 

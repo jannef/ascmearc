@@ -34,7 +34,7 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
+        inventory: Vec::new().into(),
         equipment: Default::default(),
         stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
         skills: def.skills.clone(),

@@ -41,7 +41,7 @@ fn a_bane_strikes_its_own_creatures_harder_and_no_one_else() {
     let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 3, me.y), 10);
     let mut player = w.state.player().clone();
-    player.inventory = vec![baned("dagger", 1, "of_orc_bane", 2)];
+    *player.inventory = vec![baned("dagger", 1, "of_orc_bane", 2)];
     player.equipment = Default::default();
     player.equipment.put(&[slot("main_hand")], 0);
     let blow = player.melee(&CONTENT);
@@ -62,7 +62,7 @@ fn a_shot_carries_the_launchers_bane_and_its_arrows() {
     let skeleton = foe_at(&mut w, "skeleton", Pos::new(me.x + 3, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 4, me.y), 10);
     let mut player = w.state.player().clone();
-    player.inventory = vec![
+    *player.inventory = vec![
         baned("short_bow", 1, "of_orc_bane", 1),
         baned("arrow", 12, "of_undead_bane", 2),
     ];
@@ -118,7 +118,7 @@ fn entbana_fells_the_big_and_spares_the_small() {
     assert!(orc_size > small && kobold_size == small);
     let hold = |w: &mut World, stack: Stack| {
         let me = w.player_mut();
-        me.inventory = vec![stack];
+        *me.inventory = vec![stack];
         me.equipment = Default::default();
         me.equipment.put(&[slot("missile_weapon")], 0);
     };

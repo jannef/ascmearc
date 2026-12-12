@@ -61,7 +61,7 @@ fn amulet() -> Stack {
 fn wear(w: &mut World) {
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory = vec![amulet()];
+    *me.inventory = vec![amulet()];
     me.equipment = Default::default();
     me.equipment.put(&[neck], 0);
 }
@@ -259,7 +259,7 @@ fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
     let mut w = world(1);
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory = vec![amulet()];
+    *me.inventory = vec![amulet()];
     me.equipment = Default::default();
     me.equipment.put(&[neck], 0);
     w.parley_put_on(0);
@@ -272,7 +272,7 @@ fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
     assert_eq!(truce(&w, away), None, "unaware: it will check");
     // The equip action does the same.
     let mut w = world(1);
-    w.player_mut().inventory = vec![amulet()];
+    *w.player_mut().inventory = vec![amulet()];
     w.player_mut().equipment = Default::default();
     run(&mut w, "equip:neck:a");
     assert_eq!(truce(&w, creature(&w, "kobold", 1)), Some(Truce::Refused));

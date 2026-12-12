@@ -58,7 +58,9 @@ creature or an ally never wears there; what reads the equipment itself (`Mods::w
 `two_handed`, `light_weapon` (any hand; a shield, anything with `bash`, too: two-shield
 fighting, `docs/dev/weapon-skills.md`), `ammo`, `launches`; `Content::fits`, `Content::fires`, `Content::hand_slots`).
 `equipment.rs` holds the runtime side: `Equipment` (slot → inventory position, on
-`Actor::equipment`, saved and hashed; equipped stacks stay in the inventory and keep weighing),
+`Actor::equipment`, saved and hashed; equipped stacks stay in the inventory and keep weighing;
+what they do is summed and kept with the inventory, `magic/worn.rs`, docs/dev/magic-items.md
+"The kept worn sum"),
 `slots_taken` (every hand for a two-handed object), `free_slot` (spawn data), `mark` ("being
 worn"); the equipment screen's verbs per action are its UI text (`equipment_screen.rs::verbs`). `world/items/equip.rs` is the rules: `Action::Equip {
 slot, item }` / `Action::Remove(slot)` take off what is in the way (a swap) and cost the slot

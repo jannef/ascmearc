@@ -54,7 +54,7 @@ fn eorthfaest() -> Stack {
 fn bear(w: &mut World, stack: Stack) {
     let hand = (w.content().slot_id("off_hand")).expect("the off hand");
     let me = w.player_mut();
-    me.inventory = vec![stack];
+    *me.inventory = vec![stack];
     me.equipment = Default::default();
     me.equipment.put(&[hand], 0);
 }

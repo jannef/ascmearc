@@ -145,7 +145,7 @@ pub(in crate::world) fn beside_at(world: &mut World, creature: &str, hp: i32, di
         pos: at,
         patrol: None,
         grade: 0,
-        inventory: Vec::new(),
+        inventory: Vec::new().into(),
         equipment: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),

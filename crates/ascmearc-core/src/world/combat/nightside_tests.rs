@@ -49,7 +49,7 @@ fn world(worn: bool) -> World {
         World::with_character(CONTENT.clone(), "sunless", Some(5), Some(&spec)).expect("world");
     let neck = CONTENT.slot_id("neck").expect("a neck");
     let me = w.player_mut();
-    me.inventory = Vec::new();
+    *me.inventory = Vec::new();
     me.equipment = Default::default();
     if worn {
         let amulet: Stack = (CONTENT.unique("sonneles").expect("the Sonneles").stack).clone();

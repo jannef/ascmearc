@@ -1042,7 +1042,7 @@ impl World {
             mind: Mind::default(),
             noticed: Default::default(),
             waited: false,
-            inventory: pack.items,
+            inventory: pack.items.into(),
             equipment: pack.equipment,
             stats,
             hp: 0,
@@ -1670,6 +1670,11 @@ impl World {
         debug_assert!(
             self.state.actors.values().all(Actor::rare_is_tight),
             "an actor holds an empty block of rare fields"
+        );
+        // Every kept sum of worn things is what a fresh one is (`magic/worn.rs`).
+        debug_assert!(
+            (self.state.actors.values()).all(|a| a.mods_are_fresh(&self.content)),
+            "an actor keeps a stale sum of what it wears"
         );
         Outcome {
             took_turn: self.state.turn != turn,

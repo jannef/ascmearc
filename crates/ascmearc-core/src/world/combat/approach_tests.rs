@@ -45,7 +45,7 @@ fn shod(w: &mut World) {
     let boots = CONTENT.unique("stampers").expect("the Stampers");
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory = vec![boots.stack.clone()];
+    *me.inventory = vec![boots.stack.clone()];
     me.equipment = Default::default();
     me.equipment
         .put(&[content.slot_id("feet").expect("feet")], 0);
@@ -153,7 +153,7 @@ fn the_stampers_steps_are_silent_while_unburdened() {
     let plain = Stack::new(CONTENT.object_id("leather_boots").expect("boots"), 1);
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory = vec![plain];
+    *me.inventory = vec![plain];
     me.equipment = Default::default();
     me.equipment
         .put(&[content.slot_id("feet").expect("feet")], 0);

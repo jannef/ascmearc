@@ -1123,7 +1123,7 @@ fn stance_parry_counts_only_when_it_beats_the_weapons() {
     let staff = content.object_id("staff").expect("staff");
     let slot = content.slot_id("main_hand").expect("slot");
     let me = w.state.actors.get_mut(&ActorId(0)).expect("player");
-    me.inventory = vec![crate::object::Stack::one(staff)];
+    *me.inventory = vec![crate::object::Stack::one(staff)];
     me.equipment.put(&[slot], 0);
     let dv = w.perception().own_defence();
     take(&mut w, CombatStance::Defensive);

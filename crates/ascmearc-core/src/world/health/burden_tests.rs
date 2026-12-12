@@ -346,7 +346,7 @@ fn as_character(scenario: &str, spec: &str) -> World {
 fn carry(w: &mut World, id: ActorId, kg: u32) {
     let ingot = w.content().object_id("ingot").expect("ingot");
     let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.inventory = if kg == 0 {
+    *actor.inventory = if kg == 0 {
         Vec::new()
     } else {
         vec![Stack::new(ingot, kg)]

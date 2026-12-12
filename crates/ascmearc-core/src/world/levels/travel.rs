@@ -861,7 +861,7 @@ pub(in crate::world) fn make_creature(
         mind: Default::default(),
         noticed: Default::default(),
         waited: false,
-        inventory: carry,
+        inventory: carry.into(),
         equipment,
         stats: def.stats,
         hp: 0,

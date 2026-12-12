@@ -458,7 +458,7 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
         crate::gear::condition::apply(&builtin, &mut condition, (kobold, item_level), &mut pack);
         assert_eq!(
             (&pack.items, &pack.equipment),
-            (&actor.inventory, &actor.equipment)
+            (&*actor.inventory, &actor.equipment)
         );
     }
     assert!(kobolds > 0);
@@ -479,7 +479,7 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
     let den = World::new(CONTENT.clone(), "den", None).expect("den");
     let k = den.state.actor_at("den", Pos::new(2, 1)).expect("kobold");
     assert_eq!(
-        k.inventory,
+        *k.inventory,
         [crate::object::Stack::new(object("dagger"), 1)]
     );
 }
@@ -492,7 +492,7 @@ fn kill_in_the_den() -> World {
     let dagger =
         crate::test_support::made(&CONTENT, &mut rng, object("dagger"), 1, 3, LootGrade::Magic);
     assert!(dagger.rarity() >= Rarity::Magic && !dagger.is_identified());
-    w.state.actors.get_mut(&id).expect("kobold").inventory = vec![dagger];
+    w.state.actors.get_mut(&id).expect("kobold").inventory = vec![dagger].into();
     let (player, time) = (w.state.player, w.state.time);
     w.dies(id, Some(player), None, time, &mut Vec::new());
     w

@@ -176,8 +176,8 @@ carry (no burden), missile-only effects (they wield melee weapons). The wiki's p
 
 `cargo xtask bench-turns`'s `panop` row: a 120×60 cave floor of a fixture branch at danger 40
 whose population is `animated_panoply` alone, at full population (16 ms a turn, the vast
-level's budget). It measured about 1 ms a turn on average, 2 ms at most, on an M-series Mac,
-so there is no `Mods::worn` cache.
+level's budget). It measured about 1 ms a turn on average, 2 ms at most, on an M-series Mac.
+What a composite wears is summed once and kept, as every actor's is (`magic/worn.rs`, #3369).
 
 ## Content
 

@@ -35,6 +35,7 @@ pub(crate) mod name;
 pub mod numbers;
 pub mod scars;
 pub mod worked;
+pub(crate) mod worn;
 
 pub use crate::content::{AffixKind, Effect, ItemKind, Rarity};
 pub use capacity::capacity;
@@ -321,3 +322,5 @@ mod finder_tests;
 mod shares_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod worn_tests;

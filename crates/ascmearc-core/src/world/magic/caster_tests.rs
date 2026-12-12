@@ -134,7 +134,7 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
         pos: at,
         patrol: None,
         grade: 0,
-        inventory: Vec::new(),
+        inventory: Vec::new().into(),
         equipment: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),

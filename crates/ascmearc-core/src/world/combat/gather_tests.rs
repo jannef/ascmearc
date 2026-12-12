@@ -74,7 +74,7 @@ fn unique(id: &str) -> Stack {
 fn wear(w: &mut World, stack: Stack) {
     let feet = CONTENT.slot_id("feet").expect("the feet");
     let me = w.player_mut();
-    me.inventory = vec![stack];
+    *me.inventory = vec![stack];
     me.equipment = Default::default();
     me.equipment.put(&[feet], 0);
 }

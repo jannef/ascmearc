@@ -196,7 +196,7 @@ impl World {
         if keep != Keep::Carry {
             pack.equip(at, content);
         }
-        player.inventory = pack.items;
+        *player.inventory = pack.items;
         player.equipment = pack.equipment;
     }
 }

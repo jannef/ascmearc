@@ -208,7 +208,7 @@ fn creature_dying_in_form_drops_what_it_carried() {
     let kobold = kobold_at(&mut w, (1, 0), 10);
     let dagger = w.content().object_id("dagger").expect("daggers");
     let at = w.state.actors[&kobold].pos;
-    w.state.actors.get_mut(&kobold).expect("there").inventory = vec![Stack::new(dagger, 1)];
+    w.state.actors.get_mut(&kobold).expect("there").inventory = vec![Stack::new(dagger, 1)].into();
     let bear = w.content().status_id("bear_form").expect("a bear's form");
     w.afflict(kobold, bear, 1, None, &mut Vec::new());
     let player = w.state.player;

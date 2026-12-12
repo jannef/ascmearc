@@ -314,7 +314,7 @@ fn a_drive_tramples_and_ends_the_chain() {
     let boots = content.unique("leohtfot").expect("Lēohtfōt").stack.clone();
     let feet = content.slot_id("feet").expect("the feet");
     let me = w.player_mut();
-    me.inventory = vec![boots];
+    *me.inventory = vec![boots];
     me.equipment = Default::default();
     me.equipment.put(&[feet], 0);
     me.rare_mut().gathered = Some(Gathered::Momentum(1));

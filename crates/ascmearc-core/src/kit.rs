@@ -1055,7 +1055,7 @@ mod tests {
         }
         let showcase = World::new(CONTENT.clone(), "showcase", None).expect("showcase");
         assert_eq!(
-            showcase.state().player().inventory,
+            *showcase.state().player().inventory,
             [Stack::one(id("lantern"))]
         );
         // A chosen character in the showcase starts with the kit: there is no pack on top.

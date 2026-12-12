@@ -321,7 +321,7 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
     let mut w2 = hall(0);
     let actor = w2.state.actors.get_mut(&teapot).expect("it");
     actor.creature = content.creature_id("animated_book").expect("the type");
-    actor.inventory = vec![crate::object::Stack::one(book)];
+    *actor.inventory = vec![crate::object::Stack::one(book)];
     let pile = kill_at(&mut w2, Pos::new(4, 2));
     let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
     assert_eq!(names, ["a leather hide"]);

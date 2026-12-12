@@ -21,7 +21,7 @@ impl World {
     /// stack) or broken into its parts. Also what broke, in order (for the break lines).
     pub(in crate::world) fn remains(&self, actor: &Actor) -> (Vec<Stack>, Vec<Stack>) {
         let Some(body) = self.content.animated_body(actor.creature) else {
-            return (actor.inventory.clone(), Vec::new());
+            return (actor.inventory.to_vec(), Vec::new());
         };
         let drops = self.content.animated().drops;
         let intact = u32::from(drops.intact);

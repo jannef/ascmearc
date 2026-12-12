@@ -47,7 +47,7 @@ fn world(shod: bool) -> World {
             .clone();
         let feet = CONTENT.slot_id("feet").expect("the feet");
         let me = w.player_mut();
-        me.inventory = vec![boots];
+        *me.inventory = vec![boots];
         me.equipment = Default::default();
         me.equipment.put(&[feet], 0);
     }

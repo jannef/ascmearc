@@ -48,7 +48,7 @@ fn satisfaction() -> Stack {
 fn wield(w: &mut World, stack: Stack) {
     let hand = (w.content().hand_slots().next()).expect("a hand");
     let me = w.player_mut();
-    me.inventory = vec![stack];
+    *me.inventory = vec![stack];
     me.equipment = Default::default();
     me.equipment.put(&[hand], 0);
 }

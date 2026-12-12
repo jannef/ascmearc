@@ -22,7 +22,8 @@ time in ten, `Content::grimoire_or`, docs/dev/spells.md "Learning"), and
 `magic/` (`mod.rs`: `Magic`/`Affix`, the instance on a `Stack` (saved, hashed), `check`;
 `mods.rs`: `Mods::local` (an item's own and its attacks', with what an anvil's work added,
 `magic/worked.rs`, docs/dev/special-rooms.md) and `Mods::worn` (what an actor wears
-and wields, global), the one aggregation every rule reads (attack speed, `Effect::AttackSpeed`,
+and wields, global), the one aggregation every rule reads, through `Actor::mods`: a kept sum
+(`magic/worn.rs`, #3369; "The kept worn sum" below) (attack speed, `Effect::AttackSpeed`,
 is summed from the worn things and the attack's own object and applied by `mods::faster` in
 `World::attack_cost`: together at most `affix::MAX_SPEED` 50 % off, and never below `COSTS.start()`
 100, the cheapest action); `loot.rs`: `find`, its draw order (below);
@@ -252,6 +253,18 @@ a depth without one), so depth reaches loot only through `per_depth`; within 1 t
 `loot` cells, chests, hoards, creature gear and drops, a generated shop's stock and restocking,
 herbs gathered, gems mined, and a fixture's loot (`content/item_level_tests.rs`). The arrival XP
 reads the danger itself, not the item level (`docs/dev/experience.md`, #2086).
+
+**The kept worn sum** (#3369): `Actor::mods` hands out the sum by reference (a `Cow`:
+`into_owned` to change a copy), summed on the first read after a write and kept with the
+inventory (`object/inventory.rs`: `Actor::inventory` is an `Inventory`, read and written as its
+`Vec<Stack>`; every write through it, to the list or to a stack in it, drops the kept sum). The
+sum reads three things only: which stacks the equipment holds, those stacks, and the content; so
+it is kept with the equipment and the content (by address) it was summed for, and a read with
+other ones (equipment changed since, with no write to the inventory) sums afresh without
+keeping. A read takes no lock and counts no reference (a `OnceLock`). Never saved, hashed,
+compared, or copied (a copy sums on its first read); talents, statuses, forms, and what the
+player knows of an item do not go into it. Debug builds check after every action that every
+kept sum is a fresh one (`World::apply`); the tests are `magic/worn_tests.rs`, one per input.
 
 **The utility hooks** (D1, #631): each worn effect joins its talent's term at the one line that
 reads it, through `Actor::mods` (so unidentified gear works, and a creature's gear wherever the

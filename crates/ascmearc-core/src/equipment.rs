@@ -14,25 +14,40 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 /// Which inventory stack is in each slot that holds something, by slot: a list kept in slot
-/// order, boxed to its length (#3354), so an actor that wears nothing holds no allocation. It
-/// saves as the map by slot it stands for, the bytes a `BTreeMap<SlotId, usize>` writes.
+/// order, behind one pointer (#3354, #3369: 8 bytes, so the inventory can keep the sum of what it
+/// does beside it, `magic/worn.rs`), so an actor that wears nothing holds no allocation. It saves
+/// as the map by slot it stands for, the bytes a `BTreeMap<SlotId, usize>` writes.
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct Equipment(Box<[(SlotId, u16)]>);
+#[expect(
+    clippy::box_collection,
+    reason = "one thin pointer, 8 bytes on every actor, where a list is 24 and a boxed slice 16"
+)]
+pub struct Equipment(Option<Box<Vec<(SlotId, u16)>>>);
 
 impl Equipment {
+    /// Equipment of `slots` (in slot order).
+    fn of(slots: Vec<(SlotId, u16)>) -> Self {
+        Self((!slots.is_empty()).then(|| Box::new(slots)))
+    }
+
+    fn slots(&self) -> &[(SlotId, u16)] {
+        self.0.as_deref().map_or(&[], Vec::as_slice)
+    }
+
     pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.0.is_none()
     }
 
     /// The inventory position of what is in `slot`.
     pub fn get(&self, slot: SlotId) -> Option<usize> {
-        let at = self.0.binary_search_by_key(&slot, |&(s, _)| s).ok()?;
-        Some(usize::from(self.0[at].1))
+        let slots = self.slots();
+        let at = slots.binary_search_by_key(&slot, |&(s, _)| s).ok()?;
+        Some(usize::from(slots[at].1))
     }
 
     /// Every slot that holds something, in display order, with the inventory position there.
     pub fn iter(&self) -> impl Iterator<Item = (SlotId, usize)> + '_ {
-        self.0.iter().map(|&(s, i)| (s, usize::from(i)))
+        self.slots().iter().map(|&(s, i)| (s, usize::from(i)))
     }
 
     /// Each equipped inventory stack once, with the first slot it is in, in display order.
@@ -59,20 +74,20 @@ impl Equipment {
     /// Puts inventory stack `item` in `slots` (what [`slots_taken`] gives).
     pub(crate) fn put(&mut self, slots: &[SlotId], item: usize) {
         let item = position(item);
-        let mut list = self.0.to_vec();
+        let mut list = self.slots().to_vec();
         for &slot in slots {
             match list.binary_search_by_key(&slot, |&(s, _)| s) {
                 Ok(at) => list[at].1 = item,
                 Err(at) => list.insert(at, (slot, item)),
             }
         }
-        self.0 = list.into_boxed_slice();
+        *self = Self::of(list);
     }
 
     /// Takes inventory stack `item` out of every slot it is in.
     pub(crate) fn take_off(&mut self, item: usize) {
         if self.holds(item) {
-            self.0 = self.iter().filter(|&(_, i)| i != item).map(entry).collect();
+            *self = Self::of(self.iter().filter(|&(_, i)| i != item).map(entry).collect());
         }
     }
 
@@ -82,10 +97,12 @@ impl Equipment {
         if self.is_empty() {
             return;
         }
-        self.0 = (self.iter())
-            .filter(|&(_, i)| !removed.contains(i))
-            .map(|(s, i)| entry((s, i - removed.iter().filter(|&r| r < i).count())))
-            .collect();
+        *self = Self::of(
+            (self.iter())
+                .filter(|&(_, i)| !removed.contains(i))
+                .map(|(s, i)| entry((s, i - removed.iter().filter(|&r| r < i).count())))
+                .collect(),
+        );
     }
 
     /// Whether everything equipped is in `inventory` and in the slots it takes (a guard for
@@ -142,7 +159,7 @@ impl<'de> Deserialize<'de> for Equipment {
         (map.into_iter())
             .map(|(s, i)| Ok((s, u16::try_from(i).map_err(serde::de::Error::custom)?)))
             .collect::<Result<_, D::Error>>()
-            .map(Equipment)
+            .map(Equipment::of)
     }
 }
 
@@ -201,10 +218,10 @@ mod tests {
     }
 
     /// What an actor wears is one boxed list of slots and positions, empty for most creatures
-    /// (#3354): 16 bytes inline and no allocation while nothing is worn.
+    /// (#3354): 8 bytes inline (#3369) and no allocation while nothing is worn.
     #[test]
     fn equipment_is_one_boxed_list() {
-        assert!(std::mem::size_of::<Equipment>() <= 16);
+        assert!(std::mem::size_of::<Equipment>() <= 8);
     }
 
     /// What is worn saves and prints as the map by slot it stands for, and reads back.

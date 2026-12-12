@@ -232,7 +232,7 @@ fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
+        inventory: Vec::new().into(),
         equipment: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),

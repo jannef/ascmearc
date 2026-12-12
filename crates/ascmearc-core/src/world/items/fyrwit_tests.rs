@@ -52,7 +52,7 @@ fn world(worn: bool, more: Vec<Stack>) -> World {
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
     me.equipment = Default::default();
-    me.inventory = vec![fyrwit()];
+    *me.inventory = vec![fyrwit()];
     me.inventory.extend(more);
     if worn {
         me.equipment.put(&[neck], 0);

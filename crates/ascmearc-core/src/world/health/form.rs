@@ -54,7 +54,7 @@ pub struct Underneath {
 /// `actor`'s melded pack and gear back on it: as they were, and what it gained in the form
 /// joined to them after.
 fn unmeld(actor: &mut Actor, inventory: Vec<Stack>, equipment: Equipment, content: &Content) {
-    let gained = std::mem::replace(&mut actor.inventory, inventory);
+    let gained = std::mem::replace(&mut *actor.inventory, inventory);
     actor.equipment = equipment;
     for stack in gained {
         object::add_to_inventory(&mut actor.inventory, stack, content);
@@ -182,7 +182,7 @@ impl World {
         let (inventory, equipment) = match old {
             Some(old) => (old.inventory, old.equipment),
             None => (
-                std::mem::take(&mut actor.inventory),
+                std::mem::take(&mut *actor.inventory),
                 std::mem::take(&mut actor.equipment),
             ),
         };
