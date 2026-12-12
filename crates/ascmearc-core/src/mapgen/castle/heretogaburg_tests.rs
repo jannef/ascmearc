@@ -104,3 +104,20 @@ fn the_duke_waits_on_the_roof_under_the_open_sky() {
         assert!(open * 2 > all, "seed {seed}: {open} of {all} open");
     }
 }
+
+#[test]
+fn the_gate_floor_is_laid_down_full_of_its_folk() {
+    // #3390: a roster all above the gate's danger left the gate floor empty but for its rooms'.
+    let id = format!("{BRANCH}:1");
+    let (_, _, spawning) = CONTENT.spawning(&id).expect("a danger at the gate");
+    let least = spawning.count.for_cells(0) as usize;
+    for seed in 1..=4 {
+        let gate = floor(seed, 1);
+        let folk = (gate.creatures.iter())
+            .filter(|c| {
+                spawning.population.contains(&c.creature) || spawning.generic.contains(&c.creature)
+            })
+            .count();
+        assert!(folk >= least, "seed {seed}: {folk} of at least {least}");
+    }
+}

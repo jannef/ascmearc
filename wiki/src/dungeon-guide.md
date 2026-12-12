@@ -331,8 +331,9 @@ stairs down lead to [Gimmwīc](ascmearc.md#gimmwīc), the deep gnomes' town.
 south-east corner, at the end of a causeway from the lake's west shore. It is open from the start.
 Its eight floors are the most dangerous the march has outside the endless deep:
 [danger](dungeons.md#who-lives-there-and-how-many) 26 on the first floor and 2 more on each, 40
-on the eighth, the roof. The dead live there: ghoul lords, draugr lords, mummy lords, wraith lords, white
-ladies, and worse, and no one keeps a shop.
+on the eighth, the roof. The dead live there: grave knights, wight lords, and bone drakes by the
+gate, headless knights a floor or two up, and above them ghoul lords, draugr lords, mummy lords,
+wraith lords, white ladies, and worse. No one keeps a shop.
 
 Heretogaburg climbs. You come in at the gatehouse on the first floor, and every floor above it
 is reached by stairs up. The first floor has two `<`: the one you came in by is the way out, back

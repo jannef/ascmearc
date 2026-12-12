@@ -164,6 +164,8 @@ mod piety;
 mod pipe;
 pub mod place_word;
 mod plural;
+#[cfg(test)]
+mod population_tests;
 mod potion;
 mod prayer;
 mod profane;
