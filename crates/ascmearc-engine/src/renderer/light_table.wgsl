@@ -54,7 +54,7 @@ const BLOCKS: u32 = 8u;
 // lighting.rs).
 const IN_WALL: u32 = 16u;
 // A creature the player has noticed stands there: it shades the light behind it.
-const CASTER: u32 = 32u;
+const CASTER: u32 = 64u;
 // A light's falloff squared: softer, for a light far brighter than a lamp (a spell's).
 const SOFT: u32 = 1u;
 // A light the spells' darkening leaves alone (a spell's own light, a flash).

@@ -140,3 +140,76 @@ impl Collector {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn white(at: [f32; 2], level: f32) -> PointLight {
+        PointLight {
+            at,
+            reach2: 12.0,
+            rgb: [level; 3],
+            ..PointLight::default()
+        }
+    }
+
+    /// The lights take the slots there are, and never more than the reach has bits for.
+    #[test]
+    fn a_collector_takes_lights_while_there_is_room() {
+        let mut points = Collector::new(UVec2::new(2, 1), 2);
+        assert_eq!(points.light(white([0.5, 0.5], 1.0)), Some(0));
+        assert_eq!(points.light(white([1.5, 0.5], 1.0)), Some(1));
+        assert_eq!(points.light(white([1.5, 0.5], 1.0)), None);
+        let mut most = Collector::new(UVec2::new(1, 1), 1000);
+        let taken = (0..200).filter_map(|_| most.light(white([0.5, 0.5], 1.0)));
+        assert_eq!(taken.count(), MAX_LIGHTS);
+        most.cell(MAX_LIGHTS - 1, 0, Vec3::ONE);
+        assert_eq!(most.finish().reach[0], [0, 0, 1 << 31]);
+    }
+
+    /// A cell's share is what the game gives it of its lights over what their falloff gives
+    /// at its centre, per channel: the shader's sum times it is the game's light.
+    #[test]
+    fn a_cells_share_makes_its_centre_the_games_light() {
+        let mut points = Collector::new(UVec2::new(3, 1), 8);
+        let a = points.light(white([0.5, 0.5], 1.0)).unwrap();
+        let b = points.light(white([2.5, 0.5], 0.5)).unwrap();
+        // Both reach the middle cell, where the game gives a little less than the falloff
+        // (its integer light, a room's keep): three quarters of it in red, all in the rest.
+        let falloff = (1.0 + 0.5) * (12.0 - 1.0) / 12.0;
+        points.cell(a, 1, Vec3::new(0.5, 1.0, 1.0) * (11.0 / 12.0));
+        points.cell(b, 1, Vec3::new(1.0, 0.5, 0.5) * (11.0 / 12.0) * 0.5);
+        let made = points.finish();
+        assert_eq!(made.reach, [[0; 3], [0b11, 0, 0], [0; 3]]);
+        let given = Vec3::new(1.0, 1.25, 1.25) * (11.0 / 12.0);
+        let share = (given / falloff).to_array().map(share_byte);
+        assert_eq!(made.share[1][..3], share);
+        assert_eq!(made.back, [Vec3::ZERO; 3]);
+        assert_eq!(made.lights.len(), 2);
+    }
+
+    /// Where the game gives a cell more than its share's byte holds over the falloff, or light
+    /// where the falloff has none, the cell takes the lights' light steady and no light reaches
+    /// it.
+    #[test]
+    fn a_share_past_its_byte_goes_back_to_the_cell() {
+        let mut points = Collector::new(UVec2::new(8, 1), 8);
+        let a = points.light(white([0.5, 0.5], 1.0)).unwrap();
+        // Three times the falloff at the second cell; some light past the light's reach.
+        let much = Vec3::splat(3.0 * 11.0 / 12.0);
+        points.cell(a, 1, much);
+        points.cell(a, 7, Vec3::splat(0.2));
+        let made = points.finish();
+        assert_eq!((made.reach[1], made.reach[7]), ([0; 3], [0; 3]));
+        assert_eq!((made.back[1], made.back[7]), (much, Vec3::splat(0.2)));
+    }
+
+    /// The shader's creature shadows are the client's numbers (`LightParams::shadows`): a
+    /// creature never blacks a light out.
+    #[test]
+    fn a_creatures_shadow_is_soft_and_short() {
+        assert!((0.3..=0.5).contains(&KEEP), "a creature does not black out");
+        assert!(REACH > 1.0 && CREATURE_HEIGHT == 1);
+    }
+}

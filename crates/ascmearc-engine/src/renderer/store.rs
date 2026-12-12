@@ -23,11 +23,20 @@ impl Texels {
     }
 
     /// A texture a pass draws into ([`Texels::resize`] sizes it), read as the others are.
-    pub(super) fn target(device: &wgpu::Device, label: &'static str, format: TextureFormat) -> Self {
+    pub(super) fn target(
+        device: &wgpu::Device,
+        label: &'static str,
+        format: TextureFormat,
+    ) -> Self {
         Self::make(device, label, format, true)
     }
 
-    fn make(device: &wgpu::Device, label: &'static str, format: TextureFormat, target: bool) -> Self {
+    fn make(
+        device: &wgpu::Device,
+        label: &'static str,
+        format: TextureFormat,
+        target: bool,
+    ) -> Self {
         let (texture, view) = Self::create(device, label, format, [1, 1], target);
         Self {
             label,
@@ -111,15 +120,11 @@ impl Texels {
         made
     }
 
+    /// The texels as the GPU has them (the tests read a target back).
     #[cfg(test)]
-    pub(super) fn size(&self) -> [u32; 2] {
-        self.size
-    }
-
-    /// The texture itself (the tests read a target back).
-    #[cfg(test)]
-    pub(super) fn texture(&self) -> &wgpu::Texture {
-        &self.texture
+    pub(super) fn read(&self, gpu: &Gpu) -> Vec<u8> {
+        let texel = self.format.block_copy_size(None).unwrap_or(4) as usize;
+        super::gpu::read_texture(gpu, &self.texture, texel).expect("read back")
     }
 }
 

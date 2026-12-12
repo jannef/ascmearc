@@ -49,20 +49,20 @@
 //! [`VisualLight::sample`] (the snapshot's steady light) and [`shade`] (`FreeGlyph::resolved`),
 //! which mirror the shader's shading: change both together.
 
+use super::VisualTime;
 use super::grid::MapGrid;
 use super::light_sources::{CREATURE_HEIGHT, Collected, Collector, KEEP, REACH, share_byte};
 use super::rising_light::{EASE_SECONDS, Easing};
-use super::VisualTime;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
     self, CloudShadows, CreatureShadows, Flicker, LightEase, LightMode, LightParams, PointLight,
 };
 use crate::game::Game;
+use ascmearc_core::Pos;
 use ascmearc_core::content::{Content, LightId, MAX_DARKEN, Stability};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::Light;
 use ascmearc_core::perception::{CellView, Emitter, PerceptionView, SeenLight};
-use ascmearc_core::Pos;
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
@@ -404,7 +404,12 @@ impl VisualLight {
         // The sky's light apart: the sun's, or by night the brighter moon's.
         let total = |s: &SeenLight| -> u64 {
             (s.contributions.iter())
-                .map(|&(_, l)| <[u16; 4]>::from(l).iter().map(|&c| u64::from(c)).sum::<u64>())
+                .map(|&(_, l)| {
+                    <[u16; 4]>::from(l)
+                        .iter()
+                        .map(|&c| u64::from(c))
+                        .sum::<u64>()
+                })
                 .sum()
         };
         let sky_source = (view.light_sources().iter())
@@ -499,8 +504,14 @@ impl VisualLight {
         let fields = (lit_steady.iter())
             .map(|s| s.map_or(0.0, |s| s.max_element()))
             .collect();
-        let from =
-            (self.easing).update(view.level_id(), view.turn(), origin, size, &lit_steady, setup.ease);
+        let from = (self.easing).update(
+            view.level_id(),
+            view.turn(),
+            origin,
+            size,
+            &lit_steady,
+            setup.ease,
+        );
         self.ease = from.is_some().then(|| LightEase {
             start: self.easing.start(),
             seconds: EASE_SECONDS,
@@ -512,7 +523,8 @@ impl VisualLight {
                 .collect()
         });
 
-        let layer = |cells: &[Vec4]| f32_bytes(cells.iter().map(|&c| folded(c).extend(0.0).to_array()));
+        let layer =
+            |cells: &[Vec4]| f32_bytes(cells.iter().map(|&c| folded(c).extend(0.0).to_array()));
         let packed = frontend::LightCells {
             base: f32_bytes(base_rgb),
             reach: (reach.iter().zip(&share))
@@ -817,7 +829,10 @@ impl VisualLight {
     ) {
         let moved = (origin, size) != (self.origin, self.size);
         let saturation = |cells: &[CellLight]| -> Vec<u8> {
-            cells.iter().map(|c| saturation_byte(c.saturation)).collect()
+            cells
+                .iter()
+                .map(|c| saturation_byte(c.saturation))
+                .collect()
         };
         self.dirty.0 |= moved || packed != self.packed;
         self.dirty.1 |= moved
@@ -891,5 +906,698 @@ impl VisualLight {
             flags: bytes,
             cells,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ascmearc_core::World;
+    use std::sync::Arc;
+
+    #[test]
+    fn shader_constants_match() {
+        let table = crate::render::shader_source!("light_table");
+        let src = crate::render::shader_source!("lighting");
+        for (src, name, value) in [
+            (src, "MARGIN", MARGIN as f32),
+            (table, "LIT", f32::from(LIT)),
+            (table, "OPAQUE", f32::from(OPAQUE)),
+            (table, "BLOCKS", f32::from(BLOCKS)),
+            (table, "IN_WALL", f32::from(IN_WALL)),
+            (table, "CASTER", f32::from(CASTER)),
+            (src, "TERRAIN_FLOOR", TERRAIN_FLOOR),
+            (src, "OVERBRIGHT", OVERBRIGHT),
+            (src, "GLOW", GLOW),
+        ] {
+            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
+        }
+        let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
+        assert!(src.contains(&luma), "LUMA");
+    }
+
+    /// The LOS mask's flags and margin (`sight.wgsl`) are the composite's.
+    #[test]
+    fn the_sight_constants_match() {
+        let src = crate::render::shader_source!("sight");
+        for (name, value) in [
+            ("SIGHT_LIT", f32::from(LIT)),
+            ("SIGHT_MARKED", f32::from(MARKED)),
+            ("SIGHT_MARGIN", MARGIN as f32),
+        ] {
+            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
+        }
+    }
+
+    /// The cells a running effect was seen over (`mark`) pass the LOS mask when they are out of
+    /// sight: `MARKED` on them alone, never on a lit cell or past the grid, and gone again when
+    /// nothing marks them; the light is sent again only when that changed.
+    #[test]
+    fn marked_cells_out_of_sight_pass_the_mask() {
+        let mut light = VisualLight {
+            origin: IVec2::new(10, 20),
+            size: UVec2::new(4, 1),
+            flags: vec![LIT, 0, BLOCKS, 0],
+            ..VisualLight::default()
+        };
+        let marked = [10, 11, 12, 14].map(|x| Pos::new(x, 20));
+        light.mark(&marked);
+        assert_eq!(light.flags, [LIT, MARKED, BLOCKS | MARKED, 0]);
+        assert_eq!(light.dirty, (false, true), "the flags alone");
+        let sent = light.take(false).expect("sent");
+        assert!(sent.cells.is_none(), "and the flags alone are sent");
+        light.mark(&marked);
+        assert!(!light.is_dirty());
+        light.mark(&[]);
+        assert_eq!(light.flags, [LIT, 0, BLOCKS, 0]);
+        assert!(light.is_dirty());
+    }
+
+    fn all_open(_: IVec2) -> bool {
+        true
+    }
+
+    #[test]
+    fn interpolation_is_bilinear_in_the_open() {
+        let center = interpolation_weights(Vec2::splat(0.5), all_open);
+        assert_eq!(center[0], (IVec2::ZERO, 1.0));
+        let corner = interpolation_weights(Vec2::new(0.0, 0.0), all_open);
+        assert_eq!(corner.map(|(_, w)| w), [0.25; 4]);
+        assert_eq!(corner[3].0, IVec2::new(-1, -1));
+        let side = interpolation_weights(Vec2::new(0.9, 0.5), all_open);
+        assert_eq!(side[1].0, IVec2::new(1, 0));
+        assert!((side[0].1 - 0.6).abs() < 1e-6 && (side[1].1 - 0.4).abs() < 1e-6);
+        for frac in [
+            Vec2::new(0.1, 0.8),
+            Vec2::new(0.7, 0.2),
+            Vec2::new(0.99, 0.01),
+        ] {
+            let total: f32 = interpolation_weights(frac, all_open)
+                .iter()
+                .map(|w| w.1)
+                .sum();
+            assert!((total - 1.0).abs() < 1e-6);
+        }
+    }
+
+    #[test]
+    fn interpolation_never_crosses_walls_or_corners() {
+        let wall_east = |d: IVec2| d.x != 1;
+        let w = interpolation_weights(Vec2::new(0.95, 0.5), wall_east);
+        assert_eq!(w[0], (IVec2::ZERO, 1.0), "nothing from behind the wall");
+        // A wall corner: east and south are walls, so the south-east diagonal is cut off too.
+        let corner = |d: IVec2| d == IVec2::new(1, 1);
+        let w = interpolation_weights(Vec2::new(0.9, 0.9), corner);
+        assert_eq!(w[0].1, 1.0);
+        assert_eq!(w[3], (IVec2::new(1, 1), 0.0));
+        // One open orthogonal neighbor connects the diagonal.
+        let w = interpolation_weights(Vec2::new(0.9, 0.9), |d| d != IVec2::new(1, 0));
+        assert!(w[3].1 > 0.0 && w[1].1 == 0.0);
+    }
+
+    #[test]
+    fn darkvision_greys_out_with_darkness_and_distance() {
+        assert_eq!(darkvision_saturation(1.0, 0.0), 1.0);
+        assert_eq!(
+            darkvision_saturation(1.0, 1.0),
+            1.0,
+            "continuous at the threshold"
+        );
+        assert_eq!(darkvision_saturation(0.0, 1.0), 0.0);
+        assert!((darkvision_saturation(0.0, 0.0) - DARKVISION_COLOR).abs() < 1e-6);
+        for i in 0..10 {
+            let x = i as f32 / 10.0;
+            let y = x + 0.1;
+            assert!(darkvision_saturation(x, 0.5) < darkvision_saturation(y, 0.5));
+            assert!(darkvision_saturation(0.5, x) > darkvision_saturation(0.5, y));
+        }
+        // The glow lights darkness, dimming toward the edge, and vanishes at the threshold.
+        let near = darkvision(Vec3::ZERO, 0.0, 0.0);
+        let edge = darkvision(Vec3::ZERO, 0.0, 1.0);
+        assert!(near.rgb.x > edge.rgb.x && edge.rgb.x > 0.0);
+        assert_eq!(darkvision(Vec3::ONE, 1.0, 0.5).rgb, Vec3::ONE);
+    }
+
+    #[test]
+    fn exposure_has_a_floor_and_a_soft_overbright() {
+        assert_eq!(exposure(0.0, 0.1), 0.1);
+        assert_eq!(exposure(-1.0, 0.1), 0.1);
+        assert_eq!(exposure(1.0, 0.1), 1.0);
+        assert!((exposure(0.5, 0.1) - 0.55).abs() < 1e-6);
+        let mut last = 1.0;
+        for l in [1.1, 1.5, 2.0, 4.0, 100.0] {
+            let e = exposure(l, 0.1);
+            assert!(e > last && e < 1.0 + OVERBRIGHT);
+            last = e;
+        }
+    }
+
+    #[test]
+    fn shading_tints_and_desaturates() {
+        let grey = Vec3::splat(0.5);
+        let full = CellLight {
+            rgb: Vec3::ONE,
+            ..CellLight::DARK
+        };
+        assert_eq!(shade(grey, full, 0.1), grey);
+        let red = shade(
+            grey,
+            CellLight {
+                rgb: Vec3::new(1.0, 0.0, 0.0),
+                ..full
+            },
+            0.1,
+        );
+        assert!(red.x > red.y && red.y == red.z);
+        // Overbright light brightens a little and glows faintly in its own color, even on black.
+        let warm = CellLight {
+            rgb: Vec3::new(3.0, 2.0, 1.0),
+            ..full
+        };
+        let lit = shade(grey, warm, 0.1);
+        assert!(lit.x > lit.y && lit.y > lit.z && lit.z > 0.5 && lit.z < 0.5 + GLOW);
+        let glow = shade(Vec3::ZERO, warm, 0.1);
+        assert!(
+            glow.x < GLOW && (glow / glow.x - warm.rgb / 3.0).length() < 1e-6,
+            "same hue"
+        );
+        assert_eq!(
+            shade(Vec3::ZERO, full, 0.1),
+            Vec3::ZERO,
+            "no glow at full light"
+        );
+        let mono = shade(
+            Vec3::new(0.8, 0.2, 0.1),
+            CellLight {
+                saturation: 0.0,
+                ..full
+            },
+            0.1,
+        );
+        assert!(mono.x == mono.y && mono.y == mono.z);
+        let flicker = CellLight { gain: 1.1, ..full };
+        assert!((shade(grey, flicker, 0.1) - grey * 1.1).length() < 1e-6);
+    }
+
+    fn showcase(actions: &[ascmearc_core::Action]) -> World {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = World::new(content, "showcase", None).expect("world");
+        for action in actions {
+            world.apply(action);
+        }
+        world
+    }
+
+    /// The whole level's light, packed steady with nothing of the effects.
+    fn whole_level(world: &World) -> VisualLight {
+        packed(world, Setup::PLAIN)
+    }
+
+    fn packed(world: &World, setup: Setup) -> VisualLight {
+        let view = world.perception();
+        let mut light = VisualLight::default();
+        let size = UVec2::new(view.width() as u32, view.height() as u32);
+        light.pack(&view, IVec2::ZERO, size, setup);
+        light
+    }
+
+    fn center(p: Pos) -> Vec2 {
+        Vec2::new(p.x as f32 + 0.5, p.y as f32 + 0.5)
+    }
+
+    fn floats(bytes: &[u8], i: usize) -> Vec3 {
+        let at = |k: usize| f32::from_ne_bytes(bytes[i * 16 + k * 4..][..4].try_into().unwrap());
+        Vec3::new(at(0), at(1), at(2))
+    }
+
+    fn words(bytes: &[u8], i: usize) -> [u32; 4] {
+        [0, 1, 2, 3].map(|k| u32::from_ne_bytes(bytes[i * 16 + k * 4..][..4].try_into().unwrap()))
+    }
+
+    /// What the compose pass sums at cell `i`'s centre with every light steady and nothing in
+    /// its way (`compose_light.wgsl`): the base light, the sky's, the flashes' bounce, and the
+    /// table's lights the cell's reach names, each its colour times its falloff and the cell's
+    /// share.
+    fn summed(light: &VisualLight, i: usize) -> Vec3 {
+        let cells = &light.packed;
+        let layer = |bytes: &Option<Vec<u8>>| bytes.as_ref().map_or(Vec3::ZERO, |b| floats(b, i));
+        let mut sum = floats(&cells.base, i) + layer(&cells.sky) + layer(&cells.bounce);
+        let [a, b, c, share] = words(&cells.reach, i);
+        let share = Vec3::from_array([0, 1, 2].map(|k| f32::from(share.to_le_bytes()[k]) / 128.0));
+        let x = i as u32 % light.size.x;
+        let centre = [x as f32 + 0.5, (i as u32 / light.size.x) as f32 + 0.5];
+        for (n, point) in light.lights.iter().enumerate() {
+            if [a, b, c][n / 32] & (1 << (n % 32)) != 0 {
+                sum += Vec3::from(point.rgb) * point.falloff(centre) * share;
+            }
+        }
+        sum
+    }
+
+    /// The agreement with the game (#2243, #2544): at every lit cell's centre, the base light
+    /// and the table's lights by the cell's reach and share add up to the perceived light, so
+    /// the GPU's steady sum is the game's light; and the steady light kept for the death sheet
+    /// is the perceived light itself.
+    #[test]
+    fn the_packed_light_is_the_perceived_light() {
+        let world = showcase(&[]);
+        let view = world.perception();
+        let light = whole_level(&world);
+        assert!(light.is_dirty());
+        assert!(light.lights.len() >= 4, "the start room's four torches");
+        let (mut lit, mut reached) = (0, 0);
+        for y in 0..view.height() {
+            for x in 0..view.width() {
+                let p = Pos::new(x, y);
+                let i = (y * view.width() + x) as usize;
+                let cell = light.sample(center(p));
+                let Some(seen) = view.light(p) else {
+                    assert_eq!(cell, None, "{p}");
+                    continue;
+                };
+                let expected = Vec3::from_array(seen.rgb.map(f32::from)) / 255.0;
+                let cell = cell.expect("visible cells are lit");
+                assert!((cell.rgb - expected).abs().max_element() < 1e-4, "{p}");
+                // A share is a byte over 128: half a step of it at most off.
+                let off = (summed(&light, i) - expected).abs();
+                assert!(off.cmple(expected / 200.0 + 1e-3).all(), "{p}: {off}");
+                lit += 1;
+                reached += usize::from(words(&light.packed.reach, i)[..3] != [0; 3]);
+            }
+        }
+        assert!(
+            lit > 100 && reached > 50,
+            "{lit} lit, {reached} by the table"
+        );
+    }
+
+    /// `scenario`'s world in clear weather.
+    fn clear_skies(scenario: &str) -> World {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = World::new(content, scenario, None).expect("world");
+        for action in ascmearc_core::action::parse_actions("weather:clear").expect("actions") {
+            world.apply(&action);
+        }
+        world
+    }
+
+    /// The sun's light is packed apart, so the GPU's cloud shadows scale it and nothing else:
+    /// under the open sky by day there is a sky layer, the base light is what is left of the
+    /// perceived light without it, and the clouds are a frame's parameter under their switch.
+    #[test]
+    fn the_suns_light_is_packed_apart_for_the_cloud_shadows() {
+        use crate::render::clouds;
+        // The showcase's overworld at 08:00, and Drytorr's clearing at 10:00: the sun is up.
+        for scenario in ["world", "drytorr"] {
+            let world = clear_skies(scenario);
+            let view = world.perception();
+            let effects = crate::render::Effects::ALL_ON;
+            let shadows = clouds::shadows(&view, &effects).expect("clouds");
+            assert!(shadows.moves && shadows.depth == clouds::DEPTH);
+            let mut off = effects;
+            off.weather = false;
+            assert_eq!(clouds::shadows(&view, &off), None);
+            off = effects;
+            off.motion = false;
+            assert!(!clouds::shadows(&view, &off).expect("standing clouds").moves);
+
+            let setup = Setup {
+                clouds: Some(shadows),
+                ..Setup::PLAIN
+            };
+            let light = packed(&world, setup);
+            let sky = light.packed.sky.as_ref().expect("the sun's light apart");
+            let sun = (view.light_sources().iter())
+                .find(|s| matches!(s.emitter, Emitter::Sun(_)))
+                .expect("the sun");
+            let mut sunlit = 0;
+            for &(p, given) in &sun.contributions {
+                let i = (p.y * view.width() + p.x) as usize;
+                let given = folded(light_vec(given));
+                assert!((floats(sky, i) - given).abs().max_element() < 1e-5, "{p}");
+                sunlit += usize::from(given.max_element() > 0.0);
+            }
+            assert!(sunlit > 50, "{scenario}: {sunlit} cells in the sun");
+            let content = world.content();
+            let moment = Moment {
+                transients: &Transients::default(),
+                spells: &SpellLights::default(),
+                eyes: 1.0,
+            };
+            assert_eq!(light.params(content, moment, setup).clouds, Some(shadows));
+        }
+        // A dungeon has no sky: no layer, and no clouds.
+        let world = showcase(&[]);
+        assert_eq!(whole_level(&world).packed.sky, None);
+        let effects = crate::render::Effects::ALL_ON;
+        assert_eq!(clouds::shadows(&world.perception(), &effects), None);
+    }
+
+    /// Only the creatures the player has noticed cast shadows: the snapshot's actors' cells are
+    /// flagged, and no other; with creature shadows off (reduced effects) none is, and the
+    /// frame's parameters carry none.
+    #[test]
+    fn only_noticed_creatures_cast_shadows_and_none_when_they_are_off() {
+        let rat = ascmearc_core::action::parse_actions("goto:13,13 summon:rat@7,16").expect("ok");
+        let world = showcase(&rat);
+        let view = world.perception();
+        let setup = Setup {
+            shadows: true,
+            ..Setup::PLAIN
+        };
+        let light = packed(&world, setup);
+        let mut casters: Vec<Pos> = (0..view.height())
+            .flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)))
+            .filter(|p| light.flags_of(IVec2::new(p.x, p.y)) & CASTER != 0)
+            .collect();
+        let mut noticed: Vec<Pos> = view.actors().iter().map(|a| a.pos).collect();
+        casters.sort();
+        noticed.sort();
+        assert_eq!(casters, noticed);
+        assert!(noticed.contains(&Pos::new(7, 16)), "the rat: {noticed:?}");
+        let moment = Moment {
+            transients: &Transients::default(),
+            spells: &SpellLights::default(),
+            eyes: 1.0,
+        };
+        let content = world.content();
+        let shadows = light.params(content, moment, setup).shadows.expect("on");
+        assert_eq!((shadows.keep, shadows.reach), (KEEP, REACH));
+
+        let plain = whole_level(&world);
+        assert!(plain.flags.iter().all(|f| f & CASTER == 0));
+        assert_eq!(plain.params(content, moment, Setup::PLAIN).shadows, None);
+    }
+
+    pub(crate) fn spark_in_the_dark() -> World {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let spec = "human,female,druid".parse().expect("a druid");
+        let mut world =
+            World::start_run(content, "arena", Some(1), Some(&spec), None, true).expect("a run");
+        world.apply(&"use:spark:25,18".parse().expect("parses"));
+        world
+    }
+
+    /// A spell's flash is a light of the table the darkening leaves alone, drawn by its visual
+    /// fade, and its bounce light is packed apart and fades with it; a source held back until
+    /// what gives it arrives is not drawn yet. All of it by the frame's parameters: the packed
+    /// light is the same.
+    #[test]
+    fn a_flash_fades_and_a_held_source_waits_by_the_frames_parameters() {
+        let world = spark_in_the_dark();
+        let view = world.perception();
+        let light = whole_level(&world);
+        let flashes: Vec<usize> = (0..light.slots.len())
+            .filter(|&i| light.slots[i].flash)
+            .collect();
+        assert!(!flashes.is_empty(), "the spark flashed");
+        assert!(flashes.iter().all(|&i| light.lights[i].bright));
+        assert_eq!(
+            light.packed.bounce.is_some(),
+            !view.flash_bounce().is_empty()
+        );
+        let preset = light.slots[flashes[0]].preset;
+        let spells = SpellLights {
+            flash: vec![(preset, 0.25)],
+            dim: 0.5,
+            ..SpellLights::default()
+        };
+        let steady = (0..light.slots.len()).find(|&i| !light.slots[i].flash);
+        let held = steady.map(|i| (light.slots[i].pos, light.slots[i].preset));
+        let transients = Transients {
+            held: held.into_iter().collect(),
+            ..Transients::default()
+        };
+        let moment = Moment {
+            transients: &transients,
+            spells: &spells,
+            eyes: 1.0,
+        };
+        let params = light.params(world.content(), moment, Setup::PLAIN);
+        assert_eq!(params.reached as usize, light.lights.len());
+        assert_eq!(params.lights[flashes[0]].fade, 0.25);
+        assert_eq!((params.bounce_fade, params.keep), (0.25, spells.keep()));
+        if let Some(i) = steady {
+            assert_eq!(params.lights[i].fade, 0.0, "held back");
+        }
+        let mut light = light;
+        let sent = light.take(false);
+        let _ = light.params(world.content(), moment, Setup::PLAIN);
+        assert!(
+            sent.is_some() && !light.is_dirty(),
+            "the parameters change nothing packed"
+        );
+    }
+
+    /// The client's own lights (a burning missile's, a spell effect's) follow the table's in
+    /// the frame's parameters, free: no reach names them. A missile's is a light of its preset
+    /// that flickers by its key; a spell's is soft and bright. The lowest quality draws none.
+    #[test]
+    fn the_frames_own_lights_follow_the_tables_and_the_lowest_quality_has_none() {
+        let world = showcase(&[]);
+        let content = world.content();
+        let light = whole_level(&world);
+        let torch = content.light_id("torch").expect("a torch");
+        let transients = Transients {
+            lights: vec![TransientLight {
+                at: Vec2::new(7.5, 14.5),
+                preset: torch,
+                key: 77,
+            }],
+            held: Vec::new(),
+        };
+        let spells = SpellLights {
+            lights: vec![SpellLight {
+                at: Vec2::new(8.5, 15.5),
+                rgb: Vec3::new(3.0, 2.0, 1.0),
+                radius: 4,
+            }],
+            ..SpellLights::default()
+        };
+        let moment = Moment {
+            transients: &transients,
+            spells: &spells,
+            eyes: 0.9,
+        };
+        let params = light.params(content, moment, Setup::PLAIN);
+        let reached = light.lights.len();
+        assert_eq!(params.reached as usize, reached);
+        let [missile, spell] = params.lights[reached..] else {
+            panic!("two lights of the frame's own: {:?}", params.lights);
+        };
+        assert_eq!((missile.at, missile.key), ([7.5, 14.5], 77));
+        assert!(!missile.soft && !missile.bright && !missile.flicker.is_steady());
+        assert_eq!(missile.reach2, radius2(content.light(torch).radius) as f32);
+        assert_eq!((spell.at, spell.rgb), ([8.5, 15.5], [3.0, 2.0, 1.0]));
+        assert!(spell.soft && spell.bright && spell.flicker.is_steady());
+        assert_eq!((params.eyes, moment.keep()), (0.9, 0.9));
+
+        let flat = Setup {
+            mode: LightMode::Flat,
+            ..Setup::PLAIN
+        };
+        let params = light.params(content, moment, flat);
+        assert_eq!(params.lights.len(), reached);
+        assert_eq!(params.mode, LightMode::Flat);
+    }
+
+    fn running(seconds: f32) -> VisualTime {
+        VisualTime {
+            seconds,
+            frozen: false,
+        }
+    }
+
+    /// Light that grew is packed with the share it eases in from and the time the ease began:
+    /// the GPU draws the rise. The first pack is at once; a cell whose light rose starts from
+    /// what it had over what it has, per channel; with `motion` off nothing eases.
+    #[test]
+    fn light_that_grows_is_packed_with_the_share_it_eases_from() {
+        // The light hall's door, closed and then opened.
+        let walk = "move:N move:N move:N";
+        let parse = |a: &str| ascmearc_core::action::parse_actions(a).expect("actions parse");
+        let closed = showcase(&parse(walk));
+        let open = showcase(&parse(&format!("{walk} open:N")));
+        let (was, seen) = (closed.perception(), open.perception());
+        let size = UVec2::new(seen.width() as u32, seen.height() as u32);
+        let clock = running(5.0);
+        let setup = Setup {
+            ease: Some(&clock),
+            ..Setup::PLAIN
+        };
+        let mut light = VisualLight::default();
+        light.pack(&was, IVec2::ZERO, size, setup);
+        assert_eq!(
+            (light.packed.ease.as_ref(), light.ease),
+            (None, None),
+            "at once"
+        );
+        light.pack(&seen, IVec2::ZERO, size, setup);
+        let ease = light
+            .packed
+            .ease
+            .clone()
+            .expect("the door's light spills out");
+        assert_eq!(
+            light.ease,
+            Some(LightEase {
+                start: 5.0,
+                seconds: EASE_SECONDS
+            })
+        );
+        let steady = |view: &PerceptionView<'_>, p: Pos| {
+            view.light(p)
+                .map(|l| Vec3::from_array(l.rgb.map(f32::from)) / 255.0)
+        };
+        let mut grew = 0;
+        for y in 0..seen.height() {
+            for x in 0..seen.width() {
+                let p = Pos::new(x, y);
+                let i = (y * seen.width() + x) as usize;
+                let share = Vec3::from_array([0, 1, 2].map(|k| f32::from(ease[i * 4 + k]))) / 255.0;
+                match (steady(&was, p), steady(&seen, p)) {
+                    (Some(a), Some(b)) if b.cmpgt(a + 1e-3).any() => {
+                        // Never above what it had: easing only ever draws a cell darker.
+                        let had =
+                            Vec3::select(b.cmpgt(Vec3::ZERO), a / b, Vec3::ONE).min(Vec3::ONE);
+                        assert!(share.cmple(had + 1e-4).all(), "{p}: {share} over {had}");
+                        assert!((had - share).max_element() < 1.0 / 254.0, "{p}");
+                        grew += 1;
+                    }
+                    _ => assert_eq!(share, Vec3::ONE, "{p}: in full"),
+                }
+            }
+        }
+        assert!(grew > 5, "{grew} cells grew");
+        // Motion off: nothing eases.
+        let mut still = VisualLight::default();
+        still.pack(&was, IVec2::ZERO, size, Setup::PLAIN);
+        still.pack(&seen, IVec2::ZERO, size, Setup::PLAIN);
+        assert_eq!((still.packed.ease.as_ref(), still.ease), (None, None));
+    }
+
+    /// A light made elsewhere (the title's wash) is the base light of a light with no table,
+    /// and its frames carry no parameters of a run.
+    #[test]
+    fn a_shown_light_is_the_base_light_with_no_table() {
+        let world = showcase(&[]);
+        let mut light = whole_level(&world);
+        let cells = [0.25, 2.0].map(|level| CellLight {
+            rgb: Vec3::splat(level),
+            ..CellLight::DARK
+        });
+        light.show(IVec2::ZERO, UVec2::new(2, 1), &cells, &[false, true]);
+        assert_eq!(floats(&light.packed.base, 1), Vec3::splat(2.0));
+        assert_eq!(light.flags, [LIT, LIT | OPAQUE]);
+        assert_eq!(words(&light.packed.reach, 0), [0; 4]);
+        let moment = Moment {
+            transients: &Transients::default(),
+            spells: &SpellLights::default(),
+            eyes: 0.5,
+        };
+        let params = light.params(world.content(), moment, Setup::PLAIN);
+        assert_eq!(params, LightParams::default());
+        assert_eq!(
+            light.sample(Vec2::new(1.5, 0.5)).expect("lit").rgb,
+            Vec3::splat(2.0)
+        );
+    }
+
+    /// The frame carries the light only when it changed: a pack of the same snapshot sends
+    /// nothing, and the host's asking sends all of it again.
+    #[test]
+    fn the_light_is_sent_when_it_changed_or_the_host_asks() {
+        let world = showcase(&[]);
+        let view = world.perception();
+        let size = UVec2::new(view.width() as u32, view.height() as u32);
+        let mut light = whole_level(&world);
+        let first = light.take(false).expect("the first pack");
+        let n = (size.x * size.y) as usize;
+        let cells = first.cells.as_ref().expect("its cells");
+        assert_eq!(
+            (first.flags.len(), cells.base.len(), cells.reach.len()),
+            (n * 4, n * 16, n * 16)
+        );
+        assert_eq!(light.take(false), None);
+        light.pack(&view, IVec2::ZERO, size, Setup::PLAIN);
+        assert_eq!(light.take(false), None, "the same again");
+        assert_eq!(light.take(true), Some(first));
+    }
+
+    // The per-cell mask the glow layer's shader reads (#786): visible, opaque, occupied.
+    #[test]
+    fn cells_are_flagged_visible_opaque_and_occupied() {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let world = World::new(content, "glow", None).expect("world");
+        let view = world.perception();
+        let light = whole_level(&world);
+        let cases = [
+            ((16, 6), LIT, "plain floor in view"),
+            ((17, 6), LIT | OCCUPIED, "the player"),
+            ((11, 4), LIT | OCCUPIED, "a kobold"),
+            ((13, 4), LIT | OCCUPIED, "a wall torch"),
+            ((17, 0), LIT | OPAQUE | BLOCKS, "a wall"),
+            ((3, 6), 0, "the alcove's kobold, unseen in the dark"),
+            ((5, 6), 0, "the dark corridor to it"),
+            ((2, 2), 0, "the room behind the wall"),
+        ];
+        for ((x, y), flags, what) in cases {
+            let p = Pos::new(x, y);
+            assert_eq!(cell_flags(&view, p), flags, "{what}");
+            assert_eq!(
+                light.flags_at(IVec2::new(x, y)),
+                flags,
+                "{what}, composited"
+            );
+        }
+    }
+
+    // A wall torch set in its wall is a wall to the shader (#2492): its shadows stop at it and
+    // shape light finds no open side across it; it is lit as its wall is (`IN_WALL`, #2508).
+    #[test]
+    fn a_wall_torch_set_in_its_wall_is_flagged_a_wall() {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let world = World::new(content, "ceaptun", None).expect("world");
+        let view = world.perception();
+        for x in [44, 46] {
+            assert_eq!(
+                cell_flags(&view, Pos::new(x, 22)),
+                LIT | OPAQUE | BLOCKS | IN_WALL,
+                "the torch at ({x}, 22) by the inn's door"
+            );
+        }
+    }
+
+    /// In the darkness chamber with darkvision and no lantern, at (37, 7).
+    fn darkness_chamber() -> World {
+        let actions = format!(
+            "{} {} {} vision:darkvision",
+            "move:N ".repeat(6),
+            "move:E ".repeat(30),
+            "move:N ".repeat(4)
+        );
+        let actions = ascmearc_core::action::parse_actions(&actions).expect("actions parse");
+        showcase(&actions)
+    }
+
+    #[test]
+    fn darkvision_fades_cells_seen_in_the_dark() {
+        // The cells around the player are seen only through darkvision, greyer and dimmer toward
+        // the edge of the radius.
+        let world = darkness_chamber();
+        let view = world.perception();
+        assert_eq!(view.viewer(), Pos::new(37, 7));
+        let light = whole_level(&world);
+        let at = |p: Pos| {
+            let seen = view.light(p).expect("in view");
+            assert!(seen.darkvision, "{p} is seen through darkvision");
+            light
+                .sample(Vec2::new(p.x as f32 + 0.5, p.y as f32 + 0.5))
+                .expect("darkvision cells are lit")
+        };
+        let (near, far) = (at(Pos::new(36, 7)), at(Pos::new(33, 7)));
+        assert!(near.saturation < 1.0 && far.saturation < near.saturation);
+        assert!(far.rgb.min_element() > 0.0, "the glow lights darkness");
+        assert!(far.rgb.x < near.rgb.x, "and fades with distance");
     }
 }

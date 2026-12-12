@@ -511,7 +511,11 @@ impl LightParams {
     /// (seconds): a light flickers, the clouds drift, or light is easing in. The renderer
     /// composes again every frame while it does, and the client keeps the frames coming.
     pub fn moves(&self, time: f32) -> bool {
-        (self.flicker && self.lights.iter().any(|l| l.fade > 0.0 && !l.flicker.is_steady()))
+        (self.flicker
+            && self
+                .lights
+                .iter()
+                .any(|l| l.fade > 0.0 && !l.flicker.is_steady()))
             || self.clouds.is_some_and(|c| c.moves)
             || (self.ease).is_some_and(|e| time < e.start + e.seconds)
     }

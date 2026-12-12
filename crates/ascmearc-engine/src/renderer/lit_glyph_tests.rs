@@ -2,9 +2,9 @@
 //! #2544 slice 1) on a real device: a glyph of solid ink filling a cell of four pixels, over a
 //! black map of four cells whose light the tests set cell by cell.
 
+use super::tests::{LightGrid, LightSources, TestLight};
 use super::tests::{frame, linear};
 use super::*;
-use super::tests::{LightGrid, LightSources, TestLight};
 use crate::frontend::{
     Atlas, Bitmap, Cells, GLYPH_BREATH, GLYPH_CRISP, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT,
     GlyphInstance, GlyphLook, PointLight,

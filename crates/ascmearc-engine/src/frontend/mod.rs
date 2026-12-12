@@ -30,8 +30,7 @@ pub use layers::{
     Atlas, BURN_LOOKS, BURN_TINTS, Bitmap, Burn, BurnField, BurnLook, BurnMode, BurnParams, Cells,
     CloudShadows, Console, ConsoleParams, CreatureShadows, FIELD_LIGHT_SCALE, Flicker, GRID_ANIMS,
     GridAnim, GridAnims, Light, LightCells, LightEase, LightMode, LightParams, MAP_SPAN_MOST,
-    MAX_LIGHTS, MapTexel, PointLight, SDF_EDGE, SDF_RANGE,
-    TILTED_ALPHA, field_light_bytes,
+    MAX_LIGHTS, MapTexel, PointLight, SDF_EDGE, SDF_RANGE, TILTED_ALPHA, field_light_bytes,
 };
 pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
 pub use quads::{

@@ -53,11 +53,27 @@ pub(super) fn console() -> String {
         // nothing.
         assert_ne!(burn, BURN, "no `BURN_SKIP` switch in burn.wgsl");
         return join(&[
-            FRAME, FULLSCREEN, LIGHT_TABLE, LIGHTING, SIGHT, SHAPE, &burn, ANIM, CONSOLE,
+            FRAME,
+            FULLSCREEN,
+            LIGHT_TABLE,
+            LIGHTING,
+            SIGHT,
+            SHAPE,
+            &burn,
+            ANIM,
+            CONSOLE,
         ]);
     }
     join(&[
-        FRAME, FULLSCREEN, LIGHT_TABLE, LIGHTING, SIGHT, SHAPE, BURN, ANIM, CONSOLE,
+        FRAME,
+        FULLSCREEN,
+        LIGHT_TABLE,
+        LIGHTING,
+        SIGHT,
+        SHAPE,
+        BURN,
+        ANIM,
+        CONSOLE,
     ])
 }
 
@@ -273,7 +289,10 @@ mod tests {
         assert_eq!((fields, packed.len()), (members, span));
         assert!(packed.fields.contains(&("time", bytes::COMPOSE_TIME)));
         let (members, _) = layout(&module, "LightTable");
-        assert_eq!(members.last().unwrap(), &("lights".to_string(), bytes::LIGHT_TABLE_HEAD));
+        assert_eq!(
+            members.last().unwrap(),
+            &("lights".to_string(), bytes::LIGHT_TABLE_HEAD)
+        );
         let (members, span) = layout(&module, "PointLight");
         assert_eq!((members.len(), span), (5, bytes::LIGHT_ROW));
         let table = bytes::light_table(&none);

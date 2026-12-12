@@ -10,8 +10,8 @@
 //! drawn, the masks, the light, and the order of the layers.
 
 use super::test_gpu::SharedGpu;
-use super::*;
 use super::tests::{LightGrid, TestLight};
+use super::*;
 use crate::frontend::particles::{
     EMITTER_FIELD, EMITTER_MARKED, EMITTER_OVER, EMITTER_TRAIL, EMITTER_UNDIMMED, Instance,
     KIND_CLIP, KIND_FOLLOW, KIND_LIT, KIND_PICK_LIFE, KIND_RING, KIND_SHEAR, KIND_TURN,
@@ -19,8 +19,8 @@ use crate::frontend::particles::{
 };
 use crate::frontend::{
     Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FIELD_LIGHT_SCALE,
-    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams,
-    Particles, field_light_bytes,
+    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams, Particles,
+    field_light_bytes,
 };
 use crate::reference_tests::{burst_at, emitter, firework, kind, looks};
 

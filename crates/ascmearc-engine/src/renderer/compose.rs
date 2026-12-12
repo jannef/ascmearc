@@ -69,6 +69,9 @@ pub(super) struct Compose {
     /// The visual time the light was last made at, and whether it moved then.
     made: Option<(f32, bool)>,
     groups: Option<[BindGroup; 2]>,
+    /// How many times the light was made (the tests count them).
+    #[cfg(test)]
+    pub runs: u32,
 }
 
 impl Compose {
@@ -96,6 +99,8 @@ impl Compose {
             stale: true,
             made: None,
             groups: None,
+            #[cfg(test)]
+            runs: 0,
         }
     }
 
@@ -181,6 +186,10 @@ impl Compose {
             return;
         }
         (self.stale, self.made) = (false, Some((time, self.moves)));
+        #[cfg(test)]
+        {
+            self.runs += 1;
+        }
         let mut params = self.still.clone();
         params[bytes::COMPOSE_TIME..bytes::COMPOSE_TIME + 4].copy_from_slice(&time.to_ne_bytes());
         self.params.write(gpu, &params);
@@ -215,7 +224,12 @@ impl Compose {
             ]
         });
         let passes = [
-            ("light modulation", &self.mods, &pipelines.modulate, &groups[0]),
+            (
+                "light modulation",
+                &self.mods,
+                &pipelines.modulate,
+                &groups[0],
+            ),
             ("light compose", &self.light, &pipelines.compose, &groups[1]),
         ];
         for (label, target, pipeline, group) in passes {

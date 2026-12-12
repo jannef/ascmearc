@@ -5,12 +5,11 @@
 
 use super::test_gpu::SharedGpu;
 use super::*;
-use crate::frontend::{Light, LightCells, LightMode, LightParams};
 use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphInstance, Multisampling, PointLight, Rect,
-    SDF_EDGE, SDF_RANGE, Tint,
+    GLYPH_MORPH, GlyphInstance, Multisampling, PointLight, Rect, SDF_EDGE, SDF_RANGE, Tint,
 };
+use crate::frontend::{Light, LightCells, LightMode, LightParams};
 
 const SIZE: [u32; 2] = [4, 4];
 pub(super) const RED: [u8; 4] = [255, 0, 0, 255];
@@ -100,7 +99,7 @@ fn shown(gpu: &Gpu, renderer: &mut Renderer) -> Vec<[u8; 4]> {
 }
 
 /// What `renderer` draws into a target of `size` pixels.
-fn drawn(gpu: &Gpu, renderer: &mut Renderer, size: [u32; 2]) -> Vec<[u8; 4]> {
+pub(super) fn drawn(gpu: &Gpu, renderer: &mut Renderer, size: [u32; 2]) -> Vec<[u8; 4]> {
     let target = Offscreen::new(gpu, size);
     renderer.draw(target.view(), size);
     let pixels = target.read(gpu).unwrap();
@@ -944,7 +943,10 @@ fn dynamic_light_without_sources_is_basic_light() {
     };
     let size = [16, 4];
     let basic = fresh(&gpu, &open_row(TestLight::Grid(grid)), size);
-    assert_eq!(fresh(&gpu, &open_row(TestLight::Sources(sources)), size), basic);
+    assert_eq!(
+        fresh(&gpu, &open_row(TestLight::Sources(sources)), size),
+        basic
+    );
 }
 
 /// Dynamic light's 2D shadows: a wall the player knows between a point light and a pixel keeps
@@ -985,7 +987,10 @@ fn a_wall_between_shadows_a_point_light() {
     // compose pass sums the table's lights on walls); dark behind it: the readability floor,
     // 97 in sRGB.
     assert!(row[..4].iter().all(|&p| p > 200), "{row:?}");
-    assert!(row[4] > 200 && row[4..8].iter().all(|&p| p == row[4]), "{row:?}");
+    assert!(
+        row[4] > 200 && row[4..8].iter().all(|&p| p == row[4]),
+        "{row:?}"
+    );
     assert!(row[8..].iter().all(|&p| p == 97), "{row:?}");
 }
 

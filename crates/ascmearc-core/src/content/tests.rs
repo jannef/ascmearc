@@ -785,7 +785,11 @@ fn the_light_slots_are_the_files_within_what_the_renderer_holds() {
     };
     assert_eq!(with("slots = 7\n").unwrap(), 7);
     assert_eq!(with("slots = 96\n").unwrap(), 96);
-    assert_ne!(with("").unwrap(), 7, "a file that names none takes the default");
+    assert_ne!(
+        with("").unwrap(),
+        7,
+        "a file that names none takes the default"
+    );
     for bad in ["slots = 0\n", "slots = 97\n"] {
         let err = with(bad).unwrap_err();
         assert!(err.message.contains("`slots`"), "{bad}: {}", err.message);

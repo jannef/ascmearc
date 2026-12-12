@@ -419,7 +419,8 @@ mod tests {
             font: &font,
             visual: &visual,
             effects: &effects,
-            lighting: Default::default(),
+            light_mode: Default::default(),
+            creature_shadows: false,
         };
         let (mut grid, mut light) = (MapGrid::default(), VisualLight::default());
         let (mut free, mut particles) = (FreeGlyphs::default(), Layer::default());

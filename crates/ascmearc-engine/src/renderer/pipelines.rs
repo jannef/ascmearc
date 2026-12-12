@@ -639,7 +639,12 @@ impl Pipelines {
             };
             pipeline(device, &frame_layout, &recipe, format, None, 1)
         };
-        let modulate = light("light modulation", &modulate_layout, "modulate", MODS_FORMAT);
+        let modulate = light(
+            "light modulation",
+            &modulate_layout,
+            "modulate",
+            MODS_FORMAT,
+        );
         let compose = light("light compose", &compose_layout, "compose", LIGHT_FORMAT);
         let layouts = SceneLayouts {
             frame: &frame_layout,

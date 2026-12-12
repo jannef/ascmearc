@@ -1144,7 +1144,7 @@ mod tests {
         let view = world.perception();
         let mut light = VisualLight::default();
         let size = UVec2::new(view.width() as u32, view.height() as u32);
-        light.composite(&view, &Default::default(), glam::IVec2::ZERO, size, None);
+        light.pack(&view, glam::IVec2::ZERO, size, lighting::Setup::PLAIN);
 
         let color = LinearRgba::new(0.5, 0.5, 0.5, 0.8);
         let band = LinearRgba::rgb(0.2, 0.4, 0.1);
@@ -1156,7 +1156,7 @@ mod tests {
             },
             ..FreeGlyph::upright(Vec2::ZERO, '@', color)
         };
-        let resolved = |at: Vec2, home: Vec2| glyph.lit(at, home, 0.1).resolved(&light);
+        let resolved = |at: Vec2, home: Vec2| glyph.lit(at, home, 0.1).resolved(&light, 1.0);
         let home = Vec2::new(7.0, 15.0);
         let at_home = resolved(home, home);
         assert_ne!(at_home.color, color, "lit by the start room's torches");
@@ -1175,7 +1175,7 @@ mod tests {
             ..FreeGlyph::upright(Vec2::ZERO, '@', bright)
         };
         assert_eq!(
-            glowing.resolved(&light).color,
+            glowing.resolved(&light, 1.0).color,
             emissive(LinearRgba::rgb(1.0, 0.5, 0.0), 1.0)
         );
     }

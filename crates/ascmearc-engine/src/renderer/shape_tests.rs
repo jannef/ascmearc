@@ -2,9 +2,9 @@
 //! second of four wall cells of four pixels, lit flat cell by cell (each wall takes its own
 //! light) and brighter to the left, so the light falls on the bar from its left.
 
+use super::tests::{LightGrid, TestLight};
 use super::tests::{frame, linear};
 use super::*;
-use super::tests::{LightGrid, TestLight};
 use crate::frontend::{
     Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphInstance, TILTED_ALPHA,
 };

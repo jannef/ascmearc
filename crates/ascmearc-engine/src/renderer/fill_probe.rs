@@ -29,8 +29,8 @@
 //! and the host steps the probe once a tick, so no frame waits on it; after [`GIVE_UP`] it
 //! answers `None`. The numbers are starting points to calibrate, not standards.
 
-use super::compose::Lit;
 use super::bytes;
+use super::compose::Lit;
 use super::gpu::Gpu;
 use super::particles::ParticleLayer;
 use super::pipelines::HDR_FORMAT;
@@ -254,13 +254,7 @@ impl FillProbe {
             },
         );
         let (smooth, sampler) = (inputs.smooth, inputs.sampler);
-        layer.bind(
-            device,
-            inputs.particles_layout,
-            smooth,
-            sampler,
-            inputs.lit,
-        );
+        layer.bind(device, inputs.particles_layout, smooth, sampler, inputs.lit);
         let screen = SIZE.map(|side| side as f32);
         let frame_params = Uniform::new(device, "fill probe", &bytes::frame(screen, TIME));
         let frame_group = super::group(device, inputs.frame_layout, &[frame_params.binding()]);

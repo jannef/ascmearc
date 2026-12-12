@@ -8,7 +8,8 @@
 use crate::frontend::{
     BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
     FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphInstance, GlyphLook, GridAnim, GridAnims,
-    KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, Tint, Warp,
+    KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, Tint,
+    Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -232,7 +233,8 @@ pub(super) fn compose(params: &LightParams, [sky, bounce, ease]: [bool; 3]) -> P
         clouds.is_some(),
         clouds.is_some_and(|c| c.moves),
     ];
-    let switches = (switches.iter().enumerate()).fold(0, |all, (i, on)| all | (u32::from(*on) << i));
+    let switches =
+        (switches.iter().enumerate()).fold(0, |all, (i, on)| all | (u32::from(*on) << i));
     let c = clouds.unwrap_or_default();
     let e = ease.unwrap_or_default();
     let s = params.shadows.unwrap_or_default();
@@ -247,7 +249,10 @@ pub(super) fn compose(params: &LightParams, [sky, bounce, ease]: [bool; 3]) -> P
         .f32("time", 0.0)
         .vec4("clouds", [c.size.max(1e-3), c.wind[0], c.wind[1], c.depth])
         .vec4("cloud_edge", [c.threshold, c.edge.max(1e-6), 0.0, 0.0])
-        .vec4("sky_shadow", [s.sky_step[0], s.sky_step[1], s.sky_steps as f32, 0.0])
+        .vec4(
+            "sky_shadow",
+            [s.sky_step[0], s.sky_step[1], s.sky_steps as f32, 0.0],
+        )
         .end(16)
 }
 

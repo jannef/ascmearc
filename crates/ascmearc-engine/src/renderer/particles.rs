@@ -10,8 +10,8 @@
 //! its data. It knows only what the device forces: a list past the device's largest storage
 //! buffer is cut at its end, and that is logged once.
 
-use super::compose::Lit;
 use super::bytes::{self, DRAW_ROW, EMITTER_ROW, KIND_ROW};
+use super::compose::Lit;
 use super::gpu::Gpu;
 use super::store::{Rows, Texels, Uniform};
 use crate::frontend::{self, EmitterRow, KindRow, ParticleDraw, Particles};

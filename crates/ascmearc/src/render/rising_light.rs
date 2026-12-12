@@ -196,8 +196,10 @@ mod tests {
         );
         assert_eq!(shares[1], Vec4::ONE, "falling light is at once");
         let half = step(&mut easing, [Some(bright), Some(dim)], 1.06).expect("easing");
-        assert!(half[0].x > 0.25 && half[0].x < 1.0);
-        assert_eq!((half[0].y, half[0].z, half[0].w), (1.0, 1.0, 1.0));
+        // While it runs a pack of the same light names the same start: the GPU draws the rise
+        // from there by the time since.
+        assert_eq!(half, shares);
+        assert_eq!(easing.start(), 1.0);
         assert_eq!(step(&mut easing, [Some(bright), Some(dim)], 1.12), None);
         assert!(!easing.runs(1.12));
         // A drop in the middle of an ease is at once too, and never shows more than the light.

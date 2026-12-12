@@ -35,6 +35,9 @@ pub mod bloom;
 #[cfg(test)]
 mod burn_tests;
 mod bytes;
+mod compose;
+#[cfg(test)]
+mod compose_tests;
 #[cfg(test)]
 mod curve_tests;
 pub mod exposure;
@@ -50,7 +53,6 @@ mod look_tests;
 mod particle_tests;
 mod particles;
 mod pipelines;
-mod compose;
 mod screen;
 mod shaders;
 #[cfg(test)]
