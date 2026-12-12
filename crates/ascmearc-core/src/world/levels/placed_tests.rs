@@ -233,7 +233,7 @@ fn the_stipend_servant_stands_at_its_stamped_cell_once_the_chunk_is_committed() 
     let content = w.content();
     let servant = (w.state.actors.values())
         .find(|a| {
-            (content.dialogue_of(a.creature, a.npc.as_deref()))
+            (content.dialogue_of(a.creature, a.rare().npc.as_deref()))
                 .is_some_and(|d| content.dialogue(d).stipend.is_some())
         })
         .expect("the servant");
