@@ -14,7 +14,8 @@
 use ascmearc_core::chunk::{CHUNK, Chunk};
 use ascmearc_core::content::Content;
 use ascmearc_core::geom::Pos;
-use ascmearc_core::time::{DAWN, DUSK, Duration};
+use ascmearc_core::light::Sun;
+use ascmearc_core::time::Duration;
 use ascmearc_core::world::Residency;
 use ascmearc_core::{Action, Dir, Rest, World};
 use std::sync::Arc;
@@ -257,9 +258,11 @@ fn measure(
     }
     // Rest from dusk to dawn wherever the walk ended (a creature may cut it short; rain
     // starting wakes the player, who rests on until dawn).
-    let to_dusk = world.time().next_at(DUSK).since(world.time());
+    let to_dusk = (Sun::next_set(world.time(), content.sky()))
+        .ok_or("the sun never sets")?
+        .since(world.time());
     world.apply(&Action::SkipTime(to_dusk));
-    let dawn = world.time().next_at(DAWN);
+    let dawn = Sun::next_rise(world.time(), content.sky()).ok_or("the sun never rises")?;
     let (start, turn) = (Instant::now(), world.turn());
     for _ in 0..8 {
         world.apply(&Action::Rest(Rest::Dawn));
@@ -546,7 +549,9 @@ fn fight_rest(content: &Arc<Content>) -> Result<(u64, f64), String> {
     for action in ascmearc_core::action::parse_actions(walk)? {
         world.apply(&action);
     }
-    let to_dusk = world.time().next_at(DUSK).since(world.time());
+    let to_dusk = (Sun::next_set(world.time(), content.sky()))
+        .ok_or("the sun never sets")?
+        .since(world.time());
     world.apply(&Action::SkipTime(to_dusk));
     let (start, turn) = (Instant::now(), world.turn());
     world.apply(&Action::Rest(Rest::Dawn));

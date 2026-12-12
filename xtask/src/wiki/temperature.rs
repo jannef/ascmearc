@@ -29,13 +29,13 @@ fn degrees(t: Temperature) -> String {
 /// clear afternoon get in the middle of it.
 pub(super) fn temperatures(content: &Content) -> String {
     let climate = content.climate();
-    let half_swing = i32::from(climate.swing()) * 5;
     let mut out = String::from(
         "| Month | Mean | A clear night | A clear afternoon |\n|---|---:|---:|---:|\n",
     );
     for month in 1..=12 {
         let mid = GameTime::from_calendar(1, month, 16, 0, 0).expect("a valid date");
         let mean = temperature::mean(mid, climate) as i32;
+        let half_swing = i32::from(climate.swing(month as usize - 1)) * 5;
         let at = |offset: i32| degrees(Temperature::from_tenths(mean + offset));
         let _ = writeln!(
             out,
@@ -52,23 +52,19 @@ pub(super) fn temperatures(content: &Content) -> String {
 /// What each weather does to the day's swing of temperature, and how much it cools the air.
 pub(super) fn temperature_weather(content: &Content) -> String {
     let climate = content.climate();
-    let mut out = String::from(
-        "| Weather | Coldest night to warmest afternoon | Cooler by |\n|---|---:|---:|\n",
-    );
+    let mut out =
+        String::from("| Weather | Of a clear day's swing | Cooler by |\n|---|---:|---:|\n");
     for w in Weather::ALL {
         let def = climate.def(w);
-        let swing =
-            Temperature::from_tenths(i32::from(climate.swing()) * i32::from(def.swing) / 10);
         let chill = match def.chill {
             0 => "-".to_string(),
             c => format!("{c} °C"),
         };
         let _ = writeln!(
             out,
-            "| {} | {}.{} °C | {chill} |",
+            "| {} | {}% | {chill} |",
             word(w.name(), "Bare"),
-            swing.tenths() / 10,
-            swing.tenths() % 10
+            def.swing
         );
     }
     out

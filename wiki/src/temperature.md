@@ -31,9 +31,10 @@ is open.
 Outdoors and on the [overworld](overworld.md), the temperature follows the
 [month](time.md#the-calendar), the [time of day](time.md#days), and the [weather](weather.md). Each
 month has a mean temperature, reached in the middle of the month; the days between move from one
-month's mean to the next. Over a day the temperature swings around that mean: coldest around
-04:00, before dawn, and warmest around 16:00. A clear sky lets the night grow cold and the
-afternoon warm. Clouds keep the night milder and the day cooler, and rain cools the air a little.
+month's mean to the next. The climate is Helsinki's: about −4 °C in the depth of winter, about
+18 °C in the height of summer. Over a day the temperature swings around that mean: coldest around
+04:00 and warmest around 16:00. A clear sky lets the night grow cold and the afternoon warm; each
+month has its own swing on a clear day, widest in late spring. Clouds keep the night milder and the day cooler, and rain cools the air a little.
 Like the weather, the temperature is the same however you spend the time.
 
 In the middle of each month:
@@ -41,7 +42,7 @@ In the middle of each month:
 {{#include generated/temperature.md}}
 
 What the weather does to the day's swing (the difference between the coldest night and the
-warmest afternoon) and how much it cools the air:
+warmest afternoon), as a share of a clear day's, and how much it cools the air:
 
 {{#include generated/temperature-weather.md}}
 

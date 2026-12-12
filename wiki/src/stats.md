@@ -180,8 +180,8 @@ the plain price of the point lost, never more past the potential.
 
 ### The checks
 
-Every time you gain an [experience level](experience.md), and once a day at **06:00** (the hour a
-[rest](resting.md#how-resting-works) until dawn ends), each stat in turn gets one **check**. The rule is the same for both.
+Every time you gain an [experience level](experience.md), and once a day at **06:00** (when the
+[day turns](time.md#days)), each stat in turn gets one **check**. The rule is the same for both.
 
 - A pile under a quarter of the price is out of play: nothing happens.
 - From a quarter up, the stat rises by a point with chance **marks³ / (marks³ + price³)**. That is

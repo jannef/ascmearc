@@ -227,7 +227,7 @@ impl Content {
     /// The cells a full moon adds at `time` to the reaches of a birth sign's gifts: the flavour's
     /// `full_moon_reach` while one is up, else 0. The one read.
     pub fn full_moon_reach(&self, time: crate::time::GameTime) -> i32 {
-        self.flavour().map_or(0, |f| f.reach_at(time, &self.moons))
+        self.flavour().map_or(0, |f| f.reach_at(time, &self.sky))
     }
 
     /// The lucky day of those born under `sign` on `born`, if it is

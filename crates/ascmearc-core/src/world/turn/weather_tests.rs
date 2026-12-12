@@ -123,7 +123,7 @@ fn clouds_dim_the_sun_the_sky_and_the_moon() {
         let view = w.perception();
         let sky = view.sky().expect("outdoors");
         let clouds = Clouds::of(climate().def(weather));
-        let clear = Sun::at(w.time());
+        let clear = Sun::at(w.time(), w.content().sky());
         assert_eq!(sky.conditions.clouds, clouds);
         assert_eq!(sky.sun.light, clouds.direct(clear.light));
         assert_eq!(sky.sun.sky, clouds.sky(clear.sky, clear.light));

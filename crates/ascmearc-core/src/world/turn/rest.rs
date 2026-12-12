@@ -6,10 +6,11 @@ use crate::action::{DiseaseNews, Event, MAX_REST, Rest};
 use crate::content::{ActionKind, LevelKind, StatUse};
 use crate::geom::Pos;
 use crate::lang::Msg;
+use crate::light::Sun;
 use crate::msg;
 use crate::perception::VIEW_RADIUS;
 use crate::sight::{self, LineOfSight};
-use crate::time::{self, GameTime};
+use crate::time::GameTime;
 use crate::world::levels::encounter::Watch;
 use crate::world::{ActorId, Spent, World};
 
@@ -316,11 +317,15 @@ impl World {
             return Spent::Nothing;
         }
         let now = self.state.time;
-        let until = match goal {
-            Rest::For(duration) => now + duration.min(MAX_REST),
-            Rest::Dawn => now.next_at(time::DAWN),
-            Rest::Dusk => now.next_at(time::DUSK),
+        // Sunrise and sunset are solved from the sun's path on demand; where the sun neither
+        // rises nor sets within the longest rest (a polar day or night), the rest is that long.
+        let sky = self.content.sky();
+        let crossing = match goal {
+            Rest::For(duration) => Some(now + duration),
+            Rest::Dawn => Sun::next_rise(now, sky),
+            Rest::Dusk => Sun::next_set(now, sky),
         };
+        let until = crossing.map_or(now + MAX_REST, |t| t.min(now + MAX_REST));
         if until == now {
             self.say(msg::turn::DO_NOT_REST);
             return Spent::Nothing;

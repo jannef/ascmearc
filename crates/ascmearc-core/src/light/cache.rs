@@ -436,7 +436,7 @@ impl LevelLights {
                 if let Some(preset) = talents.senses.inner_light {
                     // A full moon brightens it (the flavour).
                     let moon = (content.flavour())
-                        .and_then(|f| f.inner_light_at(state.time, content.moons()));
+                        .and_then(|f| f.inner_light_at(state.time, content.sky()));
                     let preset = moon.unwrap_or(preset);
                     sources.push(Source {
                         key: CARRIED | INNER | id,

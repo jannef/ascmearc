@@ -302,6 +302,19 @@ pub enum WorldError {
     InconsistentState(String),
 }
 
+/// The sky of a moment, kept with the state: derived, never saved, and equal to any other (it is
+/// no part of what the state is), so it never makes two states differ.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Heavens(Option<(GameTime, u64, Sky, weather::Conditions)>);
+
+impl PartialEq for Heavens {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Heavens {}
+
 /// All persistent simulation state. This is what saves contain.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorldState {
@@ -360,6 +373,13 @@ pub struct WorldState {
     /// never in a save.
     #[serde(skip)]
     pub(crate) listening: Option<crate::noise::Listening>,
+    /// The clear sky and the climate's weather at [`WorldState::time`] for the run's seed,
+    /// derived: set where the clock moves ([`WorldState::refresh_heavens`]) and when a world is
+    /// assembled, never saved or hashed. [`WorldState::sky`] reads it, checking it against a fresh
+    /// computation in debug builds, and computes afresh if the clock or the seed was changed
+    /// some other way (a test's).
+    #[serde(skip)]
+    pub(crate) heavens: Heavens,
     /// The overworld encounters' random stream (the rate roll,
     /// the entry, the party's dice), made on the first roll (`world/levels/encounter.rs`).
     #[serde(default)]
@@ -503,10 +523,43 @@ impl WorldState {
     pub(crate) fn sky(&self, content: &Content) -> Option<Sky> {
         let here = self.here();
         here.kind.is_sky_exposed().then(|| {
-            let over = self.weather_over(content, &here.id);
-            let now = weather::conditions(self.seed, self.time, content.climate(), over.as_ref());
-            Sky::at(self.time, content.moons(), now)
+            let fresh;
+            let (clear, weather) = match &self.heavens.0 {
+                Some((time, seed, clear, weather)) if (*time, *seed) == (self.time, self.seed) => {
+                    debug_assert_eq!(
+                        (clear, *weather),
+                        (
+                            &Sky::clear(self.time, content.sky()),
+                            self.weather(content, None)
+                        ),
+                        "the stored sky is the sky of the moment"
+                    );
+                    (clear, *weather)
+                }
+                _ => {
+                    fresh = Sky::clear(self.time, content.sky());
+                    (&fresh, self.weather(content, None))
+                }
+            };
+            let now = match self.weather_over(content, &here.id) {
+                Some(over) => self.weather(content, Some(&over)),
+                None => weather,
+            };
+            clear.under(now)
         })
+    }
+
+    /// The weather at this moment under the override `over`, if any.
+    fn weather(&self, content: &Content, over: Option<&weather::Override>) -> weather::Conditions {
+        weather::conditions(self.seed, self.time, content.climate(), over)
+    }
+
+    /// Stores the clear sky and the climate's weather of the moment ([`WorldState::heavens`]):
+    /// called where the clock moves.
+    pub(crate) fn refresh_heavens(&mut self, content: &Content) {
+        let clear = Sky::clear(self.time, content.sky());
+        let weather = self.weather(content, None);
+        self.heavens = Heavens(Some((self.time, self.seed, clear, weather)));
     }
 
     /// What overrides the day's weather on level `id`: the level's own weather
@@ -1004,6 +1057,7 @@ impl World {
             overworld_step: None,
             edge_exit: None,
             listening: None,
+            heavens: Heavens::default(),
             encounters: None,
             encounter: None,
             parting: None,
@@ -1325,6 +1379,7 @@ impl World {
 
     fn assemble(content: Arc<Content>, mut state: WorldState) -> Self {
         character::stat_training::schedule(&mut state, &content);
+        state.refresh_heavens(&content);
         // A world-sized level's actors are indexed by chunk too (`actors.rs`).
         let chunked: Vec<String> = (state.levels.iter())
             .filter(|(_, level)| level.terrain.dense().is_none())
@@ -1647,6 +1702,7 @@ impl World {
             Spent::Skip(duration) => {
                 // Nobody acts or gains energy.
                 self.state.time += duration;
+                self.state.refresh_heavens(&self.content);
                 self.player_mut().heard.clear();
                 self.perceive(&mut events);
             }

@@ -415,8 +415,9 @@ mod tests {
 
     #[test]
     fn the_player_casts_a_sun_shadow_that_turns_with_the_day() {
-        // In the courtyard, out in the open on the path: at dawn the shadow falls west, at noon
-        // north, and late in the afternoon east.
+        // In the courtyard (the 11th of Darkening, from 08:30), out in the open on the path: in
+        // the morning the shadow falls west, at noon due north (long: the sun stands 12° up), and
+        // in the afternoon east.
         let shadow_of = |actions: &str| {
             let world = run("courtyard", actions);
             let view = world.perception();
@@ -439,18 +440,18 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         let walk = "move:E move:E move:E move:E move:E move:E move:E move:E";
-        let dawn = shadow_of(&format!("{walk} skip:15m"));
+        let dawn = shadow_of(&format!("{walk} skip:90m"));
         assert!(dawn.iter().all(|&(dx, _)| dx < 0), "{dawn:?}");
-        let noon = shadow_of(&format!("{walk} skip:329m"));
-        assert_eq!(noon, [(0, -1)]);
-        let evening = shadow_of(&format!("{walk} skip:585m"));
+        let noon = shadow_of(&format!("{walk} skip:209m"));
+        assert!(noon.iter().all(|&(dx, dy)| dx == 0 && dy < 0), "{noon:?}");
+        let evening = shadow_of(&format!("{walk} skip:329m"));
         assert!(evening.iter().all(|&(dx, _)| dx > 0), "{evening:?}");
         assert!(evening.len() > noon.len());
     }
 
     #[test]
     fn the_player_casts_a_moon_shadow_on_the_night_of_the_full_moon() {
-        // The courtyard scenario starts on the 11th at 06:30; the moon is full at midnight on the
+        // The courtyard scenario starts on the 11th at 08:30; the moon is full at midnight on the
         // 16th, high in the south (shadows due north, short), and in the east at 21:00 (west).
         // Under a clear sky (clouds would dim the moon below what normal eyes see).
         let shadow_of = |skip: &str| {
@@ -468,8 +469,8 @@ mod tests {
                 .collect();
             cells
         };
-        assert_eq!(shadow_of("skip:113h skip:29m"), [(0, -1)]);
-        let evening = shadow_of("skip:110h skip:29m");
+        assert_eq!(shadow_of("skip:111h skip:29m"), [(0, -1)]);
+        let evening = shadow_of("skip:108h skip:29m");
         assert!(
             !evening.is_empty() && evening.iter().all(|&(dx, _)| dx < 0),
             "{evening:?}"
