@@ -67,10 +67,13 @@ fn talking_to_the_farmer_gives_his_words() {
     let (_, at) = whereabouts(&w, "eadwine");
     let beside = (Dir::ALL.iter())
         .map(|d| (*d, at.step(d.opposite())))
-        .find(|(_, p)| w.state.current().is_walkable(*p) && w.actor_at(*p).is_none())
+        .find(|(_, p)| {
+            let here = w.state.current_level.to_string();
+            w.state.current().is_walkable(&CONTENT, *p) && w.actor_at(&here, *p).is_none()
+        })
         .expect("a free cell beside the farmer");
     act(&mut w, &format!("goto:{},{}", beside.1.x, beside.1.y));
-    act(&mut w, &format!("chat:{}", beside.0.short()));
+    act(&mut w, &format!("chat:{}", beside.0));
     let line = texts(&w).last().cloned().unwrap_or_default();
     assert!(line.starts_with("Ēadwine says: \""), "{line}");
 }

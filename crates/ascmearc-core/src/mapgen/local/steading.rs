@@ -149,7 +149,7 @@ struct Layout {
 }
 
 /// What the rest of the square's making needs of the farm.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Farm {
     /// The middle of the yard: where the road and the lanes end, and where the square starts.
     pub yard: Pos,
