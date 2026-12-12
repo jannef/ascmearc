@@ -86,7 +86,7 @@ pub const MAX_MANA_CUT: i32 = 50;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Taken {
     pub id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub choice: Option<String>,
 }
 
@@ -899,7 +899,7 @@ mod tests {
         let json = serde_json::to_string(&talents).expect("json");
         assert_eq!(
             json,
-            r#"[{"id":"hardy"},{"id":"weapon_focus","choice":"bows"},{"id":"weapon_focus","choice":"slings"}]"#
+            r#"[{"id":"hardy","choice":null},{"id":"weapon_focus","choice":"bows"},{"id":"weapon_focus","choice":"slings"}]"#
         );
         let back: Talents = serde_json::from_str(&json).expect("back");
         assert_eq!(back, talents);

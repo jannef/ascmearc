@@ -12,8 +12,7 @@ calls" below), and the ranger's companion (#916, `docs/dev/companion.md`) on
 ## What an ally is
 
 An ally is an ordinary creature `Actor` with `Actor::ally: Option<Ally>` set (`world/allies/ally.rs`;
-`serde(default, skip_serializing_if = "Option::is_none")`, so every other actor saves and hashes
-as before, old saves load, and `World::state_hash` covers it as every field):
+`None` on every other actor; saved, and `World::state_hash` covers it as every field):
 
 ```rust
 pub struct Ally {
@@ -146,8 +145,7 @@ allies in the retinue at once.
 actors' energies are written back, before `spawn_tick`). It first lets a master's Root power hold
 its called beasts (`world/allies/root.rs`, Wyrtruma's, #2113; docs/dev/magic-items.md "Unique
 items"): a summoned ally (`AllySource::Summoned`) past its time within the power's `cells` of a
-master on its level who wears or wields it gets `until` = now + `renew` and `Ally::rooted` (saved,
-left out while false; `AllyView::rooted`, look mode's "rooted"). Then every ally on the current level past
+master on its level who wears or wields it gets `until` = now + `renew` and `Ally::rooted` (saved; `AllyView::rooted`, look mode's "rooted"). Then every ally on the current level past
 its time departs through `World::ally_departs` (removed from `actors`, nothing left behind, no
 corpse or pile, `Event::Departed { actor, at }`, pushed to `fallen` so the turn's reports may
 name it, "The wolf fades away." when the player sees its cell, or the type's own `depart` words, "The wolf

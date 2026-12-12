@@ -39,22 +39,18 @@ use serde::{Deserialize, Serialize};
 /// How near the player a creature mutters, in cells (Chebyshev): as far as its voice carries.
 pub const MUTTER_REACH: i32 = (noise::VOICE_NOISE / noise::STEP_LOSS) as i32;
 
-/// How far an actor's talk has got (saved; left out while nothing has been said).
+/// How far an actor's talk has got (saved).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Talk {
     /// How many one-liners it has said: the next is the [`rotation`]'s line for this count.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub said: u32,
     /// How many lines it has muttered.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub muttered: u32,
     /// Whether the player has chatted with it: it greets them once.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub met: bool,
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
 }
 
 impl Talk {

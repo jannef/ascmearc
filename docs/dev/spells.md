@@ -421,7 +421,7 @@ cast path shares.
     (#1292).
   - **Determinism**: two draws for the check, one a face of the die, then the effect's own
     (dice, a pick among those near). A portal draws its Pit's integer after the message;
-    the Pits' records (`WorldState::pits`, left out while empty) are the one thing saved.
+    the Pits' records (`WorldState::pits`) are the one thing saved.
   - **Choices** (the issue's open points): creatures check too, with their own Spellcraft
     (every shipped caster has one) and Intelligence; the casting stat is Intelligence for
     every spell (data's `stat`); the mitigations are Spellcraft's `ward` (so skill affixes and
@@ -682,8 +682,7 @@ cast path shares.
     `kit.rs` (`with_grimoires`, one draw a scroll of a line's stack, and the random scrolls'). A
     scroll a level, a shop's `always`, a scenario, or a background story names stays a scroll.
     Without the file there are none.
-  - **Known spells**: `Actor::spells` (`BTreeSet<SpellId>`, saved by index, left out while
-    empty, so actors without hash as before; saves change) holds the learned ones;
+  - **Known spells**: `Actor::spells` (`BTreeSet<SpellId>`, saved by index; saves change) holds the learned ones;
     `Actor::knows_spell` is that or a class ability's `spell` effect (`MagicMods::has_spell`);
     `Actor::known_spells` lists both in menu order; `Ability::Spell(s).had_by` asks
     `knows_spell`. `Content::spell_of(SpellId)` is a spell's data whoever has it;
@@ -799,12 +798,11 @@ cast path shares.
     no skill or stat enters a zap, and there are no magic staffs (effects no spell has belong to
     rods).
   - **Instances**: `Stack::charges` (private `Charges { used, known, carried }`; `None` = as
-    made: full, unknown; saved and hashed, left out while `None`, so other stacks save as
-    before; saves change). `charges_left` (rules, dev), `known_charges` / `charges_known`
+    made: full, unknown; saved and hashed; saves change). `charges_left` (rules, dev), `known_charges` / `charges_known`
     (presentation), `use_charge`, `identify_charges`; `carry_for` (Lore) counts a
     wand's unknown charges too; `is_valid_for` holds `used` within the wand's charges.
     `Stack::wand_rung` (S5, #752; private `Option<u8>`, `None` for everything but a wand;
-    saved and hashed, left out while `None`; saves change): drawn by
+    saved and hashed; saves change): drawn by
     `Stack::draw_wand_rung(content, rng)` evenly in `min_rung..=max_rung` (one `Rng::range`,
     no draw for a one-rung range or a non-wand, nothing drawn twice) wherever a wand is made,
     from the maker's own stream: `magic::loot::make_unfinished` (last, after the ornament and
@@ -1035,7 +1033,7 @@ Balefire, Reek, Mirk, Slick, and Fume (scroll only) lay one, and so do the flask
 or a line's cells).
 
 - **State**: `LevelState::zones: Vec<Zone>` (`kind`, `cells`, `until`, `by`, `harm`, `light`,
-  `spell`), saved, hashed, left out while empty, and `LevelState::zone_memory`, what the player saw.
+  `spell`), saved, hashed, and `LevelState::zone_memory`, what the player saw.
 - **Rules**: fixed cells, never spreading (owner, Q3); a new zone takes its cells from the old
   (`lay_zone`); `by` is whose kill it is, never who it spares (Q14); past `until` it does nothing,
   and `zones_fade` drops it at the end of the turn, on the current level, quietly. No zone on the

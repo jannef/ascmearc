@@ -63,7 +63,7 @@ pub(crate) struct Strain {
     pub(crate) at: GameTime,
     /// How fast it passes since `at`, in percent of the rules' `decay`: a worn unique's
     /// `strain_decay` (Swīge's 200, #2112); `None` is 100 ([`World::keep_strain_pace`]).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) pace: Option<u16>,
 }
 

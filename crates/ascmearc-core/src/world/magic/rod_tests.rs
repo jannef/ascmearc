@@ -423,11 +423,6 @@ fn a_rod_and_a_launcher_share_the_missile_weapon_slot_and_a_rod_saves_as_any_sta
     assert_eq!(w.state.player().rod_item(&w.content), Some(0));
     assert!(w.perception().ready_rod().is_some());
     assert!(w.perception().ready_wand().is_none());
-    let json = serde_json::to_string(&w.state.player().inventory[0]).expect("json");
-    assert!(
-        !json.contains("charges"),
-        "nothing on a rod's stack: {json}"
-    );
     run(&mut w, "fire:12,2");
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("decodes");
     assert_eq!(loaded.state_hash(), w.state_hash());

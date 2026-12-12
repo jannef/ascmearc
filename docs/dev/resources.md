@@ -44,8 +44,7 @@ statuses; `everyone`, held from creation).
   { id, cost }`, checked: a known id; no cost is checked against a pool's maximum, the loader
   checks only well-formedness, #1205).
 - **State**: `Actor::resources: Pools` (`resource.rs`): `Pool { resource, value, progress }` in
-  resource order (`Pools::set` keeps it sorted), saved and hashed, skipped in the JSON while
-  empty. Creatures never get any; nothing stops one but nothing grants one.
+  resource order (`Pools::set` keeps it sorted), saved and hashed. Creatures never get any; nothing stops one but nothing grants one.
 - **Changes** (`world/character/resource.rs`, each the one place):
   - `World::grant_resource(id, resource)`: held at `start` (or more, if it already holds more),
     capped at the maximum. `World::grant_resource_with_status(id, resource, by, events)` also

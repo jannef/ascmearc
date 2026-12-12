@@ -62,23 +62,23 @@ pub struct Patrol {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mind {
     /// Where it last saw a hostile it has since lost sight of: it goes there.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub last_seen: Option<Pos>,
     /// Where it heard a noise whose source it could not see: it goes to look.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub noise: Option<Pos>,
     /// Where it left its routine (its patrol route, or the cell it waited on) to fight or look:
     /// it walks back there once nothing is about, then carries on.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub post: Option<Pos>,
     /// The turn a blow of the player's found it while it was unseen (`world/creatures/unseen.rs`): the
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub glimpsed: Option<u64>,
     /// It quailed at a roaring weapon's kill (`world/combat/roar.rs`): it is not checked again
     /// until it goes back to its routine, the fight over for it. Not part of its routine:
     /// [`Mind::is_calm`] ignores it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub heard_roar: bool,
 }
 
@@ -88,7 +88,7 @@ impl Mind {
         self.last_seen.is_none() && self.noise.is_none() && self.post.is_none()
     }
 
-    /// Whether it holds nothing at all (left out of saves).
+    /// Whether it holds nothing at all.
     pub fn is_empty(&self) -> bool {
         *self == Mind::default()
     }
@@ -143,8 +143,8 @@ pub struct Actor {
     pub heard: Vec<Heard>,
     /// The actors it has noticed (`world/combat/notice.rs`), by [`Actor::key`], each with the
     /// turn it last saw it (`WorldState::turn`): it sees a hostile only once noticed. Forgotten
-    /// `[notice] memory_turns` after it last saw it, at its next look. Left out of saves while
-    /// empty; a `BTreeMap`, so no hash order.
+    /// `[notice] memory_turns` after it last saw it, at its next look. A `BTreeMap`, so no hash
+    /// order.
     pub noticed: Noticed,
     /// Whether its last action was a wait (the player's `s`, each turn of `S` and `b`; a
     /// creature's AI wait): it is still, and harder to notice (`[notice] still`). Set by each
@@ -193,7 +193,7 @@ pub struct Actor {
     /// their own ranks; what a rank gives stays hidden.
     pub weapon_skills: WeaponSkills,
     /// Its grade ([`crate::grade`]): −1 lesser, +1 greater, 0
-    /// neither, drawn as it is made. Read through [`Actor::graded`]. Left out of saves at 0.
+    /// neither, drawn as it is made. Read through [`Actor::graded`].
     pub grade: i8,
     /// Its combat stance: the player chooses theirs; creatures stay neutral.
     pub stance: CombatStance,

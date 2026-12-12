@@ -330,7 +330,6 @@ fn a_non_wand_draws_nothing_and_saves_as_before() {
     let mut rng = crate::rng::Rng::stream(1, "wand-test");
     stack.draw_wand_rung(&content, &mut rng);
     assert_eq!(serde_json::to_string(&stack).expect("json"), before);
-    assert_eq!(before, format!("{{\"object\":{},\"count\":1}}", dagger.0));
     assert_eq!(
         rng.next_u32(),
         crate::rng::Rng::stream(1, "wand-test").next_u32(),
@@ -345,11 +344,6 @@ fn a_wand_saved_without_a_rung_casts_at_rung_0_and_a_rung_is_saved() {
     let content = w.content.clone();
     // A wand of a save made before rungs were drawn: no `wand_rung`, read as 0.
     let old = with_rung(&w.state.player().inventory[4], None);
-    assert!(
-        !serde_json::to_string(&old)
-            .expect("json")
-            .contains("wand_rung")
-    );
     assert_eq!(old.wand_rung(&content), Some(0));
     w.player_mut().inventory[4] = with_rung(&old, Some(2));
     let before = w.state_hash();
@@ -416,11 +410,6 @@ fn charges_are_saved_and_change_the_state_hash() {
     let mut w = world();
     let target = rat(&mut w);
     run(&mut w, "equip:missile_weapon:a");
-    let fresh = serde_json::to_string(&w.state.player().inventory[0]).expect("json");
-    assert!(
-        !fresh.contains("charges"),
-        "a fresh wand saves as before: {fresh}"
-    );
     let before = w.state_hash();
     fire_at_rat(&mut w, target);
     assert_ne!(w.state_hash(), before);

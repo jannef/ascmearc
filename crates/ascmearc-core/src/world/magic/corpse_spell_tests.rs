@@ -603,13 +603,6 @@ fn a_berserk_ones_kill_pays() {
 }
 
 #[test]
-fn risen_is_left_out_of_a_save_while_empty() {
-    let w = world(7);
-    let text = serde_json::to_string(w.state.player()).expect("json");
-    assert!(!text.contains("risen"), "{text}");
-}
-
-#[test]
 fn a_berserk_ones_clock_is_restored_from_its_state() {
     let (w, ogre) = rising(true, "ogre", cell(6, 1));
     let state = w.state().clone();

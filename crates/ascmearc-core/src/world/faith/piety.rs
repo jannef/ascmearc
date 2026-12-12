@@ -1,6 +1,6 @@
 //! Piety's rules (#2181, `docs/dev/piety.md`): what the player's god thinks of them.
 //!
-//! - **The score**: `Progress::piety`, a [`Piety`] per faith, saved and left out while empty; an
+//! - **The score**: `Progress::piety`, a [`Piety`] per faith, saved; an
 //!   entry appears the first time a god has an opinion. A score with no entry is 0, where every
 //!   score starts (#2810: no class starts with a vow).
 //! - **Deeds**: [`World::please`] (from `player_did`, `quest_done`) and [`World::please_kill`]

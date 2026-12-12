@@ -300,11 +300,6 @@ fn only_a_chosen_character_with_the_kit_has_a_story() {
             without.state_hash(),
             "nothing drawn, nothing saved"
         );
-        let json = serde_json::to_string(with.state()).expect("json");
-        assert!(
-            !json.contains("\"story\""),
-            "left out of the save while empty"
-        );
     }
     let kitted = World::start_run(
         BUILTIN.clone(),

@@ -370,8 +370,6 @@ fn each_mishap_does_what_it_says() {
 fn learned_spells_survive_saves_and_replays() {
     let mut w = identified(world());
     set_decipher(&mut w, CERTAIN);
-    let empty = serde_json::to_string(w.state.player()).expect("json");
-    assert!(!empty.contains("spells"), "left out while empty");
     run(&mut w, "read:c");
     let json = serde_json::to_string(w.state.player()).expect("json");
     let saved = format!("\"spells\":{{\"{}\":1}}", sp("frost").0);

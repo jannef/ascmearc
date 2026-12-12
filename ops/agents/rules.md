@@ -295,11 +295,13 @@ anything else.
   experiment runs, or close-and-reopen to retrigger CI (the owner, 2026-12-04: CI is at its
   concurrency limit).
 - Commit messages end with the `Co-Authored-By:` line for the model you run on.
-- **Agents never sign commits, and push with `~/.ssh/id_rsa`** (the owner, 2026-12-07: GitHub does
-  not trust `id_rsa` as a signing key; the owner's Secretive key is hardware-backed and his alone).
-  Commit with `git -c commit.gpgsign=false commit …`; fetch and push with `GIT_SSH_COMMAND="ssh -i
-  $HOME/.ssh/id_rsa -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes"`. The squash merge
-  onto `main` is signed by GitHub.
+- **Agents never sign commits, and every SSH goes through `~/.ssh/config-agents`** (the owner,
+  2026-12-12: its key agent works unattended; the default `~/.ssh/config` needs the Mac unlocked or
+  a fingerprint, so an agent's call there hangs or fails). Commit with `git -c commit.gpgsign=false
+  commit …`; fetch and push with `GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config-agents -o
+  BatchMode=yes"`; the Linux box with `ssh -F ~/.ssh/config-agents caccy …` and `rsync -e "ssh -F
+  $HOME/.ssh/config-agents"`. Never `~/.ssh/id_rsa` or another key by hand. The squash merge onto
+  `main` is signed by GitHub.
 - **Never move a commit onto a newer base by squashing or copying files** (`reset --soft`, a fresh
   branch from the new `origin/main` with your files copied in): the files main changed meanwhile come
   back old, and the commit reverts other PRs (#3227, #3229). To take a newer main, `git merge
@@ -358,9 +360,10 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
 workspace builds and tests, `cargo xtask golden` (authoritative there), the smoke tests, and
 measurements. Checks that need macOS stay on the Mac.
 
-- **It is optional**: check `ssh -o ConnectTimeout=5 caccy true` first; if it fails, work on the
+- **It is optional**: check `ssh -F ~/.ssh/config-agents -o ConnectTimeout=5 caccy true` first; if it fails, work on the
   Mac (or in the cloud) without waiting. Never depend on it for a merge.
-- **Reach it** with `ssh caccy '<command>'`. Its login shell is **fish**: no heredocs, `; and` or
+- **Reach it** with `ssh -F ~/.ssh/config-agents caccy '<command>'` (written `ssh caccy` below for
+  short; "Always" says why). Its login shell is **fish**: no heredocs, `; and` or
   `&&` to chain, `set -x NAME value` to export. A longer sequence goes in a bash script copied
   beside the slots (`rsync <SCRATCHPAD>/<SLUG>-run.sh caccy:/build/slots/`, then `ssh caccy 'bash
   /build/slots/<SLUG>-run.sh'`). Long runs under `nohup`, logging to `/build/slots/<SLUG>-*.log`:

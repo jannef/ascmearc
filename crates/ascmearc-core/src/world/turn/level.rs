@@ -49,21 +49,21 @@ pub struct LevelState {
     pub(crate) record: ChunkRecord,
     /// A world's chunks made so far, each with its record (`world/turn/record.rs`); none on a
     /// dense level.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_chunk")]
+    #[serde(default, with = "by_chunk")]
     pub(crate) chunks: BTreeMap<Chunk, ChunkRecord>,
     /// A world's anchor, the chunk focus is around (`world/turn/focus.rs`): what bounds its
     /// floods and scans. `None` on a dense level, whose bound is the whole level.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) anchor: Option<Chunk>,
     /// Its terrain and what the player remembers of it (`terrain.rs`): read freely, changed
     /// only through [`LevelState::put_terrain`] and the few writers named there.
     pub(crate) terrain: super::terrain::Terrain,
     /// The ground under features and doors, by position, where it is not the level's `floor`
     /// (`crate::ground`): what the map draws a feature over. Kept through every terrain change.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) ground: BTreeMap<Pos, TerrainId>,
     /// The ground under each feature as last seen by the player, by position.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) ground_memory: BTreeMap<Pos, TerrainId>,
     /// Where the player arrives when no staircase leads back to where they came from.
     pub(crate) start: Option<Pos>,
@@ -74,52 +74,52 @@ pub struct LevelState {
     pub(crate) lights: BTreeMap<Pos, LightId>,
     /// Altars, by position (`content/altar.rs`): on the altar terrain or a spent one, each its
     /// side and the church it is named for. What the player sees: an altar's kind is its glow.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) altars: BTreeMap<Pos, Altar>,
     /// Flow of running water, by position. Presentation-only: no rule reads it.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) flow: BTreeMap<Pos, Flow>,
     /// Piles of objects lying on cells, by position, each top first and never empty.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "piles")]
+    #[serde(default, with = "by_pos")]
     pub(crate) objects: BTreeMap<Pos, Vec<Stack>>,
     /// Piles as the player last saw them, by position: a pile seen taken
     /// away is forgotten, one that changed out of sight is remembered as it was.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "piles")]
+    #[serde(default, with = "by_pos")]
     pub(crate) object_memory: BTreeMap<Pos, Vec<Stack>>,
     /// Burning objects lying on cells, by position: light sources until they burn out. The
     /// burning objects themselves lie in the pile there.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) fires: BTreeMap<Pos, Fire>,
     /// The cells a spell's flash lights, by position, each with its light preset
     /// (`world/magic/flash.rs`): light sources from the cast until the player's next action.
     /// Saved, so a load in between perceives what the save saw.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) flashes: BTreeMap<Pos, LightId>,
     /// Locks on closed doors, by position: gone once the door is unlocked or
     /// broken. Ground truth: a locked door looks like any closed door.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) locks: BTreeMap<Pos, Lock>,
     /// Doors wedged shut, by position: the points the wedger's Woodcraft adds
     /// to the door's sturdiness against a kick. A creature that opens doors kicks one in instead;
     /// the player pulls it free as they open it. Gone with the closed door. Ground truth.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) wedged: BTreeMap<Pos, u8>,
     /// Chests, by position: on every chest terrain cell, shut, open, or
     /// smashed, its level (its band follows) and, while shut, what it holds. Ground truth.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) chests: BTreeMap<Pos, Chest>,
     /// Statues of the stoned, by position (`world/creatures/statue.rs`): on every cell
     /// of the statue terrain a stoned creature left, what it was and what it held. Gone (what it
     /// held spilt) once the statue breaks. Ground truth but for what it was, which the player
     /// sees.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) statues: BTreeMap<Pos, crate::world::creatures::statue::Statue>,
     /// What is cut in its graves, by position, by its key (`world/fixtures/graves.rs`): a burial
     /// ground's fixed graves and the run's dead laid there. Decoration, read by no rule and left
     /// out of the state hash; the player reads one in look mode.
     #[serde(
         default,
-        skip_serializing_if = "super::hash::unhashed_map",
+        skip_serializing_if = "crate::unhashed::unhashed",
         with = "by_pos"
     )]
     pub(crate) graves: BTreeMap<Pos, crate::lang::Arg>,
@@ -128,101 +128,97 @@ pub struct LevelState {
     /// `graves`: the state hash sees the level as without them ([`LevelState::unburied`]).
     #[serde(
         default,
-        skip_serializing_if = "super::hash::unhashed_map",
+        skip_serializing_if = "crate::unhashed::unhashed",
         with = "by_pos"
     )]
     pub(crate) buried: BTreeMap<Pos, TerrainId>,
     /// Secret doors not yet found, by position: the cell's terrain is the
     /// wall each looks like; found, it becomes its door and is gone from here. Ground truth.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) secrets: BTreeMap<Pos, Secret>,
     /// Hidden locations not yet revealed, by position (the
     /// overworld only): the cell's terrain is the plain terrain each shows; revealed, it becomes
     /// its entrance and is gone from here. Ground truth.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) hidden: BTreeMap<Pos, HiddenLocation>,
     /// A generated level's named places, by position: its vaults' (an inscribed statue's note).
     /// A hand-made level's stay in its template ([`Self::place`] reads both).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) places: BTreeMap<Pos, Place>,
     /// The breaches of sealed rooms the player has found (a greater
     /// treasure room's), by position: walls that sound hollow, which look mode names. Gone once
     /// the wall is broken.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) hollows: BTreeSet<Pos>,
     /// Blood on cells, by position. Presentation-only: no rule reads it.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) blood: BTreeMap<Pos, Stain>,
     /// Blood as the player last saw it, by position (like remembered piles).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) blood_memory: BTreeMap<Pos, Stain>,
     /// Char on cells, by position ([`crate::scorch`]). Presentation-only: no
     /// rule reads it.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) scorch: BTreeMap<Pos, Stain>,
     /// Char as the player last saw it, by position (as blood's).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) scorch_memory: BTreeMap<Pos, Stain>,
     /// Walls dug into and still standing, by position: the work done on each,
     /// in [`crate::world::crafting::dig::WORK_SCALE`]ths of the work its hardness counts.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) dug: BTreeMap<Pos, u32>,
     /// Special rooms, none overlapping another, each with whether the
     /// player has been inside it.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub(crate) rooms: Vec<SpecialRoom>,
     /// The dead due to rise from their corpses (a cursed room;
     /// `world/fixtures/curse.rs`), in the order they died.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub(crate) risings: Vec<Rising>,
     /// The zones spells laid here (`world/magic/zone.rs`), in the order laid, their cells never shared;
     /// one past its end is dropped at the end of a turn.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub(crate) zones: Vec<crate::world::Zone>,
     /// The zones as the player last saw them, by position: a cell seen clear is forgotten.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) zone_memory: BTreeMap<Pos, crate::content::ZoneKind>,
     /// What web cells keep beyond their terrain, by position (`world/levels/web.rs`): the ground
     /// a laid web covers. Ground truth.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) webs: BTreeMap<Pos, crate::world::Web>,
     /// The cells on fire, by position (`world/levels/fire.rs`): what each was and when it
     /// caught. Ground truth.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) burning: BTreeMap<Pos, crate::world::Blaze>,
     /// The cells beside fire waiting to catch, by position: when each will, if fire stays
     /// beside it until then (`world/levels/fire.rs`). Ground truth.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) catching: BTreeMap<Pos, GameTime>,
     /// The event of each burning cell (its burn-out) and of each catching cell (its catch), by
     /// when it is due, then by position (`world/levels/fire.rs`).
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) burn_due: BTreeSet<(GameTime, Pos)>,
     /// Traps, by position, hidden or known; a spent one is gone.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) traps: BTreeMap<Pos, Trap>,
     /// Known traps as the player last saw them, by position: a trap seen gone is forgotten.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) trap_memory: BTreeMap<Pos, TrapId>,
     /// Ice on water, by position ([`crate::ice`]): its thickness and the water
     /// beneath. A cell shows the ice terrain its thickness reaches, else the water.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, with = "by_pos")]
     pub(crate) ice: BTreeMap<Pos, Ice>,
     /// Shops, none overlapping another: who keeps each, what the player owes
     /// there, and how its keeper stands toward them.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub(crate) shops: Vec<Shop>,
     /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) below: Option<String>,
     /// How many storeys above `below` it stands; 0 without one.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub(crate) storey: u8,
-}
-
-fn is_zero(n: &u8) -> bool {
-    *n == 0
 }
 
 impl LevelState {
@@ -694,22 +690,5 @@ pub(in crate::world) mod by_pos {
     ) -> Result<BTreeMap<Pos, V>, D::Error> {
         let pairs: Vec<(Pos, V)> = Vec::deserialize(d)?;
         Ok(pairs.into_iter().collect())
-    }
-}
-
-/// Serde adapter: piles by position, written and read as [`by_pos`] does, each pile then given
-/// room for its stacks and no more (#3292, `crate::exact`).
-mod piles {
-    use super::*;
-    use serde::Deserializer;
-
-    pub use super::by_pos::serialize;
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(
-        d: D,
-    ) -> Result<BTreeMap<Pos, Vec<Stack>>, D::Error> {
-        let mut piles = super::by_pos::deserialize(d)?;
-        piles.values_mut().for_each(Vec::shrink_to_fit);
-        Ok(piles)
     }
 }

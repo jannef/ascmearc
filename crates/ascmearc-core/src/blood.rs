@@ -48,12 +48,8 @@ pub struct Stain {
     pub spilled: GameTime,
     /// On an opaque cell, the faces that are stained: one bit per direction from the cell toward
     /// where the blood came from, in [`Dir::ALL`] order. 0 on floors.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub faces: u8,
-}
-
-fn is_zero(n: &u8) -> bool {
-    *n == 0
 }
 
 /// The bit of face `dir` in [`Stain::faces`].

@@ -654,20 +654,11 @@ fn the_switches_are_hashed_state() {
 }
 
 #[test]
-fn switches_are_not_written_when_off() {
-    // Old saves and hashes stand.
-    let w = world("#####\n#.@c#\n#####\n");
-    let json = serde_json::to_string(w.state.player()).expect("json");
-    assert!(!json.contains("free_blows"), "{json}");
-}
-
-#[test]
 fn a_switch_on_round_trips() {
     let mut w = world("#####\n#.@c#\n#####\n");
     let player = w.player_id();
     switch(&mut w, player, |f| f.riposte = true);
     let json = serde_json::to_string(w.state.player()).expect("json");
-    assert!(json.contains(r#""free_blows":{"riposte":true}"#), "{json}");
     let back: Actor = serde_json::from_str(&json).expect("an actor");
     assert_eq!(back.rare().free_blows, w.state.player().rare().free_blows);
 }

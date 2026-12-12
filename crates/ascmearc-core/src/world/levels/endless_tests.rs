@@ -526,7 +526,7 @@ fn many_stair_uses_with_a_follower_keep_the_state_consistent() {
 fn the_dump_and_every_other_branch_are_as_they_were() {
     // A run that never goes there keeps no state of it.
     let w = World::new(CONTENT.clone(), "ascmearc", Some(1)).expect("world");
-    assert!(w.state.endless.is_empty());
+    assert_eq!(w.state.endless, Default::default());
     // The location shows no danger of its own, and a dump of the floor reads.
     let w = start(13);
     let text = dump::layer_rows(&w, Layer::Truth).join("\n");

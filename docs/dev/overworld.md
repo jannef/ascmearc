@@ -26,7 +26,7 @@ leave); the next action keeps it only if it is the first overworld step since, t
 `mapgen::local::arrival_opposite`: the rim cell at that offset on the opposite side, else the
 nearest walkable rim cell on that side joined to the level's start, else `arrival` as before.
 Any other action that does something (`drop_edge_exit_after` in `World::apply`), a second step,
-or any level change drops it; saved, left out when empty. `overworld_step` is untouched (the
+or any level change drops it; saved. `overworld_step` is untouched (the
 encounters read it). Tests: `world/levels/edge_exit_tests.rs`.
 A hand-made `outdoor` level an overworld location leads into (stairs down or a hidden location's
 `to`, first in the overworld's order) gets the location as its `exit` when content loads

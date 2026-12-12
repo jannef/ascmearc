@@ -160,14 +160,12 @@ fn a_grade_changes_hit_points_the_blow_and_speed() {
 }
 
 #[test]
-fn the_grade_is_saved_hashed_and_left_out_at_nought() {
+fn the_grade_is_saved_and_hashed() {
     let w = arena();
     let state = w.state().clone();
     let (&id, plain) = (state.actors.iter())
         .find(|(_, a)| a.kind == ActorKind::Creature && a.grade == 0)
         .expect("an ungraded creature");
-    let text = serde_json::to_string(plain).expect("json");
-    assert!(!text.contains("\"grade\""), "{text}");
     let mut greater = plain.clone();
     greater.grade = 1;
     let text = serde_json::to_string(&greater).expect("json");

@@ -28,12 +28,12 @@ pub struct GemCut {
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct ItemPart {
     /// What part it is: a part id in `data/parts.toml` (`pommel`); `None` for the main part.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub part: Option<String>,
     /// What it is made of: a material id.
     pub of: String,
     /// A gem's size and cut (a part of a gem material has one, any other none).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub gem: Option<GemCut>,
 }
 

@@ -626,6 +626,7 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Dump a replay's end state | `... dump --replay runs/x.json [--actions "wait"] --format ascii\|json [--state]` |
 | Create a replay | `... replay --create --scenario showcase --actions "move:N wait" -o runs/x.json` |
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
+| Print a save as JSON | `... save saves/brakka-1.sav > brakka-1.json` (a save of this version: its header's fields and its `state`; the content is not checked) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
 | A local area with ports of your own | `... gen --level local:25,20 --edge "E:way@17,W:road@30"` |
 | Dump the whole content | `... content > content.txt` |
@@ -702,8 +703,8 @@ JSON `{game_version, scenario, seed, character, name, kit, mods, steps:[{action,
 - `kit` true when the run started with the character's starting kit, left out otherwise.
 - `mods` the mods laid over the content, in order, `[{id, version}]` (#1731), left out without
   any; a replay plays only on content with the same mods (`Replay::check_mods`).
-- `hash` is the FNV-1a 64 state hash (`World::state_hash`, of the canonical JSON encoding of
-  `WorldState`) after the step, as 16 hex digits. Verification reports the first diverging step.
+- `hash` is the FNV-1a 64 state hash (`World::state_hash`, of the canonical postcard encoding of
+  `WorldState`, a save's format: docs/dev/saves.md "The format") after the step, as 16 hex digits. Verification reports the first diverging step.
 
 ## Dump layers
 

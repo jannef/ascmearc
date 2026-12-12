@@ -33,6 +33,13 @@ use store::Store;
 mod kept;
 mod store;
 
+/// The ids a run's actors can have: below this. Ids are never reused, and a run makes some tens of
+/// thousands of actors (16,267 on a walk over 4,307 squares, #3326). The store's index holds a
+/// place for every id up to the highest (`store.rs`), so a save is read only with ids below this:
+/// an index of at most 64 MiB, where a damaged or crafted id near `u32::MAX` would ask for 16 GiB
+/// before the state's own check against `WorldState::next_actor_id` could refuse it (#3283).
+pub(crate) const MAX_IDS: u32 = 1 << 24;
+
 /// The ids on each chunk of a chunked level.
 type ByChunk = BTreeMap<Chunk, BTreeSet<ActorId>>;
 
@@ -110,6 +117,10 @@ impl<'de> Visitor<'de> for ById {
         while let Some((id, actor)) = map.next_entry::<ActorId, Actor>()? {
             if actor.id != id {
                 let msg = format!("actor {} is saved under id {id}", actor.id); // lang: error
+                return Err(serde::de::Error::custom(msg));
+            }
+            if id.0 >= MAX_IDS {
+                let msg = format!("actor id {id} is beyond any run's"); // lang: error
                 return Err(serde::de::Error::custom(msg));
             }
             store.insert(id, actor);
@@ -717,6 +728,16 @@ mod tests {
             err.to_string().contains("actor #7 is saved under id #3"),
             "{err}"
         );
+    }
+
+    /// An actor saved under an id at or past [`MAX_IDS`] is refused as it is read, before the
+    /// store's index is sized for it (#3283: an index of 4 bytes an id up to the highest).
+    #[test]
+    fn refuses_an_actor_id_beyond_any_runs() {
+        let mut actor = model().clone();
+        actor.id = ActorId(MAX_IDS);
+        let bytes = postcard::to_allocvec(&BTreeMap::from([(actor.id, actor)])).expect("bytes");
+        assert!(postcard::from_bytes::<Actors>(&bytes).is_err());
     }
 
     /// One actor of the showcase, to be given any id.

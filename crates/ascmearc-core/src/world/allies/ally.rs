@@ -80,25 +80,25 @@ pub struct Ally {
     pub order: Order,
     /// Travelling with its master off any level (the module docs): on the overworld's level at
     /// the master's cell, but never drawn, acting, or in anyone's way.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub retinue: bool,
     /// When its stay ends, on the game clock (a summon's); `None` for one that stays until it is
     /// slain (a companion's, a lasting call's).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub until: Option<GameTime>,
     /// Its time has run out beside its master and been set again by the Root power they bear
     /// (Wyrtruma's, #2113; `root.rs`): said "rooted" to the player.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub rooted: bool,
 }
 
 /// What made an actor an ally.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum AllySource {
     /// Called by a spell: the spell that called it (`None` for the dev `ally:` action's).
     Summoned {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(default)]
         spell: Option<SpellId>,
     },
     /// A companion of the master's (the ranger's, #916; `companion.rs`): its name and grade.
@@ -109,14 +109,14 @@ pub enum AllySource {
     /// had, put back when the charm ends.
     Charmed {
         spell: SpellId,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(default)]
         faction: Option<FactionId>,
     },
     /// Escorted home for a quest (#1139; `escort.rs`): the quest's id, and the
     /// `faction_override` it had, put back when it is home.
     Escort {
         quest: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(default)]
         faction: Option<FactionId>,
     },
 }
@@ -166,7 +166,7 @@ impl AllySource {
 
 /// What an ally was last told ([`Ally::order`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum Order {
     /// Heel: stay within `heel` cells of the master, fighting what comes.
     #[default]

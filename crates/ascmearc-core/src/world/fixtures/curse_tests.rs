@@ -322,10 +322,6 @@ fn risings_are_saved_and_dumped() {
     assert!(json.contains("risings"));
     let text = dump::ascii(&w, &[Layer::Actors]);
     assert!(text.contains("rising rat at (11, 2) as "), "{text}");
-    // A level without one writes none.
-    let plain = World::new(content(false), "test_curse", None).expect("world");
-    let json = serde_json::to_string(&plain.state).expect("saves");
-    assert!(!json.contains("risings"));
 }
 
 /// A world of the fixture whose player has Consecrate, is Good, a priest of the Mynster (piety

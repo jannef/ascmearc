@@ -408,10 +408,6 @@ impl Stats {
     }
 }
 
-fn is_zero(n: &u32) -> bool {
-    *n == 0
-}
-
 /// **Stat damage**: points taken off an actor's scores for a while, by a
 /// disease's failed checks. Every rule reads the scores less it
 /// ([`crate::world::Actor::effective_stats`]): Toughness damage lowers the most hit points, as
@@ -423,7 +419,7 @@ pub struct StatDamage {
     /// Points off each score.
     points: PerStat<u8>,
     /// Seconds toward the next mending, while it mends; always below a day.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub mend: u32,
 }
 

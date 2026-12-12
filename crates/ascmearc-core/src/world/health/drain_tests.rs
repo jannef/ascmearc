@@ -470,13 +470,6 @@ fn a_temples_mending_gives_drained_points_back() {
 }
 
 #[test]
-fn a_save_leaves_out_drains_while_there_are_none() {
-    let w = world_on(BESIDE, VICTIM, 5);
-    let json = serde_json::to_string(w.state()).expect("json");
-    assert!(!json.contains("drained"));
-}
-
-#[test]
 fn drains_survive_a_save() {
     let mut w = world_on(BESIDE, VICTIM, 5);
     let player = w.player_id();

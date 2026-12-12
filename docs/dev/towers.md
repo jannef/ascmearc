@@ -53,7 +53,7 @@ before `110-`: the numbers stay below 1000), and the location between `920-mine`
 ## Level fields (`content/level.rs`, `world/turn/level.rs`)
 
 `below = "<level id>"` and `storey = N` on a level file (`LevelFile`, `LevelTemplate`, copied to
-`LevelState` at instantiation, `#[serde(default)]`, left out of saves while empty). Refused at
+`LevelState` at instantiation, `#[serde(default)]`). Refused at
 load: `storey` without `below` (the level parser); `below` naming the level itself; and, in
 `Content::validate`, a `below` that is not a hand-made `kind = "outdoor"` level of the same
 campaign and the same width and height (a branch level, a local area, a dungeon, the hub). The

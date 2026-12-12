@@ -38,28 +38,19 @@ pub struct Phrase {
     /// The word it is about: a lexicon id (`object:long_sword`) or a literal name (`Hild`).
     pub head: Word,
     /// In English order; each language reorders.
-    #[cfg_attr(
-        feature = "serde",
-        serde(default, skip_serializing_if = "Vec::is_empty")
-    )]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub mods: Vec<Modifier>,
     /// 1 for one; the language says "12", "twelve", or a plural.
     #[cfg_attr(feature = "serde", serde(default = "one"))]
     pub count: u32,
     /// Said without an article, capitalized as written.
-    #[cfg_attr(
-        feature = "serde",
-        serde(default, skip_serializing_if = "core::ops::Not::not")
-    )]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub proper: bool,
     /// A proper name of one thing that takes the definite article where a sentence needs an
     /// article (`the` and `a`), and none in a list (`bare` and `counted`): "Grim Bite" ("You pick
     /// up the Grim Bite", a list's "Grim Bite"), as English says "the Hague". A language without
     /// articles says it as any proper name.
-    #[cfg_attr(
-        feature = "serde",
-        serde(default, skip_serializing_if = "core::ops::Not::not")
-    )]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub definite: bool,
     /// The reader ("you") or anyone else: pronouns and verb agreement follow it.
     #[cfg_attr(feature = "serde", serde(default))]
@@ -69,17 +60,11 @@ pub struct Phrase {
     pub gender: Gender,
     /// What the language says after the head: "(magic, cursed)", "(7 charges)", what a named
     /// thing is (", a long sword").
-    #[cfg_attr(
-        feature = "serde",
-        serde(default, skip_serializing_if = "Vec::is_empty")
-    )]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub notes: Vec<Note>,
     /// Whose it is, said in place of the article: "your wolf" (the reader's), "the goblin's long
     /// sword", "Snel's spear".
-    #[cfg_attr(
-        feature = "serde",
-        serde(default, skip_serializing_if = "Option::is_none")
-    )]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub owner: Option<Box<Phrase>>,
 }
 
@@ -334,11 +319,9 @@ mod tests {
     }
 
     #[test]
-    fn a_phrase_serializes_without_its_defaults() {
+    fn a_phrase_round_trips() {
         let plain = Phrase::id("object:arrow");
         let text = toml::to_string(&plain).expect("serializes");
-        assert!(!text.contains("mods"), "{text}");
-        assert!(!text.contains("proper"), "{text}");
         let back: Phrase = toml::from_str(&text).expect("parses");
         assert_eq!(back, plain);
         let dressed = Phrase::id("object:long_sword")

@@ -26,12 +26,8 @@ pub struct Pool {
     /// Progress toward its next point gained or lost over time, in hundredths of a second at
     /// the normal pace: each second adds its rate in percent, and every `every` × 100 of it is
     /// a point.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub progress: u32,
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
 }
 
 /// The resources an actor holds, in resource order; none for most (and every creature's).

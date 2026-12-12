@@ -161,7 +161,9 @@ impl<'de> Deserialize<'de> for ActorKey {
                 Ok(ActorKey::parse(text))
             }
         }
-        d.deserialize_str(Text)
+        // As an owned text: a save is read from a stream, whose reader lends no text for longer
+        // than the call (`save.rs`).
+        d.deserialize_string(Text)
     }
 }
 

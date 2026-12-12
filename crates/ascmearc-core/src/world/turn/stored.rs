@@ -27,18 +27,12 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stored {
     /// Its cells whose terrain differs from the base, by index in its row-major cells.
-    #[serde(deserialize_with = "crate::exact::vec")]
     terrain: Vec<(u16, TerrainId)>,
     /// Its cells the player has seen, as run lengths, not seen first (`crate::seen::runs`).
-    #[serde(deserialize_with = "crate::exact::vec")]
     seen: Vec<u32>,
     /// Its cells seen whose terrain changed since, by index, each with the terrain remembered
     /// there (`terrain.rs`).
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "crate::exact::vec"
-    )]
+    #[serde(default)]
     outdated: Vec<(u16, TerrainId)>,
     /// Its layers' entries at its own cells: a level of its size, its grids empty, under the
     /// chunk's record as it was stored.
@@ -246,8 +240,8 @@ mod tests {
         let c = level.anchor.expect("an anchor");
         assert!(level.store(c, None), "the anchor's chunk is stored");
         let stored = level.chunks[&c].stored.as_deref().expect("stored");
-        let text = serde_json::to_string(stored).expect("text");
-        let read: Stored = serde_json::from_str(&text).expect("read");
+        let bytes = postcard::to_allocvec(stored).expect("bytes");
+        let read: Stored = postcard::from_bytes(&bytes).expect("read");
         assert!(!read.seen.is_empty(), "the player has seen some of it");
         assert_eq!(read.terrain.capacity(), read.terrain.len());
         assert_eq!(read.seen.capacity(), read.seen.len());

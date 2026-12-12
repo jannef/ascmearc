@@ -174,10 +174,6 @@ fn replays_and_saves_carry_the_picks() {
     let back = Replay::from_json(&text).expect("parses");
     let again = back.start(CONTENT.clone()).expect("starts");
     assert_eq!(again.state_hash(), world.state_hash());
-    // An old replay of a run without picks (no `talents`) starts without them.
-    let old = spec("halfling,female,thief");
-    let json = serde_json::to_string(&old).expect("json");
-    assert!(!json.contains("talents"), "{json}");
 }
 
 /// A wizard starts with the spell of the raced row that names its race, and no other raced

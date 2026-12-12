@@ -6,7 +6,6 @@
 
 use crate::content::{Content, CreatureId};
 use crate::object::Stack;
-use crate::unhashed::unhashed_option;
 use serde::{Deserialize, Serialize};
 
 /// A statue on a cell (ground truth but for what it was, which the player sees).
@@ -15,11 +14,11 @@ pub struct Statue {
     /// The creature type it was.
     pub of: CreatureId,
     /// What it held, top first: what the creature carried, then the pile it stood on.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub holds: Vec<Stack>,
     /// The past character it is of, a name from the graveyard (`world/fixtures/graveyard.rs`):
     /// decoration, read by no rule and left out of the state hash.
-    #[serde(default, skip_serializing_if = "unhashed_option")]
+    #[serde(default, skip_serializing_if = "crate::unhashed::unhashed")]
     pub name: Option<Fallen>,
 }
 
@@ -38,17 +37,17 @@ pub struct Fallen {
     /// The character's name.
     pub name: String,
     /// Their race, by id (`dwarf`); one this content lacks is named by its id.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     pub race: String,
     /// Their class, by id (`warrior`); one this content lacks is named by its id.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     pub class: String,
     /// Whether they were turned to stone: only these name statues.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub petrified: bool,
     /// How and where they died, in the app's words, without a full stop: "Killed by a kobold
     /// in Fyrdelf 3, The Ascmearc"; empty when unknown.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     pub death: String,
 }
 

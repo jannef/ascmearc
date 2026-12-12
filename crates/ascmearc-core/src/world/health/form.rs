@@ -44,10 +44,10 @@ pub struct Underneath {
     /// adjustment less its own species'.
     pub shift: PerStat<i32>,
     /// What it carries, melded into the form: its pack as it was, lettered as it was.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub inventory: Vec<Stack>,
     /// What of `inventory` it wears and wields, by slot, melded with it.
-    #[serde(default, skip_serializing_if = "Equipment::is_empty")]
+    #[serde(default)]
     pub equipment: Equipment,
 }
 

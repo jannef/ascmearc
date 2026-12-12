@@ -248,12 +248,6 @@ fn creature_types_may_have_mana_and_others_save_none() {
         (10, 10),
         "7 and Willpower 16's +3"
     );
-    // An actor without mana saves (and hashes) as it did before mana: none of its fields show.
-    let rat = actors
-        .iter()
-        .find(|a| content.creature(a.creature).id == "rat");
-    let json = serde_json::to_string(rat.expect("the rat")).expect("json");
-    assert!(!json.contains("mana"), "{json}");
 }
 
 /// Mana back for the player of `w` from 10 over `seconds` at the normal pace (`regain`, what

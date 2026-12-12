@@ -796,7 +796,7 @@ shop.
 
 A vault's named places (a legend's `name` and `note`) are stamped with it (`vault::stamp` into
 `Canvas::places`, then `LevelTemplate::places`), and `LevelState::from_template` keeps a
-generated level's in `LevelState::places` (saved, hashed, left out while empty; a hand-made
+generated level's in `LevelState::places` (saved, hashed; a hand-made
 level's stay in its template in `Content`, and `LevelState::place` reads both). `describe` lists places (`place NAME at (x, y): NOTE`).
 
 Which vaults a level may get (#337): `generate_for` keeps those whose `Vault::stamps_on(def,
