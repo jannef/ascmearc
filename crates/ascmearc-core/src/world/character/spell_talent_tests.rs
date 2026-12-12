@@ -105,7 +105,7 @@ fn cast_hurt(w: &mut World, spell: &str, target: ActorId, dx: i32) -> i32 {
     let kobold = w.state.actors.get_mut(&target).expect("the kobold");
     kobold.pos = Pos::new(here.x + dx, here.y);
     kobold.hp = 10_000;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let at = Pos::new(here.x + dx, here.y);
     w.apply(&Action::Cast(spell.into(), Some(at)));
     10_000 - w.state.actors[&target].hp

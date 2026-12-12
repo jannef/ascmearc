@@ -302,7 +302,7 @@ branch on GitHub so the code can be found again.
     darkvision. That is not symmetric: someone in the dark sees someone lit, not the other way.
   - The player's view is found once per turn, but a creature that opens a door changes what the
     others see before the snapshot is found again.
-- **Left:** the light step (`perception/lighting.rs`, `light/bounce.rs`, `light/sun.rs`) is where
+- **Left:** the light step (`perception/lighting.rs`, `light/sun.rs`; bounce light, then part of it, is gone since #3373) is where
   a perception change would pay. #3256 made the cell reads cheap; the reads themselves (several
   per cell per step) remain.
 

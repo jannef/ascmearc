@@ -138,6 +138,9 @@ ally that swims follows you in.
 
 Deep water [freezes](temperature.md#water-freezes) too, but only in a hard frost and slowly: a lake
 takes days of it before its ice bears you. Fall through that ice and you are swimming.
+A creature that cannot swim and ends up in the water when the ice goes, by a fall, fire, or a
+thaw, is not stuck there: it swims, slowly and without fail, until it climbs out, and then it stays out.
+An ally that followed you onto a lake swims after you.
 
 Deep water is rarer than pools of shallow water. About one cave floor in six has a pool with a
 deep middle (its shore stays shallow). Lakes and rivers are deep water, and so is the middle of

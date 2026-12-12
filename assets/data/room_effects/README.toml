@@ -18,7 +18,7 @@
 #   needs_below   drawn only on a dungeon level with another below it; default false
 #   min_cells, max_cells  drawn only for a room of at least / at most this many floor cells;
 #            default no limit
-#   light    percent of all light kept inside (ambient, sky, bounce, every source: placed lights,
+#   light    percent of all light kept inside (ambient, sky, every source: placed lights,
 #            carried ones, fires, the sun and the moons); default 100
 #   glow     light added over the room, [r, g, b, uv] (it lights the room like ambient light);
 #            default none

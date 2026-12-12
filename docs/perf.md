@@ -56,7 +56,7 @@ kobolds' camp behind a closed door while the fight in the pit goes on unseen and
 turn perceived because the fighters are within the view range: 353 ms for 7200 turns (budget
 500 ms; the `fight` row of `bench-turns`). Creature sight is the costly part; it is computed only
 for cells where a hostile stands, nearest first, with line of sight only out to that distance,
-darkvision before light, and bounce light only when the rest of the light falls short (before
+darkvision before light, and (until #3373 removed it) bounce light only when the rest of the light fell short (before
 those, the same rest took about 1 s).
 
 Full population (#326, 2026-10-25, same machine under load from other builds, load average

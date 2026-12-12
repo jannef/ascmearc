@@ -246,7 +246,8 @@ rim cell, while a diagonal road winds to the cell inside the corner and paves th
 rim cell beside it on each side, and `road::open_corners` lays open ground on those three cells
 in every other square meeting at a corner a diagonal road crosses (`Setting::crossings`, from
 the four cells around the corner); a road with one way out runs on from its junction as a trail;
-`reach::validate` checks every port's rim cells are what it says, road or bridge, the area's
+`reach::validate` checks every port's rim cells are what it says, road or the square's bridge
+(a crossing's own surface, a ford's shallows), the area's
 ground, or shallow water (a band's water where a stream runs into one, deep water where it runs
 into a lake, which is the lake's and need not be joined), and joined to the start).
 `mapgen/local/tests.rs` holds the edge test (the facing rims of neighbouring squares differ in
@@ -534,7 +535,8 @@ S4b's) read `WorldState::in_focus(level)`, the level's own `focus_bound` handed 
 `Actors::in_focus`: what acts, is struck, or is near someone is in focus, and an area, a burst, or
 an aura leaves an actor outside it untouched (§5.4). A reader that looks only within a reach of
 one cell (a stride's way and the foes it keeps clear of, `world/turn/stride.rs`; the hearers of a
-noise, `noise.rs`; the mimics a search finds, `world/skills/search.rs`) asks
+noise, `noise.rs`; the mimics a search finds, `world/skills/search.rs`; the free blows a step
+gives, `step_away` and `step_up` in `world/combat/free_blow.rs`, #3396) asks
 `WorldState::in_focus_near` instead: the ids of the focus chunks that reach there, so on the
 surface a creature's look round reads a few chunks, not all 25 (#3203). It borrows the chunk
 index's own sets of those chunks and merges them in id order as they are read
@@ -656,9 +658,28 @@ square, `Content::square_name`). A rock chunk's record is a dungeon's (no sky, n
 no weather, the underground's fixed temperature) while the land beside it keeps the surface's,
 cell by cell, as every rule reads the record at the cell; a tunnel dug into a mountain's face from
 the field is under that roof at once, with no stair (`docs/dev/digging.md`). Swimming a lake or a
-river square is today's rule (`world/levels/swim.rs`), 120 cells of deep water. Location squares
-and the hand-made levels are made too (below). Crossings and the pass stay unmade until the
-design's O15 (unloaded: solid to every query, §6.2), and are never queued. Stepping
+river square is today's rule (`world/levels/swim.rs`), 120 cells of deep water. **A crossing**
+(a bridge or a ford, a map terrain with a `crossing`, `Fill::Crossing`; #3350, the design's O15)
+is made under `local:x,y` by the local generator as a road's square is (`local::world_area`: the
+land of most of its neighbours, its roads coming in from the ports both squares of each edge
+compute alike), with the river running through it (`mapgen/local/crossing.rs`): every cell is
+the river's water but its **banks**, the cells within a band's reach of a land square beside it,
+a world function as the bands are (`water::Bands`), so a rim facing land is the land's own shore,
+one facing the river the fill's deep water, and one facing another crossing (the maps' rivers are
+two squares wide) the river on both sides. The road crosses the water laid as the map terrain's
+`crossing` (`bridge`; a ford's `shallow_water`, which the depths regrade, wadeable), and it is
+built straight (`road::straight`: each port's stub, then one straight line from bank to bank,
+never the road's bends). A road port on an edge with a crossing on either side lies on the
+crossing's line, wet or dry (`ports::crossing_line`: a hash of the seed and the square row, or
+column, alone), so every edge along a bridge or a ford puts its road at the same place and the
+crossing runs in one row (or column) from the land's port on one bank to the other's. **The pass** (a map terrain with a `cut`, Beorggeat's `mountain_pass`,
+`Fill::Pass`) is made under `local:x,y` by `mapgen/fill.rs`: the rock chunk's rock and veins with
+a way of the `cut` ground (`rocky_ground`) cut three cells wide from every port the land beside
+lays on its sides (`local/pass.rs`, those ports read from the land's own router) to a junction,
+and, the ports being on one side only, on to a mouth on the rim opposite (Beorggeat's west end),
+its bared rock showing its face. Its record is the surface's (outdoors, under the sky, named
+as the map names its square), so a tunnel dug into its walls is under the sky too, unlike a
+mountain's. None of these can fail. Stepping
 back and forth across a chunk line or circling a corner makes nothing (`surface_tests.rs`).
 
 **Location squares and placed levels** (#3305, the design's O16, §9.3, §9.4;
@@ -702,14 +723,37 @@ The stamp moves **stairs and seals** too (`LevelState::stamp`): they are on the 
 moved to the chunk's cells, and read at the cell (`LevelState::stairs_at` reads
 `record_at(p)`; a seal's gate and stone are read at the record of the stone's chunk); an arrival
 on a world finds the stairs back among its chunks' records (`World::travel`). A shop restocks
-only while it is in focus (`LevelState::in_focus`; `restock.rs`): one frozen or stored with its
-chunk waits, unmarked, and catches up as an anchor's move brings it into focus (`anchor.rs`);
+only while it is in focus and its chunk not frozen (`LevelState::in_focus`, the record's
+`frozen_at`; `restock.rs`): one frozen or stored with its chunk, the level's focus left
+included, waits, unmarked, and catches up as an anchor's move brings it into focus (`anchor.rs`);
 its town is the one of the place it stands in (`record_at(shop.min)`).
+
+**The map and the walk** (#3351, the design's O17a, §9.1, §9.5; `world/levels/walk_map.rs`,
+`walk_map_tests.rs`). On a run whose surface is the walk (one that holds `world:0`: today only the
+`walk` dev scenario's), `<` on the surface is the quick leave (`quick_leave.rs`: refused with
+enemies about, priced as stairs) to the campaign's map at the square under the player
+(`World::walk_exit`); the retinue comes along as on any travel. The level left is stored whole
+(below, "Eviction", `World::store_left`): nothing of it is loaded while the player is on the map,
+and map steps pass the run's clock only. `>` on the map onto a square the walk makes
+(`Content::surface_square`, where today's `>` would enter a local area) is an **arrival**, never an
+anchor's move (`World::descend_onto_walk`): the surface is anchored at the square, its focus made or
+loaded back and thawed at once (moved on by the time away, "Freezing"), its ring queued; then the
+player comes down on the side they walked onto the map's cell from (`mapgen::local::arrival` on
+the square's cells), or, with no map step since `<`, on the walkable cell nearest its middle. A
+location's square still leads into its level by its stairs. **The map's marker**: each square the surface's anchor comes to
+(an arrival, or the player more than the margin into it) is marked seen on the map as a cell seen
+there is (`World::mark_on_map`, from the anchor's move, never an ordinary step); nothing while the
+map is not made (the `walk` scenario starts on the surface, and its first `<` makes the map).
+Every other run's `<`, `>`, and local areas are unchanged.
 
 **Eviction and the cache** (#3205, the design's O10b, §3.3, §8.4; `world/levels/evict.rs`). When
 the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored
 chunk inside it is loaded back, then and there, not by the queue (`World::evict_around`, from
-the anchor's move and an arrival), each in world-coordinate order. Storing is the stamp in
+the anchor's move and an arrival), each in world-coordinate order. **A level left is stored
+whole** (#3351, §5.2's z rule, §9.1): as the player leaves a world-sized level (`<` to the map,
+stairs), every chunk still loaded freezes and is stored (`World::store_left`, from
+`World::travel`), its anchor kept but read by nothing until an arrival moves it and loads back
+the 5 × 5 around it. Storing is the stamp in
 reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave the terrain grid
 with their memory (`Terrain::store`, `world/turn/terrain.rs`), and every position-keyed layer's entries in it are taken out by its columns
 (a range of each map: cells order by x, then y), moved to the chunk's own cells, and kept in its
@@ -740,7 +784,8 @@ the same, and leaving and coming back restores every chunk exactly (`evict_tests
 **Freezing** (#3303, the design's O11, §5.3, §5.4; `world/turn/freeze.rs`). A chunk of a
 world-sized level out of focus is frozen, and comes back exactly as it was. It **freezes** as
 the anchor's move leaves it out of focus, as the player leaves the level (`World::freeze_focus`,
-from `World::travel`, §5.2's z rule), or as it is made in the ring (`surface.rs`): its record's
+from `World::travel`, §5.2's z rule: then it is stored too, "Eviction" above), or as it is made
+in the ring (`surface.rs`): its record's
 `frozen_at` is set to now, and so is each actor's standing in it (`Actor::frozen_at`: an actor
 may come there later than the chunk froze, §7.3), its fires' events leave the queue
 (`LevelState::pause_fires`, `world/levels/fire.rs`), and a spell zone with cells on both sides of
@@ -792,12 +837,19 @@ then run 50 turns makes the same events as one frozen for no time).
 **The worker** (#3209, the design's O10c, §8.3; `world/levels/worker.rs`). Natively, a thread
 of the `World`'s own (not state: never saved or hashed, a fresh one for a world cloned or loaded,
 started on the first square asked for) makes the squares' **terrain** ahead of the action that
-commits them: after each action on a world-sized level, the queue's, first first, then those a
-move of the anchor to the player's chunk would queue, and the **bases** of the stored ones it
-would load back that the cache no longer keeps (a long run coming back to squares it left: five
-bases made in the action took the `walk-long` row's worst turn to 52 ms), all in world-coordinate
-order (the player is 21 actions at the least from that move), asked again only when the anchor,
-the player's chunk, or the chunks made change (`World::ask_ahead`); on an arrival and the walk's start, the ring's before focus is made, so it
+commits them: after each action on a world-sized level, the queue's, first first, then those
+each move of the anchor the player is heading for would queue, and the **bases** of the stored
+ones it would load back that the cache no longer keeps (a long run coming back to squares it
+left: five bases made in the action took the `walk-long` row's worst turn to 52 ms), each move's
+in world-coordinate order. The moves are those across each edge of the anchor's square the player
+stands within 59 cells of, or past (`surface.rs`, `ASK`; the nearer edge first, then the corner
+between two, whose diagonal move makes 9 squares): a straight walk asks 79 actions before the
+move, where asking only once the player was in the next chunk gave 21, which a run at machine
+speed outran, waiting 8 to 15 ms a square in the action (#3413). Under half a chunk, so a player
+in the middle of the square asks for no move. A new ask replaces the last (what is no longer
+wanted is dropped, made or not), so turning back costs the thread's idle work alone and never
+piles up; asked again only when the anchor, those moves, or the chunks made change
+(`World::ask_ahead`); on an arrival and the walk's start, the ring's before focus is made, so it
 is made meanwhile. The commit is unchanged, one square an action in queue order: it takes the
 terrain the worker made, waits for the one it is making, or makes it itself, then draws the
 contents from the run as it stands; loading a stored chunk back takes its base from the worker

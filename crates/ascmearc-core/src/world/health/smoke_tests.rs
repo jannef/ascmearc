@@ -29,7 +29,7 @@ fn dummy(w: &mut World, offset: (i32, i32)) -> ActorId {
 
 fn place(w: &mut World, id: ActorId, at: Pos) {
     w.state.actors.get_mut(&id).expect("there").pos = at;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn zone_kind(w: &World, p: Pos) -> Option<ZoneKind> {
@@ -53,7 +53,7 @@ fn smoke_stops_sight_both_ways_and_light_passes() {
             lights,
             ..
         } = w;
-        crate::sight::light(state, content, lights, cell(10, 1), &eye, true)
+        crate::sight::light(state, content, lights, cell(10, 1), &eye)
     };
     let before = lit(&mut w);
 

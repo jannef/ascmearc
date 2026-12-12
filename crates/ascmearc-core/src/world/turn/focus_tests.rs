@@ -230,3 +230,37 @@ fn a_chunk_stored_since_loaded_was_kept_is_read_afresh() {
     w.state.keep_focus("world:0");
     assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
 }
+
+/// Who stands beside `p` among `actors`, in their order: what the free-blow checks keep (#3396).
+fn beside<'a>(actors: impl Iterator<Item = &'a crate::world::Actor>, p: Pos) -> Vec<ActorId> {
+    (actors.filter(|a| a.pos.chebyshev(p) == 1))
+        .map(|a| a.id)
+        .collect()
+}
+
+/// The free-blow checks read only the chunks that reach the mover's cell (#3396): they find
+/// exactly the actors beside it that a walk over everyone in focus finds, in the same order,
+/// across a chunk's line too.
+#[test]
+fn the_actors_beside_a_cell_read_near_it_are_those_the_whole_focus_has() {
+    let loaded = [Chunk::new(0, 0), Chunk::new(1, 0), Chunk::new(2, 0)];
+    let mut w = chunked_run(&loaded, Pos::new(10, 10));
+    // Made out of position order, either side of the line between chunks 0 and 1.
+    let cells = [(1, 0), (-1, 1), (0, -1), (-1, -1), (1, 1), (-1, 0), (3, 0)];
+    let line = Pos::new(CHUNK, 60);
+    for (dx, dy) in cells {
+        rat_at(&mut w, Pos::new(line.x + dx, line.y + dy));
+    }
+    anchor_at(&mut w, Chunk::new(1, 0));
+    let everyone = w.state.in_focus("world:0");
+    for mover in [line, Pos::new(CHUNK - 1, 60), Pos::new(CHUNK + 2, 60)] {
+        let near = w.state.in_focus_near("world:0", mover, 1);
+        let found = beside(w.state.actors.of_near(&near), mover);
+        assert_eq!(
+            found,
+            beside(w.state.actors.of(&everyone), mover),
+            "beside {mover}"
+        );
+        assert!(!found.is_empty(), "someone beside {mover}");
+    }
+}

@@ -6,7 +6,8 @@
 //! (`chunk_cache.rs`, not state), else made ahead by the worker (`worker.rs`), else generated
 //! again. Each in world-coordinate order; neither
 //! draws from a random stream nor numbers anything, so a run with the cache and one without
-//! hash the same (`evict_tests.rs`).
+//! hash the same (`evict_tests.rs`). As the player leaves the level, every chunk still loaded
+//! is stored ([`World::store_left`], `walk_map.rs`), and an arrival loads back those around it.
 
 use super::chunk_cache::Base;
 use crate::chunk::{CHUNK, Chunk};
@@ -35,13 +36,7 @@ impl World {
             .filter(|&c| level.residency(c) == Residency::Stored)
             .collect();
         for c in leaving {
-            // A stored chunk keeps no ice: it gets the weather's as it is loaded (`ice_curve.rs`).
-            self.let_ice_go(id, c);
-            let base = (self.chunk_cache.of_loaded((id, c))).or_else(|| self.base(id, c));
-            let level = self.state.levels.get_mut(id).expect("the level");
-            if level.store(c, base.as_deref()) {
-                self.chunk_cache.evicted((id, c), base);
-            }
+            self.store_chunk(id, c);
         }
         for c in coming {
             let base = (self.chunk_cache.take_evicted((id, c))).or_else(|| self.base(id, c));
@@ -50,6 +45,34 @@ impl World {
                 self.chunk_cache.loaded((id, c), base);
                 self.ice_as_weather_left_it(id, c);
             }
+        }
+    }
+
+    /// Stores every chunk of world-sized level `id` still loaded, in world-coordinate order: the
+    /// player has left it (§5.2's z rule, §9.1), its focus frozen as they went
+    /// ([`World::freeze_focus`]), its ring frozen already. Its anchor stays, read by nothing
+    /// until an arrival moves it (`anchor.rs`), which loads back the stored chunks around it.
+    /// Nothing on a dense level.
+    pub(in crate::world) fn store_left(&mut self, id: &str) {
+        let Some(level) = self.state.levels.get(id).filter(|l| l.anchor.is_some()) else {
+            return;
+        };
+        let loaded: Vec<Chunk> = level.terrain.loaded().collect();
+        for c in loaded {
+            self.freeze_chunk(id, c);
+            self.store_chunk(id, c);
+        }
+    }
+
+    /// Stores loaded chunk `c` of world-sized level `id`, its base kept in the cache as the most
+    /// recently evicted.
+    fn store_chunk(&mut self, id: &str, c: Chunk) {
+        // A stored chunk keeps no ice: it gets the weather's as it is loaded (`ice_curve.rs`).
+        self.let_ice_go(id, c);
+        let base = (self.chunk_cache.of_loaded((id, c))).or_else(|| self.base(id, c));
+        let level = self.state.levels.get_mut(id).expect("the level");
+        if level.store(c, base.as_deref()) {
+            self.chunk_cache.evicted((id, c), base);
         }
     }
 

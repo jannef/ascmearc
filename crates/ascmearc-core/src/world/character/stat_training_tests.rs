@@ -494,7 +494,7 @@ fn kick_the_kobold_to_death(w: &mut World) {
     let actor = w.state.actors.get_mut(&kobold).expect("the kobold");
     actor.pos = at;
     actor.hp = 1;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     rig_blow(w, (player, kobold), Rolled::Hit);
     w.apply(&Action::Kick(Dir::E));
     assert!(!w.state.actors.contains_key(&kobold), "{:?}", said(w));

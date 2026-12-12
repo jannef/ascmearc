@@ -36,7 +36,7 @@ fn lay(w: &mut World, creature: &str, at: Pos) {
     let mut pile = level.objects_at(at).to_vec();
     pile.insert(0, stack);
     level.set_pile(at, pile);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn cast(w: &mut World, spell: &str, at: Pos) {

@@ -10,10 +10,13 @@
 //! position, so the rain stays put while the camera scrolls. A drop's kind shows only `over`
 //! the `sky` and is cut pixel by pixel at a roof's or a wall's edge (`clip`), so rain never
 //! falls under a roof, over a building's walls, or where the player does not see. Drops are
-//! lit like other particles: faint in the dark, catching a lantern's light. Off with the
-//! `weather` effect switch; the darker light of a rainy day is gameplay light and stays.
+//! lit like other particles: faint in the dark, catching a lantern's light. While it snows
+//! ([`PerceptionView::snows`]) the weather's `snow` placements fall instead: slow faint flakes
+//! under the open sky, no splashes, no rings. Off with the `weather` effect switch; the darker
+//! light of a rainy day is gameplay light and stays.
 //!
 //! [`PerceptionView::weather`]: ascmearc_core::perception::PerceptionView::weather
+//! [`PerceptionView::snows`]: ascmearc_core::perception::PerceptionView::snows
 
 use crate::client::watch::Tracked;
 use crate::game::Game;
@@ -78,12 +81,25 @@ pub(super) fn emit(
         return;
     };
     let def = view.content().climate().def(weather);
-    fields(placer, &def.particles, origin, size, out);
+    let placements = if view.snows() {
+        &def.snow
+    } else {
+        &def.particles
+    };
+    fields(placer, placements, origin, size, out);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// How fast the first of `rows`'s kinds falls, in cells a second.
+    fn drops_speed(
+        rows: &[crate::frontend::particles::EmitterRow],
+        kinds: &ascmearc_core::content::Particles,
+    ) -> f32 {
+        kinds.kinds()[rows[0].kind as usize].velocity[1]
+    }
     use crate::frontend::particles::{self as seam, EmitterRow};
     use crate::settings::Palette;
     use ascmearc_core::weather::Weather;
@@ -131,6 +147,21 @@ mod tests {
         }
         // The three fields are kept apart.
         assert!(light[0].key != light[1].key && light[1].key != light[2].key);
+        // While it snows, flakes only: one field under the open sky, slow, faint, never glowing.
+        for weather in [Weather::Rain, Weather::HeavyRain] {
+            let mut out = Emitters::default();
+            let def = content.climate().def(weather);
+            fields(placer, &def.snow, IVec2::ZERO, IVec2::new(4, 4), &mut out);
+            let [row] = out.rows() else {
+                panic!("one field of flakes in {weather}");
+            };
+            let bits = (row.flags >> seam::EMITTER_WHERE_SHIFT) & 0xffff;
+            assert_eq!(bits, u32::from(MaskSet::SKY.bits()));
+            let flake = &kinds.kinds()[row.kind as usize];
+            assert!(flake.velocity[1] > 0.0 && flake.velocity[1] < drops_speed(&light, kinds));
+            assert!(flake.alpha.iter().all(|p| p.a < 0.6) && flake.glow == 0.0);
+            assert!(flake.over.contains(MaskSet::SKY) && flake.clip);
+        }
         // Drops fall down and to the left, lean that way, are faint, and never glow.
         let drops = &kinds.kinds()[light[0].kind as usize];
         assert_eq!(drops.id, "rain_drop");

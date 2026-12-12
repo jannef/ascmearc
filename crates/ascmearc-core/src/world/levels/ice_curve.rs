@@ -15,11 +15,17 @@
 //!
 //! **What was in the water is on the ice**: a creature, an item, a corpse are where they were,
 //! and what stands or lies on a cell of ice is on the ice; nothing is moved.
+//!
+//! **The snow cover** ([`crate::snow`]) is one more curve, of the open sky with no override and
+//! no warmth: the pack, reckoned from bare ground at the same warm spell and kept up as the
+//! clock moves ([`IceCurves::snow_to`]), with its running tally of snow fallen and that tally at
+//! each hour of the season ([`crate::snow::Cover`]). Not state either.
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, TerrainId};
 use crate::geom::Pos;
 use crate::ice::{self, Ice};
+use crate::snow::{self, Cover, Pack};
 use crate::temperature::Temperature;
 use crate::time::GameTime;
 use crate::weather::Override;
@@ -41,10 +47,27 @@ struct Curve {
     ice: Vec<(TerrainId, u32)>,
 }
 
+/// The snow cover under the open sky (module docs), as of one tick.
+#[derive(Clone, Debug, Default)]
+struct SnowCurve {
+    /// The tick it is reckoned from, bare ground then.
+    start: u64,
+    /// The tick it is worked out to.
+    tick: u64,
+    pack: Pack,
+    /// The water fallen as snow since `start`, in µm.
+    total: u64,
+    /// `total` at the start of each hour since `start` (each [`crate::snow::TICKS_PER_HOUR`]
+    /// ticks), as far as `tick`.
+    hours: Vec<u32>,
+}
+
 /// The curves worked out so far (module docs); not state.
 #[derive(Clone, Debug, Default)]
 pub(in crate::world) struct IceCurves {
     curves: Vec<Curve>,
+    /// The snow cover, once asked for (a climate with snow).
+    snow: Option<SnowCurve>,
 }
 
 impl IceCurves {
@@ -94,6 +117,78 @@ impl IceCurves {
         (curve.ice.iter())
             .find(|(w, _)| *w == water)
             .map_or(0, |&(_, um)| um)
+    }
+}
+
+impl IceCurves {
+    /// Brings the snow cover up to tick `k` in the run with `seed` (module docs): from bare
+    /// ground at the season's start, tick by tick, each at the temperature of its middle under
+    /// the climate's own weather; worked out again from the start if `k` is in another season or
+    /// before the tick it is at. Nothing without snow in the climate.
+    pub(in crate::world) fn snow_to(&mut self, content: &Content, seed: u64, k: u64) {
+        let Some(def) = content.climate().snow() else {
+            return;
+        };
+        let start = ice::season_start(k * ice::TICK, content.climate()) / ice::TICK;
+        let curve = self.snow.get_or_insert_with(SnowCurve::default);
+        if curve.start != start || curve.tick > k || curve.hours.is_empty() {
+            *curve = SnowCurve {
+                start,
+                tick: start,
+                ..SnowCurve::default()
+            };
+            curve.hours.push(0);
+        }
+        let climate = content.climate();
+        for j in curve.tick + 1..=k {
+            // The tally at the start of each hour, as its first tick begins.
+            if (j - start - 1).is_multiple_of(snow::TICKS_PER_HOUR) && j > start + 1 {
+                curve
+                    .hours
+                    .push(u32::try_from(curve.total).unwrap_or(u32::MAX));
+            }
+            let moment = GameTime::from_seconds(ice::tick_moment(j));
+            let fell = (crate::weather::snowfall(seed, moment, climate, None))
+                .map_or(0, |w| snow::falls(w, def));
+            // Bare ground and nothing falling: nothing to reckon, the air need not be asked.
+            if fell == 0 && curve.pack.water == 0 {
+                continue;
+            }
+            let air = crate::temperature::outdoors(seed, moment, climate, None);
+            curve.pack = snow::tick(curve.pack, air, fell, def);
+            curve.total += u64::from(fell);
+        }
+        curve.tick = k;
+    }
+
+    /// The snow cover as of the tick it was last brought to ([`IceCurves::snow_to`]); none
+    /// before it is first asked for.
+    pub(crate) fn cover(&self) -> Option<Cover<'_>> {
+        self.snow.as_ref().map(|s| Cover {
+            pack: s.pack,
+            start: s.start * ice::TICK,
+            total: s.total,
+            hours: &s.hours,
+        })
+    }
+
+    /// The tick the snow cover is worked out to, if it has been.
+    pub(in crate::world) fn snow_tick(&self) -> Option<u64> {
+        self.snow.as_ref().map(|s| s.tick)
+    }
+
+    /// Tests: the snow cover laid by hand as of tick `k`, `pack` deep, none fallen this season,
+    /// so a test sets a depth without the weather that would make it. Kept until the clock
+    /// reaches the next tick.
+    #[cfg(test)]
+    pub(in crate::world) fn lay_snow(&mut self, k: u64, pack: Pack) {
+        self.snow = Some(SnowCurve {
+            start: k,
+            tick: k,
+            pack,
+            total: 0,
+            hours: Vec::new(),
+        });
     }
 }
 

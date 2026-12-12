@@ -2,6 +2,8 @@
 id = "marsh"
 plants = true
 name = "marsh"
+# Snow falls into the wet: none lies on it.
+snow = 0
 glyph = '"'
 fg = "#628e6a"
 bg = "#17271b"

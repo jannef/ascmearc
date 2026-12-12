@@ -3,6 +3,9 @@
 Design for #3377. Written against `origin/main` at c8af74b6a. **Approved by the owner,
 2026-12-12**, with two amendments written in: marks (§2.2) and blood on snow (§5).
 
+**Built** (#3377); this file is history. The current facts: `spec/04-perception.md` "Sky and
+weather", `docs/dev/sky.md` "Snow", and the wiki's `weather.md` "Snow".
+
 The owner (2026-12-12): "I would also like some other winter related overworld changes. We have
 water, and we have freezing - but we have no snow cover. Perhaps we could also implement snowing -
 mechanic could probably be pretty similar to freezing, but it also needs to be a function of how
@@ -173,6 +176,22 @@ with a balance probe):
 
 "Initially some snow, and gradually more and more", then a thaw in Seedtide; gone long before
 `season_start` (Emberheat), so reckoning from there is exact.
+
+**As built, on Helsinki's climate** (#3394 replaced the climate before this was built): the
+balance probe (`cargo xtask balance --only snow`, the game's own weather and model, the mean over
+seeds 1 to 200, noon of each date) gives a later, shallower winter with the thaw in Rainmoon;
+it is gone by Greenleaf, still long before `season_start`:
+
+| Date | Depth on open ground (mean) |
+|---|---|
+| Darkening 15 | 0.5 cm |
+| Deepwinter 1 | 1.6 cm |
+| Frostmere 1 | 7.7 cm |
+| Thawmonth 15 | 20.8 cm |
+| Seedtide 1 | 25.3 cm, about the deepest |
+| Seedtide 15 | 24.2 cm |
+| Rainmoon 1 | 12.9 cm |
+| Greenleaf 1 | 0.0 cm |
 
 ## 4. What snow does in play
 

@@ -1,7 +1,7 @@
 //! Light and vision through the whole turn pipeline.
 
 use crate::content::ContentFiles;
-use crate::light::{BOUNCE, Light, falloff};
+use crate::light::{Light, falloff};
 use crate::object::LightMode;
 use crate::perception::{CellView, Emitter, PerceptionView};
 use crate::test_support::builtin;
@@ -275,7 +275,8 @@ fn summed_light(view: &PerceptionView<'_>) -> BTreeMap<Pos, Light> {
     sum
 }
 
-/// Bounce light at a visible cell: its base light minus ambient light.
+/// Indirect light at a visible cell (the sky's, a sanctuary's glow): its base light minus ambient
+/// light.
 fn indirect(view: &PerceptionView<'_>, p: Pos) -> [u16; 3] {
     let base = view.base_light(p).expect("visible");
     std::array::from_fn(|c| base.rgb[c] - view.ambient().rgb[c])
@@ -302,10 +303,10 @@ pub(in crate::world) fn check_invariants(world: &World) -> Result<(), TestCaseEr
             prop_assert_eq!(
                 base.uv,
                 ambient.uv.saturating_add(glow.uv),
-                "UV does not bounce"
+                "UV in the base light is ambient and glow only"
             );
         }
-        prop_assert_eq!(base.max(ambient), base, "bounce only adds light");
+        prop_assert_eq!(base.max(ambient), base, "indirect light only adds light");
     }
     check_wall_faces(&view)?;
     prop_assert!(
@@ -340,10 +341,8 @@ pub(in crate::world) fn check_creature_sight(world: &World) -> Result<(), TestCa
                 continue;
             }
             let eye = view.vision();
-            let found = crate::sight::light(&world.state, content, &mut cold, p, eye, true);
+            let found = crate::sight::light(&world.state, content, &mut cold, p, eye);
             prop_assert_eq!(found, light.light(), "creature sight's light at {}", p);
-            let quick = crate::sight::light(&world.state, content, &mut cold, p, eye, false);
-            prop_assert_eq!(quick.max(found), found, "no more without bounce at {}", p);
         }
     }
     Ok(())
@@ -351,7 +350,7 @@ pub(in crate::world) fn check_creature_sight(world: &World) -> Result<(), TestCa
 
 /// Wall faces: a source lights a visible opaque cell exactly as at the cell's own distance, and
 /// only if the cell faces a visible transparent cell the same source lights (so no light from
-/// beyond the wall); its bounce light is the brightest of its visible transparent neighbors'.
+/// beyond the wall); its indirect light is the brightest of its visible transparent neighbors'.
 fn check_wall_faces(view: &PerceptionView<'_>) -> Result<(), TestCaseError> {
     let content = view.content();
     let opaque = |p: Pos| match view.cell(p) {
@@ -388,7 +387,7 @@ fn check_wall_faces(view: &PerceptionView<'_>) -> Result<(), TestCaseError> {
             );
         }
     }
-    // Where no shadowed room dims them, a wall's bounce light (and a sanctuary's glow) is the
+    // Where no shadowed room dims them, a wall's sky light (and a sanctuary's glow) is the
     // brightest of its seen neighbors'.
     let unshaded = |p: Pos| view.light_kept(p) == Some(100);
     for y in 0..view.height() {
@@ -400,7 +399,7 @@ fn check_wall_faces(view: &PerceptionView<'_>) -> Result<(), TestCaseError> {
                 let brightest = seen
                     .map(|q| indirect(view, q))
                     .fold([0; 3], |acc, i| std::array::from_fn(|c| acc[c].max(i[c])));
-                prop_assert_eq!(indirect(view, p), brightest, "bounce on wall {}", p);
+                prop_assert_eq!(indirect(view, p), brightest, "indirect light on wall {}", p);
             }
         }
     }
@@ -435,7 +434,7 @@ fn ambient_light_lights_everything_in_sight() {
 fn a_torch_lights_its_room_with_falloff() {
     let w = dark_world("###########\n#@...T....#\n###########\n", "normal");
     let view = w.perception();
-    // The torch's own light: the cell's light minus its base (bounce) light.
+    // The torch's own light: the cell's light minus its base light.
     let at = |x: i32| {
         let p = Pos::new(x, 1);
         (view.light(p).zip(view.base_light(p))).map(|(l, base)| l.rgb[0] - base.rgb[0])
@@ -470,14 +469,14 @@ fn light_never_crosses_walls_and_wall_faces_take_their_sides_light() {
     assert_eq!(
         view.base_light(Pos::new(3, 2)),
         Some(Light::DARK),
-        "no bounce light through the wall"
+        "no light through the wall"
     );
     assert!(
         view.light_sources().is_empty(),
         "the torch's light is not seen"
     );
     // From the lit side, the wall is lit from its own distance to the torch (d² = 4), exactly as
-    // the floor at that distance, plus the bounce light of the floor in front of it.
+    // the floor at that distance, on top of its base light (dark here: light does not bounce).
     let lit = teleport(&w, Pos::new(5, 2));
     let view = lit.perception();
     let torch = &view.light_sources()[0];
@@ -492,7 +491,7 @@ fn light_never_crosses_walls_and_wall_faces_take_their_sides_light() {
     assert_eq!(from_torch(wall), Some(own));
     assert_eq!(from_torch(Pos::new(8, 2)), Some(own), "the floor at d² = 4");
     let base = view.base_light(wall).expect("wall in view");
-    assert!(!base.is_dark(), "lit floor bounces light onto the wall");
+    assert_eq!(base, Light::DARK, "no light bounces onto the wall");
     assert_eq!(
         view.light(wall).map(|l| l.light()),
         Some(base.saturating_add(own))
@@ -500,42 +499,33 @@ fn light_never_crosses_walls_and_wall_faces_take_their_sides_light() {
 }
 
 #[test]
-fn bounce_light_reaches_around_a_corner_and_fades() {
+fn light_beyond_a_sources_reach_is_dark_to_every_rule() {
     // A glaring light in the west room (x 1..3). The east room (x 5..7) opens onto it only through
-    // (4, 3), which is out of the light's reach (d² = 13 ≥ R² = 12): no direct light gets in.
+    // (4, 3), which is out of the light's reach (d² = 13 ≥ R² = 12): no direct light gets in. No
+    // light bounces in either (#3373): the gap and the cell around the corner are dark to the
+    // player's sight, to creatures' sight, and to Stealth (noticing, nightside, and glare read the
+    // same light), even for low-light eyes.
     let map = "#########\n#G..#..@#\n#...#...#\n#.......#\n#########\n";
     let w = dark_world(map, "low_light");
     let view = w.perception();
+    let eye = view.vision();
+    let mut cold = crate::light::LightCache::default();
     let (gap, corner) = (Pos::new(4, 3), Pos::new(5, 3));
     for p in [gap, corner] {
-        let light = view
-            .light(p)
-            .expect("bounce light makes it visible")
-            .light();
-        assert_eq!(Some(light), view.base_light(p), "{p}: no direct light");
+        assert!(!visible(&view, p), "{p}: the player does not see it");
+        let light = crate::sight::light(&w.state, w.content(), &mut cold, p, eye);
+        assert_eq!(
+            light,
+            Light::DARK,
+            "{p}: creature sight and Stealth find it dark"
+        );
+        let lit = crate::sight::lit_for(&w.state, w.content(), &mut cold, eye, p);
         assert!(
-            u32::from(light.rgb[0]) <= 2000 * BOUNCE / 256,
-            "{p}: a small fraction of the glare"
+            !lit,
+            "{p}: a creature with the same eyes sees nothing on it"
         );
     }
-    let brightness = |p: Pos| view.light(p).map_or(0, |l| l.brightness());
-    assert!(
-        brightness(gap) >= 40,
-        "the gap is lit enough for normal eyes"
-    );
-    assert!(
-        (12..40).contains(&brightness(corner)),
-        "around the corner: only low-light eyes see it"
-    );
-    assert_eq!(
-        view.base_light(Pos::new(7, 1)),
-        Some(Light::DARK),
-        "4 steps from the nearest lit cell: out of reach"
-    );
     check_invariants(&w).expect("invariants");
-    let normal = dark_world(map, "normal");
-    assert!(visible(&normal.perception(), gap));
-    assert!(!visible(&normal.perception(), corner));
 }
 
 #[test]
@@ -810,7 +800,7 @@ fn a_hooded_lantern_lights_around_the_player_but_not_them() {
     }
     assert!(!visible(&view, Pos::new(6, 2)));
     assert!(!visible(&view, Pos::new(7, 2)));
-    // Their own cell gets only the weak bounce off the ring around it.
+    // Their own cell gets none of it (light does not bounce off the ring around it).
     let own = view.light(me).expect("own cell").light();
     assert!(own.brightness() < 12, "{own:?}");
     check_invariants(&w).expect("hooded light keeps the invariants");
@@ -955,9 +945,9 @@ fn only_lights_near_the_player_get_masks() {
     let w = dark_world(&format!("{wall}\n{row}\n{wall}\n"), "normal");
     let total = (2..len - 1).filter(|x| x % 4 == 0).count();
     let cached = w.lights.cached_masks("test");
-    // Reach: view radius 40 + 1 (wall faces) + 6 (bounce) + torch radius 4.
+    // Reach: view radius 40 + 1 (wall faces) + torch radius 4.
     let near = (2..len - 1)
-        .filter(|x| x % 4 == 0 && (*x as i32 - 1) <= 51)
+        .filter(|x| x % 4 == 0 && (*x as i32 - 1) <= 45)
         .count();
     assert_eq!(cached, near);
     assert!(cached * 8 < total, "{cached} of {total} lights computed");
@@ -1216,8 +1206,8 @@ fn walls_bounding_far_floor_seen_through_a_gap_are_visible() {
             visible(&view, wall),
             "{wall} bounds seen floor, so it is shown"
         );
-        // Wall-face light: the torch at (20, 2) from the wall's own distance (d² = 1), plus the
-        // bounce light of the adjacent visible floor.
+        // Wall-face light: the torch at (20, 2) from the wall's own distance (d² = 1), on top of
+        // its base light.
         let base = view.base_light(wall).expect("visible");
         let torch = falloff(Light::new(255, 255, 255, 0), 4, 1);
         assert_eq!(
@@ -1279,7 +1269,7 @@ proptest! {
     }
 
     /// Random caves split by a solid wall, lights (glaring ones too) only east of it, the player
-    /// west of it: no light of any kind — direct, wall face, or bounce — is seen.
+    /// west of it: no light of any kind — direct or wall face — is seen.
     #[test]
     fn no_light_is_seen_through_a_solid_wall(
         cells in prop::collection::vec(0u8..100, 22 * 9),

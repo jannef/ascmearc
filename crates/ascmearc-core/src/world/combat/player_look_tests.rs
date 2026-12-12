@@ -8,7 +8,6 @@ use super::notice;
 use crate::action::parse_actions;
 use crate::check;
 use crate::content::{ContentFiles, NoticeRules, Stance};
-use crate::perception::Perception;
 use crate::replay::Replay;
 use crate::skills::{Trained, Use};
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
@@ -348,7 +347,7 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
         .find(|a| w.content.creature(a.creature).id == "kobold")
         .expect("the kobold")
         .id;
-    let compute = |w: &mut World| Perception::compute(&w.state, &w.content, &mut w.lights);
+    let compute = |w: &mut World| w.computed_perception();
     let at = w.state.actors[&k].pos;
     assert!(compute(&mut w).in_sight(at), "the cat sees its cell");
     assert!(!compute(&mut w).shows(k), "but has not noticed it");
@@ -492,11 +491,12 @@ fn a_reload_makes_no_second_check_in_the_turn() {
 /// which must change whom they have noticed, then only what depends on actors made again. It is
 /// the snapshot a full computation makes; returned is the first pass's.
 fn second_pass_is_the_full_snapshot(w: &mut World) -> Perception {
-    let (first, found) = Perception::look(&w.state, &w.content, &mut w.lights);
+    let cover = w.ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
+    let (first, found) = Perception::look(&w.state, &w.content, &mut w.lights, &cover);
     *w.perception = first.clone();
     assert!(w.player_looks(), "the look changed whom the player noticed");
     (w.perception).see_actors_again(&w.state, &w.content, &mut w.lights, &found);
-    let full = Perception::compute(&w.state, &w.content, &mut w.lights);
+    let full = w.computed_perception();
     assert!(
         *w.perception == full,
         "the second pass differs from a full computation"
