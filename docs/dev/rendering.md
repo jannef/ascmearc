@@ -687,7 +687,9 @@ flags alone when only the LOS mask's marks did), about once a turn.
 each light's fade (a spell's flash by its visual fade, a source held back until its missile
 arrives at 0) and, after the table's, the client's own **free lights** (a burning missile in
 flight, the spell effects' lights: no reach names them, they light every lit cell they have a
-straight way to past the walls the player knows, times what a shadowed room keeps), the spells'
+straight way to past the walls the player knows, times what a shadowed room keeps; the light
+slots cap the table only, so these take the room past it up to `MAX_LIGHTS`, 96, and a full
+table never puts them out, `a_full_table_leaves_room_for_the_frames_own_lights`), the spells'
 darkening and slow eyes (two numbers), the running ease, the cloud shadows' scale, and the
 creature shadows' numbers. **On the GPU** the compose pass draws two triangles before the scene,
 only on a frame where something in it changed (the light or the parameters given anew, or the

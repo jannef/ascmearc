@@ -72,8 +72,9 @@ impl Content {
 
     /// The most lights the renderer draws as lights of their own at once (flickering, shaded
     /// by creatures, and in dynamic light per pixel): `slots` at the top of `data/lights.toml`,
-    /// 1 to 96. The lights past them are drawn steady, with the cells' other light. Presentation
-    /// only: the rules never read it.
+    /// 1 to 96. The lights past them are drawn steady, with the cells' other light. They cap the
+    /// snapshot's lights only: the client's own (a missile's, a spell effect's) come after them,
+    /// up to the renderer's 96. Presentation only: the rules never read it.
     pub fn light_slots(&self) -> usize {
         self.light_slots
     }
