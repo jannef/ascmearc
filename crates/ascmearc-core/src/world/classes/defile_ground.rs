@@ -81,7 +81,7 @@ impl World {
                 let mut room = SpecialRoom::blob(ground, cells);
                 // Made around the player: they are inside it, and know it.
                 (room.entered, room.glimpsed) = (true, true);
-                level.rooms.push(room);
+                level.add_room(room);
                 msg::classes::GROUND_DEFILED
             }
             Curse::Level => {

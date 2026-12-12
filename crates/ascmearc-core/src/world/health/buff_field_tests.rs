@@ -246,7 +246,7 @@ fn the_water_borne_wade_free_and_after_it_pay_again() {
     w.player_mut().effects.remove(s);
     assert_eq!(price(&w, "water"), wet);
     // The talent asks through the same question.
-    w.player_mut().rare_mut().talents.take("undertow", None);
+    w.player_takes("undertow", None);
     assert!(w.state.player().wades_free(w.content()));
     assert_eq!(price(&w, "water"), dry);
 }
@@ -401,7 +401,9 @@ fn the_spells_cast_on_oneself_and_the_presence_lengthens_them() {
         ("brand", "branded_blade"),
     ] {
         let mut w = showcase(1);
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
         w.player_mut().mana_base = 100;
         w.player_mut().mana = 100;
         look(&mut w);

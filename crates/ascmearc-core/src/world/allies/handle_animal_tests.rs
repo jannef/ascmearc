@@ -54,7 +54,7 @@ fn pick(w: &mut World, id: &str) {
         .get(content.talents().id(id).expect("shipped"));
     let level = w.player_level();
     let me = w.player_mut();
-    me.rare_mut().talents.take(id, None);
+    me.take_talent(&content, id, None);
     crate::world::classes::class::hand_out(&content, me, def, level);
 }
 

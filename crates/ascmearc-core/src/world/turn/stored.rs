@@ -134,6 +134,7 @@ impl LevelState {
             storey: _,
             // The level's lists stay in it (module docs).
             rooms: _,
+            room_index: _,
             risings: _,
             zones: _,
             shops: _,

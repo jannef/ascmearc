@@ -775,8 +775,8 @@ world-sized level stays 360 rows of at most 360 cells.
   focus (long blades)`, a birth sign's gifts first, `Brisk (sign)`, `Slight (sign,
   flaw)`, those their class gives marked `Haggler (class)`, a profane gift `Oak-hearted
   (profane)`, a profane bane `Withered (profane, bane)`; never what a value gives.
-- `spells`: the spells the player knows with difficulty, rank, and cost and what each does now,
-  its roll and reach as they would cast it, `Fireball (difficulty 19, rank 1, 26 mana): 4d6 fire,
+- `spells`: the spells the player knows with difficulty, value, marks, and cost and what each does now,
+  its roll and reach as they would cast it, `Fireball (difficulty 19, value 10, marks 0, 26 mana): 4d6 fire,
   burns one in four, range 11, radius 2`.
 - `recipes`: every profession's recipes as its screen lists them for the player, a
   `Metalcraft:` line, then `  Temper: a metal weapon or armour, an anvil, about 10 minutes (no
@@ -922,7 +922,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   `cause` when neither a creature nor a status effect killed them ("Starved to death", choking,
   "Killed by a fireball trap", "Fell through a collapsed floor", and the like), `trap` the id of
   the trap that killed, else null.
-- `spells`: the spells known: `id`, `level`, `rank` (1 to 10), `cost`, `roll` (the menu's text,
+- `spells`: the spells known: `id`, `difficulty`, `value` (10 to 255), `marks`, `cost`, `roll` (the menu's text,
   `4d6 fire`, or null), `damage_type` (`healed` for a heal, `called` for a summon's count, or
   null), `reach` (`range`, `length`, `radius`, `jumps`, each null where none).
 - `known_traps` (`[{pos, trap, seen}]`), `known_hollows` (the hollow walls found: positions),
@@ -1053,9 +1053,9 @@ thaw:X,Y,R web:X,Y,R`
   lightning, frost, or any scroll of an aimed spell), `read:b` a scroll of a spell on oneself
   (haste) or the scroll of restoration, `read:b:c` reads it on inventory stack `c` (the scroll of
   identify), and `read:c` on a grimoire is a study of the spell it teaches (the grimoire crumbles when it teaches, by chance when not),
-  or, for a spell known below rank 10, a deepening to its next rank (rank times the learning
-  time, always a check; docs/dev/spells.md "Ranks") (refused, with no time, for a spell known at
-  rank 10 or a character not trained in Decipher script; docs/dev/spells.md "Learning").
+  or, for a spell known below value 255, a deepening (longer by the value held, always a check;
+  made: marks and a free roll; docs/dev/spells.md "Values") (refused, with no time, for a spell
+  known at 255 or a character not trained in Decipher script; docs/dev/spells.md "Learning").
 - `decipher:b` makes out the scroll in inventory stack `b`, of a type not yet identified,
   without reading it (the Decipher ability, Decipher script's use: ten minutes, then the reading
   check of `world/magic/decipher.rs`; made, the type is learned and the scroll kept, failed, the time
@@ -1267,8 +1267,8 @@ All in docs/dev/crafting.md unless named.
 - `talent:hardy` takes a talent (an id in `assets/data/talents/`; `talent:weapon_focus:long_blades`
   with its choice) when a level's pick is due (every third level; until it is made every other
   action is refused).
-- `advance:stealth` spends one of a level's skill rolls (on a trained skill;
-  `world/character/skill_roll.rs`).
+- `advance:stealth` spends one of a level's skill rolls (on a trained skill, a weapon skill or
+  style held, or a spell known below 255, `advance:fireball`; `world/character/skill_roll.rs`).
 
 ### Dev actions
 

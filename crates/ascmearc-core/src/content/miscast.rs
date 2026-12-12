@@ -7,7 +7,7 @@
 //! # data/miscast.toml
 //! stat = "intelligence" # the stat whose modifier the check adds, with Spellcraft's `cast`
 //! armour_percent = 10   # +1 on the spell's difficulty for each this many percent of hindrance
-//! rank_ease = 1         # and less for each rank of the spell above the first
+//! rank_ease = 1         # and less for each 10 points of the spell's value above 10
 //! die = "2d12"          # the table's die, a dice expression
 //! per_margin = 5        # the total's points for each point the check missed by
 //! safe_below = 75       # an entry ending below this is protected (below)
@@ -36,7 +36,7 @@
 //! caster's hit points less one (`world/magic/miscast.rs`), and the loader refuses one whose effect is
 //! a `backfire`, a `drain`, a `forget`, a `summon`, a `portal`, a fire `zone`, or a status that
 //! ticks harm or mana (`check_protected`), so a campaign's table cannot break the promise either; a
-//! `rank_loss` is allowed, as it never takes a spell below rank 1. A stat loss there is
+//! `value_loss` is allowed, as it never takes a spell below value 10. A stat loss there is
 //! `stat_damage`, which mends.
 //!
 //! **Fizzles** (#2819, the spell components design §6): an entry with `fizzle = true` stops the
@@ -60,7 +60,7 @@ pub struct MiscastRules {
     pub stat: Stat,
     /// One point harder for each this many percent the armour worn adds to a spell's cost.
     pub armour_percent: u32,
-    /// Easier for each rank of the spell cast above the first.
+    /// Easier for each 10 points of the caster's value in the spell above 10, up to 100.
     pub rank_ease: i32,
     /// The table's die.
     pub die: Dice,
@@ -111,11 +111,12 @@ impl MiscastRules {
         Ok(parsed)
     }
 
-    /// The difficulty of casting a spell of `difficulty`, known at `rank` (1 for a creature's),
-    /// in armour adding `armour` percent to its cost.
-    pub fn difficulty(&self, difficulty: u8, armour: u32, rank: u8) -> i32 {
+    /// The difficulty of casting a spell of `difficulty`, known at `value` (10 for a
+    /// creature's), in armour adding `armour` percent to its cost: `rank_ease` less for each
+    /// whole 10 points of the value above 10, level from 100.
+    pub fn difficulty(&self, difficulty: u8, armour: u32, value: u8) -> i32 {
         let armour = i32::try_from(armour / self.armour_percent).unwrap_or(i32::MAX);
-        let ease = self.rank_ease * i32::from(rank.saturating_sub(1));
+        let ease = self.rank_ease * i32::from(value.min(100).saturating_sub(10) / 10);
         i32::from(difficulty) + armour - ease
     }
 
@@ -352,12 +353,14 @@ mod tests {
         let none = Factions::default();
         let r = MiscastRules::parse("miscast.toml", text, &none).expect("valid");
         assert_eq!(r.backfire_faction, None, "left out: the type's own");
-        assert_eq!(r.difficulty(8, 0, 1), 8);
-        assert_eq!(r.difficulty(19, 0, 1), 19);
-        assert_eq!(r.difficulty(9, 25, 1), 11);
-        // Each rank above the first eases it by one: rank 10 is a spell nine points easier.
-        assert_eq!(r.difficulty(19, 0, 10), 10);
-        assert_eq!(r.difficulty(19, 0, 0), 19, "rank 0 reads as the first");
+        assert_eq!(r.difficulty(8, 0, 10), 8);
+        assert_eq!(r.difficulty(19, 0, 10), 19);
+        assert_eq!(r.difficulty(9, 25, 10), 11);
+        // Each 10 points above 10 ease it by one: value 100 is a spell nine points easier.
+        assert_eq!(r.difficulty(19, 0, 100), 10);
+        assert_eq!(r.difficulty(19, 0, 29), 18, "whole tens only");
+        assert_eq!(r.difficulty(19, 0, 255), 10, "level from 100");
+        assert_eq!(r.difficulty(19, 0, 0), 19, "below 10 reads as 10");
         assert!(r.protects(&entry("a", 69, Some(70))));
         assert!(!r.protects(&entry("b", 71, Some(72))));
         assert!(

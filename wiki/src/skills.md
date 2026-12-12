@@ -143,7 +143,9 @@ below), never the marks.
 
 **Skill rolls.** Every level gives you a number of **skill rolls** (see [Experience](experience.md)). You spend each
 one on a trained skill of your choice, before you do anything else. Nothing stops you putting every
-roll into one skill.
+roll into one skill. A spell you know grows the same way, and a roll may go to it too; spells are
+on the Magic page, not in the Skills screen (see
+[How well you know a spell](learning-spells.md#how-well-you-know-a-spell)).
 
 A roll throws the die the skill's marks have reached on the ladder, adds it to the skill, and
 spends half of the skill's marks (rounded up). So a second roll on the same skill that level is a

@@ -416,8 +416,7 @@ fn arena() -> (World, ActorId) {
 }
 
 fn given(w: &mut World) {
-    let record = QuestRecord::new(Stage::Active);
-    w.state.quests.records.insert("lich".into(), record);
+    (w.state.quests).edit_or_new(&w.content, "lich", Stage::Active, |_| ());
 }
 
 fn lich_status(w: &World) -> String {
@@ -473,6 +472,7 @@ fn wulfruns_drake_dead_first_meets_the_quest_as_it_is_given() {
             "slain": ["fire_drake"]}"#,
     )
     .expect("records");
+    w.state.quests.rebuild(&w.content);
     let id = w.state.player;
     w.state.actors.get_mut(&id).expect("player").pos = Pos::new(71, 26);
     w.perceive(&mut Vec::new());
@@ -593,10 +593,7 @@ fn sworn_foe_hits_its_kind_surer_and_harder() {
     let (kobold, rat) = (first(&w, "kobold_archer"), first(&w, "rat"));
     let profile = w.state.player().melee(&content);
     assert_eq!(w.favoured(player, kobold, profile.clone()), profile);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("sworn_foe", Some("kobold"));
+    w.player_takes("sworn_foe", Some("kobold"));
     let sworn = w.favoured(player, kobold, profile.clone());
     assert_eq!(
         (sworn.to_hit, sworn.bonus),

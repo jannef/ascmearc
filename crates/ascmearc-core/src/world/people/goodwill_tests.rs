@@ -52,6 +52,7 @@ fn done(world: &mut World, done: &[(&str, u32)]) {
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
     world.state.quests = serde_json::from_str(&json).expect("quests");
+    world.state.quests.rebuild(&world.content);
 }
 
 #[test]
@@ -71,6 +72,7 @@ fn a_quest_done_for_the_reeve_makes_the_town_cheaper_and_says_so() {
     assert_eq!(price(&w, WULFRUN, "identify"), Some(100));
     w.state.quests =
         serde_json::from_str(r#"{"kills": {"cealdhlaw:1": {"rat": 5}}}"#).expect("quests");
+    w.state.quests.rebuild(&w.content);
     beside(&mut w, LEOFRIC);
     act(&mut w, "ask:E:quest-barrow_rats ask:E:quest-barrow_rats");
     let told = texts(&w);

@@ -15,7 +15,9 @@ fn wizard() -> World {
     let c = builtin();
     let mut w = world_with(c, "wizard");
     let spark = w.content.spell_id("spark").expect("spark");
-    w.player_mut().spells.insert(spark, 1);
+    w.player_mut()
+        .spells
+        .insert(spark, crate::skills::Trained::at(10));
     w
 }
 

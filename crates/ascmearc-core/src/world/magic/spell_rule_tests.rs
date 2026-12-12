@@ -51,7 +51,9 @@ fn world(seed: u64, level: &str) -> World {
         "rebuke",
         "fear",
     ] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w.player_mut().mana_base = 400;
     w.player_mut().mana = 400;
@@ -485,7 +487,9 @@ fn a_gale_tears_clouds_fire_and_darkness_off_its_line_and_leaves_slick_ground() 
 #[test]
 fn a_cloudburst_needs_the_open_sky_rains_for_an_hour_and_puts_out_what_burns() {
     let mut w = hall(8);
-    w.player_mut().spells.insert(sp("cloudburst"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("cloudburst"), crate::skills::Trained::at(10));
     let mana = w.state.player().mana;
     see(&mut w);
     w.apply(&Action::Cast("cloudburst".into(), None));
@@ -498,7 +502,9 @@ fn a_cloudburst_needs_the_open_sky_rains_for_an_hour_and_puts_out_what_burns() {
     let mut w = World::start_run(content, "courtyard", Some(9), Some(&spec), None, true)
         .expect("the courtyard");
     w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    w.player_mut().spells.insert(sp("cloudburst"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("cloudburst"), crate::skills::Trained::at(10));
     w.player_mut().mana_base = 400;
     w.player_mut().mana = 400;
     // Its herbs (`material.rs`).
@@ -637,7 +643,9 @@ fn a_shatter_breaks_a_wall_and_a_door_where_it_lands() {
 #[test]
 fn phantasm_sends_a_minded_foe_running() {
     let mut w = hall(12);
-    w.player_mut().spells.insert(sp("phantasm"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("phantasm"), crate::skills::Trained::at(10));
     let foe = stander(&mut w, cell(6, 3), "kobold");
     assert!(w.has_mind(foe));
     let def = w.content().spell(sp("phantasm"));

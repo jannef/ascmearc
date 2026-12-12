@@ -586,7 +586,13 @@ has one (`move:N*5 drink`). Tests: `world/fixtures/spring_tests.rs`.
 
 `LevelState::rooms` (`SpecialRoom`: effect, box, a blob's cells, `entered`, `glimpsed`) and
 `ChunkRecord::pervading: Option<RoomEffectId>` (from the template: a level file's top-level
-`effect`, never on the overworld; or the generator's draw), saved and hashed. The rules ask one question, `LevelState::effects_at` (public:
+`effect`, never on the overworld; or the generator's draw), saved and hashed. A room is added
+and removed only through `LevelState::add_room` and `remove_room` (`rooms_mut` changes what is
+kept of each, never where it lies), which keep the **room index** (`world/turn/room_index.rs`):
+each cell's room, a grid of the level's shape (on a world's, only the chunks a room lies in),
+made afresh as a level is made or read back (`World::from_state`), never saved or hashed; debug
+builds check it against one made afresh before each action. `LevelState::room_at` reads it: the
+light pass asks it of every lit cell for every source. The rules ask one question, `LevelState::effects_at` (public:
 `World::effects_at`), which returns a `Here { room, level }`; every reader folds it the same way
 (`Here::light`, `shade`, `glow`, `noise`, `regen`, `mana_regen`, `shunned`): percents multiply,
 glows add, flags OR. Readers: perception light and creature sight together (`room_shade` on every

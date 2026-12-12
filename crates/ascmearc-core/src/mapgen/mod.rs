@@ -100,7 +100,7 @@ pub use contents::{Shape, Terrain, contents};
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 12;
+pub const MAPGEN_VERSION: u32 = 13;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -908,6 +908,7 @@ fn terrain_counting(
             places: canvas.places,
             regions: Vec::new(),
             rooms: canvas.rooms,
+            folk: Default::default(),
             pervading: canvas.pervading,
             shops: canvas.shops,
             exit: None,

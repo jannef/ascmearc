@@ -363,7 +363,7 @@ fn sharp_eyed_adds_its_notice_to_the_players_roll() {
     w.look_round();
     assert!(!shown(&w, k));
     assert_eq!(draws(&w), before, "no throw makes it: not rolled");
-    w.player_mut().rare_mut().talents.take("sharp_eyed", None);
+    w.player_takes("sharp_eyed", None);
     assert_eq!(w.state.player().notice(&w.content), 2);
     w.player_mut().noticed.clear();
     w.player_missed.1.clear();

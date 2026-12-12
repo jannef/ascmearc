@@ -57,7 +57,7 @@ fn holds(world: &World, id: &str) -> bool {
 
 /// The player holds talent `id`, without a level to take it at.
 fn give(world: &mut World, id: &str) {
-    world.player_mut().rare_mut().talents.take(id, None);
+    world.player_takes(id, None);
 }
 
 fn mods(world: &World) -> crate::talent::TalentMods {
@@ -142,7 +142,7 @@ fn a_talent_not_picked_early_is_given_with_nothing_to_choose() {
     let mut w = world("commoner");
     reach(&mut w, 31);
     // Whatever `levelup:auto` picked on the way, Vigour is left for the level to give.
-    w.player_mut().rare_mut().talents.forget("vigour");
+    w.player_forgets("vigour");
     let spec = w.state.character.as_ref().map(|c| &c.spec);
     let factor = Factor::of(w.content(), spec);
     let more = w.content().experience().threshold_for(32, factor) - w.player_xp();
@@ -234,7 +234,7 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
     let actor = state.actors.get_mut(&player).expect("player");
     actor.rare_mut().talents = crate::talent::Talents::default();
     for t in picked {
-        actor.rare_mut().talents.take(&t.id, t.choice.as_deref());
+        actor.take_talent(w.content(), &t.id, t.choice.as_deref());
     }
     let back = World::from_state(BUILTIN.clone(), state).expect("restore");
     for id in ["haggler", "pack_mule"] {
@@ -337,10 +337,7 @@ fn weapons_and_styles_read_the_talents_benefits() {
     let duelist = w.content().weapon_skills().id("duelist").expect("duelist");
     let maces = w.content().weapon_skills().id("maces").expect("maces");
     let before_maces = w.state.player().benefit(w.content(), Some(maces));
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("stylist", Some("duelist"));
+    w.player_takes("stylist", Some("duelist"));
     let duelist = &w.content().weapon_skills().skill(duelist).clone();
     let (_, by) = mods(&w)
         .offence

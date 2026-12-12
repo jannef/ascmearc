@@ -1,9 +1,10 @@
 //! The Magic page (page 5 of the info pages; the spell scaling design §11): what the player
 //! casts, read, never used. One column that scrolls (↑↓) on every console, in order: their mana
 //! as the status bar shows it, and the spells known, by level then name (the abilities menu's
-//! order), each with its rank (`rank 3`) and the roll it makes now and its mana as the menu's row
-//! says them ("4d6 fire, 26 mana, aimed"), a detail too long for its row going on under itself
-//! (#3144). Never what a rank gives: perception has none of it,
+//! order), each as the Skills screen shows a skill (#3359): its value and, dimmer, the short
+//! meter of how practised it is (`10  ━───`), then the roll it makes now and its mana as the
+//! menu's row says them ("4d6 fire, 26 mana, aimed"), a detail too long for its row going on
+//! under itself (#3144). Never what a value gives or a mark: perception has none of it,
 //! and the wiki documents the rules. The caster styles (Sniper, Toucher, Battle caster) are on
 //! the Skills screen with the other fighting styles (the skill scale design §11, #2841).
 //!
@@ -18,6 +19,7 @@
 use super::abilities_screen::{needs, spell_head};
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::ScreenAction;
+use super::skills_screen::meter;
 use super::text::{label, magic_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
@@ -29,10 +31,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// Width of the name column (a spell's), where the panel has room for it: in a
 /// narrower one it gives way to the spells' details, down to the longest name ([`name_width`]).
 const NAME_W: i32 = 24;
-/// Width of a spell's rank column (`rank 10`, a space).
-const RANK_W: i32 = 8;
-/// Width of a line: indent, name, and a spell's rank, roll, and mana.
-const LINE_W: i32 = 2 + NAME_W + RANK_W + 36;
+/// Width of a spell's value column (`255  ━━──`, two spaces).
+const VALUE_W: i32 = 11;
+/// Width of a line: indent, name, and a spell's value, roll, and mana.
+const LINE_W: i32 = 2 + NAME_W + VALUE_W + 36;
 /// Width of the panel's own: the line in the frame and its margins.
 const WIDTH: i32 = LINE_W + 6;
 
@@ -43,10 +45,12 @@ enum Row {
     Mana(String),
     /// A section's heading (`Spells`).
     Section(String),
-    /// A spell known: its name, its rank, and what the abilities menu says of it.
+    /// A spell known: its name, its value and how practised it is (in quarters), and what the
+    /// abilities menu says of it.
     Spell {
         name: String,
-        rank: u8,
+        value: u8,
+        progress: u8,
         detail: String,
     },
     /// A line of its own, dim ("You know no spells.").
@@ -95,7 +99,7 @@ impl MagicScreen {
         let width = super::info_tabs::panel_width(WIDTH);
         let inner = (width.min(console.cols() as i32) - 4).max(1);
         let name_w = name_width(&self.rows, inner);
-        let lines = lines(&self.rows, inner - 2 - name_w - RANK_W);
+        let lines = lines(&self.rows, inner - 2 - name_w - VALUE_W);
         let compact = lines.len() as i32 + 5 > console.rows() as i32;
         let around = if compact { 3 } else { 5 };
         let rows: Vec<&Row> = (lines.iter())
@@ -148,7 +152,8 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
                 Some(Row::Spell {
                     name: (content.spell_of(spell))
                         .map_or_else(String::new, |s| label(content.spell_phrase(s))),
-                    rank: view.own_spell_rank(spell).unwrap_or(1),
+                    value: view.own_spell(spell).map_or(0, |t| t.value),
+                    progress: view.own_spell_progress(spell).unwrap_or(0),
                     detail,
                 })
             }
@@ -179,11 +184,17 @@ fn lines(rows: &[Row], room: i32) -> Vec<Row> {
     let mut out = Vec::with_capacity(rows.len());
     for row in rows {
         match row {
-            Row::Spell { name, rank, detail } if detail.chars().count() as i32 > room => {
+            Row::Spell {
+                name,
+                value,
+                progress,
+                detail,
+            } if detail.chars().count() as i32 > room => {
                 let mut parts = super::menu::wrap(detail, room).into_iter();
                 out.push(Row::Spell {
                     name: name.clone(),
-                    rank: *rank,
+                    value: *value,
+                    progress: *progress,
                     detail: parts.next().unwrap_or_default(),
                 });
                 out.extend(parts.map(Row::More));
@@ -196,8 +207,8 @@ fn lines(rows: &[Row], room: i32) -> Vec<Row> {
 
 /// Width of the name column in a panel `inner` columns wide inside: [`NAME_W`] where the
 /// longest spell's detail fits after it, else as narrow as that detail needs, but never
-/// narrower than the longest name and a space (#1910). Every row has the same, so the ranks stay
-/// in one column; a detail too long even then goes on under itself ([`lines`]).
+/// narrower than the longest name and a space (#1910). Every row has the same, so the values
+/// stay in one column; a detail too long even then goes on under itself ([`lines`]).
 fn name_width(rows: &[Row], inner: i32) -> i32 {
     let width = |text: &str| text.chars().count() as i32;
     let (mut name, mut detail) = (0, 0);
@@ -210,7 +221,7 @@ fn name_width(rows: &[Row], inner: i32) -> i32 {
             detail = detail.max(width(d));
         }
     }
-    (inner - 2 - RANK_W - detail).clamp(name + 1, NAME_W.max(name + 1))
+    (inner - 2 - VALUE_W - detail).clamp(name + 1, NAME_W.max(name + 1))
 }
 
 /// One row at `(x, y)`, in a panel `inner` columns wide inside, its names `name_w` wide.
@@ -222,15 +233,20 @@ fn draw_row(console: &mut Console, (x, y): (i32, i32), row: &Row, inner: i32, na
         Row::Section(name) => {
             console.print_in(x, y, name, TEXT_DIM, inner);
         }
-        Row::Spell { name, rank, detail } => {
+        Row::Spell {
+            name,
+            value,
+            progress,
+            detail,
+        } => {
             console.print_in(x + 2, y, name, TEXT, name_w - 1);
-            let rank = ui_with(T::RANK, &[("rank", Arg::Number(i64::from(*rank)))]);
-            console.print_in(x + 2 + name_w, y, &rank, TEXT_DIM, RANK_W - 1);
-            let at = 2 + name_w + RANK_W;
+            console.print_in(x + 2 + name_w, y, &format!("{value:>3}"), TEXT, 3);
+            console.print_in(x + 2 + name_w + 5, y, &meter(*progress), TEXT_DIM, 4);
+            let at = 2 + name_w + VALUE_W;
             console.print_in(x + at, y, detail, TEXT_DIM, inner - at);
         }
         Row::More(detail) => {
-            let at = 2 + name_w + RANK_W;
+            let at = 2 + name_w + VALUE_W;
             console.print_in(x + at, y, detail, TEXT_DIM, inner - at);
         }
         Row::Note(text) => {
@@ -321,7 +337,7 @@ mod tests {
         let wide = drawn(&screen, 120, 50);
         let row = find(&wide, "Charnel burst");
         assert!(
-            row.contains(&format!("Charnel burst           rank 1  {burst}")),
+            row.contains(&format!("Charnel burst            10  ────  {burst}")),
             "{row}"
         );
         let narrow = drawn(&screen, 80, 50);

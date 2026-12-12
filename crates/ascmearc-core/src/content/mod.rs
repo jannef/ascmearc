@@ -89,6 +89,7 @@ mod fire_look;
 mod fletch;
 mod flow;
 mod foes;
+mod folk;
 mod forage;
 #[cfg(test)]
 mod forge_tests;
@@ -396,6 +397,7 @@ pub use fire_look::FireLook;
 pub use fletch::{FletchMakes, FletchRules};
 pub use flow::{FLOW_SPEEDS, Flow};
 pub use foes::FoeRules;
+pub use folk::{FarmPart, Folk};
 pub use forage::{ForageGround, ForageRules};
 pub use form::SAPIENT;
 pub use gaze::Gaze;
@@ -544,7 +546,7 @@ pub use spell_def::{
 pub use spell_glow::{GlowingStatus, SpellGlow, school_index};
 pub use spell_ladder::{Ladder as SpellLadder, MAX_SCORE, RungValue, Unit as LadderUnit};
 pub use spell_mod::{SpellMod, SpellModSpec, SpellMods, merge_rider};
-pub use spell_rank::{MAX_SPELL_RANK, RankSpec, Ranks};
+pub use spell_rank::{RankSpec, Ranks};
 pub use spell_type::{SpellType, TypeBite, TypeRider};
 pub use spin::Spins;
 pub use split::{CORPSE_SHARE, DiesInto, HALF_SHARE, Splits};
@@ -1241,6 +1243,19 @@ impl Content {
         let rules = files.get_optional(path).map(|text| (path, text));
         let table = files.table("spells").filter(|(p, _)| *p != path);
         (content.spell_rules, content.spells) = spell_def::parse(rules, table, &content)?;
+        // `advance:` names a spell by its id beside the skills and weapon skills (#3359): no id
+        // may be two of them.
+        if let Some(def) = (content.spells.iter()).find(|s| {
+            content.skills.id(&s.id).is_some() || content.weapon_skills.id(&s.id).is_some()
+        }) {
+            return Err(ContentError::new(
+                "data/spells/",
+                format!(
+                    "spell `{}` has a skill's id (data/skills/, data/weapon_skills.toml)",
+                    def.id
+                ),
+            ));
+        }
         content.hex_statuses = (content.spells.iter())
             .filter(|s| s.kind == SpellPurpose::Hex)
             .filter_map(|s| s.effect.status.map(|(status, _)| status))

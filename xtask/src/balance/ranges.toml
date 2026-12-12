@@ -700,3 +700,47 @@ from = "measured, #3377: 12.9"
 [snow_depth_greenleaf_1]
 range = [0, 2]
 from = "gone before the warm months (the season's reckoning starts bare)"
+
+[growth_mage_spellcraft_l5]
+range = [31, 41]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_spellcraft_l10]
+range = [62, 76]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_spellcraft_l25]
+range = [143, 175]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_spellcraft_l45]
+range = [229, 255]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_magic_missile_l5]
+range = [48, 58]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_magic_missile_l10]
+range = [107, 131]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_magic_missile_l25]
+range = [230, 255]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_magic_missile_l45]
+range = [229, 255]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_spellcraft_step_l1_10]
+range = [1.5, 2.9]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_spellcraft_step_l11_25]
+range = [4.6, 6]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
+
+[growth_mage_spellcraft_step_l26_45]
+range = [7.2, 8]
+from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"

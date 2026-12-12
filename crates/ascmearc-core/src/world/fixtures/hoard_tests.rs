@@ -72,7 +72,7 @@ fn lift(w: &mut World, at: Pos) -> Outcome {
 }
 
 fn room(w: &World) -> SpecialRoom {
-    w.state.current().rooms[0].clone()
+    w.state.current().rooms()[0].clone()
 }
 
 fn creatures(w: &World) -> Vec<&Actor> {
@@ -188,12 +188,12 @@ fn nothing_lifted_outside_counts() {
 fn old_hand_lifts_one_stack_before_it_seals() {
     // With Old delver alone the first stack seals it, as for anyone.
     let mut w = world();
-    w.player_mut().rare_mut().talents.take("old_delver", None);
+    w.player_takes("old_delver", None);
     lift(&mut w, A);
     assert!(room(&w).sealed, "Old delver gives no grace");
     let mut w = world();
-    w.player_mut().rare_mut().talents.take("old_delver", None);
-    w.player_mut().rare_mut().talents.take("old_hand", None);
+    w.player_takes("old_delver", None);
+    w.player_takes("old_hand", None);
     lift(&mut w, A);
     let first = room(&w);
     assert!(!first.sealed && first.lifted == 1, "one is free");
@@ -265,7 +265,7 @@ fn a_sealed_hoard_is_the_same_game_after_a_save() {
     let bytes = crate::save::encode(&w);
     let copy = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(copy.state_hash(), w.state_hash());
-    assert!(copy.state.current().rooms[0].sealed);
+    assert!(copy.state.current().rooms()[0].sealed);
 }
 
 /// A rooms branch whose every special room is a tempting hoard.

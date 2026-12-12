@@ -51,6 +51,70 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### Metal's fixed GPU memory: what it is, and the one setting of ours tried (#3290), 2026-12-12
+
+- **Question:** a profile (2026-12-07) found about 100 MB of GPU memory on the Mac that does
+  not grow with the window size. Metal ignores `MemoryHints` (#3327).
+- **How measured (on Mac, release, the hub, `--scale 1`, all measured):** three things read
+  together. `MTLDevice.currentAllocatedSize` ("Metal's count"), through a temporary print (not
+  committed). The process's `vmmap -summary` and `footprint`. And a small wgpu program and a
+  plain Metal program (objc2-metal, no wgpu) that repeat the engine's steps one at a time.
+  `xctrace record` (the Game Memory template) never finished, attached or launched, so
+  Instruments gave nothing.
+
+  | Window | Metal's count | owned unmapped (graphics) | IOAccelerator (graphics) | drawables (IOSurface) |
+  |---|---|---|---|---|
+  | 640×360 | 27.6 MB | 191.4 MB | 41.2 MB | 3.0 MB |
+  | 1280×720 | 75.3 MB | 229.9 MB | 43.5 MB | 10.9 MB |
+  | 2560×1378 | 241.1 MB | 362.1 MB | 44.5 MB | 38.8 MB |
+  | offscreen 640×360 | 25.7 MB | 192.8 MB | 76.5 MB | none |
+  | offscreen 1280×720 | 68.0 MB | 235.1 MB | 81.1 MB | none |
+  | offscreen 2560×1440 | 236.1 MB | 399.4 MB | 81.1 MB | none |
+
+- **Whose it is (measured):**
+  - **Ours, about 11–12 MB fixed.** Metal's count fits 12.0 MB + 60.8 B a pixel offscreen and
+    11.1 MB + 69.7 B a pixel in a window. The fixed part: the device 1.1 MB, `Renderer::new`
+    1.3 MB, and the atlases 3.6 MB (`smooth atlas` and `atlas distances` 1232² R8, 1.52 MB each,
+    `atlas` 616² R8, `glow atlas` 560×70 RGBA). The rest is small textures, uniforms, and
+    buffers.
+  - **Metal's drawing pool, about 85 MB** of "owned unmapped (graphics)". The plain Metal
+    program's first render encoder (one clear of a 1×1 texture) adds 84.6 MB. Metal's count
+    stays at 1.7 MB.
+  - **Metal's copy pool, 56.5 MB**, added by the first blit encoder (a 512 KiB fill). wgpu turns
+    every `queue.write_buffer` and `write_texture` into a copy. Both pools stay while each frame
+    uses them (120 frames with a blit: 141.1 MB, without one: 85.1 MB). Both are freed about
+    0.4 s after the last use (1.2 MB left).
+  - **About 2.2 MB of "IOAccelerator (graphics)" for each command buffer with work in it**, on
+    a base of about 10.5 MB. In the plain Metal program, 20 render encoders in one command buffer
+    cost 0.25 MB more than one. 20 command buffers of one encoder each cost 46.4 MB against 3.4.
+    wgpu-core ends every render pass in a command buffer of its own (its `(wgpu internal) Pre
+    Pass` and `close_and_swap`, `command/render.rs`), so on Metal each pass is one. A wgpu frame
+    of n passes holds 12.7, 32.8, 55.2, and 99.9 MB at n = 1, 10, 20, 40. The game's frame has
+    about 16 passes: the light's 2 (when it moves), the scene, bloom's 11 at 720p (bright, 5
+    blurs, 3 reduces, adapt, composite), the UI, and the screen's. That makes about 44 MB in a
+    window. Offscreen has about two frames of them in flight, so about 81 MB.
+  - Compared with the issue's numbers: the fixed part Metal's count sees is ours, about 11 MB.
+    The fixed part the process holds is the two pools plus the command buffers, about 185 MB at
+    720p. None of it shows at `Renderer::new`: the first frame's passes make it.
+- **Tried: two drawables instead of three** (`desired_maximum_frame_latency` 1, not 2, which
+  wgpu-hal makes `maximumDrawableCount` 2). Windowed, 600 frames, 2 rounds alternated:
+  - **Memory:** Metal's count fell from 79.04 to 75.28 MB at 1280×720 and from 254.67 to
+    241.14 MB at 2560×1378. That is one drawable, 4 B a pixel, and none of the fixed part.
+  - **Frame pacing:** the same at 60 Hz: mean intervals 16.72–16.74 ms, median 16.67 ms, and
+    1 frame over 1.5× the median in every run.
+  - The surface sometimes holds 4 drawables at latency 2 (14 MB at 720p against 10.9 MB in other
+    runs).
+- **Not merged because:** the saving grows with the window and is not the fixed part. With a
+  frame latency of 1, the CPU waits for the display before every frame on every backend. A GPU
+  slower than this Mac's, or a 120 Hz display, could then lose frames, and neither was measured.
+  It stays an option if memory at large windows matters more than that risk.
+- **What could still shrink, all larger changes:**
+  - Fewer render passes a frame, about 2.2 MB each on Metal: bloom's 11 are most of them.
+  - No copies in a frame, which would free the 56.5 MB copy pool. Every frame writes its
+    time-driven uniforms with `queue.write_buffer`, so this needs mapped buffers
+    (`MAPPABLE_PRIMARY_BUFFERS`, native only) or immediates in place of those writes.
+  - Neither was built.
+
 ### Creatures on a task skip their full look (#3272 first draft), 2026-12-12
 
 - **Tried (design only, no code):** a hunting, patrolling, or fleeing creature looks at its

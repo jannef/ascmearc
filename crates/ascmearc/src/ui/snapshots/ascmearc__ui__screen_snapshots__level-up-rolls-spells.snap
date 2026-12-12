@@ -1,0 +1,42 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+ You gain 461 experience (dev). You feel more experienced. Welcome to level 3.
+
+
+
+
+
+
+
+
+
+
+            ┌─ Level 2 · Skill rolls 4 ────────────────────────────────────────────────┐
+            │                                                                          │
+            │ Skills                                                                   │
+            │ > a  Concentration     14  ────  1d3                                     │
+            │   b  Decipher script   28  ────  1d3                                     │
+            │   c  Evocation         38  ────  1d2+1                                   │
+            │   d  Heal               4  ────  1d2                                     │
+            │   e  Knowledge         15  ────  1d3                                     │
+            │   f  Mining             2  ────  1d2                                     │
+            │   g  Spellcraft        14  ────  1d3                                     │
+            │ Weapons                                                                  │
+            │   h  Staves            10  ────  1d2+1                                   │
+            │ Fighting styles                                                          │
+            │   i  Sniper            10  ────  1d2+1                                   │
+            │ Spells                                                                   │
+            │   j  Magic missile     10  ────  1d2                                     │
+            │                                                                          │
+            │ 4 skill rolls a level: base 2, race 1, Intelligence 1                    │
+            │                                                                          │
+            │ Rolls 1d3: practice (no marks) gives 1d2, one die up to 1d3 as your      │
+            │ class's own skill. Keeping your mind on the task, whatever happens       │
+            │ around you: your mana comes back faster, and your pool runs a little     │
+            │ deeper.                                                                  │
+            │                                                                          │
+            │ a-j or Enter roll   Level 3 next                                         │
+            └──────────────────────────────────────────────────────────────────────────┘

@@ -12,8 +12,8 @@
 //!   `data/miscast.toml`'s `stat`, what talents add to its checks, Spellcraft's `cast`
 //!   points, [`Effect::Cast`], and the spell's school skill's, [`Actor::school_bonus`]) against [`Actor::cast_difficulty`] (the spell's difficulty,
 //!   [`SpellData::difficulty`], + a point for each `armour_percent` of
-//!   [`Actor::armour_spell_cost`] − `rank_ease` × the caster's rank in the spell above the first,
-//!   [`Actor::spell_rank`]; a creature's spells are rank 1). No sure ends (#2578): a caster whose
+//!   [`Actor::armour_spell_cost`] − `rank_ease` for each 10 points of the caster's value in the
+//!   spell above 10, level from 100, [`Actor::spell_value`]; a creature's spells are value 10). No sure ends (#2578): a caster whose
 //!   bonus reaches the difficulty on a natural 2 never miscasts that spell.
 //! - **The table**: a failure rolls the table's die (`die`, a dice expression: 2d12), adds
 //!   `per_margin` × how far the check fell short, and takes off [`Actor::miscast_ward`]
@@ -28,7 +28,7 @@
 //!   again ([`Cast::by_creature`]: already paid), a swap of places (a creature's never with the
 //!   player), a boon on someone near, a thunderclap's sound of the entry's loudness on the
 //!   caster's cell ([`World::sound_at`]), a zone around the caster (`zone.rs`; none on the
-//!   overworld), the spell's rank lost or the spell forgotten (`forget.rs`), and a Pit opened
+//!   overworld), the spell's value lost or the spell forgotten (`forget.rs`), and a Pit opened
 //!   beside the caster with a gate at its mouth (`pit.rs`; the gate alone where refused). "Near" is
 //!   within `near` cells (`data/miscast.toml`) in a clear line ([`World::clear_shot`]), in actor-id
 //!   order. A death of the player by their own miscast is [`Cause::Miscast`].
@@ -84,7 +84,7 @@ impl Actor {
             + self.school_bonus(content, spell.school)
     }
 
-    /// The difficulty of its Spellcraft check on a cast of `spell` (`def`), at its rank in it,
+    /// The difficulty of its Spellcraft check on a cast of `spell` (`def`), at its value in it,
     /// in what it wears; `None` without the rules (no check).
     pub fn cast_difficulty(
         &self,
@@ -92,8 +92,11 @@ impl Actor {
         (spell, def): (SpellId, &SpellData),
     ) -> Option<i32> {
         let rules = content.miscast_rules()?;
-        let rank = self.spell_rank(content, spell).unwrap_or(1);
-        Some(rules.difficulty(def.difficulty, self.spell_hindrance(content, def), rank))
+        let learned = super::spell_value::LEARNED;
+        let value = self
+            .spell_value(content, spell)
+            .map_or(learned, |t| t.value);
+        Some(rules.difficulty(def.difficulty, self.spell_hindrance(content, def), value))
     }
 
     /// What it takes off a miscast's total: Spellcraft's `ward` and its stance's `miscast`.
@@ -277,7 +280,9 @@ impl World {
                     me.rare_mut().stat_marks[stat] = me.rare().stat_marks[stat].saturating_add(1);
                 }
             }
-            MishapEffect::RankLoss { ranks } => self.miscast_rank_loss(caster, cast.spell, ranks),
+            MishapEffect::ValueLoss { points } => {
+                self.miscast_value_loss(caster, cast.spell, points)
+            }
             MishapEffect::Forget { spells } => self.miscast_forget(caster, cast.spell, spells),
             MishapEffect::Drain {
                 stat,

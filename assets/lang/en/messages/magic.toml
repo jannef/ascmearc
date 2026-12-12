@@ -162,6 +162,8 @@ scroll_spoiled = "The ink runs and blots: the blank scroll is spoiled."
 shrugs_it_off = "{who:The} shrug{who:s} it off."
 slip = "You slip on the slick ground!"
 slips = "{who:The} slip{who:s}."
+# `spell`: a spell a roll raised (a level-up's, or a deepening's free roll); never the number.
+spell_improves = "Your {spell:Bare} improves."
 # A spell in a list (`forgotten`), with its capital.
 spell_listed = "{spell:Bare}"
 spell_takes_hold_of = "Your spell takes hold of {who:the} instead."
@@ -179,8 +181,8 @@ untrained_decipher = "You have no training in Decipher script; you cannot make s
 # `who`: the one a rod's bolt sent away.
 vanishes = "{who:The} vanish{who:es}!"
 words_add_nothing = "The words add nothing new."
-# `spell`: the spell's name; `rank` the rank now known, `most` the last rank.
-words_settle_deeper = "The words settle deeper: you know {spell:Bare} at rank {rank:bare} of {most:bare}."
+# A deepening made: the spell's free roll says its name after it.
+words_settle_deeper = "The words settle deeper."
 words_twist_away = "The words twist away from you."
 # A scribing failed (`scribe.rs`): the blank is kept.
 words_will_not_take = "The words will not take to the page."

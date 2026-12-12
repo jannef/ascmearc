@@ -177,13 +177,37 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "7" = { terrain = "forest", hidden = { id = "brocenburg", terrain = "dungeon_entrance", to = "brocenburg:1", name = "Brocenburg" } }
 # The four steadings, lone farms on the design's reserved farm sites (#2706,
 # docs/design/level-generators.md §6.6): each leads into its own square, made by the `steading`
-# kind (`mapgen/local/steading.rs`), so it has no `to`. Their houses stand empty: who lives there is
-# later content. Hwætestede by the fields west of the north road, Æppelstede on the grass south-east
-# of the town, Berewīc beside the east road, Ēastede beside the south road past the river.
-"H" = { terrain = "steading", name = "Hwætestede" }
-"A" = { terrain = "steading", name = "Æppelstede" }
-"B" = { terrain = "steading", name = "Berewīc" }
-"J" = { terrain = "steading", name = "Ēastede" }
+# kind (`mapgen/local/steading.rs`), so it has no `to`. Hwætestede by the fields west of the north
+# road, Æppelstede on the grass south-east of the town, Berewīc beside the east road, Ēastede
+# beside the south road past the river. Each has its household (`folk`, #3391; `content/folk.rs`),
+# placed in its square at the part of the farm each keeps to; their words are
+# data/dialogue/steadings.toml. Hwætestede, the wheat farm: Ēadwine, his wife Ēadgyth, Cola the
+# farmhand, and the dog. Æppelstede, the orchard: old Ēadburh, her grandson Lēofa up the trees,
+# and the hens. Berewīc, the barley farm: Goda the alewife, Brand her shepherd husband, and two
+# sheep. Ēastede, the river farm: Wulfhere and his eels, his daughter Æbbe, and the dog.
+"H" = { terrain = "steading", name = "Hwætestede", folk = [
+    { creature = "cottar", npc = "eadwine", at = "yard" },
+    { creature = "cottar", npc = "eadgyth", at = "house" },
+    { creature = "cottar", npc = "cola", at = "outbuilding" },
+    { creature = "hound", at = "yard" },
+] }
+"A" = { terrain = "steading", name = "Æppelstede", folk = [
+    { creature = "cottar", npc = "eadburh", at = "house" },
+    { creature = "cottar", npc = "leofa", at = "orchard" },
+    { creature = "chicken", at = "garden" },
+    { creature = "chicken", at = "garden" },
+] }
+"B" = { terrain = "steading", name = "Berewīc", folk = [
+    { creature = "cottar", npc = "goda", at = "house" },
+    { creature = "cottar", npc = "brand", at = "outbuilding" },
+    { creature = "sheep", at = "orchard" },
+    { creature = "sheep", at = "orchard" },
+] }
+"J" = { terrain = "steading", name = "Ēastede", folk = [
+    { creature = "cottar", npc = "wulfhere", at = "yard" },
+    { creature = "cottar", npc = "aebbe", at = "house" },
+    { creature = "hound", at = "yard" },
+] }
 # Heretogaburg, the seat of the dukes of Ascmearc (docs/design/first-victory.md §8.2, #2715): on an
 # island in Grægsæ in the march's south-east corner, reached by a causeway of road from the west
 # shore at (99, 51). Open from the start; the last duke keeps his hall at its top with the ducal

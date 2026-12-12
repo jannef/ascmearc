@@ -116,7 +116,7 @@ impl LevelState {
     fn warmths(&self, content: &Content) -> BTreeSet<i32> {
         let level = self.record.pervading.map(|id| content.room_effect(id));
         let outside = Here { room: None, level }.warmth().tenths();
-        let rooms = self.rooms.iter().map(|r| {
+        let rooms = self.rooms().iter().map(|r| {
             let room = Some(content.room_effect(r.effect));
             Here { room, level }.warmth().tenths()
         });

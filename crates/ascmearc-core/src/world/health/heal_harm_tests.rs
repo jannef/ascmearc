@@ -34,7 +34,9 @@ fn world(seed: u64) -> World {
     let content = Arc::new(Content::load(&files).expect("content"));
     let mut w = start(content, seed);
     for spell in ["cure_wounds", "mend", "benison", "grave_feast"] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }

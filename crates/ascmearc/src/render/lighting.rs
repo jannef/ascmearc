@@ -599,7 +599,9 @@ impl VisualLight {
                 fade: 1.0,
                 ..PointLight::default()
             }));
-            lights.truncate(content.light_slots().max(reached as usize));
+            // The slots cap the table alone: these need no reach bit, so they take the
+            // renderer's room past it (#3389).
+            lights.truncate(frontend::MAX_LIGHTS);
         }
         LightParams {
             mode: setup.mode,
@@ -1406,6 +1408,51 @@ mod tests {
         let params = light.params(content, moment, flat);
         assert_eq!(params.lights.len(), reached);
         assert_eq!(params.mode, LightMode::Flat);
+    }
+
+    /// The light slots cap only the table: when the snapshot's lights fill every slot, a
+    /// burning missile's light and a spell effect's still follow them, up to the renderer's
+    /// [`frontend::MAX_LIGHTS`] (#3389).
+    #[test]
+    fn a_full_table_leaves_room_for_the_frames_own_lights() {
+        let world = showcase(&[]);
+        let content = world.content();
+        let mut light = whole_level(&world);
+        assert!(!light.lights.is_empty(), "the showcase has lights");
+        // The table filled to its slots, as a view with as many lights in it would be.
+        let slots = content.light_slots();
+        assert!(slots < frontend::MAX_LIGHTS, "room past the slots");
+        light.lights = light.lights.iter().copied().cycle().take(slots).collect();
+        light.slots = light.slots.iter().copied().cycle().take(slots).collect();
+        let torch = content.light_id("torch").expect("a torch");
+        let transients = Transients {
+            lights: vec![TransientLight {
+                at: Vec2::new(7.5, 14.5),
+                preset: torch,
+                key: 77,
+            }],
+            held: Vec::new(),
+        };
+        let spells = SpellLights {
+            lights: vec![SpellLight {
+                at: Vec2::new(8.5, 15.5),
+                rgb: Vec3::new(3.0, 2.0, 1.0),
+                radius: 4,
+            }],
+            ..SpellLights::default()
+        };
+        let moment = Moment {
+            transients: &transients,
+            spells: &spells,
+            eyes: 1.0,
+        };
+        let params = light.params(content, moment, Setup::PLAIN);
+        assert_eq!(params.reached as usize, slots);
+        let [missile, spell] = params.lights[slots..] else {
+            panic!("a missile's and a spell's light past the full table");
+        };
+        assert_eq!((missile.at, missile.key), ([7.5, 14.5], 77));
+        assert_eq!((spell.at, spell.rgb), ([8.5, 15.5], [3.0, 2.0, 1.0]));
     }
 
     fn running(seconds: f32) -> VisualTime {

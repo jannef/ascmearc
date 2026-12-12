@@ -1,7 +1,7 @@
 //! Miscasts (#1271, `miscast.rs`): every cast with one's own mana
 //! makes a Spellcraft check after it has gone off in full; the 1 and 1 always fails; a failure
 //! rolls on the one ordered table, and each entry does what it says. The check and the total of
-//! the miscasts design (#1288): the rank eases the check, the miss carries the total, and the
+//! the miscasts design (#1288): the spell's value eases the check, the miss carries the total, and the
 //! protected half cannot kill.
 
 use super::caster_tests::{every_spell_at, kobold, world_with};
@@ -52,7 +52,9 @@ fn content(difficulty: u8, only: Option<&str>) -> Arc<Content> {
 pub(super) fn wizard(content: Arc<Content>) -> (World, ActorId) {
     let mut w = world_with(content, "wizard");
     let spark = w.content.spell_id("spark").expect("spark");
-    w.player_mut().spells.insert(spark, 1);
+    w.player_mut()
+        .spells
+        .insert(spark, crate::skills::Trained::at(10));
     let k = kobold(&mut w, 2, 10_000);
     (w, k)
 }
@@ -137,12 +139,16 @@ fn each_rank_above_the_first_eases_the_check() {
     let mut w = world_with(content.clone(), "wizard");
     let spark = content.spell_id("spark").expect("spark");
     let def = content.spell(spark);
-    w.player_mut().spells.insert(spark, 1);
+    w.player_mut()
+        .spells
+        .insert(spark, crate::skills::Trained::at(10));
     let first = (w.state.player().cast_difficulty(&content, (spark, def))).expect("rules");
-    w.player_mut().spells.insert(spark, 5);
+    w.player_mut()
+        .spells
+        .insert(spark, crate::skills::Trained::at(50));
     let fifth = (w.state.player().cast_difficulty(&content, (spark, def))).expect("rules");
-    assert_eq!(first - fifth, 4, "four ranks above the first, four easier");
-    // A creature's spells are rank 1.
+    assert_eq!(first - fifth, 4, "four tens above 10, four easier");
+    // A creature's spells are value 10.
     let k = kobold(&mut w, 2, 10);
     let kobold = &w.state.actors[&k];
     assert_eq!(kobold.cast_difficulty(&content, (spark, def)), Some(first));
@@ -155,7 +161,9 @@ fn a_spell_of_difficulty_30_is_cast_against_30() {
     let spark = content.spell_id("spark").expect("spark");
     let mut def = content.spell(spark).clone();
     def.difficulty = 30;
-    w.player_mut().spells.insert(spark, 1);
+    w.player_mut()
+        .spells
+        .insert(spark, crate::skills::Trained::at(10));
     let me = w.state.player();
     assert_eq!(me.cast_difficulty(&content, (spark, &def)), Some(30));
 }

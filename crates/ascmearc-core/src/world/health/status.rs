@@ -57,6 +57,7 @@ use crate::status::{Added, Effect};
 use crate::time::{Duration, GameTime};
 use crate::world::combat::fight::Harm;
 use crate::world::health::fear::{Degrees, Fear};
+use crate::world::items::untakeable::untakeable_from;
 use crate::world::{
     ActorId, Spent, World, character::resource, health::disease, health::rot, magic::mana,
 };
@@ -511,8 +512,6 @@ impl World {
         if id == self.state.player {
             self.appraise_carried(seconds);
         }
-        // What never rots away from its pack (`untakeable.rs`).
-        let kept = self.untakeable_of(id);
         let mut passed = 0;
         while passed < seconds {
             let now = start + Duration::seconds(passed);
@@ -524,7 +523,10 @@ impl World {
             let stat_check = self.until_stat_check(id, now);
             // A hold's harm where its holder's attack names its own (`hold.rs`).
             let harms = self.hold_harms(id);
-            let Some(actor) = self.state.actors.get_mut(&id) else {
+            // What never rots away from its pack (`untakeable.rs`).
+            let state = &mut *self.state;
+            let kept = untakeable_from(&state.quests, state.player, id);
+            let Some(actor) = state.actors.get_mut(&id) else {
                 return;
             };
             if actor.hp <= 0 {
@@ -535,7 +537,7 @@ impl World {
                 &actor.inventory,
                 &content,
                 start + Duration::seconds(passed),
-                &kept,
+                kept,
             );
             if actor.effects.is_empty()
                 && hungrier.is_none()
@@ -572,11 +574,21 @@ impl World {
             if let Some(r) = rots {
                 step = step.min(r.max(1));
             }
+            // What of the talents' sum this pass reads, kept apart from the actor it changes
+            // below (empty lists, so nothing is allocated, for an actor without such talents).
             let talents = actor.talent_mods(&content);
+            let vigour = crate::talent::VigourMods {
+                status_eases: talents.vigour.status_eases.clone(),
+                status_lasts: talents.vigour.status_lasts.clone(),
+                ..Default::default()
+            };
+            let numb_while = (talents.martial.unstoppable.as_ref())
+                .map(|u| u.numb.clone())
+                .zip(talents.martial.rage_status(&content));
+            let wrath = talents.faith.holy_wrath.map(|w| w.status);
             let eases = |e: &crate::status::Effect| {
                 let def = content.status(e.status);
-                def.eases
-                    .map(|every| talents.vigour.eases_every(e.status, every))
+                def.eases.map(|every| vigour.eases_every(e.status, every))
             };
             for e in actor.effects.iter() {
                 let def = content.status(e.status);
@@ -621,15 +633,11 @@ impl World {
                 bled: false,
             };
             // Unstoppable: while raging, some statuses tick nothing.
-            let numb: &[StatusId] = match (
-                &talents.martial.unstoppable,
-                talents.martial.rage_status(&content),
-            ) {
-                (Some(unstoppable), Some(rage)) if actor.effects.has(rage) => &unstoppable.numb,
+            let numb: &[StatusId] = match &numb_while {
+                Some((numb, rage)) if actor.effects.has(*rage) => numb,
                 _ => &[],
             };
             // Holy wrath's turns, each paid for below (`holy_wrath.rs`).
-            let wrath = talents.faith.holy_wrath.map(|w| w.status);
             let mut wrath_turns = 0;
             for e in actor.effects.iter_mut() {
                 let def = content.status(e.status);

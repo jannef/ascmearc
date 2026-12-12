@@ -1,5 +1,5 @@
 //! Escorts (`escort.rs`): a fixture wise woman in a hamlet
-//! gives an escort quest for Eadgyth, lost in the cave below; chatted with, Eadgyth follows in
+//! gives an escort quest for Hereswith, lost in the cave below; chatted with, Hereswith follows in
 //! the coward stance, across the stairs, wields what she is given and drops what she held,
 //! refuses what fits nothing, and home with the player completes the quest; home alone does
 //! not; her death fails it; a save and a replay.
@@ -12,7 +12,7 @@ use crate::test_support::{run, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
-/// The wise woman and Eadgyth, added to the built-in dialogue.
+/// The wise woman and Hereswith, added to the built-in dialogue.
 const DIALOGUE: &str = r##"
 [[dialogue]]
 npc = "wise_woman"
@@ -20,8 +20,8 @@ name = "Wynn"
 lines = ["Mind the cave."]
 
 [[dialogue]]
-npc = "eadgyth"
-name = "Eadgyth"
+npc = "hereswith"
+name = "Hereswith"
 greet = "Who's there?"
 lines = ["Is it much farther?"]
 "##;
@@ -29,15 +29,15 @@ lines = ["Is it much farther?"]
 /// The escort quest, added to the built-in quests.
 const QUEST: &str = r##"
 [[quest]]
-id = "eadgyth_home"
-name = "Eadgyth"
+id = "hereswith_home"
+name = "Hereswith"
 giver = "wise_woman"
 type = "escort"
 target = "hamlet"
-escort = "eadgyth"
+escort = "hereswith"
 joins = "Oh, thank you! I'll keep right behind you."
 reward = { gold = 30, xp = 40 }
-offer = "Eadgyth went into the cave and has not come back. Bring her home."
+offer = "Hereswith went into the cave and has not come back. Bring her home."
 reminder = "Is she with you?"
 thanks = "Home! I never thought I'd see it again."
 done = "You found her! Bless you."
@@ -61,7 +61,7 @@ map = '''
 ">" = { terrain = "stairs_down", to = "cave" }
 "##;
 
-// The cave: stairs up at the west end, Eadgyth with a club at the east end.
+// The cave: stairs up at the west end, Hereswith with a club at the east end.
 const CAVE: &str = r##"
 name = "Cave"
 ambient = [255, 255, 255, 0]
@@ -75,7 +75,7 @@ map = '''
 "#" = "wall"
 "." = "floor"
 "<" = { terrain = "stairs_up", to = "hamlet" }
-"e" = { terrain = "floor", creature = "villager", npc = "eadgyth", carry = ["club"], wield = "club" }
+"e" = { terrain = "floor", creature = "villager", npc = "hereswith", carry = ["club"], wield = "club" }
 "##;
 
 fn files(quest: &str) -> ContentFiles {
@@ -107,55 +107,55 @@ fn heard(w: &World, line: &str) -> bool {
     texts(w).iter().any(|m| m == line)
 }
 
-fn eadgyth(w: &World) -> &Actor {
+fn hereswith(w: &World) -> &Actor {
     (w.state.actors.values())
-        .find(|a| a.rare().npc.as_deref() == Some("eadgyth"))
-        .expect("Eadgyth")
+        .find(|a| a.rare().npc.as_deref() == Some("hereswith"))
+        .expect("Hereswith")
 }
 
 fn stage(w: &World) -> Option<Stage> {
-    w.state.quests.record("eadgyth_home").map(|r| r.stage)
+    w.state.quests.record("hereswith_home").map(|r| r.stage)
 }
 
 fn object(w: &World, id: &str) -> crate::content::ObjectId {
     w.content.object_id(id).expect(id)
 }
 
-/// What Eadgyth holds in her main hand.
+/// What Hereswith holds in her main hand.
 fn wields(w: &World) -> Option<String> {
-    let e = eadgyth(w);
+    let e = hereswith(w);
     let hand = w.content.slot_id("main_hand").expect("main hand");
     let i = e.equipment().get(hand)?;
     Some(w.content.object(e.inventory[i].object).id.clone())
 }
 
-/// Given the quest, down in the cave beside Eadgyth (west of her), and spoken with.
-const FOUND: &str = "ask:S:quest-eadgyth_home move:E*3 move:SE descend move:E*6 chat:E";
+/// Given the quest, down in the cave beside Hereswith (west of her), and spoken with.
+const FOUND: &str = "ask:S:quest-hereswith_home move:E*3 move:SE descend move:E*6 chat:E";
 
 #[test]
 fn chatted_with_while_the_quest_is_active_she_follows_in_the_coward_stance() {
     let mut w = world();
     // Before the quest she is only someone in a cave.
     run(&mut w, "move:E*3 move:SE descend move:E*6 chat:E");
-    assert!(eadgyth(&w).rare().ally.is_none());
+    assert!(hereswith(&w).rare().ally.is_none());
     assert!(
-        heard(&w, "Eadgyth says: \"Who's there?\""),
+        heard(&w, "Hereswith says: \"Who's there?\""),
         "{:?}",
         texts(&w)
     );
     let mut w = world();
     run(&mut w, FOUND);
-    let e = eadgyth(&w);
+    let e = hereswith(&w);
     let ally = e.rare().ally.as_ref().expect("an ally");
     assert_eq!(ally.master, w.player_id());
     assert_eq!(ally.order, Order::Follow);
-    assert_eq!(e.escorting(), Some("eadgyth_home"));
+    assert_eq!(e.escorting(), Some("hereswith_home"));
     assert_eq!(e.stance, CombatStance::Coward);
     assert_eq!(e.faction(&w.content), w.state.player().faction(&w.content));
     assert!(
         heard(
             &w,
-            "Eadgyth says: \"Oh, thank you! I'll keep right behind you.\""
+            "Hereswith says: \"Oh, thank you! I'll keep right behind you.\""
         ),
         "{:?}",
         texts(&w)
@@ -165,12 +165,12 @@ fn chatted_with_while_the_quest_is_active_she_follows_in_the_coward_stance() {
     assert_eq!(log[0].kind, QuestKind::Escort);
     assert_eq!(
         log[0].objective,
-        "Wynn wants you to bring Eadgyth safely to Hamlet."
+        "Wynn wants you to bring Hereswith safely to Hamlet."
     );
-    assert_eq!(log[0].status, "Eadgyth follows you.");
+    assert_eq!(log[0].status, "Hereswith follows you.");
     // Chatting again is a chat.
     run(&mut w, "chat:E");
-    assert!(heard(&w, "Eadgyth says: \"Is it much farther?\""));
+    assert!(heard(&w, "Hereswith says: \"Is it much farther?\""));
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn home_together_the_quest_completes_and_she_stays() {
     let gold = object(&w, "gold_coin");
     run(&mut w, "move:W*6 ascend");
     assert_eq!(w.state.current_level, "hamlet");
-    let e = eadgyth(&w);
+    let e = hereswith(&w);
     assert_eq!(e.level, "hamlet", "she came up the stairs");
     assert!(e.rare().ally.is_none(), "no longer following");
     assert_eq!(e.stance, CombatStance::Neutral);
@@ -189,18 +189,18 @@ fn home_together_the_quest_completes_and_she_stays() {
     assert_eq!(stage(&w), Some(Stage::Done));
     assert!(heard(
         &w,
-        "Eadgyth says: \"Home! I never thought I'd see it again.\""
+        "Hereswith says: \"Home! I never thought I'd see it again.\""
     ));
     // The giver is here: she thanks the player and pays.
     assert!(heard(&w, "Wynn says: \"You found her! Bless you.\""));
     assert!(heard(&w, "Wynn gives you 30 gold coins."));
-    assert!(heard(&w, "Quest complete: Eadgyth."));
+    assert!(heard(&w, "Quest complete: Hereswith."));
     assert_eq!(super::shop::count_of(&w.state.player().inventory, gold), 30);
     // She stays: the player goes down, and she does not come.
-    let at = eadgyth(&w).pos;
+    let at = hereswith(&w).pos;
     run(&mut w, "descend");
-    assert_eq!(eadgyth(&w).level, "hamlet");
-    assert_eq!(eadgyth(&w).pos, at);
+    assert_eq!(hereswith(&w).level, "hamlet");
+    assert_eq!(hereswith(&w).pos, at);
 }
 
 #[test]
@@ -208,11 +208,11 @@ fn home_alone_does_not_complete_it() {
     let mut w = world();
     run(&mut w, &format!("{FOUND} order:stay move:W*6 ascend"));
     assert_eq!(w.state.current_level, "hamlet");
-    assert_eq!(eadgyth(&w).level, "cave", "left behind, holding");
+    assert_eq!(hereswith(&w).level, "cave", "left behind, holding");
     assert_eq!(stage(&w), Some(Stage::Active));
     assert_eq!(
         crate::test_support::quest_log(&w)[0].status,
-        "Eadgyth is not with you."
+        "Hereswith is not with you."
     );
     // Back for her: she comes, and it is done.
     run(&mut w, "descend move:E*6 order:follow move:W*6 ascend");
@@ -226,9 +226,9 @@ fn she_is_set_on_nothing() {
     let at = w.player_pos().step(Dir::W);
     let out = w.apply(&Action::Order(Command::SetOn(at)));
     assert!(!out.took_turn);
-    assert!(heard(&w, "Eadgyth will not go looking for a fight."));
+    assert!(heard(&w, "Hereswith will not go looking for a fight."));
     assert_eq!(
-        eadgyth(&w).rare().ally.as_ref().unwrap().order,
+        hereswith(&w).rare().ally.as_ref().unwrap().order,
         Order::Follow
     );
 }
@@ -244,7 +244,7 @@ fn given_a_sword_she_wields_it_and_drops_her_club() {
         .into_iter()
         .find(|a| a.ability == Ability::Give);
     assert_eq!(give.expect("Give is listed").unavailable, None);
-    let at = eadgyth(&w).pos;
+    let at = hereswith(&w).pos;
     let start = w.time();
     // The long sword is the pack's first stack.
     let out = w.apply(&Action::Give {
@@ -255,15 +255,15 @@ fn given_a_sword_she_wields_it_and_drops_her_club() {
     assert!(w.time() > start);
     assert_eq!(wields(&w).as_deref(), Some("long_sword"));
     assert!(
-        heard(&w, "You give the long sword to Eadgyth."),
+        heard(&w, "You give the long sword to Hereswith."),
         "{:?}",
         texts(&w)
     );
-    assert!(heard(&w, "Eadgyth wields the long sword."));
-    assert!(heard(&w, "Eadgyth drops the club."));
+    assert!(heard(&w, "Hereswith wields the long sword."));
+    assert!(heard(&w, "Hereswith drops the club."));
     let club = object(&w, "club");
     assert!((w.state.current().objects_at(at).iter()).any(|s| s.object == club));
-    assert!(!(eadgyth(&w).inventory.iter()).any(|s| s.object == club));
+    assert!(!(hereswith(&w).inventory.iter()).any(|s| s.object == club));
     // A two-handed sword takes both hands, and the long sword falls.
     let sword = object(&w, "long_sword");
     w.apply(&Action::Give {
@@ -289,7 +289,7 @@ fn what_fits_nothing_is_refused_with_no_time() {
     });
     assert!(!out.took_turn);
     assert_eq!(w.time(), start);
-    assert!(heard(&w, "Eadgyth has no use for that."));
+    assert!(heard(&w, "Hereswith has no use for that."));
     assert!(fits_escort(&w.content, &w.state.player().inventory[0]));
     assert!(!fits_escort(&w.content, &w.state.player().inventory[apple]));
 }
@@ -314,18 +314,21 @@ fn give_before_she_follows_is_not_listed() {
 fn her_death_fails_the_quest_and_locks_nothing_else() {
     let mut w = world();
     run(&mut w, FOUND);
-    let id = eadgyth(&w).id;
+    let id = hereswith(&w).id;
     let player = w.player_id();
     assert!(w.hurt(id, 10_000, Harm::Actor(player), &mut Vec::new()));
     assert_eq!(stage(&w), Some(Stage::Failed));
     let log = crate::test_support::quest_log(&w);
     assert!(!log[0].active);
     assert!(log[0].failed);
-    assert_eq!(log[0].status, "Failed: Eadgyth is dead.");
+    assert_eq!(log[0].status, "Failed: Hereswith is dead.");
     // Her death before she follows fails it too.
     let mut w = world();
-    run(&mut w, "ask:S:quest-eadgyth_home move:E*3 move:SE descend");
-    let id = eadgyth(&w).id;
+    run(
+        &mut w,
+        "ask:S:quest-hereswith_home move:E*3 move:SE descend",
+    );
+    let id = hereswith(&w).id;
     assert!(w.hurt(id, 10_000, Harm::Actor(player), &mut Vec::new()));
     assert_eq!(stage(&w), Some(Stage::Failed));
 }
@@ -336,10 +339,10 @@ fn the_load_checks() {
         let quest = QUEST.replace(from, to);
         Content::load(&files(&quest)).expect_err(to).to_string()
     };
-    assert!(bad("escort = \"eadgyth\"\n", "").contains("needs `escort`"));
+    assert!(bad("escort = \"hereswith\"\n", "").contains("needs `escort`"));
     assert!(bad("joins = ", "accept = ").contains("needs `joins`"));
     assert!(bad("target = \"hamlet\"", "target = \"nowhere\"").contains("unknown level"));
-    assert!(bad("escort = \"eadgyth\"", "escort = \"villager_x\"").contains("no one who talks"));
+    assert!(bad("escort = \"hereswith\"", "escort = \"villager_x\"").contains("no one who talks"));
     assert!(bad("type = \"escort\"", "type = \"reach\"").contains("no `escort`"));
 }
 
@@ -355,7 +358,7 @@ fn a_save_and_a_replay() {
             // Following, on the way: saved and loaded as she is.
             let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
             assert_eq!(loaded.state_hash(), w.state_hash());
-            assert_eq!(eadgyth(&loaded).escorting(), Some("eadgyth_home"));
+            assert_eq!(hereswith(&loaded).escorting(), Some("hereswith_home"));
         }
     }
     assert_eq!(stage(&w), Some(Stage::Done));

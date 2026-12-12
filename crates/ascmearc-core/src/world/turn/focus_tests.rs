@@ -9,7 +9,7 @@ use crate::test_support::chunked_run;
 use crate::world::{ActorId, World};
 
 /// A rat at `p` on the current level.
-fn rat_at(w: &mut World, p: Pos) -> ActorId {
+pub(crate) fn rat_at(w: &mut World, p: Pos) -> ActorId {
     let spawn = CreatureSpawn {
         creature: w.content().creature_id("rat").expect("a rat"),
         faction: None,
@@ -28,7 +28,7 @@ fn rat_at(w: &mut World, p: Pos) -> ActorId {
 }
 
 /// The fixture's level with its anchor at `anchor`: focus is the 3 × 3 around it.
-fn anchor_at(w: &mut World, anchor: Chunk) {
+pub(crate) fn anchor_at(w: &mut World, anchor: Chunk) {
     w.state.current_mut().anchor = Some(anchor);
 }
 
@@ -121,7 +121,8 @@ fn a_look_round_reads_the_focus_chunks_within_reach_and_everyone_in_focus_there(
     let far = rat_at(&mut w, Pos::new(2 * CHUNK + 60, 60));
     anchor_at(&mut w, Chunk::new(1, 0));
     let ids = w.state.in_focus_near("world:0", from, reach);
-    assert_eq!((ids.contains(&near), ids.contains(&far)), (true, false));
+    let read = |id| w.state.actors.of_near(&ids).any(|a| a.id == id);
+    assert_eq!((read(near), read(far)), (true, false));
 }
 
 /// Who is in focus on the fixture's level, if it is the kept set (`WorldState::keep_focus`).
@@ -166,4 +167,66 @@ fn a_focus_moved_since_it_was_kept_is_read_afresh() {
     anchor_at(&mut w, Chunk::new(1, 0));
     assert_eq!(kept(&w), None);
     assert!(w.state.in_focus("world:0").contains(&far));
+}
+
+/// Who is loaded on the fixture's level, if it is the kept set (`WorldState::keep_focus`).
+fn kept_loaded(w: &World) -> Option<Vec<ActorId>> {
+    match w.state.loaded("world:0") {
+        std::borrow::Cow::Borrowed(ids) => Some(ids.iter().copied().collect()),
+        std::borrow::Cow::Owned(_) => None,
+    }
+}
+
+/// The ids on the fixture's level whose cell is in a loaded chunk, from the actors themselves.
+fn loaded_scanned(w: &World) -> Vec<ActorId> {
+    let level = w.state.levels.get("world:0").expect("the level");
+    (w.state.actors.values())
+        .filter(|a| a.level == "world:0" && level.terrain.is_loaded(Chunk::of(a.pos)))
+        .map(|a| a.id)
+        .collect()
+}
+
+/// Who is loaded, kept as a turn begins, is the one set every reader borrows, never built per
+/// reader (#3382), and it follows each actor that steps out of a loaded chunk or back, leaves
+/// the run, or comes into it.
+#[test]
+fn loaded_kept_is_borrowed_and_follows_each_move_in_and_out() {
+    let loaded = [Chunk::new(0, 0), Chunk::new(1, 0)];
+    let mut w = chunked_run(&loaded, Pos::new(10, 10));
+    anchor_at(&mut w, Chunk::new(0, 0));
+    w.state.keep_focus("world:0");
+    let (inside, outside) = (Pos::new(2 * CHUNK - 1, 60), Pos::new(2 * CHUNK, 60));
+    let rat = rat_at(&mut w, inside);
+    assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
+    assert!(loaded_scanned(&w).contains(&rat));
+    w.state.actors.set_pos(rat, outside);
+    assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
+    assert!(!loaded_scanned(&w).contains(&rat));
+    w.state.actors.set_pos(rat, inside);
+    assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
+    let gone = w.state.actors.remove(&rat).expect("the rat");
+    assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
+    w.state.actors.insert(rat, gone);
+    assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
+    assert!(loaded_scanned(&w).contains(&rat));
+    w.state.actors.retain(|id, _| *id != rat);
+    assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
+    assert!(w.state.actors.indexed());
+}
+
+/// A chunk stored or loaded since who is loaded was kept is never read from the kept set: its
+/// readers get the ids of the chunks loaded now, and the next turn's keeping borrows again.
+#[test]
+fn a_chunk_stored_since_loaded_was_kept_is_read_afresh() {
+    let loaded = [Chunk::new(0, 0), Chunk::new(1, 0)];
+    let mut w = chunked_run(&loaded, Pos::new(10, 10));
+    anchor_at(&mut w, Chunk::new(0, 0));
+    let east = rat_at(&mut w, Pos::new(CHUNK + 5, 60));
+    w.state.keep_focus("world:0");
+    assert!(kept_loaded(&w).expect("kept").contains(&east));
+    w.state.current_mut().unload_chunk(Chunk::new(1, 0));
+    assert_eq!(kept_loaded(&w), None);
+    assert!(!w.state.loaded("world:0").contains(&east));
+    w.state.keep_focus("world:0");
+    assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
 }

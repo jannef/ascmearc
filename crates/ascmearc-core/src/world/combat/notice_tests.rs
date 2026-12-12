@@ -223,7 +223,7 @@ fn shadow_wise_adds_to_hide_and_a_creatures_hide_is_its_skill() {
     score(&mut w, k, Stat::Willpower, AVERAGE - 1);
     put(&mut w, player, 11);
     assert_eq!(rules(&w).base + passive(&mut w, k, player), 15);
-    w.player_mut().rare_mut().talents.take("shadow_wise", None);
+    w.player_takes("shadow_wise", None);
     let needed = rules(&w).base + passive(&mut w, k, player);
     assert_eq!(needed, 17);
     assert_eq!(check::ways(-1, needed), 28);
@@ -326,7 +326,7 @@ fn inner_light_is_a_faint_beacon() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 8);
-    w.player_mut().rare_mut().talents.take("inner_light", None);
+    w.player_takes("inner_light", None);
     assert_eq!(passive(&mut w, k, player), -1);
 }
 
@@ -541,7 +541,7 @@ fn unnoticed_it_is_unaware_and_stalkers_eye_says_so() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 9);
-    w.player_mut().rare_mut().talents.take("stalkers_eye", None);
+    w.player_takes("stalkers_eye", None);
     w.apply(&Action::SetVision("darkvision".to_string()));
     put(&mut w, player, 9);
     w.state.actors.get_mut(&k).expect("kobold").noticed.clear();

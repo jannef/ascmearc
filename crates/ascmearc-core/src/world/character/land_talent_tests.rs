@@ -67,7 +67,7 @@ fn world(scenario: &str) -> World {
 /// again.
 fn give(world: &mut World, id: &str) {
     assert!(CONTENT.talents().id(id).is_some(), "{id}");
-    world.player_mut().rare_mut().talents.take(id, None);
+    world.player_takes(id, None);
     world.perceive(&mut Vec::new());
 }
 

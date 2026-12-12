@@ -60,7 +60,9 @@ fn world_of(files: &ContentFiles, scenario: &str) -> World {
     let mut w = World::new(content.clone(), scenario, Some(7)).expect("world");
     for id in ["zz_call_imp", "zz_call_rat"] {
         let spell = content.spell_id(id).expect("a fixture spell");
-        w.player_mut().spells.insert(spell, 1);
+        w.player_mut()
+            .spells
+            .insert(spell, crate::skills::Trained::at(10));
     }
     w.player_mut().mana = 300;
     w

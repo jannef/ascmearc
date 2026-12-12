@@ -38,7 +38,11 @@ fn world_with(content: Arc<Content>) -> World {
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content.clone(), state).expect("restores");
     // Nor the race's grant (a human's Versatile, world/character/racial_tests.rs) until a restore.
-    w.player_mut().rare_mut().talents.regrant(&content, &[]);
+    let slotted = w.state.player().slotted(&content);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .regrant(&content, slotted, &[]);
     w
 }
 
@@ -232,10 +236,7 @@ fn take_every_offer(w: &mut World) {
         for (id, choices) in offers {
             let name = content.talents().get(id).id.clone();
             for choice in choices {
-                w.player_mut()
-                    .rare_mut()
-                    .talents
-                    .take(&name, choice.as_deref());
+                w.player_takes(&name, choice.as_deref());
             }
         }
     }
@@ -376,7 +377,7 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
     ];
     for (id, moves) in rows {
         let mut w = world();
-        w.player_mut().rare_mut().talents.take(id, None);
+        w.player_takes(id, None);
         let held = stats(&w);
         let moved: Vec<i32> = (0..4).map(|i| held[i] - base[i]).collect();
         assert_eq!(moved, moves, "{id}");
@@ -391,7 +392,7 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
         "tracker",
         "heavy_footed",
     ] {
-        w.player_mut().rare_mut().talents.take(id, None);
+        w.player_takes(id, None);
     }
     assert_eq!(stats(&w), [base[0] + 2, base[1], base[2] + 4, base[3] + 4]);
     // Stealth and Spot make Hide, Quiet, and Notice; a talent adds to the skill's.
@@ -433,10 +434,7 @@ fn the_renamed_talents_load_and_the_old_ids_do_not() {
     }
     // Predator's senses (Blood-nosed renamed): the scent of blood and +2 Listen.
     let mut w = world();
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("predators_senses", None);
+    w.player_takes("predators_senses", None);
     let mods = player(&w).talent_mods(&BUILTIN);
     let bleeding = BUILTIN.status_id("bleeding").expect("bleeding");
     assert_eq!(mods.senses.scent, [(bleeding, 8)]);

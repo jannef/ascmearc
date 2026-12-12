@@ -171,7 +171,7 @@ fn good_player_on_the_banes_share(pious: bool) -> bool {
     let mut w = world_with("neutral", false, Some(EVEN));
     w.player_mut().rare_mut().alignment = Some(Score::new(500));
     if pious {
-        w.player_mut().rare_mut().talents.take("pious", None);
+        w.player_takes("pious", None);
     }
     let table = table(&w);
     let (first_bane, _) = bands(table.kinds)[OutcomeKind::Bane as usize].expect("banes");
@@ -473,7 +473,7 @@ fn banes_take_coins_the_lantern_and_the_most_precious_thing() {
 fn a_tithe_never_takes_a_quests_object() {
     let mut w = world("neutral", false);
     let content = w.content.clone();
-    let quest = (w.quest_objects().into_iter())
+    let quest = (w.quest_objects().iter().copied())
         .find(|&o| crate::object::Stack::new(o, 1).value(&content) > 0)
         .expect("a quest object of some worth");
     let gold = content.object_id("gold_coin").expect("gold");

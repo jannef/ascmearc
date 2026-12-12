@@ -240,7 +240,7 @@ fn the_blink_spell_is_refused_with_nothing_spent() {
     let mut w = barred();
     let blink = w.content().spell_id("blink").expect("blink");
     let me = w.player_mut();
-    me.spells.insert(blink, 1);
+    me.spells.insert(blink, crate::skills::Trained::at(10));
     (me.mana_base, me.mana) = (400, 400);
     let (here, time) = (w.player_pos(), w.state.time);
     w.apply(&Action::Cast("blink".into(), None));

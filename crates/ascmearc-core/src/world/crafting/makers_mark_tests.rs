@@ -68,7 +68,7 @@ fn world(marks: bool) -> World {
         *skills = all.into_iter().collect();
     }
     if marks {
-        w.player_mut().rare_mut().talents.take("makers_mark", None);
+        w.player_takes("makers_mark", None);
     }
     w
 }

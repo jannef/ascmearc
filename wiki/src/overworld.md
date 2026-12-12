@@ -103,7 +103,7 @@ cell:
 - Areas side by side fit together. The woods, crags, and pools of all the areas are cut from one
   big map, so a tree line or a line of crags that reaches the edge of one area carries on into the
   next. Near a border between two lands the woods thin out or thicken halfway, and a riverbank or
-  lake shore runs on from one area into the next at the same width. The very edge of an area never
+  lake shore runs on from one area into the next as one body of water, around corners too. The very edge of an area never
   changes once the world is made.
 - Roads and paths meet across the edge. A road that leaves one area by its east side enters the
   next area's west side at the same place. Every side that borders another walkable cell has a
@@ -300,7 +300,12 @@ is like the land next to it, and you leave it by any edge, as you leave a
   fields to it. With no road, a track runs from the yard to the nearest way out of the area.
 - **The land round the farm is grazed**: for 8 cells all round, no bushes or tall grass grow.
 
-The Ascmearc has four steadings ([The places](ascmearc.md#the-places)). Nobody lives at them yet.
+- **A farm with people** has them at home when you arrive: in the house, the yard, the barn, the
+  garden, or the orchard, each where they belong. They stay at the farm and are friendly. You can
+  [chat](npcs.md#chatting) with them and ask them about their farm and the country round it.
+
+The Ascmearc has four steadings, and a household lives at each
+([The steadings](ascmearc.md#the-steadings)).
 
 ## Leaving an area
 

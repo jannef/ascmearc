@@ -47,7 +47,9 @@ fn content(only: &str) -> Arc<Content> {
 fn opened(gate: &str) -> (World, ActorId, ActorId) {
     let mut w = world_with(content(gate), "wizard");
     let spark = w.content.spell_id("spark").expect("spark");
-    w.player_mut().spells.insert(spark, 1);
+    w.player_mut()
+        .spells
+        .insert(spark, crate::skills::Trained::at(10));
     w.player_mut().hp_base = 100_000;
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max;

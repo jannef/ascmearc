@@ -79,7 +79,7 @@ fn the_hint_is_said_on_every_arrival_until_the_room_is_entered() {
         w.apply(&action);
     }
     assert!(
-        w.state.current().rooms[0].entered,
+        w.state.current().rooms()[0].entered,
         "{:?}",
         w.state.player().pos
     );
@@ -161,7 +161,7 @@ fn the_greater_treasury_never_pervades_and_is_breached_where_set() {
     let effects = w.content().room_effects();
     let great = effects.get(effects.id("great_treasury").expect("greater"));
     assert!(!great.can_pervade(), "never a whole level");
-    assert_eq!(w.state.current().rooms[0].breach, Some(BREACH));
+    assert_eq!(w.state.current().rooms()[0].breach, Some(BREACH));
 }
 
 #[test]
@@ -277,7 +277,7 @@ fn a_broken_breach_is_no_hollow_wall() {
 fn through_the_breach_the_player_enters_the_room() {
     let mut w = dug();
     run(&mut w, "move:E move:E");
-    assert!(w.state.current().rooms[0].entered);
+    assert!(w.state.current().rooms()[0].entered);
 }
 
 #[test]

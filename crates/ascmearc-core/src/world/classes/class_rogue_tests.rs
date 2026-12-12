@@ -250,7 +250,7 @@ fn a_ranger_who_has_killed_many_of_one_kind_gets_no_bonus_against_it() {
     reach(&mut w, 60);
     // The picks of sixty levels swear the ranger against every kind, vermin too: let go of
     // those, to see the kill count's alone.
-    w.player_mut().rare_mut().talents.forget("sworn_foe");
+    w.player_forgets("sworn_foe");
     for _ in 0..20 {
         w.tally_kill(content.creature_id("rat").expect("rat"), "hub");
     }
@@ -523,13 +523,7 @@ fn fast_healer_hastens_resting_by_its_percent() {
     // Measured against a twin without it (the level's own pick may move the pace too).
     let mut twin = b.state().clone();
     let player = twin.player;
-    (twin
-        .actors
-        .get_mut(&player)
-        .expect("player")
-        .rare_mut()
-        .talents)
-        .forget("fast_healer");
+    (twin.actors.get_mut(&player).expect("player")).forget_talent(&content, "fast_healer");
     let before = (twin.actors[&player].talent_mods(&content))
         .vigour
         .resting_percent;
@@ -656,8 +650,8 @@ fn a_restored_bard_past_50_is_given_both_and_a_skill_added_later_is_taken_up() {
     let mut state = b.state().clone();
     let player = state.player;
     let me = state.actors.get_mut(&player).expect("player");
-    me.rare_mut().talents.forget("jack_of_all_trades");
-    me.rare_mut().talents.forget("master_of_none");
+    me.forget_talent(b.content(), "jack_of_all_trades");
+    me.forget_talent(b.content(), "master_of_none");
     let skills = me.skills.clone();
     let restored = World::from_state(content.clone(), state).expect("restored");
     // Both talents, the first's skills taken up on the way (no news on a restore).
@@ -722,7 +716,7 @@ fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
     w.player_mut().weapon_skills.raise(daggers, 80);
     reach(&mut w, 59);
     if !w.state.player().rare().talents.has("ambusher") {
-        w.player_mut().rare_mut().talents.take("ambusher", None);
+        w.player_takes("ambusher", None);
     }
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 6);
     reach(&mut w, 60);

@@ -10,7 +10,9 @@ use crate::world::*;
 fn hall() -> World {
     let mut w = start(Arc::new(Content::load(&files()).expect("content")), 7);
     for spell in ["flay", "bind", "renewal", "unbinding", "barkskin"] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     // Mana enough for every cast here: a human's own is less than a wizard's was before
     // #2807 took the class's away.

@@ -40,8 +40,8 @@ stash), so no reader sees them and they give nothing; as the own body comes back
 they were, letters and slots unchanged, and a stack gained in the form is joined after them
 (`object::add_to_inventory`); then, for the player, `World::shed_unfitting` once for the own body (a gift given in
 the form settles: docs/dev/equipment.md "Barred and opened slots"; a change of species to a
-beast's type in the form drops all that is worn). `reshape` drops the kept talent
-sum, whose key holds whether the body has slots (`Talents::mods_cached`): in a body that is not
+beast's type in the form drops all that is worn). `reshape` sums the talents again
+for the new body (`Actor::resum_talents`; docs/dev/progression.md "The stored sum"): in a body that is not
 `sapient` a talent's `needs_slots` effects lie dormant (docs/dev/profane-gifts.md "The body").
 A form's natural attacks carry the talents' `unarmed_on_hit` after their own `on_hit`
 (`Actor::melee`: a Venom-toothed bear's bite). Mana is kept within the new maximum. Death in a

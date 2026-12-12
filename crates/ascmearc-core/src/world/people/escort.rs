@@ -190,9 +190,9 @@ impl World {
         };
         let def = self.content.quest(q);
         let name = def.name_arg();
-        if let Some(record) = self.state.quests.records.get_mut(&def.id) {
+        self.state.quests.edit(&self.content, &def.id, |record| {
             record.stage = Stage::Failed;
-        }
+        });
         vec![Msg::new(msg::people::QUEST_FAILED).role("quest", name)]
     }
 

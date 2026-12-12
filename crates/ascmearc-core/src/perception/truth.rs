@@ -1070,7 +1070,7 @@ impl<'a> PerceptionView<'a> {
 
     /// The grimoires the player could learn from now, in pack
     /// order: those that teach a spell they do not know, and those of a spell they know below
-    /// its last rank ("Ranks": a reading would deepen it), each with its chance in words; none
+    /// the top value (a reading would deepen it), each with its chance in words; none
     /// for a character not trained in Decipher script. What the read list tells of a grimoire.
     pub fn studies(&self) -> Vec<OwnStudy> {
         let Some(rules) = self.content.study_rules() else {
@@ -1083,17 +1083,23 @@ impl<'a> PerceptionView<'a> {
                 Some(OwnStudy {
                     item,
                     spell,
-                    rank: odds.rank,
+                    deepens: odds.deepens,
                     chance: rules.words(odds.ways()),
                 })
             })
             .collect()
     }
 
-    /// The rank the player knows `spell` at (they know their own
-    /// spells), 1 to `MAX_SPELL_RANK`; `None` for a spell they do not know.
-    pub fn own_spell_rank(&self, spell: crate::content::SpellId) -> Option<u8> {
-        self.player.spell_rank(self.content, spell)
+    /// How well the player knows `spell` (they know their own spells): its value and
+    /// marks; `None` for a spell they do not know.
+    pub fn own_spell(&self, spell: crate::content::SpellId) -> Option<skills::Trained> {
+        self.player.spell_value(self.content, spell)
+    }
+
+    /// How practised the player's spell `spell` is, as [`PerceptionView::own_skills`] tells a
+    /// skill's: its marks' step on the ladder in quarters; `None` for a spell they do not know.
+    pub fn own_spell_progress(&self, spell: crate::content::SpellId) -> Option<u8> {
+        (self.own_spell(spell)).map(|t| skills::progress(t, self.content.ladder()))
     }
 
     /// The spells the player could write a scroll of (Scribe), in menu
@@ -1375,6 +1381,19 @@ impl<'a> PerceptionView<'a> {
                 own.get(skill),
             )
         })
+    }
+
+    /// What a level-up roll on the player's spell `spell` would be (#3359), as
+    /// [`Self::skill_roll`] says a skill's; `None` for a spell they do not know.
+    pub fn spell_roll(&self, spell: crate::content::SpellId) -> Option<SkillRoll> {
+        let trained = self.own_spell(spell)?;
+        Some(world::skill_roll(
+            self.content,
+            self.character,
+            (&[], &[], None),
+            world::SkillRef::Spell(spell),
+            trained,
+        ))
     }
 
     /// Whether the player's own bursts spare them (Scroll savant), so a
@@ -1826,7 +1845,7 @@ impl<'a> PerceptionView<'a> {
                 continue;
             }
             // A quest's object is kept, never sold (`untakeable.rs`).
-            if crate::world::untakeable_in(self.content, self.quests, &own) {
+            if crate::world::untakeable_in(self.quests, &own) {
                 continue;
             }
             if let Some(offer) = view.offer(&own) {

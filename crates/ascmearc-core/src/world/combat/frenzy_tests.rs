@@ -148,7 +148,7 @@ fn the_frenzy_hits_harder_and_more_often_and_guards_worse_than_the_aggressive() 
     assert_eq!(damage_b - damage_a, frenzy.damage - aggressive.damage);
     assert_eq!(dv_b - dv_a, frenzy.dodge - aggressive.dodge);
     // Wild guard halves the frenzy's Dodge penalty.
-    w.player_mut().rare_mut().talents.take("wild_guard", None);
+    w.player_takes("wild_guard", None);
     let (_, _, dv_wild) = measure(&mut w, Frenzy);
     assert_eq!(dv_wild - dv_b, -frenzy.dodge - (-frenzy.dodge) / 2);
 }

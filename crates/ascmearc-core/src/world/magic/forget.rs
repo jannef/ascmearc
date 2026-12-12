@@ -1,9 +1,9 @@
-//! A miscast's rank loss and forgetting (the miscasts design
-//! §5.1, #1289): what the `rank_loss` and `forget` kinds of `data/miscasts/` do to the caster.
+//! A miscast's lost value and forgetting (the miscasts design
+//! §5.1, #1289): what the `value_loss` and `forget` kinds of `data/miscasts/` do to the caster.
 //!
-//! - **Rank loss**: the spell cast is known `ranks` ranks lower, never below 1
-//!   ([`Actor::set_spell_rank`]); a spell at rank 1 (a class's never deepened among them) loses
-//!   nothing more. The grimoire's deepening (`learn.rs`) wins the ranks back.
+//! - **Value loss**: the spell cast's value falls by `points`, never below 10, its marks kept
+//!   (`spell_value.rs`); a spell at value 10 (a class's never trained among them) loses nothing
+//!   more. Training wins the value back (a deepening, casting's marks and rolls).
 //! - **Forgetting**: the spell cast is forgotten ([`Actor::forget_spell`]), a class's spell as
 //!   much as a learned one; `spells = N` forgets `N − 1` more known spells, each drawn at random
 //!   among those left in menu order ([`Actor::known_spells`]); `all` forgets every spell known.
@@ -16,6 +16,7 @@
 //!
 //! Determinism: one gameplay draw for each further spell forgotten, none otherwise.
 
+use super::spell_value::LEARNED;
 use crate::content::SpellId;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -23,16 +24,20 @@ use crate::rng::draw;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// `caster` knows `spell` `ranks` ranks lower, never below 1 (module docs).
-    pub(super) fn miscast_rank_loss(&mut self, caster: ActorId, spell: SpellId, ranks: u8) {
+    /// `caster`'s value in `spell` falls by `points`, never below 10 (module docs).
+    pub(super) fn miscast_value_loss(&mut self, caster: ActorId, spell: SpellId, points: u8) {
         let content = self.content.clone();
         let Some(me) = self.state.actors.get_mut(&caster) else {
             return;
         };
-        let Some(rank) = me.spell_rank(&content, spell).filter(|&r| r > 1) else {
+        let Some(known) = me
+            .spell_value(&content, spell)
+            .filter(|t| t.value > LEARNED)
+        else {
             return;
         };
-        me.set_spell_rank(spell, rank.saturating_sub(ranks).max(1));
+        let value = known.value.saturating_sub(points).max(LEARNED);
+        me.set_spell(spell, crate::skills::Trained { value, ..known });
         if caster == self.state.player {
             match content.spell_of(spell) {
                 Some(def) => self.say(

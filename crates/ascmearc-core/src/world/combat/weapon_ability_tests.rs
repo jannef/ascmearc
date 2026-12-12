@@ -659,10 +659,7 @@ fn brace_of_steel_staggers_a_braced_foe() {
     let (player, brute) = (w.player_id(), at(&w, 4, 1));
     give(&mut w, player, "spear");
     values(&mut w, player, &[("spears", 50)]);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("brace_of_steel", None);
+    w.player_takes("brace_of_steel", None);
     let mut staggered = false;
     for _ in 0..4 {
         let outcome = w.apply(&Action::Wait);
@@ -797,10 +794,7 @@ fn early_mastery_teaches_a_rank_sooner() {
     let knows =
         |w: &World| (w.state.player().weapon_abilities(&content).iter()).any(|(_, a)| *a == deep);
     assert!(!knows(&w));
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("early_mastery", None);
+    w.player_takes("early_mastery", None);
     assert!(knows(&w));
 }
 

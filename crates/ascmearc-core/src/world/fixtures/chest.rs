@@ -207,7 +207,7 @@ impl World {
         };
         // What no harm reaches is never destroyed (`item_damage.rs`: a unique, of Proof, a
         // quest's, so the victory stays reachable, #2674; and adamantium, as ruin spares it).
-        let quest = self.quest_objects();
+        let quest = self.quest_objects().clone();
         let unharmed = |s: &Stack| protected(&content, &quest, s) || proof(&content, s);
         let percent = percent.clamp(0, 100) as u32;
         let mut rng = draw!(self, "chest/destroyed/{},{}", p.x, p.y);

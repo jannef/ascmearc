@@ -51,8 +51,8 @@ skeleton." Grave feast is not a healing spell: it drains a corpse, so this does 
   [Cause wounds](magic.md#the-spells) must: your roll against its [Defence](combat.md#defence). A
   [critical](combat.md#criticals) rolls the harm again. It works on an undead that is not hurt.
 - **Benison** sears every undead within it, yours or not, and heals the living allies there.
-- The harm is the heal's whole roll, grown by your [scores](spellcasting.md#how-a-spell-grows) and the spell's
-  rank. It is fire, so creatures that resist fire take less, and it may leave one
+- The harm is the heal's whole roll, grown by your [scores](spellcasting.md#how-a-spell-grows) and your
+  [value](learning-spells.md#how-well-you-know-a-spell) in the spell. It is fire, so creatures that resist fire take less, and it may leave one
   [burning](status-effects.md#burning).
 - Scrolls and wands of these spells do the same.
 - The living are healed as before, friend or foe.
