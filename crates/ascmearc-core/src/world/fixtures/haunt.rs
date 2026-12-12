@@ -85,7 +85,7 @@ impl World {
         let came = travel::make_creature(&mut self.state, &content, &id, &spawn);
         // It comes for the sleeper: it goes to where the player lies, as to one it lost sight of.
         if let Some(actor) = self.state.actors.get_mut(&came) {
-            actor.rare_mut().mind.last_seen = Some(player);
+            actor.mind.last_seen = Some(player);
         }
         // A newcomer: a rest looks up at once.
         self.spawned += 1;

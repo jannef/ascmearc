@@ -176,8 +176,8 @@ impl World {
             actor.rare_mut().faction_override = faction;
         }
         actor.stance = CombatStance::Neutral;
-        actor.rare_mut().mind = Default::default();
-        actor.rare_mut().mind.post = Some(actor.pos);
+        actor.mind = Default::default();
+        actor.mind.post = Some(actor.pos);
     }
 
     /// `actor` died: an active escort quest whose escort it was fails. The lines to say.

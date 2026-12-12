@@ -360,7 +360,6 @@ fn a_stunned_foe_is_sneak_attacked_though_it_sees_you() {
         .actors
         .get_mut(&goblin)
         .expect("goblin")
-        .rare_mut()
         .mind
         .last_seen = Some(Pos::new(1, 1));
     assert!(!w.sneaking(player, goblin, false));

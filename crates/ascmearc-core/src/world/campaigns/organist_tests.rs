@@ -197,7 +197,6 @@ fn the_organ_stops_when_the_organist_leaves_his_post_or_his_routine() {
         .actors
         .get_mut(&id)
         .expect("organist")
-        .rare_mut()
         .mind
         .noise = Some(INSIDE);
     world.perceive(&mut Vec::new());

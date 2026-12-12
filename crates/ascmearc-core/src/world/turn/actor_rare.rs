@@ -2,15 +2,15 @@
 //! block behind a pointer, [`Actor::rare`]'s, which is `None` while every one of them is empty.
 //!
 //! Most creatures never fight beside the player, change form, carry a disease, hold a talent, or
-//! lose sight of a foe, and each of those fields cost every actor its bytes inline. A creature
+//! keep a counter of a unique's, and each of those fields cost every actor its bytes inline. A creature
 //! with none of them holds one null pointer instead (`docs/dev/creatures.md`). Reads go through
 //! [`Actor::rare`] (the empty block while there is none: no allocation, no pointer followed);
 //! writes go through [`Actor::rare_mut`], which makes the block on the first write and drops it
 //! again once the write leaves every field empty. So no actor ever holds an empty block: equality
 //! and memory see only the fields. Saves are unchanged: an actor saves every field, inline or
-//! rare, by name in the order it always did (`world/turn/actor_save.rs`).
+//! rare, in the order it always did (`world/turn/actor_save.rs`).
 
-use super::actor::{Actor, Mind};
+use super::actor::Actor;
 use crate::alignment::{Alignment, Score};
 use crate::content::{FactionId, FaithId};
 use crate::disease::Diseases;
@@ -34,9 +34,6 @@ pub struct Rare {
     /// Its own self under a form (`world/health/form.rs`): its true type, the form status, and
     /// what the form adds to its scores. `None` in its own body.
     pub underneath: Option<Underneath>,
-    /// What a creature has in mind (`world/creatures/ai.rs`): empty while it goes about its
-    /// routine.
-    pub mind: Mind,
     /// The alternative resources it holds ([`crate::resource`]): pools
     /// beside hit points and mana that something granted it (Rage, Inspiration), in resource order.
     /// None for most actors (creatures get none); changed only through `World::grant_resource`,
@@ -136,13 +133,6 @@ pub struct Rare {
 /// of an actor without a block checks nothing else.
 static EMPTY: Rare = Rare {
     underneath: None,
-    mind: Mind {
-        last_seen: None,
-        noise: None,
-        post: None,
-        glimpsed: None,
-        heard_roar: false,
-    },
     resources: Pools::none(),
     stat_marks: PerStat::splat(0),
     diseases: Diseases::none(),
@@ -269,7 +259,7 @@ impl Actor {
 #[cfg(test)]
 mod tests {
     use crate::test_support;
-    use crate::world::{Mind, World};
+    use crate::world::World;
 
     /// The block an actor without one reads is the default block.
     #[test]
@@ -299,12 +289,12 @@ mod tests {
     fn a_block_lives_while_a_field_is_set() {
         let mut w = test_support::world("showcase");
         let id = creature(&w);
+        let at = w.state.time;
         let actor = w.state.actors.get_mut(&id).expect("the creature");
-        let at = actor.pos;
-        actor.rare_mut().mind.post = Some(at);
+        actor.rare_mut().risen = Some(at);
         assert!(actor.has_rare());
-        assert_eq!(actor.rare().mind.post, Some(at));
-        actor.rare_mut().mind = Mind::default();
+        assert_eq!(actor.rare().risen, Some(at));
+        actor.rare_mut().risen = None;
         assert!(!actor.has_rare());
     }
 
@@ -316,7 +306,7 @@ mod tests {
         let id = creature(&w);
         let actor = w.state.actors.get_mut(&id).expect("the creature");
         actor.rare_mut().summoner = None;
-        assert!(actor.rare_mut().mind.is_empty());
+        assert!(actor.rare_mut().risen.is_none());
         assert!(!actor.has_rare());
     }
 }

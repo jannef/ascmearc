@@ -456,10 +456,7 @@ fn a_melee_creature_closes_in_and_attacks() {
     assert!(blow(&last_message(&w), "The giant rat", "you"));
     assert_eq!(pos(&w, rat), Pos::new(2, 1));
     // It remembers where it left its routine.
-    assert_eq!(
-        w.state().actors[&rat].rare().mind.post,
-        Some(Pos::new(7, 1))
-    );
+    assert_eq!(w.state().actors[&rat].mind.post, Some(Pos::new(7, 1)));
 }
 
 #[test]
@@ -689,6 +686,13 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             }),
             energy: 0,
             heard: Vec::new(),
+            mind: Mind {
+                last_seen: Some(Pos::new(7, 2)),
+                noise: None,
+                post: Some(Pos::new(1, 1)),
+                glimpsed: None,
+                heard_roar: false,
+            },
             noticed: Default::default(),
             waited: false,
             inventory: Vec::new(),
@@ -709,13 +713,6 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             frozen_at: None,
             rare: crate::world::Rare {
                 underneath: None,
-                mind: Mind {
-                    last_seen: Some(Pos::new(7, 2)),
-                    noise: None,
-                    post: Some(Pos::new(1, 1)),
-                    glimpsed: None,
-                    heard_roar: false,
-                },
                 resources: Default::default(),
                 diseases: Default::default(),
                 damage: Default::default(),
@@ -765,7 +762,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             Pos::new(1, 1)
         ]
     );
-    assert!(w.state().actors[&rat].rare().mind.is_calm());
+    assert!(w.state().actors[&rat].mind.is_calm());
 }
 
 #[test]
@@ -832,13 +829,10 @@ fn creatures_with_enemies_go_to_look_where_they_heard_something_unseen() {
         listening_world("#########\n#.......#\n#.r.#.@.#\n#.d.#...#\n#.......#\n#########\n");
     let (rat, deer) = (ActorId(1), ActorId(2));
     w.apply(&Action::Wait);
-    assert!(
-        w.state().actors[&rat].rare().mind.is_calm(),
-        "a wait is silent"
-    );
+    assert!(w.state().actors[&rat].mind.is_calm(), "a wait is silent");
     // A step behind the pillar is heard; the rat goes to look, the deer (wildlife) does not care.
     w.apply(&Action::Move(Dir::S));
-    let mind = w.state().actors[&rat].rare().mind;
+    let mind = w.state().actors[&rat].mind;
     assert_eq!(mind.noise, Some(Pos::new(6, 3)));
     assert_eq!(mind.post, Some(Pos::new(2, 2)));
     assert_ne!(pos(&w, rat), Pos::new(2, 2), "it set off");
@@ -849,7 +843,7 @@ fn creatures_with_enemies_go_to_look_where_they_heard_something_unseen() {
     }
     assert!(attacked, "it found the player");
     assert_eq!(pos(&w, deer), Pos::new(2, 3));
-    assert!(w.state().actors[&deer].rare().mind.is_calm());
+    assert!(w.state().actors[&deer].mind.is_calm());
 }
 
 #[test]
@@ -1006,13 +1000,10 @@ fn creatures_see_by_light_and_search_where_they_last_saw_you() {
     // In the dark the rat does not see the player and keeps to its patrol.
     run(&mut w, "wait*2");
     assert_eq!(pos(&w, rat), Pos::new(1, 2));
-    assert!(w.state().actors[&rat].rare().mind.is_calm());
+    assert!(w.state().actors[&rat].mind.is_calm());
     // Lit, the player is seen nine cells away: it comes.
     w.apply(&Action::UseTool);
-    assert_eq!(
-        w.state().actors[&rat].rare().mind.last_seen,
-        Some(Pos::new(10, 2))
-    );
+    assert_eq!(w.state().actors[&rat].mind.last_seen, Some(Pos::new(10, 2)));
     assert_eq!(pos(&w, rat), Pos::new(2, 2));
     // Doused, and a step aside in the dark: it heads for where it saw the player, does not see
     // them there, and goes back.

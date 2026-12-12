@@ -186,7 +186,7 @@ fn an_echoing_hall_carries_steps_farther() {
         w.apply(&Action::Move(Dir::E));
         let rat = (w.state.actors.values()).find(|a| a.kind == ActorKind::Creature);
         // The rat acted after the step and spent what it heard; it went to look if it heard.
-        rat.is_some_and(|r| r.rare().mind.noise.is_some() || r.pos != Pos::new(4, 3))
+        rat.is_some_and(|r| r.mind.noise.is_some() || r.pos != Pos::new(4, 3))
     };
     assert!(!heard(""), "plain steps are not heard 11 cells away");
     assert!(!heard("hushed"));

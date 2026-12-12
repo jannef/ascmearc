@@ -192,7 +192,7 @@ fn a_chosen_fight_opens_the_area_with_everyone_aware_on_free_walkable_cells() {
         assert_eq!(a.level, id);
         assert!(w.state.current().is_walkable(&w.content, a.pos));
         assert!(w.state.current().water_at(&w.content, a.pos).is_none());
-        assert!(a.rare().mind.last_seen.is_some(), "aware");
+        assert!(a.mind.last_seen.is_some(), "aware");
         cells.push(a.pos);
     }
     cells.sort();
@@ -754,7 +754,7 @@ fn talking_past_failed_opens_the_fight_with_them_aware() {
     assert!(said(&w, "They are not fooled."), "{}", last(&w));
     assert_eq!(party(&w).len(), 2, "the fight opens");
     for m in party(&w) {
-        assert!(w.state.actors[&m].rare().mind.last_seen.is_some(), "aware");
+        assert!(w.state.actors[&m].mind.last_seen.is_some(), "aware");
     }
 }
 

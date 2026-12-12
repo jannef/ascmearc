@@ -19,7 +19,7 @@ fn hall() -> (World, ActorId) {
     let spider = w.content().creature_id("large_spider").expect("a spider");
     let actor = w.state.actors.get_mut(&id).expect("there");
     actor.creature = spider;
-    actor.rare_mut().mind = Mind::default();
+    actor.mind = Mind::default();
     (w, id)
 }
 
@@ -159,13 +159,7 @@ fn it_spins_on_no_one_and_toward_the_foe_it_saw() {
     let kobold = kobold_at(&mut w, (9, 0), 10_000);
     assert_eq!(w.state.actors[&kobold].pos, at.step(Dir::W));
     // It saw a foe off to the north-west, beyond the kobold.
-    w.state
-        .actors
-        .get_mut(&id)
-        .expect("there")
-        .rare_mut()
-        .mind
-        .last_seen = Some(Pos::new(at.x - 3, at.y - 2));
+    w.state.actors.get_mut(&id).expect("there").mind.last_seen = Some(Pos::new(at.x - 3, at.y - 2));
     rig_spin(&mut w, id, true);
     let plan = w.spin_plan(id, crate::world::creatures::ai::Plan::Wait);
     assert_eq!(

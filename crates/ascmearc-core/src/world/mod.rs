@@ -1039,6 +1039,7 @@ impl World {
             patrol: None,
             energy: 0,
             heard: Vec::new(),
+            mind: Mind::default(),
             noticed: Default::default(),
             waited: false,
             inventory: pack.items,
@@ -1060,7 +1061,6 @@ impl World {
             frozen_at: None,
             rare: crate::world::Rare {
                 underneath: None,
-                mind: Mind::default(),
                 resources: Default::default(),
                 diseases: Default::default(),
                 damage: Default::default(),

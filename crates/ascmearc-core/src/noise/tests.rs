@@ -126,6 +126,7 @@ fn actor(content: &Content, creature: &str) -> Actor {
         patrol: None,
         energy: 0,
         heard: Vec::new(),
+        mind: Default::default(),
         inventory: Vec::new(),
         equipment: Default::default(),
         noticed: Default::default(),
@@ -146,7 +147,6 @@ fn actor(content: &Content, creature: &str) -> Actor {
         frozen_at: None,
         rare: crate::world::Rare {
             underneath: None,
-            mind: Default::default(),
             resources: Default::default(),
             diseases: Default::default(),
             damage: Default::default(),

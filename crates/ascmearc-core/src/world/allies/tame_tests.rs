@@ -135,11 +135,7 @@ fn a_calm_beast_is_tamed_after_the_turns_and_becomes_a_companion() {
         w.state.player().faction(w.content())
     );
     assert_eq!(
-        (
-            actor.rare().mind.last_seen,
-            actor.rare().mind.noise,
-            actor.rare().mind.post
-        ),
+        (actor.mind.last_seen, actor.mind.noise, actor.mind.post),
         (None, None, None),
         "it forgot what it was about"
     );

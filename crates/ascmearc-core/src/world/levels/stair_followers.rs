@@ -99,11 +99,11 @@ impl World {
             if let Some(a) = self.state.actors.get_mut(&id) {
                 a.energy = a.energy.saturating_sub(price);
                 a.patrol = None;
-                a.rare_mut().mind = Mind {
+                a.mind = Mind {
                     last_seen: Some(arrival),
                     noise: None,
                     post: None,
-                    ..a.rare().mind
+                    ..a.mind
                 };
                 a.rare_mut().home.get_or_insert_with(|| Ident::new(from));
             }

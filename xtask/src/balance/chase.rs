@@ -66,8 +66,8 @@ fn chase(content: &Arc<Content>, seed: u64, class: &str, creature: &str) -> Opti
         let (mine, theirs) = (actors[&player].key, actors[&it].key);
         let them = actors.get_mut(&it).expect("the creature");
         them.noticed.insert(mine, turn);
-        them.rare_mut().mind.last_seen = Some(START);
-        them.rare_mut().mind.post = Some(POST);
+        them.mind.last_seen = Some(START);
+        them.mind.post = Some(POST);
         let me = actors.get_mut(&player).expect("the player");
         me.noticed.insert(theirs, turn);
         me.hp = UNHURT;
@@ -90,7 +90,7 @@ fn chase(content: &Arc<Content>, seed: u64, class: &str, creature: &str) -> Opti
         }
     }
     let them = rig::actor(&w, it)?;
-    let hunting = them.rare().mind.last_seen.is_some() || them.rare().mind.noise.is_some();
+    let hunting = them.mind.last_seen.is_some() || them.mind.noise.is_some();
     let far = them.pos.chebyshev(w.player_pos()) >= 3;
     Some(Ended {
         struck: f64::from(u8::from(struck)),

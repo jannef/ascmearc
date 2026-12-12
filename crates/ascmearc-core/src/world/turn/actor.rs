@@ -141,6 +141,9 @@ pub struct Actor {
     /// the AI reads it) and is cleared as it acts; the player's covers the turn that last passed
     /// and becomes the perceived sounds.
     pub heard: Vec<Heard>,
+    /// What a creature has in mind (`world/creatures/ai.rs`): empty while it goes about its
+    /// routine. Inline, not rare: a fight reads and writes it for every creature in it (#3271).
+    pub mind: Mind,
     /// The actors it has noticed (`world/combat/notice.rs`), by [`Actor::key`], each with the
     /// turn it last saw it (`WorldState::turn`): it sees a hostile only once noticed. Forgotten
     /// `[notice] memory_turns` after it last saw it, at its next look. A `BTreeMap`, so no hash

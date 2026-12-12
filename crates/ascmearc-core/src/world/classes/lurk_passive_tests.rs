@@ -77,7 +77,7 @@ fn reset(w: &mut World) {
         let k = w.state.actors.get_mut(&id).expect("a kobold");
         k.pos = Pos::new(12, 1 + i as i32);
         k.noticed.clear();
-        k.rare_mut().mind = Default::default();
+        k.mind = Default::default();
         k.effects = Default::default();
         k.hp = 500;
     }
@@ -221,7 +221,7 @@ fn the_blow_ends_a_search_of_several_turns() {
     .into_iter()
     .collect();
     let k = w.state.actors.get_mut(&a).expect("a kobold");
-    k.rare_mut().mind.noise = Some(Pos::new(1, 1));
+    k.mind.noise = Some(Pos::new(1, 1));
     k.hp = 500;
     let turn = w.state.turn;
     let outcomes = crate::test_support::run(&mut w, "search:20");

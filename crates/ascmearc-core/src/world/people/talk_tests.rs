@@ -606,7 +606,7 @@ fn mutters_never_stop_a_rest_nor_draw_on_the_gameplay_stream() {
     // Off its routine (on its way back to a post), it keeps quiet.
     let mut w = world("hall");
     if let Some(crone) = w.state.actors.get_mut(&ActorId(1)) {
-        crone.rare_mut().mind.post = Some(Pos::new(6, 4));
+        crone.mind.post = Some(Pos::new(6, 4));
     }
     run(&mut w, "wait");
     assert!(!texts(&w).iter().any(|t| t.contains("hums")));
@@ -643,13 +643,13 @@ fn moving_into_someone_peaceful_swaps_places_for_a_step() {
     assert_eq!(moved, [ActorId(0), ActorId(1)]);
     // The sage's own turn is unaffected; it walks back to where it stood once the player is gone.
     assert_eq!(
-        w.state().actors[&ActorId(1)].rare().mind.post,
+        w.state().actors[&ActorId(1)].mind.post,
         Some(Pos::new(2, 1))
     );
     run(&mut w, "move:E wait");
     assert_eq!(pos(&w, 1), Pos::new(2, 1));
     run(&mut w, "wait");
-    assert!(w.state().actors[&ActorId(1)].rare().mind.is_calm());
+    assert!(w.state().actors[&ActorId(1)].mind.is_calm());
 }
 
 #[test]
@@ -669,7 +669,7 @@ fn some_creatures_do_not_make_way_and_refusing_takes_no_time() {
     refused(&mut w, Dir::SW, "The warden doesn't budge.");
     // Off its post, it makes way.
     if let Some(warden) = w.state.actors.get_mut(&ActorId(3)) {
-        warden.rare_mut().mind.post = Some(Pos::new(2, 2));
+        warden.mind.post = Some(Pos::new(2, 2));
     }
     assert!(w.apply(&Action::Move(Dir::SW)).took_turn);
     assert!(texts(&w).contains(&"You swap places with the warden.".to_string()));
@@ -741,7 +741,7 @@ fn a_patrol_carries_on_after_a_swap() {
     };
     assert_eq!(cells(&walked), cells(&expected));
     assert!(walked.iter().all(|p| p.y == 5), "{walked:?}");
-    assert!(w.state().actors[&ActorId(goat)].rare().mind.is_calm());
+    assert!(w.state().actors[&ActorId(goat)].mind.is_calm());
 }
 
 #[test]

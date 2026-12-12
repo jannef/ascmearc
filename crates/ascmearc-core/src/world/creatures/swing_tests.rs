@@ -81,7 +81,7 @@ fn afflict(w: &mut World, actor: ActorId, id: &str) {
 }
 
 fn mind(w: &World, id: ActorId) -> Mind {
-    w.state.actors[&id].rare().mind
+    w.state.actors[&id].mind
 }
 
 /// One action of creature `id`: its price and its events.
@@ -118,13 +118,7 @@ fn beside_an_empty_guessed_square_it_swings_at_air_noisily_and_spends_the_square
     afflict(&mut w, player, "invisible");
     look(&mut w);
     let spot = Pos::new(6, 2);
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .expect("it")
-        .rare_mut()
-        .mind
-        .noise = Some(spot);
+    w.state.actors.get_mut(&kobold).expect("it").mind.noise = Some(spot);
     w.state.actors.get_mut(&player).expect("me").heard.clear();
     let price = blow_price(&w, kobold);
     let (spent, events) = act(&mut w, kobold);
@@ -161,13 +155,7 @@ fn a_swing_at_air_the_player_does_not_see_is_not_told() {
     afflict(&mut w, kobold, "invisible");
     look(&mut w);
     assert!(!w.perception.shows(kobold));
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .expect("it")
-        .rare_mut()
-        .mind
-        .noise = Some(Pos::new(6, 2));
+    w.state.actors.get_mut(&kobold).expect("it").mind.noise = Some(Pos::new(6, 2));
     let before = said(&w).len();
     act(&mut w, kobold);
     assert_eq!(w.state.actors[&kobold].pos, Pos::new(5, 2), "it swung");
@@ -185,13 +173,7 @@ fn the_invisible_player_on_the_guessed_square_is_struck_at() {
     let player = w.state.player;
     afflict(&mut w, player, "invisible");
     look(&mut w);
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .expect("it")
-        .rare_mut()
-        .mind
-        .noise = Some(Pos::new(6, 2));
+    w.state.actors.get_mut(&kobold).expect("it").mind.noise = Some(Pos::new(6, 2));
     let (_, events) = act(&mut w, kobold);
     assert!(attacked(&events, kobold, player), "{events:?}");
     assert_eq!(
@@ -212,13 +194,7 @@ fn bump_fixture() -> (World, ActorId) {
     // Each has forgotten the other.
     w.state.actors.get_mut(&player).expect("me").noticed.clear();
     w.state.actors.get_mut(&kobold).expect("it").noticed.clear();
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .expect("it")
-        .rare_mut()
-        .mind
-        .noise = Some(Pos::new(6, 1));
+    w.state.actors.get_mut(&kobold).expect("it").mind.noise = Some(Pos::new(6, 1));
     (w, kobold)
 }
 
@@ -281,13 +257,7 @@ fn the_player_sees_a_creature_bump_into_something() {
         None,
     );
     afflict(&mut w, ally, "invisible");
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .expect("it")
-        .rare_mut()
-        .mind
-        .noise = Some(Pos::new(6, 1));
+    w.state.actors.get_mut(&kobold).expect("it").mind.noise = Some(Pos::new(6, 1));
     look(&mut w);
     act(&mut w, kobold);
     assert_eq!(w.state.actors[&kobold].pos, Pos::new(3, 1));
@@ -336,8 +306,8 @@ fn hearing_them_after_losing_sight_replaces_where_it_last_saw_them() {
     look(&mut w);
     let heard_at = Pos::new(9, 3);
     let them = w.state.actors.get_mut(&kobold).expect("it");
-    them.rare_mut().mind.last_seen = Some(Pos::new(2, 1));
-    them.rare_mut().mind.post = Some(Pos::new(5, 2));
+    them.mind.last_seen = Some(Pos::new(2, 1));
+    them.mind.post = Some(Pos::new(5, 2));
     them.heard.push(Heard {
         kind: SoundKind::Footsteps,
         at: heard_at,
@@ -361,8 +331,8 @@ fn standing_still_after_the_guess_it_gives_up_and_goes_back_to_its_post() {
     let player = w.state.player;
     afflict(&mut w, player, "invisible");
     let them = w.state.actors.get_mut(&kobold).expect("it");
-    them.rare_mut().mind.noise = Some(Pos::new(9, 1));
-    them.rare_mut().mind.post = Some(Pos::new(5, 2));
+    them.mind.noise = Some(Pos::new(9, 1));
+    them.mind.post = Some(Pos::new(5, 2));
     let mut swung = false;
     let mut home = false;
     for _ in 0..30 {
@@ -393,13 +363,7 @@ fn drinking_the_potion_beside_it_and_staying_it_swings_where_it_last_saw_you() {
     let (mut w, kobold) = with_kobold(ROOM, Pos::new(3, 1), Pos::new(2, 1));
     noticed(&mut w);
     let player = w.state.player;
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .expect("it")
-        .rare_mut()
-        .mind
-        .last_seen = Some(Pos::new(2, 1));
+    w.state.actors.get_mut(&kobold).expect("it").mind.last_seen = Some(Pos::new(2, 1));
     afflict(&mut w, player, "invisible");
     look(&mut w);
     let (_, events) = act(&mut w, kobold);

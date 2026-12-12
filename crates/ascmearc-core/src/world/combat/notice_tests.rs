@@ -503,7 +503,7 @@ fn the_unseen_blow_finds_one_that_lost_sight_unaware() {
     let turn = w.state.turn;
     let me = w.state.actors.get_mut(&k).expect("kobold");
     me.noticed.insert(key, turn);
-    me.rare_mut().mind.last_seen = Some(Pos::new(11, 1));
+    me.mind.last_seen = Some(Pos::new(11, 1));
     assert!(w.unaware(k, player), "hunting, but it does not see them");
     // The player's blow at it is a sneak attack all the same, and draws nothing of its own.
     let before = draws(&w);

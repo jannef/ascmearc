@@ -230,7 +230,7 @@ impl World {
             let at = self.player_pos();
             let hostile = self.stance(self.state.player, beast) == Stance::Hostile;
             if let Some(actor) = self.state.actors.get_mut(&beast).filter(|_| hostile) {
-                actor.rare_mut().mind.last_seen = Some(at);
+                actor.mind.last_seen = Some(at);
             }
             self.say(Msg::new(msg::allies::SNAPS_AND_BACKS_AWAY).role("who", who));
         }

@@ -33,7 +33,10 @@ fn unhex(text: &str) -> Vec<u8> {
 fn round_trip(saved: &str) -> (String, String) {
     let actor: Actor = serde_json::from_str(saved).expect("a saved actor reads");
     let json = serde_json::to_string(&actor).expect("an actor writes");
-    (json, hex(&postcard::to_allocvec(&actor).expect("an actor writes")))
+    (
+        json,
+        hex(&postcard::to_allocvec(&actor).expect("an actor writes")),
+    )
 }
 
 /// The bytes read as postcard and written again.
@@ -44,7 +47,10 @@ fn bytes_round_trip(saved: &str) -> String {
 
 #[test]
 fn a_plain_creature_saves_as_before() {
-    assert_eq!(round_trip(PLAIN), (PLAIN.to_string(), PLAIN_BYTES.to_string()));
+    assert_eq!(
+        round_trip(PLAIN),
+        (PLAIN.to_string(), PLAIN_BYTES.to_string())
+    );
     assert_eq!(bytes_round_trip(PLAIN_BYTES), PLAIN_BYTES);
 }
 
@@ -58,10 +64,10 @@ fn an_actor_with_every_rare_field_saves_as_before() {
 }
 
 /// An actor keeps the fields almost every actor leaves empty behind one pointer (#3271): it was
-/// 992 bytes with all of them inline, and is 360 without them.
+/// 992 bytes with all of them inline, and is 416 without them (its mind stays inline).
 #[test]
 fn an_actor_keeps_its_rare_fields_behind_one_pointer() {
-    assert!(std::mem::size_of::<Actor>() <= 360);
+    assert!(std::mem::size_of::<Actor>() <= 416);
 }
 
 /// A creature read from a save with none of the rare fields holds no block for them.

@@ -125,12 +125,12 @@ fn a_thrown_voice_draws_creatures_with_enemies_to_look() {
     assert_eq!(outcome.events, [Event::VoiceThrown { at }]);
     assert_eq!(last_message(&w), "You throw your voice.");
     // The rat heard it round the corner, did not see where, and set off to look.
-    let mind = w.state().actors[&RAT].rare().mind;
+    let mind = w.state().actors[&RAT].mind;
     assert_eq!(mind.noise, Some(at));
     assert_eq!(mind.post, Some(Pos::new(4, 3)));
     assert_eq!(w.state().actors[&RAT].pos, Pos::new(5, 3), "it set off");
     // The deer heard it too, and does not care.
-    assert!(w.state().actors[&DEER].rare().mind.is_calm());
+    assert!(w.state().actors[&DEER].mind.is_calm());
     assert_eq!(w.state().actors[&DEER].pos, Pos::new(9, 3));
     // The player made it: they do not hear their own voice.
     assert!(w.perception().sounds().is_empty());
@@ -143,7 +143,7 @@ fn the_voice_is_heard_where_it_sounds_not_where_the_player_stands() {
     // corner; the player's own cell is farther still.
     let mut w = world();
     w.apply(&Action::ThrowVoice(Pos::new(3, 1)));
-    assert!(w.state().actors[&RAT].rare().mind.is_calm());
+    assert!(w.state().actors[&RAT].mind.is_calm());
     assert_eq!(w.state().actors[&RAT].pos, Pos::new(4, 3));
     let plain = crate::noise::plain_noise(
         w.content(),
@@ -180,10 +180,7 @@ fn the_voice_goes_only_to_a_place_the_player_sees_within_reach() {
         assert_eq!(last_message(&w), said, "{at:?}");
         assert_eq!(w.turn(), 0);
     }
-    assert!(
-        w.state().actors[&RAT].rare().mind.is_calm(),
-        "nothing was heard"
-    );
+    assert!(w.state().actors[&RAT].mind.is_calm(), "nothing was heard");
     assert_eq!(Pos::new(2, 1).dist2(Pos::new(8, 1)), 36);
     assert!(
         36 <= crate::fov::radius2(w.content().tuning().throw_voice.range),

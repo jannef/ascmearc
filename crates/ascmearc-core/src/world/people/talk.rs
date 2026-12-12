@@ -493,7 +493,7 @@ impl World {
             return;
         };
         let near = actor.pos.chebyshev(self.player_pos()) <= MUTTER_REACH;
-        if !near || !actor.rare().mind.is_calm() {
+        if !near || !actor.mind.is_calm() {
             return;
         }
         let Some(dialogue) = self.dialogue_of(actor) else {
@@ -576,7 +576,7 @@ impl World {
         let budges = !mods.fortune.distrusted
             && match self.content.creature(actor.creature).budge {
                 Budge::Always => true,
-                Budge::OffPost => !actor.rare().mind.is_calm(),
+                Budge::OffPost => !actor.mind.is_calm(),
                 Budge::Never => false,
             }
             && !self.is_rooted(id);
@@ -618,7 +618,7 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        actor.rare_mut().mind.post.get_or_insert(from);
+        actor.mind.post.get_or_insert(from);
         self.state.actors.set_pos(id, to);
         let swapped = match seen {
             true => Msg::new(msg::talk::SWAP_PLACES)

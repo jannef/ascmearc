@@ -253,13 +253,7 @@ fn ambusher_steps_up_the_sneak_attack_on_a_creature_that_has_not_seen_you() {
     give(&mut w, "ambusher");
     assert_eq!(w.sneak_multiplier(player, None), 3);
     // A creature hunting someone it has lost sight of is unaware of them all the same (#2656).
-    w.state
-        .actors
-        .get_mut(&rat)
-        .expect("rat")
-        .rare_mut()
-        .mind
-        .last_seen = Some(Pos::new(1, 1));
+    w.state.actors.get_mut(&rat).expect("rat").mind.last_seen = Some(Pos::new(1, 1));
     assert!(w.unaware(rat, player));
     assert!(w.sneaking(player, rat, false));
     // Nor is one that sees the player, in the light.

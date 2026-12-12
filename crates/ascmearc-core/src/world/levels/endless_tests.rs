@@ -387,13 +387,7 @@ fn follower_on(w: &mut World, dir: StairsDir) -> ActorId {
     take_with(w, dir, |w| {
         let k = put_beside(w, "kobold");
         let me = w.player_pos();
-        w.state
-            .actors
-            .get_mut(&k)
-            .expect("kobold")
-            .rare_mut()
-            .mind
-            .last_seen = Some(me);
+        w.state.actors.get_mut(&k).expect("kobold").mind.last_seen = Some(me);
         crate::test_support::noticed(w);
         id = Some(k);
     });
@@ -454,13 +448,7 @@ fn a_vault_monster_that_follows_leaves_nothing_behind() {
     take_with(&mut w, StairsDir::Down, |w| {
         let id = put_beside(w, "kobold");
         let me = w.player_pos();
-        w.state
-            .actors
-            .get_mut(&id)
-            .expect("kobold")
-            .rare_mut()
-            .mind
-            .last_seen = Some(me);
+        w.state.actors.get_mut(&id).expect("kobold").mind.last_seen = Some(me);
         crate::test_support::noticed(w);
         let here = w.state.current_level.clone();
         let level = w.state.levels.get_mut(&here).expect("level");

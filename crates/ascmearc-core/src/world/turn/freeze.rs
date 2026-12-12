@@ -409,6 +409,7 @@ impl Actor {
             patrol: _,
             energy: _,
             heard: _,
+            mind: _,
             // Turns, not the clock (module docs).
             noticed: _,
             waited: _,
@@ -444,7 +445,6 @@ impl crate::world::Rare {
     /// stays.
     fn shift(&mut self, by: Duration) {
         let crate::world::Rare {
-            mind: _,
             streak: _,
             resources: _,
             stat_marks: _,

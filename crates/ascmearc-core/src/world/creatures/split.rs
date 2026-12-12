@@ -69,11 +69,7 @@ impl World {
             return;
         };
         let (creature, pos, hp) = (me.creature, me.pos, me.hp);
-        let (mind, faction, summoner) = (
-            me.rare().mind,
-            me.rare().faction_override,
-            me.rare().summoner,
-        );
+        let (mind, faction, summoner) = (me.mind, me.rare().faction_override, me.rare().summoner);
         // An ally's half is an ally too; a kept beast is one of its kind and never two.
         let ally = (me.rare().ally.clone()).filter(|a| !a.source.kept());
         let spawn = CreatureSpawn {
@@ -95,7 +91,7 @@ impl World {
         let half = hp / 2;
         if let Some(new) = self.state.actors.get_mut(&made) {
             new.hp = half;
-            new.rare_mut().mind = mind;
+            new.mind = mind;
             new.rare_mut().summoner = summoner;
             new.rare_mut().split_from = Some(Split::Half);
         }

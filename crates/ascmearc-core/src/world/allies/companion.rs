@@ -241,7 +241,7 @@ impl World {
         let before = actor.max_hp(&content);
         let grade = (rules.growth).grade(level, content.creature(actor.creature).level);
         actor.rare_mut().faction_override = faction;
-        actor.rare_mut().mind = crate::world::Mind::default();
+        actor.mind = crate::world::Mind::default();
         actor.patrol = None;
         let ally = crate::world::Ally {
             master: player,

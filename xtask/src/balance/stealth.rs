@@ -180,12 +180,7 @@ fn approach(content: &Arc<Content>, row: Row, kit: Kit, seed: u64) -> Option<f64
     let mut w = rig::edit(w, |actors| {
         rig::ungrade(&c, actors, player);
         // It stands at its post, as §2's watcher, rather than wandering off.
-        actors
-            .get_mut(&watcher)
-            .expect("the watcher")
-            .rare_mut()
-            .mind
-            .post = Some(POST);
+        actors.get_mut(&watcher).expect("the watcher").mind.post = Some(POST);
         if let Some(side) = side.and_then(|id| actors.get_mut(&id)) {
             side.rare_mut().faction_override = c.factions().id("player");
             side.hp = UNHURT;

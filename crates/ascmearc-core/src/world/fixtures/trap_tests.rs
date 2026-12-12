@@ -631,7 +631,7 @@ fn an_alarm_rings_and_draws_creatures_that_hear_it() {
     w.apply(&Action::Move(Dir::E));
     assert!(texts(&w).contains(&"A loud bell rings!".to_string()));
     assert_eq!(
-        w.state.actors[&guard].rare().mind.noise,
+        w.state.actors[&guard].mind.noise,
         Some(Pos::new(2, 1)),
         "it goes to look"
     );

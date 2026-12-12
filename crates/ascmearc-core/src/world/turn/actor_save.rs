@@ -37,7 +37,6 @@ impl From<In> for Actor {
     fn from(i: In) -> Actor {
         let rare = Rare {
             underneath: i.underneath,
-            mind: i.mind,
             resources: i.resources,
             stat_marks: i.stat_marks,
             diseases: i.diseases,
@@ -76,6 +75,7 @@ impl From<In> for Actor {
             patrol: i.patrol,
             energy: i.energy,
             heard: i.heard,
+            mind: i.mind,
             noticed: i.noticed,
             waited: i.waited,
             inventory: i.inventory,
@@ -281,7 +281,7 @@ impl<'a> Out<'a> {
             patrol: &a.patrol,
             energy: &a.energy,
             heard: &a.heard,
-            mind: &r.mind,
+            mind: &a.mind,
             noticed: &a.noticed,
             waited: &a.waited,
             inventory: &a.inventory,

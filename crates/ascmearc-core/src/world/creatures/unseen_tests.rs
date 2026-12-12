@@ -177,13 +177,7 @@ fn blood_scent_and_a_blow_that_found_it_show_the_unseen() {
     assert!(unseen(&w, &[]));
     assert!(!unseen(&w, &[stalker]), "Blood scent finds it");
     let turn = w.state.turn;
-    w.state
-        .actors
-        .get_mut(&stalker)
-        .expect("it")
-        .rare_mut()
-        .mind
-        .glimpsed = Some(turn);
+    w.state.actors.get_mut(&stalker).expect("it").mind.glimpsed = Some(turn);
     assert!(!unseen(&w, &[]), "the turn a blow found it");
     w.state.turn += 2;
     assert!(unseen(&w, &[]), "and gone again after");
@@ -501,7 +495,7 @@ fn a_creature_hears_the_invisible_player_and_strikes_at_where_they_stand() {
         let from = w.messages().len();
         run(&mut w, "wait");
         let them = &w.state.actors[&kobold];
-        assert_eq!(them.rare().mind.last_seen, None, "it never sees them");
+        assert_eq!(them.mind.last_seen, None, "it never sees them");
         struck |= (w.messages().iter().skip(from))
             .any(|m| m.display().starts_with("The kobold") && m.display().contains("you"));
         if struck {

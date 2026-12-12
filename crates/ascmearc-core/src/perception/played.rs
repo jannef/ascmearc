@@ -38,7 +38,7 @@ pub struct Played {
 /// The instrument beside `actor` (its own cell, then the eight around it in their order), if
 /// the performer on the player's level is playing: going about its routine, and able to act.
 fn instrument(v: &Viewing, actor: &Actor, terrain: crate::content::TerrainId) -> Option<Pos> {
-    if actor.hp <= 0 || !actor.rare().mind.is_calm() || actor.effects.helpless(v.content) {
+    if actor.hp <= 0 || !actor.mind.is_calm() || actor.effects.helpless(v.content) {
         return None;
     }
     std::iter::once(actor.pos)

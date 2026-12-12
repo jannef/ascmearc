@@ -242,6 +242,6 @@ mod tests {
     #[test]
     fn an_actor_keeps_its_ids_in_pointers() {
         assert!(std::mem::size_of::<ActorKey>() <= 32);
-        assert!(std::mem::size_of::<crate::world::Actor>() <= 360);
+        assert!(std::mem::size_of::<crate::world::Actor>() <= 416);
     }
 }

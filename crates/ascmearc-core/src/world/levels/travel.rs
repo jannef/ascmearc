@@ -855,6 +855,7 @@ pub(in crate::world) fn make_creature(
         }),
         energy: 0,
         heard: Vec::new(),
+        mind: Default::default(),
         noticed: Default::default(),
         waited: false,
         inventory: carry,

@@ -527,7 +527,7 @@ fn kicks_are_loud() {
     let rat = ActorId(1);
     let start = w.state().actors[&rat].pos;
     w.apply(&Action::Kick(Dir::E));
-    assert_eq!(w.state().actors[&rat].rare().mind.noise, Some(EAST));
+    assert_eq!(w.state().actors[&rat].mind.noise, Some(EAST));
     assert_eq!(w.state().actors[&rat].pos, start.step(Dir::N), "it comes");
 }
 

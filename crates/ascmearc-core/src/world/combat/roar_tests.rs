@@ -91,7 +91,7 @@ fn a_kill_with_it_roars_and_frightens_the_foes_who_see_it() {
         "{said:?}"
     );
     assert!(frightened(&w, rat), "the rat quails");
-    assert!(w.state.actors[&rat].rare().mind.heard_roar);
+    assert!(w.state.actors[&rat].mind.heard_roar);
     assert!(
         said.iter().any(|t| t == "The kobold quails and flees."),
         "{said:?}"
@@ -123,13 +123,7 @@ fn a_foe_that_quailed_is_not_checked_again_this_fight() {
     w.roar(player, (AttackKind::Melee, None, skills), &mut Vec::new());
     assert_eq!(draws(&w), before, "no second check");
     // Back to its routine, it may be checked again.
-    w.state
-        .actors
-        .get_mut(&rat)
-        .expect("rat")
-        .rare_mut()
-        .mind
-        .heard_roar = false;
+    w.state.actors.get_mut(&rat).expect("rat").mind.heard_roar = false;
     w.roar(player, (AttackKind::Melee, None, skills), &mut Vec::new());
     assert!(draws(&w) > before);
 }

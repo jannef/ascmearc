@@ -345,14 +345,11 @@ fn digging_is_loud_and_what_it_brings_stops_it() {
         .find(|a| a.kind == ActorKind::Creature)
         .map(|a| a.id)
         .expect("a kobold");
-    assert!(w.state().actors[&kobold].rare().mind.is_calm());
+    assert!(w.state().actors[&kobold].mind.is_calm());
     let took = dig(&mut w, "S");
     assert!(took < 6 * 60, "interrupted: {took}");
     assert_eq!(terrain_at(&w, Pos::new(1, 4)), "wall");
-    assert!(
-        !w.state().actors[&kobold].rare().mind.is_calm(),
-        "it came to look"
-    );
+    assert!(!w.state().actors[&kobold].mind.is_calm(), "it came to look");
     let text = last_message(&w);
     assert!(
         text.ends_with(&format!(

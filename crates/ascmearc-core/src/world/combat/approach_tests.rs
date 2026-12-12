@@ -91,7 +91,7 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
     kobold.pos = beside;
     kobold.hp = 10_000;
     // It hunts the player and sees them: no sneak attack of itself.
-    kobold.rare_mut().mind.last_seen = Some(beside);
+    kobold.mind.last_seen = Some(beside);
     kobold.noticed.insert(ActorKey::Player, 0);
     let them = w.state.actors[&foe].clone();
     let me = w.state.player().clone();

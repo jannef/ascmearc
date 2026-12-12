@@ -177,8 +177,8 @@ fn a_follower_keeps_its_hit_points_and_statuses_and_hunts_on() {
     let hp = {
         let actor = w.state.actors.get_mut(&k).expect("kobold");
         actor.hp -= 1;
-        actor.rare_mut().mind.post = Some(Pos::new(3, 2));
-        actor.rare_mut().mind.noise = Some(Pos::new(1, 1));
+        actor.mind.post = Some(Pos::new(3, 2));
+        actor.mind.noise = Some(Pos::new(1, 1));
         actor.patrol = Some(Patrol {
             route: vec![crate::geom::Dir::E],
             step: 0,
@@ -192,11 +192,8 @@ fn a_follower_keeps_its_hit_points_and_statuses_and_hunts_on() {
     assert_eq!(actor.level, "test_below");
     assert!(actor.hp <= hp, "no hit points given back");
     assert!(actor.effects.get(bleeding).is_some(), "it still bleeds");
-    assert_eq!(actor.rare().mind.last_seen, Some(w.state.player().pos));
-    assert_eq!(
-        (actor.rare().mind.noise, actor.rare().mind.post),
-        (None, None)
-    );
+    assert_eq!(actor.mind.last_seen, Some(w.state.player().pos));
+    assert_eq!((actor.mind.noise, actor.mind.post), (None, None));
     assert_eq!(actor.patrol, None, "the old level's beat is no use here");
     assert_eq!(actor.rare().home.as_deref(), Some("test_top"));
     assert!(actor.rare().ally.is_none(), "no ally, no order, no retinue");
@@ -244,7 +241,7 @@ fn one_that_has_not_noticed_the_player_stays() {
     let k = beside(&w);
     let actor = w.state.actors.get_mut(&k).expect("kobold");
     actor.noticed.clear();
-    actor.rare_mut().mind.last_seen = None;
+    actor.mind.last_seen = None;
     run(&mut w, "descend");
     assert_eq!(w.state.actors[&k].level, "test_top");
 }
