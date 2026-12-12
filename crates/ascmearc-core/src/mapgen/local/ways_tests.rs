@@ -212,6 +212,7 @@ fn mountains_lower_the_rock_level_towards_their_side() {
             roads: Vec::new(),
             rivers: Vec::new(),
             lakes: Vec::new(),
+            fills: Vec::new(),
             neighbors: vec![(Dir::E, mountains)],
             crossings: Vec::new(),
             world: super::noise::World {

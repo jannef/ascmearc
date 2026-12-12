@@ -98,6 +98,9 @@ pub(super) struct Setting {
     pub rivers: Vec<(Dir, Dir)>,
     /// Sides with a lake beside them.
     pub lakes: Vec<Dir>,
+    /// The neighbours (sides and corners) that are a lake's or a river's square: the fill, deep
+    /// water in every cell (`mapgen/fill.rs`), known from the map alone.
+    pub fills: Vec<Dir>,
     /// The field levels of the neighboring cells' land (a road cell's: the land it is made as;
     /// a cell with no land of its own, the mountains: its terrain's `levels`).
     pub neighbors: Vec<(Dir, FieldLevels)>,
@@ -174,6 +177,7 @@ impl Setting {
             roads: Vec::new(),
             rivers: Vec::new(),
             lakes: Vec::new(),
+            fills: Vec::new(),
             neighbors: Vec::new(),
             crossings: crossings(content, area.overworld, area.pos),
             world: World {
@@ -210,8 +214,12 @@ impl Setting {
                     let p = area.pos.step(dir);
                     let flow = area.overworld.flow.get(&p).map_or(Dir::S, |f| f.dir);
                     setting.rivers.push((dir, flow));
+                    setting.fills.push(dir);
                 }
-                Some(Landscape::Lake) => setting.lakes.push(dir),
+                Some(Landscape::Lake) => {
+                    setting.lakes.push(dir);
+                    setting.fills.push(dir);
+                }
                 Some(land) => setting.neighbors.extend(levels(land).map(|l| (dir, l))),
                 None => {}
             }

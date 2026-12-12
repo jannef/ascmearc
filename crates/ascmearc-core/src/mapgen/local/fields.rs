@@ -190,6 +190,7 @@ mod tests {
             roads: Vec::new(),
             rivers: Vec::new(),
             lakes: Vec::new(),
+            fills: Vec::new(),
             neighbors: (neighbors.iter()).map(|(d, l)| (*d, levels(*l))).collect(),
             crossings: Vec::new(),
             world: super::super::noise::World {

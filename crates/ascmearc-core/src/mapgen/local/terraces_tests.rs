@@ -31,6 +31,7 @@ fn setting(world: World) -> Setting {
         roads: Vec::new(),
         rivers: Vec::new(),
         lakes: Vec::new(),
+        fills: Vec::new(),
         neighbors: Vec::new(),
         crossings: Vec::new(),
         world,

@@ -111,7 +111,7 @@ fn a_cell_dug_into_a_mountain_is_underground_while_the_hills_cell_beside_it_is_n
 }
 
 #[test]
-fn a_lake_square_is_all_deep_water_and_its_neighbours_facing_rim_is_the_bands_shore() {
+fn a_lake_square_is_all_deep_water_and_its_neighbours_rim_meets_it_deep() {
     let w = at(GRASS);
     assert_eq!(w.state.current().residency(LAKE), Residency::Loaded);
     for y in 0..CHUNK {
@@ -119,13 +119,35 @@ fn a_lake_square_is_all_deep_water_and_its_neighbours_facing_rim_is_the_bands_sh
             assert_eq!(id_at(&w, cell(LAKE, x, y)), "deep_water", "({x}, {y})");
         }
     }
-    // The grassland's east column, facing the lake, is the band's still water as generated.
+    // The grassland's east column, facing the lake, is as generated, and deep wherever the
+    // band's deep water reaches it: deep meets deep across the chunk line (#3343).
     let grass = generated(&w, GRASS);
+    let mut reached = 0;
     for y in 0..CHUNK {
         let p = cell(GRASS, CHUNK - 1, y);
         assert_eq!(under(&w, p), Some(grass[Pos::new(CHUNK - 1, y)]), "{p:?}");
-        assert_eq!(id_at(&w, p), "water", "{p:?}");
+        if id_at(&w, cell(GRASS, CHUNK - 2, y)) == "deep_water" {
+            assert_eq!(id_at(&w, p), "deep_water", "{p:?}");
+            reached += 1;
+        }
     }
+    assert!(reached > 0, "the band's deep water reaches the rim");
+}
+
+/// A land square beside a lake is made from the world map alone, never from its neighbours'
+/// cells: made alone, it is cell for cell what it is when made after every square around it.
+#[test]
+fn a_square_beside_a_lake_is_made_alike_alone_or_after_its_neighbours() {
+    let w = world("walk");
+    let alone = generated(&w, GRASS);
+    let at = (w.state.campaign.as_str(), w.state.seed);
+    for d in crate::geom::Dir::ALL {
+        let (dx, dy) = d.delta();
+        let id = crate::content::local_area_id(Pos::new(GRASS.x + dx, GRASS.y + dy));
+        // Whatever kind of square it is; one that is not made is skipped.
+        let _ = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK));
+    }
+    assert!(generated(&w, GRASS) == alone, "made alike");
 }
 
 #[test]

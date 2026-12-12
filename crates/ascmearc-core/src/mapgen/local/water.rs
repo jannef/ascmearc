@@ -14,8 +14,9 @@ use crate::rng::Rng;
 
 /// Flow speed of rivers, in percent.
 const RIVER_SPEED: u16 = 100;
-/// A lake's still water deeper than this many columns in is deep water (not on the map's edge, so
-/// every side keeps its ways out), the shore three columns wide staying wadeable.
+/// A lake's still water deeper than this many columns in is deep water (on the map's edge only
+/// where it faces a lake's or a river's square, so every side keeps its ways out), the shore three
+/// columns wide staying wadeable.
 const DEEP: i32 = 3;
 
 /// How far `p` lies from side `side` of a `size` map, in columns (a row counts as two: cells are
@@ -175,11 +176,28 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) {
             land.claim_at_least(p, Claim::Clear);
         }
     }
-    // Deep water only where still water lies all around it (never on the map's edge), so the
-    // shore stays wadeable however the banks wander.
+    // Deep water only where still water lies all around it, so the shore stays wadeable however
+    // the banks wander. Beyond the rim the square across is out of sight, but a lake's or a
+    // river's square is deep water in every cell (the fill), known from the map alone: its cells
+    // count as water, so deep meets deep across that edge (#3343). Beyond any other side the rim
+    // stays shallow.
     let wet = |land: &Land, p: Pos| land.get(p) == Some(land.kit.water);
+    let (w, h) = (land.width(), land.height());
+    let off = |v: i32, n: i32| (v >= n) as i32 - (v < 0) as i32;
+    let filled = |p: Pos| {
+        Dir::from_delta(off(p.x, w), off(p.y, h)).is_some_and(|d| setting.fills.contains(&d))
+    };
     let deep: Vec<Pos> = (middle.iter().copied())
-        .filter(|p| Dir::ALL.iter().all(|d| wet(land, p.step(*d))))
+        .filter(|p| {
+            (Dir::ALL.iter()).all(|d| {
+                let q = p.step(*d);
+                if land.in_bounds(q) {
+                    wet(land, q)
+                } else {
+                    filled(q)
+                }
+            })
+        })
         .collect();
     for p in deep {
         land.set(p, land.kit.deep_water);
