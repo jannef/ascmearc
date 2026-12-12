@@ -514,7 +514,10 @@ host").
   size)` draws what was last taken. What a frame carries only when it changed is kept
   (`renderer/store.rs`): a texture is written in place, or made anew when its size changed
   (and the bind groups that name it with it); the free glyphs' instance buffer and the glow's
-  vertex buffer grow; the glow alone has an index buffer. A uniform keeps the bytes it was last
+  vertex buffer grow, and the free glyphs' shrinks to fit again when its use stays at most a
+  quarter of its size for 300 frames (`store.rs::SHRINK_AFTER`: the title's ~14,500 dabs
+  against a run's tens, #3335; a copy on the GPU, so a frame that sends no list keeps its
+  glyphs); the glow alone has an index buffer. A uniform keeps the bytes it was last
   given and skips a write of the same bytes (`store.rs::Uniform`): most parameters are the same
   from frame to frame.
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
