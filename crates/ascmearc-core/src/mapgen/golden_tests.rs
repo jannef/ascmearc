@@ -118,9 +118,9 @@ fn a_bridge_square_s_terrain_is_unchanged() {
     check(
         "the bridge",
         [
-            7508415030970805654,
-            10960878831039520019,
-            2209908474733849035,
+            4291978156199375328,
+            17966453107793906911,
+            8323913277728361273,
         ],
         |seed| square_terrain(&CONTENT, ("showcase", seed), "local:62,21", SQUARE),
     );
@@ -132,9 +132,9 @@ fn a_ford_square_s_terrain_is_unchanged() {
     check(
         "the ford",
         [
-            11828893720353157926,
-            14608333277046090102,
-            16640517715556076203,
+            13620928905122563410,
+            3194594855436970167,
+            5032897519383007556,
         ],
         |seed| square_terrain(&CONTENT, ("ascmearc", seed), "local:85,28", SQUARE),
     );

@@ -178,6 +178,66 @@ fn the_road_crosses_a_ford_square_wading_never_deep() {
     }
 }
 
+/// A crossing is built straight: the road's ports on both outer banks of a crossing `pair` lie
+/// in one row, and the road runs in that row across both squares, on `way` cells in every
+/// column, with no road cell (`road`) off it.
+fn straight_faults(
+    campaign: &str,
+    cells: [Pos; 2],
+    road: impl Fn(TerrainId) -> bool,
+    way: impl Fn(TerrainId) -> bool,
+) -> Vec<String> {
+    let mut faults = Vec::new();
+    for seed in SEEDS {
+        let (from, to) = road_ends(campaign, seed, cells);
+        let rows: Vec<i32> = from.iter().map(|p| p.y).collect();
+        if to.iter().map(|p| p.y).collect::<Vec<_>>() != rows {
+            faults.push(format!("seed {seed}: ports at {from:?} and {to:?}"));
+            continue;
+        }
+        let both = pair(campaign, seed, cells);
+        for (p, t) in both.iter() {
+            if rows.contains(&p.y) && !way(*t) {
+                faults.push(format!("seed {seed}: {p} in the road's row is {}", id(*t)));
+            } else if !rows.contains(&p.y) && road(*t) {
+                faults.push(format!("seed {seed}: {p} off the road's row is {}", id(*t)));
+            }
+        }
+    }
+    faults
+}
+
+/// The bridge runs straight from the port on one bank to the port on the other, never
+/// wandering over the water.
+#[test]
+fn a_bridge_runs_straight_from_bank_to_bank() {
+    let (campaign, cells) = BRIDGE;
+    let road = |t: TerrainId| ["dirt_road", "bridge"].contains(&id(t));
+    let faults = straight_faults(campaign, cells, road, road);
+    assert!(
+        faults.is_empty(),
+        "{} faults: {:?}",
+        faults.len(),
+        &faults[..faults.len().min(8)]
+    );
+}
+
+/// The ford crosses by the shortest line likewise.
+#[test]
+fn a_ford_runs_straight_from_bank_to_bank() {
+    let (campaign, cells) = FORD;
+    let wading = ["shallow_water", "knee_deep_water", "thigh_deep_water"];
+    let road = |t: TerrainId| id(t) == "dirt_road";
+    let way = |t: TerrainId| road(t) || wading.contains(&id(t));
+    let faults = straight_faults(campaign, cells, road, way);
+    assert!(
+        faults.is_empty(),
+        "{} faults: {:?}",
+        faults.len(),
+        &faults[..faults.len().min(8)]
+    );
+}
+
 /// Whether `t` is rock: stone nobody walks.
 fn rock(t: TerrainId) -> bool {
     let def = CONTENT.terrain(t);
@@ -340,6 +400,31 @@ fn every_crossing_and_pass_is_made() {
             for seed in SEEDS {
                 made(&campaign.id, seed, p);
             }
+        }
+    }
+}
+
+/// A ford's road crosses its rims on the ford's own surface (its shallows), and the check every
+/// attempt but the last makes (`reach::validate`, with the square's kit) takes that as the
+/// road's port: a made ford passes it, so its first attempt is not thrown away for it.
+#[test]
+fn a_made_ford_passes_the_port_check_of_a_first_attempt() {
+    let (campaign, cells) = FORD;
+    for seed in SEEDS {
+        for cell in cells {
+            let id = local_area_id(cell);
+            let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE);
+            let made = made.unwrap_or_else(|e| panic!("{id} seed {seed}: {e}"));
+            let ports = routed(campaign, seed, cell);
+            let area = world_area(&CONTENT, campaign, cell).expect("a crossing");
+            let setting = Setting::read(&CONTENT, &area, seed, SQUARE);
+            let surface = setting.crossing.expect("a crossing").surface;
+            let kit = Kit {
+                bridge: surface,
+                ..Kit::resolve(&CONTENT).expect("the kit")
+            };
+            let checked = reach::validate(made.template(), &CONTENT, kit, &ports);
+            assert_eq!(checked, Ok(()), "{id} seed {seed}");
         }
     }
 }

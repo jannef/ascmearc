@@ -455,7 +455,7 @@ fn make_in(
         }
         let valid = match last {
             true => reach::validate_joined(&template, content),
-            false => reach::validate(&template, content, &ports),
+            false => reach::validate(&template, content, kit, &ports),
         };
         if valid.is_ok() {
             super::shallows::grade(&mut template.terrain, content);
@@ -542,6 +542,10 @@ fn build<'c>(
         (None, Some(Stamp::Entrance(_))) => {
             let middle = land.center();
             road::lay_to(&mut land, courses, &setting.roads, ports, Some(middle)).or(Some(middle))
+        }
+        // A crossing's road is built straight across the river (`crossing.rs`).
+        (None, None) if setting.crossing.is_some() => {
+            road::straight(&mut land, &setting.roads, ports)
         }
         (None, None) => road::lay(&mut land, courses, &setting.roads, ports),
     };

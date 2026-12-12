@@ -227,8 +227,9 @@ pub(super) fn route_in(
         let (len, way) = (length(size, side), (covered, end));
         let road_at =
             world.and_then(|c| super::placed::aligned(content, (c, area.pos), side, size));
-        // A road onto or off a crossing goes over the water where no dry cell is left
-        // (`crossing.rs`): between two crossings the river covers the whole edge.
+        // A road onto, off, or between crossings lies on the crossing's line (`crossing.rs`):
+        // every edge of a bridge's row (or column) puts its road at the same place, wet or dry,
+        // so the bridge runs straight from bank to bank.
         let crossing = |p: Pos| {
             matches!(
                 content.fill_at(area.overworld, p),
@@ -236,14 +237,8 @@ pub(super) fn route_in(
             )
         };
         let bridged = crossing(area.pos) || crossing(area.pos.step(side));
-        place_at(
-            seed,
-            key,
-            (side, len),
-            kinds,
-            (way, &taken),
-            (road_at, bridged),
-        )
+        let road_at = road_at.or_else(|| bridged.then(|| crossing_line(seed, area.pos, side, len)));
+        place_at(seed, key, (side, len), kinds, (way, &taken), road_at)
     };
     let way = [(PortKind::Way, PortKind::Way.width())];
     let mut ports = Vec::new();
@@ -303,19 +298,34 @@ fn place(
     kinds: &[(PortKind, i32)],
     way: ((impl Fn(i32) -> bool, End), &[Port]),
 ) -> Vec<Port> {
-    place_at(seed, key, side, kinds, way, (None, false))
+    place_at(seed, key, side, kinds, way, None)
+}
+
+/// Where a road crosses an edge with a crossing on either side of it (`crossing.rs`): a hash of
+/// the seed and the crossing's line alone (its row of squares for an edge running north–south,
+/// its column for one running east–west), in the middle half of the side. Every edge along that
+/// line puts its road at the same place, so a bridge or a ford runs straight from bank to bank.
+fn crossing_line(seed: u64, pos: Pos, side: Dir, len: i32) -> i32 {
+    let (across, line) = match side {
+        Dir::E | Dir::W => (0, pos.y),
+        _ => (1, pos.x),
+    };
+    let width = PortKind::Road.width();
+    let room = len - 2 * (len / 4) - width + 1;
+    let h = crate::rng::lattice(seed, "crossing_line", across, (line, 0));
+    len / 4 + (h % room.max(1) as u64) as i32
 }
 
 /// [`place`], a road at `road_at` cells along the side if given (in line with a placed level's
-/// road end, `placed.rs`) instead of where the hash puts it; on an edge `bridged` (a crossing
-/// on either side of it), a road with no dry cell left lies over the water.
+/// road end, `placed.rs`, or on a crossing's line, [`crossing_line`]) instead of where the hash
+/// puts it.
 fn place_at(
     seed: u64,
     (across, cell): (u32, (i32, i32)),
     (side, len): (Dir, i32),
     kinds: &[(PortKind, i32)],
     ((covered, end), taken): ((impl Fn(i32) -> bool, End), &[Port]),
-    (road_at, bridged): (Option<i32>, bool),
+    road_at: Option<i32>,
 ) -> Vec<Port> {
     let mut placed: Vec<Port> = Vec::new();
     for kind in PortKind::ALL {
@@ -337,26 +347,19 @@ fn place_at(
             (placed.iter().chain(taken))
                 .all(|q| o + width + GAP <= q.at || q.at + q.width + GAP <= o)
         };
+        let dry = |o: i32| kind == PortKind::Stream || (o..o + width).all(|i| !covered(i));
         let at_end = |o: i32| match end {
             None => true,
             Some(false) => o < len / 4,
             Some(true) => o + width > len - len / 4,
         };
-        let candidates = |wet: bool| {
-            let dry =
-                |o: i32| wet || kind == PortKind::Stream || (o..o + width).all(|i| !covered(i));
-            let open: Vec<i32> = (END..=len - END - width)
-                .filter(|o| dry(*o) && apart(*o) && at_end(*o))
-                .collect();
-            let middle: Vec<i32> = (open.iter().copied())
-                .filter(|o| kind == PortKind::Road && *o >= len / 4 && *o + width <= len - len / 4)
-                .collect();
-            if middle.is_empty() { open } else { middle }
-        };
-        let mut pool = candidates(false);
-        if pool.is_empty() && bridged && kind == PortKind::Road {
-            pool = candidates(true);
-        }
+        let open: Vec<i32> = (END..=len - END - width)
+            .filter(|o| dry(*o) && apart(*o) && at_end(*o))
+            .collect();
+        let middle: Vec<i32> = (open.iter().copied())
+            .filter(|o| kind == PortKind::Road && *o >= len / 4 && *o + width <= len - len / 4)
+            .collect();
+        let pool = if middle.is_empty() { open } else { middle };
         if pool.is_empty() {
             continue;
         }

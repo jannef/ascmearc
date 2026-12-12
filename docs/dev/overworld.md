@@ -241,7 +241,8 @@ rim cell, while a diagonal road winds to the cell inside the corner and paves th
 rim cell beside it on each side, and `road::open_corners` lays open ground on those three cells
 in every other square meeting at a corner a diagonal road crosses (`Setting::crossings`, from
 the four cells around the corner); a road with one way out runs on from its junction as a trail;
-`reach::validate` checks every port's rim cells are what it says, road or bridge, the area's
+`reach::validate` checks every port's rim cells are what it says, road or the square's bridge
+(a crossing's own surface, a ford's shallows), the area's
 ground, or shallow water (a band's water where a stream runs into one, deep water where it runs
 into a lake, which is the lake's and need not be joined), and joined to the start).
 `mapgen/local/tests.rs` holds the edge test (the facing rims of neighbouring squares differ in
@@ -654,9 +655,12 @@ the river's water but its **banks**, the cells within a band's reach of a land s
 a world function as the bands are (`water::Bands`), so a rim facing land is the land's own shore,
 one facing the river the fill's deep water, and one facing another crossing (the maps' rivers are
 two squares wide) the river on both sides. The road crosses the water laid as the map terrain's
-`crossing` (`bridge`; a ford's `shallow_water`, which the depths regrade, wadeable); a road port
-on an edge with a crossing on either side lies over the water where no dry cell is left
-(`ports.rs`). **The pass** (a map terrain with a `cut`, Beorggeat's `mountain_pass`,
+`crossing` (`bridge`; a ford's `shallow_water`, which the depths regrade, wadeable), and it is
+built straight (`road::straight`: each port's stub, then one straight line from bank to bank,
+never the road's bends). A road port on an edge with a crossing on either side lies on the
+crossing's line, wet or dry (`ports::crossing_line`: a hash of the seed and the square row, or
+column, alone), so every edge along a bridge or a ford puts its road at the same place and the
+crossing runs in one row (or column) from the land's port on one bank to the other's. **The pass** (a map terrain with a `cut`, Beorggeat's `mountain_pass`,
 `Fill::Pass`) is made under `local:x,y` by `mapgen/fill.rs`: the rock chunk's rock and veins with
 a way of the `cut` ground (`rocky_ground`) cut three cells wide from every port the land beside
 lays on its sides (`local/pass.rs`, those ports read from the land's own router) to a junction,

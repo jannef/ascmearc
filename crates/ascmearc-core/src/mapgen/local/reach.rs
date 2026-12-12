@@ -358,13 +358,14 @@ pub(super) fn validate_joined(level: &LevelTemplate, content: &Content) -> Resul
 
 /// Checks a generated local area: the start is walkable; every walkable cell is reachable from it
 /// (4-connected, through walkable cells and closed doors, a field's gates), so a walkable rim cell, which there must be, is joined to every arrival (§7.5:
-/// a way out); every port's rim cells are what the port says (road or a bridge for a road, the
-/// area's open ground for a way, shallow water for a stream, or a band's water where it runs
+/// a way out); every port's rim cells are what the port says (road or `kit`'s bridge for a road,
+/// a crossing's own surface over the river, `crossing.rs`; the area's open ground for a way, shallow water for a stream, or a band's water where it runs
 /// into one, deep where it runs into a lake) and joined to the inside, but for deep water; running
 /// water and only running water has a flow; and patrols stay on walkable terrain and loop.
 pub(super) fn validate(
     level: &LevelTemplate,
     content: &Content,
+    kit: super::Kit,
     ports: &[Port],
 ) -> Result<(), Invalid> {
     let terrain = &level.terrain;
@@ -388,7 +389,7 @@ pub(super) fn validate(
     if !terrain.iter().any(|(p, _)| on_rim(p) && walkable(p)) {
         return Err(Invalid::NoWayOut);
     }
-    let kit = super::Kit::resolve(content).ok();
+    let kit = Some(kit);
     let road = kit.map(|k| [k.road, k.bridge]);
     let stream = kit.map(|k| [k.shallow_water, k.water, k.running_water, k.deep_water]);
     let deep = |t: Option<crate::content::TerrainId>| t.is_some() && t == kit.map(|k| k.deep_water);
