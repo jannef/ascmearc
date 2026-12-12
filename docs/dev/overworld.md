@@ -645,9 +645,25 @@ square, `Content::square_name`). A rock chunk's record is a dungeon's (no sky, n
 no weather, the underground's fixed temperature) while the land beside it keeps the surface's,
 cell by cell, as every rule reads the record at the cell; a tunnel dug into a mountain's face from
 the field is under that roof at once, with no stair (`docs/dev/digging.md`). Swimming a lake or a
-river square is today's rule (`world/levels/swim.rs`), 120 cells of deep water. Location squares
-and the hand-made levels are made too (below). Crossings and the pass stay unmade until the
-design's O15 (unloaded: solid to every query, §6.2), and are never queued. Stepping
+river square is today's rule (`world/levels/swim.rs`), 120 cells of deep water. **A crossing**
+(a bridge or a ford, a map terrain with a `crossing`, `Fill::Crossing`; #3350, the design's O15)
+is made under `local:x,y` by the local generator as a road's square is (`local::world_area`: the
+land of most of its neighbours, its roads coming in from the ports both squares of each edge
+compute alike), with the river running through it (`mapgen/local/crossing.rs`): every cell is
+the river's water but its **banks**, the cells within a band's reach of a land square beside it,
+a world function as the bands are (`water::Bands`), so a rim facing land is the land's own shore,
+one facing the river the fill's deep water, and one facing another crossing (the maps' rivers are
+two squares wide) the river on both sides. The road crosses the water laid as the map terrain's
+`crossing` (`bridge`; a ford's `shallow_water`, which the depths regrade, wadeable); a road port
+on an edge with a crossing on either side lies over the water where no dry cell is left
+(`ports.rs`). **The pass** (a map terrain with a `cut`, Beorggeat's `mountain_pass`,
+`Fill::Pass`) is made under `local:x,y` by `mapgen/fill.rs`: the rock chunk's rock and veins with
+a way of the `cut` ground (`rocky_ground`) cut three cells wide from every port the land beside
+lays on its sides (`local/pass.rs`, those ports read from the land's own router) to a junction,
+and, the ports being on one side only, on to a mouth on the rim opposite (Beorggeat's west end),
+its bared rock showing its face. Its record is the surface's (outdoors, under the sky, named
+as the map names its square), so a tunnel dug into its walls is under the sky too, unlike a
+mountain's. None of these can fail. Stepping
 back and forth across a chunk line or circling a corner makes nothing (`surface_tests.rs`).
 
 **Location squares and placed levels** (#3305, the design's O16, §9.3, §9.4;

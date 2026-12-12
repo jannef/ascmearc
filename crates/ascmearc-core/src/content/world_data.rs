@@ -7,7 +7,7 @@
 
 use super::{
     Content, ContentError, ContentFiles, HiddenLocation, Landscape, LevelTemplate, StairsDir,
-    StairsLink, campaign,
+    StairsLink, TerrainId, campaign,
 };
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::{Dir, Pos};
@@ -60,13 +60,20 @@ pub fn centred(square: (i32, i32), size: (i32, i32)) -> Pos {
     Pos::new((square.0 - size.0) / 2, (square.1 - size.1) / 2)
 }
 
-/// What the walk makes of a square of the map with no local area (§9.2): the fill or rock.
+/// What the walk makes of a square of the map with no local area (§9.2): the fill, rock, a
+/// crossing, or the pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fill {
     /// A lake or a river: deep water.
     Water,
     /// The mountains or the volcano: a rock chunk at surface level.
     Rock,
+    /// A bridge or a ford: the river with the road across it, laid as this terrain over the
+    /// water (the map terrain's `crossing`; `mapgen/local/crossing.rs`).
+    Crossing(TerrainId),
+    /// The pass: rock with a way of this ground cut through it (the map terrain's `cut`;
+    /// `mapgen/fill.rs`).
+    Pass(TerrainId),
 }
 
 /// A campaign's world: what each chunk of its surface holds.
@@ -146,8 +153,8 @@ impl Content {
     /// under the same key a location's square with its entrance, and a hand-made level's with
     /// the level stamped in it ([`Content::placed_at`], the design's O16); a lake or a river, the
     /// fill, under the same id (O14); the mountains or the volcano, the rock chunk at surface
-    /// level ([`rock_id`], its record [`ROCK`]). `None` for what stays unmade until a later slice
-    /// (O15): a crossing or the pass, and off the map.
+    /// level ([`rock_id`], its record [`ROCK`]); a crossing or the pass, under the same id as
+    /// land (O15). `None` off the map.
     pub fn surface_square(&self, campaign: &str, c: Chunk) -> Option<String> {
         let map = self.overworld_of(campaign)?;
         let at = Pos::new(c.x, c.y);
@@ -155,7 +162,7 @@ impl Content {
             return Some(super::local_area_id(at));
         }
         match self.fill_at(map, at)? {
-            Fill::Water => Some(super::local_area_id(at)),
+            Fill::Water | Fill::Crossing(_) | Fill::Pass(_) => Some(super::local_area_id(at)),
             Fill::Rock => Some(rock_id(c, 0)),
         }
     }
@@ -182,9 +189,17 @@ impl Content {
 
     /// What cell `at` of overworld `map` is filled with if it has no local area (§9.2): a lake
     /// or a river (their `landscape`) water; the mountains and the volcano, the terrain the land
-    /// beside rises towards (its `levels`) and nobody walks, rock; `None` for anything else.
+    /// beside rises towards (its `levels`) and nobody walks, rock; a terrain with a `crossing`
+    /// (a bridge, a ford), a crossing; one with a `cut` (the pass), the pass; `None` for
+    /// anything else.
     pub fn fill_at(&self, map: &LevelTemplate, at: Pos) -> Option<Fill> {
         let def = self.terrain(*map.terrain.get(at)?);
+        if let Some(surface) = def.crossing {
+            return Some(Fill::Crossing(surface));
+        }
+        if let Some(ground) = def.cut {
+            return Some(Fill::Pass(ground));
+        }
         match def.landscape {
             Some(Landscape::River | Landscape::Lake) => Some(Fill::Water),
             _ if def.levels.is_some() && !def.walkable => Some(Fill::Rock),

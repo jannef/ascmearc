@@ -46,6 +46,7 @@
 //! hash-map iteration.
 
 mod cover;
+mod crossing;
 mod fall;
 mod farm;
 mod fen;
@@ -55,6 +56,7 @@ mod land;
 mod lanes;
 mod noise;
 mod open;
+mod pass;
 mod placed;
 mod ports;
 mod reach;
@@ -65,6 +67,7 @@ mod water;
 mod woods;
 
 pub(crate) use kit::Kit;
+pub(super) use pass::way as pass_way;
 pub use placed::embed;
 pub use ports::{Port, PortKind};
 pub use reach::{arrival, arrival_opposite};
@@ -72,8 +75,9 @@ pub use reach::{arrival, arrival_opposite};
 use super::{GenError, out_and_back};
 use crate::chunk::Chunk;
 use crate::content::{
-    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, HiddenLocation, LandDef, LandKind,
-    Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink, TerrainId,
+    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, Fill, HiddenLocation, LandDef,
+    LandKind, Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink,
+    TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -113,6 +117,9 @@ pub(super) struct Setting {
     pub world: World,
     /// The square's width and height in cells ([`SIZE`] in the game).
     pub size: (i32, i32),
+    /// A crossing's square on the world (a bridge, a ford): the river through it
+    /// (`crossing.rs`).
+    pub crossing: Option<crossing::Crossing>,
 }
 
 /// Whether the overworld's road runs diagonally from cell `p` to cell `q`: `p` is a road cell
@@ -186,6 +193,7 @@ impl Setting {
                 origin: Pos::new(area.pos.x * w, area.pos.y * h),
             },
             size,
+            crossing: crossing::of(content, area),
         };
         let levels = |land: Landscape| content.lands().get(land).map(|d| d.levels);
         for dir in Dir::ALL {
@@ -302,8 +310,9 @@ pub(super) fn make_square(
 }
 
 /// The area square `pos` of campaign `campaign`'s map is made as on the world: its local area,
-/// else a location's square, made as a road's square is (the land of most of its neighbours, its
-/// roads coming in; docs/design/continuous-world.md §9.3).
+/// else a location's square or a crossing's (a bridge, a ford: the river through it,
+/// `crossing.rs`), made as a road's square is (the land of most of its neighbours, its roads
+/// coming in; docs/design/continuous-world.md §9.2, §9.3).
 pub(super) fn world_area<'c>(
     content: &'c Content,
     campaign: &str,
@@ -315,7 +324,8 @@ pub(super) fn world_area<'c>(
     }
     let terrain = *map.terrain.get(pos)?;
     let def = content.terrain(terrain);
-    if def.stairs.is_none() || !def.walkable {
+    let crossing = matches!(content.fill_at(map, pos), Some(Fill::Crossing(_)));
+    if !crossing && (def.stairs.is_none() || !def.walkable) {
         return None;
     }
     Some(LocalArea {
@@ -345,6 +355,15 @@ fn make_in(
     .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
     let setting = Setting::read(content, &area, seed, size);
+    // A crossing's road is laid over the river as its map terrain says: a bridge, a ford's
+    // shallows (`crossing.rs`).
+    let kit = match &setting.crossing {
+        Some(c) => Kit {
+            bridge: c.surface,
+            ..kit
+        },
+        None => kit,
+    };
     let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
     let on_world = world.then_some(campaign);
     let routed = ports::route_in(content, &area, &setting, &streams, on_world);
@@ -722,6 +741,8 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
     }
 }
 
+#[cfg(test)]
+mod crossing_tests;
 #[cfg(test)]
 mod farm_tests;
 #[cfg(test)]

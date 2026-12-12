@@ -1,5 +1,5 @@
-//! The surface's squares with no local area (docs/design/continuous-world.md §9.2, §10.1, §13
-//! O14; [`crate::content::Fill`]), made as a land square is, terrain alone, from the seed and
+//! The surface's squares with no land of their own (docs/design/continuous-world.md §9.2,
+//! §10.1, §13 O14, O15; [`crate::content::Fill`]), made as a land square is, terrain alone, from the seed and
 //! the place:
 //!
 //! - **the fill**: a lake's or a river's square (`local:x,y`, under the square's own record) is
@@ -10,9 +10,12 @@
 //!   cliff to dig into, with ore veins in the rock (`vein.rs`'s growth) at the danger of its
 //!   square, drawn from its own stream (`veins/rock:x,y,z`, never from visit order). Its record
 //!   is underground: a dungeon's kind, no sky, the fixed temperature below. The same chunk
-//!   fills the depths (U1).
+//!   fills the depths (U1);
+//! - **the pass** (`local:x,y`, O15): the rock chunk's rock with a way cut through it ([`pass`]),
+//!   under the open sky.
 //!
-//! Neither has creatures, loot, or a start; neither ever fails.
+//! None has creatures, loot, or a start; none ever fails. A crossing (a bridge, a ford) is
+//! made by the local generator, as land with the river through it (`local/crossing.rs`).
 
 use super::{GenError, Palette, Terrain};
 use crate::chunk::Chunk;
@@ -21,8 +24,8 @@ use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::rng::Rng;
 
-/// The terrain of square `id` made `size` cells if it is a fill or a rock chunk (module docs):
-/// `None` for a land square, which the local generator makes.
+/// The terrain of square `id` made `size` cells if it is a fill, a rock chunk, or the pass
+/// (module docs): `None` for a land square or a crossing, which the local generator makes.
 pub(super) fn make(
     content: &Content,
     (campaign, seed): (&str, u64),
@@ -34,8 +37,14 @@ pub(super) fn make(
     }
     let pos = crate::content::parse_local_area(id)?;
     let map = content.overworld_of(campaign)?;
-    (content.local_area_at(map, pos).is_none() && content.fill_at(map, pos) == Some(Fill::Water))
-        .then(|| water(content, (seed, id), size))
+    if content.local_area_at(map, pos).is_some() {
+        return None;
+    }
+    match content.fill_at(map, pos)? {
+        Fill::Water => Some(water(content, (seed, id), size)),
+        Fill::Pass(ground) => Some(pass(content, (campaign, seed), (id, pos), ground, size)),
+        Fill::Rock | Fill::Crossing(_) => None,
+    }
 }
 
 /// A lake's or a river's square: deep water everywhere, under the open sky.
@@ -59,19 +68,78 @@ fn rock(
     content: &Content,
     seed: u64,
     (id, c): (&str, Chunk),
-    (w, h): (i32, i32),
+    size: (i32, i32),
 ) -> Result<Terrain, GenError> {
     let pal = Palette::resolve(content).map_err(GenError::Content)?;
-    let rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
+    let mut terrain = faced(&pal, size, |_| false);
+    veins(content, seed, (id, c), &pal, &mut terrain);
+    let template = plain(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
+    Ok(Terrain::local(seed, template, Vec::new()))
+}
+
+/// **The pass** (§9.2, the design's O15), square `id` at `pos`: the rock chunk's rock with a
+/// way of `ground` cut through it (`local/pass.rs`: from the land's ports beside it to the rim
+/// the pass leads on through), the rock the cut bares its face; under the open sky, as the
+/// surface is, with veins in its rock from its own stream (`veins/<id>`).
+fn pass(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    (id, pos): (&str, Pos),
+    ground: TerrainId,
+    size: (i32, i32),
+) -> Result<Terrain, GenError> {
+    let pal = Palette::resolve(content).map_err(GenError::Content)?;
+    let cut = super::local::pass_way(content, (campaign, seed), (id, pos), size);
+    let mut terrain = faced(&pal, size, |p| cut[p]);
+    for (p, open) in cut.iter() {
+        if *open {
+            terrain.set(p, ground);
+        }
+    }
+    veins(
+        content,
+        seed,
+        (id, Chunk::new(pos.x, pos.y)),
+        &pal,
+        &mut terrain,
+    );
+    let template = plain(content, id, LevelKind::Outdoor, terrain);
+    Ok(Terrain::local(seed, template, Vec::new()))
+}
+
+/// A `size` square of rock (`void`) behind a rim of its face (`wall`), the face also where the
+/// rock touches a cell `open` says is open (eight ways), which itself is left as rock.
+fn faced(pal: &Palette, (w, h): (i32, i32), open: impl Fn(Pos) -> bool) -> Grid<TerrainId> {
     let mut terrain = Grid::new(w, h, pal.void);
     for y in 0..h {
         for x in 0..w {
             let p = Pos::new(x, y);
-            if rim(p) {
+            let rim = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+            let bared = || {
+                crate::geom::Dir::ALL.iter().any(|d| {
+                    let q = p.step(*d);
+                    (0..w).contains(&q.x) && (0..h).contains(&q.y) && open(q)
+                })
+            };
+            if rim || (!open(p) && bared()) {
                 terrain.set(p, pal.wall);
             }
         }
     }
+    terrain
+}
+
+/// Ore veins grown in the unbared rock (`void` off the rim) of `terrain`, the chunk keyed `id`
+/// at square `c`, at its square's danger, from the stream `veins/<id>` (module docs).
+fn veins(
+    content: &Content,
+    seed: u64,
+    (id, c): (&str, Chunk),
+    pal: &Palette,
+    terrain: &mut Grid<TerrainId>,
+) {
+    let (w, h) = (terrain.width(), terrain.height());
+    let rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
     if let Some(rules) = content.mining()
         && let Some(veins) = rules.veins
     {
@@ -85,16 +153,14 @@ fn rock(
             let count = rng.range(i32::from(veins.count[0]), i32::from(veins.count[1]));
             for _ in 0..count {
                 let starts: Vec<Pos> = (terrain.iter())
-                    .filter_map(|(p, _)| solid(&terrain, p).then_some(p))
+                    .filter_map(|(p, _)| solid(terrain, p).then_some(p))
                     .collect();
-                if !super::vein::grow(&mut terrain, &mut rng, (rules, &table), &starts, &solid) {
+                if !super::vein::grow(terrain, &mut rng, (rules, &table), &starts, &solid) {
                     break;
                 }
             }
         }
     }
-    let template = plain(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
-    Ok(Terrain::local(seed, template, Vec::new()))
 }
 
 /// A level `id` of `kind` that is `terrain` and nothing else: no creatures, things, or start.

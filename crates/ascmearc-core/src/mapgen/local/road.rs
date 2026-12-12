@@ -171,7 +171,8 @@ pub(super) fn pave(land: &mut Land, p: Pos, rim: bool) {
     if !land.in_bounds(p) || (!rim && land.on_edge(p)) {
         return;
     }
-    let surface = if land.is_water(p) {
+    // Over water, and over the bridge a road crossing it laid before, a bridge.
+    let surface = if land.is_water(p) || land.get(p) == Some(land.kit.bridge) {
         land.kit.bridge
     } else {
         land.kit.road

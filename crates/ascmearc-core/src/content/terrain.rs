@@ -92,6 +92,12 @@ pub(super) struct TerrainSpec {
     /// world-field levels a neighbouring local area blends towards on that side, as it does
     /// towards a neighbouring land's (`data/lands.toml`).
     pub levels: Option<super::FieldLevels>,
+    /// Overworld terrain where a road crosses a river (a bridge, a ford): on the walk its square
+    /// is the river with the road across it on this terrain.
+    pub crossing: Option<String>,
+    /// Overworld terrain that is a way through the mountains (the pass): on the walk its square
+    /// is rock with a way of this ground cut through it.
+    pub cut: Option<String>,
     /// For a closed door: the terrain it becomes when opened.
     pub opens_to: Option<String>,
     /// For an open door: the terrain it becomes when closed.
@@ -366,6 +372,13 @@ pub struct TerrainDef {
     /// blends towards on the side facing it (mountains: a low rock level, so crags close most of
     /// that side; `mapgen/local/fields.rs`).
     pub levels: Option<super::FieldLevels>,
+    /// Overworld terrain where a road crosses a river (a bridge, a ford): on the walk its square
+    /// is the river with the road across it laid as this terrain where it is over the water
+    /// (`mapgen/local/crossing.rs`).
+    pub crossing: Option<TerrainId>,
+    /// Overworld terrain that is a way through the mountains (the pass): on the walk its square
+    /// is rock with a way of this ground cut through it (`mapgen/fill.rs`).
+    pub cut: Option<TerrainId>,
     pub opens_to: Option<TerrainId>,
     pub closes_to: Option<TerrainId>,
     /// Gameplay: a closed door a kick can break, its sturdiness: a kick breaks it with a chance

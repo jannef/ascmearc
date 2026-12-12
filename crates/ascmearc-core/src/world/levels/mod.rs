@@ -39,6 +39,7 @@ cfg_if! {
         mod blood_dev_tests;
         mod branch_tests;
         mod commit_tests;
+        mod crossing_tests;
         mod depart_tests;
         mod edge_exit_tests;
         mod edge_leave_tests;

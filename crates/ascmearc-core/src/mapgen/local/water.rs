@@ -88,6 +88,17 @@ pub(super) struct Bands<'s> {
     /// `river_width`.
     lake_width: Grid<i32>,
     river_width: Grid<i32>,
+    /// On a crossing (`crossing.rs`), which way the river runs through it: the way closest to
+    /// its rivers' flows on the overworld, summed; none for a lake's.
+    through: Option<Dir>,
+}
+
+/// Whose water a cell's depth is ([`Bands::depth`]): a band's, a river's if it has one, or the
+/// river through a crossing.
+#[derive(Clone, Copy)]
+enum Source<'r> {
+    Band(Option<&'r River>),
+    Through,
 }
 
 impl<'s> Bands<'s> {
@@ -101,17 +112,25 @@ impl<'s> Bands<'s> {
             ..setting.world
         };
         let (w, h) = (size.0 + 2 * MARGIN, size.1 + 2 * MARGIN);
+        let flows = (setting.rivers.iter()).fold((0, 0), |(x, y), r| {
+            let (dx, dy) = screen(r.flow);
+            (x + dx, y + dy)
+        });
+        let through = (setting.crossing.is_some() && flows != (0, 0)).then(|| nearest(flows));
         Self {
             setting,
             size,
             meander: world.field("bank", w, h, &[(8, 2), (3, 1)]),
             lake_width: world.field("lake_width", w, h, &[(24, 1)]),
             river_width: world.field("river_width", w, h, &[(24, 1)]),
+            through,
         }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.setting.rivers.is_empty() && self.setting.lakes.is_empty()
+        self.setting.rivers.is_empty()
+            && self.setting.lakes.is_empty()
+            && self.setting.crossing.is_none()
     }
 
     /// A field's value at the square's cell `p` (up to [`MARGIN`] off it).
@@ -180,15 +199,32 @@ impl<'s> Bands<'s> {
         let lake = width(&self.lake_width, (16, 22));
         let river = width(&self.river_width, (11, 15));
         // In tenths, so the nearest water square wins even where whole columns tie.
-        let mut best: Option<(i32, Option<&River>)> = None;
+        let mut best: Option<(i32, Source)> = None;
         for (at, flowing) in self.waters() {
             let reach = if flowing.is_some() { river } else { lake };
             let depth = 10 * (reach + bend) - self.distance(p, at);
             if best.is_none_or(|(d, _)| depth > d) {
-                best = Some((depth, flowing));
+                best = Some((depth, Source::Band(flowing)));
             }
         }
-        best.map(|(d, flowing)| (d.div_euclid(10), flowing.map(|r| self.way(p, r))))
+        // A crossing's river: as deep as `p` lies beyond the nearest bank's reach, a bank
+        // reaching as far as a river's band would (`crossing.rs`).
+        if let Some(crossing) = &self.setting.crossing {
+            let near = (crossing.banks.iter())
+                .map(|at| self.distance(p, *at))
+                .min();
+            let depth = near.map_or(10 * self.size.0, |d| d - 10 * (river + bend));
+            if best.is_none_or(|(d, _)| depth > d) {
+                best = Some((depth, Source::Through));
+            }
+        }
+        best.map(|(d, source)| {
+            let flow = match source {
+                Source::Band(flowing) => flowing.map(|r| self.way(p, r)),
+                Source::Through => self.through,
+            };
+            (d.div_euclid(10), flow)
+        })
     }
 
     /// Whether a band's water covers `p`.
