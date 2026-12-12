@@ -3,8 +3,8 @@
 //! map's light flags `LIT`, or `MARKED`: seen in the dark by an effect over it), and draw
 //! nothing over any other cell. Drawn on the shared device, so `#[ignore]`d (`test_gpu.rs`).
 
-use super::tests::{BLACK, WHITE, at, frame, glyph, picture};
-use crate::frontend::{Light, LightGrid};
+use super::tests::{BLACK, WHITE, at, frame, fresh, glyph, picture};
+use crate::frontend::{Atlas, Bitmap, GlowAtlas, GlowParams, GlowVertex, Light, LightGrid};
 
 /// The flags of a cell in sight and of one seen in the dark by an effect (`sight.wgsl`).
 const LIT: u8 = 1;
@@ -96,4 +96,65 @@ fn heat_haze_moves_no_glyph_out_of_sight() {
     };
     assert_ne!(hazed(LIT, 255), hazed(LIT, 0));
     assert_eq!(hazed(0, 255), hazed(0, 0));
+}
+
+/// A glow's halo over the whole map of two by two cells of eight pixels, its glyph in the
+/// top-left cell, every cell in sight but the bottom-right (`corner`): none of the halo lies on
+/// that cell, not even the soft edge the glow's own fade gives a cell's border.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn the_glow_stops_at_the_edge_of_the_cells_in_sight() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let halo = |corner: u8| {
+        let mut f = frame();
+        let empty = Bitmap {
+            size: [16, 8],
+            pixels: vec![0; 128],
+        };
+        f.atlas = Some(Atlas {
+            crisp: empty.clone(),
+            smooth: empty.clone(),
+            sdf: empty,
+        });
+        f.map.params.cell_size = [8.0; 2];
+        f.map.params.clip_max = [16.0; 2];
+        f.map.cells.as_mut().unwrap().glyphs = vec![0; 16];
+        f.light = Some(sight([[LIT, LIT], [LIT, corner]]));
+        f.glow.params = GlowParams {
+            clip_max: [16.0; 2],
+            cell_size: [8.0; 2],
+            glyph_slot: 8,
+            columns: 1,
+            glyph_square: 16.0,
+            ..GlowParams::default()
+        };
+        // One slot of halo alone (green), all over.
+        f.glow.atlas = Some(GlowAtlas {
+            size: [8, 8],
+            pixels: [0, 255, 0, 0].repeat(64),
+        });
+        let corner = |position: [f32; 2]| GlowVertex {
+            position,
+            local: position.map(|p| p - 8.0),
+            cell: [0.0, 0.0, 1.0, 0.0],
+            color: [1.0; 4],
+            glyph: 0.0,
+        };
+        f.glow.vertices = Some(
+            [[0.0, 0.0], [16.0, 0.0], [16.0, 16.0], [0.0, 16.0]]
+                .map(corner)
+                .to_vec(),
+        );
+        fresh(&gpu, &f, [16, 16])
+    };
+    let lit = |p: &[[u8; 4]], x: usize, y: usize| p[y * 16 + x][0] > 0;
+    // In sight, the bottom-right cell takes the halo up to its border.
+    assert!(lit(&halo(LIT), 8, 8));
+    let cut = halo(0);
+    assert!(lit(&cut, 7, 7));
+    for (x, y) in [(8, 8), (8, 12), (12, 8), (15, 15)] {
+        assert!(!lit(&cut, x, y), "({x}, {y}): {:?}", cut[y * 16 + x]);
+    }
 }

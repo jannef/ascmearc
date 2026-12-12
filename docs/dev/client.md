@@ -643,6 +643,17 @@ host").
   frame with nothing overbright is the same picture with bloom and without (tested). The
   numbers are the look, and the owner reviews it (the goldens hold it). It is the costliest
   thing in a frame (`docs/perf.md`).
+- **The LOS mask** (`renderer/sight.wgsl`; #2544, `docs/design/gpu-visual-light.md` §9 slice
+  2; the owner: only cells in sight get the visual effects, applied after anything that blurs):
+  a map cell is in sight where the map's light flags (`Frame::light`, with its one-cell
+  margin) have `LIT` (1) or `MARKED` (32: out of sight, but a running spell effect or a burning
+  missile was seen over it this frame, `render/lighting.rs::VisualLight::mark`). Bloom's halos
+  are added in the screen pass only over the cells in sight and off the map console's clip
+  (`halo_shown`: a third bind group, `pipelines::SIGHT_ENTRIES`, the map console's place
+  and the flags), read where the warp moves the picture; a hard edge, last. The console draws
+  no glow byte and no heat haze over a cell out of sight, and the glow layer no halo or glint
+  over one. A map without light (a 1×1 flags texture: the UI, a frame before the first light)
+  is masked nowhere. GPU tests in `renderer/sight_tests.rs`.
 - **Eye adaptation** (`renderer/exposure.rs`; #2257, the owner's idea): when something very
   bright appears (a lightning bolt, a fireball), the rest of the screen dims hard and briefly,
   as eyes adapt, so the flash pops against a dark world, and the world comes back as the eyes
