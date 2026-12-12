@@ -35,9 +35,21 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
     let (state, content) = (v.state, v.content);
     let over = state.weather_over(content, &state.here().id);
     let snows = weather::snows(state.seed, state.time, content.climate(), over.as_ref());
-    let marked: Vec<(Pos, u32)> = (v.level.snow_marks.keys())
-        .filter(|&&p| seeing.sight.get(p) == Some(&Sight::Seen))
-        .map(|&p| (p, crate::snow::on_cell(v.level, content, cover, p, true) / 1000))
+    let marks = &v.level.snow_marks;
+    let seen = |p: &Pos| seeing.sight.get(*p) == Some(&Sight::Seen);
+    // Whichever is fewer, the marks or the cells in view, is walked.
+    let mut cells: Vec<Pos> = if marks.len() <= seeing.visible_cells.len() {
+        marks.keys().copied().filter(seen).collect()
+    } else {
+        let mut cells: Vec<Pos> = (seeing.visible_cells.iter().copied())
+            .filter(|p| seen(p) && marks.contains_key(p))
+            .collect();
+        cells.sort_unstable();
+        cells
+    };
+    cells.dedup();
+    let marked = (cells.into_iter())
+        .map(|p| (p, crate::snow::on_cell(v.level, content, cover, p, true) / 1000))
         .collect();
     Some(SeenSnow {
         snows,
