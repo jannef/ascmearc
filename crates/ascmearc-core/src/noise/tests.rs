@@ -507,6 +507,24 @@ mod props {
         }
 
         #[test]
+        fn a_search_for_some_cells_finds_them_as_loud_as_the_whole_field(
+            walls in cells(), doors in cells(),
+            ox in 1i32..11, oy in 1i32..11, loudness in 1u16..200,
+            targets in prop::collection::vec((0i32..12, 0i32..12), 0..6),
+        ) {
+            let map = map(&walls, &doors);
+            let content = content(&map);
+            let level = level(&content);
+            let origin = Pos::new(ox, oy);
+            let targets: Vec<Pos> = targets.into_iter().map(|(x, y)| Pos::new(x, y)).collect();
+            let whole = propagate(&level, &content, origin, loudness, 1);
+            let some = propagate_to(&level, &content, origin, loudness, &targets);
+            for &p in &targets {
+                prop_assert_eq!(some.at(p), whole.at(p), "at {}", p);
+            }
+        }
+
+        #[test]
         fn sound_never_leaves_a_walled_ring(
             walls in cells(), ox in 3i32..9, oy in 3i32..9, loudness in 1u16..300,
         ) {
