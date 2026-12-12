@@ -610,6 +610,10 @@ impl MapPresentation {
         match (self.memory.owner, run) {
             (Some(Layers::Title), _) => of(content, |s| s.title),
             (Some(Layers::Death), _) => of(content, |s| s.death),
+            // Flat light (the lowest graphics quality) is the game's light and no more: no tilt.
+            (_, Some(run)) if self.light_params.mode == LightMode::Flat => {
+                (0.0, *run.world.content().shape_light())
+            }
             (_, Some(run)) => of(run.world.content(), |s| s.map),
             (_, None) => of(content, |s| s.map),
         }

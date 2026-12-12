@@ -426,7 +426,8 @@ pub struct LightCells {
     /// share of those lights' red, green, and blue the cell takes, a byte each from the
     /// lowest, over 128 (the light at the cell's centre is then what the game gives it), and
     /// in its highest byte the share of a free light's light the cell keeps, over 128 too.
-    pub reach: Vec<u8>,
+    /// `None` for a light that never has a light in its table (nothing reads it then).
+    pub reach: Option<Vec<u8>>,
     /// `Rgba32Float`: the sky's light (the sun's, or by night the brighter moon's), which the
     /// cloud shadows and the creatures' shadow lines scale; `None` where there is none.
     pub sky: Option<Vec<u8>>,

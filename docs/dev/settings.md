@@ -87,7 +87,10 @@ for how often it draws the title scene and a run while anything moves (`pace.tom
 `[frames]`; docs/dev/client.md, `wait`). Its row in the settings screen, Graphics quality, sits
 on the Graphics page under Font size, outside the preset: Left and Right step Low, Medium, Max, wrapping, and Enter
 steps on (`settings_screen.rs::step_quality`, `graphics_quality::next`), a fixed row like the
-others (no `KeyCommand`); the Particles row is a switch like the other effects.
+others (no `KeyCommand`); the Particles row is a switch like the other effects. At Low the map
+is drawn in **flat light** (`Settings::light_mode`, `frontend::LightMode::Flat`; #2544): the
+game's light per cell as it is, with no flicker, cloud shadows, creature shadows, easing, shape
+light, or lights of the client's own (docs/dev/rendering.md "Dynamic light", flat light).
 `Settings::quality_source` says where it came from: `Unchosen` (the file has no
 `graphics_quality`: the first launch), `Player` (the settings row, never changed by the game),
 or `Detected` (the game's pick, kept in `[quality_detect]` with the adapter's name, the

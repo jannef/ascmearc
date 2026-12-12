@@ -73,7 +73,8 @@ fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
 // one, a spell effect's) lights by its way alone, times what the cell keeps of such light. None
 // on walls, which take their light flat from the grid (the compose pass).
 fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
-    if (flags_at(t).r & OPAQUE) != 0u {
+    let count = min(light_table.count, arrayLength(&light_table.lights));
+    if count == 0u || (flags_at(t).r & OPAQUE) != 0u {
         return vec3(0.0);
     }
     // The cells and their weights, as `grid_light_at` has them.
@@ -103,7 +104,6 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
     let kept = unpack4x8unorm(textureLoad(light_reach, t, 0).w).a * (255.0 / 128.0);
     let p = vec2<f32>(t) + frac;
     var sum = vec3(0.0);
-    let count = min(light_table.count, arrayLength(&light_table.lights));
     for (var i = 0u; i < count; i++) {
         var weight = vec3(kept);
         if i < light_table.reached {

@@ -274,10 +274,10 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     var lights = vec3(0.0);
     var weight = vec2(0.0);
     // The table's lights: on every cell in basic light, on walls (flat) in dynamic light.
-    if !switched(DYNAMIC) || (flags & OPAQUE) != 0u {
+    let count = min(light_table.count, arrayLength(&light_table.lights));
+    if count > 0u && (!switched(DYNAMIC) || (flags & OPAQUE) != 0u) {
         let reach = textureLoad(light_reach, t, 0);
         let shares = unpack4x8unorm(reach.w) * (255.0 / 128.0);
-        let count = min(light_table.count, arrayLength(&light_table.lights));
         for (var i = 0u; i < count; i++) {
             let free = i >= light_table.reached;
             if !free && !reached(reach, i) {

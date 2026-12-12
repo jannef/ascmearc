@@ -527,10 +527,12 @@ impl VisualLight {
             |cells: &[Vec4]| f32_bytes(cells.iter().map(|&c| folded(c).extend(0.0).to_array()));
         let packed = frontend::LightCells {
             base: f32_bytes(base_rgb),
-            reach: (reach.iter().zip(&share))
-                .flat_map(|(r, s)| [r[0], r[1], r[2], u32::from_le_bytes(*s)])
-                .flat_map(u32::to_ne_bytes)
-                .collect(),
+            reach: Some(
+                (reach.iter().zip(&share))
+                    .flat_map(|(r, s)| [r[0], r[1], r[2], u32::from_le_bytes(*s)])
+                    .flat_map(u32::to_ne_bytes)
+                    .collect(),
+            ),
             sky: sky_source.is_some().then(|| layer(&sky)),
             bounce: bounced.then(|| layer(&bounce)),
             ease,
@@ -806,7 +808,6 @@ impl VisualLight {
             .collect();
         let packed = frontend::LightCells {
             base: f32_bytes(cells.iter().map(|c| c.rgb.extend(0.0).to_array())),
-            reach: vec![0; cells.len() * 16],
             ..frontend::LightCells::default()
         };
         self.lights.clear();
@@ -898,7 +899,9 @@ impl VisualLight {
         let cells = (cells || resend).then(|| {
             let mut cells = self.packed.clone();
             cells.base.resize(texels * 16, 0);
-            cells.reach.resize(texels * 16, 0);
+            if let Some(reach) = &mut cells.reach {
+                reach.resize(texels * 16, 0);
+            }
             cells
         });
         Some(frontend::Light {
@@ -1142,7 +1145,7 @@ mod tests {
         let cells = &light.packed;
         let layer = |bytes: &Option<Vec<u8>>| bytes.as_ref().map_or(Vec3::ZERO, |b| floats(b, i));
         let mut sum = floats(&cells.base, i) + layer(&cells.sky) + layer(&cells.bounce);
-        let [a, b, c, share] = words(&cells.reach, i);
+        let [a, b, c, share] = words(cells.reach.as_ref().expect("a run's reach"), i);
         let share = Vec3::from_array([0, 1, 2].map(|k| f32::from(share.to_le_bytes()[k]) / 128.0));
         let x = i as u32 % light.size.x;
         let centre = [x as f32 + 0.5, (i as u32 / light.size.x) as f32 + 0.5];
@@ -1182,7 +1185,8 @@ mod tests {
                 let off = (summed(&light, i) - expected).abs();
                 assert!(off.cmple(expected / 200.0 + 1e-3).all(), "{p}: {off}");
                 lit += 1;
-                reached += usize::from(words(&light.packed.reach, i)[..3] != [0; 3]);
+                let reach = light.packed.reach.as_ref().expect("a run's reach");
+                reached += usize::from(words(reach, i)[..3] != [0; 3]);
             }
         }
         assert!(
@@ -1489,7 +1493,7 @@ mod tests {
         light.show(IVec2::ZERO, UVec2::new(2, 1), &cells, &[false, true]);
         assert_eq!(floats(&light.packed.base, 1), Vec3::splat(2.0));
         assert_eq!(light.flags, [LIT, LIT | OPAQUE]);
-        assert_eq!(words(&light.packed.reach, 0), [0; 4]);
+        assert_eq!(light.packed.reach, None);
         let moment = Moment {
             transients: &Transients::default(),
             spells: &SpellLights::default(),
@@ -1515,8 +1519,12 @@ mod tests {
         let n = (size.x * size.y) as usize;
         let cells = first.cells.as_ref().expect("its cells");
         assert_eq!(
-            (first.flags.len(), cells.base.len(), cells.reach.len()),
-            (n * 4, n * 16, n * 16)
+            (
+                first.flags.len(),
+                cells.base.len(),
+                cells.reach.as_ref().map(Vec::len)
+            ),
+            (n * 4, n * 16, Some(n * 16))
         );
         assert_eq!(light.take(false), None);
         light.pack(&view, IVec2::ZERO, size, Setup::PLAIN);

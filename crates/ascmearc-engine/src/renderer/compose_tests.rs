@@ -54,10 +54,12 @@ impl Row {
             flags: self.flags.iter().flat_map(|&f| [f, 255, 0, 0]).collect(),
             cells: Some(LightCells {
                 base: grey(&self.base),
-                reach: (self.reach.iter())
-                    .flat_map(|&bits| [bits, 0, 0, share])
-                    .flat_map(u32::to_ne_bytes)
-                    .collect(),
+                reach: Some(
+                    (self.reach.iter())
+                        .flat_map(|&bits| [bits, 0, 0, share])
+                        .flat_map(u32::to_ne_bytes)
+                        .collect(),
+                ),
                 sky: self.sky.as_deref().map(grey),
                 bounce: self.bounce.as_deref().map(grey),
                 ease: (self.ease.as_ref())
@@ -569,8 +571,10 @@ fn a_still_light_is_made_once_and_a_moving_one_every_frame() {
         ..steady.clone()
     };
     row.ease = Some(vec![0.5, 1.0]);
-    let mut frame = Frame::default();
-    frame.light = Some(row.light());
+    let frame = Frame {
+        light: Some(row.light()),
+        ..Frame::default()
+    };
     again(&gpu, &mut renderer, frame, &easing, 4.0);
     assert_eq!(renderer.compose.runs, 7);
     assert_eq!(step(&mut renderer, &easing, 4.1), 8);
@@ -602,7 +606,6 @@ fn flat_light_is_the_cells_own_and_basic_light_is_read_between_cells() {
             flags: [LIT, 255, 0, 0].repeat(16),
             cells: Some(LightCells {
                 base: levels.flat_map(grey).collect(),
-                reach: vec![0; 16 * 16],
                 ..LightCells::default()
             }),
         });

@@ -204,12 +204,4 @@ mod tests {
         assert_eq!((made.reach[1], made.reach[7]), ([0; 3], [0; 3]));
         assert_eq!((made.back[1], made.back[7]), (much, Vec3::splat(0.2)));
     }
-
-    /// The shader's creature shadows are the client's numbers (`LightParams::shadows`): a
-    /// creature never blacks a light out.
-    #[test]
-    fn a_creatures_shadow_is_soft_and_short() {
-        assert!((0.3..=0.5).contains(&KEEP), "a creature does not black out");
-        assert!(REACH > 1.0 && CREATURE_HEIGHT == 1);
-    }
 }

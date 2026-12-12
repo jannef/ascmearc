@@ -230,7 +230,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    feeds it to `ui/glow_fades.rs::Tracks` (the fades, below; per kind, buffs and hexes, the school
    of the first such effect), and each frame pushes a `GlowInstance` per actor (its `Motion`
    position; its colour: the buffs' school's while they show, else the hexes', at the strength of
-   the more faded in; `VisualLight::keep`, its glyph and its id as a seed) into
+   the more faded in; the light's keep (`Moment::keep`), its glyph and its id as a seed) into
    `render::glow::Glows` (emptied as each frame begins, like `FreeGlyphs`: `MapPresentation::begin`, `ui/presentation.rs`).
    The school colours are palette-mapped in `ui/spell_glow.rs` when the settings or the effects
    change. The glow is presentation only:
@@ -378,7 +378,7 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   stretched by it and a plume is as tall against its mountain at any window size. The title's
   particles are not darkened (`ParticleParams::dim` 0).
 - **A run takes the layers back**: `MapPresentation::take` forgets the other side's state when
-  the layers change hands (the map's key, the particles' cell mask, the light's last composite,
+  the layers change hands (the map's key, the particles' cell mask, the light's last pack,
   the sky mask). The title scene is dropped then, its painting and the buffers it fills
   (`title_scene::Memory`, about 4.6 MB at 1280×720), and the room the free glyphs and the
   emitter rows took for its dabs and tiles is let go (`FreeGlyphs::release`, `Emitters::release`), so a run holds
@@ -420,8 +420,10 @@ open; the UI draws no message line or status bar under it (`ui::draw`). Its one 
 feature is the map console's burn mask (`Frame::burn`, below).
 - **The sheet** (`render/death.rs`, pure): for `settle` seconds the run is presented as it is;
   then its last frame is copied, `Sheet::take`: the map grid's cells in the viewport, the
-  visual light at each (`VisualLight::sample`, the readability floor baked in, a cell the run
-  did not light fully lit), and the free glyphs over them, lit as the host lit them
+  light at each (`VisualLight::sample`: the snapshot's steady light, without the flicker, the
+  creature shadows, and the client's own lights that the GPU adds, which are never read back;
+  the readability floor baked in, a cell the run
+  did not light fully lit), and the free glyphs over them, lit by that light
 (`FreeGlyph::resolved`), placed on the title's grid (the run's
   map cells are the UI's). The sheet is the whole of the title's grid: its cells off the
   viewport (where the message line and the status bar were) are blank, so they turn to bare
@@ -664,48 +666,73 @@ outside the subset (a mod's glyph; the web build loads no mods), a native build 
 draws it from the whole font, mapped the same way (`atlas::source`); desktop builds embed the
 whole font and need no subset, since only the outlines in use are loaded.
 
-**Visual lighting** (`render/lighting.rs` + the engine's `lighting.wgsl`, joined before
-`console.wgsl`): every frame `lighting::update` composites the perceived light for the map grid's
-cells plus a one-cell margin, from `PerceptionView::base_light` (ambient plus gameplay bounce light,
-steady, never shadowed by creatures) and `light_sources()` contributions, less creature shadows,
-and folds in UV (violet tint) and the darkvision fade. It skips the frame (no composite, no
-upload) when the composite would repeat the last one (#785): `Game` and `Shadows` unchanged
-(change detection), no transient or spell light live now or in the last composite, eyes at rest, the same
-origin, size, flicker switch, and cloud shadows' clock, and either no flickering source lit the grid or the visual time
-is the same (`VisualLight::would_repeat`; `--freeze-time`, flicker off, idle frames). The
-composite's visual-only inputs are one `LightInputs` struct, and `LightInputs::still` destructures
-it with no `..`: a new input is a field there and fails to compile until it is decided in that
-function, so it cannot be left out of the skip and leave the map with stale light. **Light that
-eases** (`render/rising_light.rs`, design `fx-eye-candy` 4.2; behind `motion`): where a lit cell's
-steady snapshot light (base light and sources, without flicker, shadows, flashes, or the client's
-own lights) grows, a channel at a time, the composite draws it rising to its new value over
-`EASE_SECONDS` (0.12 s, ease-out); a channel that falls takes its value at once, so easing only
-ever draws a cell darker than its light, never lighter (#2243's rule). Cells only now lit, and
-every cell after a level change or a hand-over of the layers, show their light at once. A new
-turn finishes a running ease at once, as it does motion, so a carried light walked with a key held
-is never left dimmed ahead; the turn's own rise then eases. The ease
-is kept by level position, so it follows the moving grid; while it runs the composite records
-nothing to repeat. With frozen time it begins at visual time 0. **Slow eyes**
+**Visual lighting** (#2544; `render/lighting.rs`, and the engine's `renderer/compose.rs` with
+`compose_light.wgsl`, `light_table.wgsl`, and `lighting.wgsl`): the game's light is the simple
+CPU model the rules need (below), and **the GPU makes everything visual from it**. There is one
+light path, and nothing of it runs on the CPU per frame but a few numbers.
+**Per turn** (when `Game` changes, the grid moves, or a setting a pack reads does:
+`lighting::update`) `VisualLight::pack` packs the perceived light of the map grid's cells plus a
+one-cell margin, from the perception snapshot only: the **base light** (`PerceptionView::base_light`,
+ambient plus gameplay bounce; with the moons', darkvision's glow, and the lights past the light
+slots), the **flags** (which cells are in sight, walls, where a noticed creature stands; the
+saturation; the field light), the **light table** (the snapshot's point sources, at most
+`slots` of `assets/data/lights.toml`, 64: place, falloff, colour, key, and the preset's stability)
+with each cell's **reach** (a bit a light, where the game lets it reach the cell) and **share**
+(the perceived contributions over the falloff at the cell's centre, so the GPU's steady sum there
+is the game's light: `the_packed_light_is_the_perceived_light`), the **sky's light** apart (the
+sun's, or by night the brighter moon's), the spells' flashes' **bounce** light apart, and, where
+light rose, the share it **eases** in from. It is sent in `Frame::light` when it changed (the
+flags alone when only the LOS mask's marks did), about once a turn.
+**Per frame** the client sends `Frame::light_params` (`VisualLight::params`): the table with
+each light's fade (a spell's flash by its visual fade, a source held back until its missile
+arrives at 0) and, after the table's, the client's own **free lights** (a burning missile in
+flight, the spell effects' lights: no reach names them, they light every lit cell they have a
+straight way to past the walls the player knows, times what a shadowed room keeps), the spells'
+darkening and slow eyes (two numbers), the running ease, the cloud shadows' scale, and the
+creature shadows' numbers. **On the GPU** the compose pass draws two triangles before the scene,
+only on a frame where something in it changed (the light or the parameters given anew, or the
+visual time while `LightParams::moves`: a light flickers, the clouds drift, light eases in; a
+still scene makes nothing, `a_still_light_is_made_once_and_a_moving_one_every_frame`): `modulate`
+writes each light's flicker now (one texel a light: its hue's tint times its fade, the darkening,
+and the eyes; its intensity in alpha), and `compose` writes the light texture, one texel a cell:
+base + sky · clouds · the creatures' shadow line + Σ over the cell's reach of a light's colour ·
+falloff at the centre · share · modulation · what the creatures in its way keep, all of that
+eased; then the flashes' bounce by its fade and the bright lights (a flash, a spell's own, which
+the darkening leaves alone and which never ease); alpha is the intensity gain (the mean of the
+lights' intensities weighed by the light they draw, base light = 1), applied after shading so a
+flicker reads the same in dim and in overbright light. Walls take the table's lights here in
+both modes, flat, so a torch-lit wall flickers with its torch. Every shader that lights by the
+map reads that texture (`lighting.wgsl`: the console, the free glyphs, the particles), the
+saturation from the flags. **Light that eases** (`render/rising_light.rs`, design `fx-eye-candy`
+4.2; behind `motion`): where a lit cell's steady snapshot light (base light and sources, without
+flashes) grows, a channel at a time, the pass draws it rising to its new value over
+`EASE_SECONDS` (0.12 s, ease-out) from the share `Easing` kept (the bookkeeping is per turn, on
+the CPU: which cells rose, from what); a channel that falls takes its value at once, so easing
+only ever draws a cell darker than its light, never lighter (#2243's rule). Cells only now lit,
+and every cell after a level change or a hand-over of the layers, show their light at once. A new
+turn finishes a running ease at once, as it does motion, so a carried light walked with a key
+held is never left dimmed ahead; the turn's own rise then eases. The ease is kept by level
+position, so it follows the moving grid. With frozen time it begins at visual time 0. **Slow eyes**
 (`ui/slow_eyes.rs`, design `fx-eye-candy` 4.1, visual only): when the steady light on the
 player's cell (the snapshot's, less the spells' flashes) changes at least fourfold between two
 turns (a level change too), the view starts up to 15 % darker on screen (`DARK`, into the
 dark) or 8 % brighter (`BRIGHT`, into the light) and eases back over 1.5 s or 0.4 s, at full
-strength from a sixteenfold change. It is `LightInputs::eyes`, a linear factor on every drawn
-light, spell light included; below 1 it also scales `VisualLight::keep()` and
-`ConsoleParams::dim` (the floor and the unlit cells, as the spells' darkening), above 1 never,
-so a dark cell never looks lit. Behind `screen_fades`; frozen, it began at visual time 0.
+strength from a sixteenfold change. It is `LightParams::eyes`, a linear factor on every drawn
+light, spell light included; below 1 it also scales `Moment::keep()` and `ConsoleParams::dim`
+(the floor and the unlit cells, as the spells' darkening), above 1 never, so a dark cell never
+looks lit. Behind `screen_fades`; frozen, it began at visual time 0.
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with
-the sun up, in clear weather, and with the `weather` switch on, `clouds::clock` gives the moment
-(visual time stepped at 10 a second, so the light is recomposited ten times a second while they
-show; 0 with `motion` off) and the level's scale, and `Clouds::shade` the share of the sun's
-light a cell keeps then: two octaves of value noise of the level position carried
-east-south-east by the wind, over about half the map, at most 25 % of the sun's direct light
-taken at a patch's heart (the sky's and the lamps' light stays, so a cell darkens by less). On
-the overworld, where a cell is a journey, patches are some twelve cells across and drift about a
-cell every three seconds; on an outdoor level, where a cell is a few paces, some thirty-six
-across at about 0.7 cells a second (#2258). Only the sun's contribution is scaled (`Emitter::Sun`), so a patch shows only where the
-sun lights a cell the player sees: never on remembered cells, in the shade, or by night. Gameplay light lives in
+the sun up, in clear weather, and with the `weather` switch on, `clouds::shadows` gives the
+level's scale and the compose pass (`cloud`) the share of the sky's light a cell keeps: two
+octaves of value noise of the level position carried east-south-east by the wind with the visual
+time (standing with `motion` off), over about half the map, at most 25 % of the sun's direct
+light taken at a patch's heart (the ambient's and the lamps' light stays, so a cell darkens by
+less). They drift smoothly, a frame at a time. On the overworld, where a cell is a journey,
+patches are some twelve cells across and drift about a cell every three seconds; on an outdoor
+level, where a cell is a few paces, some thirty-six across at about 0.7 cells a second (#2258).
+Only the sky's layer is scaled, so a patch shows only where the sun lights a cell the player
+sees: never on remembered cells, in the shade, or by night. Gameplay light lives in
 `ascmearc-core/src/light/` (`mod.rs`: falloff and the wall-face rule; `cache.rs`: per-source shadow
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
@@ -713,65 +740,68 @@ masks, kept for every level visited, so a terrain change on any level calls `ter
 `light` and the stack's mode, hooded its `hooded` preset; `bounce.rs`: one weak
 bounce; `sun.rs`: sunlight; `moon.rs`: moonlight and `Sky`) and is combined in `perception/lighting.rs`;
 Σ contributions + base light == `light(p)` is a tested invariant. **Creature shadows**
-(`render/shadows.rs`, visual only): each visible creature shades every perceived source that
-lights its cell, except one on its own cell (its carried light). The source is shadowcast
-(`fov::compute_fov`) over the perceived terrain with and without the creature's cell as an extra
-occluder; contribution cells only the first reaches keep `shadows::keep` of that source's light
-(`KEEP` 0.4 right behind the creature, back to all of it at `REACH` 3.5 cells), so colored shadows
-come from per-source attenuation. The sun and the moons are directional: `shadows::sky_shade`
-walks `Emitter::shadow_steps(CREATURE_HEIGHT)` from the creature instead. `shadows::update` recomputes the `Shadows` only when
-`Game` changes (once per turn), not per frame; darkvision still measures the unshaded light (else
-its glow would brighten shadows). **Light stability** (`render/modulation.rs`; presets'
-`stability.{intensity,hue,dips}` in `lights.toml`, absent = steady): each source's `Modulation`
-is a pure function of its key, preset, and `VisualTime` (steady with the `flicker` effect off).
-Its hue `tint` multiplies the source's contributions on the CPU (exact; drawn light =
-Σ tinted contributions · shadow keep + base light, while darkvision still measures the perceived
-light); its intensity `gain` becomes the per-cell brightness gain (drawn-light-weighted mean,
-base light = 1) applied after shading. Subtle by design, felt more than noticed, never a strobe:
-the shipped presets keep `amount` and `depth` at most 0.25 each and `degrees` at most 30 (the
-loader asks only finite numbers and a dip no longer than its slot). Tune with captures at several
-`--freeze-time` values; the crystals, fungus, runes, and altar must stay constant.
+(visual only; `render/light_sources.rs` has the numbers, `light_table.wgsl::light_way` the
+walk): each creature **the player has noticed** (the snapshot's actors, never the world's: an
+unnoticed creature must not show through its shadow) is flagged `CASTER` on its cell, and
+shades **every light** behind it, the table's and the client's own (a missile's, a fireball's
+burst) alike: along the straight way from the light to a cell's centre (to the pixel, in dynamic
+light), each caster cell crossed past the light's own cell (a creature never shades the light it
+carries) keeps `KEEP` (0.4) of the light right behind it, back to all of it at `REACH` (3.5
+cells), so colored shadows come from per-light attenuation. The sun and the moon are directional:
+the pass walks `Emitter::shadow_steps(CREATURE_HEIGHT)` back from each cell toward the sky's
+emitter (one direction a pack: the sun by day, the brighter moon by night), up to the first wall.
+With reduced effects, and at the lowest graphics quality, no cell is flagged and the walk skips
+the test (`Settings::creature_shadows`). Darkvision measures the snapshot's light, unshaded.
+**Light stability** (presets' `stability.{intensity,hue,dips}` in `lights.toml`, absent =
+steady; `compose_light.wgsl::modulate`): each light's modulation is a pure function of its key,
+its stability, and the frame's visual time (steady with the `flicker` effect off), from a 32-bit
+hash: smooth intensity noise within ±`amount`, a hue turned within ±`degrees` with its luminance
+kept (`hue_tint`: the two weaker channels against the strongest, as a flame burns hotter or
+cooler), and a dip about once every `every` seconds. Subtle by design, felt more than noticed,
+never a strobe: the shipped presets keep `amount` and `depth` at most 0.25 each and `degrees` at
+most 30 (the loader asks only finite numbers and a dip no longer than its slot). The lights past
+the light slots are drawn steady. Tune with captures at several `--freeze-time` values (the same
+picture every run); the crystals, fungus, runes, and altar must stay constant.
 
 **Dynamic light** (#2243; the `lighting` setting, `settings/lighting.rs`, basic by default and
-with reduced effects; `--lighting`): the composite is the same, but each point light (a snapshot
-source with a position but a spell's flash, a missile's light, a spell effect's light; the first
-`MAX_LIGHTS`, 32, in that order) goes to `render/light_sources.rs`'s `Collector` instead of its
-cells: the frame carries `Light::Sources`, the grid of the rest (base light, sun and moons,
-flashes, darkvision's glow, every light's light on walls, which stay flat, and the lights past
-the cap) and the point lights, which `lighting.wgsl`'s `sources_at` sums per pixel with the
-gameplay falloff from each light's position (fractional for a moving light). A light lights only
-the lit cells its bit in the cell's reach names (the cells it reaches in the game), weighed
-between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never looks
-lit and a light's reach ends as softly as basic light does. **2D shadows**: a light adds to a
-pixel only if the straight way from the light to it crosses no wall the player knows (`BLOCKS`
-in the cell flags, seen or remembered; `shadowed` in `lighting.wgsl` and `light_sources.rs`, a
-walk over the cells the segment crosses, at most `MAX_STEPS`), so shadows have sharp edges
-along walls and pillars inside the cells the game lights, where basic light steps from cell to
-cell. A light set in a wall shines from its face (the walls the way leaves first stop nothing),
-and light passes between two walls touching at a corner only. The way is sharper than the
-game's line of sight, so a cell's centre may be in such a shadow though the game lights it:
-there dynamic light is darker than basic light, never brighter. A glyph's ink and its
-background take the same light: there are no per-pixel glyph normals (an earlier version leaned
-each stroke toward the lights from the atlas's distance field; the owner dropped it,
-2026-12-02). Each cell takes a share of the
-lights' light per channel, what basic light draws there over the falloff at its centre, so the
-two modes agree at every open cell's centre (`light_sources_tests.rs`) and what scales a source's
-light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
-game's integer falloff. What scales a light everywhere is in its colour: the flicker's hue and its
-intensity (folded into the light, not a gain after shading), the spells' darkening (but for their
-own light), and slow eyes. `VisualLight::sample` (the death scene's sheet) mirrors the shader. Basic
-light is untouched, pixel for pixel: its frame and its pipeline are as before. Two textures on the map material:
-`light` (`Rgba32Float`: rgb light, 1.0 = fully lit, and saturation) and `light_flags`
-(`Rgba8Uint`: lit/opaque/occupied flags, intensity gain byte; the glow layer reads the flags
-too). The shader
+with reduced effects; `--lighting`): the same packed light and the same table (`LightMode`,
+`Settings::light_mode`), but on open cells the compose pass leaves the table's lights out of the
+light texture and `lighting.wgsl`'s `sources_at` sums them per pixel with the gameplay falloff
+from each light's position (fractional for a moving light), times its modulation texel. A light
+lights only the lit cells its bit in the cell's reach names (the cells it reaches in the game),
+weighed between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never
+looks lit and a light's reach ends as softly as basic light does. **2D shadows**: a light adds to
+a pixel only if the straight way from the light to it crosses no wall the player knows (`BLOCKS`
+in the cell flags, seen or remembered; `light_way` in `light_table.wgsl`, a walk over the cells
+the segment crosses, at most `MAX_STEPS`), so shadows have sharp edges along walls and pillars
+inside the cells the game lights, where basic light steps from cell to cell; the same walk takes
+the creatures' shadows, per pixel. A light set in a wall shines from its face (the walls the way
+leaves first stop nothing), and light passes between two walls touching at a corner only. The way
+is sharper than the game's line of sight, so a cell's centre may be in such a shadow though the
+game lights it: there dynamic light is darker than basic light, never brighter. A glyph's ink and
+its background take the same light: there are no per-pixel glyph normals (an earlier version
+leaned each stroke toward the lights from the atlas's distance field; the owner dropped it,
+2026-12-02). The two modes agree at every open cell's centre while every light is steady and
+nothing shades it; a flicker's intensity is folded into the light per pixel here, and a gain
+after shading in basic light. **Flat light** (`LightMode::Flat`, the lowest graphics quality;
+`lighting.wgsl`'s `FLAT_LIGHT`): a pixel takes its own cell's light as it is, one read, nothing
+between cells; the client then sends no flicker, clouds, ease, creature shadows, or lights of
+its own, and no shape light, so what is drawn is the game's light per cell, steady. The
+textures on the map material: `light` (`Rgba32Float`, the compose pass's target: rgb light,
+1.0 = fully lit, and the intensity gain), `light_flags` (`Rgba8Uint`: the flags, the saturation,
+the field light; the glow layer and the LOS mask read the flags too), `light_reach`
+(`Rgba32Uint`), `light_mods` (`Rgba16Float`, one texel a light), and the table, a storage
+buffer. The shader
 interpolates light per pixel between cell centers, never across opaque, unseen, or remembered
 cells (walls are lit flat by their wall-face light); then exposure (readability floor, soft
 overbright knee plus a faint glow in the light's hue), desaturation, gain. Unlit cells (remembered
 terrain, the UI console's 1×1 textures) are drawn as they are. Free glyphs are lit by the same
 functions in `free_glyph.wgsl`'s vertex shader (`GLYPH_LIT`, `docs/dev/client.md` "The quad
 layers"; #2544), so a creature's glyph is pushed the same while the torches flicker; the death
-scene's sheet lights them on the CPU (`FreeGlyph::resolved`: `VisualLight::sample` +
-`lighting::shade`), which mirror the shader — change both together.
+scene's sheet lights them on the CPU (`FreeGlyph::resolved`: `VisualLight::sample`, the
+snapshot's steady light without what the GPU adds, and `lighting::shade`, which mirrors the
+shader's shading — change both together). The title's wash and the death scene's light
+(`VisualLight::show`) are the base light of a light with no table.
 Constants copied between Rust and a `.wgsl` file (the grid animation kinds and table size, the
 water's glint and flow, the light flags and floors, the glow's glints, `CRISP`, the
 depth blur's `BLUR_MAX`) are
@@ -1074,10 +1104,10 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   none. **Standing flames**: a terrain with `flames` (a burning web) is drawn
   each frame by `ui/flames.rs` as a burst's cell of that effect (`spells::burst_cell`) on every
   visible cell of it, its heat flickering with visual time (still with `motion` off), just
-  before the spells. **Darkening** happens where the light is made: `VisualLight` scales
-  everything but spell light by `SpellLights::keep()` (`(1 − dim)^2.2`, so `darken.amount` is how
+  before the spells. **Darkening** happens where the light is made: the compose pass scales
+  everything but the bright lights by `LightParams::keep` (`SpellLights::keep()`: `(1 − dim)^2.2`, so `darken.amount` is how
   much darker it looks), free glyphs scale their floor and burning missiles their color by
-  `VisualLight::keep()` (`FreeGlyphParams::keep`, in `free_glyph.wgsl`), the particle shader does the same from `ParticleParams::dim`, and the map shader
+  `Moment::keep()` (`FreeGlyphParams::keep`, in `free_glyph.wgsl`), the particle shader does the same from `ParticleParams::dim`, and the map shader
   gets `ConsoleParams::dim` for its floor and unlit (remembered) cells. **Shake**:
   `Spells::shake` (whole physical pixels) is added to the camera in `draw_map_layer` before
   `camera_split`, so the grid, free glyphs, and light move together and the viewport edges never

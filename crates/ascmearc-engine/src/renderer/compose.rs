@@ -132,7 +132,7 @@ impl Compose {
                 layer(&mut self.ease, &cells.ease),
             ];
             self.layers = [&cells.sky, &cells.bounce, &cells.ease].map(Option::is_some);
-            made |= self.reach.set(gpu, size, &cells.reach);
+            made |= layer(&mut self.reach, &cells.reach);
             made |= self.light.resize(&gpu.device, size);
             if made || own.contains(&true) {
                 self.groups = None;

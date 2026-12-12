@@ -851,10 +851,11 @@ impl TestLight {
             flags[i * 4 + 1] = (saturation * 255.0).round() as u8;
             base[alpha].fill(0);
         }
-        let mut reach = vec![0; texels * 16];
         let params = &mut frame.light_params;
         *params = LightParams::default();
+        let mut reach = None;
         if let Some(sources) = sources {
+            let reach = reach.insert(vec![0; texels * 16]);
             for (to, from) in reach.chunks_mut(16).zip(sources.reach.chunks(8)) {
                 to[..4].copy_from_slice(&from[..4]);
                 to[12..].copy_from_slice(&from[4..]);
