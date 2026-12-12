@@ -17,7 +17,7 @@
 
 use crate::frontend::{
     CURVE_STILL, Cells, ConsoleParams, EmitterRow, Frame, FreeGlyphParams, GLYPH_LOOKS, GlowParams,
-    GlowVertex, GlyphInstance, ParticleParams,
+    GlowVertex, GlyphInstance, LightParams, ParticleParams,
 };
 
 /// What the host holds of the frames so far, as far as it moves by itself.
@@ -34,6 +34,8 @@ pub(super) struct Motion {
     curves: bool,
     /// The free glyphs of the last frame that was still but for them.
     glyphs: StillGlyphs,
+    /// The last frame's part of the light (`Frame::light_params`): no clock in it.
+    light: LightParams,
     /// The last frame's layer parameters, with their clocks stopped.
     params: Option<Params>,
     /// The host's GPU eases the exposure (eye adaptation; `InputEvent::ExposureEasing`): after
@@ -85,6 +87,13 @@ impl Motion {
             changed = true;
         }
         changed |= frame.light.is_some() || frame.burn.field.is_some();
+        // The light's own motion (a flicker, the clouds, light easing in) is made on the GPU:
+        // nothing of it crosses, so the frame says it moves.
+        let lit = frame.light_params.moves(frame.map.params.time);
+        if self.light != frame.light_params {
+            self.light.clone_from(&frame.light_params);
+            changed = true;
+        }
         if let Some(vertices) = &frame.glow.vertices {
             self.glints = vertices.iter().any(glints);
             changed = true;
@@ -110,6 +119,7 @@ impl Motion {
         let glints = self.glints && frame.glow.params.motion > 0.0;
         let post = fading || frame.post.warp.is_some();
         let gpu = self.curves || glints || self.emitters || frame.burn.params.on || self.exposure;
+        let gpu = gpu || lit;
         let runs = animated || gpu;
         if changed || post || runs || !run {
             self.glyphs.forget();

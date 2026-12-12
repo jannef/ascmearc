@@ -333,6 +333,25 @@ impl Settings {
         effects
     }
 
+    /// How the map reads its light: flat at the lowest graphics quality (the game's light as
+    /// it is, one read a pixel), else as the lighting setting says
+    /// ([`Settings::effective_lighting`]).
+    pub fn light_mode(&self, force_reduced: bool) -> crate::frontend::LightMode {
+        use crate::frontend::LightMode;
+        match (self.graphics_quality, self.effective_lighting(force_reduced)) {
+            (GraphicsQuality::Low, _) => LightMode::Flat,
+            (_, Lighting::Dynamic) => LightMode::Dynamic,
+            (_, Lighting::Basic) => LightMode::Basic,
+        }
+    }
+
+    /// Whether noticed creatures shade the light behind them: never with reduced effects
+    /// (`force_reduced` as above), nor at the lowest graphics quality.
+    pub fn creature_shadows(&self, force_reduced: bool) -> bool {
+        !(force_reduced || self.reduced_effects)
+            && self.graphics_quality != GraphicsQuality::Low
+    }
+
     /// The lighting drawn: as set, basic with reduced effects (`force_reduced` as above).
     pub fn effective_lighting(&self, force_reduced: bool) -> Lighting {
         self.lighting

@@ -304,6 +304,7 @@ impl Client {
         self.draw();
         let shared = Shared::of(&self.rendering, &self.console);
         let light = self.map.pack_light(resend);
+        let light_params = self.map.light_params();
         let burn = self.map.pack_burn(resend);
         let glow = self.map.pack_glow(resend, shared);
         let shape = (self.map).shape_light(&self.content.0, self.run.as_ref());
@@ -343,6 +344,7 @@ impl Client {
             anims: layers.anims,
             map: layers.map,
             light,
+            light_params,
             burn,
             glow,
             particles,

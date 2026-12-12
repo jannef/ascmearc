@@ -218,8 +218,7 @@ impl FreeGlyph {
     /// [`FreeGlyph::glow`]; `free_glyph.wgsl::lit_colours`): its colours lit, with no light
     /// left to apply. For a picture of the map that keeps it (the death scene's sheet): a glyph
     /// with a look is held first ([`FreeGlyph::held`]), so the light lights what its look made.
-    pub fn resolved(self, light: &VisualLight) -> Self {
-        let keep = light.keep();
+    pub fn resolved(self, light: &VisualLight, keep: f32) -> Self {
         let lit = |c: LinearRgba| {
             let c = match self.light {
                 GlyphLight::None => c,

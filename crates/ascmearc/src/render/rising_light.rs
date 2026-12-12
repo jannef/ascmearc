@@ -65,10 +65,12 @@ impl Easing {
         *self = Self::default();
     }
 
-    /// Takes the steady light of a new composite of `level`'s `size` cells from `origin` on
+    /// Takes the steady light of a new pack of `level`'s `size` cells from `origin` on
     /// (`None` where a cell is not lit) on `turn` at visual time `clock` (`None`: the `motion` effect is
-    /// off, and nothing eases), and returns, per cell, the share of that light to draw now, per
-    /// channel, at most 1; `None` when every cell is drawn in full.
+    /// off, and nothing eases), and returns, per cell, the share of that light the ease that
+    /// runs now began from at [`Easing::start`], per channel, at most 1; `None` when every cell
+    /// is drawn in full. The GPU draws the share rising from there to all of it over
+    /// [`EASE_SECONDS`] (`compose_light.wgsl`, the same ease-out as [`Easing::share`]).
     pub fn update(
         &mut self,
         level: &str,
@@ -115,18 +117,19 @@ impl Easing {
         }
         self.turn = turn;
         (self.origin, self.size) = (origin, size);
-        let share = self.share(now);
         self.runs(now).then(|| {
             (self.cells.iter())
                 .map(|c| match *c {
-                    Some((from, to)) => {
-                        let drawn = from + (to - from) * share;
-                        Vec4::select(to.cmpgt(Vec4::ZERO), drawn / to, Vec4::ONE)
-                    }
+                    Some((from, to)) => Vec4::select(to.cmpgt(Vec4::ZERO), from / to, Vec4::ONE),
                     None => Vec4::ONE,
                 })
                 .collect()
         })
+    }
+
+    /// The visual time the running ease began.
+    pub fn start(&self) -> f32 {
+        self.start
     }
 
     /// The cell at level position `p` in the last composite, if it was lit.

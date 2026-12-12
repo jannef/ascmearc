@@ -772,6 +772,26 @@ fn levels_place_lights_and_set_ambient_light() {
     );
 }
 
+/// The light slots are the lights file's `slots`: from 1 to 96, and a file's own number wins
+/// over the one a file without it takes.
+#[test]
+fn the_light_slots_are_the_files_within_what_the_renderer_holds() {
+    let light = "[[light]]\nid = \"fire\"\ncolor = [1, 1, 1, 0]\nradius = 3\n";
+    let with = |slots: &str| {
+        let mut files = minimal_files("#@#\n", "");
+        let text = format!("{slots}{light}");
+        files.insert("data/lights.toml", &text);
+        Content::load(&files).map(|content| content.light_slots())
+    };
+    assert_eq!(with("slots = 7\n").unwrap(), 7);
+    assert_eq!(with("slots = 96\n").unwrap(), 96);
+    assert_ne!(with("").unwrap(), 7, "a file that names none takes the default");
+    for bad in ["slots = 0\n", "slots = 97\n"] {
+        let err = with(bad).unwrap_err();
+        assert!(err.message.contains("`slots`"), "{bad}: {}", err.message);
+    }
+}
+
 #[test]
 fn light_references_are_validated() {
     let unknown = "\"T\" = { terrain = \"floor\", light = \"sun\" }";
