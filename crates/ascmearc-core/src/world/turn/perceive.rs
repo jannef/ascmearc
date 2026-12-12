@@ -127,7 +127,12 @@ impl World {
         let (perception, found) = Perception::look(&self.state, &self.content, &mut self.lights);
         *self.perception = perception;
         if self.player_looks() {
-            (self.perception).see_actors_again(&self.state, &self.content, &mut self.lights, &found);
+            (self.perception).see_actors_again(
+                &self.state,
+                &self.content,
+                &mut self.lights,
+                &found,
+            );
         }
     }
 

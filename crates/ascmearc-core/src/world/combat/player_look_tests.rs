@@ -497,7 +497,10 @@ fn second_pass_is_the_full_snapshot(w: &mut World) -> Perception {
     assert!(w.player_looks(), "the look changed whom the player noticed");
     (w.perception).see_actors_again(&w.state, &w.content, &mut w.lights, &found);
     let full = Perception::compute(&w.state, &w.content, &mut w.lights);
-    assert!(*w.perception == full, "the second pass differs from a full computation");
+    assert!(
+        *w.perception == full,
+        "the second pass differs from a full computation"
+    );
     first
 }
 
