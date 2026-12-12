@@ -14,11 +14,13 @@
 //! Masks are cached per source ([`LightCache`]); the perception phase combines them with the
 //! player's line of sight, adds one weak bounce ([`bounce`]), and applies the wall-face rule (see
 //! [`crate::perception`]). On levels under the open sky the sun and the sky add their light by
-//! day ([`Sun`]), and the moons by night ([`Moon`]); [`Sky`] puts them together. A special room
+//! day ([`Sun`]), and the moons by night ([`Moon`]), where [`astro`] puts them; [`Sky`] puts them
+//! together. A special room
 //! changes the light inside it: a shadowed room keeps only part of every
 //! bit of it, a sanctuary adds a glow; perception and creature sight apply that to each part of a
 //! cell's light alike ([`Light::percent`]).
 
+pub mod astro;
 mod bounce;
 mod cache;
 #[cfg(test)]
@@ -31,9 +33,9 @@ pub use bounce::{BOUNCE, BOUNCE_STEPS};
 #[cfg(test)]
 pub(crate) use cache::Mask;
 pub(crate) use cache::{LightCache, RING, SUN_KEY, carried_by, is_flash, moon_key, statics_of};
-pub use moon::{DUSK_DEPTH, Moon, MoonPhase, Sky};
-pub use sun::{MAX_SHADOW, NOON_ELEVATION, SHADOW_ONE, ShadowSteps, Sun};
-pub(crate) use sun::{ONE, Sunlight, TURN, cos};
+pub use moon::{DUSK_DEPTH, LIT_ONE, Moon, MoonPhase, Sky};
+pub(crate) use sun::Sunlight;
+pub use sun::{CIVIL_TWILIGHT, MAX_SHADOW, SHADOW_ONE, ShadowSteps, Sun};
 
 use crate::fov::radius2;
 use crate::geom::{Dir, Pos};

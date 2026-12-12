@@ -122,7 +122,12 @@ fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
     hurt_player(&mut w);
     let kobold = ally_on_the_altar(&mut w, "kobold");
     let gold_id = w.content.object_id("gold_coin").unwrap();
-    w.state.actors.get_mut(&kobold).unwrap().inventory = vec![Stack::new(gold_id, 7)];
+    w.state
+        .actors
+        .get_mut(&kobold)
+        .unwrap()
+        .inventory
+        .set_stacks(vec![Stack::new(gold_id, 7)], &crate::test_support::CONTENT);
     pray(&mut w);
     assert!(!alive(&w, kobold), "slain");
     assert!(said_text(&w, "You slay the kobold on the altar."));

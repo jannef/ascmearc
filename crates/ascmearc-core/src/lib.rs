@@ -43,6 +43,7 @@ pub mod heal;
 pub mod hunger;
 pub mod ice;
 pub mod ident;
+pub mod inventory;
 pub mod item_list;
 pub mod item_parts;
 pub mod kit;

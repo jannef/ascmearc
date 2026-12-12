@@ -3,38 +3,65 @@
 Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
 rules it implements are in spec/04-perception.md. Keep it current with the code, as CLAUDE.md says.
 
-**Sunlight** (`light/sun.rs`): a level gets the sun and sky iff
-`LevelKind::is_sky_exposed()` (outdoor and the overworld; add new sky kinds there, nowhere
-else); terrain `roofed` never does. `Sun::at(time)` reads a per-minute table (`SUN_PATH`) built by
-`const fn`s with integer math only (fixed-point sine), so no runtime trig; a test pins a hash of
-the whole table — after a deliberate change to the sun's path or colors, update the hash.
-`Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer creature
-shadows both use it). `Sunlight::compute` marches each cell of the bounce area toward the sun
-(terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is a
-`SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
+**The sky's frame** (`data/sky.toml`, `content/sky.rs`, `SkyDef`, `Content::sky()`): the
+land's `latitude` (Helsinki's 60.17° N), the world's `tilt` (Earth's 23.44°), the day of
+`midsummer` (Highsun 21: the game's months map onto Earth's, Frostmere on January, as the
+climate does), and the moons. The solar year is the game's 360-day calendar year, not Earth's.
+Without the file: the equator of an untilted world (sunrise about 05:56 every day, noon overhead)
+and no moons, which is what test fixtures without the file get. Where the sun and a moon stand is
+`light/astro.rs`: `sin δ = sin ε sin λ` with the sun's ecliptic longitude `λ` running evenly
+through the year, the hour angle from the clock (noon at 12:00), and `sin h = sin φ sin δ + cos
+φ cos δ cos H`, plus the azimuth (`Place`: east, north, up). **Floating point with `libm` only**
+(never `f64::sin` and kin, whose last bits are the platform's; libm's pure-Rust routines are the
+same bits everywhere, `ascmearc-synth`'s "Bit-exact everywhere"); results are rounded to tenths of a
+degree and 1/256 cells before any rule reads them, and tests pin a few values' exact bits. No table
+and no stored day length: day, twilight, and night are the height alone.
+
+**Sunlight** (`light/sun.rs`): a level gets the sun and sky iff `LevelKind::is_sky_exposed()`
+(outdoor and the overworld; add new sky kinds there, nowhere else); terrain `roofed` never does.
+`Sun::at(time, content.sky())` computes the sun of the moment: `elevation` (tenths of a degree),
+`shadow` (cot h along the azimuth, capped at `MAX_SHADOW`), `light` (up from the moment its rim
+clears the horizon, `astro::SUNRISE` −0.833°, `SUN_COLORS` by height) and `sky` (`SKY_COLORS`,
+fading out at −12°, so a Helsinki midsummer night keeps a faint glow). `daylight::phase(&sun)` is
+day (up), twilight (above `CIVIL_TWILIGHT`, −6°), or night. **Look-ahead** is solved on demand,
+never per turn: `Sun::next_rise`/`next_set(from, sky)` (`astro::sun_crossing`: the hour angle of
+the crossing from the height's formula, three passes for the declination, then the exact second
+by asking `Sun::is_up`) for resting until dawn or dusk (`world/turn/rest.rs`) and the wiki's
+daylight table. `time::DAWN` (06:00) is only the day's turn for the daily checks, not the
+sunrise. `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer
+creature shadows both use it). `Sunlight::compute` marches each cell of the bounce area toward the
+sun (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is
+a `SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
 `Emitter::Point { pos, preset }`; use `SeenLight::pos()`/`preset()`), last in `light_sources()`;
 sky light goes into base light. `PerceptionView::sun()` gives the sun and sky of the moment on a
 sky-exposed level (`is_up`, `is_night`, `elevation`), e.g. for day/night rules. The showcase
 courtyard (`levels/courtyard.toml`, scenario `courtyard`) is up the hub stairs nook's `<`.
 
-**Moonlight** (`light/moon.rs`): the moons are `data/sky.toml`
-(`content/sky.rs`, `MoonDef`, `Content::moons()`; optional, none without the file, so test
-fixtures have dark nights unless they add one). `MoonDef::phase_at(time)` is its age over its
-period (16-bit fraction, 0 new, half full). `Moon::at` walks the sun's path (`Sun::at_minute`)
-trailing the sun by its phase of a day, so a moon's elevation and shadow line are the sun's at that
-minute; its `color` and `sky` scale by lit fraction, elevation (`RISE`), daylight (none while the
-sun is up, all from `DUSK_DEPTH` 6° below), and size², integer math only; a test pins a hash of a
-whole cycle — update it after a deliberate change. **`Sky::at(time, content.moons())` is the one
-place sky light is assembled** (sun, moons, `Sky::glow` for base light, `Sky::moonlight` for
-overworld sight): anything that dims the whole sky (weather's clouds) applies there. A moon that
+**Moonlight** (`light/moon.rs`): the moons are `data/sky.toml`'s `[[moon]]`
+(`MoonDef`, `Content::moons()`). `MoonDef::phase_at(time)` is its age over its period (16-bit
+fraction, 0 new, half full), and its elongation from the sun (`astro::elongation`): it stands on
+the ecliptic its phase ahead of the sun, lifted by its `inclination` (default 5.14°, Earth's
+Moon's; node fixed at the spring point), so a full moon stands high in winter and low in summer.
+`Moon::at(time, &sun, sky, def, index)` rounds its place like the sun's; its `color` and `sky`
+scale by lit fraction (`LIT_ONE`), elevation (`RISE`), daylight (none while the sun is up, all
+from `DUSK_DEPTH` 6° below), and size²; a test pins a hash of a whole cycle — update it after a
+deliberate change. **`Sky::at(time, content.sky(), conditions)` is the one place sky light is
+assembled** (`Sky::clear` then `Sky::under(conditions)`; `Sky::glow` for base light,
+`Sky::moonlight` for overworld sight): anything that dims the whole sky (weather's clouds) applies
+there. **`WorldState::heavens`** keeps the clear sky and the climate's weather of the moment
+(derived, `#[serde(skip)]`, equal to any other so it never makes states differ): refreshed by
+`WorldState::refresh_heavens` where the clock moves (the scheduler's step, `Spent::Skip`) and in
+`World::assemble`; `WorldState::sky` reads it (a debug assertion checks it against a fresh
+computation) and computes afresh when the clock was moved another way (tests). A moon that
 `shines()` is a `SeenLight` with key `moon_key(index)` and `Emitter::Moon(moon)` after the sun in
 `light_sources()`, lit by `Sunlight::compute(shadow, light, ...)` like the sun;
 `Emitter::shadow_steps` gives the shadow line of either. `PerceptionView::sky()` has the moons.
 The pause menu tells the phase in words and the date (`ui/almanac.rs`: `MoonPhase`, the
-day as an ordinal, `Calendar::month_name`); the status bar shows neither. Tune moonlight with captures of the `courtyard` and `forest` scenarios after
-`skip:353h skip:30m` (full moon at midnight) and `--content-dir assets`, which reads `sky.toml`
-from disk without a rebuild. The wiki's moons and overworld-sight tables come from `sky.toml`
-(`Moon::brightest`); run `cargo xtask wiki` after changing it.
+day as an ordinal, `Calendar::month_name`); the status bar shows neither. Tune moonlight with
+captures of the `courtyard` and `forest` scenarios at a full moon (`skip:111h skip:30m`: midnight
+on the 16th) and `--content-dir assets`, which reads `sky.toml` from disk
+without a rebuild. The wiki's daylight, moons, and overworld-sight tables come from `sky.toml`
+(`Moon::brightest`, `Sun::next_rise`); run `cargo xtask wiki` after changing it.
 
 **Weather** (`weather.rs`; data `data/weather.toml`, `content/weather.rs`,
 `Climate`, `WeatherDef`, `Content::climate()`; optional, always clear without the file, so test
@@ -58,8 +85,12 @@ change (`weather_news`: rain starting or growing heavier `say`s, which stops a r
 Look at the weather of a seed: `ASCMEARC_SEED=1 ASCMEARC_FROM=4,1 ASCMEARC_DAYS=10 cargo test -p
 ascmearc-core --lib print_weather -- --ignored --nocapture` (a line per day, `.` clear, `o`
 overcast, `r` rain, `R` heavy). Tune the clouds and the rain with captures of the `courtyard` and
-`forest` scenarios after `skip:330m weather:rain` (noon) and `skip:353h skip:30m weather:heavy`
-(full-moon midnight) with `--content-dir assets`; the wiki's weather tables come from the file.
+`forest` scenarios (they start at 08:30 on the 11th of Darkening) after `skip:210m weather:rain`
+(noon) and `skip:111h skip:30m weather:heavy` (full-moon midnight) with `--content-dir assets`; the wiki's weather tables come from the file.
+The climate is Helsinki's (FMI 1991–2020 normals, cited in the file), the months mapped one to one;
+each `[[month]]` may give its own clear-day `swing` (`Climate::swing(month)`, interpolated
+between the months' middles like the mean).
+
 
 **Snow** (`snow.rs` the model; `world/levels/snow.rs` the rules; `perception/snow.rs`; data
 `[snow]` of `data/weather.toml`, `content/weather.rs` `SnowDef`; `docs/design/snow.md`): rain and

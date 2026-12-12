@@ -39,12 +39,12 @@ fn world() -> World {
          character = { race = \"dwarf\", gender = \"female\", class = \"craftsperson\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_forge", None).expect("world");
+    let mut w = World::new(content.clone(), "test_forge", None).expect("world");
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     train(&mut w, "metalcraft", 60);
     train(&mut w, "woodcraft", 60);
     w

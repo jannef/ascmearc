@@ -164,7 +164,7 @@ fn each_effect_lands_where_it_should() {
         (is.inventory.iter().rposition(|s| s.object == object)).expect(name)
     };
     assert!(
-        is.equipment.holds(find("iron_ring")),
+        is.equipment().holds(find("iron_ring")),
         "worn, a ring finger free"
     );
     let sword = &is.inventory[find("long_sword")];
@@ -176,8 +176,8 @@ fn each_effect_lands_where_it_should() {
     assert!(after.state().known_scrolls.contains(&scroll));
     assert!(!before.state().known_scrolls.contains(&scroll));
     // What the kit wore and wielded is worn and wielded still.
-    for (slot, item) in was.equipment.iter() {
-        let now = is.equipment.get(slot).expect("still held");
+    for (slot, item) in was.equipment().iter() {
+        let now = is.equipment().get(slot).expect("still held");
         assert_eq!(is.inventory[now].object, was.inventory[item].object);
     }
 }
@@ -202,8 +202,8 @@ fn a_story_takes_gold_down_to_none() {
         was.inventory.len(),
         "the coins' stack is gone"
     );
-    for (slot, item) in was.equipment.iter() {
-        let now = is.equipment.get(slot).expect("still held");
+    for (slot, item) in was.equipment().iter() {
+        let now = is.equipment().get(slot).expect("still held");
         assert_eq!(is.inventory[now].object, was.inventory[item].object);
     }
 }

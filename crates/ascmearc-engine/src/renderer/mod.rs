@@ -35,6 +35,9 @@ pub mod bloom;
 #[cfg(test)]
 mod burn_tests;
 mod bytes;
+mod compose;
+#[cfg(test)]
+mod compose_tests;
 #[cfg(test)]
 mod curve_tests;
 pub mod exposure;
@@ -44,6 +47,8 @@ mod frost;
 mod gpu;
 #[cfg(test)]
 mod lit_glyph_tests;
+#[cfg(test)]
+mod look_tests;
 #[cfg(test)]
 mod particle_tests;
 mod particles;
@@ -66,22 +71,22 @@ mod warp_tests;
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
 use crate::frontend::{
-    Frame, GRID_ANIMS, GpuInfo, GridAnim, Light, Multisampling, ParticleParams, Post,
+    Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Post,
 };
 use bloom::Bloom;
+use compose::{Compose, Lit};
 use exposure_watch::ExposureWatch;
 use fill_probe::FillProbe;
 use frost::Frosts;
 use particles::ParticleLayer;
 use pipelines::Pipelines;
 use screen::Screen;
-use store::{Growing, Texels, Uniform};
+use store::{Growing, Rows, Texels, Uniform};
 use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
-/// A console: its parameters, its four per-cell textures, and its light (one unlit texel each
-/// on the UI, which has none): the grid, its flags, and dynamic light's point sources and their
-/// reach (no sources and one texel in basic light).
+/// A console: its parameters and its four per-cell textures. Its light is the map's
+/// ([`Compose`]), or none at all on the UI ([`Renderer::unlit`]).
 #[derive(Debug)]
 struct ConsoleLayer {
     params: Uniform,
@@ -89,10 +94,6 @@ struct ConsoleLayer {
     fg: Texels,
     bg: Texels,
     anims: Texels,
-    light: Texels,
-    light_flags: Texels,
-    light_sources: Uniform,
-    light_reach: Texels,
     /// The burn mask's parameters and field (the map's: the UI's stays off).
     burn: Uniform,
     burn_field: Texels,
@@ -109,14 +110,6 @@ impl ConsoleLayer {
             fg: Texels::new(device, "console fg", TextureFormat::Rgba8UnormSrgb),
             bg: Texels::new(device, "console bg", TextureFormat::Rgba8UnormSrgb),
             anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
-            light: Texels::new(device, "light", TextureFormat::Rgba32Float),
-            light_flags: Texels::new(device, "light flags", TextureFormat::Rgba8Uint),
-            light_sources: Uniform::new(
-                device,
-                "light sources",
-                &bytes::light_sources([0.0; 3], &[]),
-            ),
-            light_reach: Texels::new(device, "light reach", TextureFormat::Rg32Uint),
             burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
             burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
             group: None,
@@ -141,12 +134,15 @@ pub struct Renderer {
     anim_table: Uniform,
     map: ConsoleLayer,
     ui: ConsoleLayer,
-    /// The map's last light was dynamic ([`Light::Sources`](crate::frontend::Light)): the map
-    /// and the particles are drawn with the pipelines that sum its point sources.
-    dynamic: bool,
+    /// The map's light, made on the GPU from the game's (`compose.rs`).
+    compose: Compose,
+    /// The UI's light: none, one unlit texel each (the light, the flags, the reach).
+    unlit: [Texels; 3],
     glyph_params: Uniform,
     /// The free glyphs, one instance each ([`bytes::GLYPH_INSTANCE`] bytes).
     glyph_instances: Growing,
+    /// The looks the free glyphs name ([`bytes::GLYPH_LOOK`] bytes a row).
+    glyph_looks: Rows,
     sky: Texels,
     glyph_group: Option<BindGroup>,
     /// The free glyphs of the first part: the particles of the layer `over` are drawn after
@@ -384,9 +380,15 @@ impl Renderer {
             anim_table: Uniform::new(device, "animations", &anims),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
-            dynamic: false,
+            compose: Compose::new(device),
+            unlit: [
+                Texels::new(device, "no light", pipelines::LIGHT_FORMAT),
+                Texels::new(device, "no light flags", TextureFormat::Rgba8Uint),
+                Texels::new(device, "no light reach", TextureFormat::Rgba32Uint),
+            ],
             glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
             glyph_instances: Growing::new("glyph instances", wgpu::BufferUsages::VERTEX),
+            glyph_looks: Rows::new(device, "glyph looks", bytes::GLYPH_LOOK),
             sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
             glyph_group: None,
             glyph_split: 0,
@@ -464,29 +466,15 @@ impl Renderer {
                 }
             }
         }
-        if let Some(light) = frame.light.take() {
-            let grid = light.grid();
-            let values = self.map.light.set(gpu, grid.size, &grid.light);
-            let flags = (self.map.light_flags).set(gpu, grid.size, &grid.flags);
-            let reach = match &light {
-                Light::Grid(_) => {
-                    let none = bytes::light_sources([0.0; 3], &[]);
-                    self.map.light_sources.write(gpu, &none);
-                    (self.map.light_reach).set(gpu, [1, 1], &[0; 8])
-                }
-                Light::Sources(sources) => {
-                    let lights = bytes::light_sources(sources.uv_tint, &sources.lights);
-                    self.map.light_sources.write(gpu, &lights);
-                    (self.map.light_reach).set(gpu, grid.size, &sources.reach)
-                }
-            };
-            self.dynamic = matches!(light, Light::Sources(_));
-            if values || flags || reach {
-                // The glow and the LOS mask read the map's flags too, and the particles and the
-                // free glyphs all of it (their light, and shape light).
-                (self.map.group, self.glow_groups, self.glyph_group) = (None, None, None);
-                (self.particles.group, self.sight_group) = (None, None);
-            }
+        let mut relit = (frame.light.take()).is_some_and(|light| self.compose.take(gpu, &light));
+        relit |= (self.compose).params(gpu, &frame.light_params, frame.map.params.time);
+        if relit {
+            // The glow and the LOS mask read the map's flags too, and the particles and the
+            // free glyphs all of it (their light, and shape light).
+            (self.map.group, self.glow_groups, self.glyph_group) = (None, None, None);
+            (self.particles.group, self.sight_group) = (None, None);
+            // The UI's console binds the table too, though it reads none of it.
+            self.ui.group = None;
         }
 
         (self.sight_params).write(gpu, &bytes::sight(&frame.map.params));
@@ -528,6 +516,11 @@ impl Renderer {
         }
         // The title's dabs outnumber a run's free glyphs many times over (#3335).
         self.glyph_instances.settle(gpu);
+        if let Some(looks) = glyphs.looks.take()
+            && self.glyph_looks.set(gpu, &bytes::glyph_looks(&looks))
+        {
+            self.glyph_group = None;
+        }
 
         let quads = self.glow_quads.count();
         if u64::from(quads) * QUAD_INDICES > self.indices.len() {
@@ -580,8 +573,7 @@ impl Renderer {
             particles_layout: &self.pipelines.particles_layout,
             smooth: &self.smooth,
             sampler: &self.sampler,
-            light: [&self.map.light, &self.map.light_flags],
-            sources: (&self.map.light_sources, &self.map.light_reach),
+            lit: self.compose.lit(),
             params: self.particle_params,
             hdr: self.post.bloom,
             output: self.output,
@@ -616,62 +608,59 @@ impl Renderer {
         let device = &self.gpu.device;
         let (crisp, smooth, sampler) = (&self.crisp, &self.smooth, &self.sampler);
         let sampler = || wgpu::BindingResource::Sampler(sampler);
-        for layer in [&mut self.map, &mut self.ui] {
+        let lit = self.compose.lit();
+        // The UI has no light: unlit texels, and the map's table, which nothing of it reads.
+        let [light, flags, reach] = &self.unlit;
+        let unlit = Lit {
+            light,
+            flags,
+            reach,
+            ..lit
+        };
+        for (layer, lit) in [(&mut self.map, lit), (&mut self.ui, unlit)] {
             layer.group.get_or_insert_with(|| {
-                group_at(
-                    device,
-                    &self.pipelines.console_layout,
-                    &[
-                        (0, layer.params.binding()),
-                        (1, view(crisp)),
-                        (2, view(&layer.glyphs)),
-                        (3, view(&layer.fg)),
-                        (4, view(&layer.bg)),
-                        (5, view(&layer.anims)),
-                        (6, view(smooth)),
-                        (7, sampler()),
-                        (8, self.anim_table.binding()),
-                        (9, view(&layer.light)),
-                        (10, view(&layer.light_flags)),
-                        (12, layer.light_sources.binding()),
-                        (13, view(&layer.light_reach)),
-                        (14, layer.burn.binding()),
-                        (15, view(&layer.burn_field)),
-                    ],
-                )
+                let mut entries = vec![
+                    (0, layer.params.binding()),
+                    (1, view(crisp)),
+                    (2, view(&layer.glyphs)),
+                    (3, view(&layer.fg)),
+                    (4, view(&layer.bg)),
+                    (5, view(&layer.anims)),
+                    (6, view(smooth)),
+                    (7, sampler()),
+                    (8, self.anim_table.binding()),
+                    (14, layer.burn.binding()),
+                    (15, view(&layer.burn_field)),
+                ];
+                entries.extend(lit.bindings());
+                group_at(device, &self.pipelines.console_layout, &entries)
             });
         }
         self.glyph_group.get_or_insert_with(|| {
-            group_at(
-                device,
-                &self.pipelines.glyphs_layout,
-                &[
-                    (0, self.glyph_params.binding()),
-                    (1, view(crisp)),
-                    (2, view(smooth)),
-                    (3, sampler()),
-                    (4, view(&self.sky)),
-                    (5, view(&self.sdf)),
-                    (9, view(&self.map.light)),
-                    (10, view(&self.map.light_flags)),
-                    (12, self.map.light_sources.binding()),
-                    (13, view(&self.map.light_reach)),
-                ],
-            )
+            let mut entries = vec![
+                (0, self.glyph_params.binding()),
+                (1, view(crisp)),
+                (2, view(smooth)),
+                (3, sampler()),
+                (4, view(&self.sky)),
+                (5, view(&self.sdf)),
+                (6, self.glyph_looks.buffer.as_entire_binding()),
+            ];
+            entries.extend(lit.bindings());
+            group_at(device, &self.pipelines.glyphs_layout, &entries)
         });
         self.particles.bind(
             device,
             &self.pipelines.particles_layout,
             smooth,
             &self.sampler,
-            [&self.map.light, &self.map.light_flags],
-            (&self.map.light_sources, &self.map.light_reach),
+            lit,
         );
         self.sight_group.get_or_insert_with(|| {
             group(
                 device,
                 &self.pipelines.sight_layout,
-                &[self.sight_params.binding(), view(&self.map.light_flags)],
+                &[self.sight_params.binding(), view(&self.compose.flags)],
             )
         });
         self.glow_groups.get_or_insert_with(|| {
@@ -681,7 +670,7 @@ impl Renderer {
                     &self.pipelines.glow_layout,
                     &[
                         self.glow_params[top].binding(),
-                        view(&self.map.light_flags),
+                        view(&self.compose.flags),
                         view(&self.glow_atlas),
                         sampler(),
                     ],
@@ -769,6 +758,8 @@ impl Renderer {
 
         let mut encoder =
             (self.gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        let (gpu, frame) = (&self.gpu, &self.frame_group);
+        (self.compose).run(gpu, &self.pipelines, &mut encoder, frame, self.time);
         {
             let hdr = screen.is_some();
             let scene = match (bloom, warped, screen) {
@@ -794,11 +785,13 @@ impl Renderer {
             let pipelines = &self.pipelines.scenes;
             let glow = pipelines.glow.get(hdr);
             let (glow_quads, indices) = (&self.glow_quads, &self.indices);
-            let (map_console, free_glyphs, particles) = if self.dynamic {
-                let p = pipelines;
-                (&p.console_dynamic, &p.glyphs_dynamic, &p.particles_dynamic)
-            } else {
-                (&pipelines.console, &pipelines.glyphs, &pipelines.particles)
+            let p = pipelines;
+            let (map_console, free_glyphs, particles) = match self.compose.mode {
+                LightMode::Dynamic => (&p.console_dynamic, &p.glyphs_dynamic, &p.particles_dynamic),
+                LightMode::Basic => (&p.console, &p.glyphs, &p.particles),
+                // The free glyphs and the particles are lit a vertex at a time: as in basic
+                // light.
+                LightMode::Flat => (&p.console_flat, &p.glyphs, &p.particles),
             };
             cover(&mut pass, map_console.get(hdr), map);
             quads(&mut pass, glow, &glows[0], glow_quads, indices);

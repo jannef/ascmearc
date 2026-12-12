@@ -527,7 +527,7 @@ pub use shape_light::ShapeLight;
 pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef};
-pub use sky::{MoonDef, PHASE_ONE, STANDARD_SIZE};
+pub use sky::{MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
 pub use somatic::Somatic;
@@ -605,7 +605,9 @@ pub use weapon_skill::{
 };
 pub use weather::{Climate, MILD, MILD_SWING, SnowBand, SnowDef, WeatherDef};
 pub use webs::WebRules;
-pub use world_data::{Fill, ROCK, SURFACE, SurfaceChunk, WorldDef, parse_rock, rock_id};
+pub use world_data::{
+    Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, WorldDef, centred, parse_rock, rock_id,
+};
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
@@ -748,6 +750,8 @@ pub struct Content {
     recipes: Recipes,
     /// Unique items (`data/uniques/`, each campaign's too).
     uniques: Uniques,
+    /// Every object any quest may ask for, gathered once at load ([`Content::quest_objects`]).
+    quest_objects: BTreeSet<ObjectId>,
     /// Equipment slots, in display order.
     slots: Vec<SlotDef>,
     /// Trap types, in file order.
@@ -903,6 +907,8 @@ pub struct Content {
     tuning: Tuning,
     factions: Factions,
     lights: Vec<LightPreset>,
+    /// The light slots (`data/lights.toml` `slots`).
+    light_slots: usize,
     light_ids: BTreeMap<String, LightId>,
     visions: Vec<VisionProfile>,
     vision_ids: BTreeMap<String, usize>,
@@ -931,8 +937,8 @@ pub struct Content {
     /// Sorted by id.
     vaults: Vec<Vault>,
     calendar: Calendar,
-    /// In `data/sky.toml` order.
-    moons: Vec<MoonDef>,
+    /// `data/sky.toml`: the sky's frame and the moons.
+    sky: SkyDef,
     climate: Climate,
     /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
     particles: Particles,
@@ -1115,7 +1121,7 @@ impl Content {
         content.calendar = content.load_or_default(files)?;
         let path = "data/sky.toml";
         if let Some(text) = files.get_optional(path) {
-            content.moons = sky::parse(path, text)?;
+            content.sky = sky::parse(path, text)?;
         }
         // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
         content.particles = particles::load(files)?;
@@ -1675,6 +1681,8 @@ impl Content {
         content.check_campaigns()?;
         // After the levels' own checks: it places checked levels.
         content.load_worlds(files)?;
+        // Last: it reads the quests, the dungeons' populations, and the uniques.
+        content.quest_objects = content.gather_quest_objects();
         files.check_all_read()?;
         Ok(content)
     }

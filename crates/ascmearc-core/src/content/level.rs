@@ -842,14 +842,19 @@ pub(super) fn parse_level(
     // The seal gates and stones placed, with their marks (`seal_run.rs`).
     let mut sealed: Vec<(Pos, String)> = Vec::new();
 
+    // Each legend character's terrain, looked up once for the map's cells (#3367); an unknown
+    // one is an error only where a cell uses it.
+    let legend: BTreeMap<char, (&LegendEntry, Option<TerrainId>)> = (legend.iter())
+        .map(|(&ch, entry)| (ch, (entry, content.terrain_id(entry.terrain()))))
+        .collect();
     for (y, row) in rows.iter().enumerate() {
         for x in 0..width as usize {
             let pos = Pos::new(x as i32, y as i32);
             let ch = row.get(x).copied().unwrap_or(' ');
-            let entry = legend
+            let &(entry, terrain) = legend
                 .get(&ch)
                 .ok_or_else(|| err(format!("character `{ch}` at {pos} is not in the legend")))?;
-            let terrain = content.terrain_id(entry.terrain()).ok_or_else(|| {
+            let terrain = terrain.ok_or_else(|| {
                 err(format!(
                     "legend `{ch}` uses unknown terrain `{}`",
                     entry.terrain()
@@ -880,7 +885,8 @@ pub(super) fn parse_level(
             if let Some(um) = parse_ice(ch, entry, content.terrain(terrain)).map_err(err)? {
                 ice.insert(pos, um);
             }
-            let key = format!("{kind}:{id}.legend.{ch}");
+            // Its key is made only for a named place (#3367).
+            let key = || format!("{kind}:{id}.legend.{ch}");
             let place = detail
                 .and_then(|d| parse_place(key, d).transpose())
                 .transpose()
@@ -1460,7 +1466,10 @@ fn room_altar(
 
 /// A legend entry's named place (`name`, and `note` with it), if it has one; `key` is the
 /// entry's ([`Place::key`]).
-fn parse_place(key: String, detail: &LegendDetail) -> Result<Option<Place>, String> {
+fn parse_place(
+    key: impl FnOnce() -> String,
+    detail: &LegendDetail,
+) -> Result<Option<Place>, String> {
     let Some(name) = &detail.name else {
         return match detail.note {
             Some(_) => Err("a `note` needs a `name`".into()),
@@ -1468,7 +1477,7 @@ fn parse_place(key: String, detail: &LegendDetail) -> Result<Option<Place>, Stri
         };
     };
     Ok(Some(Place {
-        key,
+        key: key(),
         name: name.clone(),
         note: detail.note.clone(),
     }))

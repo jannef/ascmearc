@@ -84,9 +84,9 @@ fn set_gold(w: &mut World, amount: u32) {
     let currency = content.shops().expect("shops").currency;
     let player = w.state.player;
     let pack = &mut w.state.actors.get_mut(&player).expect("player").inventory;
-    pack.retain(|s| s.object != currency);
+    pack.edit_stacks(&content, |v| v.retain(|s| s.object != currency));
     if amount > 0 {
-        crate::object::add_to_inventory(pack, Stack::new(currency, amount), &content);
+        pack.add(Stack::new(currency, amount), &content);
     }
 }
 

@@ -318,6 +318,13 @@ impl Content {
         };
         let err = |m: String| ContentError::new(path, m);
         let parsed: LightFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        if !(1..=MOST_LIGHT_SLOTS).contains(&parsed.slots) {
+            let slots = parsed.slots;
+            return Err(err(format!(
+                "`slots` is {slots}: it must be from 1 to {MOST_LIGHT_SLOTS}"
+            )));
+        }
+        self.light_slots = parsed.slots;
         for (i, preset) in parsed.light.into_iter().enumerate() {
             let id = LightId(u16::try_from(i).map_err(|_| err("too many lights".into()))?);
             preset
@@ -702,7 +709,20 @@ struct TerrainFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LightFile {
+    /// The most lights the renderer draws as lights of their own at once
+    /// ([`Content::light_slots`]); a file that names none takes [`LIGHT_SLOTS`].
+    #[serde(default = "light_slots")]
+    slots: usize,
     light: Vec<LightPreset>,
+}
+
+/// The light slots of a lights file that names none.
+const LIGHT_SLOTS: usize = 64;
+/// The most light slots a file may ask for: a bit each in the renderer's per-cell reach.
+const MOST_LIGHT_SLOTS: usize = 96;
+
+fn light_slots() -> usize {
+    LIGHT_SLOTS
 }
 
 #[derive(Deserialize)]
@@ -797,9 +817,9 @@ fn check_door_ground(defs: &[TerrainDef]) -> Result<(), String> {
 }
 
 /// Checks a terrain type's ice fields: water that freezes or ice, not both; both
-/// are walkable, transparent, give no light, and are neither doors nor stairs (ice and water
-/// trade places as it freezes and thaws, under whoever stands there, so nothing else may change
-/// with them).
+/// are walkable (water that freezes may be deep water instead, `swim`), transparent, give no
+/// light, and are neither doors nor stairs (ice and water trade places as it freezes and thaws,
+/// under whoever stands there, so nothing else may change with them).
 fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
     if spec.freeze.is_none() && spec.ice.is_none() {
         return Ok(());
@@ -807,7 +827,8 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
     if spec.freeze.is_some() && spec.ice.is_some() {
         return Err("terrain is water that freezes (`freeze`) or ice (`ice`), not both".into());
     }
-    let plain = spec.walkable
+    let footing = spec.walkable || (spec.swim && spec.freeze.is_some());
+    let plain = footing
         && spec.transparent
         && spec.light.is_none()
         && spec.stairs.is_none()
@@ -816,8 +837,8 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
         && spec.travel_minutes.is_none();
     if !plain {
         return Err(
-            "water that freezes and ice must be walkable, transparent, without a light, \
-                    and neither a door nor stairs nor overworld terrain"
+            "water that freezes and ice must be walkable (or deep water that freezes), \
+                    transparent, without a light, and neither a door nor stairs nor overworld terrain"
                 .into(),
         );
     }

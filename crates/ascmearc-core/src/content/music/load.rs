@@ -8,9 +8,14 @@
 //! (`cues.toml`) are read and each piece they name found, and the pieces they name held to
 //! `music_kib` together. Every error names its file, and its line where it has one. A mod
 //! replaces a file whole.
+//!
+//! A piece packed ahead of the load ([`Prepacked`]: the embedded content's, by ascmearc-assets'
+//! build script, through [`prepack`], this same code) is taken as it is when the hash of the
+//! texts it was packed from is that of the texts loaded; any other (a mod's file, a content
+//! directory's) is compiled here.
 
 use super::file::PerformanceFile;
-use super::{MusicLimits, MusicPiece, Pieces, cues, voices};
+use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
 use crate::content::sound::Sounds;
 use crate::content::{ContentError, ContentFiles};
 use ascmearc_music::{PackedPiece, PlaybackLimits, Refusal, pack};
@@ -46,7 +51,24 @@ pub(in crate::content) fn load(
     files: &ContentFiles,
     sounds: &Sounds,
 ) -> Result<Pieces, ContentError> {
+    load_packed(files, sounds).map(|(pieces, _)| pieces)
+}
+
+/// Loads the sounds and the music of `files` as [`load`] does, every check made, and gives each
+/// piece as packed with the hash of its texts: what ascmearc-assets' build script embeds with
+/// its `packed-music` feature, its error the build's.
+pub fn prepack(files: &ContentFiles) -> Result<Vec<Prepacked>, ContentError> {
+    let sounds = crate::content::sound::load(files)?;
+    load_packed(files, &sounds).map(|(_, packed)| packed)
+}
+
+/// [`load`], with each piece as [`Prepacked`].
+fn load_packed(
+    files: &ContentFiles,
+    sounds: &Sounds,
+) -> Result<(Pieces, Vec<Prepacked>), ContentError> {
     let (mut limits, mut defaults, mut cue_file) = (None, None, None);
+    let mut limits_text = "";
     let mut pairs: BTreeMap<&str, Pair> = BTreeMap::new();
     for (path, text) in files.under(DIR) {
         let name = &path[DIR.len()..];
@@ -65,7 +87,10 @@ pub(in crate::content) fn load(
         };
         files.mark([path]);
         match (stem, abc) {
-            ("limits", false) => limits = Some(MusicLimits::from_toml(text).map_err(blame(path))?),
+            ("limits", false) => {
+                limits = Some(MusicLimits::from_toml(text).map_err(blame(path))?);
+                limits_text = text;
+            }
             ("defaults", false) => defaults = Some((path, text)),
             ("cues", false) => cue_file = Some(cues::read(text).map_err(blame(path))?),
             // Not read: `README.toml` is for authors.
@@ -110,7 +135,7 @@ pub(in crate::content) fn load(
         if let Some((who, piece)) = named.first() {
             return Err(no_piece(who, piece));
         }
-        return Ok(table);
+        return Ok((table, Vec::new()));
     }
     let Some((defaults_path, defaults_text)) = defaults else {
         let path = pairs.values().find_map(|p| p.score.or(p.performance));
@@ -120,6 +145,14 @@ pub(in crate::content) fn load(
         ));
     };
     let parsed: Defaults = toml::from_str(defaults_text).map_err(toml_error(defaults_path))?;
+    // The texts every piece is packed from: the sounds' table, and the music's two files.
+    let mut shared = Key::new();
+    for (path, text) in files.table_unread("sounds") {
+        shared.feed(path).feed(text);
+    }
+    shared.feed(LIMITS).feed(limits_text);
+    shared.feed(defaults_path).feed(defaults_text);
+    let mut packed = Vec::new();
     for (id, pair) in pairs {
         let piece = match (pair.score, pair.performance) {
             (Some(score), Some(performance)) => Piece {
@@ -142,9 +175,25 @@ pub(in crate::content) fn load(
             }
             (None, None) => continue,
         };
+        let mut key = shared.clone();
+        key.feed(piece.score.0).feed(piece.score.1);
+        key.feed(piece.performance.0).feed(piece.performance.1);
+        let key = key.0;
+        // Packed ahead from these very texts (the embedded content's): taken as it is.
+        if let Some(ahead) = files.prepacked(id, key) {
+            packed.push(ahead.clone());
+            continue;
+        }
         let (loaded, warnings) = piece.load(&parsed, sounds, &limits)?;
-        table.warnings.extend(warnings);
-        table.pieces.push(loaded);
+        packed.push(Prepacked {
+            key,
+            piece: loaded,
+            warnings,
+        });
+    }
+    for one in &packed {
+        table.warnings.extend(one.warnings.iter().cloned());
+        table.pieces.push(one.piece.clone());
     }
     // Every cue's piece is there; the pieces cued are what the audio side may hold at once.
     let mut cued: Vec<&MusicPiece> = Vec::new();
@@ -170,7 +219,26 @@ pub(in crate::content) fn load(
     }
     table.cues = cue_list;
     table.performers = performers;
-    Ok(table)
+    Ok((table, packed))
+}
+
+/// A 64-bit FNV-1a hash of texts, each fed with its length first, so no two runs of texts
+/// hash as one.
+#[derive(Clone)]
+struct Key(u64);
+
+impl Key {
+    fn new() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+
+    fn feed(&mut self, text: &str) -> &mut Self {
+        let length = (text.len() as u64).to_le_bytes();
+        for &b in length.iter().chain(text.as_bytes()) {
+            self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        self
+    }
 }
 
 /// A cue whose piece is not in the folder: `who` is its place or its performer.

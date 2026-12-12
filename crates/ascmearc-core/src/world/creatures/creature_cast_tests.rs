@@ -19,8 +19,10 @@ fn world(map: &str, caster: &str, friend: &str) -> World {
         .values_mut()
         .filter(|a| a.id != w.state.player)
     {
-        a.inventory.clear();
-        a.equipment = Default::default();
+        a.inventory
+            .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+        a.inventory
+            .set_equipment(Default::default(), &crate::test_support::CONTENT);
     }
     w
 }
@@ -346,10 +348,10 @@ fn hands_full_a_caster_casts_no_gestured_spell() {
     let me = w.state.actors.get_mut(&shaman).expect("shaman");
     for id in ["long_sword", "small_shield"] {
         let object = content.object_id(id).expect(id);
-        me.inventory.push(crate::object::Stack::new(object, 1));
-        let item = me.inventory.len() - 1;
-        let slot = crate::equipment::free_slot(&content, &me.equipment, object).expect("a hand");
-        (me.equipment).put(&crate::equipment::slots_taken(&content, object, slot), item);
+        let item = me.inventory.push(crate::object::Stack::new(object, 1));
+        let slot = crate::equipment::free_slot(&content, me.equipment(), object).expect("a hand");
+        let slots = crate::equipment::slots_taken(&content, object, slot);
+        me.inventory.put_on(&slots, item, &content);
     }
     assert_eq!(w.creature_spell(shaman, player, at), None);
 }

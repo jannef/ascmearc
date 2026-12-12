@@ -448,12 +448,11 @@ impl World {
             self.commit(unmade);
         }
         let target = &self.state.levels[to];
+        // A world's stairs are on the records of the chunks stamped with them (`stamp.rs`).
+        let records = std::iter::once(&target.record).chain(target.chunks.values());
         let arrival = at
             .or_else(|| {
-                target
-                    .record
-                    .stairs
-                    .iter()
+                (records.flat_map(|r| r.stairs.iter()))
                     .find(|s| s.to.as_deref() == Some(from.as_str()))
                     .map(|s| s.pos)
             })
@@ -837,8 +836,15 @@ pub(in crate::world) fn make_creature(
     let (carry, equipment) = placed_gear(content, state.seed, place, &text, spawn);
     // An animated thing is made of its body or its pieces.
     let mut rng = crate::animated::stream(state.seed, &text);
-    let (carry, equipment) =
+    let (mut carry, equipment) =
         crate::animated::kit(content, &mut rng, spawn.creature, (carry, equipment));
+    // Its food is fresh from now; a wand in a fixed kit draws its rung now (one rolled with its
+    // gear has one already).
+    crate::rot::made_at(&mut carry, content, state.time);
+    let mut wands = crate::rng::Rng::objects(state.seed, &format!("actor/{key}"));
+    for stack in &mut carry {
+        stack.draw_wand_rung(content, &mut wands);
+    }
     let weapon_skills = crate::animated::weapon_skills(content, spawn.creature, &carry, &equipment)
         .unwrap_or_else(|| def.weapon_skills.clone());
     // Its court and grade, each one draw on its own stream of the actor's key.
@@ -859,8 +865,7 @@ pub(in crate::world) fn make_creature(
         mind: Default::default(),
         noticed: Default::default(),
         waited: false,
-        inventory: carry,
-        equipment,
+        inventory: crate::inventory::Inventory::new(carry, equipment, content),
         stats: def.stats,
         hp: 0,
         hp_base: def.base_hp,
@@ -905,12 +910,6 @@ pub(in crate::world) fn make_creature(
         actor
             .effects
             .add(disguise, content.status(disguise), 1, None);
-    }
-    crate::rot::made_at(&mut actor.inventory, content, state.time);
-    // A wand in a fixed kit draws its rung now (one rolled with its gear has one already).
-    let mut rng = crate::rng::Rng::objects(state.seed, &format!("actor/{}", actor.key));
-    for stack in &mut actor.inventory {
-        stack.draw_wand_rung(content, &mut rng);
     }
     state.actors.insert(actor_id, actor);
     actor_id

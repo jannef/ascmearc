@@ -168,12 +168,15 @@ fn plate_armour_lowers_an_agile_players_dodge() {
     let bare = w.trap_dodge();
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory = std::iter::once(crate::object::Stack::one(
-        content.object_id("plate_armour").expect("plate"),
-    ))
-    .collect();
-    me.equipment
-        .put(&[content.slot_id("body").expect("body")], 0);
+    me.inventory.set_stacks(
+        std::iter::once(crate::object::Stack::one(
+            content.object_id("plate_armour").expect("plate"),
+        ))
+        .collect(),
+        &content,
+    );
+    me.inventory
+        .put_on(&[content.slot_id("body").expect("body")], 0, &content);
     assert!(w.trap_dodge() < bare, "{} of {bare}", w.trap_dodge());
 }
 

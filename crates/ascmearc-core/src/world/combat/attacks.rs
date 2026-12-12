@@ -181,7 +181,7 @@ impl Actor {
     /// hand's with two weapons, and the missile weapon's shot or throw, in that order; a Grows
     /// weapon's (`grows.rs`) as it strikes at its level `level`.
     pub fn known_attacks(&self, content: &Content, level: u32) -> Vec<OwnAttack> {
-        let me = self.as_known();
+        let me = self.as_known(content);
         let mut attacks = Vec::new();
         let main = match me.blow_item(content) {
             Some(item) => self.inventory[item].title_phrase(content),
@@ -263,11 +263,9 @@ impl Actor {
     }
 
     /// It as the player knows it: every unidentified item it carries without its magic.
-    fn as_known(&self) -> Actor {
+    fn as_known(&self, content: &Content) -> Actor {
         let mut me = self.clone();
-        for stack in &mut me.inventory {
-            *stack = stack.as_known();
-        }
+        (me.inventory).change_each(content, |_, stack| *stack = stack.as_known());
         me
     }
 }

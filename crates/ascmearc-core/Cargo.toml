@@ -25,6 +25,9 @@ ascmearc-sfx = { workspace = true, features = ["serde"] }
 # The sound files read straight into the synthesiser's types (content/sound/).
 ascmearc-synth = { workspace = true, features = ["serde"] }
 flate2.workspace = true
+# The sun's and the moons' places (light/astro.rs): pure-Rust trigonometry, the same bits on
+# every platform, as the synthesiser's (its notes, "Bit-exact everywhere").
+libm.workspace = true
 postcard.workspace = true
 rand_chacha.workspace = true
 rand_core.workspace = true

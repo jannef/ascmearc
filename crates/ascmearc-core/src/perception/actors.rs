@@ -164,7 +164,7 @@ fn gear(seen: &[&Actor], images: &[Image]) -> Vec<SeenGear> {
         .filter(|a| a.kind == ActorKind::Creature)
         .flat_map(|a| {
             shown(a, images).into_iter().flat_map(move |id| {
-                a.equipment.items().filter_map(move |(slot, item)| {
+                a.equipment().items().filter_map(move |(slot, item)| {
                     let stack = a.inventory.get(item)?.clone();
                     Some(SeenGear {
                         actor: id,
@@ -202,7 +202,7 @@ pub(super) fn shape(a: &Actor, content: &Content) -> Option<Shape> {
     let def = content.creature(a.creature);
     if let Some(tier) = content.animated().family_tier(def.animated.as_ref()) {
         let slot = content.slot_id(tier.shown_by.as_deref()?)?;
-        let stack = a.inventory.get(a.equipment.get(slot)?)?;
+        let stack = a.inventory.get(a.equipment().get(slot)?)?;
         let (bands, count) = bands(a, content);
         return Some(Shape {
             glyph: if tier.item_glyph {
@@ -233,7 +233,7 @@ pub(super) fn shape(a: &Actor, content: &Content) -> Option<Shape> {
 pub(super) fn bands(a: &Actor, content: &Content) -> ([Rgb; Shape::BANDS], u8) {
     let mut bands = [Rgb::BLACK; Shape::BANDS];
     let mut count = 0;
-    let worn = (a.equipment.iter()).filter_map(|(_, i)| a.inventory.get(i));
+    let worn = (a.equipment().iter()).filter_map(|(_, i)| a.inventory.get(i));
     for fg in worn.map(|s| s.fg(content)) {
         if count < Shape::BANDS && !bands[..count].contains(&fg) {
             bands[count] = fg;

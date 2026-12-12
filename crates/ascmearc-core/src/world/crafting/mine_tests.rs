@@ -462,8 +462,8 @@ fn forge(seed: u64) -> World {
          character = { race = \"dwarf\", gender = \"female\", class = \"craftsperson\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "test_forge", Some(seed)).expect("world");
-    w.player_mut().inventory.clear();
+    let mut w = World::new(content.clone(), "test_forge", Some(seed)).expect("world");
+    w.player_mut().inventory.set_stacks(Vec::new(), &content);
     w
 }
 

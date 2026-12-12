@@ -41,7 +41,13 @@ check (docs/dev/progression.md). Tests: `world/character/cold_blood_tests.rs`.
 
 **Ice** (`ice.rs` the model, `world/levels/ice.rs` the rules; M26): water terrain with a
 `freeze` table grows ice; terrain with `ice = MM` is what ice of at least that thickness looks
-like (`Content::ice_terrain`, `ice_look`). Ice is kept per level, sparsely, in µm
+like (`Content::ice_terrain`, `ice_look`). Deep water freezes too (#3375; `below` −3 °C at
+rate 20: a lake's ice holds a person after about three days at −10 °C, none after a mild night):
+the load check lets water that freezes be deep (`swim`) instead of walkable, its ice is walked on
+like any, and a fall through it leaves one swimming (the light goes out, by `World::dive_in` on a
+step without the dive's line and by `World::fall_in` when a burst melts the ice under one; the Swim check follows as in any deep water); a stroke trains no wading
+(`train_wade`), and deep water carries no electricity (`World::water_body`: swum, not waded),
+frozen or not, as before. Tests: `world/levels/ice_deep_tests.rs`. Ice is kept per level, sparsely, in µm
 (`LevelState::ice`: `Ice { water, um }`), and the terrain grid shows its look (the water when
 too thin), so sight, memory, look mode, and noise just follow; ice and freezing water are
 transparent and lightless (validated), so light masks never need invalidating. **Never tick

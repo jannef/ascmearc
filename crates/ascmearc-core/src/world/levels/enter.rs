@@ -61,7 +61,7 @@ impl World {
         self.state.actors.set_pos(player, to);
         // Moving, they let go of whatever they held (Drowning grip, `lucky.rs`).
         self.let_go(player, None);
-        self.dive_in(from, to);
+        self.dive_in(from, to, matches!(footing, Footing::Broke { .. }));
         events.push(Event::ActorMoved {
             actor: player,
             from,

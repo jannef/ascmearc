@@ -33,7 +33,9 @@ fn two_places(west: &str, east: &str) -> World {
     let mut w = world("ascmearc");
     let here = w.state.current_level.clone();
     let level = chunked_world_made(&[(WEST, west), (EAST, east)], w.state.time);
-    (w.state.levels).insert(here, level);
+    (w.state.levels).insert(here.clone(), level);
+    // Its actors keyed by chunk, as `WorldState::insert_level` keys a world-sized level's.
+    w.state.actors.chunk_level(&here);
     stand_at(&mut w, west_edge());
     w
 }

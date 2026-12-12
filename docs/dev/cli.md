@@ -331,7 +331,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   five after one untimed), 150 ms; a dusk-to-dawn rest 500 ms (on `delf`
   too: far creatures take coarse turns while the player rests, `docs/dev/creatures.md`), also
   beside the arena's fight going on unseen until one side is dead (a walk that gets the player
-  killed starts over, untimed), and rested on to dawn when rain wakes the player.
+  killed starts over, untimed; a level it gains has its choices made, untimed, `levelup:auto`), and rested on to dawn when rain wakes the player.
 - **Light stress benchmark**, `cargo test --release -p ascmearc-core turn_cost -- --ignored
   --nocapture`: 400×300, 825 lights; again outdoors at 06:15.
 - **Synth finish timing**, `cargo test --release -p ascmearc-core finish_step -- --ignored
@@ -397,11 +397,11 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `far_seal`: in the Frost Grotto, two cells west of a seal-stone of the crown, a mark of the run
   (#2693); its gate shuts the Crown cell on the Depths' sixth floor (`gen --level depths:6` prints
   where). `move:E move:E` strikes the stone, and `travel:depths:6` finds the gate open.
-- `courtyard`: in the sunlit courtyard at 06:30.
+- `courtyard`: in the sunlit courtyard at 08:30 (just after a Darkening sunrise).
 - `winter`: the courtyard on a Frostmere dawn, about −11 °C: the breath in the cold
   (`data/particles/breath.toml`) of the player and of the gardener and bard when near.
 - `world`: on the overworld beside the Hall.
-- `forest`: in the glade of a generated forest area of the overworld at 06:30.
+- `forest`: in the glade of a generated forest area of the overworld at 08:30.
 - `arena`: in the dark corner of the arena where kobolds and giant rats fight.
 - `quarry`: in the quarry beside a pick-axe (its pit holds a pool of deep water to swim in, with
   `--character lizardfolk,female,warrior`).

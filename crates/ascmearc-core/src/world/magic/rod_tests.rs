@@ -378,7 +378,7 @@ fn a_stack_of_mana_cuts_never_takes_a_rod_below_half() {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("the slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &content);
     let least = (plain * (100 - crate::talent::MAX_MANA_CUT) + 50) / 100;
     assert_eq!(w.state.player().rod_cost(&content, &rod), least);
 }

@@ -30,6 +30,7 @@
 //! answers `None`. The numbers are starting points to calibrate, not standards.
 
 use super::bytes;
+use super::compose::Lit;
 use super::gpu::Gpu;
 use super::particles::ParticleLayer;
 use super::pipelines::HDR_FORMAT;
@@ -208,10 +209,7 @@ pub(super) struct Inputs<'a> {
     pub particles_layout: &'a wgpu::BindGroupLayout,
     pub smooth: &'a Texels,
     pub sampler: &'a wgpu::Sampler,
-    pub light: [&'a Texels; 2],
-    /// Dynamic light's point sources and their reach (`lighting.wgsl`; the probe draws in basic
-    /// light, which binds them but never reads them).
-    pub sources: (&'a Uniform, &'a Texels),
+    pub lit: Lit<'a>,
     pub params: ParticleParams,
     pub hdr: bool,
     pub output: TextureFormat,
@@ -256,14 +254,7 @@ impl FillProbe {
             },
         );
         let (smooth, sampler) = (inputs.smooth, inputs.sampler);
-        layer.bind(
-            device,
-            inputs.particles_layout,
-            smooth,
-            sampler,
-            inputs.light,
-            inputs.sources,
-        );
+        layer.bind(device, inputs.particles_layout, smooth, sampler, inputs.lit);
         let screen = SIZE.map(|side| side as f32);
         let frame_params = Uniform::new(device, "fill probe", &bytes::frame(screen, TIME));
         let frame_group = super::group(device, inputs.frame_layout, &[frame_params.binding()]);

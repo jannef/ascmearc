@@ -4,8 +4,9 @@ start_level = "local:25,20"
 seed = 1
 character = { race = "human", gender = "female", class = "ranger", name = "Maren" }
 wield = ["lantern"]
-# Early, while the shadows are long (the turn benchmark walks here then).
-start_time = "06:30"
+# Early, just after sunrise (about 08:05 in Darkening, data/sky.toml), while the shadows are
+# long (the turn benchmark walks here then).
+start_time = "08:30"
 # No pack of its own: a character chosen in character creation brings food in their starting
 # kit (data/classes/, data/races.toml), and more on top would burden the smallest. Launched
 # on the scenario's own character (`--scenario` alone, tests), the player starts with only the

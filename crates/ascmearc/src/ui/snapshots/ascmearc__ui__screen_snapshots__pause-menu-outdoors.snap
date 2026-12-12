@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Weather: rain for 3 hours (dev).
- It starts to snow.
+ It starts to rain.
 
 
 
@@ -13,7 +13,7 @@ expression: shown
                      │                      P A U S E D                       │
                      │                      ═══════════                       │
                      │  The 11th of Darkening, 1444, under a waxing gibbous   │
-                     │          moon, snow at 0 °C, the world waits.          │
+                     │          moon, rain at 1 °C, the world waits.          │
                      │                                                        │
                      │ > Resume                                               │
                      │   Settings                                             │

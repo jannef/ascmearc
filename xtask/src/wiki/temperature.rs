@@ -18,6 +18,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("freezing.md", freezing),
     ("ice.md", ice_thickness),
     ("ice-growth.md", ice_growth),
+    ("freezing-over.md", freezing_over),
 ];
 
 /// A temperature in whole degrees, both ways: `-7 °C (19 °F)`.
@@ -29,13 +30,13 @@ fn degrees(t: Temperature) -> String {
 /// clear afternoon get in the middle of it.
 pub(super) fn temperatures(content: &Content) -> String {
     let climate = content.climate();
-    let half_swing = i32::from(climate.swing()) * 5;
     let mut out = String::from(
         "| Month | Mean | A clear night | A clear afternoon |\n|---|---:|---:|---:|\n",
     );
     for month in 1..=12 {
         let mid = GameTime::from_calendar(1, month, 16, 0, 0).expect("a valid date");
         let mean = temperature::mean(mid, climate) as i32;
+        let half_swing = i32::from(climate.swing(month as usize - 1)) * 5;
         let at = |offset: i32| degrees(Temperature::from_tenths(mean + offset));
         let _ = writeln!(
             out,
@@ -52,23 +53,19 @@ pub(super) fn temperatures(content: &Content) -> String {
 /// What each weather does to the day's swing of temperature, and how much it cools the air.
 pub(super) fn temperature_weather(content: &Content) -> String {
     let climate = content.climate();
-    let mut out = String::from(
-        "| Weather | Coldest night to warmest afternoon | Cooler by |\n|---|---:|---:|\n",
-    );
+    let mut out =
+        String::from("| Weather | Of a clear day's swing | Cooler by |\n|---|---:|---:|\n");
     for w in Weather::ALL {
         let def = climate.def(w);
-        let swing =
-            Temperature::from_tenths(i32::from(climate.swing()) * i32::from(def.swing) / 10);
         let chill = match def.chill {
             0 => "-".to_string(),
             c => format!("{c} °C"),
         };
         let _ = writeln!(
             out,
-            "| {} | {}.{} °C | {chill} |",
+            "| {} | {}% | {chill} |",
             word(w.name(), "Bare"),
-            swing.tenths() / 10,
-            swing.tenths() % 10
+            def.swing
         );
     }
     out
@@ -157,25 +154,72 @@ pub(super) fn ice_growth(content: &Content) -> String {
     out.push_str("\n|---|");
     out.push_str(&"---:|".repeat(tiers.len()));
     out.push('\n');
-    let ticks_per_hour = 3600 / ice::TICK;
     for c in [-2, -5, -10, -20] {
         let t = Temperature::degrees(c);
         let _ = write!(out, "| {} |", degrees(t));
         for &(mm, _) in tiers {
-            let mut um = 0;
-            let mut ticks = 0u64;
-            while um < u32::from(mm) * 1000 && ticks < 1000 * 144 {
-                um = ice::tick(um, t, &still);
-                ticks += 1;
-            }
-            let hours = ticks.div_ceil(ticks_per_hour);
-            let took = if hours == 1 {
-                "an hour".to_string()
-            } else if hours < 48 {
-                format!("{hours} hours")
-            } else {
-                format!("{} days", (hours + 12) / 24)
-            };
+            let took = freezes_in(&still, t, mm).unwrap_or_else(|| "never".to_string());
+            let _ = write!(out, " {took} |");
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// How long water that freezes by `freeze` takes to grow ice `mm` thick from open water at a
+/// steady `t`, in words; `None` if it never does (in a thousand days).
+fn freezes_in(freeze: &ascmearc_core::content::Freeze, t: Temperature, mm: u16) -> Option<String> {
+    let ticks_per_hour = 3600 / ice::TICK;
+    let mut um = 0;
+    let mut ticks = 0u64;
+    while um < u32::from(mm) * 1000 {
+        if ticks >= 1000 * 144 {
+            return None;
+        }
+        um = ice::tick(um, t, freeze);
+        ticks += 1;
+    }
+    let hours = ticks.div_ceil(ticks_per_hour);
+    Some(if hours == 1 {
+        "an hour".to_string()
+    } else if hours < 48 {
+        format!("{hours} hours")
+    } else {
+        format!("{} days", (hours + 12) / 24)
+    })
+}
+
+/// How long each water that freezes takes to freeze over to ice that holds a person (the
+/// thickness `ice` looks like from) at a few steady temperatures: waters that freeze alike share
+/// a row.
+pub(super) fn freezing_over(content: &Content) -> String {
+    let Some(mm) = (content.terrain_id("ice"))
+        .and_then(|ice| content.ice_terrain().iter().find(|(_, t)| *t == ice))
+        .map(|(mm, _)| *mm)
+    else {
+        return String::new();
+    };
+    let temperatures = [-5, -10, -20].map(Temperature::degrees);
+    let mut out = String::from("| Water |");
+    for t in temperatures {
+        let _ = write!(out, " {} |", degrees(t));
+    }
+    out.push_str("\n|---|");
+    out.push_str(&"---:|".repeat(temperatures.len()));
+    out.push('\n');
+    let mut rows: Vec<(ascmearc_core::content::Freeze, Vec<String>)> = Vec::new();
+    for t in content.terrain_defs() {
+        let Some(f) = t.freeze else { continue };
+        let alike = |g: &ascmearc_core::content::Freeze| (g.below, g.rate) == (f.below, f.rate);
+        match rows.iter_mut().find(|(g, _)| alike(g)) {
+            Some((_, names)) => names.push(t.name.clone()),
+            None => rows.push((f, vec![t.name.clone()])),
+        }
+    }
+    for (f, names) in rows {
+        let _ = write!(out, "| {} |", capital(&names.join(", ")));
+        for t in temperatures {
+            let took = freezes_in(&f, t, mm).unwrap_or_else(|| "never".to_string());
             let _ = write!(out, " {took} |");
         }
         out.push('\n');

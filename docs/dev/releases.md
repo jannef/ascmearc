@@ -111,7 +111,9 @@ Then `cargo xtask web` builds `target/web/` without the test world (the plain de
 it fails if the wasm embeds it) with the size-tuned `[profile.web]` (opt-level `s`, fat LTO,
 1 codegen unit, `panic = "abort"`), with the cut-down font (the `font-subset` feature: the
 build script of ascmearc-assets subsets JuliaMono to the characters the game uses, 3.1 MB less;
-docs/dev/rendering.md "The font"), and then runs binaryen's `wasm-opt -Oz` (`brew install binaryen`;
+docs/dev/rendering.md "The font") and the music packed at build time (the `packed-music`
+feature: the build script compiles and packs `assets/music/`, so the page's content load
+compiles no piece; docs/dev/music.md "Packed at build time"), and then runs binaryen's `wasm-opt -Oz` (`brew install binaryen`;
 locally optional with a warning, required on CI, which installs a pinned binaryen 133 release — not Ubuntu's older apt package, whose `wasm-opt` exported the wrong table as `__wbindgen_externrefs` so the page could not start; `cargo xtask web` now checks that table, `xtask/src/wasm_check.rs`). Sizes (`ascmearc_bg.wasm`): 45.9 MB raw / 10.1 MB gzip / 5.9 MB brotli
 before, 20.8 MB / 6.8 MB / 4.6 MB after; by v0.18.0 30.4 MB / 9.8 MB / 6.6 MB, and 27.3 MB /
 8.4 MB / 5.4 MB with the font subset (#1719; Cloudflare Pages takes at most 25 MiB a file). Do not give wasm-opt `-all`: it emits compact imports

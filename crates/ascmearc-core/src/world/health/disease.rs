@@ -87,7 +87,7 @@ impl World {
         let talents = actor.talent_mods(&self.content);
         (actor.check_modifier(&self.content, stat))
             .saturating_add(talents.vigour.disease_checks)
-            .saturating_add(actor.mods(&self.content).get(Effect::DiseaseCheck))
+            .saturating_add(actor.mods().get(Effect::DiseaseCheck))
             .saturating_add(race.map_or(0, |r| r.disease_check))
     }
 

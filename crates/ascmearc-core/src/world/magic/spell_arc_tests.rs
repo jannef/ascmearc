@@ -383,6 +383,21 @@ fn a_caster_on_the_shore_is_not_struck() {
 }
 
 #[test]
+fn deep_water_carries_nothing() {
+    // Swimmers are not waders: a column of deep water, frozen or not, parts the pond as ice does.
+    let mut w = hall(1);
+    let content = w.content().clone();
+    let deep = content.terrain_id("deep_water").expect("deep water");
+    for y in 2..=4 {
+        w.state
+            .current_mut()
+            .put_terrain(&content, cell(9, y), deep);
+    }
+    assert_eq!(w.water_body(cell(8, 2)).len(), 3);
+    assert!(w.water_body(cell(9, 3)).is_empty(), "deep water");
+}
+
+#[test]
 fn ice_is_not_water_and_parts_a_pond() {
     let mut w = hall(1);
     let target = kobold(&mut w, 8, 2);

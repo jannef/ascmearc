@@ -107,7 +107,7 @@ fn a_blade_cuts_it_in_two_down_to_twice_least_and_nothing_else_does() {
     assert!(new.pos.chebyshev(old.pos) == 1, "beside it");
     assert_eq!(new.faction(w.content()), old.faction(w.content()));
     assert!(
-        new.inventory.is_empty() && new.equipment.is_empty(),
+        new.inventory.is_empty() && new.equipment().is_empty(),
         "no gear"
     );
 }

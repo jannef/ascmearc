@@ -12,16 +12,33 @@ their shadows; see [Weather](weather.md).
 
 ## The sun's path
 
-The sun follows the same path every day. It rises at dawn (06:00) due east, which is the right side
-of the map. It climbs to its highest point at noon, due south (the bottom of the map), where it
-stands 60 degrees above the horizon, and sets at dusk (18:00) in the west (the left of the map).
-Days are always 12 hours of sun, since there are no seasons yet.
+The land lies as far north as Helsinki, on a world tilted as ours is, so the sun moves as it does
+over Helsinki. It rises somewhere in the east (the right side of the map), stands highest at noon
+(12:00) due south (the bottom of the map), and sets somewhere in the west (the left).
+
+The seasons change its path through the year:
+
+- **Midsummer**, the 21st of Highsun: the sun rises in the north-east at about 02:30 and sets in
+  the north-west at about 21:30, almost 19 hours of sun. At noon it stands 53 degrees up.
+- **Midwinter**, the 21st of Deepwinter: the sun rises in the south-east near 09:00 and sets in the
+  south-west near 15:00, under 6 hours of sun. At noon it is only 6 degrees up.
+- **The equinoxes**, the 21st of Seedtide and of Leaffall: about 12 hours of sun, rising due east
+  and setting due west, 30 degrees up at noon.
+
+The year has the calendar's 360 days, and the sun goes round once a year. The clock follows the
+sun: it always stands highest at 12:00. On the 21st of each month:
+
+{{#include generated/daylight.md}}
+
+Sunrise and sunset are the moments the sun's upper edge crosses the horizon. Resting until dawn or
+dusk (see [Resting](resting.md)) ends at them.
 
 Its light changes with its height:
 
 - Just after sunrise it is dim and deep orange. It turns orange, then warm gold, then warm white as
   it climbs, and from 40 degrees up it is a bright neutral white.
 - The evening runs the same way in reverse.
+- A winter sun never climbs high: even at noon in Deepwinter its light is a low, warm orange.
 
 ## Sky light
 
@@ -29,8 +46,10 @@ By day every cell under the sky also gets a dim, bluish **sky light**, whether i
 in shadow. It is what keeps the shade from being black. Sky light is dimmer and more violet while
 the sun is low.
 
-Around dawn and dusk there is a short twilight glow, from about 23 minutes before dawn until dawn
-and from dusk until about 23 minutes after.
+After sunset the sky glows on in a violet **twilight** that fades as the sun sinks. It is gone once
+the sun is 12 degrees below the horizon. In winter that takes about an hour and a half, near the
+equinoxes a little less. Around midsummer the sun never sinks that far: the night stays a dim
+twilight from dusk to dawn, the **white nights**.
 
 ## Shadows
 
@@ -46,7 +65,7 @@ from it. Shadows turn as the sun moves.
 
 ## Night and the moon
 
-At night there is neither sun nor sky light. What [light](light.md#what-light-is) there is comes from the **moon**.
+At night, once the twilight has faded, there is neither sun nor sky light. What [light](light.md#what-light-is) there is comes from the **moon**.
 
 ### Phases
 
@@ -65,15 +84,20 @@ The [pause menu](the-screen.md#menus) tells the phase; see [Time and the calenda
 
 ### The moon's path
 
-The moon crosses the sky along the same path as the sun, east to south to west, but it lags behind
-the sun by its phase:
+The moon crosses the sky east to south to west, as the sun does. It stands its phase ahead of the
+sun:
 
-- A new moon rises and sets with the sun, so it is never in the night sky.
-- A first-quarter moon rises around noon, stands high at dusk, and sets around midnight.
-- A full moon rises at dusk, stands high in the south at midnight, and sets at dawn.
+- A new moon stands beside the sun, so it is up by day and never in the night sky.
+- A first-quarter moon is a quarter of the way round the sky from the sun: it rises around noon
+  and stands high at dusk.
+- A full moon stands opposite the sun: it rises around sunset and stands highest in the south at
+  midnight.
 - A last-quarter moon rises around midnight and stands high at dawn.
 
-So the moon rises about 50 minutes later every day.
+Being opposite the sun, a full moon takes the path the sun takes half a year away. A full moon in
+winter climbs as high as the midsummer sun, about 53 degrees, and stays up all the long night. A
+full moon in summer barely clears the horizon. The moon's path is also tilted 5 degrees from the
+sun's, so it can stand up to 5 degrees higher or lower than that.
 
 ### Moonlight
 
