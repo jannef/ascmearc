@@ -25,7 +25,7 @@ mutter = [
 ]
 
 [ascmearc.eadwine.topic]
-wheat = { text = "Vehnää pitkillä pelloilla, papuja lyhyillä, ja yks kesannolla, vuoron perään. Sadonkorjuun jälkeen kärryt menee Cēaptūniin, myllylle ja torille. Hyvä vuosi, ni syödään hyvin koko talvi. Huono vuosi, ni syödään siemenviljat ja rukoillaan.", of = "99593e" }
+wheat = { text = "Vehnää pitkillä pelloilla, papuja lyhyillä, ja yks kesannolla, vuoron perään. Sadonkorjuun jälkeen kärryt menee Cēaptūniin, myllylle ja torille. Hyvä vuosi, ni syödään hyvin koko talvi. Huono vuosi, ni syödään siemenviljat ja rukoillaan.", of = "07f8c2" }
 holtwic = { text = "Tietä ylös, siellä missä se loppuu. Mökkiläisiä, tusina taloa, ja vanha Wynflæd-mummo, joka tuntee metsän. Hyviä naapureita. Ne ei mee puihin pimeellä, enkä menis mäkään.", of = "4596a5" }
 lytelscraef = { text = "Vuoren juurella on luola, täältä etelään solan luona. Lytelscræf, sitä sanotaan. Rottia ja lepakoita ja pieniä koiranaamasia otuksia, kobolteja. Kundit menee sinne näyttämään ja tulee pureskeltuina takas. Useimmat tulee takas.", of = "8a705c" }
 
@@ -108,8 +108,8 @@ mutter = [
 
 [ascmearc.eadburh.topic]
 orchard = { text = "Makeita omenoita syötäväks, happamia puristimeen. Siiderit me viedään Cēaptūniin Gæsthūsiin, ja Godgifu maksaa kolikoissa, mikä on enemmän ku useimmat tekee. Joka talvi me lauletaan puille ja kaadetaan kupillinen niitten juurille. Naura vaan. Kantaahan ne satoo, eikö.", of = "aec19a" }
-lictun = { text = "Kirkkomaa, tietä ylös kaupunkia kohti. Dudda-vaari kaivaa haudat ja sisar Hild sanoo sanat. Mun ukko on siellä. Mä kävelen sinne, ku jalat antaa myöten. Dudda sanoo, et maa on hiljanen. Enimmäkseen, se sanoo. Mä en kysy loppua.", of = "b722c2" }
-barrows = { text = "Ylhäällä nummilla, pohjoiseen ja itään, on ne vanhat kummut. Cealdhlāw tien vieressä, ja ylempänä kokonainen kenttä niitä, enemmän ku jaksaa laskee. Niillä on valoja joinain öinä. Mun ukko sano, et anna kuolleitten pitää kultansa, ja se oli oikeessa useimmista asioista.", of = "84f92e" }
+lictun = { text = "Kirkkomaa, tietä ylös kaupunkia kohti. Dudda-vaari kaivaa haudat ja sisar Hild sanoo sanat. Mun ukko on siellä. Mä kävelen sinne, ku jalat antaa myöten. Dudda sanoo, et maa on hiljanen. Enimmäkseen, se sanoo. Mä en kysy loppua.", of = "e8a52b" }
+barrows = { text = "Ylhäällä nummilla, pohjoiseen ja itään, on ne vanhat kummut. Cealdhlāw tien vieressä, ja ylempänä kokonainen kenttä niitä, enemmän ku jaksaa laskee. Niillä on valoja joinain öinä. Mun ukko sano, et anna kuolleitten pitää kultansa, ja se oli oikeessa useimmista asioista.", of = "1a3076" }
 
 [ascmearc.eadburh.topic_name]
 orchard = { text = "Omenatarha", of = "953188" }
@@ -145,7 +145,7 @@ greet_evil = [
 lines = [
     { text = "Ohraa pelloilla, maltaita ladossa, kaljaa tynnyrissä. Se on Berewīc.", of = "72090f" },
     { text = "Jokainen kuski itätiellä pysähtyy tässä. Ne sanoo, et se on kalja. Se oon mä.", of = "d9810a" },
-    { text = "Kahlaamolle on päivän matka itään. Varo jokee tulvalla, se vie hevosia.", of = "90fb64" },
+    { text = "Kahlaamolle on päivän matka itään. Varo jokee tulvalla, se vie hevosia.", of = "6c47ac" },
     { text = "Brand on lampaitten kanssa. Tai nukkuu ladossa. Jompikumpi.", of = "223621" },
     { text = "Tää satsi pantiin ukkospäivänä. Potkii ku muuli, tää.", of = "48e035" },
     { text = "Näitsä valot ylhäällä nummilla? Älä mee tsiigaa. Väki ei tuu takas.", of = "ec02cc" },
@@ -157,7 +157,7 @@ mutter = [
 ]
 
 [ascmearc.goda.topic]
-ale = { text = "Ohra liotetaan, idätetään ladon lattialla, kuivataan tulen päällä, sit mäskätään ja keitetään ja annetaan käydä. Viikko siihen menee, ja hyvä nenä. Mä myyn kuskeille, ja Gæsthūsiin, ku Godgifulta loppuu, mikä on joka sadonkorjuu. Kukaan ei pane kaljaa niinku Goda, kulta. Kysy keltä vaan tiellä.", of = "d98920" }
+ale = { text = "Ohra liotetaan, idätetään ladon lattialla, kuivataan tulen päällä, sit mäskätään ja keitetään ja annetaan käydä. Viikko siihen menee, ja hyvä nenä. Mä myyn kuskeille, ja Gæsthūsiin, ku Godgifulta loppuu, mikä on joka sadonkorjuu. Kukaan ei pane kaljaa niinku Goda, kulta. Kysy keltä vaan tiellä.", of = "552a90" }
 east_road = { text = "Cēaptūnista itään, nummien yli, kahlaamolle mustan veden yli ja sen takana olevaan kylään. Kuskeja, karjanajajia, joku kulkukauppias. Rosvojakin joinain vuosina, ja pahempaa pimeen tultua. Sä kävelet sen päivällä, kulta, ja pysähdyt Godan luona.", of = "312104" }
 downs = { text = "Hlāwdūn, meistä pohjoiseen, pelkkää ruohoo ja vanhoja kumpuja. Cealdhlāw on se iso kumpu tien vieressä, kylmä ku hauta, mikä se onkin. Ylempänä on kokonainen kenttä niitä. Lampaat ei syö kummankaan lähellä, ja lampailla on enemmän järkee ku seikkailijoilla.", of = "238d0e" }
 

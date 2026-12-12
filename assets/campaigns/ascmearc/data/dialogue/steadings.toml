@@ -32,7 +32,7 @@ mutter = { chance = 2, lines = [
 [[dialogue.topic]]
 id = "wheat"
 name = "The wheat"
-reply = "Wheat on the long fields, beans on the short, and one lyin' fallow, turn and turn about. Cart goes down to Cēaptūn after harvest, to the mill and the market. Good year, we eat well all winter. Bad year, we eat the seed corn and pray."
+reply = "Wheat on the long fields, beans on the short, and one lyin' fallow, turn and turn about. Cart goes down to Cēaptūn after 'arvest, to the mill and the market. Good year, we eat well all winter. Bad year, we eat the seed corn and pray."
 
 [[dialogue.topic]]
 id = "holtwic"
@@ -132,12 +132,12 @@ reply = "Sweet apples for eatin', sharp ones for the press. We take the cider to
 [[dialogue.topic]]
 id = "lictun"
 name = "Līctūn"
-reply = "The churchyard, up the road towards the town. Old Dudda digs the graves and Sister Hild says the words. My man's there. I walk up when my legs let me. Dudda says the ground's quiet. Mostly, he says. I don't ask about the rest."
+reply = "The churchyard, up the road towards the town. Old Dudda digs the graves and Sister Hild says the words. My man's there. I walk up when my legs let me. Dudda says the ground's quiet. Mostly, 'e says. I don't ask about the rest."
 
 [[dialogue.topic]]
 id = "barrows"
 name = "The barrows"
-reply = "Up on the downs, north and east, there's the old mounds. Cealdhlāw by the road, and further up a whole field of 'em, more than you can count. Lights on 'em some nights. My husband said leave the dead their gold, and he was right about most things."
+reply = "Up on the downs, north and east, there's the old mounds. Cealdhlāw by the road, and further up a whole field of 'em, more than you can count. Lights on 'em some nights. My 'usband said leave the dead their gold, and 'e was right about most things."
 
 # Lēofa, her grandson: a boy up the trees.
 [[dialogue]]
@@ -175,7 +175,7 @@ greet_evil = [
 lines = [
     "Barley in the fields, malt in the barn, ale in the barrel. That's Berewīc.",
     "Every carter on the east road stops 'ere. They say it's the ale. It's me.",
-    "The ford's a day east. Mind the river when it's up, it takes horses.",
+    "The ford's a day east. Mind the river when it's up, it takes 'orses.",
     "Brand's out with the sheep. Or asleep in the barn. One or the other.",
     "Brewed this batch on a thunder day. Kicks like a mule, that does.",
     "Seen the lights up on the downs? Don't go lookin'. Folk don't come back.",
@@ -189,7 +189,7 @@ mutter = { chance = 2, lines = [
 [[dialogue.topic]]
 id = "ale"
 name = "The ale"
-reply = "Barley's steeped, sprouted on the barn floor, dried over the fire, then mashed and boiled and left to work. Takes a week, and a good nose. I sell to the carters, and to the Gæsthūs when Godgifu runs short, which is every harvest. Nobody brews like Goda, love. Ask anyone on the road."
+reply = "Barley's steeped, sprouted on the barn floor, dried over the fire, then mashed and boiled and left to work. Takes a week, and a good nose. I sell to the carters, and to the Gæsthūs when Godgifu runs short, which is every 'arvest. Nobody brews like Goda, love. Ask anyone on the road."
 
 [[dialogue.topic]]
 id = "east_road"
