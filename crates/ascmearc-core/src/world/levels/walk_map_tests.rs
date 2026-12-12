@@ -234,3 +234,32 @@ fn the_square_under_the_player_is_marked_on_the_map_as_the_anchor_comes_to_it() 
     assert_eq!(anchor(&w), far);
     assert!(remembered(&w).is_some());
 }
+
+#[test]
+fn a_shop_of_the_surface_restocks_nothing_while_the_player_is_on_the_map() {
+    // A run of the Ascmearc taken onto its surface in Cēaptūn's square (as `placed_tests.rs`
+    // does): its shops stand in the anchor's square.
+    let ceaptun = Chunk::new(18, 28);
+    let mut w = world("ascmearc");
+    let (campaign, now) = (w.state.campaign.clone(), w.state.time);
+    let surface = super::surface::surface(&w.content, (&campaign, now)).expect("a surface");
+    w.state.insert_level(surface);
+    w.travel(SURFACE, Some(cell(ceaptun, CHUNK / 2, CHUNK / 2)))
+        .expect("on the surface");
+    let town = |w: &World| -> Vec<u8> {
+        (w.state.levels[SURFACE].shops.iter())
+            .filter(|s| Chunk::of(s.min) == ceaptun)
+            .map(|s| s.stocked)
+            .collect()
+    };
+    let before = town(&w);
+    assert!(!before.is_empty(), "Cēaptūn's shops");
+    assert_eq!(act(&mut w, "ascend"), [true]);
+    run(&mut w, "xp:2500");
+    assert!(w.player_level() > 1);
+    assert_eq!(town(&w), before);
+    // Down on the road east of the town, its square in focus again: they catch up.
+    assert_eq!(act(&mut w, "move:E descend"), [true; 2]);
+    let level = w.player_level();
+    assert!(town(&w).iter().all(|&s| s == level), "{:?}", town(&w));
+}
