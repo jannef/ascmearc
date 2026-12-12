@@ -9,7 +9,7 @@ use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
     GLYPH_MORPH, GlyphInstance, Multisampling, PointLight, Rect, SDF_EDGE, SDF_RANGE, Tint,
 };
-use crate::frontend::{Light, LightCells, LightMode, LightParams};
+use crate::frontend::{CreatureShadows, Light, LightCells, LightMode, LightParams};
 
 const SIZE: [u32; 2] = [4, 4];
 pub(super) const RED: [u8; 4] = [255, 0, 0, 255];
@@ -993,6 +993,59 @@ fn a_wall_between_shadows_a_point_light() {
         "{row:?}"
     );
     assert!(row[8..].iter().all(|&p| p == 97), "{row:?}");
+}
+
+/// Dynamic light's creature shadows: a creature the player has noticed (its cell flagged, 64)
+/// between a point light and a pixel keeps part of the light off the pixel, most right behind
+/// it; its own cell and the cells before it are lit whole, and without creature shadows all are.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_creature_shades_a_point_light_per_pixel() {
+    let Some(gpu) = gpu() else { return };
+    let mut reach = vec![0u8; 6 * 3 * 8];
+    for x in 1..=4 {
+        let i = (6 + x) * 8;
+        reach[i..i + 4].copy_from_slice(&1u32.to_ne_bytes());
+        reach[i + 4..i + 8].copy_from_slice(&u32::from_le_bytes([128; 4]).to_ne_bytes());
+    }
+    let mut grid = dark_open_grid();
+    grid.flags[(6 + 2) * 4] = 1 | 64;
+    let sources = LightSources {
+        grid,
+        reach,
+        lights: vec![PointLight {
+            at: [1.5, 1.5],
+            reach2: 400.0,
+            rgb: [0.5; 3],
+            ..PointLight::default()
+        }],
+    };
+    let row = |shadows: Option<CreatureShadows>| -> Vec<u8> {
+        let mut frame = open_row(TestLight::Sources(sources.clone()));
+        frame.light_params.shadows = shadows;
+        fresh(&gpu, &frame, [16, 4])[16..32]
+            .iter()
+            .map(|p| p[0])
+            .collect()
+    };
+    let whole = row(None);
+    let shaded = row(Some(CreatureShadows {
+        keep: 0.4,
+        reach: 3.0,
+        ..CreatureShadows::default()
+    }));
+    assert_eq!(
+        shaded[..8],
+        whole[..8],
+        "before the creature, and its own cell"
+    );
+    for x in 8..16 {
+        assert!(
+            shaded[x] < whole[x],
+            "pixel {x}: {shaded:?} against {whole:?}"
+        );
+    }
+    assert!(shaded[8] < shaded[15], "least right behind it: {shaded:?}");
 }
 
 /// A point light in the first cell lights the row per pixel, brighter toward it inside each
