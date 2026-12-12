@@ -401,7 +401,8 @@ fn a_marked_cell_costs_what_the_field_does() {
     lay(&mut w, 35);
     let player = w.state.player;
     let unmarked = w.step_price_at(player, GRASS, false);
-    w.state.current_mut().snow_marks.insert(GRASS, w.state.time);
+    let now = w.state.time;
+    w.state.current_mut().snow_marks.insert(GRASS, now);
     assert_eq!(w.step_price_at(player, GRASS, false), unmarked);
 }
 
