@@ -534,7 +534,8 @@ S4b's) read `WorldState::in_focus(level)`, the level's own `focus_bound` handed 
 `Actors::in_focus`: what acts, is struck, or is near someone is in focus, and an area, a burst, or
 an aura leaves an actor outside it untouched (§5.4). A reader that looks only within a reach of
 one cell (a stride's way and the foes it keeps clear of, `world/turn/stride.rs`; the hearers of a
-noise, `noise.rs`; the mimics a search finds, `world/skills/search.rs`) asks
+noise, `noise.rs`; the mimics a search finds, `world/skills/search.rs`; the free blows a step
+gives, `step_away` and `step_up` in `world/combat/free_blow.rs`, #3396) asks
 `WorldState::in_focus_near` instead: the ids of the focus chunks that reach there, so on the
 surface a creature's look round reads a few chunks, not all 25 (#3203). It borrows the chunk
 index's own sets of those chunks and merges them in id order as they are read
