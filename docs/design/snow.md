@@ -3,6 +3,9 @@
 Design for #3377. Written against `origin/main` at c8af74b6a. **Approved by the owner,
 2026-12-12**, with two amendments written in: marks (§2.2) and blood on snow (§5).
 
+**Built** (#3377); this file is history. The current facts: `spec/04-perception.md` "Sky and
+weather", `docs/dev/sky.md` "Snow", and the wiki's `weather.md` "Snow".
+
 The owner (2026-12-12): "I would also like some other winter related overworld changes. We have
 water, and we have freezing - but we have no snow cover. Perhaps we could also implement snowing -
 mechanic could probably be pretty similar to freezing, but it also needs to be a function of how
