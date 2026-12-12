@@ -76,9 +76,9 @@ impl World {
         if let Some(actor) = self.state.actors.get_mut(&target) {
             let source = AllySource::Charmed {
                 spell: cast.spell,
-                faction: actor.faction_override,
+                faction: actor.rare().faction_override,
             };
-            actor.faction_override = faction;
+            actor.rare_mut().faction_override = faction;
             let ally = Ally {
                 master: player,
                 source,
@@ -107,10 +107,10 @@ impl World {
         let actor = &self.state.actors[&id];
         let def = self.content.creature(actor.creature);
         let who = self.called_phrase(actor);
-        if def.unique || actor.npc.is_some() {
+        if def.unique || actor.rare().npc.is_some() {
             return Some(Msg::new(msg::allies::NO_ONES_FOOL).role("who", who));
         }
-        let mindless = actor.risen.is_some() || !self.content.has_mind(actor.creature);
+        let mindless = actor.rare().risen.is_some() || !self.content.has_mind(actor.creature);
         mindless.then(|| Msg::new(msg::allies::NO_MIND_TO_CHARM).role("who", who))
     }
 
@@ -121,11 +121,11 @@ impl World {
             return;
         };
         let Some(AllySource::Charmed { spell, faction }) =
-            actor.ally.as_ref().map(|a| a.source.clone())
+            actor.rare().ally.as_ref().map(|a| a.source.clone())
         else {
             return;
         };
-        actor.faction_override = faction;
+        actor.rare_mut().faction_override = faction;
         let pos = actor.pos;
         self.state.actors.set_ally(id, None);
         // What it summoned while charmed took the player's side with it, and goes back with it.
@@ -134,9 +134,9 @@ impl World {
         let mine = self.state.player().faction(&content);
         // The whole map: its summoned by its id, wherever they are (§6.1).
         for summoned in self.state.actors.values_mut() {
-            if summoned.summoner == Some(id) && summoned.faction(&content) == mine {
+            if summoned.rare().summoner == Some(id) && summoned.faction(&content) == mine {
                 let own = content.creature(summoned.creature).faction;
-                summoned.faction_override = theirs.filter(|&f| Some(f) != own);
+                summoned.rare_mut().faction_override = theirs.filter(|&f| Some(f) != own);
             }
         }
         // The spell is the charm's while the run's content is (saves are pinned to the version).

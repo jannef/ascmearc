@@ -921,7 +921,7 @@ fn a_unique_survives_a_save() {
             .inventory
             .last()
             .and_then(|s| s.magic())
-            .and_then(|m| m.unique.clone()),
+            .and_then(|m| m.unique),
         Some("widowmaker".into())
     );
 }

@@ -1,8 +1,9 @@
 //! Actors: the player and creatures.
 
 pub use super::actor_key::{ActorKey, Noticed, PLAYER_KEY};
+pub use super::patrol::Patrol;
 use crate::action::AttackKind;
-use crate::alignment::{Alignment, Band, Score};
+use crate::alignment::{Alignment, Band};
 use crate::burden::Burden;
 use crate::combat::{self, Attack, Category, Defence, Health, Profile, Target};
 use crate::content::Effect as ItemEffect;
@@ -12,23 +13,19 @@ use crate::content::{
     WeaponSkillId,
 };
 use crate::damage::{Protection, Resistances};
-use crate::disease::Diseases;
 use crate::door::{Key, Lock};
 use crate::equipment::Equipment;
-use crate::geom::{Dir, Pos};
-use crate::hunger::{Hunger, Satiation};
+use crate::geom::Pos;
+use crate::hunger::Hunger;
 use crate::ident::Ident;
 use crate::magic::Mods;
 use crate::noise::Heard;
 use crate::object::{Stack, Weight, weight_of};
-use crate::resource::Pools;
 use crate::skills::{Effect, SkillId, Skills};
-use crate::stats::{PerStat, Stat, StatDamage, Stats};
+use crate::stats::{PerStat, Stat, Stats};
 use crate::status::Effects;
-use crate::talent::{SharedMods, TalentMods, Talents};
-use crate::time::GameTime;
+use crate::talent::{SharedMods, TalentMods};
 use crate::weapon_skills::WeaponSkills;
-use crate::world::{Ally, FreeBlows, Talk};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -51,14 +48,6 @@ impl fmt::Display for ActorId {
 pub enum ActorKind {
     Player,
     Creature,
-}
-
-/// A fixed, looping patrol route: what a creature does while no hostile is about.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Patrol {
-    pub route: Vec<Dir>,
-    /// Index of the next step to take.
-    pub step: usize,
 }
 
 /// What a creature remembers between its actions; all `None` while
@@ -119,7 +108,8 @@ impl AttackSkills {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(from = "super::actor_save::In")]
 pub struct Actor {
     pub id: ActorId,
     /// The actor's key for keyed draws (`rng.rs`, "Actor keys"): [`PLAYER_KEY`] for the player,
@@ -131,10 +121,6 @@ pub struct Actor {
     /// Its body's type: its own, or a form's while one shapes it ([`Actor::underneath`]). Its
     /// faction and side read [`Actor::true_type`].
     pub creature: CreatureId,
-    /// Its own self under a form (`world/health/form.rs`): its true type, the form status, and
-    /// what the form adds to its scores. `None` in its own body.
-    #[serde(default)]
-    pub underneath: Option<crate::world::Underneath>,
     pub level: Ident,
     pub pos: Pos,
     pub patrol: Option<Patrol>,
@@ -147,28 +133,23 @@ pub struct Actor {
     /// list is what it may react to in its next action ([`crate::World`]'s `creature_turn`, where
     /// the AI reads it) and is cleared as it acts; the player's covers the turn that last passed
     /// and becomes the perceived sounds.
-    #[serde(default)]
     pub heard: Vec<Heard>,
-    /// What a creature has in mind (`world/creatures/ai.rs`).
-    #[serde(default)]
+    /// What a creature has in mind (`world/creatures/ai.rs`): empty while it goes about its
+    /// routine. Inline, not rare: a fight reads and writes it for every creature in it (#3271).
     pub mind: Mind,
     /// The actors it has noticed (`world/combat/notice.rs`), by [`Actor::key`], each with the
     /// turn it last saw it (`WorldState::turn`): it sees a hostile only once noticed. Forgotten
     /// `[notice] memory_turns` after it last saw it, at its next look. A `BTreeMap`, so no hash
     /// order.
-    #[serde(default, serialize_with = "super::actor_key::save_noticed")]
     pub noticed: Noticed,
     /// Whether its last action was a wait (the player's `s`, each turn of `S` and `b`; a
     /// creature's AI wait): it is still, and harder to notice (`[notice] still`). Set by each
     /// action it takes.
-    #[serde(default)]
     pub waited: bool,
     /// What it carries, lettered `a` on (see [`crate::object`]).
-    #[serde(default)]
     pub inventory: Vec<Stack>,
     /// What of its inventory it wears and wields, by slot ([`crate::equipment`]). Others see
     /// what a creature wears and wields; never what else it carries.
-    #[serde(default)]
     pub equipment: Equipment,
     /// Its scores and potentials ([`crate::stats`]): from its creature type,
     /// the player's from the scenario. Known to the rules (and dev tools) for every actor; the
@@ -185,173 +166,48 @@ pub struct Actor {
     /// game time at the normal pace: each second adds its healing rate in
     /// percent (100 normally, 200 resting, less or none while a status slows it), and every
     /// [`combat::regen_seconds`] × 100 of it is a hit point.
-    #[serde(default)]
     pub regen: u32,
     /// Mana left: the second pool beside hit points, which magic spends
     /// (`World::spend_mana`, the one way).
-    #[serde(default)]
     pub mana: i32,
     /// What its maximum mana adds to its mental stats' modifiers: the creature type's `mana`, the
     /// player's race and class (the scenario's `mana`) and what their levels added.
-    #[serde(default)]
     pub mana_base: i32,
     /// Progress toward its next point of mana back, like [`Actor::regen`] toward a hit point:
     /// each second adds its mana rate in percent, and every [`crate::mana::regen_seconds`] × 100
     /// of it is a point.
-    #[serde(default)]
     pub mana_regen: u32,
-    /// The alternative resources it holds ([`crate::resource`]): pools
-    /// beside hit points and mana that something granted it (Rage, Inspiration), in resource order.
-    /// None for most actors (creatures get none); changed only through `World::grant_resource`,
-    /// `gain_resource`, `spend_resource`, `end_resource`, and time passing (`World::live`).
-    #[serde(default)]
-    pub resources: Pools,
     /// Its trained skills, with their values and training marks ([`crate::skills`]): its creature
     /// type's, the player's from their race and class. Every other skill is untrained: it gives
     /// nothing. Known to the rules (and dev tools) for every actor; the player is shown only their
     /// own trained skills' values.
-    #[serde(default)]
     pub skills: Skills,
-    /// Its stat training marks, a signed pile per stat (`World::train_stat`):
-    /// the player's, paid out by the checks (`World::settle`); creatures earn none. Never shown.
-    #[serde(default)]
-    pub stat_marks: PerStat<i32>,
     /// The status effects it suffers ([`crate::status`]).
-    #[serde(default)]
     pub effects: Effects,
-    /// The diseases it carries, incubating or showing ([`crate::disease`]).
-    #[serde(default)]
-    pub diseases: Diseases,
-    /// The points its diseases took off its scores, mending once none shows ([`StatDamage`]).
-    #[serde(default)]
-    pub damage: StatDamage,
-    /// The points drains took off its scores for good, by stat (`World::drain`): already off
-    /// [`Actor::stats`], counted so a temple's mending can give them back.
-    #[serde(default)]
-    pub drained: PerStat<u8>,
     /// Its rank and marks in every weapon skill ([`crate::weapon_skills`]): a creature's from its
     /// type, the player's from their race and class. Only the player trains. The player is shown
     /// their own ranks; what a rank gives stays hidden.
-    #[serde(default)]
     pub weapon_skills: WeaponSkills,
-    /// The faction its level placed it in, if not its type's (`faction` in a level legend entry:
-    /// peaceful creatures in the showcase). Read the one that counts with [`Actor::faction`].
-    #[serde(default)]
-    pub faction_override: Option<FactionId>,
     /// Its grade ([`crate::grade`]): −1 lesser, +1 greater, 0
     /// neither, drawn as it is made. Read through [`Actor::graded`].
-    #[serde(default)]
     pub grade: i8,
-    /// The creature that summoned it (`world/creatures/summon.rs`), if one did: it
-    /// counts toward that summoner's live summons.
-    #[serde(default)]
-    pub summoner: Option<ActorId>,
-    /// What it was made of, a half cut off one of its type or what crawled out of a corpse
-    /// (docs/design/monster-dread.md §5.5, `world/creatures/split.rs`): its kill pays less and counts for
-    /// no quest.
-    #[serde(default)]
-    pub split_from: Option<crate::world::creatures::split::Split>,
-    /// Whose ally it is, and what it was told (`world/allies/ally.rs`): a summon or a
-    /// companion on the player's side. `None` for every other actor.
-    #[serde(default)]
-    pub ally: Option<Ally>,
-    /// When a risen creature that serves no one departs (`world/magic/corpse_spell.rs`: Rouse the
-    /// dead's berserk), or a summoned one the player struck (its ally's `until`,
-    /// `world/people/provoke.rs`): it leaves nothing when it falls again. `None` for every other actor.
-    #[serde(default)]
-    pub risen: Option<GameTime>,
-    /// Its alignment score ([`crate::alignment`]): the player's, when the
-    /// content has alignment rules; creatures have none, and stand where [`Actor::nature`]
-    /// says. Moved only by `World::shift_alignment`; never shown as a number.
-    #[serde(default)]
-    pub alignment: Option<Score>,
-    /// Where its level placed it between good and evil, if not where its type stands (an
-    /// `alignment` in a level legend entry). Read the one that counts with [`Actor::nature`].
-    #[serde(default)]
-    pub alignment_override: Option<Alignment>,
-    /// The faith it professes (`content/faith.rs`): the player's, their people's from creation
-    /// (changed only by heresy); `None` professes nothing (every creature, and a character of
-    /// content without faiths).
-    #[serde(default)]
-    pub faith: Option<crate::content::FaithId>,
-    /// How fed it is: the player's, when the content has hunger; creatures
-    /// do not hunger (`None`).
-    #[serde(default)]
-    pub satiation: Option<Satiation>,
     /// Its combat stance: the player chooses theirs; creatures stay neutral.
-    #[serde(default)]
     pub stance: CombatStance,
-    /// The free blows it is given: none until talents and class
-    /// abilities give them. Read through `World::free_blows_of`.
-    #[serde(default)]
-    pub free_blows: FreeBlows,
-    /// The talents it holds ([`crate::talent`]), by id: the player's picks;
-    /// a creature's empty until data gives it some. What they do is read through
-    /// [`Actor::talent_mods`].
-    #[serde(default)]
-    pub talents: Talents,
-    /// The talents an old altar gave it for life (Chosen, a
-    /// talent; Forsaken, a flaw), each also held in [`Actor::talents`]: never a
-    /// level's pick, put back with a race's and a birth sign's gifts whenever those are
-    /// (`world/character/stars.rs`), and marked as the altar's where talents are shown.
-    #[serde(default)]
-    pub boons: Vec<crate::talent::Taken>,
     /// The spells it has learned for good (`world/magic/learn.rs`), each with the
     /// rank it knows it at (1 to `MAX_SPELL_RANK`; `world/magic/spell_rank.rs`): learned from
     /// grimoires, and a class ability's spell once its grimoire has deepened it (at rank 1 a
     /// class's spell is not here: its talents give it); both are what [`Actor::knows_spell`]
     /// asks, and [`Actor::spell_rank`] reads the rank. Rank 0 is a class's spell forgotten by a
     /// miscast (`world/magic/forget.rs`): not known.
-    #[serde(default)]
     pub spells: BTreeMap<SpellId, u8>,
-    /// Its streak of melee blows at one creature (Relentless): `None`
-    /// for an actor without the talent, or before its first blow.
-    #[serde(default)]
-    pub streak: Option<crate::world::Streak>,
-    /// The unique character its level made it (`npc` in a level legend entry), whose dialogue it
-    /// speaks rather than its type's.
-    #[serde(default)]
-    pub npc: Option<Ident>,
-    /// How far its talk has got: which line comes next, which mutter, and
-    /// whether the player has met it.
-    #[serde(default)]
-    pub talk: Talk,
-    /// The level it first left following the player down or up a staircase
-    /// (`world/levels/stair_followers.rs`), where its kill counts for a quest; `None` for one that
-    /// never followed.
-    #[serde(default)]
-    pub home: Option<Ident>,
-    /// Until when the rage of a unique's Wakes power it wears sleeps, once it woke in it
-    /// (Beornhama's, `world/health/wakes.rs`); `None` before it ever woke.
-    #[serde(default)]
-    pub rage_sleeps: Option<GameTime>,
-    /// What its unique weapons keep of the blows it took: a Tally's debt, a Grudge's grudges
-    /// (`world/combat/tally.rs`).
-    #[serde(default)]
-    pub tallies: crate::world::combat::tally::Tallies,
-    /// Where it stood as its last turn ended and how many turns in a row ended there, while it
-    /// bears a unique shield with the Plant power (the Eorðfæst, `world/combat/plant.rs`); `None`
-    /// for everyone else.
-    #[serde(default)]
-    pub planted: Option<crate::world::Planted>,
-    /// What its unique boots have gathered (Lēohtfōt's momentum, Fǣgerfōt's Dodge,
-    /// `world/combat/gather.rs`); `None` for everyone else.
-    #[serde(default)]
-    pub gathered: Option<crate::world::Gathered>,
-    /// Whether it has checked against a unique's Parley, and whether it holds its hand
-    /// (the Friþwebbe's, `world/creatures/parley.rs`); `None` for one that never checked.
-    #[serde(default)]
-    pub truce: Option<crate::world::Truce>,
-    /// Its shield: temporary hit points that damage takes first, until a moment
-    /// (`world/health/shield.rs`). Read through [`Actor::shield_at`]; `None` for one that holds
-    /// none.
-    #[serde(default)]
-    pub shield: Option<crate::world::Shield>,
+    /// The fields almost every actor leaves empty (`world/turn/actor_rare.rs`): read them with
+    /// [`Actor::rare`], change them with [`Actor::rare_mut`]. `None` while every one is empty.
     /// When it froze, while it stands in a chunk of a world out of focus
     /// (`docs/design/continuous-world.md` §5.3, `world/turn/freeze.rs`): its own moment, for it
-    /// may have come there after the chunk froze. `None` while it runs.
-    #[serde(default)]
-    pub frozen_at: Option<GameTime>,
+    /// may have come there after the chunk froze. `None` while it runs. Inline, not rare: nearly
+    /// every creature of a stored square holds one (#3271 measured).
+    pub frozen_at: Option<crate::time::GameTime>,
+    pub(crate) rare: Option<Box<super::actor_rare::Rare>>,
 }
 
 /// Whether no drain took anything ([`Actor::drained`]).
@@ -362,7 +218,8 @@ pub(crate) fn undrained(drained: &PerStat<u8>) -> bool {
 impl Actor {
     /// Its own creature type, under any form ([`Actor::underneath`]).
     pub fn true_type(&self) -> CreatureId {
-        self.underneath
+        self.rare()
+            .underneath
             .as_ref()
             .map_or(self.creature, |u| u.creature)
     }
@@ -370,16 +227,18 @@ impl Actor {
     /// The faction it fights for: the one its level placed it in, else its true type's (a form
     /// never changes it).
     pub fn faction(&self, content: &Content) -> Option<FactionId> {
-        self.faction_override
+        self.rare()
+            .faction_override
             .or(content.creature(self.true_type()).faction)
     }
 
     /// Which side of good and evil it is on: an actor with a score by its
     /// band's side, else the one its level placed it on, else its true type's.
     pub fn nature(&self, content: &Content) -> Alignment {
-        match (self.alignment, content.alignment()) {
+        match (self.rare().alignment, content.alignment()) {
             (Some(score), Some(rules)) => rules.band(score).side(),
-            _ => (self.alignment_override).unwrap_or(content.creature(self.true_type()).alignment),
+            _ => (self.rare().alignment_override)
+                .unwrap_or(content.creature(self.true_type()).alignment),
         }
     }
 
@@ -387,7 +246,7 @@ impl Actor {
     /// more is good, −1 or less evil, exactly 0 neither. Without a score (no alignment rules)
     /// it leans every way: a sided power is held then ([`crate::content::TalentDef::held_for`]).
     pub fn leans(&self, side: Alignment) -> bool {
-        self.alignment.is_none_or(|score| match side {
+        self.rare().alignment.is_none_or(|score| match side {
             Alignment::Good => score.value() >= 1,
             Alignment::Evil => score.value() <= -1,
             Alignment::Neutral => score.value() == 0,
@@ -398,7 +257,7 @@ impl Actor {
     /// none, the band its nature counts as ([`Alignment::band`]). Neutral without alignment
     /// rules.
     pub fn band(&self, content: &Content) -> Band {
-        match (self.alignment, content.alignment()) {
+        match (self.rare().alignment, content.alignment()) {
             (Some(score), Some(rules)) => rules.band(score),
             (_, None) => Band::Neutral,
             (None, Some(_)) => self.nature(content).band(),
@@ -446,7 +305,7 @@ impl Actor {
         base: &'c VisionProfile,
     ) -> Cow<'c, VisionProfile> {
         let lent = (self.effects.iter()).filter_map(|e| content.status(e.status).vision);
-        let talent = (!self.talents.is_empty())
+        let talent = (!self.rare().talents.is_empty())
             .then(|| self.talent_mods(content).senses.vision)
             .flatten();
         let mut eyes = (self.worn_vision(content).into_iter())
@@ -474,11 +333,13 @@ impl Actor {
     /// dormant.
     pub fn talent_mods(&self, content: &Content) -> SharedMods {
         static NONE: LazyLock<SharedMods> = LazyLock::new(SharedMods::default);
-        if self.talents.is_empty() {
+        if self.rare().talents.is_empty() {
             NONE.clone()
         } else {
             let slotted = content.has_tag(self.creature, crate::content::SAPIENT);
-            self.talents.mods_cached(content, &self.effects, slotted)
+            self.rare()
+                .talents
+                .mods_cached(content, &self.effects, slotted)
         }
     }
 
@@ -503,7 +364,7 @@ impl Actor {
     /// How hungry it is; `None` for an actor that does not hunger.
     pub fn hunger(&self, content: &Content) -> Option<Hunger> {
         let def = content.hunger()?;
-        self.satiation.map(|s| def.state(s.nutrition))
+        self.rare().satiation.map(|s| def.state(s.nutrition))
     }
 
     /// Its stats as the rules read them: its own scores, each raised by what it wears and
@@ -544,7 +405,7 @@ impl Actor {
         // A companion's grade raises its Strength, Dexterity, and Toughness (`companion.rs`).
         let raised = (self.raised_with(mods)).raised(|stat| self.growth_stat(content, stat));
         // A form's table in place of its own (`world/health/form.rs`).
-        let raised = match &self.underneath {
+        let raised = match &self.rare().underneath {
             Some(u) => raised.raised(|stat| u.shift[stat]),
             None => raised,
         };
@@ -569,9 +430,9 @@ impl Actor {
                 by[stat] += mods.hunger.harm(def.weak[stat]);
             }
         }
-        if self.damage.is_damaged() {
+        if self.rare().damage.is_damaged() {
             let sum = by.get_or_insert_with(|| PerStat::splat(0));
-            for (stat, points) in self.damage.by().iter() {
+            for (stat, points) in self.rare().damage.by().iter() {
                 sum[stat] += points;
             }
         }
@@ -625,7 +486,7 @@ impl Actor {
     /// What its talents and what it wears and wields add to its skills' values.
     fn skill_bonus(&self, content: &Content) -> Vec<(SkillId, i32)> {
         // Talents (Commanding) raise skills as magic items do.
-        let talents = match self.talents.is_empty() {
+        let talents = match self.rare().talents.is_empty() {
             true => Vec::new(),
             false => {
                 let mods = self.talent_mods(content).into_owned();
@@ -669,7 +530,7 @@ impl Actor {
     /// Maximum hit points `max` as its talents scale them (Frail), never
     /// below 1.
     fn frail(&self, content: &Content, max: i32) -> i32 {
-        if self.talents.is_empty() {
+        if self.rare().talents.is_empty() {
             return max;
         }
         let percent = self.talent_mods(content).vigour.max_hp_percent;
@@ -724,7 +585,7 @@ impl Actor {
     /// Maximum mana `max` as its talents scale them (`max_mana_percent`: Fell-minded), never
     /// below 0.
     fn mana_scaled(&self, content: &Content, max: i32) -> i32 {
-        if self.talents.is_empty() {
+        if self.rare().talents.is_empty() {
             return max;
         }
         let percent = self.talent_mods(content).magic.max_mana_percent;
@@ -958,7 +819,7 @@ impl Actor {
     /// The Protection its talents add (Shield wall while it holds a shield; the artisan's for
     /// every piece of armour worn, anything worn with Protection).
     fn talent_protection(&self, content: &Content) -> i32 {
-        if self.talents.is_empty() {
+        if self.rare().talents.is_empty() {
             return 0;
         }
         let mut shield = false;
@@ -981,6 +842,7 @@ impl Actor {
     }
 
     /// The unique items it wears or wields, in equipment order.
+    #[inline]
     pub fn worn_uniques<'c>(
         &'c self,
         content: &'c Content,
@@ -1172,7 +1034,7 @@ impl Actor {
         };
         let table = content.weapon_skills();
         let value = self.weapon_skills.value(id);
-        if self.talents.is_empty() {
+        if self.rare().talents.is_empty() {
             return table.benefit(id, value);
         }
         // Talents: Stylist reads a style's value higher, Weapon focus and
@@ -1416,7 +1278,7 @@ impl Actor {
         object: Option<ObjectId>,
         benefit: Benefit,
     ) -> Benefit {
-        if self.talents.is_empty() {
+        if self.rare().talents.is_empty() {
             return benefit;
         }
         let offence = &self.talent_mods(content).offence;
@@ -1652,7 +1514,7 @@ impl Actor {
     /// Whether it wades as if on dry land: Undertow's talent, or a status's (Water walking).
     pub fn wades_free(&self, content: &Content) -> bool {
         self.effects.any(content, |s| s.wades_free)
-            || (!self.talents.is_empty() && self.talent_mods(content).movement.wades_free)
+            || (!self.rare().talents.is_empty() && self.talent_mods(content).movement.wades_free)
     }
 
     /// Whether ice never gives way under it: a status's (Water walking; `World::tread` and
@@ -1669,7 +1531,7 @@ impl Actor {
         let mut profile = stance.apply(profile);
         // Talents (Stalwart, Unflinching) soften a stance's to-hit penalty;
         // Bane-eyed (an oath) confirms criticals more surely.
-        if !self.talents.is_empty() {
+        if !self.rare().talents.is_empty() {
             let talents = self.talent_mods(content);
             let softened = talents.defence.stance_to_hit(fought, stance.to_hit);
             profile.to_hit += softened - stance.to_hit;
@@ -1683,7 +1545,7 @@ impl Actor {
         }
         // Its talents' threat (Keen edge): criticals threaten that much lower, never below the
         // lowest roll that can hit.
-        if !self.talents.is_empty() {
+        if !self.rare().talents.is_empty() {
             let threat = self.talent_mods(content).offence.threat;
             if threat != 0 {
                 let lowered = i32::from(profile.threat) - threat;

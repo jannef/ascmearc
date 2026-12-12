@@ -678,13 +678,9 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             key: "rat".into(),
             kind: ActorKind::Creature,
             creature,
-            underneath: None,
             level: "search".into(),
             pos: Pos::new(4, 1),
-            patrol: Some(Patrol {
-                route: vec![Dir::E, Dir::E, Dir::W, Dir::W],
-                step: 0,
-            }),
+            patrol: Patrol::new(&[Dir::E, Dir::E, Dir::W, Dir::W]),
             energy: 0,
             heard: Vec::new(),
             mind: Mind {
@@ -705,40 +701,44 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             mana: 0,
             mana_base: 0,
             mana_regen: 0,
-            resources: Default::default(),
             skills: Default::default(),
             effects: Default::default(),
-            diseases: Default::default(),
-            damage: Default::default(),
-            drained: Default::default(),
             weapon_skills: Default::default(),
-            faction_override: None,
             grade: 0,
-            summoner: None,
-            split_from: None,
-            ally: None,
-            risen: None,
-            alignment: None,
-            alignment_override: None,
-            faith: None,
-            npc: None,
-            talk: Default::default(),
-            home: None,
-            rage_sleeps: None,
-            tallies: Default::default(),
-            planted: None,
-            gathered: None,
-            truce: None,
-            shield: None,
-            frozen_at: None,
             spells: Default::default(),
-            streak: None,
-            satiation: None,
             stance: Default::default(),
-            free_blows: Default::default(),
-            talents: Default::default(),
-            boons: Vec::new(),
-            stat_marks: Default::default(),
+            frozen_at: None,
+            rare: crate::world::Rare {
+                underneath: None,
+                resources: Default::default(),
+                diseases: Default::default(),
+                damage: Default::default(),
+                drained: Default::default(),
+                faction_override: None,
+                summoner: None,
+                split_from: None,
+                ally: None,
+                risen: None,
+                alignment: None,
+                alignment_override: None,
+                faith: None,
+                npc: None,
+                talk: Default::default(),
+                home: None,
+                rage_sleeps: None,
+                tallies: Default::default(),
+                planted: None,
+                gathered: None,
+                truce: None,
+                shield: None,
+                streak: None,
+                satiation: None,
+                free_blows: Default::default(),
+                talents: Default::default(),
+                boons: Vec::new(),
+                stat_marks: Default::default(),
+            }
+            .boxed(),
         },
     );
     assert_ne!(player, rat);
@@ -1098,7 +1098,7 @@ fn a_level_can_place_a_creature_among_the_peaceful_folk() {
     // The same giant rat that hunts the player in `duel` leaves them alone in `calm_duel`.
     let mut w = world("calm_duel");
     let rat = ActorId(1);
-    assert!(w.state().actors[&rat].faction_override.is_some());
+    assert!(w.state().actors[&rat].rare().faction_override.is_some());
     assert_eq!(w.stance(PLAYER, rat), Stance::Neutral);
     assert_eq!(w.stance(rat, PLAYER), Stance::Neutral);
     for out in run(&mut w, "wait*40") {
@@ -1128,7 +1128,7 @@ fn a_level_can_place_a_creature_among_the_peaceful_folk() {
 #[test]
 fn creatures_of_a_hostile_type_still_fight_without_the_override() {
     let mut w = world("duel");
-    assert_eq!(w.state().actors[&ActorId(1)].faction_override, None);
+    assert_eq!(w.state().actors[&ActorId(1)].rare().faction_override, None);
     let fights = run(&mut w, "wait*10")
         .iter()
         .any(|o| !attacks(o).is_empty());
@@ -1150,6 +1150,7 @@ fn the_override_is_seen_saved_and_checked() {
     assert_eq!(restored.state(), w.state());
     assert!(
         restored.state().actors[&ActorId(1)]
+            .rare()
             .faction_override
             .is_some()
     );

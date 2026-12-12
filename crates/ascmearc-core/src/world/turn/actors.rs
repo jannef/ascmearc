@@ -53,7 +53,7 @@ pub struct Actors {
     /// The ids on each chunk of each chunked level ([`Actors::chunk_level`]), by the level's id:
     /// a key for every chunked level, none for a dense one. Empty on a run of dense levels only,
     /// so a move there pays one test of emptiness (#3072).
-    by_chunk: BTreeMap<String, ByChunk>,
+    by_chunk: BTreeMap<Ident, ByChunk>,
     /// The ids of the actors who are someone's ally (`Actor::ally`), wherever they are: a
     /// master's allies are found among them, never in the whole map (#3097). An actor's ally
     /// changes only in [`Actors::set_ally`].
@@ -199,7 +199,7 @@ impl Actors {
     /// level as it is made or loaded, `World::assemble`).
     pub(crate) fn chunk_level(&mut self, level: &str) {
         let chunks = chunk_index(&self.store, level);
-        self.by_chunk.insert(level.to_string(), chunks);
+        self.by_chunk.insert(Ident::new(level), chunks);
         self.rekeep();
     }
 
@@ -226,7 +226,7 @@ impl Actors {
     /// Every kept set made again from the chunk index (after a change to the whole index).
     fn rekeep(&mut self) {
         for (level, kept) in &mut self.kept.0 {
-            *kept = match self.by_chunk.get(level) {
+            *kept = match self.by_chunk.get(level.as_str()) {
                 Some(chunks) => Kept::of(chunks, kept.lo, kept.hi),
                 None => Kept::of(&ByChunk::new(), kept.lo, kept.hi),
             };
@@ -347,7 +347,7 @@ impl Actors {
     /// Gives actor `id` npc id `npc` (`None`: none); returns the one it had.
     pub fn set_npc(&mut self, id: ActorId, npc: Option<Ident>) -> Option<Ident> {
         let actor = self.store.get_mut(id)?;
-        let old = std::mem::replace(&mut actor.npc, npc);
+        let old = std::mem::replace(&mut actor.rare_mut().npc, npc);
         unname(&mut self.by_npc, id, old.as_deref());
         if let Some(npc) = npc {
             self.by_npc.entry(npc).or_default().insert(id);
@@ -362,7 +362,7 @@ impl Actors {
             true => self.allied.insert(id),
             false => self.allied.remove(&id),
         };
-        std::mem::replace(&mut actor.ally, ally)
+        std::mem::replace(&mut actor.rare_mut().ally, ally)
     }
 
     /// Actor `id`, to change. Never its level, nor its position: [`Actors::set_level`] and
@@ -386,18 +386,18 @@ impl Actors {
     pub fn insert(&mut self, id: ActorId, actor: Actor) -> Option<Actor> {
         debug_assert_eq!(actor.id, id, "an actor is kept under its own id");
         let (level, pos) = (actor.level, actor.pos);
-        match actor.ally.is_some() {
+        match actor.rare().ally.is_some() {
             true => self.allied.insert(id),
             false => self.allied.remove(&id),
         };
-        if let Some(npc) = &actor.npc {
+        if let Some(npc) = &actor.rare().npc {
             self.by_npc.entry(*npc).or_default().insert(id);
         }
         let old = self.store.insert(id, actor);
         if let Some(old) = &old {
             self.unindex(id, &old.level, old.pos);
-            if Some(&old.npc) != self.store.get(id).map(|a| &a.npc) {
-                unname(&mut self.by_npc, id, old.npc.as_deref());
+            if Some(&old.rare().npc) != self.store.get(id).map(|a| &a.rare().npc) {
+                unname(&mut self.by_npc, id, old.rare().npc.as_deref());
             }
         }
         self.index_chunk(id, &level, pos);
@@ -409,7 +409,7 @@ impl Actors {
     pub fn remove(&mut self, id: &ActorId) -> Option<Actor> {
         let actor = self.store.remove(*id)?;
         self.allied.remove(id);
-        unname(&mut self.by_npc, *id, actor.npc.as_deref());
+        unname(&mut self.by_npc, *id, actor.rare().npc.as_deref());
         self.unindex(*id, &actor.level, actor.pos);
         Some(actor)
     }
@@ -587,7 +587,7 @@ fn chunk_index(store: &Store, level: &str) -> ByChunk {
 /// The ids of the actors who are someone's ally.
 fn allied(store: &Store) -> BTreeSet<ActorId> {
     (store.iter())
-        .filter(|a| a.ally.is_some())
+        .filter(|a| a.rare().ally.is_some())
         .map(|a| a.id)
         .collect()
 }
@@ -596,7 +596,7 @@ fn allied(store: &Store) -> BTreeSet<ActorId> {
 fn by_npc(store: &Store) -> BTreeMap<Ident, BTreeSet<ActorId>> {
     let mut by_npc: BTreeMap<Ident, BTreeSet<ActorId>> = BTreeMap::new();
     for actor in store.iter() {
-        if let Some(npc) = actor.npc {
+        if let Some(npc) = actor.rare().npc {
             by_npc.entry(npc).or_default().insert(actor.id);
         }
     }

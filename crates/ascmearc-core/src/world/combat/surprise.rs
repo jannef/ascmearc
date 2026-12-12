@@ -101,10 +101,11 @@ fn sight_reaches(
     }
     let level = state.current();
     let reach = LineOfSight::radius_for(d2).min(radius);
+    // A look at one cell: its line of sight alone, not the whole disc (`fov.rs`).
     let stops = level.sight_stops(content, me.pos, state.time);
-    let los = LineOfSight::compute(me.pos, reach, stops);
+    let in_sight = crate::fov::reveals(me.pos, reach, stops, at);
     let eye = me.eyes(content, &content.vision_profiles()[def.vision]);
-    sight::sees(state, content, lights, &los, &eye, at)
+    sight::sees_from(state, content, lights, me.pos, in_sight, &eye, at).is_some()
 }
 
 impl World {

@@ -35,7 +35,7 @@ impl World {
         }
         let mods = actor.mods(&self.content);
         let mana = mods.get(ItemEffect::ManaOnKill);
-        let pools: Vec<(ResourceId, u16, u16)> = (actor.resources.iter())
+        let pools: Vec<(ResourceId, u16, u16)> = (actor.rare().resources.iter())
             .filter_map(|pool| {
                 let more = mods.resource(ItemEffect::ResourceOnKill, pool.resource);
                 let more = u16::try_from(more).ok().filter(|&m| m > 0)?;
@@ -60,7 +60,10 @@ impl World {
                 .max(actor.mana.saturating_add(mana).min(max_mana));
         }
         for (resource, more, max) in pools {
-            if let Some(pool) = actor.resources.get_mut(resource) {
+            if let Some(pool) = actor
+                .rare_held_mut()
+                .and_then(|r| r.resources.get_mut(resource))
+            {
                 pool.value = pool.value.max(pool.value.saturating_add(more).min(max));
             }
         }

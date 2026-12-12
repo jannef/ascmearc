@@ -85,18 +85,23 @@ fn smoker_in(content: &Arc<Content>, scenario: &str, race: &str, nutrition: i32)
         .push(Stack::one(content.object_id("pipe").expect("pipe")));
     me.equipment
         .put(&[content.slot_id("tool").expect("tool")], 0);
-    me.satiation = Some(Satiation::new(nutrition));
+    me.rare_mut().satiation = Some(Satiation::new(nutrition));
     w
 }
 
 fn nutrition(w: &World) -> i32 {
-    w.state.player().satiation.expect("hungers").nutrition
+    w.state
+        .player()
+        .rare()
+        .satiation
+        .expect("hungers")
+        .nutrition
 }
 
 fn marks(w: &World) -> i32 {
     Stat::ALL
         .iter()
-        .map(|&s| w.state.player().stat_marks[s])
+        .map(|&s| w.state.player().rare().stat_marks[s])
         .sum()
 }
 

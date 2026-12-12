@@ -33,11 +33,11 @@ fn world_of(content: Arc<Content>, spec: &str, seed: u64) -> World {
 /// Strength's marks after `uses` blows' worth of training (each a sure mark).
 fn strength_marks(spec: &str, uses: u32) -> i32 {
     let mut w = world_of(SURE.clone(), spec, 7);
-    w.player_mut().stat_marks = Default::default();
+    w.player_mut().rare_mut().stat_marks = Default::default();
     for _ in 0..uses {
         w.train_stat(StatUse::Blow);
     }
-    w.state.player().stat_marks[Stat::Strength]
+    w.state.player().rare().stat_marks[Stat::Strength]
 }
 
 /// The training stream rigged so its next 25 % draw, the race's second count of a mark, comes
@@ -49,10 +49,10 @@ fn rig_count(w: &mut World, twice: bool) {
 /// Strength's marks after one sure blow's mark for `spec`, its count's draw rigged to `twice`.
 fn one_strength_mark(spec: &str, twice: bool) -> i32 {
     let mut w = world_of(SURE.clone(), spec, 7);
-    w.player_mut().stat_marks = Default::default();
+    w.player_mut().rare_mut().stat_marks = Default::default();
     rig_count(&mut w, twice);
     w.train_stat(StatUse::Blow);
-    w.state.player().stat_marks[Stat::Strength]
+    w.state.player().rare().stat_marks[Stat::Strength]
 }
 
 /// The marks of the first trained skill after one mark given, its count's draw rigged to `twice`.
@@ -105,14 +105,14 @@ fn every_kind_of_stat_mark_goes_through_the_race_count() {
     // A potion's count (`train_stat_times`) and a mishap's single mark both count the race's way:
     // a mark given at once to a human, its count's draw won, is two.
     let mut w = world_of(SURE.clone(), "human,female,warrior", 3);
-    w.player_mut().stat_marks = Default::default();
+    w.player_mut().rare_mut().stat_marks = Default::default();
     rig_count(&mut w, true);
     w.gain_stat_marks(Stat::Presence, 1);
-    assert_eq!(w.state.player().stat_marks[Stat::Presence], 2);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Presence], 2);
     let mut dwarf = world_of(SURE.clone(), "dwarf,female,warrior", 3);
-    dwarf.player_mut().stat_marks = Default::default();
+    dwarf.player_mut().rare_mut().stat_marks = Default::default();
     dwarf.gain_stat_marks(Stat::Presence, 400);
-    assert_eq!(dwarf.state.player().stat_marks[Stat::Presence], 400);
+    assert_eq!(dwarf.state.player().rare().stat_marks[Stat::Presence], 400);
 }
 
 /// The marks a trained skill holds after 60 marks given at once (below the automatic roll).
@@ -202,5 +202,8 @@ fn a_humans_doubled_marks_replay_the_same() {
     run(&mut a, actions);
     run(&mut b, actions);
     assert_eq!(a.state_hash(), b.state_hash());
-    assert_eq!(a.state.player().stat_marks, b.state.player().stat_marks);
+    assert_eq!(
+        a.state.player().rare().stat_marks,
+        b.state.player().rare().stat_marks
+    );
 }

@@ -57,13 +57,6 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        npc: None,
-        faction_override: None,
-        summoner: None,
-        ally: None,
-        risen: None,
-        alignment_override: None,
-        faith: None,
         inventory: Vec::new(),
         equipment: Default::default(),
         stats: def.stats,
@@ -73,6 +66,17 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
         hp_base: 10,
         hp: 10,
         level: w.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            faction_override: None,
+            summoner: None,
+            ally: None,
+            risen: None,
+            alignment_override: None,
+            faith: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     w.state.actors.insert(id, actor);
@@ -92,7 +96,7 @@ fn each_sign_grants_its_gifts_and_flaw_in_order() {
     let gifts = |animal: &str| {
         let w = born("showcase", Some(("wood", animal)));
         let book = w.content().talents();
-        (w.state.player().talents.iter())
+        (w.state.player().rare().talents.iter())
             .filter(|t| book.id(&t.id).is_some_and(|id| book.get(id).granted))
             .filter(|t| !["supple", "evergreen"].contains(&t.id.as_str()))
             .filter(|t| !book.tree(book.get(book.id(&t.id).unwrap()).tree).class)
@@ -195,7 +199,7 @@ fn relentless_lands_more_surely_blow_after_blow_at_one_foe() {
     let mut plain = born("showcase", None);
     let kobold = foe_at(&mut plain, me.step(Dir::E));
     plain.relentless(player, kobold, AttackKind::Melee, profile.clone());
-    assert_eq!(plain.state.player().streak, None);
+    assert_eq!(plain.state.player().rare().streak, None);
 }
 
 #[test]
@@ -348,7 +352,11 @@ fn shaking(shown: bool) -> World {
     let mut w = born("showcase", Some(("wood", "unicorn")));
     run(&mut w, "infect:the_shakes");
     let shakes = w.content().disease_id("the_shakes").expect("the shakes");
-    let infection = (w.player_mut().diseases.get_mut(shakes)).expect("caught");
+    let infection = (w
+        .player_mut()
+        .rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(shakes)))
+    .expect("caught");
     infection.shown = shown;
     w
 }
@@ -357,14 +365,14 @@ fn shaking(shown: bool) -> World {
 fn horns_grace_shakes_off_a_disease_that_shows() {
     let mut w = shaking(true);
     w.apply(&Action::Gift(SignActive::HornsGrace, None));
-    assert!(w.state.player().diseases.is_empty(), "shaken off");
+    assert!(w.state.player().rare().diseases.is_empty(), "shaken off");
 }
 
 #[test]
 fn horns_grace_leaves_a_disease_that_does_not_show_yet() {
     let mut w = shaking(false);
     w.apply(&Action::Gift(SignActive::HornsGrace, None));
-    assert!(!w.state.player().diseases.is_empty());
+    assert!(!w.state.player().rare().diseases.is_empty());
 }
 
 #[test]

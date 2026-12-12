@@ -104,7 +104,11 @@ impl World {
             return;
         };
         let target = floor.saturating_add(rules.leaves);
-        let Some(fed) = self.player_mut().satiation.as_mut() else {
+        let Some(fed) = self
+            .player_mut()
+            .rare_held_mut()
+            .and_then(|r| r.satiation.as_mut())
+        else {
             return;
         };
         let above = u64::try_from(fed.nutrition.saturating_sub(target)).unwrap_or(0);

@@ -73,7 +73,7 @@ impl World {
             }) = was
                 && let Some(actor) = self.state.actors.get_mut(&target)
             {
-                actor.risen = Some(until);
+                actor.rare_mut().risen = Some(until);
             }
             if self.perception.sees_actors_at(pos) {
                 self.news
@@ -84,7 +84,7 @@ impl World {
             && let Some(wronged) = content.factions().struck()
             && let Some(actor) = self.state.actors.get_mut(&target)
         {
-            actor.faction_override = Some(wronged);
+            actor.rare_mut().faction_override = Some(wronged);
         }
     }
 }

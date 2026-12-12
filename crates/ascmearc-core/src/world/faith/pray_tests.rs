@@ -25,10 +25,10 @@ pub(super) fn priest(level: u8) -> World {
     if level > 1 {
         reach(&mut w, level);
     }
-    w.player_mut().talents.forget("ordained");
+    w.player_mut().rare_mut().talents.forget("ordained");
     let content = w.content().clone();
     let me = w.player_mut();
-    me.alignment = Some(Score::new(0));
+    me.rare_mut().alignment = Some(Score::new(0));
     me.hp = me.max_hp(&content);
     me.mana = me.max_mana(&content);
     devout(&mut w, 5000);
@@ -57,7 +57,11 @@ pub(super) fn full_hp(w: &World) -> bool {
 
 fn hungry(w: &mut World) {
     let hungry = w.content().hunger().expect("hunger").states.hungry;
-    if let Some(s) = w.player_mut().satiation.as_mut() {
+    if let Some(s) = w
+        .player_mut()
+        .rare_held_mut()
+        .and_then(|r| r.satiation.as_mut())
+    {
         s.nutrition = hungry;
     }
 }
@@ -73,13 +77,13 @@ fn rested(w: &mut World) {
 
 /// The player's piety with their own faith set to `value`.
 pub(super) fn devout(w: &mut World, value: i32) {
-    let faith = w.state.player().faith.expect("a faith");
+    let faith = w.state.player().rare().faith.expect("a faith");
     (w.state.progress.piety).insert(faith, crate::piety::Piety::new(value));
 }
 
 /// The player's piety with their own faith now.
 pub(super) fn piety(w: &World) -> i32 {
-    w.piety_score(w.state.player().faith.expect("a faith"))
+    w.piety_score(w.state.player().rare().faith.expect("a faith"))
 }
 
 #[test]
@@ -193,12 +197,14 @@ fn each_use_comes_at_its_standing() {
     devout(&mut w, 2000);
     let content = w.content().clone();
     let me = w.player_mut();
-    me.damage.take(crate::stats::Stat::Strength, 2, 14);
-    me.drained[crate::stats::Stat::Toughness] = 1;
+    me.rare_mut()
+        .damage
+        .take(crate::stats::Stat::Strength, 2, 14);
+    me.rare_mut().drained[crate::stats::Stat::Toughness] = 1;
     run(&mut w, "pray");
     let me = w.state.player();
-    assert!(!me.damage.is_damaged());
-    assert!(crate::world::turn::actor::undrained(&me.drained));
+    assert!(!me.rare().damage.is_damaged());
+    assert!(crate::world::turn::actor::undrained(&me.rare().drained));
     assert_eq!(last(&w), "You feel whole again.");
     // Mana at Exalted, not at Blessed.
     let mut w = priest(1);
@@ -223,12 +229,13 @@ fn the_most_pressing_comes_first_one_answer_a_prayer() {
     // Brought to show at once.
     let shakes = w.content().disease_id("the_shakes").expect("a disease");
     w.player_mut()
+        .rare_mut()
         .diseases
         .get_mut(shakes)
         .expect("caught")
         .shown = true;
     run(&mut w, "pray");
-    assert!(w.state.player().diseases.is_empty());
+    assert!(w.state.player().rare().diseases.is_empty());
     assert!(has(&w, "poisoned") && !full_hp(&w));
     assert_eq!(last(&w), "The sickness leaves you.");
     rested(&mut w);
@@ -252,12 +259,13 @@ fn a_brewing_disease_alone_is_nothing_and_goes_with_a_shown_one() {
     run(&mut w, "infect:filth_fever");
     let fever = w.content().disease_id("filth_fever").expect("a disease");
     w.player_mut()
+        .rare_mut()
         .diseases
         .get_mut(fever)
         .expect("caught")
         .shown = true;
     run(&mut w, "pray");
-    assert!(w.state.player().diseases.is_empty());
+    assert!(w.state.player().rare().diseases.is_empty());
     assert_eq!(last(&w), "The sickness leaves you.");
 }
 
@@ -280,15 +288,15 @@ fn exalted_answers_two_and_chosen_all_and_every_pool() {
     w.player_mut().mana = 1;
     let stamina = w.content().resource_id("stamina").expect("stamina");
     let max = w.resource_max(w.state.player, stamina);
-    if w.state.player().resources.has(stamina) {
-        w.player_mut().resources.set(stamina, 0);
+    if w.state.player().rare().resources.has(stamina) {
+        w.player_mut().rare_mut().resources.set(stamina, 0);
     }
     run(&mut w, "pray");
     let me = w.state.player();
     assert!(!has(&w, "poisoned") && !has(&w, "webbed") && full_hp(&w));
     assert_eq!(me.mana, me.max_mana(w.content()));
     assert_eq!(hunger(&w), crate::hunger::Hunger::Satiated);
-    if let Some(pool) = me.resources.get(stamina) {
+    if let Some(pool) = me.rare().resources.get(stamina) {
         assert_eq!(pool.value, max, "every pool filled");
     }
     let names: Vec<String> = dump::layer_rows(&w, Layer::Abilities);
@@ -389,7 +397,7 @@ fn lapse(w: &mut World, id: &str) {
 fn profess(w: &mut World, id: &str) {
     let faith = w.content().faiths().id(id);
     assert!(faith.is_some(), "{id}");
-    w.player_mut().faith = faith;
+    w.player_mut().rare_mut().faith = faith;
 }
 
 #[test]
@@ -402,7 +410,7 @@ fn the_faith_picks_the_face_and_its_titles() {
         "{}",
         pray_row(&w)
     );
-    w.player_mut().alignment = Some(Score::new(-150));
+    w.player_mut().rare_mut().alignment = Some(Score::new(-150));
     assert!(
         pray_row(&w).starts_with("Orison (faith)"),
         "{}",
@@ -416,7 +424,7 @@ fn the_faith_picks_the_face_and_its_titles() {
     let mut w = priest(1);
     profess(&mut w, "dark");
     devout(&mut w, 500);
-    w.player_mut().alignment = Some(Score::new(300));
+    w.player_mut().rare_mut().alignment = Some(Score::new(300));
     assert!(
         pray_row(&w).starts_with("Whisper (faith)"),
         "{}",
@@ -490,7 +498,7 @@ fn everyone_prays_alike_by_their_standing() {
     let mut w = world_with(BUILTIN.clone(), "warrior");
     devout(&mut w, 0);
     let content = w.content().clone();
-    w.player_mut().alignment = Some(Score::new(0));
+    w.player_mut().rare_mut().alignment = Some(Score::new(0));
     w.player_mut().hp = w.state.player().max_hp(&content);
     assert!(Ability::Pray.had_by(w.state.player(), &content));
     assert!(pray_row(&w).starts_with("Bede (faith)"), "{}", pray_row(&w));
@@ -544,7 +552,7 @@ fn a_faith_that_answers_nothing_greys_pray_and_spends_nothing() {
     }
     // Faithless: greyed too.
     let mut w = world_with(BUILTIN.clone(), "warrior");
-    w.player_mut().faith = None;
+    w.player_mut().rare_mut().faith = None;
     hurt(&mut w);
     assert!(
         pray_row(&w).starts_with("Pray (faith): you have no god yet"),
@@ -623,11 +631,11 @@ fn the_progress_dump_shows_the_prayer_strain() {
 #[test]
 fn ordained_takes_its_percent_off_the_price() {
     let mut w = priest(1);
-    w.player_mut().talents.take("ordained", None);
+    w.player_mut().rare_mut().talents.take("ordained", None);
     let percent =
         (w.state.player().talent_mods(w.content()).faith.prayer_price).expect("Ordained held");
     let mut plain = w.clone();
-    plain.player_mut().talents.forget("ordained");
+    plain.player_mut().rare_mut().talents.forget("ordained");
     let price = |w: &mut World| {
         hurt(w);
         let before = piety(w);

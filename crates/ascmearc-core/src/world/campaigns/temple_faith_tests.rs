@@ -30,7 +30,7 @@ fn town(faith: Option<&str>) -> World {
     let id = w.state.player;
     let player = w.state.actors.get_mut(&id).expect("player");
     player.pos = HILD.step(Dir::W);
-    player.faith = faith;
+    player.rare_mut().faith = faith;
     w.perceive(&mut Vec::new());
     w
 }

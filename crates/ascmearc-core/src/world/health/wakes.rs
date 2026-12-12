@@ -66,7 +66,7 @@ impl Actor {
     /// Whether the rage of a Wakes power it wears sleeps at `now`: it woke, and not `every`
     /// base turns have passed since. `false` without one.
     pub fn rage_asleep(&self, content: &Content, now: GameTime) -> bool {
-        self.wakes(content).is_some() && self.rage_sleeps.is_some_and(|until| now < until)
+        self.wakes(content).is_some() && self.rare().rage_sleeps.is_some_and(|until| now < until)
     }
 }
 
@@ -112,10 +112,14 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        if own && let Some(pool) = actor.resources.get_mut(resource) {
+        if own
+            && let Some(pool) = actor
+                .rare_held_mut()
+                .and_then(|r| r.resources.get_mut(resource))
+        {
             pool.value = max;
         }
         let sleep = Duration::seconds(BASE_TURN.as_seconds() * u64::from(every));
-        actor.rage_sleeps = Some(now + sleep);
+        actor.rare_mut().rage_sleeps = Some(now + sleep);
     }
 }

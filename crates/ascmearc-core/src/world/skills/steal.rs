@@ -84,7 +84,7 @@ impl World {
         } else {
             if !self.caught_stealing(victim) {
                 if let Some(actor) = self.state.actors.get_mut(&victim) {
-                    actor.faction_override = Some(rules.caught);
+                    actor.rare_mut().faction_override = Some(rules.caught);
                 }
                 self.say(Msg::new(msg::skills::CAUGHT_STEALING).role("who", who));
             }

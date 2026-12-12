@@ -92,7 +92,12 @@ impl World {
         let Some(rules) = self.content.alignment() else {
             return;
         };
-        let Some(score) = self.state.actors.get(&actor).and_then(|a| a.alignment) else {
+        let Some(score) = self
+            .state
+            .actors
+            .get(&actor)
+            .and_then(|a| a.rare().alignment)
+        else {
             return;
         };
         let shifted = score.shifted(amount);
@@ -101,7 +106,7 @@ impl World {
         let news = (rules.news(from, to))
             .map(|_| data_line::said(data_line::alignment_band(to, to > from)));
         if let Some(a) = self.state.actors.get_mut(&actor) {
-            a.alignment = Some(shifted);
+            a.rare_mut().alignment = Some(shifted);
         }
         if let Some(line) = news.filter(|_| actor == self.state.player) {
             self.notes.push(line);
@@ -141,7 +146,7 @@ impl World {
         // Its own kind, under any form: a sheeped person still talks (`health/form.rs`).
         let creature = actor.true_type();
         let talks = (self.content)
-            .dialogue_of(creature, actor.npc.as_deref())
+            .dialogue_of(creature, actor.rare().npc.as_deref())
             .is_some();
         let deed = if self.foe_of_itself(actor) {
             Deed::KilledHostile
@@ -173,7 +178,7 @@ impl World {
             return false;
         }
         let struck = self.content.factions().struck();
-        let faction = match victim.faction_override {
+        let faction = match victim.rare().faction_override {
             Some(f) if Some(f) == struck => self.content.creature(victim.true_type()).faction,
             _ => victim.faction(&self.content),
         };

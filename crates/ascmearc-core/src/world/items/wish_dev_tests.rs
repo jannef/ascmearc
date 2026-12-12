@@ -68,7 +68,7 @@ fn a_wished_corpse_is_of_its_creature_and_dies_now() {
     let inv = &w.state().player().inventory;
     let corpses: Vec<_> = inv.iter().filter(|s| s.object == corpse).collect();
     assert_eq!(corpses.iter().map(|s| s.count).sum::<u32>(), 2);
-    assert!(corpses.iter().all(|s| s.died == Some(now)));
+    assert!(corpses.iter().all(|s| s.died() == Some(now)));
 }
 
 #[test]

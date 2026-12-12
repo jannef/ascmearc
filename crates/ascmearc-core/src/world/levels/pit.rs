@@ -209,7 +209,7 @@ impl World {
             self.state.current_mut().record.stairs.push(StairsLink {
                 pos: at,
                 dir: StairsDir::Down,
-                to: Some(to),
+                to: Some(to.into()),
                 name: Some(msg::levels::THE_PIT.into()),
             });
         }

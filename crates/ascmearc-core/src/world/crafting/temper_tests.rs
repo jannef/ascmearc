@@ -124,7 +124,7 @@ fn magic_sword(w: &mut World) {
         rarity: Rarity::Magic,
         level: 10,
         affixes: vec![Affix {
-            id: affix.id.clone(),
+            id: affix.id.as_str().into(),
             tier: 1,
             value: affix.tiers[0].min,
         }],

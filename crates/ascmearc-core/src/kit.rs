@@ -1038,7 +1038,7 @@ mod tests {
         let date = CONTENT.scenario("world").expect("world").start;
         for stack in &player.inventory {
             let food = CONTENT.object(stack.object).food.is_some();
-            assert_eq!(stack.died, food.then_some(date), "{stack:?}");
+            assert_eq!(stack.died(), food.then_some(date), "{stack:?}");
         }
         // Nobody chose the scenario's own character: the scenario's pack alone, as tests and
         // golden walks start, the lantern of its `wield` ready first. So does a chosen one

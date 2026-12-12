@@ -89,6 +89,22 @@ branch on GitHub so the code can be found again.
   flicker and creature-shadow modules, the CPU cloud noise, and the frame-skip test are gone), creature
   shadows for every light, and free glyphs that are sent only when they change (#2587).
 
+### Skills' value and marks in smaller integers (type audit), 2026-12-12
+
+- **Tried (audit only, no code):** `Trained { value: u16, marks: u32 }` (`skills.rs`) as `u8`
+  and `u16`, from a read-only audit of the bulk types on main `cd4b4c891`.
+- **Measured / computed:** `Trained` is 8 B, the `u32` setting its alignment, so a `u8` value
+  alone saves nothing (computed). Values run 0 to 999 (`MAX_VALUE`; past 100 weapon benefits are
+  level, but some regular skills' curves go on: Music's degrees every 100, Feint's to 200), so
+  `u8` cannot hold them. Marks reach `auto_at`, up to 528,000 for melee and armour at value 100
+  (`weapon_skills.toml` `[auto_at]`), past `u16`. Both in `u16` would make `Trained` 4 B: at most
+  ~0.2 MB in a long run, 1 to 3 trained skills on ~16,000 creatures (computed).
+- **Rejected (by the owner) because** marks in `u16` need a coarser unit (every 16 marks as one),
+  a retuning of the training curves with remainders for the small gains (an attempt's 1, a hit's
+  2), for 0.2 MB at most, and less once #3271's shared blocks stop bulk creatures training. The
+  real saving in skills is the container (a `BTreeMap` for 1 to 3 entries, ~1.1 MB computed),
+  which goes with #3271 part 3.
+
 ### Core memory: the flyweight's small steps (#3271 survey), 2026-12-07
 
 - **Context:** a survey of core's state for the flyweight pattern (strings to ids, shared

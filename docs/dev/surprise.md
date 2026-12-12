@@ -32,7 +32,8 @@ Keep it current with the code, as CLAUDE.md says.
     (#2656; `creature_unaware`, a free function of the state, content, and light
     masks, so `Perception::compute` asks it too: Stalker's eye, #687, the ranger's class
     ability at level 2 since #788). `World::sees_now(id, other)` is the rules of sight
-    (`sight_reaches`, `World::sight_reaches`) and `notice::knows` (noticed, or not hostile);
+    (`sight_reaches`, `World::sight_reaches`: the line of sight to that one cell, `fov::reveals`, not
+    a whole field of view) and `notice::knows` (noticed, or not hostile);
     every rule that asks whether a creature sees someone asks it. The player
     (`player_unaware`, #2657): exactly when the player's own `Actor::noticed` lacks the
     creature (`notice::knows`); never without the rules.

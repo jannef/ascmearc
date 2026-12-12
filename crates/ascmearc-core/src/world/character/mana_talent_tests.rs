@@ -43,7 +43,7 @@ fn at_level_with_a_pick(w: &mut World, level: u8) {
 
 /// The player takes talent `id`, without a level to pick it at.
 fn give(w: &mut World, id: &str) {
-    w.player_mut().talents.take(id, None);
+    w.player_mut().rare_mut().talents.take(id, None);
 }
 
 fn mana(w: &World) -> (i32, i32) {
@@ -57,7 +57,7 @@ fn deep_well_hands_out_mana_at_the_pick_and_as_levels_come() {
     at_level_with_a_pick(&mut w, 9);
     let (base, now) = mana(&w);
     run(&mut w, "talent:deep_well");
-    assert!(w.state.player().talents.holds("deep_well", None));
+    assert!(w.state.player().rare().talents.holds("deep_well", None));
     // Level 9: 9 / 1 = 9.
     assert_eq!(mana(&w), (base + 9, now + 9));
 
@@ -77,13 +77,13 @@ fn deep_well_asks_intelligence_or_willpower_then_levels() {
     w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     at_level_with_a_pick(&mut w, 3);
     run(&mut w, "talent:deep_well");
-    assert!(!w.state.player().talents.holds("deep_well", None));
+    assert!(!w.state.player().rare().talents.holds("deep_well", None));
     // Willpower 12 alone will do.
     let mut stats = PerStat::splat(10);
     stats[Stat::Willpower] = 12;
     w.player_mut().stats = Stats::new(stats, PerStat::splat(40));
     run(&mut w, "talent:deep_well");
-    assert!(w.state.player().talents.holds("deep_well", None));
+    assert!(w.state.player().rare().talents.holds("deep_well", None));
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn spender(wins: bool) -> World {
 }
 
 fn willpower_marks(w: &World) -> i32 {
-    w.state.player().stat_marks[Stat::Willpower]
+    w.state.player().rare().stat_marks[Stat::Willpower]
 }
 
 #[test]
@@ -161,7 +161,11 @@ fn spending_mana_marks_no_other_stat() {
     let mut w = spender(true);
     assert!(w.spend_mana(w.state.player, 1));
     let others = (Stat::ALL.iter()).filter(|&&s| s != Stat::Willpower);
-    assert!(others.clone().all(|&s| w.state.player().stat_marks[s] == 0));
+    assert!(
+        others
+            .clone()
+            .all(|&s| w.state.player().rare().stat_marks[s] == 0)
+    );
 }
 
 #[test]

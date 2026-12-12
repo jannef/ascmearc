@@ -44,7 +44,7 @@ fn beside_a_villager() -> (World, ActorId, Dir) {
     let player = w.state.player;
     let shopkeepers: Vec<ActorId> = (w.state.current().shops.iter()).map(|s| s.keeper).collect();
     let folk: Vec<(ActorId, Pos)> = (w.state.actors.on_level(&level))
-        .filter(|a| a.id != player && a.npc.is_none() && !shopkeepers.contains(&a.id))
+        .filter(|a| a.id != player && a.rare().npc.is_none() && !shopkeepers.contains(&a.id))
         .filter(|a| a.faction(&w.content) == Some(faction))
         .map(|a| (a.id, a.pos))
         .collect();
@@ -112,14 +112,14 @@ fn a_spell_on_an_ally_drops_it_from_the_players_side() {
     alone(&mut w);
     run(&mut w, "ally:panther");
     let ally = (w.state.actors.values())
-        .find(|a| a.ally.is_some())
+        .find(|a| a.rare().ally.is_some())
         .map(|a| a.id)
         .expect("an ally");
     w.state.actors.get_mut(&ally).expect("the ally").hp = 10_000;
     w.perceive(&mut Vec::new());
     let at = w.state.actors[&ally].pos;
     w.apply(&Action::Cast("arcane_bolt".into(), Some(at)));
-    assert!(w.state.actors[&ally].ally.is_none(), "no one's ally");
+    assert!(w.state.actors[&ally].rare().ally.is_none(), "no one's ally");
     assert!(hostile(&w, ally));
 }
 
@@ -134,7 +134,7 @@ fn a_hostile_creature_struck_changes_nothing() {
     assert!(hostile(&w, kobold));
     run(&mut w, &format!("kick:{dir}"));
     let actor = &w.state.actors[&kobold];
-    assert_eq!(actor.faction_override, None);
+    assert_eq!(actor.rare().faction_override, None);
     assert!(w.state.progress.turned_factions.is_empty());
 }
 
@@ -144,10 +144,10 @@ fn a_struck_summons_still_fades_at_its_time() {
     alone(&mut w);
     run(&mut w, "ally:wolf:1:1m");
     let wolf = (w.state.actors.values())
-        .find(|a| a.ally.is_some())
+        .find(|a| a.rare().ally.is_some())
         .map(|a| a.id)
         .expect("the wolf");
-    let until = (w.state.actors[&wolf].ally.as_ref())
+    let until = (w.state.actors[&wolf].rare().ally.as_ref())
         .and_then(|a| a.until)
         .expect("its time");
     w.state.actors.get_mut(&wolf).expect("the wolf").hp = 10_000;
@@ -165,7 +165,12 @@ fn a_struck_summons_still_fades_at_its_time() {
 
 /// The player's alignment score.
 fn alignment(w: &World) -> i32 {
-    w.state.player().alignment.expect("an alignment").value()
+    w.state
+        .player()
+        .rare()
+        .alignment
+        .expect("an alignment")
+        .value()
 }
 
 /// The player's score with faith `id`, 0 before it has an opinion.
@@ -201,7 +206,7 @@ fn a_struck_deer_killed_is_hunted() {
     let mut w = world("warrior");
     alone(&mut w);
     let elder = w.content().faiths().id("elder_light").expect("a faith");
-    w.player_mut().faith = Some(elder);
+    w.player_mut().rare_mut().faith = Some(elder);
     let table = (w.content().piety())
         .and_then(|p| p.table(elder))
         .expect("its table");
@@ -238,10 +243,10 @@ fn a_creature_hostile_by_nature_killed_is_a_foe_killed() {
 #[test]
 fn a_neutral_killed_in_blind_fury_does_not_please_the_howl() {
     let mut w = world("berserker");
-    w.player_mut().talents.take("fury_hearted", None);
+    w.player_mut().rare_mut().talents.take("fury_hearted", None);
     alone(&mut w);
     let howl = w.content().faiths().id("howl").expect("a faith");
-    w.player_mut().faith = Some(howl);
+    w.player_mut().rare_mut().faith = Some(howl);
     run(&mut w, "use:rage");
     let before = piety(&w, "howl");
     let (deer, dir) = weak_beside(&mut w, "deer");

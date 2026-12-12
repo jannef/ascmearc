@@ -40,12 +40,12 @@ fn inspiration(w: &World) -> ResourceId {
 }
 
 fn held(w: &World) -> Option<u16> {
-    (w.state.player().resources.get(inspiration(w))).map(|p| p.value)
+    (w.state.player().rare().resources.get(inspiration(w))).map(|p| p.value)
 }
 
 fn set(w: &mut World, value: u16) {
     let r = inspiration(w);
-    w.player_mut().resources.set(r, value);
+    w.player_mut().rare_mut().resources.set(r, value);
 }
 
 /// Why the player cannot use Inspire now, as the abilities menu has it; `None` without it.

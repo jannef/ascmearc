@@ -216,7 +216,7 @@ fn affixes(c: &Content, p: usize, s: usize) -> Vec<Affix> {
             {
                 taken.push(&a.category);
                 out.push(Affix {
-                    id: a.id.clone(),
+                    id: a.id.as_str().into(),
                     tier: 1,
                     value: a.tiers[0].max,
                 });

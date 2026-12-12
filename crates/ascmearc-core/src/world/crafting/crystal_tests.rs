@@ -54,7 +54,7 @@ fn world(seed: u64) -> World {
     me.inventory.clear();
     me.equipment = Default::default();
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-    me.alignment = Some(Score::new(0));
+    me.rare_mut().alignment = Some(Score::new(0));
     w
 }
 
@@ -92,7 +92,7 @@ fn a_crystal_consumed_gives_mana_to_the_maximum_willpower_marks_and_a_step_towar
     let max = w.state.player().max_mana(&w.content);
     assert!(max > 6, "room for the crystal's mana: {max}");
     w.player_mut().mana = 0;
-    let marks = w.state.player().stat_marks[Stat::Willpower];
+    let marks = w.state.player().rare().stat_marks[Stat::Willpower];
     let per = (w.content.crystals()).expect("crystals").consume_marks;
     assert!(per > 1, "more than one mark a crystal: {per}");
     let before = w.state.time;
@@ -108,10 +108,10 @@ fn a_crystal_consumed_gives_mana_to_the_maximum_willpower_marks_and_a_step_towar
     assert!(w.state.time > before, "a turn");
     assert_eq!(w.state.player().mana, 6);
     assert_eq!(
-        w.state.player().stat_marks[Stat::Willpower],
+        w.state.player().rare().stat_marks[Stat::Willpower],
         marks + i32::from(per)
     );
-    assert_eq!(w.state.player().alignment, Some(Score::new(-20)));
+    assert_eq!(w.state.player().rare().alignment, Some(Score::new(-20)));
     assert_eq!(count(&w, "crystal_red"), 1);
     // Never past the maximum, never refused for a full pool; the last one leaves the pack.
     w.player_mut().mana = max - 2;
@@ -150,9 +150,9 @@ fn a_crystal_is_consumed_from_the_floor_too() {
 fn the_step_toward_evil_diminishes_for_the_wicked() {
     let mut w = world(2);
     give(&mut w, "crystal_black", 1);
-    w.player_mut().alignment = Some(Score::new(-900));
+    w.player_mut().rare_mut().alignment = Some(Score::new(-900));
     eat(&mut w, 0);
-    let after = w.state.player().alignment.expect("score").value();
+    let after = w.state.player().rare().alignment.expect("score").value();
     assert!((-920..-900).contains(&after), "{after}");
 }
 
@@ -183,7 +183,7 @@ fn the_rare_materials_are_no_crystals_and_are_not_consumed() {
         .filter(|t| t.starts_with("You cannot consume"))
         .count();
     assert_eq!(refused, 2, "{:?}", texts(&w));
-    assert_eq!(w.state.player().alignment, Some(Score::new(0)));
+    assert_eq!(w.state.player().rare().alignment, Some(Score::new(0)));
 }
 
 #[test]

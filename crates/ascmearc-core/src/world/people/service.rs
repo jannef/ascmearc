@@ -149,10 +149,14 @@ impl World {
         let nothing = || Some(self.said(id, &service.nothing));
         let refusal = match service.does {
             ServiceKind::Cure if !self.prayer_cures(player) => nothing(),
-            ServiceKind::Mend if !actor.damage.is_damaged() && undrained(&actor.drained) => {
+            ServiceKind::Mend
+                if !actor.rare().damage.is_damaged() && undrained(&actor.rare().drained) =>
+            {
                 nothing()
             }
-            ServiceKind::Mend if actor.diseases.shows() => Some(msg::people::BE_CURED_FIRST.into()),
+            ServiceKind::Mend if actor.rare().diseases.shows() => {
+                Some(msg::people::BE_CURED_FIRST.into())
+            }
             ServiceKind::Identify if self.unidentified().is_empty() => nothing(),
             ServiceKind::Decurse if self.cursed_worn() == 0 => nothing(),
             ServiceKind::TrainSkill if !self.service_offered(&service) => nothing(),
@@ -192,9 +196,9 @@ impl World {
                     .services;
                 if let Some(actor) = self.state.actors.get_mut(&player)
                     && pilgrim
-                    && !actor.diseases.shows()
+                    && !actor.rare().diseases.shows()
                 {
-                    actor.damage.mend_point();
+                    actor.rare_mut().damage.mend_point();
                 }
             }
             ServiceKind::Decurse => self.decurse(),
@@ -235,14 +239,15 @@ impl World {
         };
         let prays = |by: &[String]| by.iter().any(|c| c == PRAYER);
         (actor.effects.iter()).any(|e| prays(&self.content.status(e.status).cured_by))
-            || (actor.diseases.iter()).any(|i| prays(&self.content.disease(i.disease).cured_by))
+            || (actor.rare().diseases.iter())
+                .any(|i| prays(&self.content.disease(i.disease).cured_by))
     }
 
     /// Every point of actor `id`'s stat damage mends at once, and every point drains took comes
     /// back (a temple's mending).
     pub(crate) fn mend(&mut self, id: ActorId) {
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.damage.mend_all();
+            actor.rare_mut().damage.mend_all();
         }
         self.restore_drained(id);
     }

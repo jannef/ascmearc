@@ -183,7 +183,7 @@ impl Shop {
                     && (s.magic()).is_none_or(|m| {
                         m.check(content.object(s.object), content).is_ok() && m.carried == 0
                     })
-                    && s.died.is_none()
+                    && s.died().is_none()
                     && (s.own_parts()).is_none_or(|own| {
                         crate::item_parts::check(content.object(s.object), own, content).is_ok()
                     })
@@ -781,7 +781,7 @@ impl World {
         shop.warned = false;
         let keeper = shop.keeper;
         if let Some(actor) = self.state.actors.get_mut(&keeper) {
-            actor.faction_override = Some(outraged);
+            actor.rare_mut().faction_override = Some(outraged);
         }
     }
 

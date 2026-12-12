@@ -115,8 +115,8 @@ pub(super) fn link_edge_exits(levels: &mut BTreeMap<String, LevelTemplate>) {
     for overworld in (levels.values()).filter(|l| l.kind == LevelKind::Overworld) {
         let stairs = (overworld.stairs.iter())
             .filter(|s| s.dir == StairsDir::Down)
-            .filter_map(|s| Some((s.to.clone()?, s.pos)));
-        let hidden = (overworld.hidden.iter()).filter_map(|(p, h)| Some((h.to.clone()?, *p)));
+            .filter_map(|s| Some((s.to?.to_string(), s.pos)));
+        let hidden = (overworld.hidden.iter()).filter_map(|(p, h)| Some((h.to?.to_string(), *p)));
         for (to, pos) in stairs.chain(hidden) {
             exits.push((
                 to,
@@ -160,7 +160,7 @@ pub(super) fn link_steadings(
                 );
                 return Err((overworld.id.clone(), why));
             }
-            link.to = Some(local_area_id(link.pos));
+            link.to = Some(local_area_id(link.pos).into());
         }
     }
     Ok(())

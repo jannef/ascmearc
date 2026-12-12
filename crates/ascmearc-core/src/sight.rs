@@ -138,19 +138,34 @@ pub(crate) fn sees_by(
     eye: &VisionProfile,
     p: Pos,
 ) -> Option<By> {
-    if p == los.origin {
+    sees_from(state, content, lights, los.origin, los.contains(p), eye, p)
+}
+
+/// [`sees`] from a viewer on `origin` for whom `in_sight` says whether cell `p` is in line of
+/// sight (as a [`LineOfSight`] from `origin` would: [`crate::fov::reveals`] for a look at one
+/// cell).
+pub(crate) fn sees_from(
+    state: &WorldState,
+    content: &Content,
+    lights: &mut LightCache,
+    origin: Pos,
+    in_sight: bool,
+    eye: &VisionProfile,
+    p: Pos,
+) -> Option<By> {
+    if p == origin {
         return Some(By::Light);
     }
     let level = state.current();
     // Smoke hides what is in it beyond the cells beside the viewer (`world/magic/zone.rs`).
-    if !los.contains(p) || level.smoke_hides(los.origin, p, state.time) {
+    if !in_sight || level.smoke_hides(origin, p, state.time) {
         return None;
     }
     if level.record.kind == LevelKind::Overworld {
         return Some(By::Light);
     }
     // Darkvision first: within it the light does not matter (and need not be computed).
-    let dist2 = p.dist2(los.origin);
+    let dist2 = p.dist2(origin);
     if eye.in_darkvision(dist2) {
         return Some(By::Darkvision);
     }

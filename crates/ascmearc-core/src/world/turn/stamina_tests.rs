@@ -16,7 +16,7 @@ fn stamina(w: &World) -> ResourceId {
 }
 
 fn held(w: &World) -> Option<u16> {
-    (w.state.player().resources.get(stamina(w))).map(|p| p.value)
+    (w.state.player().rare().resources.get(stamina(w))).map(|p| p.value)
 }
 
 fn max(w: &World) -> u16 {
@@ -26,13 +26,13 @@ fn max(w: &World) -> u16 {
 
 fn set(w: &mut World, value: u16) {
     let id = stamina(w);
-    w.player_mut().resources.set(id, value);
+    w.player_mut().rare_mut().resources.set(id, value);
 }
 
 /// The player takes talent `id` (one rank more), without a level to pick it at.
 fn give(w: &mut World, talent: &str) {
     assert!(w.content().talents().id(talent).is_some(), "{talent}");
-    w.player_mut().talents.take(talent, None);
+    w.player_mut().rare_mut().talents.take(talent, None);
 }
 
 /// Every score `score` (potentials 40).
@@ -60,7 +60,10 @@ fn a_berserker_holds_rage_and_stamina_at_once() {
     let mut w = world("berserker");
     run(&mut w, "use:rage");
     let rage = w.content().resource_id("rage").expect("rage");
-    assert!(w.state.player().resources.get(rage).is_some(), "raging");
+    assert!(
+        w.state.player().rare().resources.get(rage).is_some(),
+        "raging"
+    );
     assert!(held(&w).is_some(), "and still holding stamina");
 }
 
@@ -97,7 +100,10 @@ fn toughness_damage_lowers_the_maximum() {
     let mut w = world("warrior");
     scores(&mut w, 14);
     let full = max(&w);
-    w.player_mut().damage.take(Stat::Toughness, 6, 10);
+    w.player_mut()
+        .rare_mut()
+        .damage
+        .take(Stat::Toughness, 6, 10);
     assert!(max(&w) < full);
 }
 
@@ -156,7 +162,7 @@ fn creatures_never_hold_it() {
     let player = w.state.player;
     for (id, actor) in &w.state.actors {
         if *id != player {
-            assert!(actor.resources.is_empty(), "{id:?} holds a pool");
+            assert!(actor.rare().resources.is_empty(), "{id:?} holds a pool");
         }
     }
 }

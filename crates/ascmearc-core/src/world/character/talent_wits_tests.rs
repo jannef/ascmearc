@@ -59,7 +59,7 @@ fn hall(map: &str, pack: &str) -> World {
 
 /// The player takes talent `id` (one rank more), without a level to pick it at.
 fn give(world: &mut World, id: &str) {
-    world.player_mut().talents.take(id, None);
+    world.player_mut().rare_mut().talents.take(id, None);
 }
 
 #[test]
@@ -478,6 +478,7 @@ fn gourmand_stops_short_of_bloated() {
         w.player_mut().inventory.push(Stack::one(ration));
         let at = w.state.player().inventory.len() - 1;
         w.player_mut()
+            .rare_mut()
             .satiation
             .as_mut()
             .expect("hungers")

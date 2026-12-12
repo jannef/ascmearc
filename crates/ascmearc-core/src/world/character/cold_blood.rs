@@ -15,7 +15,7 @@ impl World {
     /// percent; `None` for an actor without one.
     pub(in crate::world) fn warmth_band(&self, id: ActorId) -> Option<(usize, i32)> {
         let actor = self.state.actors.get(&id)?;
-        if actor.talents.is_empty() {
+        if actor.rare().talents.is_empty() {
             return None;
         }
         let mods = actor.talent_mods(&self.content);
@@ -78,7 +78,7 @@ impl World {
 /// them, the one its mods keep.
 fn warmth_source(content: &Content, actor: &Actor, bands: &[WarmthBand]) -> Option<String> {
     let book = content.talents();
-    (actor.talents.iter())
+    (actor.rare().talents.iter())
         .filter_map(|taken| book.id(&taken.id).map(|id| book.get(id)))
         .filter(|def| data_line::warmth_bands(def).any(|b| b == bands))
         .last()

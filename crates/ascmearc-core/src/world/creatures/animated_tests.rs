@@ -132,7 +132,7 @@ fn candlestick_drawn(content: &Content, material: &str) -> u64 {
     let own = &content.material(def.material()).id;
     crate::test_support::rig_seed("animated/test", |rng| {
         let drawn = crate::variant::draw(content, rng, def, Source::gear(level), level);
-        drawn.as_ref().map_or(own, |part| &part.of) == material
+        drawn.as_ref().map_or(own.as_str(), |part| part.of.as_str()) == material
     })
 }
 

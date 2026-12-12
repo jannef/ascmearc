@@ -66,7 +66,7 @@ fn world(marks: bool) -> World {
         *skills = all.into_iter().collect();
     }
     if marks {
-        w.player_mut().talents.take("makers_mark", None);
+        w.player_mut().rare_mut().talents.take("makers_mark", None);
     }
     w
 }
@@ -94,7 +94,7 @@ fn the_craftsperson_takes_makers_mark_at_level_sixty() {
     let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let factor = Factor::of(&content, w.state.character.as_ref().map(|c| &c.spec));
-    let held = |w: &World| w.state.player().talents.holds("makers_mark", None);
+    let held = |w: &World| w.state.player().rare().talents.holds("makers_mark", None);
     for level in [59, 60] {
         assert!(!held(&w), "not before level 60");
         let more = content.experience().threshold_for(level, factor) - w.player_xp();
@@ -198,7 +198,7 @@ fn at_the_patron() -> World {
     while w.due().is_some() {
         act(&mut w, "levelup:auto");
     }
-    assert!(w.state.player().talents.has("makers_mark"));
+    assert!(w.state.player().rare().talents.has("makers_mark"));
     let metalcraft = CONTENT.skill_id("metalcraft").expect("metalcraft");
     w.player_mut().skills.add(metalcraft, 40);
     let id = w.state.player;

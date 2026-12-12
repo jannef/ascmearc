@@ -22,7 +22,7 @@ fn floor(seed: u64, depth: u32) -> LevelTemplate {
 fn stairs_to(level: &LevelTemplate, dir: StairsDir, to: Option<u32>) -> Option<Pos> {
     let to = to.map(|d| format!("{BRANCH}:{d}"));
     (level.stairs.iter())
-        .find(|s| s.dir == dir && (to.is_none() || s.to == to))
+        .find(|s| s.dir == dir && (to.is_none() || s.to.as_deref() == to.as_deref()))
         .map(|s| s.pos)
 }
 
