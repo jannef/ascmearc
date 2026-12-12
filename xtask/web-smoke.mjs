@@ -7,7 +7,7 @@
 // run's first turn: press `s` (Wait/search) and check a turn passed, pressing Enter while none
 // does. "A turn passed" is read from the save the page writes when it is hidden: the script
 // fakes the page being hidden (`document.hidden` true for one `visibilitychange` event; the
-// game's own listener, `storage.rs`, then writes the run's latest turn) before and after the key,
+// game's own listener, `page.rs`, then saves the run's latest turn) before and after the key,
 // and the save changes only when the turn did. (Not a `pagehide` event: winit takes one that is
 // not from the back-forward cache as the page unloading and stops the game.) A creation step or
 // a screen Enter does not pass fails with a message after a bounded number of tries.
