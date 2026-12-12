@@ -6,7 +6,6 @@ use crate::character::CharacterSpec;
 use crate::combat::Strike;
 use crate::content::{ActionKind, CreatureSpawn, StatusId};
 use crate::geom::Pos;
-use crate::perception::Perception;
 use crate::replay::Replay;
 use crate::test_support::{CONTENT as BUILTIN, last, run};
 use crate::world::creatures::ai::Plan;

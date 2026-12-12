@@ -4,7 +4,7 @@
 
 use crate::content::ContentFiles;
 use crate::object::Stack;
-use crate::perception::{Perception, Sensed};
+use crate::perception::Sensed;
 use crate::world::*;
 use std::sync::LazyLock;
 

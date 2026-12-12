@@ -8,7 +8,6 @@ use super::notice;
 use crate::action::parse_actions;
 use crate::check;
 use crate::content::{ContentFiles, NoticeRules, Stance};
-use crate::perception::Perception;
 use crate::replay::Replay;
 use crate::skills::{Trained, Use};
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};

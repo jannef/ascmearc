@@ -3,7 +3,6 @@
 //! determinism.
 
 use crate::content::{ContentFiles, CreatureSpawn, LevelTemplate};
-use crate::perception::Perception;
 use crate::test_support::{builtin, rig_level, run, said};
 use crate::time::{Duration, GameTime};
 use crate::world::*;

@@ -6,7 +6,6 @@ use crate::action::{AttackKind, Event};
 use crate::content::{ActionKind, Content, ContentFiles};
 use crate::geom::{Dir, Pos};
 use crate::noise::{Heard, SoundKind, Volume};
-use crate::perception::Perception;
 use crate::test_support::{known, noticed, run, said};
 use crate::world::allies::ally::AllySource;
 use crate::world::creatures::ai::Route;

@@ -242,7 +242,6 @@ impl World {
         // Ice there may give way (then it is a step into the water); climbing out onto it from
         // the water takes longer.
         let footing = self.tread(player, from, to);
-        let onto = self.state.current().terrain[to];
         let step = self.step_price_at(player, to, fleeing);
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);

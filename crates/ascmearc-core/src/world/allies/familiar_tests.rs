@@ -8,7 +8,6 @@ use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::Blow;
 use crate::content::{Content, ContentFiles, Stance};
-use crate::perception::Perception;
 use crate::test_support::{CONTENT as BUILTIN, run, said};
 use crate::world::stance_between;
 use std::sync::{Arc, LazyLock};

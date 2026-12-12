@@ -118,7 +118,6 @@ impl World {
         }
         self.say(msg::combat::SURGE_INTO_THE_GAP);
         let fleeing = self.flees(player, to);
-        let onto = self.state.current().terrain[to];
         let entry = Entry {
             from,
             to,

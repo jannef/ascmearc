@@ -9,7 +9,6 @@ use crate::character::CharacterSpec;
 use crate::combat::{Blow, Profile, Strike};
 use crate::content::{BASE_TURN, CreatureSpawn, MarkingRules, price};
 use crate::geom::Pos;
-use crate::perception::Perception;
 use crate::skills::Trained;
 use crate::test_support::CONTENT as BUILTIN;
 use crate::world::*;

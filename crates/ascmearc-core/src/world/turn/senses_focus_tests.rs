@@ -7,7 +7,6 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::CreatureSpawn;
 use crate::geom::Pos;
 use crate::noise::{self, Noise, SoundKind};
-use crate::perception::Perception;
 use crate::test_support::{chunked_run, chunked_run_of, stored_crowd};
 use crate::world::turn::actors::probe;
 use crate::world::{ActorId, ChunkRecord, World};

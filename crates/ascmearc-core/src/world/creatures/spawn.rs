@@ -33,7 +33,6 @@ use crate::content::{Content, CreatureSpawn, Stance};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::perception::Perception;
 use crate::rng::Rng;
 use crate::time::{Duration, GameTime};
 use crate::world::{ActorId, World, levels::travel};

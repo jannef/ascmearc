@@ -53,7 +53,6 @@ map = '''
 /// A climate that is −10 °C at every moment and always pours: it snows heavily from the middle
 /// of the first month (the season's start, every month being as warm) on.
 const SNOWY: &str = r##"
-swing = 0
 [overcast]
 direct = 50
 sky = 80
@@ -96,7 +95,10 @@ cover = 75
 fn files() -> ContentFiles {
     let month = "[[month]]\ntemperature = -10\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n";
     let mut files = ContentFiles::builtin();
-    files.insert("data/weather.toml", &format!("{}{SNOWY}", month.repeat(12)));
+    files.insert(
+        "data/weather.toml",
+        &format!("swing = 0\n{}{SNOWY}", month.repeat(12)),
+    );
     files.insert("levels/snowfield.toml", FIELD);
     files.insert("levels/cellar.toml", CELLAR);
     // Four and a half days into the season.

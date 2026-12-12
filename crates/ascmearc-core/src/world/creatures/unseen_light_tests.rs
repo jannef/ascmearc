@@ -6,7 +6,6 @@
 
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
-use crate::perception::Perception;
 use crate::test_support::run;
 use crate::world::*;
 use std::sync::Arc;
