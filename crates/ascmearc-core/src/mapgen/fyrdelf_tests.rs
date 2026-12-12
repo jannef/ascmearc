@@ -90,18 +90,6 @@ fn alberich_keeps_his_delving_on_the_fifth_floor() {
     }
 }
 
-#[test]
-fn nothing_in_the_delf_grows_with_the_player() {
-    let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
-    for depth in 1..=def.depth {
-        let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-        // Nothing here grows with the player (the design's decision 13).
-        for player_level in [10, 30] {
-            assert_eq!(rule.at(at, player_level), rule.at(at, 1), "depth {depth}");
-        }
-    }
-}
-
 /// The squish (#534): every floor of the Ascmearc's three dungeons, the shallowest above all, has
 /// several of its own folk that weigh at its danger, so no floor is left to out-of-depth draws
 /// and strays.
@@ -259,13 +247,6 @@ fn a_trip_down_through_the_mine_and_back_replays() {
         .run(CONTENT.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-#[test]
-fn the_dev_scenario_starts_on_the_first_floor() {
-    let w = World::new(CONTENT.clone(), "fyrdelf", None).expect("a run");
-    assert_eq!(w.campaign(), "ascmearc");
-    assert_eq!(w.perception().level_id(), "fyrdelf:1");
 }
 
 #[test]

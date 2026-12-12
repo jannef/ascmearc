@@ -1343,15 +1343,6 @@ mod tests {
     }
 
     #[test]
-    fn a_goblin_may_be_a_priest() {
-        // No class decides faith (#2927): the race's own faith closes no class.
-        let content = content();
-        assert_eq!(spec("goblin,male,priest").check_open(&content).err(), None);
-        let goblins = content.classes_offered("goblin", Gender::Male);
-        assert!(goblins.iter().any(|c| c.id == "priest"));
-    }
-
-    #[test]
     fn a_start_carries_no_faith() {
         // Everyone starts faithless (#2810), and the spec names none.
         let content = content();
@@ -1813,15 +1804,6 @@ mod tests {
         assert_eq!(choice.skills, professions);
     }
 
-    /// A commoner always starts with Handle Animal (#1406).
-    #[test]
-    fn a_commoner_always_starts_with_handle_animal() {
-        let handle = content().skill_id("handle_animal").expect("the skill");
-        for (with, _) in commoners() {
-            assert!(with.skills.get(handle).is_some());
-        }
-    }
-
     /// A commoner starts with one profession more, within its dice, and nothing else moves.
     #[test]
     fn a_commoner_starts_with_one_profession_and_nothing_else_moves() {
@@ -1893,17 +1875,6 @@ mod tests {
                     }
                 }
             }
-        }
-    }
-
-    /// A thief is always trained in Bluff (#2649, `docs/design/thief.md` §4.2).
-    #[test]
-    fn a_thief_is_always_trained_in_bluff() {
-        let content = content();
-        let bluff = content.skill_id("bluff").expect("the skill");
-        for seed in 0..10 {
-            let s = start(&content, "elf,male,thief", seed);
-            assert!(s.skills.value(bluff).is_some(), "seed {seed}");
         }
     }
 

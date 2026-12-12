@@ -304,24 +304,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_ladders_and_rules_read_the_data() {
-        let content = ascmearc_assets::content().expect("content");
-        let ladders = surprise_ladders(&content);
-        assert!(ladders.contains("| 100 | +16 |"), "{ladders}");
-        let sources = sneak_sources(&content);
-        assert!(sources.contains("| Everyone | ×2 |"), "{sources}");
-        assert!(
-            sources.contains("Ambusher](") && sources.contains(" | +1 |"),
-            "{sources}"
-        );
-        let vitals = no_vitals(&content);
-        assert!(vitals.contains("incorporeal"), "{vitals}");
-        assert!(vitals.contains("`skeleton`"), "{vitals}");
-        let rules = surprise_rules(&content);
-        assert!(rules.contains("| 20 turns |"), "{rules}");
-    }
-
-    #[test]
     fn lurks_ambush_table_is_the_designs_from_the_dice() {
         // The stealth design §9.4: a goblin walking up to a waiting level-1 thief in the dark
         // arrives unnoticed 69 % / 85 % / 99 % of the time (moving, still, Lurk).

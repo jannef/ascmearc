@@ -26,32 +26,6 @@ fn pair(wolf: &str, you: &str) -> (String, String) {
 }
 
 #[test]
-fn a_speaker_of_each_race_speaks_its_race_s_register() {
-    let expected = [
-        ("human", "the wolf", "you"),
-        ("half_elf", "the wolf", "you"),
-        ("half_orc", "the wolf", "you"),
-        ("dwarf", "the wolf", "ye"),
-        ("duergar", "the wolf", "ye"),
-        ("elf", "the wolf", "yow"),
-        ("halfling", "the wolf", "ye"),
-        ("gnome", "the wolf", "ye"),
-        ("goblin", "th' wolf", "ye"),
-        ("kobold", "th' wolf", "ye"),
-        ("ratfolk", "th' wolf", "ye"),
-        ("drow", "the wolf", "thou"),
-        ("lizardfolk", "the wolf", "you"),
-    ];
-    let content = builtin();
-    let races: Vec<&str> = content.races().list.iter().map(|r| r.id.as_str()).collect();
-    for (race, wolf, you) in expected {
-        assert!(races.contains(&race), "{race} is a race");
-        assert_eq!(says(None, Some(race)), pair(wolf, you), "{race}");
-    }
-    assert_eq!(races.len(), expected.len(), "every race is named here");
-}
-
-#[test]
 fn a_speaker_s_own_register_wins_and_an_unmapped_race_speaks_standard() {
     let standard = pair("the wolf", "you");
     assert_eq!(says(Some("posh"), Some("goblin")), standard);

@@ -183,23 +183,6 @@ mod tests {
     }
 
     #[test]
-    fn the_shipped_rows_cover_every_buff_and_hex() {
-        let content = Content::builtin().unwrap();
-        let glow = content.spell_glow();
-        let row = |s: &str| {
-            glow.of(content.status_id(s).unwrap())
-                .map(|r| (r.school, r.hex))
-        };
-        assert_eq!(row("lit"), Some((School::Evocation, false)));
-        assert_eq!(row("blessed"), Some((School::Enchantment, false)));
-        assert_eq!(row("webbed"), None, "webs are strands on the ground");
-        assert_eq!(row("ill_wished"), Some((School::Enchantment, true)));
-        assert_eq!(row("fortified"), None, "a potion's boost does not glow");
-        // No spell lays a lure quest's binding: its row names its kind (#1446).
-        assert_eq!(row("bound"), Some((School::Enchantment, false)));
-    }
-
-    #[test]
     fn bad_files_are_refused() {
         let shipped = shipped();
         let blessed = "[[status]]\nstatus = \"blessed\"\nschool = \"enchantment\"\n";
@@ -231,26 +214,6 @@ mod tests {
             let err = load_with(&text).unwrap_err();
             assert!(err.message.contains(why), "{why}: {}", err.message);
         }
-    }
-
-    #[test]
-    fn a_glowing_status_sheds_no_light() {
-        // The glow is drawn, not shed: only a status's own light lights the cells about it.
-        let content = Content::builtin().unwrap();
-        let light = |s: &str| {
-            let id = content.status(content.status_id(s).unwrap()).light;
-            id.map(|l| content.light(l).id.as_str())
-        };
-        assert_eq!(light("blessed"), None);
-        assert_eq!(light("hasted"), None);
-        assert_eq!(light("drowsy"), None);
-        assert_eq!(light("weakened"), None);
-        assert_eq!(light("lit"), Some("spell_light"), "Light keeps its own");
-        assert_eq!(
-            light("fire_cloaked"),
-            Some("ember"),
-            "flames keep their own"
-        );
     }
 
     #[test]

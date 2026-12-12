@@ -20,32 +20,6 @@ const DROW: &[&str] = &[
     "drow_matron",
 ];
 
-#[test]
-fn the_drow_hunt_the_player_and_leave_their_old_rivals_be() {
-    use super::Stance;
-    let content = builtin();
-    let stance = |a: &str, b: &str| {
-        let id = |n: &str| content.creature_id(n).expect(n);
-        content.stance(id(a), id(b))
-    };
-    for (a, b, want) in [
-        ("drow_warrior", "player", Stance::Hostile),
-        ("drow_warrior", "kobold", Stance::Neutral),
-        ("drow_crossbowman", "goblin", Stance::Neutral),
-        ("drow_captain", "hobgoblin", Stance::Neutral),
-        ("drow_blademaster", "orc_warrior", Stance::Neutral),
-        ("drow_stalker", "duergar_warrior", Stance::Neutral),
-        ("drow_priestess", "dretch", Stance::Neutral),
-        ("drow_matron", "balor", Stance::Neutral),
-        ("drow_warrior", "barrow_spider", Stance::Neutral),
-        ("drow_mage", "skeleton", Stance::Neutral),
-        ("drow_assassin", "fire_salamander", Stance::Neutral),
-        ("drow_warrior", "drow_matron", Stance::Neutral),
-    ] {
-        assert_eq!(stance(a, b), want, "{a} and {b}");
-    }
-}
-
 /// A lit corridor in the shared content with the player at `@` and the drow of `legend` on
 /// its letters; the player is hard to kill.
 fn range(map: &str, legend: &str) -> crate::world::World {

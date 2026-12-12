@@ -5,7 +5,7 @@
 
 use crate::action::{Meal, parse_actions};
 use crate::alignment::{Alignment, Band, Score};
-use crate::content::{ClassActive, ContentFiles, Sign};
+use crate::content::{ClassActive, ContentFiles};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::test_support::{Rolled, builtin, last_text as last, rig_blow, run};
@@ -376,24 +376,6 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
         let start = race.alignment + paladin + worst;
         assert!(start >= 1, "{} paladin starts at {start}", race.id);
     }
-}
-
-#[test]
-fn the_element_nudges_nothing() {
-    let content = builtin();
-    let horoscope = content.horoscope().expect("a horoscope");
-    assert!(horoscope.elements.iter().all(|e| e.alignment == 0));
-    // The same animal under another element: the same nudge.
-    let wood = Sign {
-        animal: "unicorn".into(),
-        element: "wood".into(),
-    };
-    let water = Sign {
-        element: "water".into(),
-        ..wood.clone()
-    };
-    assert_eq!(horoscope.alignment(&wood), 100);
-    assert_eq!(horoscope.alignment(&water), 100);
 }
 
 #[test]

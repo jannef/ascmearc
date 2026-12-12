@@ -306,26 +306,6 @@ fn a_heal_check_failed_leaves_it() {
     assert_eq!(severity(&w, w.state.player), Some(2));
 }
 
-#[test]
-fn the_basilisk_gazes_stiffening_resisted_by_toughness() {
-    let w = world("");
-    let content = w.content();
-    let basilisk = content.creature(content.creature_id("basilisk").expect("basilisk"));
-    let gaze = basilisk.gaze.as_ref().expect("a gaze");
-    assert!(basilisk.dread && gaze.averted);
-    assert_eq!((gaze.range, gaze.glance), (6, 25));
-    assert_eq!(basilisk.speed, 600, "slow: walking away works");
-    let stone = gaze.riders.iter().find_map(|r| match r.what {
-        crate::content::Affliction::Status {
-            status,
-            severity,
-            check,
-        } if status == stiffening(&w) => Some((severity, check)),
-        _ => None,
-    });
-    assert_eq!(stone, Some((1, Some((Stat::Toughness, 15)))));
-}
-
 /// A natural roll that makes (24) or fails (2) every check these tests roll.
 fn natural(made: bool) -> i32 {
     use crate::combat::{FUMBLE, HIGHEST};

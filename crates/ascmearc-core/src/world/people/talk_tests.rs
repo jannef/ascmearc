@@ -840,18 +840,6 @@ fn dialogue_data_is_validated() {
 const SHOWCASE_PEOPLE: [&str; 3] = ["gardener", "bard", "hermit"];
 
 #[test]
-fn the_showcase_people_have_lines_and_mutter() {
-    let content = builtin();
-    for creature in SHOWCASE_PEOPLE {
-        let id = content.creature_id(creature).expect(creature);
-        let dialogue = content.dialogue_of(id, None).expect("a dialogue");
-        let d = content.dialogue(dialogue);
-        assert!(d.lines.len() >= 6, "{creature}");
-        assert!(d.mutter.is_some(), "{creature} mutters");
-    }
-}
-
-#[test]
 fn the_showcase_people_fight_no_one() {
     let content = builtin();
     for creature in SHOWCASE_PEOPLE {

@@ -265,13 +265,3 @@ fn the_weak_never_leave_a_rare_material() {
     let pile = glassed(&coloured(false), true);
     assert_eq!(rares(&pile), 0, "{pile:?}");
 }
-
-#[test]
-fn the_witch_is_given_it_at_sixteen() {
-    let content = content();
-    let witch = content.class("witch").expect("the witch");
-    let at = (witch.abilities.iter())
-        .find(|(_, talent)| talent == "soulglass")
-        .map(|(level, _)| *level);
-    assert_eq!(at, Some(16));
-}

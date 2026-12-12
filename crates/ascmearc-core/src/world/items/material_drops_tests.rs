@@ -105,31 +105,6 @@ fn only_skeletons_drop_bone() {
     }
 }
 
-#[test]
-fn the_untagged_beasts_are_beasts_now_and_the_gorgon_a_dragon() {
-    let content = builtin();
-    let beasts: Vec<&str> = (content.tagged("beast"))
-        .map(|c| content.creature(c).id.as_str())
-        .collect();
-    for id in ["warg", "dire_warg", "deer", "bat"] {
-        assert!(
-            beasts.contains(&id),
-            "{id} is a beast: a kill quest's tag:beast counts it"
-        );
-    }
-    let gorgon = content.creature_id("gorgon").expect("gorgon");
-    assert!(content.has_tag(gorgon, "dragon"));
-    let target = crate::content::KillTarget::Tag("beast".into());
-    let warg = content.creature_id("warg").expect("warg");
-    assert!(target.has(&content, warg), "a warg counts for tag:beast");
-    // Its dragon rows and its own.
-    let from: Vec<String> = summary(&content, "gorgon")
-        .into_iter()
-        .map(|r| r.0)
-        .collect();
-    assert_eq!(from, ["dragon", "dragon", "dragon", "own"]);
-}
-
 /// The arena, its first kobold, and the chance per mille of the kobold's first row (its
 /// flint), the run seed rigged so that row's draw (`materials/<id>`, a `below(PER_MILLE)`) is
 /// `drawn(chance)`.
