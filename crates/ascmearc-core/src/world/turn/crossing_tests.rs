@@ -76,7 +76,9 @@ fn creature_at(w: &mut World, kind: &str, p: Pos, route: Vec<Dir>) -> ActorId {
 fn turns_to_reach(wolf: Pos, player: Pos) -> Option<usize> {
     let mut w = row_at(Chunk::of(player));
     stand_at(&mut w, player);
-    let id = creature_at(&mut w, "wolf", wolf, Vec::new());
+    // Made in one place for both (a place's danger makes the creature), then put at `wolf`.
+    let id = creature_at(&mut w, "wolf", cell(EDGE, 60, 110), Vec::new());
+    w.state.actors.set_pos(id, wolf);
     w.state.actors.get_mut(&id).expect("the wolf").mind.last_seen = Some(player);
     (0..20).find(|_| {
         let near = w.state.actors[&id].pos.chebyshev(w.player_pos()) <= 1;
@@ -218,12 +220,15 @@ fn a_companion_left_in_a_frozen_chunk_arrives_thawed_by_its_gap() {
 /// the actor map after a save and a load, under its id, on its cell, and found in its chunk.
 #[test]
 fn a_creature_of_a_stored_chunk_keeps_its_id_through_a_save() {
-    let mut w = ring_frozen();
+    let mut w = row_at(EDGE);
     let far = Chunk::new(4, 1);
     let at = cell(far, 30, 30);
     let id = creature_at(&mut w, "wolf", at, Vec::new());
-    w.freeze_chunk("world:0", far);
-    assert!(w.state.current_mut().store(far, None));
+    // The player goes west: the anchor's move on (1, 1) stores (4, 1), outside its 5 × 5. A
+    // turn, so what the player sees is remembered, as a load remembers it.
+    stand_at(&mut w, cell(ANCHOR, 60, 60));
+    run(&mut w, "wait");
+    assert!(!w.state.current().terrain.is_loaded(far), "stored");
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
