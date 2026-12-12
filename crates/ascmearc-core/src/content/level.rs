@@ -415,6 +415,8 @@ pub(super) struct LegendDetail {
     /// reveals it: `hidden = { id, terrain, to, name, opens }`.
     /// Until then the cell is the plain terrain it shows, in every way.
     hidden: Option<HiddenSpec>,
+    /// The household of the steading on this cell (`super::folk`), placed in its square.
+    folk: Option<Vec<super::folk::FolkSpec>>,
     /// The name of the place on this cell (`name = "Beorggeat"`): a location's, or a landmark's;
     /// look mode names it, and a way in on this cell goes by it.
     name: Option<String>,
@@ -687,6 +689,9 @@ pub struct LevelTemplate {
     /// Named places, by position (a legend's `name`); a way in on such a cell goes by its name.
     /// A generated level's are its vaults', stamped with them (`mapgen/vault.rs`).
     pub places: BTreeMap<Pos, Place>,
+    /// The overworld only: each steading's household (a legend's `folk`), by its cell, placed
+    /// in its square when that is made (`mapgen/local/steading.rs`).
+    pub folk: BTreeMap<Pos, Vec<super::Folk>>,
     /// Named areas, first match wins.
     pub regions: Vec<Region>,
     /// Special rooms, none overlapping another.
@@ -838,6 +843,7 @@ pub(super) fn parse_level(
     let mut secret_doors: Vec<(Pos, TerrainId, u8)> = Vec::new();
     let mut hidden = BTreeMap::new();
     let mut places = BTreeMap::new();
+    let mut folk = BTreeMap::new();
     let mut marks = super::burial::Marks::default();
     // The seal gates and stones placed, with their marks (`seal_run.rs`).
     let mut sealed: Vec<(Pos, String)> = Vec::new();
@@ -912,6 +918,11 @@ pub(super) fn parse_level(
             }
             if let Some(place) = place {
                 places.insert(pos, place);
+            }
+            if let Some(specs) = &detail.folk {
+                let household = super::folk::parse(content, content.terrain(terrain), specs)
+                    .map_err(|m| err(format!("legend `{ch}`: {m}")))?;
+                folk.insert(pos, household);
             }
             if let Some(words) = &detail.epitaph {
                 marks.epitaphs.insert(pos, (ch, words.clone()));
@@ -1372,6 +1383,7 @@ pub(super) fn parse_level(
         secrets,
         hidden,
         places,
+        folk,
         regions,
         rooms,
         pervading,

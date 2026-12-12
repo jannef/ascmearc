@@ -45,7 +45,7 @@ like (`Content::ice_terrain`, `ice_look`). Deep water freezes too (#3375; `below
 rate 20: a lake's ice holds a person after about three days at −10 °C, none after a mild night):
 the load check lets water that freezes be deep (`swim`) instead of walkable, its ice is walked on
 like any, and a fall through it leaves one swimming (the light goes out, by `World::dive_in` on a
-step without the dive's line and by `World::fall_in` when a burst melts the ice under one; the Swim check follows as in any deep water); a stroke trains no wading
+step without the dive's line and by `World::fall_in` when a burst melts the ice under one; the Swim check follows as in any deep water); a creature that cannot swim, left in deep water when the ice goes (a fall, a burst, a thaw, a square loaded in another season), swims out as the untrained player does (`World::open_to`, `swim.rs`; #3406), so nothing is stranded on a lake; a stroke trains no wading
 (`train_wade`), and deep water carries no electricity (`World::water_body`: swum, not waded),
 frozen or not, as before. Tests: `world/levels/ice_deep_tests.rs`. Ice is kept per level, sparsely, in µm
 (`LevelState::ice`: `Ice { water, um }`), and the terrain grid shows its look (the water when
@@ -108,4 +108,6 @@ square's ice stored and loaded: a melt gone, the same ice whatever the history, 
 water on the ice, a replay and a save across it). Tune the look with captures of the Frost
 Grotto (hub stairs nook, the `>` below the first) and the courtyard in winter (`skip:` into
 Deepwinter) with `--content-dir assets`. Terrain `variants` (presentation-only:
-`TerrainDef::glyph_at`, a glyph per cell by position) draw thin ice's hairline cracks.
+`TerrainDef::glyph_at`, a glyph per cell by position) draw thin ice's hairline cracks. Snow lies on
+ice and thick ice as on ground and never on thin ice (terrain `snow`; `docs/dev/sky.md` "Snow");
+it does not change how ice grows (`ice::tick` reads no snow).

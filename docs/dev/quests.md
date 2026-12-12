@@ -45,6 +45,12 @@ and `complete_saying` says and pays the taker's `done` and `reward` (`pay_reward
 brought or delivered (`World::quest_objects`) is protected from all item damage, ruin, acid, rust,
 heat, and a failed temper alike (`world/combat/item_damage.rs`, #1170; docs/dev/objects.md
 "Protection"); a quest's reward is an ordinary item unless another quest's `hand_in` names it.
+The set is derived state stored with the quests (`Quests::protected`, #3401): the records are
+private to `world/people/quest.rs`, every change goes through `Quests::edit` or
+`Quests::edit_or_new`, which recompute it, `World::assemble` rebuilds it for a new or restored
+world, it is never saved or hashed, and a debug assertion after every action checks it against a
+fresh `item_damage::quest_objects` (a test that writes the quests by hand calls
+`Quests::rebuild`).
 Nothing takes such an object from the player against their will either (#2672,
 `World::untakeable` in `world/items/untakeable.rs`, the one check every taking makes: a thief's
 snatch, an outcome's tithe and lost coins, food rotting away in the pack or on the floor where

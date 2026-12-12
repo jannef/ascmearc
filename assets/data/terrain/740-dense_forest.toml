@@ -2,6 +2,8 @@
 [[terrain]]
 id = "dense_forest"
 name = "dense forest"
+# The thick canopy catches much of the snow.
+snow = 40
 glyph = "♠"
 fg = "#2e7c3c"
 bg = "#040c05"

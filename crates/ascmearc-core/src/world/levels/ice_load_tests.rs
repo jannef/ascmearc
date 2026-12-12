@@ -1,7 +1,8 @@
 //! The ice of a square stored and loaded again (#3269; `world/levels/ice_curve.rs`): on the
 //! `walk` dev scenario's surface, what the player did to the ice of a square is gone once the
 //! square is stored, and a square loaded gets the ice the weather gives it then, whatever its
-//! history; what was in its water is on that ice.
+//! history; what was in its water is on that ice, and what stood on ice that is gone when it
+//! loads swims out of the water (#3406).
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
@@ -315,4 +316,53 @@ fn a_run_saved_with_a_stored_square_remembered_as_it_was_reloads_to_the_same_has
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
+}
+
+#[test]
+fn a_creature_on_lake_ice_stored_in_winter_and_loaded_in_summer_can_swim_out() {
+    // A lake of deep water, five cells across, frozen in January with a kobold (which cannot
+    // swim) on the ice in its middle; its square stored, and loaded again in June: the kobold is
+    // in the water, two cells from the shore, and has a way out of it.
+    let mut w = walk();
+    let home = anchor(&w);
+    let content = w.content.clone();
+    let deep = content.terrain_id("deep_water").expect("deep water");
+    let lake: Vec<Pos> = (28..=32)
+        .flat_map(|x| (28..=32).map(move |y| cell(home, x, y)))
+        .collect();
+    for &p in &lake {
+        assert!(w.state.current_mut().put_terrain(&content, p, deep));
+    }
+    let middle = cell(home, 30, 30);
+    run(&mut w, WINTER);
+    assert!(
+        content.terrain(w.state.current().terrain[middle]).walkable,
+        "the lake froze"
+    );
+    run(&mut w, "summon:kobold");
+    let kobold = content.creature_id("kobold").expect("kobold");
+    let id = (w.state.actors.values())
+        .find(|a| a.creature == kobold)
+        .map(|a| a.id)
+        .expect("the kobold");
+    assert!(!w.swims(id));
+    w.state.actors.set_pos(id, middle);
+    go(&mut w, east(home));
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    run(&mut w, SUMMER);
+    go(&mut w, home);
+    assert_eq!(w.state.actors[&id].pos, middle);
+    assert!(
+        content.terrain(w.state.current().terrain[middle]).swim,
+        "the ice is gone"
+    );
+    let level = w.state.current();
+    let shore = |q: Pos| level.is_walkable(&content, q);
+    assert!(
+        matches!(
+            w.route(id, middle, 3, shore),
+            crate::world::creatures::ai::Route::Step(_)
+        ),
+        "no way out of the water"
+    );
 }

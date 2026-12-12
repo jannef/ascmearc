@@ -44,6 +44,7 @@ fn arena() -> World {
         r#"{"records": {"cull": {"stage": "active"}, "arena_cull": {"stage": "active"}}}"#,
     )
     .expect("records");
+    w.state.quests.rebuild(&w.content);
     w
 }
 
@@ -189,6 +190,7 @@ fn what_renames_the_noun() {
     let mut w = World::new(content, "arena", None).expect("run");
     w.state.quests =
         serde_json::from_str(r#"{"records": {"cull": {"stage": "active"}}}"#).expect("records");
+    w.state.quests.rebuild(&w.content);
     let quests = crate::test_support::quest_log(&w);
     let quest = quests.iter().find(|q| q.id == "cull").expect("logged");
     assert_eq!(

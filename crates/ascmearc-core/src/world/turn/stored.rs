@@ -170,6 +170,7 @@ impl LevelState {
             traps,
             trap_memory,
             ice,
+            snow_marks,
         } = self;
         let hollows = (columns(hollows.range(strip(c)).copied(), c).collect::<Vec<Pos>>())
             .into_iter()
@@ -183,6 +184,9 @@ impl LevelState {
         let burn_due = (theirs.into_iter())
             .map(|(t, p)| (t, shifted(p, back(c))))
             .collect();
+        // A stored square keeps no snow marks: they are tossed, as its ice is let go
+        // (`world/levels/snow.rs`).
+        drop(take(snow_marks, c));
         let rare = Rare {
             ground_memory: take(ground_memory, c),
             altars: take(altars, c),

@@ -118,7 +118,6 @@ impl World {
         }
         self.say(msg::combat::SURGE_INTO_THE_GAP);
         let fleeing = self.flees(player, to);
-        let onto = self.state.current().terrain[to];
         let entry = Entry {
             from,
             to,
@@ -126,7 +125,7 @@ impl World {
             footing: Footing::Plain,
             fleeing,
             noise: 100,
-            price: self.step_price(player, self.content.terrain(onto), fleeing),
+            price: self.step_price_at(player, to, fleeing),
             willing: false,
             swap: None,
         };

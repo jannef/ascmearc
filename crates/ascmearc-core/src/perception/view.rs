@@ -465,6 +465,17 @@ impl<'a> PerceptionView<'a> {
         self.snapshot.weather()
     }
 
+    /// Whether it snows (`docs/design/snow.md`): the rain or heavy rain of [`Self::weather`]
+    /// falling as snow in the cold. Known only under the open sky, as the weather is.
+    pub fn snows(&self) -> bool {
+        self.snapshot.snows()
+    }
+
+    /// How deep the snow lies on open ground, in mm: known only under the open sky.
+    pub fn snow_pack(&self) -> Option<u32> {
+        self.snapshot.snow.as_ref().map(|s| s.pack)
+    }
+
     /// The temperature of the air where the player is, which they feel,
     /// in dungeons and under the open sky alike, a hot or a cold room's included (the status bar
     /// shows it).
@@ -473,19 +484,11 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Steady light at a visible cell that no single source gives: ambient light plus sky light
-    /// (under the open sky: the sun's and the moons') plus bounce light; `None` for cells not in
-    /// view. With every [`SeenLight`] contribution to the cell added, it is
+    /// (under the open sky: the sun's and the moons') plus a sanctuary's glow; `None` for cells
+    /// not in view. With every [`SeenLight`] contribution to the cell added, it is
     /// [`PerceptionView::light`].
     pub fn base_light(&self, p: Pos) -> Option<Light> {
         self.snapshot.is_visible(p).then(|| self.snapshot.base[p])
-    }
-
-    /// The part of the base light ([`PerceptionView::base_light`]) that the bounce of the turn's
-    /// spell flashes ([`SeenLight::is_flash`]) gives, on visible cells, in position order; empty on
-    /// a turn no flash lights a cell in sight. The rules see by all of it; the client fades it with the
-    /// flashes' own light (#2281).
-    pub fn flash_bounce(&self) -> &'a [(Pos, Light)] {
-        &self.snapshot.flash_bounce
     }
 
     /// Sounds the player heard during the last turn from sources they do not see, in the order

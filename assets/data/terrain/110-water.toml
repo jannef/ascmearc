@@ -2,6 +2,8 @@
 [[terrain]]
 id = "water"
 name = "still water"
+# Snow falls into the water: none lies on it.
+snow = 0
 glyph = "~"
 fg = "#4f8fe0"
 bg = "#0a1a30"
@@ -9,7 +11,6 @@ tint = 0.06
 # Wading takes twice as long as a step on dry ground, and splashes.
 move_cost = 200
 step_noise = 200
-bounce = "#a8c8ff"
 anim = { kind = "wave", speed = 0.16, amount = 0.05, glint = 0.5 }
 # It freezes below 0 °C, and a fall through the ice into it hurts a little.
 freeze = { below = 0, plunge = "1d3", damage_type = "cold" }

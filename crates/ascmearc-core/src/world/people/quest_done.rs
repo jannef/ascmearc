@@ -5,7 +5,7 @@
 //! them (Wedertorr's replay starts on the wizards' quarrel, given at the top of Drȳtorr). No
 //! words, no reward; done reveals nothing, given marks what the quest reveals as given.
 
-use super::quest::{QuestRecord, Stage};
+use super::quest::Stage;
 use crate::content::RevealWhen;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -20,10 +20,12 @@ impl World {
             self.say(Msg::new(msg::people::NO_QUEST_DEV).role("id", Arg::id(id)));
             return Spent::Nothing;
         };
-        let record = (self.state.quests.records.entry(def.id.clone()))
-            .or_insert(QuestRecord::new(Stage::Done));
-        record.stage = Stage::Done;
-        record.completed += 1;
+        self.state
+            .quests
+            .edit_or_new(&content, &def.id, Stage::Done, |record| {
+                record.stage = Stage::Done;
+                record.completed += 1;
+            });
         self.say(Msg::new(msg::people::MARKED_DONE_DEV).role("quest", def.name_arg()));
         Spent::Nothing
     }
@@ -43,10 +45,12 @@ impl World {
         }
         // As `give` counts: every kill for a first time, the kills from now on for a repeat.
         let kills = self.state.quests.kills_for(&content, def);
-        let record = (self.state.quests.records.entry(def.id.clone()))
-            .or_insert(QuestRecord::new(Stage::Active));
-        record.stage = Stage::Active;
-        record.counted = if record.completed > 0 { kills } else { 0 };
+        self.state
+            .quests
+            .edit_or_new(&content, &def.id, Stage::Active, |record| {
+                record.stage = Stage::Active;
+                record.counted = if record.completed > 0 { kills } else { 0 };
+            });
         for reveal in def.reveals.iter().filter(|r| r.when == RevealWhen::Given) {
             self.reveal_location(&reveal.location);
         }

@@ -124,7 +124,9 @@ fn normal_eyes_need_a_bright_moon_and_low_light_eyes_see_by_a_half_moon() {
     // A full moon low in the east early in the evening is too dim for normal eyes too.
     let early = outdoors(&map, FULL, "18:30");
     assert!(!early.perception().is_visible(Pos::new(25, 10)));
-    let late = outdoors(&map, FULL, "21:00");
+    // At midnight it stands high enough (at 21:00 only bounce light lifted it over the eye's
+    // threshold; light does not bounce, #3373).
+    let late = outdoors(&map, FULL, "00:00");
     assert!(late.perception().is_visible(Pos::new(25, 10)));
 }
 

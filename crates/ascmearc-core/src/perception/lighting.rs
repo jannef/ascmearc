@@ -1,12 +1,7 @@
 //! Light, the second step of [`Perception::compute`](super::Perception::compute) (the module
-//! docs): base light (ambient, sky, bounce, a room's glow) and every source's light on the cells
-//! in line of sight ([`light`]), then on the wall faces the player sees
-//! ([`Lighting::light_faces`]), and what of each source they see ([`Lighting::sources`]).
-//!
-//! A spell's flash bounces like any light, in every rule. On a turn a flash lights a cell in line
-//! of sight, the base light is also found without their bounce, and the difference is the
-//! **flash bounce** ([`Lighting::flash_bounce`]): presentation only (the client fades it with the
-//! flash's own light, #2281), never read by a rule.
+//! docs): base light (ambient, sky, a room's glow) and every source's light on the cells in line
+//! of sight ([`light`]), then on the wall faces the player sees ([`Lighting::light_faces`]), and
+//! what of each source they see ([`Lighting::sources`]). Light does not bounce (#3373).
 
 use super::seeing::{Los, Seeing};
 use super::{Emitter, SeenLight, Sight, Viewing};
@@ -14,35 +9,15 @@ use crate::daylight;
 use crate::geom::{Dir, Pos};
 use crate::grid::Window;
 use crate::light::{
-    Area, BOUNCE_STEPS, Bounce, Light, LightCache, SUN_KEY, Sunlight, falloff, is_flash,
-    lit_in_sight, moon_key, wall_faces,
+    Area, Light, LightCache, SUN_KEY, Sunlight, falloff, lit_in_sight, moon_key, wall_faces,
 };
-
-#[cfg(test)]
-thread_local! {
-    /// Tests turn the flash bounce off to show it changes nothing the rules read.
-    pub(crate) static FLASH_LAYER: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
-    /// How many times the base light was found without the flashes' bounce (a test's count).
-    pub(crate) static STEADY_PASSES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-}
-
-/// Whether the flash bounce is found: always, but in a test that turns it off.
-fn flash_layer() -> bool {
-    #[cfg(test)]
-    return FLASH_LAYER.with(std::cell::Cell::get);
-    #[cfg(not(test))]
-    true
-}
 
 /// The light the player perceives on the cells in view.
 pub(super) struct Lighting {
     /// Perceived ambient light.
     pub(super) ambient: Light,
-    /// Ambient plus sky plus bounce light; meaningful on visible cells only.
+    /// Ambient plus sky light plus a room's glow; meaningful on visible cells only.
     pub(super) base: Window<Light>,
-    /// The base light without the bounce of the turn's flashes; only on a turn one lights a cell
-    /// in line of sight.
-    steady: Option<Window<Light>>,
     /// Perceived light; meaningful on visible cells only.
     pub(super) light: Window<Light>,
     indirect: Indirect,
@@ -60,33 +35,20 @@ struct Lit {
     faces: Vec<(Pos, Light)>,
 }
 
-/// Steady light on a transparent cell beyond the ambient light: sky, bounce, and a special
-/// room's glow (a sanctuary's).
+/// Steady light on a transparent cell beyond the ambient light: the sky's and a special room's
+/// glow (a sanctuary's).
 struct Indirect {
     /// The sky's light, perceived; dark off the open sky.
     glow: Light,
-    bounce: Option<Bounce>,
-    /// The bounce light without the flashes': only on a turn one lights a cell in sight.
-    steady: Option<Bounce>,
 }
 
 impl Indirect {
     fn at(&self, v: &Viewing, p: Pos) -> Light {
-        self.with(self.bounce.as_ref(), v, p)
-    }
-
-    /// [`Indirect::at`] without the flashes' bounce, if a flash lights a cell in sight.
-    fn steady_at(&self, v: &Viewing, p: Pos) -> Option<Light> {
-        (self.steady.as_ref()).map(|steady| self.with(Some(steady), v, p))
-    }
-
-    fn with(&self, bounce: Option<&Bounce>, v: &Viewing, p: Pos) -> Light {
-        let bounce = bounce.map_or(Light::DARK, |b| b.at(p));
-        let bounce = bounce.saturating_add(v.eye.perceive(v.level.room_glow(v.content, p)));
+        let room = v.eye.perceive(v.level.room_glow(v.content, p));
         if !self.glow.is_dark() && v.exposed(p) {
-            bounce.saturating_add(self.glow)
+            room.saturating_add(self.glow)
         } else {
-            bounce
+            room
         }
     }
 }
@@ -98,12 +60,11 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     let (state, content, level, eye) = (v.state, v.content, v.level, &v.eye);
     let (width, height) = (level.width(), level.height());
     let is_opaque = |p: Pos| v.is_opaque(p);
-    // Sources that can light a cell in view, or a surface whose bounce light reaches one (a
-    // bounce step moves at most √2 < 2 cells; wall faces are within a cell of view).
-    let reach = los.light_reach(v.viewer) + 1 + 2 * BOUNCE_STEPS;
+    // Sources that can light a cell in view (wall faces are within a cell of view).
+    let reach = los.light_reach(v.viewer) + 1;
     let near = lights.near(state, content, v.viewer, reach);
-    // Direct light is needed on everything in sight and within bounce reach of it.
-    let area = Area::around(los.lit_cells().iter().copied(), BOUNCE_STEPS, width, height);
+    // The sun's and the moons' light is needed on everything in sight and the wall faces beside it.
+    let area = Area::around(los.lit_cells().iter().copied(), 1, width, height);
 
     // Under the open sky: the sun and each moon that shines where no taller terrain shades a
     // cell, the sky everywhere (none of them under a roof).
@@ -136,56 +97,19 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
         .as_ref()
         .map_or(Light::DARK, |s| eye.perceive(s.glow()));
 
-    // Base light on cells in line of sight: ambient, sky, and bounce (on transparent cells;
-    // RGB only, so every eye perceives all of it). The overworld never gets darker than its
-    // faint night light (moonlight comes on top).
+    // Base light on cells in line of sight: ambient, sky, and a room's glow. The overworld never
+    // gets darker than its faint night light (moonlight comes on top).
     let night = match &v.sky {
         Some(sky) if v.overworld => daylight::overworld_night(sky.sun.sky),
         _ => Light::DARK,
     };
     // The ambient light of the place the viewer is in (`docs/design/continuous-world.md` §3.2).
     let ambient = eye.perceive(level.record_at(v.viewer).ambient.saturating_add(night));
-    let (bounce, steady) = match area {
-        Some(area) => {
-            let tint = |p: Pos| {
-                let rgb = v.terrain(p).map(|t| t.bounce);
-                rgb.map_or([0; 3], |c| [c.r, c.g, c.b])
-            };
-            let masks: Vec<_> = (near.iter())
-                .filter(|(_, mask)| mask.overlaps(area.min, area.max))
-                .map(|(source, mask)| (is_flash(source.key), mask.cells.as_slice()))
-                .collect();
-            let beams = || beams.iter().map(|(_, _, s)| s.cells.as_slice());
-            let all = masks.iter().map(|(_, cells)| *cells);
-            let bounce = Bounce::compute(area, all.chain(beams()), is_opaque, tint);
-            // The flash bounce is the client's alone: found only when a flash lights a cell in
-            // line of sight (as `lit_in_sight` finds a source's light there).
-            let in_view =
-                |cells: &[(Pos, Light)]| (cells.iter()).any(|&(q, l)| !l.is_dark() && los.lit(q));
-            let seen_flash = masks.iter().any(|(flash, c)| *flash && in_view(c));
-            let steady = (seen_flash && flash_layer()).then(|| {
-                #[cfg(test)]
-                STEADY_PASSES.with(|n| n.set(n.get() + 1));
-                let steady = masks.iter().filter(|(flash, _)| !flash).map(|(_, c)| *c);
-                Bounce::compute(area, steady.chain(beams()), is_opaque, tint)
-            });
-            (Some(bounce), steady)
-        }
-        None => (None, None),
-    };
-    let indirect = Indirect {
-        glow,
-        bounce,
-        steady,
-    };
+    let indirect = Indirect { glow };
     let (lo, hi) = los.bounds;
     let mut base = Window::new(width, height, lo, hi, Light::DARK);
-    let mut steady = indirect.steady.as_ref().map(|_| base.clone());
     for &p in los.lit_cells() {
         base[p] = v.shade(p, ambient.saturating_add(indirect.at(v, p)));
-        if let (Some(steady), Some(light)) = (&mut steady, indirect.steady_at(v, p)) {
-            steady[p] = v.shade(p, ambient.saturating_add(light));
-        }
     }
 
     // Light on cells in line of sight: base light plus every source reaching them, the sun
@@ -222,7 +146,6 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     Lighting {
         ambient,
         base,
-        steady,
         light,
         indirect,
         beams,
@@ -242,7 +165,7 @@ impl Lit {
 }
 
 impl Lighting {
-    /// Wall faces: opaque cells in line of sight or completed take the brightest sky and bounce
+    /// Wall faces: opaque cells in line of sight or completed take the brightest sky and room
     /// light of their visible transparent neighbors, then each source's light at their own
     /// distance (the sun's or a moon's where it reaches them) if they face a visible cell it
     /// lights.
@@ -259,15 +182,6 @@ impl Lighting {
                     .fold(Light::DARK, |acc, q| acc.max(self.indirect.at(v, q)));
                 self.base[w] = v.shade(w, self.ambient.saturating_add(from_neighbors));
                 self.light[w] = self.base[w];
-                if let Some(steady) = &mut self.steady {
-                    let from_neighbors = Dir::ALL
-                        .map(|d| w.step(d))
-                        .into_iter()
-                        .filter(|q| is_seen(*q) && !v.is_opaque(*q))
-                        .filter_map(|q| self.indirect.steady_at(v, q))
-                        .fold(Light::DARK, Light::max);
-                    steady[w] = v.shade(w, self.ambient.saturating_add(from_neighbors));
-                }
             }
         }
         let beams = &self.beams;
@@ -297,23 +211,6 @@ impl Lighting {
                 self.light[p] = self.light[p].saturating_add(c);
             }
         }
-    }
-
-    /// The flash bounce (the module docs) on the visible cells, in position order: the part of
-    /// their base light the bounce of the turn's flashes gives. Empty on a turn no flash lights
-    /// a cell in line of sight.
-    pub(super) fn flash_bounce(&self, seeing: &Seeing) -> Vec<(Pos, Light)> {
-        let Some(steady) = &self.steady else {
-            return Vec::new();
-        };
-        let mut cells: Vec<_> = (seeing.visible_cells.iter())
-            .filter(|&&p| steady.get(p).is_some())
-            .map(|&p| (p, self.base[p].saturating_sub(steady[p])))
-            .filter(|(_, light)| !light.is_dark())
-            .collect();
-        cells.sort_by_key(|(p, _)| (p.y, p.x));
-        cells.dedup_by_key(|(p, _)| *p);
-        cells
     }
 
     /// The sources whose light the player sees on a visible cell, with what they see of it.

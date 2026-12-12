@@ -35,6 +35,7 @@ fn town(seed: Option<u64>) -> World {
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
     w.state.quests = serde_json::from_str(&json).expect("quests");
+    w.state.quests.rebuild(&w.content);
     w
 }
 

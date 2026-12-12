@@ -6,11 +6,11 @@
 //! runs per frame but [`VisualLight::params`], a few numbers. Gameplay never reads any of it.
 //!
 //! [`VisualLight::pack`] covers the map grid's cells plus a one-cell margin ([`MARGIN`]). For
-//! each visible cell it takes the base light (ambient + bounce, steady) and every source's
+//! each visible cell it takes the base light (ambient + sky, steady) and every source's
 //! contribution, and folds in the presentation rules: UV light as a violet tint (perception
 //! reports UV only to eyes that see it) and the [`darkvision`] fade. The frame carries it when
 //! it changed ([`VisualLight::take`], `Frame::light`), as textures aligned with the map grid:
-//! - the base light: what is steady and no light of the table's (ambient, bounce, the moons',
+//! - the base light: what is steady and no light of the table's (ambient, the moons',
 //!   darkvision's glow, the lights past the slots);
 //! - the flags: [`LIT`] on visible cells, [`OPAQUE`] on walls ([`IN_WALL`] on a wall torch in
 //!   one), [`OCCUPIED`] on cells with a glyph of their own (the glow layer's shader reads it
@@ -26,7 +26,6 @@
 //!   light;
 //! - the sky's light apart (the sun's, or by night the brighter moon's), which the cloud
 //!   shadows ([`super::clouds`]) and the creatures' shadow lines scale;
-//! - the spells' flashes' bounce light apart, which fades with them;
 //! - where light rose, the share it eases in from ([`super::rising_light`], behind `motion`).
 //!
 //! The frame's own part ([`VisualLight::params`], [`Moment`]): moving lights ([`Transients`]: a
@@ -349,7 +348,7 @@ fn f32_bytes(values: impl IntoIterator<Item = [f32; 4]>) -> Vec<u8> {
 
 impl VisualLight {
     /// Packs the light of the `size` cells from level position `origin` on from the snapshot:
-    /// for each visible cell its base light (ambient and bounce, with darkvision's glow, the
+    /// for each visible cell its base light (ambient, with darkvision's glow, the
     /// moons', and the lights past the table's `slots`), the sky's light apart, and the reach
     /// and share of the table's lights, so that at a cell's centre the GPU's sum is the game's
     /// light exactly. Nothing here moves with time: the GPU adds that ([`VisualLight::params`]).
@@ -367,7 +366,7 @@ impl VisualLight {
 
         // `sums` is the perceived light, which darkvision measures and the death sheet takes;
         // `base` what of it is drawn steady and is no light of the table; `steady` what rising
-        // light eases: all of it but the flashes and their bounce.
+        // light eases: all of it but the flashes.
         let mut flags = vec![0; n];
         let mut sums = vec![Vec4::ZERO; n];
         let mut base = vec![Vec4::ZERO; n];
@@ -384,20 +383,6 @@ impl VisualLight {
                 if let Some(i) = index(actor.pos) {
                     flags[i] |= CASTER;
                 }
-            }
-        }
-        // The flashes' bounce light (part of the base light) fades with their own light.
-        let mut bounce = vec![Vec4::ZERO; n];
-        let mut bounced = false;
-        for &(p, light) in view.flash_bounce() {
-            if let Some(i) = index(p)
-                && flags[i] & LIT != 0
-            {
-                let light = light_vec(light).min(base[i]);
-                base[i] -= light;
-                steady[i] -= light;
-                bounce[i] += light;
-                bounced = true;
             }
         }
 
@@ -534,7 +519,6 @@ impl VisualLight {
                     .collect(),
             ),
             sky: sky_source.is_some().then(|| layer(&sky)),
-            bounce: bounced.then(|| layer(&bounce)),
             ease,
         };
         self.sky_shadow = sky_source
@@ -610,11 +594,6 @@ impl VisualLight {
             flicker: setup.flicker,
             keep: spells.keep(),
             eyes,
-            // By the share of the slowest-fading flash, in full while none fades.
-            bounce_fade: (spells.flash.iter())
-                .map(|&(_, share)| share)
-                .reduce(f32::max)
-                .unwrap_or(1.0),
             ease: self.ease,
             clouds: setup.clouds,
             shadows: setup.shadows.then_some(CreatureShadows {
@@ -1140,13 +1119,12 @@ mod tests {
     }
 
     /// What the compose pass sums at cell `i`'s centre with every light steady and nothing in
-    /// its way (`compose_light.wgsl`): the base light, the sky's, the flashes' bounce, and the
-    /// table's lights the cell's reach names, each its colour times its falloff and the cell's
-    /// share.
+    /// its way (`compose_light.wgsl`): the base light, the sky's, and the table's lights the
+    /// cell's reach names, each its colour times its falloff and the cell's share.
     fn summed(light: &VisualLight, i: usize) -> Vec3 {
         let cells = &light.packed;
         let layer = |bytes: &Option<Vec<u8>>| bytes.as_ref().map_or(Vec3::ZERO, |b| floats(b, i));
-        let mut sum = floats(&cells.base, i) + layer(&cells.sky) + layer(&cells.bounce);
+        let mut sum = floats(&cells.base, i) + layer(&cells.sky);
         let [a, b, c, share] = words(cells.reach.as_ref().expect("a run's reach"), i);
         let share = Vec3::from_array([0, 1, 2].map(|k| f32::from(share.to_le_bytes()[k]) / 128.0));
         let x = i as u32 % light.size.x;
@@ -1308,23 +1286,18 @@ mod tests {
     }
 
     /// A spell's flash is a light of the table the darkening leaves alone, drawn by its visual
-    /// fade, and its bounce light is packed apart and fades with it; a source held back until
+    /// fade; a source held back until
     /// what gives it arrives is not drawn yet. All of it by the frame's parameters: the packed
     /// light is the same.
     #[test]
     fn a_flash_fades_and_a_held_source_waits_by_the_frames_parameters() {
         let world = spark_in_the_dark();
-        let view = world.perception();
         let light = whole_level(&world);
         let flashes: Vec<usize> = (0..light.slots.len())
             .filter(|&i| light.slots[i].flash)
             .collect();
         assert!(!flashes.is_empty(), "the spark flashed");
         assert!(flashes.iter().all(|&i| light.lights[i].bright));
-        assert_eq!(
-            light.packed.bounce.is_some(),
-            !view.flash_bounce().is_empty()
-        );
         let preset = light.slots[flashes[0]].preset;
         let spells = SpellLights {
             flash: vec![(preset, 0.25)],
@@ -1345,7 +1318,7 @@ mod tests {
         let params = light.params(world.content(), moment, Setup::PLAIN);
         assert_eq!(params.reached as usize, light.lights.len());
         assert_eq!(params.lights[flashes[0]].fade, 0.25);
-        assert_eq!((params.bounce_fade, params.keep), (0.25, spells.keep()));
+        assert_eq!(params.keep, spells.keep());
         if let Some(i) = steady {
             assert_eq!(params.lights[i].fade, 0.0, "held back");
         }

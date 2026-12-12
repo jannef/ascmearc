@@ -257,6 +257,7 @@ impl LevelState {
             traps: Default::default(),
             trap_memory: Default::default(),
             ice: Default::default(),
+            snow_marks: Default::default(),
             shops: Default::default(),
             below: Default::default(),
             storey: Default::default(),

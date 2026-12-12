@@ -5,11 +5,12 @@
 id = "forest_floor"
 plants = true
 name = "forest floor"
+# The canopy catches some of the snow.
+snow = 60
 glyph = "."
 fg = "#9c8c5a"
 bg = "#2a2314"
 tint = 0.08
-bounce = "#c8b48c"
 # Moss and needles, with a twig now and then.
 step_noise = 80
 

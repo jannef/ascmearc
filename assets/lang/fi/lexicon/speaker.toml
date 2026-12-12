@@ -16,10 +16,19 @@
 "ascmearc.wynflaed" = { word = "Wynflæd-mummo", proper = true }
 "ascmearc.ysella" = { word = "Ysella Sitoja", proper = true }
 "ascmearc.aelfswith" = { word = "rouva Ælfswīð", proper = true }
+"ascmearc.aebbe" = { word = "Æbbe", proper = true }
 "ascmearc.aelfrun" = { word = "Ælfrun", proper = true }
 "ascmearc.alberich" = { word = "Alberich", proper = true }
+"ascmearc.brand" = { word = "Brand", proper = true }
 "ascmearc.ceolred" = { word = "Ceolred", proper = true }
+"ascmearc.cola" = { word = "Cola", proper = true }
+"ascmearc.eadburh" = { word = "Ēadburh", proper = true }
+"ascmearc.eadgyth" = { word = "Ēadgyth", proper = true }
 "ascmearc.eadric" = { word = "Eadric", proper = true }
+"ascmearc.eadwine" = { word = "Ēadwine", proper = true }
+"ascmearc.goda" = { word = "Goda", proper = true }
 "ascmearc.godgifu" = { word = "Godgifu", proper = true }
 "ascmearc.kerensa" = { word = "Kerensa", proper = true }
+"ascmearc.leofa" = { word = "Lēofa", proper = true }
 "ascmearc.morwenna" = { word = "Morwenna", proper = true }
+"ascmearc.wulfhere" = { word = "Wulfhere", proper = true }

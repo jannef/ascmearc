@@ -280,15 +280,14 @@ pub(super) const PARTICLES_ENTRIES: &[BindGroupLayoutEntry] = &[
 /// lights.
 pub(super) const MODULATE_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), rows(12, F)];
 
-/// `compose_light.wgsl::compose`: the parameters, the base light, the sky's, the flashes'
-/// bounce, and the ease's start; `light_table.wgsl`: the flags, the lights' modulation, the
+/// `compose_light.wgsl::compose`: the parameters, the base light, the sky's, and the ease's
+/// start; `light_table.wgsl`: the flags, the lights' modulation, the
 /// table, and the cells' reach.
 pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, F),
     texels(1, F),
     texels(2, F),
     texels(3, F),
-    texels(4, F),
     uints(10, F),
     texels(11, F),
     rows(12, F),

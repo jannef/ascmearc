@@ -34,7 +34,7 @@
 //! (`item_damage.rs`, [`World::item_protected`]). Nor is a weapon knocked from the hand or a
 //! thing that falls at the player's feet: it lies there to be picked up again.
 
-use crate::content::{Content, ObjectId};
+use crate::content::ObjectId;
 use crate::lang::Msg;
 use crate::msg;
 use crate::object::Stack;
@@ -43,8 +43,24 @@ use std::collections::BTreeSet;
 
 /// [`World::untakeable`] while the quests stand as `quests` (perception asks it as the world
 /// does).
-pub(crate) fn untakeable_in(content: &Content, quests: &Quests, stack: &Stack) -> bool {
-    crate::world::combat::item_damage::quest_objects(content, quests).contains(&stack.object)
+pub(crate) fn untakeable_in(quests: &Quests, stack: &Stack) -> bool {
+    quests.protected().contains(&stack.object)
+}
+
+/// The objects nothing takes from actor `id`'s pack while the quests stand as `quests` and
+/// `player` is the player: a quest's for the player, none for a creature (what
+/// [`World::untakeable`] asks of one stack, for a loop over time that changes a pack: `rot.rs`,
+/// `status.rs`; a borrow apart from the actors').
+pub(in crate::world) fn untakeable_from(
+    quests: &Quests,
+    player: ActorId,
+    id: ActorId,
+) -> &BTreeSet<ObjectId> {
+    static NONE: BTreeSet<ObjectId> = BTreeSet::new();
+    match id == player {
+        true => quests.protected(),
+        false => &NONE,
+    }
 }
 
 impl World {
@@ -52,16 +68,7 @@ impl World {
     /// with it (module docs): a quest's object. The one check every taking and parting makes:
     /// whatever else must never be taken joins it here.
     pub(in crate::world) fn untakeable(&self, stack: &Stack) -> bool {
-        untakeable_in(&self.content, &self.state.quests, stack)
-    }
-
-    /// The objects nothing takes from actor `id`'s pack: a quest's for the player, none for a
-    /// creature (what [`World::untakeable`] asks of one stack, for a loop over time: `rot.rs`).
-    pub(in crate::world) fn untakeable_of(&self, id: ActorId) -> BTreeSet<ObjectId> {
-        match id == self.state.player {
-            true => self.quest_objects(),
-            false => BTreeSet::new(),
-        }
+        untakeable_in(&self.state.quests, stack)
     }
 
     /// Whether the player keeps inventory stack `item` rather than part with it (module docs);

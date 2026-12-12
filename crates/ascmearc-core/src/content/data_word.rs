@@ -17,6 +17,7 @@
 //! | `grade:<creature>.0`, `.1` | a creature type's `grade_words`, below and above its grade ("small", "big") |
 //! | `char:scorched`, `blackened`, `charred` | char by amount ([`crate::scorch::adjective`]) |
 //! | `blood:spattered`, `stained`, `soaked`, `smeared` | blood by amount, "blood-stained" ([`crate::blood::Stain::adjective`]) |
+//! | `snow:<band>` | a snow depth band's `word` (`[[snow.band]]` in `data/weather.toml`, "snow-covered") |
 //! | `attack_name:<creature>.<n>` | a type's natural attack `n` (from 0, in the order struck), its `name` ("bite") |
 //! | `breath_noun:<creature>`, `burst_noun:<creature>` | what hits from a type's breath and burst, their `noun` ("fire") |
 //! | `throw_noun:<creature>` | what a type throws, its `[creature.throw]` attack's `name` ("rock") |
@@ -89,6 +90,10 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
         }
         "char" => CHAR.contains(&key).then(|| key.to_string())?,
         "blood" => BLOOD.contains(&key).then(|| format!("blood-{key}"))?,
+        "snow" => (content.climate().snow()?.band.iter())
+            .find(|band| band.id == key)?
+            .word
+            .clone(),
         "attack_name" => {
             let (creature, n) = key.rsplit_once('.')?;
             let def = content.creature(content.creature_id(creature)?);

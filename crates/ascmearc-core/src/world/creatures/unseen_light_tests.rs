@@ -6,7 +6,6 @@
 
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
-use crate::perception::Perception;
 use crate::test_support::run;
 use crate::world::*;
 use std::sync::Arc;
@@ -81,7 +80,7 @@ fn sheds(w: &mut World, actor: ActorId) -> bool {
 /// light there.
 fn lit_about(w: &mut World, actor: ActorId) -> bool {
     let at = w.state.actors[&actor].pos;
-    let view = Perception::compute(&w.state, &w.content, &mut w.lights);
+    let view = w.computed_perception();
     std::iter::once(at)
         .chain(Dir::ALL.iter().map(|&d| at.step(d)))
         .any(|p| view.is_visible(p))
@@ -172,7 +171,7 @@ fn the_invisible_players_lantern_is_dark_open_or_hooded_until_the_status_ends() 
     assert!(!sheds(&mut w, me), "invisible, the lantern is dark");
     assert!(only_the_torch(&mut w), "the player sees by the torch alone");
     let beside = w.player_pos().step(Dir::E);
-    let view = Perception::compute(&w.state, &w.content, &mut w.lights);
+    let view = w.computed_perception();
     assert!(!view.is_visible(beside), "not even the cell beside them");
     // Hooded, the same.
     run(&mut w, "use_tool");

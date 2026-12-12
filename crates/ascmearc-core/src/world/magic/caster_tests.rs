@@ -160,8 +160,7 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
     world.state.actors.insert(id, actor);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(world);
-    *world.perception =
-        crate::perception::Perception::compute(&world.state, &world.content, &mut world.lights);
+    *world.perception = world.computed_perception();
     id
 }
 
@@ -435,7 +434,7 @@ fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
     // The kobold is put back where it stood before each cast (it moves between turns).
     let cast = |w: &mut World, spell: &str, at: Pos| {
         w.state.actors.get_mut(&near).expect("the kobold").pos = cell(3);
-        *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+        *w.perception = w.computed_perception();
         w.apply(&Action::Cast(spell.into(), Some(at)));
     };
     // No one there, or too far: refused with no time and no mana.

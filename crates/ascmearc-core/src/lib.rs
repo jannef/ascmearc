@@ -75,6 +75,7 @@ pub mod scroll_label;
 mod seen;
 mod sight;
 pub mod skills;
+pub mod snow;
 pub mod stats;
 pub mod statue;
 pub mod status;
