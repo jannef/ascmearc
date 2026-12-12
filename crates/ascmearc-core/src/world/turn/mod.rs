@@ -50,6 +50,7 @@ cfg_if! {
         mod run_stairs_tests;
         mod run_tests;
         mod senses_focus_tests;
+        mod shade_tests;
         mod shield_slow_tests;
         mod speed_tests;
         mod stamina_tests;

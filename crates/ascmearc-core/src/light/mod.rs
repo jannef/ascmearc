@@ -35,6 +35,8 @@ pub(crate) use cache::Mask;
 pub(crate) use cache::{LightCache, RING, SUN_KEY, carried_by, is_flash, moon_key, statics_of};
 pub use moon::{DUSK_DEPTH, LIT_ONE, Moon, MoonPhase, Sky};
 pub(crate) use sun::Sunlight;
+#[cfg(test)]
+pub(crate) use sun::MARCHES;
 pub use sun::{CIVIL_TWILIGHT, MAX_SHADOW, SHADOW_ONE, ShadowSteps, Sun};
 
 use crate::fov::radius2;

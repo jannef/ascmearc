@@ -188,6 +188,12 @@ impl Iterator for ShadowSteps {
 
 impl ExactSizeIterator for ShadowSteps {}
 
+#[cfg(test)]
+thread_local! {
+    /// How many times a shade was marched for a reader (a test's count).
+    pub(crate) static MARCHES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 /// Where the sun (or a moon) shines within an area this turn.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Sunlight {
@@ -213,6 +219,8 @@ impl Sunlight {
         exposed: impl Fn(Pos) -> bool,
         is_opaque: impl Fn(Pos) -> bool,
     ) -> Self {
+        #[cfg(test)]
+        MARCHES.with(|n| n.set(n.get() + 1));
         let up = !light.is_dark();
         let steps: Vec<(i32, i32)> = ShadowSteps::new(shadow, tallest).collect();
         // `reach[d]`: how many steps the shadow of a cell `d` taller than the receiver covers.
