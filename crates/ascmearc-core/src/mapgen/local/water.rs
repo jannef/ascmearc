@@ -3,6 +3,7 @@
 //! stretch of river it runs one way at one speed, turning only where the water bends. A stream is
 //! shallow water from its ports and its spring to a meeting place inside (`fall.rs` routes it).
 
+use super::super::connect::cheapest_path;
 use super::Setting;
 use super::land::{Claim, Land};
 use super::noise::{self, World};
@@ -323,12 +324,14 @@ const STUB: i32 = 3;
 /// at the meeting place, and with `pond` (nowhere lower) the water stands there in a pond. All of
 /// it is shallow water, laid for good (a band's water, laid before, stays as it is), so a way is
 /// never blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream)
-/// only where a stream runs.
+/// only where a stream runs. Round a placed level (`keep_out`, its top-left cell and size,
+/// `placed.rs`) the meeting place is beside it, and each stream runs the cheapest way round it.
 pub(super) fn streams(
     land: &mut Land,
     rng: &mut Rng,
     ports: &[Port],
     (spring, pond): (bool, bool),
+    keep_out: Option<(Pos, (i32, i32))>,
 ) {
     let ports: Vec<Port> = (ports.iter().copied())
         .filter(|p| p.kind == PortKind::Stream)
@@ -338,6 +341,7 @@ pub(super) fn streams(
     }
     let (w, h) = (land.width(), land.height());
     let meet = Pos::new(rng.range(w / 4, 3 * w / 4), rng.range(h / 3, 2 * h / 3));
+    let meet = keep_out.map_or(meet, |block| beside(meet, block));
     let shallow = land.kit.shallow_water;
     // The pond first: the streams run into it.
     if pond {
@@ -360,21 +364,64 @@ pub(super) fn streams(
             Dir::N | Dir::S => (1, 0),
             _ => (0, 1),
         };
-        let points = course(rng, inward(cells[0], STUB), meet, 2, 6);
-        for pair in points.windows(2) {
-            for p in line4(pair[0], pair[1]) {
-                for k in 0..port.width {
-                    wet(
-                        land,
-                        Pos::new(p.x + beside.0 * k, p.y + beside.1 * k),
-                        shallow,
-                        false,
-                    );
-                }
+        let from = inward(cells[0], STUB);
+        let run: Vec<Pos> = match keep_out {
+            None => {
+                let points = course(rng, from, meet, 2, 6);
+                (points.windows(2))
+                    .flat_map(|pair| line4(pair[0], pair[1]))
+                    .collect()
+            }
+            Some(block) => round(land, (from, meet), block),
+        };
+        for p in run {
+            for k in 0..port.width {
+                wet(
+                    land,
+                    Pos::new(p.x + beside.0 * k, p.y + beside.1 * k),
+                    shallow,
+                    false,
+                );
             }
         }
     }
     wet(land, meet, shallow, false);
+}
+
+/// Whether `p` lies in `block` (its top-left cell and size) or within `by` cells of it.
+fn near((at, (bw, bh)): (Pos, (i32, i32)), p: Pos, by: i32) -> bool {
+    (at.x - by..at.x + bw + by).contains(&p.x) && (at.y - by..at.y + bh + by).contains(&p.y)
+}
+
+/// `meet`, or, inside a placed level `block` or within two cells of it, the cell three cells off
+/// its nearest side.
+fn beside(meet: Pos, block: (Pos, (i32, i32))) -> Pos {
+    if !near(block, meet, 2) {
+        return meet;
+    }
+    let (at, (bw, bh)) = block;
+    let sides = [
+        (meet.x - at.x, Pos::new(at.x - 3, meet.y)),
+        (at.x + bw - 1 - meet.x, Pos::new(at.x + bw + 2, meet.y)),
+        (meet.y - at.y, Pos::new(meet.x, at.y - 3)),
+        (at.y + bh - 1 - meet.y, Pos::new(meet.x, at.y + bh + 2)),
+    ];
+    (sides.into_iter())
+        .min_by_key(|(d, _)| *d)
+        .map_or(meet, |(_, p)| p)
+}
+
+/// A stream's way from `from` to `to` round a placed level `block` (and a cell off it, for a
+/// stream up to three wide): the cheapest, under roads laid before it, never on the rim.
+fn round(land: &Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32))) -> Vec<Pos> {
+    let (w, h) = (land.width(), land.height());
+    let cost = |p: Pos| {
+        if land.on_edge(p) || near(block, p, 1) {
+            return None;
+        }
+        Some(if land.claim(p) == Claim::Fixed { 4 } else { 1 })
+    };
+    cheapest_path(w, h, &[(from, 0)], cost, |p| p == to, 2).unwrap_or_default()
 }
 
 /// Lays `t` on `p` for good, unless it is off the map, already laid for good (a band, a pond),

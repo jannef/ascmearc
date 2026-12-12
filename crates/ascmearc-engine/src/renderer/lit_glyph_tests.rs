@@ -2,11 +2,12 @@
 //! #2544 slice 1) on a real device: a glyph of solid ink filling a cell of four pixels, over a
 //! black map of four cells whose light the tests set cell by cell.
 
+use super::tests::{LightGrid, LightSources, TestLight};
 use super::tests::{frame, linear};
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GlyphInstance, Light,
-    LightGrid, LightSources, PointLight,
+    Atlas, Bitmap, Cells, GLYPH_BREATH, GLYPH_CRISP, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT,
+    GlyphInstance, GlyphLook, PointLight,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -38,7 +39,7 @@ fn grid(levels: [Option<f32>; 4]) -> LightGrid {
 }
 
 /// The black map in light `light`, with `glyph` over it, nothing darkening the view.
-fn scene(light: Light, glyph: GlyphInstance) -> Frame {
+fn scene(light: TestLight, glyph: GlyphInstance) -> Frame {
     let mut frame = frame();
     // Slot 1 ink all over, slot 0 none.
     let ink = Bitmap {
@@ -61,7 +62,7 @@ fn scene(light: Light, glyph: GlyphInstance) -> Frame {
         bg: BLACK.repeat(4),
         anims: vec![0; 16],
     });
-    frame.light = Some(light);
+    light.put(&mut frame);
     let g = &mut frame.glyphs.params;
     g.clip_max = [16.0, 4.0];
     g.cell_size = [4.0; 2];
@@ -122,7 +123,7 @@ fn a_lit_glyph_takes_the_light_at_its_point() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let light = Light::Grid(grid([Some(0.1), Some(0.5), Some(0.9), Some(0.3)]));
+    let light = TestLight::Grid(grid([Some(0.1), Some(0.5), Some(0.9), Some(0.3)]));
     let lit = rows(&gpu, &scene(light, white(GLYPH_LIT, IN_SECOND, [0.2, 0.0])));
     assert_near(lit, exposure(0.5, 0.2));
 }
@@ -135,7 +136,7 @@ fn where_its_point_is_not_lit_a_glyph_takes_its_home_light() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let light = || Light::Grid(grid([None, Some(0.5), None, Some(0.25)]));
+    let light = || TestLight::Grid(grid([None, Some(0.5), None, Some(0.25)]));
     let from_dark = white(GLYPH_LIT, [0.5, 0.5, 3.5, 0.5], [0.2, 0.0]);
     assert_near(rows(&gpu, &scene(light(), from_dark)), exposure(0.25, 0.2));
     let mut dark = scene(light(), white(GLYPH_LIT, [0.5, 0.5, 2.5, 0.5], [0.2, 0.0]));
@@ -151,7 +152,7 @@ fn the_darkening_scales_the_floor_and_a_light_alone() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let light = || Light::Grid(grid([Some(0.0); 4]));
+    let light = || TestLight::Grid(grid([Some(0.0); 4]));
     let mut floor = scene(light(), white(GLYPH_LIT, IN_SECOND, [0.4, 0.0]));
     floor.glyphs.params.keep = 0.5;
     assert_near(rows(&gpu, &floor), exposure(0.0, 0.2));
@@ -168,7 +169,7 @@ fn a_glow_keeps_the_colour_in_range_before_its_gain() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let light = Light::Grid(grid([Some(0.5); 4]));
+    let light = TestLight::Grid(grid([Some(0.5); 4]));
     let mut glyph = white(GLYPH_GLOW, IN_SECOND, [0.0, 0.5]);
     glyph.color = [2.0, 2.0, 2.0, 1.0];
     assert_near(rows(&gpu, &scene(light, glyph)), 0.5);
@@ -181,7 +182,7 @@ fn the_bands_take_the_glyph_s_light() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let light = Light::Grid(grid([Some(0.5); 4]));
+    let light = TestLight::Grid(grid([Some(0.5); 4]));
     let mut glyph = white(GLYPH_LIT, IN_SECOND, [0.2, 0.0]);
     glyph.glyph[2] = 2;
     glyph.bands[0] = [1.0; 3];
@@ -202,22 +203,54 @@ fn in_dynamic_light_a_glyph_takes_the_point_sources() {
     let sources = LightSources {
         grid: base.clone(),
         reach,
-        uv_tint: [0.0; 3],
         lights: vec![PointLight {
             at: [2.5, 1.5],
             reach2: 100.0,
             soft: false,
             rgb: [0.5; 3],
-            uv: 0.0,
+            ..PointLight::default()
         }],
     };
     let glyph = || white(GLYPH_LIT, IN_SECOND, [0.2, 0.0]);
     assert_near(
-        rows(&gpu, &scene(Light::Grid(base), glyph())),
+        rows(&gpu, &scene(TestLight::Grid(base), glyph())),
         exposure(0.0, 0.2),
     );
     assert_near(
-        rows(&gpu, &scene(Light::Sources(sources), glyph())),
+        rows(&gpu, &scene(TestLight::Sources(sources), glyph())),
         exposure(0.5, 0.2),
     );
+}
+
+/// A glyph's look (#2587) is made of unlit colours and lit after it is made: at the far end of
+/// its breath, a lit glyph draws as the same glyph in its far colour with no look.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_look_is_lit_as_the_glyph_is() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let light = || TestLight::Grid(grid([Some(0.5); 4]));
+    let at = |glyph: GlyphInstance, looks: Vec<GlyphLook>| {
+        let mut frame = scene(light(), glyph);
+        // Halfway through a breath of `BREATH_PERIOD` (6 s): its far end.
+        frame.map.params.time = 3.0;
+        frame.glyphs.looks = Some(looks);
+        rows(&gpu, &frame)
+    };
+    let mut breathing = white(GLYPH_LIT | GLYPH_BREATH, IN_SECOND, [0.2, 0.0]);
+    breathing.color = [0.2, 0.2, 0.2, 1.0];
+    let row = GlyphLook {
+        far: [[0.8; 3]; 4],
+        ..GlyphLook::default()
+    };
+    let mut plain = white(GLYPH_LIT, IN_SECOND, [0.2, 0.0]);
+    plain.color = [0.8, 0.8, 0.8, 1.0];
+    let wanted = at(plain, Vec::new());
+    let drawn = at(breathing, vec![row]);
+    for (row, wanted) in drawn.into_iter().zip(wanted) {
+        assert!((row - wanted).abs() < 0.008, "{drawn:?}, wanted {wanted}");
+    }
+    // Lit, not as the look has it.
+    assert!(drawn[0] < 0.75, "{drawn:?}");
 }

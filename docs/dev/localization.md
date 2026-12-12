@@ -958,7 +958,8 @@ data's English beside the key, which a quest's `waits` and the wiki name them by
 shows it.
 
 **The last place names, epitaphs, and wares** (#2028, its part). **The current level's name**
-(`ChunkRecord::name`, `PerceptionView::level_name`) is an `Arg` made as the level is
+(`ChunkRecord::name`, `PerceptionView::level_name`) is an `Arg` made as the level is, kept on
+the record interned (`ident.rs`'s `Name`, one pointer to its one copy, saved as the `Arg`; #3299)
 (`Content::said_level_name`): a hand-made or a branch level's by its key, a local area's its
 cell's `terrain:` phrase; the status bar, the death screen, and a save's summary show it as a
 label (`text::label_in`, "Road", "Grundlēas 1"), and where the player died (`Death::place`) keeps

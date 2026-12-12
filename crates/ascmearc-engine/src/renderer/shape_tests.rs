@@ -2,10 +2,11 @@
 //! second of four wall cells of four pixels, lit flat cell by cell (each wall takes its own
 //! light) and brighter to the left, so the light falls on the bar from its left.
 
+use super::tests::{LightGrid, TestLight};
 use super::tests::{frame, linear};
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphInstance, Light, LightGrid, TILTED_ALPHA,
+    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphInstance, TILTED_ALPHA,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -72,7 +73,7 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
         }
     }
     frame.map.cells = Some(cells);
-    frame.light = Some(Light::Grid(grid(FROM_LEFT)));
+    TestLight::Grid(grid(FROM_LEFT)).put(&mut frame);
     let g = &mut frame.glyphs.params;
     g.clip_max = [16.0, 4.0];
     g.cell_size = [4.0; 2];
@@ -148,7 +149,7 @@ const WALL: u8 = 1 | 2 | 8;
 fn wall(gpu: &Gpu, left: u8, tilt: f32) -> Vec<[u8; 4]> {
     let mut frame = map(true, false, tilt);
     let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], left)]);
-    frame.light = Some(Light::Grid(grid));
+    TestLight::Grid(grid).put(&mut frame);
     drawn(gpu, &frame)
 }
 
@@ -184,7 +185,7 @@ fn a_wall_shows_each_side_its_own_light() {
     let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], 1), ([3, 1], 1)]);
     let grid = with_light(grid, [1, 1], [1.0, 0.0, 0.0]);
     let grid = with_light(grid, [3, 1], [0.0, 0.0, 1.0]);
-    frame.light = Some(Light::Grid(grid));
+    TestLight::Grid(grid).put(&mut frame);
     let picture = drawn(&gpu, &frame);
     let [left, right] = [5, 6].map(|x| picture[16 + x]);
     assert!(
@@ -203,7 +204,7 @@ fn between_two_lights_both_halves_are_brighter() {
     };
     let between = |tilt| {
         let mut frame = map(true, true, tilt);
-        frame.light = Some(Light::Grid(grid([1.0, 1.0, 0.5, 1.0, 1.0, 1.0])));
+        TestLight::Grid(grid([1.0, 1.0, 0.5, 1.0, 1.0, 1.0])).put(&mut frame);
         bar_red(&drawn(&gpu, &frame))
     };
     let [left, right] = between(TILT);
@@ -224,7 +225,7 @@ fn in_even_light_shape_light_changes_nothing() {
     };
     let even = |tilt: f32| {
         let mut frame = map(true, true, tilt);
-        frame.light = Some(Light::Grid(grid([0.6; 6])));
+        TestLight::Grid(grid([0.6; 6])).put(&mut frame);
         drawn(&gpu, &frame)
     };
     assert_eq!(even(TILT), even(0.0));

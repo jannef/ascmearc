@@ -40,7 +40,7 @@ fn townsfolk(w: &World) -> FactionId {
 fn beside_a_villager() -> (World, ActorId, Dir) {
     let mut w = World::new(Arc::new(quiet()), "ceaptun", None).expect("Cēaptūn");
     let faction = townsfolk(&w);
-    let level = w.state.current().record.id.clone();
+    let level = w.state.current().record.id;
     let player = w.state.player;
     let shopkeepers: Vec<ActorId> = (w.state.current().shops.iter()).map(|s| s.keeper).collect();
     let folk: Vec<(ActorId, Pos)> = (w.state.actors.on_level(&level))
