@@ -290,7 +290,7 @@ is like the land next to it, and you leave it by any edge, as you leave a
 - **The farm** is a house and one or two outbuildings (a barn, a byre) round a yard of trodden
   earth. Beside the house are a fenced garden, in beds of [barley](terrain.md#terrain-crop) and
   [ploughland](terrain.md#terrain-plough), and a fenced orchard of trees in rows. Sometimes the
-  house has burnt down.
+  house has burnt down, but never where people live.
 - **Two to four fields** lie round the farm, each closed in by a [fence](terrain.md#terrain-fence),
   ploughed in strips or left as pasture. Every garden, orchard, and field has one
   [gate](terrain.md#terrain-gate-closed), on its side towards the yard.
@@ -300,7 +300,12 @@ is like the land next to it, and you leave it by any edge, as you leave a
   fields to it. With no road, a track runs from the yard to the nearest way out of the area.
 - **The land round the farm is grazed**: for 8 cells all round, no bushes or tall grass grow.
 
-The Ascmearc has four steadings ([The places](ascmearc.md#the-places)). Nobody lives at them yet.
+- **A farm with people** has them at home when you arrive: in the house, the yard, the barn, the
+  garden, or the orchard, each where they belong. They stay at the farm and are friendly. You can
+  [chat](npcs.md#chatting) with them and ask them about their farm and the country round it.
+
+The Ascmearc has four steadings, and a household lives at each
+([The steadings](ascmearc.md#the-steadings)).
 
 ## Leaving an area
 
