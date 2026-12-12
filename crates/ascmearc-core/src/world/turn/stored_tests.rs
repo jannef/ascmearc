@@ -93,3 +93,108 @@ proptest! {
         prop_assert!(level == before);
     }
 }
+
+/// A stored chunk keeps its cells and its layers' entries, not a whole level of its size around
+/// them (#3298): no copy of its record, no empty grids, and the layers almost every chunk leaves
+/// empty behind one pointer. Its three common layers (piles, the ground under features, placed
+/// lights) and the pointer are 80 bytes of it.
+#[test]
+fn a_stored_chunk_keeps_no_level_shell() {
+    let cells = 3 * std::mem::size_of::<Vec<u32>>();
+    let common = 3 * std::mem::size_of::<std::collections::BTreeMap<Pos, u32>>();
+    let pointer = std::mem::size_of::<Box<u8>>();
+    assert!(
+        std::mem::size_of::<super::stored::Stored>() <= cells + common + pointer,
+        "{} bytes",
+        std::mem::size_of::<super::stored::Stored>()
+    );
+}
+
+/// The walk settled around its start, its anchor's ring made.
+fn walk() -> crate::world::World {
+    let mut w = crate::test_support::world("walk");
+    settle(&mut w);
+    w
+}
+
+/// Its anchor's rule applied until its ring is made, no time passing.
+fn settle(w: &mut crate::world::World) {
+    let mut count = usize::MAX;
+    while w.state.current().chunks.len() != count {
+        count = w.state.current().chunks.len();
+        w.refocus();
+    }
+}
+
+/// The player stood in the middle of chunk `c`, the anchor moved there and its ring made.
+fn go(w: &mut crate::world::World, c: Chunk) {
+    let o = c.origin();
+    crate::test_support::stand_at(w, Pos::new(o.x + 60, o.y + 60));
+    settle(w);
+    assert_eq!(w.state.current().anchor, Some(c));
+}
+
+/// A save written and read back.
+fn saved_and_loaded(w: &crate::world::World) -> crate::world::World {
+    crate::save::decode(&crate::save::encode(w), w.content.clone()).expect("loads")
+}
+
+/// The design's O13b test (`docs/design/continuous-world.md` §7.6, §13): a quest's target, a
+/// unique creature, left in a chunk that is then stored, is in the actor map after a save and a
+/// load, under its id, where it stood.
+#[test]
+fn a_quest_target_in_a_stored_chunk_survives_save_and_load_with_its_id() {
+    let mut w = walk();
+    let home = w.state.current().anchor.expect("an anchor");
+    let at = w.player_pos().step(crate::geom::Dir::E);
+    crate::test_support::run(&mut w, &format!("summon:ordgar@{},{}", at.x, at.y));
+    let target = (w.state.actors.values())
+        .find(|a| a.id != w.state.player && w.content.creature(a.creature).id == "ordgar")
+        .map(|a| (a.id, a.pos))
+        .expect("summoned");
+    let home_of_target = Chunk::of(target.1);
+    go(&mut w, Chunk::new(home.x + 3, home.y));
+    assert_eq!(
+        w.state.current().residency(home_of_target),
+        Residency::Stored
+    );
+    let loaded = saved_and_loaded(&w);
+    assert_eq!(
+        loaded.state.current().residency(home_of_target),
+        Residency::Stored
+    );
+    let actor = loaded
+        .state
+        .actors
+        .get(&target.0)
+        .expect("in the actor map");
+    assert_eq!(loaded.content.creature(actor.creature).id, "ordgar");
+    assert_eq!(actor.pos, target.1);
+}
+
+/// A stored chunk holding a common layer (a pile) and a rare one (a wall dug into) is the same
+/// after a save and a load, and loads back into the level as it was stored.
+#[test]
+fn a_stored_chunk_with_common_and_rare_layers_survives_save_and_load() {
+    let mut w = walk();
+    let home = w.state.current().anchor.expect("an anchor");
+    let o = home.origin();
+    let (pile, dug) = (Pos::new(o.x + 3, o.y + 4), Pos::new(o.x + 5, o.y + 6));
+    let content = w.content.clone();
+    let level = w.state.current_mut();
+    let object = content.object_id("dagger").expect("a dagger");
+    level
+        .objects
+        .insert(pile, vec![crate::object::Stack::new(object, 1)]);
+    level.dug.insert(dug, 7);
+    let before = level.clone();
+    go(&mut w, Chunk::new(home.x + 3, home.y));
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    assert!(!w.state.current().objects.contains_key(&pile));
+    let mut loaded = saved_and_loaded(&w);
+    assert_eq!(loaded.state.current().chunks, w.state.current().chunks);
+    go(&mut loaded, home);
+    let level = loaded.state.current();
+    assert_eq!(level.objects.get(&pile), before.objects.get(&pile));
+    assert_eq!(level.dug.get(&dug), Some(&7));
+}
