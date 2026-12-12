@@ -41,15 +41,16 @@ impl LevelState {
         for link in &mut record.stairs {
             link.pos = shifted(link.pos, by);
         }
-        let seals = std::mem::take(&mut record.seals);
-        record.seals.gates = seals
-            .gates
-            .into_iter()
-            .map(|(p, g)| (shifted(p, by), g))
-            .collect();
-        (record.seals.stones) = (seals.stones.into_iter())
-            .map(|(p, s)| (shifted(p, by), s))
-            .collect();
+        if let Some(seals) = record.seals.as_deref_mut() {
+            let gates = std::mem::take(&mut seals.gates);
+            seals.gates = (gates.into_iter())
+                .map(|(p, g)| (shifted(p, by), g))
+                .collect();
+            let stones = std::mem::take(&mut seals.stones);
+            seals.stones = (stones.into_iter())
+                .map(|(p, s)| (shifted(p, by), s))
+                .collect();
+        }
         let cells = part.terrain.iter().map(|(_, t)| *t).collect();
         self.load_chunk(c, record, cells);
         self.put_layers(by, part);

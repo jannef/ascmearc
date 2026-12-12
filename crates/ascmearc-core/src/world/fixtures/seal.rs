@@ -55,7 +55,7 @@ impl World {
         }
         if terrain == gate {
             // On the record of the place it is in: a chunk's, where its square was stamped.
-            let seal = level.record_at(to).seals.gates.get(&to).cloned();
+            let seal = level.record_at(to).seals().gates.get(&to).cloned();
             if seal.as_ref().is_some_and(|g| g.from_inside(to, from)) {
                 let player = self.state.player;
                 let price = self.price_of(player, ActionKind::OpenDoor);
@@ -74,7 +74,7 @@ impl World {
         if terrain != stone {
             return None;
         }
-        let Some(seal) = (level.record_at(to).seals.stones.get(&to)).filter(|s| !s.struck) else {
+        let Some(seal) = (level.record_at(to).seals().stones.get(&to)).filter(|s| !s.struck) else {
             self.say(msg::fixtures::SEAL_STONE_SPENT);
             return Some(Spent::Nothing);
         };
@@ -82,11 +82,12 @@ impl World {
         let run = rules.mark(&id).is_some_and(|m| m.scope == SealScope::Run);
         let player = self.state.player;
         let price = self.price_of(player, ActionKind::OpenDoor);
-        let opens: Vec<Pos> = (level.record_at(to).seals.gates.iter())
+        let opens: Vec<Pos> = (level.record_at(to).seals().gates.iter())
             .filter(|(p, g)| g.mark == id && level.terrain.get(**p) == Some(&gate))
             .map(|(p, _)| *p)
             .collect();
-        if let Some(s) = (self.state.current_mut().record_at_mut(to).seals.stones).get_mut(&to) {
+        let seals = self.state.current_mut().record_at_mut(to).seals_mut();
+        if let Some(s) = seals.stones.get_mut(&to) {
             s.struck = true;
         }
         // Nothing opens here: a mark of the run's gates stand elsewhere, heard from afar.
@@ -118,7 +119,7 @@ impl World {
         let level = self.state.current();
         // A world's are on the records of the chunks stamped with them.
         let records = std::iter::once(&level.record).chain(level.chunks.values());
-        let opens: Vec<Pos> = (records.flat_map(|r| r.seals.gates.iter()))
+        let opens: Vec<Pos> = (records.flat_map(|r| r.seals().gates.iter()))
             .filter(|(p, g)| {
                 level.terrain.get(**p) == Some(&gate) && self.state.seals_struck.contains(&g.mark)
             })
