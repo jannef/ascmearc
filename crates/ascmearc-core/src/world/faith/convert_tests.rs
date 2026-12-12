@@ -41,7 +41,7 @@ fn at(altar: &str, race: &str, class: &str) -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_chapel", None).expect("world");
     let me = w.player_mut();
-    me.alignment = Some(Score::new(0));
+    me.rare_mut().alignment = Some(Score::new(0));
     me.hp_base = 1000;
     let max = w.state.player().max_hp(&w.content);
     w.player_mut().hp = max / 2;
@@ -84,7 +84,7 @@ fn every_new_character_starts_with_no_faith_and_no_piety() {
     // The priest and the paladin too (the owner, 2026-12-04): no faith, no score with any god.
     for class in ["warrior", "priest", "paladin"] {
         let w = at(&named("mynster"), "human", class);
-        assert_eq!(w.state.player().faith, None, "{class}");
+        assert_eq!(w.state.player().rare().faith, None, "{class}");
         assert!(w.state.progress.piety.is_empty(), "{class}: no vow");
         assert_eq!(w.perception().own_faith(), None, "{class}");
     }
@@ -112,14 +112,18 @@ fn praying_at_an_altar_of_a_faith_open_to_them_takes_it_up() {
     // A cast's time, the faith taken, its `taken` line; nothing mended, nothing else paid.
     assert!(pray(&mut w) > 0);
     let mynster = faith(&w, "mynster");
-    assert_eq!(w.state.player().faith, Some(mynster));
+    assert_eq!(w.state.player().rare().faith, Some(mynster));
     assert!(said(
         &w,
         "The Light takes you in. You are the Mynster's now."
     ));
     assert!(!healed(&w));
     assert_eq!(w.state.progress.prayer, None, "no strain");
-    assert_eq!(w.state.player().alignment, Some(Score::new(0)), "no deed");
+    assert_eq!(
+        w.state.player().rare().alignment,
+        Some(Score::new(0)),
+        "no deed"
+    );
     assert_eq!(w.piety_score(mynster), 0);
     // The next prayer there is the faithful's own, at half the price.
     assert_eq!(place_text(&w).as_deref(), Some("Your god is near here."));
@@ -135,7 +139,7 @@ fn a_priest_or_paladin_converts_with_no_head_start() {
         let mut w = at(&named("mynster"), "human", class);
         pray(&mut w);
         let mynster = faith(&w, "mynster");
-        assert_eq!(w.state.player().faith, Some(mynster), "{class}");
+        assert_eq!(w.state.player().rare().faith, Some(mynster), "{class}");
         assert_eq!(w.piety_score(mynster), 0, "{class}");
     }
 }
@@ -151,7 +155,7 @@ fn an_altar_of_a_faith_closed_to_their_people_refuses_free() {
     );
     assert_eq!(pray(&mut w), 0, "no time");
     assert!(said(&w, "This god will not take you in."));
-    assert_eq!(w.state.player().faith, None);
+    assert_eq!(w.state.player().rare().faith, None);
 }
 
 #[test]
@@ -159,7 +163,7 @@ fn a_human_paladin_takes_up_the_dark() {
     // No class decides faith (#2927): the Dark is open to humans, so a paladin takes it up.
     let mut w = at(&named("dark"), "human", "paladin");
     assert!(pray(&mut w) > 0);
-    assert_eq!(w.state.player().faith, Some(faith(&w, "dark")));
+    assert_eq!(w.state.player().rare().faith, Some(faith(&w, "dark")));
 }
 
 #[test]
@@ -168,7 +172,7 @@ fn a_crude_altar_takes_its_people_in_its_altars_face() {
     // own, so the crude altar's (the alien hum, #2887) says it.
     let mut w = at(&named("big_ones"), "goblin", "warrior");
     assert!(pray(&mut w) > 0);
-    assert_eq!(w.state.player().faith, Some(faith(&w, "big_ones")));
+    assert_eq!(w.state.player().rare().faith, Some(faith(&w, "big_ones")));
     assert!(said(&w, "Something hums in you now, and does not stop."));
 }
 
@@ -177,8 +181,8 @@ fn the_holy_powers_ask_no_faith() {
     // A faithless paladin leaning good, holding Smite and Lay on hands: listed, never
     // refused for want of a god, and Lay on hands heals (#2924).
     let mut w = at("\"floor\"", "human", "paladin");
-    w.player_mut().alignment = Some(Score::new(1));
-    assert_eq!(w.state.player().faith, None);
+    w.player_mut().rare_mut().alignment = Some(Score::new(1));
+    assert_eq!(w.state.player().rare().faith, None);
     // Held as gifts of the Mynster (#3115) and kept on leaving it: no faith now.
     let mynster = faith(&w, "mynster");
     w.give_gifts(mynster, crate::content::Standing::Chosen);
@@ -203,13 +207,13 @@ fn a_replay_of_converting_then_praying_verifies() {
     let content = CONTENT.clone();
     let mut w =
         World::start_run(content.clone(), "shrine", Some(1), None, None, true).expect("world");
-    assert_eq!(w.state.player().faith, None);
+    assert_eq!(w.state.player().rare().faith, None);
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:S move:S pray pray").expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert_eq!(w.state.player().faith, Some(faith(&w, "hearth")));
+    assert_eq!(w.state.player().rare().faith, Some(faith(&w, "hearth")));
     Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content)

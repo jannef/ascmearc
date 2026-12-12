@@ -54,7 +54,7 @@ pub struct Spawner {
     pub(crate) rng: Rng,
     /// The creatures the cap does not count: those of its vaults' monster pools, a deliberate
     /// spike that leaves what comes to the rest of the floor as it was.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     pub(crate) outside: BTreeSet<ActorId>,
     /// The walkable cells of its place, what its cap is counted by
     /// ([`crate::content::danger::Spawning::cap_for`]): counted when the place is made and kept
@@ -154,7 +154,7 @@ impl World {
         let spawner = (level.record_at(at).spawner).as_ref();
         let outside = |id: ActorId| spawner.is_some_and(|s| s.outside.contains(&id));
         let n = here
-            .filter(|a| !outside(a.id) && a.risen.is_none())
+            .filter(|a| !outside(a.id) && a.rare().risen.is_none())
             .filter(|a| self.stance(player, a.id) == Stance::Hostile)
             .count();
         u32::try_from(n).unwrap_or(u32::MAX)

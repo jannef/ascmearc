@@ -189,7 +189,7 @@ fn quiet_talents_count_on_steps_and_doors_as_the_design_s_table() {
     let talents = |ids: &[&str]| {
         let mut w = w.clone();
         for id in ids {
-            w.player_mut().talents.take(id, None);
+            w.player_mut().rare_mut().talents.take(id, None);
         }
         w
     };

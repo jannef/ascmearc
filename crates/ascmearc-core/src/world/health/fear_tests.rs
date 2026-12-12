@@ -61,7 +61,7 @@ fn the_immune_by_talent_pay_no_heed_the_player_too() {
     let mut w = world("berserker");
     let player = w.state.player;
     let kobold = beside(&mut w, "kobold", 50);
-    w.player_mut().talents.take("oath_grim", None);
+    w.player_mut().rare_mut().talents.take("oath_grim", None);
     will(&mut w, player, 3);
     let before = draws(&w);
     let f = fear(&w, 40);

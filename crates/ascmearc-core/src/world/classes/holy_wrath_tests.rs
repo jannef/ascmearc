@@ -90,7 +90,10 @@ fn holy_wrath_drains_stamina_and_mana_each_turn() {
     let wrath = (w.state.player().talent_mods(w.content()).faith.holy_wrath).expect("Holy wrath");
     let held = |w: &World| {
         let me = w.state.player();
-        (me.resources.get(pool).map_or(0, |p| p.value), me.mana)
+        (
+            me.rare().resources.get(pool).map_or(0, |p| p.value),
+            me.mana,
+        )
     };
     let ((stamina, mana), (calm_stamina, calm_mana)) = (held(&w), held(&calm));
     assert_eq!(
@@ -138,7 +141,7 @@ fn a_swing_in_holy_wrath_strikes_every_hostile_beside() {
 fn holy_wrath_ends_when_its_holder_stops_leaning_good() {
     let mut w = paladin();
     in_wrath(&mut w);
-    w.player_mut().alignment = Some(crate::alignment::Score::new(-200));
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(-200));
     one(&mut w, "wait");
     assert!(!wrathful(&w));
 }

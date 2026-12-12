@@ -148,7 +148,7 @@ pub struct CharacterSpec {
     /// `id:choice` (`weapon_focus:long_blades`). Empty: none chosen, so a run that starts with
     /// the character's kit takes the Random picks (`world/character/creation.rs`) and records them here.
     /// Left out of the JSON while empty, so replays and saves from before creation picks load.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub talents: Vec<String>,
 }
 
@@ -219,23 +219,23 @@ pub struct Character {
     pub raised: Stat,
     pub born: BirthDate,
     /// The birth sign; `None` for content without a horoscope.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub sign: Option<Sign>,
     /// The background story told when the run began, by ids: the
     /// text is told again from the content (`background::retell`). Empty for a character
     /// nobody chose.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub story: Vec<crate::background::Told>,
     /// The familiar they remember: the kind, name, and tier of the last that came to them, set
     /// as it comes (`World::make_familiar`) and kept after it dies, so a familiar spell of its
     /// tier brings that one back. While one lives it is this one. Left out of the JSON while
     /// none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub familiar: Option<RememberedFamiliar>,
     /// The creature type they were changed into for good (`World::change_species`, a rat):
     /// their species in place of their race, whose id `spec.race` still keeps. Left out of the
     /// JSON while none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub species: Option<CreatureId>,
 }
 
@@ -846,7 +846,7 @@ mod tests {
         let json = serde_json::to_string(&dwarf).expect("serializes");
         assert_eq!(
             json,
-            r#"{"race":"dwarf","gender":"female","class":"warrior"}"#
+            r#"{"race":"dwarf","gender":"female","class":"warrior","talents":[]}"#
         );
         assert_eq!(
             serde_json::from_str::<CharacterSpec>(&json).ok(),
@@ -1237,7 +1237,9 @@ mod tests {
         let json = serde_json::to_string(&c).expect("serializes");
         assert!(json.contains(&format!(r#""name":"{}""#, c.name)), "{json}");
         assert!(
-            json.contains(r#""spec":{"race":"elf","gender":"other","class":"ranger"}"#),
+            json.contains(
+                r#""spec":{"race":"elf","gender":"other","class":"ranger","talents":[]}"#
+            ),
             "{json}"
         );
         assert!(json.contains(r#""born":{"year":"#), "{json}");

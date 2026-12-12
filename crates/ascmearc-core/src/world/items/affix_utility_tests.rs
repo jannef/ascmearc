@@ -177,7 +177,7 @@ fn hobnailed_boots_kick_as_if_stronger_and_stop_when_taken_off() {
         bare + 4,
         "unidentified, it works all the same"
     );
-    w.player_mut().talents.take("lockbreaker", None);
+    w.player_mut().rare_mut().talents.take("lockbreaker", None);
     assert_eq!(w.kick_force(), bare + 4 + 6, "with Lockbreaker's term");
     run(&mut w, "remove:feet");
     assert_eq!(w.kick_force(), bare + 6, "taken off, it stops");
@@ -265,7 +265,7 @@ fn boots_of_wariness_soften_traps_capped_with_trap_sense() {
     );
     assert_eq!(trapped(&mut w, me), 12, "40 % less");
     let mut w = world();
-    w.player_mut().talents.take("trap_sense", None);
+    w.player_mut().rare_mut().talents.take("trap_sense", None);
     assert_eq!(trapped(&mut w, me), 10, "Trap sense alone: half");
     wear(
         &mut w,

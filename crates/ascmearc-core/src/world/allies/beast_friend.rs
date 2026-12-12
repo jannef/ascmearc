@@ -29,7 +29,7 @@ pub(crate) fn befriended(state: &WorldState, content: &Content, a: &Actor, b: &A
 /// or a `kin_to` tag the type carries. A rolled quest leaves such a type out of its pool
 /// (`world/people/quest_roll.rs`), and perception shows it neutral until its type is struck.
 pub(crate) fn calms(content: &Content, player: &Actor, creature: CreatureId) -> bool {
-    if player.talents.is_empty() {
+    if player.rare().talents.is_empty() {
         return false;
     }
     let beasts = &player.talent_mods(content).beast;

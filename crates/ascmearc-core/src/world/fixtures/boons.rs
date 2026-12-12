@@ -61,7 +61,7 @@ impl World {
         let me = self.player_mut();
         let fell = me.stats.lessen(stat, points, DRAIN_FLOOR);
         let score = me.stats.score(stat);
-        me.damage.take(stat, 0, score);
+        me.rare_mut().damage.take(stat, 0, score);
         let id = self.state.player;
         self.keep_hp_within_max(id);
         fell
@@ -131,7 +131,7 @@ impl World {
                 let id = content.talents().get(id).id.clone();
                 choices.into_iter().map(move |c| (id.clone(), c))
             })
-            .filter(|(id, c)| !me.talents.holds(id, c.as_deref()))
+            .filter(|(id, c)| !me.rare().talents.holds(id, c.as_deref()))
             .collect();
         if ways.is_empty() {
             return false;
@@ -151,7 +151,7 @@ impl World {
         let content = self.content.clone();
         let me = self.state.player();
         let mut flaws: Vec<String> = (content.talents().by_tree())
-            .filter(|(_, def)| def.flaw && !me.talents.has(&def.id))
+            .filter(|(_, def)| def.flaw && !me.rare().talents.has(&def.id))
             // A profane bane comes of a meal, never of an altar.
             .filter(|(id, _)| content.profane().gift(*id).is_none())
             .map(|(_, def)| def.id.clone())
@@ -197,9 +197,9 @@ impl World {
         let Some(me) = self.state.actors.get_mut(&actor) else {
             return false;
         };
-        me.talents.take(id, choice);
+        me.rare_mut().talents.take(id, choice);
         class::hand_out(&content, me, def, level);
-        me.boons.push(Taken {
+        me.rare_mut().boons.push(Taken {
             id: id.to_string(),
             choice: choice.map(str::to_string),
         });
@@ -208,15 +208,15 @@ impl World {
             let character = self.state.character.clone();
             let stripped = std::mem::take(&mut self.state.progress.stripped);
             let me = self.player_mut();
-            let boons = std::mem::take(&mut me.boons);
+            let boons = std::mem::take(&mut me.rare_mut().boons);
             crate::world::character::stars::grant(
                 &content,
                 character.as_ref(),
                 &boons,
                 &stripped,
-                &mut me.talents,
+                &mut me.rare_mut().talents,
             );
-            me.boons = boons;
+            me.rare_mut().boons = boons;
             self.state.progress.stripped = stripped;
             self.take_up_skills(def.effects.iter().cloned());
         }

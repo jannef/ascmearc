@@ -135,7 +135,7 @@ fn a_blow_at_the_unholy_carries_it_through_resolve() {
     );
     // The same draws with the talent and without: the difference is the die.
     let mut without = World::from_state(w.content().clone(), (*w.state).clone()).expect("restores");
-    without.player_mut().talents.forget("holy_wrath");
+    without.player_mut().rare_mut().talents.forget("holy_wrath");
     let die = wrath_die(&w, draugr);
     let mut events = Vec::new();
     let plain = (without.resolve(
@@ -166,7 +166,7 @@ fn a_replay_of_the_wrath_verifies() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(w.state.player().talents.has("holy_wrath"));
+    assert!(w.state.player().rare().talents.has("holy_wrath"));
     Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content)
@@ -177,12 +177,12 @@ fn a_replay_of_the_wrath_verifies() {
 fn holy_wrath_falls_only_for_the_good() {
     let mut w = world("paladin");
     reach(&mut w, 40);
-    w.player_mut().faith = None;
+    w.player_mut().rare_mut().faith = None;
     let draugr = foe(&mut w, "draugr", 5000);
     let (turn, key) = (w.state.turn, w.state.actors[&draugr].key);
     w.player_mut().noticed.insert(key, turn);
     for (score, good) in [(1, true), (0, false), (-1, false)] {
-        w.player_mut().alignment = Some(crate::alignment::Score::new(score));
+        w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(score));
         let wrath = wrath_on(&mut w, draugr, 10);
         assert_eq!(wrath.iter().all(|d| *d > 0), good, "{score}: {wrath:?}");
         assert_eq!(wrath.iter().all(|d| *d == 0), !good, "{score}: {wrath:?}");

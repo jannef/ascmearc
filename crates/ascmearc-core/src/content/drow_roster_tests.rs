@@ -148,7 +148,7 @@ fn called(w: &crate::world::World) -> Vec<&crate::world::Actor> {
         .expect("the priestess")
         .id;
     (w.state().actors.values())
-        .filter(|a| a.summoner == Some(by))
+        .filter(|a| a.rare().summoner == Some(by))
         .collect()
 }
 

@@ -182,7 +182,7 @@ fn approach(content: &Arc<Content>, row: Row, kit: Kit, seed: u64) -> Option<f64
         // It stands at its post, as §2's watcher, rather than wandering off.
         actors.get_mut(&watcher).expect("the watcher").mind.post = Some(POST);
         if let Some(side) = side.and_then(|id| actors.get_mut(&id)) {
-            side.faction_override = c.factions().id("player");
+            side.rare_mut().faction_override = c.factions().id("player");
             side.hp = UNHURT;
         }
         if side.is_some() {

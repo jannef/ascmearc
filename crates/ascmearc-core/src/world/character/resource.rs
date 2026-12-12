@@ -113,7 +113,7 @@ impl World {
             return 100;
         };
         let worn = (actor.mods(&self.content)).resource(ItemEffect::ResourceRate, resource);
-        if actor.talents.is_empty() && worn == 0 {
+        if actor.rare().talents.is_empty() && worn == 0 {
             return 100;
         }
         let talents: i32 = (actor
@@ -136,14 +136,17 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let maxes: Vec<(ResourceId, u16)> = (actor.resources.iter())
+        let maxes: Vec<(ResourceId, u16)> = (actor.rare().resources.iter())
             .map(|pool| {
                 let max = actor.resource_max(&self.content, pool.resource, level);
                 (pool.resource, max)
             })
             .collect();
         for (resource, max) in maxes {
-            if let Some(pool) = actor.resources.get_mut(resource) {
+            if let Some(pool) = actor
+                .rare_held_mut()
+                .and_then(|r| r.resources.get_mut(resource))
+            {
                 pool.value = pool.value.min(max);
             }
         }
@@ -154,7 +157,7 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return Vec::new();
         };
-        (actor.resources.iter())
+        (actor.rare().resources.iter())
             .map(|pool| Pace {
                 resource: pool.resource,
                 max: self.resource_max(id, pool.resource),
@@ -191,8 +194,8 @@ impl World {
             return;
         };
         let start = actor.resource_start(&self.content, resource, level);
-        let value = actor.resources.get(resource).map_or(0, |p| p.value);
-        actor.resources.set(resource, value.max(start));
+        let value = actor.rare().resources.get(resource).map_or(0, |p| p.value);
+        actor.rare_mut().resources.set(resource, value.max(start));
     }
 
     /// The player holds the resource every character holds (`everyone`: stamina), if content
@@ -222,7 +225,7 @@ impl World {
                 .worn_uniques(&self.content)
                 .filter_map(|u| u.resource_build),
         );
-        let gains: Vec<(ResourceId, u16, u16)> = (actor.resources.iter())
+        let gains: Vec<(ResourceId, u16, u16)> = (actor.rare().resources.iter())
             // A rage a unique lent only decays (`wakes.rs`).
             .filter(|pool| !actor.lent_pool(&self.content, pool.resource))
             .filter_map(|pool| {
@@ -238,7 +241,10 @@ impl World {
             return;
         };
         for (resource, amount, max) in gains {
-            if let Some(pool) = actor.resources.get_mut(resource) {
+            if let Some(pool) = actor
+                .rare_held_mut()
+                .and_then(|r| r.resources.get_mut(resource))
+            {
                 pool.value = pool.value.saturating_add(amount).min(max);
             }
         }
@@ -255,9 +261,10 @@ impl World {
         amount: u16,
         events: &mut Vec<Event>,
     ) -> bool {
-        let Some(pool) =
-            (self.state.actors.get_mut(&id)).and_then(|a| a.resources.get_mut(resource))
-        else {
+        let Some(pool) = (self.state.actors.get_mut(&id)).and_then(|a| {
+            a.rare_held_mut()
+                .and_then(|r| r.resources.get_mut(resource))
+        }) else {
             return false;
         };
         if pool.value < amount {
@@ -298,7 +305,7 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let tied: Vec<ResourceId> = (actor.resources.iter())
+        let tied: Vec<ResourceId> = (actor.rare().resources.iter())
             .map(|pool| pool.resource)
             .filter(|&r| {
                 let status = self.content.resource(r).status;
@@ -306,7 +313,7 @@ impl World {
             })
             .collect();
         for resource in tied {
-            if actor.resources.remove(resource) {
+            if actor.rare_mut().resources.remove(resource) {
                 events.push(Event::ResourceEnded {
                     actor: id,
                     resource,
@@ -330,7 +337,7 @@ impl World {
         let player = self.state.player;
         self.grant_resource_with_status(player, resource, None, events);
         let name = self.content.resource_phrase(resource);
-        let value = (self.state.player().resources.get(resource)).map_or(0, |p| p.value);
+        let value = (self.state.player().rare().resources.get(resource)).map_or(0, |p| p.value);
         self.say(
             Msg::new(msg::character::GAIN_RESOURCE_DEV)
                 .role("name", name)
@@ -349,7 +356,7 @@ pub(in crate::world) fn ended(
     resource: ResourceId,
     events: &mut Vec<Event>,
 ) -> Vec<Effect> {
-    if !actor.resources.remove(resource) {
+    if !actor.rare_mut().resources.remove(resource) {
         return Vec::new();
     }
     events.push(Event::ResourceEnded {

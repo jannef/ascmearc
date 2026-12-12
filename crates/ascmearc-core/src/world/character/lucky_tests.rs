@@ -77,12 +77,16 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        npc: None,
         effects: Default::default(),
         stats: def.stats,
         hp_base: 10,
         hp: 10,
         level: w.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     w.state.actors.insert(id, actor);
@@ -109,6 +113,7 @@ fn each_lucky_day_grants_its_gift_and_another_day_none() {
         let w = born(element, animal, day);
         w.state
             .player()
+            .rare()
             .talents
             .iter()
             .map(|t| t.id.clone())
@@ -205,7 +210,7 @@ fn the_firebird_rises_whole() {
     w.afflict(player, status(&w, "bleeding"), 2, None, &mut events);
     let disease = w.content().disease_id("the_shakes").expect("a disease");
     w.infect(player, disease, None);
-    assert!(!w.state.player().diseases.is_empty());
+    assert!(!w.state.player().rare().diseases.is_empty());
     let big = w.state.player().hp + 5;
     assert!(
         !w.hurt(player, big, Harm::Actor(kobold), &mut events),
@@ -214,7 +219,7 @@ fn the_firebird_rises_whole() {
     let me = w.state.player();
     assert_eq!(me.hp, me.max_hp(w.content()), "whole");
     assert!(me.effects.is_empty(), "nothing left: {:?}", me.effects);
-    assert!(me.diseases.is_empty());
+    assert!(me.rare().diseases.is_empty());
     assert!(!suffers(&w, player, "ashen"));
     assert!(w.state.progress.happened(RISEN), "and still once in a life");
 }

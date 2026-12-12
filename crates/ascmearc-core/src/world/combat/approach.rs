@@ -5,8 +5,8 @@
 //!   step's noise): while the player wears the power, each step they take is unseen when no
 //!   hostile creature on the level sees them at its end: one whose eyes see the cell
 //!   (`surprise.rs`'s `sees_now`) and that is not unaware of them (asleep, disguised, or slipped
-//!   past). An unseen step adds one to `WorldState::unseen_steps` (up to the power's count; saved,
-//!   left out while 0); a seen one sets it to 0. Turns spent standing count nothing either way.
+//!   past). An unseen step adds one to `WorldState::unseen_steps` (up to the power's count;
+//!   saved); a seen one sets it to 0. Turns spent standing count nothing either way.
 //! - **The blow** ([`World::approach_struck`], asked in `World::resolve`): the player's melee
 //!   blow after that many unseen steps counts as unaware, a sneak attack whatever its target
 //!   knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's spends the

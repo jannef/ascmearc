@@ -303,26 +303,20 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
 }
 
 /// The run `world` with the player moved to `at` and the effects of actor `id` made
-/// `effects`, through its save (the client cannot change a world's state otherwise).
+/// `effects`, through its state's JSON (the client cannot change a world's state otherwise).
 fn altered(
     world: &ascmearc_core::World,
     at: ascmearc_core::Pos,
     id: ascmearc_core::world::ActorId,
     effects: &ascmearc_core::status::Effects,
 ) -> Tracked<crate::game::Game> {
-    let bytes = ascmearc_core::save::try_encode(world).expect("a save");
-    let mut json = Vec::new();
-    std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&bytes[..]), &mut json)
-        .expect("gunzip");
-    let mut save: serde_json::Value = serde_json::from_slice(&json).expect("json");
-    let actors = &mut save["state"]["actors"];
+    let mut state = serde_json::to_value(world.state()).expect("json");
+    let actors = &mut state["actors"];
     let player = world.player_id().0.to_string();
     actors[player.as_str()]["pos"] = serde_json::to_value(at).expect("a position");
     actors[id.0.to_string().as_str()]["effects"] = serde_json::to_value(effects).expect("effects");
-    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-    std::io::Write::write_all(&mut gz, &serde_json::to_vec(&save).expect("json")).expect("gzip");
-    let bytes = gz.finish().expect("gzip");
-    let world = ascmearc_core::save::decode(&bytes, world.content().clone()).expect("restored");
+    let state = serde_json::from_value(state).expect("a state");
+    let world = ascmearc_core::World::from_state(world.content().clone(), state).expect("restored");
     Tracked::new(crate::game::Game::from_world(world, "pip-1".into()))
 }
 

@@ -68,7 +68,7 @@ fn kobolds_killed(w: &World) -> u32 {
 }
 
 fn score(w: &World) -> i32 {
-    w.state.player().alignment.map_or(0, |s| s.value())
+    w.state.player().rare().alignment.map_or(0, |s| s.value())
 }
 
 #[test]

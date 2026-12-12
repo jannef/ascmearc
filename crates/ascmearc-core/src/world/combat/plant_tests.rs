@@ -64,7 +64,7 @@ fn protection(w: &World) -> i32 {
 }
 
 fn turns(w: &World) -> Option<u32> {
-    w.state.player().planted.map(|p| p.turns)
+    w.state.player().rare().planted.map(|p| p.turns)
 }
 
 #[test]
@@ -96,7 +96,11 @@ fn the_protection_of_turns_in_place_has_no_cap() {
     bear(&mut w, eorthfaest());
     let base = protection(&w);
     run(&mut w, "wait");
-    w.player_mut().planted.as_mut().expect("planted").turns = 62;
+    w.player_mut()
+        .rare_held_mut()
+        .and_then(|r| r.planted.as_mut())
+        .expect("planted")
+        .turns = 62;
     run(&mut w, "wait");
     assert_eq!(protection(&w), base + 63);
 }

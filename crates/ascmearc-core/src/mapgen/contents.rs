@@ -199,9 +199,14 @@ fn fill_floor(
         (pal, plan),
         &stamped,
     );
-    treasury::fill(template, content, (seed, visit, taken), (pal, plan));
+    treasury::fill(
+        template,
+        content,
+        (seed, visit, taken),
+        (pal, plan, &stamped),
+    );
     if let Some(hollows) = &mut hollows {
         let fill = (visit, &mut *taken);
-        hidden_cave::fill_treasure(template, content, hollows, fill, (pal, plan));
+        hidden_cave::fill_treasure(template, content, hollows, fill, (pal, plan, &stamped));
     }
 }

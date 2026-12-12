@@ -127,7 +127,7 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions
 (`summon:`, `wish:`, `xp:`, `levelup:auto`), and, for what no action sets (a Stealth score, worn
-magic gear, a creature's faction), the actors edited in the save's JSON and loaded back with
+magic gear, a creature's faction), the actors edited in the state's JSON and loaded back with
 `World::from_state`. Nothing in the game is reshaped for it.
 
 ## Adding a probe

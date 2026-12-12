@@ -45,7 +45,8 @@ impl World {
         let burden = self.load_of(killer).burden();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(at).to_vec();
-        let Some(i) = (pile.iter()).position(|s| s.object == corpse && s.died == Some(now)) else {
+        let Some(i) = (pile.iter()).position(|s| s.object == corpse && s.died() == Some(now))
+        else {
             return;
         };
         let food = pile[i].single();

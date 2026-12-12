@@ -548,7 +548,7 @@ fn a_talent_makes_a_quest_pay_more_gold() {
     );
     let content = Content::load(&files).expect("test content is valid");
     let mut w = World::new(Arc::new(content), "yard", None).expect("world");
-    w.player_mut().talents.take("patron", None);
+    w.player_mut().rare_mut().talents.take("patron", None);
     take(&mut w, Dir::W, "pups");
     kill(&mut w, "pup", 2);
     let xp = w.player_xp();
@@ -939,16 +939,6 @@ fn a_save_naming_a_quest_the_content_lacks_is_refused() {
         World::from_state(w.content().clone(), state),
         Err(WorldError::InconsistentState(_))
     ));
-}
-
-#[test]
-fn a_run_without_quests_keeps_its_state_as_before() {
-    // Nothing quest-related is saved (or hashed) until the player hears of a quest or kills
-    // something a kill quest asks for.
-    let mut w = world_on(YARD);
-    run(&mut w, "move:S pickup wait");
-    let json = serde_json::to_string(w.state()).expect("json");
-    assert!(!json.contains("quests"), "{json}");
 }
 
 #[test]

@@ -55,7 +55,7 @@ fn world(gifts: &[&str]) -> World {
     me.equipment = equipment::Equipment::default();
     for gift in gifts {
         w.apply(&Action::Profane((*gift).into()));
-        assert!(w.state.player().talents.has(gift), "{gift} held");
+        assert!(w.state.player().rare().talents.has(gift), "{gift} held");
     }
     w
 }

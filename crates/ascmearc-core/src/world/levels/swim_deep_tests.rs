@@ -318,7 +318,7 @@ fn wading_prices_apply_to_deep_water() {
     assert_eq!(price_of(&w), 8400, "Swim spares part of it");
     for talent in ["strong_swimmer", "undertow", "swimmer"] {
         let mut w = swimmer(1);
-        w.player_mut().talents.take(talent, None);
+        w.player_mut().rare_mut().talents.take(talent, None);
         assert_eq!(price_of(&w), 6000, "{talent}");
     }
 }

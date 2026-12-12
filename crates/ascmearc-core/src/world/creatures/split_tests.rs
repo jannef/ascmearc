@@ -100,7 +100,10 @@ fn a_blade_cuts_it_in_two_down_to_twice_least_and_nothing_else_does() {
     let old = &w.state.actors[&heap];
     let new = heaps.iter().find(|a| a.id != heap).expect("the new half");
     assert_eq!((old.hp, new.hp), (21, 20));
-    assert_eq!((old.split_from, new.split_from), (None, Some(Split::Half)));
+    assert_eq!(
+        (old.rare().split_from, new.rare().split_from),
+        (None, Some(Split::Half))
+    );
     assert!(new.pos.chebyshev(old.pos) == 1, "beside it");
     assert_eq!(new.faction(w.content()), old.faction(w.content()));
     assert!(
@@ -214,7 +217,7 @@ fn worms_crawl_out_of_a_dead_wormhost_on_its_side_paying_a_tenth() {
     assert!((2..=8).contains(&worms.len()), "{} worms", worms.len());
     for worm in &worms {
         assert_eq!(worm.faction(w.content()), undead, "of the wormhost's side");
-        assert_eq!(worm.split_from, Some(Split::Corpse));
+        assert_eq!(worm.rare().split_from, Some(Split::Corpse));
         assert!(worm.pos.chebyshev(at) <= 1, "within its spread");
     }
     let worm = worms[0].id;
@@ -310,7 +313,7 @@ fn every_worm_the_wormlord_sheds_is_its_own() {
     let mut w = world_with("wormlord", "long_sword");
     let lord = first(&w, "wormlord");
     summon_to_the_cap(&mut w, lord);
-    assert!((of_kind(&w, "grave_worm").iter()).all(|a| a.summoner == Some(lord)));
+    assert!((of_kind(&w, "grave_worm").iter()).all(|a| a.rare().summoner == Some(lord)));
 }
 
 #[test]
@@ -319,7 +322,7 @@ fn a_breeder_breeds_one_of_its_own_kind() {
     let first = first(&w, "zz_breeder");
     w.creature_summons(first, &mut Vec::new());
     let bred: Vec<_> = (of_kind(&w, "zz_breeder").into_iter())
-        .filter(|a| a.summoner == Some(first))
+        .filter(|a| a.rare().summoner == Some(first))
         .collect();
     assert_eq!(bred.len(), 1);
 }
@@ -484,7 +487,7 @@ fn halves_and_crawlers_survive_a_save() {
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
-    assert!((loaded.state.actors.values()).any(|a| a.split_from == Some(Split::Half)));
+    assert!((loaded.state.actors.values()).any(|a| a.rare().split_from == Some(Split::Half)));
 }
 
 #[test]

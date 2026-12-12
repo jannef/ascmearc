@@ -106,7 +106,11 @@ fn sung_to_an_empty_room_it_spends_its_mana_and_its_time() {
     // The time of a song (Inspire's).
     chatted.player_mut().mana = 20;
     let inspiration = w.content().resource_id("inspiration").expect("inspiration");
-    chatted.player_mut().resources.set(inspiration, 3);
+    chatted
+        .player_mut()
+        .rare_mut()
+        .resources
+        .set(inspiration, 3);
     run(&mut chatted, "sing:inspire");
     assert_eq!(w.state.time, chatted.state.time, "a song's time");
 }
@@ -214,6 +218,7 @@ fn the_peaceful_hear_it_and_draw_nothing() {
         .actors
         .get_mut(&friend)
         .expect("there")
+        .rare_mut()
         .faction_override = Some(peaceful);
     assert_ne!(w.stance(w.state.player, friend), Stance::Hostile);
     w.perceive(&mut Vec::new());

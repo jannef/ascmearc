@@ -47,7 +47,7 @@ fn world(seed: u64) -> World {
         w.player_mut().spells.insert(spell, 1);
     }
     // No familiar in the way.
-    w.state.actors.retain(|_, a| a.ally.is_none());
+    w.state.actors.retain(|_, a| a.rare().ally.is_none());
     w
 }
 

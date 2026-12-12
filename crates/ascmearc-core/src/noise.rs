@@ -409,7 +409,7 @@ pub fn noise(
     let plain = plain_noise(content, level, actor, burden, act)?;
     if let Act::Attack(_) = act {
         // The thief's Silent tread: quieter attacks.
-        if actor.talents.is_empty() {
+        if actor.rare().talents.is_empty() {
             return Some(plain);
         }
         let percent = actor.talent_mods(content).stealth.attack_noise_percent;
@@ -468,7 +468,7 @@ pub fn plain_noise(
             let footsteps = u32::from(content.creature(actor.creature).footsteps);
             // Its talents may sound the terrain as another (Cold-blooded's quiet wading).
             let sounds_as = |t: TerrainId| {
-                if actor.talents.is_empty() {
+                if actor.rare().talents.is_empty() {
                     return t;
                 }
                 (actor.talent_mods(content).movement.sounds_as.iter())

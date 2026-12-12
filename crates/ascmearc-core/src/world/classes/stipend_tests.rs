@@ -52,7 +52,7 @@ fn servant(world: &World) -> Option<&Actor> {
     let content = world.content();
     (world.state.actors.values()).find(|a| {
         content
-            .dialogue_of(a.creature, a.npc.as_deref())
+            .dialogue_of(a.creature, a.rare().npc.as_deref())
             .is_some_and(|d| content.dialogue(d).stipend.is_some())
     })
 }
@@ -71,9 +71,9 @@ fn gold(world: &World) -> u32 {
 #[test]
 fn an_aristocrat_has_the_stipend_from_level_one_and_no_one_else() {
     let w = run("human,male,aristocrat", &[]);
-    assert!(w.state.player().talents.has("stipend"));
+    assert!(w.state.player().rare().talents.has("stipend"));
     let w = run("human,male,warrior", &[]);
-    assert!(!w.state.player().talents.has("stipend"));
+    assert!(!w.state.player().rare().talents.has("stipend"));
     assert!(servant(&w).is_none(), "no servant in a warrior's run");
 }
 
@@ -93,7 +93,7 @@ fn the_servant_is_named_by_gender_and_speaks_by_race() {
         let w = run(character, &[]);
         let s = servant(&w).unwrap_or_else(|| panic!("{character}: a servant"));
         assert_eq!(w.content().creature(s.creature).id, creature, "{character}");
-        assert_eq!(s.npc.as_deref(), Some(npc), "{character}");
+        assert_eq!(s.rare().npc.as_deref(), Some(npc), "{character}");
         assert_eq!(s.pos, Pos::new(40, 27));
         assert_eq!(w.called(s), format!("your {creature}"));
     }

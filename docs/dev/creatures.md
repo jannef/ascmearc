@@ -403,8 +403,7 @@ its branch's at the depth; `None`: danger 0). The rules are `world/creatures/spa
 `spawn/<level id>`, `Rng::spawn`, and `walkable`, the place's walkable cells the cap is counted
 by: counted once when the level is made, `Spawner::count`, and kept as terrain changes by
 `LevelState::put_terrain`, never scanned at an attempt; a burial's cells leave it as it was, as
-the state hash sees the level unburied; made with a level that has a danger rule, else absent so other
-levels hash as before), `spawn_tick` (one call at the end of `run_turn`: every attempt due on the
+the state hash sees the level unburied; made with a level that has a danger rule, else absent), `spawn_tick` (one call at the end of `run_turn`: every attempt due on the
 current level), `arrive_spawner` (one line in `travel`: frozen floors), `attempt` (the cap by `World::stance` against the record's count, the chance, the draw, the
 cell out of a freshly computed `Perception`'s sight and `[spawn] away` cells off (`data/rules/tuning.toml`), the route by
 `mapgen::out_and_back`, then `travel::make_creature`, the one way a creature is made from a
@@ -511,7 +510,7 @@ Splitting and dying into (docs/design/monster-dread.md §5.5, #1129): `CreatureD
 line in `fight.rs::resolve` after a blow that left the target alive; `World::dies_into`, one
 line in `fight.rs::dies` before `creature_dies` (its line is said after the death's break
 lines); `World::offspring_share` in `dies` for the credit; `Actor::split_from` (`Split::Half`,
-`Split::Corpse`; saved, left out while `None`). Look mode's ", writhing" is the UI's
+`Split::Corpse`; saved). Look mode's ", writhing" is the UI's
 (`ui/look.rs`). Tests: `world/creatures/split_tests.rs`, `ui::look::tests::what_lives_in_a_wormhost_shows_writhing`.
 Where the rosters are met (#531): the showcase's Depths has a danger (its depth) but draws nobody (its patrol of rats, bats,
 and kobolds only; there is no general candidate pool). In the Ascmearc a type of level 17 or less
@@ -535,7 +534,27 @@ through `index`, in id order, and the save is a map by id, the bytes a `BTreeMap
 `home` are interned ids (`ident.rs`'s `Ident`: one pointer to the text's one copy, ordered,
 printed, and saved as the text), and its `key` is `ActorKey` (`world/turn/actor_key.rs`): the
 player's, or the parts of a made key (level, cell, second, counter), printed and saved as the
-key's text, so draw labels, saves, and hashes hold the bytes a `String` gave. Reading is `get` and the walks; `insert`, `remove`, `retain`, `set_level` (the one way
+key's text, so draw labels, saves, and hashes hold the bytes a `String` gave. The 28 fields almost
+every actor leaves empty (a form, allies, factions and alignments set by a level, diseases and stat
+damage, resources, talents and boons, talk, the uniques' counters, ...) sit in one `Rare` block
+behind `Actor::rare` (`world/turn/actor_rare.rs`, #3271): `None` while all are empty, so a creature
+is 416 bytes, not 992 (computed: 360 for the rest, and the 56-byte `Mind`), and 376 with the bulk fields below packed. The mind (where it last
+saw a foe, a noise, its post) stays inline: a fight reads and writes it for every creature in it
+each turn, and behind the pointer it cost the delf benchmark about 1.5 % a turn (measured on Linux, #3341).
+`frozen_at` stays inline too: nearly every creature of a stored square holds one. The bulk fields
+are packed (#3354), each saving as before: a `GameTime` keeps one second unused, so an
+`Option<GameTime>` is 8 bytes; a patrol route (`world/turn/patrol.rs`) of up to 21 steps is three
+bits a step in one word beside its length and next step (16 bytes, no allocation; longer routes
+from level data are boxed); `Equipment` is one boxed list of slots and positions (empty, no
+allocation, for a creature that wears nothing); and an `ActorKey` keeps the second and the
+counter in one word (24 bytes). `rare()` reads
+them (the empty block when there is none); `rare_mut()` writes them, making the block on the first
+write and dropping it when a write leaves every field empty, so no actor holds an empty block (a
+debug assertion after every action checks it); `rare_held_mut()` changes a field already set in
+place. A hot write that may write an empty value checks first, so it makes no block (a step's
+gathering, Plant's count, a spent shield). Saves are unchanged: `world/turn/actor_save.rs` writes
+every field in the order the fields had inline, so a save and a state hash hold the same bytes.
+Reading is `get` and the walks; `insert`, `remove`, `retain`, `set_level` (the one way
 an actor's level changes: `travel`, `cross_to`), `set_pos` (the one way an actor moves: every
 step, swap, teleport, and arrival), `set_ally`, and `set_npc` keep the index; `get_mut` and
 `values_mut` must not change `level`, `pos`, `ally`, or `npc` (a debug assertion after every

@@ -162,7 +162,7 @@ fn a_creature_healer_never_heals_an_undead() {
     let friend = put(&mut w, "kobold", (9, 0), 30);
     for id in [shaman, friend] {
         let a = w.state.actors.get_mut(&id).expect("there");
-        a.faction_override = None;
+        a.rare_mut().faction_override = None;
         a.mana = 20;
     }
     w.state.actors.get_mut(&friend).expect("there").hp = 1;

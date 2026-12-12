@@ -89,7 +89,7 @@ fn loudness_onto(w: &World, at: Pos) -> u16 {
 
 #[test]
 fn lizardfolk_are_cold_blooded_and_humans_are_not() {
-    let held = |w: &World| (w.state.player().talents.iter()).any(|t| t.id == "cold_blooded");
+    let held = |w: &World| (w.state.player().rare().talents.iter()).any(|t| t.id == "cold_blooded");
     assert!(held(&lizard()));
     assert!(!held(&human()));
 }

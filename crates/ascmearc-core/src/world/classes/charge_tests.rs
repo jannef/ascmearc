@@ -82,7 +82,7 @@ fn world_with(map: &str, more: &str) -> World {
             actor.energy = -1_000_000_000;
         }
     }
-    w.player_mut().talents.take("charge", None);
+    w.player_mut().rare_mut().talents.take("charge", None);
     let stamina = w.content().resource_id(STAMINA).expect("stamina");
     w.grant_resource(player, stamina);
     set_stamina(&mut w, 40);
@@ -91,12 +91,21 @@ fn world_with(map: &str, more: &str) -> World {
 
 fn set_stamina(w: &mut World, value: u16) {
     let id = w.content().resource_id(STAMINA).expect("stamina");
-    (w.player_mut().resources.get_mut(id).expect("the pool")).value = value;
+    (w.player_mut()
+        .rare_held_mut()
+        .and_then(|r| r.resources.get_mut(id))
+        .expect("the pool"))
+    .value = value;
 }
 
 fn stamina(w: &World) -> u16 {
     let id = w.content().resource_id(STAMINA).expect("stamina");
-    w.state.player().resources.get(id).map_or(0, |p| p.value)
+    w.state
+        .player()
+        .rare()
+        .resources
+        .get(id)
+        .map_or(0, |p| p.value)
 }
 
 fn at(w: &World, x: i32, y: i32) -> ActorId {
@@ -222,8 +231,8 @@ fn a_charge_provokes_no_free_blows() {
     let behind = at(&w, 1, 1);
     let passed = at(&w, 4, 3);
     for id in [behind, passed] {
-        (w.state.actors.get_mut(&id).unwrap().free_blows).opportunist = true;
-        (w.state.actors.get_mut(&id).unwrap().free_blows).gatekeeper = true;
+        (w.state.actors.get_mut(&id).unwrap().rare_mut().free_blows).opportunist = true;
+        (w.state.actors.get_mut(&id).unwrap().rare_mut().free_blows).gatekeeper = true;
     }
     let outcome = use_(&mut w, "use:charge:8,2");
     assert!(outcome.took_turn, "{:#?}", said(&w));
@@ -233,7 +242,13 @@ fn a_charge_provokes_no_free_blows() {
     // A plain step away from the same opportunist is struck at.
     let mut w = world(map);
     let behind = at(&w, 1, 1);
-    (w.state.actors.get_mut(&behind).unwrap().free_blows).opportunist = true;
+    (w.state
+        .actors
+        .get_mut(&behind)
+        .unwrap()
+        .rare_mut()
+        .free_blows)
+        .opportunist = true;
     let outcome = w.apply(&Action::Move(Dir::SE));
     assert_eq!(blows_by(&outcome, behind), 1, "{:#?}", said(&w));
 }
@@ -243,8 +258,11 @@ fn a_warrior_holds_stamina_from_level_1_and_charge_is_in_their_menu() {
     let w = super::class_active_tests::world("warrior");
     let content = w.content().clone();
     let id = content.resource_id(STAMINA).expect("stamina");
-    assert!(w.state.player().resources.get(id).is_some(), "the pool");
-    assert!(w.state.player().talents.holds("charge", None));
+    assert!(
+        w.state.player().rare().resources.get(id).is_some(),
+        "the pool"
+    );
+    assert!(w.state.player().rare().talents.holds("charge", None));
     let ability = crate::ability::Ability::Class(crate::content::ClassActive::Charge);
     assert!(ability.had_by(w.state.player(), &content));
     assert_eq!(ability.aim(&content), crate::ability::Aim::Cell);
@@ -265,7 +283,10 @@ const WHIRL: &str = "##########\n#..p.p...#\n#@......p#\n#...f.p..#\n##########\
 fn whirling_charge_strikes_each_hostile_beside_the_way_once_and_the_target_once() {
     let mut w = world(WHIRL);
     let player = w.player_id();
-    w.player_mut().talents.take("whirling_charge", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("whirling_charge", None);
     let passed = [at(&w, 3, 1), at(&w, 5, 1), at(&w, 6, 3)];
     let (friend, target) = (at(&w, 4, 3), at(&w, 8, 2));
     let outcome = use_(&mut w, "use:charge:8,2");
@@ -302,7 +323,10 @@ fn whirling_charge_strikes_each_hostile_beside_the_way_once_and_the_target_once(
 #[test]
 fn a_foe_felled_on_the_way_does_not_stop_the_charge() {
     let mut w = world("##########\n#..p.....#\n#@......p#\n#........#\n##########\n");
-    w.player_mut().talents.take("whirling_charge", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("whirling_charge", None);
     let passed = at(&w, 3, 1);
     w.state.actors.get_mut(&passed).expect("the post").hp = 1;
     let outcome = use_(&mut w, "use:charge:8,2");
@@ -317,7 +341,10 @@ fn rhythm_twins(hp: i32) -> [(World, Outcome); 2] {
     [false, true].map(|rhythm| {
         let mut w = world("######\n#@p..#\n######\n");
         if rhythm {
-            w.player_mut().talents.take("battle_rhythm", None);
+            w.player_mut()
+                .rare_mut()
+                .talents
+                .take("battle_rhythm", None);
         }
         set_stamina(&mut w, 0);
         let post = at(&w, 2, 1);
@@ -354,7 +381,10 @@ fn battle_rhythm_gives_a_point_a_melee_hit_and_two_a_kill() {
     // Never past the pool's maximum.
     let mut w = world("######\n#@p..#\n######\n");
     let player = w.player_id();
-    w.player_mut().talents.take("battle_rhythm", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("battle_rhythm", None);
     let id = w.content().resource_id(STAMINA).expect("stamina");
     let max = (w.state.player()).resource_max(w.content(), id, 1);
     set_stamina(&mut w, max - 1);
@@ -373,7 +403,7 @@ fn a_warrior_takes_whirling_charge_at_50() {
     use super::class_active_tests::reach;
     let mut w = super::class_active_tests::world("warrior");
     reach(&mut w, 49);
-    let holds = |w: &World, id: &str| w.state.player().talents.holds(id, None);
+    let holds = |w: &World, id: &str| w.state.player().rare().talents.holds(id, None);
     assert!(!holds(&w, "whirling_charge"));
     reach(&mut w, 50);
     assert!(holds(&w, "whirling_charge"));
@@ -565,7 +595,7 @@ fn whirling_charge_is_offered_only_to_a_holder_of_charge() {
         may(&w, "whirling_charge"),
         Err(crate::talent::Refusal::Unmet(_))
     ));
-    w.player_mut().talents.take("charge", None);
+    w.player_mut().rare_mut().talents.take("charge", None);
     assert_eq!(may(&w, "whirling_charge"), Ok(()));
 }
 
@@ -577,10 +607,10 @@ fn a_warrior_still_holds_charge_at_level_1() {
     let short: Vec<_> = (stat_needs(&w, "charge").into_iter())
         .map(|(stat, score)| (stat, score - 1))
         .collect();
-    w.player_mut().talents.forget("charge");
+    w.player_mut().rare_mut().talents.forget("charge");
     set_scores(&mut w, &short);
     let content = w.content().clone();
     let character = w.state.character.clone();
     super::class::grant(&content, (character.as_ref(), "human"), w.player_mut(), 1);
-    assert!(w.state.player().talents.holds("charge", None));
+    assert!(w.state.player().rare().talents.holds("charge", None));
 }

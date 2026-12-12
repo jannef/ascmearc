@@ -188,7 +188,7 @@ fn a_refusal_comes_first_with_no_draw_and_no_mark() {
 /// [`world`] with a scroll of restoration by `reader`, a point of Strength damaged.
 fn hurt(reader: Reader) -> World {
     let mut w = world(RESTORATION, reader, 0);
-    w.player_mut().damage.take(Stat::Strength, 1, 10);
+    w.player_mut().rare_mut().damage.take(Stat::Strength, 1, 10);
     w
 }
 
@@ -208,7 +208,7 @@ fn untrained_a_scroll_with_no_spell_is_a_check_whose_failure_mends_nothing() {
     assert!(said(&w, SWIMS));
     assert!(out[0].took_turn);
     assert_eq!(carried(&w, "scroll_of_restoration"), 1);
-    assert!(w.state.player().damage.is_damaged());
+    assert!(w.state.player().rare().damage.is_damaged());
 }
 
 #[test]

@@ -81,7 +81,7 @@ fn daggers_step_at_three_and_eight_short_blades_at_six() {
     assert_eq!(w.sneak_multiplier(player, Some(long)), 2, "long blades 10");
     assert_eq!(w.sneak_multiplier(player, None), 2, "no skill");
     // Ambusher stacks on the daggers' two: ×5.
-    w.player_mut().talents.take("ambusher", None);
+    w.player_mut().rare_mut().talents.take("ambusher", None);
     assert_eq!(
         w.sneak_multiplier(player, Some(daggers)),
         5,

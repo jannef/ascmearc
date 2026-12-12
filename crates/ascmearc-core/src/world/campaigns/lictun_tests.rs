@@ -179,7 +179,7 @@ fn nobody_but_the_sexton_and_nothing_comes() {
         .collect();
     assert_eq!(others.len(), 1, "the sexton alone");
     let dudda = others[0];
-    assert_eq!(w.state.actors[&dudda].npc.as_deref(), Some("dudda"));
+    assert_eq!(w.state.actors[&dudda].rare().npc.as_deref(), Some("dudda"));
     assert_ne!(w.stance(dudda, player), Stance::Hostile);
     assert_eq!(w.danger("lictun"), 0, "nothing comes to the yard");
     assert!(

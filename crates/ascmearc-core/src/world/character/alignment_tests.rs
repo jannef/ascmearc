@@ -260,6 +260,7 @@ fn yard(map: &str) -> World {
 fn score(w: &World) -> i32 {
     w.state
         .player()
+        .rare()
         .alignment
         .expect("the player has a score")
         .value()
@@ -267,7 +268,12 @@ fn score(w: &World) -> i32 {
 
 fn set_score(w: &mut World, value: i32) {
     let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").alignment = Some(Score::new(value));
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .rare_mut()
+        .alignment = Some(Score::new(value));
 }
 
 /// What the player's birth animal added to their starting score.
@@ -427,7 +433,7 @@ fn a_run_without_a_character_starts_neutral_and_dumps_say_the_band_only() {
     files.remove("data/alignment.toml");
     let content = Arc::new(Content::load(&files).expect("content"));
     let w = World::new(content, "yard", None).expect("world");
-    assert_eq!(w.state.player().alignment, None);
+    assert_eq!(w.state.player().rare().alignment, None);
     assert_eq!(w.perception().own_alignment(), None);
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Stats);
     assert!(!rows.iter().any(|r| r.starts_with("Alignment")), "{rows:?}");
@@ -450,7 +456,12 @@ fn killing_a_peaceful_evil_creature_is_evil_still() {
 fn killing_a_peaceful_neutral_person_is_evil() {
     let mut w = yard("#####\n#V@.#\n#####\n");
     let warlock = ActorId(1);
-    w.state.actors.get_mut(&warlock).unwrap().alignment_override = Some(Alignment::Neutral);
+    w.state
+        .actors
+        .get_mut(&warlock)
+        .unwrap()
+        .rare_mut()
+        .alignment_override = Some(Alignment::Neutral);
     kick_to_death(&mut w, Dir::W);
     assert_eq!(score(&w), -100);
 }
@@ -468,10 +479,18 @@ fn killing_a_peaceful_person_in_a_beasts_form_is_no_hunt() {
     let content = Content::load(&files).expect("test content is valid");
     let mut w = World::new(Arc::new(content), "yard", None).expect("world");
     let warlock = ActorId(1);
-    w.state.actors.get_mut(&warlock).unwrap().alignment_override = Some(Alignment::Neutral);
+    w.state
+        .actors
+        .get_mut(&warlock)
+        .unwrap()
+        .rare_mut()
+        .alignment_override = Some(Alignment::Neutral);
     let shaped = w.content().status_id("deer_shaped").expect("the form");
     w.afflict(warlock, shaped, 1, None, &mut Vec::new());
-    assert!(w.state.actors[&warlock].underneath.is_some(), "in the form");
+    assert!(
+        w.state.actors[&warlock].rare().underneath.is_some(),
+        "in the form"
+    );
     kick_to_death(&mut w, Dir::W);
     assert_eq!(score(&w), -100);
 }

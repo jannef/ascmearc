@@ -178,9 +178,9 @@ fn a_blow_at_a_dummy_trains_no_stat() {
     let mut w = town();
     at_the_post(&mut w, Rolled::Hit);
     nearly(&mut w, "unarmed", 10);
-    let marks = w.state.player().stat_marks;
+    let marks = w.state.player().rare().stat_marks;
     act(&mut w, "move:S");
-    assert_eq!(w.state.player().stat_marks, marks, "no stat trains");
+    assert_eq!(w.state.player().rare().stat_marks, marks, "no stat trains");
 }
 
 #[test]

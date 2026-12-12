@@ -27,7 +27,7 @@ giver who scorns them still offers it, #692); `complete` makes the quest's
 `alignment` shift, `docs/dev/alignment.md`); `Quests` in
 `WorldState` (records by quest id: stage, completed, counted, reached, roll; the kill tally by
 level and creature id, for every type, and `slain`, the unique types that
-died), each left out of the JSON while empty so runs without quests hash as before. Hooks:
+died). Hooks:
 `fight.rs::creature_dies` (every creature death, at any hand) adds a dying unique type to
 `Quests::slain`, and a kill goal on a unique type (a named monster; `count` 1, checked at load)
 is met by `slain` alone, whenever and however it died (the guild design §8.4: no softlock);

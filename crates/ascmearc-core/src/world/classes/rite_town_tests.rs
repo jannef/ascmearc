@@ -21,9 +21,9 @@ fn town() -> World {
     let dark = w.content.faiths().id("dark").expect("the Dark");
     w.state.progress.piety.insert(dark, Piety::new(0));
     let me = w.player_mut();
-    me.faith = Some(dark);
-    me.alignment = Some(Score::new(-1));
-    me.talents.take("defile", None);
+    me.rare_mut().faith = Some(dark);
+    me.rare_mut().alignment = Some(Score::new(-1));
+    me.rare_mut().talents.take("defile", None);
     me.mana_base = 200;
     me.mana = 200;
     me.hp_base = 5000;

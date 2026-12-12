@@ -76,7 +76,7 @@ the webs around it (`spin.rs::webbed_around`, by `Blaze::from`).
 
 ## State, determinism, tests
 
-`LevelState::webs` (`BTreeMap<Pos, Web>`, saved and hashed, left out while empty) holds only
+`LevelState::webs` (`BTreeMap<Pos, Web>`, saved and hashed) holds only
 laid webs, burning or not; everything else is terrain and the fire's state. Draws: one check per
 catch, keyed as above. Tests: `world/levels/web_tests.rs`;
 `world/health/flask_content_tests.rs` (tar), `world/magic/spell_list_tests.rs` (the scroll),

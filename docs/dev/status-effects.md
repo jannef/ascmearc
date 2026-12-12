@@ -50,8 +50,7 @@ is its true type's (`World::dies` credits, tallies, and checks `unique` and a Pi
 `Actor::true_type`, and so do the kill's alignment and piety, `World::judge_kill`, a fiend
 familiar's tithe, and its loot, `World::loot_of`; its death throes and corpse are its body's). A creature
 in a form acts by its body's type: a sheeped caster has the sheep's empty `spells` and casts
-nothing (`world/health/sheep_tests.rs`). `Underneath` is left out of saves while `None`, and
-its stash while empty. **Bear shape** (#3034, `world/health/bear_shape_tests.rs`): the druid's
+nothing (`world/health/sheep_tests.rs`). `Underneath` is saved with its stash. **Bear shape** (#3034, `world/health/bear_shape_tests.rs`): the druid's
 level-1 spell (`talents/bear_shape.toml`, `spells/bear_shape.toml`: Transmutation, buff, self,
 degrees grown as Haste's) gives `bear_shaped` (`form = "bear"`, `eases` 60, `max` 6). A form the
 actor took itself (`Actor::shaped_by_itself`: the form status's `by` is the actor, as a buff cast

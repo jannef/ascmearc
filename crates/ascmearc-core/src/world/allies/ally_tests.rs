@@ -223,7 +223,7 @@ fn allies(w: &World) -> Vec<&Actor> {
 
 fn first_of<'w>(w: &'w World, kind: &str) -> Option<&'w Actor> {
     let id = w.content().creature_id(kind).expect("a type");
-    (w.state.actors.values()).find(|a| a.creature == id && a.ally.is_none())
+    (w.state.actors.values()).find(|a| a.creature == id && a.rare().ally.is_none())
 }
 
 /// Whether `outs` hold an attack of `attacker` at `target`.
@@ -255,7 +255,7 @@ fn the_dev_action_makes_followers_on_the_players_side() {
     let player = w.state.player;
     let me = w.state.player().pos;
     for a in &pack {
-        let ally = a.ally.as_ref().expect("an ally");
+        let ally = a.rare().ally.as_ref().expect("an ally");
         assert_eq!(ally.master, player);
         assert_eq!(ally.order, Order::Follow);
         assert_eq!(ally.source, AllySource::Summoned { spell: None });
@@ -472,7 +472,10 @@ fn orders_take_no_time_make_a_voice_and_are_refused_without_allies() {
     assert_eq!(last_said(&w), "Your wolves hold.");
     let me = w.state.player().pos;
     for a in allies(&w) {
-        assert_eq!(a.ally.as_ref().unwrap().order, Order::Stay { at: a.pos });
+        assert_eq!(
+            a.rare().ally.as_ref().unwrap().order,
+            Order::Stay { at: a.pos }
+        );
     }
     let heard = &w.state.actors[&kobold].heard;
     assert!(
@@ -485,7 +488,7 @@ fn orders_take_no_time_make_a_voice_and_are_refused_without_allies() {
     assert_eq!(last_said(&w), "You set your wolves on that spot.");
     for a in allies(&w) {
         assert_eq!(
-            a.ally.as_ref().unwrap().order,
+            a.rare().ally.as_ref().unwrap().order,
             Order::Hunt {
                 at: Pos::new(10, 3)
             }
@@ -496,7 +499,7 @@ fn orders_take_no_time_make_a_voice_and_are_refused_without_allies() {
     assert!(
         allies(&w)
             .iter()
-            .all(|a| a.ally.as_ref().unwrap().order == Order::Follow)
+            .all(|a| a.rare().ally.as_ref().unwrap().order == Order::Follow)
     );
     // Set on wants a place the player sees.
     run(&mut w, "order:hunt:-5,-5");
@@ -524,7 +527,7 @@ fn a_set_on_ally_arrived_heels_and_looks_back() {
     let w = set_on_the_far_corner();
     let wolf = allies(&w)[0];
     assert_eq!(
-        wolf.ally.as_ref().unwrap().order,
+        wolf.rare().ally.as_ref().unwrap().order,
         Order::Follow,
         "arrived, it heels"
     );
@@ -571,7 +574,7 @@ fn gone_down_with_one() -> (World, ActorId) {
     let mut w = world();
     run(&mut w, "ally:wolf order:stay ally:wolf goto:18,4");
     let held = (allies(&w).iter())
-        .find(|a| matches!(a.ally.as_ref().unwrap().order, Order::Stay { .. }))
+        .find(|a| matches!(a.rare().ally.as_ref().unwrap().order, Order::Stay { .. }))
         .map(|a| a.id)
         .expect("the holder");
     let follower = (allies(&w).iter())
@@ -594,7 +597,7 @@ fn an_ally_beside_the_player_comes_along() {
     assert_eq!(came.len(), 1);
     let me = w.state.player().pos;
     assert!(came[0].pos.chebyshev(me) <= 1, "placed beside the arrival");
-    assert_eq!(came[0].ally.as_ref().unwrap().order, Order::Follow);
+    assert_eq!(came[0].rare().ally.as_ref().unwrap().order, Order::Follow);
     assert!(said(&w).iter().any(|m| m == "Your wolf comes with you."));
 }
 
@@ -623,7 +626,13 @@ fn back_up_the_follower_comes_again_and_the_holder_is_where_it_was() {
 fn a_summons_time_is_set_by_the_clock() {
     let mut w = world();
     run(&mut w, "ally:wolf:1:1m");
-    let until = allies(&w)[0].ally.as_ref().unwrap().until.expect("timed");
+    let until = allies(&w)[0]
+        .rare()
+        .ally
+        .as_ref()
+        .unwrap()
+        .until
+        .expect("timed");
     assert_eq!(until, w.time() + Duration::minutes(1));
 }
 
@@ -671,7 +680,7 @@ fn an_ally_survives_a_save_as_it_was() {
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
     for (a, b) in allies(&w).into_iter().zip(allies(&loaded)) {
-        assert_eq!(a.ally, b.ally);
+        assert_eq!(a.rare().ally, b.rare().ally);
     }
 }
 
@@ -685,7 +694,7 @@ fn beast_bond_is_read_through_the_master_with_the_shipped_talent() {
     let profile = w.state.actors[&rat].melee(&content);
     assert_eq!(w.ally_blow(rat, profile.clone()).to_hit, profile.to_hit);
     let player = w.state.player;
-    (w.state.actors.get_mut(&player).unwrap().talents).take("beast_bond", None);
+    (w.state.actors.get_mut(&player).unwrap().rare_mut().talents).take("beast_bond", None);
     assert_eq!(w.protection_of(rat).base, plain + 1);
     assert_eq!(w.ally_blow(rat, profile.clone()).to_hit, profile.to_hit + 1);
     // Nobody else's blows or hide change.

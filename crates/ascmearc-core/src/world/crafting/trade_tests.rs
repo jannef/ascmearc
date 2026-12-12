@@ -103,7 +103,7 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
             .expect("a third trade");
         let world = start("human,female,craftsperson", &[trade, with], 3).expect("starts");
         let plain = start("human,female,craftsperson", &[with, other], 3).expect("starts");
-        assert!(world.state().player().talents.has(trade), "{trade}");
+        assert!(world.state().player().rare().talents.has(trade), "{trade}");
         let (id, tools) = trade_of(trade);
         let before = skill(&plain, id).unwrap_or(0);
         let after = skill(&world, id).expect("trained");
@@ -241,7 +241,7 @@ fn a_trade_is_a_craftspersons_creation_pick_alone() {
         said,
         "You cannot take Brewster: you need to be a new character."
     );
-    assert!(!world.state().player().talents.has("brewster"));
+    assert!(!world.state().player().rare().talents.has("brewster"));
     // A third trade is an ordinary creation pick (a human has three).
     let world = start(
         "human,female,craftsperson",
@@ -249,7 +249,7 @@ fn a_trade_is_a_craftspersons_creation_pick_alone() {
         1,
     )
     .expect("three trades");
-    let talents = &world.state().player().talents;
+    let talents = &world.state().player().rare().talents;
     assert!(
         ["brewster", "wright", "spellwright"]
             .iter()

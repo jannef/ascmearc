@@ -98,10 +98,8 @@ fn a_stone_of_the_run_beside_its_gate_opens_it_there_and_then() {
 }
 
 #[test]
-fn the_strike_is_saved_and_left_out_while_there_is_none() {
+fn the_strike_is_saved() {
     let mut w = world("far_seal");
-    let plain = serde_json::to_string(&w.state).expect("saves");
-    assert!(!plain.contains("seals_struck"));
     run(&mut w, STRIKE_HERE);
     let saved = serde_json::to_string(&w.state).expect("saves");
     assert!(saved.contains("seals_struck"));

@@ -71,7 +71,11 @@ fn at(w: &World, p: Pos) -> ActorId {
 fn count(w: &World, object: &str) -> u32 {
     let id = w.content.object_id(object).expect("object");
     let me = w.state.player();
-    let melded = me.underneath.as_ref().map(|u| u.inventory.as_slice());
+    let melded = me
+        .rare()
+        .underneath
+        .as_ref()
+        .map(|u| u.inventory.as_slice());
     (me.inventory.iter().chain(melded.unwrap_or_default()))
         .filter(|s| s.object == id)
         .map(|s| s.count)
@@ -252,16 +256,16 @@ fn the_scroll_of_restoration_mends_and_restores() {
     // Damaged Dexterity, drained Strength.
     let strength = w.state.player().stats.score(Stat::Strength);
     let me = w.player_mut();
-    me.damage.take(Stat::Dexterity, 3, 10);
+    me.rare_mut().damage.take(Stat::Dexterity, 3, 10);
     let lost = me.stats.drain(Stat::Strength, 2, 3);
-    me.drained[Stat::Strength] = lost;
+    me.rare_mut().drained[Stat::Strength] = lost;
     assert!(lost > 0);
     let out = run(&mut w, &action);
     assert!(out[0].took_turn, "read: {:?}", texts(&w));
     assert_eq!(count(&w, "scroll_of_restoration"), 1, "one used up");
     let me = w.state.player();
-    assert!(!me.damage.is_damaged());
-    assert_eq!(me.drained[Stat::Strength], 0);
+    assert!(!me.rare().damage.is_damaged());
+    assert_eq!(me.rare().drained[Stat::Strength], 0);
     assert_eq!(me.stats.score(Stat::Strength), strength);
     let said = texts(&w);
     for line in [

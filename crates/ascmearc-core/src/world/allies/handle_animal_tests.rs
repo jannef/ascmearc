@@ -54,7 +54,7 @@ fn pick(w: &mut World, id: &str) {
         .get(content.talents().id(id).expect("shipped"));
     let level = w.player_level();
     let me = w.player_mut();
-    me.talents.take(id, None);
+    me.rare_mut().talents.take(id, None);
     crate::world::classes::class::hand_out(&content, me, def, level);
 }
 
@@ -87,7 +87,7 @@ fn set_skill(actor: &mut Actor, id: SkillId, value: u16) {
 
 fn stamina(w: &World) -> Option<u16> {
     let id = w.content().resource_id("stamina").expect("stamina");
-    w.state.player().resources.get(id).map(|p| p.value)
+    w.state.player().rare().resources.get(id).map(|p| p.value)
 }
 
 #[test]

@@ -229,9 +229,9 @@ fn a_kick_at_a_statue_earns_strength_marks() {
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "stone_hall", None).expect("world");
     stone_the_kobold(&mut w);
-    let marks = w.state.player().stat_marks[Stat::Strength];
+    let marks = w.state.player().rare().stat_marks[Stat::Strength];
     run(&mut w, "kick:E");
-    assert!(w.state.player().stat_marks[Stat::Strength] > marks);
+    assert!(w.state.player().rare().stat_marks[Stat::Strength] > marks);
 }
 
 /// The player stiffened three degrees reads the scroll of restoration, its writing made out

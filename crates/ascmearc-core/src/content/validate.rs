@@ -266,7 +266,8 @@ impl Content {
                 }
                 let twin = placed.get(&(campaign, hidden.id.as_str())).copied();
                 let back = twin.and_then(|l| self.levels.get(l)).and_then(|l| {
-                    (l.hidden.values()).find(|h| h.id == hidden.id && h.to.as_ref() == Some(&level))
+                    (l.hidden.values())
+                        .find(|h| h.id == hidden.id && h.to.as_deref() == Some(level.as_str()))
                 });
                 let between = hidden.to.as_deref().and_then(|to| {
                     let (branch, _) = self.branch_level(to)?;

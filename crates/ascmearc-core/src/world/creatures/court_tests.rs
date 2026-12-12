@@ -52,7 +52,7 @@ fn count(w: &World, creature: &str, court: &str) -> usize {
     let creature = w.content.creature_id(creature).expect(creature);
     (w.state.actors.values())
         .filter(|a| a.kind == ActorKind::Creature && a.creature == creature)
-        .filter(|a| a.faction_override.is_some())
+        .filter(|a| a.rare().faction_override.is_some())
         .filter(|a| w.content.factions().def(a.faction(&w.content).unwrap()).id == court)
         .count()
 }
@@ -161,14 +161,14 @@ fn look_mode_tells_the_courts_apart_and_a_struck_seelie_turns() {
     // Struck, a Seelie fey turns wrathful: hostile to the player, still at peace with its court.
     w.provoke_court(seelie);
     let wrathful = w.content.factions().id("wrathful_fey");
-    assert_eq!(w.state.actors[&seelie].faction_override, wrathful);
+    assert_eq!(w.state.actors[&seelie].rare().faction_override, wrathful);
     assert_eq!(w.stance(player, seelie), Stance::Hostile);
     let other_seelie = by_court(&w, "seelie");
     assert_eq!(w.stance(seelie, other_seelie), Stance::Neutral);
     // An Unseelie fey has nowhere to turn.
     w.provoke_court(unseelie);
     assert_eq!(
-        w.state.actors[&unseelie].faction_override,
+        w.state.actors[&unseelie].rare().faction_override,
         w.content.factions().id("unseelie")
     );
 }

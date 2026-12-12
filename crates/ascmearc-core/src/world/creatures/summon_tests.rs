@@ -174,7 +174,7 @@ fn summoned(w: &World) -> Vec<&Actor> {
 
 fn summoned_by(w: &World, by: ActorId) -> Vec<&Actor> {
     (w.state.actors.values())
-        .filter(|a| a.summoner == Some(by))
+        .filter(|a| a.rare().summoner == Some(by))
         .collect()
 }
 

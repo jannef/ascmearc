@@ -293,7 +293,7 @@ mod tests {
         let json =
             serde_json::to_string(&WeaponSkills::from_values([(short, 10)])).expect("serializes");
         assert!(
-            json.starts_with('[') && json.contains("{\"value\":10}"),
+            json.starts_with('[') && json.contains("{\"value\":10,"),
             "{json}"
         );
     }

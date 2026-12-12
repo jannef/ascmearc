@@ -54,9 +54,9 @@ pub(in crate::world) fn hold(
     level: u8,
 ) {
     for &resource in resources {
-        if actor.resources.get(resource).is_none() {
+        if actor.rare().resources.get(resource).is_none() {
             let start = actor.resource_start(content, resource, level);
-            actor.resources.set(resource, start);
+            actor.rare_mut().resources.set(resource, start);
         }
     }
 }
@@ -85,7 +85,7 @@ pub(crate) fn table_race<'a>(
     character: &'a Character,
     actor: &Actor,
 ) -> &'a str {
-    (content.races()).lineage_of(&character.spec.race, |t| actor.talents.has(t))
+    (content.races()).lineage_of(&character.spec.race, |t| actor.rare().talents.has(t))
 }
 
 /// The school skill `character`'s class trains for `actor` by its raced row
@@ -117,8 +117,8 @@ pub(in crate::world) fn grant(
     let mut given = Vec::new();
     for id in class.abilities_to(book, level, race) {
         let def = book.get(id);
-        if !actor.talents.holds(&def.id, None) && !other_raced(class, actor, &def.id) {
-            actor.talents.take(&def.id, None);
+        if !actor.rare().talents.holds(&def.id, None) && !other_raced(class, actor, &def.id) {
+            actor.rare_mut().talents.take(&def.id, None);
             hand_out(content, actor, def, level);
             given.push(id);
         }
@@ -137,7 +137,7 @@ fn other_raced(class: &ClassDef, actor: &Actor, talent: &str) -> bool {
     };
     class.races_of(talent).is_some()
         && (class.raced.iter())
-            .any(|(t, _)| t != talent && level(t) == level(talent) && actor.talents.has(t))
+            .any(|(t, _)| t != talent && level(t) == level(talent) && actor.rare().talents.has(t))
 }
 
 /// The talents the class gives at exactly level `level` that `actor`
@@ -164,7 +164,7 @@ pub(in crate::world) fn held_already(
     (class.abilities.iter())
         .filter(|(l, id)| *l == level && class.gives(id, race))
         .filter_map(|(_, id)| book.id(id))
-        .filter(|&id| actor.talents.holds(&book.get(id).id, None))
+        .filter(|&id| actor.rare().talents.holds(&book.get(id).id, None))
         .collect()
 }
 

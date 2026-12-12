@@ -166,7 +166,7 @@ fn two_sources_rage_at_two_stages() {
     files.insert("data/talents/test_stage.toml", STAGE);
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::from_state(content, w.state().clone()).expect("restores");
-    w.player_mut().talents.take("test_stage", None);
+    w.player_mut().rare_mut().talents.take("test_stage", None);
     crate::test_support::run(&mut w, "use:rage");
     assert_eq!(raging_degree(&w), 2);
 }
@@ -198,7 +198,7 @@ fn a_lent_rage_is_one_stage() {
 /// A berserker who holds Kinbane (`fury_hearted`), and its fury unbidden.
 fn kinbane() -> (World, crate::talent::RageUnbidden) {
     let mut w = world("berserker");
-    w.player_mut().talents.take("fury_hearted", None);
+    w.player_mut().rare_mut().talents.take("fury_hearted", None);
     let unbidden = (w
         .state
         .player()

@@ -69,11 +69,11 @@ impl World {
             || def.rooted
             || def.mimic.is_some()
             || (def.lurks && me.hp >= me.max_hp(content))
-            || me.npc.is_some()
+            || me.rare().npc.is_some()
             || content.is_layer_boss(me.creature)
             || (state.current().shops.iter()).any(|shop| shop.keeper == id);
         me.kind == ActorKind::Creature
-            && me.ally.is_none()
+            && me.rare().ally.is_none()
             && !still
             && !keeps_place
             && self.stance(state.player, id) == Stance::Hostile
@@ -105,7 +105,7 @@ impl World {
                     post: None,
                     ..a.mind
                 };
-                a.home.get_or_insert_with(|| Ident::new(from));
+                a.rare_mut().home.get_or_insert_with(|| Ident::new(from));
             }
             if self.perception.shows(id) {
                 seen.push(id);

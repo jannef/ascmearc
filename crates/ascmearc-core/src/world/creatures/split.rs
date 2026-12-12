@@ -69,9 +69,9 @@ impl World {
             return;
         };
         let (creature, pos, hp) = (me.creature, me.pos, me.hp);
-        let (mind, faction, summoner) = (me.mind, me.faction_override, me.summoner);
+        let (mind, faction, summoner) = (me.mind, me.rare().faction_override, me.rare().summoner);
         // An ally's half is an ally too; a kept beast is one of its kind and never two.
-        let ally = (me.ally.clone()).filter(|a| !a.source.kept());
+        let ally = (me.rare().ally.clone()).filter(|a| !a.source.kept());
         let spawn = CreatureSpawn {
             creature,
             faction,
@@ -92,8 +92,8 @@ impl World {
         if let Some(new) = self.state.actors.get_mut(&made) {
             new.hp = half;
             new.mind = mind;
-            new.summoner = summoner;
-            new.split_from = Some(Split::Half);
+            new.rare_mut().summoner = summoner;
+            new.rare_mut().split_from = Some(Split::Half);
         }
         self.state.actors.set_ally(made, ally);
         if let Some(me) = self.state.actors.get_mut(&id) {
@@ -158,7 +158,7 @@ impl World {
                 &spawn,
             );
             if let Some(actor) = self.state.actors.get_mut(&made) {
-                actor.split_from = Some(Split::Corpse);
+                actor.rare_mut().split_from = Some(Split::Corpse);
             }
             self.spawned += 1;
             if self.perception.sees_actors_at(at) {
@@ -179,7 +179,7 @@ impl World {
     /// The share of a kill of actor `id` its master earns, `percent` before what it was made
     /// of (module docs), and whether the kill counts toward a quest's.
     pub(in crate::world) fn offspring_share(&self, id: ActorId, percent: u8) -> (u8, bool) {
-        let made = self.state.actors.get(&id).and_then(|a| a.split_from);
+        let made = self.state.actors.get(&id).and_then(|a| a.rare().split_from);
         let share = match made {
             None => return (percent, true),
             Some(Split::Half) => HALF_SHARE,

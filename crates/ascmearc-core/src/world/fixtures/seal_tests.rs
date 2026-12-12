@@ -158,10 +158,8 @@ fn nothing_but_its_stone_and_its_inner_side_opens_a_gate() {
 }
 
 #[test]
-fn the_seals_are_saved_and_left_out_when_there_are_none() {
+fn the_seals_are_saved() {
     let mut w = world();
-    let plain = serde_json::to_string(w.state.current()).expect("saves");
-    assert!(!plain.contains("seals") && !plain.contains("no_teleport"));
     let (here, _) = east_gate(&mut w);
     stone(&mut w, here.step(Dir::W), "eye");
     w.state.current_mut().record.no_teleport = true;

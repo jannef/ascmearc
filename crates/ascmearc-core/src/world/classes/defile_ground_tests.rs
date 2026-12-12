@@ -79,10 +79,10 @@ fn priest_with(
         _ => 1,
     };
     let me = w.player_mut();
-    me.faith = Some(faith);
-    me.alignment = Some(Score::new(lean));
-    me.talents.take("consecrate", None);
-    me.talents.take("defile", None);
+    me.rare_mut().faith = Some(faith);
+    me.rare_mut().alignment = Some(Score::new(lean));
+    me.rare_mut().talents.take("consecrate", None);
+    me.rare_mut().talents.take("defile", None);
     me.mana_base = 60;
     me.mana = 60;
     w
@@ -163,7 +163,7 @@ fn defiling_twice_on_a_level_moves_alignment_twice() {
     run(&mut w, "use:defile");
     let shift = w.content.alignment().expect("the rules").shift.desecrate;
     let twice = Score::new(-1).shifted(shift).shifted(shift);
-    assert_eq!(w.state.player().alignment, Some(twice));
+    assert_eq!(w.state.player().rare().alignment, Some(twice));
 }
 
 #[test]
@@ -237,8 +237,8 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
     // A priestess of the Mynster, leaning good, consecrates it: the room is gone, nothing rises.
     let mynster = w.content.faiths().id("mynster").expect("the Mynster");
     w.state.progress.piety.insert(mynster, Piety::new(0));
-    w.player_mut().faith = Some(mynster);
-    w.player_mut().alignment = Some(Score::new(1));
+    w.player_mut().rare_mut().faith = Some(mynster);
+    w.player_mut().rare_mut().alignment = Some(Score::new(1));
     run(&mut w, "use:consecrate");
     assert!(said(
         &w,

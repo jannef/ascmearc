@@ -40,7 +40,7 @@ impl World {
         let provoked =
             (actor.faction(&self.content)).and_then(|f| self.content.factions().def(f).provoked);
         if let Some(faction) = provoked {
-            actor.faction_override = Some(faction);
+            actor.rare_mut().faction_override = Some(faction);
         }
     }
 }

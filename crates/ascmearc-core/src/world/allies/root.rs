@@ -21,7 +21,7 @@ impl World {
         let rooted: Vec<(ActorId, GameTime)> = (self.state.actors.of(&near))
             .filter(|a| !a.in_retinue())
             .filter_map(|a| {
-                let ally = a.ally.as_ref()?;
+                let ally = a.rare().ally.as_ref()?;
                 ally.until.filter(|&u| u <= now)?;
                 if !matches!(ally.source, AllySource::Summoned { .. }) {
                     return None;
@@ -40,7 +40,8 @@ impl World {
             })
             .collect();
         for (id, until) in rooted {
-            let ally = (self.state.actors.get_mut(&id)).and_then(|a| a.ally.as_mut());
+            let ally = (self.state.actors.get_mut(&id))
+                .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()));
             if let Some(ally) = ally {
                 ally.until = Some(until);
                 ally.rooted = true;

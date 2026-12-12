@@ -79,7 +79,7 @@ fn side(world: &World, npc: &str) -> Option<Side> {
 /// The actor of unique character `npc`, on any level, while they live.
 fn wizard_alive(world: &World, npc: &str) -> Option<ActorId> {
     (world.state.actors.values())
-        .find(|a| a.npc.as_deref() == Some(npc))
+        .find(|a| a.rare().npc.as_deref() == Some(npc))
         .map(|a| a.id)
 }
 
@@ -474,8 +474,12 @@ fn his_corpse_teaches_spellcraft_and_decipher_script() {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
     let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").satiation =
-        Some(crate::hunger::Satiation::new(1000));
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .rare_mut()
+        .satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert_eq!(
         trained(&w, "spellcraft"),

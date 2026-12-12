@@ -63,10 +63,15 @@ fn failed(text: text::UiText, error: impl std::fmt::Display) -> Msg {
     Msg::from(text).role("error", Arg::text(error.to_string()))
 }
 
-/// Why a save could not be read: a refused generator in the player's words, else the save's own.
+/// Why a save could not be read: a refused generator or a damaged save in the player's words
+/// (the decoder's own detail logged), else the save's own.
 fn reason(error: &save::SaveError) -> Arg {
     match error {
         save::SaveError::GeneratorMismatch => Msg::from(text::save::OTHER_GENERATOR).into(),
+        save::SaveError::Corrupt(why) => {
+            tracing::warn!("a damaged save: {why}");
+            Msg::from(text::save::DAMAGED).into()
+        }
         // lang: error the save's own words
         other => Arg::text(other.to_string()),
     }
@@ -594,21 +599,50 @@ mod tests {
         let s = store("generator");
         s.save_run("tamsin-1", &world()).expect("save");
         let file = dir(&s).join("saves/tamsin-1.sav");
-        let mut json = Vec::new();
+        let mut plain = Vec::new();
         let bytes = std::fs::read(&file).expect("read");
         flate2::read::GzDecoder::new(&bytes[..])
-            .read_to_end(&mut json)
+            .read_to_end(&mut plain)
             .expect("gunzip");
-        let mut envelope: serde_json::Value = serde_json::from_slice(&json).expect("json");
-        envelope["mapgen_version"] = (ascmearc_core::mapgen::MAPGEN_VERSION + 1).into();
-        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-        gz.write_all(envelope.to_string().as_bytes()).expect("gzip");
+        // The header's magic, version, and fingerprint, then the generators' version.
+        type Head = (String, String, u64, u32);
+        let ((magic, version, fingerprint, mapgen), rest): (Head, _) =
+            postcard::take_from_bytes(&plain).expect("a header");
+        let head = (magic, version, fingerprint, mapgen + 1);
+        let mut other = postcard::to_allocvec(&head).expect("a header");
+        other.extend_from_slice(rest);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(&other).expect("gzip");
         std::fs::write(&file, gz.finish().expect("gzip")).expect("write");
         let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
             panic!("expected failure");
         };
         // The reason is the language's text, never the error's English.
         let reason = Arg::from(Msg::from(text::save::OTHER_GENERATOR));
+        assert!(msg.args.values().any(|a| *a == reason), "{msg:?}");
+    }
+
+    /// A damaged save is refused in the player's words, never the decoder's English.
+    #[test]
+    fn a_damaged_save_says_so() {
+        use std::io::{Read, Write};
+        let s = store("damaged");
+        s.save_run("tamsin-1", &world()).expect("save");
+        let file = dir(&s).join("saves/tamsin-1.sav");
+        let mut plain = Vec::new();
+        let bytes = std::fs::read(&file).expect("read");
+        flate2::read::GzDecoder::new(&bytes[..])
+            .read_to_end(&mut plain)
+            .expect("gunzip");
+        // The header whole, then the state cut short.
+        plain.truncate(plain.len() / 2);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(&plain).expect("gzip");
+        std::fs::write(&file, gz.finish().expect("gzip")).expect("write");
+        let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
+            panic!("expected failure");
+        };
+        let reason = Arg::from(Msg::from(text::save::DAMAGED));
         assert!(msg.args.values().any(|a| *a == reason), "{msg:?}");
     }
 
@@ -732,17 +766,17 @@ mod tests {
         (summary.played, summary.version) = (summary.played + 60, "0.1.0".into());
         std::fs::write(&file, summary.to_text()).expect("write");
         let save = dir.join("saves/osric-1.sav");
-        let mut json = Vec::new();
+        let mut plain = Vec::new();
         let bytes = std::fs::read(&save).expect("save");
-        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&bytes[..]), &mut json)
+        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&bytes[..]), &mut plain)
             .expect("gunzip");
-        let text = String::from_utf8(json).expect("utf-8").replacen(
-            &format!("\"game_version\":\"{}\"", ascmearc_core::GAME_VERSION),
-            "\"game_version\":\"0.1.0\"",
-            1,
-        );
-        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-        std::io::Write::write_all(&mut gz, text.as_bytes()).expect("gzip");
+        // The header's magic and version, written by 0.1.0.
+        let ((magic, _), rest): ((String, String), _) =
+            postcard::take_from_bytes(&plain).expect("a header");
+        let mut other = postcard::to_allocvec(&(magic, "0.1.0")).expect("a header");
+        other.extend_from_slice(rest);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        std::io::Write::write_all(&mut gz, &other).expect("gzip");
         std::fs::write(&save, gz.finish().expect("gzip")).expect("write");
         assert_eq!(ids(&s), ["osric-1", "brakka-1"]);
         assert!(!s.characters()[0].playable());

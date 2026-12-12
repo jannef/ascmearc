@@ -506,6 +506,10 @@ impl World {
             }
             let fallen = self.fallen.len();
             let id = schedule[next].id;
+            // One put into a frozen chunk since it was scheduled acts no more (`freeze.rs`).
+            if self.frozen_out(&mut schedule, next) {
+                continue;
+            }
             self.acting = Some(id);
             let price = self.creature_turn(id, events);
             schedule[next].energy = schedule[next].energy.saturating_sub(price.max(1));
@@ -514,6 +518,9 @@ impl World {
             self.gather_turn(id);
             self.acting = None;
             self.loosen_holds(events);
+            // One that stepped into a frozen chunk froze there: it leaves the turn with the
+            // energy its step left it (§7.3).
+            self.frozen_out(&mut schedule, next);
             // Those who died are gone from the schedule (the player stays, first).
             if self.fallen.len() > fallen {
                 schedule.retain(|s| self.state.actors.contains_key(&s.id));
@@ -556,6 +563,18 @@ impl World {
         if self.state.death.is_none() {
             self.blood_turn();
         }
+    }
+
+    /// Whether the creature at `i` in the turn's schedule stands frozen, put into a frozen chunk
+    /// since the turn began (`freeze.rs`, §7.3): if so it leaves the schedule, its energy
+    /// written back as it stands there, and lives through no more of the turn.
+    fn frozen_out(&mut self, schedule: &mut Vec<Scheduled>, i: usize) -> bool {
+        let id = schedule[i].id;
+        let Some(actor) = (self.state.actors.get_mut(&id)).filter(|a| a.frozen_at.is_some()) else {
+            return false;
+        };
+        actor.energy = schedule.remove(i).energy;
+        true
     }
 
     /// How long from now no creature in the current level's focus (all of a dense level; one

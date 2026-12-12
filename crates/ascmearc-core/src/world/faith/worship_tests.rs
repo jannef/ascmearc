@@ -53,8 +53,8 @@ fn at_as(class: &str, altar: &str, faith: &str, piety: i32) -> World {
     let mut w = World::new(content, "test_chapel", None).expect("world");
     let faith = w.content.faiths().id(faith).expect("a faith");
     let me = w.player_mut();
-    me.faith = Some(faith);
-    me.alignment = Some(Score::new(0));
+    me.rare_mut().faith = Some(faith);
+    me.rare_mut().alignment = Some(Score::new(0));
     me.hp_base = 1000;
     let (max, mana) = (
         w.state.player().max_hp(&w.content),
@@ -79,7 +79,7 @@ fn own(faith: &str) -> String {
 
 /// The player's piety with their own faith now.
 fn piety(w: &World) -> i32 {
-    w.piety_score(w.state.player().faith.expect("a faith"))
+    w.piety_score(w.state.player().rare().faith.expect("a faith"))
 }
 
 /// Prays once; returns the seconds it took.
@@ -143,7 +143,7 @@ fn worship_stops_at_the_cap_and_says_so() {
     let worship = rules(&w);
     // At one below the cap: one point, never past it.
     w.state.progress.piety.clear();
-    let faith = w.state.player().faith.expect("a faith");
+    let faith = w.state.player().rare().faith.expect("a faith");
     w.state
         .progress
         .piety
@@ -169,7 +169,7 @@ fn anointed_worship_stops_at_the_cap() {
     let worship = rules(&w);
     let percent = w.state.player().talent_mods(&w.content).faith.piety_gain;
     assert!(percent > 0, "Anointed held");
-    let faith = w.state.player().faith.expect("a faith");
+    let faith = w.state.player().rare().faith.expect("a faith");
     (w.state.progress.piety).insert(faith, Piety::new(worship.cap - worship.piety));
     pray(&mut w);
     assert!(said(&w, "You worship."));
@@ -219,7 +219,7 @@ fn a_god_that_does_not_hear_you_takes_your_worship_at_its_altar() {
     pray(&mut w);
     assert_eq!(piety(&w), -15 + 2 * worship.piety);
     assert_eq!(
-        w.standing(w.state.player().faith.expect("faith")),
+        w.standing(w.state.player().rare().faith.expect("faith")),
         Standing::Heard
     );
     assert!(said(&w, "The Light hears you."), "the band's note");

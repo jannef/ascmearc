@@ -195,7 +195,7 @@ Only a run that starts with the kit (`WorldState::kit`: New run, `--character`, 
 `--talents`, a replay with `kit`) is told a story; `World::new`, `with_character`, `World::draft`
 (the Talents step), and every `--scenario`-only run, test, and golden walk are not, and draw and
 save nothing new, so their hashes hold. `Character::story: Vec<Told>` (ids) is saved and hashed
-with the character, left out while empty. The text is never saved: `retell` tells it from the content, so an
+with the character. The text is never saved: `retell` tells it from the content, so an
 edited sentence reaches a saved character; a line the content lacks is skipped by `retell` (its `set` too),
 and `World::from_state` refuses a saved state holding one (`background::unknown_line`). The effects are in the actor
 and are never applied again. Every kit run's hash changed once with B1 (the screen snapshots
@@ -238,7 +238,7 @@ epilogue: the same machinery a second time.
   (age by the clock, band, skills, talents, kept beasts) with the end's `Deeds`, and the **tags the
   opening story's lines set** (recomputed from `Character::story`) hold from the start. Told for
   any run with a character (a scenario's own too: no tags, the chapters' default words). The ids
-  are saved as `Ending::told` (left out of saves and hashes while empty), so a replay's hashes and
+  are saved as `Ending::told`, so a replay's hashes and
   `replay --verify` check them; `World::from_state` refuses a saved line the content lacks
   (`background::unknown_epilogue_line`).
 - **Retold** by `background::epilogue_lines` (and `retold_epilogue`, `retell_epilogue`): each a
@@ -269,7 +269,7 @@ epilogue: the same machinery a second time.
 
 `story` layer: the paragraphs as the story screen will tell them, a blank line between (`no
 story` without one). JSON: `story: [{chapter, line, text}]` (empty without), and
-`character.story` (`["parents/plain_folk", …]`, left out while empty). The dev `actors` layer
+`character.story` (`["parents/plain_folk", …]`). The dev `actors` layer
 adds `story parents/plain_folk birth/hard_winter …` to the player's line.
 
 ## Tests

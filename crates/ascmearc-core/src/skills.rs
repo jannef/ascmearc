@@ -1007,7 +1007,7 @@ impl RollRules {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Trained {
     pub value: u16,
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub marks: u32,
 }
 
@@ -1023,10 +1023,6 @@ impl Trained {
         self.marks -= rules.spent(self.marks);
         self.value - before
     }
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
 }
 
 /// How practised a skill of `trained` is, in [`PROGRESS_STEPS`]: its marks' step on the ladder
@@ -1428,7 +1424,10 @@ mod tests {
         skills.add(SkillId(0), 0);
         skills.mark(SkillId(2));
         let json = serde_json::to_string(&skills).expect("serializes");
-        assert_eq!(json, r#"{"0":{"value":0},"2":{"value":17,"marks":1}}"#);
+        assert_eq!(
+            json,
+            r#"{"0":{"value":0,"marks":0},"2":{"value":17,"marks":1}}"#
+        );
         let back: Skills = serde_json::from_str(&json).expect("deserializes");
         assert_eq!(back, skills);
     }

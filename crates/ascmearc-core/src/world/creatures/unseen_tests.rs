@@ -196,9 +196,12 @@ fn the_companions_nose_finds_the_unseen() {
         scent: None,
         quarry: None,
     };
-    (w.state.actors.get_mut(&hound).and_then(|a| a.ally.as_mut()))
-        .expect("an ally")
-        .source = AllySource::Companion(snel);
+    (w.state
+        .actors
+        .get_mut(&hound)
+        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut())))
+    .expect("an ally")
+    .source = AllySource::Companion(snel);
     put(&mut w, hound, Pos::new(1, 4));
     let nose = w.content().creature(w.state.actors[&hound].creature).nose;
     assert!(nose.is_some_and(|n| n >= 5), "a hound's nose");

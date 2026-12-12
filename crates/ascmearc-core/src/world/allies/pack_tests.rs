@@ -28,12 +28,12 @@ fn ranger() -> World {
 /// Gives the player talent `id`, as the table's level would.
 fn grant(w: &mut World, id: &str) {
     let me = w.player_mut();
-    let mut talents: Vec<crate::talent::Taken> = me.talents.iter().cloned().collect();
+    let mut talents: Vec<crate::talent::Taken> = me.rare().talents.iter().cloned().collect();
     talents.push(crate::talent::Taken {
         id: id.into(),
         choice: None,
     });
-    me.talents =
+    me.rare_mut().talents =
         serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
 }
 
@@ -134,7 +134,14 @@ fn a_creature_beside_only_one_of_them_is_not_flanked() {
     // The companion in the retinue stands nowhere.
     w.state.actors.get_mut(&pet).unwrap().pos = at(me, 2, 0);
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (3, 0));
-    let ally = w.state.actors.get_mut(&pet).unwrap().ally.as_mut().unwrap();
+    let ally = w
+        .state
+        .actors
+        .get_mut(&pet)
+        .unwrap()
+        .rare_held_mut()
+        .and_then(|r| r.ally.as_mut())
+        .unwrap();
     ally.retinue = true;
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (0, 0));
 }

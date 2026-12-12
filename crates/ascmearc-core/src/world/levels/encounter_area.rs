@@ -216,8 +216,7 @@ impl World {
                     if let Some(x) = self.state.actors.get_mut(&actor) {
                         x.energy = 0;
                         x.mind = Default::default();
-                        x.patrol =
-                            (!route.is_empty()).then_some(crate::world::Patrol { route, step: 0 });
+                        x.patrol = crate::world::Patrol::new(&route);
                     }
                     actor
                 }
@@ -264,7 +263,7 @@ impl World {
                 }
                 How::Fight | How::Close | How::Ambushed => {
                     x.mind.last_seen = Some(me);
-                    x.noticed.insert(crate::world::ActorKey::Player, turn);
+                    x.noticed.insert(crate::world::ActorKey::PLAYER, turn);
                 }
                 How::Hail | How::Hunt => {}
             }

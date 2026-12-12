@@ -31,7 +31,7 @@ fn partner(world: &World) -> Option<&Actor> {
     let content = world.content();
     (world.state.actors.values()).find(|a| {
         content
-            .dialogue_of(a.creature, a.npc.as_deref())
+            .dialogue_of(a.creature, a.rare().npc.as_deref())
             .is_some_and(|d| content.dialogue(d).partner.is_some())
     })
 }
@@ -312,6 +312,4 @@ fn a_run_that_never_invests_saves_no_stake() {
     let w = run("human,male,merchant");
     assert!(w.state.fund.is_empty());
     assert_eq!(w.state.fund, Fund::default());
-    let json = serde_json::to_string(&w.state).expect("saves");
-    assert!(!json.contains("\"fund\""));
 }

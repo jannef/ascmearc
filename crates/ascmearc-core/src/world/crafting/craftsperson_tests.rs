@@ -88,7 +88,7 @@ fn the_craftsperson_is_offered_and_picks_two_trades_first() {
 #[test]
 fn a_bonus_pick_takes_only_a_trade_and_the_run_records_every_pick() {
     let world = start("dwarf,female,craftsperson", &["wright", "gemcutter"], 2);
-    let talents = &world.state().player().talents;
+    let talents = &world.state().player().rare().talents;
     for t in ["wright", "gemcutter"] {
         assert!(talents.has(t), "{t}");
     }
@@ -124,14 +124,14 @@ fn a_bonus_pick_takes_only_a_trade_and_the_run_records_every_pick() {
 fn a_scenarios_own_character_takes_its_named_picks() {
     // The forge's smith, without the kit: Smith and Wright, nothing else picked.
     let world = World::new(CONTENT.clone(), "forge", None).expect("the forge");
-    let talents = &world.state().player().talents;
+    let talents = &world.state().player().rare().talents;
     assert!(talents.has("smith") && talents.has("wright"));
     assert_eq!(world.due(), None);
     let metalcraft = CONTENT.skill_id("metalcraft").expect("metalcraft");
     assert!(world.state().player().skills.value(metalcraft).is_some());
     // The quarry's dwarf: Wright and Gemcutter; Mining and Metalcraft his race's.
     let world = World::new(CONTENT.clone(), "quarry", None).expect("the quarry");
-    let talents = &world.state().player().talents;
+    let talents = &world.state().player().rare().talents;
     assert!(talents.has("wright") && talents.has("gemcutter"));
     // With the kit, the Random picks fill the rest after them.
     let world = World::start_run(CONTENT.clone(), "forge", None, None, None, true).expect("kit");

@@ -25,8 +25,8 @@ pub struct Ending {
     /// The ending row taken ([`crate::content::Content::ending`]).
     pub id: String,
     /// The epilogue told as the run ended, by ids (`crate::background::tell_epilogue`); empty
-    /// without a character or epilogue chapters, and left out of saves and hashes while empty.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// without a character or epilogue chapters.
+    #[serde(default)]
     pub told: Vec<crate::background::Told>,
 }
 

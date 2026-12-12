@@ -22,7 +22,7 @@ fn world() -> World {
     me.inventory.clear();
     me.equipment = Default::default();
     me.weapon_skills = Default::default();
-    me.talents = Default::default();
+    me.rare_mut().talents = Default::default();
     me.stats = me
         .stats
         .raised(|s| if s == Stat::Strength { 40 } else { 0 });

@@ -148,7 +148,10 @@ fn an_unnoticed_theft_takes_one_loose_stack_never_what_is_wielded() {
     assert_eq!(mine.len(), 1, "{mine:?}");
     // It noticed nothing: as peaceful as before.
     assert_eq!(w.stance(w.player_id(), kobold), Stance::Neutral);
-    assert_eq!(w.state.actors[&kobold].faction_override, Some(peaceful(&w)));
+    assert_eq!(
+        w.state.actors[&kobold].rare().faction_override,
+        Some(peaceful(&w))
+    );
 }
 
 fn peaceful(w: &World) -> crate::content::FactionId {
@@ -179,11 +182,14 @@ fn a_caught_thief_is_turned_on_and_cannot_steal_from_them_again() {
         "The kobold catches you stealing and turns on you!"
     ));
     let caught = w.content().steal().expect("stealing").caught;
-    assert_eq!(w.state.actors[&kobold].faction_override, Some(caught));
+    assert_eq!(
+        w.state.actors[&kobold].rare().faction_override,
+        Some(caught)
+    );
     assert_eq!(w.stance(w.player_id(), kobold), Stance::Hostile);
     assert!(w.state.player().inventory.is_empty(), "nothing taken");
     // Caught: a deed that costs Presence marks.
-    assert_eq!(w.state.player().stat_marks[Stat::Presence], -20);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Presence], -20);
     assert_eq!(names(&w, kobold).len(), 3);
     // Now hostile, it lets no one near its pack: refused, no time.
     let turn = w.state.turn;
@@ -197,7 +203,7 @@ fn a_caught_thief_is_turned_on_and_cannot_steal_from_them_again() {
 
 /// The player's alignment score.
 fn alignment(w: &World) -> i32 {
-    w.state.player().alignment.expect("a score").value()
+    w.state.player().rare().alignment.expect("a score").value()
 }
 
 #[test]
@@ -346,7 +352,7 @@ fn a_shopkeeper_who_catches_a_thief_is_outraged() {
     w.apply(&Action::Steal(Dir::N));
     assert!(said(&w, "Grimbold catches you stealing. \"Stop, thief!\""));
     assert_eq!(
-        w.state.player().stat_marks[Stat::Presence],
+        w.state.player().rare().stat_marks[Stat::Presence],
         -20,
         "a keeper catches you too"
     );

@@ -57,7 +57,7 @@ fn change(
     let mut w = world("elf,male,warrior");
     set(&mut w);
     let before = attack(&w);
-    w.player_mut().talents.take(way, None);
+    w.player_mut().rare_mut().talents.take(way, None);
     let after = attack(&w);
     (after.0 - before.0, after.1 - before.1)
 }
@@ -144,7 +144,7 @@ fn the_far_casting_way_gains_as_a_sniper_and_costs_a_touch_or_an_armoured_cast()
         style: table.id(id),
     };
     let mut me = w.state.player().clone();
-    me.talents.take("way_of_far_casting", None);
+    me.rare_mut().talents.take("way_of_far_casting", None);
     let gains = |id: &str| {
         let b = me.on_its_way(
             &content,

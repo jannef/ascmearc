@@ -109,7 +109,7 @@ fn heard(w: &World, line: &str) -> bool {
 
 fn eadgyth(w: &World) -> &Actor {
     (w.state.actors.values())
-        .find(|a| a.npc.as_deref() == Some("eadgyth"))
+        .find(|a| a.rare().npc.as_deref() == Some("eadgyth"))
         .expect("Eadgyth")
 }
 
@@ -137,7 +137,7 @@ fn chatted_with_while_the_quest_is_active_she_follows_in_the_coward_stance() {
     let mut w = world();
     // Before the quest she is only someone in a cave.
     run(&mut w, "move:E*3 move:SE descend move:E*6 chat:E");
-    assert!(eadgyth(&w).ally.is_none());
+    assert!(eadgyth(&w).rare().ally.is_none());
     assert!(
         heard(&w, "Eadgyth says: \"Who's there?\""),
         "{:?}",
@@ -146,7 +146,7 @@ fn chatted_with_while_the_quest_is_active_she_follows_in_the_coward_stance() {
     let mut w = world();
     run(&mut w, FOUND);
     let e = eadgyth(&w);
-    let ally = e.ally.as_ref().expect("an ally");
+    let ally = e.rare().ally.as_ref().expect("an ally");
     assert_eq!(ally.master, w.player_id());
     assert_eq!(ally.order, Order::Follow);
     assert_eq!(e.escorting(), Some("eadgyth_home"));
@@ -183,9 +183,9 @@ fn home_together_the_quest_completes_and_she_stays() {
     assert_eq!(w.state.current_level, "hamlet");
     let e = eadgyth(&w);
     assert_eq!(e.level, "hamlet", "she came up the stairs");
-    assert!(e.ally.is_none(), "no longer following");
+    assert!(e.rare().ally.is_none(), "no longer following");
     assert_eq!(e.stance, CombatStance::Neutral);
-    assert_eq!(e.faction_override, None, "her own faction back");
+    assert_eq!(e.rare().faction_override, None, "her own faction back");
     assert_eq!(stage(&w), Some(Stage::Done));
     assert!(heard(
         &w,
@@ -227,7 +227,10 @@ fn she_is_set_on_nothing() {
     let out = w.apply(&Action::Order(Command::SetOn(at)));
     assert!(!out.took_turn);
     assert!(heard(&w, "Eadgyth will not go looking for a fight."));
-    assert_eq!(eadgyth(&w).ally.as_ref().unwrap().order, Order::Follow);
+    assert_eq!(
+        eadgyth(&w).rare().ally.as_ref().unwrap().order,
+        Order::Follow
+    );
 }
 
 #[test]

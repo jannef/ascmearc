@@ -67,7 +67,10 @@ use crate::world::{Actor, ActorId, ActorKind, World, WorldState, smelt_within};
 
 impl Actor {
     /// Whether it is invisible now: by its type, by a status of its that is `unseen`, or by a
-    /// unique it wears that makes it so (Deep Night, #2097).
+    /// unique it wears that makes it so (Deep Night, #2097). Inlined: asked for every pair of
+    /// actors a sight check weighs, thousands of times a turn on a crowded floor (#3271: out of
+    /// line, the `delf` bench ran about 2 % more instructions).
+    #[inline]
     pub fn invisible(&self, content: &Content) -> bool {
         content.creature(self.creature).invisible == Some(Invisible::Innate)
             || self.effects.unseen(content)

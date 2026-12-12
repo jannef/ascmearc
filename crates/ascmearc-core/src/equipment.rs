@@ -9,12 +9,15 @@ use crate::action::Positions;
 use crate::content::{Content, ObjectId, SlotId};
 use crate::lang::{Arg, Msg};
 use crate::object::Stack;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::BTreeMap;
+use std::fmt;
 
-/// Which inventory stack is in each slot that holds something, by slot.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Equipment(BTreeMap<SlotId, usize>);
+/// Which inventory stack is in each slot that holds something, by slot: a list kept in slot
+/// order, boxed to its length (#3354), so an actor that wears nothing holds no allocation. It
+/// saves as the map by slot it stands for, the bytes a `BTreeMap<SlotId, usize>` writes.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Equipment(Box<[(SlotId, u16)]>);
 
 impl Equipment {
     pub fn is_empty(&self) -> bool {
@@ -23,19 +26,20 @@ impl Equipment {
 
     /// The inventory position of what is in `slot`.
     pub fn get(&self, slot: SlotId) -> Option<usize> {
-        self.0.get(&slot).copied()
+        let at = self.0.binary_search_by_key(&slot, |&(s, _)| s).ok()?;
+        Some(usize::from(self.0[at].1))
     }
 
     /// Every slot that holds something, in display order, with the inventory position there.
     pub fn iter(&self) -> impl Iterator<Item = (SlotId, usize)> + '_ {
-        self.0.iter().map(|(&s, &i)| (s, i))
+        self.0.iter().map(|&(s, i)| (s, usize::from(i)))
     }
 
     /// Each equipped inventory stack once, with the first slot it is in, in display order.
     /// Built on the fly: an entry is skipped when an earlier slot holds the same stack.
     pub fn items(&self) -> impl Iterator<Item = (SlotId, usize)> + '_ {
         (self.iter().enumerate())
-            .filter(|&(n, (_, item))| !self.0.values().take(n).any(|&i| i == item))
+            .filter(|&(n, (_, item))| !self.iter().take(n).any(|(_, i)| i == item))
             .map(|(_, entry)| entry)
     }
 
@@ -54,24 +58,34 @@ impl Equipment {
 
     /// Puts inventory stack `item` in `slots` (what [`slots_taken`] gives).
     pub(crate) fn put(&mut self, slots: &[SlotId], item: usize) {
+        let item = position(item);
+        let mut list = self.0.to_vec();
         for &slot in slots {
-            self.0.insert(slot, item);
+            match list.binary_search_by_key(&slot, |&(s, _)| s) {
+                Ok(at) => list[at].1 = item,
+                Err(at) => list.insert(at, (slot, item)),
+            }
         }
+        self.0 = list.into_boxed_slice();
     }
 
     /// Takes inventory stack `item` out of every slot it is in.
     pub(crate) fn take_off(&mut self, item: usize) {
-        self.0.retain(|_, i| *i != item);
+        if self.holds(item) {
+            self.0 = self.iter().filter(|&(_, i)| i != item).map(entry).collect();
+        }
     }
 
     /// Follows the inventory losing the stacks `removed` names: those come off, and the stacks
     /// after them move up a place.
     pub(crate) fn after_removal(&mut self, removed: &Positions) {
-        self.0.retain(|_, i| !removed.contains(*i));
-        for i in self.0.values_mut() {
-            let below = removed.iter().filter(|&r| r < *i).count();
-            *i -= below;
+        if self.is_empty() {
+            return;
         }
+        self.0 = (self.iter())
+            .filter(|&(_, i)| !removed.contains(i))
+            .map(|(s, i)| entry((s, i - removed.iter().filter(|&r| r < i).count())))
+            .collect();
     }
 
     /// Whether everything equipped is in `inventory` and in the slots it takes (a guard for
@@ -90,6 +104,45 @@ impl Equipment {
                     .find(|&&s| content.fits(stack.object, s))
                     .is_some_and(|&s| slots == slots_taken(content, stack.object, s))
         })
+    }
+}
+
+/// An inventory position as kept: no actor carries 65 536 stacks.
+fn position(item: usize) -> u16 {
+    u16::try_from(item).expect("an inventory position fits 16 bits")
+}
+
+fn entry((slot, item): (SlotId, usize)) -> (SlotId, u16) {
+    (slot, position(item))
+}
+
+/// As the map by slot it stands for (the derived `Debug` of a `BTreeMap<SlotId, usize>` inside).
+impl fmt::Debug for Equipment {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        struct Map<'a>(&'a Equipment);
+        impl fmt::Debug for Map<'_> {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.debug_map().entries(self.0.iter()).finish()
+            }
+        }
+        f.debug_tuple("Equipment").field(&Map(self)).finish()
+    }
+}
+
+/// Saved as the map by slot it stands for: the bytes a `BTreeMap<SlotId, usize>` writes.
+impl Serialize for Equipment {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_map(self.iter())
+    }
+}
+
+impl<'de> Deserialize<'de> for Equipment {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let map = BTreeMap::<SlotId, usize>::deserialize(d)?;
+        (map.into_iter())
+            .map(|(s, i)| Ok((s, u16::try_from(i).map_err(serde::de::Error::custom)?)))
+            .collect::<Result<_, D::Error>>()
+            .map(Equipment)
     }
 }
 
@@ -145,6 +198,31 @@ mod tests {
 
     fn content() -> Content {
         Content::builtin().expect("built-in content")
+    }
+
+    /// What an actor wears is one boxed list of slots and positions, empty for most creatures
+    /// (#3354): 16 bytes inline and no allocation while nothing is worn.
+    #[test]
+    fn equipment_is_one_boxed_list() {
+        assert!(std::mem::size_of::<Equipment>() <= 16);
+    }
+
+    /// What is worn saves and prints as the map by slot it stands for, and reads back.
+    #[test]
+    fn equipment_saves_as_a_map_by_slot() {
+        let mut e = Equipment::default();
+        e.put(&[SlotId(5), SlotId(1)], 3);
+        e.put(&[SlotId(2)], 0);
+        let map = BTreeMap::from([(SlotId(1), 3usize), (SlotId(2), 0), (SlotId(5), 3)]);
+        assert_eq!(e.iter().collect::<BTreeMap<_, _>>(), map);
+        let bytes = postcard::to_allocvec(&e).expect("writes");
+        assert_eq!(bytes, postcard::to_allocvec(&map).expect("writes"));
+        assert_eq!(postcard::from_bytes::<Equipment>(&bytes).expect("reads"), e);
+        let json = serde_json::to_string(&e).expect("writes");
+        assert_eq!(json, serde_json::to_string(&map).expect("writes"));
+        assert_eq!(format!("{e:?}"), format!("Equipment({map:?})"));
+        e.take_off(3);
+        assert_eq!(e.iter().collect::<Vec<_>>(), [(SlotId(2), 0)]);
     }
 
     fn slot(c: &Content, id: &str) -> SlotId {

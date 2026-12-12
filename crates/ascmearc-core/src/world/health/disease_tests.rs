@@ -241,7 +241,12 @@ fn diseased(w: &World) -> StatusId {
 }
 
 fn infection(w: &World, id: &str) -> Option<crate::disease::Infection> {
-    w.state().player().diseases.get(disease(w, id)).copied()
+    w.state()
+        .player()
+        .rare()
+        .diseases
+        .get(disease(w, id))
+        .copied()
 }
 
 fn count(world: &World, text: &str) -> usize {
@@ -515,7 +520,7 @@ fn stat_damage_mends_a_point_a_day_once_no_disease_shows() {
     rest_day(&mut w);
     rest_day(&mut w);
     assert_eq!(score(&w, Stat::Toughness), 10);
-    assert!(w.state().player().damage.is_none(), "all mended");
+    assert!(w.state().player().rare().damage.is_none(), "all mended");
     // The most hit points came back with Toughness; the hit points themselves heal as ever.
     assert_eq!(w.perception().own_hp().1, 40);
 }
@@ -722,7 +727,10 @@ fn time_cut_up_differently_ends_the_same() {
     }
     assert_eq!(rested.time(), waited.time());
     let (a, b) = (rested.state().player(), waited.state().player());
-    assert_eq!((&a.diseases, &a.damage), (&b.diseases, &b.damage));
+    assert_eq!(
+        (&a.rare().diseases, &a.rare().damage),
+        (&b.rare().diseases, &b.rare().damage)
+    );
     assert_eq!(draws(&rested), draws(&waited));
 }
 
@@ -759,7 +767,7 @@ fn diseases_and_stat_damage_replay() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(w.state().player().damage.is_damaged(), "the premise");
+    assert!(w.state().player().rare().damage.is_damaged(), "the premise");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content.clone())
@@ -776,9 +784,13 @@ fn aching() -> World {
     let player = w.player_id();
     let strength = w.state.player().stats.score(Stat::Strength);
     let actor = w.state.actors.get_mut(&player).expect("player");
-    actor.diseases.get_mut(ache).expect("caught").left = 1;
+    actor
+        .rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(ache))
+        .expect("caught")
+        .left = 1;
     assert!(
-        !actor.damage.take(Stat::Strength, 2, strength),
+        !actor.rare_mut().damage.take(Stat::Strength, 2, strength),
         "no score left at 0"
     );
     run(&mut w, "wait");
@@ -823,7 +835,7 @@ fn refused(change: impl Fn(&mut Actor, StatusId)) -> bool {
 #[test]
 fn a_save_diseased_with_no_disease_is_refused() {
     assert!(refused(|a, status| {
-        a.diseases = Default::default();
+        a.rare_mut().diseases = Default::default();
         assert!(a.effects.has(status));
     }));
 }
@@ -838,14 +850,14 @@ fn a_save_with_a_disease_showing_and_not_diseased_is_refused() {
 #[test]
 fn a_save_with_an_unknown_disease_is_refused() {
     assert!(refused(|a, _| {
-        a.diseases.catch(DiseaseId(99), DAY, None);
+        a.rare_mut().diseases.catch(DiseaseId(99), DAY, None);
     }));
 }
 
 #[test]
 fn a_save_with_damage_a_score_cannot_carry_is_refused() {
     assert!(refused(|a, _| {
-        a.damage.take(Stat::Toughness, 5, 40);
+        a.rare_mut().damage.take(Stat::Toughness, 5, 40);
         a.stats = crate::stats::Stats::new(
             crate::stats::PerStat::splat(3),
             crate::stats::PerStat::splat(3),

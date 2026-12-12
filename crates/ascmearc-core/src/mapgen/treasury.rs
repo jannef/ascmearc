@@ -290,7 +290,7 @@ pub(super) fn fill(
     template: &mut LevelTemplate,
     content: &Content,
     (seed, visit, taken): (u64, &super::Visit, &mut BTreeSet<String>),
-    (pal, plan): (Palette, &LevelPlan),
+    (pal, plan, stamped): (Palette, &LevelPlan, &Grid<bool>),
 ) {
     let rooms: Vec<(usize, crate::content::Treasury)> = (template.rooms.iter().enumerate())
         .filter(|(_, r)| content.room_effect(r.effect).cave.is_none())
@@ -305,7 +305,14 @@ pub(super) fn fill(
         let room = template.rooms[i].clone();
         let free = floor(template, &room, pal);
         let hoard = (&traps[..], visit, &mut *taken);
-        lay(template, content, &mut rng, (&room, free, treasure), hoard);
+        lay(
+            template,
+            content,
+            &mut rng,
+            (&room, free, treasure),
+            hoard,
+            stamped,
+        );
     }
 }
 
@@ -317,7 +324,7 @@ pub(super) fn fixture_traps(content: &Content, plan: &LevelPlan) -> Vec<crate::c
 }
 
 /// Lays `treasure` in `room` on the cells of `free` (the module docs' draws, from `rng`): its
-/// chests, then its purse.
+/// chests, then its purse; `stamped` marks the vaults' cells.
 pub(super) fn lay(
     template: &mut LevelTemplate,
     content: &Content,
@@ -328,6 +335,7 @@ pub(super) fn lay(
         &super::Visit,
         &mut BTreeSet<String>,
     ),
+    stamped: &Grid<bool>,
 ) {
     let shut = content.chest_terrain(ChestState::Shut);
     let level = template.item_level;
@@ -347,6 +355,7 @@ pub(super) fn lay(
         let level = super::place::Level {
             level: template,
             content,
+            stamped,
         };
         let Some(at) = super::place::blocking(&level, at, |q| fits.contains(&q)) else {
             continue;

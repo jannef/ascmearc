@@ -56,7 +56,7 @@ fn appraise_at_from(w: &mut World, above: i32) {
     let bar = w.content.tuning().merchants_eye.expect("the look's tuning");
     let value = u16::try_from(i32::from(bar.from) + above).expect("a value");
     let me = w.player_mut();
-    me.talents = crate::talent::Talents::default();
+    me.rare_mut().talents = crate::talent::Talents::default();
     let others: Vec<_> = me.skills.iter().filter(|&(s, _)| s != bar.skill).collect();
     me.skills = (others.into_iter())
         .chain([(bar.skill, crate::skills::Trained { value, marks: 0 })])

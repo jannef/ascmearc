@@ -64,7 +64,7 @@ fn a_potion_of_might_raises_strength_for_ten_minutes_and_says_so() {
     assert_eq!(score(&w, Stat::Strength), before + 2);
     let lines = said(&w);
     assert!(lines.iter().any(|m| m == "You feel stronger."), "{lines:?}");
-    assert_eq!(w.state.player().stat_marks[Stat::Strength], 15);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Strength], 15);
     pass(&mut w, 9);
     assert_eq!(severity(&w, "fortified"), Some(1), "still on");
     pass(&mut w, 2);
@@ -118,7 +118,7 @@ fn a_vision_potion_lends_its_eyes_in_the_dark() {
     run(&mut w, "eat:a");
     assert!(w.eyes().sees_uv, "and the moth's");
     assert!(w.eyes().darkvision > 0, "each part the better");
-    assert_eq!(w.state.player().stat_marks[Stat::Willpower], 30);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Willpower], 30);
     pass(&mut w, 31);
     assert_eq!(w.eyes().darkvision, 0);
     assert!(!w.eyes().sees_uv);
@@ -135,7 +135,7 @@ fn a_resistance_potion_resists_as_gear_never_immunity() {
     assert_eq!(w.resistances_of(player).get(Some(fire)), 50);
     // With a talent's ward too, it adds up as gear does, capped short of immunity.
     let mut w = world("[\"potion_of_warmth\"]");
-    w.player_mut().talents.take("kindled", None);
+    w.player_mut().rare_mut().talents.take("kindled", None);
     run(&mut w, "eat:a");
     let player = w.state.player;
     let resisted = w.resistances_of(player).get(Some(fire));
@@ -153,7 +153,7 @@ fn a_potion_of_quickness_hastes() {
         lines.iter().any(|m| m == "The world slows around you."),
         "{lines:?}"
     );
-    assert_eq!(w.state.player().stat_marks[Stat::Dexterity], 15);
+    assert_eq!(w.state.player().rare().stat_marks[Stat::Dexterity], 15);
     pass(&mut w, 2);
     assert_eq!(severity(&w, "hasted"), None);
 }
@@ -161,7 +161,10 @@ fn a_potion_of_quickness_hastes() {
 #[test]
 fn lasting_draughts_makes_boosts_and_visions_last_half_again() {
     let mut w = world("[\"potion_of_vigour\", \"potion_of_cats_eyes\", \"potion_of_frost\"]");
-    w.player_mut().talents.take("lasting_draughts", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("lasting_draughts", None);
     run(&mut w, "eat:a eat:a eat:a");
     pass(&mut w, 14);
     assert_eq!(severity(&w, "hale"), Some(1), "15 minutes, not 10");
@@ -177,7 +180,10 @@ fn lasting_draughts_makes_boosts_and_visions_last_half_again() {
 #[test]
 fn the_save_holds_a_lengthened_easing() {
     let mut w = world("[\"potion_of_vigour\"]");
-    w.player_mut().talents.take("lasting_draughts", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("lasting_draughts", None);
     run(&mut w, "eat:a");
     pass(&mut w, 12);
     let status = w.content.status_id("hale").expect("hale");
@@ -260,7 +266,7 @@ fn each_helpful_draught_lends_its_status_marks_and_wears_off() {
         let mut w = world(&format!("[\"{potion}\"]"));
         run(&mut w, "eat:a");
         assert_eq!(severity(&w, status), Some(degrees), "{potion}");
-        assert_eq!(w.state.player().stat_marks[stat], 15, "{potion}");
+        assert_eq!(w.state.player().rare().stat_marks[stat], 15, "{potion}");
         let id = w.content.status_id(status).expect("status");
         let start = w.content.status(id).start.clone().expect("a start line");
         assert!(said(&w).contains(&start), "{potion}: {:?}", said(&w));

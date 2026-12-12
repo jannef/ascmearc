@@ -85,13 +85,13 @@ fn leofric_sends_anyone_else_after_the_rats() {
 fn the_talent_not_the_class_decides_and_only_as_the_quest_is_given() {
     // A warrior who is a Beast-friend is sent after the dead rats too.
     let mut w = town("warrior");
-    w.player_mut().talents.take("beast_friend", None);
+    w.player_mut().rare_mut().talents.take("beast_friend", None);
     act(&mut w, "ask:E:quest-barrow_rats");
     assert_eq!(rats_variant(&w).as_deref(), Some("skeletal"));
     // The talent taken after the giving changes nothing.
     let mut w = town("warrior");
     act(&mut w, "ask:E:quest-barrow_rats");
-    w.player_mut().talents.take("beast_friend", None);
+    w.player_mut().rare_mut().talents.take("beast_friend", None);
     assert_eq!(rats_variant(&w).as_deref(), Some("rats"));
     let json = serde_json::to_string(&w.state).expect("serializes");
     let back: WorldState = serde_json::from_str(&json).expect("loads");

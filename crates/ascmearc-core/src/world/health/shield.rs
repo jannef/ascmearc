@@ -17,7 +17,7 @@ pub struct Shield {
 impl Actor {
     /// Its shield at moment `now`: none once its time has come, or once it is spent.
     pub fn shield_at(&self, now: GameTime) -> Option<Shield> {
-        self.shield.filter(|s| now < s.until && s.hp > 0)
+        self.rare().shield.filter(|s| now < s.until && s.hp > 0)
     }
 }
 
@@ -31,7 +31,7 @@ impl World {
         };
         let held = actor.shield_at(now).map_or(0, |s| s.hp);
         if hp > held && now < until {
-            actor.shield = Some(Shield { hp, until });
+            actor.rare_mut().shield = Some(Shield { hp, until });
         }
     }
 
@@ -43,11 +43,13 @@ impl World {
             return damage;
         };
         let Some(shield) = actor.shield_at(now) else {
-            actor.shield = None;
+            if actor.rare().shield.is_some() {
+                actor.rare_mut().shield = None;
+            }
             return damage;
         };
         let taken = shield.hp.min(damage.max(0));
-        actor.shield = Some(Shield {
+        actor.rare_mut().shield = Some(Shield {
             hp: shield.hp - taken,
             ..shield
         })

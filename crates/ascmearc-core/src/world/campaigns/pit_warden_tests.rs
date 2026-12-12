@@ -299,7 +299,7 @@ fn stance(w: &World, a: ActorId, b: ActorId) -> Stance {
 
 fn summoned_by(w: &World, by: ActorId) -> Vec<ActorId> {
     (w.state.actors.values())
-        .filter(|a| a.summoner == Some(by))
+        .filter(|a| a.rare().summoner == Some(by))
         .map(|a| a.id)
         .collect()
 }
@@ -351,7 +351,7 @@ fn the_gates_a_warden_opens_and_what_they_let_through_fight_on_its_side() {
     // None of the Pit's folk fall on the warden or its gates, nor they on them.
     let here = w.state.current_level.clone();
     let folk: Vec<ActorId> = (w.state.actors.values())
-        .filter(|a| a.level == here && a.id != player && a.summoner.is_none())
+        .filter(|a| a.level == here && a.id != player && a.rare().summoner.is_none())
         .map(|a| a.id)
         .collect();
     for &keeper in gates.iter().chain([&warden]) {

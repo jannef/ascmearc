@@ -33,7 +33,7 @@ choices count (`talent`, a `choice = "tag"` talent) and the `[[band]]` rows (`ki
 rising; `talent`, a granted talent of the `oath` tree, `data/talents/trees/190-oath.toml`, one file
 per talent, `data/talents/oath_*.toml`; `message`). `World::oath_kill`, from `fight.rs::dies`
 beside `tally_kill` (the kills that count for quests) and only for the player's own kills (no
-ally's master), adds one to **`Progress::oath_kills`** (saved and hashed, a `u32`, left out at 0)
+ally's master), adds one to **`Progress::oath_kills`** (saved and hashed, a `u32`)
 when the creature type carries any tag the player holds the oath for (`OathRules::tags`; one kill
 however many oaths it answers); at a band's exact total its talent is given by `World::bestow`
 (kept among the boons, so a restore keeps it; its `stat` and hit point hand-outs through

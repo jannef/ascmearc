@@ -972,7 +972,7 @@ fn presence_damage_prices_as_the_score_it_leaves() {
     // At 10, 4 points of Presence damage: as off-putting as a 6.
     set_presence(&mut w, 10);
     assert!(price(&w, &dagger) < off_putting, "undamaged it is cheaper");
-    assert!(!w.player_mut().damage.take(Stat::Presence, 4, 10));
+    assert!(!w.player_mut().rare_mut().damage.take(Stat::Presence, 4, 10));
     assert_eq!(price(&w, &dagger), off_putting);
 }
 

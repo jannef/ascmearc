@@ -189,7 +189,11 @@ fn the_refusals_take_no_time() {
     // In the retinue it stands on no cell of the level.
     let id = w.companion().expect("a companion");
     let actor = w.state.actors.get_mut(&id).expect("the beast");
-    actor.ally.as_mut().expect("an ally").retinue = true;
+    actor
+        .rare_held_mut()
+        .and_then(|r| r.ally.as_mut())
+        .expect("an ally")
+        .retinue = true;
     let amulet = carry(&mut w, plain("jade_amulet"));
     w.apply(&give(amulet));
     assert_eq!(collar(&w), None);
@@ -236,7 +240,11 @@ fn a_familiar_wears_a_collar_as_a_companion_does() {
     );
     // With her familiar away, the row is greyed, and the rules name it.
     let actor = w.state.actors.get_mut(&id).expect("the familiar");
-    actor.ally.as_mut().expect("an ally").retinue = true;
+    actor
+        .rare_held_mut()
+        .and_then(|r| r.ally.as_mut())
+        .expect("an ally")
+        .retinue = true;
     actor.pos = Pos::new(0, 0);
     *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
     let row = (w.perception().abilities().into_iter())
@@ -469,7 +477,11 @@ fn the_menu_and_the_dumps_show_it() {
     );
     // Out of reach: listed, greyed out.
     let actor = w.state.actors.get_mut(&id).expect("the beast");
-    actor.ally.as_mut().expect("an ally").retinue = true;
+    actor
+        .rare_held_mut()
+        .and_then(|r| r.ally.as_mut())
+        .expect("an ally")
+        .retinue = true;
     run(&mut w, "wait");
     assert_eq!(row(&w).unavailable, Some(Unavailable::NotBeside));
 }

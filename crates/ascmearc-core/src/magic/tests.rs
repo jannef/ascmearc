@@ -33,7 +33,7 @@ fn item(c: &Content, id: &str, affixes: &[(&str, u8, i32)], name: Option<&str>) 
                 value: *value,
             })
             .collect(),
-        name: name.map(String::from),
+        name: name.map(Into::into),
         identified: false,
         carried: 0,
         curse_known: false,
@@ -513,7 +513,7 @@ fn bad_items_are_refused() {
                 value: *value,
             })
             .collect(),
-        name: name.map(String::from),
+        name: name.map(Into::into),
         identified: false,
         carried: 0,
         curse_known: false,

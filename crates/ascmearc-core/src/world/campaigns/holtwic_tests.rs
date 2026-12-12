@@ -154,7 +154,7 @@ fn gammer_wynflaed_talks_of_the_village_the_wood_and_the_fair_folk() {
     let id = (w.state.actor_at("holtwic", WYNFLAED))
         .expect("the wise-woman")
         .id;
-    assert_eq!(w.state.actors[&id].npc.as_deref(), Some("wynflaed"));
+    assert_eq!(w.state.actors[&id].rare().npc.as_deref(), Some("wynflaed"));
     let topics: Vec<String> = (w.topics(id).into_iter()).map(|t| t.id).collect();
     assert_eq!(
         topics,

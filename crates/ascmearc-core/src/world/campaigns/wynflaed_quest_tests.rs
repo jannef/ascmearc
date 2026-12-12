@@ -48,7 +48,7 @@ fn stage(world: &World) -> Option<Stage> {
 /// Every Ælfrun in the run.
 fn aelfruns(world: &World) -> Vec<&Actor> {
     (world.state.actors.values())
-        .filter(|a| a.npc.as_deref() == Some("aelfrun"))
+        .filter(|a| a.rare().npc.as_deref() == Some("aelfrun"))
         .collect()
 }
 
@@ -84,7 +84,7 @@ fn asked_she_marks_the_mound_and_the_girl_waits_at_the_bottom() {
     assert_eq!(girl[0].level, BOTTOM);
     assert_eq!(girl[0].pos, moss_bed(&w), "on the moss bed");
     assert_eq!(CONTENT.creature(girl[0].creature).id, "cottar");
-    assert!(girl[0].ally.is_none());
+    assert!(girl[0].rare().ally.is_none());
     // Back up and down again: still one.
     w.travel("holtwic", None).expect("up");
     w.travel(BOTTOM, None).expect("down again");
@@ -189,7 +189,7 @@ fn home_she_stays_in_the_village_and_follows_no_more() {
     let w = home();
     let girl = aelfruns(&w)[0];
     assert_eq!(girl.level, "holtwic", "she came home");
-    assert!(girl.ally.is_none(), "no longer following");
+    assert!(girl.rare().ally.is_none(), "no longer following");
 }
 
 #[test]

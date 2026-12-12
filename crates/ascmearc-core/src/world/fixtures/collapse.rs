@@ -92,7 +92,7 @@ impl World {
 fn level_below(level: &LevelState) -> Option<String> {
     (level.record.stairs.iter())
         .filter(|s| s.dir == StairsDir::Down)
-        .find_map(|s| s.to.clone())
+        .find_map(|s| s.to.map(String::from))
 }
 
 /// Where a fall onto `level` may land, in cell order: a walkable cell that is no door, stairs,

@@ -281,7 +281,7 @@ fn food_found_is_fresh() {
     let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
     let made: Vec<_> = (w.state.player().inventory.iter())
         .filter(|s| ground.finds.iter().any(|(o, _)| *o == s.object))
-        .map(|s| s.died)
+        .map(|s| s.died())
         .collect();
     assert!(made.contains(&Some(w.state.time)), "made as it was found");
 }

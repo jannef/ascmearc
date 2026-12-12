@@ -213,7 +213,7 @@ fn the_first_floors_way_up_leads_to_the_mouth_after_a_climb() {
     let up = |w: &World| {
         (w.state.current().record.stairs.iter())
             .find(|l| l.dir == StairsDir::Up)
-            .and_then(|l| l.to.clone())
+            .and_then(|l| l.to)
     };
     assert_eq!(up(&w).as_deref(), Some("hub"));
     take(&mut w, StairsDir::Down, None);
@@ -261,10 +261,8 @@ fn the_dev_scenario_starts_in_pit_one_and_climbs_out_to_the_hub() {
 }
 
 #[test]
-fn a_run_with_no_pit_saves_none_and_a_record_round_trips() {
+fn a_pit_record_round_trips() {
     let mut w = start("showcase", 1);
-    let json = serde_json::to_string(&w.state).expect("json");
-    assert!(!json.contains("\"pits\""), "left out while empty");
     portal(&mut w, "pit");
     let json = serde_json::to_string(&w.state).expect("json");
     let back: WorldState = serde_json::from_str(&json).expect("back");

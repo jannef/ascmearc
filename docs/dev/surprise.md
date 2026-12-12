@@ -56,8 +56,7 @@ Keep it current with the code, as CLAUDE.md says.
   its data says.
 - `world/combat/notice.rs`, noticing (#2656; the design `docs/design/stealth.md` §4): the
   check every actor makes for every other, per pair. `Actor::noticed` (`Noticed`, a `BTreeMap<ActorKey, u64>`:
-  the keys of the actors it noticed, the turn it last saw each; saved in the keys' texts' order,
-  left out while empty) and
+  the keys of the actors it noticed, the turn it last saw each; saved in the keys' texts' order) and
   `Actor::waited` (its last action a wait: set by `World::apply` for the player, `Spent::Search`
   and `Spent::Rest` still, any other action that took time not; by `ai.rs::creature_turn` for a
   creature, `Plan::Wait`). `rules` (`[notice]`), `hostile` (faction stance, Beast friend, Parley:
@@ -233,7 +232,7 @@ hunting them is unaware of them and their blow is a sneak attack.
 - One place anyone notices by the check: `notice::notices`, one keyed draw for each hostile a
   watcher's sight reaches and it has not noticed, at each of its looks (`looks_at` for a
   creature, `World::player_looks` for the player, once a turn). `Actor::noticed` and
-  `Actor::waited` are saved and hashed (left out while empty and false).
+  `Actor::waited` are saved and hashed.
 
 ## Tests
 

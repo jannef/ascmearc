@@ -9,7 +9,7 @@ use crate::action::parse_actions;
 use crate::content::{ContentFiles, RevealWhen};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
-use crate::test_support::{builtin, last_text as last, run as act, texts};
+use crate::test_support::{last_text as last, texts};
 use crate::world::*;
 
 const OVERWORLD: &str =
@@ -338,20 +338,6 @@ fn reveals_survive_a_save_and_replay_exactly() {
         World::from_state(content, state),
         Err(WorldError::InconsistentState(_))
     ));
-}
-
-#[test]
-fn a_run_without_reveals_keeps_its_state_as_before() {
-    // The hidden location lies in the overworld's state (it is ground truth), but nothing about
-    // reveals is saved until one happens.
-    let mut w = run_of("world", None);
-    act(&mut w, "wait move:N");
-    let json = serde_json::to_string(w.state()).expect("json");
-    assert!(!json.contains("\"revealed\""));
-    // The built-in Wildlands hide nothing.
-    let builtin = World::new(builtin(), "world", None).expect("run");
-    let json = serde_json::to_string(builtin.state()).expect("json");
-    assert!(!json.contains("\"hidden\""));
 }
 
 /// The content error loading `files` gives.

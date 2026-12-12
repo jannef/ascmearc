@@ -78,7 +78,7 @@ fn side(world: &World, npc: &str) -> Option<Side> {
 /// The actor of unique character `npc`, on any level.
 fn wizard(world: &World, npc: &str) -> ActorId {
     (world.state.actors.values())
-        .find(|a| a.npc.as_deref() == Some(npc))
+        .find(|a| a.rare().npc.as_deref() == Some(npc))
         .map(|a| a.id)
         .expect("the wizard")
 }
@@ -358,7 +358,7 @@ fn killed_on_top(w: &mut World, npc: &str, top: &str) {
     w.travel(top, None).expect("their top");
     let id = wizard(w, npc);
     crate::world::people::slain::slain(w, id);
-    let alive = (w.state.actors.values()).any(|a| a.npc.as_deref() == Some(npc));
+    let alive = (w.state.actors.values()).any(|a| a.rare().npc.as_deref() == Some(npc));
     assert!(!alive, "{npc} is dead");
 }
 
@@ -489,8 +489,12 @@ fn her_corpse_teaches_spellcraft_and_decipher_script() {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
     let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").satiation =
-        Some(crate::hunger::Satiation::new(1000));
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .rare_mut()
+        .satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert_eq!(
         trained(&w, "spellcraft"),

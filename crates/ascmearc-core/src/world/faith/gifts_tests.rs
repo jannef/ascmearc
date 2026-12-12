@@ -14,9 +14,9 @@ fn warrior_of_the_mynster(score: i32) -> (World, FaithId) {
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    w.player_mut().alignment = Some(Score::new(500));
+    w.player_mut().rare_mut().alignment = Some(Score::new(500));
     let mynster = w.content().faiths().id("mynster").expect("the Mynster");
-    w.player_mut().faith = Some(mynster);
+    w.player_mut().rare_mut().faith = Some(mynster);
     w.state.progress.piety.insert(mynster, Piety::new(score));
     (w, mynster)
 }
@@ -27,7 +27,7 @@ fn from(w: &World, standing: Standing) -> i32 {
 }
 
 fn holds(w: &World, talent: &str) -> bool {
-    w.state.player().talents.holds(talent, None)
+    w.state.player().rare().talents.holds(talent, None)
 }
 
 #[test]
@@ -116,7 +116,7 @@ fn the_howl_takes_an_elf() {
     let mut w = faithless("elf");
     let altar = howls_altar(&w);
     w.take_up(altar);
-    assert_eq!(w.state.player().faith, Some(howl(&w)));
+    assert_eq!(w.state.player().rare().faith, Some(howl(&w)));
 }
 
 #[test]

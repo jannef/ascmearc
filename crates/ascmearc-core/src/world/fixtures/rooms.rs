@@ -41,7 +41,7 @@ impl World {
     /// The percent `room` (the pace a special room gives healing or mana, 100 none) is for
     /// `actor`: where it quickens, Old delver quickens it more.
     pub(in crate::world) fn room_pace(&self, actor: &Actor, room: u32) -> u32 {
-        if room <= 100 || actor.talents.is_empty() {
+        if room <= 100 || actor.rare().talents.is_empty() {
             return room;
         }
         let more = actor.talent_mods(&self.content).delving.room_pace_percent;
@@ -92,7 +92,7 @@ impl World {
         let statuses: Vec<StatusId> = (here.each()).filter_map(|e| e.status).collect();
         for status in statuses {
             let actor = &self.state.actors[&id];
-            if !actor.talents.is_empty()
+            if !actor.rare().talents.is_empty()
                 && (actor.talent_mods(&self.content).delving.room_status_immune).contains(&status)
             {
                 continue;

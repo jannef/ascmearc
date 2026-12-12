@@ -210,8 +210,7 @@ gift gives, as a sign active). So the table holds 51 drawn gifts, 18 lesser, 15 
   held gifts in `gifts` (`docs/dev/saves.md` "The graveyard").
 
 Saves: a gift held rides in `Actor::boons`; `stars::grant` puts it back on every restore and the
-state hash covers both lists. `WorldState::gifts_received` is saved and hashed (left out while
-empty, so runs that never took a gift hash as before). A save naming a gift the content lacks fails to
+state hash covers both lists. `WorldState::gifts_received` is saved and hashed. A save naming a gift the content lacks fails to
 load, as any unknown talent does.
 
 ## Templates

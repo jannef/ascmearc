@@ -199,14 +199,14 @@ fn holy_listed(w: &World) -> Vec<crate::content::ClassActive> {
 }
 
 fn lean(w: &mut World, score: i32) {
-    w.player_mut().alignment = Some(crate::alignment::Score::new(score));
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(score));
 }
 
 #[test]
 fn a_faithless_paladin_at_plus_1_smites() {
     // The sign of alignment, not a faith, decides a holy power (#2924).
     let mut w = world("paladin");
-    w.player_mut().faith = None;
+    w.player_mut().rare_mut().faith = None;
     lean(&mut w, 1);
     at_normal_speed(&mut w);
     // The shield put away: its slowness (#2834 §8) would make a smite dearer than a turn.

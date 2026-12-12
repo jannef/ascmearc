@@ -247,7 +247,7 @@ fn the_stone_is_never_rolled() {
     let own: Vec<(String, i32)> = (stone.magic().affixes.iter())
         .map(|a| {
             let def = content.affixes().get(&a.id).expect("affix");
-            (a.id.clone(), def.tiers.last().expect("tiers").max)
+            (a.id.to_string(), def.tiers.last().expect("tiers").max)
         })
         .collect();
     let never = |s: &crate::object::Stack, how: &str| {

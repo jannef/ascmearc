@@ -141,7 +141,7 @@ fn each_outcome_does_what_it_says() {
     // Fouled: marsh ague caught, which a prayer cures.
     let ague = w.content.disease_id("marsh_ague").expect("marsh ague");
     befall(&mut w, "fouled");
-    assert!(w.state.player().diseases.has(ague));
+    assert!(w.state.player().rare().diseases.has(ague));
     assert!(said(&w, "The water tastes foul."));
     let means = &w.content.disease(ague).cured_by;
     assert!(means.iter().any(|m| m == "prayer"), "{means:?}");
@@ -182,7 +182,7 @@ fn a_spring_never_runs_dry() {
     let spring = w.state.current().terrain_at(SPRING);
     for _ in 0..30 {
         w.apply(&Action::Drink);
-        w.player_mut().diseases = Default::default();
+        w.player_mut().rare_mut().diseases = Default::default();
         assert_eq!(w.state.current().terrain_at(SPRING), spring);
     }
     assert_eq!(here(&w), vec![Ability::Drink]);

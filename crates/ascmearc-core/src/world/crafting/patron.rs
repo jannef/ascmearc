@@ -29,8 +29,7 @@
 //! - **The patron's death** ([`World::patron_dies`], one line in `fight.rs::dies`): the open
 //!   commission is dropped; no one takes their place.
 //!
-//! Saved and hashed: [`WorldState::patron`](crate::world::WorldState), left out while no commission
-//! was ever taken, so other runs hash as before.
+//! Saved and hashed: [`WorldState::patron`](crate::world::WorldState).
 
 use crate::action::Event;
 use crate::content::{
@@ -54,15 +53,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Patron {
     /// How many commissions were ever given: the next one's stream.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub taken: u32,
     /// The one open now.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub open: Option<Commission>,
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
 }
 
 impl Patron {
@@ -230,7 +225,7 @@ impl World {
         let words = self.patron_words(dialogue)?.clone();
         let rules = *self.content.patron()?;
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.talk.met = true;
+            actor.rare_mut().talk.met = true;
         }
         let mut spent = Spent::Turn(self.price_of(self.state.player, ActionKind::Chat));
         match self.state.patron.open.clone() {
@@ -282,11 +277,11 @@ impl World {
                     }
                     // Waiting: a one-liner (the rotation), then the reminder.
                     None => {
-                        let said = self.state.actors[&id].talk.said;
+                        let said = self.state.actors[&id].rare().talk.said;
                         let d = content.dialogue(dialogue);
                         let one = self.said(id, self.one_liner(id, d, said));
                         if let Some(actor) = self.state.actors.get_mut(&id) {
-                            actor.talk.said += 1;
+                            actor.rare_mut().talk.said += 1;
                         }
                         let waiting = with_work(self.said(id, &words.waiting));
                         self.answer(id, vec![one, waiting], None, events);

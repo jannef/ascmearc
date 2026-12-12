@@ -20,7 +20,7 @@ fn gift(w: &World, id: &str) -> TalentId {
 
 fn holds(w: &World, id: &str) -> bool {
     let me = w.state.player();
-    me.talents.has(id) && me.boons.iter().any(|b| b.id == id)
+    me.rare().talents.has(id) && me.rare().boons.iter().any(|b| b.id == id)
 }
 
 fn give(w: &mut World, id: &str) {
@@ -46,9 +46,9 @@ fn a_gift_is_bestowed_with_its_lines_and_held_as_a_boon() {
     assert!(said(&w, "You are Thick-blooded."));
     assert!(w.state.player().talent_mods(&w.content).vigour.clotting);
     // Held already: refused.
-    let before = w.state.player().boons.len();
+    let before = w.state.player().rare().boons.len();
     give(&mut w, "thick_blooded");
-    assert_eq!(w.state.player().boons.len(), before);
+    assert_eq!(w.state.player().rare().boons.len(), before);
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Talents).join("\n");
     assert!(rows.contains("Thick-blooded (profane)"), "{rows}");
     give(&mut w, "hungering");
@@ -239,7 +239,7 @@ fn a_gift_excluding_a_held_talent_is_not_drawn() {
     let calm = (content.profane())
         .gift(gift(&w, "test_calm"))
         .expect("a gift");
-    assert!(w.state.player().talents.has("rage"));
+    assert!(w.state.player().rare().talents.has("rage"));
     assert!(!w.may_take_gift(calm));
 }
 
@@ -252,7 +252,7 @@ fn fury_hearted_is_drawn_for_one_who_rages() {
     let fury = (content.profane())
         .gift(gift(&w, "fury_hearted"))
         .expect("a gift");
-    assert!(w.state.player().talents.has("rage"));
+    assert!(w.state.player().rare().talents.has("rage"));
     assert!(w.may_take_gift(fury));
 }
 

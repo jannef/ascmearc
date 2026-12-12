@@ -113,11 +113,16 @@ fn sicken(w: &mut World, id: &str) -> DiseaseId {
     let (player, disease) = (w.state.player, w.content().disease_id(id).expect(id));
     assert!(w.infect(player, disease, None));
     let actor = w.state.actors.get_mut(&player).expect("player");
-    actor.diseases.get_mut(disease).expect("caught").left = 1;
+    actor
+        .rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(disease))
+        .expect("caught")
+        .left = 1;
     w.apply(&Action::Wait);
     assert!(
         w.state
             .player()
+            .rare()
             .diseases
             .get(disease)
             .is_some_and(|i| i.shown)
@@ -307,7 +312,7 @@ fn fever_tried(made: bool) -> (World, crate::disease::Infection, crate::disease:
     let mut w = world("room");
     train(&mut w, 0);
     let fever = sicken(&mut w, "filth_fever");
-    let before = *w.state.player().diseases.get(fever).expect("it");
+    let before = *w.state.player().rare().diseases.get(fever).expect("it");
     let difficulty = w.content().disease(fever).difficulty;
     rig_try(&mut w, difficulty, made);
     let none = Action::Heal {
@@ -318,6 +323,7 @@ fn fever_tried(made: bool) -> (World, crate::disease::Infection, crate::disease:
     let after = *w
         .state
         .player()
+        .rare()
         .diseases
         .get(fever)
         .expect("never cured outright");
@@ -351,7 +357,7 @@ fn disease_tried_again_after(made: bool) {
         ally: None,
     });
     assert!(out.took_turn);
-    assert!(w.state.player().diseases.get(fever).is_some());
+    assert!(w.state.player().rare().diseases.get(fever).is_some());
 }
 
 #[test]
@@ -373,7 +379,11 @@ fn a_disease_named_with_its_own_article_is_not_given_another() {
     let shakes = sicken(&mut w, "the_shakes");
     let player = w.state.player;
     let actor = w.state.actors.get_mut(&player).expect("player");
-    actor.diseases.get_mut(shakes).expect("caught").progressions = 1;
+    actor
+        .rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(shakes))
+        .expect("caught")
+        .progressions = 1;
     w.apply(&Action::Heal {
         what: Some("the_shakes".into()),
         ally: None,
@@ -398,7 +408,11 @@ fn the_treat_menu_names_a_known_disease_as_written() {
         let d = sicken(&mut w, id);
         let player = w.state.player;
         let actor = w.state.actors.get_mut(&player).expect("player");
-        actor.diseases.get_mut(d).expect("caught").progressions = 1;
+        actor
+            .rare_held_mut()
+            .and_then(|r| r.diseases.get_mut(d))
+            .expect("caught")
+            .progressions = 1;
         let own = w.perception().own_ailments();
         assert_eq!(english_of(w.content(), &own[0].name), name);
     }
@@ -434,7 +448,7 @@ fn put_off(id: &str, streak: u8) {
     let disease = sicken(&mut w, id);
     let player = w.state.player;
     let infection = (w.state.actors.get_mut(&player))
-        .and_then(|a| a.diseases.get_mut(disease))
+        .and_then(|a| a.rare_held_mut().and_then(|r| r.diseases.get_mut(disease)))
         .expect("it");
     infection.streak = streak;
     infection.left = 100;
@@ -449,7 +463,13 @@ fn put_off(id: &str, streak: u8) {
         "{}",
         last_message(&w)
     );
-    let after = *w.state.player().diseases.get(disease).expect("not cured");
+    let after = *w
+        .state
+        .player()
+        .rare()
+        .diseases
+        .get(disease)
+        .expect("not cured");
     let interval = w.content().disease(disease).interval_seconds();
     assert_eq!(after.streak, streak);
     assert!(u64::from(after.left) > interval - 60, "{}", after.left);
@@ -586,8 +606,8 @@ fn an_allys_disease_is_named_as_theirs() {
     let (wolf, dir) = ally_beside(&w).expect("the wolf beside the player");
     let fever = w.content().disease_id("filth_fever").expect("filth fever");
     assert!(w.infect(wolf, fever, None));
-    let infection = (w.state.actors.get_mut(&wolf).expect("wolf").diseases)
-        .get_mut(fever)
+    let infection = (w.state.actors.get_mut(&wolf).expect("wolf").rare_held_mut())
+        .and_then(|r| r.diseases.get_mut(fever))
         .expect("caught");
     infection.shown = true;
     let text = format!("heal:filth_fever:{dir}");

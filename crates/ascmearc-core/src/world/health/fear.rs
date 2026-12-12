@@ -92,7 +92,7 @@ impl World {
         };
         let content = &self.content;
         content.creature(them.creature).immune.contains(&status)
-            || (!them.talents.is_empty()
+            || (!them.rare().talents.is_empty()
                 && (them.talent_mods(content).vigour.immune_statuses).contains(&status))
     }
 

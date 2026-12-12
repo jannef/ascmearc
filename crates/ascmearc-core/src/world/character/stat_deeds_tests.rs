@@ -37,18 +37,18 @@ fn world_with(content: Arc<Content>) -> World {
 }
 
 fn marks(world: &World, stat: Stat) -> i32 {
-    world.state.player().stat_marks[stat]
+    world.state.player().rare().stat_marks[stat]
 }
 
 /// Every score 10, every potential `potential`; the piles empty.
 fn set_stats(world: &mut World, potential: u8) {
     let p = world.player_mut();
     p.stats = Stats::new(PerStat::splat(10), PerStat::splat(potential));
-    p.stat_marks = PerStat::splat(0);
+    p.rare_mut().stat_marks = PerStat::splat(0);
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
-    w.player_mut().satiation = Some(crate::hunger::Satiation::new(n));
+    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 /// The player's faint chance a turn while Fainting (`data/hunger.toml`).
@@ -85,7 +85,7 @@ fn rig_check(w: &mut World, stat: Stat, moves: bool) {
     let rules = w.content().stat_training().clone();
     let p = w.state.player();
     let (marks, score, potential) = (
-        p.stat_marks[stat],
+        p.rare().stat_marks[stat],
         p.stats.score(stat),
         p.stats.potential(stat),
     );
@@ -100,8 +100,8 @@ fn strength_at_fourteen(pile: i32) -> World {
     let mut w = world_with(BUILTIN.clone());
     let p = w.player_mut();
     p.stats = Stats::new(PerStat::splat(14), PerStat::splat(16));
-    p.stat_marks = PerStat::splat(0);
-    p.stat_marks[Stat::Strength] = pile;
+    p.rare_mut().stat_marks = PerStat::splat(0);
+    p.rare_mut().stat_marks[Stat::Strength] = pile;
     w
 }
 
@@ -279,12 +279,12 @@ fn a_deed_that_brings_a_drop_within_reach_warns_once_in_words() {
     assert_eq!(marks(&w, Stat::Presence), -40);
     assert_eq!(warned(&w), 1, "once per crossing");
     // Out of reach again, and back: warned again.
-    w.player_mut().stat_marks[Stat::Presence] = -5;
+    w.player_mut().rare_mut().stat_marks[Stat::Presence] = -5;
     w.say(crate::lang::literal("Between."));
     w.stat_deed(StatDeed::Caught);
     assert_eq!(warned(&w), 2);
     // A positive pile taken down but not within reach says nothing.
-    w.player_mut().stat_marks[Stat::Intelligence] = 30;
+    w.player_mut().rare_mut().stat_marks[Stat::Intelligence] = 30;
     w.stat_deed(StatDeed::KnewBetter);
     assert_eq!(marks(&w, Stat::Intelligence), 10);
     assert!(!said(&w).iter().any(|m| m == "Your mind feels dull."));
@@ -352,7 +352,7 @@ fn a_drop_never_goes_below_the_floors_and_never_kills() {
     set_stats(&mut w, 18);
     // At 3 nothing falls, and the pile stays.
     w.player_mut().stats = Stats::new(PerStat::splat(3), PerStat::splat(18));
-    w.player_mut().stat_marks[Stat::Dexterity] = -10_000;
+    w.player_mut().rare_mut().stat_marks[Stat::Dexterity] = -10_000;
     w.check_stats();
     assert_eq!(w.state.player().stats.score(Stat::Dexterity), 3);
     assert_eq!(marks(&w, Stat::Dexterity), -10_000);
@@ -361,16 +361,16 @@ fn a_drop_never_goes_below_the_floors_and_never_kills() {
     set_stats(&mut w, 18);
     let p = w.player_mut();
     p.stats = Stats::new(PerStat::splat(6), PerStat::splat(18));
-    p.damage.take(Stat::Strength, 5, 6);
-    p.stat_marks[Stat::Strength] = -10_000;
+    p.rare_mut().damage.take(Stat::Strength, 5, 6);
+    p.rare_mut().stat_marks[Stat::Strength] = -10_000;
     w.check_stats();
     assert_eq!(w.state.player().stats.score(Stat::Strength), 6);
     // A Toughness drop cuts the hit points to the new maximum.
     let mut w = world_with(BUILTIN.clone());
     let p = w.player_mut();
     p.stats = Stats::new(PerStat::splat(30), PerStat::splat(30));
-    p.stat_marks = PerStat::splat(0);
-    p.stat_marks[Stat::Toughness] = -100_000;
+    p.rare_mut().stat_marks = PerStat::splat(0);
+    p.rare_mut().stat_marks[Stat::Toughness] = -100_000;
     let content = w.content().clone();
     let p = w.player_mut();
     p.hp = p.max_hp(&content);
@@ -392,9 +392,9 @@ fn noise_cancels() {
     let mut w = world_with(BUILTIN.clone());
     set_stats(&mut w, 18);
     for _ in 0..200 {
-        w.player_mut().stat_marks[Stat::Presence] += 20;
+        w.player_mut().rare_mut().stat_marks[Stat::Presence] += 20;
         w.check_stats();
-        w.player_mut().stat_marks[Stat::Presence] -= 20;
+        w.player_mut().rare_mut().stat_marks[Stat::Presence] -= 20;
         w.check_stats();
     }
     assert_eq!(w.state.player().stats.score(Stat::Presence), 10);

@@ -30,8 +30,8 @@ point); the `Harm` says what a death by it is put down to. A new source of damag
 variant, never a direct `hp -=`. **The shield** (`world/health/shield.rs`, #3121; the faith
 design §5) is read in `hurt` after Immune to pain and before everything else (Unstoppable, the
 tally, the hit points), for every `Harm`: `World::shield_takes` takes what it can, and a blow it
-takes whole only wakes the actor. `Actor::shield` (`Shield { hp, until }`, saved, left out
-while `None`) is one per actor, read lazily through `Actor::shield_at(now)` (nothing ticks, its
+takes whole only wakes the actor. `Actor::shield` (`Shield { hp, until }`, saved and
+hashed) is one per actor, read lazily through `Actor::shield_at(now)` (nothing ticks, its
 end is not said); `World::grant_shield(id, hp, until)` replaces it only with a larger one (an
 ended one counts as none), never adds to it, and each source names its own time in its data
 (Lay on hands' `shield_seconds`: its overheal, `world/classes/class_ability.rs`). `dies` is the one way an actor dies (a blow or a status,

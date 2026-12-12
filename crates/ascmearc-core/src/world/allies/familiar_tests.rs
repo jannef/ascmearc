@@ -135,7 +135,10 @@ fn a_familiar_comes_named_whole_and_shown_in_the_dumps() {
     assert!(rules.names.contains(&data.name), "{}", data.name);
     assert_eq!(data.grade, kind.level.max(1));
     assert_eq!(beast.hp, beast.max_hp(content), "whole");
-    assert!(beast.ally.as_ref().unwrap().until.is_none(), "for good");
+    assert!(
+        beast.rare().ally.as_ref().unwrap().until.is_none(),
+        "for good"
+    );
     assert_eq!(beast.faction(content), w.state.player().faction(content));
     assert!(w.companion().is_none(), "a familiar is no companion");
     let line = format!(
@@ -382,6 +385,7 @@ fn a_witch_may_keep_a_familiar_and_a_companion_at_once() {
         .actors
         .get_mut(&id)
         .unwrap()
+        .rare_mut()
         .ally
         .as_mut()
         .unwrap()

@@ -326,7 +326,7 @@ fn a_smashed_trapped_chest_is_no_longer_trapped() {
 #[test]
 fn a_kick_at_a_fireball_chest_blows_it_apart() {
     let mut w = world("tstrong");
-    w.player_mut().talents.take("lockbreaker", None);
+    w.player_mut().rare_mut().talents.take("lockbreaker", None);
     rubies(&mut w, FIRE, 200);
     below(&mut w, 3);
     w.apply(&Action::Kick(Dir::N));
@@ -435,7 +435,7 @@ fn chest_wise_sees_a_chests_trap() {
         !w.state.current().traps[&ARROW].known,
         "unseen without the talent"
     );
-    w.player_mut().talents.take("chest_wise", None);
+    w.player_mut().rare_mut().talents.take("chest_wise", None);
     w.apply(&Action::Wait);
     let level = w.state.current();
     assert!(
@@ -459,7 +459,7 @@ fn trap_sense_halves_a_chests_blow() {
     let lost = |sense: bool| {
         let mut w = world("tchests");
         if sense {
-            w.player_mut().talents.take("trap_sense", None);
+            w.player_mut().rare_mut().talents.take("trap_sense", None);
         }
         below(&mut w, 5);
         let hp = w.state.player().hp;
