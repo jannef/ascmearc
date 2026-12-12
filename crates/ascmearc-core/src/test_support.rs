@@ -597,7 +597,7 @@ pub(crate) fn chunked_world_made(
         ambient: crate::light::Light::DARK,
         statics: Default::default(),
         floor: None,
-        seals: crate::content::Seals::default(),
+        seals: None,
         no_teleport: false,
         pervading: None,
         temperature: None,

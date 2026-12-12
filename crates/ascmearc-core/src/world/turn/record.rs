@@ -47,9 +47,11 @@ pub struct ChunkRecord {
     pub(crate) floor: Option<TerrainId>,
     /// Its seal gates and seal-stones, by cell (`world/fixtures/seal.rs`): each gate's mark and
     /// inner side, each stone's mark and whether it was struck. Ground truth; the player sees a
-    /// gate's and a stone's sign ([`crate::perception`]).
-    #[serde(default)]
-    pub(crate) seals: Seals,
+    /// gate's and a stone's sign ([`crate::perception`]). Boxed, `None` where there are none (most
+    /// places; #3299), and saved as the `Seals` it stands for, empty for `None`
+    /// ([`ChunkRecord::seals`] reads it, [`ChunkRecord::seals_mut`] changes it).
+    #[serde(default, with = "boxed_seals")]
+    pub(crate) seals: Option<Box<Seals>>,
     /// Whether every teleport that starts or would end here fails (`world/fixtures/seal.rs`).
     #[serde(default)]
     pub(crate) no_teleport: bool,
@@ -77,6 +79,48 @@ pub struct ChunkRecord {
     /// the level's grids. `None` while it is loaded, and always on a dense level.
     #[serde(default)]
     pub(crate) stored: Option<Box<super::stored::Stored>>,
+}
+
+/// No seals: what a record without its box reads.
+static NO_SEALS: Seals = Seals {
+    gates: BTreeMap::new(),
+    stones: BTreeMap::new(),
+};
+
+impl ChunkRecord {
+    /// Its seals, none where it has no box.
+    pub(crate) fn seals(&self) -> &Seals {
+        self.seals.as_deref().unwrap_or(&NO_SEALS)
+    }
+
+    /// Its seals to change, boxed if it had none.
+    pub(crate) fn seals_mut(&mut self) -> &mut Seals {
+        self.seals.get_or_insert_with(Box::default)
+    }
+}
+
+/// `seals` boxed: `None` for none, made from a `Seals` and saved as one, so the bytes are what an
+/// unboxed `Seals` wrote.
+pub(crate) fn box_seals(seals: Seals) -> Option<Box<Seals>> {
+    (!seals.is_empty()).then(|| Box::new(seals))
+}
+
+mod boxed_seals {
+    use super::{NO_SEALS, Seals};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub(super) fn serialize<S: Serializer>(
+        seals: &Option<Box<Seals>>,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        seals.as_deref().unwrap_or(&NO_SEALS).serialize(s)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<Option<Box<Seals>>, D::Error> {
+        Seals::deserialize(d).map(super::box_seals)
+    }
 }
 
 /// Where a chunk of a level is (§3.3).

@@ -102,12 +102,40 @@ fn known_leavings_on_a_chunked_level_are_found_in_its_loaded_chunks_in_row_order
     assert_eq!(known, vec![(high, Leaving::Web), (low, Leaving::Web)]);
 }
 
-/// A record is kept for every chunk made, thousands in a long run (#3299): its spawner, set on
-/// no square of the surface, is boxed, and its id and name are interned, so a record stays under
-/// 200 bytes (it was 656).
+/// A record is kept for every chunk made, thousands in a long run (#3299): its spawner and its
+/// seals, set on no square of the surface, are boxed, and its id and name are interned, so a
+/// record stays at 144 bytes or under (it was 656).
 #[cfg(target_pointer_width = "64")]
 #[test]
 fn a_chunk_record_is_small() {
     let size = std::mem::size_of::<crate::world::ChunkRecord>();
-    assert!(size <= 192, "a ChunkRecord is {size} B");
+    assert!(size <= 144, "a ChunkRecord is {size} B");
+}
+
+/// A record's boxed seals save as the `Seals` they stand for (#3299): none as an empty `Seals`,
+/// read back as none, and a gate as itself.
+#[test]
+fn a_records_seals_save_as_seals() {
+    use crate::content::{SealGate, Seals};
+    use crate::geom::Dir;
+    let mut record = chunked_world(&[SQUARE]).record.clone();
+    record.seals = None;
+    let bytes = postcard::to_stdvec(&record).expect("saves");
+    let mut empty = record.clone();
+    empty.seals = Some(Box::default());
+    assert_eq!(postcard::to_stdvec(&empty).expect("saves"), bytes);
+    let back: crate::world::ChunkRecord = postcard::from_bytes(&bytes).expect("loads");
+    assert_eq!(back.seals, None);
+    let gate = SealGate {
+        mark: "sun".to_string(),
+        inner: Dir::N,
+    };
+    record.seals_mut().gates.insert(Pos::new(3, 4), gate);
+    let bytes = postcard::to_stdvec(&record).expect("saves");
+    let plain = Seals {
+        gates: record.seals().gates.clone(),
+        stones: Default::default(),
+    };
+    let back: crate::world::ChunkRecord = postcard::from_bytes(&bytes).expect("loads");
+    assert_eq!(back.seals(), &plain);
 }

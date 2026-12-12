@@ -19,7 +19,7 @@ const STRIKE: &str = "travel:frost_grotto move:E move:E";
 /// The Crown cell's gate on the Depths' sixth floor, made.
 fn gate(w: &World) -> Pos {
     let level = &w.state.levels[CELL_FLOOR];
-    let gates: Vec<Pos> = (level.record.seals.gates.iter())
+    let gates: Vec<Pos> = (level.record.seals().gates.iter())
         .filter(|(_, g)| g.mark == "crown")
         .map(|(p, _)| *p)
         .collect();
@@ -43,7 +43,7 @@ fn a_far_strike_is_kept_and_opens_the_gate_as_the_player_arrives() {
     assert_eq!(last_text(&w), FAR, "the place is not named");
     assert!(w.state.seals_struck.contains("crown"));
     let top = w.state.current();
-    assert!(top.record.seals.stones.values().all(|s| s.struck));
+    assert!(top.record.seals().stones.values().all(|s| s.struck));
     // Not while the player is away: on arrival.
     assert_eq!(at(&w, CELL_FLOOR, g), "seal_gate");
     run(&mut w, &format!("travel:{CELL_FLOOR}"));
@@ -87,7 +87,7 @@ fn a_stone_of_the_run_beside_its_gate_opens_it_there_and_then() {
     w.set_terrain(s, stone);
     let mark = "crown".to_string();
     let struck = false;
-    (w.state.current_mut().record.seals.stones).insert(s, SealStone { mark, struck });
+    (w.state.current_mut().record.seals_mut().stones).insert(s, SealStone { mark, struck });
     w.apply(&Action::Move(Dir::E));
     assert_eq!(at(&w, CELL_FLOOR, g), "seal_gate_open");
     assert!(said_text(

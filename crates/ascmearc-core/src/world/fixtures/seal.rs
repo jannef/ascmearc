@@ -54,7 +54,7 @@ impl World {
             return None;
         }
         if terrain == gate {
-            let seal = level.record.seals.gates.get(&to).cloned();
+            let seal = level.record.seals().gates.get(&to).cloned();
             if seal.as_ref().is_some_and(|g| g.from_inside(to, from)) {
                 let player = self.state.player;
                 let price = self.price_of(player, ActionKind::OpenDoor);
@@ -73,7 +73,7 @@ impl World {
         if terrain != stone {
             return None;
         }
-        let Some(seal) = (level.record.seals.stones.get(&to)).filter(|s| !s.struck) else {
+        let Some(seal) = (level.record.seals().stones.get(&to)).filter(|s| !s.struck) else {
             self.say(msg::fixtures::SEAL_STONE_SPENT);
             return Some(Spent::Nothing);
         };
@@ -81,11 +81,11 @@ impl World {
         let run = rules.mark(&id).is_some_and(|m| m.scope == SealScope::Run);
         let player = self.state.player;
         let price = self.price_of(player, ActionKind::OpenDoor);
-        let opens: Vec<Pos> = (level.record.seals.gates.iter())
+        let opens: Vec<Pos> = (level.record.seals().gates.iter())
             .filter(|(p, g)| g.mark == id && level.terrain[**p] == gate)
             .map(|(p, _)| *p)
             .collect();
-        if let Some(s) = self.state.current_mut().record.seals.stones.get_mut(&to) {
+        if let Some(s) = self.state.current_mut().record.seals_mut().stones.get_mut(&to) {
             s.struck = true;
         }
         // Nothing opens here: a mark of the run's gates stand elsewhere, heard from afar.
@@ -115,7 +115,7 @@ impl World {
         };
         let (gate, gate_open) = (rules.gate, rules.gate_open);
         let level = self.state.current();
-        let opens: Vec<Pos> = (level.record.seals.gates.iter())
+        let opens: Vec<Pos> = (level.record.seals().gates.iter())
             .filter(|(p, g)| {
                 level.terrain[**p] == gate && self.state.seals_struck.contains(&g.mark)
             })
