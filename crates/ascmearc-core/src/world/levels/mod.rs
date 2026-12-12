@@ -31,6 +31,7 @@ pub(in crate::world) mod swim;
 pub(in crate::world) mod talk_past;
 pub(in crate::world) mod travel;
 mod travel_dev;
+mod walk_map;
 pub(in crate::world) mod web;
 pub(in crate::world) mod worker;
 mod wriggle;
@@ -75,6 +76,7 @@ cfg_if! {
         mod swim_drown_tests;
         mod swim_tests;
         mod tower_tests;
+        mod walk_map_tests;
         mod way_out_tests;
         mod web_tests;
         mod worker_tests;

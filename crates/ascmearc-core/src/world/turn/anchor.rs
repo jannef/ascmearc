@@ -18,7 +18,10 @@
 //!
 //! An arrival on a world-sized level (`World::travel`) anchors it at the arrival's chunk
 //! whatever its anchor was, thaws its focus, makes the rest of it at once, and queues its ring
-//! ([`World::anchor_arrival`]); leaving one freezes its focus ([`World::freeze_focus`]).
+//! ([`World::anchor_arrival`]); leaving one freezes its focus ([`World::freeze_focus`]) and
+//! stores every chunk of it still loaded (`World::store_left`, `world/levels/evict.rs`), so an
+//! arrival back loads them again. The surface's square the anchor comes to is marked on the map
+//! (`world/levels/walk_map.rs`).
 //!
 //! A dense level has no anchor: one test of the level's kind per action, the rest out of line.
 
@@ -69,7 +72,8 @@ impl World {
     /// not hold freeze ([`World::freeze_chunk`]); those outside the 5 × 5 are stored and the
     /// stored ones inside it loaded ([`World::evict_around`]); the frozen chunks of `to`'s focus
     /// thaw ([`World::thaw_chunk`]); then the rest of `to`'s focus is made and its ring queued
-    /// ([`World::load_around`]). Returns the chunks that thawed, in row order.
+    /// ([`World::load_around`]); a square of the surface is marked on the map
+    /// ([`World::mark_on_map`]). Returns the chunks that thawed, in row order.
     fn anchor_at(&mut self, id: &str, to: Chunk) -> Vec<Chunk> {
         let Some(level) = self.state.levels.get_mut(id) else {
             return Vec::new();
@@ -90,6 +94,10 @@ impl World {
         self.load_around(id);
         // The shops come into focus catch up (`restock.rs`).
         self.restock_shops();
+        // The surface's square the anchor comes to is marked on the map (`walk_map.rs`).
+        if id == crate::content::SURFACE {
+            self.mark_on_map(to);
+        }
         thawed
     }
 }
