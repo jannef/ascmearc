@@ -77,8 +77,8 @@ impl World {
     }
 
     /// The energy price of actor `id`'s cast of `spell`: the `cast` action for each of the
-    /// spell's `casts`, slowed by its burden, then its rank's `time` percent off (or on;
-    /// `spell_rank.rs`), never more than nine tenths off.
+    /// spell's `casts`, slowed by its burden, then its value's `time` percent off (or on;
+    /// `spell_value.rs`), never more than nine tenths off.
     pub(in crate::world) fn cast_price(
         &self,
         id: ActorId,

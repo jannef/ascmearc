@@ -57,8 +57,8 @@ pub struct OwnStudy {
     /// The inventory stack, by position.
     pub item: usize,
     pub spell: crate::content::SpellId,
-    /// The rank reading it would bring the spell to; `None` for a spell to learn.
-    pub rank: Option<u8>,
+    /// Whether reading it would deepen a spell known; `false` for a spell to learn.
+    pub deepens: bool,
     pub chance: crate::lang::MessageId,
 }
 

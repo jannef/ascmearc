@@ -4,4 +4,4 @@ from = 55
 to = 56
 message = "The spell's shape blurs in your mind."
 seen = "{who:The} looks puzzled."
-effect = { kind = "rank_loss", ranks = 1 }
+effect = { kind = "value_loss", points = 10 }

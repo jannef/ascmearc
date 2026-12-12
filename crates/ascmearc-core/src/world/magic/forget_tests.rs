@@ -1,8 +1,8 @@
-//! A miscast's rank loss and forgetting (#1289, `forget.rs`):
-//! rank loss stops at rank 1; forgetting removes a learned spell and marks a class's at rank 0
-//! (not known, not cast, not listed); the grimoire teaches either again at rank 1 with its
-//! experience; `amnesia` takes one more, `blank` every spell; a creature loses nothing; the
-//! protected half may lose ranks but never forget.
+//! A miscast's lost value and forgetting (#1289, #3359, `forget.rs`):
+//! value loss stops at 10 and keeps the marks; forgetting removes a learned spell and marks a
+//! class's at value 0 (not known, not cast, not listed); the grimoire teaches either again at
+//! value 10 with its experience; `amnesia` takes one more, `blank` every spell; a creature loses
+//! nothing; the protected half may lose value but never forget.
 
 use super::caster_tests::{kobold, sp};
 use super::learn_tests::{given, kitted, set_decipher};
@@ -35,26 +35,42 @@ fn befall(w: &mut World, caster: ActorId, spell: &str, id: &str) {
     w.miscast(caster, &cast, aim, &entry, &mut Vec::new());
 }
 
-/// The player's rank in `spell`.
-fn rank(w: &World, spell: &str) -> Option<u8> {
-    w.state.player().spell_rank(&w.content, sp(spell))
+/// The player's value in `spell`.
+fn value(w: &World, spell: &str) -> Option<u8> {
+    (w.state.player().spell_value(&w.content, sp(spell))).map(|t| t.value)
 }
 
 #[test]
-fn rank_loss_stops_at_the_first_rank() {
+fn value_loss_stops_at_10_and_keeps_the_marks() {
     let mut w = kitted("wizard");
     let player = w.state.player;
-    w.player_mut().spells.insert(sp("magic_missile"), 5);
+    let rule = |id: &str| match entry(&w, id).effect {
+        crate::content::MishapEffect::ValueLoss { points } => points,
+        other => panic!("{id}: {other:?}"),
+    };
+    let (stumble, falter) = (rule("stumble"), rule("falter"));
+    let start = 10 + stumble + falter + 3;
+    let trained = crate::skills::Trained {
+        value: start,
+        marks: 77,
+    };
+    w.player_mut().spells.insert(sp("magic_missile"), trained);
     befall(&mut w, player, "magic_missile", "stumble");
-    assert_eq!(rank(&w, "magic_missile"), Some(4));
+    assert_eq!(value(&w, "magic_missile"), Some(start - stumble));
     befall(&mut w, player, "magic_missile", "falter");
-    assert_eq!(rank(&w, "magic_missile"), Some(2));
+    assert_eq!(value(&w, "magic_missile"), Some(13));
     befall(&mut w, player, "magic_missile", "falter");
-    assert_eq!(rank(&w, "magic_missile"), Some(1), "never below 1");
-    // A class's spell never deepened is at 1 already: nothing more, nothing written.
+    assert_eq!(value(&w, "magic_missile"), Some(10), "never below 10");
+    let marks = (w
+        .state
+        .player()
+        .spell_value(&w.content, sp("magic_missile")))
+    .map(|t| t.marks);
+    assert_eq!(marks, Some(77), "the marks kept");
+    // A class's spell never trained is at 10 already: nothing more, nothing written.
     let mut w = kitted("wizard");
     befall(&mut w, player, "magic_missile", "falter");
-    assert_eq!(rank(&w, "magic_missile"), Some(1));
+    assert_eq!(value(&w, "magic_missile"), Some(10));
     assert!(!w.state.player().spells.contains_key(&sp("magic_missile")));
 }
 
@@ -62,19 +78,21 @@ fn rank_loss_stops_at_the_first_rank() {
 fn forgetting_takes_a_learned_spell_and_a_class_spell_alike() {
     let mut w = kitted("wizard");
     let player = w.state.player;
-    w.player_mut().spells.insert(sp("spark"), 3);
+    w.player_mut()
+        .spells
+        .insert(sp("spark"), crate::skills::Trained::at(30));
     befall(&mut w, player, "spark", "forgetting");
     assert!(!w.state.player().spells.contains_key(&sp("spark")), "gone");
-    assert_eq!(rank(&w, "spark"), None);
+    assert_eq!(value(&w, "spark"), None);
 
-    // The class's Magic missile, deepened or not, is marked at rank 0.
+    // The class's Magic missile, trained or not, is marked at value 0.
     let ray = sp("magic_missile");
     assert!(w.state.player().knows_spell(&w.content, ray));
     befall(&mut w, player, "magic_missile", "forgetting");
     let me = w.state.player();
-    assert_eq!(me.spells.get(&ray), Some(&0));
+    assert_eq!(me.spells.get(&ray), Some(&crate::skills::Trained::at(0)));
     assert!(!me.knows_spell(&w.content, ray), "not known");
-    assert_eq!(me.spell_rank(&w.content, ray), None);
+    assert_eq!(me.spell_value(&w.content, ray), None);
     assert!(!me.known_spells(&w.content).contains(&ray), "not listed");
     assert!(
         (w.perception().abilities().iter())
@@ -92,7 +110,10 @@ fn forgetting_takes_a_learned_spell_and_a_class_spell_alike() {
     assert!(!out.took_turn, "not cast");
     // Forgotten again: nothing more happens.
     befall(&mut w, player, "magic_missile", "forgetting");
-    assert_eq!(w.state.player().spells.get(&ray), Some(&0));
+    assert_eq!(
+        w.state.player().spells.get(&ray),
+        Some(&crate::skills::Trained::at(0))
+    );
 }
 
 #[test]
@@ -110,16 +131,28 @@ fn the_grimoire_teaches_a_forgotten_spell_again_with_its_experience() {
     run(&mut w, &format!("read:{item}"));
     let me = w.state.player();
     assert!(me.knows_spell(&w.content, ray), "learned again");
-    assert_eq!(me.spell_rank(&w.content, ray), Some(1));
+    assert_eq!(
+        me.spell_value(&w.content, ray),
+        Some(crate::skills::Trained::at(10))
+    );
     assert_eq!(w.state.experience - before, xp, "paid as for any learning");
 
     // A learned spell forgotten is learned again the same way, and paid again too.
-    w.player_mut().spells.insert(sp("frost"), 4);
+    let trained = crate::skills::Trained {
+        value: 40,
+        marks: 90,
+    };
+    w.player_mut().spells.insert(sp("frost"), trained);
     befall(&mut w, player, "frost", "forgetting");
     let item = given(&mut w, "grimoire_of_frost");
     let before = w.state.experience;
     run(&mut w, &format!("read:{item}"));
-    assert_eq!(rank(&w, "frost"), Some(1), "at rank 1, the ranks gone");
+    let frost = w.state.player().spell_value(&w.content, sp("frost"));
+    assert_eq!(
+        frost,
+        Some(crate::skills::Trained::at(10)),
+        "at value 10, no marks"
+    );
     let paid = w
         .content
         .experience()
@@ -132,7 +165,9 @@ fn amnesia_takes_one_more_and_blank_takes_every_spell() {
     let mut w = kitted("wizard");
     let player = w.state.player;
     for s in ["spark", "frost", "fireball"] {
-        w.player_mut().spells.insert(sp(s), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(s), crate::skills::Trained::at(10));
     }
     let known = w.state.player().known_spells(&w.content).len();
     assert!(known >= 4, "{known}");
@@ -148,7 +183,9 @@ fn amnesia_takes_one_more_and_blank_takes_every_spell() {
         let mut w = kitted("wizard");
         w.state.seed = seed;
         for s in ["spark", "frost", "fireball"] {
-            w.player_mut().spells.insert(sp(s), 1);
+            w.player_mut()
+                .spells
+                .insert(sp(s), crate::skills::Trained::at(10));
         }
         befall(&mut w, player, "spark", "amnesia");
         w.state.player().known_spells(&w.content)
@@ -161,19 +198,23 @@ fn the_player_is_told_what_was_lost_by_name() {
     let mut w = kitted("wizard");
     let player = w.state.player;
     let last = |w: &World| said(w).last().cloned().unwrap_or_default();
-    // At rank 1 nothing is lost, and only the entry's own line is said.
+    // At value 10 nothing is lost, and only the entry's own line is said.
     befall(&mut w, player, "ray_of_frost", "stumble");
     assert_eq!(last(&w), entry(&w, "stumble").message);
-    w.player_mut().spells.insert(sp("ray_of_frost"), 4);
+    w.player_mut()
+        .spells
+        .insert(sp("ray_of_frost"), crate::skills::Trained::at(40));
     befall(&mut w, player, "ray_of_frost", "falter");
     assert_eq!(last(&w), "You know Ray of frost less well than you did.");
-    w.player_mut().spells.insert(sp("frost"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("frost"), crate::skills::Trained::at(10));
     befall(&mut w, player, "frost", "forgetting");
     assert_eq!(last(&w), "You have forgotten Frost.");
 }
 
 #[test]
-fn a_creatures_ranks_and_spells_are_its_kinds() {
+fn a_creatures_values_and_spells_are_its_kinds() {
     let mut w = kitted("wizard");
     let k = kobold(&mut w, 2, 1000);
     let rng = draws(&w);
@@ -186,7 +227,7 @@ fn a_creatures_ranks_and_spells_are_its_kinds() {
 }
 
 #[test]
-fn the_protected_half_may_lose_ranks_but_never_forget() {
+fn the_protected_half_may_lose_value_but_never_forget() {
     let load = |effect: &str| {
         let mut files = ContentFiles::builtin();
         files.insert(
@@ -201,21 +242,21 @@ fn the_protected_half_may_lose_ranks_but_never_forget() {
     for refused in [
         "kind = \"forget\", spells = 1",
         "kind = \"forget\", all = true",
-        "kind = \"rank_loss\", ranks = 0",
+        "kind = \"value_loss\", points = 0",
         "kind = \"forget\", spells = 0",
         "kind = \"forget\", all = false",
         "kind = \"forget\", spells = 1, all = true",
-        "kind = \"rank_loss\"",
+        "kind = \"value_loss\"",
     ] {
         assert!(load(refused).is_err(), "{refused} is refused");
     }
-    assert!(load("kind = \"rank_loss\", ranks = 2").is_ok());
+    assert!(load("kind = \"value_loss\", points = 20").is_ok());
     // Neither is a study's mishap.
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/mishaps/zz.toml",
         "[[mishap]]\nid = \"zz\"\nband = \"slight\"\nweight = 1\nmessage = \"x\"\n\
-         effect = { kind = \"rank_loss\", ranks = 1 }\n",
+         effect = { kind = \"value_loss\", points = 10 }\n",
     );
     assert!(Content::load(&files).is_err());
 }

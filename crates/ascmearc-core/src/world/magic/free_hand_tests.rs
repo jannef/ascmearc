@@ -13,7 +13,9 @@ use crate::world::*;
 fn caster(class: &str, spells: &[&str]) -> World {
     let mut w = world_with(Arc::new(quiet()), class);
     for spell in spells {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }
@@ -147,7 +149,9 @@ fn every_class_kit_leaves_a_hand_for_its_spells() {
             })
             .collect();
         for &spell in &spells {
-            w.player_mut().spells.insert(spell, 1);
+            w.player_mut()
+                .spells
+                .insert(spell, crate::skills::Trained::at(10));
         }
         for spell in spells {
             let why = Ability::Spell(spell).unavailable(w.state.player(), &content);

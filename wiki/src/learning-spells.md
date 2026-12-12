@@ -20,10 +20,11 @@ A grimoire is written in plain words, so you know which spell it teaches as soon
 
 **Reading** a grimoire (`r`, then the grimoire) is how you learn from it. The read list shows your
 chance beside each grimoire you could learn from, and asks before you begin. Reading the grimoire
-of a spell you know at rank 10 only tells you so, and takes no time.
+of a spell you know at value 255, the most there is, only tells you so, and takes no time.
 
 **A grimoire teaches you once.** When a reading succeeds, the grimoire crumbles to dust: "The
-grimoire crumbles to dust." That goes for a spell learned and for a [rank](#spell-ranks) gained.
+grimoire crumbles to dust." That goes for a spell learned and for a spell
+[deepened](#how-well-you-know-a-spell).
 If you carry a stack of the same grimoire, one of them goes. A reading that fails may crumble it
 too, by a chance given below the table of chances. A swim in [deep water](terrain.md#deep-water)
 may ruin a grimoire as it does a scroll ([Scrolls and water](scrolls.md#scrolls-and-water)). So once you know a spell, a spare copy of
@@ -113,36 +114,52 @@ Other classes do not start with it. Some [background stories](background.md) add
 level-up rolls raise it like any other skill. So does reading: see
 [Learning a spell](#learning-a-spell).
 
-## Spell ranks
+## How well you know a spell
 
-Every spell you know has a **rank**, from 1 to 10. You know a spell at rank 1 when you learn it,
-or when your class gives it to you. The [Magic page](schools.md#the-magic-page) shows each spell's
-rank, and so does the grimoire's description.
+Every spell you know has a **value**, as a [skill](skills.md#improving-a-skill) does. You know a
+spell at 10 when you learn it, or when your class gives it to you. It can grow to 255. The
+[Magic page](schools.md#the-magic-page) shows each spell's value and, dimmer, how practised it is.
 
-**Reading a spell's grimoire again raises its rank.** Each rank takes a grimoire of its own,
-since a reading that succeeds uses the grimoire up. Nothing else raises a rank: casting a spell a
-thousand times leaves it where it was. Reading for rank 2 takes twice the
-[learning time](#learning-a-spell), rank 3 three times, and so on to rank 10, and it is the
-same 2d12 check as learning the spell, 2 harder for every rank you already hold. The read list shows the rank a grimoire would bring you to and your chance
-("rank 3 of 10: a struggle"), and asks before you begin.
+A spell grows the way a skill grows: by **training marks** and **skill rolls**.
+
+- **Casting it.** Each time you cast the spell from your own mana and it goes off, it earns a
+  training mark (one that [fizzles](miscasts.md#fizzles) earns none). A
+  [human](races.md#race-human) or [half-orc](races.md#race-half-orc) sometimes earns two, as with
+  any skill. Marks gather up to 255.
+- **Level-up rolls.** You may spend a level's [skill rolls](experience.md#levelling-up) on a spell
+  you know, below 255. The level-up screen lists your spells under "Spells". A roll on a spell
+  works as on any skill: it throws the die the spell's marks have reached and spends half of the
+  marks. Your class and race add nothing to a roll on a spell.
+- **Reading its grimoire again.** A reading that succeeds gives the spell 128 marks at once, then
+  one free roll on it, straight away ("The words settle deeper." "Your Frost improves."). The
+  free roll is not one of your level's rolls. Then the book crumbles.
+
+So a spell you cast often grows big rolls on its own, and one you keep for emergencies grows
+mostly from its grimoire.
+
+**Reading again takes longer the better you know the spell**: twice the
+[learning time](#learning-a-spell) at value 10 to 19, three times at 20 to 29, and so on, up to
+ten times from 90 on. It is the same 2d12 check as learning the spell, 2 harder for every 10
+points of value, up to 18 harder from 90 on. The read list shows "deepening" and your chance
+("deepening: a struggle"), and asks before you begin.
 
 {{#include generated/deepening.md}}
 
 If you fail, you lose the time, and the book may crumble by the
 same chance as a failed learning (see [Learning a spell](#learning-a-spell)). There is no mishap. A book that
-survives may be read again at once. If you succeed, the spell is yours at the next rank: "The
-words settle deeper: you know Frost at rank 3 of 10." Then the book crumbles. A rank brings no
-experience. A
-[miscast](miscasts.md#forgotten-spells) can cost you ranks, never below rank 1; you win them back
-the same way.
+survives may be read again at once. Deepening a spell brings no experience. A
+[miscast](miscasts.md#forgotten-spells) can lower a spell's value, never below 10; the marks you
+have stay.
 
-**What a rank gives** is the spell's own. Each spell has a table of what each rank from 2 adds,
-and the additions stack: at rank 5 you have everything ranks 2 to 5 added. A rank may add to the
+**What the value gives** is the spell's own. Each spell has a table of what it adds at values 20,
+30, and so on up to 100, and the additions stack. Between two of those values, each addition
+grows in whole steps: Fireball's extra die comes at 50, while a 10 % mana cut at 60 is 5 % at
+55. From 100 on the table gives nothing more, though the value goes on to 255. A value may add to the
 roll (a bonus, a die more, bigger dice, dice rolled again), to the reach, to how long a blessing or
 hex lasts, take a share off the mana or the casting time, or, for a spell that must hit, sharpen
 the aim or widen the [critical](combat.md#criticals) range. A spell with no table casts the same
-at every rank. Only your own casts gain: a [scroll](scrolls.md#spell-scrolls) you read or a
-[wand](wands-and-rods.md#wands) you use casts at rank 1, and so do creatures.
+at every value. Only your own casts gain: a [scroll](scrolls.md#spell-scrolls) you read or a
+[wand](wands-and-rods.md#wands) you use casts at value 10, and so do creatures.
 
 {{#include generated/spell-ranks.md}}
 

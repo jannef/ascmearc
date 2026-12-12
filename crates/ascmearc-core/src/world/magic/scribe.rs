@@ -21,7 +21,7 @@
 //!   applied. It stops early as a study does (a creature coming into view, a message said);
 //!   then the time is lost and the blank and the mana kept.
 //! - **The end** ([`World::finish_scribe`]): the mana spent, then the check ([`scribe_odds`]):
-//!   2d12 and the study's bonus with no rank (Intelligence, Decipher script's `study` benefit,
+//!   2d12 and the study's bonus, as a first learning's (Intelligence, Decipher script's `study` benefit,
 //!   the school's skill, Quick study's bonus) against the spell's difficulty and `[scribe]
 //!   offset`. Made: one blank used up, the scroll put in the pack (the equipment's letters
 //!   followed), its type known ([`World::learn_scroll`]). Failed: nothing written and the blank
@@ -61,7 +61,7 @@ pub fn scribe_turns(content: &Content, spell: &SpellData) -> Option<u32> {
 }
 
 /// The check at the end of `actor`'s writing a scroll of `spell` (module docs): the study's bonus
-/// with no rank ([`crate::world::study_bonus`]) against the spell's difficulty and the rules'
+/// as a first learning's ([`crate::world::study_bonus`]) against the spell's difficulty and the rules'
 /// `offset`; `None` without the study rules.
 pub fn scribe_odds(actor: &Actor, content: &Content, spell: &SpellData) -> Option<(i32, i32)> {
     let rules = content.study_rules()?;

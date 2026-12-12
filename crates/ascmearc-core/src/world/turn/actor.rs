@@ -22,7 +22,7 @@ use crate::inventory::Inventory;
 use crate::magic::Mods;
 use crate::noise::Heard;
 use crate::object::{Stack, Weight, weight_of};
-use crate::skills::{Effect, SkillId, Skills};
+use crate::skills::{Effect, SkillId, Skills, Trained};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::status::Effects;
 use crate::talent::{SharedMods, TalentMods};
@@ -194,13 +194,13 @@ pub struct Actor {
     pub grade: i8,
     /// Its combat stance: the player chooses theirs; creatures stay neutral.
     pub stance: CombatStance,
-    /// The spells it has learned for good (`world/magic/learn.rs`), each with the
-    /// rank it knows it at (1 to `MAX_SPELL_RANK`; `world/magic/spell_rank.rs`): learned from
-    /// grimoires, and a class ability's spell once its grimoire has deepened it (at rank 1 a
-    /// class's spell is not here: its talents give it); both are what [`Actor::knows_spell`]
-    /// asks, and [`Actor::spell_rank`] reads the rank. Rank 0 is a class's spell forgotten by a
-    /// miscast (`world/magic/forget.rs`): not known.
-    pub spells: BTreeMap<SpellId, u8>,
+    /// The spells it has learned for good (`world/magic/learn.rs`), each with how well it
+    /// knows it, a skill's value and marks (`world/magic/spell_value.rs`): learned from
+    /// grimoires, and a class ability's spell once it has been trained (untrained, a class's
+    /// spell is not here: its talents give it, at value 10); both are what
+    /// [`Actor::knows_spell`] asks, and [`Actor::spell_value`] reads the value. Value 0 is a
+    /// class's spell forgotten by a miscast (`world/magic/forget.rs`): not known.
+    pub spells: BTreeMap<SpellId, Trained>,
     /// The fields almost every actor leaves empty (`world/turn/actor_rare.rs`): read them with
     /// [`Actor::rare`], change them with [`Actor::rare_mut`]. `None` while every one is empty.
     /// When it froze, while it stands in a chunk of a world out of focus

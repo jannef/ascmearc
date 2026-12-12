@@ -41,7 +41,9 @@ fn only(w: &mut World, target: ActorId) {
 fn wizard(content: Arc<Content>) -> World {
     let mut w = world_with(content, "wizard");
     reach(&mut w, 18);
-    w.player_mut().spells.insert(sp("arcane_bolt"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("arcane_bolt"), crate::skills::Trained::at(10));
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_mut().rare_mut().talents.forget("frugal_caster");

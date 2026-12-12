@@ -162,7 +162,9 @@ fn level_of(w: &World, id: ActorId) -> u32 {
 /// themselves), mana topped up; what the cast's events were.
 fn cast(w: &mut World, name: &str, at: Option<(i32, i32)>) -> Vec<Event> {
     let spell = w.content().spell_id(name).expect(name);
-    w.player_mut().spells.insert(spell, 1);
+    w.player_mut()
+        .spells
+        .insert(spell, crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     let here = w.player_pos();
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
@@ -200,8 +202,17 @@ fn a_ray_trains_sniper_wherever_it_is_aimed_and_an_area_no_style() {
     // Nor does a bolt that never misses.
     cast(&mut w, "magic_missile", Some((5, 0)));
     assert!(trained_styles(&w).is_empty());
-    // The ray at the kobold beside the caster: a Sniper's all the same, landed or not.
+    // The ray at the kobold beside the caster: a Sniper's all the same, landed or not. Its marks'
+    // worth at value 10 is a chance of each; the training stream is rigged so each comes up.
     values(&mut w, &[("sniper", 10)]);
+    let worth = w.content().weapon_skills().worth(skill(&w, "sniper"), 10);
+    crate::test_support::rig_training(
+        &mut w,
+        |w| {
+            casts(w, target, (1, 0), 1);
+        },
+        |d| d < worth,
+    );
     let (strikes, _) = casts(&mut w, target, (1, 0), 1);
     assert_eq!(strikes.len(), 1);
     assert_eq!(trained_styles(&w), ["sniper"]);
@@ -211,6 +222,13 @@ fn a_ray_trains_sniper_wherever_it_is_aimed_and_an_area_no_style() {
     // At an empty cell it is an attempt against one's own level.
     w.state.actors.remove(&target);
     values(&mut w, &[("sniper", 10)]);
+    crate::test_support::rig_training(
+        &mut w,
+        |w| {
+            cast(w, "arcane_bolt", Some((3, 0)));
+        },
+        |d| d < worth,
+    );
     cast(&mut w, "arcane_bolt", Some((3, 0)));
     let own = u32::from(w.player_level());
     assert_eq!(trained_styles(&w), ["sniper"]);
@@ -301,7 +319,9 @@ fn snipers_reach_a_cell_farther_from_rank_five() {
     // The cast reaches it: a cell one past the base range is refused at rank 4 and goes off at
     // rank 5 (an open row of floor east of the showcase's start).
     let at = Some(Pos::new(w.player_pos().x + base + 1, w.player_pos().y));
-    w.player_mut().spells.insert(sp("arcane_bolt"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("arcane_bolt"), crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     values(&mut w, &[("sniper", 40)]);
     assert!(!w.apply(&Action::Cast("arcane_bolt".into(), at)).took_turn);

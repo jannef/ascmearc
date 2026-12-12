@@ -2,15 +2,15 @@
 
 use super::*;
 
-/// The spells the player knows, one a line with its difficulty, rank, and cost, then what it
-/// does now as the abilities menu will show it (`Fireball (difficulty 19, rank 1, 26 mana): 4d6
-/// fire, range 11, radius 2`).
+/// The spells the player knows, one a line with its difficulty, value, marks, and cost, then
+/// what it does now as the abilities menu will show it (`Fireball (difficulty 19, value 10,
+/// marks 0, 26 mana): 4d6 fire, range 11, radius 2`).
 pub(super) fn spell_rows(view: &PerceptionView<'_>) -> Vec<String> {
     let content = view.content();
     let known = (view.own_spells().into_iter()).filter_map(|spell| {
         let def = content.spell_of(spell)?;
         let cost = view.own_spell_cost(spell)?;
-        let rank = view.own_spell_rank(spell)?;
+        let known = view.own_spell(spell)?;
         let does = spell_does(view, spell);
         let does = if does.is_empty() {
             String::new()
@@ -18,8 +18,8 @@ pub(super) fn spell_rows(view: &PerceptionView<'_>) -> Vec<String> {
             format!(": {}", does.join(", "))
         };
         Some(format!(
-            "{} (difficulty {}, rank {rank}, {cost} mana){does}",
-            def.name, def.difficulty
+            "{} (difficulty {}, value {}, marks {}, {cost} mana){does}",
+            def.name, def.difficulty, known.value, known.marks
         ))
     });
     let rows: Vec<String> = known.collect();
@@ -49,7 +49,7 @@ pub(super) fn spell_does(view: &PerceptionView<'_>, spell: crate::content::Spell
     parts
 }
 
-/// The spells the player knows (`[{"id", "difficulty", "rank", "cost", "roll", "damage_type",
+/// The spells the player knows (`[{"id", "difficulty", "value", "marks", "cost", "roll", "damage_type",
 /// "reach"}]`: the roll's text as the abilities menu shows it, `"healed"` for a heal's type,
 /// `"called"` for a summon's count, `reach` with `range`, `length`, `radius`, `jumps`; each null
 /// where none).
@@ -73,7 +73,8 @@ pub(super) fn spells_json(view: &PerceptionView<'_>) -> Value {
             Some(json!({
                 "id": def.id,
                 "difficulty": def.difficulty,
-                "rank": view.own_spell_rank(spell),
+                "value": view.own_spell(spell).map(|t| t.value),
+                "marks": view.own_spell(spell).map(|t| t.marks),
                 "cost": view.own_spell_cost(spell),
                 "roll": roll.map(|r| crate::messages::english_msg(content, &r.text)),
                 "damage_type": damage_type,

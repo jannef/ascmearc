@@ -8,7 +8,7 @@ last. You are still you: only your body changes.
 [Bear shape](magic.md#spell-bear-shape) is a [druid](class-druid.md)'s spell from level 1. It
 turns you into a [bear](creature-numbers.md#as-a-species) for a minute per
 [degree](status-effects.md#how-they-work): one degree, two at [Presence](stats.md#stat-presence)
-14, three at 18, and one more at each of [ranks](learning-spells.md#spell-ranks) 2, 5, and 8 in the
+14, three at 18, and one more at each of [values](learning-spells.md#how-well-you-know-a-spell) 20, 50, and 80 in the
 spell, up to six. While it lasts you are
 [bear-shaped](status-list.md#status-bear-shaped).
 

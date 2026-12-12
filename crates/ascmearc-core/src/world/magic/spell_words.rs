@@ -151,7 +151,9 @@ mod tests {
             w.player_mut().rare_mut().talents.take(id, None);
         }
         for spell in ["fireball", "cure_wounds", "haste"] {
-            w.player_mut().spells.insert(sp(spell), 1);
+            w.player_mut()
+                .spells
+                .insert(sp(spell), crate::skills::Trained::at(10));
         }
         w
     }

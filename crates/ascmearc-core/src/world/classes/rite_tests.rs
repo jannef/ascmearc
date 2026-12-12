@@ -245,7 +245,9 @@ fn an_altar_made_old_glows_as_an_old_altar() {
 /// The spell `id` known by the player as a grimoire teaches it, no talent giving it.
 fn learn(w: &mut World, id: &str) {
     let spell = w.content.spell_id(id).expect("the spell");
-    w.player_mut().spells.insert(spell, 1);
+    w.player_mut()
+        .spells
+        .insert(spell, crate::skills::Trained::at(10));
 }
 
 #[test]

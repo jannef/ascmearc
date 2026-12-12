@@ -96,7 +96,9 @@ fn casting_consecrate_lifts_a_curse() {
     // Known as a grimoire teaches it, not by the class row.
     w.player_mut().rare_mut().talents.forget("consecrate");
     let spell = w.content.spell_id("consecrate").expect("the spell");
-    w.player_mut().spells.insert(spell, 1);
+    w.player_mut()
+        .spells
+        .insert(spell, crate::skills::Trained::at(10));
     run(&mut w, "use:consecrate");
     assert!(w.state.current().rooms.is_empty());
 }

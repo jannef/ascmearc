@@ -10,8 +10,8 @@
 #                + 1 for each `armour_percent` percent the armour worn hinders a spell with a
 #                  somatic component (spells.toml `[somatic]`, after Battle caster's ease; a
 #                  spoken-only spell, none)
-#                − rank_ease × the caster's rank in the spell above the first (a creature's
-#                  spells are rank 1)
+#                − rank_ease for each 10 points of the caster's value in the spell above 10,
+#                  level from 100 (a creature's spells, and a scroll's or a wand's, are value 10)
 #
 # No sure ends: a bonus that reaches the difficulty on a 1 and 1 never miscasts. A failure is a
 # miscast, and the caster rolls on the miscast table (miscasts/):
@@ -26,7 +26,7 @@
 # An entry whose `to` is below `safe_below` is protected: its harm never takes the caster below 1
 # hit point, and the loader refuses one that would backfire, drain, summon, lay a fire zone, or
 # put on a status that ticks (miscasts/README.toml), and a fizzle anywhere else. Only a spell
-# about ten points of difficulty beyond what the caster's Spellcraft and rank carry reaches the
+# about ten points of difficulty beyond what the caster's Spellcraft and value in the spell carry reaches the
 # rows above it.
 stat = "intelligence"
 armour_percent = 10

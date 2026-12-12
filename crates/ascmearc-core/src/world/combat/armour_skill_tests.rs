@@ -144,7 +144,9 @@ fn the_players_own_blow_marks_no_armour() {
 fn a_gestured_spell_cast_in_a_jerkin_trains_light_armour() {
     let mut w = alone();
     wear(&mut w, "body", "leather_jerkin");
-    w.player_mut().spells.insert(sp("blink"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("blink"), crate::skills::Trained::at(10));
     let out = run(&mut w, "use:blink").remove(0);
     assert!(out.took_turn, "cast");
     assert!(trained(&w, "light_armour").marks > 0);
@@ -154,7 +156,9 @@ fn a_gestured_spell_cast_in_a_jerkin_trains_light_armour() {
 fn a_gestured_casts_marks_weigh_its_difficulty_less_spell_from() {
     let mut w = alone();
     wear(&mut w, "body", "leather_jerkin");
-    w.player_mut().spells.insert(sp("blink"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("blink"), crate::skills::Trained::at(10));
     run(&mut w, "use:blink");
     let rules = rules(&w);
     let difficulty = w.content().spell(sp("blink")).difficulty;
@@ -168,7 +172,9 @@ fn a_gestured_casts_marks_weigh_its_difficulty_less_spell_from() {
 fn a_spoken_spell_cast_in_a_jerkin_trains_no_armour() {
     let mut w = alone();
     wear(&mut w, "body", "leather_jerkin");
-    w.player_mut().spells.insert(sp("blessing"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("blessing"), crate::skills::Trained::at(10));
     let out = run(&mut w, "use:blessing").remove(0);
     assert!(out.took_turn, "cast");
     assert!(
