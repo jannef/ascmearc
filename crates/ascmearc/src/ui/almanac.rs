@@ -200,11 +200,12 @@ mod tests {
         );
         let fahrenheit = Almanac::of(&hub.perception()).lines(TemperatureUnit::Fahrenheit, 200);
         assert!(fahrenheit[0].contains("the air at 50 °F"), "{fahrenheit:?}");
-        // Outdoors, the weather with the temperature.
+        // Outdoors, the weather with the temperature: the courtyard's Darkening dawn is cold
+        // enough that its heavy rain falls as heavy snow (#3377).
         let mut yard = World::new(content, "courtyard", None).expect("starts");
         yard.apply(&Action::SetWeather(Weather::HeavyRain));
         let line = Almanac::of(&yard.perception()).lines(TemperatureUnit::Celsius, 200);
-        assert!(line[0].contains("moon, heavy rain at "), "{line:?}");
+        assert!(line[0].contains("moon, heavy snow at "), "{line:?}");
         assert!(line[0].ends_with(", the world waits."), "{line:?}");
     }
 

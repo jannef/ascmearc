@@ -83,7 +83,7 @@ take longer in the same way, and Survival shortens it as usual. Creatures wade t
 
 > **Example: a day of heavy snow.** Heavy snow falls all day on bare ground, well below freezing.
 > It brings 14.4 mm of water: 14.4 cm of snow as it falls. It settles as it lies, so by the end
-> of the day it is 13 cm deep.
+> of the day it is 11 cm deep.
 
 ### Tracks and melted patches
 
