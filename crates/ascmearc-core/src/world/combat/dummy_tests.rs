@@ -7,7 +7,7 @@ use super::fight::Harm;
 use crate::action::AttackKind;
 use crate::content::WeaponSkillId;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Rolled, rig, rig_blow, run as act, whole_worth_files};
+use crate::test_support::{CONTENT, Rolled, WHOLE_WORTH, rig, rig_blow, run as act};
 use crate::world::*;
 
 /// The dummy at the west end of the shooting lane, and one of the three below it.
@@ -18,15 +18,9 @@ fn town() -> World {
     World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn")
 }
 
-/// The built-in content with weapon marks worth whole (#3358): a test that counts the marks.
-static WHOLE: std::sync::LazyLock<std::sync::Arc<crate::content::Content>> =
-    std::sync::LazyLock::new(|| {
-        std::sync::Arc::new(crate::content::Content::load(&whole_worth_files()).expect("content"))
-    });
-
-/// [`town`] on [`WHOLE`].
+/// [`town`] on [`WHOLE_WORTH`] (#3358): a test that counts the marks.
 fn whole_town() -> World {
-    World::new(WHOLE.clone(), "ceaptun", None).expect("a run in Cēaptūn")
+    World::new(WHOLE_WORTH.clone(), "ceaptun", None).expect("a run in Cēaptūn")
 }
 
 fn put_player(world: &mut World, at: Pos) {
@@ -182,6 +176,18 @@ fn a_blow_at_a_dummy_from_value_20_says_it_teaches_nothing_more() {
     at_the_post(&mut w, Rolled::Hit);
     nearly(&mut w, "unarmed", 20);
     act(&mut w, "move:S");
+    let log = w.messages();
+    let learned = (log.iter()).filter(|m| m.text.contains(super::dummy::LEARNED_ALL));
+    assert_eq!(learned.count(), 1);
+}
+
+/// Said once, not on every blow, while the skill stays at the dummy's cap.
+#[test]
+fn a_dummy_says_it_teaches_nothing_more_once_per_skill() {
+    let mut w = town();
+    at_the_post(&mut w, Rolled::Hit);
+    nearly(&mut w, "unarmed", 20);
+    act(&mut w, "move:S move:S move:S");
     let log = w.messages();
     let learned = (log.iter()).filter(|m| m.text.contains(super::dummy::LEARNED_ALL));
     assert_eq!(learned.count(), 1);

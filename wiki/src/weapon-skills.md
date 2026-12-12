@@ -130,8 +130,8 @@ A dummy teaches only the weapon skill and [fighting style](fighting-styles.md) o
 never a [stat](stats.md#raising-your-stats), and slowly: half the marks a level-1 opponent would give, rounded
 (2 for a hit and 1 for a miss at 0). It teaches blows, shield bashes, kicks, and throws up to
 **20**, and shots with a bow, crossbow, or sling (and their style) up to **40**. Once a skill
-has that value, an attack on the dummy tells you "You have learned all the dummy can teach you.",
-and it learns nothing more there. There is no daily limit: the time it takes is the price.
+has that value, your first attack with it on the dummy tells you "You have learned all the dummy
+can teach you.", and it learns nothing more there. There is no daily limit: the time it takes is the price.
 
 Missiles shot or thrown at a dummy stop there, hit or miss. One in four (25 %) is ruined; the
 rest drop on a free cell beside the dummy, to be picked up again. A missile that never breaks is
