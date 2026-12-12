@@ -36,6 +36,11 @@
 # between deeper orange and yellow, and a rare soft dip. Enclosed flames (lamps, the lantern) burn
 # calmer. Magical light (crystals, fungus, runes, the altar) is perfectly steady.
 
+# The light slots: the most lights drawn as lights of their own at once (each flickers by its
+# stability, is shaded by creatures, and in dynamic light is summed per pixel), 1 to 96. The
+# lights past them in a view are drawn steady, with the cells' other light. Visual only.
+slots = 64
+
 # Carried by creatures (kobolds).
 [[light]]
 id = "torch"

@@ -9,7 +9,12 @@
 const FRAME: &str = include_str!("frame.wgsl");
 /// The vertex shader of everything that covers the screen.
 const FULLSCREEN: &str = include_str!("fullscreen.wgsl");
+/// The game's light as the client sends it: the flags, the table of lights, the reach, the
+/// lights' modulation, and a light's way to a point.
+const LIGHT_TABLE: &str = include_str!("light_table.wgsl");
 const LIGHTING: &str = include_str!("lighting.wgsl");
+/// The compose pass: the lights' modulation and the map's light, made on the GPU.
+const COMPOSE_LIGHT: &str = include_str!("compose_light.wgsl");
 /// The LOS mask, applied by the console, the glow, and bloom's screen pass.
 const SIGHT: &str = include_str!("sight.wgsl");
 /// The atlas's distance field, read by the free glyphs (morphs).
@@ -48,11 +53,27 @@ pub(super) fn console() -> String {
         // nothing.
         assert_ne!(burn, BURN, "no `BURN_SKIP` switch in burn.wgsl");
         return join(&[
-            FRAME, FULLSCREEN, LIGHTING, SIGHT, SHAPE, &burn, ANIM, CONSOLE,
+            FRAME,
+            FULLSCREEN,
+            LIGHT_TABLE,
+            LIGHTING,
+            SIGHT,
+            SHAPE,
+            &burn,
+            ANIM,
+            CONSOLE,
         ]);
     }
     join(&[
-        FRAME, FULLSCREEN, LIGHTING, SIGHT, SHAPE, BURN, ANIM, CONSOLE,
+        FRAME,
+        FULLSCREEN,
+        LIGHT_TABLE,
+        LIGHTING,
+        SIGHT,
+        SHAPE,
+        BURN,
+        ANIM,
+        CONSOLE,
     ])
 }
 
@@ -65,7 +86,12 @@ thread_local! {
 
 /// The free glyphs: `vertex` and `fragment`.
 pub(super) fn free_glyph() -> String {
-    join(&[FRAME, LIGHTING, SDF, SHAPE, ANIM, FREE_GLYPH])
+    join(&[FRAME, LIGHT_TABLE, LIGHTING, SDF, SHAPE, ANIM, FREE_GLYPH])
+}
+
+/// The compose pass: `fullscreen`, and `modulate` and `compose`.
+pub(super) fn compose_light() -> String {
+    join(&[FRAME, FULLSCREEN, LIGHT_TABLE, COMPOSE_LIGHT])
 }
 
 /// The glow: `vertex` and `fragment`.
@@ -90,13 +116,13 @@ pub(super) fn frost() -> String {
 
 /// The particles: `vertex` and `fragment`.
 pub(super) fn particles() -> String {
-    join(&[FRAME, LIGHTING, PARTICLES])
+    join(&[FRAME, LIGHT_TABLE, LIGHTING, PARTICLES])
 }
 
 /// The particles with the reference test's stages after them: `probe` and `probed` too.
 #[cfg(test)]
 pub(super) fn particles_probe() -> String {
-    join(&[FRAME, LIGHTING, PARTICLES, PARTICLES_PROBE])
+    join(&[FRAME, LIGHT_TABLE, LIGHTING, PARTICLES, PARTICLES_PROBE])
 }
 
 #[cfg(test)]
@@ -105,7 +131,7 @@ mod tests {
     use super::*;
     use crate::frontend::{
         BurnParams, ConsoleParams, EmitterRow, FreeGlyphParams, Frost, GRID_ANIMS, GlowParams,
-        GridAnim, KindRow, ParticleDraw, ParticleParams, Tint,
+        GlyphLook, GridAnim, KindRow, ParticleDraw, ParticleParams, Tint,
     };
     use naga::valid::{Capabilities, ValidationFlags, Validator};
 
@@ -232,6 +258,47 @@ mod tests {
         assert_eq!(visible(SIGHT_ENTRIES), sight, "sight: (binding, stages)");
     }
 
+    /// The compose pass's module (`compose_light.wgsl`): its two fragment stages each read
+    /// exactly the bindings of their layout, and its parameters and the table of lights are
+    /// packed as the shader lays them out.
+    #[test]
+    fn the_compose_pass_reads_its_layouts_and_its_structs_are_packed_as_laid_out() {
+        use super::super::pipelines::{COMPOSE_ENTRIES, MODULATE_ENTRIES};
+        use crate::frontend::LightParams;
+        let source = compose_light();
+        let (module, info) = compile_with_info("compose_light", &source);
+        assert_eq!(entry_points(&module), ["fullscreen", "modulate", "compose"]);
+        for (i, entries) in [(1, MODULATE_ENTRIES), (2, COMPOSE_ENTRIES)] {
+            let uses = info.get_entry_point(i);
+            let mut read: Vec<u32> = (module.global_variables.iter())
+                .filter(|(handle, _)| !uses[*handle].is_empty())
+                .filter_map(|(_, global)| global.binding.as_ref())
+                .filter(|at| at.group == 1)
+                .map(|at| at.binding)
+                .collect();
+            read.sort_unstable();
+            let laid: Vec<u32> = entries.iter().map(|e| e.binding).collect();
+            assert_eq!(read, laid, "{}", module.entry_points[i].name);
+        }
+        let none = LightParams::default();
+        let packed = bytes::compose(&none, [false; 3]);
+        let (members, span) = layout(&module, "ComposeParams");
+        let fields: Vec<_> = (packed.fields.iter())
+            .map(|(name, at)| (name.to_string(), *at))
+            .collect();
+        assert_eq!((fields, packed.len()), (members, span));
+        assert!(packed.fields.contains(&("time", bytes::COMPOSE_TIME)));
+        let (members, _) = layout(&module, "LightTable");
+        assert_eq!(
+            members.last().unwrap(),
+            &("lights".to_string(), bytes::LIGHT_TABLE_HEAD)
+        );
+        let (members, span) = layout(&module, "PointLight");
+        assert_eq!((members.len(), span), (5, bytes::LIGHT_ROW));
+        let table = bytes::light_table(&none);
+        assert_eq!(table.len(), bytes::LIGHT_TABLE_HEAD + bytes::LIGHT_ROW);
+    }
+
     /// The members of the struct `name` in a module, each its name and offset, and the struct's
     /// size in bytes, as the shader lays it out.
     fn layout(module: &naga::Module, name: &str) -> (Vec<(String, usize)>, usize) {
@@ -271,19 +338,14 @@ mod tests {
             (&console, "GridAnim", bytes::anim(&GridAnim::default())),
             (&console, "BurnParams", bytes::burn(&BurnParams::default())),
             (
-                &console,
-                "LightSources",
-                bytes::light_sources([0.0; 3], &[]),
-            ),
-            (
-                &particles,
-                "LightSources",
-                bytes::light_sources([0.0; 3], &[]),
-            ),
-            (
                 &free_glyph,
                 "FreeGlyphParams",
                 bytes::glyphs(&FreeGlyphParams::default()),
+            ),
+            (
+                &free_glyph,
+                "Look",
+                bytes::glyph_look(&GlyphLook::default()),
             ),
             (&glow, "GlowParams", bytes::glow(&GlowParams::default(), 0)),
             (&tint, "TintParams", bytes::tint(&none)),

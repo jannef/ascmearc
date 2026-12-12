@@ -22,11 +22,10 @@ impl World {
     #[inline(never)]
     fn cross_chunk(&mut self, from: Pos, to: Pos) {
         let level = self.state.current();
-        let place = &level.record_at(to).id;
-        if *place == level.record_at(from).id {
+        let place = level.record_at(to).id;
+        if place == level.record_at(from).id {
             return;
         }
-        let place = place.clone();
         self.reach(&place);
         self.arrival_line(&place);
     }

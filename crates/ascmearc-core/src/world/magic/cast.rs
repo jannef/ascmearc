@@ -480,7 +480,7 @@ impl World {
                     self.say(msg::magic::TOUCH_NEXT_TO_YOU);
                     return false;
                 }
-                let level = self.state.current().record.id.clone();
+                let level = self.state.current().record.id;
                 match self.state.actor_at(&level, at).map(|a| a.id) {
                     Some(id) => id,
                     None => {
@@ -770,7 +770,7 @@ impl World {
         if !self.within_reach(at, range, crate::msg::combat::AIM_HEX) {
             return None;
         }
-        let level = self.state.current().record.id.clone();
+        let level = self.state.current().record.id;
         let target = (self.state.actor_at(&level, at)).map(|a| a.id);
         let Some(target) = target.filter(|_| self.perception.sees_actors_at(at)) else {
             self.say(msg::magic::NO_ONE_TO_HEX);
@@ -811,7 +811,7 @@ impl World {
                 self.say(msg::magic::TOUCH_NEXT_TO_YOU);
                 return false;
             }
-            let level = self.state.current().record.id.clone();
+            let level = self.state.current().record.id;
             if self.state.actor_at(&level, at).is_none() {
                 self.say(msg::magic::NO_ONE_TO_TOUCH);
                 return false;

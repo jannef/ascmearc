@@ -15,7 +15,7 @@ use crate::action::Event;
 use crate::burden::Burden;
 use crate::content::{Content, StairsDir};
 use crate::geom::Pos;
-use crate::lang::Msg;
+use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight::Harm;
@@ -73,7 +73,7 @@ impl World {
             from,
             to: below.clone(),
         });
-        let place = self.state.current().record.name.clone();
+        let place = Arg::from(self.state.current().record.name);
         self.say(Msg::new(msg::fixtures::FALL_TO).role("place", place));
         let id = self.state.player;
         // Dodging softens it (`world/skills/fall.rs`).
