@@ -85,7 +85,8 @@ impl World {
             .filter(|(p, g)| g.mark == id && level.terrain[**p] == gate)
             .map(|(p, _)| *p)
             .collect();
-        if let Some(s) = self.state.current_mut().record.seals_mut().stones.get_mut(&to) {
+        let seals = self.state.current_mut().record.seals_mut();
+        if let Some(s) = seals.stones.get_mut(&to) {
             s.struck = true;
         }
         // Nothing opens here: a mark of the run's gates stand elsewhere, heard from afar.
