@@ -370,9 +370,13 @@ fn fixture(view: &PerceptionView<'_>, p: Pos, t: TerrainId, blood: bool) -> (Phr
     // sounds hollow (a sealed room's breach) says so: "a hollow stone wall".
     let char = (view.scorch(p).filter(|_| blood)).map(ascmearc_core::scorch::adjective);
     let stain = (view.blood(p).filter(|_| blood)).map(|stain| stain.adjective(!def.transparent));
+    // Snow reads nearest the ground's name, blood over it: "blood-stained snow-covered grass".
+    let snow = (content.climate().snow())
+        .and_then(|snow| snow.band(view.snow(p)))
+        .map(|band| Word::id(format!("snow:{}", band.id)));
     let hollow = (view.hollow(p) && chest.is_none() && view.statue_at(p).is_none())
         .then(|| Word::id("word:hollow"));
-    let phrase = [char, stain, hollow, state]
+    let phrase = [char, stain, snow, hollow, state]
         .into_iter()
         .flatten()
         .fold(phrase, |phrase, adjective| {

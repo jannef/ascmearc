@@ -71,6 +71,9 @@ text = "selkeää"
 of = "5bfca6"
 text = "rankkasadetta"
 
+[sky_heavy_snow]
+text = "sankkaa lumisadetta"
+
 [sky_overcast]
 of = "924790"
 text = "pilvistä"
@@ -78,3 +81,6 @@ text = "pilvistä"
 [sky_rain]
 of = "856229"
 text = "sadetta"
+
+[sky_snow]
+text = "lumisadetta"

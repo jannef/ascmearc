@@ -1,0 +1,5 @@
+# Snow on the ground by depth band (`snow:<band>`, `[[snow.band]]` in data/weather.toml), an
+# agreeing adjective before its name ("lumen peittämä nurmi", "lumen peittämällä nurmella").
+dusting = "lumen pölyttämä/10"
+snow = "lumen peittämä/10"
+deep = "syvän lumen peittämä/10"

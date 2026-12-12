@@ -20,8 +20,8 @@ pub struct Almanac {
     date: String,
     /// `, under a waxing gibbous moon`; `None` without moons.
     moon: Option<String>,
-    /// `None` where the player does not know the weather.
-    sky: Option<Weather>,
+    /// The weather and whether it snows; `None` where the player does not know the weather.
+    sky: Option<(Weather, bool)>,
     temperature: Temperature,
 }
 
@@ -31,7 +31,7 @@ impl Almanac {
         Self {
             date: date(time),
             moon: moon(view.content().moons(), time),
-            sky: view.weather(),
+            sky: view.weather().map(|w| (w, view.snows())),
             temperature: view.temperature(),
         }
     }
@@ -55,7 +55,12 @@ impl Almanac {
     /// `The 11th of Darkening, 1444, under a waxing gibbous moon, clear skies at -2 °C, the
     /// world waits.`; out of the weather, `the air at 10 °C`. One sentence (`sentence`), its
     /// moon clause empty when it gives way.
-    fn sentence(&self, moon: Option<&str>, sky: Option<Weather>, unit: TemperatureUnit) -> String {
+    fn sentence(
+        &self,
+        moon: Option<&str>,
+        sky: Option<(Weather, bool)>,
+        unit: TemperatureUnit,
+    ) -> String {
         let degrees = Arg::text(unit.show(self.temperature));
         let air = match sky {
             Some(weather) => {
@@ -120,13 +125,15 @@ fn words(phase: MoonPhase) -> UiText {
     }
 }
 
-/// The weather as the sentence says it.
-fn sky_words(weather: Weather) -> UiText {
-    match weather {
-        Weather::Clear => T::SKY_CLEAR,
-        Weather::Overcast => T::SKY_OVERCAST,
-        Weather::Rain => T::SKY_RAIN,
-        Weather::HeavyRain => T::SKY_HEAVY_RAIN,
+/// The weather as the sentence says it, and whether it snows: snow, not rain.
+fn sky_words((weather, snows): (Weather, bool)) -> UiText {
+    match (weather, snows) {
+        (Weather::Clear, _) => T::SKY_CLEAR,
+        (Weather::Overcast, _) => T::SKY_OVERCAST,
+        (Weather::Rain, false) => T::SKY_RAIN,
+        (Weather::HeavyRain, false) => T::SKY_HEAVY_RAIN,
+        (Weather::Rain, true) => T::SKY_SNOW,
+        (Weather::HeavyRain, true) => T::SKY_HEAVY_SNOW,
     }
 }
 
@@ -202,11 +209,21 @@ mod tests {
     }
 
     #[test]
+    fn says_snow_where_the_rain_falls_as_snow() {
+        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        // A Frostmere dawn, well below freezing.
+        let mut yard = World::new(content, "winter", None).expect("starts");
+        yard.apply(&Action::SetWeather(Weather::Rain));
+        let line = Almanac::of(&yard.perception()).lines(TemperatureUnit::Celsius, 200);
+        assert!(line[0].contains("moon, snow at -"), "{line:?}");
+    }
+
+    #[test]
     fn fits_two_lines_giving_up_the_moon_then_the_weather() {
         let almanac = Almanac {
             date: "The 23rd of Deepwinter, 1444".into(),
             moon: Some(", under a waxing crescent moon".into()),
-            sky: Some(Weather::HeavyRain),
+            sky: Some((Weather::HeavyRain, false)),
             temperature: Temperature::degrees(-12),
         };
         let unit = TemperatureUnit::Celsius;
