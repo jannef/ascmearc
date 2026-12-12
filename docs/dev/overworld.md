@@ -707,8 +707,7 @@ anchor's move (`World::come_down`): the surface is anchored at the square, its f
 loaded back and thawed at once (moved on by the time away, "Freezing"), its ring queued; then the
 player comes down on the side they walked onto the map's cell from (`mapgen::local::arrival` on
 the square's cells), or, with no map step since `<`, on the walkable cell nearest its middle. A
-location's square still leads into its level by its stairs; a crossing (unmade until the design's
-O15) still enters its local area. **The map's marker**: each square the surface's anchor comes to
+location's square still leads into its level by its stairs. **The map's marker**: each square the surface's anchor comes to
 (an arrival, or the player more than the margin into it) is marked seen on the map as a cell seen
 there is (`World::mark_on_map`, from the anchor's move, never an ordinary step); nothing while the
 map is not made (the `walk` scenario starts on the surface, and its first `<` makes the map).
