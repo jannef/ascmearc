@@ -456,22 +456,32 @@ impl Actors {
         Some(from)
     }
 
+    /// [`Actors::set_pos`], and whether the move crossed a chunk's line on a chunked level:
+    /// never on a dense one (`World::move_actor`, which asks a crossing whether it froze).
+    pub(in crate::world) fn step(&mut self, id: ActorId, to: Pos) -> Option<(Pos, bool)> {
+        let actor = self.store.get_mut(id)?;
+        let from = std::mem::replace(&mut actor.pos, to);
+        let crossed = !self.by_chunk.is_empty() && self.rechunk(id, from, to);
+        Some((from, crossed))
+    }
+
     /// Actor `id`, moved from `from` to `to`, changes chunk in the index if its level is
     /// chunked and the step crossed a chunk's line (reached only on a run with a chunked level:
-    /// [`Actors::set_pos`] tests that first).
-    fn rechunk(&mut self, id: ActorId, from: Pos, to: Pos) {
+    /// [`Actors::set_pos`] tests that first); whether it did.
+    fn rechunk(&mut self, id: ActorId, from: Pos, to: Pos) -> bool {
         let Some(actor) = self.store.get(id) else {
-            return;
+            return false;
         };
         let level = actor.level.as_str();
         let (was, is) = (Chunk::of(from), Chunk::of(to));
         let Some(chunks) = self.by_chunk.get_mut(level).filter(|_| was != is) else {
-            return;
+            return false;
         };
         unchunk(chunks, id, was);
         chunks.entry(is).or_default().insert(id);
         self.kept.leave(level, was, id);
         self.kept.enter(level, is, id);
+        true
     }
 
     /// Actor `id`, now on `level` at `pos`, in its chunk's ids if `level` is chunked.
