@@ -52,7 +52,7 @@ use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
 use ascmearc_core::burden::{Burden, Load};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ClassActive, MAX_SPELL_RANK, Rarity, RecipeUse, SpellId};
+use ascmearc_core::content::{ClassActive, Rarity, RecipeUse, SpellId};
 use ascmearc_core::equipment;
 use ascmearc_core::item_list::ItemList;
 use ascmearc_core::lang::{Arg, Phrase};
@@ -370,9 +370,9 @@ struct Entry {
     /// not aimed, a spell on oneself, is read at once).
     identify: bool,
     /// A grimoire whose spell may be learned or deepened: what it is ("grimoire of frost"), the
-    /// spell it teaches (`spell:<id>`), the rank a reading would bring (`None`: it would teach
-    /// the spell), and the chance in words, for the dialog.
-    study: Option<(String, Phrase, Option<u8>, ascmearc_core::lang::MessageId)>,
+    /// spell it teaches (`spell:<id>`), whether a reading would deepen a spell known (else
+    /// teach it), and the chance in words, for the dialog.
+    study: Option<(String, Phrase, bool, ascmearc_core::lang::MessageId)>,
 }
 
 #[derive(Debug)]
@@ -468,8 +468,8 @@ impl ObjectScreen {
                     .then(|| view.judge(s))
                     .flatten()
                     .map(|stage| ui_with(T::MARK_LOOKS, &[("word", stage.word().into())]));
-                // A grimoire in the read list: the spell it teaches, or the rank it would bring a
-                // known spell to, and the chance in words.
+                // A grimoire in the read list: the spell it teaches or deepens, and the chance in
+                // words.
                 let study = match (list, item) {
                     (ObjectList::Read, Item::Pack(i)) => {
                         (studies.iter()).find(|s| s.item == i).and_then(|study| {
@@ -477,23 +477,20 @@ impl ObjectScreen {
                             Some((
                                 view.lore().title(s),
                                 spell,
-                                study.rank,
+                                study.deepens,
                                 study.chance.clone(),
                             ))
                         })
                     }
                     _ => None,
                 };
-                let teaches = (study.as_ref()).map(|(_, _, rank, chance)| match rank {
-                    Some(rank) => ui_with(
-                        T::MARK_RANK,
-                        &[
-                            ("rank", Arg::Number(i64::from(*rank))),
-                            ("max", Arg::Number(i64::from(MAX_SPELL_RANK))),
-                            ("chance", Arg::from(chance.clone())),
-                        ],
-                    ),
-                    None => ui_with(T::MARK_LEARNING, &[("chance", Arg::from(chance.clone()))]),
+                let teaches = (study.as_ref()).map(|(_, _, deepens, chance)| {
+                    let mark = if *deepens {
+                        T::MARK_DEEPENING
+                    } else {
+                        T::MARK_LEARNING
+                    };
+                    ui_with(mark, &[("chance", Arg::from(chance.clone()))])
                 });
                 let marks: Vec<String> = (teaches.into_iter())
                     .chain(mark)
@@ -595,19 +592,13 @@ impl ObjectScreen {
             (ObjectList::Eat, Item::Pack(i)) => ScreenAction::Act(Action::Eat(Meal::Pack(i))),
             (ObjectList::Read, item) if aimed => ScreenAction::Aim(AimKind::Read(item.position())),
             (ObjectList::Read, item) if study.is_some() => {
-                let Some((grimoire, spell, rank, chance)) = study else {
+                let Some((grimoire, spell, deepens, chance)) = study else {
                     return ScreenAction::Stay;
                 };
-                let what = match rank {
-                    Some(rank) => ui_with(
-                        T::DEEPENING,
-                        &[
-                            ("spell", spell.into()),
-                            ("rank", Arg::Number(i64::from(rank))),
-                            ("max", Arg::Number(i64::from(MAX_SPELL_RANK))),
-                        ],
-                    ),
-                    None => ui_with(T::LEARNING, &[("spell", spell.into())]),
+                let what = if deepens {
+                    ui_with(T::DEEPENING, &[("spell", spell.into())])
+                } else {
+                    ui_with(T::LEARNING, &[("spell", spell.into())])
                 };
                 let text = ui_with(
                     T::DIALOG_TEXT,

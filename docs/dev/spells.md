@@ -151,7 +151,7 @@ cast path shares.
 - **The hooks** (`content/spell_mod.rs`, `world/magic/spell_mods.rs`; the spell scaling design §7.1):
   `SpellMods { rungs, scroll_rungs, wand_rungs, reach_rungs, degree_rungs, sides, dice, bonus,
   reroll, riders, cells, radius_cells, degrees, cost, time, to_hit, threat }` (the last three
-  the ranks' alone, #1264, and `rungs` the worn items' alone, #3112: no talent writes them), `SpellMods::add` (riders of a status
+  the spell value's alone, #3359, and `rungs` the worn items' alone, #3112: no talent writes them), `SpellMods::add` (riders of a status
   merged, `merge_rider`). `SpellMod { mods, when }` is one source with its tag filter
   (`fits(tags)`: any tag, or every spell without one). Talents: `MagicEffect::SpellMod(SpellModSpec)`
   (`{ kind = "spell_mod", sides = 1 }`; a `rungs` field is refused at load), checked by `SpellModSpec::check` (something to do, the
@@ -162,10 +162,10 @@ cast path shares.
   SpellSides, SpellDice, SpellReroll, WandRungs}` and `SpellReach` (cells), `SpellDuration`
   (degrees), worn, unidentified too, with no tag filter (no shipped affix needs one; one is a
   field on the affix when it does). `Actor::spell_mods(content, spell)` is the one sum of
-  the two and the caster's **rank** in the spell (`Actor::rank_mods`, "Ranks" below; the
+  the two and the caster's **value** in the spell (`Actor::value_mods`, "Values" below; the
   caster style's `Benefit::spell_mods` joins in `Actor::spell_mods_in_style`,
-  docs/dev/caster-styles.md; the schools have no ranks, #1263). `spell_mods_by(content,
-  spell, by)` and `spell_mods_in_style_by` take the `CastBy`: the rank joins an own cast only,
+  docs/dev/caster-styles.md; the schools have no tables, #1263). `spell_mods_by(content,
+  spell, by)` and `spell_mods_in_style_by` take the `CastBy`: the value joins an own cast only,
   never a scroll's or a wand's (`Cast::settle` passes its `by`; `spell_roll(by)` too). `cost` is the one field beside the six: School
   focus's percent, summed into `spell_mana_percent` in `Actor::spell_base` (the decision of this
   slice: the design's §7.2 writes School focus as a `spell_mod` with a cost, so the struct
@@ -181,8 +181,8 @@ cast path shares.
   cone `MAX_CONE`, the burst table's length; a touch 1); `spell_degrees` (the base severity
   climbed, plus `degrees`, at least 1; the status's `max` holds it in `Effects::add`);
   `spell_to_hit` (the `aim` stat's modifier plus the worn `spell_to_hit`, of the Magus, plus
-  the rank's `to_hit`), `item_spell_to_hit` (a scroll's or a wand's: Dexterity's alone),
-  `spell_threat(content, spell)` (22 less Baleful's and the rank's `threat`, never below
+  the value's `to_hit`), `item_spell_to_hit` (a scroll's or a wand's: Dexterity's alone),
+  `spell_threat(content, spell)` (22 less Baleful's and the value's `threat`, never below
   `combat::THREATS`' floor). The dev `progress` layer's `fireball rung
   2/4 (In 16; +1 worn)` (the worn items' `spell_rungs`).
 - **The one cast path** (`world/magic/cast.rs`, `World::cast_spell` from `Action::Cast`; decisions the
@@ -196,9 +196,9 @@ cast path shares.
     less its armour skill's `hinder` percent, #2822, summed and rounded down once) / 100³,
     rounded to the nearest once, at least 1), then `MagicMods::spell_mana_with`:
     `spell_mana_percent` (Brimming +10) plus School focus's cost for a spell of
-    its tag (`MagicMods::spell_mods(tags)`) and the rank's `mana_off` (the `cost` field of
-    `rank_mods`, negative), rounded down, at least 1: what is asked (`Actor::spell_base`, a
-    `talent::ManaPrice` whose `full` is the table's price with the rank's percent alone, what
+    its tag (`MagicMods::spell_mods(tags)`) and the value's `mana_off` (the `cost` field of
+    `value_mods`, negative), rounded down, at least 1: what is asked (`Actor::spell_base`, a
+    `talent::ManaPrice` whose `full` is the table's price with the value's percent alone, what
     `World::spend_mana` is given), then `Actor::mana_cost` (Frugal caster and the worn
     `mana_cost`, of Thrift, summed) inside `spend_mana`, where the one cap of every cut holds
     the result to at least `full` less `talent::MAX_MANA_CUT` (50 %, #3038). `ability::spell_unavailable(actor, content, spell)` is
@@ -300,22 +300,22 @@ cast path shares.
     caster, `{who:The}`: a line of data keyed `miscast:<id>.seen`, `docs/dev/localization.md`
     "Lines of data"), `fizzle` (default false), `effect`). The lines (#1292, the design §8) vary by row, never a number, and are
     said before the effect, so each stays true whether or not it lands (a drain resisted, a
-    swap with no one near, a rank already 1): what was lost follows
+    swap with no one near, a value already 10): what was lost follows
     from the engine (a stat's `drop_news` or `drained_message`, a status's `start`, the
-    backfire's whom, the rank and the forgotten spells). The loader orders the table by `from` and refuses a gap, an overlap, a
+    backfire's whom, the value and the forgotten spells). The loader orders the table by `from` and refuses a gap, an overlap, a
     closed last entry, an open one before it, and a `seen` naming any role but `who`, or none. The effects are the
     mishaps' (`MishapEffect`, `content/learning.rs::resolve_effect` shared, with `miscast`
     true): the miscast's own kinds `harm` (`dice`, `damage`), `stat_damage` (`stat`, a stat id
     or `random`, and `points`, at least 1; #1290), `refund`, `twice`, `swap`, `boon`
     (`status`, `severity`), `noise` (`loudness`, 1 to `noise::MAX_LOUDNESS`), `zone` (`zone`, a
-    `ZoneKind` id, `radius` 0 to 20, `turns` at least 1), `rank_loss` (`ranks`, at least 1),
+    `ZoneKind` id, `radius` 0 to 20, `turns` at least 1), `value_loss` (`points`, at least 1),
     `forget` (`spells`, at least 1, or `all = true`), `portal` (`gate`, a creature id), and
     `backfire`'s `full`, which the
     study's table refuses; `drain`'s `times` (at least 1, default 1: the draw and the check made
     that many times, the study's too); `learn`, which the miscast's refuses. **The whitelist**
     (`content/miscast.rs::check_protected`): an entry `MiscastRules::protects` (its `to` below
     `safe_below`) is refused with `backfire`, `drain`, `forget`, `summon`, `portal`, a `fire` zone (a
-    `rank_loss` is allowed: it never forgets), or a `status` or
+    `value_loss` is allowed: it never forgets), or a `status` or
     `boon` whose `StatusDef` has `damage` or `mana_damage`; an entry it does not protect is
     refused with `fizzle`. Spellcraft's `cast` and `ward` benefits
     (`skills::Effect::{Cast, Ward}`, `data/skills/`) and `StanceDef::miscast`
@@ -335,9 +335,9 @@ cast path shares.
     draws are keyed by name (`miscast/check/{key}`, `miscast/total/{key}`).
   - **The check** (`Actor::cast_bonus`, `Actor::cast_difficulty`, `check::roll`): the stat's
     modifier + `VigourMods::check(stat)` + `skill_effect(Effect::Cast)`, against
-    `MiscastRules::difficulty(difficulty, spell_hindrance, rank)` (the spell's difficulty) (a spoken-only spell's hindrance is 0), `rank` the caster's
-    `Actor::spell_rank` (1 for a spell it does not hold: a creature's), less `rank_ease` a rank
-    above the first. No sure ends (`check::makes`, #2578): a bonus that reaches the difficulty on a natural 2
+    `MiscastRules::difficulty(difficulty, spell_hindrance, value)` (the spell's difficulty) (a spoken-only spell's hindrance is 0), `value` the caster's
+    `Actor::spell_value` (10 for a spell it does not hold: a creature's), less `rank_ease` for
+    each whole 10 points of the value above 10, level from 100. No sure ends (`check::makes`, #2578): a bonus that reaches the difficulty on a natural 2
     never miscasts.
   - **The total** (`World::miscast_total`): `die.roll`, + `per_margin × by` −
     `Actor::miscast_ward` (`ward` + the stance's `miscast`), at least 1; `miscast_entry`
@@ -358,7 +358,7 @@ cast path shares.
     (the caster or someone near), `noise` (`World::sound_at` of a `SoundKind::Thunder` at the
     loudness, on the caster's cell), `zone` (`World::lay_zone_around`, `zone.rs`: the dev
     zone's cells, `burst` in line of sight, by the caster, no harm, none on the overworld),
-    `rank_loss` and `forget` (`world/magic/forget.rs`, below), and
+    `value_loss` and `forget` (`world/magic/forget.rs`, below), and
     `backfire` (`backfire.rs`, #1291: at the spell's base roll, or with `full` the cast's own;
     a damage spell as a burst around the caster; a hex on the caster at the cast's degrees; a
     heal mends the nearest actor hostile to the caster that it sees (`nearest_hostile`:
@@ -374,21 +374,21 @@ cast path shares.
     (`near_caster`): actors on the caster's level within `near` (`data/miscast.toml`, 6) cells with a
     `clear_shot`, in actor-id order. `noise` and `zone` act only when the caster stands on the
     current level. A player who dies of it: `Cause::Miscast(spell)`.
-  - **Rank loss and forgetting** (#1289; `world/magic/forget.rs`, tests `world/magic/forget_tests.rs`; the
-    design §5.1): `World::miscast_rank_loss` sets the spell cast `ranks` lower, never below 1
-    (`set_spell_rank`; a spell at 1 is untouched). `World::miscast_forget` forgets the spell cast
+  - **Value loss and forgetting** (#1289, #3359; `world/magic/forget.rs`, tests `world/magic/forget_tests.rs`; the
+    design §5.1): `World::miscast_value_loss` sets the spell cast `points` lower, never below 10,
+    its marks kept (`set_spell`; a spell at 10 is untouched). `World::miscast_forget` forgets the spell cast
     (`Actor::forget_spell`, the second writer of `Actor::spells`: a learned spell's entry
-    removed, a class's spell (`MagicMods::has_spell`) written at **rank 0**, which
-    `knows_spell` and `spell_rank` read as not known, so it leaves `known_spells`, the Magic
+    removed, a class's spell (`MagicMods::has_spell`) written at **value 0**, which
+    `knows_spell` and `spell_value` read as not known, so it leaves `known_spells`, the Magic
     page, the abilities menu, and casting); `spells = N` forgets `N − 1` more, each one
     `rng.below` over the rest of `known_spells` (menu order); `all` every spell known. A
     forgotten spell is learned again only from its grimoire (`learn_spell`, whose `new` is
-    `!knows_spell`: rank 1 and the spell's experience again; no guard against it, the owner).
+    `!knows_spell`: value 10, no marks, and the spell's experience again; no guard against it, the owner).
     A creature's caster holds nothing in `Actor::spells`, so both do nothing to it (no draw).
-    Rows: `stumble` (1 rank), `falter` (2), `forgetting` (1 spell), `amnesia` (2), `blank`
+    Rows: `stumble` (10 points), `falter` (20), `forgetting` (1 spell), `amnesia` (2), `blank`
     (all). The player is told after the entry's line what was lost by name ("You know Fireball
     less well than you did.", "You have forgotten Fireball and Haste."; #1292), nothing more
-    when nothing was (a spell at rank 1), so the entries' lines say only how it felt.
+    when nothing was (a spell at value 10), so the entries' lines say only how it felt.
   - **The portal** (#1297; `world/levels/pit.rs`, tests `world/levels/pit_tests.rs`; the design §7.2–§7.3;
     `docs/dev/mapgen.md` "The Pits" for the floors): on the caster's level, in play,
     `World::open_pit` draws the Pit's integer `S` (`rng.below(u32::MAX) + 1`, again while taken),
@@ -609,7 +609,7 @@ cast path shares.
   `own_spell_reach(spell)` (the menu's mana and the description's reach, the aiming mode's
   reach), `own_spell_roll(spell)` (a `SpellRoll`, `world/magic/spell_words.rs`: `Actor::spell_roll`
   for an own cast, its damage type or "healed", and the text, `4d6 fire`; the menu's row and the
-  dump `spells` layer's `Fireball (difficulty 19, rank 1, 26 mana): 4d6 fire, range 11, radius 2`; a test
+  dump `spells` layer's `Fireball (difficulty 19, value 10, marks 0, 26 mana): 4d6 fire, range 11, radius 2`; a test
   holds it to `Actor::spell_roll`), and `own_spell_reroll(spell)` (Sure hand's faces, the
   description's "Your 1s are rolled again."). `spell_words.rs` also says a reach
   (`reach_words`, a message: `range 11`, `length 3`, `radius 2`, listed with commas) and a reroll (`reroll_words`, a message too, as the roll's `text`) for the
@@ -626,43 +626,54 @@ cast path shares.
   no "your spell grows" line anywhere: the menu shows the new dice when it next opens; the
   aiming mode by shape
   (`ui/target.rs`: `cast_spell`, `Aim::spell_line`; a cone's dots are its cells).
-- **Ranks** (#1264; `content/spell_rank.rs`, `world/magic/spell_rank.rs`, tests
-  `world/magic/spell_rank_tests.rs` and `content/spell_rank.rs`): every known spell has a rank, 1 to
-  `MAX_SPELL_RANK` (10), kept in `Actor::spells: BTreeMap<SpellId, u8>` beside the spell and
-  saved (JSON `"spells":{"12":3}`, by index; a spell a class grants is not there until a
-  reading deepens it: `Actor::spell_rank` reads 1 for any known spell not in the map, `None`
-  for one not known). `Actor::set_spell_rank` is the writer (`learn_spell` at 1,
-  `deepen_spell` above, a miscast's `rank_loss` below), beside `Actor::forget_spell` (rank 0:
-  a class's spell forgotten, "Miscasts"). Casting trains no rank (#1270's Spellcraft `cast` mark is not a
-  rank's); only the grimoire raises it ("Learning": "Deepening").
+- **Values** (#3359; `content/spell_rank.rs`, `world/magic/spell_value.rs`, tests
+  `world/magic/spell_value_tests.rs` and `content/spell_rank.rs`): every known spell has a value
+  and marks, the skills' `Trained` (`docs/dev/skills.md`), kept in `Actor::spells:
+  BTreeMap<SpellId, Trained>` beside the spell and saved (JSON `"spells":{"12":{"value":30,
+  "marks":4}}`, by index). A spell a class or race grants is not there until it is trained:
+  `Actor::spell_value` reads `Trained::at(10)` for any known spell not in the map, `None` for
+  one not known (and for value 0, a class's spell forgotten, "Miscasts"). `spell_value::LEARNED`
+  (10) is the learned value and the floor of a loss. `Actor::set_spell` is the writer (value
+  kept within 10 and `MAX_VALUE`): `learn_spell` at 10 with no marks; `World::mark_spell`
+  (`world/character/skill_roll.rs`: the race's `skill_marks_percent`, no talent's percent) for
+  each own cast that goes off (`data/spells.toml` `cast_marks`, in `World::cast_spell` beside
+  the school's `train_school`) and for a deepening made (`data/study.toml` `marks`);
+  `World::roll_skill` on `SkillRef::Spell` (a level-up's `advance:<spell id>`, refused at
+  `MAX_VALUE`, or the deepening's free roll); a miscast's `value_loss` below.
+  `Actor::forget_spell` writes value 0 for a class's spell.
   - **The data**: `[spell.ranks]` (`SpellSpec::ranks`, a `BTreeMap<String, RankSpec>`, keys
-    `"2"` to `"10"`), resolved into `SpellData::ranks: Ranks` (`Vec<(u8, SpellMods)>` in rank
+    `"2"` to `"10"`), resolved into `SpellData::ranks: Ranks` (`Vec<(u8, SpellMods)>` in key
     order) by `Ranks::parse` against `RankBases` (roll, reach, radius, degrees, to-hit: a field
-    the spell could never read is refused, an entry outside 2–10 or empty too). A rank's entry
-    is **what reaching it adds**; `Ranks::at(rank)` sums the entries up to `rank`
-    (cumulative). Fields, as the README documents them: `reroll`, `sides`, `dice`, `bonus`
+    the spell could never read is refused, an entry outside 2–10 or empty too). Entry `"N"` is
+    the point at value 10·N and is **what reaching it adds**; `Ranks::at_value(value)` sums
+    the entries at or below the value and adds the share of the next one the value has come
+    toward it, each field truncated toward zero (`share`), level from value 100 (so 10·r reads
+    exactly what rank r read before #3359; `spell_value_tests.rs` checks it for every spell).
+    Fields, as the README documents them: `reroll`, `sides`, `dice`, `bonus`
     (the dice hook), `cells`, `radius` (→ `radius_cells`), `degrees`, `mana_off` (→ `cost`,
     negated), `time_off` (→ `time`, negated), `to_hit`, `threat`. Two worked examples ship:
     Magic missile (an auto bolt) and Ray of frost (an attack ray, with `to_hit` and `threat`);
     the per-school tables are #1265 to #1269.
-  - **Where they apply**: `Actor::rank_mods(content, spell)` (the sum at the caster's rank;
-    nothing at rank 1, for a spell with no table, or for one not known) joins
+  - **Where they apply**: `Actor::value_mods(content, spell)` (the table at the caster's value;
+    nothing at value 10, for a spell with no table, or for one not known) joins
     `Actor::spell_mods_by` for `CastBy::Own` only, so every hook reads it: the roll, reach,
     degrees, riders, the cost (`spell_base`), the aim (`spell_to_hit`), the threat
     (`spell_threat`), and the cast's time (`World::cast_price`: `full × (100 + time) / 100`,
     `time` never below −90, at least 1). Scrolls and wands keep their rung rules and get no
-    rank; a creature's `spells` are `(id, 1)`, so creatures gain nothing.
-  - **Shown**: the Magic page's spell rows (`rank 3` in a column of its own, `RANK_W`), the
-    dump `spells` layer (`Fireball (difficulty 19, rank 1, 26 mana): ...`) and JSON `spells[].rank`,
-    the read list (`(rank 3 of 10: a struggle)`) and its dialog ("Deepening Frost to rank 3 of
-    10 will be a struggle."), and a grimoire's description (`describe::grimoire_lines`:
-    `Teaches Frost: ...`, then `You know it at rank 3 of 10: reading it again would
-    deepen it.`, `... rank 10 of 10: it has nothing more to teach.`, or `You do not know it:
-    reading it is a study.`). `PerceptionView::own_spell_rank`.
+    value; a creature's spells are its type's list, never `Actor::spells`, so creatures cast at
+    value 10.
+  - **Shown**: the Magic page's spell rows (the value and the meter, `skills::progress`, in a
+    column of its own, `VALUE_W`; `PerceptionView::own_spell`, `own_spell_progress`), the
+    level-up screen's "Spells" rows (`PerceptionView::spell_roll`), the dump `spells` layer
+    (`Fireball (difficulty 19, value 10, marks 0, 26 mana): ...`) and JSON `spells[].value`,
+    `spells[].marks`, the read list (`(deepening: a struggle)`) and its dialog ("Deepening
+    Frost will be a struggle."), and a grimoire's description (`describe::grimoire_lines`:
+    `Teaches Frost: ...`, then `You know it: reading it would deepen it.`, `You know it fully:
+    it has nothing more to teach.` at 255, or `You do not know it: reading it is a study.`).
   - **Wiki**: `spell-ranks.md` (`xtask/src/wiki/spells.rs::ranks`: every spell with a table,
-    rank by rank, and the rank-10 sum in words, `rank_words`) and `deepening.md`
-    (`learning.rs::deepening`: the time and the difficulty per rank) on `wiki/src/magic.md`
-    "Spell ranks".
+    value by value, and the value-100 sum in words, `entry_words`) and `deepening.md`
+    (`learning.rs::deepening`: the time and the difficulty by the value held) on
+    `wiki/src/learning-spells.md` "How well you know a spell".
 - **Learning** (#396, grimoires #1260; `world/magic/learn.rs`, `content/learning.rs`,
   `content/grimoire.rs`, tests `world/magic/learn_tests.rs` and `content/learning.rs`):
   - **Grimoires** (`content/grimoire.rs`, `data/grimoires.toml`): spells are learned from
@@ -687,8 +698,9 @@ cast path shares.
     `Actor::known_spells` lists both in menu order; `Ability::Spell(s).had_by` asks
     `knows_spell`. `Content::spell_of(SpellId)` is a spell's data whoever has it;
     `Content::class_spell` stays "a class ability gives it".
-  - **Data**: `data/study.toml` (`StudyRules`: `per_rank` 2 (a deepening's,
-    `rank_difficulty(rank)` = `per_rank × (rank − 1)`), `turns` `[[8, 100], [78, 1500]]` (by
+  - **Data**: `data/study.toml` (`StudyRules`: `per_rank` 2 and `marks` 128 (a deepening's,
+    `StudyRules::deepening(value)`: `T = min(value ÷ 10, 9)`, `T + 1` readings and
+    `per_rank × T` harder), `turns` `[[8, 100], [78, 1500]]` (by
     difficulty, a `DifficultyCurve`), `bad_from` 6, `terrible_from` 12, in points of the
     check's miss (`StudyRules::band(margin)`, through `check::band`), and the words' thresholds `easy`,
     `struggle` in ways of 144); `data/mishaps/` (`Mishap`, one `[[mishap]]` a file, its
@@ -706,25 +718,27 @@ cast path shares.
     `World::read` → `World::start_study(item, spell)` → `Spent::Study(Lesson)` →
     `World::study`, through `keep_at` like a meal; a grimoire read with a target is refused;
     `World::read_kind` makes a grimoire's read the `study` kind for a status's `blocks`):
-    refusals (no time) as the spec lists them: a spell known at its last rank ("You know all
+    refusals (no time) as the spec lists them: a spell known at `MAX_VALUE` ("You know all
     there is of Frost."), no mana, untrained; `study_turns(rules, difficulty, percent)` turns (`turns` at the
     difficulty, Quick study's
-    `MagicMods::study_percent`), times the rank sought for a deepening; interrupted (`Ended::Came`/`Said`): "…you stop reading.",
+    `MagicMods::study_percent`), times `deepening(value).0` for a deepening; interrupted (`Ended::Came`/`Said`): "…you stop reading.",
     time lost (design §14 q1, the default). Done: the grimoire is found again by object
     (positions may shift; gone, nothing), the `study` use is trained (and the spell's school skill's
     `study` mark, `World::train_school`), the odds are taken now,
     then the check. Then `World::crumble` (#1742): a read that taught (a spell learned, the
-    `learn` mishap's too, a rank gained) takes one of the grimoire's stack ("The grimoire
+    `learn` mishap's too, a deepening made) takes one of the grimoire's stack ("The grimoire
     crumbles to dust."); a failure does by `StudyRules::crumble` percent (`data/study.toml`),
     one draw (`learn/crumble/player`) after the mishap, none for a dead reader.
-  - **Deepening** (#1264, "Ranks" above): the grimoire of a spell known below `MAX_SPELL_RANK`
-    is read for its next rank (`Lesson::rank: Some(sought)`, `Actor::rank_sought`): the same
-    reading, `sought` times as long, and the same check (`Odds::rank: Some(sought)`,
-    `StudyRules::rank_difficulty` added). Made: `deepen_spell` ("The words settle deeper: you know Frost at rank 3 of 10."),
-    no experience. Failed: "The words add nothing new.", no mishap, the grimoire crumbling by
-    chance as above (read again at once if it did not). A class's spell is deepened like any other (it enters the map
-    at rank 2). `PerceptionView::studies` lists such a grimoire with `OwnStudy::rank:
-    Some(sought)` (a spell to learn: `None`).
+  - **Deepening** (#3359, "Values" above): the grimoire of a spell known below `MAX_VALUE`
+    is read again (`Lesson::deepens`, `Actor::deepenable`): the same reading,
+    `StudyRules::deepening(value).0` times as long, and the same check (`Odds::deepens`,
+    `deepening(value).1` added). Made: `deepen_spell` ("The words settle deeper."), the study
+    rules' `marks` through `World::mark_spell`, then one free roll at once (`World::roll_skill`
+    on `SkillRef::Spell`: the level-up roll's die, `levels` stream, words, and spend; no `Due`
+    touched), no experience. Failed: "The words add nothing new.", no mishap, the grimoire
+    crumbling by chance as above (read again at once if it did not). A class's spell is
+    deepened like any other (it enters the map). `PerceptionView::studies` lists such a
+    grimoire with `OwnStudy::deepens` (a spell to learn: `false`).
   - **Experience** (#1212): `learn_spell` pays `Experience::spell_xp(difficulty)` (`[spell] xp`
     `[[8, 5], [9, 5], [78, 350]]`: 5 a point above 8, at least 5) through `grant_xp` when the spell was not known; class grants and dev
     actions insert into `spells` directly or via `TalentMods` and pay nothing.
@@ -749,7 +763,7 @@ cast path shares.
     `World::player_study_odds`; the spell difficulty design §5): always one check,
     `Odds::check` = `(bonus, difficulty)`: Intelligence modifier + `skill_effect(Effect::Study)`
     + `Actor::school_bonus` of the spell's school + `MagicMods::study_bonus`, against the spell's
-    difficulty + `StudyRules::rank_difficulty` for a deepening. No sure ends: a difficulty within
+    difficulty + `StudyRules::deepening(value).1` for a deepening. No sure ends: a difficulty within
     2 of the bonus cannot fail ("certain"). `Odds::ways()` of 144 (`check::ways`);
     `StudyRules::words` turns ways into "certain", "easy", "a struggle", "far beyond you".
     `finish_study` rolls it with `check::roll` (`learn/study/player`, two draws) and a failed
@@ -765,13 +779,13 @@ cast path shares.
     "learned anyway, one tier lower in power" is learned as is (no per-spell power yet);
     "a wild surge casts another spell" is not a mishap yet.
   - **Presentation**: `PerceptionView::own_spells`, `studies()` (`OwnStudy { item, spell,
-    rank, chance }`: grimoires teaching an unknown spell or deepening a known one below rank
-    10, pack order; none untrained); the dump
-    `spells` layer and JSON `spells` (the spells known with their ranks; no study lines since
+    deepens, chance }`: grimoires teaching an unknown spell or deepening a known one below
+    `MAX_VALUE`, pack order; none untrained); the dump
+    `spells` layer and JSON `spells` (the spells known with their values and marks; no study lines since
     #1260); the dev
     `progress` layer's `study` line. The read list (`ui/object_screen.rs`, `ObjectList::Read`)
     lists grimoires with the scrolls, marks each in `studies()` `(learning: a struggle)` or
-    `(rank 3 of 10: a struggle)`, and asks
+    `(deepening: a struggle)`, and asks
     in the one dialog (Read it / Don't read it) before reading one; a grimoire it does not mark
     is read at once and its refusal said. Snapshots `grimoire-read-list`, `grimoire-read-dialog`,
     `grimoire-read-list-untrained`, `grimoire-read-list-known`, `grimoire-read-dialog-deepen`
@@ -1233,7 +1247,7 @@ the shape too and refuses each field off its kind and shape).
   `undead` tag (`heal_harm::UNDEAD`, `World::is_undead`) the heal is `heal_harm::harm_of(def)`:
   the same spell as a `damage` spell of the `fire` type (no holy type, the owner's Q2, as Rebuke),
   noun "light of mending", verb "sears". A touch (`cast_heal` → `World::heal_sears`) goes through
-  `cast_single` with that def: the touch's attack roll, `Cast::roll` (rung, rank, hooks) as the
+  `cast_single` with that def: the touch's attack roll, `Cast::roll` (rung, value, hooks) as the
   dice, `Cast::own_skills` for the aim, reflection as `cast_damage`'s; never refused as "not
   hurt". Benison (`cast_heal_about` → `World::heal_sears_about`) strikes each undead in its cells
   (the caster aside) through `spell_hurts` at the one roll, Evasion halving it, then `spell_lands`

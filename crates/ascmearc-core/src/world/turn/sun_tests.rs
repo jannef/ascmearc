@@ -141,10 +141,12 @@ fn world(map: &str, kind: &str, time: &str) -> World {
 }
 
 /// A world on one level of `kind` with `map`, starting on `date` (`[year, month, day]`) at `time`
-/// (`hh:mm`) with normal eyes and an unlit lantern, under the moons of `sky` (a `data/sky.toml`).
+/// (`hh:mm`) with normal eyes and an unlit lantern, under the moons of `sky` (a `data/sky.toml`)
+/// at 30° N on an untilted world: every day the sun rises at about six, stands 60° high in the
+/// south at noon, and sets at about six, so these tests read one plain day.
 pub(super) fn sky_world(map: &str, kind: &str, date: [u32; 3], time: &str, sky: &str) -> World {
     let mut files = ContentFiles::default();
-    files.insert("data/sky.toml", sky);
+    files.insert("data/sky.toml", &format!("latitude = 30.0\n{sky}"));
     files.replace_table("terrain", TERRAIN);
     files.insert("data/creatures.toml", CREATURES);
     files.insert("data/lights.toml", LIGHTS);
@@ -490,7 +492,7 @@ proptest! {
         w.apply(&Action::SetVision(vision.into()));
         w.apply(&Action::SkipTime(Duration::minutes(u64::from(minute))));
         let view = w.perception();
-        let sun = Sun::at_minute(minute);
+        let sun = Sun::at(w.time(), view.content().sky());
         prop_assert_eq!(view.sun(), Some(sun));
         let content = view.content();
         if let Some(source) = sun_source(&view) {

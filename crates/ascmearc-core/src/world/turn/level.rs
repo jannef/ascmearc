@@ -169,9 +169,13 @@ pub struct LevelState {
     #[serde(default, with = "by_pos")]
     pub(crate) dug: BTreeMap<Pos, u32>,
     /// Special rooms, none overlapping another, each with whether the
-    /// player has been inside it.
+    /// player has been inside it. Added and removed only by [`Self::add_room`] and
+    /// [`Self::remove_room`], which keep `room_index`.
     #[serde(default)]
-    pub(crate) rooms: Vec<SpecialRoom>,
+    pub(super) rooms: Vec<SpecialRoom>,
+    /// Which room holds each cell (`room_index.rs`): derived from `rooms`, never saved.
+    #[serde(skip)]
+    pub(super) room_index: super::room_index::RoomIndex,
     /// The dead due to rise from their corpses (a cursed room;
     /// `world/fixtures/curse.rs`), in the order they died.
     #[serde(default)]
@@ -296,6 +300,7 @@ impl LevelState {
             scorch_memory: BTreeMap::new(),
             dug: BTreeMap::new(),
             rooms: template.rooms.clone(),
+            room_index: Default::default(),
             risings: Vec::new(),
             zones: Vec::new(),
             zone_memory: BTreeMap::new(),
@@ -314,6 +319,7 @@ impl LevelState {
         for p in iced {
             level.show_ice(content, p);
         }
+        level.index_rooms();
         level
     }
 
@@ -529,9 +535,40 @@ impl LevelState {
         &self.shops
     }
 
+    /// The special rooms, to change what is kept of each (entered, glimpsed, a hoard's count):
+    /// never where one lies, which only [`Self::add_room`] and [`Self::remove_room`] change.
+    pub(crate) fn rooms_mut(&mut self) -> &mut [SpecialRoom] {
+        &mut self.rooms
+    }
+
+    /// Adds `room`, which overlaps none of the level's.
+    pub(crate) fn add_room(&mut self, room: SpecialRoom) {
+        (self.room_index).add(&self.terrain, self.rooms.len(), &room);
+        self.rooms.push(room);
+    }
+
+    /// Removes the `i`th room.
+    pub(crate) fn remove_room(&mut self, i: usize) -> SpecialRoom {
+        let room = self.rooms.remove(i);
+        self.index_rooms();
+        room
+    }
+
+    /// Makes the room index afresh from the rooms: as the level is made or read back.
+    pub(crate) fn index_rooms(&mut self) {
+        self.room_index = super::room_index::RoomIndex::of(&self.terrain, &self.rooms);
+    }
+
+    /// Whether the room index is the one the rooms make afresh (debug builds' check).
+    #[cfg(any(debug_assertions, test))]
+    pub(crate) fn rooms_indexed(&self) -> bool {
+        self.room_index.matches(&self.terrain, &self.rooms)
+    }
+
     /// The special room at `p`, if any.
+    #[inline]
     pub(crate) fn room_at(&self, p: Pos) -> Option<&SpecialRoom> {
-        self.rooms.iter().find(|r| r.contains(p))
+        self.room_index.at(p).map(|i| &self.rooms[i])
     }
 
     /// The effect that covers the whole level, if one does (ground truth; the player is told of
@@ -600,8 +637,10 @@ impl LevelState {
             .is_some_and(|t| content.terrain(*t).is_shut_chest())
     }
 
+    /// The stairs at `p`: on the record of the place `p` is in ([`LevelState::record_at`]: a
+    /// chunk's on a world-sized level, where its square was stamped with them).
     pub(crate) fn stairs_at(&self, p: Pos) -> Option<&StairsLink> {
-        self.record.stairs.iter().find(|s| s.pos == p)
+        self.record_at(p).stairs.iter().find(|s| s.pos == p)
     }
 
     /// Whether every terrain, light, object, room effect, and trap id is valid for `content`,

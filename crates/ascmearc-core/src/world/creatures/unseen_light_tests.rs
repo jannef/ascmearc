@@ -104,14 +104,7 @@ fn goes_out_and_back(w: &mut World, actor: ActorId) {
 
 /// Gives the player talent `id`, as the table's level would.
 fn grant(w: &mut World, id: &str) {
-    let me = w.player_mut();
-    let mut talents: Vec<crate::talent::Taken> = me.rare().talents.iter().cloned().collect();
-    talents.push(crate::talent::Taken {
-        id: id.into(),
-        choice: None,
-    });
-    me.rare_mut().talents =
-        serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
+    w.player_takes(id, None);
 }
 
 /// The player's lit cells (`light_sources`' contributions) are only the torch's.
@@ -143,8 +136,8 @@ fn glowing_gear_goes_dark_on_the_invisible() {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("main_hand").expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
-    assert!(me.mods(&content).light.is_some(), "it glows");
+    me.inventory.put_on(&taken, item, &content);
+    assert!(me.mods().light.is_some(), "it glows");
     goes_out_and_back(&mut w, duergar);
 }
 

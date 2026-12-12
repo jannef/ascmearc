@@ -76,9 +76,9 @@ Open any info page and press `5`, or `Tab` to it. It has no key of its own in pl
 column, which scrolls (↑↓) when the window is too small for it. From the top, it shows:
 
 - your [mana](mana.md#how-much-mana-you-have), as the status bar does;
-- every spell you know, by difficulty then name, with its [rank](learning-spells.md#spell-ranks) and the roll it
-  makes now and its mana, as the [abilities menu](abilities.md) shows them ("Magic missile
-  rank 1   4d4 force, 4 mana, aimed").
+- every spell you know, by difficulty then name, with its [value](learning-spells.md#how-well-you-know-a-spell), a dim meter of how practised it is (as the Skills screen shows a
+  skill), and the roll it makes now and its mana, as the [abilities menu](abilities.md) shows
+  them ("Magic missile   10  ────  4d4 force, 4 mana, aimed").
 
 The page is for reading only: spells are cast from the abilities menu. Looking at it takes no time.
 A character who knows no spells sees "You know no spells."

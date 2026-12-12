@@ -1653,3 +1653,13 @@ fn nothing_is_left_of_the_openings() {
         }
     }
 }
+
+/// `advance:` names a spell by its id beside the skills and weapon skills (#3359): a spell may
+/// not take a skill's id.
+#[test]
+fn a_spell_with_a_skills_id_is_refused() {
+    let mut files = ContentFiles::builtin();
+    files.replace_in_table("spells", "id = \"frost\"", "id = \"stealth\"");
+    let err = Content::load(&files).expect_err("refused");
+    assert!(err.message.contains("has a skill's id"), "{err:?}");
+}

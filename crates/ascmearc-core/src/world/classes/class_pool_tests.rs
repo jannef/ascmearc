@@ -48,7 +48,9 @@ fn fresh(class: &str) -> World {
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     if level > 1 {
         reach(&mut w, level);
     }
@@ -59,11 +61,11 @@ fn ascetic(level: u8) -> World {
 #[test]
 fn perfect_self_brings_stamina_back_faster() {
     let mut w = ascetic(60);
-    w.player_mut().rare_mut().talents.forget("inner_calm");
+    w.player_forgets("inner_calm");
     let player = w.state.player;
     let stamina = stamina(&w);
     let with = w.resource_rate(player, stamina);
-    w.player_mut().rare_mut().talents.forget("perfect_self");
+    w.player_forgets("perfect_self");
     assert!(with > w.resource_rate(player, stamina), "{with}");
 }
 
@@ -140,8 +142,9 @@ fn quivering_palm_with_a_weapon_in_hand_is_refused_before_the_spend() {
     let me = w.player_mut();
     me.inventory.push(Stack::new(dagger, 1));
     let item = me.inventory.len() - 1;
-    let slot = free_slot(&content, &me.equipment, dagger).expect("a free slot");
-    me.equipment.put(&slots_taken(&content, dagger, slot), item);
+    let slot = free_slot(&content, me.equipment(), dagger).expect("a free slot");
+    me.inventory
+        .put_on(&slots_taken(&content, dagger, slot), item, &content);
     let turn = w.state.turn;
     run(&mut w, "use:quivering_palm:E");
     assert_eq!(last(&w), "Your hands are not free.");

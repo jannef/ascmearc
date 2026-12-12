@@ -230,9 +230,12 @@ pub(super) fn give(w: &mut World, id: ActorId, object: &str) {
     let object = content.object_id(object).expect("an object");
     me.inventory.push(crate::object::Stack::new(object, 1));
     let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, &me.equipment, object).expect("a free slot");
-    me.equipment
-        .put(&equipment::slots_taken(&content, object, slot), item);
+    let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
+    me.inventory.put_on(
+        &equipment::slots_taken(&content, object, slot),
+        item,
+        &content,
+    );
 }
 
 /// Actor `id`'s values are exactly `values`.
@@ -450,9 +453,12 @@ fn sneak_status(
         let item = me.inventory.len() - 1;
         let content = w.content().clone();
         let me = w.player_mut();
-        let slot = equipment::free_slot(&content, &me.equipment, arrow).expect("the quiver");
-        me.equipment
-            .put(&equipment::slots_taken(&content, arrow, slot), item);
+        let slot = equipment::free_slot(&content, me.equipment(), arrow).expect("the quiver");
+        me.inventory.put_on(
+            &equipment::slots_taken(&content, arrow, slot),
+            item,
+            &content,
+        );
     } else {
         give(&mut w, player, "dagger");
     }
@@ -653,10 +659,7 @@ fn brace_of_steel_staggers_a_braced_foe() {
     let (player, brute) = (w.player_id(), at(&w, 4, 1));
     give(&mut w, player, "spear");
     values(&mut w, player, &[("spears", 50)]);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("brace_of_steel", None);
+    w.player_takes("brace_of_steel", None);
     let mut staggered = false;
     for _ in 0..4 {
         let outcome = w.apply(&Action::Wait);
@@ -791,10 +794,7 @@ fn early_mastery_teaches_a_rank_sooner() {
     let knows =
         |w: &World| (w.state.player().weapon_abilities(&content).iter()).any(|(_, a)| *a == deep);
     assert!(!knows(&w));
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("early_mastery", None);
+    w.player_takes("early_mastery", None);
     assert!(knows(&w));
 }
 
@@ -996,7 +996,9 @@ fn a_reflected_spell_the_casters_shield_blocks_is_never_reflected_again() {
     let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
     let player = w.player_id();
     // The player blocks with a shield and the same rank.
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_shield");
     values(
@@ -1048,8 +1050,8 @@ fn touched(missed: Strike) -> usize {
     let (mut w, kobold) = reflector(spell_content(touch, true), "wizard", 100);
     let content = w.content().clone();
     let me = w.state.actors.get_mut(&kobold).expect("kobold");
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     give(&mut w, kobold, "wa_foil");
     give(&mut w, kobold, "wa_shield");
     let here = w.player_pos();

@@ -55,6 +55,7 @@ mod land;
 mod lanes;
 mod noise;
 mod open;
+mod placed;
 mod ports;
 mod reach;
 mod road;
@@ -64,19 +65,22 @@ mod water;
 mod woods;
 
 pub(crate) use kit::Kit;
+pub use placed::embed;
 pub use ports::{Port, PortKind};
 pub use reach::{arrival, arrival_opposite};
 
 use super::{GenError, out_and_back};
+use crate::chunk::Chunk;
 use crate::content::{
-    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, LandDef, LandKind, Landscape,
-    LevelKind, LevelTemplate, LocalArea, TerrainId,
+    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, HiddenLocation, LandDef, LandKind,
+    Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink, TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use crate::text::capitalized;
 use land::{Claim, Land};
 use noise::World;
+use placed::Stamp;
 use std::collections::BTreeMap;
 
 /// Width and height of a local area.
@@ -94,9 +98,10 @@ pub(super) struct Setting {
     pub ground: TerrainId,
     /// Directions of the neighboring roads, bridges, and locations, if the cell is a road.
     pub roads: Vec<Dir>,
-    /// Sides with a river beside them, and which way it flows on the overworld.
-    pub rivers: Vec<(Dir, Dir)>,
-    /// Sides with a lake beside them.
+    /// The neighbours (sides and corners) that are a river's square, deep water in every cell
+    /// (the fill, `mapgen/fill.rs`): the band along it is a world function of them (`water.rs`).
+    pub rivers: Vec<water::River>,
+    /// The neighbours (sides and corners) that are a lake's square, deep water in every cell.
     pub lakes: Vec<Dir>,
     /// The field levels of the neighboring cells' land (a road cell's: the land it is made as;
     /// a cell with no land of its own, the mountains: its terrain's `levels`).
@@ -208,26 +213,24 @@ impl Setting {
                 }
                 Some(Landscape::River) => {
                     let p = area.pos.step(dir);
-                    let flow = area.overworld.flow.get(&p).map_or(Dir::S, |f| f.dir);
-                    setting.rivers.push((dir, flow));
+                    let flow = |q: Pos| area.overworld.flow.get(&q).map(|f| f.dir);
+                    // The flows of the river's square and of the river squares around it: the
+                    // same whichever square beside it reads them.
+                    let around = (Dir::ALL.iter().map(|d| p.step(*d)))
+                        .chain([p])
+                        .filter_map(flow)
+                        .fold((0, 0), |(x, y), f| (x + f.delta().0, y + f.delta().1));
+                    setting.rivers.push(water::River {
+                        at: dir,
+                        flow: flow(p).unwrap_or(Dir::S),
+                        around,
+                    });
                 }
                 Some(Landscape::Lake) => setting.lakes.push(dir),
                 Some(land) => setting.neighbors.extend(levels(land).map(|l| (dir, l))),
                 None => {}
             }
         }
-        // Water at a corner only counts where neither side next to it has water already (the
-        // band along the side covers that corner).
-        let wet: Vec<Dir> = (setting.rivers.iter().map(|(d, _)| *d))
-            .chain(setting.lakes.iter().copied())
-            .collect();
-        let counts = |d: Dir| {
-            let (dx, dy) = d.delta();
-            let side = |x, y| Dir::from_delta(x, y).is_some_and(|s| wet.contains(&s));
-            dx == 0 || dy == 0 || !(side(dx, 0) || side(0, dy))
-        };
-        setting.rivers.retain(|(d, _)| counts(*d));
-        setting.lakes.retain(|d| counts(*d));
         if area.landscape == Landscape::Road {
             let most = road_land(content, area.overworld, area.pos);
             let (land, ground) = most.unwrap_or((Landscape::Plains, None));
@@ -277,19 +280,77 @@ pub fn generate_sized(
 /// [`generate`] at `size`.
 pub(super) fn make(
     content: &Content,
+    at: (&str, u64),
+    id: &str,
+    effort: &mut super::Effort,
+    made: (&[Port], (i32, i32)),
+) -> Result<super::Terrain, GenError> {
+    make_in(content, at, id, effort, made, false)
+}
+
+/// The world's square `local:x,y` made `size` cells (`mapgen::square_terrain`): as [`make`]
+/// makes its local area, and a location's square too, with what it holds stamped in it
+/// (`placed.rs`).
+pub(super) fn make_square(
+    content: &Content,
+    at: (&str, u64),
+    id: &str,
+    size: (i32, i32),
+) -> Result<super::Terrain, GenError> {
+    let effort = &mut super::Effort::default();
+    make_in(content, at, id, effort, (&[], size), true)
+}
+
+/// The area square `pos` of campaign `campaign`'s map is made as on the world: its local area,
+/// else a location's square, made as a road's square is (the land of most of its neighbours, its
+/// roads coming in; docs/design/continuous-world.md §9.3).
+pub(super) fn world_area<'c>(
+    content: &'c Content,
+    campaign: &str,
+    pos: Pos,
+) -> Option<LocalArea<'c>> {
+    let map = content.overworld_of(campaign)?;
+    if let Some(area) = content.local_area_at(map, pos) {
+        return Some(area);
+    }
+    let terrain = *map.terrain.get(pos)?;
+    let def = content.terrain(terrain);
+    if def.stairs.is_none() || !def.walkable {
+        return None;
+    }
+    Some(LocalArea {
+        overworld: map,
+        pos,
+        terrain,
+        ground: Kit::resolve(content).ok()?.grass,
+        landscape: Landscape::Road,
+    })
+}
+
+/// [`make`], or on the `world` [`make_square`].
+fn make_in(
+    content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
     effort: &mut super::Effort,
     (requested, size): (&[Port], (i32, i32)),
+    world: bool,
 ) -> Result<super::Terrain, GenError> {
     effort.size = size;
-    let area = content
-        .local_area(campaign, id)
-        .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
+    let area = match world {
+        true => (crate::content::parse_local_area(id))
+            .and_then(|pos| world_area(content, campaign, pos)),
+        false => content.local_area(campaign, id),
+    }
+    .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
     let setting = Setting::read(content, &area, seed, size);
     let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
-    let routed = ports::route(content, &area, &setting, &streams);
+    let on_world = world.then_some(campaign);
+    let routed = ports::route_in(content, &area, &setting, &streams, on_world);
+    // What the square holds besides its land, on the world only (`placed.rs`).
+    let holds = (on_world).and_then(|c| content.placed_at(c, Chunk::new(area.pos.x, area.pos.y)));
+    let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size));
     let ports = ports::overridden(routed, requested);
     let streams = (streams.spring, streams.pond);
     let def = (content.lands().get(setting.landscape))
@@ -304,7 +365,7 @@ pub(super) fn make(
     };
     // A location with a square of its own is a steading (design §6.6): its farm is planned from
     // a stream of its own, the same in every attempt.
-    let steading = content.terrain(area.terrain).stairs.is_some();
+    let steading = content.terrain(area.terrain).stairs.is_some() && holds.is_none();
     for attempt in 0..ATTEMPTS {
         effort.attempts = attempt + 1;
         // The last attempt cannot fail (docs/design/continuous-world.md §8.6): it joins every
@@ -315,8 +376,8 @@ pub(super) fn make(
         let course = (&ports[..], streams);
         let land = (&setting, def, beast);
         let mut plan = steading.then(|| Rng::stream(seed, &format!("steading/{id}")));
-        let Some((land, start)) = build(content, kit, land, course, (draws, last), plan.as_mut())
-        else {
+        let laid = (plan.as_mut(), stamp);
+        let Some((land, start)) = build(content, kit, land, course, (draws, last), laid) else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -379,6 +440,25 @@ pub(super) fn make(
         };
         if valid.is_ok() {
             super::shallows::grade(&mut template.terrain, content);
+            // What the square holds (`placed.rs`): the level laid whole, or the entrance in the
+            // middle leading on, a hidden one's until revealed.
+            let middle = Pos::new(size.0 / 2, size.1 / 2);
+            match (stamp, holds) {
+                (Some(Stamp::Level { map, at }), _) => {
+                    placed::paste(content, &mut template, map, at)
+                }
+                (_, Some(Placed::Entrance(link))) => template.stairs.push(StairsLink {
+                    pos: middle,
+                    dir: StairsDir::Down,
+                    ..link.clone()
+                }),
+                (_, Some(Placed::Hidden(hidden))) => {
+                    template
+                        .hidden
+                        .insert(middle, HiddenLocation::clone(hidden));
+                }
+                _ => {}
+            }
             // Ruins may hold loot; the land holds none of its own.
             return Ok(super::Terrain::local(seed, template, land.loot));
         }
@@ -419,15 +499,32 @@ fn build<'c>(
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
-    farm_plan: Option<&mut Rng>,
+    (farm_plan, stamp): (Option<&mut Rng>, Option<Stamp>),
 ) -> Option<(Land<'c>, Pos)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
     water::sides(&mut land, setting);
-    water::streams(&mut land, courses, ports, streams);
+    // A placed level is laid first, as a block the courses keep round (`placed.rs`).
+    let level = match stamp {
+        Some(Stamp::Level { map, at }) => {
+            placed::block(&mut land, map, at);
+            Some((map, at))
+        }
+        _ => None,
+    };
+    let keep_out = level.map(|(map, at)| (at, (map.terrain.width(), map.terrain.height())));
+    water::streams(&mut land, courses, ports, streams, keep_out);
     let farm = farm_plan.map(|plan| steading::lay(&mut land, setting, ports, plan));
-    let junction = match &farm {
-        Some(farm) => Some(farm.yard),
-        None => road::lay(&mut land, courses, &setting.roads, ports),
+    let junction = match (&farm, stamp) {
+        (Some(farm), _) => Some(farm.yard),
+        (None, Some(Stamp::Level { map, at })) => {
+            placed::roads(&mut land, (map, at), setting, ports)
+        }
+        // A location's roads end at its entrance, in the middle.
+        (None, Some(Stamp::Entrance(_))) => {
+            let middle = land.center();
+            road::lay_to(&mut land, courses, &setting.roads, ports, Some(middle)).or(Some(middle))
+        }
+        (None, None) => road::lay(&mut land, courses, &setting.roads, ports),
     };
     let blocks = match features.kind {
         LandKind::Fields(f) => Some(farm::Blocks::new(setting.world.seed, f.block)),
@@ -437,6 +534,9 @@ fn build<'c>(
     lanes::lay(&mut land, ports, blocks, junction.unwrap_or(middle));
     road::open_corners(&mut land, &setting.crossings);
     ports::lay(&mut land, ports);
+    if let Some(Stamp::Entrance(terrain)) = stamp {
+        placed::entrance(&mut land, terrain);
+    }
     land.seal_rim();
     glade(&mut land, rng, features.kind, features.glade);
     // The land's counts are per 80 × 40 cells: a bigger square has as many per cell.
@@ -455,6 +555,7 @@ fn build<'c>(
     // A road that ends here thins to a trail past its junction (design §7.5); at a steading it
     // ends in the yard.
     if farm.is_none()
+        && stamp.is_none()
         && let Some(junction) = junction
         && let Some(side) = road::dead_end(&setting.roads, ports)
     {
@@ -635,6 +736,8 @@ mod steading_tests;
 mod terraces_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod water_tests;
 #[cfg(test)]
 mod ways_tests;
 #[cfg(test)]

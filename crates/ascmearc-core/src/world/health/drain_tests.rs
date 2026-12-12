@@ -408,7 +408,7 @@ fn holds_with(talents: &[&str], natural: i32) -> bool {
     let me = w.player_mut();
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in talents {
-        me.rare_mut().talents.take(id, None);
+        me.take_talent(&BUILTIN, id, None);
     }
     crate::test_support::rig(&mut w, "drain/resist/player", |r| {
         crate::combat::roll_natural(r) == natural
@@ -422,7 +422,7 @@ fn talent_bonus(talents: &[&str]) -> i32 {
     let mut w = World::new(BUILTIN.clone(), "showcase", Some(1)).expect("world");
     let me = w.player_mut();
     for id in talents {
-        me.rare_mut().talents.take(id, None);
+        me.take_talent(&BUILTIN, id, None);
     }
     let bonus = me.talent_mods(&BUILTIN);
     bonus.vigour.drain_checks + bonus.vigour.check(Stat::Willpower)

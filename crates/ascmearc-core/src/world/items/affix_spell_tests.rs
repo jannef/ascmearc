@@ -101,7 +101,7 @@ fn wizard(content: Arc<Content>) -> World {
     crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
-    w.player_mut().rare_mut().talents.forget("frugal_caster");
+    w.player_forgets("frugal_caster");
     w
 }
 
@@ -133,7 +133,7 @@ fn wear(w: &mut World, id: ActorId, slot: &str, stack: Stack) -> usize {
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor.equipment.put(&taken, item);
+    actor.inventory.put_on(&taken, item, &content);
     item
 }
 
@@ -174,10 +174,7 @@ fn of_thrift_cuts_every_mana_cost_until_taken_off() {
 #[test]
 fn of_thrift_joins_frugal_caster_before_the_rounding_and_never_past_half() {
     let mut w = wizard(content(false));
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("frugal_caster", None);
+    w.player_takes("frugal_caster", None);
     // Frugal caster alone: 7 × 0.8 = 5.6, 6.
     assert_eq!(cost(&w, 7), 6);
     // With 10 % more off, summed before the one rounding: 7 × 0.7 = 4.9, 5.
@@ -192,7 +189,7 @@ fn of_thrift_joins_frugal_caster_before_the_rounding_and_never_past_half() {
     let worn = w
         .state
         .player()
-        .mods(w.content())
+        .mods()
         .get(crate::content::Effect::ManaCost);
     assert_eq!(worn, 50);
     assert_eq!((cost(&w, 10), cost(&w, 7), cost(&w, 1)), (5, 4, 1));
@@ -231,7 +228,10 @@ fn mage_wrought_eases_its_own_piece_and_the_grip_reads_the_armour_before_it() {
     run(&mut w, "remove:head");
     // Chain mail (11 kg, 22 %) eased by 25: never below 0, yet still armour for the grip.
     run(&mut w, "remove:body");
-    assert!(!w.state.player().equipment.holds(body), "the plate is off");
+    assert!(
+        !w.state.player().equipment().holds(body),
+        "the plate is off"
+    );
     let chain = item(&w, "chain_mail", "fixture_mage_wrought", 25);
     wear(&mut w, player, "body", chain);
     assert_eq!(w.state.player().worn_spell_cost(&content), 0);
@@ -282,10 +282,7 @@ fn the_magus_potent_and_lingering_join_the_hooks() {
     scores(&mut w, &[(Stat::Intelligence, 16), (Stat::Dexterity, 16)]);
     assert_eq!(read(&w).1, "5d6+2");
     // Keen mind's bigger dice on top, for its school only.
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("keen_mind", Some("evocation"));
+    w.player_takes("keen_mind", Some("evocation"));
     assert_eq!(read(&w).1, "5d7+2");
     run(&mut w, "remove:left_ring remove:right_ring remove:neck");
     scores(&mut w, &[(Stat::Dexterity, 16)]);

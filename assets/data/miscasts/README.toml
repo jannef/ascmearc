@@ -35,8 +35,8 @@
 #                        Willpower check against `difficulty`
 #             summon     a `creature` (an id of creatures/) hostile to the caster comes next to them
 #             mark       a training mark of `stat` more
-#             rank_loss  the spell cast is known `ranks` ranks lower, never below rank 1 (allowed
-#                        in the protected half: it never forgets)
+#             value_loss the spell cast's value falls by `points`, never below 10 (allowed in
+#                        the protected half: it never forgets); its marks are kept
 #             forget     the spell cast is forgotten, a class's spell too, and with `spells = N`
 #                        N − 1 more known spells drawn at random; `all = true` every spell known.
 #                        A forgotten spell is learned again only from its grimoire. A creature's

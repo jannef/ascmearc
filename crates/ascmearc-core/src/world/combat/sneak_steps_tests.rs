@@ -22,9 +22,9 @@ fn wield(w: &mut World, name: &str) {
     let me = w.player_mut();
     me.inventory.push(crate::object::Stack::new(object, 1));
     let item = me.inventory.len() - 1;
-    let slot = crate::equipment::free_slot(&content, &me.equipment, object).expect("a slot");
+    let slot = crate::equipment::free_slot(&content, me.equipment(), object).expect("a slot");
     let slots = crate::equipment::slots_taken(&content, object, slot);
-    me.equipment.put(&slots, item);
+    me.inventory.put_on(&slots, item, &content);
 }
 
 /// `actor`'s sneak multiplier for an attack of `kind` made `with` (as the fight asks it).
@@ -81,7 +81,7 @@ fn daggers_step_at_three_and_eight_short_blades_at_six() {
     assert_eq!(w.sneak_multiplier(player, Some(long)), 2, "long blades 10");
     assert_eq!(w.sneak_multiplier(player, None), 2, "no skill");
     // Ambusher stacks on the daggers' two: ×5.
-    w.player_mut().rare_mut().talents.take("ambusher", None);
+    w.player_takes("ambusher", None);
     assert_eq!(
         w.sneak_multiplier(player, Some(daggers)),
         5,

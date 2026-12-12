@@ -4,8 +4,8 @@
 use super::{
     Calendar, Climate, Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightId,
     LightPreset, MoonDef, Offer, OutcomeTable, OutcomeTables, Particles, Pieces, RoomEffectDef,
-    RoomEffectId, RoomEffects, ScenarioDef, Shops, Sounds, Spawning, TerrainDef, TerrainId, Vault,
-    VisionProfile, danger, parse_branch_level, parse_instance,
+    RoomEffectId, RoomEffects, ScenarioDef, Shops, SkyDef, Sounds, Spawning, TerrainDef, TerrainId,
+    Vault, VisionProfile, danger, parse_branch_level, parse_instance,
 };
 use std::collections::BTreeSet;
 
@@ -72,8 +72,9 @@ impl Content {
 
     /// The most lights the renderer draws as lights of their own at once (flickering, shaded
     /// by creatures, and in dynamic light per pixel): `slots` at the top of `data/lights.toml`,
-    /// 1 to 96. The lights past them are drawn steady, with the cells' other light. Presentation
-    /// only: the rules never read it.
+    /// 1 to 96. The lights past them are drawn steady, with the cells' other light. They cap the
+    /// snapshot's lights only: the client's own (a missile's, a spell effect's) come after them,
+    /// up to the renderer's 96. Presentation only: the rules never read it.
     pub fn light_slots(&self) -> usize {
         self.light_slots
     }
@@ -347,7 +348,13 @@ impl Content {
 
     /// The moons, in `data/sky.toml` order (none without the file).
     pub fn moons(&self) -> &[MoonDef] {
-        &self.moons
+        &self.sky.moons
+    }
+
+    /// The sky's frame and the moons (`data/sky.toml`; the equator of an untilted world and no
+    /// moons without it).
+    pub fn sky(&self) -> &SkyDef {
+        &self.sky
     }
 
     /// The weather's chances and effects (always clear without `data/weather.toml`).

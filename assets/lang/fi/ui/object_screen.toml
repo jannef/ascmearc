@@ -28,8 +28,8 @@ of = "ef2f72"
 text = "Lue"
 
 [deepening]
-of = "f062f7"
-text = "{spell:Gen} syventäminen asteelle {rank:bare}/{max:bare}"
+of = "fda4a2"
+text = "{spell:Gen} syventäminen"
 
 [learning]
 of = "a8119a"
@@ -131,6 +131,10 @@ text = "Sinulla ei ole puista asetta vuoltavaksi."
 of = "df6e6a"
 text = "{name:bare} ({mark:bare})"
 
+[mark_deepening]
+of = "9cdecc"
+text = "syventäminen: {chance:bare}"
+
 [mark_for_sale]
 of = "bebf62"
 text = "myynnissä, {gold:bare} kultaa"
@@ -146,10 +150,6 @@ text = "näöltään {word:bare}"
 [mark_lying_here]
 of = "12e338"
 text = "maassa"
-
-[mark_rank]
-of = "17e060"
-text = "aste {rank:bare}/{max:bare}: {chance:bare}"
 
 [mark_smells]
 of = "8b1bc1"

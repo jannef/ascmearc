@@ -58,7 +58,7 @@ fn born(animal: &str, element: &str) -> World {
 /// `born`, with the pick `id` taken as a level-up takes it (its prerequisites unchecked).
 fn with(animal: &str, element: &str, id: &str) -> World {
     let mut w = born(animal, element);
-    w.player_mut().rare_mut().talents.take(id, None);
+    w.player_takes(id, None);
     w
 }
 
@@ -101,8 +101,7 @@ fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -388,15 +387,15 @@ fn tentacles_strike_harder_with_the_off_hand() {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.equipment = Default::default();
-    me.inventory.clear();
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.set_stacks(Vec::new(), &content);
     for name in ["long_sword", "dagger"] {
         let object = content.object_id(name).expect(name);
         me.inventory.push(crate::object::Stack::new(object, 1));
         let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, &me.equipment, object).expect("a slot");
+        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a slot");
         let slots = equipment::slots_taken(&content, object, slot);
-        me.equipment.put(&slots, item);
+        me.inventory.put_on(&slots, item, &content);
     }
     let (_, plain) = w
         .state
@@ -404,7 +403,7 @@ fn tentacles_strike_harder_with_the_off_hand() {
         .off_hand_blow(&content)
         .expect("an off hand");
     let main = w.state.player().melee(&content);
-    w.player_mut().rare_mut().talents.take("tentacles", None);
+    w.player_takes("tentacles", None);
     let (_, kraken) = w
         .state
         .player()
@@ -578,7 +577,7 @@ fn tempered_threatens_lower_with_the_best_skill_only() {
     raise(&mut w, "axes", 30);
     let before = w.state.player().benefit(&content, Some(long)).threat;
     let axes_before = w.state.player().benefit(&content, Some(axes)).threat;
-    w.player_mut().rare_mut().talents.take("tempered", None);
+    w.player_takes("tempered", None);
     let me = w.state.player();
     assert_eq!(me.benefit(&content, Some(long)).threat, before + 1);
     assert_eq!(me.benefit(&content, Some(axes)).threat, axes_before);

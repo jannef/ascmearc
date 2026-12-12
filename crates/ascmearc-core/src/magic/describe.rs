@@ -195,9 +195,9 @@ fn enchantments(n: usize) -> Msg {
 }
 
 /// What a grimoire teaches: its spell and level, then
-/// where `user` stands with it: a spell they know at its rank and that reading it would
-/// deepen (`You know it at rank 3 of 10: reading it would deepen it.`), one known at the
-/// last rank, or one they could learn. Nothing for anything else.
+/// where `user` stands with it: a spell they know that reading it would deepen (`You know it:
+/// reading it would deepen it.`), one known at the top value, or one they could learn. Nothing
+/// for anything else.
 fn grimoire_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Line> {
     let content = lore.content;
     let Some(spell) = content.object(stack.object).grimoire else {
@@ -208,12 +208,11 @@ fn grimoire_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Li
         .role("spell", content.spell_phrase(def)))
     .role("about", Arg::said(data_line::spell_description(&def.id)));
     let mut out = vec![line(LineKind::Stat, teaches)];
-    let most = crate::content::MAX_SPELL_RANK;
-    let standing = match user.and_then(|u| u.spell_rank(content, spell)) {
-        Some(rank) if rank < most => {
-            (Msg::new(msg::describe::GRIMOIRE_KNOWN).role("n", num(rank))).role("most", num(most))
+    let standing: Msg = match user.and_then(|u| u.spell_value(content, spell)) {
+        Some(t) if u16::from(t.value) < crate::skills::MAX_VALUE => {
+            msg::describe::GRIMOIRE_KNOWN.into()
         }
-        Some(_) => Msg::new(msg::describe::GRIMOIRE_KNOWN_ALL).role("most", num(most)),
+        Some(_) => msg::describe::GRIMOIRE_KNOWN_ALL.into(),
         None => msg::describe::GRIMOIRE_UNKNOWN.into(),
     };
     out.push(line(LineKind::Note, standing));

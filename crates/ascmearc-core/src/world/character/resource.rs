@@ -46,7 +46,7 @@ impl Actor {
             .filter(|(r, _)| *r == resource)
             .map(|(_, more)| i32::from(*more))
             .sum();
-        let worn = (self.mods(content)).resource(ItemEffect::ResourceMax, resource);
+        let worn = (self.mods()).resource(ItemEffect::ResourceMax, resource);
         let max = i32::from(self.data_resource_max(content, resource, level)) + talents + worn;
         u16::try_from(max.max(0)).unwrap_or(u16::MAX)
     }
@@ -112,7 +112,7 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return 100;
         };
-        let worn = (actor.mods(&self.content)).resource(ItemEffect::ResourceRate, resource);
+        let worn = (actor.mods()).resource(ItemEffect::ResourceRate, resource);
         if actor.rare().talents.is_empty() && worn == 0 {
             return 100;
         }

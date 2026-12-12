@@ -16,7 +16,9 @@ use crate::world::*;
 fn world(seed: u64) -> World {
     let mut w = start(HALL_CONTENT.clone(), seed);
     for spell in ["charnel_burst", "grave_feast", "rouse_the_dead"] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w.player_mut().mana_base = 400;
     w.player_mut().mana = 400;
@@ -630,7 +632,7 @@ fn the_scrolls_are_read_at_a_corpse() {
     let object = content
         .object_id("scroll_of_rouse_the_dead")
         .expect("a scroll");
-    w.player_mut().inventory.clear();
+    w.player_mut().inventory.set_stacks(Vec::new(), &content);
     w.player_mut().inventory.push(Stack::new(object, 2));
     let mana = w.state.player().mana;
     // No corpse there: refused, the scroll kept, no time.

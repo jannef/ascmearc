@@ -94,7 +94,7 @@ fn wear_ring(w: &mut World, affix: &str, value: i32) {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("a ring slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &content);
 }
 
 /// A row as the test reads it: the count, the talent, the message, St/Dx/To, In, Pr, the pace.
@@ -254,10 +254,7 @@ fn from_fifty_every_stance_fights_as_the_next_more_aggressive() {
     // holding Neutral without the shift.
     w.player_mut().stance = Defensive;
     let defensive = w.perception().own_defence();
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .forget("craving_unleashed");
+    w.player_forgets("craving_unleashed");
     w.player_mut().stance = Neutral;
     assert_eq!(defensive, w.perception().own_defence());
     w.player_mut().stance = Defensive;
@@ -266,10 +263,7 @@ fn from_fifty_every_stance_fights_as_the_next_more_aggressive() {
         w.perception().own_defence(),
         "a stance's Defence is a real one"
     );
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("craving_unleashed", None);
+    w.player_takes("craving_unleashed", None);
     // What the player sees stays the stance held.
     w.player_mut().stance = Defensive;
     assert_eq!(w.perception().own_stance(), Defensive);
@@ -383,8 +377,8 @@ fn softened() -> World {
         element: "wood".into(),
     });
     let mut w = World::from_state(content, state).expect("restores");
-    w.player_mut().rare_mut().talents.take("lean", None);
-    w.player_mut().rare_mut().talents.take("long_fast", None);
+    w.player_takes("lean", None);
+    w.player_takes("long_fast", None);
     w
 }
 
@@ -422,8 +416,14 @@ fn at_a_hundred_the_softeners_are_stripped_for_good() {
     let mut h = human();
     wear_ring(&mut h, "of_sustenance", 10);
     assert_eq!(h.hunger_percent(), 90, "a human's ring works");
-    cursed.player_mut().inventory.clear();
-    cursed.player_mut().equipment = Default::default();
+    cursed
+        .player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    cursed
+        .player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     wear_ring(&mut cursed, "of_hunger", 20);
     assert!(cursed.hunger_percent() > 154, "{}", cursed.hunger_percent());
     // Never picked again: Lean is refused, with the reason.
@@ -590,10 +590,7 @@ fn with_zephyr() -> ContentFiles {
 #[test]
 fn the_floor_ranks_a_martial_stance_as_neutral() {
     let mut w = crossed(world_of(&with_zephyr(), "ratfolk,female,thief"), 200);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("zephyr_stance", None);
+    w.player_takes("zephyr_stance", None);
     let zephyr = w.content().stances().find("zephyr").expect("zephyr");
     let refusal = w.state.player().stance_refusal(w.content(), zephyr);
     assert_eq!(refusal, None, "a Neutral floor allows it");

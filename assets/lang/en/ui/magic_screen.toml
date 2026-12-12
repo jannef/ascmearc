@@ -19,10 +19,6 @@ text = "Mana {mana:bare}/{max:bare}"
 [no_spells]
 text = "You know no spells."
 
-# A spell's rank: `rank`, from 1.
-[rank]
-text = "rank {rank:bare}"
-
 # The footer's scroll hint: `keys`, the keys that scroll.
 [scroll]
 text = "{keys:bare} scroll"

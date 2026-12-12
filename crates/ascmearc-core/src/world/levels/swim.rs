@@ -32,7 +32,6 @@
 //! paths, chases, flees, and steps through deep water as over ground ([`World::open_to`]), always
 //! makes its checks (it rolls none), and swims at a plain step's price (`step_price`).
 
-use crate::action::Positions;
 use crate::burden::Burden;
 use crate::content::{Content, SwimRules, TerrainDef};
 use crate::geom::Pos;
@@ -72,7 +71,7 @@ fn burden_above(burden: Burden) -> i32 {
 /// untrained, more for each level of burden, and 1 more for every `worn` grams worn and wielded.
 pub(crate) fn difficulty(content: &Content, rules: &SwimRules, me: &Actor, burden: Burden) -> i32 {
     let untrained = !me.skills.trains_effect(content, Effect::Swim);
-    let worn: u64 = (me.equipment.items())
+    let worn: u64 = (me.equipment().items())
         .filter_map(|(_, at)| me.inventory.get(at))
         .map(|stack| stack.weight(content))
         .sum();
@@ -226,24 +225,21 @@ impl World {
             let what = (self.lore())
                 .title_phrase(&self.state.player().inventory[at].single())
                 .owned_by(self.you());
-            let player = self.player_mut();
-            let stack = &mut player.inventory[at];
-            stack.count -= 1;
-            if stack.count == 0 {
-                player.inventory.remove(at);
-                player.equipment.after_removal(&Positions::of([at]));
-            }
+            let content = self.content.clone();
+            self.player_mut().inventory.spend(at, 1, &content);
             self.say(Msg::new(msg::levels::SOAKED).role("what", what));
         }
     }
 
     /// The player, just moved from `from` to `to`: going into deep water from anything else puts
-    /// out their ready light.
-    pub(super) fn dive_in(&mut self, from: Pos, to: Pos) {
+    /// out their ready light. A dive is said; a plunge through the ice (`plunged`) says its own.
+    pub(super) fn dive_in(&mut self, from: Pos, to: Pos, plunged: bool) {
         let level = self.state.current();
         let swim = |p: Pos| self.content.terrain(level.terrain[p]).swim;
         if swim(to) && !swim(from) {
-            self.say(msg::levels::DIVE_IN);
+            if !plunged {
+                self.say(msg::levels::DIVE_IN);
+            }
             self.douse_afloat();
         }
     }

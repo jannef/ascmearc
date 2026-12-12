@@ -1,25 +1,21 @@
 //! Daylight on the overworld: how far the traveller sees by time of day, moonlight, and
 //! rain, and the faint night light the overworld is drawn by. The sun, the moons, and the sky
 //! themselves are [`crate::light::Sky`], which lights the overworld like any level under the open
-//! sky. Integer math only.
+//! sky. The phase of the day is the sun's height alone ([`phase`]). Integer math only.
 
 use crate::content::Climate;
-use crate::light::{Light, Sky};
-use crate::time::{DAWN, DUSK, GameTime, MINUTE};
+use crate::light::{CIVIL_TWILIGHT, Light, Sky, Sun};
 
-/// Where the day is, for the overworld's sight radius.
+/// Where the day is, for the overworld's sight radius: the sun's height alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DayPhase {
-    /// From half past dawn (06:30) to half an hour before dusk (17:30).
+    /// The sun is up ([`Sun::is_up`]).
     Day,
-    /// Half an hour either side of dawn (06:00) and dusk (18:00).
+    /// The sun is down but less than 6° below the horizon ([`CIVIL_TWILIGHT`]).
     Twilight,
-    /// The rest, when only the moons light the land.
+    /// The sun is deeper: only the moons light the land.
     Night,
 }
-
-/// Half the length of a twilight, in minutes.
-const TWILIGHT_HALF: u32 = 30;
 
 /// Overworld sight radius in cells by day, in twilight, and at night without a moon.
 pub const SIGHT_DAY: i32 = 9;
@@ -37,28 +33,25 @@ pub const SIGHT_MOONLIT: i32 = SIGHT_TWILIGHT - 1;
 /// levels get no such light: at night they are dark.
 pub const OVERWORLD_NIGHT: Light = Light::new(48, 56, 90, 0);
 
-/// The phase of the day at `time`.
-pub fn phase(time: GameTime) -> DayPhase {
-    let m = time.minute_of_day();
-    let (dawn, dusk) = ((DAWN / MINUTE) as u32, (DUSK / MINUTE) as u32);
-    let near = |at: u32| m.abs_diff(at) < TWILIGHT_HALF;
-    if near(dawn) || near(dusk) {
-        DayPhase::Twilight
-    } else if (dawn..dusk).contains(&m) {
+/// The phase of the day under `sun`.
+pub fn phase(sun: &Sun) -> DayPhase {
+    if sun.is_up() {
         DayPhase::Day
+    } else if sun.elevation > CIVIL_TWILIGHT {
+        DayPhase::Twilight
     } else {
         DayPhase::Night
     }
 }
 
-/// How far the player sees on the overworld at `time` (line of sight within this radius) with
+/// How far the player sees on the overworld under `sun` (line of sight within this radius) with
 /// `moonlight` (the moons' light on open ground through the clouds,
 /// [`crate::light::Sky::moonlight`]) and the weather taking `lost` cells away
 /// ([`crate::content::WeatherDef::sight`]): by day and in twilight as far as the daylight allows,
 /// at night farther the brighter the moonlight, up to [`SIGHT_MOONLIT`]; then rain takes its
 /// cells, but never below [`SIGHT_NIGHT`].
-pub fn overworld_sight(time: GameTime, moonlight: Light, lost: u8) -> i32 {
-    let by_day = match phase(time) {
+pub fn overworld_sight(sun: &Sun, moonlight: Light, lost: u8) -> i32 {
+    let by_day = match phase(sun) {
         DayPhase::Day => SIGHT_DAY,
         DayPhase::Twilight => SIGHT_TWILIGHT,
         DayPhase::Night => SIGHT_NIGHT,
@@ -68,12 +61,12 @@ pub fn overworld_sight(time: GameTime, moonlight: Light, lost: u8) -> i32 {
     (clear - i32::from(lost)).max(SIGHT_NIGHT)
 }
 
-/// How far one sees on the overworld at `time` under `sky` ([`crate::light::Sky`]): by daylight,
-/// the moonlight through its clouds, and less in its weather's rain
+/// How far one sees on the overworld under `sky` ([`crate::light::Sky`]): by its daylight, the
+/// moonlight through its clouds, and less in its weather's rain
 /// ([`crate::content::WeatherDef::sight`]); see [`overworld_sight`].
-pub fn sight_under(time: GameTime, sky: &Sky, climate: &Climate) -> i32 {
+pub fn sight_under(sky: &Sky, climate: &Climate) -> i32 {
     let lost = climate.def(sky.conditions.weather).sight;
-    overworld_sight(time, sky.moonlight(), lost)
+    overworld_sight(&sky.sun, sky.moonlight(), lost)
 }
 
 /// The light the overworld gets on top of the `sky`'s so that together they are never darker
@@ -86,75 +79,96 @@ pub fn overworld_night(sky: Light) -> Light {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::light::Sun;
+    use crate::content::SkyDef;
+    use crate::time::GameTime;
 
-    fn at(h: u32, m: u32) -> GameTime {
-        GameTime::from_calendar(1, 3, 7, h, m).expect("valid time")
+    /// The sun at `elevation` tenths of a degree, as the light model has it.
+    fn sun(elevation: i16) -> Sun {
+        let up = elevation > -8;
+        Sun {
+            elevation,
+            shadow: [0, 0],
+            light: if up {
+                Light::new(200, 150, 100, 0)
+            } else {
+                Light::DARK
+            },
+            sky: Light::new(30, 30, 50, 0),
+        }
+    }
+
+    #[test]
+    fn the_phase_of_the_day_is_the_suns_height() {
+        assert_eq!(phase(&sun(300)), DayPhase::Day);
+        assert_eq!(phase(&sun(-5)), DayPhase::Day, "its rim still shows");
+        assert_eq!(phase(&sun(-10)), DayPhase::Twilight);
+        assert_eq!(phase(&sun(-59)), DayPhase::Twilight);
+        assert_eq!(phase(&sun(-60)), DayPhase::Night);
+        assert_eq!(phase(&sun(-400)), DayPhase::Night);
     }
 
     #[test]
     fn sight_follows_the_phases_of_the_day() {
-        let dark = |t| overworld_sight(t, Light::DARK, 0);
-        assert_eq!(dark(at(12, 0)), SIGHT_DAY);
-        assert_eq!(dark(at(6, 30)), SIGHT_DAY);
-        assert_eq!(dark(at(17, 29)), SIGHT_DAY);
-        assert_eq!(dark(at(6, 0)), SIGHT_TWILIGHT);
-        assert_eq!(dark(at(5, 31)), SIGHT_TWILIGHT);
-        assert_eq!(dark(at(18, 29)), SIGHT_TWILIGHT);
-        assert_eq!(dark(at(5, 30)), SIGHT_NIGHT);
-        assert_eq!(dark(at(18, 30)), SIGHT_NIGHT);
-        assert_eq!(dark(at(0, 0)), SIGHT_NIGHT);
-        assert_eq!(dark(at(22, 0)), SIGHT_NIGHT);
+        let dark = |e| overworld_sight(&sun(e), Light::DARK, 0);
+        assert_eq!(dark(300), SIGHT_DAY);
+        assert_eq!(dark(-30), SIGHT_TWILIGHT);
+        assert_eq!(dark(-300), SIGHT_NIGHT);
     }
 
     #[test]
     fn moonlight_lets_one_see_farther_at_night_but_never_as_far_as_twilight() {
         let moon = |luma: u16| Light::new(luma, luma, luma, 0);
+        let night = sun(-300);
         assert_eq!(
-            overworld_sight(at(0, 0), moon(MOONLIGHT_PER_CELL - 1), 0),
+            overworld_sight(&night, moon(MOONLIGHT_PER_CELL - 1), 0),
             SIGHT_NIGHT
         );
         assert_eq!(
-            overworld_sight(at(0, 0), moon(MOONLIGHT_PER_CELL), 0),
+            overworld_sight(&night, moon(MOONLIGHT_PER_CELL), 0),
             SIGHT_NIGHT + 1
         );
-        assert_eq!(overworld_sight(at(0, 0), moon(45), 0), SIGHT_NIGHT + 2);
-        assert_eq!(overworld_sight(at(0, 0), moon(500), 0), SIGHT_MOONLIT);
+        assert_eq!(overworld_sight(&night, moon(45), 0), SIGHT_NIGHT + 2);
+        assert_eq!(overworld_sight(&night, moon(500), 0), SIGHT_MOONLIT);
         const { assert!(SIGHT_MOONLIT < SIGHT_TWILIGHT) };
-        assert_eq!(overworld_sight(at(6, 0), moon(500), 0), SIGHT_TWILIGHT);
-        assert_eq!(overworld_sight(at(12, 0), moon(500), 0), SIGHT_DAY);
+        assert_eq!(overworld_sight(&sun(-30), moon(500), 0), SIGHT_TWILIGHT);
+        assert_eq!(overworld_sight(&sun(300), moon(500), 0), SIGHT_DAY);
     }
 
     #[test]
     fn rain_takes_sight_away_but_never_below_the_darkest_night() {
-        assert_eq!(overworld_sight(at(12, 0), Light::DARK, 2), SIGHT_DAY - 2);
-        assert_eq!(overworld_sight(at(12, 0), Light::DARK, 4), SIGHT_DAY - 4);
-        assert_eq!(
-            overworld_sight(at(6, 0), Light::DARK, 2),
-            SIGHT_TWILIGHT - 2
-        );
-        assert_eq!(overworld_sight(at(6, 0), Light::DARK, 4), SIGHT_NIGHT);
-        assert_eq!(overworld_sight(at(0, 0), Light::DARK, 4), SIGHT_NIGHT);
+        let (day, dusk, night) = (sun(300), sun(-30), sun(-300));
+        assert_eq!(overworld_sight(&day, Light::DARK, 2), SIGHT_DAY - 2);
+        assert_eq!(overworld_sight(&day, Light::DARK, 4), SIGHT_DAY - 4);
+        assert_eq!(overworld_sight(&dusk, Light::DARK, 2), SIGHT_TWILIGHT - 2);
+        assert_eq!(overworld_sight(&dusk, Light::DARK, 4), SIGHT_NIGHT);
+        assert_eq!(overworld_sight(&night, Light::DARK, 4), SIGHT_NIGHT);
         let moon = Light::new(200, 200, 200, 0);
-        assert_eq!(overworld_sight(at(0, 0), moon, 1), SIGHT_MOONLIT - 1);
+        assert_eq!(overworld_sight(&night, moon, 1), SIGHT_MOONLIT - 1);
     }
 
     #[test]
     fn the_night_light_tops_the_sky_up_and_vanishes_by_day() {
         assert_eq!(overworld_night(Light::DARK), OVERWORLD_NIGHT);
+        let sky = SkyDef {
+            latitude: 60.17,
+            tilt: 23.44,
+            midsummer: 170,
+            moons: Vec::new(),
+        };
+        let at = |h, m| GameTime::from_calendar(1, 3, 21, h, m).expect("valid time");
         for (h, m) in [
             (0, 0),
-            (5, 50),
+            (5, 30),
             (6, 10),
             (12, 0),
             (17, 50),
-            (18, 10),
+            (18, 30),
             (22, 0),
         ] {
-            let sky = Sun::at(at(h, m)).sky;
-            let total = sky.saturating_add(overworld_night(sky));
-            assert_eq!(total, sky.max(OVERWORLD_NIGHT), "{h}:{m:02}");
+            let light = Sun::at(at(h, m), &sky).sky;
+            let total = light.saturating_add(overworld_night(light));
+            assert_eq!(total, light.max(OVERWORLD_NIGHT), "{h}:{m:02}");
         }
-        assert!(overworld_night(Sun::at(at(12, 0)).sky).is_dark());
+        assert!(overworld_night(Sun::at(at(12, 0), &sky).sky).is_dark());
     }
 }

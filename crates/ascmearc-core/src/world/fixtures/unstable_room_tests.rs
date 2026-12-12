@@ -136,7 +136,9 @@ fn steps_outside_draw_nothing() {
     // The same walk outside the room, with and without the room: the same game.
     let mut plain = world(false);
     let level = plain.state.current_mut();
-    level.rooms.clear();
+    while !level.rooms().is_empty() {
+        level.remove_room(0);
+    }
     let mut unstable = world(false);
     for w in [&mut plain, &mut unstable] {
         for action in crate::action::parse_actions("move:SE move:E*3 move:W*3").expect("actions") {

@@ -29,16 +29,31 @@ pub(super) fn moved(cells: impl IntoIterator<Item = Pos>, by: Pos) -> impl Itera
 impl LevelState {
     /// Stamps `part`, a level of [`CHUNK`] × [`CHUNK`] cells made apart (a square of the
     /// surface), into chunk `c` of this world-sized level under `record`, and loads the chunk:
-    /// its terrain, and every layer of it moved to the chunk's origin. Nothing of it is
-    /// remembered yet: what the player remembers of a world is the world's.
-    pub(crate) fn stamp(&mut self, c: Chunk, part: LevelState, record: ChunkRecord) {
+    /// its terrain, every layer of it, and the record's stairs and seals, moved to the chunk's
+    /// origin. Nothing of it is remembered yet: what the player remembers of a world is the
+    /// world's.
+    pub(crate) fn stamp(&mut self, c: Chunk, part: LevelState, mut record: ChunkRecord) {
         debug_assert_eq!(
             (part.terrain.width(), part.terrain.height()),
             (CHUNK, CHUNK)
         );
+        let by = c.origin();
+        for link in &mut record.stairs {
+            link.pos = shifted(link.pos, by);
+        }
+        if let Some(seals) = record.seals.as_deref_mut() {
+            let gates = std::mem::take(&mut seals.gates);
+            seals.gates = (gates.into_iter())
+                .map(|(p, g)| (shifted(p, by), g))
+                .collect();
+            let stones = std::mem::take(&mut seals.stones);
+            seals.stones = (stones.into_iter())
+                .map(|(p, s)| (shifted(p, by), s))
+                .collect();
+        }
         let cells = part.terrain.iter().map(|(_, t)| *t).collect();
         self.load_chunk(c, record, cells);
-        self.put_layers(c.origin(), part);
+        self.put_layers(by, part);
     }
 
     /// Puts every layer of `part` (the position-keyed ones, and the lists) into this level,
@@ -82,6 +97,7 @@ impl LevelState {
             scorch_memory,
             dug,
             rooms,
+            room_index: _,
             risings,
             zones,
             zone_memory,
@@ -118,10 +134,10 @@ impl LevelState {
         put(&mut self.scorch, scorch, by);
         put(&mut self.scorch_memory, scorch_memory, by);
         put(&mut self.dug, dug, by);
-        self.rooms.extend(rooms.into_iter().map(|mut room| {
+        for mut room in rooms {
             room.shift(by);
-            room
-        }));
+            self.add_room(room);
+        }
         self.risings.extend(risings.into_iter().map(|mut rising| {
             rising.pos = shifted(rising.pos, by);
             rising

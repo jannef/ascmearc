@@ -324,12 +324,9 @@ fn channeler_cuts_a_rods_cost_before_frugal_caster() {
     let content = w.content.clone();
     let rod = (content.object(w.state.player().inventory[2].object).rod).expect("a rod");
     assert_eq!(w.state.player().rod_cost(&content, &rod), 12);
-    w.player_mut().rare_mut().talents.take("channeler", None);
+    w.player_takes("channeler", None);
     assert_eq!(w.state.player().rod_cost(&content, &rod), 9);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("frugal_caster", None);
+    w.player_takes("frugal_caster", None);
     assert_eq!(w.state.player().rod_base(&content, &rod).asked, 9);
     assert_eq!(
         w.state.player().rod_cost(&content, &rod),
@@ -352,11 +349,8 @@ fn a_stack_of_mana_cuts_never_takes_a_rod_below_half() {
     let rod = (content.object(w.state.player().inventory[2].object).rod).expect("a rod");
     let plain = w.state.player().rod_cost(&content, &rod);
     // Channeler's quarter, Frugal caster's fifth, and a ring of Thrift's fifth (#3038).
-    w.player_mut().rare_mut().talents.take("channeler", None);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("frugal_caster", None);
+    w.player_takes("channeler", None);
+    w.player_takes("frugal_caster", None);
     let magic = crate::magic::Magic {
         rarity: crate::magic::Rarity::Magic,
         level: 1,
@@ -378,7 +372,7 @@ fn a_stack_of_mana_cuts_never_takes_a_rod_below_half() {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("the slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &content);
     let least = (plain * (100 - crate::talent::MAX_MANA_CUT) + 50) / 100;
     assert_eq!(w.state.player().rod_cost(&content, &rod), least);
 }

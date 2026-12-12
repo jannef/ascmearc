@@ -97,10 +97,10 @@ fn berserker(
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max;
     if kinbane {
-        w.player_mut().rare_mut().talents.take("fury_hearted", None);
+        w.player_takes("fury_hearted", None);
     }
     for talent in talents {
-        w.player_mut().rare_mut().talents.take(talent, None);
+        w.player_takes(talent, None);
     }
     let player = w.player_id();
     for actor in w.state.actors.values_mut() {
@@ -314,9 +314,9 @@ fn a_drive_tramples_and_ends_the_chain() {
     let boots = content.unique("leohtfot").expect("Lēohtfōt").stack.clone();
     let feet = content.slot_id("feet").expect("the feet");
     let me = w.player_mut();
-    me.inventory = vec![boots];
-    me.equipment = Default::default();
-    me.equipment.put(&[feet], 0);
+    me.inventory.set_stacks(vec![boots], &content);
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.put_on(&[feet], 0, &content);
     me.rare_mut().gathered = Some(Gathered::Momentum(1));
     let (_, max, _) = w
         .state

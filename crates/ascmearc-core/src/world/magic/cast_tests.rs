@@ -41,10 +41,12 @@ fn only(w: &mut World, target: ActorId) {
 fn wizard(content: Arc<Content>) -> World {
     let mut w = world_with(content, "wizard");
     reach(&mut w, 18);
-    w.player_mut().spells.insert(sp("arcane_bolt"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("arcane_bolt"), crate::skills::Trained::at(10));
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
-    w.player_mut().rare_mut().talents.forget("frugal_caster");
+    w.player_forgets("frugal_caster");
     w
 }
 
@@ -188,7 +190,7 @@ fn evasion_halves_an_area_but_not_a_bolt() {
             let target = kobold(&mut w, 2, 10_000);
             if evades {
                 let kobold = w.state.actors.get_mut(&target).expect("there");
-                kobold.rare_mut().talents.take("evasion", None);
+                kobold.take_talent(&content, "evasion", None);
             }
             cast_at(&mut w, (2, 0), (target, (2, 0))).1
         };
@@ -290,14 +292,8 @@ fn least(plain: i32) -> i32 {
 /// School focus's tenth on the bolt's school, Frugal caster's fifth, and a ring of Thrift's
 /// two fifths stacked (#3038): more than half together.
 fn take_every_cut(w: &mut World) {
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("school_focus", Some("evocation"));
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("frugal_caster", None);
+    w.player_takes("school_focus", Some("evocation"));
+    w.player_takes("frugal_caster", None);
     let content = w.content().clone();
     let magic = crate::magic::Magic {
         rarity: crate::magic::Rarity::Magic,
@@ -320,7 +316,7 @@ fn take_every_cut(w: &mut World) {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("the slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &content);
 }
 
 #[test]
@@ -351,7 +347,7 @@ fn armour_makes_spells_dearer() {
     super::caster_tests::learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
-    w.player_mut().rare_mut().talents.forget("frugal_caster");
+    w.player_forgets("frugal_caster");
     let content = w.content().clone();
     let bolt = content.spell_of(sp("arcane_bolt")).expect("the bolt");
     assert_eq!(w.state.player().spell_cost(&content, bolt), 11);
@@ -514,7 +510,7 @@ fn a_rungs_boundary_changes_the_roll_and_nothing_else() {
 /// the cast made.
 fn sure_hand_sends_back(again: impl Fn(i32) -> bool) -> (i32, u64) {
     let mut w = wizard(content_with_bolt(LADDER_BOLT));
-    w.player_mut().rare_mut().talents.take("sure_hand", None);
+    w.player_takes("sure_hand", None);
     scores(&mut w, &[(Stat::Intelligence, 13)]);
     assert_eq!(own_roll(&w), "3d6");
     let target = kobold(&mut w, 2, 10_000);

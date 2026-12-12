@@ -340,9 +340,10 @@ fn web() -> Result<(), String> {
             "--locked",
             // A release artifact: without the test world (`showcase` is off by default,
             // docs/dev/campaign.md). The cut-down font, made by ascmearc-assets' build script
-            // (docs/dev/rendering.md, "The font").
+            // (docs/dev/rendering.md, "The font"), and the music packed by it (docs/dev/music.md,
+            // "Packed at build time").
             "--features",
-            "font-subset",
+            "font-subset,packed-music",
             "--package",
             MODULE,
             "--target",

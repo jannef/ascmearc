@@ -29,11 +29,12 @@ fn devote(w: &mut World, faith: Option<&str>, lean: i32) {
     if let Some(faith) = faith {
         w.state.progress.piety.insert(faith, Piety::new(0));
     }
+    let content = w.content.clone();
     let me = w.player_mut();
     me.rare_mut().faith = faith;
     me.rare_mut().alignment = Some(Score::new(lean));
-    me.rare_mut().talents.take("consecrate", None);
-    me.rare_mut().talents.take("defile", None);
+    me.take_talent(&content, "consecrate", None);
+    me.take_talent(&content, "defile", None);
     me.mana_base = 40;
     me.mana = 40;
 }
@@ -245,7 +246,9 @@ fn an_altar_made_old_glows_as_an_old_altar() {
 /// The spell `id` known by the player as a grimoire teaches it, no talent giving it.
 fn learn(w: &mut World, id: &str) {
     let spell = w.content.spell_id(id).expect("the spell");
-    w.player_mut().spells.insert(spell, 1);
+    w.player_mut()
+        .spells
+        .insert(spell, crate::skills::Trained::at(10));
 }
 
 #[test]

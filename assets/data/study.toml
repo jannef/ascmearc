@@ -15,15 +15,19 @@
 # A failure draws a mishap (mishaps/) by how far the check missed: slight below `bad_from`
 # points, bad below `terrible_from`, terrible from there, lucky ones beside any.
 #
-# Reading the grimoire of a spell already known deepens it (#1264):
-# rank 1 as learned, up to 10, each rank what the spell's own `[spell.ranks]` table gives. A
-# deepening to rank N reads the whole book over N times (N × the learning time) and is the same
-# check with `per_rank × (N − 1)` added to the difficulty. Failed, the time is gone: no mishap.
+# Reading the grimoire of a spell already known deepens it (#3359): a spell is known at a value,
+# 10 as learned, up to 255, as a skill is; what each value gives is the spell's own
+# `[spell.ranks]` table (spells/README.toml). A deepening of a spell at value V reads the whole
+# book over T + 1 times (T = V ÷ 10, whole tens, at most 9: level from value 90) and is the same
+# check with `per_rank × T` added to the difficulty. Made, the spell gains `marks` training marks
+# (at most 255, the race's percent counted) and at once one free roll, as a level-up roll on it
+# (skills.toml `[ladder]`, `[rolls]`). Failed, the time is gone: no mishap.
 #
-# A read that teaches (a spell learned, a mishap's "learned anyway" too, or a rank gained) uses
+# A read that teaches (a spell learned, a mishap's "learned anyway" too, or a deepening made) uses
 # the grimoire up: it crumbles to dust, one of a stack (#1742). A failed one does by `crumble`
 # percent; one that does not may be read again at once.
 per_rank = 2
+marks = 128
 turns = [[8, 100], [78, 1500]]
 bad_from = 6
 terrible_from = 12
@@ -37,7 +41,7 @@ struggle = 36
 
 # Writing a scroll of a spell one knows on a blank scroll (scribing; the wizard design §2): open to
 # anyone who knows the spell, if a scroll of it exists. It takes the study's `turns` (no Quick
-# study) and, at the end, `mana_times` the spell's mana; then the study's check, with no rank:
+# study) and, at the end, `mana_times` the spell's mana; then the study's check, as a first learning's:
 #
 #   2d12 + the Intelligence modifier + Decipher script's `study` benefit + the spell's school
 #   skill's `school` benefit + Quick study's bonus  ≥  the spell's difficulty + `offset`

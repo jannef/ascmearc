@@ -61,13 +61,13 @@ fn world_asking(map: &str, k: &str, metal: bool, asking: Option<&str>) -> World 
          character = { race = \"human\", gender = \"female\", class = \"craftsperson\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_hall", None).expect("world");
+    let mut w = World::new(content.clone(), "test_hall", None).expect("world");
     let metal_id = w.content.skill_id("metalcraft").expect("metalcraft");
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     me.skills = Default::default();
     if metal {
         me.skills.add(metal_id, 10);
@@ -247,7 +247,9 @@ fn the_makeshift_anvil_works_as_the_anvil() {
     assert_eq!(temper.station, Some(anvil));
     // Temper itself is begun there.
     let sword = content.object_id("long_sword").expect("sword");
-    w.player_mut().inventory.insert(0, Stack::one(sword));
+    w.player_mut()
+        .inventory
+        .edit_stacks(&content, |v| v.insert(0, Stack::one(sword)));
     let start = w.state.time;
     w.apply(&Action::Temper { item: 0 });
     assert!(w.state.time.since(start).as_seconds() > 0, "worked");

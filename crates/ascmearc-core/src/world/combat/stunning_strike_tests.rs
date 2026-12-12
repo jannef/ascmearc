@@ -33,7 +33,9 @@ fn stunned(w: &World) -> StatusId {
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     reach(&mut w, level);
     at_normal_speed(&mut w);
     w
@@ -113,8 +115,9 @@ fn a_strike_with_a_weapon_in_hand_is_refused_before_the_stamina_is_spent() {
     let me = w.player_mut();
     me.inventory.push(Stack::new(dagger, 1));
     let item = me.inventory.len() - 1;
-    let slot = free_slot(&content, &me.equipment, dagger).expect("a free slot");
-    me.equipment.put(&slots_taken(&content, dagger, slot), item);
+    let slot = free_slot(&content, me.equipment(), dagger).expect("a free slot");
+    me.inventory
+        .put_on(&slots_taken(&content, dagger, slot), item, &content);
     run(&mut w, "use:stunning_strike:E");
     assert_eq!(last(&w), "Your hands are not free.");
     assert_eq!((w.state.turn, held_stamina(&w)), (turn, Some(3)));

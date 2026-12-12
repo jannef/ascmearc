@@ -333,7 +333,9 @@ fn the_capacity_line_is_told_only_to_one_trained_in_appraise() {
         "{sword:?}"
     );
     assert!(lines(&w, dagger).contains(&"It can bear two enchantments.".to_string()));
-    w.player_mut().inventory[item].identify();
+    w.player_mut()
+        .inventory
+        .change(item, &crate::test_support::CONTENT, |s| s.identify());
     let known = lines(&w, item);
     let bears = match w.state.player().inventory[item]
         .known_magic()

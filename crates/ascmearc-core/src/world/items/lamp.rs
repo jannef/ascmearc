@@ -71,7 +71,8 @@ impl World {
                 (LightMode::Unlit, ActionKind::Light, msg::items::DOUSE)
             }
         };
-        self.player_mut().inventory[item].set_light_mode(mode);
+        let content = self.content.clone();
+        (self.player_mut().inventory).change(item, &content, |s| s.set_light_mode(mode));
         self.say(Msg::new(said).role("what", what));
         Spent::Turn(self.price_of(player, kind))
     }
@@ -79,7 +80,9 @@ impl World {
     /// Puts out the player's ready light, if they have one (an outcome's `snuff`).
     pub(in crate::world) fn snuff_light(&mut self) {
         if let Some(item) = self.state.player().ready_light(&self.content) {
-            self.player_mut().inventory[item].set_light_mode(LightMode::Unlit);
+            let content = self.content.clone();
+            (self.player_mut().inventory)
+                .change(item, &content, |s| s.set_light_mode(LightMode::Unlit));
         }
     }
 }

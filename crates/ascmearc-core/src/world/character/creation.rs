@@ -72,7 +72,7 @@ pub fn creation_free(content: &Content, spec: &CharacterSpec) -> u8 {
 fn race_growth(content: &Content, spec: &CharacterSpec) -> talent::GrowthMods {
     let mut granted = talent::Talents::default();
     for id in content.race(&spec.race).map_or(&[][..], |r| &r.talents[..]) {
-        granted.take(id, None);
+        granted.take(content, true, id, None);
     }
     granted.mods(content, &Default::default(), true).growth
 }

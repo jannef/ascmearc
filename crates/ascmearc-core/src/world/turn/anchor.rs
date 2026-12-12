@@ -88,6 +88,8 @@ impl World {
         // The ring's terrain asked for first: the worker makes it while focus is made.
         self.ask_ahead(id, to);
         self.load_around(id);
+        // The shops come into focus catch up (`restock.rs`).
+        self.restock_shops();
         thawed
     }
 }

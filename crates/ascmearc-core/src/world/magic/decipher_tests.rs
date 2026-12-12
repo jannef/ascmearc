@@ -345,7 +345,9 @@ fn a_made_scroll_of_identify_identifies_and_is_used_up() {
 /// A reader at 10 (or untrained) who knows haste, their check rigged to fail were it drawn.
 fn knowing_haste(reader: Reader) -> World {
     let mut w = reading(reader, false);
-    w.player_mut().spells.insert(sp("haste"), 1);
+    w.player_mut()
+        .spells
+        .insert(sp("haste"), crate::skills::Trained::at(10));
     w
 }
 

@@ -1,7 +1,28 @@
-# The moons. Each `[[moon]]` walks the sun's path, trailing the sun by
-# its phase of a day: a new moon rises with the sun, a full moon at sunset, standing high at
-# midnight. Its light falls on every cell under the open sky (not roofed) that no taller terrain
-# shades from it, and casts shadows like the sun's. Several moons add up their light.
+# The sky. The sun and the moons move as they do over Helsinki: the land lies at Helsinki's
+# latitude on a world tilted as Earth is, so the sun climbs about 53° at midsummer and 6° at
+# midwinter, and midsummer has about 19 hours of sun and a night that stays a deep twilight.
+# The year is the game's own (calendar.toml's 360 days): the sun goes round once a year, and
+# the months map one to one onto Earth's, Frostmere on January, as the climate does
+# (weather.toml), so the solstices fall where Earth's do: midsummer on the 21st of Highsun,
+# midwinter on the 21st of Deepwinter, the equinoxes on the 21st of Seedtide and of Leaffall.
+# The clock is the sun's own time: noon (12:00) is when it stands highest.
+#
+#   latitude   degrees north of the equator (negative south), -90 to 90 (default 0)
+#   tilt       the world's axial tilt in degrees, 0 to 90 (default 0): how far north the sun
+#              stands at midsummer
+#   midsummer  [month, day]: the day whose noon has the sun farthest north (default [1, 1])
+#
+# Without this file the land lies on the equator of an untilted world (the sun rises at six and
+# sets at six every day) and there are no moons.
+latitude = 60.17
+tilt = 23.44
+midsummer = [6, 21]
+
+# The moons. Each `[[moon]]` stands on the sun's path through the stars its phase ahead of the
+# sun (a new moon beside it, a full moon opposite, rising about as the sun sets), tilted off that
+# path by its inclination: a full moon stands high on a winter night and low on a summer one.
+# Its light falls on every cell under the open sky (not roofed) that no taller terrain shades
+# from it, and casts shadows like the sun's. Several moons add up their light.
 #
 # Fields:
 #   name               shown in the status bar when there is more than one moon
@@ -14,13 +35,16 @@
 #   period_days        days from new moon to new moon (1 to 3600)
 #   phase_offset_days  its age in days at the calendar epoch (default 0: new on the first day of
 #                      the first month), less than period_days
+#   inclination        the tilt of its path against the sun's, in degrees, 0 to 90 (default
+#                      5.14, Earth's Moon's)
 #
-# Up to 8 moons. Without this file there are no moons and nights are dark.
+# Up to 8 moons. Without moons nights are dark.
 #
 # The moon: faint and slightly purple. Full, high in the sky, it lets normal eyes (threshold 40)
 # dimly make out open ground, but not its shadows; low-light eyes (12) see by a half moon too.
 # With a 30-day period its phase follows the month: new on the 1st, full on the night of the
-# 15th to the 16th.
+# 15th to the 16th (Earth's Moon's 29.53 days would drift through the months; the month is the
+# moon's here).
 [[moon]]
 name = "Moon"
 color = [48, 28, 66, 0]
@@ -28,6 +52,7 @@ sky = [11, 7, 15, 0]
 size = 100
 period_days = 30
 phase_offset_days = 0
+inclination = 5.14
 
 # A second, smaller and faster moon would be, for example:
 # [[moon]]

@@ -357,7 +357,7 @@ fn the_first_entry_is_told_once_and_remembered() {
     let mut back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(back.state(), w.state());
     assert_eq!(back.state_hash(), w.state_hash());
-    assert!(back.state.current().rooms[0].entered);
+    assert!(back.state.current().rooms()[0].entered);
     apply(&mut back, "move:W move:W move:E move:E");
     assert_eq!(told(&back), 1);
 }
@@ -593,7 +593,7 @@ fn a_room_seen_from_outside_says_its_near_line_once() {
     let mut w = hall_with("glade", "");
     w.apply(&Action::Wait);
     assert_eq!(told(&w), 1);
-    assert!(w.state.current().rooms[0].glimpsed);
+    assert!(w.state.current().rooms()[0].glimpsed);
     assert!(
         w.perception().room(Pos::new(18, 3)).is_none(),
         "glimpsed, not known"
@@ -606,10 +606,10 @@ fn a_room_seen_from_outside_says_its_near_line_once() {
     );
     // A player first seeing it from inside hears only its `enter` line.
     let mut inside = teleport(&hall_with("glade", ""), Pos::new(18, 3));
-    inside.state.current_mut().rooms[0].glimpsed = false;
+    inside.state.current_mut().rooms_mut()[0].glimpsed = false;
     inside.apply(&Action::Wait);
     assert_eq!(told(&inside), 0);
-    assert!(inside.state.current().rooms[0].glimpsed);
+    assert!(inside.state.current().rooms()[0].glimpsed);
 }
 
 #[test]
@@ -617,10 +617,10 @@ fn old_hand_quickens_a_room_s_quickening_half_again() {
     let mut w = hall("sanctuary");
     let player = w.state.player().clone();
     assert_eq!(w.room_pace(&player, 300), 300);
-    w.player_mut().rare_mut().talents.take("old_delver", None);
+    w.player_takes("old_delver", None);
     let player = w.state.player().clone();
     assert_eq!(w.room_pace(&player, 300), 300, "not with Old delver alone");
-    w.player_mut().rare_mut().talents.take("old_hand", None);
+    w.player_takes("old_hand", None);
     let player = w.state.player().clone();
     assert_eq!(
         w.room_pace(&player, 300),

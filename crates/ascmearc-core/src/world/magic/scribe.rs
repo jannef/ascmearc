@@ -21,7 +21,7 @@
 //!   applied. It stops early as a study does (a creature coming into view, a message said);
 //!   then the time is lost and the blank and the mana kept.
 //! - **The end** ([`World::finish_scribe`]): the mana spent, then the check ([`scribe_odds`]):
-//!   2d12 and the study's bonus with no rank (Intelligence, Decipher script's `study` benefit,
+//!   2d12 and the study's bonus, as a first learning's (Intelligence, Decipher script's `study` benefit,
 //!   the school's skill, Quick study's bonus) against the spell's difficulty and `[scribe]
 //!   offset`. Made: one blank used up, the scroll put in the pack (the equipment's letters
 //!   followed), its type known ([`World::learn_scroll`]). Failed: nothing written and the blank
@@ -33,12 +33,12 @@
 //! marks' training chances are the training stream's.
 
 use crate::ability::Ability;
-use crate::action::{Event, Positions};
+use crate::action::Event;
 use crate::check::{self, Checked};
 use crate::content::{ActionKind, Content, ObjectId, SpellData, SpellId, StatUse};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::Use;
 use crate::talent::ManaPrice;
@@ -61,7 +61,7 @@ pub fn scribe_turns(content: &Content, spell: &SpellData) -> Option<u32> {
 }
 
 /// The check at the end of `actor`'s writing a scroll of `spell` (module docs): the study's bonus
-/// with no rank ([`crate::world::study_bonus`]) against the spell's difficulty and the rules'
+/// as a first learning's ([`crate::world::study_bonus`]) against the spell's difficulty and the rules'
 /// `offset`; `None` without the study rules.
 pub fn scribe_odds(actor: &Actor, content: &Content, spell: &SpellData) -> Option<(i32, i32)> {
     let rules = content.study_rules()?;
@@ -199,11 +199,9 @@ impl World {
             }
         }
         self.use_up_blank(at);
-        object::add_to_inventory(
-            self.state.inventory_mut(),
-            Stack::one(writing.scroll),
-            &content,
-        );
+        self.state
+            .inventory_mut()
+            .add(Stack::one(writing.scroll), &content);
         self.learn_scroll(writing.scroll);
         let what = Phrase::id(format!("object:{}", content.object(writing.scroll).id));
         self.say(Msg::new(msg::magic::YOU_WRITE).role("what", what.count(1)));
@@ -211,11 +209,7 @@ impl World {
 
     /// One blank scroll of the player's stack `at` used up (the equipment's letters followed).
     fn use_up_blank(&mut self, at: usize) {
-        let me = self.player_mut();
-        me.inventory[at].count -= 1;
-        if me.inventory[at].count == 0 {
-            me.inventory.remove(at);
-            me.equipment.after_removal(&Positions::of([at]));
-        }
+        let content = self.content.clone();
+        self.player_mut().inventory.spend(at, 1, &content);
     }
 }

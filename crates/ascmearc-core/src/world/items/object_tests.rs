@@ -235,12 +235,12 @@ fn the_pack_holds_any_number_of_stacks_named_by_position() {
     assert!(truth(&w, HEAP).is_empty());
     let main_hand = w.content().slot_id("main_hand").expect("main hand");
     run(&mut w, "equip:main_hand:29");
-    assert_eq!(w.state.player().equipment.get(main_hand), Some(29));
+    assert_eq!(w.state.player().equipment().get(main_hand), Some(29));
     let turn = w.turn();
     run(&mut w, "drop:a,27");
     assert!(w.turn() > turn);
     assert_eq!((inventory(&w).len(), truth(&w, HEAP).len()), (28, 2));
-    assert_eq!(w.state.player().equipment.get(main_hand), Some(27));
+    assert_eq!(w.state.player().equipment().get(main_hand), Some(27));
     assert_eq!(last_message(&w), "You drop a dagger and a dagger.");
     let turn = w.turn();
     run(&mut w, "drop:28");

@@ -133,13 +133,16 @@ fn two_weapons_feint_once_an_action() {
     let dagger = content.object_id("dagger").expect("dagger");
     let slot = |s: &str| content.slot_id(s).expect(s);
     let me = w.player_mut();
-    me.inventory = vec![
-        crate::object::Stack::one(dagger),
-        crate::object::Stack::one(dagger),
-    ];
-    me.equipment = Default::default();
-    me.equipment.put(&[slot("main_hand")], 0);
-    me.equipment.put(&[slot("off_hand")], 1);
+    me.inventory.set_stacks(
+        vec![
+            crate::object::Stack::one(dagger),
+            crate::object::Stack::one(dagger),
+        ],
+        &content,
+    );
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.put_on(&[slot("main_hand")], 0, &content);
+    me.inventory.put_on(&[slot("off_hand")], 1, &content);
     assert!(
         w.state.player().off_hand_blow(&content).is_some(),
         "two blows"
@@ -186,10 +189,7 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
         let mut w = liar("thief", Some(bluff));
         let player = w.state.player;
         if practised {
-            w.player_mut()
-                .rare_mut()
-                .talents
-                .take("practised_feint", None);
+            w.player_takes("practised_feint", None);
         }
         let kobold = foe_beside(&mut w, "kobold", score);
         let me = w.state.player();
@@ -231,10 +231,7 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
 fn feint_rigged(made: bool) -> (World, ActorId, ActorId) {
     let mut w = liar("thief", Some(200));
     let player = w.state.player;
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("practised_feint", None);
+    w.player_takes("practised_feint", None);
     let kobold = foe_beside(&mut w, "kobold", 10);
     let content = w.content().clone();
     let me = w.state.player();
@@ -282,10 +279,7 @@ fn a_failed_feint_is_silent() {
 #[test]
 fn a_bump_attack_feints_after_its_blows() {
     let mut w = liar("thief", Some(200));
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("practised_feint", None);
+    w.player_takes("practised_feint", None);
     let kobold = foe_beside(&mut w, "kobold", 3);
     // Rigged so the kobold falls for it.
     crate::test_support::rig_trial(
@@ -309,10 +303,7 @@ fn practised_feint_raises_the_feint() {
     let content = builtin();
     let mut w = liar("thief", Some(1));
     assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 0);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("practised_feint", None);
+    w.player_takes("practised_feint", None);
     assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 4);
 }
 
@@ -368,10 +359,7 @@ fn a_feints_check_marks_no_bluff_on_a_training_draw_that_fails() {
 #[test]
 fn bump_attacks_with_a_feint_replay() {
     let mut w = liar("thief", Some(200));
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("practised_feint", None);
+    w.player_takes("practised_feint", None);
     foe_beside(&mut w, "kobold", 3);
     let mut twin = w.clone();
     for _ in 0..4 {

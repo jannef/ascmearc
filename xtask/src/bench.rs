@@ -14,7 +14,8 @@
 use ascmearc_core::chunk::{CHUNK, Chunk};
 use ascmearc_core::content::Content;
 use ascmearc_core::geom::Pos;
-use ascmearc_core::time::{DAWN, DUSK, Duration};
+use ascmearc_core::light::Sun;
+use ascmearc_core::time::Duration;
 use ascmearc_core::world::Residency;
 use ascmearc_core::{Action, Dir, Rest, World};
 use std::sync::Arc;
@@ -24,9 +25,9 @@ const TURNS: usize = 400;
 /// Longest a rest from dusk to dawn may take, in ms.
 const REST_BUDGET_MS: f64 = 500.0;
 
-/// From the courtyard's and the forest's start (the 1st, 06:30) to midnight under the full moon
+/// From the courtyard's and the forest's start (the 11th, 08:30) to midnight under the full moon
 /// (the 16th), in minutes.
-const TO_FULL_MOON: u64 = (14 * 24 + 17) * 60 + 30;
+const TO_FULL_MOON: u64 = (4 * 24 + 15) * 60 + 30;
 
 /// A cave branch of the campaign's deepest kind: a 120×60 floor of
 /// danger 8 laid down at full population (80 creatures, the ceiling), every one awake to the
@@ -116,10 +117,10 @@ const CASES: [(&str, &str, f64, u64); 16] = [
     ("showcase", "hub", 5.0, 0),
     ("vast", "vast", 16.0, 0),
     ("depths", "depths", 5.0, 0),
-    // Starts at 06:30, while shadows are long.
+    // Starts at 08:30, just after sunrise, while shadows are long.
     ("courtyard", "court", 5.0, 0),
     ("world", "world", 5.0, 0),
-    // A generated forest area of the overworld at 06:30 (walking off an edge, the walk goes
+    // A generated forest area of the overworld at 08:30 (walking off an edge, the walk goes
     // straight back in).
     ("forest", "forest", 5.0, 0),
     // Moon shadows instead of sun shadows.
@@ -248,6 +249,11 @@ fn measure(
             deaths += 1;
             world = fresh()?;
         }
+        // A level gained on the walk (its kills): its choices made, untimed, or every action
+        // after it is refused and the walk ends short of its turns (#3272).
+        if world.due().is_some() {
+            world.apply(&Action::LevelUpAuto);
+        }
     }
     if deaths > 0 {
         eprintln!("{scenario}: the walk was killed {deaths} times (restarted, untimed)");
@@ -257,9 +263,11 @@ fn measure(
     }
     // Rest from dusk to dawn wherever the walk ended (a creature may cut it short; rain
     // starting wakes the player, who rests on until dawn).
-    let to_dusk = world.time().next_at(DUSK).since(world.time());
+    let to_dusk = (Sun::next_set(world.time(), content.sky()))
+        .ok_or("the sun never sets")?
+        .since(world.time());
     world.apply(&Action::SkipTime(to_dusk));
-    let dawn = world.time().next_at(DAWN);
+    let dawn = Sun::next_rise(world.time(), content.sky()).ok_or("the sun never rises")?;
     let (start, turn) = (Instant::now(), world.turn());
     for _ in 0..8 {
         world.apply(&Action::Rest(Rest::Dawn));
@@ -546,7 +554,9 @@ fn fight_rest(content: &Arc<Content>) -> Result<(u64, f64), String> {
     for action in ascmearc_core::action::parse_actions(walk)? {
         world.apply(&action);
     }
-    let to_dusk = world.time().next_at(DUSK).since(world.time());
+    let to_dusk = (Sun::next_set(world.time(), content.sky()))
+        .ok_or("the sun never sets")?
+        .since(world.time());
     world.apply(&Action::SkipTime(to_dusk));
     let (start, turn) = (Instant::now(), world.turn());
     world.apply(&Action::Rest(Rest::Dawn));

@@ -71,7 +71,10 @@ fn an_arrow_at_a_deer_makes_it_hostile() {
     alone(&mut w);
     let bow = w.content().object_id("short_bow").expect("bow");
     let arrow = w.content().object_id("arrow").expect("arrow");
-    w.player_mut().inventory = vec![Stack::one(bow), Stack::new(arrow, 5)];
+    w.player_mut().inventory.set_stacks(
+        vec![Stack::one(bow), Stack::new(arrow, 5)],
+        &crate::test_support::CONTENT,
+    );
     run(&mut w, "equip:missile_weapon:a equip:missiles:b");
     let dir = open_way(&w, 3);
     let at = w.player_pos().step(dir).step(dir).step(dir);
@@ -243,7 +246,7 @@ fn a_creature_hostile_by_nature_killed_is_a_foe_killed() {
 #[test]
 fn a_neutral_killed_in_blind_fury_does_not_please_the_howl() {
     let mut w = world("berserker");
-    w.player_mut().rare_mut().talents.take("fury_hearted", None);
+    w.player_takes("fury_hearted", None);
     alone(&mut w);
     let howl = w.content().faiths().id("howl").expect("a faith");
     w.player_mut().rare_mut().faith = Some(howl);

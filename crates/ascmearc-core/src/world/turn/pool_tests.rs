@@ -17,8 +17,10 @@ fn world() -> World {
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.weapon_skills = Default::default();
     me.rare_mut().talents = Default::default();
     w
@@ -58,7 +60,9 @@ fn carry(w: &mut World, stack: Stack) -> usize {
 fn wear(w: &mut World, slot: &str, stack: Stack) {
     let item = carry(w, stack);
     let slot = CONTENT.slot_id(slot).expect(slot);
-    w.player_mut().equipment.put(&[slot], item);
+    w.player_mut()
+        .inventory
+        .put_on(&[slot], item, &crate::test_support::CONTENT);
 }
 
 /// Raises the player's weapon skill or style `id` to `value`.
@@ -130,7 +134,7 @@ fn iron_grip_joins_the_pool() {
     let plain = carry(&mut w, item("great_sword", 0));
     let blow = skills(&w, AttackKind::Melee, plain);
     let base = price(&w, ActionKind::Melee, plain, blow);
-    w.player_mut().rare_mut().talents.take("iron_grip", None);
+    w.player_takes("iron_grip", None);
     let grip = -i64::from(
         w.state
             .player()
@@ -152,7 +156,7 @@ fn thrower_joins_the_pool() {
     let dagger = carry(&mut w, item("dagger", 0));
     let throw = skills(&w, AttackKind::Thrown, dagger);
     let base = price(&w, ActionKind::Throw, dagger, throw);
-    w.player_mut().rare_mut().talents.take("thrower", None);
+    w.player_takes("thrower", None);
     wear(&mut w, "hands", item("leather_gloves", 10));
     let thrower = speed(&w, throw);
     assert!(thrower > 0, "Thrower quickens");

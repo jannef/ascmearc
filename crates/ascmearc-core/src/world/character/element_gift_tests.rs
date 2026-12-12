@@ -58,8 +58,7 @@ fn beside(world: &mut World, dir: Dir, hp: i32) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -276,7 +275,7 @@ fn kindled_lanterns_burn_brighter() {
 #[test]
 fn the_forge_born_earn_marks_half_again_as_fast_in_every_skill() {
     // Fifty more in a hundred, on top of the warrior's Drilled (fifty more in every skill).
-    let mods = |w: &World| w.state.player().talent_mods(w.content());
+    let mods = |w: &World| w.state.player().talent_mods(w.content()).into_owned();
     let (metal, wood) = (born("metal"), born("wood"));
     for role in [
         Role::Melee,

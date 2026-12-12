@@ -71,7 +71,9 @@ fn silenced_touches_creatures_without_mana_too() {
 fn inside_the_player_cannot_speak_a_spell_read_or_throw_their_voice_and_sound_returns_after() {
     let mut w = world(true, "kobold", "peaceful");
     let spark = w.content.spell_id("spark").expect("spark");
-    w.player_mut().spells.insert(spark, 1);
+    w.player_mut()
+        .spells
+        .insert(spark, crate::skills::Trained::at(10));
     w.player_mut().mana_base = 10;
     w.player_mut().mana = 10;
     // Outside nothing is refused by a status.

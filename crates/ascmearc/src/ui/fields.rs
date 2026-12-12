@@ -223,7 +223,7 @@ mod tests {
     fn conditions_are_read_from_perception() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
         let mut world = World::new(content, "world", None).expect("world");
-        for action in parse_actions("weather:rain").expect("actions") {
+        for action in parse_actions("skip:2h weather:rain").expect("actions") {
             world.apply(&action);
         }
         let view = world.perception();
@@ -231,7 +231,7 @@ mod tests {
         assert!(holds(&PlacementWhen::default(), &view));
         assert!(holds(&when("level = [\"overworld\"]"), &view));
         assert!(!holds(&when("level = [\"dungeon\", \"outdoor\"]"), &view));
-        // 08:00: the sun is up.
+        // 10:00: the sun is up (it rose about 08:05).
         assert!(holds(&when("sun = \"up\""), &view));
         assert!(!holds(&when("sun = \"down\""), &view));
         assert!(holds(&when("weather = [\"rain\", \"heavy_rain\"]"), &view));

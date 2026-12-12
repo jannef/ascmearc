@@ -276,13 +276,13 @@ impl World {
             .collect();
         for (id, talent) in &softeners {
             let me = self.player_mut();
-            me.rare_mut().talents.forget(id);
+            me.forget_talent(&content, id);
             me.rare_mut().boons.retain(|b: &Taken| &b.id != id);
             self.state.progress.stripped.insert(id.clone());
             let name = content.talent_phrase(*talent);
             self.say(Msg::new(msg::character::CRAVING_TAKES).role("talent", name));
         }
-        let sustained = self.state.player().mods(&content).get(Effect::Hunger) > 0;
+        let sustained = self.state.player().mods().get(Effect::Hunger) > 0;
         if !softeners.is_empty() || sustained {
             self.say(msg::character::NOTHING_SHIELDS_YOU);
         }

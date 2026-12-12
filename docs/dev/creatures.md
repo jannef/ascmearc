@@ -619,7 +619,7 @@ level do not move. One draw below 1000 per piece against the creature's tribe's 
 tag, first match in file order), then one per improvement for its aspect. Only single pieces of
 arms or armour an anvil or knife could work (`magic::worked::arms`, aspects), never protected ones
 (`magic::worked::protected`, with every object any quest may ask for, fixed or rolled: gear is made
-before a quest is given). The kind is by the main part's material group (`[kinds]`, metal: rust
+before a quest is given; `Content::quest_objects`, gathered once at load, #3367). The kind is by the main part's material group (`[kinds]`, metal: rust
 and acid): the one the material withstands least, never one at 100; else `ItemHarm::Work`
 ("damaged"). `World::loot_of` (a death's extra drop) is treasure, not gear, and takes no
 condition. What a body leaves of crafting stock is the drops by tag (`data/drops/`; docs/dev/objects.md "Material drops"). Tribes chosen: undead (95 % damaged), duergar, hobgoblin, drow, devil (disciplined:

@@ -1,5 +1,8 @@
 # Spells are skills learned from grimoires
 
+**Built; this file is history.** Current behaviour is in `spec/11-magic.md` (the spells bullets)
+and `docs/dev/spells.md` "Values" and "Learning".
+
 Design for #3359 (milestone 0.29.0). A draft PR touching only this file; merging it approves the
 design. Built as **one PR after #3358** ("Skills: no automatic roll …") merges: the rank path is
 replaced and deleted in the same PR (owner rule: replacements in one piece).

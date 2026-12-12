@@ -37,7 +37,7 @@ impl World {
             .hoard_grace;
         let content = self.content.clone();
         let level = self.state.current_mut();
-        let Some(room) = level.rooms.iter_mut().find(|r| r.contains(at)) else {
+        let Some(room) = level.rooms_mut().iter_mut().find(|r| r.contains(at)) else {
             return;
         };
         let Some(hoard) = content.room_effect(room.effect).hoard else {

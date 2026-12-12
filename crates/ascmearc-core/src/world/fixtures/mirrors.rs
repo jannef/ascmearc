@@ -46,7 +46,7 @@ impl WorldState {
     /// cell of the hall (walkable, no door, no one standing on it, no image yet) picked by a hash
     /// of (level, turn, actor, index). A hall with fewer free cells shows fewer.
     pub(crate) fn images(&self, content: &Content, level: &LevelState) -> Vec<Image> {
-        let halls = (level.rooms.iter())
+        let halls = (level.rooms().iter())
             .filter_map(|r| content.room_effect(r.effect).mirrors.map(|m| (r, m.images)));
         let mut images = Vec::new();
         let mut actors = None;

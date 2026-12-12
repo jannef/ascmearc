@@ -1,7 +1,7 @@
 //! Grimoires in the read list (#1260): listed with the scrolls, a
 //! grimoire whose spell could be learned tells the chance in words, and choosing it asks in the
-//! one dialog; one of a spell known below its last rank tells the rank it would bring ("Ranks",
-//! #1264) and the dialog asks about the deepening; one that cannot teach (no Decipher script)
+//! one dialog; one of a spell known below the top value says it would deepen it (#3359) and the
+//! dialog asks about the deepening; one that cannot teach (no Decipher script)
 //! is read at once, which says why.
 
 use super::screen_snapshots::{App, BASE, Case, press_keys, shown, start};
@@ -82,12 +82,12 @@ fn without_decipher_script_a_grimoire_is_read_at_once_and_refused() {
     );
 }
 
-/// The human wizard's pack: the grimoire of Magic missile, her class's spell (known at rank 1), and
+/// The human wizard's pack: the grimoire of Magic missile, her class's spell (known at value 10), and
 /// the grimoire of light.
 const KNOWN: &str = "[\"grimoire_of_magic_missile\", \"grimoire_of_light\"]";
 
 #[test]
-fn a_known_spells_grimoire_tells_the_rank_it_would_bring() {
+fn a_known_spells_grimoire_says_it_would_deepen_it() {
     let case = Case {
         scenario: "hall",
         run: true,
@@ -97,7 +97,7 @@ fn a_known_spells_grimoire_tells_the_rank_it_would_bring() {
     press_keys(&mut app, "r");
     let shown = screen(&app);
     assert!(
-        shown.contains("a grimoire of magic missile (rank 2 of 10:"),
+        shown.contains("a grimoire of magic missile (deepening:"),
         "{shown}"
     );
     assert!(
@@ -108,6 +108,5 @@ fn a_known_spells_grimoire_tells_the_rank_it_would_bring() {
     press_keys(&mut app, "a");
     let shown = screen(&app);
     assert!(shown.contains("Deepening Magic missile"), "{shown}");
-    assert!(shown.contains("rank 2 of 10"), "{shown}");
     insta::assert_snapshot!("grimoire-read-dialog-deepen", shown);
 }

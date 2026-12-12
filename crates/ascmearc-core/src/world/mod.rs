@@ -269,6 +269,7 @@ use crate::content::{
 use crate::geom::{Dir, Pos};
 use crate::hunger::Satiation;
 use crate::ident::Ident;
+use crate::inventory::Inventory;
 use crate::lang::Msg;
 use crate::light::{LightCache, Sky};
 use crate::messages::{Message, MessageLog};
@@ -301,6 +302,19 @@ pub enum WorldError {
     #[error("saved state is inconsistent: {0}")]
     InconsistentState(String),
 }
+
+/// The sky of a moment, kept with the state: derived, never saved, and equal to any other (it is
+/// no part of what the state is), so it never makes two states differ.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Heavens(Option<(GameTime, u64, Sky, weather::Conditions)>);
+
+impl PartialEq for Heavens {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Heavens {}
 
 /// All persistent simulation state. This is what saves contain.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -360,6 +374,13 @@ pub struct WorldState {
     /// never in a save.
     #[serde(skip)]
     pub(crate) listening: Option<crate::noise::Listening>,
+    /// The clear sky and the climate's weather at [`WorldState::time`] for the run's seed,
+    /// derived: set where the clock moves ([`WorldState::refresh_heavens`]) and when a world is
+    /// assembled, never saved or hashed. [`WorldState::sky`] reads it, checking it against a fresh
+    /// computation in debug builds, and computes afresh if the clock or the seed was changed
+    /// some other way (a test's).
+    #[serde(skip)]
+    pub(crate) heavens: Heavens,
     /// The overworld encounters' random stream (the rate roll,
     /// the entry, the party's dice), made on the first roll (`world/levels/encounter.rs`).
     #[serde(default)]
@@ -503,10 +524,43 @@ impl WorldState {
     pub(crate) fn sky(&self, content: &Content) -> Option<Sky> {
         let here = self.here();
         here.kind.is_sky_exposed().then(|| {
-            let over = self.weather_over(content, &here.id);
-            let now = weather::conditions(self.seed, self.time, content.climate(), over.as_ref());
-            Sky::at(self.time, content.moons(), now)
+            let fresh;
+            let (clear, weather) = match &self.heavens.0 {
+                Some((time, seed, clear, weather)) if (*time, *seed) == (self.time, self.seed) => {
+                    debug_assert_eq!(
+                        (clear, *weather),
+                        (
+                            &Sky::clear(self.time, content.sky()),
+                            self.weather(content, None)
+                        ),
+                        "the stored sky is the sky of the moment"
+                    );
+                    (clear, *weather)
+                }
+                _ => {
+                    fresh = Sky::clear(self.time, content.sky());
+                    (&fresh, self.weather(content, None))
+                }
+            };
+            let now = match self.weather_over(content, &here.id) {
+                Some(over) => self.weather(content, Some(&over)),
+                None => weather,
+            };
+            clear.under(now)
         })
+    }
+
+    /// The weather at this moment under the override `over`, if any.
+    fn weather(&self, content: &Content, over: Option<&weather::Override>) -> weather::Conditions {
+        weather::conditions(self.seed, self.time, content.climate(), over)
+    }
+
+    /// Stores the clear sky and the climate's weather of the moment ([`WorldState::heavens`]):
+    /// called where the clock moves.
+    pub(crate) fn refresh_heavens(&mut self, content: &Content) {
+        let clear = Sky::clear(self.time, content.sky());
+        let weather = self.weather(content, None);
+        self.heavens = Heavens(Some((self.time, self.seed, clear, weather)));
     }
 
     /// What overrides the day's weather on level `id`: the level's own weather
@@ -606,7 +660,7 @@ impl WorldState {
     }
 
     /// The player's inventory.
-    fn inventory_mut(&mut self) -> &mut Vec<Stack> {
+    fn inventory_mut(&mut self) -> &mut Inventory {
         let player = self.player;
         &mut self
             .actors
@@ -649,6 +703,10 @@ pub struct World {
     /// Creatures that died during the current action, as they were (not saved): what they did
     /// that turn is said when it is perceived.
     fallen: Vec<Actor>,
+    /// How many times an actor has frozen since this world was made or loaded (not saved;
+    /// `World::freeze_chunk`, `World::stepped_in`): a turn asks whether a scheduled creature froze
+    /// only once this has moved since the turn began (`schedule.rs`).
+    freezes: u64,
     /// What the player's kills earned them during the current action (not saved): said after
     /// the attack's own messages.
     news: Vec<Msg>,
@@ -1004,6 +1062,7 @@ impl World {
             overworld_step: None,
             edge_exit: None,
             listening: None,
+            heavens: Heavens::default(),
             encounters: None,
             encounter: None,
             parting: None,
@@ -1047,8 +1106,7 @@ impl World {
             mind: Mind::default(),
             noticed: Default::default(),
             waited: false,
-            inventory: pack.items,
-            equipment: pack.equipment,
+            inventory: Inventory::new(pack.items, pack.equipment, &content),
             stats,
             hp: 0,
             hp_base,
@@ -1061,7 +1119,9 @@ impl World {
             weapon_skills,
             grade: 0,
             // The scenario's spells, known from the start (a test world's fixture).
-            spells: def.spells.iter().map(|&s| (s, 1)).collect(),
+            spells: (def.spells.iter())
+                .map(|&s| (s, crate::skills::Trained::at(magic::spell_value::LEARNED)))
+                .collect(),
             stance: CombatStance::Neutral,
             frozen_at: None,
             rare: crate::world::Rare {
@@ -1098,12 +1158,13 @@ impl World {
             }
             .boxed(),
         };
+        let slotted = player.slotted(&content);
         character::stars::grant(
             &content,
             state.character.as_ref(),
             &[],
             &Default::default(),
-            &mut player.rare_mut().talents,
+            (slotted, &mut player.rare_mut().talents),
         );
         // The class abilities of level 1.
         // A lineage's template is given after this (below), so the race chosen is the one its
@@ -1113,7 +1174,9 @@ impl World {
             classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
         player.hp = player.max_hp(&content);
         player.mana = player.max_mana(&content);
-        crate::rot::made_at(&mut player.inventory, &content, def.start);
+        (player.inventory).change_each(&content, |_, s| {
+            crate::rot::made_at([s], &content, def.start)
+        });
         state.actors.insert(ActorId(0), player);
         if let (Some(from), Some((s, _))) = (pit_from, levels::pit::pit_of(&content, &start_id)) {
             state.pits.insert(s, levels::pit::Pit::new(from));
@@ -1262,7 +1325,7 @@ impl World {
         if let Some(actor) = state.actors.values().find(|a| {
             usize::from(a.creature.0) >= creatures
                 || !a.inventory.iter().all(|s| s.is_valid_for(&content))
-                || !a.equipment.is_valid_for(&a.inventory, &content)
+                || !a.equipment().is_valid_for(&a.inventory, &content)
                 || a.skills.iter().any(|(id, _)| usize::from(id.0) >= skills)
                 || !a.weapon_skills.is_valid_for(content.weapon_skills())
         }) {
@@ -1271,6 +1334,14 @@ impl World {
                  weapon skills this content does not have",
                 actor.id
             )));
+        }
+        // What is derived and never saved, made afresh from what was read back: each level's
+        // room index and each actor's talent sum (both checked against the content above).
+        for level in state.levels.values_mut() {
+            level.index_rooms();
+        }
+        for actor in state.actors.values_mut() {
+            actor.resum_talents(&content);
         }
         if let Some(actor) = state
             .actors
@@ -1307,12 +1378,13 @@ impl World {
         // gifts first.
         if let Some(player) = state.actors.get_mut(&state.player) {
             let boons = std::mem::take(&mut player.rare_mut().boons);
+            let slotted = player.slotted(&content);
             character::stars::grant(
                 &content,
                 state.character.as_ref(),
                 &boons,
                 &state.progress.stripped,
-                &mut player.rare_mut().talents,
+                (slotted, &mut player.rare_mut().talents),
             );
             player.rare_mut().boons = boons;
         }
@@ -1324,7 +1396,12 @@ impl World {
     }
 
     fn assemble(content: Arc<Content>, mut state: WorldState) -> Self {
+        // What each actor wears is summed once, as it is loaded (`inventory.rs`).
+        for actor in state.actors.values_mut() {
+            actor.inventory.sum(&content);
+        }
         character::stat_training::schedule(&mut state, &content);
+        state.refresh_heavens(&content);
         // A world-sized level's actors are indexed by chunk too (`actors.rs`).
         let chunked: Vec<String> = (state.levels.iter())
             .filter(|(_, level)| level.terrain.dense().is_none())
@@ -1353,6 +1430,7 @@ impl World {
             said: 0,
             working: false,
             fallen: Vec::new(),
+            freezes: 0,
             news: Vec::new(),
             notes: Vec::new(),
             held: None,
@@ -1562,6 +1640,20 @@ impl World {
             .map_or_else(Here::default, |l| l.effects_at(&self.content, pos))
     }
 
+    /// Checks what is kept derived against what it is derived from, made afresh (debug builds,
+    /// before each action): the current level's room index, and every actor's talent sum.
+    #[cfg(debug_assertions)]
+    fn check_derived(&self) {
+        assert!(
+            self.state.current().rooms_indexed(),
+            "the room index is stale"
+        );
+        if let Some(actor) = (self.state.actors.values()).find(|a| !a.talents_summed(&self.content))
+        {
+            panic!("actor {}'s talent sum is stale", actor.id);
+        }
+    }
+
     /// Applies one player action and runs the rest of the turn if it took time. Once the run is
     /// over ([`World::run_over`]: the player died or left), nothing more happens: every action is
     /// refused.
@@ -1569,6 +1661,8 @@ impl World {
         if self.run_over() {
             return Outcome::default();
         }
+        #[cfg(debug_assertions)]
+        self.check_derived();
         self.fallen.clear();
         self.stroked = false;
         let (turn, time) = (self.state.turn, self.state.time);
@@ -1647,6 +1741,7 @@ impl World {
             Spent::Skip(duration) => {
                 // Nobody acts or gains energy.
                 self.state.time += duration;
+                self.state.refresh_heavens(&self.content);
                 self.player_mut().heard.clear();
                 self.perceive(&mut events);
             }
@@ -1675,6 +1770,11 @@ impl World {
         debug_assert!(
             self.state.actors.values().all(Actor::rare_is_tight),
             "an actor holds an empty block of rare fields"
+        );
+        // Every change to what an actor wears sums it again (`inventory.rs`).
+        debug_assert!(
+            (self.state.actors.values()).all(|a| a.inventory.summed(&self.content)),
+            "an actor's kept sum of what it wears is stale"
         );
         Outcome {
             took_turn: self.state.turn != turn,
@@ -1950,4 +2050,20 @@ pub(crate) fn stance_between(
         return Stance::Neutral;
     }
     (state.progress).stance_of(content, a.faction(content), b.faction(content))
+}
+
+#[cfg(test)]
+impl World {
+    /// Gives the player talent `id` for `choice`, its sum made again, as a pick does
+    /// (`Actor::take_talent`).
+    pub(crate) fn player_takes(&mut self, id: &str, choice: Option<&str>) {
+        let content = self.content().clone();
+        self.player_mut().take_talent(&content, id, choice);
+    }
+
+    /// Lets the player's talent `id` go, its sum made again (`Actor::forget_talent`).
+    pub(crate) fn player_forgets(&mut self, id: &str) {
+        let content = self.content().clone();
+        self.player_mut().forget_talent(&content, id);
+    }
 }

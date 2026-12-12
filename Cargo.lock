@@ -237,6 +237,7 @@ dependencies = [
  "ascmearc-synth",
  "flate2",
  "insta",
+ "libm",
  "postcard",
  "proptest",
  "rand_chacha",

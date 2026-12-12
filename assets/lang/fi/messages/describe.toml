@@ -128,8 +128,8 @@ gem_loose = { text = "Jalokivi: {gem:bare}", of = "036803" }
 gem_rough = { text = "{size:bare} {gem:bare}, {cut:bare}", of = "aaedc0" }
 # `line`: a gem's line; `worth`, its worth in gold.
 gem_worth = { text = "{line:bare} (arvo {worth:bare} kultaa)", of = "b30b29" }
-grimoire_known = { text = "Osaat sen tasolla {n:bare}/{most:bare}: sen lukeminen syventäisi taitoasi.", of = "0e9e1a" }
-grimoire_known_all = { text = "Osaat sen tasolla {most:bare}/{most:bare}: sillä ei ole enää mitään opetettavaa.", of = "18c584" }
+grimoire_known = { text = "Osaat sen: sen lukeminen syventäisi taitoasi.", of = "6ce1cc" }
+grimoire_known_all = { text = "Osaat sen täysin: sillä ei ole enää mitään opetettavaa.", of = "1dc2e4" }
 grimoire_teaches = { text = "Opettaa {spell:Acc}: {about:bare}", of = "cf512f" }
 grimoire_unknown = { text = "Et osaa sitä: sen lukeminen on opiskelua.", of = "9a50db" }
 hard = { text = "vaikea työstää", of = "9aa7e1" }
