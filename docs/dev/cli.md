@@ -86,7 +86,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   so a new creation step does not break it. Then the story is up (opened once as the run
   begins): `s` (Wait/search) until a turn passes, Enter while none does; the script sees a turn
   pass by faking the page hidden (`document.hidden` true for one `visibilitychange` event: the
-  page's own save-on-hide listener, `storage.rs`, writes the run's latest turn) before and after
+  page's own save-on-hide listener, `page.rs`, saves the run's latest turn) before and after
   the key and comparing the save (a synthetic `pagehide` would not do: winit takes it as the page
   unloading and stops the game). Each walk fails with a
   message after a bounded number of tries. Each key waits for the page's next two animation
