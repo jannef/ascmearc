@@ -113,7 +113,7 @@ impl World {
             });
             from = to;
         }
-        self.state.actors.set_pos(id, last);
+        self.move_actor(id, last);
         if let Some(actor) = self.state.actors.get_mut(&id) {
             // What it heard was nothing it would look into.
             actor.heard.clear();
