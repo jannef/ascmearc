@@ -20,7 +20,7 @@ pub(super) fn place(canvas: &mut Canvas, ways: &[String]) -> Option<Vec<StairsLi
         links.push(StairsLink {
             pos,
             dir: StairsDir::Up,
-            to: Some(to.clone()),
+            to: Some(to.as_str().into()),
             name: None,
         });
     }

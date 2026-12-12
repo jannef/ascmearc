@@ -45,11 +45,17 @@ fn train(w: &mut World, value: u16) {
     let id = skill(w);
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     *skills = all.into_iter().collect();
 }
 
-fn marks(w: &World) -> u32 {
+fn marks(w: &World) -> u8 {
     (w.state.player().skills.get(skill(w))).map_or(0, |t| t.marks)
 }
 
@@ -68,7 +74,7 @@ fn untrained_the_refusal_stands_and_takes_no_time() {
 fn the_other_refusals_stand_for_the_trained() {
     let mut w = world();
     train(&mut w, 200);
-    let level = w.state.current().record.id.clone();
+    let level = w.state.current().record.id;
     let id = w
         .state
         .actor_at(&level, Pos::new(3, 1))
@@ -96,7 +102,7 @@ fn tries_are_deterministic() {
 
 /// The shopkeeper east of the player.
 fn keeper(w: &World) -> ActorId {
-    let level = w.state.current().record.id.clone();
+    let level = w.state.current().record.id;
     (w.state.actor_at(&level, Pos::new(3, 1)))
         .expect("shopkeeper")
         .id

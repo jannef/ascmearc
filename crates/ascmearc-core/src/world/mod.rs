@@ -430,6 +430,10 @@ pub struct WorldState {
     /// last told (`world/character/cold_blood.rs`); none without one.
     #[serde(default)]
     pub(crate) blood_band: Option<u8>,
+    /// The weapon skill or style, and its value, a target dummy last said it teaches nothing more
+    /// of (`world/combat/dummy.rs`): said once until the skill or its value changes.
+    #[serde(default)]
+    pub(crate) dummy_told: Option<(crate::content::WeaponSkillId, u8)>,
     /// Dev: the weather set by hand (`weather:rain`), until it runs out.
     #[serde(default)]
     pub(crate) weather_override: Option<weather::Override>,
@@ -1020,6 +1024,7 @@ impl World {
             patron: crafting::patron::Patron::default(),
             recent_sounds: Vec::new(),
             blood_band: None,
+            dummy_told: None,
             weather_override: None,
             death: None,
             ending: None,
@@ -1035,7 +1040,7 @@ impl World {
         };
         let mut player = Actor {
             id: ActorId(0),
-            key: ActorKey::Player,
+            key: ActorKey::PLAYER,
             kind: ActorKind::Player,
             creature: player_creature,
             level: Ident::new(&start_id),

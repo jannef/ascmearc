@@ -913,16 +913,17 @@ impl World {
         let room = capacity(&stack, content);
         let mut rng = draw!(self, "enchant/affixes/player");
         let rng = &mut rng;
-        let fresh = |affixes: Vec<Affix>, rarity: Rarity, name: Option<String>| Magic {
-            rarity,
-            level,
-            affixes,
-            name,
-            identified: true,
-            carried: 0,
-            curse_known: false,
-            unique: None,
-        };
+        let fresh =
+            |affixes: Vec<Affix>, rarity: Rarity, name: Option<crate::ident::Ident>| Magic {
+                rarity,
+                level,
+                affixes,
+                name,
+                identified: true,
+                carried: 0,
+                curse_known: false,
+                unique: None,
+            };
         match kind {
             EnchantKind::Unbind => stack.set_magic(None),
             EnchantKind::Kindle => {

@@ -17,5 +17,5 @@ mark = [
 # learning what Spellcraft is to casting): +3 at 27, +8 at 60, +14 at 100, +22 at 200.
 benefit = [
     { effect = "decipher", curve = [[0, 0], [100, 8], [200, 12]] },
-    { effect = "study", curve = [[0, 0], [20, 2], [60, 8], [100, 14], [200, 22], [999, 40]] },
+    { effect = "study", curve = [[0, 0], [20, 2], [60, 8], [100, 14], [200, 22], [255, 23]] },
 ]

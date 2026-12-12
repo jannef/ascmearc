@@ -66,12 +66,18 @@ fn set_swim(w: &mut World, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
 
-fn marks(w: &World) -> Option<u32> {
+fn marks(w: &World) -> Option<u8> {
     (w.state.player().skills.iter())
         .find(|(id, _)| *id == swim(w))
         .map(|(_, trained)| trained.marks)

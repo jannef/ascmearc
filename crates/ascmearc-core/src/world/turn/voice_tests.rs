@@ -198,7 +198,13 @@ fn trained(class: &str, value: Option<u16>) -> World {
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != bluff).collect();
     if let Some(value) = value {
-        all.push((bluff, crate::skills::Trained { value, marks: 0 }));
+        all.push((
+            bluff,
+            crate::skills::Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
     w

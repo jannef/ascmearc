@@ -20,7 +20,7 @@ use crate::object::Stack;
 use crate::rng::draw;
 use crate::world::{ActorId, World};
 
-/// Said once a skill or style reaches the rank past which a dummy teaches nothing.
+/// Said at the first blow with a skill or style at the value past which a dummy teaches nothing.
 #[cfg(test)]
 pub(crate) const LEARNED_ALL: &str = "You have learned all the dummy can teach you.";
 
@@ -36,7 +36,8 @@ impl World {
 
     /// The player used weapon skill or style `skill` in an attack of `kind` at `target`, an
     /// opponent of `level`: its marks ([`World::practise`]), a dummy's share of them below its
-    /// rank, nothing from the rank up.
+    /// value, nothing from it up, where the first blow at it is told so (once until the skill or
+    /// its value changes, [`crate::world::WorldState::dummy_told`]).
     pub(super) fn practise_on(
         &mut self,
         target: ActorId,
@@ -52,14 +53,14 @@ impl World {
             AttackKind::Ranged => training.ranged,
             _ => training.melee,
         };
-        if self.state.player().weapon_skills.value(skill) >= most {
+        let value = self.state.player().weapon_skills.get(skill).value;
+        if u16::from(value) >= most {
+            if self.state.dummy_told.replace((skill, value)) != Some((skill, value)) {
+                self.news.push(crate::msg::combat::DUMMY_LEARNED_ALL.into());
+            }
             return;
         }
-        if self.practise_at(skill, success, level, training.percent)
-            && self.state.player().weapon_skills.value(skill) >= most
-        {
-            self.news.push(crate::msg::combat::DUMMY_LEARNED_ALL.into());
-        }
+        self.practise_at(skill, success, level, training.percent);
     }
 
     /// A missile (`lands`, if anything comes down) loosed at the dummy on cell `at`, hit or

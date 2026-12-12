@@ -99,7 +99,7 @@ impl World {
         let Some((&last, _)) = cells.split_last() else {
             // Someone stands in its way: it waits, as it would, a stride's waits at once.
             let pos = self.state.actors[&id].pos;
-            let next = pos.step(route.route[route.step]);
+            let next = pos.step(route.next());
             let level = &self.state.current_level;
             return (self.state.actor_at(level, next).is_some())
                 .then(|| self.price_of(id, ActionKind::Wait) * i64::from(STRIDE));
@@ -118,7 +118,7 @@ impl World {
             // What it heard was nothing it would look into.
             actor.heard.clear();
             if let Some(patrol) = actor.patrol.as_mut() {
-                patrol.step = (route.step + cells.len()) % route.route.len();
+                patrol.advance(cells.len());
             }
         }
         self.make_step_noise(id, last, false);
@@ -169,10 +169,10 @@ impl World {
             (price, reach)
         };
         let player = self.player_pos();
-        let (mut at, mut step, mut price) = (me.pos, route.step, 0);
+        let (mut at, mut step, mut price) = (me.pos, route.step(), 0);
         let mut cells = Vec::new();
         for _ in 0..STRIDE {
-            let to = at.step(route.route[step]);
+            let to = at.step(route.dir(step));
             if foes.iter().any(|f| f.chebyshev(to) <= radius) || !plain(to) {
                 break;
             }
@@ -183,7 +183,7 @@ impl World {
             }
             price += cost;
             cells.push(to);
-            (at, step) = (to, (step + 1) % route.route.len());
+            (at, step) = (to, step + 1);
         }
         (cells, price)
     }

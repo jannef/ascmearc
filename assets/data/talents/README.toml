@@ -336,7 +336,7 @@
 #                                 it (data/weapon_skills.toml): the weapon skill or style `skill`
 #                                 names, else without `role` the chosen weapon skill or style's
 #                                 (a talent with that choice), else every skill of the role's; `value` reads its benefits that much
-#                                 higher (a skill held, never past 999), `ease` eases both
+#                                 higher (a skill held, never past 255), `ease` eases both
 #                                 two-weapon penalties, `bash` adds to a free bash's chance only
 #                                 where there is one, `crit` adds to a confirmed critical's
 #                                 multiplier (at most x5), `at_value` asks that value of the

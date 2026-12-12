@@ -44,6 +44,7 @@ pub use numbers::Numbers;
 pub use worked::{Aspect, Quality, Worked};
 
 use crate::content::{AffixDef, Content, ObjectDef};
+use crate::ident::Ident;
 use serde::{Deserialize, Serialize};
 
 /// One affix an item rolled: which, its tier (1 for the first), and the value rolled within the
@@ -51,7 +52,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Affix {
     /// The affix's id in `data/affixes.toml`.
-    pub id: String,
+    pub id: Ident,
     pub tier: u8,
     pub value: i32,
 }
@@ -67,7 +68,7 @@ pub struct Magic {
     pub affixes: Vec<Affix>,
     /// A rare item's name ("Grim Bite").
     #[serde(default)]
-    pub name: Option<String>,
+    pub name: Option<Ident>,
     /// Whether the player knows its affixes.
     #[serde(default)]
     pub identified: bool,
@@ -82,7 +83,7 @@ pub struct Magic {
     /// The unique item it is (an id in `data/uniques/`), by which its
     /// power and lore are found: a rare item with its set name and affixes.
     #[serde(default)]
-    pub unique: Option<String>,
+    pub unique: Option<Ident>,
 }
 
 /// An affix an item has, resolved: its definition and what it rolled.

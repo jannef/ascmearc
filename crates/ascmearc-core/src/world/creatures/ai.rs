@@ -62,7 +62,7 @@ use crate::sight::{self, LineOfSight};
 use crate::skills::Use;
 use crate::world::combat::notice::{self, Look};
 use crate::world::turn::stride::Coarse;
-use crate::world::{Actor, ActorId, Mind, World, WorldState};
+use crate::world::{Actor, ActorId, Mind, Patrol, World, WorldState};
 
 /// Extra cost of a path through a cell another actor stands on, in steps: a creature walks a
 /// detour of up to this many more steps around someone in its way, else waits behind them.
@@ -728,14 +728,14 @@ impl World {
     /// The routine: the next step of the creature's patrol route; it waits when blocked (or
     /// opens a closed door in the way, if it can) and when it has no route. Returns the price.
     fn patrol(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
-        let Some(dir) = (self.state.actors[&id].patrol.as_ref()).map(|p| p.route[p.step]) else {
+        let Some(dir) = (self.state.actors[&id].patrol.as_ref()).map(Patrol::next) else {
             return self.price_of(id, ActionKind::Wait);
         };
         let (stepped, price) = self.step_or_wait(id, dir, events);
         if let Stepped::Moved(_) = stepped
             && let Some(patrol) = (self.state.actors.get_mut(&id)).and_then(|a| a.patrol.as_mut())
         {
-            patrol.step = (patrol.step + 1) % patrol.route.len();
+            patrol.advance(1);
         }
         price
     }

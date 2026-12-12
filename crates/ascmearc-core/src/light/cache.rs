@@ -172,13 +172,13 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.record.id.clone())
+            .entry(level.record.id.to_string())
             .or_insert_with(|| LevelLights::new(level, content));
         // A dense level is all one place; a world-sized one gathers around its anchor (focus and
         // the ring), or with none around the cell asked about, whose 5 × 5 of chunks holds every
         // source that can light it.
         let gathered = match level.terrain.dense() {
-            Some(_) => lights.sources(state, content),
+            Some(_) => lights.sources_near(state, content, center, reach),
             None => lights.around(state, content, level.anchor.unwrap_or(Chunk::of(center))),
         };
         let sources: Vec<Source> = gathered
@@ -214,7 +214,7 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.record.id.clone())
+            .entry(level.record.id.to_string())
             .or_insert_with(|| LevelLights::new(level, content));
         let gathered = match (level.terrain.dense(), state.actors.get(&id)) {
             (Some(_), _) => lights.sources(state, content),
@@ -239,7 +239,7 @@ impl LightCache {
         if !dense && let Some(record) = level.chunks.get_mut(&Chunk::of(p)) {
             set_static(&mut record.statics, p, light);
         }
-        let Some(lights) = self.levels.get_mut(&level.record.id) else {
+        let Some(lights) = self.levels.get_mut(level.record.id.as_str()) else {
             return;
         };
         lights.masks.retain(|_, m| m.origin.chebyshev(p) > m.radius);
@@ -279,6 +279,25 @@ impl LevelLights {
     fn sources(&self, state: &WorldState, content: &Content) -> Vec<Source> {
         let statics = self.statics.iter().map(|(&p, &id)| (p, id));
         self.gather(state, content, statics, |_| true)
+    }
+
+    /// [`LevelLights::sources`] cut to those within `reach` of `center` and the widest light's
+    /// radius: no fewer than [`LightCache::near`] keeps (its cut is by each source's own radius),
+    /// in the same order, and the far actors' gear is never looked at.
+    fn sources_near(
+        &self,
+        state: &WorldState,
+        content: &Content,
+        center: Pos,
+        reach: i32,
+    ) -> Vec<Source> {
+        let widest = (content.light_presets().iter()).map(|l| l.radius).max();
+        let max = reach + widest.unwrap_or(0);
+        let within = |p: Pos| p.dist2(center) <= max * max;
+        let statics = (self.statics.iter())
+            .filter(|(p, _)| within(**p))
+            .map(|(&p, &id)| (p, id));
+        self.gather(state, content, statics, within)
     }
 
     /// The sources shining on the player's world-sized level from the loaded chunks of the 5 × 5
@@ -440,6 +459,9 @@ impl LevelLights {
                     preset,
                 });
             }
+        }
+        if sources.is_empty() {
+            return sources;
         }
         // Nor does one in a darkness (`world/magic/zone.rs`), nor one a unique worn near it
         // douses (Deep Night's, #2097).

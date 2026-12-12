@@ -10,8 +10,10 @@
 
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
+use std::hash::{Hash, Hasher};
+use std::num::NonZeroU64;
 use std::ops::{Add, AddAssign, Mul};
 use std::str::FromStr;
 
@@ -131,17 +133,25 @@ impl FromStr for Duration {
 /// A moment on the game clock: whole seconds since the calendar epoch (year 1, month 1, day 1,
 /// 00:00). Calendar fields are 1-based like dates are written (`day` 1 to 30, `month` 1 to 12);
 /// hours, minutes, and seconds start at 0.
-#[derive(
-    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
-)]
-#[serde(transparent)]
-pub struct GameTime(u64);
+///
+/// Kept with its top bit flipped in a `NonZeroU64` (#3354), so the one second it cannot hold,
+/// [`HOLE`] (some 290 billion years on), is the niche that keeps an `Option<GameTime>` at 8
+/// bytes. It reads, orders, hashes, prints, and saves as its seconds, as a plain `u64` did.
+#[derive(Clone, Copy)]
+pub struct GameTime(NonZeroU64);
+
+/// The one second a [`GameTime`] cannot hold: a moment made of it is the second after it.
+const HOLE: u64 = 1 << 63;
 
 impl GameTime {
-    pub const EPOCH: GameTime = GameTime(0);
+    pub const EPOCH: GameTime = GameTime::from_seconds(0);
 
     pub const fn from_seconds(seconds: u64) -> Self {
-        Self(seconds)
+        let seconds = if seconds == HOLE { HOLE + 1 } else { seconds };
+        match NonZeroU64::new(seconds ^ HOLE) {
+            Some(n) => Self(n),
+            None => unreachable!(),
+        }
     }
 
     /// The moment of a calendar date and time of day; `None` if any field is out of range
@@ -159,67 +169,68 @@ impl GameTime {
             .checked_mul(YEAR)?
             .checked_add(u64::from(month - 1) * MONTH + u64::from(day - 1) * DAY)?
             .checked_add(u64::from(hour) * HOUR + u64::from(minute) * MINUTE)
-            .map(Self)
+            .map(Self::from_seconds)
     }
 
     /// Seconds since the epoch.
+    #[inline]
     pub const fn seconds(self) -> u64 {
-        self.0
+        self.0.get() ^ HOLE
     }
 
     /// The year, from 1.
     pub const fn year(self) -> u64 {
-        self.0 / YEAR + 1
+        self.seconds() / YEAR + 1
     }
 
     /// The month, 1 to 12.
     pub const fn month(self) -> u32 {
-        (self.0 % YEAR / MONTH) as u32 + 1
+        (self.seconds() % YEAR / MONTH) as u32 + 1
     }
 
     /// The month as an index into the calendar's month names, 0 to 11.
     pub const fn month_index(self) -> usize {
-        (self.0 % YEAR / MONTH) as usize
+        (self.seconds() % YEAR / MONTH) as usize
     }
 
     /// The day of the month, 1 to 30.
     pub const fn day(self) -> u32 {
-        (self.0 % MONTH / DAY) as u32 + 1
+        (self.seconds() % MONTH / DAY) as u32 + 1
     }
 
     pub const fn hour(self) -> u32 {
-        (self.0 % DAY / HOUR) as u32
+        (self.seconds() % DAY / HOUR) as u32
     }
 
     pub const fn minute(self) -> u32 {
-        (self.0 % HOUR / MINUTE) as u32
+        (self.seconds() % HOUR / MINUTE) as u32
     }
 
     pub const fn second(self) -> u32 {
-        (self.0 % MINUTE) as u32
+        (self.seconds() % MINUTE) as u32
     }
 
     /// Seconds since midnight, 0 to 86 399.
     pub const fn second_of_day(self) -> u32 {
-        (self.0 % DAY) as u32
+        (self.seconds() % DAY) as u32
     }
 
     /// Minutes since midnight, 0 to 1439: the index into per-minute tables such as the sun's path.
     pub const fn minute_of_day(self) -> u32 {
-        (self.0 % DAY / MINUTE) as u32
+        (self.seconds() % DAY / MINUTE) as u32
     }
 
     /// How far through the day it is, in 1/65 536ths ([`DAY_FRACTION_ONE`] is a whole day):
     /// 0 at midnight, 16 384 at 06:00, 32 768 at noon.
     pub const fn day_fraction(self) -> u32 {
-        (self.0 % DAY * DAY_FRACTION_ONE as u64 / DAY) as u32
+        (self.seconds() % DAY * DAY_FRACTION_ONE as u64 / DAY) as u32
     }
 
     /// The first moment strictly after this one at `second_of_day` (e.g. [`DAWN`]): later today,
     /// else tomorrow. At most a day ahead.
     pub fn next_at(self, second_of_day: u64) -> GameTime {
         let target = second_of_day % DAY;
-        let now = self.0 % DAY;
+        let now = self.seconds() % DAY;
         let wait = if target > now {
             target - now
         } else {
@@ -230,7 +241,7 @@ impl GameTime {
 
     /// Time elapsed since `earlier` (zero if `earlier` is later).
     pub const fn since(self, earlier: GameTime) -> Duration {
-        Duration(self.0.saturating_sub(earlier.0))
+        Duration(self.seconds().saturating_sub(earlier.seconds()))
     }
 }
 
@@ -238,7 +249,64 @@ impl Add<Duration> for GameTime {
     type Output = GameTime;
 
     fn add(self, d: Duration) -> GameTime {
-        GameTime(self.0.saturating_add(d.0))
+        GameTime::from_seconds(self.seconds().saturating_add(d.0))
+    }
+}
+
+impl Default for GameTime {
+    fn default() -> Self {
+        Self::EPOCH
+    }
+}
+
+impl PartialEq for GameTime {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+
+impl Eq for GameTime {}
+
+impl PartialOrd for GameTime {
+    #[inline]
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// By its seconds.
+impl Ord for GameTime {
+    #[inline]
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.seconds().cmp(&other.seconds())
+    }
+}
+
+/// As its seconds: what a `u64` hashes.
+impl Hash for GameTime {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.seconds().hash(state);
+    }
+}
+
+/// As its seconds, the way a derived tuple struct's `Debug` printed the `u64`.
+impl fmt::Debug for GameTime {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("GameTime").field(&self.seconds()).finish()
+    }
+}
+
+/// Saved as its seconds: the bytes a `u64` writes.
+impl Serialize for GameTime {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_u64(self.seconds())
+    }
+}
+
+impl<'de> Deserialize<'de> for GameTime {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        u64::deserialize(d).map(Self::from_seconds)
     }
 }
 
@@ -282,6 +350,37 @@ pub fn parse_time_of_day(text: &str) -> Result<u64, String> {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    /// A moment leaves one value of its 64 bits unused, so a moment that may be missing is still
+    /// 8 bytes (#3354): `Actor::frozen_at`, a food's `died`, a square's `frozen_at`.
+    #[test]
+    fn an_optional_moment_takes_eight_bytes() {
+        assert_eq!(std::mem::size_of::<Option<GameTime>>(), 8);
+    }
+
+    /// A moment saves, orders, and hashes as its seconds, the largest ("forever") included.
+    #[test]
+    fn a_moment_is_its_seconds() {
+        for s in [0, 1, 44_909_884_800, HOLE - 1, HOLE + 1, u64::MAX] {
+            let t = GameTime::from_seconds(s);
+            assert_eq!(t.seconds(), s);
+            assert_eq!(
+                postcard::to_allocvec(&t).ok(),
+                postcard::to_allocvec(&s).ok()
+            );
+            assert_eq!(
+                serde_json::to_string(&t).ok(),
+                serde_json::to_string(&s).ok()
+            );
+            assert_eq!(
+                serde_json::from_str::<GameTime>(&s.to_string()).ok(),
+                Some(t)
+            );
+            assert!(t >= GameTime::EPOCH && GameTime::from_seconds(u64::MAX) >= t);
+        }
+        assert!(GameTime::from_seconds(HOLE - 1) < GameTime::from_seconds(HOLE + 1));
+        assert_eq!(format!("{:?}", GameTime::from_seconds(7)), "GameTime(7)");
+    }
 
     #[test]
     fn calendar_fields_of_known_moments() {

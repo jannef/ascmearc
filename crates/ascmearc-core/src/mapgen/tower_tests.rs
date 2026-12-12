@@ -114,7 +114,7 @@ fn every_floor_stands_on_the_footprint_with_its_stairs_swapped() {
                 let s = (level.stairs.iter())
                     .find(|s| s.dir == dir)
                     .expect("stairs");
-                (s.pos, s.to.clone().expect("leads somewhere"))
+                (s.pos, s.to.map(String::from).expect("leads somewhere"))
             };
             let below = if depth == 1 {
                 "tower_climb".into()

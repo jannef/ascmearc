@@ -16,6 +16,7 @@ use crate::content::{
 use crate::door::Lock;
 use crate::geom::Pos;
 use crate::ice::Ice;
+use crate::ident::{Ident, Name};
 use crate::lang::{Arg, Phrase};
 use crate::level_grid::LevelGrid;
 use crate::light::Light;
@@ -215,7 +216,7 @@ pub struct LevelState {
     /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
     #[serde(default)]
-    pub(crate) below: Option<String>,
+    pub(crate) below: Option<Ident>,
     /// How many storeys above `below` it stands; 0 without one.
     #[serde(default)]
     pub(crate) storey: u8,
@@ -239,15 +240,17 @@ impl LevelState {
             .collect();
         let mut level = Self {
             record: ChunkRecord {
-                id: template.id.clone(),
-                name: (content.said_level_name(campaign, &template.id))
-                    .unwrap_or_else(|| Phrase::literal(&template.name).into()),
+                id: Ident::new(&template.id),
+                name: Name::new(
+                    (content.said_level_name(campaign, &template.id))
+                        .unwrap_or_else(|| Phrase::literal(&template.name).into()),
+                ),
                 ambient: template.ambient,
                 statics: Default::default(),
                 kind: template.kind,
                 floor: template.floor,
                 stairs: template.stairs.clone(),
-                seals: template.seals.clone(),
+                seals: super::record::box_seals(template.seals.clone()),
                 no_teleport: template.no_teleport,
                 pervading: template.pervading,
                 temperature: (!template.kind.is_sky_exposed()).then(|| {
@@ -304,7 +307,7 @@ impl LevelState {
             traps: template.traps.clone(),
             trap_memory: BTreeMap::new(),
             ice,
-            below: template.below.clone(),
+            below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
         };
         let iced: Vec<Pos> = level.ice.keys().copied().collect();

@@ -162,7 +162,7 @@ impl World {
         {
             return false;
         }
-        let level = level.record.id.clone();
+        let level = level.record.id;
         let bias = me.talent_mods(&content).ally.summon_bias.clone();
         let faction = content.miscast_rules().and_then(|r| r.backfire_faction);
         let cells = self.summon_cells(caster, call.spread);

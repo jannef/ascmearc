@@ -161,7 +161,7 @@ fn make_magic(w: &mut World, unique: Option<&str>, affixes: &[&str]) {
         identified: false,
         carried: 0,
         curse_known: false,
-        unique: unique.map(String::from),
+        unique: unique.map(Into::into),
     };
     let sword = w.content().object_id("long_sword").expect("sword");
     w.player_mut().inventory[0] = Stack::with_magic(sword, 1, magic);

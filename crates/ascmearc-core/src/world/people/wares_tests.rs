@@ -203,7 +203,7 @@ fn the_uniques_come_by_their_chance_each_once_a_run() {
     let item = first.item.expect("for sale");
     let unique = item
         .magic()
-        .and_then(|m| m.unique.clone())
+        .and_then(|m| m.unique.map(String::from))
         .expect("a unique");
     assert_eq!(first.price, 1500);
     assert!(w.lore().knows(&item));
@@ -221,7 +221,7 @@ fn the_uniques_come_by_their_chance_each_once_a_run() {
             .cloned()
             .expect("magic");
         match (n, magic.unique) {
-            (0 | 1, Some(u)) => assert!(seen.insert(u), "each once"),
+            (0 | 1, Some(u)) => assert!(seen.insert(u.into()), "each once"),
             (2, None) => assert_eq!(magic.rarity, Rarity::Rare),
             other => panic!("{other:?}"),
         }

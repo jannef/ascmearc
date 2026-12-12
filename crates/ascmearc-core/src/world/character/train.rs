@@ -1,6 +1,7 @@
 //! Training: meaningful uses of the player's skills earn training marks,
-//! which gather until a skill roll spends them (`world/character/skill_roll.rs`): a level-up's, or the
-//! automatic one when they reach `[rolls] auto_at`. The more marks, the bigger the roll's die.
+//! which gather, up to 255, until a level-up roll spent on the skill drains them
+//! (`world/character/skill_roll.rs`). The more marks, the bigger the roll's die; nothing rolls
+//! by itself (#3358).
 //!
 //! A use ([`Use`]) is reported where it happens: a step within earshot of a creature
 //! (`make_noise`), a sound that is news (`hear`), a dodged attack (`fight.rs`), an action under a
@@ -11,9 +12,10 @@
 //! room may make a skill's marks come more often while the player is inside, or more than one
 //! at a time (a scriptorium's two for Decipher script, `train` in `data/room_effects/`).
 //!
-//! Only the player trains for now; creatures keep the skills their type gives them.
+//! Only the player trains: creatures, allies, and companions keep the skills their type gives
+//! them, and grow none (no rule of theirs earns marks or spends a roll).
 
-use crate::content::StatUse;
+use crate::content::{StatUse, WeaponSkillId};
 use crate::skills::{Effect, SkillId, Use};
 use crate::world::World;
 
@@ -42,6 +44,32 @@ impl World {
         self.train_some(used, Some(only));
     }
 
+    /// The marks a `percent` chance gives (#3358): each whole hundred a mark for certain, the
+    /// rest a chance of one more, one draw of the training stream per hundred begun (a
+    /// weapon blow's earned marks times its skill's `worth`, a regular skill's rule).
+    pub(in crate::world) fn chance_marks(&mut self, mut percent: u32) -> u32 {
+        let mut marks = 0;
+        while percent > 0 {
+            let step = percent.min(100);
+            percent -= step;
+            marks += u32::from(self.state.training.chance(step));
+        }
+        marks
+    }
+
+    /// `earned` marks of weapon skill `id` at `value` (`MarkRules::earned`, the stance's and the
+    /// talents' after) on the one scale of marks (#3358): times its `worth` there, in percent
+    /// ([`World::chance_marks`]).
+    pub(in crate::world) fn worth_marks(
+        &mut self,
+        id: WeaponSkillId,
+        value: u16,
+        earned: u32,
+    ) -> u32 {
+        let worth = self.content.weapon_skills().worth(id, value);
+        self.chance_marks(earned.saturating_mul(worth))
+    }
+
     /// [`World::train`], for every trained skill or for `only`.
     fn train_some(&mut self, used: Use, only: Option<SkillId>) {
         self.mark_uses(used, only);
@@ -66,15 +94,9 @@ impl World {
             let def = content.skill(id);
             let room = self.effects_at(&level, at).train(id);
             for rule in def.marks.iter().filter(|m| m.on == used) {
-                // Each whole hundred is a mark for certain and the rest a chance of one more
-                // (a scriptorium's 200 for Decipher script: two marks per check).
-                let mut chance = u32::from(rule.chance) * room / 100;
-                while chance > 0 {
-                    let step = chance.min(100);
-                    chance -= step;
-                    if !self.state.training.chance(step) {
-                        continue;
-                    }
+                // A scriptorium's 200 for Decipher script: two marks per check.
+                let chance = u32::from(rule.chance) * room / 100;
+                for _ in 0..self.chance_marks(chance) {
                     self.mark_skill(id, 1);
                 }
             }

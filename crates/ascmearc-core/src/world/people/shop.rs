@@ -183,7 +183,7 @@ impl Shop {
                     && (s.magic()).is_none_or(|m| {
                         m.check(content.object(s.object), content).is_ok() && m.carried == 0
                     })
-                    && s.died.is_none()
+                    && s.died().is_none()
                     && (s.own_parts()).is_none_or(|own| {
                         crate::item_parts::check(content.object(s.object), own, content).is_ok()
                     })

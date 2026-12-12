@@ -78,11 +78,17 @@ fn train(w: &mut World, value: u16) {
     let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != id)
         .collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     w.player_mut().skills = all.into_iter().collect();
 }
 
-fn marks(w: &World) -> Option<u32> {
+fn marks(w: &World) -> Option<u8> {
     let id = enchanting(w);
     w.state.player().skills.get(id).map(|t| t.marks)
 }
@@ -105,7 +111,7 @@ fn magic_sword(w: &mut World, affixes: &[&str], rare: bool, identified: bool) {
     let content = w.content.clone();
     let affixes = (affixes.iter())
         .map(|id| Affix {
-            id: (*id).to_string(),
+            id: (*id).into(),
             tier: 1,
             value: content.affixes().get(id).expect(id).tiers[0].min,
         })
@@ -114,7 +120,7 @@ fn magic_sword(w: &mut World, affixes: &[&str], rare: bool, identified: bool) {
         rarity: if rare { Rarity::Rare } else { Rarity::Magic },
         level: 1,
         affixes,
-        name: rare.then(|| "Grim Bite".to_string()),
+        name: rare.then(|| "Grim Bite".into()),
         identified,
         carried: 0,
         curse_known: false,
@@ -634,7 +640,7 @@ fn a_colour_with_nothing_left_to_bind_is_refused() {
         rarity: Rarity::Magic,
         level: 1,
         affixes: vec![Affix {
-            id: prefix.id.clone(),
+            id: prefix.id.as_str().into(),
             tier: 1,
             value: prefix.tiers[0].min,
         }],
@@ -807,7 +813,11 @@ fn recast_rolls_as_many_affixes_of_the_same_kinds_anew() {
     magic_sword(&mut w, &["sharp", "of_the_bear"], false, true);
     crystal(&mut w, "red");
     enchant_out_for_test(&mut w, "recast", &[Some(0), Some(1)], EnchantBand::Failed);
-    let ids: Vec<String> = checked(&w, 0).affixes.into_iter().map(|a| a.id).collect();
+    let ids: Vec<String> = checked(&w, 0)
+        .affixes
+        .into_iter()
+        .map(|a| a.id.into())
+        .collect();
     assert_eq!(ids, ["sharp", "of_the_bear"]);
     assert_eq!(w.state.player().inventory.len(), 1);
 }
@@ -869,7 +879,7 @@ fn imbues_affixes_come_prefixes_first_each_of_a_crystals_colour() {
 #[test]
 fn imbue_says_the_items_new_name() {
     let w = imbued_marvellous();
-    let name = checked(&w, 0).name.clone().expect("a name");
+    let name = checked(&w, 0).name.expect("a name");
     let line =
         format!("The Marvellous long sword drinks the three crystals and wakes as the {name}.");
     assert!(said(&w, &line), "{:?}", texts(&w));
@@ -987,7 +997,7 @@ fn ennoble_makes_a_magic_item_rare_with_one_affix_more_of_the_crystals_colour() 
 #[test]
 fn ennoble_names_the_item_and_says_so() {
     let (w, thing) = ennobled(0);
-    let name = checked(&w, 0).name.clone().expect("a name");
+    let name = checked(&w, 0).name.expect("a name");
     let line = format!("{thing} takes the red crystal's glow and wakes as the {name}.");
     assert!(said(&w, &line), "{:?}", texts(&w));
 }

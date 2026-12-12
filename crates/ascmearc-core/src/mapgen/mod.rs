@@ -85,6 +85,7 @@ use crate::content::{
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::ident::Ident;
 use crate::magic::LootCell;
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::{Stack, add_to_pile};
@@ -849,14 +850,14 @@ fn terrain_counting(
         let mut stairs = vec![StairsLink {
             pos: up,
             dir: in_dir,
-            to: up_to.clone(),
+            to: up_to.as_deref().map(Ident::new),
             name: None,
         }];
         if let Some(pos) = down {
             stairs.push(StairsLink {
                 pos,
                 dir: on_dir,
-                to: down_to.clone(),
+                to: down_to.as_deref().map(Ident::new),
                 name: None,
             });
         }
@@ -973,7 +974,7 @@ fn layer_boss_stairs(
     let hidden = crate::content::HiddenLocation {
         id: creature.id.clone(),
         terrain,
-        to,
+        to: to.as_deref().map(Ident::new),
         name: creature.name.clone(),
         opens: None,
     };

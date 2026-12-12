@@ -192,7 +192,11 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
     if depth < def.depth {
         expected.push((StairsDir::Down, Some(def.level_id(depth + 1))));
     }
-    let links: Vec<_> = level.stairs.iter().map(|s| (s.dir, s.to.clone())).collect();
+    let links: Vec<_> = level
+        .stairs
+        .iter()
+        .map(|s| (s.dir, s.to.map(String::from)))
+        .collect();
     prop_assert_eq!(links, expected);
     prop_assert_eq!(level.player_start, Some(level.stairs[0].pos));
     for s in &level.stairs {

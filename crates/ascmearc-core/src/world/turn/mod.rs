@@ -14,6 +14,7 @@ mod glare;
 pub(in crate::world) mod hash;
 mod hearing;
 pub(in crate::world) mod level;
+pub(in crate::world) mod patrol;
 mod perceive;
 pub(in crate::world) mod phrase;
 pub(in crate::world) mod record;

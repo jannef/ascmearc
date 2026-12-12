@@ -5,10 +5,10 @@ description = "Singing: the songs you sing, how far they carry into a heart, and
 kind = "rules"
 mark = [{ on = "song", chance = 100 }]
 # Its uses are the songs (rules/songs.toml, #2792): whoever is trained in it sings each song whose
-# `least` their Music has reached, from the abilities menu. A song's degrees: one more at 50 and at 100,
-# then one more for every 100 past it, up to what the status takes. And how hard those who hear a
+# `least` their Music has reached, from the abilities menu. A song's degrees: one more at 50, at 100,
+# and at 200, up to what the status takes. And how hard those who hear a
 # song against them find it to resist: +4 to the check's difficulty at 100, +8 at 200.
 benefit = [
-    { effect = "song_degrees", steps = [50, 100], every = 100 },
+    { effect = "song_degrees", steps = [50, 100, 200] },
     { effect = "song_craft", curve = [[0, 0], [100, 4], [200, 8]] },
 ]

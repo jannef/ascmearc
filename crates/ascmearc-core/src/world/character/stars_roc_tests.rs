@@ -406,9 +406,9 @@ fn hounds_nose_smells_blood_and_rot() {
     let now = w.state.time;
     let made = |days: u64| {
         let mut stack = Stack::one(bread);
-        stack.died = Some(crate::time::GameTime::from_seconds(
+        stack.set_died(Some(crate::time::GameTime::from_seconds(
             now.seconds() - Duration::hours(24 * days).as_seconds(),
-        ));
+        )));
         stack
     };
     w.player_mut().inventory.clear();

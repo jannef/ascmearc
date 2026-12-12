@@ -212,7 +212,13 @@ fn approach(content: &Arc<Content>, row: Row, kit: Kit, seed: u64) -> Option<f64
 fn train(content: &Content, me: &mut Actor, skill: &str, value: u16) {
     let skill = content.skill_id(skill).expect("a skill");
     let mut all: Vec<_> = me.skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((skill, Trained { value, marks: 0 }));
+    all.push((
+        skill,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     me.skills = all.into_iter().collect();
 }
 

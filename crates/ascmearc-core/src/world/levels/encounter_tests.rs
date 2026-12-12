@@ -171,7 +171,7 @@ fn pass_by_generates_no_level_and_makes_no_actor() {
 fn area_of(w: &World) -> (String, Pos) {
     let level = w.state.current();
     (
-        level.record.id.clone(),
+        level.record.id.to_string(),
         Pos::new(level.width() / 2, level.height() / 2),
     )
 }
@@ -455,7 +455,13 @@ fn talker(seed: u64, presence: u8, bluff: Option<u16>) -> World {
     p.stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
     let mut all: Vec<_> = p.skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = bluff {
-        all.push((skill, crate::skills::Trained { value, marks: 0 }));
+        all.push((
+            skill,
+            crate::skills::Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     p.skills = all.into_iter().collect();
     w

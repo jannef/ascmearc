@@ -15,10 +15,10 @@
 //! - **Training marks**: a meaningful use of a skill ([`Use`]) may earn it a mark, with the
 //!   chance its rule in data gives ([`MarkRule`]), drawn from the run's own training stream
 //!   (never the gameplay stream, so training never changes a fight's rolls). Marks are a
-//!   reservoir ([`Skills::mark`]): they set the die of the skill's next roll on the
-//!   [`Ladder`], and the roll consumes half of them ([`Skills::roll`]); at
-//!   [`RollRules::auto_at`] the skill rolls by itself (`World::mark_skill`). Only the player
-//!   trains, for now.
+//!   reservoir ([`Skills::mark`]) of 0 to [`MOST_MARKS`], the one scale of every skill, weapon
+//!   skills too (#3358): they set the die of the skill's next level-up roll on the [`Ladder`],
+//!   and the roll consumes half of them ([`Skills::roll`]). Full marks stay full until a roll
+//!   drains them: no skill rolls by itself. Only the player trains, for now.
 //! - **Benefits**: a skill may give passive effects ([`Effect`]) that grow with its value
 //!   ([`Benefit`]). The rules ask an actor's skills for an effect ([`Skills::effect`]); its
 //!   untrained skills add nothing.
@@ -42,8 +42,13 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// The highest value a skill can reach.
-pub const MAX_VALUE: u16 = 999;
+/// The highest value a skill can reach: 255, every skill's (the owner, #3358: one scale with the
+/// marks; a [`Trained`] holds it in a byte).
+pub const MAX_VALUE: u16 = u8::MAX as u16;
+
+/// The most training marks a skill holds (#3358): every skill's on the one scale, 0 to 255, the
+/// ladder's top step at most this. More marks are lost until a roll drains them.
+pub const MOST_MARKS: u8 = u8::MAX;
 
 /// How finely the player senses how practised a skill is (its ladder step): in quarters.
 pub const PROGRESS_STEPS: u8 = 4;
@@ -834,19 +839,21 @@ impl Benefit {
 
 /// The skill ladder (ADOM's): the die a level-up roll on a skill throws, set by
 /// the training marks it has gathered since its last roll. `dice[i]` is thrown from `marks[i]`
-/// marks on (`[ladder]` in `data/skills.toml`: `1d2` at 0 marks, `1d3` at 5, … `4d5` at 800).
+/// marks on (`[ladder]` in `data/skills.toml`: `1d2` at 0 marks, `1d3` at 5, … `4d5` at 255,
+/// [`MOST_MARKS`]).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ladder {
     /// The dice, one per step, lowest first.
     pub dice: Vec<Dice>,
     /// The marks each step starts at: 0 first, rising.
-    pub marks: Vec<u32>,
+    pub marks: Vec<u8>,
 }
 
 impl Default for Ladder {
     /// ADOM's ladder with a die at the bottom (#1766): `1d2`, `1d3`, `1d5`, `2d4`, `3d3`, `3d4`,
-    /// `3d5`, `4d4`, `4d5`, the marks roughly doubling from step to step.
+    /// `3d5`, `4d4`, `4d5`, the marks roughly doubling from step to step up to 100, the top at
+    /// [`MOST_MARKS`].
     fn default() -> Self {
         let dice = [
             (1, 2),
@@ -861,7 +868,7 @@ impl Default for Ladder {
         ];
         Self {
             dice: (dice.iter()).map(|&(n, s)| Dice::of(n, s)).collect(),
-            marks: vec![0, 5, 12, 25, 50, 100, 200, 400, 800],
+            marks: vec![0, 5, 12, 25, 50, 100, 150, 200, MOST_MARKS],
         }
     }
 }
@@ -876,21 +883,10 @@ impl Ladder {
         Ok(())
     }
 
-    /// The step a skill with `marks` stands on (0 the lowest), the ladder's marks read as they
-    /// are (the percent of an `auto_at` of 100, [`Ladder::step_of`]).
-    pub fn step(&self, marks: u32) -> usize {
-        self.step_of(marks, 100)
-    }
-
-    /// The step a skill with `marks` stands on whose marks roll by themselves at `auto_at`: the
-    /// ladder's marks are percent of it (#2840; of 100 when `auto_at` is 0, never), so one
-    /// ladder serves the regular skills (`auto_at` 100: as written) and the weapon skills
-    /// (`auto_at` a curve of thousands).
-    pub fn step_of(&self, marks: u32, auto_at: u32) -> usize {
-        let of = u64::from(if auto_at == 0 { 100 } else { auto_at });
-        (self.marks.iter())
-            .rposition(|&m| u64::from(m) * of <= u64::from(marks) * 100)
-            .unwrap_or(0)
+    /// The step a skill with `marks` stands on (0 the lowest): the last whose marks it has, the
+    /// same for every skill (#3358).
+    pub fn step(&self, marks: u8) -> usize {
+        (self.marks.iter()).rposition(|&m| m <= marks).unwrap_or(0)
     }
 
     /// The die of step `step`, the top one for any step above it.
@@ -966,14 +962,11 @@ pub struct RollRules {
     pub spend: u8,
     /// What a roll adds by the value (`[[100, 2]]`: half from 100 on, rounded up).
     pub gain: Gain,
-    /// A skill whose marks reach this many rolls at once, by itself, between level-ups
-    /// (`World::mark_skill`); 0: never.
-    pub auto_at: u32,
 }
 
 impl Default for RollRules {
     /// 2 for everyone; +1 at Intelligence 14, +2 at 18, …; a roll spends half the marks;
-    /// halved from 100; a skill rolls by itself at 100 marks.
+    /// halved from 100.
     fn default() -> Self {
         Self {
             base: 2,
@@ -981,7 +974,6 @@ impl Default for RollRules {
             intelligence_every: 4,
             spend: 50,
             gain: Gain(vec![(100, 2)]),
-            auto_at: 100,
         }
     }
 }
@@ -996,19 +988,28 @@ impl RollRules {
     }
 
     /// The marks a roll consumes of `marks`: [`RollRules::spend`] percent, rounded up.
-    pub fn spent(&self, marks: u32) -> u32 {
-        let spent = (u64::from(marks) * u64::from(self.spend)).div_ceil(100);
-        u32::try_from(spent).unwrap_or(marks).min(marks)
+    pub fn spent(&self, marks: u8) -> u8 {
+        let spent = (u32::from(marks) * u32::from(self.spend)).div_ceil(100);
+        u8::try_from(spent).unwrap_or(marks).min(marks)
     }
 }
 
 /// A trained skill: its value and the training marks gathered since its last level-up roll
-/// (a reservoir: they set the roll's die, [`Ladder`], and the roll consumes some).
+/// (a reservoir of 0 to [`MOST_MARKS`]: they set the roll's die, [`Ladder`], and the roll
+/// consumes some). 2 bytes: both are bytes (#3358).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Trained {
-    pub value: u16,
+    pub value: u8,
     #[serde(default)]
-    pub marks: u32,
+    pub marks: u8,
+}
+
+impl Trained {
+    /// `by` more marks, kept within [`MOST_MARKS`]: full marks stay full.
+    pub fn add_marks(&mut self, by: u32) {
+        let by = u8::try_from(by).unwrap_or(MOST_MARKS);
+        self.marks = self.marks.saturating_add(by);
+    }
 }
 
 impl Trained {
@@ -1017,21 +1018,20 @@ impl Trained {
     /// one growth of a regular skill and a weapon skill alike (#2840). Returns the points
     /// gained.
     pub fn grow(&mut self, rolled: i32, gain: &Gain, rules: &RollRules) -> u16 {
-        let gained = gain.of(self.value, rolled.max(0) as u32);
         let before = self.value;
-        self.value = (u32::from(before) + gained).min(u32::from(MAX_VALUE)) as u16;
+        let gained = gain.of(u16::from(before), rolled.max(0) as u32);
+        self.value = (u32::from(before) + gained).min(u32::from(MAX_VALUE)) as u8;
         self.marks -= rules.spent(self.marks);
-        self.value - before
+        u16::from(self.value - before)
     }
 }
 
 /// How practised a skill of `trained` is, in [`PROGRESS_STEPS`]: its marks' step on the ladder
-/// (read in percent of its `auto_at`, [`Ladder::step_of`]), scaled to the meter (0 at `1d2`, 2
-/// at `2d4`, full near the top). What the player senses of how big their next roll on it is,
-/// never the marks or the die.
-pub fn progress(trained: Trained, ladder: &Ladder, auto_at: u32) -> u8 {
+/// ([`Ladder::step`]), scaled to the meter (0 at `1d2`, 2 at `2d4`, full near the top). What
+/// the player senses of how big their next roll on it is, never the marks or the die.
+pub fn progress(trained: Trained, ladder: &Ladder) -> u8 {
     let top = ladder.top().max(1);
-    let step = ladder.step_of(trained.marks, auto_at);
+    let step = ladder.step(trained.marks);
     let cells = (step * usize::from(PROGRESS_STEPS)).div_ceil(top);
     cells.min(usize::from(PROGRESS_STEPS)) as u8
 }
@@ -1055,7 +1055,7 @@ impl Skills {
 
     /// The value of skill `id`; `None` if untrained (not the same as 0).
     pub fn value(&self, id: SkillId) -> Option<u16> {
-        self.get(id).map(|t| t.value)
+        self.get(id).map(|t| u16::from(t.value))
     }
 
     /// Every trained skill, in skill order.
@@ -1068,7 +1068,7 @@ impl Skills {
     pub fn add(&mut self, id: SkillId, by: i32) {
         let trained = self.0.entry(id).or_default();
         let value = (i32::from(trained.value) + by).clamp(0, i32::from(MAX_VALUE));
-        trained.value = value as u16;
+        trained.value = value as u8;
     }
 
     /// One training mark for skill `id`, if trained (they gather until a level-up roll spends
@@ -1083,7 +1083,7 @@ impl Skills {
         let Some(trained) = self.0.get_mut(&id) else {
             return false;
         };
-        trained.marks = trained.marks.saturating_add(by);
+        trained.add_marks(by);
         true
     }
 
@@ -1132,7 +1132,7 @@ impl Skills {
                 .map(|(id, t)| {
                     (content.skill(id).benefits.iter())
                         .filter(|b| b.effect == effect)
-                        .map(|b| b.at(t.value.saturating_sub(floor)))
+                        .map(|b| b.at(u16::from(t.value).saturating_sub(floor)))
                         .sum::<i32>()
                 })
                 .sum();
@@ -1320,10 +1320,10 @@ mod tests {
         assert_eq!(ladder.check(), Ok(()));
         let die = |marks| ladder.die(ladder.step(marks)).to_string();
         assert_eq!(
-            [0, 4, 5, 11, 12, 25, 50, 99, 100, 200, 400, 799, 800, 9000].map(die),
+            [0, 4, 5, 11, 12, 25, 50, 99, 100, 150, 200, 254, 255].map(die),
             [
                 "1d2", "1d2", "1d3", "1d3", "1d5", "2d4", "3d3", "3d3", "3d4", "3d5", "4d4", "4d4",
-                "4d5", "4d5"
+                "4d5"
             ]
         );
         assert_eq!(ladder.die(99).to_string(), "4d5", "above the top, the top");
@@ -1382,7 +1382,7 @@ mod tests {
             "below the cap, whole"
         );
         assert_eq!(skills.roll(listen, 5, &rules), Some(3));
-        // Values stay within 0 to 999.
+        // Values stay within 0 to 255.
         skills.add(stealth, -50);
         assert_eq!(skills.value(stealth), Some(0));
         skills.add(stealth, 5000);
@@ -1392,6 +1392,25 @@ mod tests {
             skills.iter().map(|(id, _)| id).collect::<Vec<_>>(),
             [stealth, listen]
         );
+    }
+
+    /// Marks gather to [`MOST_MARKS`] and stay there (#3358).
+    #[test]
+    fn marks_stop_at_255() {
+        let id = SkillId(3);
+        let mut skills = Skills::default();
+        skills.add(id, 0);
+        assert!(skills.add_marks(id, 250));
+        assert!(skills.add_marks(id, 10));
+        assert_eq!(skills.get(id).map(|t| t.marks), Some(MOST_MARKS));
+        assert!(skills.add_marks(id, 100_000));
+        assert_eq!(skills.get(id).map(|t| t.marks), Some(MOST_MARKS));
+    }
+
+    /// A skill's value and marks are a byte each (#3358): 2 bytes a trained skill.
+    #[test]
+    fn a_trained_skill_is_two_bytes() {
+        assert_eq!(std::mem::size_of::<Trained>(), 2);
     }
 
     #[test]
@@ -1410,9 +1429,9 @@ mod tests {
     #[test]
     fn the_meter_shows_the_ladder_step_coarsely() {
         let ladder = Ladder::default();
-        let at = |marks| progress(Trained { value: 0, marks }, &ladder, 100);
+        let at = |marks| progress(Trained { value: 0, marks }, &ladder);
         assert_eq!(
-            [0, 5, 12, 25, 50, 100, 200, 400, 800].map(at),
+            [0, 5, 12, 25, 50, 100, 150, 200, 255].map(at),
             [0, 1, 1, 2, 2, 3, 3, 4, 4]
         );
     }

@@ -612,7 +612,7 @@ fn a_creature_killed_leaves_its_corpse_on_top_of_where_it_fell() {
     let w = killed_the_rat();
     let pile = w.state.current().objects_at(RAT);
     assert_eq!(pile[0].object, object(&w, "rat_corpse"), "on top");
-    assert_eq!(pile[0].died, Some(w.time()));
+    assert_eq!(pile[0].died(), Some(w.time()));
 }
 
 /// The player never eats their own: there is no player corpse.

@@ -245,7 +245,13 @@ fn salvage(
     if let Some(value) = skill {
         let s = enchanting(&w);
         let mut all: Vec<(SkillId, Trained)> = w.state.player().skills.iter().collect();
-        all.push((s, Trained { value, marks: 0 }));
+        all.push((
+            s,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
         w.player_mut().skills = all.into_iter().collect();
     }
     let stack = make(&w);

@@ -184,7 +184,7 @@ fn a_burst_on_a_rotten_corpse_and_on_ones_own_cell_goes_off() {
         .objects
         .get_mut(&here)
         .expect("a pile")[0]
-        .died = Some(crate::time::GameTime::default());
+        .set_died(Some(crate::time::GameTime::default()));
     let hp = w.state.player().hp;
     cast(&mut w, "charnel_burst", here);
     assert_eq!(corpses_at(&w, here), 0);
