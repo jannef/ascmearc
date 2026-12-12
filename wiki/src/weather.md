@@ -15,8 +15,11 @@ spell often goes on for half a day. It mostly changes to a neighbouring kind: fr
 overcast, from overcast to rain, from rain to heavy rain, and back. When it changes, the
 [light](light.md#what-light-is) dims or brightens over about an hour as the clouds come and go.
 
-How likely each weather is depends on the [month](time.md#the-calendar). Rainmoon is the wettest month and Highsun the
-driest:
+How likely each weather is depends on the [month](time.md#the-calendar). The land has Helsinki's
+climate, each month like its month of our year, Frostmere like January. Winter is grey: in
+Darkening and Deepwinter the sky is clear less than a fifth of the time, and it rains on
+most days. Late spring and summer are the sunniest, clear about half the time, with summer
+showers. Winter's snow falls as rain for now. The chances by month:
 
 {{#include generated/weather.md}}
 

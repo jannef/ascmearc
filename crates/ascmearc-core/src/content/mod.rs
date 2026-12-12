@@ -527,7 +527,7 @@ pub use shape_light::ShapeLight;
 pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef};
-pub use sky::{MoonDef, PHASE_ONE, STANDARD_SIZE};
+pub use sky::{MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
 pub use somatic::Somatic;
@@ -937,8 +937,8 @@ pub struct Content {
     /// Sorted by id.
     vaults: Vec<Vault>,
     calendar: Calendar,
-    /// In `data/sky.toml` order.
-    moons: Vec<MoonDef>,
+    /// `data/sky.toml`: the sky's frame and the moons.
+    sky: SkyDef,
     climate: Climate,
     /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
     particles: Particles,
@@ -1121,7 +1121,7 @@ impl Content {
         content.calendar = content.load_or_default(files)?;
         let path = "data/sky.toml";
         if let Some(text) = files.get_optional(path) {
-            content.moons = sky::parse(path, text)?;
+            content.sky = sky::parse(path, text)?;
         }
         // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
         content.particles = particles::load(files)?;

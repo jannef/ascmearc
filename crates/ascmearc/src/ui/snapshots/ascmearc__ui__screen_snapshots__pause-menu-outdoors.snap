@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Weather: rain for 3 hours (dev).
  It starts to rain.
@@ -13,7 +13,7 @@ expression: "render(case, content.clone())"
                      │                      P A U S E D                       │
                      │                      ═══════════                       │
                      │  The 11th of Darkening, 1444, under a waxing gibbous   │
-                     │          moon, rain at 0 °C, the world waits.          │
+                     │          moon, rain at 1 °C, the world waits.          │
                      │                                                        │
                      │ > Resume                                               │
                      │   Settings                                             │

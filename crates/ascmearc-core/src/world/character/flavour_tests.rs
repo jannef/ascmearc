@@ -190,8 +190,8 @@ fn a_full_moon_lengthens_the_gifts_reaches() {
     // Inner light burns as its full-moon preset.
     let flavour = content.flavour().expect("the table");
     let ember = content.light_id("ember_full");
-    assert_eq!(flavour.inner_light_at(full, content.moons()), ember);
-    assert_eq!(flavour.inner_light_at(at(5, 12, 0), content.moons()), None);
+    assert_eq!(flavour.inner_light_at(full, content.sky()), ember);
+    assert_eq!(flavour.inner_light_at(at(5, 12, 0), content.sky()), None);
 }
 
 #[test]

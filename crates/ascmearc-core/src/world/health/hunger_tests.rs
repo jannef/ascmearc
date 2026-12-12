@@ -236,7 +236,7 @@ fn fighting_burns_extra_by_the_race() {
 fn hungry_is_told_and_stops_a_rest() {
     let mut w = world("pantry");
     set_nutrition(&mut w, 1450);
-    let out = w.apply(&Action::Rest(Rest::Dawn));
+    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(20))));
     assert_eq!(hunger(&w), Hunger::Hungry);
     assert!(said(&w, "You are getting hungry."));
     assert!(

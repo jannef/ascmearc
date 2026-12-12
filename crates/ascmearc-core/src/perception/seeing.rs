@@ -110,7 +110,7 @@ fn range(v: &Viewing) -> i32 {
     let (state, content, talents) = (v.state, v.content, v.talents);
     match &v.sky {
         Some(sky) if v.overworld => {
-            let range = daylight::sight_under(state.time, sky, content.climate());
+            let range = daylight::sight_under(sky, content.climate());
             // Moon-eyed: farther at night; Eyes of the heights: farther by day too.
             // A full moon lengthens a gift's (the flavour).
             let moon = if talents.gift_reach.night_sight {
@@ -118,7 +118,7 @@ fn range(v: &Viewing) -> i32 {
             } else {
                 0
             };
-            match daylight::phase(state.time) {
+            match daylight::phase(&sky.sun) {
                 DayPhase::Night => range + talents.senses.night_sight + moon,
                 DayPhase::Day => range + talents.senses.day_sight,
                 DayPhase::Twilight => range,

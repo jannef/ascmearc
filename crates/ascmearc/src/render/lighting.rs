@@ -1199,7 +1199,9 @@ mod tests {
     fn clear_skies(scenario: &str) -> World {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
         let mut world = World::new(content, scenario, None).expect("world");
-        for action in ascmearc_core::action::parse_actions("weather:clear").expect("actions") {
+        // On to midsummer's day, two hours later in the day: the sun high, short shadows.
+        let actions = ascmearc_core::action::parse_actions("skip:5282h weather:clear");
+        for action in actions.expect("actions") {
             world.apply(&action);
         }
         world
@@ -1211,7 +1213,8 @@ mod tests {
     #[test]
     fn the_suns_light_is_packed_apart_for_the_cloud_shadows() {
         use crate::render::clouds;
-        // The showcase's overworld at 08:00, and Drytorr's clearing at 10:00: the sun is up.
+        // The showcase's overworld at 10:00, and Drytorr's clearing at 12:00, on midsummer's
+        // day: the sun is up.
         for scenario in ["world", "drytorr"] {
             let world = clear_skies(scenario);
             let view = world.perception();

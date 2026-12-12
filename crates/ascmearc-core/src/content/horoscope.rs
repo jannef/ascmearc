@@ -195,25 +195,25 @@ impl Season {
 pub const FULL_MOON_WITHIN: u32 = super::sky::PHASE_ONE / 60;
 
 /// Whether a full moon is up at `time` (the flavour): some moon of
-/// `moons` within [`FULL_MOON_WITHIN`] of full, above the horizon, and the sun down. Wherever
+/// `sky` within [`FULL_MOON_WITHIN`] of full, above the horizon, and the sun down. Wherever
 /// the player is, under the sky, under clouds, or underground: the moon pulls all the same.
-pub fn full_moon_up(time: crate::time::GameTime, moons: &[super::MoonDef]) -> bool {
+pub fn full_moon_up(time: crate::time::GameTime, sky: &super::SkyDef) -> bool {
     use crate::light::{Moon, Sun};
-    let sun = Sun::at(time);
+    let sun = Sun::at(time, sky);
     if sun.is_up() {
         return false;
     }
-    (moons.iter().enumerate()).any(|(i, def)| {
+    (sky.moons.iter().enumerate()).any(|(i, def)| {
         let phase = def.phase_at(time);
         phase.abs_diff(super::sky::PHASE_ONE / 2) <= FULL_MOON_WITHIN
-            && Moon::at(time, &sun, def, i as u8).elevation > 0
+            && Moon::at(time, &sun, sky, def, i as u8).is_up()
     })
 }
 
 impl Flavour {
     /// What a full moon adds to a gift's reach at `time` (0 without one up).
-    pub fn reach_at(&self, time: crate::time::GameTime, moons: &[super::MoonDef]) -> i32 {
-        if self.full_moon_reach == 0 || !full_moon_up(time, moons) {
+    pub fn reach_at(&self, time: crate::time::GameTime, sky: &super::SkyDef) -> i32 {
+        if self.full_moon_reach == 0 || !full_moon_up(time, sky) {
             return 0;
         }
         self.full_moon_reach
@@ -231,9 +231,9 @@ impl Flavour {
     pub fn inner_light_at(
         &self,
         time: crate::time::GameTime,
-        moons: &[super::MoonDef],
+        sky: &super::SkyDef,
     ) -> Option<crate::content::LightId> {
-        self.full_moon_light.filter(|_| full_moon_up(time, moons))
+        self.full_moon_light.filter(|_| full_moon_up(time, sky))
     }
 
     fn parse(spec: FlavourSpec) -> Self {
