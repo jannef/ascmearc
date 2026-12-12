@@ -2,8 +2,8 @@
 //! over many creatures, the kind by the material, protected items untouched, the loader's checks,
 //! and a damaged weapon in a creature's hand; the make by item level (#1436).
 
-use super::condition::{apply, conditioned, kind, quest_objects, stream};
-use crate::content::{Content, ContentFiles, CreatureId, ItemHarm, PER_MILLE};
+use super::condition::{apply, conditioned, kind, stream};
+use crate::content::{Content, ContentFiles, CreatureId, ItemHarm, ObjectId, PER_MILLE};
 use crate::gear;
 use crate::item_parts::ItemPart;
 use crate::kit::Pack;
@@ -220,9 +220,28 @@ fn a_draw_that_damages_leaves_the_protected_as_made() {
 fn every_fixed_quests_object_is_protected() {
     for q in CONTENT.quests().iter().filter(|q| !q.is_rolled()) {
         if let Some((o, _)) = q.hand_in() {
-            assert!(quest_objects(&CONTENT).contains(&o), "{}", q.id);
+            assert!(CONTENT.quest_objects().contains(&o), "{}", q.id);
         }
     }
+}
+
+/// #3367: the quest objects gathered at load are those of the whole loaded content: every
+/// quest's, fixed or rolled from any branch's creatures, and every quest unique's, walked
+/// here as the gear's condition walked them on every roll before.
+#[test]
+fn the_quest_objects_gathered_at_load_are_the_whole_contents() {
+    let open = |_: &str| true;
+    let walked: BTreeSet<ObjectId> = (CONTENT.quests().iter())
+        .flat_map(|def| {
+            let fixed = (!def.is_rolled()).then(|| def.hand_in().map(|(o, _)| o));
+            let rolled = (def.candidates(&CONTENT, &open).into_iter())
+                .filter_map(|c| CONTENT.object_id(&c.target));
+            fixed.flatten().into_iter().chain(rolled)
+        })
+        .chain(CONTENT.quest_unique_objects())
+        .collect();
+    assert!(!walked.is_empty(), "the built-in quests ask for objects");
+    assert_eq!(CONTENT.quest_objects(), &walked);
 }
 
 /// #1444: adamantium drawn damaged stays as made.
