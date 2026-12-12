@@ -1523,6 +1523,19 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   draw them all, `host::Draw::Every`: `cargo xtask bench-frames` sets it). So a capture
   without `--freeze-time` is taken with the visual clock barely moved, however many frames it
   waits; every golden entry freezes time.
+- **GPU memory on the Mac is mostly Metal's own** (#3290, measured on Mac, release, the hub,
+  1280×720 in a window): `MTLDevice.currentAllocatedSize` (what Metal counts as the resources
+  we made) is about 75 MB, about 11 MB of it fixed (the atlases are 3.6 MB of that) and the
+  rest about 70 B a pixel (the scene's targets, bloom, the drawables). The process holds about
+  165 MB more as "owned unmapped (graphics)" and about 44 MB as "IOAccelerator (graphics)" in
+  `vmmap -summary`, nearly the same at any window size. None of it is ours: Metal keeps about
+  85 MB for drawing (from the first render encoder) and 56.5 MB for copies (from the first blit
+  encoder; every `queue.write_*` is a copy) while they are used, and frees both about 0.4 s after
+  they stop. It also keeps about 2.2 MB for each command buffer with work in it, and wgpu ends
+  each render pass in a command buffer of its own (in wgpu-core's render pass), so each of a
+  frame's ~16 passes costs about 2.2 MB. A plain Metal program shows the same numbers. The
+  attribution, its numbers, and what could still shrink are in `docs/dev/optimizations.md`
+  "Metal's fixed GPU memory".
 - **On the web** the same binary built for wasm32 is the game's page
   (`crates/ascmearc/src/page.rs`; wasm-bindgen calls a binary's `main` as the module
   is initialised, so there is no `cdylib` and no export of our own). Its start is
