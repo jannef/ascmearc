@@ -533,8 +533,8 @@ pub(super) fn settle(land: &mut Land, farm: &Farm, folk: &[Folk], start: Pos) {
             // Spread along the cells; one taken already (a yard shared with a part placed
             // before) moves on to the next free one.
             let from = (2 * k + 1) * open.len() / (2 * n);
-            let Some(&at) = (open[from..].iter().chain(open[..from].iter()))
-                .find(|p| free(land, **p))
+            let Some(&at) =
+                (open[from..].iter().chain(open[..from].iter())).find(|p| free(land, **p))
             else {
                 continue;
             };

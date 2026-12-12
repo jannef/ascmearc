@@ -397,6 +397,7 @@ pub use fire_look::FireLook;
 pub use fletch::{FletchMakes, FletchRules};
 pub use flow::{FLOW_SPEEDS, Flow};
 pub use foes::FoeRules;
+pub use folk::{FarmPart, Folk};
 pub use forage::{ForageGround, ForageRules};
 pub use form::SAPIENT;
 pub use gaze::Gaze;
@@ -592,7 +593,6 @@ pub use unique::{
 pub use unique_parley::Parley;
 pub(crate) use unseen::fading;
 pub use unseen::{Fading, Invisible};
-pub use folk::{FarmPart, Folk};
 pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
 pub use vision::VisionProfile;

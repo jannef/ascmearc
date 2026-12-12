@@ -72,8 +72,9 @@ pub use reach::{arrival, arrival_opposite};
 use super::{GenError, out_and_back};
 use crate::chunk::Chunk;
 use crate::content::{
-    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, Folk, HiddenLocation, LandDef, LandKind,
-    Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink, TerrainId,
+    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, Folk, HiddenLocation, LandDef,
+    LandKind, Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink,
+    TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;

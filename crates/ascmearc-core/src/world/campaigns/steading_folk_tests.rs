@@ -56,7 +56,10 @@ fn the_household_keeps_to_the_farm_through_a_day() {
         }
         act(&mut w, "rest:24h");
     }
-    assert!(w.state.time.seconds() - start.seconds() >= 24 * 3600, "a day");
+    assert!(
+        w.state.time.seconds() - start.seconds() >= 24 * 3600,
+        "a day"
+    );
     let after: Vec<_> = HOUSEHOLD.iter().map(|n| whereabouts(&w, n)).collect();
     assert_eq!(after, before);
 }
