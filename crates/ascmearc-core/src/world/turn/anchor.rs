@@ -45,11 +45,11 @@ impl World {
         let was = self.state.current().anchor;
         let id = self.state.current_level.clone();
         if !was.is_some_and(|a| outside(a, at) <= MARGIN) {
-            let thawed = self.anchor_at(&id, Chunk::of(at));
+            let thawed = self.anchor_at(&id, at);
             self.fire_across(&thawed);
         }
         self.commit_queued(&id);
-        self.ask_ahead(&id, Chunk::of(at));
+        self.ask_ahead(&id, at);
         // Who is in focus, kept for the turn's readers (`focus.rs`).
         self.state.keep_focus(&id);
     }
@@ -62,19 +62,21 @@ impl World {
     pub(in crate::world) fn anchor_arrival(&mut self, id: &str, at: Pos) -> Vec<Chunk> {
         let chunked = (self.state.levels.get(id)).is_some_and(|l| l.terrain.dense().is_none());
         if chunked {
-            self.anchor_at(id, Chunk::of(at))
+            self.anchor_at(id, at)
         } else {
             Vec::new()
         }
     }
 
-    /// Moves level `id`'s anchor to `to`: the chunks of its focus before that `to`'s focus does
-    /// not hold freeze ([`World::freeze_chunk`]); those outside the 5 × 5 are stored and the
-    /// stored ones inside it loaded ([`World::evict_around`]); the frozen chunks of `to`'s focus
-    /// thaw ([`World::thaw_chunk`]); then the rest of `to`'s focus is made and its ring queued
+    /// Moves level `id`'s anchor to `to`, the chunk of cell `at`, where the player is: the chunks
+    /// of its focus before that `to`'s focus does not hold freeze ([`World::freeze_chunk`]);
+    /// those outside the 5 × 5 are stored and the stored ones inside it loaded
+    /// ([`World::evict_around`]); the frozen chunks of `to`'s focus thaw
+    /// ([`World::thaw_chunk`]); then the rest of `to`'s focus is made and its ring queued
     /// ([`World::load_around`]); a square of the surface is marked on the map
     /// ([`World::mark_on_map`]). Returns the chunks that thawed, in row order.
-    fn anchor_at(&mut self, id: &str, to: Chunk) -> Vec<Chunk> {
+    fn anchor_at(&mut self, id: &str, at: Pos) -> Vec<Chunk> {
+        let to = Chunk::of(at);
         let Some(level) = self.state.levels.get_mut(id) else {
             return Vec::new();
         };
@@ -90,7 +92,7 @@ impl World {
         self.evict_around(id);
         let thawed: Vec<Chunk> = focus_of(to).filter(|&c| self.thaw_chunk(id, c)).collect();
         // The ring's terrain asked for first: the worker makes it while focus is made.
-        self.ask_ahead(id, to);
+        self.ask_ahead(id, at);
         self.load_around(id);
         // The shops come into focus catch up (`restock.rs`).
         self.restock_shops();

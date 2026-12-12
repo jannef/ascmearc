@@ -13,9 +13,10 @@
 //! them unmade at the most). The queue is the state as it stands, the anchor and the chunks
 //! made: a square that leaves the 5 × 5 before its turn is no longer queued (made when it comes
 //! back), and a save goes on as the run would. Natively, a worker thread makes the queued
-//! squares' terrain ahead, and those a move of the anchor would queue next, so the action that
-//! commits a square only draws its contents (`worker.rs`, [`World::ask_ahead`]); and the bases
-//! of the stored squares that move would load back, when the cache no longer keeps them. A
+//! squares' terrain ahead, and those a move of the anchor the player is heading for would queue
+//! next, so the action that commits a square only draws its contents (`worker.rs`,
+//! [`World::ask_ahead`]); and the bases of the stored squares that move would load back, when
+//! the cache no longer keeps them. A
 //! square of the map's own ([`Content::surface_square`]: its land, a lake's or a river's fill, a
 //! mountain's rock chunk, §9.2) is made at 120 × 120 by the square generator
 //! ([`crate::mapgen::square_terrain`]), its contents drawn as it is committed, from the run as it
@@ -108,7 +109,9 @@ impl World {
             return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
         };
         self.state.current_mut().anchor = Some(at);
-        self.ask_ahead(SURFACE, at);
+        // The player is not placed yet: asked from the middle, the ring alone.
+        let o = at.origin();
+        self.ask_ahead(SURFACE, Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2));
         let starts = self.load_around(SURFACE);
         let Some(&cell) = starts.get(&at) else {
             return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
@@ -144,33 +147,42 @@ impl World {
     }
 
     /// Asks the worker (`worker.rs`) for the terrain of the squares the next actions on
-    /// world-sized level `id` commit, the player in chunk `p`: the queue, first first, then
-    /// those a move of the anchor to `p` would make or load back (the player is 21 actions from
-    /// that move at the least): the unmade ones, and the stored ones whose base the cache no
-    /// longer keeps (`evict.rs`), in world-coordinate order. Asked again only when the anchor,
-    /// `p`, or the chunks made change (the cache changes only as the anchor moves).
-    pub(in crate::world) fn ask_ahead(&mut self, id: &str, p: Chunk) {
+    /// world-sized level `id` commit, the player at cell `at`: the queue, first first, then those
+    /// each move of the anchor the player is heading for would make or load back ([`moves_near`]:
+    /// across each edge of the anchor's square they are within [`ASK`] cells of): the unmade
+    /// ones, and the stored ones whose base the cache no longer keeps (`evict.rs`), each move's
+    /// in world-coordinate order, none twice. Asked again only when the anchor, those moves, or
+    /// the chunks made change (the cache changes only as the anchor moves). What is asked for is
+    /// all the worker makes: a new ask replaces the last, so a player turning back and forth
+    /// never piles up work.
+    pub(in crate::world) fn ask_ahead(&mut self, id: &str, at: Pos) {
         let Some(level) = self.state.levels.get(id) else {
             return;
         };
         let Some(a) = level.anchor else {
             return;
         };
-        if !self.worker.moved((id, a, p, level.chunks.len())) {
+        let moves = moves_near(a, at);
+        if !self.worker.moved((id, a, &moves, level.chunks.len())) {
             return;
         }
         let mut wanted = self.unmade_squares(id, false);
-        if p != a {
-            let near = |c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
+        let near = |c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
+        for &to in &moves {
             let cache = &self.chunk_cache;
-            wanted.extend(self.squares_in(id, p, |c, made| {
+            let coming = self.squares_in(id, to, |c, made| {
                 !near(c)
                     && match made {
                         Residency::Unmade => true,
                         Residency::Stored => !cache.keeps_evicted((id, c)),
                         Residency::Loaded => false,
                     }
-            }));
+            });
+            for c in coming {
+                if !wanted.contains(&c) {
+                    wanted.push(c);
+                }
+            }
         }
         let (campaign, seed) = (&self.state.campaign, self.state.seed);
         let keys = (wanted.into_iter())
@@ -300,5 +312,42 @@ impl World {
             self.freeze_chunk(on, c);
         }
         template.player_start.map(|p| shifted(p, by))
+    }
+}
+
+/// How near the edge of the anchor's square, in cells, the player is when the worker is asked for
+/// what the anchor's move across it would make ([`World::ask_ahead`]): the move comes when they
+/// stand more than `MARGIN` (20) cells past the edge (`world/turn/focus.rs`), so a straight walk
+/// asks ASK + MARGIN = 79 actions before it. A move makes up to 9 squares (a diagonal one),
+/// committed one an action from the move on; measured on the worker in release, a square takes
+/// about 9 ms (6 to 18), against a walking turn of about 1 ms, so that covers a diagonal move's
+/// squares at the median (#3413). The largest under half a chunk, so a player in the middle of
+/// the square asks for no move.
+const ASK: i32 = 59;
+
+/// The moves of anchor `a` the player at cell `p` may be heading for: across each edge of its
+/// square they are within [`ASK`] cells of (or past), the nearer first, then the corner between
+/// two (a diagonal move, whose ring holds a square neither of the others does).
+fn moves_near(a: Chunk, p: Pos) -> Vec<Chunk> {
+    let o = a.origin();
+    // The side the player is near on an axis (-1, 0, or 1), and how far inside that edge.
+    let side = |v: i32, lo: i32| {
+        let (low, high) = (v - lo, lo + CHUNK - 1 - v);
+        if high < ASK && high <= low {
+            (1, high)
+        } else if low < ASK {
+            (-1, low)
+        } else {
+            (0, 0)
+        }
+    };
+    let ((sx, dx), (sy, dy)) = (side(p.x, o.x), side(p.y, o.y));
+    let (across_x, across_y) = (Chunk::new(a.x + sx, a.y), Chunk::new(a.x, a.y + sy));
+    match (sx, sy) {
+        (0, 0) => Vec::new(),
+        (_, 0) => vec![across_x],
+        (0, _) => vec![across_y],
+        _ if dx <= dy => vec![across_x, across_y, Chunk::new(a.x + sx, a.y + sy)],
+        _ => vec![across_y, across_x, Chunk::new(a.x + sx, a.y + sy)],
     }
 }

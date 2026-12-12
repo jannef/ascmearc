@@ -28,9 +28,9 @@ use std::{
 /// A square's terrain: the campaign, the run's seed, and the square's level id.
 pub(in crate::world) type Key = (String, u64, String);
 
-/// Where the worker was last asked from: the level, its anchor, the player's chunk, and the
-/// count of its chunks made.
-type From = (String, Chunk, Chunk, usize);
+/// Where the worker was last asked from: the level, its anchor, the moves of the anchor it was
+/// asked ahead for (`surface.rs`), and the count of its chunks made.
+type From = (String, Chunk, Vec<Chunk>, usize);
 
 /// The worker (module docs).
 #[derive(Default)]
@@ -108,12 +108,12 @@ impl Worker {
     /// same place, what it would be asked for is what it was (`surface.rs`).
     pub(in crate::world) fn moved(
         &mut self,
-        (id, a, p, made): (&str, Chunk, Chunk, usize),
+        (id, a, moves, made): (&str, Chunk, &[Chunk], usize),
     ) -> bool {
-        let same =
-            (self.from.as_ref()).is_some_and(|f| f.0 == id && (f.1, f.2, f.3) == (a, p, made));
+        let same = (self.from.as_ref())
+            .is_some_and(|f| f.0 == id && (f.1, f.3) == (a, made) && f.2 == moves);
         if !same {
-            self.from = Some((id.to_owned(), a, p, made));
+            self.from = Some((id.to_owned(), a, moves.to_vec(), made));
         }
         !same
     }
@@ -267,5 +267,11 @@ impl crate::world::World {
     #[cfg(test)]
     pub(crate) fn worker_took(&self) -> usize {
         self.worker.took()
+    }
+
+    /// What the worker is asked for now, first first (tests).
+    #[cfg(test)]
+    pub(in crate::world) fn worker_asked(&self) -> Vec<Key> {
+        self.worker.asked.clone()
     }
 }
