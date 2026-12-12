@@ -459,7 +459,9 @@ made apart, below; the fixture's grass has none) and kept by `LightCache::terrai
 a cell takes its sources only from the loaded chunks of the 5 × 5 around the level's anchor
 (`RING`: focus and its ring), or, on a level with no anchor yet, around that cell's chunk (any
 5 × 5 around a cell holds every source that can light it): statics from those chunks' records alone; fires, fire zones, flashes, and actors' lights
-elsewhere are passed over, and actors come from the loaded chunks only (`Actors::loaded`, S4b). A
+elsewhere are passed over, and actors come from the loaded chunks only (`Actors::loaded`, S4b). On a dense level a cell's
+sources are first cut to those within the widest light's radius (`LevelLights::sources_near`),
+so a far actor's gear is never looked at. A
 chunk loaded or unloaded since the last gathering drops the masks over it (`LevelLights::track`). A
 dense level is one place: its statics stay in the light cache, gathered from every cell once, and
 its sources and masks are as before chunks; the dense or chunked choice is made once per call, and
