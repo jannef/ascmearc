@@ -94,8 +94,7 @@ fn beside(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -577,7 +576,7 @@ fn master_of_none_raises_every_trained_skills_benefits() {
 }
 
 /// The skills the player is trained in, by id, with their values.
-fn skill_values(w: &World) -> Vec<(String, u16)> {
+fn skill_values(w: &World) -> Vec<(String, u8)> {
     (w.state.player().skills.iter())
         .map(|(id, t)| (w.content().skill(id).id.clone(), t.value))
         .collect()

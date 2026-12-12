@@ -169,7 +169,11 @@ fn content_with(map: &str, light: u8) -> Arc<Content> {
         ("data/creatures.toml", CREATURES),
         ("data/objects.toml", OBJECTS),
         ("data/slots.toml", SLOTS),
-        ("data/weapon_skills.toml", WEAPON_SKILLS),
+        // Marks worth whole, so a blow's marks are its earned marks (#3358).
+        (
+            "data/weapon_skills.toml",
+            &crate::test_support::whole_worth_text(WEAPON_SKILLS),
+        ),
         ("data/stances.toml", STANCES),
         (
             "data/materials.toml",
@@ -208,9 +212,12 @@ fn arm(w: &mut World, object: &str) {
     let object = content.object_id(object).expect("an object");
     me.inventory.push(crate::object::Stack::new(object, 1));
     let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, &me.equipment, object).expect("a free slot");
-    me.equipment
-        .put(&equipment::slots_taken(&content, object, slot), item);
+    let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
+    me.inventory.put_on(
+        &equipment::slots_taken(&content, object, slot),
+        item,
+        &content,
+    );
 }
 
 /// Switches actor `id`'s free blows as `set` does.

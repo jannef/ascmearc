@@ -18,8 +18,8 @@ fn sword_of(material: &str) -> World {
     let stack = Stack::one(content.object_id("long_sword").expect("sword"))
         .with_parts(vec![ItemPart::material(&content, None, m)]);
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     me.inventory.push(stack);
     w
 }
@@ -164,7 +164,11 @@ fn make_magic(w: &mut World, unique: Option<&str>, affixes: &[&str]) {
         unique: unique.map(Into::into),
     };
     let sword = w.content().object_id("long_sword").expect("sword");
-    w.player_mut().inventory[0] = Stack::with_magic(sword, 1, magic);
+    w.player_mut()
+        .inventory
+        .change(0, &crate::test_support::CONTENT, |s| {
+            *s = Stack::with_magic(sword, 1, magic)
+        });
 }
 
 /// What every harm does to the pack's first item, from undamaged, over fates.
@@ -209,7 +213,12 @@ fn uniques_proof_and_quest_objects_withstand_every_harm() {
     // The showcase's apples quest asks for apples.
     let mut apples = plain.clone();
     let apple = apples.content().object_id("apple").expect("apple");
-    apples.player_mut().inventory[0] = Stack::new(apple, 5);
+    apples
+        .player_mut()
+        .inventory
+        .change(0, &crate::test_support::CONTENT, |s| {
+            *s = Stack::new(apple, 5)
+        });
     for w in [&unique, &proof, &apples] {
         assert!(w.item_protected(&w.state.player().inventory[0]));
         assert!(harmed_by_all(w).iter().all(|h| *h == Harmed::Withstood));

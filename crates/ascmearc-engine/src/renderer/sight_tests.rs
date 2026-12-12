@@ -4,7 +4,8 @@
 //! nothing over any other cell. Drawn on the shared device, so `#[ignore]`d (`test_gpu.rs`).
 
 use super::tests::{BLACK, WHITE, at, frame, fresh, glyph, picture};
-use crate::frontend::{Atlas, Bitmap, GlowAtlas, GlowParams, GlowVertex, Light, LightGrid};
+use super::tests::{LightGrid, TestLight};
+use crate::frontend::{Atlas, Bitmap, GlowAtlas, GlowParams, GlowVertex};
 
 /// The flags of a cell in sight and of one seen in the dark by an effect (`sight.wgsl`).
 const LIT: u8 = 1;
@@ -12,7 +13,7 @@ const MARKED: u8 = 32;
 
 /// Light of 1 on the two by two cells of [`frame`]'s map, each with its flags (`cells[y][x]`),
 /// the margin about them out of sight.
-fn sight(cells: [[u8; 2]; 2]) -> Light {
+fn sight(cells: [[u8; 2]; 2]) -> TestLight {
     let flags = (0..4)
         .flat_map(|y| (0..4).map(move |x| (x, y)))
         .flat_map(|(x, y): (usize, usize)| {
@@ -21,7 +22,7 @@ fn sight(cells: [[u8; 2]; 2]) -> Light {
             [f, 128, 0, 0]
         })
         .collect();
-    Light::Grid(LightGrid {
+    TestLight::Grid(LightGrid {
         size: [4, 4],
         light: [1.0f32; 4].map(f32::to_ne_bytes).concat().repeat(16),
         flags,
@@ -41,7 +42,7 @@ fn bloom_stops_at_the_edge_of_the_cells_in_sight() {
         let mut f = frame();
         f.post.bloom = true;
         f.glyphs.instances = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
-        f.light = Some(sight([[LIT, LIT], [LIT, right]]));
+        sight([[LIT, LIT], [LIT, right]]).put(&mut f);
         picture(&gpu, &[f])
     };
     assert!(
@@ -71,7 +72,7 @@ fn a_glyph_out_of_sight_does_not_glow() {
         f.post.bloom = true;
         f.map.params.glow_gain = 3.0;
         f.map.cells.as_mut().unwrap().anims[2] = 255;
-        f.light = Some(sight([[own, LIT], [LIT, LIT]]));
+        sight([[own, LIT], [LIT, LIT]]).put(&mut f);
         picture(&gpu, &[f])
     };
     assert!(at(&glowing(LIT), 0, 2)[0] > 0);
@@ -91,7 +92,7 @@ fn heat_haze_moves_no_glyph_out_of_sight() {
         f.map.params.haze_px = 1.0;
         f.map.params.time = 0.3;
         f.map.cells.as_mut().unwrap().anims[3] = haze;
-        f.light = Some(sight([[own, LIT], [LIT, LIT]]));
+        sight([[own, LIT], [LIT, LIT]]).put(&mut f);
         picture(&gpu, &[f])
     };
     assert_ne!(hazed(LIT, 255), hazed(LIT, 0));
@@ -121,7 +122,7 @@ fn the_glow_stops_at_the_edge_of_the_cells_in_sight() {
         f.map.params.cell_size = [8.0; 2];
         f.map.params.clip_max = [16.0; 2];
         f.map.cells.as_mut().unwrap().glyphs = vec![0; 16];
-        f.light = Some(sight([[LIT, LIT], [LIT, corner]]));
+        sight([[LIT, LIT], [LIT, corner]]).put(&mut f);
         f.glow.params = GlowParams {
             clip_max: [16.0; 2],
             cell_size: [8.0; 2],

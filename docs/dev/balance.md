@@ -80,6 +80,15 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   gem (item levels 1 and 8); rings and weapons found set with a gem (item level 5); a skeleton
   warrior's rolled arms of bronze, its tribe's material. The rules are core's `world/items`
   tests (#2931 moved these here from them).
+- **Growth** (`growth.rs`, #3358): a human warrior, thief, and wizard grown from level 1 to 45 on
+  a model of play, no run played: `32 × L^1.33` blows a level against foes of level L, 3 in 5
+  hits; the fighter's long blades and Sword and board take every blow, the thief's Stealth a
+  sneak a blow and daggers every other, the wizard's Spellcraft a cast every fifth and Sniper a
+  ray every tenth; marks by the rules (a regular skill's chance, a weapon's earned marks at its
+  `worth`), and at each level-up one roll on the second skill and the rest on the first (core's
+  `skill_roll` and `Trained::grow`). Measured: each skill's value at levels 5, 10, 25, and 45, and
+  the first skill's mean ladder step over levels 1–10, 11–25, and 26–45. Main before #3358 (the
+  automatic roll) is in that PR's table.
 - **Skills** (`skills.rs`): the Thornwood's ranger (the `forest` scenario) forages once where
   they start: how often it finds food (a forage cut short does not count).
 - **School skills** (`school.rs`): the spell difficulty design §9's character A, a level-1

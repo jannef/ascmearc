@@ -846,7 +846,7 @@ fn a_dead_keepers_goods_are_free_to_take() {
 
 /// The shop with the player trained in Negotiation alone, under training stream `training`,
 /// buying the dagger and paying for it: the Negotiation marks it leaves.
-fn negotiation_marks_of_a_deal(training: crate::rng::Rng) -> Option<u32> {
+fn negotiation_marks_of_a_deal(training: crate::rng::Rng) -> Option<u8> {
     let mut w = in_shop();
     let negotiation = w.content().skill_id("negotiation").expect("negotiation");
     let me = w.player_mut();
@@ -958,7 +958,8 @@ fn a_presence_ring_worn_prices_as_the_score_it_gives() {
     let me = w.player_mut();
     me.inventory.push(Stack::with_magic(ring, 1, magic));
     let slot = content.slot_id("left_ring").expect("left ring");
-    me.equipment.put(&[slot], me.inventory.len() - 1);
+    me.inventory
+        .put_on(&[slot], me.inventory.len() - 1, &content);
     assert_eq!(price(&w, &dagger), charming);
 }
 
@@ -1041,7 +1042,7 @@ fn a_generated_shop_is_kept_by_an_armed_keeper_at_its_post() {
     let keeper = &w.state.actors[&shop.keeper];
     assert_eq!((keeper.pos, keeper.level.as_str()), (shop.post, "depths:1"));
     assert_eq!(w.content().creature(keeper.creature).id, "shopkeeper");
-    assert!(!keeper.equipment.is_empty(), "armed and armoured");
+    assert!(!keeper.equipment().is_empty(), "armed and armoured");
 }
 
 #[test]

@@ -78,7 +78,13 @@ fn set_swim(w: &mut World, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
     w.perceive(&mut Vec::new());
@@ -105,7 +111,7 @@ fn carry(w: &mut World, level: Burden) {
     let content = w.content().clone();
     while w.actor_load(w.state.player).expect("load").burden() < level {
         let stack = Stack::new(rock, 1);
-        crate::object::add_to_inventory(&mut w.player_mut().inventory, stack, &content);
+        w.player_mut().inventory.add(stack, &content);
     }
 }
 
@@ -227,7 +233,7 @@ fn the_difficulty_grows_untrained_burdened_and_by_the_weight_worn() {
     let rules = content.swim().expect("rules").clone();
     let worn = |w: &World| {
         let me = w.state.player();
-        let grams: u64 = (me.equipment.items())
+        let grams: u64 = (me.equipment().items())
             .map(|(_, at)| me.inventory[at].weight(&content))
             .sum();
         i32::try_from(grams / 2000).expect("grams")

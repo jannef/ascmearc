@@ -88,10 +88,12 @@ fn wear(w: &mut World, items: &[(Stack, &str)]) {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory = items.iter().map(|(s, _)| s.clone()).collect();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(items.iter().map(|(s, _)| s.clone()).collect(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     for (i, (_, slot)) in items.iter().enumerate() {
-        me.equipment.put(&[content.slot_id(slot).expect(slot)], i);
+        me.inventory
+            .put_on(&[content.slot_id(slot).expect(slot)], i, &content);
     }
 }
 

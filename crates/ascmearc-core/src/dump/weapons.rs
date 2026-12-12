@@ -2,16 +2,16 @@
 
 use super::*;
 
-/// How far the marks are toward the skill's automatic roll (its `auto_at`), in whole percent;
-/// `None` for a skill not held.
+/// How full the skill's marks are (of 255, the most, #3358), in whole percent; `None` for a
+/// skill not held.
 pub(super) fn progress_percent(view: &PerceptionView<'_>, id: WeaponSkillId) -> Option<u32> {
-    let table = view.content().weapon_skills();
-    let (marks, auto_at) = view.own_weapon_skills().progress(table, id)?;
-    Some(u32::try_from(u64::from(marks) * 100 / u64::from(auto_at.max(1))).unwrap_or(100))
+    let own = view.own_weapon_skills();
+    let marks = own.holds(id).then(|| own.get(id).marks)?;
+    Some(u32::from(marks) * 100 / u32::from(crate::skills::MOST_MARKS))
 }
 
 /// The player's weapon skills and fighting styles they hold, in file order, with their values
-/// and how far toward the automatic roll (`Long blades 20 (40%)`), and the styles they fight in
+/// and how full their marks are (`Long blades 20 (40%)`), and the styles they fight in
 /// now marked (`Duelist 10 (0%), in use`).
 pub(super) fn weapon_skill_rows(view: &PerceptionView<'_>) -> Vec<String> {
     ranked_rows(view, |_| true)

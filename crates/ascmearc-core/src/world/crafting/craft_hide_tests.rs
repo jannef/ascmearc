@@ -27,12 +27,12 @@ fn world() -> World {
          character = { race = \"human\", gender = \"female\", class = \"craftsperson\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_hides", None).expect("world");
+    let mut w = World::new(content.clone(), "test_hides", None).expect("world");
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     train(&mut w, 50);
     w
 }
@@ -47,7 +47,13 @@ fn train(w: &mut World, value: u16) {
     let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != id)
         .collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     w.player_mut().skills = all.into_iter().collect();
 }
 

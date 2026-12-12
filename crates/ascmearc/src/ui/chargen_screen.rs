@@ -598,7 +598,7 @@ impl SummaryScreen {
             });
         let skills = start.as_ref().map_or(Vec::new(), |s| {
             (s.skills.iter())
-                .map(|(id, t)| (label(content.skill_phrase(id)), t.value))
+                .map(|(id, t)| (label(content.skill_phrase(id)), u16::from(t.value)))
                 .collect()
         });
         let kit = kit_words(content, draft, &start);

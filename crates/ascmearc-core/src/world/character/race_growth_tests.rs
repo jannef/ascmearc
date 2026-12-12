@@ -56,7 +56,7 @@ fn one_strength_mark(spec: &str, twice: bool) -> i32 {
 }
 
 /// The marks of the first trained skill after one mark given, its count's draw rigged to `twice`.
-fn one_skill_mark(spec: &str, twice: bool) -> u32 {
+fn one_skill_mark(spec: &str, twice: bool) -> u8 {
     let mut w = world_of(BUILTIN.clone(), spec, 11);
     let (id, before) = (w.state.player().skills.iter())
         .map(|(id, t)| (id, t.marks))
@@ -116,7 +116,7 @@ fn every_kind_of_stat_mark_goes_through_the_race_count() {
 }
 
 /// The marks a trained skill holds after 60 marks given at once (below the automatic roll).
-fn skill_marks(spec: &str) -> u32 {
+fn skill_marks(spec: &str) -> u8 {
     let mut w = world_of(BUILTIN.clone(), spec, 11);
     let (id, before) = (w.state.player().skills.iter())
         .map(|(id, t)| (id, t.marks))

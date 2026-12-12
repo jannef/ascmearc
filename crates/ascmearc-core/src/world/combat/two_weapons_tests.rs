@@ -19,8 +19,10 @@ fn world() -> World {
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.weapon_skills = Default::default();
     me.rare_mut().talents = Default::default();
     me.stats = me
@@ -41,9 +43,10 @@ fn carry(w: &mut World, object: &str) -> usize {
 fn wield(w: &mut World, item: usize) {
     let me = w.player_mut();
     let object = me.inventory[item].object;
-    let slot = equipment::free_slot(&CONTENT, &me.equipment, object).expect("a free hand");
+    let slot = equipment::free_slot(&CONTENT, me.equipment(), object).expect("a free hand");
     let slots = equipment::slots_taken(&CONTENT, object, slot);
-    me.equipment.put(&slots, item);
+    me.inventory
+        .put_on(&slots, item, &crate::test_support::CONTENT);
 }
 
 /// The player carries and takes up one `object`; its inventory position.
@@ -55,13 +58,18 @@ fn take_up(w: &mut World, object: &str) -> usize {
 
 /// The player lets go of whatever is in their hands.
 fn let_go(w: &mut World) {
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
 }
 
 /// The player's value in weapon skill or style `name` is `value`.
 fn train(w: &mut World, name: &str, value: u16) {
     let id = CONTENT.weapon_skills().id(name).expect(name);
-    let trained = Trained { value, marks: 0 };
+    let trained = Trained {
+        value: u8::try_from(value).unwrap_or(u8::MAX),
+        marks: 0,
+    };
     w.player_mut().weapon_skills.set(id, trained);
 }
 

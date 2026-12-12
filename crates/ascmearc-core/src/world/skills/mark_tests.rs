@@ -37,7 +37,7 @@ fn ranger(survival: u16, bow: bool) -> World {
         let item = me.inventory.len() - 1;
         let slot = content.slot_id("missile_weapon").expect("slot");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.equipment.put(&taken, item);
+        me.inventory.put_on(&taken, item, &content);
     }
     w
 }
@@ -47,7 +47,13 @@ fn skill_at(w: &mut World, id: &str, value: u16) {
     let skill = w.content().skill_id(id).expect("a skill");
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((skill, Trained { value, marks: 0 }));
+    all.push((
+        skill,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     *skills = all.into_iter().collect();
 }
 

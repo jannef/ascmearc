@@ -77,7 +77,7 @@ fn look(world: &mut World) {
 
 /// The first creature on the player's level.
 fn creature(world: &World) -> ActorId {
-    let level = world.state.current().record.id.clone();
+    let level = world.state.current().record.id;
     (world.state.actors.values())
         .find(|a| a.id != world.state.player && a.level == level)
         .map(|a| a.id)

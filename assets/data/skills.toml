@@ -1,7 +1,7 @@
 # Skills (#132), ADOM-like: what a character or creature has trained in. The
 # Skills screen lists them in the order they are read, by id. Adding a skill is one file in skills/.
 #
-# An actor is trained in some skills, each with a value (0 to 999; 100 is a master, and points
+# An actor is trained in some skills, each with a value (0 to 255; 100 is a master, and points
 # past it come slowly). A skill it is not trained in does not exist for it: it is never shown and
 # gives nothing (not the same as a value of 0). Races and classes train characters in skills
 # (`skills` in races.toml and classes/, as dice, rolled when the character is made; a skill
@@ -17,19 +17,17 @@
 # known for (`known_for`), +1 for any other skill the class or the race trains; it adds the result
 # to the value (divided by `gain`'s divisor at the value, rounded up) and spends `spend` percent of the marks
 # (rounded up), so the next roll on the same skill is a step or two smaller. Marks are a reservoir
-# the next roll cashes in, and a skill whose marks reach `auto_at` rolls at once by itself (#1328):
-# the same roll, in addition to the level's, whatever level-up is due. A skill without marks still
-# rolls the lowest die.
+# the next roll cashes in, 0 to 255: full marks stay full until a roll drains them, and no skill
+# rolls by itself (#3358). A skill without marks still rolls the lowest die.
 #
-# The ladder is shared with the weapon skills and styles (weapon_skills.toml, #2840): its marks
-# are percent of the skill's `auto_at` (the regular skills' 100 below, so as written here; a
-# weapon skill's curve of thousands).
+# The ladder and its scale of marks are shared with the weapon skills and styles
+# (weapon_skills.toml, #2840: their marks counted onto it at their `worth`).
 #
 # [ladder]  dice   the die of each step, lowest first (each adds at least 1)
-#           marks  the marks each step starts at, in percent of `auto_at`: 0 first, rising
+#           marks  the marks each step starts at: 0 first, rising, at most 255
 [ladder]
 dice = ["1d2", "1d3", "1d5", "2d4", "3d3", "3d4", "3d5", "4d4", "4d5"]
-marks = [0, 5, 12, 25, 50, 100, 200, 400, 800]
+marks = [0, 5, 12, 25, 50, 100, 150, 200, 255]
 
 # [rolls]   base      the skill rolls every level gives everyone, whatever the class; the race's
 #                 (races.toml `rolls`) and Intelligence's are added
@@ -41,11 +39,9 @@ marks = [0, 5, 12, 25, 50, 100, 200, 400, 800]
 #                     roll adds its result divided by the divisor, rounded up, at least 1 (whole
 #                     below the first point): [[100, 2]], half from 100 on. The weapon skills
 #                     read their own (weapon_skills.toml)
-#           auto_at   a skill rolls by itself as soon as its marks reach this many (0: never)
 [rolls]
 base = 2
 intelligence_from = 14
 intelligence_every = 4
 spend = 50
 gain = [[100, 2]]
-auto_at = 100

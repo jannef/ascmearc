@@ -32,8 +32,7 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -285,7 +284,7 @@ fn intimidate_hardens_the_check_and_each_cry_marks_it() {
     let mut w = crier(14);
     let content = w.content().clone();
     let intimidate = content.skill_id("intimidate").expect("intimidate");
-    let value = |w: &mut World, v: u16| {
+    let value = |w: &mut World, v: u8| {
         let skills = &mut w.player_mut().skills;
         let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
         all.push((intimidate, Trained { value: v, marks: 0 }));

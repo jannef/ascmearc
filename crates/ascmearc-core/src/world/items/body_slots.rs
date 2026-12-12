@@ -75,7 +75,7 @@ impl World {
         let mods = me.talent_mods(&content);
         // What falls, and whether its slot is gone: a finger, or a grown hand (`None`: barred).
         let mut shed: Vec<(usize, Option<bool>)> = Vec::new();
-        for (slot, item) in me.equipment.iter() {
+        for (slot, item) in me.equipment().iter() {
             let gone = !has_slot(&content, class.as_deref(), &mods, slot);
             if (gone || mods.slots.barred(slot).is_some()) && !shed.iter().any(|&(i, _)| i == item)
             {
@@ -100,8 +100,7 @@ impl World {
         }
         let chosen = Positions::of(shed.iter().map(|&(i, _)| i));
         let (dropped, kept) = super::carry::split(&inventory, &chosen);
-        *self.state.inventory_mut() = kept;
-        self.player_mut().equipment.after_removal(&chosen);
+        self.state.inventory_mut().keep(kept, &chosen, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();

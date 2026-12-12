@@ -41,7 +41,7 @@ fn suffers(world: &World, who: ActorId, id: &str) -> bool {
 
 /// A creature on the player's level.
 fn creature(world: &World) -> ActorId {
-    let level = world.state.current().record.id.clone();
+    let level = world.state.current().record.id;
     (world.state.actors.values())
         .find(|a| a.id != world.state.player && a.level == level)
         .map(|a| a.id)
@@ -331,7 +331,9 @@ fn a_staggering_blow_staggers_on_a_confirmed_critical_in_melee() {
 fn pack_mule_raises_the_burden_cap_on_dexterity() {
     let mut w = world();
     set_scores(&mut w, 20);
-    w.player_mut().equipment = Equipment::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Equipment::default(), &crate::test_support::CONTENT);
     let content = w.content().clone();
     let dex = |w: &World| {
         (w.state.player().defence(&content, Burden::Strained, None)).bonus(Category::Dexterity)

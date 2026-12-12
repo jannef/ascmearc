@@ -120,7 +120,13 @@ fn train(w: &mut World, skill: &str, value: u16) {
     let id = w.content().skill_id(skill).expect("skill");
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     *skills = all.into_iter().collect();
 }
 

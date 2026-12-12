@@ -528,3 +528,140 @@ from = "the owner's 30 to 50 % of level-ups (rules/stipend.toml); measured 35.8 
 [stipend_find_landed_noble]
 range = [33, 58]
 from = "measured 43.8 (2026-12-05, 200 seeds), above the plain stipend's; no design target"
+
+# The growth probes (#3358): skill values by level, and the first skill's mean ladder step (0 to
+# 8), on growth.rs's model of play; today's measured value (200 seeds) with a band for the
+# seeds' scatter and small tuning (a tenth of a value, at least 5; 0.7 of a step), the top value
+# 255 held to it.
+
+[growth_fighter_long_blades_l5]
+range = [52, 64]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_long_blades_l10]
+range = [74, 90]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_long_blades_l25]
+range = [106, 130]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_long_blades_l45]
+range = [139, 169]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_sword_and_board_l5]
+range = [59, 73]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_sword_and_board_l10]
+range = [83, 101]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_sword_and_board_l25]
+range = [123, 151]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_sword_and_board_l45]
+range = [177, 217]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_long_blades_step_l1_10]
+range = [5.5, 6.9]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_long_blades_step_l11_25]
+range = [7.3, 8]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_fighter_long_blades_step_l26_45]
+range = [7.3, 8]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_stealth_l5]
+range = [39, 49]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_stealth_l10]
+range = [80, 98]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_stealth_l25]
+range = [172, 210]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_stealth_l45]
+range = [229, 255]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_daggers_l5]
+range = [58, 70]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_daggers_l10]
+range = [78, 96]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_daggers_l25]
+range = [114, 140]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_daggers_l45]
+range = [167, 205]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_stealth_step_l1_10]
+range = [3.1, 4.5]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_stealth_step_l11_25]
+range = [7.1, 8]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_thief_stealth_step_l26_45]
+range = [7.3, 8]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_spellcraft_l5]
+range = [32, 42]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_spellcraft_l10]
+range = [62, 76]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_spellcraft_l25]
+range = [143, 175]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_spellcraft_l45]
+range = [229, 255]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_sniper_l5]
+range = [51, 63]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_sniper_l10]
+range = [76, 92]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_sniper_l25]
+range = [119, 145]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_sniper_l45]
+range = [178, 218]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_spellcraft_step_l1_10]
+range = [1.5, 2.9]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_spellcraft_step_l11_25]
+range = [4.6, 6.0]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
+
+[growth_caster_spellcraft_step_l26_45]
+range = [7.2, 8]
+from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"

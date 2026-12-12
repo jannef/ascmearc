@@ -36,7 +36,7 @@ use crate::content::{
 use crate::content::{ObjectId, data_line, place_word};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::perception::PerceptionView;
 use crate::rng::Rng;
 use crate::talent::TalentMods;
@@ -901,7 +901,7 @@ impl World {
             Goal::Deliver { object, .. } => {
                 let mut letter = Stack::one(object);
                 crate::rot::made_at([&mut letter], &content, self.state.time);
-                object::add_to_inventory(self.state.inventory_mut(), letter.clone(), &content);
+                self.state.inventory_mut().add(letter.clone(), &content);
                 Some(letter)
             }
             _ => None,
@@ -1067,7 +1067,7 @@ impl World {
 
     /// A reward's skills, taught by `who`: an untrained one trained at its `start`, rolled from
     /// the `levels` stream as background and level rolls are, a trained one given its `marks`
-    /// through [`World::mark_skill`] (which may roll it at once). Told in words, never numbers:
+    /// through [`World::mark_skill`] (they wait for a level-up roll spent on it). Told in words, never numbers:
     /// the reward's own line (at `of`'s key), else a plain one.
     fn teach_skills(
         &mut self,
@@ -1109,26 +1109,25 @@ impl World {
     /// Takes `count` of `object` out of the player's pack (stacks not worn or wielded first, the
     /// last first), keeping the letters of what is worn right. Returns what was taken.
     fn take_from_pack(&mut self, object: crate::content::ObjectId, count: u32) -> Vec<Stack> {
+        let content = self.content.clone();
         let player = self.player_mut();
         let mut order: Vec<usize> = (0..player.inventory.len())
             .filter(|&i| player.inventory[i].object == object)
             .collect();
-        order.sort_by_key(|&i| (player.equipment.holds(i), std::cmp::Reverse(i)));
+        order.sort_by_key(|&i| (player.equipment().holds(i), std::cmp::Reverse(i)));
         let (mut left, mut emptied) = (count, Positions::default());
         for i in order {
-            let stack = &mut player.inventory[i];
-            let take = stack.count.min(left);
-            stack.count -= take;
+            let take = player.inventory[i].count.min(left);
+            player.inventory.change(i, &content, |s| s.count -= take);
             left -= take;
-            if stack.count == 0 {
+            if player.inventory[i].count == 0 {
                 emptied.insert(i);
             }
             if left == 0 {
                 break;
             }
         }
-        player.inventory.retain(|s| s.count > 0);
-        player.equipment.after_removal(&emptied);
+        player.inventory.remove(&emptied, &content);
         vec![Stack::new(object, count - left)]
     }
 
@@ -1136,7 +1135,7 @@ impl World {
     fn give_player(&mut self, stacks: &[Stack]) {
         let content = self.content.clone();
         for stack in stacks {
-            object::add_to_inventory(self.state.inventory_mut(), stack.clone(), &content);
+            self.state.inventory_mut().add(stack.clone(), &content);
         }
     }
 

@@ -21,6 +21,9 @@ pub struct FreeGlyphs {
     pub params: FreeGlyphParams,
     /// The glyphs, when they may have changed (none when every producer kept its own).
     pub instances: Option<Vec<GlyphInstance>>,
+    /// The looks the glyphs name ([`GlyphLook`]), sent with them: `Some` whenever
+    /// [`FreeGlyphs::instances`] is.
+    pub looks: Option<Vec<GlyphLook>>,
     /// The glyphs of the first part: the particles of the layer `over` are drawn over these
     /// and under the rest (docs/design/particles.md, 9.1). More than there are: every glyph.
     pub split: u32,
@@ -68,6 +71,30 @@ pub const GLYPH_LIGHT: u32 = 32;
 /// gain (a glowing glyph's, past 1, for bloom).
 pub const GLYPH_GLOW: u32 = 64;
 
+/// Glyph flag: the unaware mark's breath ([`GlyphLook::far`]): the glyph's colour and its
+/// bands' go from theirs in the instance to their look's and back, by
+/// `breathe(time, BREATH_PERIOD, phase)` (`free_glyph.wgsl`).
+pub const GLYPH_BREATH: u32 = 128;
+
+/// Glyph flag: the borders between its colour bands sway up and down, by
+/// `SWAY × sin(TAU (time / SWAY_PERIOD + phase))` band heights on top of its drift
+/// (`free_glyph.wgsl`).
+pub const GLYPH_SWAY: u32 = 256;
+
+/// Glyph flag: a `shimmer`, its colour and its bands' moving toward its look's
+/// [`GlyphLook::tint`] by `shimmer_mix(time, rate, phase)` (`anim.wgsl`).
+pub const GLYPH_SHIMMER: u32 = 512;
+
+/// Glyph flag: a `cycle`, drawn as the frame of its look's [`GlyphLook::frames`] that
+/// `cycle_frame(time, rate, phase, count)` picks (`anim.wgsl`) instead of its atlas slot.
+pub const GLYPH_CYCLE: u32 = 1024;
+
+/// The flags a glyph's look serves ([`GlyphLook`]): with any of them the glyph changes with the
+/// frame's visual time on the host. The look's colours, like the instance's, are unlit: the
+/// shader applies the look first and then the light ([`GLYPH_LIT`], [`GLYPH_LIGHT`],
+/// [`GLYPH_GLOW`]).
+pub const GLYPH_LOOKS: u32 = GLYPH_BREATH | GLYPH_SWAY | GLYPH_SHIMMER | GLYPH_CYCLE;
+
 /// A glyph's curve ([`GlyphInstance::curve`]`[0]`): none, the glyph stays where its rectangle is.
 pub const CURVE_STILL: u32 = 0;
 
@@ -110,8 +137,10 @@ pub struct GlyphInstance {
     /// Linear RGBA; alpha fades the glyph. With bands, the first band's colour.
     pub color: [f32; 4],
     /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`],
-    /// [`GLYPH_SHAPED`], [`GLYPH_LIT`], [`GLYPH_LIGHT`], [`GLYPH_GLOW`]), the number of colour bands
-    /// (fewer than 2: one colour), and the bands' drift in band heights (an `f32`'s bits).
+    /// [`GLYPH_SHAPED`], [`GLYPH_LIT`], [`GLYPH_LIGHT`], [`GLYPH_GLOW`], and those of
+    /// [`GLYPH_LOOKS`]), the number of colour bands (fewer than 2: one colour) in the low 8 bits
+    /// with, above them, the row of [`FreeGlyphs::looks`] its look is (read only with a flag of
+    /// [`GLYPH_LOOKS`]), and the bands' drift in band heights (an `f32`'s bits).
     pub glyph: [u32; 4],
     /// The second, third, and fourth bands' colours (linear RGB).
     pub bands: [[f32; 3]; 3],
@@ -131,6 +160,28 @@ pub struct GlyphInstance {
     pub light: [f32; 4],
     /// With [`GLYPH_LIT`], the readability floor; with [`GLYPH_GLOW`], the gain.
     pub shade: [f32; 2],
+}
+
+/// What the host changes of a glyph with the frame's visual time besides its curve: a row the
+/// glyph names ([`GlyphInstance::glyph`]`[2]`) when it has a flag of [`GLYPH_LOOKS`], so a
+/// glyph that only animates is the same instance and the same row frame after frame. Each
+/// field is read only under its flag.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct GlyphLook {
+    /// [`GLYPH_BREATH`]: the glyph's colour and its second, third, and fourth bands' at the
+    /// breath's far end (linear RGB); the instance's are those at its near end.
+    pub far: [[f32; 3]; 4],
+    /// [`GLYPH_SHIMMER`]: the colour it shimmers toward (linear RGB).
+    pub tint: [f32; 3],
+    /// [`GLYPH_CYCLE`]: its frames' atlas slots, two to a word, the first in the low half.
+    pub frames: [u32; 4],
+    /// Its phase in cycles, for all of them.
+    pub phase: f32,
+    /// A [`GLYPH_SHIMMER`]'s speed (times a second), a [`GLYPH_CYCLE`]'s frames a second.
+    pub rate: f32,
+    /// A [`GLYPH_CYCLE`]'s number of frames, 1 to 8.
+    pub count: u32,
 }
 
 /// The free-glyph shader's parameters (its uniform).

@@ -1,5 +1,5 @@
 name = "Walk"
-description = "The Wildlands as one seamless world: start on the road beside the Hall and walk from square to square with no edge to leave by; the squares around you are made as you go (lakes and rivers deep water, mountains solid rock to dig into; the locations' squares are not yet)."
+description = "The Wildlands as one seamless world: start on the road beside the Hall and walk from square to square with no edge to leave by; the squares around you are made as you go (lakes and rivers deep water, mountains solid rock to dig into; a location's square holds its way in, in its middle)."
 start_level = "world:0"
 seed = 1
 character = { race = "human", gender = "male", class = "warrior", name = "Edwin" }

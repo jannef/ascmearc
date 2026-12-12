@@ -80,8 +80,10 @@ fn world(kobold: bool, seed: u64) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in ["jewelcraft", "woodcraft"] {
         train(&mut w, id, 100);
@@ -99,11 +101,17 @@ fn train(w: &mut World, id: &str, value: u16) {
     let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != id)
         .collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     w.player_mut().skills = all.into_iter().collect();
 }
 
-fn marks(w: &World, id: &str) -> Option<u32> {
+fn marks(w: &World, id: &str) -> Option<u8> {
     let id = skill(w, id);
     w.state.player().skills.get(id).map(|t| t.marks)
 }

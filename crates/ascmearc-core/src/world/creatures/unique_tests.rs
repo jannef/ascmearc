@@ -69,7 +69,7 @@ fn wear_stack(w: &mut World, id: ActorId, slot: &str, stack: Stack) -> usize {
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor.equipment.put(&taken, item);
+    actor.inventory.put_on(&taken, item, &content);
     item
 }
 
@@ -590,7 +590,8 @@ fn the_poison_is_the_powers_not_the_knifes() {
     let content = w.content().clone();
     let knife = content.object_id("stiletto").expect("a stiletto");
     let mut bare = w.state.actors[&player].clone();
-    bare.inventory[item] = Stack::new(knife, 1);
+    bare.inventory
+        .change(item, &content, |s| *s = Stack::new(knife, 1));
     assert!(!bare.melee(&content).riders.contains(&its_poison(&w)));
 }
 
@@ -726,14 +727,15 @@ fn the_bedes_give_darkvision_while_worn_and_not_after() {
         .actors
         .get_mut(&player)
         .expect("player")
-        .equipment
-        .take_off(item);
+        .inventory
+        .take_off(item, &crate::test_support::CONTENT);
     assert_eq!(w.eyes().darkvision, 0, "and not after");
     assert!(!seen(&mut w));
     // The dev profile shows itself as it is.
     let neck = w.content().slot_id("neck").expect("neck");
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.equipment.put(&[neck], item);
+    me.inventory
+        .put_on(&[neck], item, &crate::test_support::CONTENT);
     assert_eq!(w.eyes().darkvision, 5, "on again");
     run(&mut w, "vision:normal");
     assert_eq!(w.eyes().darkvision, 0, "the dev override wins");
@@ -833,7 +835,7 @@ fn the_radiant_lights_the_dark_while_wielded_and_not_after() {
     };
     assert!(!seen(&mut w), "dark without it");
     let item = wear(&mut w, player, "main_hand", "radiant");
-    assert_eq!(w.state.actors[&player].mods(&content).light, Some(preset));
+    assert_eq!(w.state.actors[&player].mods().light, Some(preset));
     assert!(seen(&mut w), "its light shows the rat");
     assert!(lit_here(&w), "a light on its bearer, unidentified too");
     // Carried and not wielded, it gives none.
@@ -841,9 +843,9 @@ fn the_radiant_lights_the_dark_while_wielded_and_not_after() {
         .actors
         .get_mut(&player)
         .expect("player")
-        .equipment
-        .take_off(item);
-    assert_eq!(w.state.actors[&player].mods(&content).light, None);
+        .inventory
+        .take_off(item, &content);
+    assert_eq!(w.state.actors[&player].mods().light, None);
     assert!(!seen(&mut w), "dark again");
     // A creature wielding it lights itself up.
     wear(&mut w, foe, "main_hand", "radiant");

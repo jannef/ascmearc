@@ -54,6 +54,71 @@ branch on GitHub so the code can be found again.
   change in play and a new tuning number. The design turned to hearing instead: option F,
   creatures ignore the calm sounds of those not hostile to them, was built (#3272).
 
+### The worn sum kept lazily, keyed by a copy of the equipment (#3369, PR #3376), 2026-12-12
+
+- **Tried:** `Actor::mods` built a whole `Mods` (`Mods::worn`) on every read. PR #3376 kept the
+  sum in a `OnceLock<Box<_>>` on an `Inventory` that read and wrote as its `Vec<Stack>` through
+  `Deref`/`DerefMut`: every `DerefMut` dropped the sum, and a read checked a clone of the
+  equipment and the content's address against what the sum was built for, building afresh on a
+  miss. A first form, a `Mutex<Option<Arc<Mods>>>` keyed by a global write counter, was dropped in
+  the same PR: its hit path's lock and reference counts cost about what the build did (arena avg
+  turn +2.6 %, walk +3.3 %, measured).
+- **Measured (on Linux, under the measurement lock, main and branch alternated, 3 runs each,
+  `bench-turns`):** rests arena **−8.4 %**, walk **−7.4 %**, delf −2 %; the average turn arena
+  +0.5 % (noise), delf **−1.5 %**, walk **+1.2 %** (worse, in every run). Callgrind: `Mods::worn`'s
+  share of `World::apply` from 3.55 / 3.01 / 1.74 % (arena / delf / walk) to 1.02 / 0.74 / 0.34 %.
+- **Rejected (by the owner) because** of its caching rules: a sum kept by a key (a copy of the
+  equipment, the content's address) and dropped by every mutable borrow of the list, rather than
+  one inventory whose few changing paths keep the sum right. Built instead (#3369): `Inventory`
+  (`inventory.rs`) with private stacks, equipment, and sum, changed only through its methods,
+  each summing again when what is worn changes (docs/dev/equipment.md "The inventory").
+
+### The GPU visual light, a slice at a time (#2544; built whole instead), 2026-12-12
+
+- **Context:** `docs/design/gpu-visual-light.md` moved the visual light to the GPU in eight
+  slices, each a PR measured alone. The first slices (free glyphs lit on the GPU; #2587's glyph
+  looks in the shader, PR #3279) each measured "no CPU saving": while any other piece still made
+  the light on the CPU every frame, the frame was composited and sent anyway, and each slice
+  left two light paths behind. The owner had the rest built in one PR with the CPU path deleted
+  (2026-12-12). What is logged here is that a slice of this could not be judged alone.
+- **Light bytes a frame, measured** (On Mac, release, offscreen 1920x1080, every frame drawn,
+  frames 11 to 1010; a temporary counter in the renderer's intake, not committed):
+
+  | scene | before, basic / dynamic / flicker off | after, any mode |
+  |---|---|---|
+  | hub (four torches) | 169.4 KB / 237.3 KB / 0 | 0.09 KB (the pass's parameters); 0 with flicker off |
+  | Cēaptūn at dusk | 169.4 KB / 237.6 KB / 1.0 KB | 0.09 KB |
+  | fight (a fireball in flight) | 169.4 KB / 237.6 KB / 111 KB | 0.9 KB (the table with the moving light) |
+
+  Per turn the light is 306 KB in a dungeon and 442 KB under the sky (base, flags, reach, and
+  the sky's layer), against 169 KB (237 KB dynamic) before: more a turn, nothing a frame.
+- **CPU a frame, measured** (On Mac, the same runs timed: user + system CPU of 1010 frames less
+  that of 10, over 1000; 3 rounds, main and the branch alternated; the machine was loaded by
+  other builds, load about 10, so each cell's range is wide and only the direction is read),
+  ms a frame, median [range]:
+
+  | scene, mode | main | branch |
+  |---|---|---|
+  | hub, basic | 0.959 [0.766–1.228] | 0.846 [0.756–1.143] |
+  | hub, dynamic | 0.951 [0.797–1.320] | 0.876 [0.767–1.225] |
+  | hub, flicker off | 0.629 [0.625–1.001] | 0.778 [0.646–1.044] |
+  | dusk, basic | 1.035 [0.817–1.360] | 0.814 [0.795–1.177] |
+  | dusk, dynamic | 1.135 [0.972–1.412] | 0.940 [0.829–1.218] |
+  | dusk, flicker off | 0.964 [0.678–0.989] | 1.146 [0.813–1.165] |
+  | fight, basic | 1.252 [0.785–1.289] | 1.133 [0.762–1.165] |
+  | fight, dynamic | 1.348 [0.960–1.369] | 1.180 [0.892–1.213] |
+  | fight, flicker off | 1.265 [0.771–1.315] | 1.148 [0.757–1.221] |
+
+  With flicker on the medians are 0.08 to 0.22 ms lower; the ranges overlap, so it is not shown
+  to be a saving on this machine. With flicker off the branch read higher in two of three
+  scenes, within the ranges: at dusk the clouds now make the light every frame on the GPU (two
+  small passes), where the CPU remade it ten times a second. A quiet Linux measurement (the
+  design's §1 method) was queued under the measurement lock, but the box stayed loaded (load 15
+  to 17) and it did not run: these numbers are still owed on a quiet machine.
+- **What it bought, apart from the numbers:** one light path (the CPU composite, the CPU
+  flicker and creature-shadow modules, the CPU cloud noise, and the frame-skip test are gone), creature
+  shadows for every light, and free glyphs that are sent only when they change (#2587).
+
 ### Skills' value and marks in smaller integers (type audit), 2026-12-12
 
 - **Tried (audit only, no code):** `Trained { value: u16, marks: u32 }` (`skills.rs`) as `u8`
@@ -69,6 +134,11 @@ branch on GitHub so the code can be found again.
   2), for 0.2 MB at most, and less once #3271's shared blocks stop bulk creatures training. The
   real saving in skills is the container (a `BTreeMap` for 1 to 3 entries, ~1.1 MB computed),
   which goes with #3271 part 3.
+- **Later the same day** the owner chose 255 as the top of both, a value and its marks a byte
+  each (`Trained { value: u8, marks: u8 }`, 2 B), with the automatic roll cut (#3358): for one
+  scale for every skill, not for memory. That PR folded the curves past 255 and put the weapon
+  skills' marks on the regular skills' scale by a `worth` curve, so no coarser unit or remainders
+  were needed.
 
 ### Core memory: the flyweight's small steps (#3271 survey), 2026-12-07
 

@@ -50,8 +50,10 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 fn world(marks: bool) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_mark", None).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     for id in ["metalcraft", "jewelcraft"] {
         let s: SkillId = w.content.skill_id(id).expect(id);
         let skills = &mut w.player_mut().skills;
@@ -233,7 +235,7 @@ fn the_patron_pays_half_again_for_a_marked_piece() {
     let worth = piece.value(&CONTENT);
     assert_eq!(worth, unmarked * 3 / 2, "the mark is worth half again");
     let content = w.content.clone();
-    crate::object::add_to_inventory(w.state.inventory_mut(), piece, &content);
+    w.state.inventory_mut().add(piece, &content);
     let coins = gold(&w);
     act(&mut w, "chat:E");
     assert!(w.state.patron.open.is_none(), "taken");

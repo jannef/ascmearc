@@ -48,7 +48,7 @@ fn the_scenario_readies_an_unlit_lantern_in_the_tool_slot() {
     let item = w.perception().ready_light().expect("a light ready");
     let player = w.state().player();
     let tool = w.content().slot_id("tool").expect("tool slot");
-    assert_eq!(player.equipment.get(tool), Some(item));
+    assert_eq!(player.equipment().get(tool), Some(item));
     let lantern = &player.inventory[item];
     assert_eq!(lantern.describe(w.content()), "a lantern");
     assert_eq!(lantern.light_mode(), LightMode::Unlit);

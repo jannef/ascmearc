@@ -34,8 +34,7 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         creature,
         pos: at,
         patrol: None,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -69,7 +68,13 @@ fn intimidate_at(w: &mut World, value: Option<u16>) {
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
     if let Some(value) = value {
-        all.push((intimidate, Trained { value, marks: 0 }));
+        all.push((
+            intimidate,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }

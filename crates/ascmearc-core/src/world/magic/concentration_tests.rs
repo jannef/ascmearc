@@ -34,7 +34,7 @@ fn max(w: &World) -> i32 {
     w.state.player().max_mana(&w.content)
 }
 
-fn marks(w: &World) -> u32 {
+fn marks(w: &World) -> u8 {
     let id = w
         .content()
         .skill_id("concentration")

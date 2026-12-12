@@ -19,7 +19,6 @@ use ascmearc_core::stats::{PerStat, Stat, Stats};
 use ascmearc_core::world::Actor;
 use ascmearc_core::{Dir, Pos};
 use serde_json::json;
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// Where the watcher stands: 8 cells east of the thief.
@@ -212,7 +211,13 @@ fn approach(content: &Arc<Content>, row: Row, kit: Kit, seed: u64) -> Option<f64
 fn train(content: &Content, me: &mut Actor, skill: &str, value: u16) {
     let skill = content.skill_id(skill).expect("a skill");
     let mut all: Vec<_> = me.skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((skill, Trained { value, marks: 0 }));
+    all.push((
+        skill,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     me.skills = all.into_iter().collect();
 }
 
@@ -367,14 +372,8 @@ fn stack(content: &Content, object: &str) -> Stack {
 fn wear(content: &Content, me: &mut Actor, slot: &str, stack: Stack) {
     let slot = content.slot_id(slot).expect("a slot");
     let slots = ascmearc_core::equipment::slots_taken(content, stack.object, slot);
-    me.inventory.push(stack);
-    let item = me.inventory.len() - 1;
-    let mut worn: BTreeMap<String, usize> =
-        serde_json::from_value(json!(me.equipment)).expect("the equipment");
-    for s in slots {
-        worn.insert(json!(s).to_string(), item);
-    }
-    me.equipment = serde_json::from_value(json!(worn)).expect("the equipment");
+    let item = me.inventory.push(stack);
+    me.inventory.put_on(&slots, item, content);
 }
 
 /// A lantern ready in the Tool slot, hooded or open, for a row with one.

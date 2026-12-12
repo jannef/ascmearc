@@ -51,12 +51,12 @@ fn world(kobold: bool) -> World {
          seconds = 600\nstation = \"anvil\"\n[recipe.parts]\nmain = \"stock\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_forge", None).expect("world");
+    let mut w = World::new(content.clone(), "test_forge", None).expect("world");
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     train(&mut w, 50);
     w
 }
@@ -71,7 +71,13 @@ fn train(w: &mut World, value: u16) {
     let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != id)
         .collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     w.player_mut().skills = all.into_iter().collect();
 }
 
@@ -437,13 +443,13 @@ fn stock_used_up_leaves_what_is_worn_on() {
     w.player_mut().inventory.push(Stack::one(dagger));
     apply(&mut w, "equip:main_hand:c");
     let main = w.content.slot_id("main_hand").expect("main hand");
-    assert_eq!(w.state.player().equipment.get(main), Some(2));
+    assert_eq!(w.state.player().equipment().get(main), Some(2));
     apply(&mut w, "craft:short_sword:a,b");
     let me = w.state.player();
     assert!(me.inventory.len() < 3, "{:?}", pack(&w));
-    let held = me.equipment.get(main).map(|i| me.inventory[i].object);
+    let held = me.equipment().get(main).map(|i| me.inventory[i].object);
     assert_eq!(held, Some(dagger), "{:?}", pack(&w));
-    assert!(me.equipment.is_valid_for(&me.inventory, &w.content));
+    assert!(me.equipment().is_valid_for(&me.inventory, &w.content));
 }
 
 /// Forging with an ornament gem adds the gem's `work` to the difficulty, as Set does (#2593);

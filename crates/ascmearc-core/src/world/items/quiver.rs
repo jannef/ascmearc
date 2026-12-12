@@ -62,8 +62,8 @@ impl World {
         let me = self.state.player();
         let object = me.inventory[item].object;
         self.content.object(object).ammo.is_some()
-            && !me.equipment.holds(item)
-            && equipment::free_slot(&self.content, &me.equipment, object).is_some()
+            && !me.equipment().holds(item)
+            && equipment::free_slot(&self.content, me.equipment(), object).is_some()
     }
 
     /// Readies the player's inventory stack `item` in its own empty slot, for no time, and says
@@ -72,12 +72,12 @@ impl World {
         let content = self.content.clone();
         let me = self.state.player();
         let stack = &me.inventory[item];
-        let Some(slot) = equipment::free_slot(&content, &me.equipment, stack.object) else {
+        let Some(slot) = equipment::free_slot(&content, me.equipment(), stack.object) else {
             return false;
         };
         let taken = equipment::slots_taken(&content, stack.object, slot);
         let what = self.lore().phrase(stack);
-        self.player_mut().equipment.put(&taken, item);
+        self.player_mut().inventory.put_on(&taken, item, &content);
         self.say(Msg::new(msg::items::READY_IN_QUIVER).role("what", what));
         self.bind_if_cursed(item, false);
         true

@@ -10,7 +10,7 @@ use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{Rolled, rig_blow, run};
 use crate::weapon_skills::Trained;
-use crate::world::magic::caster_tests::{kobold, quiet, sp, world_with};
+use crate::world::magic::caster_tests::{files, kobold, quiet, sp, world_with};
 use crate::world::*;
 
 /// A human wizard (every score 14) wearing and holding nothing, a kobold beside them; the
@@ -24,10 +24,14 @@ fn bare() -> (World, ActorId) {
 /// A human wizard (every score 14) wearing and holding nothing, no kobold to strike them as
 /// they cast.
 fn alone() -> World {
-    let mut w = world_with(Arc::new(quiet()), "wizard");
+    // Marks worth whole, so an attack's marks are its earned marks (#3358).
+    let mut files = files();
+    files.edit_table("weapon_skills", crate::test_support::whole_worth_text);
+    let content = Arc::new(crate::content::Content::load(&files).expect("content"));
+    let mut w = world_with(content.clone(), "wizard");
     let me = w.player_mut();
-    for (_, item) in me.equipment.items().collect::<Vec<_>>() {
-        me.equipment.take_off(item);
+    for (_, item) in me.equipment().items().collect::<Vec<_>>() {
+        me.inventory.take_off(item, &content);
     }
     w
 }
@@ -41,7 +45,7 @@ fn wear(w: &mut World, slot: &str, object: &str) {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.equipment.put(&taken, item);
+    me.inventory.put_on(&taken, item, &content);
 }
 
 fn skill(w: &World, id: &str) -> WeaponSkillId {
@@ -89,7 +93,7 @@ fn a_blow_that_hits_earns_the_marks_of_a_hit() {
     let strike = blow(&mut w, (kobold, player), Rolled::Hit);
     assert!(strike.is_hit());
     assert_eq!(
-        trained(&w, "heavy_armour").marks,
+        u32::from(trained(&w, "heavy_armour").marks),
         rules(&w).earned(true, level, 0)
     );
 }
@@ -103,7 +107,7 @@ fn two_heavy_pieces_earn_one_attacks_marks() {
     let level = w.level_of(kobold);
     blow(&mut w, (kobold, player), Rolled::Miss);
     assert_eq!(
-        trained(&w, "heavy_armour").marks,
+        u32::from(trained(&w, "heavy_armour").marks),
         rules(&w).earned(false, level, 0)
     );
 }
@@ -155,7 +159,7 @@ fn a_gestured_casts_marks_weigh_its_difficulty_less_spell_from() {
     let rules = rules(&w);
     let difficulty = w.content().spell(sp("blink")).difficulty;
     assert_eq!(
-        trained(&w, "light_armour").marks,
+        u32::from(trained(&w, "light_armour").marks),
         rules.earned(false, rules.spell_level(difficulty), 0)
     );
 }
@@ -182,9 +186,13 @@ fn dexterity_in(body: &str, armour: &str, value: u16) -> i32 {
     w.player_mut().stats = Stats::new(PerStat::splat(20), PerStat::splat(20));
     wear(&mut w, "body", body);
     let id = skill(&w, armour);
-    w.player_mut()
-        .weapon_skills
-        .set(id, Trained { value, marks: 0 });
+    w.player_mut().weapon_skills.set(
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    );
     let content = w.content().clone();
     let me = w.state.player();
     me.defence(&content, Burden::Unburdened, None)
@@ -217,9 +225,13 @@ fn protection_in(body: &str, armour: &str, value: u16) -> i32 {
     let (mut w, _) = bare();
     wear(&mut w, "body", body);
     let id = skill(&w, armour);
-    w.player_mut()
-        .weapon_skills
-        .set(id, Trained { value, marks: 0 });
+    w.player_mut().weapon_skills.set(
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    );
     let content = w.content().clone();
     w.state.player().protection(&content, None).against(None)
 }

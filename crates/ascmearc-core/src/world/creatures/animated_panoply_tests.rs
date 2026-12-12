@@ -85,13 +85,13 @@ fn plain(content: &Content, object: &str) -> Stack {
 fn outfit(w: &mut World, who: ActorId, kit: Vec<(Stack, &str)>) {
     let content = w.content().clone();
     let actor = w.state.actors.get_mut(&who).expect("actor");
-    actor.inventory.clear();
-    actor.equipment = Default::default();
+    actor.inventory.set_stacks(Vec::new(), &content);
+    actor.inventory.set_equipment(Default::default(), &content);
     for (i, (stack, slot)) in kit.into_iter().enumerate() {
         actor.inventory.push(stack);
         let slot = content.slot_id(slot).expect(slot);
         let slots = crate::equipment::slots_taken(&content, actor.inventory[i].object, slot);
-        actor.equipment.put(&slots, i);
+        actor.inventory.put_on(&slots, i, &content);
     }
 }
 
@@ -319,7 +319,7 @@ fn a_composite_is_shown_as_a_in_its_armours_colour() {
     let body = content.slot_id("body").expect("slot");
     for p in [2, 4, 6] {
         let actor = &w.state.actors[&at(&w, Pos::new(p, 2))];
-        let armour = &actor.inventory[actor.equipment.get(body).expect("worn")];
+        let armour = &actor.inventory[actor.equipment().get(body).expect("worn")];
         let view = w.perception();
         let seen = view.actor_at(Pos::new(p, 2)).expect("seen");
         assert_eq!(seen.glyph(content), 'A');
@@ -338,7 +338,7 @@ fn a_panoply_is_composed_from_the_actors_own_stream() {
     let pack = crate::animated::compose_slots(content, &mut rng, actor.creature);
     assert_eq!(
         (pack.items, pack.equipment),
-        (actor.inventory.clone(), actor.equipment.clone())
+        (actor.inventory.to_vec(), actor.equipment().clone())
     );
 }
 

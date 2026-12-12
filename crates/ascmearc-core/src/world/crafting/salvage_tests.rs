@@ -63,8 +63,10 @@ fn world(kobold: bool, seed: u64) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in ["metalcraft", "woodcraft", "jewelcraft"] {
         train(&mut w, id, None);
@@ -82,12 +84,18 @@ fn train(w: &mut World, id: &str, value: Option<u16>) {
     let skills = &mut w.player_mut().skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
     if let Some(value) = value {
-        all.push((s, Trained { value, marks: 0 }));
+        all.push((
+            s,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
 
-fn marks(w: &World, id: &str) -> Option<u32> {
+fn marks(w: &World, id: &str) -> Option<u8> {
     let s = skill(w, id);
     w.state.player().skills.get(s).map(|t| t.marks)
 }
@@ -122,7 +130,9 @@ fn staff(w: &World) -> Stack {
 /// What `make` makes, in the pack's first place.
 fn give(w: &mut World, make: impl FnOnce(&World) -> Stack) {
     let stack = make(w);
-    w.player_mut().inventory.insert(0, stack);
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
 }
 
 fn pack(w: &World) -> Vec<String> {
@@ -481,8 +491,9 @@ fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
     let mut w = world(false, 3);
     let (sword, staff) = (object(&w, "long_sword"), object(&w, "quarterstaff"));
     let loaf = super::work_on::rotting_loaf(&w);
-    let pack = &mut w.player_mut().inventory;
-    pack.extend([loaf, Stack::one(sword), Stack::one(staff)]);
+    (w.player_mut().inventory).edit_stacks(&crate::test_support::CONTENT, |pack| {
+        pack.extend([loaf, Stack::one(sword), Stack::one(staff)]);
+    });
     w.apply(&Action::Salvage { item: 1 });
     assert!(
         said(&w, "Your loaf of bread has rotted away."),

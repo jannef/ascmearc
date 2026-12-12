@@ -17,7 +17,13 @@ fn train_of(w: &mut World, id: ActorId, skill: &str, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&id).expect("there").skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = value {
-        all.push((skill, Trained { value, marks: 0 }));
+        all.push((
+            skill,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -127,13 +133,16 @@ fn two_weapons_feint_once_an_action() {
     let dagger = content.object_id("dagger").expect("dagger");
     let slot = |s: &str| content.slot_id(s).expect(s);
     let me = w.player_mut();
-    me.inventory = vec![
-        crate::object::Stack::one(dagger),
-        crate::object::Stack::one(dagger),
-    ];
-    me.equipment = Default::default();
-    me.equipment.put(&[slot("main_hand")], 0);
-    me.equipment.put(&[slot("off_hand")], 1);
+    me.inventory.set_stacks(
+        vec![
+            crate::object::Stack::one(dagger),
+            crate::object::Stack::one(dagger),
+        ],
+        &content,
+    );
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.put_on(&[slot("main_hand")], 0, &content);
+    me.inventory.put_on(&[slot("off_hand")], 1, &content);
     assert!(
         w.state.player().off_hand_blow(&content).is_some(),
         "two blows"
@@ -334,7 +343,7 @@ fn bluffs_curves_are_split_feint_and_talk_past() {
 
 /// A thief of Bluff 1 beside a kobold too wilful to fool, the training stream rigged so that
 /// every chance a feint's check draws there is `each`'s: the Bluff marks after one feint.
-fn bluff_marks(each: fn(u32) -> bool) -> u32 {
+fn bluff_marks(each: fn(u32) -> bool) -> u8 {
     let mut w = liar("thief", Some(1));
     plain_marks(&mut w);
     let player = w.state.player;

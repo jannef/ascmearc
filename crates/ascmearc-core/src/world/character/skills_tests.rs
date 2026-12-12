@@ -152,7 +152,13 @@ fn set(w: &mut World, id: &str, value: Option<u16>) {
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }
@@ -162,7 +168,7 @@ fn value(w: &World, id: &str) -> Option<u16> {
 }
 
 /// The training marks the player's skill `id` has gathered; `None` if untrained.
-fn marks(w: &World, id: &str) -> Option<u32> {
+fn marks(w: &World, id: &str) -> Option<u8> {
     (w.state.player().skills.get(skill(w, id))).map(|t| t.marks)
 }
 
@@ -363,7 +369,12 @@ fn balance_eases_the_burdens_slowdown() {
     let player = w.state.player;
     let mail = w.content.object_id("chain_mail").expect("chain mail");
     // Two chain mail shirts: 22 kg on St 10 To 10, Burdened (over 15 kg).
-    w.state.actors.get_mut(&player).expect("player").inventory = vec![Stack::one(mail); 2];
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .inventory
+        .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
     assert_eq!(w.load_of(player).burden(), Burden::Burdened);
     for (balance, price) in [
         (None, 7500),
@@ -379,7 +390,12 @@ fn balance_eases_the_burdens_slowdown() {
         );
     }
     // Strained (a third shirt and a fourth: 44 kg): ×1.5, and ×1.2 at balance 100.
-    w.state.actors.get_mut(&player).expect("player").inventory = vec![Stack::one(mail); 4];
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .inventory
+        .set_stacks(vec![Stack::one(mail); 4], &crate::test_support::CONTENT);
     assert_eq!(w.load_of(player).burden(), Burden::Strained);
     set(&mut w, "balance", None);
     assert_eq!(w.price_of(player, ActionKind::Wait), 9000);
@@ -391,7 +407,7 @@ fn balance_eases_the_burdens_slowdown() {
         .get_mut(&player)
         .expect("player")
         .inventory
-        .clear();
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     assert_eq!(w.price_of(player, ActionKind::Wait), 6000);
 }
 
@@ -558,7 +574,7 @@ fn turn_of_rest() -> Action {
 
 /// The snares with the rat in view, the training stream's next even draw rigged to `wins`:
 /// what Detect traps holds once the hidden trap under the rat goes off.
-fn sprung_under_the_rat(wins: bool) -> Option<u32> {
+fn sprung_under_the_rat(wins: bool) -> Option<u8> {
     let mut w = eager("snares");
     set(&mut w, "detect_traps", Some(0));
     w.apply(&turn_of_rest());
@@ -634,7 +650,7 @@ fn a_dodged_attack_trains_dodging() {
     // Defence 31 against a giant rat: the misses that would have hit an unarmoured, motionless
     // target are dodges.
     let (w, dodged) = bitten_at(500, DODGED);
-    assert_eq!(marks(&w, "dodging"), Some(dodged as u32), "a mark a dodge");
+    assert_eq!(marks(&w, "dodging"), Some(dodged as u8), "a mark a dodge");
 }
 
 #[test]
@@ -644,7 +660,12 @@ fn acting_under_a_load_trains_balance() {
     let player = w.state.player;
     let mail = w.content.object_id("chain_mail").expect("chain mail");
     let pack = vec![Stack::one(mail); 2];
-    w.state.actors.get_mut(&player).expect("player").inventory = pack.clone();
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .inventory
+        .set_stacks(pack.clone(), &crate::test_support::CONTENT);
     w.apply(&Action::Wait);
     assert_eq!(marks(&w, "balance"), Some(0), "waiting trains nothing");
     w.apply(&Action::Move(Dir::E));
@@ -655,7 +676,7 @@ fn acting_under_a_load_trains_balance() {
         .get_mut(&player)
         .expect("player")
         .inventory
-        .clear();
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "balance"), Some(1));
     // A dwarf's Burdened costs nothing, so it trains nothing either.
@@ -668,7 +689,8 @@ fn acting_under_a_load_trains_balance() {
         .actors
         .get_mut(&player)
         .expect("player")
-        .inventory = pack;
+        .inventory
+        .set_stacks(pack, &crate::test_support::CONTENT);
     assert_eq!(dwarf.load_of(player).burden(), Burden::Burdened);
     dwarf.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&dwarf, "balance"), Some(0));
@@ -687,7 +709,7 @@ fn journeys_train_survival() {
         moved += usize::from(w.player_pos() != before);
     }
     assert!(moved > 0);
-    assert_eq!(marks(&w, "survival"), Some(moved as u32));
+    assert_eq!(marks(&w, "survival"), Some(moved as u8));
 }
 
 #[test]
@@ -838,7 +860,9 @@ fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
     // The burden slows prices on its own, athletics or not.
     let mut w = world("yard");
     let mail = w.content.object_id("chain_mail").expect("chain mail");
-    w.player_mut().inventory = vec![Stack::one(mail); 2];
+    w.player_mut()
+        .inventory
+        .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
     assert_eq!(w.load_of(player).burden(), Burden::Burdened);
     for athletics in [None, Some(200)] {
         set(&mut w, "athletics", athletics);
@@ -895,10 +919,14 @@ fn burdened_acts_and_journeys_train_athletics() {
     plain_marks(&mut w);
     set(&mut w, "athletics", Some(0));
     let mail = w.content.object_id("chain_mail").expect("chain mail");
-    w.player_mut().inventory = vec![Stack::one(mail); 2];
+    w.player_mut()
+        .inventory
+        .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "athletics"), Some(1));
-    w.player_mut().inventory.clear();
+    w.player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(
         marks(&w, "athletics"),
@@ -912,7 +940,7 @@ fn burdened_acts_and_journeys_train_athletics() {
     for dir in [Dir::E, Dir::W, Dir::N, Dir::S] {
         let before = w.player_pos();
         w.apply(&Action::Move(dir));
-        moved += u32::from(w.player_pos() != before);
+        moved += u8::from(w.player_pos() != before);
     }
     assert!(moved > 0);
     assert_eq!(marks(&w, "athletics"), Some(moved));
@@ -936,7 +964,7 @@ fn a_miss_dodge_had_no_part_in_trains_no_dodging() {
 /// The showcase's player, marks counting once, Spellcraft at `value` (untrained with `None`),
 /// after spending a point of mana, Spellcraft's 25 % draw rigged to `wins`: the training
 /// stream's second draw, after Willpower's 30 % for the `cast` use.
-fn spent_mana(value: Option<u16>, wins: bool) -> Option<u32> {
+fn spent_mana(value: Option<u16>, wins: bool) -> Option<u8> {
     let mut w = world("showcase");
     plain_marks(&mut w);
     set(&mut w, "spellcraft", value);

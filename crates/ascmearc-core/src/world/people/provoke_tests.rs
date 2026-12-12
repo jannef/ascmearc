@@ -40,7 +40,7 @@ fn townsfolk(w: &World) -> FactionId {
 fn beside_a_villager() -> (World, ActorId, Dir) {
     let mut w = World::new(Arc::new(quiet()), "ceaptun", None).expect("Cēaptūn");
     let faction = townsfolk(&w);
-    let level = w.state.current().record.id.clone();
+    let level = w.state.current().record.id;
     let player = w.state.player;
     let shopkeepers: Vec<ActorId> = (w.state.current().shops.iter()).map(|s| s.keeper).collect();
     let folk: Vec<(ActorId, Pos)> = (w.state.actors.on_level(&level))
@@ -71,7 +71,10 @@ fn an_arrow_at_a_deer_makes_it_hostile() {
     alone(&mut w);
     let bow = w.content().object_id("short_bow").expect("bow");
     let arrow = w.content().object_id("arrow").expect("arrow");
-    w.player_mut().inventory = vec![Stack::one(bow), Stack::new(arrow, 5)];
+    w.player_mut().inventory.set_stacks(
+        vec![Stack::one(bow), Stack::new(arrow, 5)],
+        &crate::test_support::CONTENT,
+    );
     run(&mut w, "equip:missile_weapon:a equip:missiles:b");
     let dir = open_way(&w, 3);
     let at = w.player_pos().step(dir).step(dir).step(dir);
