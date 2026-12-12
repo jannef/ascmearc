@@ -103,22 +103,13 @@ pub enum Arg {
         /// The line's key among the language's lines.
         key: String,
         /// The args the line's slots are filled with, by role.
-        #[cfg_attr(
-            feature = "serde",
-            serde(default, skip_serializing_if = "BTreeMap::is_empty")
-        )]
+        #[cfg_attr(feature = "serde", serde(default))]
         args: BTreeMap<Role, Arg>,
-        #[cfg_attr(
-            feature = "serde",
-            serde(default, skip_serializing_if = "Option::is_none")
-        )]
+        #[cfg_attr(feature = "serde", serde(default))]
         /// The speaker's own register, if they have one: it wins over their group's.
         register: Option<String>,
         /// The speaker's group, which the language maps to a register. Serialized as `race`.
-        #[cfg_attr(
-            feature = "serde",
-            serde(default, rename = "race", skip_serializing_if = "Option::is_none")
-        )]
+        #[cfg_attr(feature = "serde", serde(default, rename = "race"))]
         group: Option<String>,
     },
     /// A value the host writes at render time, by its id: a command whose key the host fills in
@@ -132,10 +123,7 @@ pub enum Arg {
         /// The nested message's template id.
         id: MessageId,
         /// Its args, by role.
-        #[cfg_attr(
-            feature = "serde",
-            serde(default, skip_serializing_if = "BTreeMap::is_empty")
-        )]
+        #[cfg_attr(feature = "serde", serde(default))]
         args: BTreeMap<Role, Arg>,
     },
 }

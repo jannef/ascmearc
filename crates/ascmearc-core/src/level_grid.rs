@@ -68,8 +68,9 @@ impl<T> Chunks<T> {
     }
 }
 
-/// A level's grid as written, before its size is checked: a dense one as a [`Grid`] is (its
-/// `cells`), a chunked one with its `chunks`.
+/// A level's grid as written, before its size is checked: a dense one with its `cells`, a
+/// chunked one with its `chunks`, the other `None` (both always written: a save's format reads
+/// its fields by their order, `docs/dev/saves.md`).
 #[derive(Deserialize)]
 struct RawLevelGrid<T> {
     width: i32,
@@ -80,21 +81,22 @@ struct RawLevelGrid<T> {
 
 impl<T: Serialize> Serialize for LevelGrid<T> {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        /// [`RawLevelGrid`] as written, borrowing the cells.
         #[derive(Serialize)]
-        struct Chunked<'a, T> {
+        struct Written<'a, T> {
             width: i32,
             height: i32,
-            chunks: Vec<(Chunk, &'a Vec<T>)>,
+            cells: Option<&'a [T]>,
+            chunks: Option<Vec<(Chunk, &'a Vec<T>)>>,
         }
-        match &self.chunks {
-            None => self.dense.serialize(s),
-            Some(chunks) => Chunked {
-                width: self.width,
-                height: self.height,
-                chunks: chunks.iter().collect(),
-            }
-            .serialize(s),
+        let chunks = self.chunks.as_ref();
+        Written {
+            width: self.width,
+            height: self.height,
+            cells: chunks.is_none().then(|| self.dense.cells()),
+            chunks: chunks.map(|chunks| chunks.iter().collect()),
         }
+        .serialize(s)
     }
 }
 
@@ -119,8 +121,8 @@ impl<T> TryFrom<RawLevelGrid<T>> for LevelGrid<T> {
                 Ok(Grid::from_vec(width, height, cells).into())
             }
             (None, Some(chunks)) => {
-                if !chunk_sized(width, height) {
-                    return Err(format!("a {width}×{height} grid is not cut into chunks"));
+                if !readable(width, height, true) {
+                    return Err(format!("a {width}×{height} grid is not a world's chunks"));
                 }
                 let mut grid = Self::chunked(width, height);
                 for (c, cells) in chunks {
@@ -140,6 +142,27 @@ impl<T> TryFrom<RawLevelGrid<T>> for LevelGrid<T> {
 /// Whether a `width × height` grid can be cut into whole chunks.
 fn chunk_sized(width: i32, height: i32) -> bool {
     width >= 0 && height >= 0 && width % CHUNK == 0 && height % CHUNK == 0
+}
+
+/// The most chunks a chunked grid read back may have (#3283): a slot of 24 bytes each, at most
+/// 24 MiB, where the Ascmearc's surface has 7,200.
+const MAX_CHUNKS: i64 = 1 << 20;
+
+/// The most cells a dense grid read back may have (#3283): a level's every cell takes at least a
+/// byte of its save, whose state is at most 64 MiB (`save.rs`, `MAX_BYTES`).
+const MAX_CELLS: i64 = 1 << 26;
+
+/// Whether a grid read back (a save) of `width × height`, chunked or dense, is no larger than a
+/// level can be, so a damaged or crafted size is refused before room is made for it (#3283).
+pub(crate) fn readable(width: i32, height: i32, chunked: bool) -> bool {
+    let (w, h) = (i64::from(width), i64::from(height));
+    match chunked {
+        true => {
+            chunk_sized(width, height)
+                && (w / i64::from(CHUNK)) * (h / i64::from(CHUNK)) <= MAX_CHUNKS
+        }
+        false => width >= 0 && height >= 0 && w * h <= MAX_CELLS,
+    }
 }
 
 impl<T> From<Grid<T>> for LevelGrid<T> {
@@ -400,6 +423,17 @@ fn unloaded<C>(cell: Option<C>) -> C {
 mod tests {
     use super::*;
 
+    /// A chunked grid larger than any world (a damaged or crafted size) is refused as it is read,
+    /// before a slot is made for each of its chunks (#3283): here 50,000 × 50,000 chunks.
+    #[test]
+    fn refuses_a_grid_beyond_any_worlds() {
+        let none = None::<Vec<u8>>;
+        let side = 50_000 * CHUNK;
+        let chunks: Option<Vec<(Chunk, Vec<u8>)>> = Some(Vec::new());
+        let bytes = postcard::to_allocvec(&(side, side, &none, &chunks)).expect("bytes");
+        assert!(postcard::from_bytes::<LevelGrid<u8>>(&bytes).is_err());
+    }
+
     /// A grid of two loaded chunks, (1, 0) of 1s and (0, 1) of 2s, of a 3 × 2-chunk grid.
     fn two_chunks() -> LevelGrid<u8> {
         let mut g = LevelGrid::chunked(3 * CHUNK, 2 * CHUNK);
@@ -408,14 +442,14 @@ mod tests {
         g
     }
 
+    /// A dense grid reads back as written, and one whose cells do not fill it does not read.
     #[test]
-    fn a_dense_level_grid_is_written_as_a_grid_is() {
+    fn a_dense_level_grid_reads_back_whole_only() {
         let grid = Grid::from_vec(2, 2, vec![1u8, 2, 3, 4]);
         let json = serde_json::to_string(&LevelGrid::from(grid.clone())).expect("writes");
-        assert_eq!(json, serde_json::to_string(&grid).expect("writes"));
         let back: LevelGrid<u8> = serde_json::from_str(&json).expect("reads");
         assert_eq!(back, grid);
-        let short = r#"{"width":2,"height":2,"cells":[1,2,3]}"#;
+        let short = r#"{"width":2,"height":2,"cells":[1,2,3],"chunks":null}"#;
         assert!(serde_json::from_str::<LevelGrid<u8>>(short).is_err());
     }
 

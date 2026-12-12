@@ -73,9 +73,13 @@ impl Gpu {
         // The formats' own sample counts where the adapter has them (2 a pixel; a browser's
         // WebGPU offers only what every adapter has: 1 and 4).
         let specific = wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES;
+        // Smaller memory blocks: less resident and GPU memory on Vulkan (#3291); the average
+        // frame is unchanged, a resize frame about 1.3 ms slower (Linux, measured). Metal
+        // ignores it.
         let descriptor = wgpu::DeviceDescriptor {
             label: Some("ascmearc"),
             required_features: adapter.features() & specific,
+            memory_hints: wgpu::MemoryHints::MemoryUsage,
             ..Default::default()
         };
         let (device, queue) = (adapter.request_device(&descriptor).await)

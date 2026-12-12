@@ -18,8 +18,7 @@ issue how it interacts with mana**, and hooks in at the one place below.
   `mental_modifier`, `regen_seconds(willpower)` (`max(60, 360 − 12 × Willpower)`, its own
   constants beside combat's), `MAX_BASE_MANA` (1000).
 - **State**: `Actor::mana`, `mana_base`, `mana_regen` (progress in hundredths of a second at the
-  normal pace, like `Actor::regen`), saved and hashed, each left out of the JSON while 0, so an
-  actor without mana saves and hashes as before mana existed. `Actor::max_mana(content)` (the
+  normal pace, like `Actor::regen`), saved and hashed. `Actor::max_mana(content)` (the
   effective stats, plus `max_mana` affixes through `Mods::worn`) and `lasting_max_mana` (the
   raised stats: what a status takes off comes back), beside `max_hp` and `lasting_max_hp`. Both,
   and `is_whole`, end in `Actor::mana_scaled`, the one hook of the talent effect

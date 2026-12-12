@@ -177,9 +177,6 @@ fn the_draws_are_saved_and_dumped() {
         talents.contains(&"Consumed (craving)".into()),
         "{talents:?}"
     );
-    // Before any draw the field is left out.
-    let fresh = serde_json::to_string(&ratfolk_at_400().state).expect("saved");
-    assert!(!fresh.contains("craving_gifts"));
 }
 
 #[test]

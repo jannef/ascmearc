@@ -57,3 +57,26 @@ fn runs_longer_than_their_grid_are_refused() {
     let text = r#"{"width": 4, "height": 2, "runs": [3, 6]}"#;
     assert!(serde_json::from_str::<Seen>(text).is_err());
 }
+
+/// Cells seen of a grid larger than any level (a damaged or crafted size) are refused as they
+/// are read, before room is made for its bits or its chunks' slots (#3283).
+#[test]
+fn refuses_a_grid_beyond_any_levels() {
+    let side = 50_000 * CHUNK;
+    let chunked = RawSeen {
+        width: side,
+        height: side,
+        runs: None,
+        chunks: Some(Vec::new()),
+    };
+    let bytes = postcard::to_allocvec(&chunked).expect("bytes");
+    assert!(postcard::from_bytes::<Seen>(&bytes).is_err());
+    let dense = RawSeen {
+        width: 1 << 20,
+        height: 1 << 20,
+        runs: Some(vec![1 << 31, 1 << 31]),
+        chunks: None,
+    };
+    let bytes = postcard::to_allocvec(&dense).expect("bytes");
+    assert!(postcard::from_bytes::<Seen>(&bytes).is_err());
+}

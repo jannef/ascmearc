@@ -51,8 +51,7 @@ pub(in crate::world) fn floor_seed(content: &Content, seed: u64, id: &str, made:
     }
 }
 
-/// What the run keeps of the endless branches, which keep nothing else (saved; left out while
-/// empty, so a run that never goes there hashes as before).
+/// What the run keeps of the endless branches, which keep nothing else (saved).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EndlessFloors {
     /// Floors of endless branches made so far in the run: the next floor's stream.
@@ -62,10 +61,6 @@ pub struct EndlessFloors {
 }
 
 impl EndlessFloors {
-    pub fn is_empty(&self) -> bool {
-        self.made == 0 && self.deepest.is_empty()
-    }
-
     /// Floor `id` has been made: the count goes on, and its depth may be the deepest yet.
     pub(super) fn made(&mut self, content: &Content, id: &str) {
         if !content.is_endless_floor(id) {

@@ -44,13 +44,6 @@ fn severity(w: &World, id: ActorId, name: &str) -> u16 {
     actor.effects.get(status).map_or(0, |e| e.severity)
 }
 
-#[test]
-fn zones_are_left_out_of_a_save_while_empty() {
-    let w = hall(1);
-    let saved = serde_json::to_string(&w.state).expect("saves");
-    assert!(!saved.contains("zones"));
-}
-
 /// The hall with a dev fouled zone of radius 1 laid on (12, 3).
 fn fouled() -> World {
     let mut w = hall(1);

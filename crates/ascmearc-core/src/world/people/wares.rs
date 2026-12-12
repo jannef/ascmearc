@@ -20,8 +20,7 @@
 //!   after, the trader says `sold`: one offer per trader. A trader met again (a known party) is
 //!   the same actor, with the same offer; another trader has one of his own.
 //!
-//! Saved: [`WorldState::wares`] (by trader) and [`WorldState::uniques_offered`], each left out
-//! while empty, so runs that never ask a trader hash as before.
+//! Saved: [`WorldState::wares`] (by trader) and [`WorldState::uniques_offered`].
 //!
 //! [`WorldState::wares`]: crate::world::WorldState
 //! [`WorldState::uniques_offered`]: crate::world::WorldState
@@ -41,7 +40,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Wares {
     /// The item; `None` once it is sold.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub item: Option<Stack>,
     /// What it costs, in the shops' currency.
     pub price: u32,

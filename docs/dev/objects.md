@@ -86,8 +86,7 @@ and descriptions, unidentified items, value by shares, generated loot and creatu
 and replays).
 
 **Instance parts** (#191; `item_parts.rs`): a stack may carry its own parts beside its magic,
-`Stack::parts` (field, `Option<Box<[ItemPart]>>`, saved and hashed, left out of the JSON when
-none, so other stacks hash as before; read with `Stack::own_parts`, built with
+`Stack::parts` (field, `Option<Box<[ItemPart]>>`, saved and hashed; read with `Stack::own_parts`, built with
 `Stack::with_parts`). An `ItemPart` is a part (`None`: the main part), a material, and a gem's
 size and cut (`GemCut`), **all by id** (like affixes: adding content keeps saves). Each takes the
 place of the base part of its name (the main part for `None` or the main part's own name),
@@ -244,7 +243,7 @@ purse holds a gem and loot sets one: the balance probes `purse_drop_gem_*` and `
 **Carried lights** (#643; `world/items/lamp.rs`): an object with a `light`
 and a `slot` but no `burns` is a carried light (`ObjectDef::carried_light`; the lantern,
 `objects/lantern.toml`, a tool). Its mode is the stack's `light` (`object::LightMode`: unlit,
-lit, hooded; saved, left out while unlit, and named after the item, "a lantern (lit)"), kept
+lit, hooded; saved, and named after the item, "a lantern (lit)"), kept
 wherever the stack goes. `Actor::ready_light` finds the one in the equipment (the Tool slot);
 `World::use_tool` (`Action::UseTool`, `use_tool`, `u`) turns it to its next mode, and
 `WorldState::carried_light` is the one place its light is read (a talent's `lantern_light`

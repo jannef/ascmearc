@@ -88,7 +88,7 @@ summon spell (`magic/summon_spell.rs`, after "... come to your call."), its back
 which takes the caster, and `levels/pit.rs::open_pit`), a study mishap's summon (`magic/learn.rs`),
 and a feature outcome's summon (`fixtures/outcome.rs::summon_hostiles`, an altar's). A
 new player summoning path calls `player_summoned` for each creature it makes. The counts live in
-`Progress::laws` (`Broken`: `eaten`, `summoned`, saved, left out while 0); the first of each says
+`Progress::laws` (`Broken`: `eaten`, `summoned`, saved); the first of each says
 the law's `first` line, but for a player who craves: the ratfolk craving (docs/dev/craving.md)
 runs from `ate_flesh` on each sapient corpse and says its own first line instead. Read by `World::laws_broken()`: the `progress` dump layer's `laws broken:
 ate N sapient, summoned N fiend`. No screen shows them yet; nothing else reads them. Tests:

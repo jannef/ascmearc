@@ -28,7 +28,7 @@ in words on the character creation's Race step (the `pace_slow` and `pace_quick`
 `world/character/experience.rs` applies them: `earn_kill` from `fight.rs::dies` when the player lands the
 killing blow, or caused the status effect that killed (`Effect::by`), adds the first-kill bonus
 the first time a creature type pays (remembered by id in `WorldState::progress`, `Progress::
-discovered`, left out of the JSON while empty); `discover_level` from `World::travel` when the
+discovered`); `discover_level` from `World::travel` when the
 arrival made the level's state, `arrival` × `Content::floor_danger(id, player_level)` (the
 danger read directly, never the depth or the item level, #2086: a player-scaled Pit's grows with
 the player, an endless branch's keeps rising; the start level, the overworld, local areas, and

@@ -1617,8 +1617,8 @@ speak it plain, and a speaker keeps pet words of their own (Ceolred's *kato*, Du
   ascmearc-core").
 - `Morphology` is `Send + Sync` (`Content`, which holds English, is shared across threads);
   `Language` has `Default` and `Language::english(plurals)`.
-- `Entry` leaves out `args` while empty and `count` while 1 when serialized, as the old
-  `Message` left out its count.
+- `Entry` writes its `count` and `args` always (a save's format reads every field, `docs/dev/saves.md`
+  "The format"); a TOML entry without them reads `count` 1 and no args.
 
 ## Decisions L3 made where the design left them open
 

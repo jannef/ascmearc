@@ -764,10 +764,7 @@ fn talk_is_saved_and_replayed() {
 
 #[test]
 fn nothing_said_leaves_the_state_as_it_was() {
-    // A creature that has not talked serializes without talk.
     let w = world("parlor");
-    let json = serde_json::to_string(&w.state().actors[&ActorId(1)]).expect("json");
-    assert!(!json.contains("talk") && !json.contains("npc"), "{json}");
     let json = serde_json::to_string(&w.state().actors[&ActorId(3)]).expect("json");
     assert!(json.contains("\"npc\":\"elder\""), "{json}");
 }

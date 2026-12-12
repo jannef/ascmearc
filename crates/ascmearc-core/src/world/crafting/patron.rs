@@ -29,8 +29,7 @@
 //! - **The patron's death** ([`World::patron_dies`], one line in `fight.rs::dies`): the open
 //!   commission is dropped; no one takes their place.
 //!
-//! Saved and hashed: [`WorldState::patron`](crate::world::WorldState), left out while no commission
-//! was ever taken, so other runs hash as before.
+//! Saved and hashed: [`WorldState::patron`](crate::world::WorldState).
 
 use crate::action::Event;
 use crate::content::{
@@ -54,15 +53,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Patron {
     /// How many commissions were ever given: the next one's stream.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub taken: u32,
     /// The one open now.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub open: Option<Commission>,
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
 }
 
 impl Patron {

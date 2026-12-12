@@ -514,6 +514,8 @@ impl Renderer {
         if let Some(instances) = glyphs.instances.take() {
             (self.glyph_instances).set(gpu, &bytes::glyph_instances(&instances));
         }
+        // The title's dabs outnumber a run's free glyphs many times over (#3335).
+        self.glyph_instances.settle(gpu);
 
         let quads = self.glow_quads.count();
         if u64::from(quads) * QUAD_INDICES > self.indices.len() {

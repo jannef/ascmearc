@@ -211,7 +211,7 @@ left out when the table gave stock; never a gem) through `World::receive`; an em
 `hand_over_one`), pays `PatronRules::paid` of its `Stack::value` in gold through `receive`, says
 `delivered`, and marks Negotiation (`Use::Deal`); else `plain` (a plain one carried) or
 `waiting`. `WorldState::patron` (`Patron { taken, open: Option<Commission { recipe, giver, offer
-}> }`, saved and hashed, left out while empty). The open commission is in the quest log
+}> }`, saved and hashed). The open commission is in the quest log
 (`PerceptionView::commission`, one line in `PerceptionView::quests`, after the active quests:
 `QuestKind::Commission`, never read from a file; no `QuestRecord`, so it counts as no quest).
 `World::patron_dies` (one line in `fight.rs::dies`) drops the open one. The `progress` dump's
@@ -239,7 +239,7 @@ from `describe::lines`, each `people.ware_listed`, ". " in English) while for sa
 `sold` line (no time); without the gold "You cannot pay." (no time); else `hand_over`, "You pay
 the pedlar N gold for X.", the item into the pack, `Wares::item` cleared, `train_deal`, the
 `reply`, `chat`'s time. Saved: `WorldState::wares` (`BTreeMap<ActorId, Wares>`) and
-`uniques_offered`, both left out while empty (old saves and replays unchanged). The `actors`
+`uniques_offered`, both saved. The `actors`
 dump layer shows `wares ITEM for N gold` / `wares sold (N gold)` and the player's `uniques
 offered`. The app: `DialogueScreen` opens the one dialog for a topic with a `ware`
 (`offer_dialog`: the speaker's name, "ITEM. N gold, take it or leave it.", "Buy it" sending the
