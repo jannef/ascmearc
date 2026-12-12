@@ -31,7 +31,7 @@ use crate::content::{ActionKind, DialogueId, MAX_ITEM_LEVEL, TradeOffer};
 use crate::lang::{Arg, Msg};
 use crate::magic::describe::{self, LineKind};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::Rng;
 use crate::world::{ActorId, Spent, World};
 use serde::{Deserialize, Serialize};

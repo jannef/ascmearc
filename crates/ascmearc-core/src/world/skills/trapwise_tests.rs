@@ -58,7 +58,7 @@ fn wear_on(w: &mut World, who: ActorId, slot: &str, stack: crate::object::Stack)
     let item = a.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, a.inventory[item].object, slot);
-    a.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
+    a.inventory.put_on(&taken, item, &content);
     item
 }
 
@@ -153,8 +153,8 @@ fn a_creature_wearing_tiptoe_springs_nothing() {
             .actors
             .get_mut(&kobold)
             .expect("kobold")
-            .equipment
-            .take_off(item);
+            .inventory
+            .take_off(item, &crate::test_support::CONTENT);
     }
     w.step_onto_trap(FAR_PIT, kobold, &mut events);
     assert!(sprung(&events));
@@ -207,7 +207,7 @@ fn hushfoot_rewards_bare_feet_only() {
     assert!(!w.state.player().treads_over_traps(&content));
     w.feel_traps();
     assert!(!known(&w, PIT), "shod feet feel nothing");
-    w.player_mut().inventory.take_off(shoes, &crate::test_support::CONTENT);
+    w.player_mut().inventory.take_off(shoes, &content);
     assert!(w.state.player().treads_over_traps(&content));
     assert_eq!(loud(&w), 0, "bare feet make no sound");
     assert_eq!(dodge(&w), plain_dodge + 3);

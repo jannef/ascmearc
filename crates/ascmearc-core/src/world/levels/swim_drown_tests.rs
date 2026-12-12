@@ -71,9 +71,9 @@ fn water(w: &World, p: Pos) -> bool {
 fn give(w: &mut World, object: &str, count: u32) {
     let id = w.content().object_id(object).expect(object);
     let content = w.content().clone();
-    w.player_mut().inventory.add(Stack::new(id, count),
-        &content,
-    );
+    w.player_mut()
+        .inventory
+        .add(Stack::new(id, count), &content);
 }
 
 fn carried(w: &World, object: &str) -> u32 {

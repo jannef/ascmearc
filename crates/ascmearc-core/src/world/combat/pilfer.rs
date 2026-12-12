@@ -18,7 +18,7 @@
 //! An animated thing carries only what it is, and a mimic what is inside it: neither is ever
 //! robbed. No deed: plunder taken in a fight is no theft (`steal.rs::got_away_with`).
 
-use crate::action::{AttackKind, Positions};
+use crate::action::AttackKind;
 use crate::combat::Blow;
 use crate::content::{ObjectId, Pilfer, Power};
 use crate::lang::{Msg, Phrase};

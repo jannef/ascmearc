@@ -123,7 +123,7 @@ impl World {
             let mut items: Vec<usize> = self
                 .state
                 .player()
-                .equipment
+                .equipment()
                 .iter()
                 .map(|(_, i)| i)
                 .collect();

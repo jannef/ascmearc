@@ -27,10 +27,10 @@ fn world(race: &str) -> World {
         ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_bench", None).expect("world");
+    let mut w = World::new(content.clone(), "test_bench", None).expect("world");
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
     let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != woodcraft)

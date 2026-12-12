@@ -43,10 +43,11 @@ fn world(worn: bool) -> World {
     let scroll = Stack::one(content.object_id("scroll_of_light").expect("a scroll"));
     let light = content.spell_id("light").expect("Light");
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![swige, scroll], &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.set_stacks(vec![swige, scroll], &content);
+    me.inventory.set_equipment(Default::default(), &content);
     if worn {
-        me.inventory.put_on(&[content.slot_id("neck").expect("the neck")], 0, &crate::test_support::CONTENT);
+        me.inventory
+            .put_on(&[content.slot_id("neck").expect("the neck")], 0, &content);
     }
     me.spells.insert(light, 1);
     me.mana = 300;
@@ -140,7 +141,9 @@ fn worn_the_strain_passes_twice_as_fast() {
     });
     run(&mut w, "wait");
     assert_eq!(w.state.progress.prayer.expect("strain").pace, Some(200));
-    w.player_mut().inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     run(&mut w, "wait");
     assert_eq!(w.state.progress.prayer.expect("strain").pace, None);
 }

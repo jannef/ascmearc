@@ -90,7 +90,10 @@ fn horned_drops_the_helm_and_refuses_another_with_no_time() {
     let mut w = world("human,male,warrior");
     let helm = carry(&mut w, "iron_helm");
     run(&mut w, &format!("equip:head:{helm}"));
-    assert_eq!(w.state.player().equipment().get(slot(&w, "head")), Some(helm));
+    assert_eq!(
+        w.state.player().equipment().get(slot(&w, "head")),
+        Some(helm)
+    );
     let carried = w.state.player().inventory.len();
     give(&mut w, "horned");
     assert!(said(
@@ -122,7 +125,10 @@ fn horned_drops_the_helm_and_refuses_another_with_no_time() {
         w.content.talents().id("horned").expect("horned")
     ));
     run(&mut w, &format!("equip:head:{helm}"));
-    assert_eq!(w.state.player().equipment().get(slot(&w, "head")), Some(helm));
+    assert_eq!(
+        w.state.player().equipment().get(slot(&w, "head")),
+        Some(helm)
+    );
 }
 
 #[test]

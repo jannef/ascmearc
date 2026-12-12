@@ -48,7 +48,9 @@ fn ring(w: &mut World) -> usize {
         curse_known: false,
         unique: None,
     };
-    w.player_mut().inventory.push(Stack::with_magic(id, 1, magic))
+    w.player_mut()
+        .inventory
+        .push(Stack::with_magic(id, 1, magic))
 }
 
 fn spell(w: &World) -> SpellId {

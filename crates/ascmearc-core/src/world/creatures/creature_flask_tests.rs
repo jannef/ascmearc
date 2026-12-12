@@ -159,8 +159,12 @@ fn carried(w: &World, id: ActorId, object: &str) -> u32 {
 fn give(w: &mut World, id: ActorId, object: &str, count: u32) {
     let object = w.content.object_id(object).expect("object");
     let me = w.state.actors.get_mut(&id).expect("there");
-    me.inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.retain(|s| s.object != object));
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| {
+            v.retain(|s| s.object != object)
+        });
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     if count > 0 {
         me.inventory.push(crate::object::Stack::new(object, count));
     }

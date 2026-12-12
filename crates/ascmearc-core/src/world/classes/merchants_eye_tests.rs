@@ -46,7 +46,9 @@ fn ring(w: &mut World) -> usize {
         curse_known: false,
         unique: None,
     };
-    w.player_mut().inventory.push(Stack::with_magic(id, 1, magic))
+    w.player_mut()
+        .inventory
+        .push(Stack::with_magic(id, 1, magic))
 }
 
 /// The player holds no talent, and Appraise at the tuning's `from` plus `above` (trained).

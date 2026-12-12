@@ -664,14 +664,17 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
     assert_eq!(w.perception().own_defence(), 14);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.inventory.set_stacks(["mail", "buckler", "staff"]
-        .iter()
-        .map(|o| crate::object::Stack::one(id(o)))
-        .collect(), &crate::test_support::CONTENT);
+    me.inventory.set_stacks(
+        ["mail", "buckler", "staff"]
+            .iter()
+            .map(|o| crate::object::Stack::one(id(o)))
+            .collect(),
+        &content,
+    );
     let slot = |s: &str| content.slot_id(s).expect(s);
-    me.inventory.put_on(&[slot("body")], 0, &crate::test_support::CONTENT);
-    me.inventory.put_on(&[slot("off_hand")], 1, &crate::test_support::CONTENT);
-    me.inventory.put_on(&[slot("main_hand")], 2, &crate::test_support::CONTENT);
+    me.inventory.put_on(&[slot("body")], 0, &content);
+    me.inventory.put_on(&[slot("off_hand")], 1, &content);
+    me.inventory.put_on(&[slot("main_hand")], 2, &content);
     let dv = me.defence(&content, Burden::Unburdened, None);
     // The mail caps Dexterity at +1; armour 5, shield 2, parry 3.
     assert_eq!(dv.bonus(Category::Dexterity), 1);
@@ -1123,8 +1126,9 @@ fn stance_parry_counts_only_when_it_beats_the_weapons() {
     let staff = content.object_id("staff").expect("staff");
     let slot = content.slot_id("main_hand").expect("slot");
     let me = w.state.actors.get_mut(&ActorId(0)).expect("player");
-    me.inventory.set_stacks(vec![crate::object::Stack::one(staff)], &crate::test_support::CONTENT);
-    me.inventory.put_on(&[slot], 0, &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(vec![crate::object::Stack::one(staff)], &content);
+    me.inventory.put_on(&[slot], 0, &content);
     let dv = w.perception().own_defence();
     take(&mut w, CombatStance::Defensive);
     // Dodge +2; the staff's parry of 3 beats the stance's 1.

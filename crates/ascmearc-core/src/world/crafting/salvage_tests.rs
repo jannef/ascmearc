@@ -63,8 +63,10 @@ fn world(kobold: bool, seed: u64) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in ["metalcraft", "woodcraft", "jewelcraft"] {
         train(&mut w, id, None);
@@ -128,7 +130,9 @@ fn staff(w: &World) -> Stack {
 /// What `make` makes, in the pack's first place.
 fn give(w: &mut World, make: impl FnOnce(&World) -> Stack) {
     let stack = make(w);
-    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
 }
 
 fn pack(w: &World) -> Vec<String> {

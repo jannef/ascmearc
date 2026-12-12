@@ -257,7 +257,11 @@ fn give(w: &mut World, object: &str) {
     me.inventory.push(crate::object::Stack::new(object, 1));
     let item = me.inventory.len() - 1;
     let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.inventory.put_on(&equipment::slots_taken(&content, object, slot), item, &crate::test_support::CONTENT);
+    me.inventory.put_on(
+        &equipment::slots_taken(&content, object, slot),
+        item,
+        &content,
+    );
 }
 
 /// The player carries `count` arrows, readied.
@@ -268,7 +272,11 @@ fn arrows(w: &mut World, count: u32) {
     me.inventory.push(crate::object::Stack::new(arrow, count));
     let item = me.inventory.len() - 1;
     let slot = equipment::free_slot(&content, me.equipment(), arrow).expect("a quiver");
-    me.inventory.put_on(&equipment::slots_taken(&content, arrow, slot), item, &crate::test_support::CONTENT);
+    me.inventory.put_on(
+        &equipment::slots_taken(&content, arrow, slot),
+        item,
+        &content,
+    );
 }
 
 /// The player's values are exactly `values`.

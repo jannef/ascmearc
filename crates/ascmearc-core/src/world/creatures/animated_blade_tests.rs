@@ -184,7 +184,7 @@ fn a_blade_is_composed_from_the_actors_own_stream() {
     let pack = crate::animated::compose_slots(content, &mut rng, actor.creature);
     assert_eq!(
         (pack.items, pack.equipment),
-        (actor.inventory.clone(), actor.equipment().clone())
+        (actor.inventory.to_vec(), actor.equipment().clone())
     );
 }
 
@@ -328,7 +328,9 @@ fn a_composite_shows_its_materials_in_bands() {
         let object = content.object_id(id).expect(id);
         actor.inventory.push(Stack::one(object));
         let slot = content.slot_id(slot).expect(slot);
-        actor.inventory.put_on(&[slot], actor.inventory.len() - 1, &crate::test_support::CONTENT);
+        actor
+            .inventory
+            .put_on(&[slot], actor.inventory.len() - 1, &content);
     }
     w.perceive(&mut Vec::new());
     let fg = |id: &str| content.object(content.object_id(id).expect(id)).fg;

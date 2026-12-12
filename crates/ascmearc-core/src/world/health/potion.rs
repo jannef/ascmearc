@@ -34,7 +34,7 @@
 //! [`Draught`]: crate::content::Draught
 
 use super::object_phrase;
-use crate::action::{Event, Meal, Positions};
+use crate::action::{Event, Meal};
 use crate::content::{
     ActionKind, Cleansing, Content, Draught, Effect, LevelKind, StatUse, StatusId,
 };

@@ -59,7 +59,7 @@ impl World {
         if stack.charges_left(&content) == Some(0) {
             self.say(msg::magic::NOTHING_HAPPENS);
             // Now the player knows it is empty.
-            self.player_mut().inventory[item].identify_charges(&content);
+            (self.player_mut().inventory).change(item, &content, |s| s.identify_charges(&content));
             return Spent::Nothing;
         }
         let casts = i64::from(content.spell(wand.spell).casts);

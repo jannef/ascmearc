@@ -25,7 +25,6 @@
 //! the same witness, read as the character is at the end, with the end's deeds
 //! ([`background::Deeds`]); it gives nothing, and its ids are saved on the ending.
 
-use crate::action::Positions;
 use crate::alignment::Score;
 use crate::background::{self, Deeds, Rolled, Told, Witness};
 use crate::character::Character;
@@ -159,9 +158,7 @@ impl World {
         };
         let player = self.player_mut();
         if by > 0 {
-            player.inventory.add(Stack::new(gold, by as u32),
-                content,
-            );
+            player.inventory.add(Stack::new(gold, by as u32), content);
             return;
         }
         let left = by.unsigned_abs();
@@ -176,13 +173,16 @@ impl World {
             self.state.known_scrolls.insert(stack.object);
         }
         let player = self.player_mut();
-        let (items, equipment) = (player.inventory).replace(Vec::new(), Default::default(), content);
+        let (items, equipment) =
+            (player.inventory).replace(Vec::new(), Default::default(), content);
         let mut pack = Pack { items, equipment };
         let at = pack.put(stack, content);
         if keep != Keep::Carry {
             pack.equip(at, content);
         }
-        player.inventory.replace(pack.items, pack.equipment, content);
+        player
+            .inventory
+            .replace(pack.items, pack.equipment, content);
     }
 }
 

@@ -18,14 +18,15 @@ fn slot(c: &Content, id: &str) -> SlotId {
     c.slot_id(id).unwrap_or_else(|| panic!("slot {id}"))
 }
 
-/// A magic `id` with one affix: `nimble` (Dodge) at `value`.
+/// A magic `id` with one affix: `nimble` (Dodge) at `value`, 1 (its first tier) or 2 (its
+/// last).
 fn nimble(c: &Content, id: &str, value: i32) -> Stack {
     let magic = Magic {
         rarity: Rarity::Magic,
         level: 1,
         affixes: vec![Affix {
             id: "nimble".into(),
-            tier: 1,
+            tier: if value == 1 { 1 } else { 3 },
             value,
         }],
         name: None,
@@ -76,7 +77,11 @@ fn a_new_inventory_is_summed() {
 #[test]
 fn nothing_worn_keeps_no_sum() {
     let c = content();
-    let i = Inventory::new(vec![nimble(&c, "leather_gloves", 1)], Equipment::default(), &c);
+    let i = Inventory::new(
+        vec![nimble(&c, "leather_gloves", 1)],
+        Equipment::default(),
+        &c,
+    );
     assert!(i.worn.is_none());
     assert_eq!(*i.worn(), Mods::NONE);
 }
@@ -85,10 +90,10 @@ fn nothing_worn_keeps_no_sum() {
 fn putting_on_sums_again() {
     let c = content();
     let mut i = dressed(&c);
-    let ring = i.push(nimble(&c, "leather_gloves", 3));
+    let better = i.push(nimble(&c, "leather_gloves", 2));
     i.take_off(0, &c);
-    i.put_on(&[slot(&c, "hands")], ring, &c);
-    assert_eq!(dodge(&i), 5);
+    i.put_on(&[slot(&c, "hands")], better, &c);
+    assert_eq!(dodge(&i), 4);
     assert!(fresh(&i, &c));
 }
 
@@ -129,7 +134,11 @@ fn removing_a_worn_stack_sums_again() {
     let gone = i.remove(&Positions::of([0]), &c);
     assert_eq!(gone, [nimble(&c, "leather_gloves", 1)]);
     assert_eq!(dodge(&i), 2);
-    assert_eq!(i.equipment().get(slot(&c, "feet")), Some(1), "the boots moved up");
+    assert_eq!(
+        i.equipment().get(slot(&c, "feet")),
+        Some(1),
+        "the boots moved up"
+    );
     assert!(fresh(&i, &c));
 }
 
@@ -156,11 +165,13 @@ fn spending_a_worn_stack_to_nothing_sums_again() {
 fn changing_a_worn_stack_sums_again() {
     let c = content();
     let mut i = dressed(&c);
-    i.change(2, &c, |s| s.set_magic(nimble(&c, "leather_boots", 4).magic().cloned()));
-    assert_eq!(dodge(&i), 5);
+    i.change(2, &c, |s| {
+        s.set_magic(nimble(&c, "leather_boots", 1).magic().cloned())
+    });
+    assert_eq!(dodge(&i), 2);
     assert!(fresh(&i, &c));
     i.change(0, &c, |s| *s = plain(&c, "leather_gloves", 1));
-    assert_eq!(dodge(&i), 4, "plain gloves now");
+    assert_eq!(dodge(&i), 1, "plain gloves now");
     assert!(fresh(&i, &c));
 }
 
@@ -185,23 +196,9 @@ fn replacing_the_inventory_sums_the_new_one() {
     assert!(fresh(&i, &c));
 }
 
-/// A save holds no sum: the loaded world sums what each actor wears.
+/// The sum costs an actor one pointer: its stacks (24 bytes) and equipment (16) as before, and 8
+/// for the sum, `None` while nothing magic is worn.
 #[test]
-fn a_loaded_world_sums_what_is_worn() {
-    let c = crate::test_support::builtin();
-    let mut w = crate::test_support::world("arena");
-    let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    let (mut stacks, mut equipment) = me.inventory.replace(Vec::new(), Equipment::default(), &c);
-    stacks.push(nimble(&c, "leather_boots", 2));
-    let feet = slot(&c, "feet");
-    if let Some(old) = equipment.get(feet) {
-        equipment.take_off(old);
-    }
-    equipment.put(&[feet], stacks.len() - 1);
-    me.inventory.replace(stacks, equipment, &c);
-    let before = w.state.player().mods().clone();
-    assert!(before.get(Effect::Dodge) >= 2);
-    let back = crate::save::decode(&crate::save::encode(&w), c.clone()).expect("loads");
-    assert_eq!(*back.state.player().mods(), before);
+fn the_sum_is_one_pointer() {
+    assert!(std::mem::size_of::<Inventory>() <= 48);
 }

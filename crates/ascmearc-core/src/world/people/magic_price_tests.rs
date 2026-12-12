@@ -148,7 +148,11 @@ fn the_bill_keeps_a_magic_item_as_it_was_taken() {
     assert!(shop(&w).is_valid_for(w.content(), width, height));
     let item = w.state.player().inventory.len() - 1;
     // Identified since, it is still the unpaid dagger, owed at the price it was taken at.
-    assert!(w.player_mut().inventory.change(item, &crate::test_support::CONTENT, |s| s.identify()));
+    assert!(
+        w.player_mut()
+            .inventory
+            .change(item, &crate::test_support::CONTENT, |s| s.identify())
+    );
     let view = w.perception();
     assert_eq!(view.unpaid()[item], Some(asked));
     assert_eq!(view.shop_here().map(|s| s.owed()), Some(asked));

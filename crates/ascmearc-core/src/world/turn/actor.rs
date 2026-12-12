@@ -15,10 +15,10 @@ use crate::content::{
 use crate::damage::{Protection, Resistances};
 use crate::door::{Key, Lock};
 use crate::equipment::Equipment;
-use crate::inventory::Inventory;
 use crate::geom::Pos;
 use crate::hunger::Hunger;
 use crate::ident::Ident;
+use crate::inventory::Inventory;
 use crate::magic::Mods;
 use crate::noise::Heard;
 use crate::object::{Stack, Weight, weight_of};
@@ -279,10 +279,12 @@ impl Actor {
     /// The vision profile (an index into [`Content::vision_profiles`]) a unique item it wears
     /// lets it see with (Vision), if any: the first.
     pub fn worn_vision(&self, content: &Content) -> Option<usize> {
-        crate::magic::worn_powers(&self.inventory, self.equipment(), content).find_map(|p| match p {
-            crate::content::Power::Vision(index) => Some(*index),
-            _ => None,
-        })
+        crate::magic::worn_powers(&self.inventory, self.equipment(), content).find_map(
+            |p| match p {
+                crate::content::Power::Vision(index) => Some(*index),
+                _ => None,
+            },
+        )
     }
 
     /// The key of what it is told when a unique item it wears wards off `status` (Ward), if one
@@ -379,7 +381,7 @@ impl Actor {
     /// Strength and Dexterity), and its stat damage. The penalties add up; no score goes
     /// below 1. Every rule that reads a score reads these.
     pub fn effective_stats(&self, content: &Content) -> Stats {
-        self.stats_with(content, &self.mods())
+        self.stats_with(content, self.mods())
     }
 
     /// What it adds to a check of `stat` (#1551): the modifier of its effective score and
@@ -399,8 +401,8 @@ impl Actor {
 
     /// Its own scores raised by what it wears and wields, before what its status effects,
     /// hunger, and stat damage take (the character screen marks the scores those lower).
-    pub fn raised_stats(&self, content: &Content) -> Stats {
-        self.raised_with(&self.mods())
+    pub fn raised_stats(&self) -> Stats {
+        self.raised_with(self.mods())
     }
 
     fn raised_with(&self, mods: &Mods) -> Stats {
@@ -520,7 +522,7 @@ impl Actor {
     /// wears and wields adds, at least 1. Toughness damage lowers it, as in D&D 3.5.
     pub fn max_hp(&self, content: &Content) -> i32 {
         let mods = self.mods();
-        let toughness = self.stats_with(content, &mods).score(Stat::Toughness);
+        let toughness = self.stats_with(content, mods).score(Stat::Toughness);
         // A companion's grade above its type (`companion.rs`).
         let grown = self.growth_hp(content);
         let max = self.frail(
@@ -553,7 +555,7 @@ impl Actor {
     /// hit points it keeps under one stay).
     pub fn lasting_max_hp(&self, content: &Content) -> i32 {
         let mods = self.mods();
-        let toughness = self.raised_with(&mods).score(Stat::Toughness);
+        let toughness = self.raised_with(mods).score(Stat::Toughness);
         let max = self.frail(
             content,
             combat::max_hp(toughness, self.hp_base + mods.get(ItemEffect::MaxHp)),
@@ -565,7 +567,7 @@ impl Actor {
     /// what it wears and its stats worked out once for both.
     pub fn is_whole(&self, content: &Content) -> bool {
         let mods = self.mods();
-        let stats = self.stats_with(content, &mods);
+        let stats = self.stats_with(content, mods);
         let max_hp = combat::max_hp(
             stats.score(Stat::Toughness),
             self.hp_base + mods.get(ItemEffect::MaxHp),
@@ -583,7 +585,7 @@ impl Actor {
     /// lowers it, as Toughness damage lowers the hit points.
     pub fn max_mana(&self, content: &Content) -> i32 {
         let mods = self.mods();
-        let stats = self.stats_with(content, &mods);
+        let stats = self.stats_with(content, mods);
         let pool = crate::mana::max_mana(&stats, self.mana_base + mods.get(ItemEffect::MaxMana));
         self.mana_scaled(content, self.deeper_pool(content, pool))
     }
@@ -607,7 +609,7 @@ impl Actor {
     /// lowered by its statuses, hunger, or stat damage.
     pub fn lasting_max_mana(&self, content: &Content) -> i32 {
         let mods = self.mods();
-        let stats = self.raised_with(&mods);
+        let stats = self.raised_with(mods);
         let pool = crate::mana::max_mana(&stats, self.mana_base + mods.get(ItemEffect::MaxMana));
         self.mana_scaled(content, self.deeper_pool(content, pool))
     }
@@ -669,7 +671,7 @@ impl Actor {
                 )
             })
             .collect();
-        let dexterity = self.stats_with(content, &mods).modifier(Stat::Dexterity);
+        let dexterity = self.stats_with(content, mods).modifier(Stat::Dexterity);
         // A piece's armour skill raises its cap (`armour_skill.rs`); Pack mule the burden's.
         let talents = self.talent_mods(content);
         let worn = (equipped.iter()).filter_map(|(_, o, m, _)| {
@@ -1481,7 +1483,7 @@ impl Actor {
         // Bare hands: no weapon, or a wielded thing that is none (a shield in the main hand).
         let fists = natural.is_none() && weapon.is_none_or(|s| s.attack(content).is_none());
         let benefit = self.attack_benefit(content, AttackKind::Melee, None);
-        let mut profile = Profile::melee(&attack, &self.stats_with(content, &mods)).with(&benefit);
+        let mut profile = Profile::melee(&attack, &self.stats_with(content, mods)).with(&benefit);
         profile.penetration = penetration;
         // A natural attack's own `on_hit` (a giant rat's poison), first of what a hit causes:
         // each of several natural attacks its own (`natural.rs`); bare hands carry the
@@ -1580,7 +1582,7 @@ impl Actor {
         let attack = stack.attack(content)?;
         let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Melee, Some(stack.object));
-        let mut profile = Profile::melee(&attack, &self.stats_with(content, &mods)).with(&benefit);
+        let mut profile = Profile::melee(&attack, &self.stats_with(content, mods)).with(&benefit);
         profile.penetration = content.object(stack.object).penetration;
         let penalty = content.weapon_skills().two_weapons().off;
         profile.to_hit += TwoWeapons::eased(penalty, benefit.ease_off);
@@ -1610,7 +1612,7 @@ impl Actor {
         attack.strength =
             (attack.strength).map(|s| u8::try_from((i32::from(s) - draw).max(1)).unwrap_or(1));
         let benefit = self.attack_benefit(content, AttackKind::Ranged, None);
-        let mut profile = Profile::ranged(&attack, &self.stats_with(content, &mods)).with(&benefit);
+        let mut profile = Profile::ranged(&attack, &self.stats_with(content, mods)).with(&benefit);
         profile.penetration = def.penetration;
         // Added damage: the launcher's own, its affixes', the ammunition's own, its affixes'.
         profile.riders.extend(def.added);
@@ -1636,7 +1638,7 @@ impl Actor {
         let attack = stack.attack(content).filter(|_| def.can_throw())?;
         let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Thrown, Some(stack.object));
-        let mut profile = Profile::thrown(&attack, &self.stats_with(content, &mods));
+        let mut profile = Profile::thrown(&attack, &self.stats_with(content, mods));
         if def.is_improvised() {
             profile = profile.improvised();
         }
@@ -1656,7 +1658,7 @@ impl Actor {
         let throw = content.creature(self.creature).throw.as_ref()?;
         let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Thrown, Some(throw.object));
-        let stats = self.stats_with(content, &mods);
+        let stats = self.stats_with(content, mods);
         let mut profile = Profile::thrown(&throw.attack.attack, &stats).with(&benefit);
         mods.sharpen(&mut profile);
         Some(self.stanced(content, profile))
@@ -1678,7 +1680,7 @@ impl Actor {
         let attack = content.object(shield).bash.as_ref()?;
         let benefit = self.attack_benefit(content, AttackKind::Melee, Some(shield));
         let mods = self.mods();
-        let mut profile = Profile::melee(attack, &self.stats_with(content, &mods)).with(&benefit);
+        let mut profile = Profile::melee(attack, &self.stats_with(content, mods)).with(&benefit);
         if let Some(banes) = self.shield_banes(content) {
             profile.to_hit += banes.to_hit;
         }
@@ -1727,7 +1729,7 @@ impl Actor {
             None => crate::dice::Dice::of(1, hands),
         };
         fists.damage = die.into();
-        let mut profile = Profile::melee(&fists, &self.stats_with(content, &mods))
+        let mut profile = Profile::melee(&fists, &self.stats_with(content, mods))
             .with(&self.benefit(content, skill));
         mods.sharpen(&mut profile);
         // Sindertread's Firewalk: the kick burns (`world/levels/firewalk.rs`).

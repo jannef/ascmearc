@@ -440,9 +440,13 @@ fn wear_onraes(w: &mut World) {
     let content = w.content().clone();
     let boots = content.unique("onraes").expect("Onrǣs").stack.clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![boots], &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory.put_on(&[content.slot_id("feet").expect("the feet slot")], 0, &crate::test_support::CONTENT);
+    me.inventory.set_stacks(vec![boots], &content);
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.put_on(
+        &[content.slot_id("feet").expect("the feet slot")],
+        0,
+        &content,
+    );
 }
 
 #[test]

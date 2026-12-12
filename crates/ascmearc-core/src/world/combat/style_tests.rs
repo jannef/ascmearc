@@ -308,7 +308,7 @@ fn arm(w: &mut World, objects: &[&str]) {
         let item = me.inventory.len() - 1;
         let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
         let slots = equipment::slots_taken(&content, object, slot);
-        me.inventory.put_on(&slots, item, &crate::test_support::CONTENT);
+        me.inventory.put_on(&slots, item, &content);
     }
 }
 

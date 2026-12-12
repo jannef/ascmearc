@@ -958,7 +958,8 @@ fn a_presence_ring_worn_prices_as_the_score_it_gives() {
     let me = w.player_mut();
     me.inventory.push(Stack::with_magic(ring, 1, magic));
     let slot = content.slot_id("left_ring").expect("left ring");
-    me.inventory.put_on(&[slot], me.inventory.len() - 1, &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&[slot], me.inventory.len() - 1, &content);
     assert_eq!(price(&w, &dagger), charming);
 }
 

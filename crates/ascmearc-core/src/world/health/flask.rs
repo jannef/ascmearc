@@ -33,7 +33,7 @@
 //! potion shatters; the draught soaks away." where seen, and nothing is learned.
 
 use super::object_phrase;
-use crate::action::{AttackKind, Event, MissileEnd, Positions, SpellShape};
+use crate::action::{AttackKind, Event, MissileEnd, SpellShape};
 use crate::content::{
     ActionKind, Burst, ObjectId, Shape, SpellPurpose, SpellZone, StatusId, TrapNoise,
 };

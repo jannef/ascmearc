@@ -512,7 +512,11 @@ fn at_the_smithy(n: u32) -> World {
     assert_eq!(metalcraft(&w), None, "Wulfstan never learnt it");
     let coin = CONTENT.object_id("gold_coin").expect("gold");
     let player = w.player_mut();
-    player.inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.retain(|stack| stack.object != coin));
+    player
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| {
+            v.retain(|stack| stack.object != coin)
+        });
     if n > 0 {
         let mut gold = crate::object::Stack::one(coin);
         gold.count = n;

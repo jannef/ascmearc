@@ -67,7 +67,8 @@ impl World {
         if item >= self.state.player().inventory.len() {
             return;
         }
-        let shown = (self.player_mut().inventory).change(item, &content, |s| s.show_curse(&content));
+        let shown =
+            (self.player_mut().inventory).change(item, &content, |s| s.show_curse(&content));
         if shown && !quiet {
             self.say(msg::items::IT_IS_CURSED);
         }

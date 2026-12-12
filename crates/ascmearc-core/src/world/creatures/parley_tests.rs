@@ -61,9 +61,12 @@ fn amulet() -> Stack {
 fn wear(w: &mut World) {
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory.put_on(&[neck], 0, &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&[neck], 0, &crate::test_support::CONTENT);
 }
 
 /// The creature of type `id` at row `y`.
@@ -259,9 +262,12 @@ fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
     let mut w = world(1);
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory.put_on(&[neck], 0, &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&[neck], 0, &crate::test_support::CONTENT);
     w.parley_put_on(0);
     let (near, away) = (creature(&w, "kobold", 1), creature(&w, "kobold", 3));
     assert_eq!(
@@ -272,8 +278,12 @@ fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
     assert_eq!(truce(&w, away), None, "unaware: it will check");
     // The equip action does the same.
     let mut w = world(1);
-    w.player_mut().inventory.set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    w.player_mut().inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     run(&mut w, "equip:neck:a");
     assert_eq!(truce(&w, creature(&w, "kobold", 1)), Some(Truce::Refused));
 }

@@ -225,7 +225,9 @@ fn a_teleport_trap_holds_its_victim_where_it_stands() {
 fn a_potion_of_blinking_fails() {
     let mut w = barred();
     let potion = w.content().object_id("potion_of_blinking").expect("potion");
-    w.player_mut().inventory.set_stacks(vec![Stack::one(potion)], &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_stacks(vec![Stack::one(potion)], &crate::test_support::CONTENT);
     let here = w.player_pos();
     run(&mut w, "eat:a");
     assert_eq!(w.player_pos(), here);

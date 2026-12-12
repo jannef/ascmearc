@@ -66,7 +66,10 @@ fn archer(world: &mut World, arrows: u32) {
     let bow = world.content().object_id("short_bow").expect("bow");
     let arrow = world.content().object_id("arrow").expect("arrow");
     let me = world.player_mut();
-    me.inventory.set_stacks(vec![Stack::one(bow), Stack::new(arrow, arrows)], &crate::test_support::CONTENT);
+    me.inventory.set_stacks(
+        vec![Stack::one(bow), Stack::new(arrow, arrows)],
+        &crate::test_support::CONTENT,
+    );
     act(world, "equip:missile_weapon:a equip:missiles:b");
 }
 

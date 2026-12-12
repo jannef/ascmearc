@@ -318,7 +318,7 @@ fn two_beside() -> Two {
 
 fn wears(w: &World, id: ActorId) -> bool {
     let slot = w.content.slot_id("neck").expect("the neck slot");
-    w.state.actors[&id].equipment.get(slot).is_some()
+    w.state.actors[&id].equipment().get(slot).is_some()
 }
 
 #[test]

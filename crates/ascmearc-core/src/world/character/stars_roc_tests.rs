@@ -410,7 +410,7 @@ fn hounds_nose_smells_blood_and_rot() {
         )));
         stack
     };
-    w.player_mut().inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    w.player_mut().inventory.set_stacks(Vec::new(), &content);
     let view = w.perception();
     assert_eq!(view.smell(&made(1)), Some(Freshness::Fresh));
     assert_eq!(view.smell(&made(3)), Some(Freshness::Turning));

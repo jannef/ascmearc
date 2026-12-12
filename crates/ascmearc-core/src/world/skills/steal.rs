@@ -26,13 +26,12 @@
 //! in a shop is the shop's (`shop.rs`: picking it up is owing for it, and leaving owing any way
 //! but the door is theft).
 
-use crate::action::Positions;
 use crate::check;
 use crate::content::{ActionKind, Stance};
 use crate::geom::Dir;
 use crate::lang::Msg;
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::{Rng, draw};
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;

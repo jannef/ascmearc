@@ -808,7 +808,9 @@ impl World {
                 let title = (made.magic())
                     .and_then(|m| Some(name::name_phrase(m.name.as_deref()?, m.unique.is_some())))
                     .unwrap_or_else(|| name.clone());
-                self.player_mut().inventory.change(at, &content, |s| *s = made);
+                self.player_mut()
+                    .inventory
+                    .change(at, &content, |s| *s = made);
                 let text = match (kind, stone) {
                     (EnchantKind::Unbind, _) | (_, None) => Msg::new(msg::crafting::MAGIC_GOES_OUT)
                         .role("item", thing)
@@ -892,7 +894,9 @@ impl World {
             }
             let times = sorted.iter().filter(|&&c| c == at).count() as u32;
             match pack.get(at) {
-                Some(stack) if stack.count > times => pack.change(at, &content, |s| s.count -= times),
+                Some(stack) if stack.count > times => {
+                    pack.change(at, &content, |s| s.count -= times)
+                }
                 Some(_) => gone.push(at),
                 None => {}
             }

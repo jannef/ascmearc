@@ -115,8 +115,11 @@ impl Inventory {
     /// and the stacks after them move up a place.
     pub fn remove(&mut self, positions: &Positions, content: &Content) -> Vec<Stack> {
         let worn = positions.iter().any(|i| self.equipment.holds(i));
-        let mut removed: Vec<Stack> = (positions.iter().rev())
+        let at: Vec<usize> = positions
+            .iter()
             .filter(|&i| i < self.stacks.len())
+            .collect();
+        let mut removed: Vec<Stack> = (at.into_iter().rev())
             .map(|i| self.stacks.remove(i))
             .collect();
         removed.reverse();
@@ -137,7 +140,11 @@ impl Inventory {
     /// changed in place or not (fewer of a stack left behind). What was worn of the gone comes
     /// off, and the rest move up.
     pub fn keep(&mut self, kept: Vec<Stack>, gone: &Positions, content: &Content) {
-        debug_assert_eq!(kept.len() + gone.len(), self.stacks.len(), "what is kept and gone");
+        debug_assert_eq!(
+            kept.len() + gone.len(),
+            self.stacks.len(),
+            "what is kept and gone"
+        );
         self.stacks = kept;
         self.equipment.after_removal(gone);
         self.sum(content);
@@ -206,6 +213,15 @@ impl Deref for Inventory {
     }
 }
 
+impl<'a> IntoIterator for &'a Inventory {
+    type Item = &'a Stack;
+    type IntoIter = std::slice::Iter<'a, Stack>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.stacks.iter()
+    }
+}
+
 /// Equal when their stacks and equipment are: the sum follows from those.
 impl PartialEq for Inventory {
     fn eq(&self, other: &Self) -> bool {
@@ -238,6 +254,11 @@ impl Inventory {
     pub(crate) fn set_equipment(&mut self, equipment: Equipment, content: &Content) {
         self.equipment = equipment;
         self.sum(content);
+    }
+
+    /// The room its list of stacks holds (a load's exact capacity, #3292).
+    pub(crate) fn capacity(&self) -> usize {
+        self.stacks.capacity()
     }
 
     /// Its stacks changed by `edit` as a list, the equipment as it was; summed after.

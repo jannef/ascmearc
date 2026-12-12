@@ -718,7 +718,9 @@ fn bare_ascetic(level: u8) -> World {
     if level > 1 {
         reach(&mut w, level);
     }
-    w.player_mut().inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     w
 }
 

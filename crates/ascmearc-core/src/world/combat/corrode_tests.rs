@@ -25,8 +25,8 @@ fn acid_resistance_halves_the_chance() {
 fn dressed(w: &mut World, pieces: &[(&str, &str, Option<&str>)]) -> Vec<usize> {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     let mut at = Vec::new();
     for &(object, slot, material) in pieces {
         let mut stack = Stack::one(content.object_id(object).expect(object));
@@ -37,7 +37,7 @@ fn dressed(w: &mut World, pieces: &[(&str, &str, Option<&str>)]) -> Vec<usize> {
         let item = w.state.player().inventory.len();
         w.player_mut().inventory.push(stack);
         let slot = content.slot_id(slot).expect(slot);
-        w.player_mut().inventory.put_on(&[slot], item, &crate::test_support::CONTENT);
+        w.player_mut().inventory.put_on(&[slot], item, &content);
         at.push(item);
     }
     at
@@ -333,14 +333,14 @@ fn leather_takes_no_rust_and_says_so_once_in_a_life() {
 fn wearing_uniques(w: &mut World) {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     for (id, slot) in [("turncoat", "body"), ("widowmaker", "main_hand")] {
         let stack = content.unique(id).expect(id).stack.clone();
         let item = w.state.player().inventory.len();
         w.player_mut().inventory.push(stack);
         let slot = content.slot_id(slot).expect(slot);
-        w.player_mut().inventory.put_on(&[slot], item, &crate::test_support::CONTENT);
+        w.player_mut().inventory.put_on(&[slot], item, &content);
     }
 }
 

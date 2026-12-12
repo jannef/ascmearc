@@ -48,7 +48,9 @@ fn fresh(class: &str) -> World {
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    w.player_mut().inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     if level > 1 {
         reach(&mut w, level);
     }
@@ -141,7 +143,8 @@ fn quivering_palm_with_a_weapon_in_hand_is_refused_before_the_spend() {
     me.inventory.push(Stack::new(dagger, 1));
     let item = me.inventory.len() - 1;
     let slot = free_slot(&content, me.equipment(), dagger).expect("a free slot");
-    me.inventory.put_on(&slots_taken(&content, dagger, slot), item, &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&slots_taken(&content, dagger, slot), item, &content);
     let turn = w.state.turn;
     run(&mut w, "use:quivering_palm:E");
     assert_eq!(last(&w), "Your hands are not free.");

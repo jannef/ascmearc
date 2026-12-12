@@ -39,7 +39,7 @@
 //! poison").
 
 use super::object_phrase;
-use crate::action::{DiseaseNews, Event, Meal, Positions};
+use crate::action::{DiseaseNews, Event, Meal};
 use crate::content::{ActionKind, CreatureId, ObjectId, data_line};
 use crate::lang::{Arg, Msg};
 use crate::msg;

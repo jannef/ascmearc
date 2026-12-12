@@ -155,7 +155,7 @@ fn tireless_raises_the_pool_and_putting_it_on_fills_nothing() {
     let at = w.state.player().inventory.len();
     w.player_mut().inventory.push(mail);
     let body = w.content().slot_id("body").expect("body");
-    w.player_mut().inventory.put_on(&[body], at, &crate::test_support::CONTENT);
+    w.player_mut().inventory.put_on(&[body], at, &content());
     assert_eq!(max(&w, "stamina"), before + 5);
     // The perception and the dump show the larger pool.
     let header = dump::ascii(&w, &[]);
@@ -192,7 +192,7 @@ fn taking_it_off_lowers_what_is_held_at_once() {
     set(&mut w, "stamina", before + 3);
     let slot = w.content().slot_id("left_ring").expect("slot");
     let item = w.state.player().equipment().get(slot).expect("worn");
-    w.player_mut().inventory.take_off(item, &crate::test_support::CONTENT);
+    w.player_mut().inventory.take_off(item, &content());
     let player = w.player_id();
     w.keep_resources_within_max(player);
     assert_eq!(held(&w, "stamina"), Some(before));
@@ -258,7 +258,7 @@ fn a_wearer_without_talents_gets_the_affixes_too() {
         let at = w.state.player().inventory.len();
         w.player_mut().inventory.push(stack);
         let slot = w.content().slot_id(slot).expect("slot");
-        w.player_mut().inventory.put_on(&[slot], at, &crate::test_support::CONTENT);
+        w.player_mut().inventory.put_on(&[slot], at, &content());
     }
     assert!(w.state.player().rare().talents.is_empty());
     assert_eq!(max(&w, "stamina"), before + 2);
@@ -292,7 +292,7 @@ fn of_fury_raises_a_berserkers_rage_and_does_nothing_for_a_wizard() {
     set(&mut w, "rage", before + 4);
     let slot = w.content().slot_id("left_ring").expect("slot");
     let item = w.state.player().equipment().get(slot).expect("worn");
-    w.player_mut().inventory.take_off(item, &crate::test_support::CONTENT);
+    w.player_mut().inventory.take_off(item, &content());
     let player = w.player_id();
     w.keep_resources_within_max(player);
     assert_eq!(held(&w, "rage"), Some(before), "down with the ring off");
@@ -312,7 +312,7 @@ fn a_creatures_gear_does_nothing_for_it() {
     let slot = w.content().slot_id("left_ring").expect("slot");
     let me = w.state.actors.get_mut(&kobold).expect("kobold");
     me.inventory.push(ring);
-    me.inventory.put_on(&[slot], 0, &crate::test_support::CONTENT);
+    me.inventory.put_on(&[slot], 0, &content());
     run(&mut w, "wait*3");
     let me = w.state.actors.get(&kobold).expect("kobold");
     assert!(me.rare().resources.is_empty(), "creatures hold no pools");

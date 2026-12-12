@@ -16,8 +16,8 @@ fn hall(content: &Arc<Content>) -> (World, ActorId) {
         .expect("the wizard")
         .id;
     let me = w.state.actors.get_mut(&wizard).expect("the wizard");
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Equipment::default(), &crate::test_support::CONTENT);
+    me.inventory.set_stacks(Vec::new(), content);
+    me.inventory.set_equipment(Equipment::default(), content);
     me.mana = me.max_mana(content);
     (w, wizard)
 }
@@ -43,7 +43,8 @@ fn wear(w: &mut World, actor: ActorId, (object, slot): (&str, &str), (id, value)
     let slot = content.slot_id(slot).expect("a slot");
     let me = w.state.actors.get_mut(&actor).expect("the actor");
     me.inventory.push(Stack::with_magic(object, 1, magic));
-    me.inventory.put_on(&[slot], me.inventory.len() - 1, &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&[slot], me.inventory.len() - 1, &content);
 }
 
 /// The wizard's maximum mana and mana pace.

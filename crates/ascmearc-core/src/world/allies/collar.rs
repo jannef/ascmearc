@@ -20,7 +20,6 @@
 //!
 //! [`Action::Give`]: crate::action::Action::Give
 
-use crate::action::Positions;
 use crate::content::{ActionKind, Content, SlotId};
 use crate::geom::Dir;
 use crate::lang::{Msg, Phrase};
@@ -128,7 +127,8 @@ impl World {
             return;
         };
         let at = actor.pos;
-        let old = (actor.equipment().get(slot)).map(|worn| actor.inventory.remove_one(worn, &content));
+        let old =
+            (actor.equipment().get(slot)).map(|worn| actor.inventory.remove_one(worn, &content));
         let on = actor.inventory.push(collar);
         actor.inventory.put_on(&[slot], on, &content);
         let Some(old) = old else {

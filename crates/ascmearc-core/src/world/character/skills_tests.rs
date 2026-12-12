@@ -369,7 +369,12 @@ fn balance_eases_the_burdens_slowdown() {
     let player = w.state.player;
     let mail = w.content.object_id("chain_mail").expect("chain mail");
     // Two chain mail shirts: 22 kg on St 10 To 10, Burdened (over 15 kg).
-    w.state.actors.get_mut(&player).expect("player").inventory.set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .inventory
+        .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
     assert_eq!(w.load_of(player).burden(), Burden::Burdened);
     for (balance, price) in [
         (None, 7500),
@@ -385,7 +390,12 @@ fn balance_eases_the_burdens_slowdown() {
         );
     }
     // Strained (a third shirt and a fourth: 44 kg): ×1.5, and ×1.2 at balance 100.
-    w.state.actors.get_mut(&player).expect("player").inventory.set_stacks(vec![Stack::one(mail); 4], &crate::test_support::CONTENT);
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .inventory
+        .set_stacks(vec![Stack::one(mail); 4], &crate::test_support::CONTENT);
     assert_eq!(w.load_of(player).burden(), Burden::Strained);
     set(&mut w, "balance", None);
     assert_eq!(w.price_of(player, ActionKind::Wait), 9000);
@@ -397,7 +407,7 @@ fn balance_eases_the_burdens_slowdown() {
         .get_mut(&player)
         .expect("player")
         .inventory
-        .clear();
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     assert_eq!(w.price_of(player, ActionKind::Wait), 6000);
 }
 
@@ -650,7 +660,12 @@ fn acting_under_a_load_trains_balance() {
     let player = w.state.player;
     let mail = w.content.object_id("chain_mail").expect("chain mail");
     let pack = vec![Stack::one(mail); 2];
-    w.state.actors.get_mut(&player).expect("player").inventory.set_stacks(pack.clone(), &crate::test_support::CONTENT);
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .inventory
+        .set_stacks(pack.clone(), &crate::test_support::CONTENT);
     w.apply(&Action::Wait);
     assert_eq!(marks(&w, "balance"), Some(0), "waiting trains nothing");
     w.apply(&Action::Move(Dir::E));
@@ -661,7 +676,7 @@ fn acting_under_a_load_trains_balance() {
         .get_mut(&player)
         .expect("player")
         .inventory
-        .clear();
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "balance"), Some(1));
     // A dwarf's Burdened costs nothing, so it trains nothing either.
@@ -845,7 +860,9 @@ fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
     // The burden slows prices on its own, athletics or not.
     let mut w = world("yard");
     let mail = w.content.object_id("chain_mail").expect("chain mail");
-    w.player_mut().inventory.set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
     assert_eq!(w.load_of(player).burden(), Burden::Burdened);
     for athletics in [None, Some(200)] {
         set(&mut w, "athletics", athletics);
@@ -902,10 +919,14 @@ fn burdened_acts_and_journeys_train_athletics() {
     plain_marks(&mut w);
     set(&mut w, "athletics", Some(0));
     let mail = w.content.object_id("chain_mail").expect("chain mail");
-    w.player_mut().inventory.set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "athletics"), Some(1));
-    w.player_mut().inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(
         marks(&w, "athletics"),

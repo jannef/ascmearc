@@ -23,7 +23,7 @@ use crate::equipment;
 use crate::gem;
 use crate::item_parts::ItemPart;
 use crate::magic::loot;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::Rng;
 use crate::talent::{CraftEffect, FortuneEffect};
 use crate::world::World;

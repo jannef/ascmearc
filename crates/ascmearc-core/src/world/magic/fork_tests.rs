@@ -46,9 +46,12 @@ fn wizard_with(content: Arc<Content>, staff: bool) -> World {
     };
     let hands: Vec<_> = content.hand_slots().take(2).collect();
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![stack], &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory.put_on(&hands, 0, &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(vec![stack], &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&hands, 0, &crate::test_support::CONTENT);
     w
 }
 

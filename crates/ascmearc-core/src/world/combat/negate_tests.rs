@@ -95,9 +95,13 @@ fn wear(w: &mut World, stack: Stack) {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory.set_stacks(vec![stack], &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory.put_on(&[content.slot_id("body").expect("the body slot")], 0, &crate::test_support::CONTENT);
+    me.inventory.set_stacks(vec![stack], &content);
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.put_on(
+        &[content.slot_id("body").expect("the body slot")],
+        0,
+        &content,
+    );
 }
 
 fn adder(w: &World) -> ActorId {

@@ -269,11 +269,11 @@ use crate::content::{
 use crate::geom::{Dir, Pos};
 use crate::hunger::Satiation;
 use crate::ident::Ident;
+use crate::inventory::Inventory;
 use crate::lang::Msg;
 use crate::light::{LightCache, Sky};
 use crate::messages::{Message, MessageLog};
 use crate::noise::Recent;
-use crate::inventory::Inventory;
 use crate::object::Stack;
 use crate::perception::{Perception, PerceptionView};
 use crate::rng::{Draws, Rng};
@@ -1113,7 +1113,9 @@ impl World {
             classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
         player.hp = player.max_hp(&content);
         player.mana = player.max_mana(&content);
-        (player.inventory).change_each(&content, |_, s| crate::rot::made_at([s], &content, def.start));
+        (player.inventory).change_each(&content, |_, s| {
+            crate::rot::made_at([s], &content, def.start)
+        });
         state.actors.insert(ActorId(0), player);
         if let (Some(from), Some((s, _))) = (pit_from, levels::pit::pit_of(&content, &start_id)) {
             state.pits.insert(s, levels::pit::Pit::new(from));

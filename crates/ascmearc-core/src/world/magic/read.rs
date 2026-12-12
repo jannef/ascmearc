@@ -27,7 +27,7 @@
 //! **The scroll of restoration** casts no spell ([`Reading::Cleanse`], `restore.rs`): read on
 //! oneself, it mends every point of stat damage and gives back every point drains took.
 
-use crate::action::{AttackKind, Event, Positions, ReadTarget};
+use crate::action::{AttackKind, Event, ReadTarget};
 use crate::content::StatUse;
 use crate::content::{ActionKind, Reading, percent_of};
 use crate::geom::Pos;

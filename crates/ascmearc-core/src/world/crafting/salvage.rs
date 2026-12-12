@@ -54,7 +54,7 @@ use crate::content::{ActionKind, Content, Cutting, Gems, MaterialId};
 use crate::item_parts::ItemPart;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::{SkillId, Use};
 use crate::stats::Stat;

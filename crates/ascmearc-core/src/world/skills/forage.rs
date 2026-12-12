@@ -38,7 +38,7 @@ use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::magic::loot::pick_weighted;
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::time::Duration;

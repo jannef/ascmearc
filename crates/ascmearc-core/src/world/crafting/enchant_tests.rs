@@ -61,8 +61,10 @@ fn world(seed: u64) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     train(&mut w, 100);
     w
@@ -396,9 +398,13 @@ fn the_reach_grows_with_enchanting_and_a_higher_item_keeps_its_level() {
     let mut w = world(1);
     train(&mut w, 10);
     magic_sword(&mut w, &["sharp"], false, true);
-    if let Some(m) = w.player_mut().inventory[0].magic_mut() {
-        m.level = 9;
-    }
+    w.player_mut()
+        .inventory
+        .change(0, &crate::test_support::CONTENT, |s| {
+            if let Some(m) = s.magic_mut() {
+                m.level = 9;
+            }
+        });
     crystal(&mut w, "red");
     enchant_out_for_test(&mut w, "quicken", &[Some(0), Some(1)], EnchantBand::Made);
     assert_eq!(checked(&w, 0).level, 9);
@@ -492,7 +498,11 @@ fn the_steps_plan_and_rows_say_what_the_work_takes() {
         ]
     );
     // No crystal: the works that take one wait for it.
-    crate::world::fixtures::outcome::remove_stacks(w.player_mut(), &[3]);
+    crate::world::fixtures::outcome::remove_stacks(
+        w.player_mut(),
+        &[3],
+        &crate::test_support::CONTENT,
+    );
     let lacks: Vec<Option<String>> = rows(&w).into_iter().map(|r| r.2).collect();
     let some = |s: &str| Some(s.to_string());
     assert_eq!(
@@ -894,7 +904,9 @@ fn imbued_from_one_stack(count: u8) -> World {
     item(&mut w, "long_sword", 1);
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "red");
-    w.player_mut().inventory.change(1, &crate::test_support::CONTENT, |s| s.count = 4);
+    w.player_mut()
+        .inventory
+        .change(1, &crate::test_support::CONTENT, |s| s.count = 4);
     let counts = w.content.affixes().rare_counts.clone();
     rig(&mut w, "enchant/affixes/player", |r| {
         pick_weighted(r, &counts) == Some(&count)
@@ -955,14 +967,20 @@ fn a_failed_imbue_spends_all_three_crystals() {
     item(&mut w, "long_sword", 1); // b
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "blue"); // c
-    w.player_mut().inventory.change(2, &crate::test_support::CONTENT, |s| s.count = 2);
+    w.player_mut()
+        .inventory
+        .change(2, &crate::test_support::CONTENT, |s| s.count = 2);
     let picks = [Some(1), Some(0), Some(2), Some(2)];
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Failed);
     assert!(said(&w, "The crystals go dark in your hands."));
     assert_eq!(pack(&w), ["a Masterwork long sword"]);
     // Failed by `warps_by`: it warps, and the crystals around it are spent all the same.
     let red = crystal_object(&w.content, "red");
-    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, Stack::one(red)));
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| {
+            v.insert(0, Stack::one(red))
+        });
     w.player_mut().inventory.push(Stack::new(red, 2));
     let picks = [Some(1), Some(0), Some(2), Some(2)];
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Warped);
@@ -1166,7 +1184,9 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
     w.player_mut().inventory.push(stack);
     assert_eq!(strength(&w), bare);
     let tool = w.content.slot_id("tool").expect("tool");
-    w.player_mut().inventory.put_on(&[tool], 0, &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .put_on(&[tool], 0, &crate::test_support::CONTENT);
     assert_eq!(strength(&w), bare + 1);
 }
 

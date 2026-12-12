@@ -54,9 +54,12 @@ fn eorthfaest() -> Stack {
 fn bear(w: &mut World, stack: Stack) {
     let hand = (w.content().slot_id("off_hand")).expect("the off hand");
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![stack], &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory.put_on(&[hand], 0, &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(vec![stack], &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&[hand], 0, &crate::test_support::CONTENT);
 }
 
 fn protection(w: &World) -> i32 {
@@ -123,7 +126,9 @@ fn put_down_it_plants_nothing() {
     let mut w = world();
     bear(&mut w, eorthfaest());
     run(&mut w, "wait*2");
-    w.player_mut().inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     run(&mut w, "wait");
     assert_eq!(turns(&w), None);
 }

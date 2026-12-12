@@ -213,7 +213,7 @@ fn a_faithless_paladin_at_plus_1_smites() {
     let content = w.content().clone();
     let me = w.player_mut();
     let shield = me.shield_item(&content).expect("the paladin's shield");
-    me.inventory.take_off(shield, &crate::test_support::CONTENT);
+    me.inventory.take_off(shield, &content);
     let kobold = beside(&mut w, "kobold", 5000);
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     let smite = (w.perception().abilities().into_iter())

@@ -61,7 +61,7 @@ fn world(sling: Option<&str>) -> World {
         let item = me.inventory.len() - 1;
         let slot = content.slot_id(slot).expect("slot");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
+        me.inventory.put_on(&taken, item, &content);
     }
     let player = w.player_id();
     for a in w.state.actors.values_mut().filter(|a| a.id != player) {

@@ -322,7 +322,7 @@ fn a_shopkeepers_purse_can_be_lifted_and_the_shop_stays_open() {
     rig(&mut w, keeper, true);
     let purse = gold(&w, keeper);
     assert!(purse > 0);
-    let worn = w.state.actors[&keeper].equipment.items().count();
+    let worn = w.state.actors[&keeper].equipment().items().count();
     w.apply(&Action::Steal(Dir::N));
     let stole = format!("You steal {purse} gold coins from Grimbold.");
     assert!(said(&w, &stole), "{}", last(&w));

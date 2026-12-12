@@ -75,7 +75,7 @@ fn wear(w: &mut World, id: ActorId, unique: &str) -> usize {
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
+    actor.inventory.put_on(&taken, item, &content);
     item
 }
 

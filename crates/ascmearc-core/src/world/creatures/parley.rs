@@ -59,11 +59,12 @@ impl World {
     /// The Parley the player wears, if any.
     fn parley_worn(&self) -> Option<Parley> {
         let me = self.state.player();
-        crate::magic::worn_powers(&me.inventory, me.equipment(), &self.content).find_map(|p| match p
-        {
-            Power::Parley(parley) => Some(parley.clone()),
-            _ => None,
-        })
+        crate::magic::worn_powers(&me.inventory, me.equipment(), &self.content).find_map(
+            |p| match p {
+                Power::Parley(parley) => Some(parley.clone()),
+                _ => None,
+            },
+        )
     }
 
     /// Whether creature `id` would check against `parley`: never checked, hostile to the player,

@@ -40,7 +40,7 @@
 //! [`Crystals::colour_of_affix`]: crate::content::Crystals::colour_of_affix
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
-use crate::action::{Meal, Positions};
+use crate::action::Meal;
 use crate::combat;
 use crate::content::{ActionKind, AffixKind, Content, ObjectId, StatUse};
 use crate::lang::{Arg, Msg, Phrase};

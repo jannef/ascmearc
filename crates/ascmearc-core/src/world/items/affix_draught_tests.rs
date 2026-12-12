@@ -83,7 +83,7 @@ fn wear(w: &mut World, slot: &str, object: &str, id: &str, value: i32) {
     let item = player.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, player.inventory[item].object, slot);
-    player.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
+    player.inventory.put_on(&taken, item, &content);
 }
 
 fn kept(w: &World) -> u8 {

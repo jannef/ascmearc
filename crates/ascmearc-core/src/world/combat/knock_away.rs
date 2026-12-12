@@ -26,7 +26,7 @@
 //! as a seen creature is said; "Something" for one the player does not see), then where it went:
 //! "It lands beside you." The equipment screen shows the hand empty.
 
-use crate::action::{AttackKind, Positions};
+use crate::action::AttackKind;
 use crate::check;
 use crate::content::{Content, Grip};
 use crate::geom::Pos;

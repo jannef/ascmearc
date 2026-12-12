@@ -37,7 +37,7 @@ pub use crate::gem::ornament_part;
 use crate::item_parts::{self, ItemPart};
 use crate::lang::{MessageId, Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::scroll_label::Lore;
 use crate::skills::Use;
@@ -315,7 +315,9 @@ impl World {
         let gem_name = Phrase::id(format!("material:{}", content.material(gem).id));
         if band == SetBand::Set {
             let at = self.set_apart(work.item);
-            self.player_mut().inventory.change(at, &content, |s| *s = made);
+            self.player_mut()
+                .inventory
+                .change(at, &content, |s| *s = made);
             let name = self.lore().phrase(&self.state.player().inventory[at]);
             let said = Msg::new(msg::crafting::SET_GEM)
                 .role("gem", gem_name.clone())

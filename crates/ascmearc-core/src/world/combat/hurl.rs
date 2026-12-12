@@ -31,7 +31,7 @@
 
 use super::fight::{End, Guard, Verb, Words, attack_message};
 use super::shoot::Flight;
-use crate::action::{AttackKind, Event, Positions};
+use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::{ActionKind, Content, CreatureId, DamageTypeId, ObjectId, Throw};
 use crate::fov::radius2;

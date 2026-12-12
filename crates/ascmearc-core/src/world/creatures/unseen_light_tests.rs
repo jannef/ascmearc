@@ -143,7 +143,7 @@ fn glowing_gear_goes_dark_on_the_invisible() {
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("main_hand").expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
+    me.inventory.put_on(&taken, item, &content);
     assert!(me.mods().light.is_some(), "it glows");
     goes_out_and_back(&mut w, duergar);
 }

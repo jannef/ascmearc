@@ -309,9 +309,11 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
         ..set
     };
     let candlestick = at(&w, Pos::new(2, 2));
-    let body = &mut w.state.actors.get_mut(&candlestick).expect("it").inventory[0];
-    *body = crate::object::Stack::one(body.object).with_parts(vec![silver, set]);
-    assert!(body.is_valid_for(&content));
+    let pack = &mut w.state.actors.get_mut(&candlestick).expect("it").inventory;
+    pack.change(0, &content, |body| {
+        *body = crate::object::Stack::one(body.object).with_parts(vec![silver, set]);
+    });
+    assert!(pack[0].is_valid_for(&content));
     let pile = kill_at(&mut w, Pos::new(2, 2));
     let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
     assert_eq!(names, ["a silver ingot", "a ruby"]);
@@ -321,7 +323,9 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
     let mut w2 = hall(0);
     let actor = w2.state.actors.get_mut(&teapot).expect("it");
     actor.creature = content.creature_id("animated_book").expect("the type");
-    actor.inventory.set_stacks(vec![crate::object::Stack::one(book)], &crate::test_support::CONTENT);
+    actor
+        .inventory
+        .set_stacks(vec![crate::object::Stack::one(book)], &content);
     let pile = kill_at(&mut w2, Pos::new(4, 2));
     let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
     assert_eq!(names, ["a leather hide"]);

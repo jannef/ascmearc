@@ -387,15 +387,15 @@ fn tentacles_strike_harder_with_the_off_hand() {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.set_stacks(Vec::new(), &content);
     for name in ["long_sword", "dagger"] {
         let object = content.object_id(name).expect(name);
         me.inventory.push(crate::object::Stack::new(object, 1));
         let item = me.inventory.len() - 1;
         let slot = equipment::free_slot(&content, me.equipment(), object).expect("a slot");
         let slots = equipment::slots_taken(&content, object, slot);
-        me.inventory.put_on(&slots, item, &crate::test_support::CONTENT);
+        me.inventory.put_on(&slots, item, &content);
     }
     let (_, plain) = w
         .state

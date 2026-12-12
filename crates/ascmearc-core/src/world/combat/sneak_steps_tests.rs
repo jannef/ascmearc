@@ -24,7 +24,7 @@ fn wield(w: &mut World, name: &str) {
     let item = me.inventory.len() - 1;
     let slot = crate::equipment::free_slot(&content, me.equipment(), object).expect("a slot");
     let slots = crate::equipment::slots_taken(&content, object, slot);
-    me.inventory.put_on(&slots, item, &crate::test_support::CONTENT);
+    me.inventory.put_on(&slots, item, &content);
 }
 
 /// `actor`'s sneak multiplier for an attack of `kind` made `with` (as the fight asks it).

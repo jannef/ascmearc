@@ -133,13 +133,16 @@ fn two_weapons_feint_once_an_action() {
     let dagger = content.object_id("dagger").expect("dagger");
     let slot = |s: &str| content.slot_id(s).expect(s);
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![
-        crate::object::Stack::one(dagger),
-        crate::object::Stack::one(dagger),
-    ], &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory.put_on(&[slot("main_hand")], 0, &crate::test_support::CONTENT);
-    me.inventory.put_on(&[slot("off_hand")], 1, &crate::test_support::CONTENT);
+    me.inventory.set_stacks(
+        vec![
+            crate::object::Stack::one(dagger),
+            crate::object::Stack::one(dagger),
+        ],
+        &content,
+    );
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.put_on(&[slot("main_hand")], 0, &content);
+    me.inventory.put_on(&[slot("off_hand")], 1, &content);
     assert!(
         w.state.player().off_hand_blow(&content).is_some(),
         "two blows"

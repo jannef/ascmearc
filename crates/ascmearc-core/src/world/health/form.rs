@@ -28,7 +28,7 @@ use crate::dice::Dice;
 use crate::equipment::Equipment;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::stats::{PerStat, Stat};
 use crate::world::{Actor, ActorId, ActorKind, Spent, World, WorldState};
 use serde::{Deserialize, Serialize};

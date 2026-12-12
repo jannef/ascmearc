@@ -32,7 +32,6 @@
 //! paths, chases, flees, and steps through deep water as over ground ([`World::open_to`]), always
 //! makes its checks (it rolls none), and swims at a plain step's price (`step_price`).
 
-use crate::action::Positions;
 use crate::burden::Burden;
 use crate::content::{Content, SwimRules, TerrainDef};
 use crate::geom::Pos;

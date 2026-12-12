@@ -17,10 +17,10 @@ fn world(wielded: bool) -> World {
         let me = w.player_mut();
         me.inventory.push(staff);
         let item = me.inventory.len() - 1;
-        me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+        me.inventory.set_equipment(Default::default(), &content);
         let hand = content.slot_id("main_hand").expect("the main hand");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, hand);
-        me.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
+        me.inventory.put_on(&taken, item, &content);
     }
     run(&mut w, "ally:rat:1:1m");
     assert!(rat(&w).is_some(), "called");

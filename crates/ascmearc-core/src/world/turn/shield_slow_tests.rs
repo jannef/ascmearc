@@ -19,8 +19,10 @@ fn world() -> World {
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.weapon_skills = Default::default();
     me.rare_mut().talents = Default::default();
     me.stats = me
@@ -48,7 +50,8 @@ fn wield(w: &mut World, item: usize) {
     let object = me.inventory[item].object;
     let slot = equipment::free_slot(&CONTENT, me.equipment(), object).expect("a free hand");
     let slots = equipment::slots_taken(&CONTENT, object, slot);
-    me.inventory.put_on(&slots, item, &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&slots, item, &crate::test_support::CONTENT);
 }
 
 /// The player carries and takes up one of `object` made of `material`; its inventory position.

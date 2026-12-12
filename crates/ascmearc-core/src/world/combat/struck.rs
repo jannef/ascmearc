@@ -90,7 +90,9 @@ impl World {
             return;
         };
         if item < actor.inventory.len() {
-            actor.inventory.change(item, &self.content, |s| s.add_scar(scar));
+            actor
+                .inventory
+                .change(item, &self.content, |s| s.add_scar(scar));
         }
         if wearer == self.state.player {
             self.news.push(msg::uniques::SCARRED.into());

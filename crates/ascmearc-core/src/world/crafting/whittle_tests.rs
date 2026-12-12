@@ -45,12 +45,12 @@ fn world(kobold: bool) -> World {
          character = { race = \"human\", gender = \"female\", class = \"ranger\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_whittle", None).expect("world");
+    let mut w = World::new(content.clone(), "test_whittle", None).expect("world");
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     w
 }
 
@@ -61,7 +61,9 @@ fn object(w: &World, id: &str) -> crate::content::ObjectId {
 /// One of `id` in the pack's first place.
 fn give(w: &mut World, id: &str) {
     let stack = Stack::one(object(w, id));
-    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
 }
 
 /// The state of the stack in the pack's first place, if there is one worked.
@@ -240,7 +242,9 @@ fn club(worked: Worked) -> World {
     let mut w = world(false);
     give(&mut w, "knife");
     give(&mut w, "club");
-    w.player_mut().inventory.change(0, &crate::test_support::CONTENT, |s| s.set_worked(worked));
+    w.player_mut()
+        .inventory
+        .change(0, &crate::test_support::CONTENT, |s| s.set_worked(worked));
     w
 }
 

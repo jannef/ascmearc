@@ -85,13 +85,13 @@ fn plain(content: &Content, object: &str) -> Stack {
 fn outfit(w: &mut World, who: ActorId, kit: Vec<(Stack, &str)>) {
     let content = w.content().clone();
     let actor = w.state.actors.get_mut(&who).expect("actor");
-    actor.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    actor.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    actor.inventory.set_stacks(Vec::new(), &content);
+    actor.inventory.set_equipment(Default::default(), &content);
     for (i, (stack, slot)) in kit.into_iter().enumerate() {
         actor.inventory.push(stack);
         let slot = content.slot_id(slot).expect(slot);
         let slots = crate::equipment::slots_taken(&content, actor.inventory[i].object, slot);
-        actor.inventory.put_on(&slots, i, &crate::test_support::CONTENT);
+        actor.inventory.put_on(&slots, i, &content);
     }
 }
 
@@ -244,7 +244,7 @@ fn slot_lines_are_tried_from_their_level_and_rings_twice() {
         content.slot_id("left_ring").expect("slot"),
         content.slot_id("right_ring").expect("slot"),
     );
-    let rings = |p: &crate::kit::Pack| [left, right].map(|s| p.equipment().get(s).is_some());
+    let rings = |p: &crate::kit::Pack| [left, right].map(|s| p.equipment.get(s).is_some());
     let both = high.iter().filter(|p| rings(p) == [true, true]).count();
     let one = high.iter().filter(|p| rings(p) == [true, false]).count();
     assert!((30..=80).contains(&both), "{both}");
@@ -338,7 +338,7 @@ fn a_panoply_is_composed_from_the_actors_own_stream() {
     let pack = crate::animated::compose_slots(content, &mut rng, actor.creature);
     assert_eq!(
         (pack.items, pack.equipment),
-        (actor.inventory.clone(), actor.equipment().clone())
+        (actor.inventory.to_vec(), actor.equipment().clone())
     );
 }
 

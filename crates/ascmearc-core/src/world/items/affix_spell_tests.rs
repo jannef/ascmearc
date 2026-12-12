@@ -133,7 +133,7 @@ fn wear(w: &mut World, id: ActorId, slot: &str, stack: Stack) -> usize {
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
+    actor.inventory.put_on(&taken, item, &content);
     item
 }
 
@@ -231,7 +231,10 @@ fn mage_wrought_eases_its_own_piece_and_the_grip_reads_the_armour_before_it() {
     run(&mut w, "remove:head");
     // Chain mail (11 kg, 22 %) eased by 25: never below 0, yet still armour for the grip.
     run(&mut w, "remove:body");
-    assert!(!w.state.player().equipment().holds(body), "the plate is off");
+    assert!(
+        !w.state.player().equipment().holds(body),
+        "the plate is off"
+    );
     let chain = item(&w, "chain_mail", "fixture_mage_wrought", 25);
     wear(&mut w, player, "body", chain);
     assert_eq!(w.state.player().worn_spell_cost(&content), 0);

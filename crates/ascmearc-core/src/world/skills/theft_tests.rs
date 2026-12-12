@@ -1,7 +1,7 @@
 //! Theft on a cooldown and the blink to reach you (docs/design/monster-dread.md §5.6; #1130):
 //! `snatch.rs` and `blink.rs`, with the bearers' rows.
 
-use crate::action::{AttackKind, Positions};
+use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::content::CreatureSpawn;
 use crate::geom::Pos;
@@ -376,7 +376,12 @@ fn it_never_steals_from_a_creature() {
     let nymph = put(&mut w, "nymph", Pos::new(me.x + 5, me.y));
     let victim = put(&mut w, "kobold", Pos::new(me.x + 6, me.y));
     let bread = w.content().object_id("bread").expect("bread");
-    w.state.actors.get_mut(&victim).expect("kobold").inventory.set_stacks(vec![Stack::new(bread, 2)], &crate::test_support::CONTENT);
+    w.state
+        .actors
+        .get_mut(&victim)
+        .expect("kobold")
+        .inventory
+        .set_stacks(vec![Stack::new(bread, 2)], &crate::test_support::CONTENT);
     for _ in 0..200 {
         clear_status(&mut w, nymph, "theft");
         w.snatch(nymph, victim, AttackKind::Melee, &mut Vec::new());

@@ -127,7 +127,7 @@ fn fine_arrows_picked_up_into_an_empty_quiver_are_readied_and_join_only_fine() {
     assert!(!quivered_is_worked(&w));
     // Where a stack lands is where it joined: the Fine one, not the plain one first in the pack.
     let content = w.content().clone();
-    let mut inv = w.state().player().inventory.clone();
+    let mut inv = w.state().player().inventory.to_vec();
     let landed = crate::object::add_to_inventory_at(&mut inv, fine_arrows(&w, 4), &content);
     assert_eq!(inv[landed].count, 7);
     assert!(inv[landed].worked().is_some());

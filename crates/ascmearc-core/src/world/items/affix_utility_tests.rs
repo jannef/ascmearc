@@ -149,10 +149,10 @@ fn wear(w: &mut World, who: ActorId, slot: &str, stack: Stack) {
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
     for &s in &taken {
         if let Some(other) = actor.equipment().get(s) {
-            actor.inventory.take_off(other, &crate::test_support::CONTENT);
+            actor.inventory.take_off(other, &content);
         }
     }
-    actor.inventory.put_on(&taken, item, &crate::test_support::CONTENT);
+    actor.inventory.put_on(&taken, item, &content);
 }
 
 fn kobold(w: &World) -> ActorId {

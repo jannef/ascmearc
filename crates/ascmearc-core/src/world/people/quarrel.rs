@@ -30,7 +30,7 @@ use crate::content::{Content, DialogueId, QuestDef, data_line};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::magic::loot::{self, Origin, Spec};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::perception::PerceptionView;
 use crate::rng::Rng;
 use crate::wealth::{self, PurseSpec, Source};

@@ -33,12 +33,12 @@
 //! marks' training chances are the training stream's.
 
 use crate::ability::Ability;
-use crate::action::{Event, Positions};
+use crate::action::Event;
 use crate::check::{self, Checked};
 use crate::content::{ActionKind, Content, ObjectId, SpellData, SpellId, StatUse};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::Use;
 use crate::talent::ManaPrice;
@@ -199,9 +199,9 @@ impl World {
             }
         }
         self.use_up_blank(at);
-        self.state.inventory_mut().add(Stack::one(writing.scroll),
-            &content,
-        );
+        self.state
+            .inventory_mut()
+            .add(Stack::one(writing.scroll), &content);
         self.learn_scroll(writing.scroll);
         let what = Phrase::id(format!("object:{}", content.object(writing.scroll).id));
         self.say(Msg::new(msg::magic::YOU_WRITE).role("what", what.count(1)));

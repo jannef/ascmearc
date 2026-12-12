@@ -469,7 +469,9 @@ impl World {
         found(self);
         let i = known[draw!(self, "outcome/forget/player").index(known.len())];
         let content = self.content.clone();
-        self.player_mut().inventory.change(i, &content, Stack::forget);
+        self.player_mut()
+            .inventory
+            .change(i, &content, Stack::forget);
         true
     }
 
@@ -496,7 +498,9 @@ impl World {
             if Some(content.object(me.inventory[i].object).class) != coins || kept[i] {
                 continue;
             }
-            me.inventory.change(i, &content, |s| s.count -= s.count * u32::from(percent) / 100);
+            me.inventory.change(i, &content, |s| {
+                s.count -= s.count * u32::from(percent) / 100
+            });
             if me.inventory[i].count == 0 {
                 emptied.push(i);
             }
@@ -699,7 +703,7 @@ fn found_once<'f, W>(found: &'f mut impl FnMut(&mut W)) -> impl FnOnce(&mut W) +
 pub(in crate::world) fn remove_stacks(
     actor: &mut crate::world::Actor,
     positions: &[usize],
-    content: &Content,
+    content: &crate::content::Content,
 ) {
     let positions = Positions::of(positions.iter().copied());
     actor.inventory.remove(&positions, content);

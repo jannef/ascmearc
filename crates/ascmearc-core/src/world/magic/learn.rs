@@ -49,7 +49,7 @@
 //! casting, not learning, trains Spellcraft (#1270).
 
 use super::spell::Caster;
-use crate::action::{Event, Positions};
+use crate::action::Event;
 use crate::check;
 use crate::content::{
     ActionKind, Band, Content, CreatureSpawn, Drain, MAX_SPELL_RANK, Mishap, MishapEffect,

@@ -14,8 +14,12 @@ fn world(spec: &str) -> World {
     let mut w =
         World::start_run(builtin(), "showcase", Some(1), Some(&spec), None, false).expect("world");
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(crate::equipment::Equipment::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(
+        crate::equipment::Equipment::default(),
+        &crate::test_support::CONTENT,
+    );
     w
 }
 
@@ -106,7 +110,11 @@ fn species_change_drops_what_has_no_slot() {
     let mut w = world("human,male,warrior");
     let mail = carry(&mut w, "chain_mail");
     run(&mut w, &format!("equip:body:{mail}"));
-    assert!(!w.state.player().equipment().is_empty(), "{:?}", w.messages());
+    assert!(
+        !w.state.player().equipment().is_empty(),
+        "{:?}",
+        w.messages()
+    );
     let rat = rat(&w);
     w.change_species(Species::Type(rat));
     assert!(w.state.player().equipment().is_empty());

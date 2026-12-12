@@ -219,7 +219,7 @@ impl World {
             self.say(msg::allies::CARRY_NO_SUCH_THING);
             return Spent::Nothing;
         };
-        let equipment = &self.state.actors[&escort].equipment;
+        let equipment = self.state.actors[&escort].equipment();
         let Some(slot) = escort_slot(&content, equipment, stack.object) else {
             self.say(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
             return Spent::Nothing;

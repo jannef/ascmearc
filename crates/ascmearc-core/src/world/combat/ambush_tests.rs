@@ -290,7 +290,7 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
             let slot =
                 crate::equipment::free_slot(&content, me.equipment(), object).expect("a slot");
             let slots = crate::equipment::slots_taken(&content, object, slot);
-            me.inventory.put_on(&slots, item, &crate::test_support::CONTENT);
+            me.inventory.put_on(&slots, item, &content);
         }
         // Sure hands: only a fumble misses.
         for name in ["long_blades", "daggers", "twin_blades"] {

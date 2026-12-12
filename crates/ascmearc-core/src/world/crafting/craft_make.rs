@@ -79,7 +79,7 @@ use super::craft::{
 };
 use super::fletch;
 use super::work::{Job, Task, Work};
-use crate::action::{Event, Positions};
+use crate::action::Event;
 use crate::combat;
 use crate::content::data_line;
 use crate::content::{

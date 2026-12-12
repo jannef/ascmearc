@@ -479,13 +479,15 @@ fn carrying_rotten_bread() -> World {
     let (mut w, _) = carrying();
     let bread = object(&w, "bread");
     let made = GameTime::from_seconds(w.time().seconds() - KEEPS * 3600);
-    w.player_mut().inventory.edit_stacks(&crate::test_support::CONTENT, |pack| {
-        for stack in pack {
-            if stack.object == bread {
-                stack.set_died(Some(made));
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |pack| {
+            for stack in pack {
+                if stack.object == bread {
+                    stack.set_died(Some(made));
+                }
             }
-        }
-    });
+        });
     w.perceive(&mut Vec::new());
     w
 }

@@ -464,7 +464,8 @@ fn wear_scholar(w: &mut World, value: i32) {
     let slot = content.slot_id("left_ring").expect("slot");
     let me = w.player_mut();
     me.inventory.push(Stack::with_magic(object, 1, magic));
-    me.inventory.put_on(&[slot], me.inventory.len() - 1, &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&[slot], me.inventory.len() - 1, &content);
 }
 
 /// A reader trained in nothing, the grimoires and scrolls identified.

@@ -52,7 +52,10 @@ fn world(gifts: &[&str]) -> World {
     )
     .expect("world");
     let me = w.player_mut();
-    me.inventory.set_equipment(equipment::Equipment::default(), &crate::test_support::CONTENT);
+    me.inventory.set_equipment(
+        equipment::Equipment::default(),
+        &crate::test_support::CONTENT,
+    );
     for gift in gifts {
         w.apply(&Action::Profane((*gift).into()));
         assert!(w.state.player().rare().talents.has(gift), "{gift} held");

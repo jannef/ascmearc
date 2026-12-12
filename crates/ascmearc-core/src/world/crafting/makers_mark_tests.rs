@@ -50,8 +50,10 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 fn world(marks: bool) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_mark", None).expect("world");
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     for id in ["metalcraft", "jewelcraft"] {
         let s: SkillId = w.content.skill_id(id).expect(id);
         let skills = &mut w.player_mut().skills;

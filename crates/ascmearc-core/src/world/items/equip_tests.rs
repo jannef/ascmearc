@@ -407,7 +407,8 @@ fn a_save_whose_equipment_does_not_fit_its_inventory_is_refused() {
     let player = state.player;
     let head = w.content().slot_id("head").expect("slot");
     if let Some(p) = state.actors.get_mut(&player) {
-        p.inventory.put_on(&[head], 4, &crate::test_support::CONTENT); // chain mail on the head
+        p.inventory
+            .put_on(&[head], 4, &crate::test_support::CONTENT); // chain mail on the head
     }
     assert!(matches!(
         World::from_state(w.content().clone(), state),
@@ -498,8 +499,42 @@ fn spawn_equipment_is_checked() {
     let ring = content.object_id("silver_ring").expect("ring");
     let ringed = (level.creatures.iter()).find(|c| c.carry.iter().any(|s| s.object == ring));
     let ringed = ringed.expect("a kobold with two rings");
-    let slots: Vec<&str> = (ringed.equipment().iter())
+    let slots: Vec<&str> = (ringed.equipment.iter())
         .map(|(s, _)| content.slot(s).id.as_str())
         .collect();
     assert_eq!(slots, ["left_ring", "right_ring"]);
+}
+
+/// A save holds no sum of what is worn (#3369): a loaded world sums what each actor wears, and
+/// reads it as it was.
+#[test]
+fn a_loaded_world_sums_what_is_worn() {
+    let content = crate::test_support::builtin();
+    let mut w = crate::test_support::world("arena");
+    let boots = content.object_id("leather_boots").expect("boots");
+    let magic = crate::magic::Magic {
+        rarity: crate::magic::Rarity::Magic,
+        level: 1,
+        affixes: vec![crate::magic::Affix {
+            id: "nimble".into(),
+            tier: 3,
+            value: 2,
+        }],
+        name: None,
+        identified: false,
+        carried: 0,
+        curse_known: false,
+        unique: None,
+    };
+    let feet = content.slot_id("feet").expect("feet");
+    let me = w.player_mut();
+    if let Some(old) = me.equipment().get(feet) {
+        me.inventory.take_off(old, &content);
+    }
+    let at = me.inventory.push(Stack::with_magic(boots, 1, magic));
+    me.inventory.put_on(&[feet], at, &content);
+    let before = w.state.player().mods().clone();
+    assert_ne!(before, crate::magic::Mods::NONE, "the boots do something");
+    let back = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
+    assert_eq!(*back.state.player().mods(), before);
 }

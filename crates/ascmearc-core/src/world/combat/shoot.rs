@@ -33,7 +33,7 @@
 //! adds to their to-hit and damage.
 
 use super::fight::{End, Guard, Words, attack_message, creature, death_message};
-use crate::action::{AttackKind, Event, MissileEnd, Positions};
+use crate::action::{AttackKind, Event, MissileEnd};
 use crate::combat::Profile;
 use crate::content::{ActionKind, Content, Effect, LevelKind, ObjectId};
 use crate::fov::radius2;
