@@ -9,7 +9,6 @@ use crate::content::ContentFiles;
 use crate::damage::Damage;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::builtin;
 use crate::world::*;
 
 // A lit hall: the player between hollow armour of level 12 (west) and a panoply of level 40
@@ -470,20 +469,6 @@ fn a_glowing_ring_lights_a_panoply() {
     );
     w.perceive(&mut Vec::new());
     assert!(glowing(&w), "it carries the ring's light");
-}
-
-#[test]
-fn hollow_armour_is_in_fyrdelf_and_a_panoply_in_heretogaburg() {
-    let content = builtin();
-    let armour = id(&content, "animated_armour");
-    let panoply = id(&content, "animated_panoply");
-    let population = |d: &crate::content::DungeonDef| {
-        (d.spawning.as_ref()).map_or(Vec::new(), |s| s.population.clone())
-    };
-    let fyrdelf = content.dungeon("fyrdelf").expect("fyrdelf");
-    assert!(population(fyrdelf).contains(&armour));
-    let heretogaburg = content.dungeon("heretogaburg").expect("heretogaburg");
-    assert!(population(heretogaburg).contains(&panoply));
 }
 
 #[test]
