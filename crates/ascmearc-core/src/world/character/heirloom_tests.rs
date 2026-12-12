@@ -182,7 +182,7 @@ fn fathers_sword_is_the_races_weapon_magic_and_known() {
                 .find(|(_, s)| own == Some(&s.fits))
                 .expect("its slot");
             // Readied there unless the kit had something there first.
-            let held = player.equipment.get(slot);
+            let held = player.equipment().get(slot);
             assert!(held.is_some(), "{character}: its slot was free");
             if held != Some(at) {
                 assert!(held < Some(at), "{character}: the kit's own stays");

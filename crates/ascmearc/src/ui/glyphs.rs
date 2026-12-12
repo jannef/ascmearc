@@ -1,5 +1,7 @@
 //! Map content on the free-glyph layer: creatures at their sliding positions, and
-//! visible terrain whose animation outgrows its cell (`pulse`). Rebuilt every frame.
+//! visible terrain whose animation outgrows its cell (`pulse`). Made every frame, and pushed
+//! only when they differ from the last frame's ([`FreeGlyphs::renew`]): what only animates
+//! (a curve, a look) is the shader's, so a still scene's glyphs do not cross again (#2587).
 //!
 //! Each glyph is lit by the map's light at its center ([`FreeGlyph::lit`]: the host samples the
 //! same interpolated light the grid shader uses there, in `free_glyph.wgsl`), so a sliding
@@ -8,8 +10,8 @@
 //!
 //! The unaware mark (Stalker's eye): a creature the snapshot says has not noticed
 //! the player (`SeenActor::unaware`) is drawn a shade cooler, its colour mixed toward
-//! [`UNAWARE_TINT`] before lighting, the mix breathing slowly with glyph animation on and
-//! standing still without it.
+//! [`UNAWARE_TINT`] before lighting, the mix breathing slowly with glyph animation on (the
+//! glyph's [`Look::breath`], between its two ends) and standing still without it.
 //!
 //! The ally mark: a creature the snapshot says is the player's ally
 //! (`SeenActor::ally`) has a short, faint sage underline beneath its glyph ([`ALLY_MARK`]),
@@ -22,15 +24,16 @@ use super::flinch::paled;
 use super::motion::Motion;
 use crate::client::watch::Tracked;
 use crate::game::Game;
-use crate::render::anim::{self, AnimFrame, Curve};
+use crate::render::anim::{self, Curve, MAX_CYCLE_FRAMES};
 use crate::render::color::LinearRgba;
-use crate::render::free_glyph::{Bands, FreeGlyph, FreeGlyphs};
+use crate::render::free_glyph::{Bands, Change, FreeGlyph, FreeGlyphs, Look, Own};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
+use ascmearc_core::content::GlyphAnim;
 use ascmearc_core::world::ActorId;
 use glam::Vec2;
 
@@ -41,7 +44,7 @@ pub(super) fn emit(
     visual: &VisualTime,
     effects: &Effects,
     settings: &Tracked<Settings>,
-    free: &mut FreeGlyphs,
+    (own, free): (&mut Own, &mut FreeGlyphs),
 ) {
     let view = game.world.perception();
     let content = view.content();
@@ -56,25 +59,27 @@ pub(super) fn emit(
     for &(p, terrain) in &grid.free_terrain {
         let def = content.terrain(terrain);
         let phase = anim::cell_phase(p);
-        let frame = def.anim.as_ref().map_or(AnimFrame::STILL, |a| {
-            through_palette(anim::evaluate(a, time, phase), settings)
-        });
         let at = Vec2::new(p.x as f32, p.y as f32);
-        let mut g = glyph(grid, at, def.glyph, palette(def.fg), frame);
-        // Its pulse is the shader's, so the glyph is the same every frame.
+        let mut g = glyph(grid, at, def.glyph, palette(def.fg));
+        // Its pulse is the shader's, its shimmer or cycle too: the glyph is the same every frame.
         g.curve = def.anim.as_ref().and_then(|a| Curve::of(a, phase));
+        let change = (def.anim.as_ref()).and_then(|a| change(a, |c| linear(palette(c))));
+        g.look = change.map(|change| Look {
+            phase,
+            breath: None,
+            sway: false,
+            change: Some(change),
+        });
         let g = g.lit(at, at, TERRAIN_FLOOR);
         // Only a feature is one object in its cell: a surface's glyphs take no tilt.
         let tilt = if def.ground.is_some() { tilt } else { 0.0 };
-        free.push(glow(g, def.glow, effects).shaped(tilt));
+        own.push(glow(g, def.glow, effects).shaped(tilt));
     }
     for actor in view.actors() {
         let def = content.creature(actor.creature);
-        let anim = def.anim.as_ref().filter(|_| effects.glyph_animation);
+        let animate = effects.glyph_animation;
+        let anim = def.anim.as_ref().filter(|_| animate);
         let phase = creature_phase(actor.id);
-        let frame = anim.map_or(AnimFrame::STILL, |a| {
-            through_palette(anim::evaluate(a, time, phase), settings)
-        });
         // Its bob or its pulse is the shader's.
         let curve = anim.and_then(|a| Curve::of(a, phase));
         let at = motion.actor_pos(actor.id, actor.pos, time);
@@ -84,40 +89,89 @@ pub(super) fn emit(
         let home = Vec2::new(actor.pos.x as f32, actor.pos.y as f32);
         let colours = actor.shape.as_ref().map_or(&[][..], |s| s.bands());
         let fg = colours.first().copied().unwrap_or(actor.fg(content));
-        // The unaware mark, before the palette and the light, on the glyph and every band.
-        let mix = unaware_mix(actor.id, time, effects.glyph_animation);
-        let colour = |c: Rgb| {
+        // The unaware mark, before the palette and the light, on the glyph and every band: at
+        // `mix`, or breathing from its near end to its far one (the shader's).
+        let colour = |c: Rgb, mix: f32| {
             let c = if actor.unaware {
                 unaware_tint(c, mix)
             } else {
                 c
             };
-            palette(paled(c, flinch.pale))
+            linear(palette(paled(c, flinch.pale)))
+        };
+        let (near, far) = match (actor.unaware, animate) {
+            (true, true) => (UNAWARE_MIX - UNAWARE_BREATH, UNAWARE_MIX + UNAWARE_BREATH),
+            _ => (UNAWARE_MIX, UNAWARE_MIX),
         };
         // The ally mark, under the glyph and sliding with it, lit as it is.
         if actor.ally {
             let mut mark = ally_mark(grid, at, palette(ALLY_MARK));
             mark.pos += lean;
-            free.push(mark.lit(at, home, ACTOR_FLOOR));
+            own.push(mark.lit(at, home, ACTOR_FLOOR));
         }
-        let mut g = glyph(grid, at, actor.glyph(content), colour(fg), frame);
+        let mut g = glyph(grid, at, actor.glyph(content), fg);
         g.pos += lean;
         g.curve = curve;
-        // Each band is lit and glows as the glyph does: they share its light.
-        let g = glow(g.shaped(tilt).lit(at, home, ACTOR_FLOOR), def.glow, effects);
-        if colours.len() < 2 {
-            free.push(g);
-            continue;
+        g.color = colour(fg, near);
+        let mut breath = [
+            colour(fg, far),
+            LinearRgba::NONE,
+            LinearRgba::NONE,
+            LinearRgba::NONE,
+        ];
+        if colours.len() >= 2 {
+            g.bands = Bands {
+                count: colours.len() as u8,
+                ..Bands::NONE
+            };
+            for (i, &c) in colours[1..].iter().enumerate().take(3) {
+                g.bands.more[i] = colour(c, near);
+                breath[i + 1] = colour(c, far);
+            }
         }
-        let mut bands = Bands {
-            count: colours.len() as u8,
-            drift: band_drift(actor.id, time, effects.glyph_animation),
-            ..Bands::NONE
+        let look = Look {
+            phase,
+            breath: (near != far).then_some(breath),
+            // A composite's band borders sway with glyph animation on.
+            sway: colours.len() >= 2 && animate,
+            change: anim.and_then(|a| change(a, |c| linear(palette(c)))),
         };
-        for (band, &c) in bands.more.iter_mut().zip(&colours[1..]) {
-            *band = glyph(grid, at, ' ', colour(c), frame).color;
+        let moves = look.breath.is_some() || look.sway || look.change.is_some();
+        g.look = moves.then_some(look);
+        // Each band is lit and glows as the glyph does, its look too: they share its light.
+        own.push(glow(
+            g.shaped(tilt).lit(at, home, ACTOR_FLOOR),
+            def.glow,
+            effects,
+        ));
+    }
+    free.renew(own);
+}
+
+/// What `anim` changes of a glyph's colours or its glyph, if anything (a `shimmer`, a `cycle`):
+/// the shader's, from the glyph's look. A shimmer's colour is made by `colour`, as the glyph's
+/// (unlit: the host lights it with the glyph).
+fn change(anim: &GlyphAnim, colour: impl Fn(Rgb) -> LinearRgba) -> Option<Change> {
+    match anim {
+        GlyphAnim::Shimmer { color, speed } => Some(Change::Shimmer {
+            speed: *speed,
+            tint: colour(*color),
+        }),
+        // Its first frames, as many as the shader takes (as the map's cycles).
+        GlyphAnim::Cycle { frames, fps } => {
+            let mut chars = [' '; MAX_CYCLE_FRAMES];
+            let mut count = 0;
+            for (slot, c) in chars.iter_mut().zip(frames.chars()) {
+                *slot = c;
+                count += 1;
+            }
+            (count > 0).then_some(Change::Cycle {
+                fps: *fps,
+                frames: chars,
+                count,
+            })
         }
-        free.push(FreeGlyph { bands, ..g });
+        GlyphAnim::Wave { .. } | GlyphAnim::Pulse { .. } | GlyphAnim::Flow { .. } => None,
     }
 }
 
@@ -128,21 +182,10 @@ pub(super) const UNAWARE_TINT: Rgb = Rgb::new(0x8a, 0x96, 0xa8);
 /// How much of [`UNAWARE_TINT`] an unaware creature's colour takes, still (reduced effects).
 const UNAWARE_MIX: f32 = 0.25;
 
-/// How far the mix breathes either side of [`UNAWARE_MIX`] with glyph animation on.
+/// How far the mix breathes either side of [`UNAWARE_MIX`] with glyph animation on: from 0.15
+/// to 0.35 and back on the creature's own phase, a breath of `free_glyph::BREATH_PERIOD`
+/// seconds (the shader's).
 const UNAWARE_BREATH: f32 = 0.1;
-
-/// Seconds for one breath of the unaware mark.
-const UNAWARE_PERIOD: f32 = 6.0;
-
-/// How much of [`UNAWARE_TINT`] creature `id`'s colour takes at `time`: breathing between
-/// 0.15 and 0.35 on its own phase, or a still 0.25 without glyph animation.
-fn unaware_mix(id: ActorId, time: f32, animate: bool) -> f32 {
-    if !animate {
-        return UNAWARE_MIX;
-    }
-    let breath = anim::breathe(time, UNAWARE_PERIOD, creature_phase(id));
-    UNAWARE_MIX - UNAWARE_BREATH + 2.0 * UNAWARE_BREATH * breath
-}
 
 /// `fg` mixed toward [`UNAWARE_TINT`] by `mix` (0 none, 1 all): the unaware mark's colour.
 pub(super) fn unaware_tint(fg: Rgb, mix: f32) -> Rgb {
@@ -170,33 +213,11 @@ const ALLY_MARK_DROP: f32 = 0.1;
 /// says is the player's ally (`SeenActor::ally`), at level position `at`, coloured `fg`. Still:
 /// it neither breathes nor flickers, so it is the same with effects on or off.
 fn ally_mark(grid: &MapGrid, at: Vec2, fg: Rgb) -> FreeGlyph {
-    let mut mark = glyph(grid, at, ALLY_MARK_GLYPH, fg, AnimFrame::STILL);
+    let mut mark = glyph(grid, at, ALLY_MARK_GLYPH, fg);
     mark.scale = ALLY_MARK_SCALE;
     mark.pos.y += ALLY_MARK_DROP * grid.cell.y;
     mark.color.alpha = ALLY_MARK_ALPHA;
     mark
-}
-
-/// How far, in band heights, the borders between a composite's colour bands have drifted at
-/// `time`: a slow sway up and down, a creature's own phase, still with glyph animation off.
-fn band_drift(id: ActorId, time: f32, animate: bool) -> f32 {
-    /// The most the borders move either way.
-    const SWAY: f32 = 0.3;
-    /// Seconds for one sway down and back.
-    const PERIOD: f32 = 7.0;
-    if !animate {
-        return 0.0;
-    }
-    let turn = time / PERIOD + creature_phase(id);
-    SWAY * (turn * std::f32::consts::TAU).sin()
-}
-
-/// `frame` with its shimmer tint color run through the active palette, like every other color.
-fn through_palette(mut frame: AnimFrame, settings: &Settings) -> AnimFrame {
-    frame.tint = frame
-        .tint
-        .map(|(color, weight)| (settings.palette.apply(color, Role::Fg), weight));
-    frame
 }
 
 /// With effects on, keeps a lit glyph within display range (bright light alone never blooms) and
@@ -218,18 +239,9 @@ fn linear(c: Rgb) -> LinearRgba {
     LinearRgba::from_srgb_u8(c.r, c.g, c.b)
 }
 
-/// The glyph `ch` (colored `fg`) of level position `at`, animated by `frame`.
-fn glyph(grid: &MapGrid, at: Vec2, ch: char, fg: Rgb, frame: AnimFrame) -> FreeGlyph {
-    let mut color = linear(fg);
-    if let Some((tint, weight)) = frame.tint {
-        let tint = linear(tint);
-        color = LinearRgba::rgb(
-            color.red + (tint.red - color.red) * weight,
-            color.green + (tint.green - color.green) * weight,
-            color.blue + (tint.blue - color.blue) * weight,
-        );
-    }
-    FreeGlyph::upright(grid.to_screen(at), frame.glyph.unwrap_or(ch), color)
+/// The glyph `ch` (colored `fg`) of level position `at`.
+fn glyph(grid: &MapGrid, at: Vec2, ch: char, fg: Rgb) -> FreeGlyph {
+    FreeGlyph::upright(grid.to_screen(at), ch, linear(fg))
 }
 
 #[cfg(test)]
@@ -237,6 +249,10 @@ mod tests {
     use super::*;
     use crate::render::free_glyph::GlyphLight;
     use glam::IVec2;
+
+    /// The forest's ranger at level 2 (Stalker's eye), and beside her two creatures that have not
+    /// noticed her: a kobold, and an animated panoply in three colour bands.
+    const UNAWARE: &str = "xp:2000 levelup:auto summon:kobold@42,20 summon:animated_panoply@42,22";
 
     #[test]
     fn still_glyphs_sit_on_the_grid() {
@@ -246,21 +262,9 @@ mod tests {
             cell: Vec2::new(11.0, 22.0),
             ..Default::default()
         };
-        let g = glyph(
-            &grid,
-            Vec2::new(4.0, 3.0),
-            '@',
-            Rgb::WHITE,
-            AnimFrame::STILL,
-        );
+        let g = glyph(&grid, Vec2::new(4.0, 3.0), '@', Rgb::WHITE);
         assert_eq!(g.pos, Vec2::new(32.0, 20.0));
         assert!(g.is_crisp());
-        let cycling = AnimFrame {
-            glyph: Some('≈'),
-            ..AnimFrame::STILL
-        };
-        let g = glyph(&grid, Vec2::new(4.0, 3.0), '~', Rgb::WHITE, cycling);
-        assert!(g.pos == Vec2::new(32.0, 20.0) && g.ch == '≈');
         // On a curve it stays at its rest: the shader moves it.
         let swaying = FreeGlyph {
             curve: Some(Curve::Wave {
@@ -273,93 +277,177 @@ mod tests {
         assert!(swaying.is_crisp());
     }
 
+    /// A run of `scenario` after `actions`.
+    fn run(scenario: &str, actions: &str) -> (Tracked<Game>, MapGrid) {
+        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = ascmearc_core::World::new(content, scenario, None).expect("world");
+        for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
+            world.apply(&action);
+        }
+        let grid = MapGrid {
+            cell: Vec2::new(11.0, 22.0),
+            ..Default::default()
+        };
+        (Tracked::new(Game::from_world(world, "test-1".into())), grid)
+    }
+
+    /// The glyphs `emit` makes of `game` at visual time `seconds`, with `effects`.
+    fn made(
+        (game, grid): &(Tracked<Game>, MapGrid),
+        effects: &Effects,
+        seconds: f32,
+    ) -> Vec<FreeGlyph> {
+        let mut free = FreeGlyphs::default();
+        let visual = VisualTime {
+            seconds,
+            frozen: false,
+        };
+        let settings = Tracked::new(Settings::default());
+        let motion = Motion::default();
+        let mut own = Own::default();
+        emit(
+            game,
+            grid,
+            &motion,
+            &visual,
+            effects,
+            &settings,
+            (&mut own, &mut free),
+        );
+        free.glyphs().to_vec()
+    }
+
     // #2543: an altar's pulse is the shader's: the glyph pushed for it is the same at every
     // moment, so its instance is too (and crosses once), while the pulse still beats.
     #[test]
     fn a_pulsing_altar_is_the_same_glyph_at_every_moment() {
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
-        let altar = content.terrain_id("altar").expect("altar");
-        let world = ascmearc_core::World::new(content, "showcase", None).expect("world");
-        let game = Tracked::new(Game::from_world(world, "test-1".into()));
-        let grid = MapGrid {
-            cell: Vec2::new(11.0, 22.0),
-            free_terrain: vec![(Pos::new(7, 14), altar)],
-            ..Default::default()
-        };
-        let settings = Tracked::new(Settings::default());
+        let (game, mut grid) = run("showcase", "");
+        let altar = game.world.content().terrain_id("altar").expect("altar");
+        grid.free_terrain = vec![(Pos::new(7, 14), altar)];
         let effects = Effects::default();
         assert!(effects.glyph_animation);
-        let at = |seconds: f32| {
-            let mut free = FreeGlyphs::default();
-            let visual = VisualTime {
-                seconds,
-                frozen: false,
-            };
-            let motion = Motion::default();
-            emit(
-                &game, &grid, &motion, &visual, &effects, &settings, &mut free,
-            );
-            free.glyphs()[0]
-        };
+        let scene = (game, grid);
+        let at = |seconds: f32| made(&scene, &effects, seconds)[0];
         let first = at(0.0);
         assert!(matches!(first.curve, Some(Curve::Pulse { .. })));
         let scales: Vec<f32> = (1..60)
             .map(|i| {
                 let t = i as f32 * 0.05;
                 assert_eq!(at(t), first, "{t}");
-                first.held(t, grid.cell).scale
+                first.held(t, scene.1.cell).scale
             })
             .collect();
         assert!(scales.iter().any(|&s| s > 1.1) && scales.contains(&1.0));
     }
 
+    // #2587: what only animates of a creature is the shader's (its look): the glyphs made of a
+    // still scene are the same at every moment, so they are kept and do not cross again.
     #[test]
-    fn tint_blends_toward_the_shimmer_color() {
-        let grid = MapGrid::default();
-        let frame = AnimFrame {
-            tint: Some((Rgb::WHITE, 1.0)),
-            ..AnimFrame::STILL
+    fn a_still_scene_is_the_same_glyphs_at_every_moment() {
+        let scene = run("forest", UNAWARE);
+        let effects = Effects::default();
+        let first = made(&scene, &effects, 0.0);
+        assert!(
+            first
+                .iter()
+                .any(|g| g.look.is_some_and(|l| l.breath.is_some())),
+            "an unaware creature breathes: {first:?}"
+        );
+        assert!(
+            first.iter().any(|g| g.look.is_some_and(|l| l.sway)),
+            "a composite's bands sway: {first:?}"
+        );
+        for i in 1..40 {
+            let t = i as f32 * 0.37;
+            assert_eq!(made(&scene, &effects, t), first, "{t}");
+        }
+    }
+
+    // #2587: the unaware mark breathes between a mix of 0.15 and 0.35 (the glyph's colour and its
+    // look's far one, both unlit: the host lights what the look makes, #2544); without glyph
+    // animation it is still at 0.25 and has no look.
+    #[test]
+    fn the_unaware_mark_breathes_between_its_ends_and_is_still_without_animation() {
+        let scene = run("forest", UNAWARE);
+        let view = scene.0.world.perception();
+        let actor = (view.actors().iter())
+            .find(|a| a.unaware && a.shape.is_none())
+            .expect("an unaware creature in one colour");
+        let def = view.content().creature(actor.creature);
+        let (fg, pos) = (actor.fg(view.content()), actor.pos);
+        let at = scene.1.to_screen(Vec2::new(pos.x as f32, pos.y as f32));
+        let unaware = |effects: &Effects| {
+            let glyphs = made(&scene, effects, 0.0);
+            *glyphs.iter().find(|g| g.pos == at).expect("its glyph")
         };
-        let g = glyph(&grid, Vec2::ZERO, '*', Rgb::BLACK, frame);
-        assert_eq!(g.color, LinearRgba::WHITE);
+        let g = unaware(&Effects::default());
+        let palette = Settings::default().palette;
+        let colour = |mix: f32| linear(palette.apply(unaware_tint(fg, mix), Role::Fg));
+        let home = Vec2::new(pos.x as f32, pos.y as f32);
+        let far = g.look.and_then(|l| l.breath).expect("it breathes");
+        assert_eq!(g.color, colour(0.15));
+        assert_eq!(far[0], colour(0.35));
+        // The glyph and its look take one light, and glow as the glyph does.
+        assert_eq!(
+            g.light,
+            GlyphLight::Lit {
+                at: home,
+                home,
+                floor: ACTOR_FLOOR
+            }
+        );
+        assert_eq!(g.glow, Effects::default().glow.then_some(def.glow));
+        let still = Effects {
+            glyph_animation: false,
+            ..Effects::default()
+        };
+        let g = unaware(&still);
+        assert_eq!(g.look, None);
+        assert_eq!(g.color, colour(0.25));
     }
 
     #[test]
-    fn shimmer_tint_goes_through_the_palette() {
-        let shimmer = |palette| {
-            let settings = Settings {
-                palette,
-                ..Settings::default()
-            };
-            let frame = AnimFrame {
-                tint: Some((Rgb::new(0x80, 0x40, 0x20), 0.5)),
-                ..AnimFrame::STILL
-            };
-            through_palette(frame, &settings).tint.expect("tint kept")
+    fn a_shimmer_and_a_cycle_are_the_shaders_and_motion_is_a_curve() {
+        let shimmer = GlyphAnim::Shimmer {
+            color: Rgb::new(0x80, 0x40, 0x20),
+            speed: 0.5,
         };
+        // The shimmer's colour made as the glyph's (here: through a palette of its own).
+        let made = change(&shimmer, |c| LinearRgba::rgb(f32::from(c.r), 0.0, 0.0));
         assert_eq!(
-            shimmer(crate::settings::Palette::Default).0,
-            Rgb::new(0x80, 0x40, 0x20)
+            made,
+            Some(Change::Shimmer {
+                speed: 0.5,
+                tint: LinearRgba::rgb(128.0, 0.0, 0.0)
+            })
         );
-        let high = shimmer(crate::settings::Palette::HighContrast);
-        assert_ne!(high.0, Rgb::new(0x80, 0x40, 0x20));
-        assert_eq!(high.1, 0.5);
+        // A cycle's first eight frames, as the map's cycles.
+        let cycle = GlyphAnim::Cycle {
+            frames: "abcdefghij".into(),
+            fps: 2.0,
+        };
+        let Some(Change::Cycle { fps, frames, count }) = change(&cycle, linear) else {
+            panic!("a cycle");
+        };
+        assert_eq!((fps, count), (2.0, 8));
+        assert_eq!(frames, ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+        let empty = GlyphAnim::Cycle {
+            frames: String::new(),
+            fps: 2.0,
+        };
+        assert_eq!(change(&empty, linear), None);
+        let wave = GlyphAnim::Wave {
+            speed: 1.0,
+            amount: 0.2,
+            glint: 0.0,
+        };
+        assert_eq!(change(&wave, linear), None);
     }
 
     #[test]
     fn creature_phases_differ() {
         assert_ne!(creature_phase(ActorId(1)), creature_phase(ActorId(2)));
         assert!((0.0..1.0).contains(&creature_phase(ActorId(7))));
-    }
-
-    #[test]
-    fn band_borders_sway_a_little_and_stand_still_without_animation() {
-        let drifts: Vec<f32> = (0..40)
-            .map(|i| band_drift(ActorId(3), i as f32 * 0.5, true))
-            .collect();
-        assert!(drifts.iter().all(|d| d.abs() <= 0.3 + 1e-6), "{drifts:?}");
-        assert!(drifts.iter().any(|&d| d > 0.2) && drifts.iter().any(|&d| d < -0.2));
-        assert_eq!(band_drift(ActorId(3), 12.3, false), 0.0);
     }
 
     #[test]
@@ -374,29 +462,6 @@ mod tests {
     }
 
     #[test]
-    fn the_unaware_mark_breathes_and_stands_still_without_animation() {
-        let id = ActorId(5);
-        let mixes: Vec<f32> = (0..60)
-            .map(|i| unaware_mix(id, i as f32 * 0.1, true))
-            .collect();
-        assert!(
-            mixes
-                .iter()
-                .all(|m| (0.15 - 1e-5..=0.35 + 1e-5).contains(m)),
-            "{mixes:?}"
-        );
-        // Both ends of the breath within one period.
-        assert!(mixes.iter().any(|&m| m < 0.16) && mixes.iter().any(|&m| m > 0.34));
-        // A breath takes six seconds.
-        let at = |t| unaware_mix(id, t, true);
-        assert!((at(1.3) - at(7.3)).abs() < 1e-4);
-        // Reduced effects: still at a quarter, whatever the time.
-        for t in [0.0, 1.5, 3.0, 4.5] {
-            assert_eq!(unaware_mix(id, t, false), 0.25);
-        }
-    }
-
-    #[test]
     fn the_ally_mark_is_a_short_faint_line_under_the_creature() {
         let grid = MapGrid {
             cell: Vec2::new(10.0, 20.0),
@@ -404,7 +469,7 @@ mod tests {
         };
         let at = Vec2::new(3.0, 4.0);
         let mark = ally_mark(&grid, at, ALLY_MARK);
-        let creature = glyph(&grid, at, 'w', Rgb::WHITE, AnimFrame::STILL);
+        let creature = glyph(&grid, at, 'w', Rgb::WHITE);
         assert_eq!(mark.ch, '_');
         // Narrower than a cell, a little below the glyph's own cell, fainter than a glyph.
         assert!(mark.scale < 1.0);
@@ -443,7 +508,7 @@ mod tests {
             &visual,
             &effects,
             &settings,
-            &mut free,
+            (&mut Own::default(), &mut free),
         );
         let at = Vec2::new(player.x as f32, player.y as f32);
         let g = (free.glyphs().iter())

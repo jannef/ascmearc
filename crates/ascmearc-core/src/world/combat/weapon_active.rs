@@ -101,7 +101,7 @@ impl Actor {
             .active
             .map_or(0, |a| i32::from(a.stamina));
         let worn = content.resource_id(STAMINA).map_or(0, |stamina| {
-            (self.mods(content)).resource(ItemEffect::ActiveStamina, stamina)
+            (self.mods()).resource(ItemEffect::ActiveStamina, stamina)
         });
         if self.rare().talents.is_empty() && worn == 0 {
             return u16::try_from(own).unwrap_or(0);

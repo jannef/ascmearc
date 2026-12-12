@@ -37,7 +37,7 @@ impl Actor {
     pub fn extra_held<'c>(&self, content: &'c Content) -> Vec<(SlotId, usize, &'c ObjectDef)> {
         let mut held: Vec<(SlotId, usize, &ObjectDef)> = Vec::new();
         for slot in content.extra_hands() {
-            let Some(item) = self.equipment.get(slot) else {
+            let Some(item) = self.equipment().get(slot) else {
                 continue;
             };
             if let Some(stack) = self.inventory.get(item)

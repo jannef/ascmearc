@@ -605,7 +605,9 @@ pub use weapon_skill::{
 };
 pub use weather::{Climate, MILD, MILD_SWING, WeatherDef};
 pub use webs::WebRules;
-pub use world_data::{Fill, ROCK, SURFACE, SurfaceChunk, WorldDef, parse_rock, rock_id};
+pub use world_data::{
+    Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, WorldDef, centred, parse_rock, rock_id,
+};
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
@@ -748,6 +750,8 @@ pub struct Content {
     recipes: Recipes,
     /// Unique items (`data/uniques/`, each campaign's too).
     uniques: Uniques,
+    /// Every object any quest may ask for, gathered once at load ([`Content::quest_objects`]).
+    quest_objects: BTreeSet<ObjectId>,
     /// Equipment slots, in display order.
     slots: Vec<SlotDef>,
     /// Trap types, in file order.
@@ -903,6 +907,8 @@ pub struct Content {
     tuning: Tuning,
     factions: Factions,
     lights: Vec<LightPreset>,
+    /// The light slots (`data/lights.toml` `slots`).
+    light_slots: usize,
     light_ids: BTreeMap<String, LightId>,
     visions: Vec<VisionProfile>,
     vision_ids: BTreeMap<String, usize>,
@@ -1675,6 +1681,8 @@ impl Content {
         content.check_campaigns()?;
         // After the levels' own checks: it places checked levels.
         content.load_worlds(files)?;
+        // Last: it reads the quests, the dungeons' populations, and the uniques.
+        content.quest_objects = content.gather_quest_objects();
         files.check_all_read()?;
         Ok(content)
     }

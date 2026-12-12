@@ -137,7 +137,7 @@ fn ammo_stack(actor: &Actor, content: &Content, kind: &str) -> Option<usize> {
         if def.action != ActionKind::Ready {
             return None;
         }
-        let item = actor.equipment.get(slot)?;
+        let item = actor.equipment().get(slot)?;
         let stack = actor.inventory.get(item)?;
         of_kind(content, stack.object, kind).then_some(item)
     });
@@ -464,15 +464,10 @@ impl World {
 
     /// `count` of the pack's stack at `item` used up by a rig.
     fn spend_inputs(&mut self, item: usize, count: u32) {
+        let content = self.content.clone();
         let me = self.player_mut();
-        let Some(stack) = me.inventory.get_mut(item) else {
-            return;
-        };
-        stack.count = stack.count.saturating_sub(count);
-        if stack.count == 0 {
-            me.inventory.remove(item);
-            me.equipment
-                .after_removal(&crate::action::Positions::of([item]));
+        if item < me.inventory.len() {
+            me.inventory.spend(item, count, &content);
         }
     }
 }

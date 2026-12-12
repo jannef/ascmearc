@@ -437,8 +437,7 @@ impl World {
         let rate = rate * self.room_pace(actor, room) / 100;
         // Then the regeneration of what it wears and wields, and its talents' (Healthy).
         let talents = actor.talent_mods(&self.content);
-        let faster = actor.mods(&self.content).get(ItemEffect::Regeneration)
-            + talents.vigour.healing_percent;
+        let faster = actor.mods().get(ItemEffect::Regeneration) + talents.vigour.healing_percent;
         let percent = u32::try_from((100 + faster).max(0)).unwrap_or(0);
         rate * percent / 100 * self.birthday_healing(id, now) / 100
     }

@@ -31,11 +31,10 @@
 //! creature is said; "Something" for one the player does not see: they feel the hand). The
 //! message history keeps it, so the player knows what to look for in the drop.
 
-use crate::action::{AttackKind, Event, Positions};
+use crate::action::{AttackKind, Event};
 use crate::content::{SMALL_LOOT, Takes};
 use crate::lang::Msg;
 use crate::msg;
-use crate::object;
 use crate::rng::draw;
 use crate::world::combat::fight;
 use crate::world::turn::phrase::something;
@@ -94,7 +93,7 @@ impl World {
             .collect();
         let pack = self.state.player();
         let loose: Vec<usize> = (0..pack.inventory.len())
-            .filter(|&i| !pack.equipment.holds(i) && !self.untakeable(&pack.inventory[i]))
+            .filter(|&i| !pack.equipment().holds(i) && !self.untakeable(&pack.inventory[i]))
             .filter(|&i| match steals.what {
                 Takes::Any => true,
                 Takes::Small => small.contains(&content.object(pack.inventory[i].object).class),
@@ -105,13 +104,11 @@ impl World {
             1 => loose[0],
             n => loose[rng.index(n)],
         };
-        let me = self.player_mut();
-        let stack = me.inventory.remove(pick);
-        me.equipment.after_removal(&Positions::of([pick]));
+        let stack = self.player_mut().inventory.remove_one(pick, &content);
         let Some(robber) = self.state.actors.get_mut(&thief) else {
             return;
         };
-        object::add_to_inventory(&mut robber.inventory, stack.clone(), &content);
+        robber.inventory.add(stack.clone(), &content);
         let pos = robber.pos;
         let who = fight::creature(content.creature(robber.creature));
         self.afflict(thief, steals.status, steals.degrees, None, events);

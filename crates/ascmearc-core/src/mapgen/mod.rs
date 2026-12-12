@@ -669,7 +669,7 @@ pub fn square_terrain(
     if let Some(made) = fill::make(content, at, id, size) {
         return made;
     }
-    local::make(content, at, id, &mut Effort::default(), (&[], size))
+    local::make_square(content, at, id, size)
 }
 
 /// [`terrain`], counting into `effort` what it takes.

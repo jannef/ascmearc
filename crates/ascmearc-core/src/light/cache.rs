@@ -172,7 +172,7 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.record.id.clone())
+            .entry(level.record.id.to_string())
             .or_insert_with(|| LevelLights::new(level, content));
         // A dense level is all one place; a world-sized one gathers around its anchor (focus and
         // the ring), or with none around the cell asked about, whose 5 × 5 of chunks holds every
@@ -214,7 +214,7 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.record.id.clone())
+            .entry(level.record.id.to_string())
             .or_insert_with(|| LevelLights::new(level, content));
         let gathered = match (level.terrain.dense(), state.actors.get(&id)) {
             (Some(_), _) => lights.sources(state, content),
@@ -239,7 +239,7 @@ impl LightCache {
         if !dense && let Some(record) = level.chunks.get_mut(&Chunk::of(p)) {
             set_static(&mut record.statics, p, light);
         }
-        let Some(lights) = self.levels.get_mut(&level.record.id) else {
+        let Some(lights) = self.levels.get_mut(level.record.id.as_str()) else {
             return;
         };
         lights.masks.retain(|_, m| m.origin.chebyshev(p) > m.radius);
@@ -421,8 +421,8 @@ impl LevelLights {
                 });
             }
             // A glowing magic item it wears or wields: the brightest.
-            if !actor.equipment.is_empty()
-                && let Some(preset) = actor.mods(content).light
+            if !actor.equipment().is_empty()
+                && let Some(preset) = actor.mods().light
             {
                 sources.push(Source {
                     key: CARRIED | GLOW | id,
@@ -466,7 +466,7 @@ impl LevelLights {
         // Nor does one in a darkness (`world/magic/zone.rs`), nor one a unique worn near it
         // douses (Deep Night's, #2097).
         let dousers: Vec<(Pos, i32)> = (state.actors.of(&here))
-            .filter(|a| !a.equipment.is_empty())
+            .filter(|a| !a.equipment().is_empty())
             .filter_map(|a| {
                 let most = a.worn_uniques(content).map(|u| u.douse).max()?;
                 (most > 0).then_some((a.pos, i32::from(most)))

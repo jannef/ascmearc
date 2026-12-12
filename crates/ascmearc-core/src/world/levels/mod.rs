@@ -62,6 +62,7 @@ cfg_if! {
         mod overworld_tests;
         mod pit_tests;
         mod place_tests;
+        mod placed_tests;
         mod quick_leave_tests;
         mod reveal_tests;
         mod room_temperature_tests;

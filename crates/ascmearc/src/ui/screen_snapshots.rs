@@ -224,9 +224,9 @@ fn check_with(case: &Case, content: Arc<Content>) {
 /// The snapshot `case.name` of the map itself, which the other cases leave out: `case` started,
 /// then one whole frame of the client (`Client::frame`: the layout on a surface of `size` pixels,
 /// the camera, the map's presentation), and the map grid told as [`map_text`]. The app is
-/// returned for the case's own checks.
-fn check_map(case: &Case, size: [u32; 2]) -> App {
-    let mut app = start(case, CONTENT.clone());
+/// returned for the case's own checks. On `content`: a case on content of its own.
+fn check_map(case: &Case, size: [u32; 2], content: Arc<Content>) -> App {
+    let mut app = start(case, content);
     let resized = crate::frontend::InputEvent::Resized { size, scale: 1.0 };
     app.client.frame(&[resized], 0.0);
     insta::assert_snapshot!(case.name, map_text(&app));

@@ -269,7 +269,7 @@ fn neither_lava_nor_the_edge_lets_it_by() {
 fn the_wall_shelters_it_and_only_while_it_is_inside() {
     let map = "#######\n#@.H.h#\n#######\n";
     let mut w = world(map, false);
-    let level = w.state.current().record.id.clone();
+    let level = w.state.current().record.id;
     let inside = w
         .state
         .actor_at(&level, Pos::new(3, 1))

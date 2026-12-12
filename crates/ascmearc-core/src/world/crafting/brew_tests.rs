@@ -50,11 +50,11 @@ fn world_asking(value: u16, asking: Option<&str>) -> World {
          character = { race = \"human\", gender = \"female\", class = \"witch\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_still", Some(3)).expect("world");
+    let mut w = World::new(content.clone(), "test_still", Some(3)).expect("world");
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
+    me.inventory.set_stacks(Vec::new(), &content);
     train(&mut w, value);
     w
 }

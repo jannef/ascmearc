@@ -43,7 +43,7 @@ impl World {
         self.say(Msg::new(msg::items::WISHED_DEV).role("what", stacks_arg(&stacks, self.lore())));
         let content = self.content.clone();
         for stack in stacks {
-            object::add_to_inventory(self.state.inventory_mut(), stack, &content);
+            self.state.inventory_mut().add(stack, &content);
         }
         Spent::NoTime
     }

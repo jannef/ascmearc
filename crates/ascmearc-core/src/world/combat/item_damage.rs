@@ -29,7 +29,6 @@ use crate::magic::worked::{proof, protected};
 use crate::object::Stack;
 use crate::rng::draw;
 use crate::world::World;
-use crate::world::fixtures::outcome::remove_stacks;
 use std::collections::BTreeSet;
 
 /// What came of harm reaching an item.
@@ -67,15 +66,16 @@ impl World {
         if self.withstands(at, harm) {
             return Harmed::Withstood;
         }
-        let stack = &mut self.player_mut().inventory[at];
+        let content = self.content.clone();
+        let stack = &self.state.player().inventory[at];
         let mut worked = stack.worked().cloned().unwrap_or_else(Worked::default);
         if worked.damaged {
-            remove_stacks(self.player_mut(), &[at]);
+            self.player_mut().inventory.remove_one(at, &content);
             self.keep_hp_within_max(self.state.player);
             return Harmed::Destroyed;
         }
         worked.damage(harm);
-        stack.set_worked(worked);
+        (self.player_mut().inventory).change(at, &content, |s| s.set_worked(worked));
         Harmed::Damaged
     }
 

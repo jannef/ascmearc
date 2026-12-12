@@ -242,7 +242,7 @@ pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content, room: u32)
     let talents = actor.talent_mods(content);
     let base = TalentMods::scaled(base, talents.movement.carry_percent);
     let carried = weight_of(&actor.inventory, content);
-    let limit = with_carry(base, actor.mods(content).get(Effect::Carry));
+    let limit = with_carry(base, actor.mods().get(Effect::Carry));
     Load {
         carried,
         limit: in_room(limit, room),

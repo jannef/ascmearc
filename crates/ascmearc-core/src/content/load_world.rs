@@ -314,6 +314,13 @@ impl Content {
         };
         let err = |m: String| ContentError::new(path, m);
         let parsed: LightFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        if !(1..=MOST_LIGHT_SLOTS).contains(&parsed.slots) {
+            let slots = parsed.slots;
+            return Err(err(format!(
+                "`slots` is {slots}: it must be from 1 to {MOST_LIGHT_SLOTS}"
+            )));
+        }
+        self.light_slots = parsed.slots;
         for (i, preset) in parsed.light.into_iter().enumerate() {
             let id = LightId(u16::try_from(i).map_err(|_| err("too many lights".into()))?);
             preset
@@ -698,7 +705,20 @@ struct TerrainFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LightFile {
+    /// The most lights the renderer draws as lights of their own at once
+    /// ([`Content::light_slots`]); a file that names none takes [`LIGHT_SLOTS`].
+    #[serde(default = "light_slots")]
+    slots: usize,
     light: Vec<LightPreset>,
+}
+
+/// The light slots of a lights file that names none.
+const LIGHT_SLOTS: usize = 64;
+/// The most light slots a file may ask for: a bit each in the renderer's per-cell reach.
+const MOST_LIGHT_SLOTS: usize = 96;
+
+fn light_slots() -> usize {
+    LIGHT_SLOTS
 }
 
 #[derive(Deserialize)]

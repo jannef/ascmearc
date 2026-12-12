@@ -11,17 +11,38 @@ pub(super) struct Texels {
     label: &'static str,
     format: TextureFormat,
     size: [u32; 2],
+    /// Drawn into too (the compose pass's targets), and read back by the tests.
+    target: bool,
     texture: wgpu::Texture,
     pub view: wgpu::TextureView,
 }
 
 impl Texels {
     pub(super) fn new(device: &wgpu::Device, label: &'static str, format: TextureFormat) -> Self {
-        let (texture, view) = Self::create(device, label, format, [1, 1]);
+        Self::make(device, label, format, false)
+    }
+
+    /// A texture a pass draws into ([`Texels::resize`] sizes it), read as the others are.
+    pub(super) fn target(
+        device: &wgpu::Device,
+        label: &'static str,
+        format: TextureFormat,
+    ) -> Self {
+        Self::make(device, label, format, true)
+    }
+
+    fn make(
+        device: &wgpu::Device,
+        label: &'static str,
+        format: TextureFormat,
+        target: bool,
+    ) -> Self {
+        let (texture, view) = Self::create(device, label, format, [1, 1], target);
         Self {
             label,
             format,
             size: [1, 1],
+            target,
             texture,
             view,
         }
@@ -32,7 +53,12 @@ impl Texels {
         label: &str,
         format: TextureFormat,
         [width, height]: [u32; 2],
+        target: bool,
     ) -> (wgpu::Texture, wgpu::TextureView) {
+        let mut usage = wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST;
+        if target {
+            usage |= wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC;
+        }
         // wgpu gives a new texture zeros.
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(label),
@@ -45,7 +71,7 @@ impl Texels {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            usage,
             view_formats: &[],
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -65,8 +91,7 @@ impl Texels {
         }
         let made = size != self.size;
         if made {
-            (self.texture, self.view) = Self::create(&gpu.device, self.label, self.format, size);
-            self.size = size;
+            self.resize(&gpu.device, size);
         }
         gpu.queue.write_texture(
             self.texture.as_image_copy(),
@@ -79,6 +104,27 @@ impl Texels {
             self.texture.size(),
         );
         made
+    }
+}
+
+impl Texels {
+    /// Makes the texture anew at `size` (zeros) unless it has it. True when made, so the bind
+    /// groups that name it must be made again.
+    pub(super) fn resize(&mut self, device: &wgpu::Device, size: [u32; 2]) -> bool {
+        let made = size != self.size && size[0] > 0 && size[1] > 0;
+        if made {
+            (self.texture, self.view) =
+                Self::create(device, self.label, self.format, size, self.target);
+            self.size = size;
+        }
+        made
+    }
+
+    /// The texels as the GPU has them (the tests read a target back).
+    #[cfg(test)]
+    pub(super) fn read(&self, gpu: &Gpu) -> Vec<u8> {
+        let texel = self.format.block_copy_size(None).unwrap_or(4) as usize;
+        super::gpu::read_texture(gpu, &self.texture, texel).expect("read back")
     }
 }
 
@@ -219,6 +265,61 @@ impl Growing {
     pub(super) fn slice(&self) -> Option<wgpu::BufferSlice<'_>> {
         let buffer = self.buffer.as_ref().filter(|_| self.len > 0)?;
         Some(buffer.slice(..self.len))
+    }
+}
+
+/// A table of rows in a storage buffer that grows to hold what it is given (never shrinks).
+#[derive(Debug)]
+pub(super) struct Rows {
+    label: &'static str,
+    pub(super) buffer: wgpu::Buffer,
+    /// Bytes of one row.
+    row: usize,
+}
+
+impl Rows {
+    /// A table of one row of zeros: a buffer must have something to bind.
+    pub(super) fn new(device: &wgpu::Device, label: &'static str, row: usize) -> Self {
+        Self {
+            label,
+            buffer: Self::create(device, label, row as u64),
+            row,
+        }
+    }
+
+    fn create(device: &wgpu::Device, label: &str, size: u64) -> wgpu::Buffer {
+        device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some(label),
+            size,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        })
+    }
+
+    /// The most rows a table may have on this device.
+    pub(super) fn most(&self, gpu: &Gpu) -> usize {
+        let limit = gpu.device.limits().max_storage_buffer_binding_size;
+        (limit / self.row as u64) as usize
+    }
+
+    /// Replaces the rows (at most [`Rows::most`] of them). True when the buffer is another
+    /// one, so the bind group that names it must be made again.
+    #[must_use]
+    pub(super) fn set(&mut self, gpu: &Gpu, bytes: &[u8]) -> bool {
+        let len = bytes.len() as u64;
+        let made = self.buffer.size() < len;
+        if made {
+            // Room to grow into, in whole rows, and never past what the device binds.
+            let rows = (bytes.len() / self.row)
+                .next_power_of_two()
+                .min(self.most(gpu));
+            let size = (rows * self.row) as u64;
+            self.buffer = Self::create(&gpu.device, self.label, size.max(len));
+        }
+        if !bytes.is_empty() {
+            gpu.queue.write_buffer(&self.buffer, 0, bytes);
+        }
+        made
     }
 }
 

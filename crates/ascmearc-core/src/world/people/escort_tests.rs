@@ -125,7 +125,7 @@ fn object(w: &World, id: &str) -> crate::content::ObjectId {
 fn wields(w: &World) -> Option<String> {
     let e = eadgyth(w);
     let hand = w.content.slot_id("main_hand").expect("main hand");
-    let i = e.equipment.get(hand)?;
+    let i = e.equipment().get(hand)?;
     Some(w.content.object(e.inventory[i].object).id.clone())
 }
 

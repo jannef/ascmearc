@@ -14,7 +14,6 @@ use crate::render::atlas::{Font, GlyphAtlas};
 use crate::render::color::LinearRgba;
 use crate::render::glow::{GlowInstance, Glows};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::VisualLight;
 use ascmearc_core::Pos;
 use glam::{Vec2, Vec4};
 
@@ -28,7 +27,7 @@ pub(super) struct Halos(Vec<(Pos, char, Vec4)>);
 pub(super) fn emit(
     game: &Tracked<Game>,
     grid: &MapGrid,
-    light: &VisualLight,
+    keep: f32,
     (font, atlas): (&Font, &GlyphAtlas),
     out: &mut Glows,
     halos: &mut Halos,
@@ -52,7 +51,7 @@ pub(super) fn emit(
             center: grid.to_screen(Vec2::new(pos.x as f32, pos.y as f32)) + ink.center(),
             color: tint,
             own: true,
-            keep: light.keep(),
+            keep,
             cell: grid.to_console(pos),
             glyph: Some(glyph),
             seed: 0,

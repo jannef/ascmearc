@@ -66,9 +66,9 @@ impl Stability {
             && self.dips.is_none_or(|d| d.depth == 0.0)
     }
 
-    /// Checks what the renderer's modulation needs (`render/modulation.rs`): finite numbers,
-    /// and a dip of a `length` above 0 that fits its slot of `every` seconds (it divides by
-    /// both). Returns what is wrong.
+    /// Checks what the renderer's flicker needs (`compose_light.wgsl`'s `modulate`): finite
+    /// numbers, and a dip of a `length` above 0 that fits its slot of `every` seconds (it
+    /// divides by both). Returns what is wrong.
     pub fn check(&self) -> Result<(), String> {
         let finite = |what: &str, values: &[f32]| {
             if values.iter().all(|v| v.is_finite()) {

@@ -165,7 +165,7 @@ impl World {
                 cast: None,
             });
         }
-        let level = self.state.current().record.id.clone();
+        let level = self.state.current().record.id;
         let caught: Vec<ActorId> = (path.iter())
             .filter_map(|p| self.state.actor_at(&level, *p).map(|a| a.id))
             .collect();

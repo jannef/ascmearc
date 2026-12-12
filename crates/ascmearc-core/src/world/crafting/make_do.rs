@@ -48,7 +48,7 @@ pub fn mendable(stack: &Stack) -> bool {
 /// Whether `actor` carries anything damaged that it neither wears nor wields: what the ability's
 /// row asks ([`crate::ability::Unavailable::NothingToMend`]).
 pub(crate) fn mends_any(actor: &Actor) -> bool {
-    (actor.inventory.iter().enumerate()).any(|(i, s)| mendable(s) && !actor.equipment.holds(i))
+    (actor.inventory.iter().enumerate()).any(|(i, s)| mendable(s) && !actor.equipment().holds(i))
 }
 
 /// A mend under way: the stack mended.
@@ -90,7 +90,7 @@ impl World {
             self.say(msg::crafting::NOTHING_WRONG_WITH_IT);
             return Spent::Nothing;
         }
-        if self.state.player().equipment.holds(item) {
+        if self.state.player().equipment().holds(item) {
             self.say(msg::crafting::TAKE_IT_OFF_FIRST);
             return Spent::Nothing;
         }
@@ -137,7 +137,7 @@ impl World {
             return;
         };
         let still = (me.inventory.get(item))
-            .filter(|s| mendable(s) && !me.equipment.holds(item) && !self.item_protected(s));
+            .filter(|s| mendable(s) && !me.equipment().holds(item) && !self.item_protected(s));
         let Some((material, skill, stat)) = still.and_then(|s| self.mend_by(s)) else {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_ON);
             return;
@@ -147,10 +147,10 @@ impl World {
         let natural = combat::roll_natural(&mut draw!(self, "make_do/player"));
         if crate::check::makes(natural, modifier, against) {
             let at = self.set_apart(item);
-            let stack = &mut self.player_mut().inventory[at];
+            let stack = &self.state.player().inventory[at];
             let mut worked = stack.worked().cloned().unwrap_or_default();
             worked.repair();
-            stack.set_worked(worked);
+            (self.player_mut().inventory).change(at, &content, |s| s.set_worked(worked));
             let what = self
                 .lore()
                 .phrase(&self.state.player().inventory[at].single());

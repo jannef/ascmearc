@@ -71,7 +71,7 @@ impl World {
             return Spent::Nothing;
         }
         let taken = equipment::slots_taken(&content, stack.object, slot);
-        let worn = &player.equipment;
+        let worn = player.equipment();
         if worn.slots_of(item) == taken {
             self.say(Msg::new(msg::items::ALREADY_THERE).role("what", what));
             return Spent::Nothing;
@@ -94,7 +94,7 @@ impl World {
             return Spent::Nothing;
         }
         let player = self.state.player();
-        let worn = &player.equipment;
+        let worn = player.equipment();
         let action = |i: usize| content.slot(worn.slots_of(i)[0]).action;
         let mut kinds: Vec<ActionKind> = off.iter().map(|&i| action(i)).collect();
         let mut said: Vec<Msg> = off
@@ -105,11 +105,11 @@ impl World {
         let kind = content.slot(slot).action;
         kinds.push(kind);
         said.push(put_on_line(kind, taken.len() > 1, what));
-        let worn = &mut self.player_mut().equipment;
+        let worn = &mut self.player_mut().inventory;
         for i in off {
-            worn.take_off(i);
+            worn.take_off(i, &content);
         }
-        worn.put(&taken, item);
+        worn.put_on(&taken, item, &content);
         for text in said {
             self.say(text);
         }
@@ -127,7 +127,7 @@ impl World {
             return Spent::Nothing;
         };
         let player = self.state.player();
-        let Some(item) = player.equipment.get(slot) else {
+        let Some(item) = player.equipment().get(slot) else {
             let name = content.slot_phrase(slot);
             self.say(Msg::new(msg::items::NOTHING_THERE).role("slot", name));
             return Spent::Nothing;
@@ -138,7 +138,7 @@ impl World {
         let player = self.state.player();
         let kind = self.first_action(item);
         let what = self.lore().phrase(&player.inventory[item]);
-        self.player_mut().equipment.take_off(item);
+        self.player_mut().inventory.take_off(item, &content);
         self.say(take_off_line(kind, what));
         self.price_for(&[kind])
     }
@@ -149,14 +149,15 @@ impl World {
         &mut self,
         items: impl Iterator<Item = usize>,
     ) -> Vec<ActionKind> {
+        let content = self.content.clone();
         let mut kinds = Vec::new();
         for item in items {
-            if !self.state.player().equipment.holds(item) {
+            if !self.state.player().equipment().holds(item) {
                 continue;
             }
             let kind = self.first_action(item);
             let what = self.lore().phrase(&self.state.player().inventory[item]);
-            self.player_mut().equipment.take_off(item);
+            self.player_mut().inventory.take_off(item, &content);
             self.say(take_off_line(kind, what));
             kinds.push(kind);
         }
@@ -165,7 +166,7 @@ impl World {
 
     /// The action of the first slot the player's inventory stack `item` is in.
     fn first_action(&self, item: usize) -> ActionKind {
-        let slots: Vec<SlotId> = self.state.player().equipment.slots_of(item);
+        let slots: Vec<SlotId> = self.state.player().equipment().slots_of(item);
         slots
             .first()
             .map_or(ActionKind::Wear, |&s| self.content.slot(s).action)
