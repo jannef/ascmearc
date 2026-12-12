@@ -20,7 +20,7 @@ fn world() -> World {
     me.inventory.clear();
     me.equipment = Default::default();
     me.weapon_skills = Default::default();
-    me.talents = Default::default();
+    me.rare_mut().talents = Default::default();
     w
 }
 
@@ -130,7 +130,7 @@ fn iron_grip_joins_the_pool() {
     let plain = carry(&mut w, item("great_sword", 0));
     let blow = skills(&w, AttackKind::Melee, plain);
     let base = price(&w, ActionKind::Melee, plain, blow);
-    w.player_mut().talents.take("iron_grip", None);
+    w.player_mut().rare_mut().talents.take("iron_grip", None);
     let grip = -i64::from(
         w.state
             .player()
@@ -152,7 +152,7 @@ fn thrower_joins_the_pool() {
     let dagger = carry(&mut w, item("dagger", 0));
     let throw = skills(&w, AttackKind::Thrown, dagger);
     let base = price(&w, ActionKind::Throw, dagger, throw);
-    w.player_mut().talents.take("thrower", None);
+    w.player_mut().rare_mut().talents.take("thrower", None);
     wear(&mut w, "hands", item("leather_gloves", 10));
     let thrower = speed(&w, throw);
     assert!(thrower > 0, "Thrower quickens");

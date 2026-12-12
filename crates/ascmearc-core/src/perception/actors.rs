@@ -75,7 +75,7 @@ pub(super) fn seen(
             id: a.id,
             kind: a.kind,
             creature: a.creature,
-            dialogue: content.dialogue_of(a.creature, a.npc.as_deref()),
+            dialogue: content.dialogue_of(a.creature, a.rare().npc.as_deref()),
             faction: a.faction(content),
             pos: a.pos,
             health: a.health(content),

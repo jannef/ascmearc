@@ -41,23 +41,23 @@ fn plain_ranger() -> World {
 /// Gives the player talent `id`, as the table's level would.
 fn grant(w: &mut World, id: &str) {
     let me = w.player_mut();
-    let mut talents: Vec<crate::talent::Taken> = me.talents.iter().cloned().collect();
+    let mut talents: Vec<crate::talent::Taken> = me.rare().talents.iter().cloned().collect();
     talents.push(crate::talent::Taken {
         id: id.into(),
         choice: None,
     });
-    me.talents =
+    me.rare_mut().talents =
         serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
 }
 
 fn set_stamina(w: &mut World, value: u16) {
     let stamina = w.content().resource_id("stamina").expect("stamina");
-    w.player_mut().resources.set(stamina, value);
+    w.player_mut().rare_mut().resources.set(stamina, value);
 }
 
 fn stamina(w: &World) -> u16 {
     let stamina = w.content().resource_id("stamina").expect("stamina");
-    (w.state.player().resources.get(stamina)).map_or(0, |p| p.value)
+    (w.state.player().rare().resources.get(stamina)).map_or(0, |p| p.value)
 }
 
 /// A creature of `id` at `p` on the current level, with hit points to spare.
@@ -103,6 +103,7 @@ fn degrees(w: &World) -> u16 {
 
 fn order(w: &World) -> Order {
     w.state.actors[&pet(w)]
+        .rare()
         .ally
         .as_ref()
         .expect("an ally")
@@ -196,6 +197,7 @@ fn it_is_refused_with_no_time_and_no_stamina_spent() {
         .actors
         .get_mut(&id)
         .unwrap()
+        .rare_mut()
         .ally
         .as_mut()
         .unwrap()
@@ -333,7 +335,7 @@ fn savage_makes_the_beast_half_again_as_fast() {
     let at = w.state.actors[&foe].pos;
     w.apply(&sic(at));
     assert_eq!(w.price_of(id, ActionKind::Step), (step * 67 + 99) / 100);
-    assert!(w.state.actors[&id].ally.is_some() && !w.disturbs_rest(&w.state.actors[&id]));
+    assert!(w.state.actors[&id].rare().ally.is_some() && !w.disturbs_rest(&w.state.actors[&id]));
 }
 
 #[test]
@@ -432,9 +434,9 @@ fn it_never_crosses_to_the_ranger_and_a_save_keeps_the_hunt() {
     let at = w.state.actors[&foe].pos;
     w.apply(&sic(at));
     assert!(!w.state.player().effects.has(savage(&w)));
-    let json = serde_json::to_string(&w.state.actors[&pet(&w)].ally).expect("json");
+    let json = serde_json::to_string(&w.state.actors[&pet(&w)].rare().ally).expect("json");
     let back: Option<crate::world::Ally> = serde_json::from_str(&json).expect("back");
-    assert_eq!(back, w.state.actors[&pet(&w)].ally);
+    assert_eq!(back, w.state.actors[&pet(&w)].rare().ally);
     assert!(json.contains("quarry"));
 }
 

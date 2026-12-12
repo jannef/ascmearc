@@ -125,9 +125,9 @@ impl World {
             return 0;
         };
         // A score always carries the stat damage on it (saves refuse one that does not).
-        let floor = DRAIN_FLOOR.max(actor.damage.get(stat).saturating_add(1));
+        let floor = DRAIN_FLOOR.max(actor.rare().damage.get(stat).saturating_add(1));
         let lost = actor.stats.drain(stat, points, floor);
-        actor.drained[stat] = actor.drained[stat].saturating_add(lost);
+        actor.rare_mut().drained[stat] = actor.rare().drained[stat].saturating_add(lost);
         // The most hit points and mana may have fallen with it: what is left is cut down to
         // them (at least 1 each way: a drain never kills).
         actor.hp = actor.hp.min(actor.max_hp(&content)).max(1);
@@ -140,7 +140,7 @@ impl World {
     pub(in crate::world) fn restore_drained(&mut self, id: ActorId) {
         if let Some(actor) = self.state.actors.get_mut(&id) {
             for stat in Stat::ALL {
-                let points = std::mem::take(&mut actor.drained[stat]);
+                let points = std::mem::take(&mut actor.rare_mut().drained[stat]);
                 actor.stats.restore(stat, points);
             }
         }

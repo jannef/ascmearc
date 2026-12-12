@@ -59,7 +59,7 @@ impl World {
     /// starving costs it. `None` for an actor that does not hunger.
     pub(in crate::world) fn until_hungrier(&self, id: ActorId) -> Option<u64> {
         let def = self.content.hunger()?;
-        let fed = self.state.actors.get(&id)?.satiation?;
+        let fed = self.state.actors.get(&id)?.rare().satiation?;
         let state = def.state(fed.nutrition);
         Some(
             match def.least(state) {
@@ -94,7 +94,9 @@ impl World {
                 .harm(i32::from(def.starve.damage));
             u16::try_from(harm).unwrap_or(u16::MAX)
         });
-        let Some(fed) = (self.state.actors.get_mut(&id)).and_then(|a| a.satiation.as_mut()) else {
+        let Some(fed) = (self.state.actors.get_mut(&id))
+            .and_then(|a| a.rare_held_mut().and_then(|r| r.satiation.as_mut()))
+        else {
             return (0, None);
         };
         let before = def.state(fed.nutrition);
@@ -154,7 +156,11 @@ impl World {
             return;
         }
         let percent = self.hunger_percent();
-        if let Some(fed) = self.player_mut().satiation.as_mut() {
+        if let Some(fed) = self
+            .player_mut()
+            .rare_held_mut()
+            .and_then(|r| r.satiation.as_mut())
+        {
             let seconds = u64::from(points) * u64::from(def.burn_seconds);
             fed.burn(seconds, percent, def.burn_seconds);
         }

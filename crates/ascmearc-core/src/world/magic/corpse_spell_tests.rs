@@ -89,7 +89,7 @@ fn rising(want: bool, creature: &str, at: Pos) -> (World, ActorId) {
     rig_rise(&mut w, want);
     cast(&mut w, "rouse_the_dead", at);
     let id = *of_type(&w, creature).first().expect("it stood");
-    assert_eq!(w.state.actors[&id].risen.is_some(), want);
+    assert_eq!(w.state.actors[&id].rare().risen.is_some(), want);
     (w, id)
 }
 
@@ -314,13 +314,13 @@ fn an_ogres_corpse_rises_an_ogre_at_half_its_hit_points_with_no_gear() {
     );
     assert_eq!(a.hp, (a.max_hp(&content) + 1) / 2, "half, rounded up");
     assert!(a.inventory.is_empty(), "no gear");
-    assert_eq!(a.npc, None);
+    assert_eq!(a.rare().npc, None);
 }
 
 #[test]
 fn a_serving_rise_is_the_spells_summoned_ally_for_a_while() {
     let (w, ogre) = rising(false, "ogre", cell(6, 1));
-    let ally = w.state.actors[&ogre].ally.as_ref().expect("serving");
+    let ally = w.state.actors[&ogre].rare().ally.as_ref().expect("serving");
     assert_eq!(
         ally.source,
         AllySource::Summoned {
@@ -463,7 +463,7 @@ fn it_rises_berserk_when_its_draw_falls_under_the_chance() {
 #[test]
 fn it_rises_serving_when_its_draw_falls_on_the_chance() {
     let (w, kobold) = rising(false, "kobold", cell(6, 1));
-    assert!(w.state.actors[&kobold].ally.is_some());
+    assert!(w.state.actors[&kobold].rare().ally.is_some());
 }
 
 #[test]
@@ -478,7 +478,7 @@ fn a_berserk_one_serves_no_one_in_the_berserk_faction() {
     let (w, ogre) = rising(true, "ogre", cell(6, 1));
     let content = w.content().clone();
     let a = &w.state.actors[&ogre];
-    assert!(a.ally.is_none(), "it serves no one");
+    assert!(a.rare().ally.is_none(), "it serves no one");
     assert_eq!(
         content.factions().def(a.faction(&content).expect("one")).id,
         "berserk"
@@ -509,12 +509,12 @@ fn two_berserk() -> (World, ActorId, ActorId) {
     let (mut w, ogre) = rising(true, "ogre", cell(6, 1));
     let kobold = kobold_at(&mut w, (6, 0), 500);
     let (faction, until) = (
-        w.state.actors[&ogre].faction_override,
-        w.state.actors[&ogre].risen,
+        w.state.actors[&ogre].rare().faction_override,
+        w.state.actors[&ogre].rare().risen,
     );
     let other = w.state.actors.get_mut(&kobold).expect("there");
-    other.risen = until;
-    other.faction_override = faction;
+    other.rare_mut().risen = until;
+    other.rare_mut().faction_override = faction;
     (w, ogre, kobold)
 }
 
@@ -528,7 +528,12 @@ fn two_berserk_ones_are_enemies() {
 fn a_berserk_one_is_not_counted_as_the_levels_population() {
     let (mut w, _, kobold) = two_berserk();
     let spawned = w.hostiles_here();
-    w.state.actors.get_mut(&kobold).expect("there").risen = None;
+    w.state
+        .actors
+        .get_mut(&kobold)
+        .expect("there")
+        .rare_mut()
+        .risen = None;
     assert_eq!(w.hostiles_here(), spawned + 1);
 }
 
@@ -562,18 +567,18 @@ fn two_berserk_ones_beside_each_other_fight() {
     // Far from the player, so neither comes for them first.
     let (mut w, ogre) = rising(true, "ogre", cell(14, 5));
     let other = kobold_at(&mut w, (13, 2), 10_000);
-    let faction = w.state.actors[&ogre].faction_override;
-    let until = w.state.actors[&ogre].risen;
+    let faction = w.state.actors[&ogre].rare().faction_override;
+    let until = w.state.actors[&ogre].rare().risen;
     let foe = w.state.actors.get_mut(&other).expect("there");
-    foe.faction_override = faction;
-    foe.risen = until;
+    foe.rare_mut().faction_override = faction;
+    foe.rare_mut().risen = until;
     assert!(strikes_at(&mut w, ogre, other) || strikes_at(&mut w, other, ogre));
 }
 
 #[test]
 fn a_berserk_ones_clock_is_the_rises_time() {
     let (w, ogre) = rising(true, "ogre", cell(16, 5));
-    let until = w.state.actors[&ogre].risen.expect("its clock");
+    let until = w.state.actors[&ogre].rare().risen.expect("its clock");
     assert!(until > w.state.time + Duration::minutes(14));
     assert!(until <= w.state.time + Duration::minutes(15));
 }
@@ -602,7 +607,10 @@ fn a_berserk_ones_clock_is_restored_from_its_state() {
     let (w, ogre) = rising(true, "ogre", cell(6, 1));
     let state = w.state().clone();
     let back = World::from_state(w.content().clone(), state).expect("restores");
-    assert_eq!(back.state.actors[&ogre].risen, w.state.actors[&ogre].risen);
+    assert_eq!(
+        back.state.actors[&ogre].rare().risen,
+        w.state.actors[&ogre].rare().risen
+    );
 }
 
 #[test]

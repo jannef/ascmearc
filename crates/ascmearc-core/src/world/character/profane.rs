@@ -24,7 +24,7 @@ impl World {
     /// is never given again, whatever gives it.
     pub(crate) fn had_gift(&self, gift: TalentId) -> bool {
         let id = &self.content.talents().get(gift).id;
-        self.state.gifts_received.contains(id) || self.state.player().talents.has(id)
+        self.state.gifts_received.contains(id) || self.state.player().rare().talents.has(id)
     }
 
     /// Whether a draw may give the player `gift` (§7.2's pool): never had ([`World::had_gift`]),
@@ -32,7 +32,7 @@ impl World {
     pub(crate) fn may_take_gift(&self, gift: &GiftDef) -> bool {
         let me = self.state.player();
         let book = self.content.talents();
-        let holds = |t: TalentId| me.talents.has(&book.get(t).id);
+        let holds = |t: TalentId| me.rare().talents.has(&book.get(t).id);
         let race = self.state.character.as_ref().map(|c| c.spec.race.as_str());
         !self.had_gift(gift.talent)
             && !gift.excludes.iter().any(|&t| holds(t))
@@ -118,7 +118,7 @@ impl World {
             return false;
         };
         let book = content.talents();
-        let holds = |w: &Self, t: TalentId| w.state.player().talents.has(&book.get(t).id);
+        let holds = |w: &Self, t: TalentId| w.state.player().rare().talents.has(&book.get(t).id);
         // Ever had, or taken for good by the ratfolk craving (`craving.rs`).
         if self.had_gift(gift) || self.state.progress.stripped.contains(&book.get(gift).id) {
             return false;
@@ -143,7 +143,7 @@ impl World {
         }
         let id = book.get(gift).id.clone();
         self.state.gifts_received.insert(id.clone());
-        self.player_mut().boons.push(Taken {
+        self.player_mut().rare_mut().boons.push(Taken {
             id: id.clone(),
             choice: None,
         });
@@ -183,15 +183,15 @@ impl World {
         let Some(me) = self.state.actors.get_mut(&actor) else {
             return false;
         };
-        let before = me.boons.len();
-        me.boons.retain(|b| b.id != talent.id);
-        if me.boons.len() == before {
+        let before = me.rare().boons.len();
+        me.rare_mut().boons.retain(|b| b.id != talent.id);
+        if me.rare().boons.len() == before {
             return false;
         }
         if player {
             self.regrant();
         } else {
-            me.talents.forget(&talent.id);
+            me.rare_mut().talents.forget(&talent.id);
         }
         self.shift_stats(actor, &talent.effects, -1);
         if !player {
@@ -212,15 +212,15 @@ impl World {
         let character = self.state.character.clone();
         let stripped = std::mem::take(&mut self.state.progress.stripped);
         let me = self.player_mut();
-        let boons = std::mem::take(&mut me.boons);
+        let boons = std::mem::take(&mut me.rare_mut().boons);
         super::stars::grant(
             &content,
             character.as_ref(),
             &boons,
             &stripped,
-            &mut me.talents,
+            &mut me.rare_mut().talents,
         );
-        me.boons = boons;
+        me.rare_mut().boons = boons;
         self.state.progress.stripped = stripped;
     }
 
@@ -245,7 +245,7 @@ impl World {
                 let points = u8::try_from(-by).unwrap_or(u8::MAX);
                 me.stats.lessen(stat, points, DRAIN_FLOOR);
                 let score = me.stats.score(stat);
-                me.damage.take(stat, 0, score);
+                me.rare_mut().damage.take(stat, 0, score);
             }
         }
         self.keep_hp_within_max(actor);

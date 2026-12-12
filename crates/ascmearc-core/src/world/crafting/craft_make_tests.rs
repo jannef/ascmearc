@@ -355,9 +355,9 @@ fn marking_stream() -> crate::rng::Rng {
             let mut w = world(false);
             ingots(&mut w, "steel", 1);
             w.state.training = training.clone();
-            let before = w.state.player().stat_marks[Stat::Strength];
+            let before = w.state.player().rare().stat_marks[Stat::Strength];
             apply(&mut w, "craft:ring:a");
-            w.state.player().stat_marks[Stat::Strength] > before
+            w.state.player().rare().stat_marks[Stat::Strength] > before
         })
         .expect("a stream under which the forging marks Strength")
 }
@@ -369,9 +369,9 @@ fn forging_done_trains_strength_and_not_dexterity() {
     let mut w = world(false);
     ingots(&mut w, "steel", 1);
     w.state.training = marking_stream();
-    let before = w.state.player().stat_marks;
+    let before = w.state.player().rare().stat_marks;
     apply(&mut w, "craft:ring:a");
-    let after = w.state.player().stat_marks;
+    let after = w.state.player().rare().stat_marks;
     assert!(after[Stat::Strength] > before[Stat::Strength]);
     assert_eq!(after[Stat::Dexterity], before[Stat::Dexterity]);
 }
@@ -383,11 +383,11 @@ fn forging_cut_short_trains_nothing() {
     let mut w = world(true);
     ingots(&mut w, "steel", 1);
     w.state.training = marking_stream();
-    let before = w.state.player().stat_marks;
+    let before = w.state.player().rare().stat_marks;
     apply(&mut w, "craft:ring:a");
     assert!(said(&w).contains("put down your work"), "{}", said(&w));
     assert_eq!(
-        w.state.player().stat_marks[Stat::Strength],
+        w.state.player().rare().stat_marks[Stat::Strength],
         before[Stat::Strength]
     );
 }

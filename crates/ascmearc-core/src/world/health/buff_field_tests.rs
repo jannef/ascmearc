@@ -246,7 +246,7 @@ fn the_water_borne_wade_free_and_after_it_pay_again() {
     w.player_mut().effects.remove(s);
     assert_eq!(price(&w, "water"), wet);
     // The talent asks through the same question.
-    w.player_mut().talents.take("undertow", None);
+    w.player_mut().rare_mut().talents.take("undertow", None);
     assert!(w.state.player().wades_free(w.content()));
     assert_eq!(price(&w, "water"), dry);
 }

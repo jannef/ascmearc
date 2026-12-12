@@ -264,9 +264,9 @@ fn a_stomach_for_rotten_food_eats_it_unharmed() {
         let mut w = world(race);
         // Five days on, the bread underfoot has rotted.
         run(&mut w, "skip:120h");
-        let before = w.state.player().satiation.expect("hunger").nutrition;
+        let before = w.state.player().rare().satiation.expect("hunger").nutrition;
         w.apply(&Action::Eat(crate::action::Meal::Floor(0)));
-        let fed = w.state.player().satiation.expect("hunger").nutrition - before;
+        let fed = w.state.player().rare().satiation.expect("hunger").nutrition - before;
         (w, fed)
     };
     let (scavenger, fed) = eat("scavenger");
@@ -277,7 +277,10 @@ fn a_stomach_for_rotten_food_eats_it_unharmed() {
     assert!(!said(&scavenger, "Ugh!"));
     assert!(!said(&scavenger, "You feel sick."));
     assert!(scavenger.state.player().effects.is_empty(), "never sick");
-    assert!(scavenger.state.player().diseases.is_empty(), "nor diseased");
+    assert!(
+        scavenger.state.player().rare().diseases.is_empty(),
+        "nor diseased"
+    );
     assert!(fed > 700, "it feeds, as bread does");
     let (human, _) = eat("human");
     assert!(said(&human, "Ugh! The loaf of bread was rotten."));
@@ -318,8 +321,8 @@ fn the_evil_races_start_callous_or_evil_with_a_neutral_class() {
         let sign = (w.character().and_then(|c| c.sign.as_ref())).expect("a sign");
         let nudge = CONTENT.horoscope().expect("a horoscope").alignment(sign);
         let mut theirs = w.state().player().clone();
-        let score = theirs.alignment.expect("a score").value();
-        theirs.alignment = Some(crate::alignment::Score::new(score - nudge));
+        let score = theirs.rare().alignment.expect("a score").value();
+        theirs.rare_mut().alignment = Some(crate::alignment::Score::new(score - nudge));
         assert_eq!(theirs.band(&CONTENT), band, "{race}");
     }
 }

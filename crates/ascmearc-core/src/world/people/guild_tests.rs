@@ -71,7 +71,7 @@ fn carried(world: &World, object: &str) -> u32 {
 fn wat_keeps_the_gildhalle() {
     let w = town();
     let wat = w.state.actor_at("ceaptun", WAT).expect("Wat").id;
-    assert_eq!(w.state.actors[&wat].npc.as_deref(), Some("wat"));
+    assert_eq!(w.state.actors[&wat].rare().npc.as_deref(), Some("wat"));
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn wats_topics_give_the_chain_one_link_at_a_time() {
     assert_eq!(topics(&w), ["guild", "board"]);
     // No gate but the chain's own: a Wicked character at level 1 is given every link.
     let mut w = town();
-    w.player_mut().alignment = Some(crate::alignment::Score::new(-1000));
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(-1000));
     assert_eq!(topics(&w)[0], "quest-guild_quarry");
     done(&mut w, &["guild_quarry"]);
     assert_eq!(topics(&w)[0], "quest-guild_score");

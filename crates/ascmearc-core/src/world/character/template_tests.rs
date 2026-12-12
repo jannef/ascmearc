@@ -32,7 +32,7 @@ fn summon(w: &mut World, kind: &str) -> ActorId {
 
 fn holds(w: &World, actor: ActorId, id: &str) -> bool {
     let me = &w.state.actors[&actor];
-    me.talents.has(id) && me.boons.iter().any(|b| b.id == id)
+    me.rare().talents.has(id) && me.rare().boons.iter().any(|b| b.id == id)
 }
 
 /// The built-in content with three more templates: `stained` (a pull toward evil), `gilded`
@@ -130,9 +130,12 @@ fn diplomat_needs_half_elf_lineage() {
 fn template_pulls_alignment_once() {
     let mut w = start_with(FIXTURE.clone(), "human,male,warrior");
     let player = w.state.player;
-    let before = w.state.player().alignment.expect("a score");
+    let before = w.state.player().rare().alignment.expect("a score");
     assert!(w.bestow(player, "stained", None));
-    assert_eq!(w.state.player().alignment, Some(before.shifted(-300)));
+    assert_eq!(
+        w.state.player().rare().alignment,
+        Some(before.shifted(-300))
+    );
 }
 
 #[test]

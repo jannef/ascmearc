@@ -2,6 +2,8 @@
 
 pub(in crate::world) mod actor;
 pub(in crate::world) mod actor_key;
+pub(in crate::world) mod actor_rare;
+mod actor_save;
 pub(in crate::world) mod actors;
 mod anchor;
 mod dev;
@@ -27,6 +29,7 @@ pub(in crate::world) mod terrain;
 mod voice;
 cfg_if! {
     if #[cfg(test)] {
+        mod actor_save_tests;
         mod anchor_tests;
         mod cost_tests;
         mod crowd_tests;

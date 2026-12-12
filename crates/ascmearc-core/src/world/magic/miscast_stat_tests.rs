@@ -91,9 +91,13 @@ fn strength(w: &World) -> u8 {
 #[test]
 fn stat_damage_takes_its_points_for_now_and_says_so() {
     let (w, _) = weakened();
-    assert_eq!(w.state.player().damage.get(Stat::Strength), 2);
+    assert_eq!(w.state.player().rare().damage.get(Stat::Strength), 2);
     assert!(said(&w).contains(&"You feel weaker.".to_string()));
-    assert_eq!(w.state.player().drained[Stat::Strength], 0, "not for good");
+    assert_eq!(
+        w.state.player().rare().drained[Stat::Strength],
+        0,
+        "not for good"
+    );
 }
 
 #[test]
@@ -107,7 +111,7 @@ fn stat_damage_mends_a_point_a_day() {
     // No disease: it mends all the same.
     let (mut w, _) = weakened();
     w.apply(&Action::Rest(Rest::For(Duration::seconds(DAY))));
-    assert_eq!(w.state.player().damage.get(Stat::Strength), 1);
+    assert_eq!(w.state.player().rare().damage.get(Stat::Strength), 1);
 }
 
 #[test]
@@ -116,11 +120,14 @@ fn stat_damage_of_two_is_all_mended_by_the_second_days_end() {
     // Hunger may break a rest: rest on to the second day's end.
     let end = w.time() + Duration::seconds(2 * DAY);
     while w.time() < end {
-        assert!(w.state.player().damage.is_damaged(), "not before two days");
+        assert!(
+            w.state.player().rare().damage.is_damaged(),
+            "not before two days"
+        );
         let left = end.seconds() - w.time().seconds();
         w.apply(&Action::Rest(Rest::For(Duration::seconds(left))));
     }
-    assert!(w.state.player().damage.is_none(), "all mended");
+    assert!(w.state.player().rare().damage.is_none(), "all mended");
     assert_eq!(strength(&w), before);
 }
 
@@ -138,13 +145,17 @@ fn stat_damage_never_takes_a_score_below_one_nor_the_last_hit_point() {
     };
     befalls(&mut w, effect);
     let me = w.state.player();
-    assert_eq!(me.damage.get(Stat::Toughness), 2, "the score left at 1");
+    assert_eq!(
+        me.rare().damage.get(Stat::Toughness),
+        2,
+        "the score left at 1"
+    );
     assert_eq!(me.hp, 1);
     assert!(w.state.death.is_none());
     // At 1 already, nothing more is taken and nothing is said.
     let lines = said(&w).len();
     befalls(&mut w, effect);
-    assert_eq!(w.state.player().damage.get(Stat::Toughness), 2);
+    assert_eq!(w.state.player().rare().damage.get(Stat::Toughness), 2);
     assert_eq!(said(&w).len(), lines + 1, "the entry's words only");
 }
 
@@ -163,7 +174,7 @@ fn a_drain_times_over_draws_and_checks_each_time() {
         .filter(|e| matches!(e, Event::Drained { .. }))
         .count();
     assert_eq!(drained, 2, "two checks");
-    assert_eq!(w.state.player().drained[Stat::Strength], 2);
+    assert_eq!(w.state.player().rare().drained[Stat::Strength], 2);
     assert_eq!(w.state.player().stats.score(Stat::Strength), before - 2);
 }
 

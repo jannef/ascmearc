@@ -30,7 +30,7 @@ fn world() -> World {
 
 /// Gives the player talent `id` (one rank more), for `choice`.
 fn give(w: &mut World, id: &str, choice: Option<&str>) {
-    w.player_mut().talents.take(id, choice);
+    w.player_mut().rare_mut().talents.take(id, choice);
 }
 
 /// The player wields `object` in the first free slot it fits.
@@ -174,7 +174,7 @@ fn the_ward_is_chosen_for_an_element_only() {
     run(&mut w, "talent:elemental_ward:slashing");
     assert_eq!(last(&w), "`slashing` is not an element.");
     assert!(
-        (w.state.player().talents.iter()).all(|t| t.id != "elemental_ward"),
+        (w.state.player().rare().talents.iter()).all(|t| t.id != "elemental_ward"),
         "a physical kind is no element"
     );
     run(&mut w, "talent:elemental_ward:fire");

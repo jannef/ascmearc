@@ -43,7 +43,10 @@ impl World {
         let Some(spins) = self.content.creature(me.creature).spins.clone() else {
             return plan;
         };
-        if me.ally.is_some() || me.effects.has(spins.status) || self.webbed_around(me.pos, &spins) {
+        if me.rare().ally.is_some()
+            || me.effects.has(spins.status)
+            || self.webbed_around(me.pos, &spins)
+        {
             return plan;
         }
         let (from, toward, key) = (me.pos, me.mind.last_seen, me.key);

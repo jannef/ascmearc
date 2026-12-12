@@ -210,7 +210,7 @@ fn a_drained_level_ebbs_everywhere() {
 #[test]
 fn old_delver_is_never_taken_by_ebbing() {
     let mut w = world(true, "");
-    w.player_mut().talents.take("old_delver", None);
+    w.player_mut().rare_mut().talents.take("old_delver", None);
     w.player_mut().pos = Pos::new(16, 3);
     let full = w.state.player().mana;
     wait(&mut w, 30);

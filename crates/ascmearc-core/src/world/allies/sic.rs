@@ -102,7 +102,8 @@ impl World {
         let quarry = self.state.actors.get(&id)?.companion()?.quarry?;
         let found = self.senses(id, &|s, c, me, a| a.id == quarry && hostile(s, c, me, a))?;
         if self.perception.is_visible(found.1)
-            && let Some(ally) = (self.state.actors.get_mut(&id)).and_then(|a| a.ally.as_mut())
+            && let Some(ally) = (self.state.actors.get_mut(&id))
+                .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()))
         {
             ally.order = Order::Hunt { at: found.1 };
         }

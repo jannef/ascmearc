@@ -111,7 +111,7 @@ impl World {
             def.immune.contains(&status)
                 || (wound && def.blood.is_none())
                 // A talent's immunity (the ratfolk craving's): as its type's.
-                || (!a.talents.is_empty()
+                || (!a.rare().talents.is_empty()
                     && (a.talent_mods(&self.content).vigour.immune_statuses).contains(&status))
         }) {
             return;
@@ -218,7 +218,7 @@ impl World {
             .map(|e| e.status)
             .filter(|&s| cures(&content.status(s).cured_by))
             .collect();
-        let healed: Vec<DiseaseId> = (actor.diseases.iter())
+        let healed: Vec<DiseaseId> = (actor.rare().diseases.iter())
             .map(|i| i.disease)
             .filter(|&d| cures(&content.disease(d).cured_by))
             .collect();
@@ -408,7 +408,7 @@ impl World {
         };
         // Starving, no hit point comes back; Another head (a Hydra's pick) heals on.
         if actor.hunger(&self.content) == Some(Hunger::Starving)
-            && !(!actor.talents.is_empty()
+            && !(!actor.rare().talents.is_empty()
                 && actor.talent_mods(&self.content).vigour.starving_heals)
         {
             return 0;
@@ -417,7 +417,7 @@ impl World {
         // Its own pace (a troll's), which a slowing status still slows.
         let innate = self.content.creature(actor.creature).regen;
         let statuses = actor.effects.regen(&self.content, innate);
-        let diseases = actor.diseases.regen(&self.content);
+        let diseases = actor.rare().diseases.regen(&self.content);
         let mut rate = u32::from(if diseases < 100 {
             statuses.min(diseases)
         } else {
@@ -477,10 +477,10 @@ impl World {
         let quiet = id != self.state.player
             && actor.hp > 0
             && actor.effects.is_empty()
-            && actor.diseases.is_empty()
-            && actor.damage.is_none()
-            && actor.resources.is_empty()
-            && actor.satiation.is_none()
+            && actor.rare().diseases.is_empty()
+            && actor.rare().damage.is_none()
+            && actor.rare().resources.is_empty()
+            && actor.rare().satiation.is_none()
             && rot::until_rots(&actor.inventory, content, start, &Default::default()).is_none()
             && self
                 .until_birthday_turns(id, start)
@@ -540,17 +540,19 @@ impl World {
             );
             if actor.effects.is_empty()
                 && hungrier.is_none()
-                && actor.diseases.is_empty()
-                && actor.damage.is_none()
+                && actor.rare().diseases.is_empty()
+                && actor.rare().damage.is_none()
                 && rots.is_none_or(|r| r > left)
-                && crate::resource::until_next(&actor.resources, &content, &paces)
+                && crate::resource::until_next(&actor.rare().resources, &content, &paces)
                     .is_none_or(|r| r > left)
                 && birthday.is_none_or(|b| b >= left)
                 && stat_check.is_none_or(|c| c > left)
             {
                 heal(actor, &content, left, rate);
                 mana::regain(actor, &content, left, mana_rate);
-                crate::resource::pass(&mut actor.resources, &content, &paces, left);
+                if !actor.rare().resources.is_empty() {
+                    crate::resource::pass(&mut actor.rare_mut().resources, &content, &paces, left);
+                }
                 return;
             }
             // Up to the next moment something happens: a tick, an easing, a hit point or a point
@@ -592,7 +594,9 @@ impl World {
             if let Some(next) = mana::until_regained(actor, &content, mana_rate) {
                 step = step.min(next);
             }
-            if let Some(next) = crate::resource::until_next(&actor.resources, &content, &paces) {
+            if let Some(next) =
+                crate::resource::until_next(&actor.rare().resources, &content, &paces)
+            {
                 step = step.min(next);
             }
             passed += step;
@@ -601,7 +605,14 @@ impl World {
             // A resource's point gained or lost; one that decays to 0 and
             // ends there ends now, and the status it brought with it (the rage's Raging).
             let mut gone = Vec::new();
-            for ended in crate::resource::pass(&mut actor.resources, &content, &paces, step) {
+            // Only an actor that holds a pool has any to pass (most hold none: no block made).
+            let ended = match actor.rare().resources.is_empty() {
+                true => Vec::new(),
+                false => {
+                    crate::resource::pass(&mut actor.rare_mut().resources, &content, &paces, step)
+                }
+            };
+            for ended in ended {
                 gone.extend(resource::ended(actor, &content, ended, events));
             }
             let mut moment = Moment {

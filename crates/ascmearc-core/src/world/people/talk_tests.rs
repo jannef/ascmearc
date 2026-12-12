@@ -422,7 +422,7 @@ fn chatting_greets_once_then_rotates_the_lines() {
     }
     assert!(said.windows(2).all(|p| p[0] != p[1]), "{said:?}");
     assert!(!said.iter().any(|l| l.contains("Welcome")));
-    let talk = w.state().actors[&ActorId(1)].talk;
+    let talk = w.state().actors[&ActorId(1)].rare().talk;
     assert_eq!((talk.met, talk.said), (true, 9));
     assert_eq!(w.time().since(start), Duration::seconds(30));
     // The same run says the same lines.
@@ -470,7 +470,10 @@ fn an_npc_says_its_own_lines_and_one_liners_have_no_topics() {
     let out = w.apply(&Action::Chat(Dir::S));
     assert_eq!(last_message(&w), "The sage says: \"I am the elder.\"");
     assert!(talked(&out).expect("an answer").topics.is_empty());
-    assert_eq!(w.state().actors[&ActorId(3)].npc.as_deref(), Some("elder"));
+    assert_eq!(
+        w.state().actors[&ActorId(3)].rare().npc.as_deref(),
+        Some("elder")
+    );
     assert!(w.topics(ActorId(3)).is_empty());
     assert_eq!(w.topics(ActorId(1)).len(), 2);
 }
@@ -540,7 +543,7 @@ fn mutters_are_heard_with_their_words_and_seen_with_the_speaker() {
         w.perception().sounds().is_empty(),
         "a seen voice is no sound"
     );
-    assert_eq!(w.state().actors[&ActorId(1)].talk.muttered, 4);
+    assert_eq!(w.state().actors[&ActorId(1)].rare().talk.muttered, 4);
     // Four cells off it still arrives; this content has no hearing check, so it is heard loud,
     // words and all (a faint hearing loses them: `talk.rs::say_mutters`).
     let (_, said) = mutters("faint", 1);
@@ -550,7 +553,7 @@ fn mutters_are_heard_with_their_words_and_seen_with_the_speaker() {
     // Six cells off, beyond earshot, nobody mutters.
     let (w, said) = mutters("far", 5);
     assert!(said.is_empty(), "{said:?}");
-    assert_eq!(w.state().actors[&ActorId(1)].talk.muttered, 0);
+    assert_eq!(w.state().actors[&ActorId(1)].rare().talk.muttered, 0);
 }
 
 /// The crone's mutter messages after a wait four cells off in the dark, under a hearing check
@@ -750,7 +753,7 @@ fn talk_is_saved_and_replayed() {
         w.apply(action);
         replay.push(action, &w);
     }
-    let talk = w.state().actors[&ActorId(1)].talk;
+    let talk = w.state().actors[&ActorId(1)].rare().talk;
     assert!(talk.met && talk.said > 0);
     let played = replay.run(content()).expect("replay verifies");
     assert_eq!(played.state(), w.state());

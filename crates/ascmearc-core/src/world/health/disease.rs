@@ -51,7 +51,7 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };
-        if actor.diseases.has(disease) {
+        if actor.rare().diseases.has(disease) {
             return false;
         }
         // Purity of body: never caught, nothing rolled.
@@ -95,12 +95,13 @@ impl World {
     /// `incubation` (rolled, in days). Returns whether it did: not when it carries it already.
     pub(crate) fn infect(&mut self, id: ActorId, disease: DiseaseId, by: Option<ActorId>) -> bool {
         let def = self.content.disease(disease);
-        if !(self.state.actors.get(&id)).is_some_and(|a| !a.diseases.has(disease)) {
+        if !(self.state.actors.get(&id)).is_some_and(|a| !a.rare().diseases.has(disease)) {
             return false;
         }
         let mut rng = draw!(self, "disease/incubation/{}", self.state.actors.key(id));
         let days = u64::try_from(def.incubation.roll(&mut rng).max(1)).unwrap_or(1);
-        (self.state.actors.get_mut(&id)).is_some_and(|a| a.diseases.catch(disease, days * DAY, by))
+        (self.state.actors.get_mut(&id))
+            .is_some_and(|a| a.rare_mut().diseases.catch(disease, days * DAY, by))
     }
 
     /// Actor `id` is exposed to every disease caught from `source` (one of
@@ -138,7 +139,7 @@ impl World {
             let Some(wading) = def.wading.as_ref().filter(|w| w.terrain.contains(&terrain)) else {
                 continue;
             };
-            if self.state.player().diseases.has(disease) {
+            if self.state.player().rare().diseases.has(disease) {
                 continue;
             }
             let odds = u64::from(wading.per_hour).saturating_mul(seconds.max(1));
@@ -180,7 +181,8 @@ impl World {
             }
         };
         let key = actor.key;
-        let Some(infection) = actor.diseases.get_mut(disease) else {
+        let Some(infection) = (actor.rare_held_mut()).and_then(|r| r.diseases.get_mut(disease))
+        else {
             return true;
         };
         infection.left = interval;
@@ -221,7 +223,8 @@ impl World {
                 continue;
             }
             let points = dice.roll(&mut rng);
-            let gone = actor.damage.take(stat, points, actor.stats.score(stat));
+            let score = actor.stats.score(stat);
+            let gone = actor.rare_mut().damage.take(stat, points, score);
             no_toughness |= gone && stat == Stat::Toughness;
         }
         let lost = def.hp.map_or(0, |hp| hp.roll(&mut rng));
@@ -271,7 +274,7 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let Some(gone) = actor.diseases.remove(disease) else {
+        let Some(gone) = actor.rare_mut().diseases.remove(disease) else {
             return;
         };
         if gone.shown && id == player {
@@ -283,7 +286,7 @@ impl World {
             });
         }
         if let Some(status) = status
-            && !actor.diseases.shows()
+            && !actor.rare().diseases.shows()
             && actor.effects.remove(status)
             && id == player
         {
@@ -322,31 +325,41 @@ pub(super) fn recovery_of(def: &crate::content::DiseaseDef, talents: &TalentMods
 
 /// Whether `actor`'s stat damage mends now: it has some, and no disease shows.
 pub(super) fn mending(actor: &Actor) -> bool {
-    actor.damage.is_damaged() && !actor.diseases.shows()
+    actor.rare().damage.is_damaged() && !actor.rare().diseases.shows()
 }
 
 /// Seconds until the next moment `actor`'s diseases or stat damage do something: a disease's
 /// turn, or a point mended. `None`: nothing will.
 pub(super) fn until_next(actor: &Actor) -> Option<u64> {
-    let mend = mending(actor).then(|| DAY - u64::from(actor.damage.mend));
-    actor.diseases.until_next().into_iter().chain(mend).min()
+    let mend = mending(actor).then(|| DAY - u64::from(actor.rare().damage.mend));
+    actor
+        .rare()
+        .diseases
+        .until_next()
+        .into_iter()
+        .chain(mend)
+        .min()
 }
 
 /// `seconds` pass for `actor`'s diseases and stat damage (callers keep them within
 /// [`until_next`]): a point of every damaged stat mends each day it mends, and the diseases'
 /// timers run. Returns the diseases whose turn came, in disease order.
 pub(super) fn pass(actor: &mut Actor, seconds: u64) -> Vec<DiseaseId> {
+    // No disease and no damage: nothing passes (and no block of rare fields is made).
+    if !actor.has_rare() {
+        return Vec::new();
+    }
     if mending(actor) {
-        let banked = u64::from(actor.damage.mend) + seconds;
+        let banked = u64::from(actor.rare().damage.mend) + seconds;
         if banked >= DAY {
-            actor.damage.mend_point();
+            actor.rare_mut().damage.mend_point();
         }
-        actor.damage.mend = u32::try_from(banked % DAY).unwrap_or(0);
-        if !actor.damage.is_damaged() {
-            actor.damage.mend = 0;
+        actor.rare_mut().damage.mend = u32::try_from(banked % DAY).unwrap_or(0);
+        if !actor.rare().damage.is_damaged() {
+            actor.rare_mut().damage.mend = 0;
         }
     } else {
-        actor.damage.mend = 0;
+        actor.rare_mut().damage.mend = 0;
     }
-    actor.diseases.pass(seconds)
+    actor.rare_mut().diseases.pass(seconds)
 }

@@ -205,8 +205,8 @@ fn food_in_the_pack_rots_away_at_its_moment_however_the_time_is_cut() {
         assert_eq!(said(w, LOST), 1, "{:#?}", texts(w));
         assert_eq!(inventory, &worlds[0].state.player().inventory);
         assert_eq!(
-            w.state.player().satiation,
-            worlds[0].state.player().satiation
+            w.state.player().rare().satiation,
+            worlds[0].state.player().rare().satiation
         );
     }
     // Up to the second before, it is there; at that second it is gone.
@@ -416,7 +416,7 @@ fn rotten_bread_eaten(vomit: &str) -> (World, i32) {
     let content = content_with(&[("[rotten]\nvomit = 50", vomit)]);
     let mut w = larder(&content);
     run(&mut w, &format!("skip:{KEEPS}h"));
-    let before = w.state.player().satiation.unwrap().nutrition;
+    let before = w.state.player().rare().satiation.unwrap().nutrition;
     w.apply(&Action::Eat(Meal::Floor(0)));
     (w, before)
 }
@@ -432,7 +432,7 @@ fn rotten_food_kept_down_sickens() {
 #[test]
 fn rotten_food_kept_down_feeds() {
     let (w, before) = rotten_bread_eaten("[rotten]\nvomit = 0");
-    assert!(w.state.player().satiation.unwrap().nutrition > before + 700);
+    assert!(w.state.player().rare().satiation.unwrap().nutrition > before + 700);
 }
 
 #[test]
@@ -457,7 +457,7 @@ fn rotten_bread_exposes(caught: bool) -> bool {
     let label = "disease/expose/player";
     crate::test_support::rig_check_at(&mut w, ends, label, (modifier, def.difficulty), !caught);
     w.apply(&Action::Eat(Meal::Floor(0)));
-    w.state.player().diseases.has(rot)
+    w.state.player().rare().diseases.has(rot)
 }
 
 /// Kept down, rotten bread exposes the eater to grave rot as a rotten corpse does.

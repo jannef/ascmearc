@@ -64,7 +64,7 @@ impl World {
             return Spent::Nothing;
         }
         let me = self.state.player();
-        let faith = me.faith;
+        let faith = me.rare().faith;
         let relation = content.altar_relation(faith, &altar);
         if relation == Relation::Gamble {
             return self.start_prayer(at);
@@ -113,7 +113,7 @@ impl World {
 /// answers nothing (the Frogs Beyond), or while a status blocks casting. The faithless may pray
 /// at one: it is where they take up a faith (`convert.rs`).
 pub(crate) fn living_refusal(me: &crate::world::Actor, content: &Content) -> Option<Unavailable> {
-    let refusal = (me.faith)
+    let refusal = (me.rare().faith)
         .filter(|&faith| !content.faith(faith).answers)
         .map(Unavailable::Unanswered);
     refusal.or_else(|| (me.effects.blocking(content, ActionKind::Cast)).map(Unavailable::While))

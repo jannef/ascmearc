@@ -95,7 +95,7 @@ impl World {
             .filter(|e| grace.cures.contains(&e.status))
             .copied()
             .collect();
-        let diseases: Vec<_> = (me.diseases.iter())
+        let diseases: Vec<_> = (me.rare().diseases.iter())
             .filter(|i| i.shown)
             .map(|i| i.disease)
             .take(usize::from(grace.diseases))
@@ -182,7 +182,7 @@ impl World {
         let Some(me) = self.state.actors.get_mut(&attacker) else {
             return profile;
         };
-        if kind != AttackKind::Melee || me.talents.is_empty() {
+        if kind != AttackKind::Melee || me.rare().talents.is_empty() {
             return profile;
         }
         let mods = me.talent_mods(&self.content);
@@ -190,7 +190,7 @@ impl World {
         if max == 0 {
             return profile;
         }
-        let before = (me.streak)
+        let before = (me.rare().streak)
             .filter(|s| s.target == target && turn <= s.turn + 1)
             .map_or(0, |s| s.count);
         profile.to_hit += i32::from(before.min(max));
@@ -202,7 +202,7 @@ impl World {
         {
             profile.bonus += i32::from(more);
         }
-        me.streak = Some(Streak {
+        me.rare_mut().streak = Some(Streak {
             target,
             count: before.saturating_add(1),
             turn,
@@ -225,7 +225,7 @@ impl World {
         }
         self.retaliate(attacker, target, events);
         let barbs = (self.state.actors.get(&target))
-            .filter(|a| !a.talents.is_empty())
+            .filter(|a| !a.rare().talents.is_empty())
             .map_or(0, |a| a.talent_mods(&self.content).defence.barbs);
         let Some(at) = self.state.actors.get(&attacker).map(|a| a.pos) else {
             return;
@@ -304,7 +304,7 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return price;
         };
-        let percent = if me.talents.is_empty() {
+        let percent = if me.rare().talents.is_empty() {
             0
         } else {
             me.talent_mods(&self.content).defence.slip_percent

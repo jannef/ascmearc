@@ -251,6 +251,7 @@ pub use turn::actor::{
     Actor, ActorId, ActorKey, ActorKind, AttackSkills, Mind, Noticed, PLAYER_KEY, Patrol,
 };
 pub(crate) use turn::actor_key::by_text as noticed_by_text;
+pub use turn::actor_rare::{Rare, RareMut};
 pub use turn::actors::{Actors, KeyOf};
 pub(crate) use turn::hash::{FNV_OFFSET, fnv1a, fnv1a_fold};
 pub use turn::level::{Fire, LevelState};
@@ -531,7 +532,7 @@ impl WorldState {
     /// body's creature type. What stays their own species' reads [`WorldState::species_of`].
     pub(crate) fn race_of<'c>(&self, content: &'c Content, actor: &Actor) -> Option<&'c RaceDef> {
         let player = self.character.is_some() && actor.kind == ActorKind::Player;
-        match &actor.underneath {
+        match &actor.rare().underneath {
             Some(_) if player => content.species(crate::content::Species::Type(actor.creature)),
             _ => self.species_of(content, actor).filter(|_| player),
         }
@@ -1033,7 +1034,6 @@ impl World {
             key: ActorKey::Player,
             kind: ActorKind::Player,
             creature: player_creature,
-            underneath: None,
             level: Ident::new(&start_id),
             pos: player_pos,
             patrol: None,
@@ -1051,50 +1051,54 @@ impl World {
             mana: 0,
             mana_base,
             mana_regen: 0,
-            resources: Default::default(),
             skills,
             effects: Default::default(),
-            diseases: Default::default(),
-            damage: Default::default(),
-            drained: Default::default(),
             weapon_skills,
-            faction_override: None,
             grade: 0,
-            summoner: None,
-            split_from: None,
-            ally: None,
-            risen: None,
-            alignment: content.alignment().map(|_| alignment),
-            alignment_override: None,
-            // Everyone starts faithless (#2810): a faith is taken up at an altar (`faith/convert.rs`),
-            // or is the class's own, professed below.
-            faith: None,
-            npc: None,
-            talk: Talk::default(),
-            home: None,
-            rage_sleeps: None,
-            tallies: Default::default(),
-            planted: None,
-            gathered: None,
-            truce: None,
-            shield: None,
-            frozen_at: None,
             // The scenario's spells, known from the start (a test world's fixture).
             spells: def.spells.iter().map(|&s| (s, 1)).collect(),
-            streak: None,
-            satiation: content.hunger().map(|h| Satiation::new(h.start)),
             stance: CombatStance::Neutral,
-            free_blows: FreeBlows::default(),
-            talents: Default::default(),
-            boons: Vec::new(),
-            stat_marks: Default::default(),
+            frozen_at: None,
+            rare: crate::world::Rare {
+                underneath: None,
+                resources: Default::default(),
+                diseases: Default::default(),
+                damage: Default::default(),
+                drained: Default::default(),
+                faction_override: None,
+                summoner: None,
+                split_from: None,
+                ally: None,
+                risen: None,
+                alignment: content.alignment().map(|_| alignment),
+                alignment_override: None,
+                // Everyone starts faithless (#2810): a faith is taken up at an altar (`faith/convert.rs`),
+                // or is the class's own, professed below.
+                faith: None,
+                npc: None,
+                talk: Talk::default(),
+                home: None,
+                rage_sleeps: None,
+                tallies: Default::default(),
+                planted: None,
+                gathered: None,
+                truce: None,
+                shield: None,
+                streak: None,
+                satiation: content.hunger().map(|h| Satiation::new(h.start)),
+                free_blows: FreeBlows::default(),
+                talents: Default::default(),
+                boons: Vec::new(),
+                stat_marks: Default::default(),
+            }
+            .boxed(),
         };
         character::stars::grant(
             &content,
             state.character.as_ref(),
             &[],
             &Default::default(),
-            &mut player.talents,
+            &mut player.rare_mut().talents,
         );
         // The class abilities of level 1.
         // A lineage's template is given after this (below), so the race chosen is the one its
@@ -1224,7 +1228,7 @@ impl World {
         }
         // Every actor of the run, checked against the content (§6.1).
         if let Some((actor, id)) = (state.actors.values())
-            .find_map(|a| a.talents.unknown_to(&content).map(|id| (a.id, id)))
+            .find_map(|a| a.rare().talents.unknown_to(&content).map(|id| (a.id, id)))
         {
             return Err(WorldError::InconsistentState(format!(
                 "actor {actor} holds talent `{id}`, which this content does not have"
@@ -1276,9 +1280,9 @@ impl World {
         // Diseased exactly while a disease shows; stat damage no score could carry is refused.
         let diseased = |a: &Actor| content.disease_status().is_some_and(|s| a.effects.has(s));
         if let Some(actor) = state.actors.values().find(|a| {
-            !a.diseases.is_valid_for(&content)
-                || diseased(a) != a.diseases.shows()
-                || !a.damage.is_valid_for(&a.stats)
+            !a.rare().diseases.is_valid_for(&content)
+                || diseased(a) != a.rare().diseases.shows()
+                || !a.rare().damage.is_valid_for(&a.stats)
         }) {
             return Err(WorldError::InconsistentState(format!(
                 "actor {} carries diseases or stat damage this content does not allow",
@@ -1297,15 +1301,15 @@ impl World {
         // What the class gives up to the player's level, if its table grew since; a birth sign's
         // gifts first.
         if let Some(player) = state.actors.get_mut(&state.player) {
-            let boons = std::mem::take(&mut player.boons);
+            let boons = std::mem::take(&mut player.rare_mut().boons);
             character::stars::grant(
                 &content,
                 state.character.as_ref(),
                 &boons,
                 &state.progress.stripped,
-                &mut player.talents,
+                &mut player.rare_mut().talents,
             );
-            player.boons = boons;
+            player.rare_mut().boons = boons;
         }
         let mut world = Self::assemble(content, state);
         world.grant_class(world.player_level(), false);
@@ -1661,6 +1665,11 @@ impl World {
         debug_assert!(
             self.state.actors.indexed(),
             "the actors' level and chunk index is stale"
+        );
+        // No actor holds an empty block of rare fields (`world/turn/actor_rare.rs`).
+        debug_assert!(
+            self.state.actors.values().all(Actor::rare_is_tight),
+            "an actor holds an empty block of rare fields"
         );
         Outcome {
             took_turn: self.state.turn != turn,

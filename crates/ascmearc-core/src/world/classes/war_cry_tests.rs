@@ -32,13 +32,6 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         creature,
         pos: at,
         patrol: None,
-        npc: None,
-        faction_override: None,
-        summoner: None,
-        ally: None,
-        risen: None,
-        alignment_override: None,
-        faith: None,
         inventory: Vec::new(),
         equipment: Default::default(),
         stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
@@ -49,6 +42,17 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         hp_base: 50,
         hp: 50,
         level: w.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            faction_override: None,
+            summoner: None,
+            ally: None,
+            risen: None,
+            alignment_override: None,
+            faith: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     w.state.actors.insert(id, actor);
@@ -60,7 +64,7 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
 /// A raging berserker with War cry, alone on the level, Strength `strength` (the rest 14).
 fn crier(strength: u8) -> World {
     let mut w = world("berserker");
-    w.player_mut().talents.take("war_cry", None);
+    w.player_mut().rare_mut().talents.take("war_cry", None);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     let mut scores = PerStat::splat(14);
@@ -73,7 +77,7 @@ fn crier(strength: u8) -> World {
 /// The player's rage, if they hold it.
 fn rage(w: &World) -> Option<u16> {
     let rage = w.content().resource_id("rage").expect("rage");
-    w.state.player().resources.get(rage).map(|p| p.value)
+    w.state.player().rare().resources.get(rage).map(|p| p.value)
 }
 
 fn own(w: &World) -> Option<Option<Unavailable>> {
@@ -99,7 +103,7 @@ fn near(w: &World) -> Pos {
 #[test]
 fn war_cry_without_rage_is_refused_for_want_of_it() {
     let mut w = world("berserker");
-    w.player_mut().talents.take("war_cry", None);
+    w.player_mut().rare_mut().talents.take("war_cry", None);
     let rage_id = w.content().resource_id("rage").expect("rage");
     assert_eq!(own(&w), Some(Some(Unavailable::Short(rage_id))));
     assert_eq!(
@@ -134,7 +138,7 @@ fn war_cry_without_rage_is_refused_for_want_of_it() {
 #[test]
 fn picked_war_cry_is_listed_under_talents() {
     let mut w = world("berserker");
-    w.player_mut().talents.take("war_cry", None);
+    w.player_mut().rare_mut().talents.take("war_cry", None);
     let source = |active| {
         (w.perception().abilities().into_iter())
             .find(|a| a.ability == Ability::Class(active))
@@ -265,6 +269,7 @@ fn the_fearless_and_the_peaceful_draw_nothing() {
         .actors
         .get_mut(&friend)
         .expect("there")
+        .rare_mut()
         .faction_override = Some(peaceful);
     assert_ne!(w.stance(w.state.player, friend), Stance::Hostile);
     w.perceive(&mut Vec::new());

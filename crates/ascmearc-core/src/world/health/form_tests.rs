@@ -65,7 +65,7 @@ fn hostile_kobold_still_attacks_bear_shaped_player() {
 fn shaped_player_keeps_alignment_side() {
     let mut w = showcase();
     // A character without a score stands where their own type does.
-    w.player_mut().alignment = None;
+    w.player_mut().rare_mut().alignment = None;
     let own = w.state.player().nature(w.content());
     shape(&mut w, "kobold_form");
     assert_eq!(w.state.player().nature(w.content()), own);

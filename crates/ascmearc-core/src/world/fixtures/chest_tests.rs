@@ -240,7 +240,7 @@ fn pick_lock_opens_a_chest() {
 #[test]
 fn a_strong_kick_smashes_a_coffer_sparing_coins() {
     let mut w = world("strong");
-    w.player_mut().talents.take("lockbreaker", None);
+    w.player_mut().rare_mut().talents.take("lockbreaker", None);
     // Strength 18 + Lockbreaker's 6 against a coffer's 20: it always bursts.
     w.apply(&Action::Kick(Dir::N));
     assert!(said(&w, "The coffer bursts apart!"));
@@ -311,7 +311,7 @@ fn a_kick_at_a_chest_bursts_it_on_a_draw_under_the_kickers_strength() {
 fn broken(holds: Vec<Stack>, how: Breaking, drawn: u32, deft: bool) -> World {
     let mut w = world("strong");
     if deft {
-        w.player_mut().talents.take("lockbreaker", None);
+        w.player_mut().rare_mut().talents.take("lockbreaker", None);
     }
     w.state
         .current_mut()
@@ -338,7 +338,7 @@ fn a_ruby(w: &World) -> Vec<Stack> {
 fn destroyed() -> (u32, u32) {
     let mut w = world("strong");
     let plain = i32::from(w.content().chests().destroyed);
-    w.player_mut().talents.take("lockbreaker", None);
+    w.player_mut().rare_mut().talents.take("lockbreaker", None);
     let cut = (w.state.player().talent_mods(w.content()).delving).smash_destroy_percent;
     let cut_percent = plain * (100 + cut).max(0) / 100;
     (plain as u32, cut_percent as u32)
@@ -590,7 +590,7 @@ fn the_snapshot_sees_the_band_not_the_contents() {
 #[test]
 fn chest_wise_tells_locked_from_unlocked() {
     let mut w = world("hall");
-    w.player_mut().talents.take("chest_wise", None);
+    w.player_mut().rare_mut().talents.take("chest_wise", None);
     w.apply(&Action::Wait);
     let view = w.perception();
     let rules = w.content().chests();

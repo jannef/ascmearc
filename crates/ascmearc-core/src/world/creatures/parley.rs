@@ -46,7 +46,7 @@ pub enum Truce {
 /// Whether `a` and `b` are a creature that holds its hand and the player or an ally of theirs
 /// (either way round).
 pub(crate) fn holds_hand(state: &WorldState, a: &Actor, b: &Actor) -> bool {
-    let (other, holds) = match (a.truce, b.truce) {
+    let (other, holds) = match (a.rare().truce, b.rare().truce) {
         (Some(Truce::Holds), _) => (b, a),
         (_, Some(Truce::Holds)) => (a, b),
         _ => return false,
@@ -74,7 +74,7 @@ impl World {
         };
         let content = &self.content;
         me.kind == ActorKind::Creature
-            && me.truce.is_none()
+            && me.rare().truce.is_none()
             && content.has_tag(me.creature, &parley.tag)
             && !(parley.unless.iter()).any(|t| content.has_tag(me.creature, t))
             && self.stance(id, self.state.player) == Stance::Hostile
@@ -104,7 +104,7 @@ impl World {
         );
         let (pos, truce) = (them.pos, if made { Truce::Refused } else { Truce::Holds });
         if let Some(them) = self.state.actors.get_mut(&id) {
-            them.truce = Some(truce);
+            them.rare_mut().truce = Some(truce);
         }
         if truce == Truce::Holds {
             if self.perception.sees_actors_at(pos) {
@@ -133,7 +133,7 @@ impl World {
                 && !self.unaware(id, player)
                 && let Some(them) = self.state.actors.get_mut(&id)
             {
-                them.truce = Some(Truce::Refused);
+                them.rare_mut().truce = Some(Truce::Refused);
             }
         }
     }
@@ -146,9 +146,9 @@ impl World {
             || (self.state.actors.get(&by)).is_some_and(|a| a.master() == Some(player));
         if let Some(them) = self.state.actors.get_mut(&target)
             && ours
-            && them.truce == Some(Truce::Holds)
+            && them.rare().truce == Some(Truce::Holds)
         {
-            them.truce = Some(Truce::Refused);
+            them.rare_mut().truce = Some(Truce::Refused);
         }
     }
 }

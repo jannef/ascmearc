@@ -30,10 +30,10 @@ fn devote(w: &mut World, faith: Option<&str>, lean: i32) {
         w.state.progress.piety.insert(faith, Piety::new(0));
     }
     let me = w.player_mut();
-    me.faith = faith;
-    me.alignment = Some(Score::new(lean));
-    me.talents.take("consecrate", None);
-    me.talents.take("defile", None);
+    me.rare_mut().faith = faith;
+    me.rare_mut().alignment = Some(Score::new(lean));
+    me.rare_mut().talents.take("consecrate", None);
+    me.rare_mut().talents.take("defile", None);
     me.mana_base = 40;
     me.mana = 40;
 }
@@ -159,7 +159,7 @@ fn consecrating_moves_alignment_toward_good() {
     run(&mut w, "use:consecrate");
     let shift = w.content.alignment().expect("the rules").shift.consecrate;
     assert_eq!(
-        w.state.player().alignment,
+        w.state.player().rare().alignment,
         Some(Score::new(1).shifted(shift))
     );
 }
@@ -253,7 +253,7 @@ fn a_wizard_who_learns_defile_can_cast_it() {
     let mut w = chapel("wizard", "{ terrain = \"altar\", faith = \"mynster\" }");
     learn(&mut w, "defile");
     let me = w.player_mut();
-    me.alignment = Some(Score::new(-1));
+    me.rare_mut().alignment = Some(Score::new(-1));
     me.mana_base = 40;
     me.mana = 40;
     run(&mut w, "use:defile");

@@ -87,6 +87,7 @@ fn roundhouse_is_refused_before_the_spend_with_nobody_hostile_beside() {
         .actors
         .get_mut(&friend)
         .expect("friend")
+        .rare_mut()
         .faction_override = Some(peaceful);
     run(&mut w, "use:roundhouse");
     assert_eq!(last(&w), "There is nobody beside you to kick. (×2)");
@@ -152,6 +153,7 @@ fn roundhouse_kicks_every_hostile_beside_once_clockwise_from_the_north_for_one_k
         .actors
         .get_mut(&friend)
         .expect("friend")
+        .rare_mut()
         .faction_override = Some(peaceful);
     // One kick's time, as `kick:E` at the same foe takes.
     let kick = {

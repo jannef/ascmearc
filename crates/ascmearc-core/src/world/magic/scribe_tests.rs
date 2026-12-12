@@ -81,7 +81,7 @@ fn spoil_by(w: &World) -> i32 {
 #[test]
 fn scribing_needs_no_talent() {
     let mut w = world();
-    assert!(w.state.player().talents.iter().next().is_none());
+    assert!(w.state.player().rare().talents.iter().next().is_none());
     w.player_mut().spells.insert(sp("blink"), 1);
     scribe_rigged(&mut w, "blink", |c| c == Checked::Made);
     assert_eq!(count(&w, "scroll_of_blink"), 1, "{}", last(&w));
@@ -174,7 +174,7 @@ fn a_scroll_is_written_in_a_studys_time_and_known() {
 #[test]
 fn quick_study_does_not_shorten_it() {
     let mut w = world();
-    w.player_mut().talents.take("quick_study", None);
+    w.player_mut().rare_mut().talents.take("quick_study", None);
     let out = run(&mut w, "scribe:magic_missile").remove(0);
     assert_eq!(out.elapsed, Duration::minutes(16));
 }

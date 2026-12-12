@@ -262,7 +262,7 @@ impl World {
     /// last acted, does now. Updates its mind.
     fn decide(&mut self, id: ActorId, heard: &[Heard]) -> Plan {
         // An ally has a mind of its own (`ally.rs`): its master's enemies, then its order.
-        if self.state.actors[&id].ally.is_some() {
+        if self.state.actors[&id].rare().ally.is_some() {
             return self.ally_plan(id);
         }
         let seen = self.nearest_hostile_in_sight(id);

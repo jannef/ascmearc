@@ -246,7 +246,7 @@ impl World {
         let level = self.state.current_level.clone();
         let id = travel::make_creature(&mut self.state, &content, &level, &spawn);
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.risen = Some(ends);
+            actor.rare_mut().risen = Some(ends);
         }
         // A newcomer: a rest looks up at once.
         self.spawned += 1;
