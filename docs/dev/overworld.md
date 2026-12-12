@@ -690,14 +690,38 @@ The stamp moves **stairs and seals** too (`LevelState::stamp`): they are on the 
 moved to the chunk's cells, and read at the cell (`LevelState::stairs_at` reads
 `record_at(p)`; a seal's gate and stone are read at the record of the stone's chunk); an arrival
 on a world finds the stairs back among its chunks' records (`World::travel`). A shop restocks
-only while it is in focus (`LevelState::in_focus`; `restock.rs`): one frozen or stored with its
-chunk waits, unmarked, and catches up as an anchor's move brings it into focus (`anchor.rs`);
+only while it is in focus and its chunk not frozen (`LevelState::in_focus`, the record's
+`frozen_at`; `restock.rs`): one frozen or stored with its chunk, the level's focus left
+included, waits, unmarked, and catches up as an anchor's move brings it into focus (`anchor.rs`);
 its town is the one of the place it stands in (`record_at(shop.min)`).
+
+**The map and the walk** (#3351, the design's O17a, §9.1, §9.5; `world/levels/walk_map.rs`,
+`walk_map_tests.rs`). On a run whose surface is the walk (one that holds `world:0`: today only the
+`walk` dev scenario's), `<` on the surface is the quick leave (`quick_leave.rs`: refused with
+enemies about, priced as stairs) to the campaign's map at the square under the player
+(`World::walk_exit`); the retinue comes along as on any travel. The level left is stored whole
+(below, "Eviction", `World::store_left`): nothing of it is loaded while the player is on the map,
+and map steps pass the run's clock only. `>` on the map onto a square the walk makes
+(`Content::surface_square`, where today's `>` would enter a local area) is an **arrival**, never an
+anchor's move (`World::come_down`): the surface is anchored at the square, its focus made or
+loaded back and thawed at once (moved on by the time away, "Freezing"), its ring queued; then the
+player comes down on the side they walked onto the map's cell from (`mapgen::local::arrival` on
+the square's cells), or, with no map step since `<`, on the walkable cell nearest its middle. A
+location's square still leads into its level by its stairs; a crossing (unmade until the design's
+O15) still enters its local area. **The map's marker**: each square the surface's anchor comes to
+(an arrival, or the player more than the margin into it) is marked seen on the map as a cell seen
+there is (`World::mark_on_map`, from the anchor's move, never an ordinary step); nothing while the
+map is not made (the `walk` scenario starts on the surface, and its first `<` makes the map).
+Every other run's `<`, `>`, and local areas are unchanged.
 
 **Eviction and the cache** (#3205, the design's O10b, §3.3, §8.4; `world/levels/evict.rs`). When
 the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored
 chunk inside it is loaded back, then and there, not by the queue (`World::evict_around`, from
-the anchor's move and an arrival), each in world-coordinate order. Storing is the stamp in
+the anchor's move and an arrival), each in world-coordinate order. **A level left is stored
+whole** (#3351, §5.2's z rule, §9.1): as the player leaves a world-sized level (`<` to the map,
+stairs), every chunk still loaded freezes and is stored (`World::store_left`, from
+`World::travel`), its anchor kept but read by nothing until an arrival moves it and loads back
+the 5 × 5 around it. Storing is the stamp in
 reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave the terrain grid
 with their memory (`Terrain::store`, `world/turn/terrain.rs`), and every position-keyed layer's entries in it are taken out by its columns
 (a range of each map: cells order by x, then y), moved to the chunk's own cells, and kept in its
@@ -728,7 +752,8 @@ the same, and leaving and coming back restores every chunk exactly (`evict_tests
 **Freezing** (#3303, the design's O11, §5.3, §5.4; `world/turn/freeze.rs`). A chunk of a
 world-sized level out of focus is frozen, and comes back exactly as it was. It **freezes** as
 the anchor's move leaves it out of focus, as the player leaves the level (`World::freeze_focus`,
-from `World::travel`, §5.2's z rule), or as it is made in the ring (`surface.rs`): its record's
+from `World::travel`, §5.2's z rule: then it is stored too, "Eviction" above), or as it is made
+in the ring (`surface.rs`): its record's
 `frozen_at` is set to now, and so is each actor's standing in it (`Actor::frozen_at`: an actor
 may come there later than the chunk froze, §7.3), its fires' events leave the queue
 (`LevelState::pause_fires`, `world/levels/fire.rs`), and a spell zone with cells on both sides of
