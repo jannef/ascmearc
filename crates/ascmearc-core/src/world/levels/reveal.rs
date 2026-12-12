@@ -9,7 +9,7 @@
 //! dev action `reveal:ID` ([`crate::action::Action::Reveal`]) at once. `world/mod.rs` has only
 //! the dispatch line.
 
-use crate::content::{Content, StairsDir, StairsLink, place_word};
+use crate::content::{Content, SURFACE, StairsDir, StairsLink, place_word};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -30,9 +30,13 @@ impl World {
         let generated = (self.content.generated_hidden_locations(campaign))
             .filter(|(_, h)| h.id == id)
             .map(|(level, _)| level);
-        let levels: Vec<String> = placed.chain(generated).collect();
+        let mut levels: Vec<String> = placed.chain(generated).collect();
         if levels.is_empty() || !self.state.revealed.insert(id.into()) {
             return false;
+        }
+        // On the surface too, where its square is made (`surface.rs`).
+        if self.state.levels.contains_key(SURFACE) {
+            levels.push(SURFACE.to_owned());
         }
         for level in levels {
             if let Some(at) = reveal_on(&mut self.state, &self.content, &level, id) {
@@ -96,16 +100,23 @@ pub(super) fn apply_revealed(state: &mut WorldState, content: &Content, level_id
 /// carry no name ("You climb the stairs to Lytelscræf 2.").
 fn reveal_on(state: &mut WorldState, content: &Content, level_id: &str, id: &str) -> Option<Pos> {
     let two_ends = (content.generated_hidden_locations(&state.campaign)).any(|(_, h)| h.id == id);
+    // A location's square on the surface goes by the map's name for it.
+    let named = match level_id {
+        SURFACE => content
+            .overworld_of(&state.campaign)
+            .map_or(level_id, |m| m.id.as_str()),
+        _ => level_id,
+    };
     let level = state.levels.get_mut(level_id)?;
     let at = (level.hidden.iter()).find_map(|(p, h)| (h.id == id).then_some(*p))?;
     let location = level.hidden.remove(&at)?;
     level.put_terrain(content, at, location.terrain);
     level.terrain.remember(at, location.terrain);
-    level.record.stairs.push(StairsLink {
+    level.record_at_mut(at).stairs.push(StairsLink {
         pos: at,
         dir: (content.terrain(location.terrain).stairs).unwrap_or(StairsDir::Down),
         to: location.to,
-        name: (!two_ends).then(|| Arg::from(place_word::hidden(level_id, id))),
+        name: (!two_ends).then(|| Arg::from(place_word::hidden(named, id))),
     });
     Some(at)
 }

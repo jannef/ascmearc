@@ -155,7 +155,8 @@ fn looking_far_below() {
 }
 
 /// #3302: the map on the seamless surface (`walk`) beside a corner where four chunks meet: the
-/// Hall's square west, a location's, unmade (solid and unknown), and three made land squares,
+/// Hall's square west, made a bridge (a crossing's square, `ui/chunked_tests.rs`'s content: a
+/// location's is made since #3305), unmade (solid and unknown), and three made land squares,
 /// (47, 23) the player's, (46, 24) south-west and (47, 24) south (`chunked_tests.rs`). The made
 /// ones draw as one map with no seam; the Hall's draws nothing, as unknown cells do, never stale
 /// or garbage cells.
@@ -167,7 +168,7 @@ fn a_four_chunk_corner_beside_an_unmade_square() {
         actions: "goto:5640,2879 wait",
         ..BASE
     };
-    let app = check_map(&case, [960, 540]);
+    let app = check_map(&case, [960, 540], crate::ui::chunked_tests::CONTENT.clone());
     let grid = app.client.map_grid();
     let hall = ascmearc_core::chunk::Chunk::of(Pos::new(5639, 2879));
     let cols = grid.console.cols() as i32;
