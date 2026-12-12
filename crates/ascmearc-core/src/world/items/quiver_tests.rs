@@ -11,7 +11,7 @@ fn quivered(w: &World) -> Option<(String, u32)> {
     let content = w.content();
     let slot = content.slot_id("missiles").expect("missiles slot");
     let me = w.state().player();
-    let item = me.equipment.get(slot)?;
+    let item = me.equipment().get(slot)?;
     let stack = &me.inventory[item];
     Some((content.object(stack.object).id.clone(), stack.count))
 }
@@ -111,7 +111,7 @@ fn fine_arrows(w: &World, count: u32) -> Stack {
 fn quivered_is_worked(w: &World) -> bool {
     let slot = w.content().slot_id("missiles").expect("missiles slot");
     let me = w.state().player();
-    let item = me.equipment.get(slot).expect("something readied");
+    let item = me.equipment().get(slot).expect("something readied");
     me.inventory[item].worked().is_some()
 }
 
@@ -127,7 +127,7 @@ fn fine_arrows_picked_up_into_an_empty_quiver_are_readied_and_join_only_fine() {
     assert!(!quivered_is_worked(&w));
     // Where a stack lands is where it joined: the Fine one, not the plain one first in the pack.
     let content = w.content().clone();
-    let mut inv = w.state().player().inventory.clone();
+    let mut inv = w.state().player().inventory.to_vec();
     let landed = crate::object::add_to_inventory_at(&mut inv, fine_arrows(&w, 4), &content);
     assert_eq!(inv[landed].count, 7);
     assert!(inv[landed].worked().is_some());

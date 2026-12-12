@@ -16,7 +16,7 @@ use crate::content::{
 use crate::door::Lock;
 use crate::geom::Pos;
 use crate::ice::Ice;
-use crate::ident::Ident;
+use crate::ident::{Ident, Name};
 use crate::lang::{Arg, Phrase};
 use crate::level_grid::LevelGrid;
 use crate::light::Light;
@@ -240,15 +240,17 @@ impl LevelState {
             .collect();
         let mut level = Self {
             record: ChunkRecord {
-                id: template.id.clone(),
-                name: (content.said_level_name(campaign, &template.id))
-                    .unwrap_or_else(|| Phrase::literal(&template.name).into()),
+                id: Ident::new(&template.id),
+                name: Name::new(
+                    (content.said_level_name(campaign, &template.id))
+                        .unwrap_or_else(|| Phrase::literal(&template.name).into()),
+                ),
                 ambient: template.ambient,
                 statics: Default::default(),
                 kind: template.kind,
                 floor: template.floor,
                 stairs: template.stairs.clone(),
-                seals: template.seals.clone(),
+                seals: super::record::box_seals(template.seals.clone()),
                 no_teleport: template.no_teleport,
                 pervading: template.pervading,
                 temperature: (!template.kind.is_sky_exposed()).then(|| {
@@ -598,8 +600,10 @@ impl LevelState {
             .is_some_and(|t| content.terrain(*t).is_shut_chest())
     }
 
+    /// The stairs at `p`: on the record of the place `p` is in ([`LevelState::record_at`]: a
+    /// chunk's on a world-sized level, where its square was stamped with them).
     pub(crate) fn stairs_at(&self, p: Pos) -> Option<&StairsLink> {
-        self.record.stairs.iter().find(|s| s.pos == p)
+        self.record_at(p).stairs.iter().find(|s| s.pos == p)
     }
 
     /// Whether every terrain, light, object, room effect, and trap id is valid for `content`,

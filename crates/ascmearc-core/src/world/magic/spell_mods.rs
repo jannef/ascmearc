@@ -31,7 +31,7 @@ impl Actor {
     pub fn spell_mods_by(&self, content: &Content, spell: &SpellData, by: CastBy) -> SpellMods {
         let tags = spell.tags(content);
         let mut mods = self.talent_mods(content).magic.spell_mods(&tags);
-        mods.add(&self.worn_spell_mods(content));
+        mods.add(&self.worn_spell_mods());
         if by == CastBy::Own {
             mods.add(&self.value_mods(content, spell));
         }
@@ -41,8 +41,8 @@ impl Actor {
     /// What its worn items do to every spell of its, as [`SpellMods`]; their `rungs` are the
     /// only rungs from outside its stats on an own cast's roll (the dev `progress` layer's
     /// `+N worn`).
-    pub fn worn_spell_mods(&self, content: &Content) -> SpellMods {
-        let worn = self.mods(content);
+    pub fn worn_spell_mods(&self) -> SpellMods {
+        let worn = self.mods();
         let count = |e: ItemEffect| u32::try_from(worn.get(e)).unwrap_or(0);
         SpellMods {
             rungs: worn.get(ItemEffect::SpellRungs).max(0),

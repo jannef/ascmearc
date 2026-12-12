@@ -484,7 +484,7 @@ impl<'a> PerceptionView<'a> {
         if !rules.holds(terrain) {
             return None;
         }
-        rules.mark(self.level.record.seals.mark_at(p)?)
+        rules.mark(self.level.record.seals().mark_at(p)?)
     }
 
     /// What look mode says of the seal at `p` ([`Self::seal_mark`]): "It bears the sign of the
@@ -649,7 +649,7 @@ impl<'a> PerceptionView<'a> {
 
     /// What of their inventory the player wears and wields, by slot.
     pub fn equipment(&self) -> &'a Equipment {
-        &self.player.equipment
+        self.player.equipment()
     }
 
     /// What the player has ready to shoot: their missile weapon, where
@@ -753,7 +753,7 @@ impl<'a> PerceptionView<'a> {
     /// (raised by what they wear and wield all the same): what [`PerceptionView::own_scores`]
     /// would be with none (the character screen marks the lowered ones).
     pub fn own_base_scores(&self) -> PerStat<u8> {
-        self.player.raised_stats(self.content).scores()
+        self.player.raised_stats().scores()
     }
 
     /// The player's own trained skills, in skill order: each one's value and

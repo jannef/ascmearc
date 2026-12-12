@@ -33,7 +33,7 @@ use crate::game::Game;
 use crate::input::{InputMode, KeyCommand};
 use crate::render::color::LinearRgba;
 use crate::render::console::Console;
-use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
+use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
 use crate::render::grid::MapGrid;
 use crate::settings::fixed;
 use crate::settings::{Role, Settings};
@@ -564,21 +564,23 @@ pub fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
 }
 
 /// Draws the line of fire's dots on the free-glyph layer while aiming: faint, unlit (so they
-/// read in the dark), in the palette's colors.
+/// read in the dark), in the palette's colors; kept from the last frame when they are the same
+/// (`FreeGlyphs::renew`).
 pub(super) fn emit_path(
     game: &Tracked<Game>,
     mode: &Tracked<InputMode>,
     grid: &MapGrid,
     settings: &Tracked<Settings>,
-    free: &mut FreeGlyphs,
+    (own, free): (&mut Own, &mut FreeGlyphs),
 ) {
     let view = game.world.perception();
     let c = settings.palette.apply(PATH_COLOR, Role::Fg);
     let color = LinearRgba::from_srgb_u8(c.r, c.g, c.b).with_alpha(PATH_ALPHA);
     for p in path_cells(&view, **mode) {
         let at = grid.to_screen(Vec2::new(p.x as f32, p.y as f32));
-        free.push(FreeGlyph::upright(at, PATH_GLYPH, color));
+        own.push(FreeGlyph::upright(at, PATH_GLYPH, color));
     }
+    free.renew(own);
 }
 
 /// Draws the cursor at console cell `at` over level cell `p`: the look cursor, or on a target the

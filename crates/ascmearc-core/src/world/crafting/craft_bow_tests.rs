@@ -27,12 +27,12 @@ fn world() -> World {
          character = { race = \"dwarf\", gender = \"female\", class = \"craftsperson\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_bench", None).expect("world");
+    let mut w = World::new(content.clone(), "test_bench", None).expect("world");
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     let woodcraft = skill(&w, "woodcraft");
     let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != woodcraft)

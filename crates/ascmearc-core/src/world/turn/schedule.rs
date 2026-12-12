@@ -101,7 +101,7 @@ impl World {
         let actor = &self.state.actors[&id];
         let cost = content.action_cost(actor.creature, kind);
         let speed = match kind {
-            ActionKind::Step => actor.mods(content).get(ItemEffect::MoveSpeed),
+            ActionKind::Step => actor.mods().get(ItemEffect::MoveSpeed),
             _ => 0,
         };
         if speed == 0 {
@@ -154,7 +154,7 @@ impl World {
         let trained = i32::from(actor.benefit_of(content, skills).speed);
         let local = (stack.filter(|_| kind != ActionKind::Throw))
             .map_or(0, |s| Mods::local(s, content).get(ItemEffect::AttackSpeed));
-        let affixes = actor.mods(content).get(ItemEffect::AttackSpeed) + local;
+        let affixes = actor.mods().get(ItemEffect::AttackSpeed) + local;
         // Iron grip: blows with a two-handed weapon come quicker.
         let two_handed = stack.is_some_and(|s| content.object(s.object).two_handed);
         let grip = match kind == ActionKind::Melee && two_handed {

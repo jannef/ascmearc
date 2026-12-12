@@ -46,7 +46,7 @@ impl Actor {
             if def.action != ActionKind::Ready {
                 return None;
             }
-            let item = self.equipment.get(slot)?;
+            let item = self.equipment().get(slot)?;
             let stack = self.inventory.get(item)?;
             content.object(stack.object).rod.map(|_| item)
         })

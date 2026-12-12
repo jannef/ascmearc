@@ -5,11 +5,33 @@
 //! `--capture` and `--clip` run with no window ([`host::run_headless`]); anything else opens one
 //! ([`host::run_window`]).
 
-use crate::Hosted;
+use ascmearc::frontend::{Frame, InputEvent};
 use ascmearc::{Args, Client};
 use ascmearc_engine::host::{self, Icon, Window, WindowSize};
 use ascmearc_icon::Shape;
 use std::process::ExitCode;
+
+/// The client as the window's and the capture's host runs it (the page's is `page.rs`'s
+/// `Page`).
+struct Hosted(Client);
+
+impl host::App for Hosted {
+    fn frame(&mut self, input: &[InputEvent], dt: f32) -> Frame {
+        self.0.frame(input, dt)
+    }
+
+    fn captures(&self) -> bool {
+        self.0.captures()
+    }
+
+    fn sound(&mut self) -> Option<Box<dyn ascmearc::frontend::BufferMaker>> {
+        self.0.sound()
+    }
+
+    fn streams(&mut self) -> Vec<(u16, Box<dyn ascmearc::frontend::StreamMaker>)> {
+        self.0.streams()
+    }
+}
 
 /// The window `--window` and `--scale` ask for: `--window` in points of the display's own
 /// scale, or, with `--scale`, in points of that scale (so `--scale 1` is exact pixels), which

@@ -33,7 +33,7 @@ use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg};
 use crate::magic::loot::pick_weighted;
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::{SkillId, Use};
 use crate::time::Duration;
@@ -149,7 +149,7 @@ impl World {
             let found = found(&stacks, &content);
             self.say(Msg::new(msg::skills::GATHERED).role("what", found));
             for stack in stacks {
-                object::add_to_inventory(self.state.inventory_mut(), stack, &content);
+                self.state.inventory_mut().add(stack, &content);
             }
         }
         if self.state.current().terrain_at(fungus) == Some(rules.terrain) {

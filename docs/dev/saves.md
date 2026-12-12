@@ -9,11 +9,13 @@ Storage backends (`crates/ascmearc/src/storage.rs`): `Backend::Dir` (native file
 `ascmearc/settings.toml`; bytes base64). `Backend::list(dir)` names the files in a folder (the
 browser's from the keys under `ascmearc/<dir>/`, `storage::files_in`, tested natively).
 `SaveStore` and `SettingsStore` hold an `Option<Backend>`; new persistent files go through it, never
-`std::fs` directly. On the web the page-hide save cannot ask the world for a save (a hidden tab runs
-no frames), so `save::Saving::park` keeps a clone of the state and the character's summary after
-every turn (`storage::web::Pending`: encoding is milliseconds on the vast level, the clone
-microseconds, #1565) and the `visibilitychange`/`pagehide` listeners encode and write them as
-that character's files; `cargo xtask web-smoke` checks a reload resumes at the turn it left. Every store finds
+`std::fs` directly. On the web a hidden tab runs no frames, so the page saves the run
+from its `visibilitychange` (to hidden) and `pagehide` listener (`storage::web::hook_page_hide`):
+the page's start (`crates/ascmearc/src/page.rs`) shares the client between the host and the
+listener, which calls `Client::on_page_hidden` between frames, and that saves the run as it
+stands (`save::Saving::on_page_hidden`, `SaveStore::save_run`). Nothing is copied in the frames
+ahead of it (until #3368 every turn cloned the whole state for the listener); the encoding, 0.2
+to 10 ms natively, is paid once, when the page is hidden; `cargo xtask web-smoke` checks a reload resumes at the turn it left. Every store finds
 its default place through `storage::default_backend(Folder, lost)` (the config or data folder
 natively, browser storage on the web). Unavailable storage means no saving plus a log warning
 naming what is lost; failed writes (quota) are messages, never

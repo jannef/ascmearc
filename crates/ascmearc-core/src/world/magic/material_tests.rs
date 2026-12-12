@@ -21,9 +21,13 @@ fn caster_of(content: Arc<Content>, spell: &str) -> World {
     w.player_mut()
         .spells
         .insert(sp(spell), crate::skills::Trained::at(10));
-    w.player_mut().inventory.clear();
+    w.player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     // The kit goes, its hands with it: a gem carried first must not read as held (the free hand).
-    w.player_mut().equipment = Equipment::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Equipment::default(), &crate::test_support::CONTENT);
     w.player_mut().mana_base = 1_000;
     w.player_mut().mana = 1_000;
     w

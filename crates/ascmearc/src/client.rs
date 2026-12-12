@@ -167,7 +167,7 @@ impl Client {
             motion: pace::Motion::default(),
             content: GameContent(start.content).into(),
             run: start.run.map(Tracked::new),
-            saving: Saving::new(&saves),
+            saving: Saving::default(),
             saves,
             graveyard: start.graveyard,
             rendering: Rendering::new(args, &start.settings, font),
@@ -280,8 +280,6 @@ impl Client {
             quit |= (self.saving).commands(&self.save_commands, &self.saves, run);
             self.saving.autosave(&self.saves, run);
         }
-        #[cfg(target_arch = "wasm32")]
-        self.saving.park(self.run.as_deref());
 
         // The screens follow the run: what it opens, and the wait at `--more--`.
         self.follow(console.0);
@@ -304,6 +302,7 @@ impl Client {
         self.draw();
         let shared = Shared::of(&self.rendering, &self.console);
         let light = self.map.pack_light(resend);
+        let light_params = self.map.light_params();
         let burn = self.map.pack_burn(resend);
         let glow = self.map.pack_glow(resend, shared);
         let shape = (self.map).shape_light(&self.content.0, self.run.as_ref());
@@ -343,6 +342,7 @@ impl Client {
             anims: layers.anims,
             map: layers.map,
             light,
+            light_params,
             burn,
             glow,
             particles,
@@ -409,6 +409,13 @@ impl Client {
         (self.sound).turn(self.run.as_ref(), self.rendering.effects.motion);
         let (settings, content) = (&self.settings.audio, &self.content.0);
         (self.sound).frame(settings, content, &acts, dt, quiet)
+    }
+
+    /// The page is being hidden or left (web: its `visibilitychange` and `pagehide` listener,
+    /// `page.rs`, between frames): the run is saved as it stands, since a hidden page runs no
+    /// frame that could (`Saving::on_page_hidden`).
+    pub fn on_page_hidden(&self) {
+        (self.saving).on_page_hidden(&self.saves, self.run.as_deref());
     }
 
     /// The maker of the sound's buffers, for the host to render with on its set-up thread
@@ -713,6 +720,24 @@ mod tests {
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
 
+    // The page being hidden (web, #3368): the run is saved as it stands then, though no frame
+    // copied it ahead.
+    #[test]
+    fn hiding_the_page_saves_the_run_as_it_stands() {
+        let (mut client, dir) = client_in("hide");
+        client.run = Some(run());
+        client.frame(&[], 0.0);
+        let world = &mut client.run.as_mut().expect("a run").world;
+        world.apply(&ascmearc_core::Action::Wait);
+        let turn = world.turn();
+        client.on_page_hidden();
+        let crate::save::Resume::Loaded(saved) = client.saves.resume("tamsin-1", &content()) else {
+            panic!("the run was saved");
+        };
+        assert_eq!(saved.turn(), turn);
+        std::fs::remove_dir_all(&dir).expect("the test's folder");
+    }
+
     // The queues: what the frame's input asked is applied in that frame, once.
     #[test]
     fn a_frame_applies_the_actions_its_input_asked_for() {
@@ -796,8 +821,8 @@ mod tests {
 
     // The map's presentation is the client's own (step 5c): a run is drawn, lit, and its
     // glyphs pushed by the client's own steps, and a frame in which nothing
-    // moved carries none of it again (every skip is where it was) but the free glyphs, pushed
-    // anew every frame of a run, so sent again whole (#2536).
+    // moved carries none of it again (every skip is where it was), the free glyphs too: the
+    // run's producers keep the ones that are the same (#2587).
     #[test]
     fn a_run_is_shown_on_the_map_and_a_still_frame_carries_none_of_it_again() {
         let mut client = client();
@@ -815,7 +840,7 @@ mod tests {
 
         let still = client.frame(&[], 0.0);
         assert!(still.map.cells.is_none() && still.light.is_none());
-        assert_eq!(still.glyphs.instances, Some(quads));
+        assert_eq!(still.glyphs.instances, None, "{quads:?} kept");
         assert_eq!(still.map.params, first.map.params);
     }
 
@@ -1416,11 +1441,10 @@ mod tests {
             waits.extend((0..30).map(|_| client.frame(&[], 1.0 / 60.0).wait));
             waits
         };
-        // A frame after one that moved takes the free glyphs as new (`pace.rs`): one more at
-        // `frames`, then `still`.
+        // Nothing moves: the run's producers keep their glyphs (#2587), so nothing is sent and
+        // the very next frame is at `still`.
         let standing = waits(&[]);
-        assert_eq!(standing[0], frames, "{standing:?}");
-        assert!(standing[1..].iter().all(|&w| w == still), "{standing:?}");
+        assert!(standing.iter().all(|&w| w == still), "{standing:?}");
         let step = waits(&[press(KeyCode::ArrowLeft, "")]);
         let slid = step.iter().take_while(|&&w| w == frames).count();
         assert!(slid > 2, "{step:?}");

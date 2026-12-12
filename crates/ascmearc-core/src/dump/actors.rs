@@ -73,7 +73,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             } else {
                 carried.join(", ")
             };
-            let equipped: Vec<String> = a.equipment.items()
+            let equipped: Vec<String> = a.equipment().items()
                 .filter_map(|(slot, item)| {
                     let stack = a.inventory.get(item)?;
                     Some(format!(
@@ -89,7 +89,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 format!("; equipped {}", equipped.join(", "))
             };
             // What its magic items do to it, by effect id.
-            let mods = a.mods(content);
+            let mods = a.mods();
             let mut magic: Vec<String> = (mods.iter())
                 .map(|(effect, value)| format!("{} {value:+}", effect.id()))
                 .collect();

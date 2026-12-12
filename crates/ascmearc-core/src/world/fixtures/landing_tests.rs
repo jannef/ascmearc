@@ -128,7 +128,9 @@ fn a_teleport_trap_never_lands_walled_in() {
 fn a_potion_of_blinking_never_lands_walled_in() {
     let mut w = world();
     let potion = w.content().object_id("potion_of_blinking").expect("potion");
-    w.player_mut().inventory = vec![Stack::one(potion)];
+    w.player_mut()
+        .inventory
+        .set_stacks(vec![Stack::one(potion)], &crate::test_support::CONTENT);
     let landings: BTreeSet<Pos> = (0..60u64)
         .map(|seed| {
             let mut w = w.clone();

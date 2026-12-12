@@ -81,7 +81,7 @@ pub fn roll_count(content: &Content, player: &Actor, character: Option<&Characte
         ),
         None => (0, 0),
     };
-    let score = player.raised_stats(content).score(Stat::Intelligence);
+    let score = player.raised_stats().score(Stat::Intelligence);
     RollCount {
         base,
         race,

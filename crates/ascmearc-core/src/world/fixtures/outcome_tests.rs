@@ -460,7 +460,7 @@ fn banes_take_coins_the_lantern_and_the_most_precious_thing() {
     let me = w.player_mut();
     me.inventory.push(crate::object::Stack::one(lantern));
     let at = me.inventory.len() - 1;
-    me.equipment.put(&[tool], at);
+    me.inventory.put_on(&[tool], at, &content);
     w.apply(&Action::UseTool);
     assert!(w.state.carried_light(w.content()).is_some(), "lit");
     befall(&mut w, "snuffed");
@@ -478,8 +478,8 @@ fn a_tithe_never_takes_a_quests_object() {
         .expect("a quest object of some worth");
     let gold = content.object_id("gold_coin").expect("gold");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory.set_stacks(Vec::new(), &content);
+    me.inventory.set_equipment(Default::default(), &content);
     me.inventory.push(crate::object::Stack::new(quest, 1000));
     me.inventory.push(crate::object::Stack::new(gold, 1));
     let worth = |w: &World, at: usize| w.state.player().inventory[at].value(&content);

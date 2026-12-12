@@ -605,7 +605,9 @@ pub use weapon_skill::{
 };
 pub use weather::{Climate, MILD, MILD_SWING, WeatherDef};
 pub use webs::WebRules;
-pub use world_data::{Fill, ROCK, SURFACE, SurfaceChunk, WorldDef, parse_rock, rock_id};
+pub use world_data::{
+    Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, WorldDef, centred, parse_rock, rock_id,
+};
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
@@ -903,6 +905,8 @@ pub struct Content {
     tuning: Tuning,
     factions: Factions,
     lights: Vec<LightPreset>,
+    /// The light slots (`data/lights.toml` `slots`).
+    light_slots: usize,
     light_ids: BTreeMap<String, LightId>,
     visions: Vec<VisionProfile>,
     vision_ids: BTreeMap<String, usize>,
