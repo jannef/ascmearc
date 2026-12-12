@@ -9,7 +9,7 @@
 //!   while the player is on the map; map steps pass the run's clock only. Its anchor stays where
 //!   it was, read by nothing until an arrival moves it.
 //! - **`>` on the map** onto a square the walk makes ([`World::walks`]) is an arrival (§8.3),
-//!   never an anchor's move ([`World::come_down`]): the surface is anchored at the square, its
+//!   never an anchor's move ([`World::descend_onto_walk`]): the surface is anchored at the square, its
 //!   focus made or loaded back and thawed at once (moved on by the time away), its ring queued;
 //!   then the player comes down in it on the side they came from (`reach::arrival`, as a local
 //!   area's arrival), or nearest its middle if they did not walk onto it. A location's square
@@ -56,14 +56,19 @@ impl World {
 
     /// `>` on the map's cell `at` onto the walk, `what` the land there (module docs). Whether it
     /// was done.
-    pub(super) fn come_down(&mut self, at: Pos, what: Phrase, events: &mut Vec<Event>) -> bool {
+    pub(super) fn descend_onto_walk(
+        &mut self,
+        at: Pos,
+        what: Phrase,
+        events: &mut Vec<Event>,
+    ) -> bool {
         let from = self.state.current_level.clone();
         let side = self.state.overworld_step.map(Dir::opposite);
         let c = Chunk::new(at.x, at.y);
         // The arrival's focus first, so where the player comes down is sought in the square
         // as it is (`anchor.rs`); the travel's own anchoring then finds it done.
         let thawed = self.anchor_arrival(SURFACE, c.origin());
-        let landing = self.landing(c, side);
+        let landing = self.walk_landing(c, side);
         if let Err(err) = self.travel(SURFACE, Some(landing)) {
             self.say(Msg::new(msg::levels::CANNOT_GO).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;
@@ -81,7 +86,7 @@ impl World {
     /// Where the player comes down in loaded chunk `c` of the surface: on side `side` as a local
     /// area's arrival is, else (no side, or none walkable there) the walkable cell nearest its
     /// middle, else its middle (as one not loaded).
-    fn landing(&self, c: Chunk, side: Option<Dir>) -> Pos {
+    fn walk_landing(&self, c: Chunk, side: Option<Dir>) -> Pos {
         let o = c.origin();
         let middle = Pos::new(CHUNK / 2, CHUNK / 2);
         let cells = (self.state.levels.get(SURFACE)).and_then(|l| l.terrain.chunk(c));

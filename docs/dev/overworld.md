@@ -704,7 +704,7 @@ enemies about, priced as stairs) to the campaign's map at the square under the p
 (below, "Eviction", `World::store_left`): nothing of it is loaded while the player is on the map,
 and map steps pass the run's clock only. `>` on the map onto a square the walk makes
 (`Content::surface_square`, where today's `>` would enter a local area) is an **arrival**, never an
-anchor's move (`World::come_down`): the surface is anchored at the square, its focus made or
+anchor's move (`World::descend_onto_walk`): the surface is anchored at the square, its focus made or
 loaded back and thawed at once (moved on by the time away, "Freezing"), its ring queued; then the
 player comes down on the side they walked onto the map's cell from (`mapgen::local::arrival` on
 the square's cells), or, with no map step since `<`, on the walkable cell nearest its middle. A

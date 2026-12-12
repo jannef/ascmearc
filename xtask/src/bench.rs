@@ -398,7 +398,9 @@ fn arrive(content: &Arc<Content>) -> Result<(f64, f64), String> {
     let steps = std::iter::repeat_n(Action::Move(Dir::E), ARRIVE_STEPS);
     for action in std::iter::once(Action::Ascend).chain(steps) {
         if !map.apply(&action).took_turn {
-            return Err(format!("{ARRIVE}: {action:?} on the way to the map's square failed"));
+            return Err(format!(
+                "{ARRIVE}: {action:?} on the way to the map's square failed"
+            ));
         }
     }
     let down = |mut world: World| -> Result<f64, String> {

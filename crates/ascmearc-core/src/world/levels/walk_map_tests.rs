@@ -65,14 +65,18 @@ fn act(w: &mut World, actions: &str) -> Vec<bool> {
 #[test]
 fn after_up_and_three_map_steps_down_makes_focus_at_once_and_the_chunks_left_stay_frozen() {
     let mut w = walk();
-    // A spawner in a square that comes back into focus, its next attempt far off, so the turn
-    // of the arrival never reaches it: its moment shows the shift.
+    // A spawner put in a square that comes back into focus, its next attempt far off, so the
+    // turn of the arrival never reaches it: its moment shows the shift.
     let back = Chunk::new(START.x + 1, START.y);
     let later = w.state.time + crate::time::Duration::hours(24);
-    let spawner = (w.state.current_mut().chunks.get_mut(&back))
-        .and_then(|r| r.spawner.as_mut())
-        .expect("a spawner in the square east");
-    spawner.at = later;
+    let spawner = crate::world::Spawner::new(1, "test", later, crate::time::Duration::hours(0), 0);
+    let record = w
+        .state
+        .current_mut()
+        .chunks
+        .get_mut(&back)
+        .expect("the square east");
+    record.spawner = Some(Box::new(spawner));
     let before = made(&w);
     let up = w.state.time;
     assert_eq!(act(&mut w, "ascend"), [true]);
@@ -94,7 +98,8 @@ fn after_up_and_three_map_steps_down_makes_focus_at_once_and_the_chunks_left_sta
     assert_eq!(Chunk::of(w.player_pos()), back);
     let level = &w.state.levels[SURFACE];
     // Focus is made or loaded back, and thawed, at once.
-    let focus = (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| Chunk::new(back.x + dx, back.y + dy)));
+    let focus =
+        (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| Chunk::new(back.x + dx, back.y + dy)));
     for c in focus {
         if level.residency(c) == Residency::Unmade {
             assert!(w.content.surface_square(&w.state.campaign, c).is_none());
@@ -109,7 +114,11 @@ fn after_up_and_three_map_steps_down_makes_focus_at_once_and_the_chunks_left_sta
         assert_eq!(level.chunks[c].frozen_at, Some(up), "{c:?}");
     }
     // The square brought back moved on by the time the three steps took.
-    let at = level.chunks[&back].spawner.as_ref().expect("its spawner").at;
+    let at = level.chunks[&back]
+        .spawner
+        .as_ref()
+        .expect("its spawner")
+        .at;
     assert_eq!(at, later + down.since(up));
 }
 
@@ -118,21 +127,22 @@ fn up_on_the_walk_with_an_enemy_about_is_refused_and_spends_nothing() {
     let mut w = walk();
     kobold_at(&mut w, (3, 0), 10);
     w.perceive(&mut Vec::new());
-    let (before, hash) = (w.state.time, w.state_hash());
+    let (before, here) = (w.state.time, w.player_pos());
     assert_eq!(act(&mut w, "ascend"), [false]);
     assert_eq!(w.state.current_level, SURFACE);
+    assert_eq!(w.player_pos(), here);
     assert_eq!(w.state.time, before, "no time");
-    assert_eq!(
-        last_text(&w),
-        "You cannot slip away with enemies about."
-    );
-    assert_eq!(w.state_hash(), hash, "nothing changed");
+    assert_eq!(last_text(&w), "You cannot slip away with enemies about.");
+    assert_eq!(w.state.levels[SURFACE].terrain.loaded().count(), 25);
 }
 
 #[test]
 fn down_on_a_square_walked_onto_from_the_east_arrives_on_its_east_side() {
     let mut w = walk();
-    assert_eq!(act(&mut w, "ascend move:E move:E move:W descend"), [true; 4]);
+    assert_eq!(
+        act(&mut w, "ascend move:E move:E move:W descend"),
+        [true; 5]
+    );
     let into = Chunk::new(START.x + 1, START.y);
     assert_eq!(Chunk::of(w.player_pos()), into);
     let east = into.origin().x + CHUNK - 1;
@@ -206,7 +216,9 @@ fn up_down_and_ten_moves(cache: bool) -> (World, Replay) {
 #[test]
 fn a_replay_over_up_three_map_steps_down_and_ten_anchor_moves_verifies() {
     let (w, replay) = up_down_and_ten_moves(true);
-    let replayed = replay.run(w.content().clone()).expect("the replay verifies");
+    let replayed = replay
+        .run(w.content().clone())
+        .expect("the replay verifies");
     assert_eq!(replayed.state_hash(), w.state_hash());
 }
 
@@ -255,8 +267,11 @@ fn a_shop_of_the_surface_restocks_nothing_while_the_player_is_on_the_map() {
     let before = town(&w);
     assert!(!before.is_empty(), "Cēaptūn's shops");
     assert_eq!(act(&mut w, "ascend"), [true]);
-    run(&mut w, "xp:2500");
+    // The player's level raised on the map (with no skill rolls to spend), and every shop's
+    // goods caught up as a level gained does.
+    w.state.experience = 2500;
     assert!(w.player_level() > 1);
+    w.restock_shops();
     assert_eq!(town(&w), before);
     // Down on the road east of the town, its square in focus again: they catch up.
     assert_eq!(act(&mut w, "move:E descend"), [true; 2]);

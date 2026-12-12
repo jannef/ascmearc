@@ -339,7 +339,7 @@ impl World {
         // On a run whose surface is the walk, it comes down onto the walk (`walk_map.rs`).
         let at = self.player_pos();
         if self.walks(at) {
-            return self.come_down(at, what, events);
+            return self.descend_onto_walk(at, what, events);
         }
         let from = self.state.current_level.clone();
         let step = self.state.overworld_step;
