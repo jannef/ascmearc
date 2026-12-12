@@ -5,7 +5,7 @@
 //! reads as its stacks, `[Stack]`), and every change goes through the methods below, which fix
 //! the equipment's positions and sum what is worn again when the change can alter it. The sum
 //! ([`Mods::worn`]) is derived: never saved, hashed, or compared; a loaded inventory is summed
-//! once by `World::from_state` ([`Inventory::sum`]), and in debug builds `World::apply` checks
+//! once by `World::assemble` ([`Inventory::sum`]), and in debug builds `World::apply` checks
 //! after every action that each actor's sum is what a fresh one would be.
 
 use crate::action::Positions;
@@ -38,7 +38,7 @@ impl Inventory {
     }
 
     /// `stacks` worn as `equipment`, not yet summed: a save as it reads, before
-    /// `World::from_state` sums it with the content ([`Inventory::sum`]).
+    /// `World::assemble` sums it with the content ([`Inventory::sum`]).
     pub(crate) fn unsummed(stacks: Vec<Stack>, equipment: Equipment) -> Self {
         Self {
             stacks,

@@ -128,7 +128,7 @@ positions and sum what is worn again when the change can alter it:
 | `add(stack, content)` | joins a like stack, else last (`object::add_to_inventory_at`); where it is | if it joined a worn stack |
 | `push(stack)` | last, a place of its own; where it is | never: nothing wears it yet |
 | `remove(positions, content)`, `remove_one(item, content)` | out of the pack, off the actor, the rest moved up (`Equipment::after_removal`) | if a removed one was worn |
-| `spend(item, count, content)` | `count` off one stack, removed when none is left | as `change`, or `remove` |
+| `spend(item, count, content)` | `count` off one stack, removed when none is left | if it removed a worn stack (the sum never reads the count) |
 | `keep(kept, gone, content)` | a pack worked out from the old one: those `gone` names out, the others in place, changed or not | always |
 | `change(item, content, f)`, `change_each(content, f)` | a stack changed in place: its magic, charges, scars, object, count | `change`: if worn; `change_each`: always |
 | `replace(stacks, equipment, content)` | a whole new pack (a form's meld, a story's kit), giving back the old | always |
