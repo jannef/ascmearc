@@ -903,6 +903,8 @@ pub struct Content {
     tuning: Tuning,
     factions: Factions,
     lights: Vec<LightPreset>,
+    /// The light slots (`data/lights.toml` `slots`).
+    light_slots: usize,
     light_ids: BTreeMap<String, LightId>,
     visions: Vec<VisionProfile>,
     vision_ids: BTreeMap<String, usize>,
