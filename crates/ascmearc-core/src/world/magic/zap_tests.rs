@@ -48,7 +48,7 @@ fn rat(w: &mut World) -> ActorId {
     actor.pos = Pos::new(here.x + 2, here.y);
     actor.hp = 1000;
     actor.hp_base = 1000;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     rat
 }
 

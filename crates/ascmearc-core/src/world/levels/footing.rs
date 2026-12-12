@@ -1,13 +1,15 @@
 //! Balance on bad ground and after a stagger (Balance).
 //!
 //! - **Rough ground**: a step onto terrain that slows (`move_cost` over 100) but is not water,
-//!   off the overworld (bush, reeds, rubble, ice), pays less of what it adds by
-//!   [`Effect::Footing`] (read in `World::step_price`) and marks [`Use::RoughStep`].
+//!   off the overworld (bush, reeds, rubble, ice), or into snow deep enough to slow
+//!   (`world/levels/snow.rs`), pays less of what it adds by [`Effect::Footing`] (read in
+//!   `World::step_price`) and marks [`Use::RoughStep`].
 //! - **Staggered**: the status's extra cost is eased by [`Effect::SteadyEase`] (read in
 //!   [`World::status_cost`]), and each action the player takes Staggered marks [`Use::Staggered`]
 //!   (from `World::spend_actions`).
 
 use crate::content::{LevelKind, StatusId, TerrainDef, TerrainId};
+use crate::geom::Pos;
 use crate::skills::{Effect, Use};
 use crate::world::{ActorId, World};
 
@@ -20,10 +22,13 @@ impl World {
             && !self.wading_step(to)
     }
 
-    /// The player stepped onto `onto`: rough ground may mark Balance.
-    pub(in crate::world) fn train_rough_step(&mut self, onto: TerrainId) {
+    /// The player stepped onto `onto` at `to`: rough ground, or snow that makes the step dearer
+    /// off the overworld (`snow.rs`), may mark Balance.
+    pub(in crate::world) fn train_rough_step(&mut self, onto: TerrainId, to: Pos) {
         let terrain = self.content.terrain(onto);
-        if self.rough_step(terrain) && self.trains(Use::RoughStep) {
+        let snowy = self.state.current().record.kind != LevelKind::Overworld
+            && self.snow_step(to) > 0;
+        if (self.rough_step(terrain) || snowy) && self.trains(Use::RoughStep) {
             self.train(Use::RoughStep);
         }
     }

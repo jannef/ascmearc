@@ -83,7 +83,7 @@ fn creature_at(w: &mut World, id: &str, p: Pos) -> ActorId {
 
 /// Looks again, as a turn's end does, after a test moved or made someone.
 fn look(w: &mut World) {
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn pet(w: &World) -> ActorId {

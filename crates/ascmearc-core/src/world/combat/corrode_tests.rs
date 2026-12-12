@@ -450,7 +450,7 @@ fn a_troll_heals_four_times_as_fast_until_fire_or_acid_stops_it() {
 fn the_player_sees_the_trolls_wounds_close() {
     let mut w = world("warrior");
     let troll = beside(&mut w, "troll", 10);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let before = w.regenerating_hp(troll);
     assert_eq!(before, Some(10));
     w.say_wounds_close(troll, before);

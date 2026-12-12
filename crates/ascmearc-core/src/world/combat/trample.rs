@@ -126,7 +126,7 @@ impl World {
             footing: Footing::Plain,
             fleeing,
             noise: 100,
-            price: self.step_price(player, self.content.terrain(onto), fleeing),
+            price: self.step_price_at(player, to, fleeing),
             willing: false,
             swap: None,
         };

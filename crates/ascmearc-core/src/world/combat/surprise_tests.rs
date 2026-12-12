@@ -382,7 +382,7 @@ fn what_the_player_noticed_survives_saves_and_replays() {
 #[test]
 fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
     let unaware = |w: &mut World, id: ActorId| {
-        *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+        *w.perception = w.computed_perception();
         (w.perception().actors().iter())
             .find(|a| a.id == id)
             .expect("the goblin in view")

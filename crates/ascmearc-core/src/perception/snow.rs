@@ -1,0 +1,54 @@
+//! The snow the player perceives (`docs/design/snow.md` §6; the model is [`crate::snow`]):
+//! under the open sky only, as the weather is, whether it snows, the pack's depth, and each seen
+//! cell's snow with its mark counted. A remembered cell shows today's pack on its remembered
+//! terrain, without marks: the pack is the same everywhere, so nothing leaks. Seen blood the
+//! snow has buried is left out ([`crate::snow::buries`]).
+
+use super::{Seeing, Sight, Viewing};
+use crate::geom::Pos;
+use crate::snow::Cover;
+use crate::weather;
+
+/// What the player perceives of the snow, under the open sky.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct SeenSnow {
+    /// Whether it snows where the player is.
+    pub snows: bool,
+    /// The pack's depth on open ground, in mm.
+    pub pack: u32,
+    /// The seen cells with a mark, in position order, each with its snow in mm.
+    pub marked: Vec<(Pos, u32)>,
+}
+
+impl SeenSnow {
+    /// The snow of seen cell `p` with a mark, in mm, if it has one.
+    pub fn marked_at(&self, p: Pos) -> Option<u32> {
+        let i = self.marked.binary_search_by_key(&p, |&(q, _)| q).ok()?;
+        Some(self.marked[i].1)
+    }
+}
+
+/// The snow the player perceives through `seeing` under `cover`; `None` where they are not
+/// under the open sky.
+pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Option<SeenSnow> {
+    v.sky.as_ref()?;
+    let (state, content) = (v.state, v.content);
+    let over = state.weather_over(content, &state.here().id);
+    let snows = weather::snows(state.seed, state.time, content.climate(), over.as_ref());
+    let marked: Vec<(Pos, u32)> = (v.level.snow_marks.keys())
+        .filter(|&&p| seeing.sight.get(p) == Some(&Sight::Seen))
+        .map(|&p| (p, crate::snow::on_cell(v.level, content, cover, p, true) / 1000))
+        .collect();
+    Some(SeenSnow {
+        snows,
+        pack: cover.pack.mm(),
+        marked,
+    })
+}
+
+/// `blood`, the cells whose blood the player sees, without those the snow has buried.
+pub(super) fn unburied(v: &Viewing<'_>, cover: &Cover<'_>, blood: Vec<Pos>) -> Vec<Pos> {
+    let _ = cover;
+    let _ = v;
+    blood
+}

@@ -79,7 +79,7 @@ fn kobold_at(w: &mut World, p: Pos) -> ActorId {
     let (content, level) = (w.content.clone(), w.state.current_level.clone());
     let foe = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
     w.state.actors.get_mut(&foe).unwrap().hp = 100_000;
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     foe
 }
 

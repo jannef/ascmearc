@@ -42,6 +42,10 @@ pub struct WeatherDef {
     /// the open sky, splashes on open ground, rings on still water).
     #[serde(default)]
     pub particles: Vec<Placement>,
+    /// Presentation only: the placements drawn instead of `particles` while it snows
+    /// ([`crate::weather::snows`]): flakes under the open sky.
+    #[serde(default)]
+    pub snow: Vec<Placement>,
 }
 
 impl WeatherDef {
@@ -54,6 +58,7 @@ impl WeatherDef {
         swing: 100,
         chill: 0,
         particles: Vec::new(),
+        snow: Vec::new(),
     };
 
     /// Checks its particle placements and resolves them against the particle table.
@@ -61,12 +66,82 @@ impl WeatherDef {
         for placement in &mut self.particles {
             (table.place(placement, Host::Weather)).map_err(|m| format!("particles: {m}"))?;
         }
+        for placement in &mut self.snow {
+            (table.place(placement, Host::Weather)).map_err(|m| format!("snow: {m}"))?;
+        }
         Ok(())
     }
 }
 
 fn full_swing() -> u8 {
     100
+}
+
+/// Snow (`[snow]` in the weather file; [`crate::snow`] is the model): when rain falls as snow,
+/// how the snow cover grows, settles, and melts, and what its depth does and looks like.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SnowDef {
+    /// Rain and heavy rain fall as snow at or below this, in °C.
+    pub snow_below: i8,
+    /// Light snow (the rain weather), in µm of water an hour.
+    pub light: u32,
+    /// Heavy snow (the heavy rain weather), in µm of water an hour.
+    pub heavy: u32,
+    /// New snow's density, in kg/m³.
+    pub fresh: u16,
+    /// Old seasonal snow's density, in kg/m³: what the cover settles toward.
+    pub settled: u16,
+    /// How fast it settles: percent of the gap to `settled` an hour.
+    pub settle: u8,
+    /// Melting: µm of water per degree above 0 °C a day (the degree-day factor).
+    pub melt: u32,
+    /// Snow fallen since blood was spilled that hides it, in cm.
+    pub buries: u16,
+    /// Presentation only: the colour a cell shifts toward under snow.
+    pub color: crate::color::Rgb,
+    /// The depth bands, deepest last: what a step costs and how a cell looks.
+    pub band: Vec<SnowBand>,
+}
+
+/// A band of snow depth ([`SnowDef::band`]).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SnowBand {
+    /// Its id: look mode's word for it is the lexicon's `snow:<id>`.
+    pub id: String,
+    /// Look mode's adjective before the ground's name (English): "snow-covered".
+    pub word: String,
+    /// The shallowest snow in it, in cm.
+    pub from: u16,
+    /// How much dearer a step into it is, in percent.
+    pub step: u16,
+    /// Presentation only: how far a cell's colours shift toward snow, in percent.
+    pub cover: u8,
+}
+
+impl SnowDef {
+    /// The band snow `mm` deep is in, if any (shallower than the first is none).
+    pub fn band(&self, mm: u32) -> Option<&SnowBand> {
+        (self.band.iter()).rfind(|b| mm >= u32::from(b.from) * 10)
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.fresh == 0 || self.settled < self.fresh {
+            return Err("[snow]: `fresh` must be above 0 and `settled` at least `fresh`".into());
+        }
+        if self.settle > 100 {
+            return Err("[snow]: `settle` is a percent (0 to 100)".into());
+        }
+        let ordered = self.band.windows(2).all(|w| w[0].from < w[1].from);
+        if self.band.is_empty() || !ordered || self.band[0].from == 0 {
+            return Err("[snow]: the bands go from shallowest to deepest, the first above 0".into());
+        }
+        if self.band.iter().any(|b| b.cover > 100) {
+            return Err("[snow]: a band's `cover` is a percent (0 to 100)".into());
+        }
+        Ok(())
+    }
 }
 
 /// One month: the chance of each weather in percent (they add up to 100), and its mean
@@ -91,6 +166,7 @@ struct WeatherFile {
     overcast: WeatherDef,
     rain: WeatherDef,
     heavy_rain: WeatherDef,
+    snow: Option<SnowDef>,
 }
 
 /// How likely each weather is in each month, how warm each month is, and what each weather
@@ -106,6 +182,8 @@ pub struct Climate {
     swing: u8,
     /// In [`Weather::ALL`] order.
     defs: [WeatherDef; 4],
+    /// Snow, if it ever falls.
+    snow: Option<SnowDef>,
 }
 
 impl Default for Climate {
@@ -121,6 +199,7 @@ impl Default for Climate {
                 WeatherDef::CLEAR,
                 WeatherDef::CLEAR,
             ],
+            snow: None,
         }
     }
 }
@@ -157,6 +236,9 @@ impl Climate {
             def.place(table)
                 .map_err(|m| err(format!("[{name}]: {m}")))?;
         }
+        if let Some(snow) = &parsed.snow {
+            snow.check().map_err(err)?;
+        }
         Ok(Self {
             months,
             temperatures,
@@ -167,6 +249,7 @@ impl Climate {
                 parsed.rain,
                 parsed.heavy_rain,
             ],
+            snow: parsed.snow,
         })
     }
 
@@ -190,6 +273,11 @@ impl Climate {
     /// dawn, to the warmest, in the afternoon.
     pub fn swing(&self) -> u8 {
         self.swing
+    }
+
+    /// Snow, if it ever falls (`[snow]`).
+    pub fn snow(&self) -> Option<&SnowDef> {
+        self.snow.as_ref()
     }
 }
 

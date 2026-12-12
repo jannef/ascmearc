@@ -67,7 +67,7 @@ fn kill_with(
 ) -> Vec<String> {
     let id = beside(w, creature, 1);
     let at = w.state.actors[&id].pos;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let me = w.player_mut();
     (me.mana_base, me.mana, me.hp_base, me.hp) = (400, 400, 1000, 1000);
     let act = |w: &mut World| {

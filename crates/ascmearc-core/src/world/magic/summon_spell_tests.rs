@@ -261,7 +261,7 @@ fn a_slain_call_leaves_no_corpse_and_nothing_else() {
     let rat = calls(&w)[0].id;
     let at = w.state.actors[&rat].pos;
     w.state.actors.get_mut(&rat).unwrap().hp = 1;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let before = w.state.current().objects_at(at).to_vec();
     w.apply(&Action::Cast("magic_missile".into(), Some(at)));
     assert!(!w.state.actors.contains_key(&rat), "{:?}", said(&w));

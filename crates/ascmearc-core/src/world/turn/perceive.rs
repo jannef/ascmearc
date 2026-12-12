@@ -17,25 +17,29 @@ use crate::world::{
 };
 
 impl World {
-    /// The weather now, which the player would see: in a place under the open sky
-    /// ([`crate::world::WorldState::here`]).
-    pub(super) fn weather_now(&self) -> Option<Weather> {
+    /// The weather now, which the player would see, and whether it snows: in a place under the
+    /// open sky ([`crate::world::WorldState::here`]).
+    pub(super) fn weather_now(&self) -> Option<(Weather, bool)> {
         let (state, here) = (&self.state, self.state.here());
         here.kind.is_sky_exposed().then(|| {
             let over = state.weather_over(&self.content, &here.id);
-            weather::weather_at(
-                state.seed,
-                state.time,
-                self.content.climate(),
-                over.as_ref(),
+            let (seed, now, climate) = (state.seed, state.time, self.content.climate());
+            (
+                weather::weather_at(seed, now, climate, over.as_ref()),
+                weather::snows(seed, now, climate, over.as_ref()),
             )
         })
+    }
+
+    /// The weather the player saw at the last perception, and whether it snowed.
+    fn weather_seen(&self) -> Option<(Weather, bool)> {
+        (self.perception.weather()).map(|w| (w, self.perception.snows()))
     }
 
     /// Whether the weather the player would see differs from what they saw at the last
     /// perception (so a rest perceives the change and says so).
     pub(super) fn weather_turned(&self) -> bool {
-        self.weather_now() != self.perception.weather()
+        self.weather_now() != self.weather_seen()
     }
 
     /// Creatures (not the player) the player sees, not their images in a hall of mirrors.
@@ -77,7 +81,7 @@ impl World {
         }
         self.burn_out();
         self.rot_away();
-        let before = self.perception.weather();
+        let before = self.weather_seen();
         let then = std::mem::replace(&mut self.perceived_at, now);
         let dazzled = self.perception.dazzled();
         let averted = self.perception.averted();
@@ -99,7 +103,7 @@ impl World {
         self.announce_feature();
         self.hear();
         self.say_mutters();
-        if let (Some(from), Some(to)) = (before, self.perception.weather()) {
+        if let (Some(from), Some(to)) = (before, self.weather_seen()) {
             self.weather_news(from, to);
         }
         self.birthday_news(then);
@@ -119,13 +123,19 @@ impl World {
         self.first_sight();
     }
 
+    /// The snapshot of the moment, as [`Perception::compute`] makes it with the snow cover.
+    pub(in crate::world) fn computed_perception(&mut self) -> Perception {
+        let cover = self.ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
+        Perception::compute(&self.state, &self.content, &mut self.lights, &cover)
+    }
+
     /// Computes the snapshot with the player's look (`notice.rs`, [`World::player_looks`]): the
     /// look is at whom the snapshot's eyes reach, and the snapshot leaves out whom the player has
     /// not noticed, so it is computed again when the look changed whom they have noticed.
     pub(in crate::world) fn look_round(&mut self) {
-        *self.perception = Perception::compute(&self.state, &self.content, &mut self.lights);
+        *self.perception = self.computed_perception();
         if self.player_looks() {
-            *self.perception = Perception::compute(&self.state, &self.content, &mut self.lights);
+            *self.perception = self.computed_perception();
         }
     }
 
@@ -133,7 +143,7 @@ impl World {
     /// test that put the player somewhere by hand (`test_support::on_chunked_world`).
     #[cfg(test)]
     pub(crate) fn look_again(&mut self) {
-        *self.perception = Perception::compute(&self.state, &self.content, &mut self.lights);
+        *self.perception = self.computed_perception();
     }
 
     /// A long action's `end`, done after its last turn was perceived (a prayer answered and its
@@ -601,7 +611,12 @@ impl World {
     /// A message when the weather the player sees changes under the open sky (never on
     /// arriving there: the status bar shows it). Rain starting or growing heavier stops a rest;
     /// clouds gathering or parting and rain easing or stopping are only logged.
-    pub(super) fn weather_news(&mut self, from: Weather, to: Weather) {
+    pub(super) fn weather_news(&mut self, from: (Weather, bool), to: (Weather, bool)) {
+        self.rain_news(from.0, to.0);
+    }
+
+    /// The rain's news: [`World::weather_news`] where no snow falls.
+    fn rain_news(&mut self, from: Weather, to: Weather) {
         use Weather::{Clear, HeavyRain, Overcast, Rain};
         let text = match (from, to) {
             (Clear, Overcast) => msg::turn::CLOUDS_GATHER,

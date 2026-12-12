@@ -397,7 +397,7 @@ fn a_witch_may_keep_a_familiar_and_a_companion_at_once() {
         quarry: None,
     });
     assert!(w.companion().is_some() && w.familiar().is_some());
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let view = w.perception();
     assert_eq!(view.kept().count(), 2);
     assert!(view.companion().is_some() && view.familiar().is_some());
@@ -406,7 +406,7 @@ fn a_witch_may_keep_a_familiar_and_a_companion_at_once() {
     let me = w.state.player().pos;
     w.state.actors.get_mut(&familiar).unwrap().pos = me.step(crate::geom::Dir::S);
     w.state.actors.get_mut(&id).unwrap().pos = me.step(crate::geom::Dir::SE);
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     assert_eq!(w.perception().kept_beside().len(), 2);
 }
 

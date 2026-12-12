@@ -70,7 +70,7 @@ fn with_kobold(map: &str, at: Pos, player: Pos) -> (World, ActorId) {
 
 /// The player's perception, computed afresh.
 fn look(w: &mut World) {
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 /// Actor `actor` suffers status `id` (afresh, if it already does).

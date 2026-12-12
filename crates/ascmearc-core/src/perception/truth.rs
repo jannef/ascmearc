@@ -204,6 +204,25 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
+    /// The snow at `p` as the player knows it, in mm (`docs/design/snow.md` §6): on a seen cell
+    /// what lies there, a footprint's or a melted patch's mark counted; on a remembered one
+    /// today's snow on its remembered terrain; none where they know nothing, or are not under the
+    /// open sky.
+    pub fn snow(&self, p: Pos) -> u32 {
+        let Some(snow) = &self.snapshot.snow else {
+            return 0;
+        };
+        let t = match self.cell(p) {
+            CellView::Visible(t) => match snow.marked_at(p) {
+                Some(mm) => return mm,
+                None => t,
+            },
+            CellView::Remembered(t) => t,
+            CellView::Unknown => return 0,
+        };
+        snow.pack * crate::snow::share(self.level, self.content, p, t) / 100
+    }
+
     /// The ground under the feature at `p` as the player knows it (`crate::ground`): what it
     /// stands on now on a cell in sight, as last seen on a remembered one; `None` where they
     /// know none (a feature then stands on its own default, `TerrainDef::ground`).

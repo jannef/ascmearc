@@ -116,9 +116,7 @@ fn crowd_in_stored_chunks() -> (World, ActorId, BTreeSet<ActorId>) {
 /// hostiles: the senses' readers over the actor map.
 fn sense(w: &mut World, rat: ActorId) {
     let player = w.state.player;
-    let mut lights = std::mem::take(&mut w.lights);
-    let _ = Perception::compute(&w.state, &w.content, &mut lights);
-    w.lights = lights;
+    let _ = w.computed_perception();
     let made = Noise {
         kind: SoundKind::Fighting,
         at: w.state.player().pos,
@@ -153,8 +151,6 @@ fn an_unnoticed_hostile_in_a_loaded_chunk_out_of_focus_stays_unseen() {
     // Focus is chunks 0 and 1 of the row: the rat stands in chunk 2, loaded, in sight.
     w.state.current_mut().anchor = Some(Chunk::new(0, 0));
     let rat = rat_at(&mut w, cell(Chunk::new(2, 0), 2, 60));
-    let mut lights = std::mem::take(&mut w.lights);
-    *w.perception = Perception::compute(&w.state, &w.content, &mut lights);
-    w.lights = lights;
+    *w.perception = w.computed_perception();
     assert!(w.perception().actors().iter().all(|a| a.id != rat));
 }

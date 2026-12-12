@@ -111,6 +111,8 @@ impl World {
                 from,
                 to,
             });
+            // Its footprints in the snow (`world/levels/snow.rs`).
+            self.mark_snow(to);
             from = to;
         }
         self.move_actor(id, last);
@@ -153,19 +155,20 @@ impl World {
                 // Where the player saw creatures as they last looked, it goes turn by turn.
                 && !self.perception.sees_actors_at(to)
         };
-        // Every step onto the same terrain costs it the same and is as loud: it carries no
-        // farther than a cell for every `STEP_LOSS` of loudness.
+        // Every step onto the same terrain under as much snow costs it the same and is as loud:
+        // it carries no farther than a cell for every `STEP_LOSS` of loudness.
         let burden = self.state.load(content, me).penalty();
-        let mut steps: Vec<(TerrainId, i64, i32)> = Vec::new();
+        let mut steps: Vec<((TerrainId, u32), i64, i32)> = Vec::new();
         let mut step_onto = |to: Pos, terrain: TerrainId| {
-            if let Some(&(_, price, reach)) = steps.iter().find(|(t, ..)| *t == terrain) {
+            let key = (terrain, self.snow_step(to));
+            if let Some(&(_, price, reach)) = steps.iter().find(|(k, ..)| *k == key) {
                 return (price, reach);
             }
-            let price = self.step_price(id, content.terrain(terrain), false);
+            let price = self.step_price_at(id, to, false);
             let loudness =
                 noise::noise(content, level, me, burden, Act::Step(to)).map_or(0, |n| n.loudness);
             let reach = i32::from(loudness / noise::STEP_LOSS);
-            steps.push((terrain, price, reach));
+            steps.push((key, price, reach));
             (price, reach)
         };
         let player = self.player_pos();

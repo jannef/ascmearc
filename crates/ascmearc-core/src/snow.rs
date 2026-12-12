@@ -1,0 +1,250 @@
+//! Snow: how the snow cover under the open sky grows while it snows, settles, and melts
+//! (`docs/design/snow.md`; the numbers are `[snow]` in `data/weather.toml`, [`SnowDef`]).
+//!
+//! **When it snows**: while it rains or pours and the open air is at or below `snow_below`, the
+//! rain falls as snow ([`crate::weather::snows`]). Nothing else changes: everything rain does,
+//! snow does.
+//!
+//! **The pack**: one snow cover for the whole open sky, since the weather and the open air's
+//! temperature are the same everywhere under it. It is two numbers, its water (µm) and its
+//! density, reckoned tick by tick (the ice's [`crate::ice::TICK`], each at the temperature of its
+//! middle) from bare ground at the last warm spell ([`crate::ice::season_start`]), like the ice
+//! curves (`world/levels/ice_curve.rs`, which keep it: a cache, never state). Each tick:
+//! - snow falling adds `light` or `heavy` water an hour, mixed in at the `fresh` density;
+//! - the pack settles toward `settled`, `settle` percent of the gap an hour;
+//! - above 0 °C it melts `melt` µm of water per degree a day, keeping its density.
+//!
+//! Its depth is its water over its density. A cell holds the pack's depth times its terrain's
+//! `snow` percent, under the open sky only (`world/levels/snow.rs`). Integer math only, so it is
+//! the same on every platform.
+
+use crate::content::{Content, SnowDef};
+use crate::geom::Pos;
+use crate::temperature::Temperature;
+use crate::time::GameTime;
+use crate::weather::Weather;
+
+/// The densities are kept in thousandths of a kg/m³, so slow settling is not lost to rounding.
+const MILLI: u64 = 1000;
+/// Ticks an hour.
+pub const TICKS_PER_HOUR: u64 = 3600 / crate::ice::TICK;
+/// Ticks a day.
+const TICKS_PER_DAY: u64 = 24 * TICKS_PER_HOUR;
+
+/// The snow cover: its water and its density.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Pack {
+    /// Its water, in µm.
+    pub water: u32,
+    /// Its density, in thousandths of a kg/m³ (0 while there is no snow).
+    pub density: u32,
+}
+
+impl Pack {
+    /// Its depth in µm.
+    pub fn depth(&self) -> u32 {
+        depth(self.water, self.density)
+    }
+
+    /// Its depth in whole mm, rounded down.
+    pub fn mm(&self) -> u32 {
+        self.depth() / 1000
+    }
+}
+
+/// How deep `water` µm of snow lies at `density` (thousandths of a kg/m³), in µm: water is
+/// 1000 kg/m³.
+pub fn depth(water: u32, density: u32) -> u32 {
+    if water == 0 || density == 0 {
+        return 0;
+    }
+    let um = u64::from(water) * 1000 * MILLI / u64::from(density);
+    u32::try_from(um).unwrap_or(u32::MAX)
+}
+
+/// The water that falls as snow in one tick of `weather`, in µm: `light` an hour in rain,
+/// `heavy` in heavy rain, none otherwise.
+pub fn falls(weather: Weather, def: &SnowDef) -> u32 {
+    let hour = match weather {
+        Weather::Rain => def.light,
+        Weather::HeavyRain => def.heavy,
+        Weather::Clear | Weather::Overcast => 0,
+    };
+    (u64::from(hour) / TICKS_PER_HOUR) as u32
+}
+
+/// The pack after one tick at temperature `t`, with `fell` µm of water falling on it as snow
+/// (module docs).
+pub fn tick(pack: Pack, t: Temperature, fell: u32, def: &SnowDef) -> Pack {
+    let _ = (t, fell, def);
+    pack
+}
+
+/// The snow cover of the moment as the ice curves keep it (`world/levels/ice_curve.rs`): the
+/// pack, and the running tally of the water fallen as snow this season (melt never takes from
+/// it) with its value at the start of each hour of the season, so how much has fallen since a
+/// moment is known (a footprint's, a stain's).
+#[derive(Clone, Copy, Debug)]
+pub struct Cover<'a> {
+    pub pack: Pack,
+    /// When the season began, in seconds ([`crate::ice::season_start`]).
+    pub(crate) start: u64,
+    /// The water fallen as snow since then, in µm.
+    pub(crate) total: u64,
+    /// The tally at the start of each hour of the season, in µm.
+    pub(crate) hours: &'a [u32],
+}
+
+impl Cover<'_> {
+    /// No snow at all.
+    pub const NONE: Cover<'static> = Cover {
+        pack: Pack {
+            water: 0,
+            density: 0,
+        },
+        start: 0,
+        total: 0,
+        hours: &[],
+    };
+
+    /// The water fallen as snow since `time`, in µm: the tally now less the tally at the start
+    /// of `time`'s hour (all of this season's for a moment before it began).
+    pub fn fallen_since(&self, time: GameTime) -> u64 {
+        let _ = time;
+        0
+    }
+
+    /// How deep the snow fallen since `time` lies, in µm: at the pack's density, never deeper
+    /// than the pack (melt shrinks both).
+    pub fn fallen_depth(&self, time: GameTime) -> u32 {
+        let water = u32::try_from(self.fallen_since(time)).unwrap_or(u32::MAX);
+        depth(water, self.pack.density).min(self.pack.depth())
+    }
+}
+
+/// The share of the open ground's snow `p` on `level` holds with terrain `t` there, in
+/// percent: the terrain's `snow` under the open sky (sky-exposed, `t` not `roofed`), none
+/// elsewhere.
+pub(crate) fn share(
+    level: &crate::world::LevelState,
+    content: &Content,
+    p: Pos,
+    t: crate::content::TerrainId,
+) -> u32 {
+    let _ = (level, content, p, t);
+    0
+}
+
+/// The snow at `p` on `level` under `cover`, in µm: the pack's depth times the cell's
+/// [`share`]; with `marked`, a mark there counted (only the snow fallen since it, never more).
+pub(crate) fn on_cell(
+    level: &crate::world::LevelState,
+    content: &Content,
+    cover: &Cover<'_>,
+    p: Pos,
+    marked: bool,
+) -> u32 {
+    let _ = (level, content, cover, p, marked);
+    0
+}
+
+/// Whether blood spilled at `spilled` on `p` is buried (`docs/design/snow.md` §5): the cell
+/// holds snow, and the snow fallen on it since, as it fell (at the `fresh` density), is deeper
+/// than `buries`. Fallen snow only grows, so a buried stain stays buried this season.
+pub(crate) fn buries(
+    level: &crate::world::LevelState,
+    content: &Content,
+    cover: &Cover<'_>,
+    p: Pos,
+    spilled: GameTime,
+) -> bool {
+    let _ = (level, content, cover, p, spilled);
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn def() -> SnowDef {
+        SnowDef {
+            snow_below: 1,
+            light: 150,
+            heavy: 600,
+            fresh: 100,
+            settled: 350,
+            settle: 1,
+            melt: 3000,
+            buries: 3,
+            color: crate::color::Rgb::new(232, 238, 244),
+            band: Vec::new(),
+        }
+    }
+
+    const FRESH: u32 = 100_000;
+    const COLD: Temperature = Temperature::degrees(-5);
+
+    #[test]
+    fn snow_falls_at_the_fresh_density() {
+        let d = def();
+        assert_eq!(falls(Weather::Rain, &d), 25);
+        assert_eq!(falls(Weather::HeavyRain, &d), 100);
+        assert_eq!(falls(Weather::Overcast, &d), 0);
+        let pack = tick(Pack::default(), COLD, 100, &d);
+        // 100 µm of water at 100 kg/m³ is 1 mm of snow; it settles from the first tick.
+        assert_eq!(pack.water, 100);
+        let settled = FRESH + (350_000 - FRESH) / 600;
+        assert_eq!(pack.density, settled);
+        assert_eq!(pack.depth(), depth(100, settled));
+    }
+
+    #[test]
+    fn fresh_snow_mixes_in_by_depth() {
+        let d = def();
+        // 10 mm of water at 300 kg/m³ (33.3 mm) and 1 mm of water fresh (10 mm): 11 mm of
+        // water in 43.3 mm of snow.
+        let old = Pack {
+            water: 10_000,
+            density: 300_000,
+        };
+        let pack = tick(old, COLD, 1000, &d);
+        let mixed = (11_000u64 * 1_000_000 / (33_333 + 10_000)) as u32;
+        assert_eq!(pack.water, 11_000);
+        assert_eq!(pack.density, mixed + (350_000 - mixed) / 600);
+    }
+
+    #[test]
+    fn the_pack_settles_toward_settled() {
+        let d = def();
+        let mut pack = Pack {
+            water: 10_000,
+            density: FRESH,
+        };
+        for _ in 0..TICKS_PER_DAY * 3 {
+            pack = tick(pack, COLD, 0, &d);
+        }
+        // Halfway in about three days (1 % of the gap an hour).
+        let half = (FRESH + 350_000) / 2;
+        assert!(pack.density.abs_diff(half) < 10_000, "{}", pack.density);
+        assert!(pack.density < 350_000 && pack.water == 10_000);
+    }
+
+    #[test]
+    fn it_melts_by_the_degree_day_and_keeps_its_density() {
+        let d = def();
+        let pack = Pack {
+            water: 10_000,
+            density: 350_000,
+        };
+        // 3 mm of water per °C a day: at 2.4 °C a tick takes 3000 × 24 / 1440 = 50 µm.
+        let after = tick(pack, Temperature::from_tenths(24), 0, &d);
+        assert_eq!(after, Pack { water: 9_950, ..pack });
+        // At 0 °C nothing melts; all of it gone leaves no density behind.
+        assert_eq!(tick(pack, Temperature::ZERO, 0, &d), pack);
+        let thin = Pack {
+            water: 10,
+            density: 350_000,
+        };
+        assert_eq!(tick(thin, Temperature::degrees(5), 0, &d), Pack::default());
+    }
+}

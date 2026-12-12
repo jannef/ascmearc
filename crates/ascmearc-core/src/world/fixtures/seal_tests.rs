@@ -312,7 +312,7 @@ fn a_hostile_ghost_seen_in_a_gate_is_struck_not_bumped() {
     w.state.actors.get_mut(&ghost).unwrap().hp = 100_000;
     w.player_mut().hp = 100_000;
     crate::test_support::known(&mut w, ghost);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     assert!(w.perception.sees_actors_at(g));
     let time = w.state.time;
     w.apply(&Action::Move(Dir::E));

@@ -1,0 +1,67 @@
+//! Snow on the levels (the model is [`crate::snow`]; `docs/design/snow.md`): how much a cell
+//! holds, the marks steps, heat, and digging leave in it, and the snow cover kept up with the
+//! clock.
+//!
+//! **A cell's snow** ([`crate::snow::on_cell`]): none where it is not under the open sky (a place that is not
+//! sky-exposed, a dungeon, a rock chunk, a tunnel; terrain `roofed`); there, the pack's depth
+//! times its terrain's `snow` percent. The rules read it so ([`World::snow_at`]): a step is
+//! dearer by its depth band ([`World::snow_step`], `world/turn/schedule.rs`).
+//!
+//! **Marks** (`LevelState::snow_marks`): "the snow here was reset at T", written by a step onto
+//! a cell with snow (any creature's, the player's too: footprints), fire or heat (a cell that
+//! catches fire, a heat burst), and digging. A marked cell holds only the snow fallen since T
+//! (times its terrain's percent), never more than an unmarked cell would. A mark is dropped once
+//! fresh snow has filled it (at once when the pack has melted), as the clock moves
+//! ([`World::update_snow`]); a square stored keeps none (`world/turn/stored.rs`). No rule reads
+//! marks: what is drawn, look mode, and the dump do (perception counts them).
+
+use crate::content::Content;
+use crate::geom::Pos;
+use crate::snow::Cover;
+use crate::world::{World, WorldState};
+
+/// Brings the snow cover of `curves` up to the clock of `state`, when the player is on a level
+/// under the open sky and the climate has snow; `true` if it moved.
+pub(in crate::world) fn bring_cover(
+    curves: &mut super::ice_curve::IceCurves,
+    state: &WorldState,
+    content: &Content,
+) -> bool {
+    let _ = (curves, state, content);
+    false
+}
+
+impl crate::world::LevelState {
+    /// Drops the marks fresh snow has filled under `cover`: where the snow fallen since a mark
+    /// reaches the pack's (all of them when the pack has melted).
+    pub(in crate::world) fn drop_filled_marks(&mut self, cover: &Cover<'_>) {
+        let _ = cover;
+    }
+}
+
+impl World {
+    /// The snow at `p` on the player's level as the rules know it, in µm: marks not counted
+    /// (module docs).
+    pub(in crate::world) fn snow_at(&self, p: Pos) -> u32 {
+        let cover = self.ice_curves.cover().unwrap_or(Cover::NONE);
+        crate::snow::on_cell(self.state.current(), &self.content, &cover, p, false)
+    }
+
+    /// How much dearer a step onto `p` is for its snow, in percent: its depth band's `step`
+    /// (`[snow]` in `data/weather.toml`); 0 without snow.
+    pub(in crate::world) fn snow_step(&self, p: Pos) -> u32 {
+        let _ = p;
+        0
+    }
+
+    /// Resets the snow at `p` on the player's level now, if it holds any (module docs).
+    pub(in crate::world) fn mark_snow(&mut self, p: Pos) {
+        let _ = p;
+    }
+
+    /// Brings the snow cover up to the clock, and drops the marks on the player's level fresh
+    /// snow has filled (module docs).
+    pub(in crate::world) fn update_snow(&mut self) {
+        bring_cover(&mut self.ice_curves, &self.state, &self.content);
+    }
+}

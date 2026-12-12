@@ -380,3 +380,28 @@ fn a_change_made_while_underground_is_no_news_on_coming_back_up() {
     assert_eq!(w.perception().weather(), Some(Weather::Clear));
     assert!(weather_messages(&w).is_empty(), "{:?}", texts(&w));
 }
+
+/// Snow's news (`docs/design/snow.md` §6), compared as the rain's is: snow starting or growing
+/// heavier is said (it stops a rest), the rest only noted.
+#[test]
+fn the_snow_is_news_as_the_rain_is() {
+    use Weather::{Clear, HeavyRain, Overcast, Rain};
+    let mut w = world("courtyard");
+    for (from, to, text, said) in [
+        ((Overcast, false), (Rain, true), "It starts to snow.", true),
+        ((Clear, false), (HeavyRain, true), "It starts to snow.", true),
+        ((Rain, true), (HeavyRain, true), "The snow grows heavy.", true),
+        ((HeavyRain, true), (Rain, true), "The snow eases.", false),
+        ((Rain, true), (Overcast, false), "The snow stops.", false),
+        ((HeavyRain, true), (Clear, false), "The snow stops and the sky clears.", false),
+        ((Rain, false), (Rain, true), "The rain turns to snow.", false),
+        ((HeavyRain, true), (HeavyRain, false), "The snow turns to rain.", false),
+        ((Rain, false), (HeavyRain, false), "The rain grows heavy.", true),
+    ] {
+        let before = w.said;
+        w.weather_news(from, to);
+        let last = texts(&w).last().cloned();
+        assert_eq!(last.as_deref(), Some(text), "{from:?} to {to:?}");
+        assert_eq!(w.said != before, said, "{from:?} to {to:?}");
+    }
+}

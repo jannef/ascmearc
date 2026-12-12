@@ -25,12 +25,19 @@ rain_eases = { text = "Sade hellittää.", of = "ee07b4" }
 rain_grows_heavy = { text = "Sade yltyy.", of = "daef75" }
 rain_stops = { text = "Sade lakkaa.", of = "3a2e01" }
 rain_stops_sky_clears = { text = "Sade lakkaa ja taivas kirkastuu.", of = "50d81b" }
+rain_turns_to_snow = "Sade muuttuu lumeksi."
 rest_until_dawn = { text = "Lepäät aamunkoittoon asti.", of = "3c5701" }
 rest_until_dusk = { text = "Lepäät iltahämärään asti.", of = "d4eace" }
 rested_for = { text = "Lepäät {time:bare}.", of = "b553f3" }
 sky_clears = { text = "Taivas kirkastuu.", of = "add038" }
+snow_eases = "Lumisade heikkenee."
+snow_grows_heavy = "Lumisade yltyy."
+snow_stops = "Lumisade lakkaa."
+snow_stops_sky_clears = "Lumisade lakkaa ja taivas kirkastuu."
+snow_turns_to_rain = "Lumisade muuttuu vesisateeksi."
 starts_to_pour = { text = "Alkaa sataa kaatamalla.", of = "54f2d7" }
 starts_to_rain = { text = "Alkaa sataa.", of = "d509c3" }
+starts_to_snow = "Alkaa sataa lunta."
 stop_resting = { text = "Lopetat lepäämisen; lepäsit {time:bare}.", of = "59ebbb" }
 stop_resting_came = { text = "{came:bare}; lopetat lepäämisen. Lepäsit {time:bare}.", of = "51239a" }
 stop_running_came = { text = "{came:bare}; lopetat juoksemisen.", of = "a9f67e" }

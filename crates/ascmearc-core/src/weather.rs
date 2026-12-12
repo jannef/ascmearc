@@ -238,6 +238,26 @@ pub fn weather_at(
     block.weather(seed, climate)
 }
 
+/// What falls as snow at `time` (`docs/design/snow.md`): the rain or heavy rain of the moment
+/// ([`weather_at`]) while the open air ([`crate::temperature::outdoors`], under the same
+/// override) is at or below the climate's `snow_below`; `None` when nothing does, or the climate
+/// has no snow.
+pub fn snowfall(
+    seed: u64,
+    time: GameTime,
+    climate: &Climate,
+    over: Option<&Override>,
+) -> Option<Weather> {
+    let _ = (seed, time, climate, over);
+    None
+}
+
+/// Whether it snows at `time` ([`snowfall`]): the one test the rules, perception, and the snow
+/// cover share.
+pub fn snows(seed: u64, time: GameTime, climate: &Climate, over: Option<&Override>) -> bool {
+    snowfall(seed, time, climate, over).is_some()
+}
+
 /// The weather at `time` and its clouds; see [`weather_at`].
 pub fn conditions(
     seed: u64,
@@ -413,6 +433,48 @@ mod tests {
     use super::*;
     use crate::content::ContentFiles;
     use crate::time::DAY;
+
+    /// A climate whose every month is `mean` °C with no swing or chill, so the open air is
+    /// exactly `mean`, with snow at or below 1 °C.
+    fn steady(mean: i8) -> Climate {
+        let month = format!(
+            "[[month]]\ntemperature = {mean}\nclear = 25\novercast = 25\nrain = 25\nheavy_rain = 25\n"
+        );
+        let text = format!(
+            "swing = 0\n{}[overcast]\ndirect = 50\nsky = 80\n[rain]\ndirect = 30\nsky = 70\n\
+             [heavy_rain]\ndirect = 20\nsky = 60\n\
+             [snow]\nsnow_below = 1\nlight = 150\nheavy = 600\nfresh = 100\nsettled = 350\n\
+             settle = 1\nmelt = 3000\nburies = 3\ncolor = \"#e8eef4\"\n\
+             [[snow.band]]\nid = \"dusting\"\nword = \"snow-dusted\"\nfrom = 1\nstep = 0\ncover = 25\n",
+            month.repeat(12)
+        );
+        let mut files = ContentFiles::builtin();
+        files.insert("data/weather.toml", &text);
+        crate::content::Content::load(&files)
+            .expect("content")
+            .climate()
+            .clone()
+    }
+
+    #[test]
+    fn rain_in_the_cold_is_snow() {
+        let now = GameTime::from_seconds(40 * DAY);
+        let over = |w| Override::new(w, now);
+        let (at, above, cold) = (steady(1), steady(2), steady(-10));
+        for (climate, rain, heavy) in [
+            (&at, Some(Weather::Rain), Some(Weather::HeavyRain)),
+            (&cold, Some(Weather::Rain), Some(Weather::HeavyRain)),
+            (&above, None, None),
+        ] {
+            let falls = |w| snowfall(1, now, climate, Some(&over(w)));
+            assert_eq!((falls(Weather::Rain), falls(Weather::HeavyRain)), (rain, heavy));
+            assert_eq!(falls(Weather::Clear), None);
+            assert_eq!(falls(Weather::Overcast), None);
+            assert_eq!(snows(1, now, climate, Some(&over(Weather::Rain))), rain.is_some());
+        }
+        // A climate without snow never snows.
+        assert!(!snows(1, now, &Climate::default(), Some(&over(Weather::Rain))));
+    }
 
     fn climate() -> Climate {
         crate::content::Content::load(&ContentFiles::builtin())

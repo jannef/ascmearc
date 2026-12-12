@@ -66,7 +66,7 @@ fn world() -> World {
 }
 
 fn see(w: &mut World) {
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn at(w: &World, x: i32, y: i32) -> Option<ActorId> {

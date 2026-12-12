@@ -212,7 +212,7 @@ fn what_comes_comes_out_of_sight_near_the_danger_and_within_the_cap() {
         let danger = w.danger("haunt");
         let mut chiefs = 0;
         for _ in 0..30 {
-            let seen = Perception::compute(&w.state, &w.content, &mut w.lights);
+            let seen = w.computed_perception();
             let Some(id) = w.attempt(true) else {
                 continue;
             };

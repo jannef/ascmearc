@@ -57,7 +57,7 @@ fn world(worn: bool, more: Vec<Stack>) -> World {
     if worn {
         me.equipment.put(&[neck], 0);
     }
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     w
 }
 

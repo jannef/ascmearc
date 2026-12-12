@@ -131,6 +131,9 @@ pub(super) struct TerrainSpec {
     /// Under a roof: never lit by the sun or the sky (indoor floors on outdoor levels).
     #[serde(default)]
     pub roofed: bool,
+    /// How much of the open ground's snow it holds under the open sky, in percent (0 to 100;
+    /// `world/levels/snow.rs`): default 100 for walkable terrain, 0 for the rest.
+    pub snow: Option<u8>,
     /// Whether blood stains it; water, lava, and fire do not hold it.
     #[serde(default = "yes")]
     pub stains: bool,
@@ -403,6 +406,9 @@ pub struct TerrainDef {
     pub height: u8,
     /// Gameplay: under a roof, so never lit by the sun or the sky.
     pub roofed: bool,
+    /// Gameplay: how much of the open ground's snow it holds under the open sky, in percent
+    /// (`world/levels/snow.rs`).
+    pub snow: u8,
     /// Presentation-only: whether blood stains it; water, lava, and fire do
     /// not hold it.
     pub stains: bool,

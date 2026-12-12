@@ -158,8 +158,7 @@ fn the_blink_spell_beside_the_breach_never_lands_walled_in() {
         .map(|seed| {
             let mut w = w.clone();
             w.state.seed = seed;
-            *w.perception =
-                crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+            *w.perception = w.computed_perception();
             w.apply(&Action::Cast("blink".into(), None));
             assert_ne!(w.player_pos(), BESIDE, "blinked");
             w.player_pos()

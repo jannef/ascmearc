@@ -164,6 +164,8 @@ impl World {
         let Some(burn) = self.content.terrain(from).burn else {
             return false;
         };
+        // The fire melts the snow there (`snow.rs`).
+        self.mark_snow(p);
         self.set_terrain(p, burn.burning);
         let blaze = Blaze { from, lit: at };
         let due = blaze.due(&self.content);

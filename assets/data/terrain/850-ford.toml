@@ -2,6 +2,8 @@
 [[terrain]]
 id = "ford"
 name = "ford"
+# Snow falls into the water: none lies on it.
+snow = 0
 glyph = "≈"
 fg = "#f4e2b0"
 bg = "#2c3a44"

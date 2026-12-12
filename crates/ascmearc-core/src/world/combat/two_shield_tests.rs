@@ -235,7 +235,7 @@ fn the_stylists_choice_waits_for_the_styles_first_marks() {
     ));
     let id = style(&w);
     w.mark_weapon(id, 1);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     assert!(!matches!(
         stylist(&w),
         Err(crate::talent::Refusal::BadChoice(..))

@@ -237,14 +237,13 @@ impl World {
         // Stepping away from beside a hostile opportunist, they are struck as they turn to go
         // (`free_blow.rs`), and may not live to take the step.
         if !self.step_away(player, to, events) {
-            let onto = self.state.current().terrain[to];
-            return Spent::Turn(self.step_price(player, self.content.terrain(onto), fleeing));
+            return Spent::Turn(self.step_price_at(player, to, fleeing));
         }
         // Ice there may give way (then it is a step into the water); climbing out onto it from
         // the water takes longer.
         let footing = self.tread(player, from, to);
         let onto = self.state.current().terrain[to];
-        let step = self.step_price(player, self.content.terrain(onto), fleeing);
+        let step = self.step_price_at(player, to, fleeing);
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
         let overworld = self.state.current().record.kind == LevelKind::Overworld;

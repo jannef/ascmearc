@@ -603,7 +603,7 @@ pub use weapon_skill::{
     Benefit, Grip, MOST_PERCENT, MarkRules, Role, STEP, STEPS, Section, SpellAttacks, Style,
     TwoShields, TwoWeapons, WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
 };
-pub use weather::{Climate, MILD, MILD_SWING, WeatherDef};
+pub use weather::{Climate, MILD, MILD_SWING, SnowBand, SnowDef, WeatherDef};
 pub use webs::WebRules;
 pub use world_data::{Fill, ROCK, SURFACE, SurfaceChunk, WorldDef, parse_rock, rock_id};
 

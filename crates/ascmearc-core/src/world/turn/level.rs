@@ -209,6 +209,11 @@ pub struct LevelState {
     /// beneath. A cell shows the ice terrain its thickness reaches, else the water.
     #[serde(default, with = "by_pos")]
     pub(crate) ice: BTreeMap<Pos, Ice>,
+    /// Snow reset by a step, fire or heat, or digging, by position: when (`world/levels/snow.rs`).
+    /// A marked cell holds only the snow fallen since. Kept for loaded chunks only; read by no
+    /// rule.
+    #[serde(default, with = "by_pos")]
+    pub(crate) snow_marks: BTreeMap<Pos, GameTime>,
     /// Shops, none overlapping another: who keeps each, what the player owes
     /// there, and how its keeper stands toward them.
     #[serde(default)]
@@ -307,6 +312,7 @@ impl LevelState {
             traps: template.traps.clone(),
             trap_memory: BTreeMap::new(),
             ice,
+            snow_marks: BTreeMap::new(),
             below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
         };
