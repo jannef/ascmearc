@@ -1414,36 +1414,39 @@ fn spellcasting_a_paladins_kit() {
 
 #[test]
 fn weapon_skills_a_warriors_long_blades() {
-    use super::util::thousands;
     use ascmearc_core::skills::Trained;
     use ascmearc_core::world::{RollBonus, SkillRef, skill_roll};
     let content = content();
     let block = example("weapon-skills.md", "a warrior's long blades");
     let table = content.weapon_skills();
     let id = table.id("long_blades").expect("long blades");
-    let (value, marks) = (55, 16_200);
+    let (value, marks) = (55, 60);
     says(&block, &format!("long blades at {value}"));
-    says(&block, &format!("{} marks", thousands(marks)));
+    says(&block, &format!("{marks} marks"));
 
-    // Its own roll: the curve's points at 50 and 60, and its reading at 55, halfway.
-    let (low, high, auto_at) = (
-        table.auto_at(id, 50),
-        table.auto_at(id, 60),
-        table.auto_at(id, value),
+    // A hit's marks: the worth's points at 50 and 60, and its reading at 55, halfway.
+    let (low, high, worth) = (
+        table.worth(id, 50),
+        table.worth(id, 60),
+        table.worth(id, u16::from(value)),
     );
-    assert_eq!(auto_at, low + (high - low) / 2, "55 is halfway");
-    assert!(marks < auto_at, "she has not rolled by herself yet");
+    assert_eq!(worth, low - (low - high) / 2, "55 is halfway");
+    let earned = table
+        .marks()
+        .expect("marks")
+        .earned(true, 5, u16::from(value));
+    says(&block, &format!("level 5 or more it earns {earned} marks"));
     says(
         &block,
         &format!(
-            "at {} marks, at 60 at {}, so at {value}, halfway, at **{}**",
-            thousands(low),
-            thousands(high),
-            thousands(auto_at)
+            "worth {low}% at 50 and {high}% at 60, so at {value}, halfway, **{worth}%**: the hit \
+             is a {}% chance",
+            earned * worth
         ),
     );
+    assert!(earned * worth < 100, "less than a mark for certain");
 
-    // Her level's roll: the ladder's half of `auto_at`, +1 for the class's own skill.
+    // Her level's roll: the ladder's step of her marks, +1 for the class's own skill.
     let world = run(&content, "human,female,warrior");
     let trained = Trained { value, marks };
     let roll = skill_roll(
@@ -1454,8 +1457,8 @@ fn weapon_skills_a_warriors_long_blades() {
         trained,
     );
     let ladder = content.ladder();
-    let step = ladder.step_of(marks, auto_at);
-    assert_eq!(ladder.marks[step], 50, "the ladder's half");
+    let step = ladder.step(marks);
+    says(&block, &format!("past the ladder's {}", ladder.marks[step]));
     assert!(!roll.known);
     assert_eq!(roll.bonus, Some(RollBonus::Class));
     let dice = roll.dice();
@@ -1467,12 +1470,12 @@ fn weapon_skills_a_warriors_long_blades() {
 
     // Divided near mastery, and half the marks spent.
     let gain = table.gain();
-    assert_eq!(roll.divisor, gain.divisor(value));
+    assert_eq!(roll.divisor, gain.divisor(u16::from(value)));
     let gained = |at: u16| {
         let of = |n: i32| gain.of(at, u32::try_from(n).expect("positive"));
         (of(dice.min()), of(dice.max()))
     };
-    let (least, most) = gained(value);
+    let (least, most) = gained(u16::from(value));
     says(
         &block,
         &format!(
@@ -1483,7 +1486,7 @@ fn weapon_skills_a_warriors_long_blades() {
     says(&block, &format!("`({dice})/{}`", roll.divisor));
     let mut after = trained;
     after.grow(dice.max(), gain, content.skill_rolls());
-    says(&block, &format!("{} are left", thousands(after.marks)));
+    says(&block, &format!("{} are left", after.marks));
     let (least, most) = gained(75);
     says(
         &block,

@@ -765,7 +765,7 @@ world-sized level stays 360 rows of at most 360 cells.
   `Resistant to cold`, `Vulnerable to fire`, `Immune to poison`.
 - `skills`: the player's trained skills in skill order, `Stealth 17`.
 - `weapon_skills`: the player's weapon skills and fighting styles they hold, in file order, with
-  their value and their marks as a share of the skill's `auto_at`, `Long blades 20 (40%)`, the caster
+  their value and their marks as a share of the most, 255, `Long blades 20 (40%)`, the caster
   styles among them, `Sniper 20 (10%)` (JSON `caster_styles` has those alone), those in use
   marked `Duelist 10 (0%), in use`.
 - `attacks`: the player's ready attacks as the character screen shows them: `Main hand long
@@ -835,7 +835,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   spear`; magic items as they truly are, `an iron ring of the Bear (unidentified)`, a wand's rung
   `(rung 2)`, an anvil's work `(attempts 2: die to_hit)`), what its magic items do to it by
   effect id (`magic strength +1 light item_glow`), its burden and carrying limit (`unburdened
-  (limit 31.5 kg)`), its weapon skills with value and marks against `auto_at` (`weapon skills spears 10 (marks 0/135)`), its
+  (limit 31.5 kg)`), its weapon skills with value and marks (`weapon skills spears 10 (marks 0)`), its
   stats as score/potential (`St 12/15`), its trained skills with their marks toward the next
   point (`skills stealth 17 (2/5)`), its status effects with severities (`effects bleeding 2`),
   its diseases (progressions, checks won in a row, or `incubating`, and time to their next turn,
@@ -928,7 +928,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   `known_locations` (`[{pos, name}]`), `chests` (seen or remembered: `pos`, `band`, `state`,
   `locked` with Chest-wise, else null).
 - `stats` (scores by stat id), `skills` (trained skills by skill id with their values),
-  `weapon_skills` (by held skill id: `value`, `progress`, the marks a percent of `auto_at`),
+  `weapon_skills` (by held skill id: `value`, `progress`, the marks a percent of 255),
   `caster_styles` (the caster styles alone), `styles_in_use` (style ids), `attacks` (`source`,
   `kind`, `name`, `to_hit`, `damage` (the text), `range`).
 - `talents` (in the order taken: `id`, `name`, `choice`, `class`, `granted`, `flaw`, and
@@ -1283,7 +1283,7 @@ None takes game time unless said.
   as if taken up at its altar (#2810: everyone starts faithless), their score with it untouched;
   refused for an unknown faith. For a test, replay, or capture of prayer or a god's gifts without
   walking to an altar.
-- `weapon:long_blades:50`: a weapon skill or style at that value, 0 to 999, and saying what it
+- `weapon:long_blades:50`: a weapon skill or style at that value, 0 to 255, and saying what it
   teaches, as a step risen would (docs/dev/weapon-abilities.md).
 - `skip:DURATION` skips hours of game time (the dev hour skip; F6 records `skip:1h`).
 - `weather:KIND` is the weather override, `KIND` = `clear`, `overcast`, `rain`, `heavy`, for

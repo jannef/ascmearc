@@ -2,23 +2,15 @@
 
 use super::*;
 
-/// An actor's weapon skills (ground truth): `daggers 20 (marks 13/570), thrown 10 (marks
-/// 0/135)`, the marks against the skill's `auto_at`, the held ones only; `None` without any.
+/// An actor's weapon skills (ground truth): `daggers 20 (marks 13), thrown 10 (marks 0)`, the
+/// marks of 255 (#3358), the held ones only; `None` without any.
 pub(super) fn actor_weapon_skills(
     content: &crate::content::Content,
     a: &crate::world::Actor,
 ) -> Option<String> {
     let table = content.weapon_skills();
     let skills: Vec<String> = (a.weapon_skills.trained())
-        .map(|(id, t)| {
-            let auto_at = table.auto_at(id, t.value);
-            format!(
-                "{} {} (marks {}/{auto_at})",
-                table.skill(id).id,
-                t.value,
-                t.marks
-            )
-        })
+        .map(|(id, t)| format!("{} {} (marks {})", table.skill(id).id, t.value, t.marks))
         .collect();
     (!skills.is_empty()).then(|| skills.join(", "))
 }

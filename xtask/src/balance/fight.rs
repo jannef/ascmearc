@@ -142,7 +142,13 @@ fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
     let w = rig::edit(w, |actors| {
         let me = actors.get_mut(&player).expect("the player");
         me.equipment = Default::default();
-        me.weapon_skills.set(unarmed, Trained { value, marks: 0 });
+        me.weapon_skills.set(
+            unarmed,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        );
     });
     duel(w, "orc_warrior", Pos::new(START.x + 6, START.y), |_, _| {
         None

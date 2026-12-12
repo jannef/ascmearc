@@ -70,7 +70,7 @@ fn trained(w: &mut World) {
     *skills = all.into_iter().collect();
 }
 
-fn marks(w: &World, id: &str) -> u32 {
+fn marks(w: &World, id: &str) -> u8 {
     (w.state.player().skills.get(skill(w, id))).map_or(0, |t| t.marks)
 }
 

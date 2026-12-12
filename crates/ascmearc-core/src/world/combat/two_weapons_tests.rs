@@ -61,7 +61,10 @@ fn let_go(w: &mut World) {
 /// The player's value in weapon skill or style `name` is `value`.
 fn train(w: &mut World, name: &str, value: u16) {
     let id = CONTENT.weapon_skills().id(name).expect(name);
-    let trained = Trained { value, marks: 0 };
+    let trained = Trained {
+        value: u8::try_from(value).unwrap_or(u8::MAX),
+        marks: 0,
+    };
     w.player_mut().weapon_skills.set(id, trained);
 }
 

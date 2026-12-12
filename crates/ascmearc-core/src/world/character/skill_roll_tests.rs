@@ -45,7 +45,7 @@ fn trained(world: &World, id: &str) -> Option<Trained> {
 }
 
 /// Sets the player's skill `id` to `value` with `marks`, training it.
-fn set(world: &mut World, id: &str, value: u16, marks: u32) {
+fn set(world: &mut World, id: &str, value: u8, marks: u8) {
     let id = skill(world, id);
     let skills = &mut world.player_mut().skills;
     let others: Vec<_> = skills.iter().filter(|&(s, _)| s != id).collect();
@@ -56,10 +56,10 @@ fn set(world: &mut World, id: &str, value: u16, marks: u32) {
 
 /// What one roll on `id` (at `value` with `marks`) adds, over `tries` level-ups' first rolls,
 /// as the lowest and highest seen.
-fn gains(character: &str, id: &str, value: u16, marks: u32, tries: usize) -> (u16, u16) {
+fn gains(character: &str, id: &str, value: u8, marks: u8, tries: usize) -> (u8, u8) {
     let mut w = world(character);
     set_intelligence(&mut w, 10);
-    let (mut low, mut high) = (u16::MAX, 0);
+    let (mut low, mut high) = (u8::MAX, 0);
     for _ in 0..tries {
         let next = w.player_level() + 1;
         reach(&mut w, next);
@@ -113,7 +113,7 @@ fn every_class_gets_two_base_rolls() {
 }
 
 /// The roll the level-up screen shows for `id` at `value` with `marks` (#543).
-fn shown(character: &str, id: &str, value: u16, marks: u32) -> SkillRoll {
+fn shown(character: &str, id: &str, value: u8, marks: u8) -> SkillRoll {
     let mut w = world(character);
     set(&mut w, id, value, marks);
     let skill = skill(&w, id);
@@ -122,7 +122,7 @@ fn shown(character: &str, id: &str, value: u16, marks: u32) -> SkillRoll {
 
 #[test]
 fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
-    let dice = |c: &str, id: &str, value: u16, marks: u32| {
+    let dice = |c: &str, id: &str, value: u8, marks: u8| {
         let roll = shown(c, id, value, marks);
         (roll.dice().to_string(), roll.bonus, roll.divisor == 2)
     };
@@ -142,9 +142,9 @@ fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
         ("3d3".parse().unwrap(), true)
     );
     assert_eq!(athletics.die.to_string(), "3d4");
-    assert_eq!(dice(w, "stealth", 100, 800), ("4d5".into(), None, true));
+    assert_eq!(dice(w, "stealth", 100, 255), ("4d5".into(), None, true));
     // What the rule rolls stays within the dice shown (halved past the soft cap).
-    for (id, value, marks) in [("athletics", 10, 50), ("stealth", 100, 800)] {
+    for (id, value, marks) in [("athletics", 10, 50), ("stealth", 100, 255)] {
         let roll = shown(w, id, value, marks);
         let (mut low, mut high) = (roll.dice().min(), roll.dice().max());
         if roll.divisor == 2 {
@@ -230,7 +230,7 @@ fn reach_after_rolls(world: &mut World, level: u8) {
 /// What a level-up roll on `id` (at `value` with `marks`) of a human warrior adds, the levels
 /// stream rigged so its dice roll `at` (their least or most): the dice each skill rolls are
 /// `the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from`'s.
-fn gain_at(id: &str, value: u16, marks: u32, at: fn(&crate::dice::Dice) -> i32) -> u16 {
+fn gain_at(id: &str, value: u8, marks: u8, at: fn(&crate::dice::Dice) -> i32) -> u8 {
     let mut w = world("human,male,warrior");
     set_intelligence(&mut w, 10);
     reach(&mut w, 2);
@@ -266,8 +266,8 @@ fn a_roll_adds_what_its_dice_roll() {
 #[test]
 fn past_the_soft_cap_a_roll_adds_half_rounded_up() {
     // 4d5 (4 to 20) is 2 to 10.
-    assert_eq!(gain_at("stealth", 100, 800, most), 10);
-    assert_eq!(gain_at("stealth", 100, 800, least), 2);
+    assert_eq!(gain_at("stealth", 100, 255, most), 10);
+    assert_eq!(gain_at("stealth", 100, 255, least), 2);
 }
 
 #[test]
@@ -325,121 +325,39 @@ fn rolls_survive_saves_and_replays() {
     assert_eq!(played.state(), a.state());
 }
 
-/// The automatic roll (#1328): marks reaching `[rolls] auto_at` roll once, at once.
+/// No skill rolls by itself (#3358): marks past what once rolled a skill at once (`auto_at` 100,
+/// #1328) only gather, up to 255, and stay there until a spent roll drains them.
 #[test]
-fn marks_reaching_the_threshold_roll_once_and_spend_half() {
+fn marks_only_gather_and_stay_at_255() {
     let mut w = world("human,male,warrior");
     plain_marks(&mut w);
-    let auto_at = w.content().skill_rolls().auto_at;
-    assert_eq!(auto_at, 100, "the data's threshold");
-    set(&mut w, "stealth", 20, auto_at - 2);
+    set(&mut w, "stealth", 20, 99);
     let id = skill(&w, "stealth");
-    let gameplay = draws(&w);
+    let levels = w.state.levels_rng.clone();
     assert!(w.mark_skill(id, 1));
     assert_eq!(
         trained(&w, "stealth"),
         Some(Trained {
             value: 20,
-            marks: auto_at - 1
+            marks: 100
         }),
-        "below the threshold, nothing"
+        "no roll"
     );
-    assert!(w.mark_skill(id, 1));
-    let after = trained(&w, "stealth").expect("trained");
-    assert_eq!(after.marks, auto_at / 2, "the roll spent half");
-    assert!(after.value > 20, "and raised the value");
-    assert_eq!(last(&w), "Your stealth improves.");
-    assert_eq!(draws(&w), gameplay, "the gameplay stream is untouched");
-    // One more mark does not fire it again.
-    let value = after.value;
-    assert!(w.mark_skill(id, 1));
-    assert_eq!(trained(&w, "stealth").map(|t| t.value), Some(value));
-    // A big gift rolls until the marks are under the threshold: 300 → 150 → 75.
-    set(&mut w, "stealth", 20, 0);
     assert!(w.mark_skill(id, 300));
-    assert_eq!(trained(&w, "stealth").map(|t| t.marks), Some(75));
-    // An untrained skill earns nothing and rolls nothing.
+    assert_eq!(
+        trained(&w, "stealth"),
+        Some(Trained {
+            value: 20,
+            marks: 255
+        }),
+        "full at 255, and still no roll"
+    );
+    assert_eq!(w.state.levels_rng, levels, "nothing rolled");
+    // An untrained skill earns nothing.
     let mut bare = world("human,male,warrior");
     bare.player_mut().skills = Default::default();
     assert!(!bare.mark_skill(id, 500));
     assert_eq!(trained(&bare, "stealth"), None);
-}
-
-#[test]
-fn the_automatic_roll_is_a_level_up_rolls_dice_and_leaves_the_due_alone() {
-    for character in ["human,male,warrior", "halfling,female,thief"] {
-        for seed in 0..6 {
-            let mut w = world(character);
-            reach(&mut w, 2);
-            let due = w.due();
-            assert!(due.is_some(), "rolls due");
-            // Both worlds draw the same levels stream from here.
-            w.state.levels_rng = Some(crate::rng::Rng::levels(seed));
-            let mut chosen = w.clone();
-            let mut auto = w;
-            set(&mut chosen, "stealth", 20, 100);
-            run(&mut chosen, "advance:stealth");
-            set(&mut auto, "stealth", 20, 99);
-            let id = skill(&auto, "stealth");
-            auto.mark_skill(id, 1);
-            assert_eq!(
-                trained(&auto, "stealth"),
-                trained(&chosen, "stealth"),
-                "{character} {seed}: the same roll"
-            );
-            assert_eq!(auto.state.levels_rng, chosen.state.levels_rng);
-            assert_eq!(auto.due(), due, "the level's rolls untouched");
-        }
-    }
-}
-
-/// The built-in content with every skill mark's chance at 100.
-static EAGER: std::sync::LazyLock<std::sync::Arc<Content>> = std::sync::LazyLock::new(|| {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.flatten_table("skills");
-    files.edit_table("skills", |text| {
-        let mut out = String::with_capacity(text.len());
-        let mut rest = text;
-        while let Some(at) = rest.find("chance = ") {
-            let (before, after) = rest.split_at(at + "chance = ".len());
-            out.push_str(before);
-            out.push_str("100");
-            rest = after.trim_start_matches(|c: char| c.is_ascii_digit());
-        }
-        out.push_str(rest);
-        out
-    });
-    std::sync::Arc::new(Content::load(&files).expect("content"))
-});
-
-/// A dwarf warrior whose Search marks stand one short of the automatic roll, every mark certain.
-fn one_search_short() -> World {
-    let spec: CharacterSpec = "dwarf,male,warrior".parse().expect("a character");
-    let mut w =
-        World::with_character(EAGER.clone(), "showcase", Some(3), Some(&spec)).expect("world");
-    let auto_at = w.content().skill_rolls().auto_at;
-    let value = trained(&w, "search").expect("a dwarf's").value;
-    set(&mut w, "search", value, auto_at - 1);
-    w
-}
-
-#[test]
-fn a_search_that_brings_the_marks_to_the_threshold_rolls_by_itself() {
-    let mut w = one_search_short();
-    let start = trained(&w, "search").expect("trained").value;
-    run(&mut w, "search:1");
-    assert!((w.messages().iter()).any(|m| m.display() == "Your search improves."));
-    assert!(trained(&w, "search").expect("trained").value > start);
-    assert_eq!(w.due(), None, "no level-up was needed");
-}
-
-#[test]
-fn a_roll_by_itself_is_the_same_from_the_same_state() {
-    let mut a = one_search_short();
-    let mut b = World::from_state(EAGER.clone(), a.state().clone()).expect("restores");
-    run(&mut a, "search:1");
-    run(&mut b, "search:1");
-    assert_eq!(a.state_hash(), b.state_hash());
 }
 
 #[test]
@@ -477,7 +395,7 @@ fn the_professions_skills_load_can_be_trained_and_rolled() {
 /// The marks skill `id` holds after one mark given to an elf wizard (a plain race), trained in
 /// it from none, every chance of the training stream's first draw won; `talented`: holding
 /// Arcane training, else without it (#3114).
-fn wizard_one_mark(id: &str, talented: bool) -> u32 {
+fn wizard_one_mark(id: &str, talented: bool) -> u8 {
     let mut w = world("elf,male,wizard");
     if !talented {
         w.player_mut().rare_mut().talents.forget("arcane_training");
@@ -503,7 +421,7 @@ fn school_marks_leave_other_skills_alone() {
 
 /// The Appraise marks four marks give an elf (a plain race) of `class`, trained in it from
 /// none, the training stream's first chance of a quarter won and its next three lost.
-fn four_appraise_marks(class: &str) -> u32 {
+fn four_appraise_marks(class: &str) -> u8 {
     let mut w = world(&format!("elf,male,{class}"));
     set(&mut w, "appraise", 20, 0);
     w.state.training = crate::test_support::rigged_stream("training", |r| {

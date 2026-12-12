@@ -761,12 +761,11 @@ impl<'a> PerceptionView<'a> {
     /// creature's skills, a mark, or a benefit.
     pub fn own_skills(&self) -> Vec<OwnSkill> {
         let ladder = self.content.ladder();
-        let auto_at = self.content.skill_rolls().auto_at;
         (self.player.skills.iter())
             .map(|(skill, trained)| OwnSkill {
                 skill,
-                value: trained.value,
-                progress: skills::progress(trained, ladder, auto_at),
+                value: u16::from(trained.value),
+                progress: skills::progress(trained, ladder),
             })
             .collect()
     }
@@ -1250,8 +1249,8 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The weapon skills and fighting styles the player holds, in the table's order (#2841):
-    /// each one's value and how practised it is, its marks' step on the ladder read in percent of
-    /// its `auto_at` ([`skills::progress`]). Those not held are not here.
+    /// each one's value and how practised it is, its marks' step on the ladder
+    /// ([`skills::progress`]). Those not held are not here.
     pub fn own_weapon_skills_held(&self) -> Vec<OwnWeaponSkill> {
         let table = self.content.weapon_skills();
         let ladder = self.content.ladder();
@@ -1262,8 +1261,8 @@ impl<'a> PerceptionView<'a> {
                 let trained = own.get(id);
                 OwnWeaponSkill {
                     skill: id,
-                    value: trained.value,
-                    progress: skills::progress(trained, ladder, table.auto_at(id, trained.value)),
+                    value: u16::from(trained.value),
+                    progress: skills::progress(trained, ladder),
                 }
             })
             .collect()

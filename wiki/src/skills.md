@@ -136,15 +136,10 @@ as two (see [How races grow](races.md#how-races-grow)). A wizard's
 [Arcane training](class-wizard.md#talent-arcane-training) does the same for the
 [school skills](schools.md#school-skills), on top of the race's, and a merchant's
 [Haggler](class-merchant.md#talent-haggler) for Appraise. Marks gather until a roll on the
-skill spends them. The
+skill spends them, up to 255; a skill with 255 earns no more until a roll spends some. Marks
+alone never raise a skill: only a skill roll you spend on it does. The
 Skills screen's meter shows how practised a skill is (the step its marks have reached on the ladder
 below), never the marks.
-
-**Rolls of their own.** When a skill's marks reach 100, it gets a roll at once, by itself, without
-waiting for your next level. It is the same roll as a level-up's (below), and it is told the same
-way: "Your stealth improves." It spends half the marks, so the skill drops back below 100 and must
-earn its next one. It comes on top of your level's rolls, never instead of one, and it does not
-wait for a level-up you have not finished.
 
 **Skill rolls.** Every level gives you a number of **skill rolls** (see [Experience](experience.md)). You spend each
 one on a trained skill of your choice, before you do anything else. Nothing stops you putting every
@@ -153,7 +148,8 @@ roll into one skill.
 A roll throws the die the skill's marks have reached on the ladder, adds it to the skill, and
 spends half of the skill's marks (rounded up). So a second roll on the same skill that level is a
 step or two smaller (50 marks → 25 → 12 → 6 → 3: `3d3`, `2d4`, `1d5`, `1d3`, `1d2`). A skill with
-no marks still gains 1 or 2. Past 100, a roll adds half its result, rounded up. The game says "Your
+no marks still gains 1 or 2. Past 100, a roll adds half its result, rounded up. No skill goes past
+255. The game says "Your
 stealth improves."
 
 - A skill your **[class](classes.md) is known for** throws the die one step up the ladder. So does a **[trade](talents-origins.md#crafts-a-craftspersons-trades)** of yours; a skill that is both still goes up one step, not two.
@@ -162,8 +158,7 @@ stealth improves."
 Both stack: a [halfling](races.md#race-halfling) [thief](class-thief.md)'s stealth is both a class specialty and racial, so it rolls one step up and +1.
 
 [Weapon skills](weapon-skills.md#raising-a-weapon-skill) and fighting styles grow by these same
-rolls: you may spend a level's roll on one you have, and one rolls by itself when its marks reach
-a number of its own, far larger than 100.
+rolls, on the same ladder: you may spend a level's roll on one you have.
 
 The level-up screen shows these numbers before you choose. It lists your skills, then your weapon
 skills and fighting styles under their own headings. Beside each it shows the dice a roll on it

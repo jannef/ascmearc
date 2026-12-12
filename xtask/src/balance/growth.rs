@@ -1,0 +1,257 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
+//! The growth probes (#3358): how a fighter's, a thief's, and a caster's skills grow from level 1
+//! to 45 by the rules of marks and rolls, on a model of play (no run is played: core's own
+//! pieces are driven, `skill_roll`, `Trained::grow`, `MarkRules::earned`, the weapon `worth`).
+//!
+//! The model, per level L, against opponents of level L: `32 × L^1.33` blows (about the melee
+//! marks a fighter of the monsters of their level earned before #2840, docs/design/skill-scale.md
+//! §6), each a hit 3 times in 5. Each archetype's two skills take their uses from those blows:
+//!
+//! | archetype | character | skill (uses a level) |
+//! |---|---|---|
+//! | fighter | human warrior | long blades (every blow), sword and board (every blow) |
+//! | thief | human thief | stealth (a sneak a blow), daggers (a blow every other) |
+//! | caster | human wizard | spellcraft (a cast every fifth blow), sniper (a ray every tenth) |
+//!
+//! A regular skill's use earns a mark with its rule's chance (`mark` in `data/skills/`; the race's
+//! marks percent left out); a weapon skill's, its earned marks counted at its `worth`. At each
+//! level-up the level's rolls (`roll_count`) are spent: one on the second skill, the rest on the
+//! first. Measured: each skill's value at levels 5, 10, 25, and 45, and the mean ladder step (0
+//! the lowest, `1d2`; 8 the top, `4d5`) the first skill's spent rolls threw over levels 1 to 10,
+//! 11 to 25, and 26 to 45.
+
+use super::{Probe, Unit};
+use ascmearc_core::World;
+use ascmearc_core::character::CharacterSpec;
+use ascmearc_core::content::{Content, WeaponSkillId};
+use ascmearc_core::rng::Rng;
+use ascmearc_core::skills::{SkillId, Use};
+use ascmearc_core::world::{SkillRef, roll_count, skill_roll};
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// The levels a value is read at.
+const LEVELS: [u8; 4] = [5, 10, 25, 45];
+/// The bands of levels a mean step is taken over, by their first and last level.
+const BANDS: [(u8, u8); 3] = [(1, 10), (11, 25), (26, 45)];
+/// The percent of blows that hit.
+const HITS: u32 = 60;
+
+/// What a skill of an archetype is used by: a regular skill's mark rule, or a weapon skill's
+/// blow; and how many uses a level it takes, in tenths of the level's blows.
+#[derive(Clone, Copy)]
+struct Trains {
+    id: &'static str,
+    by: Option<Use>,
+    tenths: u32,
+}
+
+struct Archetype {
+    id: &'static str,
+    character: &'static str,
+    /// The first skill (most rolls) and the second (one roll a level).
+    skills: [Trains; 2],
+}
+
+const ARCHETYPES: [Archetype; 3] = [
+    Archetype {
+        id: "fighter",
+        character: "human,male,warrior",
+        skills: [
+            Trains {
+                id: "long_blades",
+                by: None,
+                tenths: 10,
+            },
+            Trains {
+                id: "sword_and_board",
+                by: None,
+                tenths: 10,
+            },
+        ],
+    },
+    Archetype {
+        id: "thief",
+        character: "human,male,thief",
+        skills: [
+            Trains {
+                id: "stealth",
+                by: Some(Use::Sneak),
+                tenths: 10,
+            },
+            Trains {
+                id: "daggers",
+                by: None,
+                tenths: 5,
+            },
+        ],
+    },
+    Archetype {
+        id: "caster",
+        character: "human,male,wizard",
+        skills: [
+            Trains {
+                id: "spellcraft",
+                by: Some(Use::Cast),
+                tenths: 2,
+            },
+            Trains {
+                id: "sniper",
+                by: None,
+                tenths: 1,
+            },
+        ],
+    },
+];
+
+/// One seed's run of an archetype: each skill's value at [`LEVELS`], and the first skill's mean
+/// step in each of [`BANDS`].
+struct Run {
+    values: [[u16; LEVELS.len()]; 2],
+    steps: [f64; BANDS.len()],
+}
+
+pub(super) fn probes() -> Vec<Probe> {
+    let mut probes = Vec::new();
+    for (a, arch) in ARCHETYPES.iter().enumerate() {
+        for (s, skill) in arch.skills.iter().enumerate() {
+            for (l, level) in LEVELS.iter().enumerate() {
+                probes.push(Probe {
+                    id: format!("growth_{}_{}_l{level}", arch.id, skill.id),
+                    unit: Unit::Value,
+                    sample: Box::new(move |c, seed| {
+                        run(c, a, seed).map(|r| f64::from(r.values[s][l]))
+                    }),
+                });
+            }
+        }
+        for (b, (from, to)) in BANDS.iter().enumerate() {
+            probes.push(Probe {
+                id: format!("growth_{}_{}_step_l{from}_{to}", arch.id, arch.skills[0].id),
+                unit: Unit::Value,
+                sample: Box::new(move |c, seed| run(c, a, seed).map(|r| r.steps[b])),
+            });
+        }
+    }
+    probes
+}
+
+/// The runs made, by archetype and seed (`None`: the run could not start).
+type Runs = BTreeMap<(usize, u64), Option<Rc<Run>>>;
+
+thread_local! {
+    /// The runs made: every probe of one archetype and seed reads the same run.
+    static RUNS: RefCell<Runs> = RefCell::default();
+}
+
+fn run(content: &Arc<Content>, archetype: usize, seed: u64) -> Option<Rc<Run>> {
+    let made = RUNS.with(|runs| runs.borrow().get(&(archetype, seed)).cloned());
+    if let Some(made) = made {
+        return made;
+    }
+    let made = grow(content, &ARCHETYPES[archetype], seed).map(Rc::new);
+    RUNS.with(|runs| runs.borrow_mut().insert((archetype, seed), made.clone()));
+    made
+}
+
+/// A skill of the model: which, as trained now.
+#[derive(Clone, Copy)]
+enum Held {
+    Skill(SkillId),
+    Weapon(WeaponSkillId),
+}
+
+impl Held {
+    fn of(&self) -> SkillRef {
+        match *self {
+            Held::Skill(id) => SkillRef::Skill(id),
+            Held::Weapon(id) => SkillRef::Weapon(id),
+        }
+    }
+}
+
+fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
+    let spec: CharacterSpec = arch.character.parse().ok()?;
+    let world =
+        World::with_character(content.clone(), super::rig::LIT, Some(seed), Some(&spec)).ok()?;
+    let character = world.character()?;
+    let player = super::rig::actor(&world, world.player_id())?;
+    let table = content.weapon_skills();
+    let marks = table.marks()?;
+    let held = arch.skills.map(|s| match content.skill_id(s.id) {
+        Some(id) => Some(Held::Skill(id)),
+        None => table.id(s.id).map(Held::Weapon),
+    });
+    let held = [held[0]?, held[1]?];
+    let mut trained = held.map(|h| match h {
+        Held::Skill(id) => player.skills.get(id).unwrap_or_default(),
+        Held::Weapon(id) => player.weapon_skills.get(id),
+    });
+    let rolls = roll_count(content, player, Some(character)).total();
+    let mut rng = Rng::stream(seed, "balance/growth");
+    let mut run = Run {
+        values: [[0; LEVELS.len()]; 2],
+        steps: [0.0; BANDS.len()],
+    };
+    let mut steps: [Vec<usize>; BANDS.len()] = Default::default();
+    for level in 1..=*LEVELS.last()? {
+        let blows = (32.0 * f64::from(level).powf(1.33)).round() as u32;
+        for (s, skill) in arch.skills.iter().enumerate() {
+            for _ in 0..blows * skill.tenths / 10 {
+                let t = &mut trained[s];
+                match (held[s], skill.by) {
+                    (Held::Skill(id), Some(by)) => {
+                        let chance = (content.skill(id).marks.iter())
+                            .find(|m| m.on == by)
+                            .map_or(0, |m| u32::from(m.chance));
+                        if rng.chance(chance) {
+                            t.add_marks(1);
+                        }
+                    }
+                    (Held::Weapon(id), _) => {
+                        let hit = rng.chance(HITS);
+                        let earned = marks.earned(hit, u32::from(level), u16::from(t.value));
+                        let mut percent = earned * table.worth(id, u16::from(t.value));
+                        let mut got = 0;
+                        while percent > 0 {
+                            let step = percent.min(100);
+                            percent -= step;
+                            got += u32::from(rng.chance(step));
+                        }
+                        t.add_marks(got);
+                    }
+                    (Held::Skill(_), None) => return None,
+                }
+            }
+        }
+        for r in 0..rolls {
+            let s = usize::from(r != 0);
+            let t = &mut trained[s];
+            let roll = skill_roll(content, Some(character), (&[], &[], None), held[s].of(), *t);
+            if s == 0
+                && let Some(b) = BANDS.iter().position(|&(a, z)| (a..=z).contains(&level))
+            {
+                steps[b].push(content.ladder().step(t.marks));
+            }
+            let rolled = roll.dice().roll(&mut rng);
+            let gain = match held[s] {
+                Held::Skill(_) => &content.skill_rolls().gain,
+                Held::Weapon(_) => table.gain(),
+            };
+            t.grow(rolled, gain, content.skill_rolls());
+        }
+        if let Some(l) = LEVELS.iter().position(|&at| at == level) {
+            for s in 0..2 {
+                run.values[s][l] = u16::from(trained[s].value);
+            }
+        }
+    }
+    for (b, taken) in steps.iter().enumerate() {
+        run.steps[b] = taken.iter().sum::<usize>() as f64 / taken.len().max(1) as f64;
+    }
+    Some(run)
+}

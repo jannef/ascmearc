@@ -1067,7 +1067,7 @@ impl World {
 
     /// A reward's skills, taught by `who`: an untrained one trained at its `start`, rolled from
     /// the `levels` stream as background and level rolls are, a trained one given its `marks`
-    /// through [`World::mark_skill`] (which may roll it at once). Told in words, never numbers:
+    /// through [`World::mark_skill`] (they wait for a level-up roll spent on it). Told in words, never numbers:
     /// the reward's own line (at `of`'s key), else a plain one.
     fn teach_skills(
         &mut self,

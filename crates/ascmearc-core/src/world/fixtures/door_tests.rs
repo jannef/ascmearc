@@ -499,7 +499,7 @@ fn athletics_breaks_a_door_on_a_draw_strength_alone_would_not() {
 
 /// Athletics' marks on the player of `scenario` (athletics trained, at 0) after one kick east,
 /// every chance of the training stream rigged to come up.
-fn athletics_marks_after_a_kick(scenario: &str) -> Option<u32> {
+fn athletics_marks_after_a_kick(scenario: &str) -> Option<u8> {
     let content = athletic_content();
     let athletics = content.skill_id("athletics").expect("athletics");
     let mut w = World::new(content, scenario, None).expect("world");

@@ -41,6 +41,47 @@ pub(crate) fn unexploded_files() -> crate::content::ContentFiles {
     files
 }
 
+/// `text`, a `data/weapon_skills.toml`, with every weapon skill's marks worth whole: each
+/// `[worth]` curve 100 at every value (#3358), so a use's marks are its earned marks
+/// (`MarkRules::earned`), each drawn as a certain chance. Panics without a `[worth]` curve.
+pub(crate) fn whole_worth_text(text: &str) -> String {
+    let whole = format!("[{}]", ["100"; 11].join(", "));
+    let mut out = String::with_capacity(text.len());
+    let (mut inside, mut found) = (false, 0);
+    for line in text.lines() {
+        if line.starts_with('[') {
+            inside = line == "[worth]";
+        }
+        match line.split_once(" = [") {
+            Some((key, _)) if inside => {
+                found += 1;
+                out.push_str(&format!("{key} = {whole}"));
+            }
+            _ => out.push_str(line),
+        }
+        out.push('\n');
+    }
+    assert!(found > 0, "no `[worth]` curve in data/weapon_skills.toml");
+    out
+}
+
+/// The built-in files with [`whole_worth_text`]'s weapon skills.
+pub(crate) fn whole_worth_files() -> crate::content::ContentFiles {
+    let mut files = crate::content::ContentFiles::builtin();
+    files.edit_table("weapon_skills", whole_worth_text);
+    files
+}
+
+/// The built-in content of [`whole_worth_files`], loaded once.
+pub(crate) static WHOLE_WORTH: LazyLock<Arc<Content>> =
+    LazyLock::new(|| Arc::new(Content::load(&whole_worth_files()).expect("content")));
+
+/// `world` on [`WHOLE_WORTH`], its state as it was: for a test that counts a weapon use's earned
+/// marks one by one, which the shipped `worth` counts at a percent, with a chance (#3358).
+pub(crate) fn whole_worth(world: &mut World) {
+    *world = World::from_state(WHOLE_WORTH.clone(), world.state().clone()).expect("restores");
+}
+
 /// Scenario `scenario` of the built-in content, at its own seed.
 pub(crate) fn world(scenario: &str) -> World {
     World::new(builtin(), scenario, None).expect("world")
