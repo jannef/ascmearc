@@ -128,7 +128,7 @@ impl TryFrom<RawSeen> for Seen {
             runs,
             chunks,
         } = raw;
-        if width < 0 || height < 0 {
+        if !crate::level_grid::readable(width, height, chunks.is_some()) {
             return Err(format!("a {width}×{height} grid"));
         }
         match (runs, chunks) {
@@ -139,9 +139,6 @@ impl TryFrom<RawSeen> for Seen {
                 Ok(seen)
             }
             (None, Some(chunks)) => {
-                if width % CHUNK != 0 || height % CHUNK != 0 {
-                    return Err(format!("a {width}×{height} grid is not cut into chunks"));
-                }
                 let mut seen = Self::chunked(width, height);
                 for (c, runs) in chunks {
                     if !seen.has_chunk(c) || seen.is_loaded(c) {

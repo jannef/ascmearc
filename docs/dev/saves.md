@@ -41,8 +41,9 @@ straight into `WorldState`, streamed from the decompressor (no whole save in mem
 save whose decompressed bytes run past `MAX_BYTES` (64 MiB; a run of 4,307 squares is 10.3 MB)
 is `TooLarge`, so a hostile file cannot exhaust memory. The writer streams into the compressor
 the same way (`save::tests::a_save_is_its_header_and_state_in_postcard_gzipped`). The client
-says `GeneratorMismatch` in the player's words (`save.other_generator` in `assets/lang/`), the
-other refusals in the error's own.
+says `GeneratorMismatch` and `Corrupt` in the player's words (`save.other_generator` and
+`save.damaged` in `assets/lang/`; the decoder's detail goes to the log), the other refusals in
+the error's own.
 Nothing carries a save across versions: no format number, no id maps, no lenient reads.
 `save::try_encode`/`try_encode_state` return `Result` (`SaveError::Unwritable`, #1580): a state
 that cannot be serialized writes nothing, so `SaveStore::write` and the web page-hide save keep
@@ -80,8 +81,8 @@ in `assets/lang/` moves no state hash and loads in any save; a renamed message i
 or an argument changed does, like any field, under the version pin.
 
 A charmed ally (`world/allies/charm.rs`, `docs/dev/allies.md` "Charmed") saves its charm in its
-`Actor::ally`: `AllySource::Charmed { spell, faction }`, the `faction_override` it had (left out
-while `None`) put back when the charm ends, and `Ally::until`. A save of this build with one
+`Actor::ally`: `AllySource::Charmed { spell, faction }`, the `faction_override` it had (`None` for
+none) put back when the charm ends, and `Ally::until`. A save of this build with one
 does not load in a build before it (the variant is new), as the version pin already says.
 
 A save holds only the current floor of an endless branch (`docs/dev/mapgen.md`,
@@ -138,7 +139,12 @@ field for field. So every type a save holds keeps to these rules:
   An actor id must be below `actors::MAX_IDS` (2^24) as it is read, before the store's index
   (4 bytes an id, up to the highest) is sized for it, so an id near `u32::MAX` is `Corrupt`
   instead of a 16 GiB index (#3283; `save::tests::rejects_an_actor_id_beyond_any_runs`);
-  `World::from_state` then checks every id against `WorldState::next_actor_id`.
+  `World::from_state` then checks every id against `WorldState::next_actor_id`. A grid's size is
+  checked before room is made for it (`level_grid::readable`, #3283): a chunked one (its terrain
+  or its cells seen) of at most 2^20 chunks, a dense one of at most 2^26 cells (each cell is at
+  least a byte of the state), so a crafted size is `Corrupt`, never a slot per chunk or a bit per
+  cell of an absurd grid (`level_grid::tests::refuses_a_grid_beyond_any_worlds`,
+  `seen::tests::refuses_a_grid_beyond_any_levels`).
 
 The format is canonical (every map is a `BTreeMap`, a number has one encoding:
 `save::tests::the_same_state_gives_the_same_bytes`), so the state hash is FNV-1a over the

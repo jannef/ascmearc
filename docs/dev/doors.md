@@ -39,8 +39,7 @@ are taken before the check, `Use::Pick` trains Open lock, and a picked lock is r
 door opened by `swing_open` (so a trapped door's trap goes off at the picker); a failure changes
 nothing, so trying again is free but for time. The ability is `Ability::PickLock`
 (`ascmearc_core::ability`, Open lock's use; `KeyCommand::PickLock`, unbound). `Lock::difficulty`
-is saved only when a level gives one (`skip_serializing_if`), so locks without one hash as
-before. Level legends lock with `lock = "id"` or
+is `None` while a level gives none. Level legends lock with `lock = "id"` or
 `locked = true` (and `lock_difficulty = N`); objects are keys with `key = "id"` (`"*"`: skeleton).
 `level.rs::parse_lock` refuses a lock on anything but a closed door or a shut chest, an empty
 lock id or `*`, a `lock` with `locked = false`, and a `lock_difficulty` without a lock, each a

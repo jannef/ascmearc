@@ -121,8 +121,8 @@ impl<T> TryFrom<RawLevelGrid<T>> for LevelGrid<T> {
                 Ok(Grid::from_vec(width, height, cells).into())
             }
             (None, Some(chunks)) => {
-                if !chunk_sized(width, height) {
-                    return Err(format!("a {width}×{height} grid is not cut into chunks"));
+                if !readable(width, height, true) {
+                    return Err(format!("a {width}×{height} grid is not a world's chunks"));
                 }
                 let mut grid = Self::chunked(width, height);
                 for (c, cells) in chunks {
@@ -142,6 +142,27 @@ impl<T> TryFrom<RawLevelGrid<T>> for LevelGrid<T> {
 /// Whether a `width × height` grid can be cut into whole chunks.
 fn chunk_sized(width: i32, height: i32) -> bool {
     width >= 0 && height >= 0 && width % CHUNK == 0 && height % CHUNK == 0
+}
+
+/// The most chunks a chunked grid read back may have (#3283): a slot of 24 bytes each, at most
+/// 24 MiB, where the Ascmearc's surface has 7,200.
+const MAX_CHUNKS: i64 = 1 << 20;
+
+/// The most cells a dense grid read back may have (#3283): a level's every cell takes at least a
+/// byte of its save, whose state is at most 64 MiB (`save.rs`, `MAX_BYTES`).
+const MAX_CELLS: i64 = 1 << 26;
+
+/// Whether a grid read back (a save) of `width × height`, chunked or dense, is no larger than a
+/// level can be, so a damaged or crafted size is refused before room is made for it (#3283).
+pub(crate) fn readable(width: i32, height: i32, chunked: bool) -> bool {
+    let (w, h) = (i64::from(width), i64::from(height));
+    match chunked {
+        true => {
+            chunk_sized(width, height)
+                && (w / i64::from(CHUNK)) * (h / i64::from(CHUNK)) <= MAX_CHUNKS
+        }
+        false => width >= 0 && height >= 0 && w * h <= MAX_CELLS,
+    }
 }
 
 impl<T> From<Grid<T>> for LevelGrid<T> {
@@ -401,6 +422,17 @@ fn unloaded<C>(cell: Option<C>) -> C {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A chunked grid larger than any world (a damaged or crafted size) is refused as it is read,
+    /// before a slot is made for each of its chunks (#3283): here 50,000 × 50,000 chunks.
+    #[test]
+    fn refuses_a_grid_beyond_any_worlds() {
+        let none = None::<Vec<u8>>;
+        let side = 50_000 * CHUNK;
+        let chunks: Option<Vec<(Chunk, Vec<u8>)>> = Some(Vec::new());
+        let bytes = postcard::to_allocvec(&(side, side, &none, &chunks)).expect("bytes");
+        assert!(postcard::from_bytes::<LevelGrid<u8>>(&bytes).is_err());
+    }
 
     /// A grid of two loaded chunks, (1, 0) of 1s and (0, 1) of 2s, of a 3 × 2-chunk grid.
     fn two_chunks() -> LevelGrid<u8> {

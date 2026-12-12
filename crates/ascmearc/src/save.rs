@@ -63,10 +63,15 @@ fn failed(text: text::UiText, error: impl std::fmt::Display) -> Msg {
     Msg::from(text).role("error", Arg::text(error.to_string()))
 }
 
-/// Why a save could not be read: a refused generator in the player's words, else the save's own.
+/// Why a save could not be read: a refused generator or a damaged save in the player's words
+/// (the decoder's own detail logged), else the save's own.
 fn reason(error: &save::SaveError) -> Arg {
     match error {
         save::SaveError::GeneratorMismatch => Msg::from(text::save::OTHER_GENERATOR).into(),
+        save::SaveError::Corrupt(why) => {
+            tracing::warn!("a damaged save: {why}");
+            Msg::from(text::save::DAMAGED).into()
+        }
         // lang: error the save's own words
         other => Arg::text(other.to_string()),
     }
@@ -614,6 +619,30 @@ mod tests {
         };
         // The reason is the language's text, never the error's English.
         let reason = Arg::from(Msg::from(text::save::OTHER_GENERATOR));
+        assert!(msg.args.values().any(|a| *a == reason), "{msg:?}");
+    }
+
+    /// A damaged save is refused in the player's words, never the decoder's English.
+    #[test]
+    fn a_damaged_save_says_so() {
+        use std::io::{Read, Write};
+        let s = store("damaged");
+        s.save_run("tamsin-1", &world()).expect("save");
+        let file = dir(&s).join("saves/tamsin-1.sav");
+        let mut plain = Vec::new();
+        let bytes = std::fs::read(&file).expect("read");
+        flate2::read::GzDecoder::new(&bytes[..])
+            .read_to_end(&mut plain)
+            .expect("gunzip");
+        // The header whole, then the state cut short.
+        plain.truncate(plain.len() / 2);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(&plain).expect("gzip");
+        std::fs::write(&file, gz.finish().expect("gzip")).expect("write");
+        let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
+            panic!("expected failure");
+        };
+        let reason = Arg::from(Msg::from(text::save::DAMAGED));
         assert!(msg.args.values().any(|a| *a == reason), "{msg:?}");
     }
 

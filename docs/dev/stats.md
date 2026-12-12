@@ -54,9 +54,8 @@ and `daily_stat_check` makes it at the step's end, so a week's rest makes seven 
 exact hours however time is batched
 (`a_week_makes_seven_checks_in_order_however_the_time_is_cut`). A rise is `say`d at once, so
 it stops a rest (a rest to dawn then ends "You stop resting after …"). The next check is
-`WorldState::next_stat_check: Option<GameTime>`, saved and hashed, `None` (left out of the
-JSON) while the content has no training rules, so test content without `stats.toml` hashes as
-before; a save without it gets the next 06:00 on load. The dev `skip:` passes no check (it
+`WorldState::next_stat_check: Option<GameTime>`, saved and hashed, `None` while the content has
+no training rules; a state with `None` and training rules gets the next 06:00 on load. The dev `skip:` passes no check (it
 reschedules to the first 06:00 after it).
 
 Elixirs (#568, `world/health/elixir.rs`) and corpses raise a **potential**: an elixir's trained

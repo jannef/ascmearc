@@ -342,8 +342,8 @@ read through `ContentFiles::table("uniques")` after objects, affixes, and gems a
 everything that places objects): `UniqueDef` with its `name`, base `object`, the template
 `stack` (one, unidentified, made by `level::magic_of` and `item_part`, the code an
 `[[item]]` uses, then given `Rarity::Unique`), its `power` (`Power`), `phrase`, `lore`, and
-`campaign`. `Magic::unique` is the item's id (saved, hashed; `skip_serializing_if` none, so
-other items' saves are unchanged); `Magic::check` refuses an unknown id, another base, a unique
+`campaign`. `Magic::unique` is the item's id (saved, hashed; `None` on
+every other item); `Magic::check` refuses an unknown id, another base, a unique
 id on another rarity than unique, and a unique without its id.
 
 - **The rarity** (#1975): `Rarity::Unique`, after `Rare` (so `>= Magic` and `!= Normal` tests

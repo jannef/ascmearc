@@ -12,8 +12,7 @@ calls" below), and the ranger's companion (#916, `docs/dev/companion.md`) on
 ## What an ally is
 
 An ally is an ordinary creature `Actor` with `Actor::ally: Option<Ally>` set (`world/allies/ally.rs`;
-`serde(default, skip_serializing_if = "Option::is_none")`, so every other actor saves and hashes
-as before, old saves load, and `World::state_hash` covers it as every field):
+`None` on every other actor; saved, and `World::state_hash` covers it as every field):
 
 ```rust
 pub struct Ally {
