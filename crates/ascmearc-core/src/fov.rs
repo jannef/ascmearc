@@ -31,51 +31,102 @@ pub fn compute_fov(
     if radius <= 0 {
         return;
     }
+    for quadrant in Quadrant::ALL {
+        cast(origin, radius, quadrant, &is_opaque, &mut reveal, None);
+    }
+}
+
+/// Whether [`compute_fov`] from `origin` within `radius` reveals `target`, exactly: a look at
+/// one cell (a creature's at the actor it looks for) searches only the quadrants that hold it
+/// and, in them, only the rows whose slopes still reach it, not the whole disc.
+pub fn reveals(origin: Pos, radius: i32, is_opaque: impl Fn(Pos) -> bool, target: Pos) -> bool {
+    if target == origin {
+        return true;
+    }
+    if radius <= 0 {
+        return false;
+    }
+    Quadrant::ALL.into_iter().any(|quadrant| {
+        let Some(cell) = quadrant.local(origin, target) else {
+            return false;
+        };
+        let mut seen = false;
+        let mut reveal = |p: Pos| seen |= p == target;
+        cast(
+            origin,
+            radius,
+            quadrant,
+            &is_opaque,
+            &mut reveal,
+            Some(cell),
+        );
+        seen
+    })
+}
+
+/// One quadrant of [`compute_fov`]. With `toward` (a cell's depth and column in the quadrant),
+/// only the rows that can reveal that cell are searched: a row's descendants keep within its
+/// slopes (a child's start is never before its parent's, its end never after), so a row whose
+/// columns at the cell's depth miss the cell's column has no descendant that reveals it.
+fn cast(
+    origin: Pos,
+    radius: i32,
+    quadrant: Quadrant,
+    is_opaque: &impl Fn(Pos) -> bool,
+    reveal: &mut impl FnMut(Pos),
+    toward: Option<(i32, i32)>,
+) {
     let reach2 = radius2(radius);
     let in_range = |depth: i32, col: i32| depth * depth + col * col <= reach2;
-
-    for quadrant in [
-        Quadrant::North,
-        Quadrant::East,
-        Quadrant::South,
-        Quadrant::West,
-    ] {
-        let to_pos = |depth: i32, col: i32| quadrant.transform(origin, depth, col);
-        let mut stack = vec![Row {
-            depth: 1,
-            start: Slope::new(-1, 1),
-            end: Slope::new(1, 1),
-        }];
-        while let Some(mut row) = stack.pop() {
-            if row.depth > radius {
-                continue;
+    let to_pos = |depth: i32, col: i32| quadrant.transform(origin, depth, col);
+    let deepest = toward.map_or(radius, |(depth, _)| depth.min(radius));
+    let reaches = |row: &Row| {
+        toward.is_none_or(|(depth, col)| {
+            let at = Row { depth, ..*row };
+            (at.min_col()..=at.max_col()).contains(&col)
+        })
+    };
+    let mut stack = vec![Row {
+        depth: 1,
+        start: Slope::new(-1, 1),
+        end: Slope::new(1, 1),
+    }];
+    let push = |stack: &mut Vec<Row>, row: Row| {
+        if reaches(&row) {
+            stack.push(row);
+        }
+    };
+    while let Some(mut row) = stack.pop() {
+        if row.depth > deepest {
+            continue;
+        }
+        // `None` before the first tile, then whether the previous tile was opaque.
+        let mut prev_opaque: Option<bool> = None;
+        for col in row.min_col()..=row.max_col() {
+            let opaque = is_opaque(to_pos(row.depth, col));
+            if (opaque || row.is_symmetric(col)) && in_range(row.depth, col) {
+                reveal(to_pos(row.depth, col));
             }
-            // `None` before the first tile, then whether the previous tile was opaque.
-            let mut prev_opaque: Option<bool> = None;
-            for col in row.min_col()..=row.max_col() {
-                let opaque = is_opaque(to_pos(row.depth, col));
-                if (opaque || row.is_symmetric(col)) && in_range(row.depth, col) {
-                    reveal(to_pos(row.depth, col));
-                }
-                if prev_opaque == Some(true) && !opaque {
-                    row.start = Slope::tile_edge(row.depth, col);
-                }
-                if prev_opaque == Some(false) && opaque {
-                    stack.push(Row {
-                        depth: row.depth + 1,
-                        start: row.start,
-                        end: Slope::tile_edge(row.depth, col),
-                    });
-                }
-                prev_opaque = Some(opaque);
+            if prev_opaque == Some(true) && !opaque {
+                row.start = Slope::tile_edge(row.depth, col);
             }
-            if prev_opaque == Some(false) {
-                stack.push(Row {
+            if prev_opaque == Some(false) && opaque {
+                let child = Row {
                     depth: row.depth + 1,
                     start: row.start,
-                    end: row.end,
-                });
+                    end: Slope::tile_edge(row.depth, col),
+                };
+                push(&mut stack, child);
             }
+            prev_opaque = Some(opaque);
+        }
+        if prev_opaque == Some(false) {
+            let child = Row {
+                depth: row.depth + 1,
+                start: row.start,
+                end: row.end,
+            };
+            push(&mut stack, child);
         }
     }
 }
@@ -89,6 +140,25 @@ enum Quadrant {
 }
 
 impl Quadrant {
+    const ALL: [Quadrant; 4] = [
+        Quadrant::North,
+        Quadrant::East,
+        Quadrant::South,
+        Quadrant::West,
+    ];
+
+    /// `p`'s depth and column in this quadrant seen from `origin`, if it lies in it.
+    fn local(self, origin: Pos, p: Pos) -> Option<(i32, i32)> {
+        let (dx, dy) = (p.x - origin.x, p.y - origin.y);
+        let (depth, col) = match self {
+            Quadrant::North => (-dy, dx),
+            Quadrant::South => (dy, dx),
+            Quadrant::East => (dx, dy),
+            Quadrant::West => (-dx, dy),
+        };
+        (depth >= 1 && col.abs() <= depth).then_some((depth, col))
+    }
+
     fn transform(self, origin: Pos, depth: i32, col: i32) -> Pos {
         match self {
             Quadrant::North => Pos::new(origin.x + col, origin.y - depth),
@@ -262,6 +332,25 @@ mod tests {
                 let a_sees_b = visible(&map, a, 30).contains(&b);
                 let b_sees_a = visible(&map, b, 30).contains(&a);
                 prop_assert_eq!(a_sees_b, b_sees_a);
+            }
+
+            #[test]
+            fn a_look_at_one_cell_is_the_whole_field_of_view_at_it(
+                map in arb_map(),
+                ox in 0i32..12, oy in 0i32..12, radius in 0i32..16,
+            ) {
+                let origin = Pos::new(ox, oy);
+                let seen = visible(&map, origin, radius);
+                for y in -1..13 {
+                    for x in -1..13 {
+                        let p = Pos::new(x, y);
+                        prop_assert_eq!(
+                            reveals(origin, radius, opaque_fn(&map), p),
+                            seen.contains(&p),
+                            "{} from {} within {}", p, origin, radius
+                        );
+                    }
+                }
             }
 
             #[test]

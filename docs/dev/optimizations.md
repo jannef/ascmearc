@@ -58,6 +58,11 @@ branch on GitHub so the code can be found again.
   2), for 0.2 MB at most, and less once #3271's shared blocks stop bulk creatures training. The
   real saving in skills is the container (a `BTreeMap` for 1 to 3 entries, ~1.1 MB computed),
   which goes with #3271 part 3.
+- **Later the same day** the owner chose 255 as the top of both, a value and its marks a byte
+  each (`Trained { value: u8, marks: u8 }`, 2 B), with the automatic roll cut (#3358): for one
+  scale for every skill, not for memory. That PR folded the curves past 255 and put the weapon
+  skills' marks on the regular skills' scale by a `worth` curve, so no coarser unit or remainders
+  were needed.
 
 ### Core memory: the flyweight's small steps (#3271 survey), 2026-12-07
 

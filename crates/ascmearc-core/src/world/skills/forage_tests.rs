@@ -58,7 +58,13 @@ fn train(w: &mut World, value: Option<u16>) {
         .filter(|(s, _)| *s != id && *s != herbalism)
         .collect();
     if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
+        all.push((
+            id,
+            Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     *skills = all.into_iter().collect();
 }

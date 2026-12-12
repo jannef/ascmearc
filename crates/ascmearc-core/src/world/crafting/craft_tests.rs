@@ -45,7 +45,13 @@ fn skill(w: &World, id: &str) -> SkillId {
 fn train(w: &mut World, id: &str, value: u16) {
     let id = skill(w, id);
     let mut all: Vec<(SkillId, Trained)> = w.player_mut().skills.iter().collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     w.player_mut().skills = all.into_iter().collect();
 }
 

@@ -136,9 +136,9 @@ weapon thrown (`ObjectDef::is_thrown`), and a shield bash the `attack_cost` of t
 `thrown`, and `shield_bash` weapon skills; a kick, a natural attack, and anything else thrown their
 action. Reloading is `World::reload_price` (the readied missile weapon's `reload_cost`, else
 `reload`; not an attack: no attack speed, no stance); `price_of` applies no stance (a door kick is
-the plain `kick`). An attack is priced **as it begins**, before it is made: a step its marks raise, a
-load it lightens (a throw), or a kill changes the next attack's price, never its own
-(`weapon_skill_tests::an_attack_is_priced_as_it_begins...`).
+the plain `kick`). An attack is priced **as it begins**, before it is made: a
+load it lightens (a throw) or a kill changes the next attack's price, never its own (since #3358
+an attack's marks raise no value: nothing rolls by itself).
 `creature_turn` is one creature's action and returns its price: the one place creature behavior
 lives (AI decisions, the noise and events an action makes; the AI is `world/creatures/ai.rs`, `docs/dev/creatures.md`).
 Speed (`speed` in `data/creatures.toml`, default 1000 = the player's; any player speed works;

@@ -278,7 +278,13 @@ fn treated(value: u16, made: bool) -> World {
     let heal: SkillId = w.content().skill_id("heal").expect("Heal");
     let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != heal).collect();
-    all.push((heal, Trained { value, marks: 0 }));
+    all.push((
+        heal,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     *skills = all.into_iter().collect();
     run(&mut w, "afflict:stiffening*2");
     rig(&mut w, "heal/player", |rng| {

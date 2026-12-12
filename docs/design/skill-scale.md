@@ -1,6 +1,9 @@
 # Weapon and style skills on the regular skill scale
 
-**Built, except §10 (armour skills, #2821); the rest of this file is history.** Current behaviour is in `spec/12-character.md` "Weapon skills" and "Fighting styles", `docs/dev/weapon-skills.md`, and `docs/dev/skills.md`.
+**Built, except §10 (armour skills, #2821); the rest of this file is history.** Since #3358
+(the owner, 2026-12-12) nothing rolls by itself: `auto_at` (§5, §6) is gone, values and marks are
+0 to 255 for every skill, and a weapon use's marks count onto the regular skills' scale by a
+`worth` curve over value. Current behaviour is in `spec/12-character.md` "Weapon skills" and "Fighting styles", `docs/dev/weapon-skills.md`, and `docs/dev/skills.md`.
 
 Design for #2828 (part of #2791, classes → backgrounds: one skill model). A draft PR touching
 only this file; merging it approves the design.
