@@ -169,7 +169,11 @@ fn content_with(map: &str, light: u8) -> Arc<Content> {
         ("data/creatures.toml", CREATURES),
         ("data/objects.toml", OBJECTS),
         ("data/slots.toml", SLOTS),
-        ("data/weapon_skills.toml", WEAPON_SKILLS),
+        // Marks worth whole, so a blow's marks are its earned marks (#3358).
+        (
+            "data/weapon_skills.toml",
+            &crate::test_support::whole_worth_text(WEAPON_SKILLS),
+        ),
         ("data/stances.toml", STANCES),
         (
             "data/materials.toml",

@@ -12,8 +12,11 @@ is one entry), `world/character/train.rs` (marks for the player only, each throu
 `WorldState`, no keyed draw; nothing said), and `world/character/skill_roll.rs` (#230: the
 level-up rolls, below).
 
-**Growth is skill rolls only** (design `docs/design/progression.md` §5): a level's, and the
-automatic one (#1328). Marks are a reservoir: `World::level_up` (`world/character/talent.rs`) puts `World::level_rolls()` rolls (everyone's
+**Growth is skill rolls only** (design `docs/design/progression.md` §5): a level's, spent by the
+player; no skill rolls by itself (#3358, which removed #1328's automatic roll). **One scale**
+(#3358): a skill's value and its marks are a byte each (`Trained { value: u8, marks: u8 }`, 2
+bytes), the value 0 to `skills::MAX_VALUE` (255) and the marks 0 to `skills::MOST_MARKS` (255),
+for every skill, weapon skills and styles too. Marks are a reservoir: `World::level_up` (`world/character/talent.rs`) puts `World::level_rolls()` rolls (everyone's
 `[rolls] base`, 2, whatever the class, #2807 + race `rolls` + `RollRules::for_intelligence` of the raised Intelligence; 0 when the
 player is trained in nothing) into each level's `Due::rolls`; `refuse_due` refuses everything
 else ("You have skill rolls to spend."); `advance:SKILL` (`World::advance_skill`) throws
@@ -29,20 +32,28 @@ rolls, docs/dev/weapon-skills.md) and
 `world::roll_count` (a `RollCount`: class, race, Intelligence, talents), read by the screen
 through `PerceptionView::skill_roll`/`roll_count` and by the dev `progress` dump (`rolls a
 level ...`, `roll dice athletics 1d3, ...`). `levelup:auto` spends rolls on the first trained skill
-(`advance_auto`). **Automatic rolls** (#1328): every mark is added through
+(`advance_auto`). **Marks** are added through
 `World::mark_skill(id, by)` (`world/character/skill_roll.rs`; `World::train` calls it a mark at a time, and
 `World::teach_skills` with a quest reward's `marks` at once, after its words). It counts `by` by
 the race's `skill_marks_percent` first (`World::counted_marks`, `world/character/stat_training.rs`:
 each whole hundred sure, the rest a chance per mark on the `training` stream, no draw at a whole
 hundred; humans' and half-orcs' 125; tests `world/character/race_growth_tests.rs`), plus the
 talents' `school_marks` percent (`GrowthMods::marks_percent`: Arcane training's on a school's
-skill, and one naming a skill on that skill, Haggler's Appraise, #2806). Once the skill's marks reach `RollRules::auto_at` (`[rolls]
-auto_at`, 100; 0 turns it off) it rolls at once through `World::roll_skill`, the one path
-`advance_skill` uses too: the same dice, `levels_rng`, words, and spend, again while the spent
-marks are still at the threshold (a big gift). No `Due` is touched, and a pending level-up does
-not hold it back. The ladder's marks are percent of the skill's `auto_at` (`Ladder::step_of`;
-the regular skills' 100 reads them as written, a weapon skill's curve of thousands, #2840). The
-Skills screen's meter (`skills::progress`) is the ladder step in quarters.
+skill, and one naming a skill on that skill, Haggler's Appraise, #2806). They stop at 255
+(`Trained::add_marks`, saturating) and stay there, nothing happening, until a spent roll drains
+its share (`RollRules::spent`, half, rounded up). The ladder's marks (`[ladder] marks`, 0 to 255,
+`Ladder::step`) are the same for every skill: `[0, 5, 12, 25, 50, 100, 150, 200, 255]`, the
+first six as before #3358 and the top three (once at 200, 400, 800) folded under 255. A weapon
+use's marks reach this scale through its skill's `worth` (docs/dev/weapon-skills.md). The
+Skills screen's meter (`skills::progress`) is the ladder step in quarters. **Only the player
+trains**: creatures, allies, and companions keep the values their type and grade give them; no
+rule of theirs earns marks or spends a roll (`world/character/train.rs`, `World::practise_at`
+write the player's alone). **Values past 255** (#3358): the benefit curves that had a point past
+it were folded: the school skills' `[999, 20]` dropped (they read 11 from 200 on, as before up
+to 255), Spellcraft's `cast` and Decipher script's `study` `[999, 40]` became `[255, 23]` (what
+they read at 255 before, near enough), and Music's `song_degrees` `steps = [50, 100], every =
+100` became `steps = [50, 100, 200]` (the same reading up to 255). Every other curve ends at
+200 or below.
 Tests: `skills.rs` (ladder, rolls, meter), `content/skill.rs`, `content/class.rs`
 (`known_for`; `rolls` refused), `world/character/skill_roll_tests.rs` (counts, refusals, dice and affinities,
 streams, saves and replays), `world/character/skills_tests.rs` (marks by use). Race and class grants are dice rolled in `character.rs` after every

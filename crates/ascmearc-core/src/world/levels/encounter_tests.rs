@@ -455,7 +455,13 @@ fn talker(seed: u64, presence: u8, bluff: Option<u16>) -> World {
     p.stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
     let mut all: Vec<_> = p.skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = bluff {
-        all.push((skill, crate::skills::Trained { value, marks: 0 }));
+        all.push((
+            skill,
+            crate::skills::Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        ));
     }
     p.skills = all.into_iter().collect();
     w

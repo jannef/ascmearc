@@ -57,7 +57,15 @@ fn world(woodcraft: Option<u16>) -> World {
     let rest: Vec<_> = me.skills.iter().filter(|(s, _)| *s != id).collect();
     me.skills = rest
         .into_iter()
-        .chain(woodcraft.map(|value| (id, Trained { value, marks: 0 })))
+        .chain(woodcraft.map(|value| {
+            (
+                id,
+                Trained {
+                    value: u8::try_from(value).unwrap_or(u8::MAX),
+                    marks: 0,
+                },
+            )
+        }))
         .collect();
     w
 }

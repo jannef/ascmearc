@@ -1412,7 +1412,7 @@ mod tests {
             "{ladder}"
         );
         assert!(
-            ladder.contains("| 800 | `4d5` | 12.0 | `4d5` | 12.0 |"),
+            ladder.contains("| 255 | `4d5` | 12.0 | `4d5` | 12.0 |"),
             "{ladder}"
         );
         let rolls = text("skill-rolls.md");
@@ -1428,7 +1428,10 @@ mod tests {
             rolls.contains("at 14 and one more for every 4 points"),
             "{rolls}"
         );
-        assert!(rolls.contains("marks reach 100 rolls at once"), "{rolls}");
+        assert!(
+            !rolls.contains("by itself"),
+            "nothing rolls by itself (#3358): {rolls}"
+        );
         // The stats spelled out above the table (#1574), and the stats apart from the rest.
         assert!(
             text("races.md").contains("**St** Strength, **Dx** Dexterity, **To** Toughness")

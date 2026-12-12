@@ -95,8 +95,8 @@
 #                 onto every threshold in experience.toml (a class changes nothing). Long-lived
 #                 races pay more, short-lived ones less
 #   weapon_skills starting values in weapon skills, by skill id in
-#                 weapon_skills.toml: a number or dice, every result within 0 to 999 (100 a
-#                 master); added to the class's (at most 999)
+#                 weapon_skills.toml: a number or dice, every result within 0 to 255 (100 a
+#                 master); added to the class's (at most 255)
 #   kit           a few racial items for the starting kit, after
 #                 the class's: lines as in classes/README.toml's `kit` (a string is carried; `wield`,
 #                 `wear`, `trained`, `gender`, `magic`, and `"a|b"` work the same, `trained`

@@ -1,13 +1,13 @@
 //! Weapon skills and styles grow by rolls (skill scale slice 3, #2840,
 //! docs/design/skill-scale.md §5, §7): a first mark makes a skill appear at value 1, marks
-//! reaching the skill's `auto_at` roll by themselves, a level's roll may be spent on one
-//! (`advance:long_blades`), and the roll is the regular skills' (the ladder read in percent of
-//! `auto_at`, a step up for `known_for`, +1 for a class's or race's weapon, `gain`'s divisor).
+//! never roll by themselves (#3358), a level's roll may be spent on one
+//! (`advance:long_blades`), and the roll is the regular skills' (the one ladder of marks, a
+//! step up for `known_for`, +1 for a class's or race's weapon, `gain`'s divisor).
 
 use crate::character::CharacterSpec;
 use crate::content::{Factor, WeaponSkillId};
 use crate::skills::Trained;
-use crate::test_support::{CONTENT as BUILTIN, draws, last, run};
+use crate::test_support::{CONTENT as BUILTIN, draws, last, rig_training, run};
 use crate::world::*;
 
 fn world(character: &str) -> World {
@@ -24,7 +24,7 @@ fn held(w: &World, name: &str) -> Trained {
 }
 
 /// Sets the player's value and marks in weapon skill `name`.
-fn set(w: &mut World, name: &str, value: u16, marks: u32) {
+fn set(w: &mut World, name: &str, value: u8, marks: u8) {
     let id = weapon(w, name);
     w.player_mut()
         .weapon_skills
@@ -75,43 +75,70 @@ fn advance_long_blades_spends_a_level_roll() {
     assert_eq!(w.due().map_or(0, |d| d.rolls), rolls - 1);
 }
 
-/// A weapon skill whose marks reach its `auto_at` (a curve over its value) rolls by itself, at
-/// once, the regular automatic roll: half the marks spent, the gameplay stream untouched, the
-/// level's rolls left alone.
+/// No weapon skill rolls by itself (#3358): marks far past what once rolled it (`auto_at`,
+/// #1328) only gather, up to 255, and stay there; the gameplay and levels streams untouched.
 #[test]
-fn long_blades_rolls_by_itself_at_auto_at() {
+fn long_blades_never_rolls_by_itself() {
     let mut w = world("human,male,warrior");
     let long = weapon(&w, "long_blades");
-    let auto_at = w.content().weapon_skills().auto_at(long, 30);
-    // The melee curve's point at 30, three times the marks rank 3 once asked (#2828).
-    assert_eq!(auto_at, 1500);
-    set(&mut w, "long_blades", 30, auto_at - 2);
-    let gameplay = draws(&w);
+    set(&mut w, "long_blades", 1, 254);
+    let (gameplay, levels) = (draws(&w), w.state.levels_rng.clone());
     w.mark_weapon(long, 1);
     assert_eq!(
         held(&w, "long_blades"),
         Trained {
-            value: 30,
-            marks: auto_at - 1
-        },
-        "below it, nothing"
+            value: 1,
+            marks: 255
+        }
     );
-    w.mark_weapon(long, 1);
-    let after = held(&w, "long_blades");
-    assert!(after.value > 30, "rolled: {after:?}");
-    assert_eq!(after.marks, auto_at / 2, "the roll spent half");
+    w.mark_weapon(long, 10);
+    assert_eq!(
+        held(&w, "long_blades"),
+        Trained {
+            value: 1,
+            marks: 255
+        },
+        "full, and still no roll"
+    );
     assert_eq!(draws(&w), gameplay, "the gameplay stream is untouched");
+    assert_eq!(w.state.levels_rng, levels, "nothing rolled");
     assert!(w.due().is_none(), "no level's rolls touched");
 }
 
-/// The roll on a weapon skill is the regular one: the ladder's step read in percent of the
-/// skill's `auto_at`, +1 for a weapon the class starts in.
+/// A weapon use's marks on the one scale (#3358): its earned marks times the skill's `worth` at
+/// its value, in percent; each whole hundred a mark, the rest a chance of one more, drawn from
+/// the training stream.
 #[test]
-fn a_weapon_roll_reads_the_ladder_in_percent_of_auto_at() {
+fn a_blows_marks_are_its_earned_marks_at_the_skills_worth() {
+    let w = world("human,male,warrior");
+    let long = weapon(&w, "long_blades");
+    let (value, earned) = (40, 5);
+    let percent = earned * w.content().weapon_skills().worth(long, value);
+    assert!(
+        percent > 100 && !percent.is_multiple_of(100),
+        "the premise: a mark and a chance of one more"
+    );
+    for (draw, more) in [(0, 1), (99, 0)] {
+        let mut x = w.clone();
+        rig_training(
+            &mut x,
+            |c| _ = c.worth_marks(long, value, earned),
+            |d| d == draw,
+        );
+        let marks = x.worth_marks(long, value, earned);
+        assert_eq!(marks, percent / 100 + more, "draws of {draw}");
+    }
+}
+
+/// The roll on a weapon skill is the regular one, its step read from the marks on the one
+/// ladder whatever the value (#3358): the most marks a skill holds, 255, throw the top die; +1
+/// for a weapon the class starts in.
+#[test]
+fn a_weapon_roll_reads_its_step_from_the_marks() {
     let w = world("human,male,warrior");
     let long = weapon(&w, "long_blades");
     let content = w.content();
-    let auto_at = content.weapon_skills().auto_at(long, 55);
+    let ladder = content.ladder();
     let character = w.state.character.as_ref();
     let roll = |marks| {
         skill_roll(
@@ -122,24 +149,28 @@ fn a_weapon_roll_reads_the_ladder_in_percent_of_auto_at() {
             Trained { value: 55, marks },
         )
     };
-    // The ladder's 50 (`3d3`) is half of `auto_at`.
-    let half = roll(auto_at / 2);
-    assert_eq!(half.practice.to_string(), "3d3");
-    assert_eq!(roll(auto_at / 2 - 1).practice.to_string(), "2d4");
+    let top = roll(255);
+    assert_eq!(top.practice, ladder.die(ladder.top()));
+    // Each step from its own marks on, as a regular skill's.
+    let middle = ladder.top() / 2;
+    let at = ladder.marks[middle];
+    assert_eq!(roll(at).practice, ladder.die(middle));
+    assert_eq!(roll(at - 1).practice, ladder.die(middle - 1));
     // The warrior starts in long blades: +1. Value 55 is past `gain`'s 50: divided by 2.
-    assert_eq!(half.bonus, Some(RollBonus::Class));
-    assert_eq!(half.divisor, 2);
+    assert_eq!(top.bonus, Some(RollBonus::Class));
+    assert_eq!(top.divisor, 2);
 }
 
 /// The player sees a held weapon skill's value and its meter (#2841): its marks' step on the
-/// ladder read in percent of its `auto_at`, in quarters, as a regular skill's (`own_skills`).
-/// Half of `auto_at` is the ladder's 50, two quarters.
+/// one ladder, in quarters, as a regular skill's (`own_skills`). The ladder's middle step is two
+/// quarters.
 #[test]
-fn the_player_sees_a_weapon_skills_meter_in_percent_of_auto_at() {
+fn the_player_sees_a_weapon_skills_meter() {
     let mut w = world("human,male,warrior");
     let daggers = weapon(&w, "daggers");
-    let auto_at = w.content().weapon_skills().auto_at(daggers, 20);
-    set(&mut w, "daggers", 20, auto_at / 2);
+    let ladder = w.content().ladder();
+    let middle = ladder.marks[ladder.top() / 2];
+    set(&mut w, "daggers", 20, middle);
     let own = w.perception().own_weapon_skills_held();
     let row = own.iter().find(|s| s.skill == daggers).expect("held");
     assert_eq!((row.value, row.progress), (20, 2));
@@ -166,7 +197,7 @@ fn the_player_sees_only_the_weapon_skills_held() {
 #[test]
 fn the_player_sees_a_weapon_rolls_dice_as_the_rules_make_them() {
     let mut w = world("human,male,warrior");
-    set(&mut w, "long_blades", 55, 300);
+    set(&mut w, "long_blades", 55, 200);
     let long = weapon(&w, "long_blades");
     let rules = skill_roll(
         w.content(),

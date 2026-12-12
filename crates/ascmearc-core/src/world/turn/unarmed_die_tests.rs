@@ -20,7 +20,13 @@ fn bare(value: u16) -> World {
     me.equipment = Default::default();
     me.weapon_skills = Default::default();
     me.rare_mut().talents = Default::default();
-    me.weapon_skills.set(unarmed(), Trained { value, marks: 0 });
+    me.weapon_skills.set(
+        unarmed(),
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    );
     w
 }
 

@@ -180,7 +180,7 @@ fn resisting_never_draws_from_the_gameplay_stream() {
 
 /// The Knowledge marks after the player resists the showcase's creature once, the training
 /// stream rigged so that every chance drawn there is `each`'s.
-fn resisting_marks(each: fn(u32) -> bool) -> u32 {
+fn resisting_marks(each: fn(u32) -> bool) -> u8 {
     let (mut w, creature) = knowing();
     plain_marks(&mut w);
     let player = w.player_id();

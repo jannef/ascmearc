@@ -81,7 +81,13 @@ fn kobold_at(w: &mut World, p: Pos) -> ActorId {
 /// `actor`'s skill `id` trained at `value`.
 fn set_skill(actor: &mut Actor, id: SkillId, value: u16) {
     let mut all: Vec<(SkillId, Trained)> = actor.skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((id, Trained { value, marks: 0 }));
+    all.push((
+        id,
+        Trained {
+            value: u8::try_from(value).unwrap_or(u8::MAX),
+            marks: 0,
+        },
+    ));
     actor.skills = all.into_iter().collect();
 }
 

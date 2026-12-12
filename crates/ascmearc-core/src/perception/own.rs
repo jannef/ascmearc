@@ -22,8 +22,8 @@ pub struct OwnSkill {
 pub struct OwnWeaponSkill {
     pub skill: WeaponSkillId,
     pub value: u16,
-    /// Its marks' step on the skill ladder, read in percent of its `auto_at`, in quarters (0 to
-    /// 4): how big its next roll is, coarsely.
+    /// Its marks' step on the skill ladder, in quarters (0 to 4): how big its next roll is,
+    /// coarsely.
     pub progress: u8,
 }
 

@@ -59,7 +59,13 @@ fn appraise_at_from(w: &mut World, above: i32) {
     me.rare_mut().talents = crate::talent::Talents::default();
     let others: Vec<_> = me.skills.iter().filter(|&(s, _)| s != bar.skill).collect();
     me.skills = (others.into_iter())
-        .chain([(bar.skill, crate::skills::Trained { value, marks: 0 })])
+        .chain([(
+            bar.skill,
+            crate::skills::Trained {
+                value: u8::try_from(value).unwrap_or(u8::MAX),
+                marks: 0,
+            },
+        )])
         .collect();
 }
 

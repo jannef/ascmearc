@@ -6,7 +6,7 @@
 //! included); and the starting values of races and classes, as data writes them.
 
 use super::order;
-use super::util::{Term, anchored, capital, link, thousands};
+use super::util::{Term, anchored, capital, link};
 use ascmearc_core::content::{
     Benefit, ClassDef, Content, Grip, MOST_PERCENT, Role, STEP, TwoShields, TwoWeapons,
     WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
@@ -103,8 +103,8 @@ pub fn skills(content: &Content) -> String {
 }
 
 /// How marks are earned: what an attempt and a hit earn, how the opponent's level scales it,
-/// and, by value, the marks at which a skill of each curve rolls by itself and what a roll adds
-/// (`[auto_at]`, `[rolls] gain`).
+/// and, by value, what they are worth for a skill of each curve and what a roll adds
+/// (`[worth]`, `[rolls] gain`).
 pub fn marks(content: &Content) -> String {
     let table = content.weapon_skills();
     let Some(rules) = table.marks() else {
@@ -153,12 +153,13 @@ pub fn marks(content: &Content) -> String {
         }
         out.push('\n');
     }
-    let curves = table.auto_at_curves();
+    let curves = table.worth_curves();
     let gain = table.gain();
     out.push_str(
-        "\nA skill rolls by itself when its marks reach the number below for its value (straight \
-         between the rows, the same as 100 above it), and a roll adds what its dice show, \
-         divided as the last column says (rounded up, at least 1):\n\n| Value |",
+        "\nWhat you earn then counts toward the skill's training marks at the share below for \
+         its value (straight between the rows, the same as 100 above it): at 40%, a hit worth 3 \
+         is 1 mark and a 20% chance of a second. A level-up roll spent on the skill adds what \
+         its dice show, divided as the last column says (rounded up, at least 1):\n\n| Value |",
     );
     for name in curves.keys() {
         let _ = write!(out, " {} |", capital(name));
@@ -169,7 +170,7 @@ pub fn marks(content: &Content) -> String {
     for value in (0..=100).step_by(usize::from(STEP)) {
         let _ = write!(out, "| {value} |");
         for curve in curves.values() {
-            let _ = write!(out, " {} |", thousands(curve.at(value) as u32));
+            let _ = write!(out, " {}% |", curve.at(value));
         }
         let adds = match gain.divisor(value) {
             1 => "all of it".to_string(),

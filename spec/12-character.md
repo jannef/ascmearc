@@ -117,13 +117,12 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Skills
 
-- ADOM-like. A skill is trained (it has a value, 0 up, 100 a master, a roll's result halved from 100) or untrained (it does not exist for that actor: not shown, no marks, nothing given). Trained at 0 is not untrained.
+- ADOM-like. A skill is trained (it has a value, 0 to 255, 100 a master, a roll's result halved from 100) or untrained (it does not exist for that actor: not shown, no marks, nothing given). Trained at 0 is not untrained.
 - Items and talents add to what a skill gives, never to its trained value. Concentration gives nothing untrained, whatever raises it.
 - Race and class train skills by dice at creation. Some class skills come only by chance, never re-rolled. Humans add one more class skill.
-- Marks: a meaningful use of a trained skill may earn a mark, from the training stream. Marks are a silent reservoir; they raise nothing by themselves.
+- Marks: a meaningful use of a trained skill may earn a mark, from the training stream. Marks are a silent reservoir of 0 to 255, one scale for every skill; they raise nothing by themselves: no skill rolls by itself (the owner, #3358). Full marks stay full until a roll drains them.
 - Rolls: a value grows only by skill rolls. Each level gives rolls (two for everyone, more by race and Intelligence), spent on trained skills of the player's choice. Every other action is refused while rolls are unspent.
 - A roll throws the die set by the skill's marks on the ladder, a step up for a skill the class is known for, +1 for any other class or race skill, then spends half the marks.
-- When a skill's marks pile high, it rolls by itself at once.
 - The level-up screen shows each skill's die and where it comes from. A roll is said in words ("Your stealth improves."), never the number.
 - Skills get no keys of their own. A skill with an active use is an ability in the one abilities menu. Passive skills and skills the rules read are not listed.
 - Never shown: a benefit's number, a mark, a chance, an untrained skill, a creature's skills.
@@ -202,11 +201,11 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Weapon skills
 
-- ADOM-like categories of weapons. A weapon skill has a value 0 to 999 on the regular skills' scale (100 a master), and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own rolls, starting values, and talents: no skill raises another.
+- ADOM-like categories of weapons. A weapon skill has a value 0 to 255 on the regular skills' scale (100 a master), and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own rolls, starting values, and talents: no skill raises another.
 - A weapon skill or style not held does not exist for its owner (not listed, nothing given); its first mark adds it at value 1, which gives nothing yet.
 - Only the player trains. Every attack on someone trains its skill, a hit more. Marks shrink against weaker foes and as the value rises; nothing rolls for marks. Bonuses to marks (the stance, Drilled, Forge-born) round to the nearest mark.
-- Growth is the skills' rolls: a level's roll may be spent on a weapon skill or style held, and one whose marks reach its own threshold (a curve over its value, far above a skill's, so that fighting alone grows it slowly) rolls by itself. The ladder reads its marks as a share of that threshold; a step up for a weapon the class is known for, +1 for one the class or race starts in; a roll's result is divided more steeply from 50 on.
-- Values 10 to 50 grow slowly and 60 to 100 much faster in benefit (to-hit, damage, threat, Parry); speed grows evenly, every point worth the same, from nothing at 0 to the skill's or style's speed at 100; a benefit that rises by 1 a step reads its step's (37 as 30), one that jumps by more grows between, and past 100 the last. Fighting alone, 70 comes late in a career; rolls spent on a skill bring it faster.
+- Growth is the skills' rolls: a level's roll may be spent on a weapon skill or style held; nothing rolls by itself (#3358). A use's marks count onto the skills' one scale at the skill's worth, a gentle curve over its value (fewer as it rises; a share below one mark is a chance of one), and the ladder reads them as a regular skill's; a step up for a weapon the class is known for, +1 for one the class or race starts in; a roll's result is divided more steeply from 50 on.
+- Values 10 to 50 grow slowly and 60 to 100 much faster in benefit (to-hit, damage, threat, Parry); speed grows evenly, every point worth the same, from nothing at 0 to the skill's or style's speed at 100; a benefit that rises by 1 a step reads its step's (37 as 30), one that jumps by more grows between, and past 100 the last. Fighting alone raises nothing: only the rolls spent on a skill raise it, bigger for the fighting done.
 - Bare hands and kicks roll one die that grows with the Unarmed value, 1d3 untrained to 1d12 at 90; creatures without the skill keep 1d3. A talent's bare-hand die (Clawed) is a floor under it; a kick die (Mighty kick, Hoofed) rolls the bigger of the two, its bonus on top when the bare hands' die is at least as big (#3011).
 - Target dummies train only the first values (20, shots 40), at half pace, and never die. No daily cap.
 - A roll is said in words; benefits are never shown, though the character screen's attack line shows the totals.

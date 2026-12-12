@@ -169,7 +169,7 @@
 # strongest of a place), the rarer. A level legend's hand-placed creatures are not drawn.
 #
 # Skills (never shown to the player): skills, the skills it is trained in, by
-# skill id (skills/), with fixed values (0 to 999); every other skill is untrained. The player's
+# skill id (skills/), with fixed values (0 to 255); every other skill is untrained. The player's
 # come from their race and class, not from here. Creatures do not train (yet) and have no
 # talents. Those of surprise work for creatures as for the player, against the player and any
 # other actor alike: stealth gives its Hide (`hide`, on a watcher's noticing check for it,
@@ -372,7 +372,7 @@
 #             least -100 (it takes double). An immunity is no resistance: name the damage type in
 #             `immune`. Never shown: the player learns it by play
 #   weapon_skills  its values in weapon skills, by skill id in
-#             weapon_skills.toml, 0 to 999 (100 a master): { spears = 10 }; fighting styles too
+#             weapon_skills.toml, 0 to 255 (100 a master): { spears = 10 }; fighting styles too
 #             ({ duelist = 20 }), and armour skills ({ heavy_armour = 40 }: a caster whose gear
 #             may put it in armour holds that armour's skill at 10 x (1 + level / 7, rounded
 #             down), easing the hindrance on its spells, #2827). Creatures do not
