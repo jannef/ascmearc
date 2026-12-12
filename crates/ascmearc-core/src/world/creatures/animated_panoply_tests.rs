@@ -473,7 +473,7 @@ fn a_glowing_ring_lights_a_panoply() {
 }
 
 #[test]
-fn hollow_armour_is_in_fyrdelf_and_a_panoply_nowhere_yet() {
+fn hollow_armour_is_in_fyrdelf_and_a_panoply_in_heretogaburg() {
     let content = builtin();
     let armour = id(&content, "animated_armour");
     let panoply = id(&content, "animated_panoply");
@@ -482,10 +482,8 @@ fn hollow_armour_is_in_fyrdelf_and_a_panoply_nowhere_yet() {
     };
     let fyrdelf = content.dungeon("fyrdelf").expect("fyrdelf");
     assert!(population(fyrdelf).contains(&armour));
-    assert!(
-        !content.dungeons().any(|d| population(d).contains(&panoply)),
-        "a panoply waits for a deeper branch"
-    );
+    let heretogaburg = content.dungeon("heretogaburg").expect("heretogaburg");
+    assert!(population(heretogaburg).contains(&panoply));
 }
 
 #[test]
