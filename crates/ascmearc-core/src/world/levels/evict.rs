@@ -10,7 +10,7 @@
 
 use super::chunk_cache::Base;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{ROCK, SURFACE, parse_rock};
+use crate::content::{Placed, ROCK, SURFACE, parse_rock};
 use crate::light::RING;
 use crate::world::World;
 use crate::world::turn::record::Residency;
@@ -65,10 +65,15 @@ impl World {
     /// square of the surface (all its terrain is stored).
     fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
         let record = self.state.levels.get(id)?.chunks.get(&c)?;
+        // A hand-made level's chunk goes by the level's id (`surface.rs`).
+        let level = match self.content.placed_at(&self.state.campaign, c) {
+            Some(Placed::Level(level, _)) => Some(level),
+            _ => None,
+        };
         // A rock chunk's record is `rock`, whatever its key.
         let holds = |square: &str| match parse_rock(square) {
             Some(_) => record.id == ROCK,
-            None => record.id == square,
+            None => record.id == square || level == Some(record.id.as_str()),
         };
         let square = (self.content.surface_square(&self.state.campaign, c))
             .filter(|square| id == SURFACE && holds(square))?;

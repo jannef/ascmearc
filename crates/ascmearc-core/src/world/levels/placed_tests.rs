@@ -275,3 +275,24 @@ fn ceaptuns_chunk_is_made_alike_every_time() {
     run(&mut b, "wait move:E move:E move:S wait");
     assert_eq!(a.state_hash(), b.state_hash());
 }
+
+#[test]
+fn ceaptuns_chunk_stored_comes_back_alike_without_the_cache() {
+    let mut w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let cells = |w: &World| -> Vec<crate::content::TerrainId> {
+        let level = w.state.current();
+        (0..CHUNK)
+            .flat_map(|y| (0..CHUNK).map(move |x| cell(CEAPTUN, x, y)))
+            .map(|p| *level.terrain.get(p).expect("loaded"))
+            .collect()
+    };
+    let before = cells(&w);
+    // Stored against the base kept while it was loaded.
+    go(&mut w, Chunk::new(CEAPTUN.x + 6, CEAPTUN.y));
+    assert_eq!(w.state.current().residency(CEAPTUN), Residency::Stored);
+    // The cache is no part of the run (a saved run loaded again starts without it): the base is
+    // made again as the chunk comes back.
+    w.drop_chunk_cache();
+    go(&mut w, CEAPTUN);
+    assert!(cells(&w) == before, "Cēaptūn's chunk came back changed");
+}
