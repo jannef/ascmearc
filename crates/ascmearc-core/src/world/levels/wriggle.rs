@@ -72,11 +72,6 @@ impl World {
         }
         self.say(Msg::new(msg::levels::WRIGGLE_STUCK).role("who", who));
         let player = self.state.player;
-        let onto = self.state.current().terrain[to];
-        Wriggled::Stuck(Spent::Turn(self.step_price(
-            player,
-            self.content.terrain(onto),
-            false,
-        )))
+        Wriggled::Stuck(Spent::Turn(self.step_price_at(player, to, false)))
     }
 }

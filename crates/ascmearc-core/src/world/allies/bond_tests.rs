@@ -86,7 +86,7 @@ fn put(w: &mut World, id: ActorId, at: Pos) {
 }
 
 fn compute(w: &mut World) -> Perception {
-    Perception::compute(&w.state, &w.content, &mut w.lights)
+    w.computed_perception()
 }
 
 fn status(w: &World, id: &str) -> StatusId {

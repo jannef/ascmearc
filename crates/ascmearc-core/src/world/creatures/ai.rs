@@ -703,8 +703,7 @@ impl World {
         } else {
             self.tread(id, from, to)
         };
-        let onto = self.content.terrain(self.state.current().terrain[to]);
-        let price = self.step_price(id, onto, fleeing) + self.tread_price(id, footing);
+        let price = self.step_price_at(id, to, fleeing) + self.tread_price(id, footing);
         self.move_actor(id, to);
         events.push(Event::ActorMoved {
             actor: id,

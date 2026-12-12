@@ -66,8 +66,14 @@ text = "clear skies"
 [sky_heavy_rain]
 text = "heavy rain"
 
+[sky_heavy_snow]
+text = "heavy snow"
+
 [sky_overcast]
 text = "grey skies"
 
 [sky_rain]
 text = "rain"
+
+[sky_snow]
+text = "snow"

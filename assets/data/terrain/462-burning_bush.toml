@@ -3,6 +3,8 @@
 [[terrain]]
 id = "burning_bush"
 name = "burning bush"
+# Fire melts the snow.
+snow = 0
 description = "The bush crackles and roars, its twigs glowing red."
 glyph = "♧"
 fg = "#ffb050"

@@ -19,7 +19,7 @@ const HIT: Blow = Blow {
 fn foe(w: &mut World, creature: &str, hp: i32) -> ActorId {
     let id = beside(w, creature, hp);
     w.player_mut().hp = 100_000;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     wrath(w, true);
     id
 }

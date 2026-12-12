@@ -8,7 +8,6 @@ use super::notice;
 use crate::action::parse_actions;
 use crate::check;
 use crate::content::{ContentFiles, NoticeRules, Stance};
-use crate::perception::Perception;
 use crate::replay::Replay;
 use crate::skills::{Trained, Use};
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
@@ -330,7 +329,7 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
         .find(|a| w.content.creature(a.creature).id == "kobold")
         .expect("the kobold")
         .id;
-    let compute = |w: &mut World| Perception::compute(&w.state, &w.content, &mut w.lights);
+    let compute = |w: &mut World| w.computed_perception();
     let at = w.state.actors[&k].pos;
     assert!(compute(&mut w).in_sight(at), "the cat sees its cell");
     assert!(!compute(&mut w).shows(k), "but has not noticed it");

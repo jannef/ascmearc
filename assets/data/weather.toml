@@ -7,7 +7,7 @@
 #
 # Chances of each weather in percent, one [[month]] per month in calendar order (exactly 12, see
 # calendar.toml); each month's chances add up to 100. Over many days each weather comes up exactly
-# as often as its chance says. (Snow is not in yet, #3377: for now winter's snow falls as rain.)
+# as often as its chance says. Rain and heavy rain fall as snow in the cold ([snow], below).
 #
 # Temperature: under the open sky it follows the month, the time of day,
 # and the weather, from the seed and the time alone like the weather itself. Each [[month]] gives
@@ -149,7 +149,8 @@ heavy_rain = 4
 #   where = ["sky"]                 drops, on every cell under the open sky (never under a roof)
 #   where = ["sky", "ground"]       drops splashing on open ground
 #   where = ["sky", "still_water"]  rings on still water
-# The kinds' `opacity` keeps them faint: rain is felt more than seen.
+# The kinds' `opacity` keeps them faint: rain is felt more than seen. While it snows, the
+# weather's [[rain.snow]] and [[heavy_rain.snow]] are drawn instead: flakes under the open sky.
 
 [overcast]
 direct = 35
@@ -180,6 +181,11 @@ kind = "rain_ripple"
 on = "field"
 where = ["sky", "still_water"]
 
+[[rain.snow]]
+kind = "snow_flake"
+on = "field"
+where = ["sky"]
+
 [heavy_rain]
 direct = 14
 sky = 55
@@ -202,3 +208,55 @@ where = ["sky", "ground"]
 kind = "heavy_rain_ripple"
 on = "field"
 where = ["sky", "still_water"]
+
+[[heavy_rain.snow]]
+kind = "heavy_snow_flake"
+on = "field"
+where = ["sky"]
+
+# Snow (docs/design/snow.md). Rain and heavy rain fall as snow while the open air is at or below
+# `snow_below` (°C). The snow cover is one pack for the whole open sky, reckoned every ten minutes
+# from bare ground in the middle of the warmest month:
+#   light, heavy  water falling as snow in rain and heavy rain, in µm of water an hour
+#   fresh         new snow's density in kg/m³ (100: ten times as deep as its water)
+#   settled       what old snow settles toward, in kg/m³
+#   settle        how fast it settles: percent of the gap to `settled` an hour
+#   melt          above 0 °C, µm of water melted per degree a day
+#   buries        snow fallen since blood was spilled that hides it, in cm
+# A cell holds the pack's depth times its terrain's `snow` percent, under the open sky only.
+# Presentation only: `color`, what a cell's colours shift toward under snow.
+[snow]
+snow_below = 1
+light = 150
+heavy = 600
+fresh = 100
+settled = 350
+settle = 1
+melt = 3000
+buries = 3
+color = "#e8eef4"
+
+# The depth bands, shallowest first: from `from` cm a step costs `step` percent more (rough
+# ground: Balance eases it; on the overworld the journey is longer), and a cell's colours shift
+# `cover` percent toward the snow (presentation only). `word` is how look mode says it before
+# the ground's name; the lexicon's `snow:<id>` translates it.
+[[snow.band]]
+id = "dusting"
+word = "snow-dusted"
+from = 1
+step = 0
+cover = 25
+
+[[snow.band]]
+id = "snow"
+word = "snow-covered"
+from = 10
+step = 15
+cover = 50
+
+[[snow.band]]
+id = "deep"
+word = "snow-buried"
+from = 30
+step = 40
+cover = 75

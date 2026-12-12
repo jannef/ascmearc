@@ -33,7 +33,6 @@ use crate::content::{Content, CreatureSpawn, Stance};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::perception::Perception;
 use crate::rng::Rng;
 use crate::time::{Duration, GameTime};
 use crate::world::{ActorId, World, levels::travel};
@@ -282,7 +281,7 @@ impl World {
             .draw_candidates(&spawning.population, once, &odds);
         let generic = self.content.draw_candidates(&spawning.generic, once, &odds);
         let creature = danger::draw(rng, &own, &generic, danger, &odds)?;
-        let seen = Perception::compute(&self.state, &self.content, &mut self.lights);
+        let seen = self.computed_perception();
         let level = self.state.current();
         let (content, player) = (&self.content, self.state.player().pos);
         let free = |p: Pos| {

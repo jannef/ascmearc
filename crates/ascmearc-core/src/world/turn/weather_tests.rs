@@ -37,6 +37,26 @@ fn run(world: &mut World, text: &str) {
     }
 }
 
+/// The built-in files with a climate that never snows: the tests of the rain's news run in the
+/// courtyard, whose Darkening dawn is cold enough that its rain falls as snow (#3377; the snow's
+/// news is `the_snow_is_news_as_the_rain_is`).
+fn rainy_files() -> crate::content::ContentFiles {
+    let text = include_str!("../../../../../assets/data/weather.toml");
+    let rain = &text[..text.find("\n[snow]\n").expect("a [snow] table")];
+    let mut files = crate::content::ContentFiles::builtin();
+    files.insert("data/weather.toml", rain);
+    files
+}
+
+static RAINY: std::sync::LazyLock<std::sync::Arc<Content>> = std::sync::LazyLock::new(|| {
+    std::sync::Arc::new(Content::load(&rainy_files()).expect("content"))
+});
+
+/// Scenario `scenario` on [`RAINY`].
+fn rainy(scenario: &str) -> World {
+    World::new(RAINY.clone(), scenario, None).expect("world")
+}
+
 fn climate() -> &'static Climate {
     CONTENT.climate()
 }
@@ -82,7 +102,7 @@ fn first_change(seed: u64, from: GameTime, is: impl Fn(Weather) -> bool) -> Game
 
 #[test]
 fn a_change_seen_under_the_sky_is_news() {
-    let mut w = world("courtyard");
+    let mut w = rainy("courtyard");
     let start = w.perception().weather().expect("outdoors");
     assert_eq!(
         start,
@@ -210,7 +230,7 @@ fn rain_shortens_sight_on_the_overworld() {
 fn each_change_of_weather_is_said_once() {
     // Four days and nights in the courtyard, resting a day at a time (rain wakes the player),
     // with no need to eat (four days without food would starve them).
-    let mut files = crate::content::ContentFiles::builtin();
+    let mut files = rainy_files();
     files.remove("data/hunger.toml");
     let content = Arc::new(Content::load(&files).expect("content without hunger"));
     let mut w = World::new(content, "courtyard", None).expect("scenario starts");
@@ -247,7 +267,7 @@ fn each_change_of_weather_is_said_once() {
 #[test]
 fn rain_starting_stops_a_rest_and_rain_stopping_does_not() {
     // Half an hour before the rain first starts in the courtyard, rest an hour.
-    let mut w = world("courtyard");
+    let mut w = rainy("courtyard");
     let seed = w.seed();
     let rain = first_change(seed, w.time(), Weather::is_rain);
     let before = GameTime::from_seconds(rain.seconds() - 30 * 60);
@@ -268,7 +288,7 @@ fn rain_starting_stops_a_rest_and_rain_stopping_does_not() {
 
     // When the rain stops, the rest goes on.
     let dry = first_change(seed, rain, |w| !w.is_rain());
-    let mut w = world("courtyard");
+    let mut w = rainy("courtyard");
     let before = GameTime::from_seconds(dry.seconds() - 30 * 60);
     w.apply(&Action::SkipTime(before.since(w.time())));
     w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
@@ -316,7 +336,7 @@ fn the_override_lasts_three_hours_and_replays_and_saves() {
 
 #[test]
 fn the_dev_action_takes_no_time() {
-    let mut w = world("courtyard");
+    let mut w = rainy("courtyard");
     let (turn, time) = (w.turn(), w.time());
     let outcome = w.apply(&Action::SetWeather(Weather::Rain));
     assert!(!outcome.took_turn);
@@ -379,4 +399,59 @@ fn a_change_made_while_underground_is_no_news_on_coming_back_up() {
     w.apply(&Action::Ascend);
     assert_eq!(w.perception().weather(), Some(Weather::Clear));
     assert!(weather_messages(&w).is_empty(), "{:?}", texts(&w));
+}
+
+/// Snow's news (`docs/design/snow.md` §6), compared as the rain's is: snow starting or growing
+/// heavier is said (it stops a rest), the rest only noted.
+#[test]
+fn the_snow_is_news_as_the_rain_is() {
+    use Weather::{Clear, HeavyRain, Overcast, Rain};
+    let mut w = world("courtyard");
+    for (from, to, text, said) in [
+        ((Overcast, false), (Rain, true), "It starts to snow.", true),
+        (
+            (Clear, false),
+            (HeavyRain, true),
+            "It starts to snow.",
+            true,
+        ),
+        (
+            (Rain, true),
+            (HeavyRain, true),
+            "The snow grows heavy.",
+            true,
+        ),
+        ((HeavyRain, true), (Rain, true), "The snow eases.", false),
+        ((Rain, true), (Overcast, false), "The snow stops.", false),
+        (
+            (HeavyRain, true),
+            (Clear, false),
+            "The snow stops and the sky clears.",
+            false,
+        ),
+        (
+            (Rain, false),
+            (Rain, true),
+            "The rain turns to snow.",
+            false,
+        ),
+        (
+            (HeavyRain, true),
+            (HeavyRain, false),
+            "The snow turns to rain.",
+            false,
+        ),
+        (
+            (Rain, false),
+            (HeavyRain, false),
+            "The rain grows heavy.",
+            true,
+        ),
+    ] {
+        let before = w.said;
+        w.weather_news(from, to);
+        let last = texts(&w).last().cloned();
+        assert_eq!(last.as_deref(), Some(text), "{from:?} to {to:?}");
+        assert_eq!(w.said != before, said, "{from:?} to {to:?}");
+    }
 }

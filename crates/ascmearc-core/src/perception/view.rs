@@ -465,6 +465,17 @@ impl<'a> PerceptionView<'a> {
         self.snapshot.weather()
     }
 
+    /// Whether it snows (`docs/design/snow.md`): the rain or heavy rain of [`Self::weather`]
+    /// falling as snow in the cold. Known only under the open sky, as the weather is.
+    pub fn snows(&self) -> bool {
+        self.snapshot.snows()
+    }
+
+    /// How deep the snow lies on open ground, in mm: known only under the open sky.
+    pub fn snow_pack(&self) -> Option<u32> {
+        self.snapshot.snow.as_ref().map(|s| s.pack)
+    }
+
     /// The temperature of the air where the player is, which they feel,
     /// in dungeons and under the open sky alike, a hot or a cold room's included (the status bar
     /// shows it).

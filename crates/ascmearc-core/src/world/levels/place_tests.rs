@@ -8,7 +8,6 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::{CreatureSpawn, LevelKind};
 use crate::geom::{Dir, Pos};
 use crate::light::Light;
-use crate::perception::Perception;
 use crate::temperature::Temperature;
 use crate::test_support::{chunked_world_made, run, said_text, stand_at, world};
 use crate::world::levels::travel::make_creature;
@@ -52,7 +51,7 @@ fn record(w: &mut World, c: Chunk) -> &mut ChunkRecord {
 /// Stands the player on `p` and perceives from there.
 fn perceive_at(w: &mut World, p: Pos) {
     stand_at(w, p);
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 #[test]

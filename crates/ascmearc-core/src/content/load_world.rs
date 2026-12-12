@@ -127,6 +127,10 @@ impl Content {
                 light,
                 height,
                 roofed: spec.roofed,
+                snow: spec
+                    .snow
+                    .unwrap_or(if spec.walkable { 100 } else { 0 })
+                    .min(100),
                 stains: spec.stains,
                 stone: spec.stone,
                 works_as: resolve(file, &spec.works_as)?,

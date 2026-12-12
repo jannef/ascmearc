@@ -666,6 +666,41 @@ from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
 range = [7.2, 8]
 from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
 
+# The snow on open ground on a date of the winter, cm: today's measured mean (200 seeds,
+# Helsinki's climate, #3394) ± a band for the seeds' scatter (docs/design/snow.md §3, "As built").
+
+[snow_depth_darkening_15]
+range = [0, 3]
+from = "measured, #3377: 0.5"
+
+[snow_depth_deepwinter_1]
+range = [0, 5]
+from = "measured, #3377: 1.6"
+
+[snow_depth_frostmere_1]
+range = [3, 14]
+from = "measured, #3377: 7.7"
+
+[snow_depth_thawmonth_15]
+range = [13, 30]
+from = "measured, #3377: 20.8"
+
+[snow_depth_seedtide_1]
+range = [16, 35]
+from = "measured, #3377: 25.3"
+
+[snow_depth_seedtide_15]
+range = [15, 34]
+from = "measured, #3377: 24.2"
+
+[snow_depth_rainmoon_1]
+range = [6, 21]
+from = "measured, #3377: 12.9"
+
+[snow_depth_greenleaf_1]
+range = [0, 2]
+from = "gone before the warm months (the season's reckoning starts bare)"
+
 [growth_mage_spellcraft_l5]
 range = [31, 41]
 from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"

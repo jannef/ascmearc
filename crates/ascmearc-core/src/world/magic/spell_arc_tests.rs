@@ -117,7 +117,7 @@ fn cast(w: &mut World, spell: &str, at: Pos) -> Vec<ActorId> {
     w.player_mut().mana_base = 400;
     w.player_mut().mana = 400;
     w.player_mut().weapon_skills = Default::default();
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let out = w.apply(&Action::Cast(spell.into(), Some(at)));
     (out.events.iter())
         .filter_map(|e| match e {

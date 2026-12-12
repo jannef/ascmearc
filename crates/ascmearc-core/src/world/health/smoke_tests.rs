@@ -29,7 +29,7 @@ fn dummy(w: &mut World, offset: (i32, i32)) -> ActorId {
 
 fn place(w: &mut World, id: ActorId, at: Pos) {
     w.state.actors.get_mut(&id).expect("there").pos = at;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn zone_kind(w: &World, p: Pos) -> Option<ZoneKind> {

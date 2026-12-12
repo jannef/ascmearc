@@ -24,6 +24,7 @@ pub(in crate::world) mod pit;
 mod place;
 mod quick_leave;
 mod reveal;
+pub(in crate::world) mod snow;
 mod stair_followers;
 pub(in crate::world) mod surface;
 pub(in crate::world) mod swim;
@@ -67,6 +68,7 @@ cfg_if! {
         mod quick_leave_tests;
         mod reveal_tests;
         mod room_temperature_tests;
+        mod snow_tests;
         mod stair_followers_tests;
         mod surface_tests;
         mod swim_deep_tests;

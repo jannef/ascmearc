@@ -114,6 +114,7 @@ mod seeing;
 mod seen;
 pub(crate) mod sensed;
 mod shop;
+pub(crate) mod snow;
 mod truth;
 mod view;
 
@@ -192,8 +193,10 @@ pub(crate) struct Perception {
     sounds: Vec<PerceivedSound>,
     /// The music the player hears played in the world (`played.rs`), the loudest first.
     played: Vec<Played>,
-    /// Cells whose blood the player sees, in position order.
+    /// Cells whose blood the player sees, in position order (none the snow buried).
     blood: Vec<Pos>,
+    /// The snow the player perceives, under the open sky (`snow.rs`).
+    snow: Option<snow::SeenSnow>,
     /// Cells whose char the player sees, in position order (as blood).
     scorch: Vec<Pos>,
     /// Cells where the player sees an image of a hall of mirrors (shown among `actors`).
@@ -342,7 +345,12 @@ impl Perception {
     /// The steps, in order: line of sight (`seeing.rs`), light on the cells in it
     /// (`lighting.rs`), the cells seen by that light, light on the wall faces seen, the walls
     /// seen by it, then the creatures seen (`actors.rs`), and the zones, blood, char, and sounds.
-    pub(crate) fn compute(state: &WorldState, content: &Content, lights: &mut LightCache) -> Self {
+    pub(crate) fn compute(
+        state: &WorldState,
+        content: &Content,
+        lights: &mut LightCache,
+        cover: &crate::snow::Cover<'_>,
+    ) -> Self {
         let level = state.current();
         let talents = state.player().talent_mods(content);
         let v = Viewing {
@@ -366,7 +374,8 @@ impl Perception {
         let seen = actors::seen(&v, &seeing, &lighting.light, lights);
         let zones = zones_seen(&v, &los, &seeing);
         // Blood and char: on an open cell in sight; on a wall, where a stained face is seen.
-        let blood = stained(&v, &seeing, &level.blood);
+        let blood = snow::unburied(&v, cover, stained(&v, &seeing, &level.blood));
+        let snow = snow::seen(&v, &seeing, cover);
         let scorch = stained(&v, &seeing, &level.scorch);
         let sounds = heard(&v, &seeing, &seen.concealed);
         let played = played::played(&v, &seeing);
@@ -392,6 +401,7 @@ impl Perception {
             sounds,
             played,
             blood,
+            snow,
             scorch,
             images: seen.images,
             dazzled: seeing.dazzled,
@@ -469,6 +479,11 @@ impl Perception {
     /// The weather, under the open sky.
     pub(crate) fn weather(&self) -> Option<Weather> {
         self.sky.as_ref().map(|s| s.conditions.weather)
+    }
+
+    /// Whether it snows, under the open sky.
+    pub(crate) fn snows(&self) -> bool {
+        self.snow.as_ref().is_some_and(|s| s.snows)
     }
 
     /// Whether the cell's terrain is visible (in sight, or a completed wall).
