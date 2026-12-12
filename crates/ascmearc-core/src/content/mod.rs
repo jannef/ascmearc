@@ -89,6 +89,7 @@ mod fire_look;
 mod fletch;
 mod flow;
 mod foes;
+mod folk;
 mod forage;
 #[cfg(test)]
 mod forge_tests;
@@ -396,6 +397,7 @@ pub use fire_look::FireLook;
 pub use fletch::{FletchMakes, FletchRules};
 pub use flow::{FLOW_SPEEDS, Flow};
 pub use foes::FoeRules;
+pub use folk::{FarmPart, Folk};
 pub use forage::{ForageGround, ForageRules};
 pub use form::SAPIENT;
 pub use gaze::Gaze;

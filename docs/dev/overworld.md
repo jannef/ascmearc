@@ -205,8 +205,13 @@ then a track of `dirt_road` from each by `connect::cheapest_path` round the farm
 (bridging a stream), else one track from the nearest way port; the lanes run to the yard. No
 ruins, no dead-end trail; after `cover::grow`, `steading::graze` turns `bush` and `tall_grass`
 within `GRAZED` (8) of the farm to `grass`; the square's start is the yard's middle, where the
-stairs arrive. `steading_tests.rs`: the snapshot, the house off the rim near water, the yard on a
-track, every plot gated and joined, the ports round each square meeting), and
+stairs arrive. **The folk**: the overworld legend's `folk` for the cell (`LevelTemplate::folk`,
+`content/folk.rs`) are placed last, after the beasts, by `steading::settle`: each part's folk
+spread evenly over its free cells in row order (walkable plain ground, no feature or door, no
+pile, no creature, not the start), an outbuilding's or a part with too few free cells falling
+back to the yard; no draw, so the same map and seed place them alike on the dense level and in a
+chunk; a household may live in a burnt house's roofed half. `steading_tests.rs`: the snapshot, the house off the rim near water, the yard on a
+track, every plot gated and joined, the ports round each square meeting, the folk at home), and
 `reach.rs` (trails; `dry_way`, the cheapest path from a port to the middle with water dear and
 obstacles cleared, deep water forded, leaving a cell of the area's ground (any deep water beside
 it made shallow) where it would wade more than its limit in a row; `close_corners`, which closes a corner nothing could join; joining

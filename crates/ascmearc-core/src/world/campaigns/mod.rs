@@ -24,6 +24,7 @@ cfg_if! {
         mod pit_warden_tests;
         mod scriptorium_tests;
         mod skeul_hir_tests;
+        mod steading_folk_tests;
         mod steorratorr_tests;
         mod temple_faith_tests;
         mod wedertorr_tests;

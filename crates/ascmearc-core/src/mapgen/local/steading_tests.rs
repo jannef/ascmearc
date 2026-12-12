@@ -46,8 +46,8 @@ fn a_steading_with_a_to_is_refused() {
     let path = "campaigns/ascmearc/levels/ascmearc.toml";
     let text = include_str!("../../../../../assets/campaigns/ascmearc/levels/ascmearc.toml")
         .replacen(
-            "name = \"Hwætestede\" }",
-            "name = \"Hwætestede\", to = \"ceaptun\" }",
+            "name = \"Hwætestede\",",
+            "name = \"Hwætestede\", to = \"ceaptun\",",
             1,
         );
     files.insert(path, &text);
@@ -271,5 +271,94 @@ fn a_steadings_part_is_an_outdoor_vault() {
         "levels/croft.toml",
         "name = \"Croft\"\nsteading = \"house\"\nmap = '''\n###\n#.#\n###\n'''\n",
         "only a vault is part of a steading",
+    );
+}
+
+/// The household the Ascmearc's legend gives the steading at `cell` (#3391).
+fn folk_of(cell: (i32, i32)) -> &'static [crate::content::Folk] {
+    let overworld = CONTENT.overworld_of("ascmearc").expect("the overworld");
+    (overworld.folk.get(&Pos::new(cell.0, cell.1))).map_or(&[], |f| f.as_slice())
+}
+
+/// Each steading's folk stand at home when its square is made: one of each, on the ground of the
+/// part of the farm they keep to (a building's floor, the yard's track, the garden's beds, the
+/// orchard's grass), near the yard.
+#[test]
+fn each_steadings_folk_stand_at_home() {
+    use crate::content::FarmPart;
+    for seed in 1..=3 {
+        for cell in STEADINGS {
+            let folk = folk_of(cell);
+            assert!(!folk.is_empty(), "{cell:?}: a household");
+            let level = square(seed, cell);
+            let yard = level.player_start.expect("the yard");
+            let mut placed: Vec<&CreatureSpawn> = level.creatures.iter().collect();
+            for f in folk {
+                let i = (placed.iter())
+                    .position(|c| c.creature == f.creature && c.npc == f.npc)
+                    .unwrap_or_else(|| panic!("seed {seed} {cell:?}: {:?} is placed", f.npc));
+                let c = placed.remove(i);
+                let on = CONTENT.terrain(level.terrain[c.pos]).id.as_str();
+                let grounds: &[&str] = match f.at {
+                    FarmPart::House => &["plank_floor"],
+                    FarmPart::Outbuilding => &["plank_floor", "dirt_road"],
+                    FarmPart::Yard => &["dirt_road"],
+                    FarmPart::Garden => &["crop", "plough"],
+                    FarmPart::Orchard => &["grass"],
+                };
+                assert!(
+                    grounds.contains(&on),
+                    "seed {seed} {cell:?}: {:?} ({:?}) on {on} at {}",
+                    f.npc,
+                    f.at,
+                    c.pos
+                );
+                assert!(c.route.is_empty(), "they stay at home");
+                assert!(c.pos != yard && c.pos.chebyshev(yard) <= 20, "{}", c.pos);
+            }
+        }
+    }
+}
+
+/// A steading's folk are placed alike every time its square is made.
+#[test]
+fn a_steadings_folk_are_placed_alike_every_time() {
+    let folk = |level: LevelTemplate| -> Vec<(Option<String>, Pos)> {
+        (level.creatures.into_iter())
+            .filter(|c| c.route.is_empty())
+            .map(|c| (c.npc, c.pos))
+            .collect()
+    };
+    for cell in STEADINGS {
+        assert_eq!(folk(square(5, cell)), folk(square(5, cell)), "{cell:?}");
+    }
+}
+
+/// `folk` belongs on a steading's cell only, names known creatures, and npcs that speak.
+#[test]
+fn folk_off_a_steading_or_unknown_are_refused() {
+    let refused = |from: &str, to: &str, says: &str| {
+        let mut files = ContentFiles::builtin();
+        let path = "campaigns/ascmearc/levels/ascmearc.toml";
+        let text = include_str!("../../../../../assets/campaigns/ascmearc/levels/ascmearc.toml")
+            .replacen(from, to, 1);
+        files.insert(path, &text);
+        let err = Content::load(&files).expect_err(says).message;
+        assert!(err.contains(says), "{says}: {err}");
+    };
+    refused(
+        "name = \"Cēaptūn\", to = \"ceaptun\" }",
+        "name = \"Cēaptūn\", to = \"ceaptun\", folk = [{ creature = \"cottar\", at = \"yard\" }] }",
+        "`folk` only on a steading's cell",
+    );
+    refused(
+        "npc = \"eadwine\"",
+        "npc = \"nobody_at_all\"",
+        "npc `nobody_at_all` has no dialogue",
+    );
+    refused(
+        "creature = \"hound\", at = \"yard\" },\n] }\n\"A\"",
+        "creature = \"no_such_beast\", at = \"yard\" },\n] }\n\"A\"",
+        "unknown creature `no_such_beast`",
     );
 }

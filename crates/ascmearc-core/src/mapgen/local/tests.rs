@@ -544,7 +544,7 @@ fn a_retry_never_changes_the_rim() {
                     (&setting, def, None),
                     course,
                     (draws, false),
-                    (None, None),
+                    ((None, None), None),
                 );
                 made.map(|(l, _)| l.terrain)
             };
