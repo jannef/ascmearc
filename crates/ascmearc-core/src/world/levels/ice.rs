@@ -700,8 +700,9 @@ impl World {
         let content = &self.content;
         let mut cells = BTreeSet::new();
         let opaque = |p| level.is_opaque(content, p);
+        // A frozen chunk's ice is unchanged (`docs/design/continuous-world.md` §5.4).
         compute_fov(center, radius.max(0), opaque, |p| {
-            if level.terrain.in_bounds(p) {
+            if level.terrain.in_bounds(p) && level.in_focus(p) {
                 cells.insert(p);
             }
         });

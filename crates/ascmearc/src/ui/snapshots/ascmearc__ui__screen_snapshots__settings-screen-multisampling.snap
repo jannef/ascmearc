@@ -1,0 +1,25 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+
+
+
+
+
+
+
+
+                    ┌─ Settings: Graphics ─────────────────────────────────────┐
+                    │                                                          │
+                    │   Font size                 18 px                        │
+                    │   Graphics quality          Max                          │
+                    │ > Multisampling           < 2× >                         │
+                    │   Color palette             Default                      │
+                    │                                                          │
+                    │   Back                                                   │
+                    │                                                          │
+                    │ Smooths slanted edges; lower spares your GPU.            │
+                    │ ↑↓ select   ←→ change   Esc back                         │
+                    └──────────────────────────────────────────────────────────┘

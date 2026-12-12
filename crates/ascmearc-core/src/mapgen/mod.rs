@@ -45,6 +45,7 @@ mod contents;
 mod deep;
 mod den;
 mod dress;
+mod fill;
 pub mod graph;
 mod growth;
 mod hidden;
@@ -654,15 +655,19 @@ pub fn terrain(
     terrain_counting(content, (campaign, seed), id, entered_from, (shape, effort))
 }
 
-/// The terrain of the local area `id` (`local:x,y`) made `size` cells, as [`terrain`] makes it
-/// at [`local::SIZE`]: a square of the surface at the chunk's size
-/// (docs/design/continuous-world.md §3.1; `world/levels/surface.rs`).
+/// The terrain of the surface's square `id` made `size` cells (docs/design/continuous-world.md
+/// §3.1, §9.2; `world/levels/surface.rs`, [`Content::surface_square`]): a land square, the local
+/// area `local:x,y` as [`terrain`] makes it at [`local::SIZE`]; a lake's or a river's, the fill;
+/// a mountain's, the rock chunk `rock:x,y,z` (`fill.rs`).
 pub fn square_terrain(
     content: &Content,
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
 ) -> Result<Terrain, GenError> {
+    if let Some(made) = fill::make(content, at, id, size) {
+        return made;
+    }
     local::make(content, at, id, &mut Effort::default(), (&[], size))
 }
 

@@ -268,7 +268,7 @@ fn peaceful_ones_keepers_npcs_and_those_who_keep_their_place_stay() {
 fn an_npc_stays_though_it_turned_hostile() {
     let mut w = world();
     let k = beside(&w);
-    w.state.actors.set_npc(k, Some("someone".to_string()));
+    w.state.actors.set_npc(k, Some("someone".into()));
     run(&mut w, "descend");
     assert_eq!(w.state.actors[&k].level, "test_top");
 }

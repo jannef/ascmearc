@@ -7,8 +7,8 @@ use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphInstance, Light, LightGrid, LightSources, PointLight, Rect, SDF_EDGE,
-    SDF_RANGE, Tint,
+    GLYPH_MORPH, GlyphInstance, Light, LightGrid, LightSources, Multisampling, PointLight, Rect,
+    SDF_EDGE, SDF_RANGE, Tint,
 };
 
 const SIZE: [u32; 2] = [4, 4];
@@ -712,6 +712,66 @@ fn a_new_renderer_draws_a_whole_frame_as_the_old_one_did() {
     let whole = frame();
     let before = picture(&gpu, std::slice::from_ref(&whole));
     assert_eq!(picture(&gpu, &[whole]), before);
+}
+
+/// A free glyph of solid red ink turned a sixth of a turn over a black map of 16 by 16 pixels:
+/// its edges lie off the pixel grid.
+fn turned_glyph() -> Frame {
+    let mut frame = painted([16; 2], |_, _| BLACK);
+    let (sin, cos) = std::f32::consts::FRAC_PI_6.sin_cos();
+    frame.glyphs.instances = Some(vec![GlyphInstance {
+        min: [4.0; 2],
+        max: [12.0; 2],
+        turn: [cos, sin],
+        ..glyph([0.0; 2], [1.0, 0.0, 0.0, 1.0])[0]
+    }]);
+    frame
+}
+
+/// With multisampling off a pixel is the turned glyph's or the map's, wholly; with two or four
+/// samples some edge pixel is part of each (#3296).
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn multisampling_off_draws_whole_pixels_and_more_samples_part_ones() {
+    let Some(gpu) = gpu() else { return };
+    let mut frame = turned_glyph();
+    let offered = Renderer::new(&gpu, OFFSCREEN_FORMAT).info().multisampling;
+    for multisampling in offered {
+        frame.multisampling = multisampling;
+        let shown = fresh(&gpu, &frame, [16; 2]);
+        let parts = shown.iter().filter(|p| ![RED, BLACK].contains(p)).count();
+        assert!(
+            shown.contains(&RED),
+            "{multisampling:?}: the glyph is drawn"
+        );
+        if multisampling == Multisampling::Off {
+            assert_eq!(parts, 0, "Off: every pixel whole");
+        } else {
+            assert!(parts > 0, "{multisampling:?}: an edge pixel in part");
+        }
+    }
+}
+
+/// A change of multisampling between frames draws what a renderer made for it draws, with
+/// bloom and without: the scene's target and pipelines are made anew (#3296).
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_change_of_multisampling_draws_as_a_new_renderer_does() {
+    let Some(gpu) = gpu() else { return };
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    let offered = renderer.info().multisampling;
+    assert!(offered.contains(&Multisampling::Off) && offered.contains(&Multisampling::Four));
+    let mut frame = turned_glyph();
+    for bloom in [false, true] {
+        frame.post.bloom = bloom;
+        for multisampling in [Multisampling::Off, Multisampling::Four, Multisampling::Two] {
+            frame.multisampling = multisampling;
+            renderer.take(&mut frame.clone());
+            let shown = drawn(&gpu, &mut renderer, [16; 2]);
+            let want = fresh(&gpu, &frame, [16; 2]);
+            assert_eq!(shown, want, "{multisampling:?}, bloom {bloom}");
+        }
+    }
 }
 
 /// Flat light of `level` on every cell of a map of `cells`, as walls (lit and opaque, so each

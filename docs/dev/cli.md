@@ -309,7 +309,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   `xtask/src/balance/ranges.toml`; exits 0 unless `--strict`. A local report, never run by CI.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
-  on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268), and a big grass fire in the courtyard with its burn mask and with `motion` off (`fire`, `f-off`: their difference is about the mask's cost, #2463); method and results in `docs/perf.md`.
+  on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268), and a big grass fire in the courtyard with its burn mask and with `motion` off (`fire`, `f-off`: their difference is about the mask's cost, #2463), and the title scene behind the main menu (`title`, `--screen main`: some 15,000 painted dabs and their sky, #3295); method and results in `docs/perf.md`.
   It sets `ASCMEARC_DRAW_EVERY_FRAME=1` (dev only): a capture's run then draws every frame,
   where it otherwise draws only the one it saves.
 - **Turn-time benchmark**, `cargo xtask bench-turns [ROW...]`: re-runs itself in release (rows
@@ -349,8 +349,8 @@ release builds"). The aliases in `.cargo/config.toml` turn it on: `cargo dev ARG
 -p ascmearc --features showcase -- ARGS`, and `cargo dev-cli ARGS` the same for `ascmearc-cli`.
 Every example here uses them; the tests and the xtask commands turn the feature on themselves.
 
-**A window or none**: `--capture` and `--clip` run the game with no window (and unpaced: as fast
-as the frames are drawn); anything else opens one, so scripts and agents give it one of them
+**A window or none**: `--capture` and `--clip` run the game with no window (paced by no display: as fast
+as the frames are made and the GPU takes them, never more than one ahead of it); anything else opens one, so scripts and agents give it one of them
 always, and xtask refuses to run it without (`docs/dev/client.md` "The crates").
 
 ### Scenarios: `--scenario NAME`
@@ -436,8 +436,8 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `vast`: the 420×300 cavern level (scrolling camera, river, rooms, peaceful patrols, many
   lights), for captures and perf checks (`cargo xtask gen-vast` makes it).
 - `walk`: the Wildlands as one seamless world, `world:0` (`docs/dev/overworld.md` "The surface,
-  loaded around the anchor"): on the road beside the Hall, the land squares around the player
-  made as they walk.
+  loaded around the anchor"): on the road beside the Hall, the squares around the player made
+  as they walk: the land, the lakes and rivers as deep water, the mountains as rock.
 
 ### The run and the character
 

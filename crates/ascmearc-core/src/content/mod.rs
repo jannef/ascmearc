@@ -428,6 +428,7 @@ pub use lands::{
     Beast, Fen, FieldBlocks, FieldBounds, FieldLevels, FieldUses, LandDef, LandKind, Lands, Open,
     Terraces, Woods,
 };
+pub use languages::{LanguageName, Shown};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, ScribeRules, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
@@ -604,7 +605,7 @@ pub use weapon_skill::{
 };
 pub use weather::{Climate, MILD, MILD_SWING, WeatherDef};
 pub use webs::WebRules;
-pub use world_data::{SURFACE, SurfaceChunk, WorldDef};
+pub use world_data::{Fill, ROCK, SURFACE, SurfaceChunk, WorldDef, parse_rock, rock_id};
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
@@ -1058,8 +1059,9 @@ pub struct Content {
     plurals: Plurals,
     /// English, which dumps and tests render the log in (`lang/en/`, `english.rs`).
     english: english::English,
-    /// The other languages under `lang/` with a `lang.toml`, by code (`languages.rs`).
-    languages: Vec<crate::lang::Language>,
+    /// The languages under `lang/` with a `lang.toml`: their names and files, and the one
+    /// shown beside English, loaded (`languages.rs`).
+    languages: languages::Languages,
     /// What people ask of the player (`data/quests.toml`), in file order.
     quests: Vec<QuestDef>,
     /// The ways a run ends other than by death (each campaign's `data/endings/`), in table

@@ -63,7 +63,7 @@ fn chase(content: &Arc<Content>, seed: u64, class: &str, creature: &str) -> Opti
     let (c, turn) = (content.clone(), w.turn());
     let mut w = rig::edit(w, |actors| {
         rig::ungrade(&c, actors, player);
-        let (mine, theirs) = (actors[&player].key.clone(), actors[&it].key.clone());
+        let (mine, theirs) = (actors[&player].key, actors[&it].key);
         let them = actors.get_mut(&it).expect("the creature");
         them.noticed.insert(mine, turn);
         them.mind.last_seen = Some(START);

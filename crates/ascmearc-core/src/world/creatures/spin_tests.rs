@@ -24,7 +24,7 @@ fn hall() -> (World, ActorId) {
 }
 
 fn key(w: &World, id: ActorId) -> String {
-    w.state.actors[&id].key.clone()
+    w.state.actors[&id].key.to_string()
 }
 
 /// Rigs the spider's next chance to spin: `spins` or not.

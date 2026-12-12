@@ -49,7 +49,8 @@ const EMITTER: u64 = 0xa24b_aed4_963e_e407;
 /// What the scene was last painted for: the layout, the effect switches, and the content.
 type Key = (u32, Effects, Revision);
 
-/// What the scene remembers from frame to frame.
+/// What the scene remembers from frame to frame. Dropped whenever the map's layers change
+/// hands (`MapPresentation::take`): a run holds none of it.
 #[derive(Default)]
 pub(super) struct Memory {
     key: Option<Key>,
@@ -69,12 +70,6 @@ pub(super) struct Memory {
 }
 
 impl Memory {
-    /// Forgets what was drawn: the map's layers were another's meanwhile (a run's).
-    pub(super) fn forget(&mut self) {
-        self.key = None;
-        self.covered = None;
-    }
-
     /// The wash as the light of each cell of the light's grid, and the moment it was made for.
     pub(super) fn wash(&self) -> (Option<f32>, &[CellLight]) {
         (self.washed, &self.cells)
@@ -374,7 +369,20 @@ mod tests {
     use crate::render::anim::AnimTable;
     use crate::render::atlas::{Font, GlyphAtlas};
     use crate::render::console::Console;
+    use crate::render::title::heap;
     use crate::render::{ConsoleLayout, VisualTime};
+
+    impl Memory {
+        /// The bytes the scene holds on the heap: its painting and the buffers it fills.
+        pub(crate) fn held(&self) -> usize {
+            self.painting.as_ref().map_or(0, Painting::held)
+                + heap(&self.wash)
+                + heap(&self.cells)
+                + heap(&self.emitters)
+                + heap(&self.dabs)
+                + heap(&self.shown)
+        }
+    }
 
     /// Shape light is read by the host from the map's light (#2554): the title's dabs, shaped,
     /// are the same whatever light lies under them. The scene is presented, then painted again

@@ -8,6 +8,18 @@ terrain's glyph in the top object's colour (remembered cells dimmed as any), and
 `view`/`memory` layers (`dump/map.rs::perceived_glyph`) show the stairs' glyph; a known trap still wins
 over both (#983).
 
+**Terrain memory** (#3269; `world/turn/terrain.rs`). A level's terrain and what the player
+remembers of it are one type, `Terrain`, whose fields nothing outside that file reaches: the
+cells are read through its read-only `Deref` to the grid, and changed only through its named
+writers. The memory is a bit per cell seen (`seen.rs`, saved as run lengths) and the cells seen
+whose terrain changed since, each with what is remembered there; elsewhere the player remembers
+the terrain as it is. Every rule's change goes through `LevelState::put_terrain`, whose
+`Terrain::change` keeps what a seen cell was remembered as (a door opened out of sight stays
+shut on the map) until the cell is seen again. Terrain as it is made (`Terrain::generated`,
+`world`, `load_made`) is unseen; a chunk stored takes its memory with it (`store`, `unstore`);
+the graves alone write decoration the memory follows (`decorate`). `PerceptionView::cell` reads
+`Terrain::remembered` for a cell out of sight.
+
 **Ground tint** (#3147; `ui/ground_tint.rs`). A terrain with a `tint` in its data (0, the
 default, to `MAX_TINT`, 0.2) has its colours varied faintly from cell to cell so a wide field of it
 (grass, marsh, reeds, water) reads as texture, not flat: `draw_map` lightens or darkens the
@@ -46,7 +58,8 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   level (`ground::stamp`).
 - **What the player knows.** The view never reads it from the level for a cell out of sight:
   `Perception::remember` writes the ground of each feature seen into
-  `LevelState::ground_memory` (as terrain goes into `memory`), and `PerceptionView::ground`
+  `LevelState::ground_memory` (as terrain goes into the level's terrain memory,
+`world/turn/terrain.rs`), and `PerceptionView::ground`
   gives the ground now for a cell in sight, the remembered one otherwise.
   `PerceptionView::bg(p, terrain)` is the cell's background, the one thing `draw_map` asks:
   the terrain's `bg`, or under a feature its ground's; remembered cells dim it as any. A solid
@@ -355,8 +368,13 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   stretched by it and a plume is as tall against its mountain at any window size. The title's
   particles are not darkened (`ParticleParams::dim` 0).
 - **A run takes the layers back**: `MapPresentation::take` forgets the other side's state when
-  the layers change hands (the map's key, the title's, the particles' cell mask, the light's
-  last composite, the sky mask).
+  the layers change hands (the map's key, the particles' cell mask, the light's last composite,
+  the sky mask). The title scene is dropped then, its painting and the buffers it fills
+  (`title_scene::Memory`, about 4.6 MB at 1280×720), and the room the free glyphs and the
+  emitter rows took for its dabs and tiles is let go (`FreeGlyphs::release`, `Emitters::release`), so a run holds
+  none of the scene (#3293). Every way back to the title (death, save and quit, a run left
+  any other way) paints it anew in its first frame, as a change of hands always did; the
+  title's music follows the run, not the picture (`audio/music.rs::place`).
 - **Switches**: `motion` stills the clouds and the flashes, `flicker` the stars, the windows,
   the lava, and the fire's breath, `glyph_animation` the water's glitter, `particles` the ash,
   smoke, sparks, and embers, `glow` the bloom; reduced effects leave a still painting.
@@ -599,7 +617,22 @@ fields refuse it (`atlas::draws`). Two tests in `render/atlas.rs` keep text from
 language's text under `assets/lang/`, where the player's words live: `docs/dev/localization.md`) and
 `every_ui_string_draws` (the string literals of `crates/ascmearc/src` and
 `crates/ascmearc-core/src` outside comments and test modules); a character either fails is
-added to `GLYPH_RANGES` (and `SAFETY_RANGES`), or the text changes. ascmearc-assets embeds it (`FONT`). The web build embeds a
+added to `GLYPH_RANGES` (and `SAFETY_RANGES`), or the text changes. ascmearc-assets embeds it (`FONT`).
+**Only the outlines in use are loaded** (#3289): fontdue expands the outline of every glyph a font
+file's character map names when it loads it (the whole of JuliaMono: 39 MB of heap), so
+`atlas::Font::of` gives it a copy of the file whose map holds only the atlas's characters
+(`glyph_set` with the content's glyphs; `render/font_file.rs`: the file's bytes as they are, a new
+`cmap` table appended and the table directory pointed at it). Every other table is the same, so
+each glyph draws exactly as from the whole file (`the_font_draws_what_the_whole_file_draws`), and
+the copy is dropped once loaded. fontdue would also load every glyph the substitution table
+(GSUB) names, whatever the map says (about 1 000 more, 4.7 MB of heap); the game draws by
+character, never by glyph index, so it loads with `load_substitutions: false` (`atlas::settings`,
+#3330; `the_font_loads_no_glyph_beyond_its_characters`), as the icon's own load does. The client makes it at its start for the content, and again when
+the atlas is rebuilt for other characters (the Mods screen's Apply), so a mod's glyph outside
+`GLYPH_RANGES` draws as itself (`a_content_glyph_outside_the_subset_draws`). The app icon is drawn
+in this font too: its glyphs are all in `GLYPH_RANGES`
+(`the_icon_draws_the_same_in_the_clients_font`). Text fields ask `atlas::draws`, which reads the
+character map alone. The web build embeds a
 **subset** instead (#1719): the Cargo feature `font-subset` (of `crates/ascmearc`, forwarded to
 ascmearc-assets; `cargo xtask web` turns it on, native builds keep the whole font) makes
 ascmearc-assets' build script cut the font down (`crates/ascmearc-assets/font_subset.rs`, pure
@@ -616,7 +649,10 @@ miscellaneous symbols): change the two lists together. It drops hinting and Open
 modified copy keeps only the copyright and licence records. The test
 `the_subset_draws_what_the_full_font_draws` (`render/atlas.rs`) checks that the subset rasterizes
 every atlas character exactly as the whole font does; it checks something only with the feature
-on: `cargo test -p ascmearc --features font-subset the_subset`.
+on: `cargo test -p ascmearc --features font-subset the_subset`. Should a character of the atlas be
+outside the subset (a mod's glyph; the web build loads no mods), a native build with the feature
+draws it from the whole font, mapped the same way (`atlas::source`); desktop builds embed the
+whole font and need no subset, since only the outlines in use are loaded.
 
 **Visual lighting** (`render/lighting.rs` + the engine's `lighting.wgsl`, joined before
 `console.wgsl`): every frame `lighting::update` composites the perceived light for the map grid's

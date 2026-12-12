@@ -6,8 +6,8 @@ rules it implements are in spec/04-perception.md. Keep it current with the code,
 **Temperature** (`temperature.rs`; M26): `Temperature` is tenths of a
 degree Celsius (`celsius()`/`fahrenheit()` round to whole degrees for display). Underground it is
 fixed per level (`ChunkRecord::temperature`, from the level file's `temperature`, else the
-branch plan's in `data/dungeons.toml`, else `UNDERGROUND` 10 °C; refused on sky-exposed
-levels); under the open sky `temperature::outdoors(seed, time, climate, override)` is stateless
+branch plan's in `data/dungeons.toml`, else `UNDERGROUND` 10 °C, as a rock chunk's on the
+surface is, a mountain's, `mapgen/fill.rs`; refused on sky-exposed levels); under the open sky `temperature::outdoors(seed, time, climate, override)` is stateless
 like the weather: the month means (`temperature` per `[[month]]` in `data/weather.toml`,
 interpolated between mid-months) plus a cosine day swing (coldest 04:00; `swing` at the top of the
 file, times each weather's `swing` percent) less the weather's `chill`, blended across weather

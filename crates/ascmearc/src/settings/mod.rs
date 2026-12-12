@@ -16,6 +16,7 @@
 //! temperature = "celsius" # the status bar's unit: "celsius" (°C) or "fahrenheit" (°F)
 //! language = "en"         # the language shown, a folder under assets/lang/ ("en", "fi")
 //! graphics_quality = "max" # "low", "medium", "max"; left out: the game picks one (`graphics_quality.rs`)
+//! multisampling = "4x"    # "off", "2x", "4x"; left out: the game picks one (`multisampling.rs`)
 //! mods = ["pride_month"]  # desktop: the mods turned on, folder names under mods/, in load order
 //!
 //! [effects]               # per-effect switches, all on by default
@@ -48,6 +49,11 @@
 //! probe = 1               # the version of the host's fill measure
 //! ns_per_px = 0.036       # the measure; left out for a GPU picked by its kind
 //!
+//! [multisampling_detect]  # what the game picked `multisampling` for, as `[quality_detect]`
+//! adapter = "Apple M5"
+//! probe = 1
+//! ns_per_px = 0.036
+//!
 //! [bindings]              # command id -> keys; a character, or a key name like "ArrowUp"
 //! move_n = ["k", "Numpad8", "ArrowUp"]
 //! ```
@@ -61,6 +67,7 @@ pub mod keymap;
 pub mod keys;
 pub mod lighting;
 pub mod mods;
+pub mod multisampling;
 pub mod palette;
 
 use crate::cli::Args;
@@ -74,6 +81,7 @@ pub use audio::AudioSettings;
 pub use clock::Clock;
 pub use graphics_quality::{GraphicsQuality, QualitySource};
 pub use lighting::Lighting;
+pub use multisampling::Multisampling;
 pub use palette::{Palette, Role};
 
 pub const MIN_FONT_PX: u32 = 12;
@@ -116,6 +124,10 @@ pub struct Settings {
     /// (`graphics_quality.rs`).
     pub graphics_quality: GraphicsQuality,
     pub quality_source: QualitySource,
+    /// The scene's samples a pixel, and where that came from (`multisampling.rs`): picked as
+    /// the graphics quality is, and kept apart from it.
+    pub multisampling: Multisampling,
+    pub multisampling_source: QualitySource,
     /// The `[audio]` table: sound on or off, the volume rows, the speakers.
     pub audio: AudioSettings,
 }
@@ -343,6 +355,8 @@ impl Default for Settings {
             mods: Vec::new(),
             graphics_quality: GraphicsQuality::Max,
             quality_source: QualitySource::Unchosen,
+            multisampling: Multisampling::Four,
+            multisampling_source: QualitySource::Unchosen,
             audio: AudioSettings::default(),
         }
     }
@@ -409,6 +423,8 @@ pub fn parse(text: &str) -> Loaded {
             "graphics_quality",
             "mods",
             "quality_detect",
+            "multisampling",
+            "multisampling_detect",
             "bindings",
         ]
         .contains(&key.as_str())
@@ -536,6 +552,26 @@ pub fn parse(text: &str) -> Loaded {
             None => warnings.push("quality_detect is not readable; the quality stays".into()),
         }
     }
+    if let Some(value) = table.get("multisampling") {
+        match value.as_str().and_then(multisampling::from_id) {
+            Some(chosen) => {
+                settings.multisampling = chosen;
+                settings.multisampling_source = QualitySource::Player;
+            }
+            None => warnings.push(format!(
+                "unknown multisampling {value} (\"off\", \"2x\", or \"4x\")"
+            )),
+        }
+    }
+    // As the quality's: the game's pick stands only with what it picked.
+    if let Some(value) = table.get("multisampling_detect")
+        && settings.multisampling_source == QualitySource::Player
+    {
+        match graphics_quality::read_detected(value) {
+            Some(detected) => settings.multisampling_source = QualitySource::Detected(detected),
+            None => warnings.push("multisampling_detect is not readable; it stays".into()),
+        }
+    }
     if let Some(value) = table.get("mods") {
         let ids = (value.as_array()).and_then(|a| {
             a.iter()
@@ -594,12 +630,17 @@ struct FileOut<'a> {
     /// Written once someone chose it.
     #[serde(skip_serializing_if = "Option::is_none")]
     graphics_quality: Option<&'static str>,
+    /// Written once someone chose it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    multisampling: Option<&'static str>,
     #[serde(skip_serializing_if = "<[String]>::is_empty")]
     mods: &'a [String],
     effects: std::collections::BTreeMap<&'static str, toml::Value>,
     audio: toml::Table,
     #[serde(skip_serializing_if = "Option::is_none")]
     quality_detect: Option<graphics_quality::DetectedOut<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    multisampling_detect: Option<graphics_quality::DetectedOut<'a>>,
     bindings: std::collections::BTreeMap<String, Vec<String>>,
 }
 
@@ -624,10 +665,13 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         language: &settings.language,
         graphics_quality: (settings.quality_source != QualitySource::Unchosen)
             .then(|| settings.graphics_quality.name()),
+        multisampling: (settings.multisampling_source != QualitySource::Unchosen)
+            .then(|| multisampling::id(settings.multisampling)),
         mods: &settings.mods,
         effects: effects_out(settings),
         audio: settings.audio.table(),
         quality_detect: graphics_quality::DetectedOut::of(&settings.quality_source),
+        multisampling_detect: graphics_quality::DetectedOut::of(&settings.multisampling_source),
         bindings: bindings.to_map(),
     };
     toml::to_string_pretty(&out).unwrap_or_default()
@@ -773,7 +817,7 @@ pub fn check_language(
     settings: &Settings,
     content: &ascmearc_core::content::Content,
 ) -> Result<(), String> {
-    if content.language(&settings.language).is_some() {
+    if content.has_language(&settings.language) {
         return Ok(());
     }
     let known: Vec<&str> = content.languages().map(|l| l.code()).collect();
@@ -866,6 +910,8 @@ mod tests {
             mods: vec!["pride_month".into(), "other".into()],
             graphics_quality: GraphicsQuality::Low,
             quality_source: QualitySource::Player,
+            multisampling: Multisampling::Two,
+            multisampling_source: QualitySource::Player,
             audio: AudioSettings {
                 master: 40,
                 speakers: crate::frontend::Speakers::TwoOne,
@@ -992,6 +1038,59 @@ mod tests {
         let text = to_toml(&chosen, &Bindings::default());
         assert!(!text.contains("quality_detect"));
         assert_eq!(parse(&text).settings, chosen);
+    }
+
+    // The multisampling is written as the quality is, once chosen, with what the game picked it
+    // for in a table of its own, and read back apart from the quality (#3296).
+    #[test]
+    fn the_multisampling_is_written_once_chosen_apart_from_the_quality() {
+        let unchosen = Settings::default();
+        let text = to_toml(&unchosen, &Bindings::default());
+        assert!(!text.contains("multisampling"), "{text}");
+        assert_eq!(parse(&text).settings, unchosen);
+
+        let detected = |adapter: &str| {
+            QualitySource::Detected(graphics_quality::Detected {
+                adapter: adapter.into(),
+                probe: 1,
+                ns_per_px: Some(0.25),
+            })
+        };
+        // The game's pick of the multisampling, the quality the player's.
+        let picked = Settings {
+            graphics_quality: GraphicsQuality::Low,
+            quality_source: QualitySource::Player,
+            multisampling: Multisampling::Two,
+            multisampling_source: detected("Apple M5"),
+            ..Settings::default()
+        };
+        let text = to_toml(&picked, &Bindings::default());
+        assert!(text.contains("multisampling = \"2x\""), "{text}");
+        assert!(text.contains("[multisampling_detect]"), "{text}");
+        assert!(!text.contains("[quality_detect]"), "{text}");
+        let loaded = parse(&text);
+        assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+        assert_eq!(loaded.settings, picked);
+
+        // The player's multisampling, the quality the game's.
+        let chosen = Settings {
+            quality_source: detected("Radeon"),
+            multisampling: Multisampling::Off,
+            multisampling_source: QualitySource::Player,
+            ..Settings::default()
+        };
+        let text = to_toml(&chosen, &Bindings::default());
+        assert!(text.contains("multisampling = \"off\""), "{text}");
+        assert!(!text.contains("multisampling_detect"), "{text}");
+        assert_eq!(parse(&text).settings, chosen);
+
+        // A bad one is a warning, and nobody's.
+        let loaded = parse("multisampling = \"8x\"\n");
+        assert_eq!(
+            loaded.settings.multisampling_source,
+            QualitySource::Unchosen
+        );
+        assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
     }
 
     #[test]

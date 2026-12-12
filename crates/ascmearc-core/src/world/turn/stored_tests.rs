@@ -59,19 +59,20 @@ proptest! {
         based in any::<bool>(),
     ) {
         let (level, c, base) = surface();
+        let content = crate::test_support::builtin();
         let mut level = level.clone();
         let o = c.origin();
         for (i, change) in changes {
             let p = Pos::new(o.x + i as i32 % CHUNK, o.y + i as i32 / CHUNK);
             match change {
                 Change::Terrain(t) => {
-                    level.terrain.set(p, TerrainId(t));
+                    level.put_terrain(&content, p, TerrainId(t));
                 }
                 Change::Remembered(t) => {
-                    level.memory.set(p, Some(TerrainId(t)));
+                    level.terrain.remember(p, TerrainId(t));
                 }
                 Change::Forgotten => {
-                    level.memory.set(p, None);
+                    level.terrain.forget(p);
                 }
                 Change::Dug(work) => {
                     level.dug.insert(p, work);

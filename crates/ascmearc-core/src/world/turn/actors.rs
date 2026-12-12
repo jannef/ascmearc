@@ -18,12 +18,15 @@
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
+use crate::ident::Ident;
 use crate::light::Area;
-use crate::world::{Actor, ActorId, Ally, LevelState};
+use crate::world::{Actor, ActorId, ActorKey, Ally, LevelState};
 use kept::{Kept, KeptFocus};
+use serde::de::{MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 use std::ops::Index;
 use store::Store;
 
@@ -39,7 +42,7 @@ pub struct Actors {
     store: Store,
     /// The ids on each level, by the level's id (an actor in the retinue too: it keeps the
     /// level it left).
-    by_level: BTreeMap<String, BTreeSet<ActorId>>,
+    by_level: BTreeMap<Ident, BTreeSet<ActorId>>,
     /// The ids on each chunk of each chunked level ([`Actors::chunk_level`]), by the level's id:
     /// a key for every chunked level, none for a dense one. Empty on a run of dense levels only,
     /// so a move there pays one test of emptiness (#3072).
@@ -52,7 +55,7 @@ pub struct Actors {
     /// character (the load and placement refuse a second: `World::from_state`,
     /// `travel::make_creature`), any number for an encounter party's voice
     /// (`Content::is_voice`). An actor's npc id changes only in [`Actors::set_npc`].
-    by_npc: BTreeMap<String, BTreeSet<ActorId>>,
+    by_npc: BTreeMap<Ident, BTreeSet<ActorId>>,
     /// The ids in focus on each chunked level, kept as a turn begins ([`Actors::keep_focus`]):
     /// a chunk entered or left in `by_chunk` is entered or left here in the same call.
     kept: KeptFocus,
@@ -85,12 +88,50 @@ impl Serialize for Actors {
 
 impl<'de> Deserialize<'de> for Actors {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let map = BTreeMap::<ActorId, Actor>::deserialize(d)?;
-        if let Some((id, actor)) = map.iter().find(|(id, a)| a.id != **id) {
-            let msg = format!("actor {} is saved under id {id}", actor.id); // lang: error
-            return Err(serde::de::Error::custom(msg));
+        d.deserialize_map(ById).map(Self::from_store)
+    }
+}
+
+/// Reads the actors by id straight into a [`Store`], one by one. A map of them built first and
+/// freed once moved into the store left a large run's heap with tens of MB of holes between
+/// what was read after it (#3292, `docs/dev/saves.md` "Memory after a load"). The actors are
+/// written in id order, so the store holds them in the order the map gave.
+struct ById;
+
+impl<'de> Visitor<'de> for ById {
+    type Value = Store;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a map of actors by id")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Store, A::Error> {
+        let mut store = Store::default();
+        while let Some((id, actor)) = map.next_entry::<ActorId, Actor>()? {
+            if actor.id != id {
+                let msg = format!("actor {} is saved under id {id}", actor.id); // lang: error
+                return Err(serde::de::Error::custom(msg));
+            }
+            store.insert(id, actor);
         }
-        Ok(Self::from_map(map))
+        Ok(store)
+    }
+}
+
+/// The key of an actor for keyed draws ([`Actors::key`]): its own, or `#<id>` for one no longer
+/// here. Prints as its text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyOf {
+    Here(ActorKey),
+    Gone(ActorId),
+}
+
+impl std::fmt::Display for KeyOf {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Here(key) => key.fmt(f),
+            Self::Gone(id) => write!(f, "#{}", id.0),
+        }
     }
 }
 
@@ -98,11 +139,7 @@ impl<'de> Deserialize<'de> for Actors {
 pub type Iter<'a> = std::iter::Map<store::Iter<'a>, fn(&'a Actor) -> (&'a ActorId, &'a Actor)>;
 
 impl Actors {
-    fn from_map(map: BTreeMap<ActorId, Actor>) -> Self {
-        let mut store = Store::default();
-        for (id, actor) in map {
-            store.insert(id, actor);
-        }
+    fn from_store(store: Store) -> Self {
         Self {
             by_level: index(&store),
             allied: allied(&store),
@@ -265,10 +302,10 @@ impl Actors {
 
     /// The key of actor `id` for keyed draws ([`Actor::key`]; `rng.rs`, "Actor keys"), or
     /// `#<id>` for one no longer here (a fallen actor's last draws).
-    pub fn key(&self, id: ActorId) -> std::borrow::Cow<'_, str> {
+    pub fn key(&self, id: ActorId) -> KeyOf {
         match self.get(&id) {
-            Some(actor) => std::borrow::Cow::Borrowed(actor.key.as_str()),
-            None => std::borrow::Cow::Owned(format!("#{}", id.0)),
+            Some(actor) => KeyOf::Here(actor.key),
+            None => KeyOf::Gone(id),
         }
     }
 
@@ -297,9 +334,9 @@ impl Actors {
     }
 
     /// Gives actor `id` npc id `npc` (`None`: none); returns the one it had.
-    pub fn set_npc(&mut self, id: ActorId, npc: Option<String>) -> Option<String> {
+    pub fn set_npc(&mut self, id: ActorId, npc: Option<Ident>) -> Option<Ident> {
         let actor = self.store.get_mut(id)?;
-        let old = std::mem::replace(&mut actor.npc, npc.clone());
+        let old = std::mem::replace(&mut actor.npc, npc);
         unname(&mut self.by_npc, id, old.as_deref());
         if let Some(npc) = npc {
             self.by_npc.entry(npc).or_default().insert(id);
@@ -337,13 +374,13 @@ impl Actors {
     /// so the slab grows at its end.
     pub fn insert(&mut self, id: ActorId, actor: Actor) -> Option<Actor> {
         debug_assert_eq!(actor.id, id, "an actor is kept under its own id");
-        let (level, pos) = (actor.level.clone(), actor.pos);
+        let (level, pos) = (actor.level, actor.pos);
         match actor.ally.is_some() {
             true => self.allied.insert(id),
             false => self.allied.remove(&id),
         };
         if let Some(npc) = &actor.npc {
-            self.by_npc.entry(npc.clone()).or_default().insert(id);
+            self.by_npc.entry(*npc).or_default().insert(id);
         }
         let old = self.store.insert(id, actor);
         if let Some(old) = &old {
@@ -385,13 +422,14 @@ impl Actors {
 
     /// Moves actor `id` to level `to` (where it stands stays: [`Actors::set_pos`] places it);
     /// returns the level it was on.
-    pub fn set_level(&mut self, id: ActorId, to: &str) -> Option<String> {
+    pub fn set_level(&mut self, id: ActorId, to: &str) -> Option<Ident> {
         let actor = self.store.get_mut(id)?;
         let pos = actor.pos;
-        let from = std::mem::replace(&mut actor.level, to.to_string());
+        let to = Ident::new(to);
+        let from = std::mem::replace(&mut actor.level, to);
         self.unindex(id, &from, pos);
-        self.index_chunk(id, to, pos);
-        self.by_level.entry(to.to_string()).or_default().insert(id);
+        self.index_chunk(id, &to, pos);
+        self.by_level.entry(to).or_default().insert(id);
         Some(from)
     }
 
@@ -414,7 +452,7 @@ impl Actors {
         let Some(actor) = self.store.get(id) else {
             return;
         };
-        let level = &actor.level;
+        let level = actor.level.as_str();
         let (was, is) = (Chunk::of(from), Chunk::of(to));
         let Some(chunks) = self.by_chunk.get_mut(level).filter(|_| was != is) else {
             return;
@@ -544,18 +582,18 @@ fn allied(store: &Store) -> BTreeSet<ActorId> {
 }
 
 /// The ids of the actors carrying each npc id.
-fn by_npc(store: &Store) -> BTreeMap<String, BTreeSet<ActorId>> {
-    let mut by_npc: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
+fn by_npc(store: &Store) -> BTreeMap<Ident, BTreeSet<ActorId>> {
+    let mut by_npc: BTreeMap<Ident, BTreeSet<ActorId>> = BTreeMap::new();
     for actor in store.iter() {
-        if let Some(npc) = &actor.npc {
-            by_npc.entry(npc.clone()).or_default().insert(actor.id);
+        if let Some(npc) = actor.npc {
+            by_npc.entry(npc).or_default().insert(actor.id);
         }
     }
     by_npc
 }
 
 /// Takes `id` out of npc id `npc`'s ids (none left: the npc id's entry goes).
-fn unname(by_npc: &mut BTreeMap<String, BTreeSet<ActorId>>, id: ActorId, npc: Option<&str>) {
+fn unname(by_npc: &mut BTreeMap<Ident, BTreeSet<ActorId>>, id: ActorId, npc: Option<&str>) {
     let Some(npc) = npc else {
         return;
     };
@@ -568,13 +606,10 @@ fn unname(by_npc: &mut BTreeMap<String, BTreeSet<ActorId>>, id: ActorId, npc: Op
 }
 
 /// The ids on each level.
-fn index(store: &Store) -> BTreeMap<String, BTreeSet<ActorId>> {
-    let mut by_level: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
+fn index(store: &Store) -> BTreeMap<Ident, BTreeSet<ActorId>> {
+    let mut by_level: BTreeMap<Ident, BTreeSet<ActorId>> = BTreeMap::new();
     for actor in store.iter() {
-        by_level
-            .entry(actor.level.clone())
-            .or_default()
-            .insert(actor.id);
+        by_level.entry(actor.level).or_default().insert(actor.id);
     }
     by_level
 }
@@ -670,6 +705,20 @@ mod tests {
         agrees(&loaded);
     }
 
+    /// An actor saved under an id not its own is refused (#3292: read straight into the store,
+    /// each is checked as it is read).
+    #[test]
+    fn refuses_an_actor_under_another_id() {
+        let mut actor = model().clone();
+        actor.id = ActorId(7);
+        let json = serde_json::to_string(&BTreeMap::from([(ActorId(3), actor)])).expect("json");
+        let err = serde_json::from_str::<Actors>(&json).expect_err("refused");
+        assert!(
+            err.to_string().contains("actor #7 is saved under id #3"),
+            "{err}"
+        );
+    }
+
     /// One actor of the showcase, to be given any id.
     fn model() -> &'static Actor {
         static MODEL: std::sync::OnceLock<Actor> = std::sync::OnceLock::new();
@@ -705,7 +754,7 @@ mod tests {
                     Op::Insert(n, elsewhere) => {
                         let (id, mut actor) = (ActorId(n), model().clone());
                         actor.id = id;
-                        actor.key = format!("k{n}/{elsewhere}");
+                        actor.key = format!("k{n}/{elsewhere}").into();
                         if elsewhere {
                             actor.level = "elsewhere".into();
                         }

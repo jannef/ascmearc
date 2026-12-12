@@ -273,7 +273,7 @@ pub fn worn_powers<'c>(
     equipment: &'c crate::equipment::Equipment,
     content: &'c Content,
 ) -> impl Iterator<Item = &'c crate::content::Power> + 'c {
-    (equipment.items().into_iter()).filter_map(move |(_, item)| {
+    equipment.items().filter_map(move |(_, item)| {
         let id = inventory.get(item)?.magic()?.unique.as_deref()?;
         content.unique(id)?.power.as_ref()
     })

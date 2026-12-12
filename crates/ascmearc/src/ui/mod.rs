@@ -32,6 +32,8 @@ mod character_screen;
 mod characters_screen;
 mod chargen_screen;
 mod chargen_talents_screen;
+#[cfg(test)]
+mod chunked_tests;
 pub(crate) mod controls_screen;
 mod craft_pick_screen;
 mod creature_particles;

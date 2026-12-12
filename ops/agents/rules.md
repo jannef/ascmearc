@@ -255,7 +255,9 @@ must show what it claims (the owner, 2026-12-03).
   gets an entry.
 - **Profile with real tools on caccy**: `perf record -g` / `perf report` (release builds with
   line tables: `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`), `samply record` for a flame graph,
-  `heaptrack` for memory and allocations, `valgrind --tool=callgrind` for exact instruction counts
+  `heaptrack` for memory and allocations (on a binary **without** debug info: strip the line
+  tables first, `strip` or `CARGO_PROFILE_RELEASE_DEBUG=0`, or heaptrack runs about 400× slower:
+  a profile's `--paths` took 223 s, against 0.6 s stripped, #3295), `valgrind --tool=callgrind` for exact instruction counts
   in a before/after. `perf_event_paranoid` is 1 there, so no root is needed. gdb sampling is a last
   resort.
 - A gate a design or issue sets (a benchmark set and the most it may move) is measured the same

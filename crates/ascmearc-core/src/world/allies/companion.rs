@@ -141,7 +141,7 @@ impl World {
         if let Some(data) = actor.kept() {
             return Phrase::literal(&data.name);
         }
-        let keeper = (self.state.levels.get(&actor.level))
+        let keeper = (self.state.levels.get(actor.level.as_str()))
             .and_then(|level| level.shops.iter().find(|s| s.keeper == actor.id));
         let proper = (self.dialogue_of(actor)).and_then(|d| self.content.proper_name_phrase(d));
         let servant = (self.dialogue_of(actor)).is_some_and(|d| {

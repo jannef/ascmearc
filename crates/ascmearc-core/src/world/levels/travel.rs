@@ -15,6 +15,7 @@ use crate::content::{
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
+use crate::ident::Ident;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::mapgen::Shape;
 use crate::mapgen::local::arrival;
@@ -58,6 +59,12 @@ impl World {
     /// stays only on a closed door or a shut chest, a door's trap goes with the door (kicked in), and a secret
     /// door is gone with the wall it looked like.
     pub(in crate::world) fn set_terrain(&mut self, p: Pos, terrain: TerrainId) {
+        // A frozen chunk of a world is not changed (`docs/design/continuous-world.md` §5.4,
+        // `world/turn/freeze.rs`): a burst, a blast, a douse, a web, or a creature at the line
+        // leaves the frozen side as it was.
+        if !self.state.current().in_focus(p) {
+            return;
+        }
         let def = self.content.terrain(terrain);
         // A lock stays on a closed door or a shut chest.
         let (closed_door, door) = (def.is_closed_door() || def.is_shut_chest(), def.is_door());
@@ -456,8 +463,9 @@ impl World {
             .or(target.start)
             .or_else(|| target.record.stairs.first().map(|s| s.pos))
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
-        // On a world-sized level the arrival anchors it, its 5 × 5 made (`anchor.rs`).
-        self.anchor_arrival(to, arrival);
+        // On a world-sized level the arrival anchors it, its focus thawed and its 5 × 5 made
+        // (`anchor.rs`, `world/turn/freeze.rs`).
+        let thawed = self.anchor_arrival(to, arrival);
         let arrival = self.free_cell_near(to, arrival);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();
@@ -465,6 +473,8 @@ impl World {
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
+        // Fire across the lines of the chunks that thawed, now the level is the player's.
+        self.fire_across(&thawed);
         self.state.overworld_step = None;
         // The gates of the marks of the run struck elsewhere open (`seal.rs`).
         self.open_struck_gates();
@@ -481,6 +491,10 @@ impl World {
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
+        // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`).
+        if from != to {
+            self.freeze_focus(&from);
+        }
         // An escort brought home completes its quest (`escort.rs`).
         self.escorts_home();
         // A lure quest's creature waits on its level, formed anew if it was killed (`lure.rs`).
@@ -575,8 +589,10 @@ impl World {
         allowed: impl Fn(Pos) -> bool,
     ) -> Option<Pos> {
         let level = &self.state.levels[level_id];
+        // Never a cell of a frozen chunk: what is put there by a rule is put in focus (§5.2).
         let free = |q: Pos| {
-            level.is_walkable(&self.content, q)
+            level.in_focus(q)
+                && level.is_walkable(&self.content, q)
                 && self.state.actor_at(level_id, q).is_none()
                 && allowed(q)
         };
@@ -611,7 +627,7 @@ impl World {
             // A vault's monster pool stands outside its level's cap; on another level it counts.
             a.heard.clear();
             if let Some(s) =
-                (self.state.levels.get_mut(&from)).and_then(|l| l.record.spawner.as_mut())
+                (self.state.levels.get_mut(from.as_str())).and_then(|l| l.record.spawner.as_mut())
             {
                 s.outside.remove(&id);
             }
@@ -805,7 +821,8 @@ pub(in crate::world) fn make_creature(
     let actor_id = ActorId(state.next_actor_id);
     state.next_actor_id += 1;
     // Its key for keyed draws: where and when it was made (`rng.rs`, "Actor keys").
-    let key = (state.draws).actor_key(state.seed, state.time.seconds(), id, spawn.pos);
+    let level = Ident::new(id);
+    let key = (state.draws).actor_key(state.seed, state.time.seconds(), level, spawn.pos);
     let def = content.creature(spawn.creature);
     // A unique type comes once a run, however it came.
     if def.unique {
@@ -813,25 +830,26 @@ pub(in crate::world) fn make_creature(
     }
     // Its gear is of the place it comes to (`LevelState::record_at`).
     let place = (state.levels.get(id)).map_or(id, |l| l.record_at(spawn.pos).id.as_str());
-    let (carry, equipment) = placed_gear(content, state.seed, place, &key, spawn);
+    let text = key.to_string();
+    let (carry, equipment) = placed_gear(content, state.seed, place, &text, spawn);
     // An animated thing is made of its body or its pieces.
-    let mut rng = crate::animated::stream(state.seed, &key);
+    let mut rng = crate::animated::stream(state.seed, &text);
     let (carry, equipment) =
         crate::animated::kit(content, &mut rng, spawn.creature, (carry, equipment));
     let weapon_skills = crate::animated::weapon_skills(content, spawn.creature, &carry, &equipment)
         .unwrap_or_else(|| def.weapon_skills.clone());
     // Its court and grade, each one draw on its own stream of the actor's key.
     let faction_override = (spawn.faction).or_else(|| {
-        crate::world::creatures::court::join(content, state.seed, &key, spawn.creature)
+        crate::world::creatures::court::join(content, state.seed, &text, spawn.creature)
     });
-    let grade = crate::grade::draw(content, state.seed, &key, spawn);
+    let grade = crate::grade::draw(content, state.seed, &text, spawn);
     let mut actor = Actor {
         id: actor_id,
         key,
         kind: ActorKind::Creature,
         creature: spawn.creature,
         underneath: None,
-        level: id.to_string(),
+        level,
         pos: spawn.pos,
         patrol: (!spawn.route.is_empty()).then(|| Patrol {
             route: spawn.route.clone(),
@@ -867,7 +885,7 @@ pub(in crate::world) fn make_creature(
         alignment: None,
         alignment_override: spawn.alignment,
         faith: None,
-        npc: spawn.npc.clone(),
+        npc: spawn.npc.as_deref().map(Ident::new),
         talk: Talk::default(),
         home: None,
         rage_sleeps: None,
@@ -876,6 +894,7 @@ pub(in crate::world) fn make_creature(
         gathered: None,
         truce: None,
         shield: None,
+        frozen_at: None,
         spells: Default::default(),
         streak: None,
         satiation: None,

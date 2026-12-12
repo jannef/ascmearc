@@ -554,11 +554,13 @@ steps, in `Client::frame`'s order (`Client::input`: `route_keys`, `apply_choice`
 the frame's actions; `Client::follow`: `refresh`, `converse`, `on_death`, `more::wait`, and the
 rest; then `Client::draw`), with no host, and snapshots the client's UI
 console with `insta` (`ui/snapshots/`, one file per case). The map layer and colors aren't part
-of it: map content is `cargo dev-cli dump`. The harness is `screen_snapshots.rs`; the cases
+of it: map content is `cargo dev-cli dump`, and a case about the map as the client draws it
+snapshots the map grid instead (`check_map`: one whole `Client::frame`, the grid's glyphs with
+the player drawn `@`; the `walk` corner, #3302). The harness is `screen_snapshots.rs`; the cases
 are in `ui/screen_snapshots/`, a file per group of screens (`menus`, `creation`, `pages`,
 `abilities`, `crafting`, `progression`, `items`, `magic_items`, `talk`, `shops`, and `play`
 for the map view's prompts), so UI PRs touch different files (#1504). Every snapshot is
-asserted in the harness (`check`, `check_with` for a case on content of its own), so its file
+asserted in the harness (`check`, `check_with` for a case on content of its own, `check_map`), so its file
 keeps the name `ascmearc__ui__screen_snapshots__<name>.snap` whichever group holds the case. To
 add one, add a case to its group's `cases!` (`test_name: Case { name: "test-name", .. }`: one
 `#[test]` a case, #1529, so one mismatch hides no other), run `cargo test -p ascmearc screen_snapshots`, then `cargo insta review` (or

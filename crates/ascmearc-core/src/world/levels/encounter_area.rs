@@ -264,14 +264,14 @@ impl World {
                 }
                 How::Fight | How::Close | How::Ambushed => {
                     x.mind.last_seen = Some(me);
-                    x.noticed.insert(crate::world::PLAYER_KEY.to_string(), turn);
+                    x.noticed.insert(crate::world::ActorKey::Player, turn);
                 }
                 How::Hail | How::Hunt => {}
             }
             // The player knows they are there, seen or not (their noticed set, `notice.rs`);
             // ambushed, not until they strike.
             if how != How::Ambushed {
-                let key = x.key.clone();
+                let key = x.key;
                 self.player_mut().noticed.insert(key, turn);
             }
         }
@@ -288,7 +288,7 @@ impl World {
             // Struck, the player knows they are all there, seen or not.
             let turn = self.state.turn;
             for m in &members {
-                let Some(key) = self.state.actors.get(m).map(|x| x.key.clone()) else {
+                let Some(key) = self.state.actors.get(m).map(|x| x.key) else {
                     continue;
                 };
                 self.player_mut().noticed.insert(key, turn);

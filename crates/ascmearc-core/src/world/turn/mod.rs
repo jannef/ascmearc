@@ -1,11 +1,13 @@
 //! The run, the turn, and time (docs/dev/time.md, saves.md, rendering.md's perception).
 
 pub(in crate::world) mod actor;
+pub(in crate::world) mod actor_key;
 pub(in crate::world) mod actors;
 mod anchor;
 mod dev;
 mod eyes;
 pub(in crate::world) mod focus;
+pub(in crate::world) mod freeze;
 mod glare;
 pub(in crate::world) mod hash;
 mod hearing;
@@ -20,6 +22,7 @@ mod schedule;
 pub(in crate::world) mod stamp;
 pub(in crate::world) mod stored;
 pub(in crate::world) mod stride;
+pub(in crate::world) mod terrain;
 mod voice;
 cfg_if! {
     if #[cfg(test)] {
@@ -27,9 +30,11 @@ cfg_if! {
         mod cost_tests;
         mod crowd_tests;
         mod focus_tests;
+        mod freeze_tests;
         mod hearing_check_tests;
         mod hearing_tests;
         pub(in crate::world) mod light_tests;
+        mod memory_tests;
         mod moon_tests;
         mod npc_tests;
         mod numbers_tests;

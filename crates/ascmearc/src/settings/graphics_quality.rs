@@ -167,6 +167,7 @@ mod tests {
         GpuInfo {
             name: name.into(),
             kind,
+            ..GpuInfo::default()
         }
     }
 

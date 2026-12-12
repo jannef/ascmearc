@@ -46,7 +46,7 @@ impl World {
         if me.ally.is_some() || me.effects.has(spins.status) || self.webbed_around(me.pos, &spins) {
             return plan;
         }
-        let (from, toward, key) = (me.pos, me.mind.last_seen, me.key.clone());
+        let (from, toward, key) = (me.pos, me.mind.last_seen, me.key);
         let level = self.state.current_level.clone();
         let cells: Vec<Pos> = (Dir::ALL.iter())
             .map(|&d| from.step(d))
