@@ -134,13 +134,16 @@ fn a_creature_stepping_into_a_frozen_chunk_freezes_there_and_resumes_as_it_was()
     assert!(froze >= now && froze <= w.state.time, "{froze:?}");
     let (energy, mind) = (a.energy, a.mind);
     let patrol = a.patrol.clone().expect("its route");
-    assert_eq!((patrol.route.clone(), patrol.step), (route, 1));
+    assert_eq!(
+        (patrol.dirs().collect::<Vec<_>>(), patrol.step()),
+        (route, 1)
+    );
 
     // Frozen, it acts no more and nothing of it moves on.
     run(&mut w, "wait*3");
     let a = &w.state.actors[&rat];
     assert_eq!((a.pos, a.energy, a.mind), (inside, energy, mind));
-    assert_eq!(a.patrol.as_ref().map(|p| p.step), Some(1));
+    assert_eq!(a.patrol.as_ref().map(|p| p.step()), Some(1));
     assert_eq!(a.frozen_at, Some(froze));
 
     // A day later the player's going back brings the chunk into focus (the anchor's move).
