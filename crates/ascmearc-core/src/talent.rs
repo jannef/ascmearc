@@ -24,8 +24,8 @@ use crate::status::Effects;
 use crate::weapon_skills::WeaponSkills;
 use crate::world::Actor;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::BTreeSet;
-use std::sync::{Arc, OnceLock};
 
 mod ally;
 mod beast;
@@ -90,11 +90,12 @@ pub struct Taken {
     pub choice: Option<String>,
 }
 
-/// The talents an actor holds, in the order taken, with what they do summed and kept
-/// ([`Talents::mods_cached`]): derived, never saved or hashed, and dropped by every change.
+/// The talents an actor holds, in the order taken, with what they do summed and stored
+/// ([`Talents::summed`]): derived, never saved or hashed, made again by every `&mut` method
+/// and as a save is read back (`World::from_state`).
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct Talents(Vec<Taken>, #[serde(skip)] ModsCache);
+pub struct Talents(Vec<Taken>, #[serde(skip)] Option<Box<Summed>>);
 
 impl PartialEq for Talents {
     fn eq(&self, other: &Self) -> bool {
@@ -110,42 +111,16 @@ impl std::fmt::Debug for Talents {
     }
 }
 
-/// What [`Talents::mods`] summed, kept for the content it was summed with (#1495: the player's
-/// were summed again on each of some 300 reads a turn). Set on the first read after a change;
-/// every `&mut` method of [`Talents`] empties it, so a talent taken or given is never missed.
-/// Statuses are not in it: the `while` effects are summed afresh while one of theirs is held.
-#[derive(Clone, Default)]
-struct ModsCache(OnceLock<Kept>);
-
-/// What [`Talents::mods_cached`] hands out: the kept sum, shared ([`std::ops::Deref`] to read
-/// it), or an owned copy for a rule that changes it ([`SharedMods::into_owned`]).
-#[derive(Clone, Debug, Default)]
-pub struct SharedMods(Arc<TalentMods>);
-
-impl std::ops::Deref for SharedMods {
-    type Target = TalentMods;
-
-    fn deref(&self) -> &TalentMods {
-        &self.0
-    }
-}
-
-impl SharedMods {
-    /// The sum to own: moved out when nothing else shares it, else copied.
-    pub fn into_owned(self) -> TalentMods {
-        Arc::unwrap_or_clone(self.0)
-    }
-}
-
-#[derive(Clone)]
-struct Kept {
-    /// The content summed with, by address: another content sums afresh.
-    content: usize,
-    /// Whether the body summed for has equipment slots: another body sums afresh
-    /// (`TalentDef::needs_slots`).
+/// What [`Talents::mods`] sums without statuses, made as the talents or the body change (#1495:
+/// the player's are read some 300 times a turn). Statuses are not in it: the `while` effects are
+/// summed afresh while one of theirs is held.
+#[derive(Clone, Debug, PartialEq)]
+struct Summed {
+    /// Whether the body summed for has equipment slots (`TalentDef::needs_slots`): a read for
+    /// another body sums afresh.
     slotted: bool,
     /// Every talent's effects but those under a status.
-    mods: Arc<TalentMods>,
+    mods: TalentMods,
     /// The statuses the held talents' `while` effects count under.
     whiles: Vec<StatusId>,
 }
@@ -153,7 +128,7 @@ struct Kept {
 impl Talents {
     /// No talent: what [`Default`] gives, at compile time (an actor's empty rare fields).
     pub(crate) const fn none() -> Self {
-        Self(Vec::new(), ModsCache(OnceLock::new()))
+        Self(Vec::new(), None)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -170,10 +145,10 @@ impl Talents {
     }
 
     /// Lets go of talent `id`, every choice of it (the ratfolk craving's stripping; tests: a pick
-    /// made only to spend a level).
-    pub(crate) fn forget(&mut self, id: &str) {
-        self.1 = ModsCache::default();
+    /// made only to spend a level), summing again with `content` for a body `slotted` or not.
+    pub(crate) fn forget(&mut self, content: &Content, slotted: bool, id: &str) {
         self.0.retain(|t| t.id != id);
+        self.resum(content, slotted);
     }
 
     /// The first talent held that the content does not have, if any (a saved state is refused
@@ -195,24 +170,30 @@ impl Talents {
         self.0.iter().any(|t| t.id == id)
     }
 
-    /// Takes talent `id` for `choice`, if it is not held already.
-    pub(crate) fn take(&mut self, id: &str, choice: Option<&str>) {
-        self.1 = ModsCache::default();
+    /// Takes talent `id` for `choice`, if it is not held already, summing again with `content`
+    /// for a body `slotted` or not.
+    pub(crate) fn take(
+        &mut self,
+        content: &Content,
+        slotted: bool,
+        id: &str,
+        choice: Option<&str>,
+    ) {
         if !self.holds(id, choice) {
             self.0.push(Taken {
                 id: id.to_string(),
                 choice: choice.map(str::to_string),
             });
         }
+        self.resum(content, slotted);
     }
 
     /// Replaces the granted talents held (those `content` marks `granted` outside a class tree:
     /// a race's, the birth sign's; a class's abilities are left alone) with `ids`, first and in
     /// that order (a sign's gifts are computed, never
     /// chosen; a race's likewise). Picked talents keep their order after them; ids the content
-    /// lacks, or that it does not mark so, are skipped.
-    pub(crate) fn regrant(&mut self, content: &Content, ids: &[&str]) {
-        self.1 = ModsCache::default();
+    /// lacks, or that it does not mark so, are skipped. Sums again for a body `slotted` or not.
+    pub(crate) fn regrant(&mut self, content: &Content, slotted: bool, ids: &[&str]) {
         let book = content.talents();
         let is_granted = |id: &str| {
             (book.id(id)).is_some_and(|t| {
@@ -226,6 +207,7 @@ impl Talents {
             choice: None,
         });
         self.0.splice(0..0, given);
+        self.resum(content, slotted);
     }
 
     /// What every talent held does, summed ([`TalentMods`]), with the effects that count only
@@ -237,30 +219,46 @@ impl Talents {
         self.sum(content, Some(effects), slotted)
     }
 
-    /// Drops the kept sum, as the body it was summed for changes (`World::reshape`).
-    pub(crate) fn resum(&mut self) {
-        self.1 = ModsCache::default();
+    /// Sums the talents again with `content` for a body `slotted` or not: every `&mut` method
+    /// ends here, and so do a change of body (`World::reshape`) and a save read back
+    /// (`World::from_state`).
+    pub(crate) fn resum(&mut self, content: &Content, slotted: bool) {
+        self.1 = (!self.0.is_empty()).then(|| {
+            Box::new(Summed {
+                slotted,
+                mods: self.sum(content, None, slotted),
+                whiles: self.whiles(content),
+            })
+        });
     }
 
-    /// [`Talents::mods`], kept until the talents or the body change: the same sum, shared.
-    /// While a status that one of their `while` effects counts under is held, summed afresh
-    /// (rarely: a raging berserker's), so the effects add up in the very order
-    /// [`Talents::mods`] adds them.
-    pub fn mods_cached(&self, content: &Content, effects: &Effects, slotted: bool) -> SharedMods {
-        let address = std::ptr::from_ref(content) as usize;
-        let kept = self.1.0.get_or_init(|| Kept {
-            content: address,
-            slotted,
-            mods: Arc::new(self.sum(content, None, slotted)),
-            whiles: self.whiles(content),
-        });
-        if kept.content != address
-            || kept.slotted != slotted
-            || kept.whiles.iter().any(|s| effects.has(*s))
-        {
-            return SharedMods(Arc::new(self.mods(content, effects, slotted)));
+    /// [`Talents::mods`], as stored: the same sum, borrowed. Summed afresh for a body other than
+    /// the one stored, and while a status that one of their `while` effects counts under is held
+    /// (rarely: a raging berserker's), so the effects add up in the very order [`Talents::mods`]
+    /// adds them.
+    pub fn summed(
+        &self,
+        content: &Content,
+        effects: &Effects,
+        slotted: bool,
+    ) -> Cow<'_, TalentMods> {
+        match &self.1 {
+            Some(kept)
+                if kept.slotted == slotted && !kept.whiles.iter().any(|s| effects.has(*s)) =>
+            {
+                Cow::Borrowed(&kept.mods)
+            }
+            _ => Cow::Owned(self.mods(content, effects, slotted)),
         }
-        SharedMods(kept.mods.clone())
+    }
+
+    /// Whether the stored sum is the one `content` makes afresh for a body `slotted` or not
+    /// (debug builds check it before each action, `World::check_derived`).
+    #[cfg(any(debug_assertions, test))]
+    pub(crate) fn summed_afresh(&self, content: &Content, slotted: bool) -> bool {
+        let mut fresh = Self(self.0.clone(), None);
+        fresh.resum(content, slotted);
+        self.1 == fresh.1
     }
 
     /// The statuses the `while` effects of the talents held count under.
@@ -333,6 +331,10 @@ impl GiftReach {
         }
     }
 }
+
+/// The sum of no talents: what an actor without any reads ([`crate::world::Actor::talent_mods`]).
+pub(crate) static NO_TALENTS: std::sync::LazyLock<TalentMods> =
+    std::sync::LazyLock::new(TalentMods::default);
 
 /// What an actor's talents do, summed: one field per effect kind, read by one rule each.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -603,7 +605,7 @@ impl<'a> Candidate<'a> {
             Need::Class(id) => self.class == Some(id.as_str()),
             // Held from any source: a class's table or a gift (both are talents held).
             Need::Active(active) => (self.talents)
-                .mods_cached(content, &Effects::default(), true)
+                .summed(content, &Effects::default(), true)
                 .has_active(*active),
             Need::Animal(id) => self.sign.is_some_and(|s| s.is_animal(id)),
             Need::Element(id) => self.sign.is_some_and(|s| s.is_element(id)),
@@ -764,26 +766,27 @@ pub fn offers(content: &Content, who: &Candidate<'_>) -> Vec<(TalentId, Vec<Opti
 mod tests {
     use super::*;
 
-    /// The kept sum is the sum made afresh: after a talent is taken, given, or let go, and
+    /// The stored sum is the sum made afresh: after a talent is taken, given, or let go, and
     /// while a `while` effect's status is held and after it ends.
     #[test]
-    fn the_kept_sum_is_the_sum() {
+    fn the_stored_sum_is_the_sum() {
         let content = crate::test_support::builtin();
         let raging = content.status_id("raging").expect("raging");
         let calm = Effects::default();
         let mut rage = Effects::default();
         rage.add(raging, content.status(raging), 1, None);
         let same = |t: &Talents, effects: &Effects| {
-            assert_eq!(
-                *t.mods_cached(&content, effects, true),
-                t.mods(&content, effects, true)
+            assert!(t.summed_afresh(&content, true));
+            assert!(
+                *t.summed(&content, effects, true) == t.mods(&content, effects, true),
+                "{t:?}"
             );
         };
         let mut talents = Talents::default();
         same(&talents, &calm);
-        talents.take("hardy", None);
+        talents.take(&content, true, "hardy", None);
         same(&talents, &calm);
-        talents.take("wild_guard", None);
+        talents.take(&content, true, "wild_guard", None);
         same(&talents, &calm);
         same(&talents, &rage);
         assert_ne!(
@@ -792,29 +795,29 @@ mod tests {
             "the rage counts"
         );
         same(&talents, &calm);
-        talents.regrant(&content, &["hardy"]);
+        talents.regrant(&content, true, &["hardy"]);
         same(&talents, &calm);
-        talents.forget("wild_guard");
+        talents.forget(&content, true, "wild_guard");
         same(&talents, &calm);
-        talents.forget("hardy");
-        assert_eq!(
-            *talents.mods_cached(&content, &calm, true),
-            TalentMods::default()
-        );
+        talents.forget(&content, true, "hardy");
+        assert!(*talents.summed(&content, &calm, true) == TalentMods::default());
     }
 
-    /// A sum kept for a body with slots is not handed to one without.
+    /// A sum stored for a body with slots is not handed to one without, and a body's change
+    /// stores its own.
     #[test]
-    fn the_kept_sum_follows_the_body() {
+    fn the_stored_sum_follows_the_body() {
         let content = crate::test_support::builtin();
         let calm = Effects::default();
         let mut talents = Talents::default();
-        talents.take("extra_arm", None);
-        let _ = talents.mods_cached(&content, &calm, true);
-        assert_eq!(
-            *talents.mods_cached(&content, &calm, false),
-            talents.mods(&content, &calm, false)
-        );
+        talents.take(&content, true, "extra_arm", None);
+        assert!(*talents.summed(&content, &calm, false) == talents.mods(&content, &calm, false));
+        talents.resum(&content, false);
+        assert!(talents.summed_afresh(&content, false));
+        assert!(matches!(
+            talents.summed(&content, &calm, false),
+            Cow::Borrowed(_)
+        ));
     }
 
     #[test]
@@ -885,11 +888,12 @@ mod tests {
 
     #[test]
     fn a_talent_is_taken_once_per_choice() {
+        let content = crate::test_support::builtin();
         let mut talents = Talents::default();
-        talents.take("hardy", None);
-        talents.take("hardy", None);
-        talents.take("weapon_focus", Some("bows"));
-        talents.take("weapon_focus", Some("slings"));
+        talents.take(&content, true, "hardy", None);
+        talents.take(&content, true, "hardy", None);
+        talents.take(&content, true, "weapon_focus", Some("bows"));
+        talents.take(&content, true, "weapon_focus", Some("slings"));
         assert!(talents.holds("hardy", None));
         assert!(talents.holds("weapon_focus", Some("bows")));
         assert!(!talents.holds("weapon_focus", None));

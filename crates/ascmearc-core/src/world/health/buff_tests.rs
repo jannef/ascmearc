@@ -294,9 +294,12 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     let me = w.state.actors.get_mut(&player).expect("the player");
     me.inventory.push(crate::object::Stack::new(buckler, 1));
     let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, &me.equipment, buckler).expect("a hand");
-    me.equipment
-        .put(&equipment::slots_taken(&content, buckler, slot), item);
+    let slot = equipment::free_slot(&content, me.equipment(), buckler).expect("a hand");
+    me.inventory.put_on(
+        &equipment::slots_taken(&content, buckler, slot),
+        item,
+        &content,
+    );
     run(&mut w, "afflict:fumbling");
     let fumbling = status(&w, "fumbling");
     let bash = |w: &World| {
@@ -432,7 +435,7 @@ fn a_status_blocking_hold_back_refuses_vigour() {
 #[test]
 fn raging_still_war_cries() {
     let mut w = world(ALONE);
-    w.player_mut().rare_mut().talents.take("war_cry", None);
+    w.player_takes("war_cry", None);
     run(&mut w, "resource:rage");
     let out = run(&mut w, "use:war_cry").remove(0);
     assert!(out.took_turn, "{}", last_message(&w));

@@ -4,11 +4,13 @@
 //! **Moons** are content ([`MoonDef`], `data/sky.toml`), each with its own cycle from new moon to
 //! new moon ([`MoonDef::phase_at`]).
 //!
-//! **Path**: a moon walks the sun's path ([`Sun::at_minute`]), trailing the sun by its phase of a
-//! day: a new moon rises and sets with the sun, a first quarter rises at noon and stands high at
-//! dusk, a full moon rises at sunset and stands high at midnight, and a last quarter rises at
-//! midnight. On a 30-day cycle it rises 48 minutes later each day. Its direction, its elevation,
-//! and the shadows it casts are the sun's at that minute of the path.
+//! **Where a moon stands** ([`super::astro`]): on the sun's path through the stars (the
+//! ecliptic), its phase ahead of the sun (its elongation: a new moon beside the sun, a first
+//! quarter a quarter turn east of it, a full moon opposite), tilted off that path by its
+//! `inclination`. So a full moon stands high on a winter night and low on a summer one, as the
+//! sun does six months later; a new moon is up by day, and a full moon rises about when the sun
+//! sets. Its elevation, its direction, and the shadows it casts come from the same functions as
+//! the sun's.
 //!
 //! **Light**: its `color` (direct light, shaded by tall terrain like sunlight) and its `sky`
 //! (on every cell under the sky, shaded or not), both scaled by
@@ -18,8 +20,8 @@
 //!   horizon ([`DUSK_DEPTH`]);
 //! - its apparent size: the square of its `size` over [`STANDARD_SIZE`].
 //!
-//! Integer math only (the sun's fixed-point cosine and path), so moonlight is the same on every
-//! platform.
+//! Its place is rounded to tenths of a degree and its lit fraction to 1/65 536, and the light is
+//! integer math from there, so moonlight is the same on every platform.
 //!
 //! **The sky** ([`Sky::at`]) puts the sun and every moon of a moment together under the weather
 //! of that moment: it is the one place where light from the sky is assembled, and where the
@@ -27,11 +29,15 @@
 //! the share of the direct light the clouds spread over the whole sky.
 
 use super::Light;
-use super::sun::{ONE, ShadowSteps, Sun, cos};
-use crate::content::{MoonDef, PHASE_ONE, STANDARD_SIZE};
-use crate::time::{DAY, GameTime, MINUTE};
+use super::astro;
+use super::sun::{ShadowSteps, Sun, shadow_of};
+use crate::content::{MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef};
+use crate::time::GameTime;
 use crate::weather::{Clouds, Conditions};
 use serde::Serialize;
+
+/// [`Moon::lit_fraction`] of a whole disc.
+pub const LIT_ONE: u32 = 1 << 16;
 
 /// Moonlight by the moon's elevation (tenths of a degree), in per mille of its full light: it
 /// fades in over its first degrees above the horizon and is full from 40°.
@@ -67,17 +73,16 @@ pub struct Moon {
 }
 
 impl Moon {
-    /// The moon `def` (index `index`) at `time`, with `sun` the sun of that moment.
-    pub fn at(time: GameTime, sun: &Sun, def: &MoonDef, index: u8) -> Moon {
+    /// The moon `def` (index `index`) of the sky `sky` at `time`, with `sun` the sun of that
+    /// moment.
+    pub fn at(time: GameTime, sun: &Sun, sky: &SkyDef, def: &MoonDef, index: u8) -> Moon {
         let phase = def.phase_at(time);
-        // It trails the sun by its phase of a day.
-        let lag = u64::from(phase) * DAY / u64::from(PHASE_ONE);
-        let second = (u64::from(time.second_of_day()) + DAY - lag) % DAY;
-        let path = Sun::at_minute((second / MINUTE) as u32);
-        let up = path.shadow != [0, 0];
+        let place = astro::moon(time, sky, def);
+        let elevation = libm::round(place.elevation() * 10.0) as i16;
+        let up = elevation > 0;
         let night = (-i32::from(sun.elevation)).clamp(0, DUSK_DEPTH) as u32;
         let (lit, rise) = if up {
-            (lit_fraction(phase), rise(path.elevation))
+            (lit_fraction(phase), rise(elevation))
         } else {
             (0, 0)
         };
@@ -85,8 +90,8 @@ impl Moon {
         Moon {
             index,
             phase,
-            elevation: path.elevation,
-            shadow: if up { path.shadow } else { [0, 0] },
+            elevation,
+            shadow: if up { shadow_of(place) } else { [0, 0] },
             light: scale(def.color),
             sky: scale(def.sky),
         }
@@ -95,13 +100,13 @@ impl Moon {
     /// The light of the moon `def` when full and high in the night sky, direct and sky light
     /// together: the most it ever gives.
     pub fn brightest(def: &MoonDef) -> Light {
-        let full = |light| scale(light, def.size, PHASE_ONE, 1000, DUSK_DEPTH as u32);
+        let full = |light| scale(light, def.size, LIT_ONE, 1000, DUSK_DEPTH as u32);
         full(def.color).saturating_add(full(def.sky))
     }
 
     /// Whether the moon is above the horizon (it may still give no light: new, or by day).
     pub fn is_up(&self) -> bool {
-        self.shadow != [0, 0]
+        self.elevation > 0
     }
 
     /// Whether its light falls on the land: it is up, not new, and the sun does not drown it.
@@ -109,7 +114,7 @@ impl Moon {
         !self.light.is_dark()
     }
 
-    /// The lit fraction of its disc, in 1/65 536.
+    /// The lit fraction of its disc, in 1/[`LIT_ONE`].
     pub fn lit_fraction(&self) -> u32 {
         lit_fraction(self.phase)
     }
@@ -136,22 +141,23 @@ fn dim(moon: Moon, clouds: Clouds) -> Moon {
 }
 
 /// `light` scaled by a moon's `size` (percent of [`STANDARD_SIZE`], by area), its `lit` fraction
-/// (1/[`PHASE_ONE`]), its `rise` (per mille, [`RISE`]), and the `night` (the sun's depth below the
+/// (1/[`LIT_ONE`]), its `rise` (per mille, [`RISE`]), and the `night` (the sun's depth below the
 /// horizon in tenths of a degree, up to [`DUSK_DEPTH`]).
 fn scale(light: Light, size: u16, lit: u32, rise: u32, night: u32) -> Light {
     let size = u128::from(size);
     let num = u128::from(lit) * u128::from(rise) * u128::from(night) * size * size;
     let standard = u128::from(STANDARD_SIZE);
-    let den = u128::from(PHASE_ONE) * 1000 * DUSK_DEPTH as u128 * standard * standard;
+    let den = u128::from(LIT_ONE) * 1000 * DUSK_DEPTH as u128 * standard * standard;
     let [r, g, b, uv]: [u16; 4] = light.into();
     let c = |c: u16| u16::try_from(u128::from(c) * num / den).unwrap_or(u16::MAX);
     Light::new(c(r), c(g), c(b), c(uv))
 }
 
-/// The lit fraction of a moon's disc at `phase` (1/[`PHASE_ONE`] of its cycle), in 1/65 536:
-/// `(1 − cos phase) / 2`.
+/// The lit fraction of a moon's disc at `phase` (1/[`PHASE_ONE`] of its cycle), in
+/// 1/[`LIT_ONE`]: `(1 − cos phase) / 2`, rounded.
 fn lit_fraction(phase: u32) -> u32 {
-    ((ONE - cos(i64::from(phase))) / 2) as u32
+    let lit = (1.0 - libm::cos(astro::elongation(phase))) / 2.0;
+    libm::round(lit * f64::from(LIT_ONE)) as u32
 }
 
 /// Per mille of the full moonlight at `elevation` (tenths of a degree); see [`RISE`].
@@ -226,29 +232,41 @@ pub struct Sky {
 }
 
 impl Sky {
-    /// The sky at `time` with the moons `moons` under the weather `conditions`. The one place
-    /// light from the sky is assembled: the clouds dim it here.
-    pub fn at(time: GameTime, moons: &[MoonDef], conditions: Conditions) -> Self {
-        let clear = Sun::at(time);
+    /// The sky `sky` at `time` under the weather `conditions`. The one place light from the sky
+    /// is assembled: the clouds dim it here.
+    pub fn at(time: GameTime, sky: &SkyDef, conditions: Conditions) -> Self {
+        Self::clear(time, sky).under(conditions)
+    }
+
+    /// The sky `sky` at `time` with no clouds.
+    pub fn clear(time: GameTime, sky: &SkyDef) -> Self {
+        let sun = Sun::at(time, sky);
+        let moons = (sky.moons.iter().enumerate())
+            .map(|(i, def)| Moon::at(time, &sun, sky, def, i as u8))
+            .collect();
+        Self {
+            sun,
+            moons,
+            conditions: Conditions::CLEAR,
+        }
+    }
+
+    /// This clear sky ([`Sky::clear`]) under the weather `conditions`: its light through the
+    /// clouds.
+    pub fn under(&self, conditions: Conditions) -> Self {
+        let clear = self.sun;
         let clouds = conditions.clouds;
         let sun = Sun {
             light: clouds.direct(clear.light),
             sky: clouds.sky(clear.sky, clear.light),
             ..clear
         };
-        let moons = (moons.iter().enumerate())
-            .map(|(i, def)| dim(Moon::at(time, &clear, def, i as u8), clouds))
-            .collect();
+        let moons = (self.moons.iter()).map(|&m| dim(m, clouds)).collect();
         Self {
             sun,
             moons,
             conditions,
         }
-    }
-
-    /// The sky at `time` with the moons `moons` and no clouds.
-    pub fn clear(time: GameTime, moons: &[MoonDef]) -> Self {
-        Self::at(time, moons, Conditions::CLEAR)
     }
 
     /// Light from the whole sky on every cell under it, shaded or not: the sun's sky light plus
@@ -268,6 +286,8 @@ impl Sky {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::MOON_INCLINATION;
+    use crate::time::DAY;
 
     /// The built-in moon's numbers (pinned here so the tests pin the math, not the content).
     fn moon() -> MoonDef {
@@ -278,21 +298,41 @@ mod tests {
             size: STANDARD_SIZE,
             period_days: 30,
             phase_offset_days: 0,
+            inclination: MOON_INCLINATION,
         }
     }
 
-    fn at(day: u32, hour: u32, minute: u32) -> GameTime {
-        GameTime::from_calendar(1, 1, day, hour, minute).expect("valid")
+    /// Helsinki's latitude and Earth's tilt, midsummer on the 21st of the sixth month.
+    fn helsinki(moons: Vec<MoonDef>) -> SkyDef {
+        SkyDef {
+            latitude: 60.17,
+            tilt: 23.44,
+            midsummer: 5 * 30 + 20,
+            moons,
+        }
+    }
+
+    fn at(month: u32, day: u32, hour: u32, minute: u32) -> GameTime {
+        GameTime::from_calendar(1, month, day, hour, minute).expect("valid")
     }
 
     fn moon_at(def: &MoonDef, time: GameTime) -> Moon {
-        Moon::at(time, &Sun::at(time), def, 0)
+        let sky = helsinki(vec![def.clone()]);
+        Moon::at(time, &Sun::at(time, &sky), &sky, def, 0)
+    }
+
+    /// A moon full at midnight before the 21st of `month`'s day.
+    fn full_on_the_21st() -> MoonDef {
+        MoonDef {
+            phase_offset_days: 25,
+            ..moon()
+        }
     }
 
     #[test]
-    fn the_moon_is_pinned() {
-        // FNV-1a over the moon every ten minutes of a whole cycle: integer math, so the same on
-        // every platform. A deliberate change to the moon updates this value.
+    fn the_moon_is_the_same_bits_everywhere() {
+        // FNV-1a over the moon every ten minutes of a whole cycle: libm and IEEE arithmetic,
+        // rounded, so the same on every platform. A deliberate change updates this value.
         let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
         let def = moon();
         for step in 0..(30 * 24 * 6) {
@@ -308,20 +348,20 @@ mod tests {
                 hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
             }
         }
-        assert_eq!(hash, 0x0def_f2cc_43d9_db7e, "moon hash {hash:#018x}");
+        assert_eq!(hash, 0x9dfc_8fa6_9dbc_206c, "moon hash {hash:#018x}");
     }
 
     #[test]
     fn the_phases_wax_and_wane_over_the_cycle() {
         let def = moon();
-        let lit = |day| moon_at(&def, at(day, 0, 0)).lit_fraction();
+        let lit = |day| moon_at(&def, at(1, day, 0, 0)).lit_fraction();
         let half = |day| {
-            moon_at(&def, at(day, 12, 0))
+            moon_at(&def, at(1, day, 12, 0))
                 .lit_fraction()
-                .abs_diff(ONE as u32 / 2)
+                .abs_diff(LIT_ONE / 2)
         };
         assert_eq!(lit(1), 0, "new on the first");
-        assert_eq!(lit(16), ONE as u32, "full on the sixteenth");
+        assert_eq!(lit(16), LIT_ONE, "full on the sixteenth");
         assert!(half(8) < 10, "first quarter: half lit");
         assert!(half(23) < 10, "last quarter: half lit");
         for day in 1..16 {
@@ -331,7 +371,7 @@ mod tests {
             assert!(lit(day + 1) < lit(day), "wanes on day {day}");
         }
         let names: Vec<_> = [1, 4, 8, 12, 16, 19, 23, 27, 30]
-            .map(|d| moon_at(&def, at(d, 0, 0)).phase_name().name())
+            .map(|d| moon_at(&def, at(1, d, 0, 0)).phase_name().name())
             .into();
         assert_eq!(
             names,
@@ -349,83 +389,92 @@ mod tests {
         );
     }
 
-    /// When the moon first rises after `hour` on `day` (within a day).
-    fn rises(def: &MoonDef, day: u32, hour: u32) -> GameTime {
-        let start = at(day, hour, 0);
-        (1..24 * 60)
-            .map(|m| start + crate::time::Duration::minutes(m))
-            .find(|t| {
-                let before = GameTime::from_seconds(t.seconds() - MINUTE);
-                moon_at(def, *t).is_up() && !moon_at(def, before).is_up()
-            })
-            .expect("the moon rises once a day")
+    #[test]
+    fn a_full_moon_stands_opposite_the_sun_high_in_winter_and_low_in_summer() {
+        let def = full_on_the_21st();
+        // At midwinter's midnight the full moon stands where the midsummer sun does, and its
+        // path's tilt lifts it 5.14° more: 90° − 60.17° + 23.44° + 5.14° ≈ 58.4°, due south.
+        let winter = moon_at(&def, at(12, 21, 0, 0));
+        assert_eq!(winter.phase, PHASE_ONE / 2);
+        assert!((580..=587).contains(&winter.elevation), "{winter:?}");
+        assert_eq!(winter.shadow[0], 0, "due south: its shadows point north");
+        assert!(winter.shadow[1] < 0);
+        // At midsummer's midnight it barely clears the horizon: 90° − 60.17° − 28.58° ≈ 1.3°.
+        let summer = moon_at(&def, at(6, 21, 0, 0));
+        assert!((5..=20).contains(&summer.elevation), "{summer:?}");
+        // Without the tilt of its path it would stand lower in winter.
+        let flat = MoonDef {
+            inclination: 0.0,
+            ..def.clone()
+        };
+        let lower = moon_at(&flat, at(12, 21, 0, 0)).elevation;
+        assert!((winter.elevation - lower - 51).abs() <= 2, "{lower}");
     }
 
     #[test]
-    fn the_moon_rises_later_each_day_and_a_full_moon_stands_high_at_midnight() {
+    fn a_new_moon_keeps_by_the_sun_and_a_full_moon_rises_as_it_sets() {
         let def = moon();
-        // New moon: with the sun. First quarter: at noon. Full: at sunset. Last quarter: at
-        // midnight.
-        assert_eq!(rises(&def, 1, 1).hour(), 6);
-        assert_eq!(rises(&def, 8, 1).hour(), 12);
-        assert_eq!(rises(&def, 15, 12).hour(), 17, "full the next midnight");
-        assert_eq!(rises(&def, 16, 1).hour(), 18);
-        assert_eq!(rises(&def, 23, 12).hour(), 0);
-        // On a 30-day cycle, about 50 minutes later each day (24 hours / 29).
-        let (a, b) = (rises(&def, 3, 1), rises(&def, 4, 1));
-        let later = b.since(a).as_seconds() / MINUTE - 24 * 60;
-        assert!((49..=50).contains(&later), "{a} then {b}");
-        let midnight = moon_at(&def, at(16, 0, 0));
-        assert_eq!(midnight.elevation, 600, "as high as the sun at noon");
-        assert_eq!(midnight.light, def.color, "all of its light");
-        assert_eq!(midnight.sky, def.sky);
-        assert_eq!(
-            Moon::brightest(&def),
-            midnight.light.saturating_add(midnight.sky)
-        );
-        assert_eq!(midnight.shadow, Sun::at(at(1, 12, 0)).shadow);
-        // In the evening it stands in the east, so shadows point west; in the morning east.
-        let evening = moon_at(&def, at(16, 21, 0));
-        let morning = moon_at(&def, at(16, 3, 0));
+        // New on the 1st: up with the sun at noon, down at midnight.
+        assert!(moon_at(&def, at(3, 1, 12, 0)).is_up());
+        assert!(!moon_at(&def, at(3, 1, 0, 0)).is_up());
+        // Full on the night to the 16th: down at noon, up at midnight.
+        assert!(!moon_at(&def, at(3, 16, 12, 0)).is_up());
+        assert!(moon_at(&def, at(3, 16, 0, 0)).is_up());
+        // In the evening it stands in the east, so its shadows point west; in the morning east.
+        let evening = moon_at(&def, at(3, 15, 21, 0));
+        let morning = moon_at(&def, at(3, 16, 3, 0));
         assert!(evening.shadow[0] < 0 && morning.shadow[0] > 0);
-        assert!(
-            !moon_at(&def, at(16, 12, 0)).is_up(),
-            "a full moon is down at noon"
-        );
     }
 
     #[test]
     fn moonlight_fades_with_height_daylight_and_phase() {
-        let def = moon();
-        // A full moon rising at dusk brightens as it climbs and the twilight fades.
+        let def = full_on_the_21st();
+        // A full winter moon rising in the afternoon brightens as it climbs and the dusk fades.
         let mut last = 0;
-        for minute in (18 * 60..21 * 60).step_by(10) {
-            let m = moon_at(&def, at(16, minute / 60, minute % 60));
+        for minute in (14 * 60..24 * 60).step_by(10) {
+            let m = moon_at(&def, at(12, 20, minute / 60, minute % 60));
             assert!(m.light.luma() >= last, "{minute}: {m:?}");
             last = m.light.luma();
         }
-        assert!(!moon_at(&def, at(16, 18, 0)).is_up(), "not risen yet");
-        // Daylight drowns it: a first quarter moon up all afternoon gives nothing until dusk.
-        assert!(moon_at(&def, at(8, 15, 0)).is_up());
-        assert!(!moon_at(&def, at(8, 15, 0)).shines());
-        assert!(moon_at(&def, at(8, 18, 40)).shines());
-        // A new moon never shines; brighter toward full.
+        let midnight = moon_at(&def, at(12, 21, 0, 0));
+        assert!(midnight.shines());
+        // Daylight drowns it: a first quarter moon up in the afternoon gives nothing.
+        let quarter = moon_at(&moon(), at(6, 8, 15, 0));
+        assert!(quarter.is_up() && !quarter.shines(), "{quarter:?}");
+        // A new moon never shines.
         for minute in (0..24 * 60).step_by(7) {
-            assert!(!moon_at(&def, at(1, minute / 60, minute % 60)).shines());
+            assert!(!moon_at(&moon(), at(12, 1, minute / 60, minute % 60)).shines());
         }
-        let luma = |day, hour| moon_at(&def, at(day, hour, 0)).light.luma();
-        assert!(luma(12, 21) < luma(13, 23) && luma(13, 23) < luma(16, 0));
         // The light stays the moon's hue: faintly purple.
-        let [r, g, b] = def.color.rgb;
-        assert!(b > r && r > g);
+        let [r, g, b] = midnight.light.rgb;
+        assert!(b > r && r > g, "{midnight:?}");
+    }
+
+    #[test]
+    fn brightest_is_a_full_moon_high_in_the_night() {
+        let def = moon();
+        let full = scale(def.color, def.size, LIT_ONE, 1000, DUSK_DEPTH as u32);
+        assert_eq!(full, def.color);
+        assert_eq!(
+            Moon::brightest(&def),
+            def.color.saturating_add(def.sky),
+            "the most it gives"
+        );
     }
 
     #[test]
     fn size_scales_the_light_by_area_and_moons_add_up() {
         let big = MoonDef {
             size: 200,
-            ..moon()
+            ..full_on_the_21st()
         };
+        let time = at(12, 21, 0, 0);
+        let normal = moon_at(&full_on_the_21st(), time).light;
+        let [r, g, b] = normal.rgb;
+        assert_eq!(
+            moon_at(&big, time).light,
+            Light::new(4 * r, 4 * g, 4 * b, 0)
+        );
         let small = MoonDef {
             name: "Small".into(),
             size: 50,
@@ -433,23 +482,19 @@ mod tests {
             phase_offset_days: 3,
             ..moon()
         };
-        let time = at(16, 0, 0);
-        assert_eq!(
-            moon_at(&big, time).light,
-            Light::new(4 * 48, 4 * 28, 4 * 66, 0)
-        );
-        let sky = Sky::clear(time, &[moon(), small.clone()]);
+        let sky = Sky::clear(time, &helsinki(vec![full_on_the_21st(), small]));
         assert_eq!(sky.moons.len(), 2);
         let (a, b) = (sky.moons[0], sky.moons[1]);
         assert_eq!((a.index, b.index), (0, 1));
         assert_ne!(a.phase, b.phase, "each has its own cycle");
-        assert_ne!(a.shadow, b.shadow, "and its own place in the sky");
+        assert_ne!(a.elevation, b.elevation, "and its own place in the sky");
         let both = a.sky.saturating_add(b.sky);
         assert_eq!(sky.glow(), sky.sun.sky.saturating_add(both));
         let light = a.light.saturating_add(b.light).saturating_add(both);
         assert_eq!(sky.moonlight(), light);
-        assert!(Sky::clear(time, &[]).moonlight().is_dark());
-        assert_eq!(Sky::clear(time, &[]).glow(), Sun::at(time).sky);
+        let none = helsinki(Vec::new());
+        assert!(Sky::clear(time, &none).moonlight().is_dark());
+        assert_eq!(Sky::clear(time, &none).glow(), Sun::at(time, &none).sky);
     }
 
     #[test]
@@ -464,9 +509,9 @@ mod tests {
             weather: Weather::Rain,
             clouds,
         };
-        let moons = [moon()];
-        for time in [at(16, 0, 0), at(16, 12, 0), at(16, 6, 5)] {
-            let (clear, cloudy) = (Sky::clear(time, &moons), Sky::at(time, &moons, rain));
+        let sky = helsinki(vec![full_on_the_21st()]);
+        for time in [at(12, 21, 0, 0), at(12, 21, 12, 0), at(12, 21, 9, 25)] {
+            let (clear, cloudy) = (Sky::clear(time, &sky), Sky::at(time, &sky, rain));
             assert_eq!(cloudy.conditions, rain);
             assert_eq!(cloudy.sun.light, clouds.direct(clear.sun.light));
             assert_eq!(cloudy.sun.sky, clouds.sky(clear.sun.sky, clear.sun.light));
@@ -486,25 +531,19 @@ mod tests {
         }
         // At midnight under the full moon, the moonlight and the glow are both less.
         let (clear, cloudy) = (
-            Sky::clear(at(16, 0, 0), &moons),
-            Sky::at(at(16, 0, 0), &moons, rain),
+            Sky::clear(at(12, 21, 0, 0), &sky),
+            Sky::at(at(12, 21, 0, 0), &sky, rain),
         );
         assert!(cloudy.moonlight().luma() < clear.moonlight().luma());
         assert!(cloudy.moons[0].light.luma() < clear.moons[0].light.luma());
-        assert_eq!(
-            cloudy.moonlight(),
-            cloudy.moons[0].light.saturating_add(cloudy.moons[0].sky)
-        );
     }
 
     #[test]
-    fn the_moon_is_deterministic() {
-        let def = moon();
+    fn the_sky_is_a_function_of_the_moment() {
+        let sky = helsinki(vec![moon()]);
         for seconds in (0..40 * DAY).step_by(3607) {
             let t = GameTime::from_seconds(seconds);
-            assert_eq!(moon_at(&def, t), moon_at(&def, t));
-            let moons = std::slice::from_ref(&def);
-            assert_eq!(Sky::clear(t, moons), Sky::clear(t, moons));
+            assert_eq!(Sky::clear(t, &sky), Sky::clear(t, &sky));
         }
     }
 }

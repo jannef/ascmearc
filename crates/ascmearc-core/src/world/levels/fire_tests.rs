@@ -18,7 +18,9 @@ static HALL: LazyLock<Arc<Content>> =
 fn hall() -> World {
     let mut w = start(HALL.clone(), 1);
     for spell in ["fireball", "frost"] {
-        w.player_mut().spells.insert(sp(spell), 1);
+        w.player_mut()
+            .spells
+            .insert(sp(spell), crate::skills::Trained::at(10));
     }
     w
 }

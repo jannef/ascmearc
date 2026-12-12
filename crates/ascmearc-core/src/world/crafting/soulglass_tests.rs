@@ -44,7 +44,9 @@ fn world(seed: u64) -> World {
     let mut w = World::with_character(content(), "hall", Some(seed), Some(&spec)).expect("world");
     for id in ["soulglass", "leech"] {
         let spell = w.content().spell_id(id).expect("the spell");
-        w.player_mut().spells.insert(spell, 1);
+        w.player_mut()
+            .spells
+            .insert(spell, crate::skills::Trained::at(10));
     }
     // No familiar in the way.
     w.state.actors.retain(|_, a| a.rare().ally.is_none());
@@ -126,14 +128,18 @@ fn a_kobold_leaves_a_green_crystal_and_no_corpse() {
 #[test]
 fn a_scroll_of_it_does_the_same() {
     let mut w = world(1);
-    w.player_mut().inventory.clear();
+    w.player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     let scroll = w
         .content()
         .object_id("scroll_of_soulglass")
         .expect("the scroll");
     let pile = kill_with(&mut w, "kobold", &|w, at| {
         let stack = crate::object::Stack::new(scroll, 1);
-        w.player_mut().inventory.insert(0, stack);
+        w.player_mut()
+            .inventory
+            .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
         format!("read:a:{},{}", at.x, at.y)
     });
     assert_eq!(pile, ["crystal_green"]);

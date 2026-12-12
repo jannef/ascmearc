@@ -2,7 +2,8 @@
 //! of the turn in which a level came (`screens::on_level_up`; the death screen wins) and walks
 //! that level's choices, one step at a time, skipping steps with nothing to choose: the **skill
 //! rolls** (the trained skills, then the weapon skills and fighting styles held, under the Skills
-//! screen's headings, each with its value and its meter), then a **free pick** of the
+//! screen's headings, then the spells known below the top value under the Magic page's "Spells"
+//! (#3359), each with its value and its meter), then a **free pick** of the
 //! level's free talent (a dwarf's Sworn foe, `PerceptionView::free_talents`), then a **bonus
 //! pick** of the class's trees, then the level's **talent** (the talents that may be taken now, grouped by
 //! tree). Each step is the one paged list (`paged_list`); a letter, or Enter on the `>` row, is
@@ -27,13 +28,14 @@ use super::menu::{HINTS, Nav, Panel, Press, truncated};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::skills_screen::meter;
-use super::text::{label, level_up_screen as T, ui, ui_with, word};
+use super::text::{label, level_up_screen as T, magic_screen, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::Action;
 use ascmearc_core::content::{Section, TreeId};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
+use ascmearc_core::skills::MAX_VALUE;
 use ascmearc_core::world::{RollBonus, RollCount, SkillRoll};
 
 /// Width of the panel.
@@ -59,13 +61,15 @@ enum Step {
 }
 
 /// How the list groups its rows: the skills, the weapon skills, and the fighting styles each
-/// under a header (the Skills screen's sections, #2841), talents by tree.
+/// under a header (the Skills screen's sections, #2841), the spells under the Magic page's
+/// (#3359), talents by tree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Group {
     Skills,
     Weapons,
     Armour,
     Styles,
+    Spells,
     Tree(TreeId),
 }
 
@@ -201,6 +205,7 @@ impl LevelUpScreen {
                     (Group::Skills, entry)
                 })
                 .chain(weapon_rolls(view))
+                .chain(spell_rolls(view))
                 .collect(),
             Step::Free | Step::Bonus | Step::Talent => {
                 let trees = (screen.step == Step::Bonus)
@@ -257,6 +262,7 @@ impl LevelUpScreen {
             Group::Weapons => ui(T::WEAPONS),
             Group::Armour => ui(T::ARMOUR),
             Group::Styles => ui(T::STYLES),
+            Group::Spells => ui(magic_screen::SPELLS),
             Group::Tree(tree) => label(content.tree_phrase(tree)),
         });
         screen
@@ -488,6 +494,33 @@ fn weapon_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
                 choices: Vec::new(),
             };
             (group, entry)
+        })
+        .collect()
+}
+
+/// The roll-step rows of the spells the player knows below the top value (#3359), in the Magic
+/// page's order: each with its value, meter, and dice, as a skill's; a letter spends a roll on
+/// it (`advance:fireball`).
+fn spell_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
+    let content = view.content();
+    (view.own_spells().into_iter())
+        .filter_map(|spell| {
+            let def = content.spell_of(spell)?;
+            let known = view.own_spell(spell)?;
+            if u16::from(known.value) >= MAX_VALUE {
+                return None;
+            }
+            let roll = view.spell_roll(spell);
+            let dice = roll.map_or_else(String::new, |r| roll_dice(&r));
+            let progress = view.own_spell_progress(spell).unwrap_or(0);
+            let entry = Entry {
+                name: label(content.spell_phrase(def)),
+                detail: format!("{:>3}  {}  {dice}", known.value, meter(progress)),
+                description: roll.map_or_else(String::new, |r| explain_roll(&r)),
+                action: Some(Action::Advance(def.id.clone())),
+                choices: Vec::new(),
+            };
+            Some((Group::Spells, entry))
         })
         .collect()
 }

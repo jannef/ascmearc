@@ -593,10 +593,7 @@ fn sworn_foe_hits_its_kind_surer_and_harder() {
     let (kobold, rat) = (first(&w, "kobold_archer"), first(&w, "rat"));
     let profile = w.state.player().melee(&content);
     assert_eq!(w.favoured(player, kobold, profile.clone()), profile);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("sworn_foe", Some("kobold"));
+    w.player_takes("sworn_foe", Some("kobold"));
     let sworn = w.favoured(player, kobold, profile.clone());
     assert_eq!(
         (sworn.to_hit, sworn.bonus),

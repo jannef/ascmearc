@@ -11,7 +11,7 @@ use crate::world::*;
 /// A berserker who holds Kinbane, alone on the level, raging if `raging`.
 fn kinbane(raging: bool) -> World {
     let mut w = world("berserker");
-    w.player_mut().rare_mut().talents.take("fury_hearted", None);
+    w.player_takes("fury_hearted", None);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     if raging {
@@ -96,13 +96,14 @@ fn blind_fury_bashes_an_ally() {
     let content = w.content().clone();
     let buckler = content.object_id("buckler").expect("a buckler");
     let me = w.player_mut();
-    me.equipment = Default::default();
+    me.inventory.set_equipment(Default::default(), &content);
     me.inventory.push(crate::object::Stack::new(buckler, 1));
     let item = me.inventory.len() - 1;
-    let slot = crate::equipment::free_slot(&content, &me.equipment, buckler).expect("a hand");
-    me.equipment.put(
+    let slot = crate::equipment::free_slot(&content, me.equipment(), buckler).expect("a hand");
+    me.inventory.put_on(
         &crate::equipment::slots_taken(&content, buckler, slot),
         item,
+        &content,
     );
     let (ally, dir) = ally_beside(&mut w);
     let player = w.state.player;
@@ -145,7 +146,7 @@ fn blind_fury_sweeps_an_ally() {
 #[test]
 fn blind_fury_war_cry_frightens_an_ally() {
     let mut w = kinbane(true);
-    w.player_mut().rare_mut().talents.take("war_cry", None);
+    w.player_takes("war_cry", None);
     let (ally, _) = ally_beside(&mut w);
     w.perceive(&mut Vec::new());
     // Its nerve fails: a natural 2 on its check.
@@ -221,7 +222,9 @@ fn blind_fury_opportunist_strikes_an_ally_stepping_away() {
 fn blind_fury_point_blank_shoots_an_ally_stepping_up() {
     let mut w = kinbane(true);
     let player = w.state.player;
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     super::weapon_ability_tests::give(&mut w, player, "short_bow");
     super::weapon_ability_tests::give(&mut w, player, "arrow");
     super::weapon_ability_tests::values(&mut w, player, &[("bows", 50)]);

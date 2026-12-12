@@ -15,8 +15,8 @@
 //! - less the weather's `chill`: rain cools the air.
 //!
 //! Where the weather changes, its swing and chill change with the clouds, over an hour
-//! ([`crate::weather::Blend`]). Integer math only (tenths of a degree, the sun's fixed-point
-//! cosine), so it is the same on every platform.
+//! ([`crate::weather::Blend`]). Integer math only (tenths of a degree, a fixed-point cosine), so
+//! it is the same on every platform.
 //!
 //! Few feel it (no hypothermia, warmth, or clothing): water does, which freezes below zero
 //! ([`crate::ice`]), and the cold-blooded do, slower in the cold and quicker in the heat
@@ -24,7 +24,6 @@
 //! it is worth saying ([`Feel`]).
 
 use crate::content::Climate;
-use crate::light::{ONE, TURN, cos};
 use crate::time::{DAY, GameTime, HOUR, MONTH, MONTHS_PER_YEAR, YEAR};
 use crate::weather::{self, Override};
 use serde::{Deserialize, Serialize};
@@ -116,8 +115,8 @@ pub fn outdoors(
     let blend = weather::blend(seed, time, climate, over);
     // In thousandths of a tenth of a degree, rounded to tenths at the end, so it changes
     // smoothly: the swing from the coldest moment to the warmest, and the cooling.
-    let swing = i64::from(climate.swing()) * blend.mix(|w| i64::from(climate.def(w).swing) * 1000);
-    let swing = swing / 10;
+    let clear = through_year(time, |m| i64::from(climate.swing(m)) * 10_000);
+    let swing = clear * blend.mix(|w| i64::from(climate.def(w).swing) * 1000) / 100_000;
     let chill = blend.mix(|w| i64::from(climate.def(w).chill) * 10_000);
     let day = (swing * daily(time)).div_euclid(2 * ONE);
     let total = mean_fine(time, climate) + day - chill;
@@ -132,13 +131,19 @@ pub fn mean(time: GameTime, climate: &Climate) -> i64 {
 
 /// [`mean`] in thousandths of a tenth of a degree.
 fn mean_fine(time: GameTime, climate: &Climate) -> i64 {
+    through_year(time, |m| i64::from(climate.temperature(m)) * 10_000)
+}
+
+/// A month's `value` (by its index) at `time`: each month's at its middle, and linearly from
+/// one middle to the next.
+fn through_year(time: GameTime, value: impl Fn(usize) -> i64) -> i64 {
     let half = MONTH / 2;
     // Time since the middle of the first month, within the year.
     let since = (time.seconds() % YEAR + YEAR - half) % YEAR;
     let month = (since / MONTH) as usize;
     let into = (since % MONTH) as i64;
-    let from = i64::from(climate.temperature(month)) * 10_000;
-    let to = i64::from(climate.temperature((month + 1) % MONTHS_PER_YEAR as usize)) * 10_000;
+    let from = value(month);
+    let to = value((month + 1) % MONTHS_PER_YEAR as usize);
     from + ((to - from) * into).div_euclid(MONTH as i64)
 }
 
@@ -147,6 +152,40 @@ fn mean_fine(time: GameTime, climate: &Climate) -> i64 {
 pub fn daily(time: GameTime) -> i64 {
     let since = (u64::from(time.second_of_day()) + DAY - COLDEST) % DAY;
     -cos(since as i64 * TURN / DAY as i64)
+}
+
+/// Angles are in 1/65 536 of a full turn.
+const TURN: i64 = 1 << 16;
+const QUARTER: i64 = TURN / 4;
+/// Sines and cosines are in 1/65 536.
+const ONE: i64 = 1 << 16;
+/// 2π in 1/65 536.
+const TAU: i64 = 411_775;
+
+/// `sin(a)` for `0 ≤ a ≤` a quarter turn: its Taylor series up to `x⁹` (error below 10⁻⁵).
+const fn sin_quadrant(a: i64) -> i64 {
+    let x = a * TAU / TURN;
+    let x2 = x * x / ONE;
+    let mut t = ONE - x2 / 72;
+    t = ONE - x2 * t / ONE / 42;
+    t = ONE - x2 * t / ONE / 20;
+    t = ONE - x2 * t / ONE / 6;
+    let s = x * t / ONE;
+    if s > ONE { ONE } else { s }
+}
+
+/// `cos(a)` for any angle (in 1/[`TURN`]), in 1/[`ONE`]: integer math, exact at the quarters.
+const fn cos(a: i64) -> i64 {
+    let a = (a + QUARTER).rem_euclid(TURN);
+    if a <= QUARTER {
+        sin_quadrant(a)
+    } else if a <= 2 * QUARTER {
+        sin_quadrant(2 * QUARTER - a)
+    } else if a <= 3 * QUARTER {
+        -sin_quadrant(a - 2 * QUARTER)
+    } else {
+        -sin_quadrant(TURN - a)
+    }
 }
 
 #[cfg(test)]
@@ -215,6 +254,30 @@ mod tests {
     }
 
     #[test]
+    fn each_month_swings_by_its_own_clear_day_swing() {
+        let mut text = String::from("swing = 10\n");
+        for m in 0..12 {
+            let swing = if m == 6 { "swing = 14\n" } else { "" };
+            text += &format!(
+                "[[month]]\ntemperature = 5\nclear = 100\novercast = 0\nrain = 0\nheavy_rain = 0\n{swing}"
+            );
+        }
+        text += "[overcast]\ndirect = 40\nsky = 90\n[rain]\ndirect = 25\nsky = 70\n[heavy_rain]\ndirect = 10\nsky = 50\n";
+        let mut files = ContentFiles::builtin();
+        files.insert("data/weather.toml", &text);
+        let climate = Content::load(&files).expect("content").climate().clone();
+        let range = |month| {
+            let (cold, warm) = (at(month, 16, 4, 0), at(month, 16, 16, 0));
+            let t = |time| outdoors(1, time, &climate, Some(&clear(time))).tenths();
+            t(warm) - t(cold)
+        };
+        // About the middle of a month (it drifts toward the next month's over the hours), its
+        // own swing; elsewhere the file's.
+        assert!((139..=140).contains(&range(7)), "{}", range(7));
+        assert_eq!(range(3), 100);
+    }
+
+    #[test]
     fn the_day_is_coldest_before_dawn_and_warmest_in_the_afternoon() {
         assert_eq!(daily(at(4, 3, 4, 0)), -ONE);
         assert_eq!(daily(at(4, 3, 16, 0)), ONE);
@@ -228,7 +291,7 @@ mod tests {
             let time = at(6, 16, h, 0);
             outdoors(1, time, &climate, Some(&clear(time))).tenths()
         };
-        let swing = i32::from(climate.swing()) * 10;
+        let swing = i32::from(climate.swing(5)) * 10;
         let mean = i32::from(climate.temperature(5)) * 10;
         let (low, high) = (t(4), t(16));
         // The month's mean drifts a little over the day.

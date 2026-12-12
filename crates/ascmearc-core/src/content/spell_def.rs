@@ -294,6 +294,7 @@ pub struct Ratio {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RulesFile {
+    cast_marks: u8,
     shapes: ShapesSpec,
     resolution: ResolutionSpec,
     #[serde(default)]
@@ -362,6 +363,8 @@ pub struct SpellRules {
     pub types: BTreeMap<DamageTypeId, SpellType>,
     /// How worn armour hinders a spell's gestures (`[somatic]`; none: nothing hinders).
     pub somatic: Option<Somatic>,
+    /// The training marks a spell gains from each own cast of it that goes off (#3359).
+    pub cast_marks: u8,
 }
 
 impl SpellRules {
@@ -385,6 +388,7 @@ impl SpellRules {
             mana_curve: file.mana.curve,
             types: BTreeMap::new(),
             somatic: None,
+            cast_marks: file.cast_marks,
         })
     }
 
@@ -482,7 +486,7 @@ struct SpellSpec {
     effect: Option<EffectSpec>,
     cast: Option<CastSpec>,
     grows: Option<GrowsSpec>,
-    /// `[spell.ranks]`: what each rank from 2 adds (`spell_rank.rs`).
+    /// `[spell.ranks]`: what each point from 2 (value 20) adds (`spell_rank.rs`).
     ranks: Option<std::collections::BTreeMap<String, super::RankSpec>>,
 }
 
@@ -947,7 +951,7 @@ pub struct SpellData {
     pub effect: SpellEffect,
     /// Its ladders (`[spell.grows]`).
     pub grows: Grows,
-    /// Its ranks (`[spell.ranks]`): what a caster who has deepened it gains (`spell_rank.rs`).
+    /// Its table (`[spell.ranks]`): what a caster gains by their value in it (`spell_rank.rs`).
     pub ranks: super::Ranks,
     /// The stat whose modifier aims an `attack` or `touch` spell of its caster's own (default
     /// Dexterity; a scroll's or a wand's always Dexterity).
@@ -2465,7 +2469,7 @@ damage = "2d6"
         assert_eq!(r.mana(&light, 0), 4);
         let plain = SpellRules::parse(
             "data/spells.toml",
-            "[shapes]\nray = 100\nbolt = 100\ntouch = 100\nself = 100\ncone = 160\nline = 180\n\
+            "cast_marks = 1\n[shapes]\nray = 100\nbolt = 100\ntouch = 100\nself = 100\ncone = 160\nline = 180\n\
              burst = [180]\n[resolution]\nattack = { cost = 100 }\nauto = { cost = 100 }\n\
              area = { cost = 100 }\ntouch = { cost = 70 }\n",
         )

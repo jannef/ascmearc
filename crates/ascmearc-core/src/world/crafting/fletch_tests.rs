@@ -69,8 +69,10 @@ fn world(kobold: bool, seed: u64) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     set_skill(&mut w, "woodcraft", Some(1));
     w
@@ -136,7 +138,9 @@ fn arrowheads(w: &mut World, metal: &str, count: u32) -> usize {
 fn ready(w: &mut World, id: &str) {
     let item = give(w, id);
     let slot = w.content.slot_id("missile_weapon").expect("slot");
-    w.player_mut().equipment.put(&[slot], item);
+    w.player_mut()
+        .inventory
+        .put_on(&[slot], item, &crate::test_support::CONTENT);
 }
 
 /// A knife in the pack, and `launcher` ready.
@@ -359,7 +363,7 @@ fn no_head_makes_brittle_arrows_of_the_shafts_wood() {
     // Even a master of Woodcraft, or a ranger: no heads, no plain arrows.
     let mut w = equipped(false, 5, "short_bow");
     set_skill(&mut w, "woodcraft", Some(200));
-    w.player_mut().rare_mut().talents.take("fletcher", None);
+    w.player_takes("fletcher", None);
     pieces(&mut w, "wood", 1);
     scores(&mut w, 60);
     assert_eq!(craft(&mut w, "craft:arrows:-,c"), 300, "Fletcher's half");
@@ -621,7 +625,7 @@ fn a_ranger_fletches_by_the_numbers_of_the_talent() {
 fn bone_batch(fletches: bool) -> World {
     let mut w = equipped(false, 0, "short_bow");
     if fletches {
-        w.player_mut().rare_mut().talents.take("fletcher", None);
+        w.player_takes("fletcher", None);
     }
     pieces(&mut w, "bone", 1); // c
     pieces(&mut w, "wood", 2); // d
@@ -669,8 +673,10 @@ fn wood_is_free_in_the_woods_and_a_billet_elsewhere() {
     // The generated forest area's glade: no shaft step, no billet, no "no wood to hand".
     let mut w = World::new(BUILTIN.clone(), "forest", Some(3)).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     give(&mut w, "knife");
     ready(&mut w, "short_bow");
     assert_eq!(row(&w, "arrows"), Some(None));
@@ -791,7 +797,7 @@ fn a_batch_joins_its_like_and_plain_arrows_stay_apart() {
     assert!(second[0].0 > first[0].0);
     let content = w.content.clone();
     let plain = Stack::new(object(&w, "arrow"), 5);
-    crate::object::add_to_inventory(&mut w.player_mut().inventory, plain, &content);
+    w.player_mut().inventory.add(plain, &content);
     assert_eq!(arrow_stacks(&w).len(), 2, "{:?}", pack(&w));
 }
 
@@ -847,7 +853,9 @@ fn a_fine_arrow_hits_better_than_a_plain_one() {
                 worked.improve(Aspect::ToHit);
             }
             assert!(worked.is_valid(def));
-            w.player_mut().inventory[at].set_worked(worked);
+            w.player_mut()
+                .inventory
+                .change(at, &content, |s| s.set_worked(worked));
         }
         let mut stack = Stack::new(object(&w, "arrow"), 10);
         if let Some(q) = arrows {
@@ -855,7 +863,7 @@ fn a_fine_arrow_hits_better_than_a_plain_one() {
         }
         let item = carry(&mut w, stack);
         let slot = content.slot_id("missiles").expect("slot");
-        w.player_mut().equipment.put(&[slot], item);
+        w.player_mut().inventory.put_on(&[slot], item, &content);
         let p = w.state.player().ranged(&content).expect("a shot");
         (p.to_hit, p.bonus)
     };
@@ -884,10 +892,7 @@ fn the_counts_share_reads_the_bonused_skill() {
     let per = i32::from(content.fletch().expect("fletch").value_per_count);
     assert_eq!(per, 25);
     assert_eq!(super::fletch::share(&content, w.state.player(), def), 0);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("master_of_none", None);
+    w.player_takes("master_of_none", None);
     assert_eq!(
         w.state
             .player()

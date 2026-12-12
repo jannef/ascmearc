@@ -537,7 +537,9 @@ fn talking_past_replays_exactly() {
 #[test]
 fn an_invisible_players_lantern_gives_them_away_to_no_party() {
     let mut w = world(false);
-    while crate::daylight::phase(w.state.time) != crate::daylight::DayPhase::Night {
+    while crate::daylight::phase(&crate::light::Sun::at(w.state.time, w.content.sky()))
+        != crate::daylight::DayPhase::Night
+    {
         w.state.time += crate::time::Duration::seconds(3600);
     }
     let kobold = w.content.creature_id("kobold").expect("kobold");

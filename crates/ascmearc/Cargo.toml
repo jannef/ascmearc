@@ -82,6 +82,10 @@ showcase = ["ascmearc-assets/showcase"]
 # Embeds JuliaMono cut down at build time to the characters the game uses in place of the whole
 # font: about 3.1 MB less. `cargo xtask web` turns it on (docs/dev/rendering.md, "The font").
 font-subset = ["ascmearc-assets/font-subset"]
+# The music compiled and packed at build time, so the content's load takes it as packed (#3370):
+# `cargo xtask web` turns it on; off by default, as it builds ascmearc-core a second time for the
+# build script (docs/dev/music.md, "Packed at build time").
+packed-music = ["ascmearc-assets/packed-music"]
 
 [lints]
 workspace = true

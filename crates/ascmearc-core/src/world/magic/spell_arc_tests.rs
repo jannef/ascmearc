@@ -81,7 +81,9 @@ fn hall(seed: u64) -> World {
 
 fn learn(w: &mut World, spell: &str) {
     let id = w.content.spell_id(spell).expect("a spell");
-    w.player_mut().spells.insert(id, 1);
+    w.player_mut()
+        .spells
+        .insert(id, crate::skills::Trained::at(10));
 }
 
 fn cell(x: i32, y: i32) -> Pos {
@@ -179,7 +181,7 @@ fn with_no_one_beside_it_an_arc_makes_no_draw_and_with_one_it_makes_one() {
     assert_eq!(draws(&w), before + 1, "the cast's roll; no one to jump to");
     let mut w = hall(1);
     kobold(&mut w, 6, 3);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     kobold(&mut w, 6, 4);
     let before = draws(&w);
     cast(&mut w, "zz_zap", cell(6, 3));
@@ -195,7 +197,7 @@ fn with_no_one_beside_it_an_arc_makes_no_draw_and_with_one_it_makes_one() {
 #[test]
 fn an_arc_jumps_back_at_the_caster_and_they_take_the_same_roll() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     let target = kobold(&mut w, 3, 3);
     // It dies of it, so its own blow does not muddle what the arc took.
     w.state.actors.get_mut(&target).expect("there").hp = 1;
@@ -220,7 +222,7 @@ fn an_arc_with_no_talent_jumps_back_at_the_caster_too() {
 #[test]
 fn an_arc_kills_the_caster_as_their_own_spell() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     w.player_mut().hp = 1;
     kobold(&mut w, 3, 3);
     cast(&mut w, "zz_zap", cell(3, 3));
@@ -231,7 +233,7 @@ fn an_arc_kills_the_caster_as_their_own_spell() {
 #[test]
 fn an_arc_jumps_at_an_ally() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     let target = kobold(&mut w, 6, 3);
     let summoned = parse_actions("ally:wolf").expect("the action");
     w.apply(&summoned[0]);
@@ -246,7 +248,7 @@ fn an_arc_jumps_at_an_ally() {
 #[test]
 fn an_arc_never_jumps_at_one_struck_already_and_ties_go_by_actor_id() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     let target = kobold(&mut w, 5, 3);
     // Two beside the target, the higher id first in row order: the lower id goes first.
     let low = kobold(&mut w, 6, 4);
@@ -259,7 +261,7 @@ fn an_arc_never_jumps_at_one_struck_already_and_ties_go_by_actor_id() {
 #[test]
 fn a_line_arcs_from_everyone_it_harmed() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     let (a, b) = (kobold(&mut w, 5, 5), kobold(&mut w, 7, 5));
     let (c, d) = (kobold(&mut w, 5, 4), kobold(&mut w, 7, 4));
     stand(&mut w, cell(2, 5));
@@ -362,7 +364,7 @@ fn a_pond_strikes_every_wader_in_id_order_the_caster_too() {
 #[test]
 fn a_pond_strikes_a_caster_with_conductor_too_at_a_quarter_less() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     let target = kobold(&mut w, 8, 2);
     stand(&mut w, cell(8, 4));
     let me = w.state.player;
@@ -380,6 +382,21 @@ fn a_caster_on_the_shore_is_not_struck() {
     assert!(!cast(&mut w, "zz_zap", cell(8, 2)).contains(&me));
     assert_eq!(lost(&w, target), 8);
     assert_eq!(lost(&w, me), 0);
+}
+
+#[test]
+fn deep_water_carries_nothing() {
+    // Swimmers are not waders: a column of deep water, frozen or not, parts the pond as ice does.
+    let mut w = hall(1);
+    let content = w.content().clone();
+    let deep = content.terrain_id("deep_water").expect("deep water");
+    for y in 2..=4 {
+        w.state
+            .current_mut()
+            .put_terrain(&content, cell(9, y), deep);
+    }
+    assert_eq!(w.water_body(cell(8, 2)).len(), 3);
+    assert!(w.water_body(cell(9, 3)).is_empty(), "deep water");
 }
 
 #[test]
@@ -406,7 +423,7 @@ fn ice_is_not_water_and_parts_a_pond() {
 #[test]
 fn one_that_resisted_it_all_spreads_nothing() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     let target = kobold(&mut w, 6, 3);
     kobold(&mut w, 6, 4);
     let immune = w.content().creature_id("lightning_elemental").expect("one");
@@ -417,7 +434,7 @@ fn one_that_resisted_it_all_spreads_nothing() {
 #[test]
 fn a_burst_conducts_but_never_arcs() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     let target = kobold(&mut w, 8, 2);
     let wader = kobold(&mut w, 10, 4);
     // On dry land beside the wader, far from the burst: an arc would take it.
@@ -443,7 +460,7 @@ fn other_types_never_spread() {
 #[test]
 fn conductor_arcs_electricity_only() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     let mods = w.state.player().talent_mods(&w.content);
     let electricity = w.content.damage_type_id("electricity").expect("a type");
     let fire = w.content.damage_type_id("fire").expect("a type");
@@ -454,7 +471,7 @@ fn conductor_arcs_electricity_only() {
 #[test]
 fn conductors_arc_goes_every_time_and_only_for_electricity() {
     let mut w = hall(1);
-    w.player_mut().rare_mut().talents.take("conductor", None);
+    w.player_takes("conductor", None);
     learn(&mut w, "arcane_bolt");
     let (at, beside) = (cell(6, 3), cell(6, 4));
     let (target, other) = (

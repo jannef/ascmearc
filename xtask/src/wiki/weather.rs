@@ -39,19 +39,19 @@ fn share(part: u16, of: u16) -> u32 {
 /// What each weather does to the light and to overworld sight.
 pub(super) fn weather_effects(content: &Content) -> String {
     let mut out = String::from(
-        "| Weather | Light at noon, in the open | In the shade | A full moon's light | \
+        "| Weather | Light at a midsummer noon, in the open | In the shade | A full moon's light | \
          Overworld sight lost |\n|---|---:|---:|---:|---:|\n",
     );
-    let noon = GameTime::from_calendar(1, 1, 1, 12, 0).expect("a valid date");
+    let noon = GameTime::from_calendar(1, 6, 21, 12, 0).expect("a valid date");
     let full_moon = GameTime::from_calendar(1, 1, 16, 0, 0).expect("a valid date");
-    let clear = Sun::at(noon);
+    let clear = Sun::at(noon, content.sky());
     let open = |sun: &Sun| sun.light.saturating_add(sun.sky).luma();
     let moonlight = |w: Weather| {
         let conditions = Conditions {
             weather: w,
             clouds: Clouds::of(content.climate().def(w)),
         };
-        Sky::at(full_moon, content.moons(), conditions)
+        Sky::at(full_moon, content.sky(), conditions)
             .moonlight()
             .luma()
     };

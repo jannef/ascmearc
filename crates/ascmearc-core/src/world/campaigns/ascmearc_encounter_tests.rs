@@ -44,7 +44,10 @@ fn on_the_road() -> World {
     let mut w = start();
     put_player(&mut w, ROAD);
     act(&mut w, "skip:4h");
-    assert_eq!(daylight::phase(w.state.time), DayPhase::Day);
+    assert_eq!(
+        daylight::phase(&crate::light::Sun::at(w.state.time, w.content.sky())),
+        DayPhase::Day
+    );
     w
 }
 

@@ -1835,7 +1835,7 @@ mod tests {
         assert!(text("factions.md").contains("| Wildlife | nobody |"));
         assert!(text("factions.md").contains("| Cultists | you | no |"));
         assert!(
-            text("weather.md").contains("| Rainmoon | 20% | 30% | 35% | 15% |"),
+            text("weather.md").contains("| Rainmoon | 45% | 41% | 11% | 3% |"),
             "{}",
             text("weather.md")
         );

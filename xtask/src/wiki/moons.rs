@@ -1,13 +1,50 @@
-//! The moons.
+//! The sun's day through the year, and the moons.
 
 use super::sight::percent_of_full;
 use ascmearc_core::content::Content;
-use ascmearc_core::light::Moon;
-use ascmearc_core::time::{DAY, GameTime};
+use ascmearc_core::light::{Moon, Sun};
+use ascmearc_core::time::{DAY, GameTime, MINUTE};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
-pub(super) const TABLES: &[(&str, super::Table)] = &[("moons.md", moons)];
+pub(super) const TABLES: &[(&str, super::Table)] =
+    &[("daylight.md", daylight), ("moons.md", moons)];
+
+/// The sun on the 21st of each month: when it rises and sets, how long it is up, and how high
+/// it stands at noon.
+pub(super) fn daylight(content: &Content) -> String {
+    let sky = content.sky();
+    let mut out = String::from(
+        "| Day | Sunrise | Sunset | Sun up | Sun at noon |\n|---|---:|---:|---:|---:|\n",
+    );
+    let clock = |t: GameTime| format!("{:02}:{:02}", t.hour(), t.minute());
+    for month in 1..=12 {
+        let midnight = GameTime::from_calendar(1, month, 21, 0, 0).expect("a valid date");
+        let noon = GameTime::from_calendar(1, month, 21, 12, 0).expect("a valid date");
+        let height = Sun::at(noon, sky).elevation;
+        let day = content.calendar().date(midnight);
+        let rise = Sun::next_rise(midnight, sky).filter(|t| t.day() == 21);
+        let set = rise.and_then(|r| Sun::next_set(r, sky));
+        let (rise, set, up) = match (rise, set) {
+            (Some(r), Some(s)) => {
+                let minutes = s.since(r).as_seconds() / MINUTE;
+                (
+                    clock(r),
+                    clock(s),
+                    format!("{} h {:02} min", minutes / 60, minutes % 60),
+                )
+            }
+            _ if Sun::at(noon, sky).is_up() => ("-".into(), "-".into(), "all day".into()),
+            _ => ("-".into(), "-".into(), "never".into()),
+        };
+        let _ = writeln!(
+            out,
+            "| {day} | {rise} | {set} | {up} | {:.1}° |",
+            f64::from(height) / 10.0
+        );
+    }
+    out
+}
 
 pub(super) fn moons(content: &Content) -> String {
     if content.moons().is_empty() {

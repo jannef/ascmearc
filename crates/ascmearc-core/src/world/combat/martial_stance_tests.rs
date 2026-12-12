@@ -47,10 +47,7 @@ fn world(class: &str) -> World {
 /// A human `class` who knows the zephyr stance.
 fn knowing(class: &str) -> World {
     let mut w = world(class);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("zephyr_stance", None);
+    w.player_takes("zephyr_stance", None);
     w
 }
 
@@ -110,10 +107,7 @@ fn only_the_stance_talent_makes_a_martial_stance_known() {
     assert!(!out.took_turn && out.elapsed.is_zero());
     assert_eq!(last(&w), "You do not know the zephyr stance.");
     assert_eq!(stance(&w), Neutral);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("zephyr_stance", None);
+    w.player_takes("zephyr_stance", None);
     run(&mut w, "stance:zephyr");
     assert_eq!(stance(&w), zephyr());
 }

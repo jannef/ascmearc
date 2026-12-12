@@ -221,7 +221,7 @@ impl World {
         let left = cut_outcome(cutting, band);
 
         let at = self.set_apart(work.item);
-        crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &[at]);
+        crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &[at], &content);
         let gem_name = Phrase::id(format!("material:{}", content.material(gem).id));
         let recut = !gems.cut(cutting.cut).rough;
         let line = match (band, recut) {
@@ -241,7 +241,7 @@ impl World {
             let part = ItemPart::gem(&content, None, gem, less);
             let made = Stack::new(gems.object, 1).with_parts(vec![part]);
             self.say(Msg::new(msg::crafting::IT_IS_NOW).role("what", self.lore().phrase(&made)));
-            crate::object::add_to_inventory(self.state.inventory_mut(), made, &content);
+            self.state.inventory_mut().add(made, &content);
         }
         if self.trains(Use::Craft) {
             self.train_skill(Use::Craft, def.skill);

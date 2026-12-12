@@ -31,7 +31,7 @@ impl World {
     /// come off.
     pub(in crate::world) fn bound(&self, item: usize) -> bool {
         let me = self.state.player();
-        me.equipment.holds(item)
+        me.equipment().holds(item)
             && (me.inventory.get(item)).is_some_and(|s| s.is_cursed(&self.content))
     }
 
@@ -64,10 +64,12 @@ impl World {
     /// and binds it, said unless `quiet`.
     pub(in crate::world) fn bind_if_cursed(&mut self, item: usize, quiet: bool) {
         let content = self.content.clone();
-        let Some(stack) = self.player_mut().inventory.get_mut(item) else {
+        if item >= self.state.player().inventory.len() {
             return;
-        };
-        if stack.show_curse(&content) && !quiet {
+        }
+        let shown =
+            (self.player_mut().inventory).change(item, &content, |s| s.show_curse(&content));
+        if shown && !quiet {
             self.say(msg::items::IT_IS_CURSED);
         }
     }
@@ -85,7 +87,7 @@ impl World {
         let title = self.lore().title_phrase(&me.inventory[item]);
         let taken: Vec<SlotId> = equipment::slots_taken(&content, object, main);
         let mut held: Vec<usize> = (taken.iter())
-            .filter_map(|&s| me.equipment.get(s))
+            .filter_map(|&s| me.equipment().get(s))
             .collect();
         held.dedup();
         self.bind_if_cursed(item, true);
@@ -109,17 +111,17 @@ impl World {
         // out of any other slot it is in, into the hand.
         for &i in &held {
             let action = content
-                .slot(self.state.player().equipment.slots_of(i)[0])
+                .slot(self.state.player().equipment().slots_of(i)[0])
                 .action;
             let what = self.lore().phrase(&self.state.player().inventory[i]);
             self.say(take_off_line(action, what));
         }
-        let worn = &mut self.player_mut().equipment;
+        let worn = &mut self.player_mut().inventory;
         for i in held {
-            worn.take_off(i);
+            worn.take_off(i, &content);
         }
-        worn.take_off(item);
-        worn.put(&taken, item);
+        worn.take_off(item, &content);
+        worn.put_on(&taken, item, &content);
         self.say(Msg::new(msg::items::TWISTS_IN_GRIP).role("what", title));
         Spent::Turn(price)
     }
@@ -128,7 +130,7 @@ impl World {
     /// #1758): what a `decurse` service is paid for.
     pub fn cursed_worn(&self) -> u32 {
         let me = self.state.player();
-        let held = (me.equipment.items())
+        let held = (me.equipment().items())
             .filter(|&(_, i)| (me.inventory.get(i)).is_some_and(|s| s.is_cursed(&self.content)));
         u32::try_from(held.count()).unwrap_or(u32::MAX)
     }
@@ -139,7 +141,7 @@ impl World {
         let content = self.content.clone();
         let me = self.state.player();
         let bound = Positions::of(
-            (me.equipment.items())
+            (me.equipment().items())
                 .map(|(_, i)| i)
                 .filter(|&i| self.bound(i)),
         );
@@ -153,8 +155,7 @@ impl World {
         }
         self.say(msg::items::FALLS_AT_FEET);
         let (released, kept) = split(&inventory, &bound);
-        *self.state.inventory_mut() = kept;
-        self.player_mut().equipment.after_removal(&bound);
+        self.state.inventory_mut().keep(kept, &bound, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();

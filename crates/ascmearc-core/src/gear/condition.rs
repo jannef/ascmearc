@@ -54,9 +54,9 @@ pub(crate) fn apply(
     if odds == Default::default() {
         return;
     }
-    let quest = quest_objects(content);
+    let quest = content.quest_objects();
     for stack in &mut pack.items {
-        if !conditioned(content, &quest, stack) {
+        if !conditioned(content, quest, stack) {
             continue;
         }
         let Some(improved) = odds.of(rng.below(PER_MILLE)) else {
@@ -94,21 +94,6 @@ pub(crate) fn kind(content: &Content, stack: &Stack) -> ItemHarm {
         .filter(|&k| resists.of(k) < 100)
         .min_by_key(|&k| resists.of(k))
         .unwrap_or(ItemHarm::Work)
-}
-
-/// Every object a quest may ask to be brought or delivered: a fixed quest's, any object a
-/// rolled one may draw, and a quest unique's (`quest = true`). Gear is made before a quest is given, so all of them, given or not.
-pub(super) fn quest_objects(content: &Content) -> BTreeSet<ObjectId> {
-    let open = |_: &str| true;
-    (content.quests().iter())
-        .flat_map(|def| {
-            let fixed = (!def.is_rolled()).then(|| def.hand_in().map(|(o, _)| o));
-            let rolled = (def.candidates(content, &open).into_iter())
-                .filter_map(|c| content.object_id(&c.target));
-            fixed.flatten().into_iter().chain(rolled)
-        })
-        .chain(content.quest_unique_objects())
-        .collect()
 }
 
 // Tests: `gear/condition_tests.rs`.

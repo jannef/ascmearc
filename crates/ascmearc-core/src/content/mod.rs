@@ -527,7 +527,7 @@ pub use shape_light::ShapeLight;
 pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef};
-pub use sky::{MoonDef, PHASE_ONE, STANDARD_SIZE};
+pub use sky::{MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
 pub use somatic::Somatic;
@@ -544,7 +544,7 @@ pub use spell_def::{
 pub use spell_glow::{GlowingStatus, SpellGlow, school_index};
 pub use spell_ladder::{Ladder as SpellLadder, MAX_SCORE, RungValue, Unit as LadderUnit};
 pub use spell_mod::{SpellMod, SpellModSpec, SpellMods, merge_rider};
-pub use spell_rank::{MAX_SPELL_RANK, RankSpec, Ranks};
+pub use spell_rank::{RankSpec, Ranks};
 pub use spell_type::{SpellType, TypeBite, TypeRider};
 pub use spin::Spins;
 pub use split::{CORPSE_SHARE, DiesInto, HALF_SHARE, Splits};
@@ -750,6 +750,8 @@ pub struct Content {
     recipes: Recipes,
     /// Unique items (`data/uniques/`, each campaign's too).
     uniques: Uniques,
+    /// Every object any quest may ask for, gathered once at load ([`Content::quest_objects`]).
+    quest_objects: BTreeSet<ObjectId>,
     /// Equipment slots, in display order.
     slots: Vec<SlotDef>,
     /// Trap types, in file order.
@@ -935,8 +937,8 @@ pub struct Content {
     /// Sorted by id.
     vaults: Vec<Vault>,
     calendar: Calendar,
-    /// In `data/sky.toml` order.
-    moons: Vec<MoonDef>,
+    /// `data/sky.toml`: the sky's frame and the moons.
+    sky: SkyDef,
     climate: Climate,
     /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
     particles: Particles,
@@ -1119,7 +1121,7 @@ impl Content {
         content.calendar = content.load_or_default(files)?;
         let path = "data/sky.toml";
         if let Some(text) = files.get_optional(path) {
-            content.moons = sky::parse(path, text)?;
+            content.sky = sky::parse(path, text)?;
         }
         // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
         content.particles = particles::load(files)?;
@@ -1239,6 +1241,19 @@ impl Content {
         let rules = files.get_optional(path).map(|text| (path, text));
         let table = files.table("spells").filter(|(p, _)| *p != path);
         (content.spell_rules, content.spells) = spell_def::parse(rules, table, &content)?;
+        // `advance:` names a spell by its id beside the skills and weapon skills (#3359): no id
+        // may be two of them.
+        if let Some(def) = (content.spells.iter()).find(|s| {
+            content.skills.id(&s.id).is_some() || content.weapon_skills.id(&s.id).is_some()
+        }) {
+            return Err(ContentError::new(
+                "data/spells/",
+                format!(
+                    "spell `{}` has a skill's id (data/skills/, data/weapon_skills.toml)",
+                    def.id
+                ),
+            ));
+        }
         content.hex_statuses = (content.spells.iter())
             .filter(|s| s.kind == SpellPurpose::Hex)
             .filter_map(|s| s.effect.status.map(|(status, _)| status))
@@ -1679,6 +1694,8 @@ impl Content {
         content.check_campaigns()?;
         // After the levels' own checks: it places checked levels.
         content.load_worlds(files)?;
+        // Last: it reads the quests, the dungeons' populations, and the uniques.
+        content.quest_objects = content.gather_quest_objects();
         files.check_all_read()?;
         Ok(content)
     }

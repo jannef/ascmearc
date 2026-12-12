@@ -57,13 +57,7 @@ impl World {
                     .role("count", i64::from(stack.count))
             })
             .collect();
-        let mut i = 0;
-        actor.inventory.retain(|_| {
-            let keep = !rotted.contains(i);
-            i += 1;
-            keep
-        });
-        actor.equipment.after_removal(&rotted);
+        actor.inventory.remove(&rotted, content);
         if id == self.state.player {
             for text in told {
                 self.note(text);

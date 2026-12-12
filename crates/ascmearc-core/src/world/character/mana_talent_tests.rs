@@ -43,7 +43,7 @@ fn at_level_with_a_pick(w: &mut World, level: u8) {
 
 /// The player takes talent `id`, without a level to pick it at.
 fn give(w: &mut World, id: &str) {
-    w.player_mut().rare_mut().talents.take(id, None);
+    w.player_takes(id, None);
 }
 
 fn mana(w: &World) -> (i32, i32) {

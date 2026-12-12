@@ -38,7 +38,7 @@ fn wizard_with(content: Arc<Content>, staff: bool) -> World {
     let mut w = world_with(content.clone(), "wizard");
     reach(&mut w, 18);
     crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
-    w.player_mut().rare_mut().talents.forget("frugal_caster");
+    w.player_forgets("frugal_caster");
     let stack = if staff {
         content.unique("twifeald").expect("Twifeald").stack.clone()
     } else {
@@ -46,9 +46,12 @@ fn wizard_with(content: Arc<Content>, staff: bool) -> World {
     };
     let hands: Vec<_> = content.hand_slots().take(2).collect();
     let me = w.player_mut();
-    me.inventory = vec![stack];
-    me.equipment = Default::default();
-    me.equipment.put(&hands, 0);
+    me.inventory
+        .set_stacks(vec![stack], &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.inventory
+        .put_on(&hands, 0, &crate::test_support::CONTENT);
     w
 }
 

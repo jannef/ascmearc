@@ -73,10 +73,7 @@ fn bare(stance: CombatStance) -> World {
         true,
     )
     .expect("world");
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("zephyr_stance", None);
+    w.player_takes("zephyr_stance", None);
     run(&mut w, "remove:main_hand remove:off_hand");
     w.player_mut().stance = stance;
     w
@@ -90,9 +87,9 @@ fn holding(stance: CombatStance, object: &str) -> World {
     let object = content.object_id(object).expect(object);
     me.inventory.push(crate::object::Stack::new(object, 1));
     let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, &me.equipment, object).expect("a free slot");
+    let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
     let slots = equipment::slots_taken(&content, object, slot);
-    me.equipment.put(&slots, item);
+    me.inventory.put_on(&slots, item, &content);
     w
 }
 

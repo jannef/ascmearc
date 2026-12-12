@@ -255,14 +255,20 @@ mod tests {
         assert_eq!(eyes.adapt.map(|a| a.start), Some(0.2));
     }
 
-    /// Steps from Wedertorr's track at 10:00 into its tower's unlit ground floor and back
+    /// Steps from Wedertorr's track at 10:00 on midsummer's day into its tower's unlit ground floor and back
     /// out, each turn shown at the visual time `at` gives it; the factor at `when` seconds after
     /// each turn.
     fn into_the_tower_and_out(effects: &Effects, frozen: bool, when: f32) -> Vec<f32> {
         use ascmearc_core::World;
         use std::sync::Arc;
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
-        let world = World::new(content, "wedertorr", None).expect("a run");
+        let mut world = World::new(content, "wedertorr", None).expect("a run");
+        // Midsummer's day at 10:00, under a clear sky: the sun high (a low winter sun's long
+        // shadows, or clouds coming and going, would change the light on the way).
+        let actions = ascmearc_core::action::parse_actions("skip:5280h weather:clear");
+        for action in actions.expect("actions") {
+            world.apply(&action);
+        }
         let mut game = Tracked::new(Game::from_world(world, "eyes".into()));
         let (mut eyes, mut watch) = (SlowEyes::default(), Seen::default());
         let at = |seconds: f32| VisualTime { seconds, frozen };

@@ -29,13 +29,16 @@ fn two_shields(w: &mut World) {
     let content = w.content().clone();
     let object = shield(w);
     let me = w.player_mut();
-    me.equipment = Equipment::default();
+    me.inventory.set_equipment(Equipment::default(), &content);
     for _ in 0..2 {
         me.inventory.push(crate::object::Stack::new(object, 1));
         let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, &me.equipment, object).expect("a free hand");
-        me.equipment
-            .put(&equipment::slots_taken(&content, object, slot), item);
+        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free hand");
+        me.inventory.put_on(
+            &equipment::slots_taken(&content, object, slot),
+            item,
+            &content,
+        );
     }
 }
 
@@ -194,9 +197,11 @@ fn the_banes_shrink_with_the_rank_to_nothing_at_nine() {
     assert_eq!(banes(&w).slow, 0);
     // A shield and an empty hand: no banes, no style.
     let me = w.player_mut();
-    let main = me.equipment.items().map(|(s, _)| s).next();
-    me.equipment
-        .take_off(me.equipment.get(main.unwrap()).unwrap());
+    let main = me.equipment().items().map(|(s, _)| s).next();
+    me.inventory.take_off(
+        me.equipment().get(main.unwrap()).unwrap(),
+        &crate::test_support::CONTENT,
+    );
     assert_eq!(w.state.player().shield_banes(w.content()), None);
 }
 
@@ -249,13 +254,16 @@ fn a_creature_with_two_shields_bashes() {
     let content = w.content().clone();
     let object = shield(&w);
     let k = w.state.actors.get_mut(&kobold).expect("the kobold");
-    k.equipment = Equipment::default();
+    k.inventory.set_equipment(Equipment::default(), &content);
     for _ in 0..2 {
         k.inventory.push(crate::object::Stack::new(object, 1));
         let item = k.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, &k.equipment, object).expect("a hand");
-        k.equipment
-            .put(&equipment::slots_taken(&content, object, slot), item);
+        let slot = equipment::free_slot(&content, k.equipment(), object).expect("a hand");
+        k.inventory.put_on(
+            &equipment::slots_taken(&content, object, slot),
+            item,
+            &content,
+        );
     }
     let mut events = Vec::new();
     w.attack(kobold, w.player_id(), AttackKind::Melee, &mut events);

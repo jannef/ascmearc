@@ -82,11 +82,7 @@ pub(in crate::world) fn reach(world: &mut World, level: u8) {
     }
     assert_eq!(world.due(), None, "every choice spent");
     // The picks may have taken Battle trance: these tests are of the rage's own course.
-    world
-        .player_mut()
-        .rare_mut()
-        .talents
-        .forget("battle_trance");
+    world.player_forgets("battle_trance");
 }
 
 /// The player untrained in athletics: `levelup:auto` spends the skill rolls on the first trained
@@ -145,8 +141,7 @@ pub(in crate::world) fn beside_at(world: &mut World, creature: &str, hp: i32, di
         pos: at,
         patrol: None,
         grade: 0,
-        inventory: Vec::new(),
-        equipment: Default::default(),
+        inventory: Default::default(),
         stats: def.stats,
         skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
@@ -463,7 +458,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         let mut w = world("berserker");
         reach(&mut w, 40);
         for id in ["wild_guard", "headlong", "blood_frenzy"] {
-            w.player_mut().rare_mut().talents.take(id, None);
+            w.player_takes(id, None);
         }
         at_normal_speed(&mut w);
         // Strong enough that plate is no burden, raging or not.
@@ -474,7 +469,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
             let at = w.state.player().inventory.len();
             (w.player_mut().inventory).push(crate::object::Stack::new(object, 1));
             run(&mut w, &format!("equip:body:{at}"));
-            assert!(w.state.player().equipment.get(body).is_some(), "in plate");
+            assert!(w.state.player().equipment().get(body).is_some(), "in plate");
         } else {
             // Clothes at most: no armour.
             assert!(!w.state.player().wears_body_armour(w.content()), "bare");
@@ -482,7 +477,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         let without = |w: &World| {
             let mut plain = w.clone();
             for id in ["wild_guard", "headlong", "blood_frenzy"] {
-                plain.player_mut().rare_mut().talents.forget(id);
+                plain.player_forgets(id);
             }
             soak_step_blow(&plain)
         };
@@ -690,7 +685,7 @@ fn exposed(level: u8, pure: bool) -> (bool, u64) {
     let player = w.state.player;
     reach(&mut w, level);
     if !pure {
-        w.player_mut().rare_mut().talents.forget("purity_of_body");
+        w.player_forgets("purity_of_body");
     }
     let fever = content.disease_id("filth_fever").expect("a disease");
     let def = content.disease(fever);
@@ -719,7 +714,9 @@ fn bare_ascetic(level: u8) -> World {
     if level > 1 {
         reach(&mut w, level);
     }
-    w.player_mut().equipment = Default::default();
+    w.player_mut()
+        .inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     w
 }
 

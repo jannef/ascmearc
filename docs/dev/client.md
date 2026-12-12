@@ -1538,7 +1538,7 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   localStorage (`storage.rs`), the save when the page is hidden ("The client's life"), the
   reload on Quit, and the keymap's file picker.
 - **`cargo xtask web`** builds it (`xtask/src/main.rs`): the `web` profile, no test world, the
-  `font-subset` feature, wasm-bindgen, `wasm-opt`, the table check and the test-world check,
+  `font-subset` and `packed-music` features, wasm-bindgen, `wasm-opt`, the table check and the test-world check,
   and the page (`web/index.html`) into `target/web/`, with the sound's module and scripts
   (`xtask/src/web_audio.rs`, "The web's output"). **`cargo xtask web-smoke <chrome>`**
   plays it (`xtask/web-smoke.mjs`: creation, five turns, the save in localStorage, a reload

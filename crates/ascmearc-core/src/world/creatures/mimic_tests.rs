@@ -232,7 +232,9 @@ fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
 fn a_blow_or_harm_reveals_it() {
     // A missile stops at it.
     let mut w = world("mimics");
-    w.player_mut().inventory.clear();
+    w.player_mut()
+        .inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
     let dagger = w.content().object_id("dagger").expect("dagger");
     w.player_mut()
         .inventory
@@ -279,7 +281,7 @@ fn searching_and_spot_find_it_out() {
 #[test]
 fn chest_wise_sees_a_mimic_it_close_by_and_it_stays_disguised() {
     let mut w = world("mimics");
-    w.player_mut().rare_mut().talents.take("chest_wise", None);
+    w.player_takes("chest_wise", None);
     below(&mut w, 6);
     assert!(w.perception().actor_at(MIMIC).is_none(), "too far");
     run(&mut w, "move:W");
@@ -293,7 +295,7 @@ fn chest_wise_slips_its_grip() {
     let held = |slick: bool| {
         let mut w = world("mimics");
         if slick {
-            w.player_mut().rare_mut().talents.take("chest_wise", None);
+            w.player_takes("chest_wise", None);
         }
         let id = mimic(&w);
         let player = w.state.player;

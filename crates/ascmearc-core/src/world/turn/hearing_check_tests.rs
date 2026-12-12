@@ -195,7 +195,7 @@ fn quiet_talents_count_on_steps_and_doors_as_the_design_s_table() {
     let talents = |ids: &[&str]| {
         let mut w = w.clone();
         for id in ids {
-            w.player_mut().rare_mut().talents.take(id, None);
+            w.player_takes(id, None);
         }
         w
     };
@@ -457,4 +457,107 @@ fn a_step_the_goblin_hears_marks_no_stealth() {
     step_beside(&mut w);
     assert!(!w.state.actors[&goblin(&w)].heard.is_empty(), "heard");
     assert_eq!(stealth_marks(&w), 0);
+}
+
+/// Two corridors joined at the west end: a kobold `K` at the top, out of sight of the lower one,
+/// where a fellow kobold `k`, a rat of the arena's pack `r` (at war with the kobolds), and the
+/// player stand. A sound made at (4, 3) reaches `K` round the corner, unseen.
+const BEND: &str = "\
+###########
+#K........#
+#.#########
+#......kr@#
+###########
+";
+
+/// The built-in content with [`BEND`], every actor's scores average and no skill.
+fn bend() -> World {
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "levels/test_bend.toml",
+        &format!(
+            "name = \"Test\"\nmap = '''\n{BEND}'''\n\
+             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+             \"K\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n\
+             \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n\
+             \"r\" = {{ terrain = \"floor\", creature = \"rat\", faction = \"arena_rats\" }}\n"
+        ),
+    );
+    files.insert(
+        "scenarios/test_bend.toml",
+        "name = \"T\"\nstart_level = \"test_bend\"\n",
+    );
+    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
+    let mut w = World::new(content, "test_bend", None).expect("world");
+    ungrade(&mut w);
+    for actor in w.state.actors.values_mut() {
+        actor.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+        actor.skills = Default::default();
+    }
+    w
+}
+
+/// The actor standing on `at`.
+fn standing(w: &World, at: Pos) -> ActorId {
+    (w.state.actors.values())
+        .find(|a| a.pos == at)
+        .expect("someone there")
+        .id
+}
+
+/// A sound of `kind` made by `maker`, moved to (4, 3) first, there; the top kobold's hearing
+/// check rigged to the highest roll, so only the rules can keep it from hearing. What the top
+/// kobold heard.
+fn made_round_the_bend(w: &mut World, maker: ActorId, kind: SoundKind) -> Vec<noise::Heard> {
+    let at = Pos::new(4, 3);
+    put(w, maker, at);
+    let listener = standing(w, Pos::new(1, 1));
+    assert!(!w.sees_now(listener, maker), "round the bend, unseen");
+    let label = format!(
+        "hear/{}/{}",
+        w.state.actors.key(listener),
+        w.state.actors.key(maker)
+    );
+    crate::test_support::rig(w, &label, |r| {
+        crate::combat::roll_natural(r) == crate::combat::HIGHEST
+    });
+    w.spread_noise(Noise {
+        kind,
+        at,
+        loudness: 60,
+        maker: Some(maker),
+    });
+    w.state.actors[&listener].heard.clone()
+}
+
+#[test]
+fn a_creature_pays_no_heed_to_a_fellow_s_unseen_step() {
+    let mut w = bend();
+    let fellow = standing(&w, Pos::new(7, 3));
+    let heard = made_round_the_bend(&mut w, fellow, SoundKind::Footsteps);
+    assert!(heard.is_empty(), "{heard:?}");
+}
+
+#[test]
+fn a_creature_still_hears_the_player_s_unseen_step() {
+    let mut w = bend();
+    let player = w.state.player;
+    let heard = made_round_the_bend(&mut w, player, SoundKind::Footsteps);
+    assert!(heard.len() == 1 && !heard[0].seen, "{heard:?}");
+}
+
+#[test]
+fn a_creature_still_hears_a_fellow_s_unseen_fighting() {
+    let mut w = bend();
+    let fellow = standing(&w, Pos::new(7, 3));
+    let heard = made_round_the_bend(&mut w, fellow, SoundKind::Fighting);
+    assert!(heard.len() == 1 && !heard[0].seen, "{heard:?}");
+}
+
+#[test]
+fn a_creature_still_hears_a_hostile_creature_s_unseen_step() {
+    let mut w = bend();
+    let rat = standing(&w, Pos::new(8, 3));
+    let heard = made_round_the_bend(&mut w, rat, SoundKind::Footsteps);
+    assert!(heard.len() == 1 && !heard[0].seen, "{heard:?}");
 }

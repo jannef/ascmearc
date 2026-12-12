@@ -421,8 +421,8 @@ impl LevelLights {
                 });
             }
             // A glowing magic item it wears or wields: the brightest.
-            if !actor.equipment.is_empty()
-                && let Some(preset) = actor.mods(content).light
+            if !actor.equipment().is_empty()
+                && let Some(preset) = actor.mods().light
             {
                 sources.push(Source {
                     key: CARRIED | GLOW | id,
@@ -436,7 +436,7 @@ impl LevelLights {
                 if let Some(preset) = talents.senses.inner_light {
                     // A full moon brightens it (the flavour).
                     let moon = (content.flavour())
-                        .and_then(|f| f.inner_light_at(state.time, content.moons()));
+                        .and_then(|f| f.inner_light_at(state.time, content.sky()));
                     let preset = moon.unwrap_or(preset);
                     sources.push(Source {
                         key: CARRIED | INNER | id,
@@ -466,7 +466,7 @@ impl LevelLights {
         // Nor does one in a darkness (`world/magic/zone.rs`), nor one a unique worn near it
         // douses (Deep Night's, #2097).
         let dousers: Vec<(Pos, i32)> = (state.actors.of(&here))
-            .filter(|a| !a.equipment.is_empty())
+            .filter(|a| !a.equipment().is_empty())
             .filter_map(|a| {
                 let most = a.worn_uniques(content).map(|u| u.douse).max()?;
                 (most > 0).then_some((a.pos, i32::from(most)))

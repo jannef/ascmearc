@@ -20,7 +20,6 @@
 //!
 //! [`Action::Give`]: crate::action::Action::Give
 
-use crate::action::Positions;
 use crate::content::{ActionKind, Content, SlotId};
 use crate::geom::Dir;
 use crate::lang::{Msg, Phrase};
@@ -113,12 +112,8 @@ impl World {
         kinds.push(put_on);
         let spent = self.price_for(&kinds);
         let one = self.state.player().inventory[item].single();
-        let inventory = self.state.inventory_mut();
-        inventory[item].count -= 1;
-        if inventory[item].count == 0 {
-            inventory.remove(item);
-            (self.player_mut().equipment).after_removal(&Positions::of([item]));
-        }
+        let content = self.content.clone();
+        self.state.inventory_mut().spend(item, 1, &content);
         (spent, one)
     }
 
@@ -132,14 +127,10 @@ impl World {
             return;
         };
         let at = actor.pos;
-        let old = actor.equipment.get(slot).map(|worn| {
-            actor.equipment.take_off(worn);
-            actor.equipment.after_removal(&Positions::of([worn]));
-            actor.inventory.remove(worn)
-        });
-        actor.inventory.push(collar);
-        let on = actor.inventory.len() - 1;
-        actor.equipment.put(&[slot], on);
+        let old =
+            (actor.equipment().get(slot)).map(|worn| actor.inventory.remove_one(worn, &content));
+        let on = actor.inventory.push(collar);
+        actor.inventory.put_on(&[slot], on, &content);
         let Some(old) = old else {
             return;
         };

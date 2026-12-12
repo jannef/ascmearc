@@ -33,7 +33,7 @@ impl World {
         if actor.pos.dist2(at) > radius2(self.content.tuning().siphon.range) {
             return;
         }
-        let mods = actor.mods(&self.content);
+        let mods = actor.mods();
         let mana = mods.get(ItemEffect::ManaOnKill);
         let pools: Vec<(ResourceId, u16, u16)> = (actor.rare().resources.iter())
             .filter_map(|pool| {

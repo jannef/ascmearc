@@ -179,6 +179,11 @@ Your footsteps, the [doors](doors.md) you open and close, and your [attacks](com
 reach the creatures around you by the same rules, and each makes the same check. A creature with
 enemies that hears something it cannot see goes to have a look at the cell it placed it on.
 
+Creatures pay no heed to the quiet sounds of their own side. An awake creature ignores the
+footsteps, doors, and voices of creatures that are not its enemies, so a cave's band does not go
+chasing its own steps. It still comes to their fighting and cries, and it hears every sound you
+make. A sleeper hears everything.
+
 Once beside that cell, it swings at it, whether or not anyone is there. If you stand on it, the
 blow is aimed at you, at −4 to hit if you are
 [invisible](creature-tricks.md#when-you-are-invisible). If no one is there, it swings at empty air.

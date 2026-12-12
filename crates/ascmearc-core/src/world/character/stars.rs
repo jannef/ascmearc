@@ -28,24 +28,24 @@ pub(in crate::world) fn grant(
     character: Option<&Character>,
     boons: &[Taken],
     stripped: &BTreeSet<String>,
-    talents: &mut Talents,
+    (slotted, talents): (bool, &mut Talents),
 ) {
     let mut grants = super::racial::grants(content, character);
     let sign = character.map_or(Vec::new(), |c| c.grants(content));
     grants.extend(sign.iter().copied());
     grants.extend(boons.iter().map(|b| b.id.as_str()));
     grants.retain(|id| !stripped.contains(*id));
-    talents.regrant(content, &grants);
+    talents.regrant(content, slotted, &grants);
     // A gift of a tree others pick from (the Griffin's Keen ears) is held as that pick is: given
     // once, never twice.
     let book = content.talents();
     for id in sign.into_iter().filter(|id| !stripped.contains(*id)) {
         if book.id(id).is_some_and(|t| !book.get(t).granted) {
-            talents.take(id, None);
+            talents.take(content, slotted, id, None);
         }
     }
     for boon in boons.iter().filter(|b| !stripped.contains(&b.id)) {
-        talents.take(&boon.id, boon.choice.as_deref());
+        talents.take(content, slotted, &boon.id, boon.choice.as_deref());
     }
 }
 

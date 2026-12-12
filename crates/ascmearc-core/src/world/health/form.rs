@@ -28,7 +28,7 @@ use crate::dice::Dice;
 use crate::equipment::Equipment;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::stats::{PerStat, Stat};
 use crate::world::{Actor, ActorId, ActorKind, Spent, World, WorldState};
 use serde::{Deserialize, Serialize};
@@ -54,10 +54,9 @@ pub struct Underneath {
 /// `actor`'s melded pack and gear back on it: as they were, and what it gained in the form
 /// joined to them after.
 fn unmeld(actor: &mut Actor, inventory: Vec<Stack>, equipment: Equipment, content: &Content) {
-    let gained = std::mem::replace(&mut actor.inventory, inventory);
-    actor.equipment = equipment;
+    let (gained, _) = actor.inventory.replace(inventory, equipment, content);
     for stack in gained {
-        object::add_to_inventory(&mut actor.inventory, stack, content);
+        actor.inventory.add(stack, content);
     }
 }
 
@@ -181,10 +180,7 @@ impl World {
         let old = actor.rare_mut().underneath.take();
         let (inventory, equipment) = match old {
             Some(old) => (old.inventory, old.equipment),
-            None => (
-                std::mem::take(&mut actor.inventory),
-                std::mem::take(&mut actor.equipment),
-            ),
+            None => (actor.inventory).replace(Vec::new(), Equipment::default(), &content),
         };
         let back = underneath.is_none();
         match underneath {
@@ -198,7 +194,7 @@ impl World {
             None => unmeld(actor, inventory, equipment, &content),
         }
         actor.creature = shaping.and_then(|s| content.status(s).form).unwrap_or(own);
-        actor.rare_mut().talents.resum();
+        actor.resum_talents(&content);
         let after = actor.max_hp(&content);
         actor.hp = kept_share(actor.hp, before, after);
         let max_mana = actor.max_mana(&content);

@@ -37,7 +37,7 @@ fn kitted(character: &str) -> World {
 }
 
 fn give(w: &mut World, id: &str) {
-    w.player_mut().rare_mut().talents.take(id, None);
+    w.player_takes(id, None);
 }
 
 fn mods(w: &World) -> talent::TalentMods {

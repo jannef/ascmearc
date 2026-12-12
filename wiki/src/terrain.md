@@ -134,12 +134,16 @@ Most creatures never go in. They walk around it, wait on the shore nearest you, 
 from there, and strike you if you swim beside them. Your allies wait ashore too, and none will swap
 places with you into the water. Creatures that swim (the table above lists them) are the
 exception: they chase you through the water, flee across it, and never fail their checks, and an
-ally that swims follows you in. Deep water never freezes.
+ally that swims follows you in.
+
+Deep water [freezes](temperature.md#water-freezes) too, but only in a hard frost and slowly: a lake
+takes days of it before its ice bears you. Fall through that ice and you are swimming.
 
 Deep water is rarer than pools of shallow water. About one cave floor in six has a pool with a
-deep middle (its shore stays shallow), and the middle of a lake beside a wilderness area is deep.
-Ponds, rivers, and streams can always be waded, and no hand-made level, vault, or special room has
-deep water.
+deep middle (its shore stays shallow). Lakes and rivers are deep water, and so is the middle of
+their water in the wilderness areas beside them: only a strip along the bank can be waded, still
+water by a lake and running water by a river. Ponds and streams can always be waded, and no
+hand-made level, vault, or special room has deep water.
 
 ## Ice
 

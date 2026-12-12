@@ -12,11 +12,12 @@ Rest: (h)our, until (d)awn, until (n)ightfall? (Esc to cancel)
 | Key | Rests |
 |---|---|
 | `h` | for one hour |
-| `d` | until the next 06:00 ([dawn](time.md#days)) |
-| `n` | until the next 18:00 ([dusk](time.md#days)) |
+| `d` | until the next sunrise ([dawn](sun.md#the-suns-path)) |
+| `n` | until the next sunset ([dusk](sun.md#the-suns-path)) |
 
-Any other command cancels the prompt. Resting until [dawn](time.md#days) or [dusk](time.md#days)
-always means the next one, even if it is that time right now.
+Any other command cancels the prompt. Resting until dawn or dusk always means the next one, even if
+the sun is rising right now. When dawn and dusk come depends on the season: on a winter night you
+rest until about 09:00, on a summer night until about 02:30.
 
 ## How resting works
 

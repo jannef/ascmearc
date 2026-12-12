@@ -48,9 +48,9 @@ fn ring(w: &mut World) -> usize {
         curse_known: false,
         unique: None,
     };
-    let pack = &mut w.player_mut().inventory;
-    pack.push(Stack::with_magic(id, 1, magic));
-    pack.len() - 1
+    w.player_mut()
+        .inventory
+        .push(Stack::with_magic(id, 1, magic))
 }
 
 fn spell(w: &World) -> SpellId {
@@ -74,7 +74,9 @@ fn identify_costs_its_own_large_mana_whatever_its_level() {
 fn casting_identify_with_too_little_mana_is_refused_with_no_time() {
     let mut w = world(59);
     let id = spell(&w);
-    w.player_mut().spells.insert(id, 1);
+    w.player_mut()
+        .spells
+        .insert(id, crate::skills::Trained::at(10));
     let on = ring(&mut w);
     let before = w.state.time;
     let action = format!("use:identify:{}", crate::action::position_text(on));
@@ -97,7 +99,9 @@ fn casting_identify_with_too_little_mana_is_refused_with_no_time() {
 fn casting_identify_names_a_stack_and_spends_its_mana() {
     let mut w = world(100);
     let id = spell(&w);
-    w.player_mut().spells.insert(id, 1);
+    w.player_mut()
+        .spells
+        .insert(id, crate::skills::Trained::at(10));
     assert_eq!(
         Ability::Spell(id).aim(&w.content),
         Aim::Item(ItemList::Identify)

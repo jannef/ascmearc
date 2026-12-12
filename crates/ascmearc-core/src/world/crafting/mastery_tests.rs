@@ -48,8 +48,10 @@ fn world(talents: &[&str]) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     for id in ["metalcraft", "woodcraft"] {
         let s: SkillId = w.content.skill_id(id).expect(id);
         let skills = &mut w.player_mut().skills;
@@ -64,7 +66,7 @@ fn world(talents: &[&str]) -> World {
         *skills = all.into_iter().collect();
     }
     for talent in talents {
-        w.player_mut().rare_mut().talents.take(talent, None);
+        w.player_takes(talent, None);
     }
     w
 }
@@ -132,7 +134,9 @@ fn a_temper_and_a_salvage_take_half_the_time() {
 fn w_seconds(talents: &[&str], object: &str, action: impl Fn(usize) -> Action) -> u64 {
     let mut w = world(talents);
     let stack = one(&w, object);
-    w.player_mut().inventory.insert(0, stack);
+    w.player_mut()
+        .inventory
+        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
     took(&mut w, &action(0))
 }
 

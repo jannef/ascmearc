@@ -191,7 +191,7 @@ impl World {
         if player {
             self.regrant();
         } else {
-            me.rare_mut().talents.forget(&talent.id);
+            me.forget_talent(&content, &talent.id);
         }
         self.shift_stats(actor, &talent.effects, -1);
         if !player {
@@ -213,12 +213,13 @@ impl World {
         let stripped = std::mem::take(&mut self.state.progress.stripped);
         let me = self.player_mut();
         let boons = std::mem::take(&mut me.rare_mut().boons);
+        let slotted = me.slotted(&content);
         super::stars::grant(
             &content,
             character.as_ref(),
             &boons,
             &stripped,
-            &mut me.rare_mut().talents,
+            (slotted, &mut me.rare_mut().talents),
         );
         me.rare_mut().boons = boons;
         self.state.progress.stripped = stripped;

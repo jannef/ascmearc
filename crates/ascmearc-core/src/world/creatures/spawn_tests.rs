@@ -441,10 +441,7 @@ fn an_attempt_puts_the_next_off_by_the_levels_every() {
 #[test]
 fn off_the_beaten_track_puts_the_next_attempt_off_twice_as_long() {
     let mut w = haunt(4);
-    w.player_mut()
-        .rare_mut()
-        .talents
-        .take("off_the_beaten_track", None);
+    w.player_takes("off_the_beaten_track", None);
     let at = due(&w);
     w.state.time = at;
     w.spawn_tick();
@@ -849,7 +846,7 @@ fn a_spawn_rolls_its_gear_from_its_own_stream() {
     let mut condition = crate::gear::condition::stream(w.state.seed, &key);
     crate::gear::condition::apply(&w.content, &mut condition, (actor.creature, 1), &mut pack);
     assert_eq!(
-        (&actor.inventory, &actor.equipment),
+        (&actor.inventory.to_vec(), actor.equipment()),
         (&pack.items, &pack.equipment)
     );
 }

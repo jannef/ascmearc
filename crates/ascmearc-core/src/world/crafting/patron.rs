@@ -240,7 +240,7 @@ impl World {
                 };
                 let object = recipe.and_then(|r| r.result.as_ref()).map(|r| r.object);
                 let inventory = &self.state.player().inventory;
-                let equipment = &self.state.player().equipment;
+                let equipment = self.state.player().equipment();
                 // One not worn first.
                 let found = object.and_then(|o| {
                     let ok = |(_, s): &(usize, &Stack)| fine(s, o);

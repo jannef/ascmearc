@@ -17,6 +17,12 @@ mod embedded {
     include!(concat!(env!("OUT_DIR"), "/builtin_assets.rs"));
 }
 
+/// The music packed by the build script (`packed_music.rs`, #3370).
+#[cfg(feature = "packed-music")]
+mod packed {
+    include!(concat!(env!("OUT_DIR"), "/packed_music.rs"));
+}
+
 /// Whether this build holds the test world, `campaigns/showcase/` (the `showcase` feature: never
 /// in a release; docs/dev/campaign.md).
 pub const SHOWCASE: bool = cfg!(feature = "showcase");
@@ -36,12 +42,16 @@ pub const FONT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/font-subset.tt
 #[cfg(not(feature = "font-subset"))]
 pub const FONT: &[u8] = FULL_FONT;
 
-/// The content compiled into the binary from `assets/`, its texts borrowed from the binary.
+/// The content compiled into the binary from `assets/`, its texts borrowed from the binary; with
+/// the `packed-music` feature, with its music packed at build time
+/// ([`ContentFiles::insert_prepacked`]).
 pub fn files() -> ContentFiles {
     let mut files = ContentFiles::default();
     for (path, text) in embedded::FILES {
         files.insert_static(path, text);
     }
+    #[cfg(feature = "packed-music")]
+    files.insert_prepacked(packed::packed_music());
     files
 }
 
@@ -78,5 +88,21 @@ mod tests {
     #[test]
     fn the_built_in_content_loads() {
         content().expect("the built-in content loads");
+    }
+
+    /// The pieces packed at build time are what the load packs from the same files, each with
+    /// the hash of those files' texts (so the load takes it), and the ones the content holds.
+    #[cfg(feature = "packed-music")]
+    #[test]
+    fn the_music_packed_at_build_time_is_the_loads() {
+        let mut plain = files();
+        plain.insert_prepacked(Vec::new());
+        let at_load = ascmearc_core::content::music::prepack(&plain).expect("packs");
+        let built = packed::packed_music();
+        assert!(!built.is_empty());
+        assert_eq!(built, at_load);
+        let content = content().expect("loads");
+        let held: Vec<_> = built.into_iter().map(|p| p.piece).collect();
+        assert_eq!(content.music().all(), held);
     }
 }

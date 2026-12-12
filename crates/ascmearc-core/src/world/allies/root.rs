@@ -30,7 +30,7 @@ impl World {
                 if master.level != a.level || master.in_retinue() {
                     return None;
                 }
-                let (cells, renew) = worn_powers(&master.inventory, &master.equipment, content)
+                let (cells, renew) = worn_powers(&master.inventory, master.equipment(), content)
                     .find_map(|p| match *p {
                         Power::Root { cells, renew } => Some((cells, renew)),
                         _ => None,

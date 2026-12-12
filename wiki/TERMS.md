@@ -381,8 +381,8 @@ above.
 | Gate (a miscast's: rift, hellmouth, ... lords' gate), the loosed | `miscasts.md#gates` (a gate: `creatures.md#creature-ID`) |
 | A miscast's Pit stair | `miscasts.md#pits` |
 | Learning a spell from a grimoire, the study check | `learning-spells.md#learning-a-spell` |
-| Spell rank, deepening a spell, rereading a grimoire | `learning-spells.md#spell-ranks` |
-| Forgetting a spell, a forgotten spell, ranks lost to a miscast | `miscasts.md#forgotten-spells` |
+| A spell's value, deepening a spell, rereading a grimoire | `learning-spells.md#how-well-you-know-a-spell` |
+| Forgetting a spell, a forgotten spell, value lost to a miscast | `miscasts.md#forgotten-spells` |
 | Wand, rod, charges | `wands-and-rods.md#wands`, `wands-and-rods.md#rods` |
 | Spell glow, buff, hex (as seen on a creature) | `spell-glow.md#spell-glow` |
 | Resource (Rage, Stamina, Inspiration, …) | `resources.md` (a resource: its row; Rage: `rage.md`) |

@@ -31,7 +31,7 @@ impl World {
         let now = self.state.time;
         let player = self.player_pos();
         let level = self.state.current();
-        let Some(room) = level.rooms.iter().find(|r| r.contains(player)).cloned() else {
+        let Some(room) = level.rooms().iter().find(|r| r.contains(player)).cloned() else {
             return;
         };
         let Some(haunt) = content.room_effect(room.effect).haunt.clone() else {

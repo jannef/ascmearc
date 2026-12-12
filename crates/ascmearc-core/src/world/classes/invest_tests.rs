@@ -51,7 +51,10 @@ fn gold(world: &World) -> u32 {
 fn give_gold(world: &mut World, n: u32) {
     let coin = world.content().object_id("gold_coin").expect("gold");
     let content = world.content.clone();
-    crate::object::add_to_inventory(world.state.inventory_mut(), Stack::new(coin, n), &content);
+    world
+        .state
+        .inventory_mut()
+        .add(Stack::new(coin, n), &content);
 }
 
 /// A merchant beside Wulfrun with 2000 gold more.

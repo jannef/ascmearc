@@ -16,8 +16,10 @@ fn bare(value: u16) -> World {
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory.clear();
-    me.equipment = Default::default();
+    me.inventory
+        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    me.inventory
+        .set_equipment(Default::default(), &crate::test_support::CONTENT);
     me.weapon_skills = Default::default();
     me.rare_mut().talents = Default::default();
     me.weapon_skills.set(
@@ -63,7 +65,7 @@ fn a_kick_rolls_the_unarmed_curves_die() {
 
 /// Mighty kick's die and bonus, as its effects give them.
 fn mighty_kick(w: &mut World) -> (u32, i32) {
-    w.player_mut().rare_mut().talents.take("mighty_kick", None);
+    w.player_takes("mighty_kick", None);
     let mods = w.state.player().talent_mods(&CONTENT);
     let offence = &mods.offence;
     (

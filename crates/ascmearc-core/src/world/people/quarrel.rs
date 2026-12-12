@@ -30,7 +30,7 @@ use crate::content::{Content, DialogueId, QuestDef, data_line};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::magic::loot::{self, Origin, Spec};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::perception::PerceptionView;
 use crate::rng::Rng;
 use crate::wealth::{self, PurseSpec, Source};
@@ -402,7 +402,7 @@ impl World {
             let content = self.content.clone();
             if let Some(actor) = self.state.actors.get_mut(&id) {
                 for stack in stacks {
-                    object::add_to_inventory(&mut actor.inventory, stack, &content);
+                    actor.inventory.add(stack, &content);
                 }
             }
         }

@@ -103,7 +103,7 @@ cell:
 - Areas side by side fit together. The woods, crags, and pools of all the areas are cut from one
   big map, so a tree line or a line of crags that reaches the edge of one area carries on into the
   next. Near a border between two lands the woods thin out or thicken halfway, and a riverbank or
-  lake shore runs on from one area into the next at the same width. The very edge of an area never
+  lake shore runs on from one area into the next as one body of water, around corners too. The very edge of an area never
   changes once the world is made.
 - Roads and paths meet across the edge. A road that leaves one area by its east side enters the
   next area's west side at the same place. Every side that borders another walkable cell has a

@@ -47,7 +47,7 @@ impl Actor {
     }
 
     /// [`Actor::spell_mods_in_style`] for a cast as `by` ([`Actor::spell_mods_by`]: a scroll's
-    /// or a wand's cast has no rank).
+    /// or a wand's cast reads no value).
     pub fn spell_mods_in_style_by(
         &self,
         content: &Content,

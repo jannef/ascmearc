@@ -9,10 +9,12 @@ A day has 24 hours, as usual. The [status bar](the-screen.md#the-screen) shows t
 The [pause menu](the-screen.md#menus) (`Esc`) tells the date and the phase of the
 [moon](sun.md#phases) like this: *The 12th of Rainmoon, 1444, under a waxing gibbous moon, ...*
 
-- **Dawn** is at 06:00 and **dusk** is at 18:00. The sun rises at dawn and sets at dusk; see
-  [Sun, moon, and sky](sun.md).
+- The sun rises and sets with the seasons: at about 02:30 and 21:30 at midsummer, about 09:00
+  and 15:00 at midwinter. See [Sun, moon, and sky](sun.md#the-suns-path).
+- The day turns at 06:00, whatever the sun does: that is when the day's
+  [stat checks](stats.md#raising-your-stats) come and a new day of [worship](piety.md) begins.
 - A new run starts at a time set by its scenario. The default is 08:00 on the 11th day of the
-  eleventh month (Darkening) of year 1444, unless a scenario sets another date.
+  eleventh month (Darkening) of year 1444, just before sunrise, unless a scenario sets another date.
 
 ## The calendar
 

@@ -80,6 +80,12 @@ on a fixture without the rules):
   (`CreatureDef::ears`; none: deaf). Other rules that ask who a noise reaches use it as it is, with
   no check: War cry's and Intimidate's `World::heard_by`, Hound's bay (`sign_picks.rs`), a heard
   aura (`aura.rs`).
+- **Calm sounds of one's own side** (#3272, `docs/design/creature-hearing.md`): `spread_noise`
+  skips a listener when `World::pays_no_heed` holds: an awake creature, a `SoundKind::calm` noise,
+  and a maker that is a creature `notice::hostile` says is not hostile to it. It hears nothing of
+  it, as if its check had failed, with no draw. The player, sleepers (`wakes_to` stays), and every
+  noise of the player's are untouched, so Stealth's training and dens are as before. It was made
+  as a saving: in `delf` 91 % of the hearing checks were kobolds hearing kobolds.
 - **Seen**: a listener that sees the maker of a noise made where the maker stands or beside it
   (`sees_maker`: the player by `Perception::shows`, a creature awake by `World::sees_now`) hears
   it at the source, `Volume::Loud`, `seen`, with no check and no draw.

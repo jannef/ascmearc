@@ -148,8 +148,8 @@ mana plus what the best of your [Intelligence](stats.md#stat-intelligence),
 
 **Skill rolls.** Every level gives **[skill rolls](skills.md#improving-a-skill)**: two for everyone,
 whatever the class, one more for a [human](races.md#race-human), and more for a high
-[Intelligence](stats.md#stat-intelligence). You spend them on your trained [skills](skills.md)
-before you do anything else. How much each roll adds depends on how much you have used the skill
+[Intelligence](stats.md#stat-intelligence). You spend them on your trained [skills](skills.md), or on the
+[spells you know](learning-spells.md#how-well-you-know-a-spell), before you do anything else. How much each roll adds depends on how much you have used the skill
 since its last roll (see [Skills](skills.md#improving-a-skill)).
 
 See also: [Talents](talents.md) and [Skills](skills.md).
