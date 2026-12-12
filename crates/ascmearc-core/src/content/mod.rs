@@ -89,6 +89,7 @@ mod fire_look;
 mod fletch;
 mod flow;
 mod foes;
+mod folk;
 mod forage;
 #[cfg(test)]
 mod forge_tests;
@@ -591,6 +592,7 @@ pub use unique::{
 pub use unique_parley::Parley;
 pub(crate) use unseen::fading;
 pub use unseen::{Fading, Invisible};
+pub use folk::{FarmPart, Folk};
 pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
 pub use vision::VisionProfile;

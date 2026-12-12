@@ -908,6 +908,7 @@ fn terrain_counting(
             places: canvas.places,
             regions: Vec::new(),
             rooms: canvas.rooms,
+            folk: Default::default(),
             pervading: canvas.pervading,
             shops: canvas.shops,
             exit: None,

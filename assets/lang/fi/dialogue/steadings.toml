@@ -1,0 +1,236 @@
+# The folk of the four steadings (campaigns/ascmearc/data/dialogue/steadings.toml). Everyone is
+# human and has no `register` of their own, so all speak as commoners: Stadin slangi (#1896), the
+# old slang, spoken plain as Holtwīc's cottars speak it (country folk, no modern things), each
+# with a voice of their own: Goda leans on the loans, Brand hardly speaks.
+
+# Hwætestede.
+[ascmearc.eadwine]
+greet = "Päivää. Varo vehnää, ku tuut läpi. Joka tähkä on laskettu."
+greet_evil = [
+    "Pois mun maalta. Mulla on varsta, ja mä osaan heiluttaa sitä.",
+    "Ei täällä oo mitään sun sorttisille. Tie on tuolla.",
+]
+lines = [
+    "Koko rajamaan parasta vehnää, tää. Puolet Cēaptūnin leivästä on mun.",
+    "Kylvetään syksyllä, leikataan helteillä. Niinku mun faijakin teki.",
+    "Varikset kävi taas ylimmällä pellolla. Colan pitäis pelotella niitä.",
+    "Joinain vuosina tähkissä on tuhkaa. Jauhoja siitä silti tulee, ku pesee.",
+    "Holtwīciin on tunnin matka tietä ylös. Hyvää väkeä. Vähän kummallista, kyllä.",
+    "Vuoret takana, metsä edessä. Täällä ei oo kenenkään maata ku meidän.",
+]
+mutter = [
+    "Sade tekis hyvää. Ei liikaa, kyllä.",
+    "Varikset. Aina ne varikset.",
+    "Viikate pitäis takoa.",
+]
+
+[ascmearc.eadwine.topic]
+wheat = "Vehnää pitkillä pelloilla, papuja lyhyillä, ja yks kesannolla, vuoron perään. Sadonkorjuun jälkeen kärryt menee Cēaptūniin, myllylle ja torille. Hyvä vuosi, ni syödään hyvin koko talvi. Huono vuosi, ni syödään siemenviljat ja rukoillaan."
+holtwic = "Tietä ylös, siellä missä se loppuu. Mökkiläisiä, tusina taloa, ja vanha Wynflæd-mummo, joka tuntee metsän. Hyviä naapureita. Ne ei mee puihin pimeellä, enkä menis mäkään."
+lytelscraef = "Vuoren juurella on luola, täältä etelään solan luona. Lytelscræf, sitä sanotaan. Rottia ja lepakoita ja pieniä koiranaamasia otuksia, kobolteja. Kundit menee sinne näyttämään ja tulee pureskeltuina takas. Useimmat tulee takas."
+
+[ascmearc.eadwine.topic_name]
+wheat = "Vehnä"
+holtwic = "Holtwīc"
+lytelscraef = "Pieni luola"
+
+[ascmearc.eadgyth]
+greet = "Pyyhi jalkas. Mä just lakasin."
+greet_evil = [
+    "Mä oon nähny sun kaltasia ennenkin. Ulos, ennen ku mä haen Ēadwinen.",
+    "Älä tuu mun keittiöön. Ei askeltakaan.",
+]
+lines = [
+    "Leipä on uunissa. Ei, sä et saa yhtään.",
+    "Ēadwine puhuu vehnästään niinku se ois sen skidejä. Kysy siltä, mee.",
+    "Toripäivänä mä vien munat Cēaptūniin. Takas ennen pimeetä, aina.",
+    "Tänne ei tuu ku kuskeja ja eksyneitä. Kumpi sä oot?",
+    "Vähän pihlajaa oven päälle. Mun mutsin tapa, Holtwīcistä.",
+    "Cola syö enemmän ku me kolme yhteensä. Tekee duunia kyllä. Ku sitä vahtii.",
+]
+mutter = [
+    "Jauhoja joka paikassa. Joka paikassa.",
+    "Mihin se kundi on menny?",
+    "Tulta pitäis lisätä.",
+]
+
+[ascmearc.eadgyth.topic]
+ceaptun = "Kauppakaupunki, tietä alas siellä, missä tiet risteää. Kaikki maksaa tuplasti sen, mitä pitäis, ja vouti ottaa kymmenyksensä siitä, mitä jää. Mut kuitenkin. Sisar Hild Mynsterissä pani mun käden kohdalleen, ku se meni poikki, ja pyysi reilun hinnan."
+
+[ascmearc.eadgyth.topic_name]
+ceaptun = "Cēaptūn"
+
+[ascmearc.cola]
+greet = "Moro! Sä et oo näiltä main. Kukaan ei oo näiltä main paitsi me."
+greet_evil = [
+    "Mä en pelkää sua. Paljoo.",
+    "Ēadwine! Ēadwine, täällä on joku!",
+]
+lines = [
+    "Mä pelottelen variksia. Tsiigailen niitä, ainakin.",
+    "Musta tulee seikkailija joku päivä. Heti ku sato on sisällä.",
+    "Kuski sano, et kumpujen alla on kultaa. Kuolleitten kultaa, kyllä.",
+    "Mä kävin kerran Lytelscræfissa. Vaan mutkaan asti. Siellä haisi.",
+    "Väki sanoo, et vuoren alla menee tie pikkumiehille. Hullua, eiks.",
+]
+mutter = [
+    "Hus! Mee, hus!",
+    "Mun kädet on ihan loppu.",
+    "Lyön vetoo, et mä pärjäisin koboltille. Lyön vetoo.",
+]
+
+[ascmearc.cola.topic]
+rumours = "Se kuski, joka tulee viljan perään, se sanoo, et idässä nummilla on hautakumpu, Cealdhlāw, missä kuolleet dallailee öisin. Ja solan luona luola täynnä kobolteja. Ja jotain isoo vuoressa, joka savuaa. Mä menisin tsiigaa, mut Ēadwine sanoo, et kuka sit hoitais variksia."
+
+[ascmearc.cola.topic_name]
+rumours = "Huhut"
+
+# Æppelstede.
+[ascmearc.eadburh]
+greet = "Tuu sisään puitten alle, kultaseni. Varo putoomia, ne on liukkaita."
+greet_evil = [
+    "Sussa on mätää, mä haistan sen. Pois mun tarhasta.",
+    "Mun puut ei halua sua lähelleen. Enkä mäkään.",
+]
+lines = [
+    "Neljäkymmentä puuta. Mun ukko istutti ekan, Jumala sitä siunatkoon.",
+    "Poimitaan syksyllä, puristetaan uudenkuun aikaan. Siitä tulee siideri.",
+    "Puille lauletaan loppiaisena, tai ne murjottaa koko vuoden.",
+    "Lēofa on kiltti poika. Kiipee ku orava, syö ku porsas.",
+    "Līctūnista soi kellot, ku joku haudataan. Mä lasken ne, tässä iässä.",
+    "Halla kukkiin, ni ei omenoita. Ei auta muu ku rukoilla.",
+]
+mutter = [
+    "Kaneli, valkea kuulas, punakaneli...",
+    "Ampiaisia putoomissa taas.",
+    "Voi mun vanhat polvet.",
+]
+
+[ascmearc.eadburh.topic]
+orchard = "Makeita omenoita syötäväks, happamia puristimeen. Siiderit me viedään Cēaptūniin Gæsthūsiin, ja Godgifu maksaa kolikoissa, mikä on enemmän ku useimmat tekee. Joka talvi me lauletaan puille ja kaadetaan kupillinen niitten juurille. Naura vaan. Kantaahan ne satoo, eikö."
+lictun = "Kirkkomaa, tietä ylös kaupunkia kohti. Dudda-vaari kaivaa haudat ja sisar Hild sanoo sanat. Mun ukko on siellä. Mä kävelen sinne, ku jalat antaa myöten. Dudda sanoo, et maa on hiljanen. Enimmäkseen, se sanoo. Mä en kysy loppua."
+barrows = "Ylhäällä nummilla, pohjoiseen ja itään, on ne vanhat kummut. Cealdhlāw tien vieressä, ja ylempänä kokonainen kenttä niitä, enemmän ku jaksaa laskee. Niillä on valoja joinain öinä. Mun ukko sano, et anna kuolleitten pitää kultansa, ja se oli oikeessa useimmista asioista."
+
+[ascmearc.eadburh.topic_name]
+orchard = "Omenatarha"
+lictun = "Līctūn"
+barrows = "Hautakummut"
+
+[ascmearc.leofa]
+greet = "Mä oon täällä ylhäällä! Ei, täällä! Puussa!"
+greet_evil = [
+    "Mummo! Mummo, täällä on paha!",
+    "Mä pysyn täällä ylhäällä, kunnes sä meet.",
+]
+lines = [
+    "Mä pääsen ison puun latvaan asti. Mummo sanoo, et ei saa.",
+    "Parhaat omenat on latvassa. Kaikki tietää sen.",
+    "Mun mutsi ja faija kuoli kuumeeseen. Mummolla on nyt mut.",
+    "Mä näin kerran suden. Puusta käsin. Ei se ollu niin iso.",
+    "Ampiaiset pisti mua tänään kahdesti. Älä kerro mummolle, et mä itkin.",
+]
+mutter = [
+    "Yks koriin, yks mulle...",
+    "Auts. Ampiaisia.",
+    "Uskallanks mä ylimmälle oksalle.",
+]
+
+# Berewīc.
+[ascmearc.goda]
+greet = "Kas, janonen naama! Istu alas, kulta. Kaljaa on."
+greet_evil = [
+    "Ei kaljaa sulle. Ei tänään, ei ikinä.",
+    "Brand! Hae keppi. Täällä on huono jätkä.",
+]
+lines = [
+    "Ohraa pelloilla, maltaita ladossa, kaljaa tynnyrissä. Se on Berewīc.",
+    "Jokainen kuski itätiellä pysähtyy tässä. Ne sanoo, et se on kalja. Se oon mä.",
+    "Kahlaamolle on päivän matka itään. Varo jokee tulvalla, se vie hevosia.",
+    "Brand on lampaitten kanssa. Tai nukkuu ladossa. Jompikumpi.",
+    "Tää satsi pantiin ukkospäivänä. Potkii ku muuli, tää.",
+    "Näitsä valot ylhäällä nummilla? Älä mee tsiigaa. Väki ei tuu takas.",
+]
+mutter = [
+    "Mäskiä pitäis hämmentää.",
+    "Mihin se mun äijä on menny?",
+    "Humalaa? Ei me mitään humalaa tarvita.",
+]
+
+[ascmearc.goda.topic]
+ale = "Ohra liotetaan, idätetään ladon lattialla, kuivataan tulen päällä, sit mäskätään ja keitetään ja annetaan käydä. Viikko siihen menee, ja hyvä nenä. Mä myyn kuskeille, ja Gæsthūsiin, ku Godgifulta loppuu, mikä on joka sadonkorjuu. Kukaan ei pane kaljaa niinku Goda, kulta. Kysy keltä vaan tiellä."
+east_road = "Cēaptūnista itään, nummien yli, kahlaamolle mustan veden yli ja sen takana olevaan kylään. Kuskeja, karjanajajia, joku kulkukauppias. Rosvojakin joinain vuosina, ja pahempaa pimeen tultua. Sä kävelet sen päivällä, kulta, ja pysähdyt Godan luona."
+downs = "Hlāwdūn, meistä pohjoiseen, pelkkää ruohoo ja vanhoja kumpuja. Cealdhlāw on se iso kumpu tien vieressä, kylmä ku hauta, mikä se onkin. Ylempänä on kokonainen kenttä niitä. Lampaat ei syö kummankaan lähellä, ja lampailla on enemmän järkee ku seikkailijoilla."
+
+[ascmearc.goda.topic_name]
+ale = "Kalja"
+east_road = "Itätie"
+downs = "Nummet"
+
+[ascmearc.brand]
+greet = "Mm. Huomenta."
+greet_evil = [
+    "Ei.",
+    "Mee. Pois.",
+]
+lines = [
+    "Lampaat voi hyvin.",
+    "Goda puhuu. Mä hoidan lampaat.",
+    "Tuuli käy nummilta. Kylmä tulossa.",
+    "Älä juo tummaa kaljaa. Jos meinaat kävellä sen jälkeen.",
+    "Uuhi katos kumpujen luona. En menny hakeen.",
+]
+mutter = [
+    "Mm.",
+    "Tänne, tänne.",
+    "Sadetta.",
+]
+
+# Ēastede.
+[ascmearc.wulfhere]
+greet = "Päivää. Kalanhaju on ankeriaista, ei musta. Enimmäkseen."
+greet_evil = [
+    "Mä panen sut jokeen ankeriaitten sekaan. Mee.",
+    "Ei täällä oo sulle mitään. Ei edes kalanpäätä.",
+]
+lines = [
+    "Ankeriasmertoja joessa, kauraa rannalla. Täällä ei oo nälkä koskaan.",
+    "Joki tulvii joka kevät. Jättää hyvää mutaa. Vie jonkun lampaan.",
+    "Tie jatkuu meistä itään, suolle. Kukaan ei mee niin pitkälle.",
+    "Savuankerias säilyy koko talven. Cēaptūnin väki maksaa siitä hyvin.",
+    "Æbbe hoitaa mertat nykyään. Paremmin ku mä, se.",
+    "Näin portaat, jotka meni alas ruohikossa, etelässä, kaukana tien takana. Annoin niitten olla.",
+]
+mutter = [
+    "Pajua pitäis leikata mertoihin.",
+    "Joki nousee.",
+    "Vene vuotaa taas.",
+]
+
+[ascmearc.wulfhere.topic]
+river = "Beorhtburna, kirkas joki, tulee vuorilta alas ja virtaa itään mustaan veteen. Kirkas ja kylmä, täynnä ankeriaita ja taimenia. Pajumertat yöks, tyhjennetään aamulla. Vaan tulvalla se on paha. Sillon se ottaa, mitä haluaa."
+fen = "Micelfenn, idässä, missä joet kohtaa. Kaislaa ja mustaa vettä niin pitkälle ku silmä näkee. Valoja siellä öisin, liikkuu ympäriinsä. Väki sanoo, et sinne on uponnu vanha kirkko jonnekin, kellot ja kaikki. Mä oon kuullu ne kellot. Kerran. Mä en kalasta siihen suuntaan enää."
+steps = "Etelässä, tyhjässä ruohikossa, on portaat hakattu paljaaseen kallioon, alaspäin. Ei taloo, ei muuria, vaan portaat. Mun ukki sano, et ne menee alas loputtomiin, eikä koskaan samaan paikkaan kahdesti. Väkee menee sinne. Jotkut tulee ylös, kummien juttujen kanssa."
+
+[ascmearc.wulfhere.topic_name]
+river = "Joki"
+fen = "Suo"
+steps = "Portaat ruohikossa"
+
+[ascmearc.aebbe]
+greet = "Varo! Sä seisot ankeriasmerran vieressä. Älä potkase sitä."
+greet_evil = [
+    "Isä! Täällä on vieras, ja se näyttää väärältä!",
+    "Mulla on perkuuveitsi, enkä mä pelkää käyttää sitä.",
+]
+lines = [
+    "Kaheksantoista ankeriasta viime yönä. Ennätys, se.",
+    "Jokee pitää tuntee. Missä se on syvä, missä vuolas.",
+    "Mulla on joskus oma vene. Maalaan sen punaseks.",
+    "Isä ei mee itään enää. Ei niitten kellojen jälkeen.",
+    "Cēaptūnin kundit tulee kalaan eikä saa mitään. Naurattaa.",
+]
+mutter = [
+    "Liukas otus. Saatiin sut.",
+    "Syötti, syötti, missä syötti.",
+    "Yheksäntoista tänä yönä. Yheksäntoista.",
+]
