@@ -367,7 +367,7 @@ and what the screens that follow the run remember of it; the map's presentation
 (`render::console::Console`) and what the UI's draw remembers of what it drew (`ui::Drawn`);
 and what the rendering keeps (`Client::rendering`, "The rendering's state", below). Each
 step over them is a plain function or method that `Client::frame` calls with the fields
-it needs (`game::apply_queued`, `Saving::commands`, `Saving::autosave`, `Saving::park`,
+it needs (`game::apply_queued`, `Saving::commands`, `Saving::autosave`,
 `Saving::on_quit`, `settings::apply_language`, `Persisted::persist`, `Rendering::layout`,
 `Rendering::compose`; the input's, the screens', and the UI's draw are the methods of
 `crates/ascmearc/src/client/steps.rs`), and what a step remembers from frame to frame is a
