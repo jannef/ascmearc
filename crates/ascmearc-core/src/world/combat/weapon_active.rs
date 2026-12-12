@@ -406,7 +406,7 @@ impl World {
         if let Some(why) = self.stops_at(to, |_| true) {
             return Err(why);
         }
-        self.state.actors.set_pos(target, to);
+        self.move_actor(target, to);
         events.push(Event::ActorMoved {
             actor: target,
             from,

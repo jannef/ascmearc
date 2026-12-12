@@ -619,10 +619,16 @@ impl World {
     /// The one way an actor changes level but the player (`World::follow_along`,
     /// `World::followers_arrive`); each says what else it keeps of its mind.
     pub(in crate::world) fn cross_to(&mut self, id: ActorId, to: &str, pos: Pos) {
+        let now = self.state.time;
         if let Some(from) = self.state.actors.set_level(id, to)
             && self.state.actors.set_pos(id, pos).is_some()
             && let Some(a) = self.state.actors.get_mut(&id)
         {
+            // One that stood frozen (a companion left in a chunk out of focus) arrives thawed,
+            // moved on by its own gap (`world/turn/freeze.rs`, §7.4).
+            if let Some(since) = a.frozen_at.take() {
+                a.shift(now.since(since));
+            }
             // A vault's monster pool stands outside its level's cap; on another level it counts.
             a.heard.clear();
             if let Some(s) =

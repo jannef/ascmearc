@@ -32,6 +32,7 @@ cfg_if! {
         mod actor_save_tests;
         mod anchor_tests;
         mod cost_tests;
+        mod crossing_tests;
         mod crowd_tests;
         mod focus_tests;
         mod freeze_tests;
