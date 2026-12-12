@@ -72,6 +72,7 @@ impl World {
         for a in self.in_chunk(id, c) {
             if let Some(actor) = (self.state.actors.get_mut(&a)).filter(|_| a != player) {
                 actor.frozen_at.get_or_insert(now);
+                self.freezes += 1;
             }
         }
     }
@@ -121,16 +122,17 @@ impl World {
     /// there and then, at its own moment (§7.3, `frozen_at`); it keeps its energy, mind, and
     /// route, and the chunk's thaw moves it on by its own gap. Where it stood, if it is anywhere.
     pub(in crate::world) fn move_actor(&mut self, id: ActorId, to: Pos) -> Option<Pos> {
-        let from = self.state.actors.set_pos(id, to)?;
-        // Within a chunk (every step but one in 120), nothing more to ask.
-        if Chunk::of(from) != Chunk::of(to) {
+        let (from, crossed) = self.state.actors.step(id, to)?;
+        // Only a step over a chunk's line on a chunked level asks more (one step in 120 there,
+        // none on a dense level).
+        if crossed {
             self.stepped_in(id, to);
         }
         Some(from)
     }
 
-    /// Actor `id`, just come onto `to` from another chunk, freezes if that chunk is frozen
-    /// ([`World::move_actor`]); a dense level has no chunk records, and nothing freezes there.
+    /// Actor `id`, just come onto `to` from another chunk of a chunked level, freezes if that
+    /// chunk is frozen ([`World::move_actor`]).
     #[cold]
     fn stepped_in(&mut self, id: ActorId, to: Pos) {
         let now = self.state.time;
@@ -147,6 +149,7 @@ impl World {
             .is_some_and(|r| r.frozen_at.is_some());
         if let Some(actor) = self.state.actors.get_mut(&id).filter(|_| frozen) {
             actor.frozen_at.get_or_insert(now);
+            self.freezes += 1;
         }
     }
 
