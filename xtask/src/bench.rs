@@ -5,7 +5,7 @@
 //! full population, 80 creatures of danger 8, the same of animated panoplies at danger 40, the deepest floor of a
 //! 40-floor cave branch fresh and after visiting the other 39 (a long run's actors, #1507), the
 //! surface (`walk`: its squares made around the player as they go; `walk-long`, the same after
-//! 2,000 squares made elsewhere; `arrive`, an arrival there, its 9 squares made at once), each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
+//! 2,000 squares made elsewhere; `arrive`, `>` from the map onto it, its 9 squares made at once), each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
 //! level, the courtyard, the 100×50 overworld, an 80×40 local area, and the 72×21 arena get the
 //! hub's), and the time a night's rest takes on each (dusk to dawn: 7200 turns of six seconds,
 //! the overworld's too). Fights are real: a walk that gets the player killed starts over from
@@ -333,7 +333,7 @@ pub fn run(rows: &[String]) -> Result<(), String> {
         let ok = max <= ARRIVE_BUDGET_MS;
         failed |= !ok;
         println!(
-            "{ARRIVE:<9} {ARRIVALS:>6} {avg:>10.3} {max:>10.3} {ARRIVE_BUDGET_MS:>10.1}  {:>11} {:>8}  {}  (the walk's start: 9 squares made)",
+            "{ARRIVE:<9} {ARRIVALS:>6} {avg:>10.3} {max:>10.3} {ARRIVE_BUDGET_MS:>10.1}  {:>11} {:>8}  {}  (`>` from the map onto the walk: 9 squares made)",
             "-",
             "-",
             if ok { "ok" } else { "OVER BUDGET" }
@@ -374,22 +374,39 @@ const ARRIVALS: usize = 5;
 const ARRIVE_BUDGET_MS: f64 = 150.0;
 /// The row that times an arrival on the surface.
 const ARRIVE: &str = "arrive";
+/// The map steps east from the walk's start before `arrive`'s `>`: past the 5 × 5 left behind,
+/// so the arrival makes all 9 squares of its focus.
+const ARRIVE_STEPS: usize = 5;
 
-/// An arrival on the surface (design §8.3): its anchor set, its ring asked of the worker, and its
-/// 9 focus squares made at once, terrain and contents, in the arrival's own time. Until `>` comes
-/// down from the map onto the walk (the design's O17a), the one arrival a run makes there is the
-/// `walk` scenario's start, so each is a whole `World::new` on it: the run assembled around the
-/// arrival too, so an upper bound on the arrival alone. One untimed first, then
-/// [`ARRIVALS`]; returns their average and longest in ms.
+/// An arrival on the surface (design §8.3), as `>` makes it from the map: its anchor set, its
+/// ring asked of the worker, and its 9 focus squares made at once, terrain and contents, in the
+/// arrival's own time. From the `walk` scenario's start (untimed): `<` to the map, then
+/// [`ARRIVE_STEPS`] map steps east, so no square of the 5 × 5 left is in the new one's focus;
+/// each timed `>` is a whole action, its turn after it, on a clone of that run. One untimed
+/// first, then [`ARRIVALS`]; returns their average and longest in ms.
 fn arrive(content: &Arc<Content>) -> Result<(f64, f64), String> {
-    let new = || World::new(content.clone(), "walk", None).map_err(|e| e.to_string());
-    drop(new()?);
+    let mut map = World::new(content.clone(), "walk", None).map_err(|e| e.to_string())?;
+    let surface = map.perception().level_id().to_owned();
+    let steps = std::iter::repeat_n(Action::Move(Dir::E), ARRIVE_STEPS);
+    for action in std::iter::once(Action::Ascend).chain(steps) {
+        if !map.apply(&action).took_turn {
+            return Err(format!("{ARRIVE}: {action:?} on the way to the map's square failed"));
+        }
+    }
+    let down = |mut world: World| -> Result<f64, String> {
+        let start = Instant::now();
+        let took = world.apply(&Action::Descend).took_turn;
+        let ms = start.elapsed().as_secs_f64() * 1000.0;
+        if !took || world.perception().level_id() != surface {
+            return Err(format!("{ARRIVE}: `>` did not come down onto the walk"));
+        }
+        drop(world);
+        Ok(ms)
+    };
+    down(map.clone())?;
     let mut times = Vec::with_capacity(ARRIVALS);
     for _ in 0..ARRIVALS {
-        let start = Instant::now();
-        let world = new()?;
-        times.push(start.elapsed().as_secs_f64() * 1000.0);
-        drop(world);
+        times.push(down(map.clone())?);
     }
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     Ok((avg, times.iter().copied().fold(0.0, f64::max)))
