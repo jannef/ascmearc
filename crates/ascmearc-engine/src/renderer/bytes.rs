@@ -216,11 +216,11 @@ pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
 
 /// Where `ComposeParams`'s `time` lies: the renderer writes the frame's there when it makes
 /// the light (`compose.rs`), so that a frame that makes none writes nothing.
-pub(super) const COMPOSE_TIME: usize = 32;
+pub(super) const COMPOSE_TIME: usize = 28;
 
 /// `ComposeParams` in `compose_light.wgsl` at time 0, with which of the light's layers there are (`sky`,
-/// `bounce`, `ease`).
-pub(super) fn compose(params: &LightParams, [sky, bounce, ease]: [bool; 3]) -> Packed {
+/// `ease`).
+pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
     let clouds = params.clouds.filter(|_| sky);
     let ease = params.ease.filter(|_| ease);
     let dynamic = params.mode == LightMode::Dynamic;
@@ -228,7 +228,6 @@ pub(super) fn compose(params: &LightParams, [sky, bounce, ease]: [bool; 3]) -> P
         params.flicker,
         dynamic,
         sky,
-        bounce,
         ease.is_some(),
         clouds.is_some(),
         clouds.is_some_and(|c| c.moves),
@@ -242,7 +241,6 @@ pub(super) fn compose(params: &LightParams, [sky, bounce, ease]: [bool; 3]) -> P
         .vec2("origin", params.origin.map(|v| v as f32))
         .f32("keep", params.keep)
         .f32("eyes", params.eyes)
-        .f32("bounce_fade", params.bounce_fade)
         .f32("ease_start", e.start)
         .f32("ease_seconds", e.seconds)
         .u32("switches", switches)

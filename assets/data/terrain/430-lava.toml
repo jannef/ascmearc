@@ -9,7 +9,6 @@ bg = "#3a0c04"
 walkable = false
 brink = true
 light = "lava"
-bounce = "#ffb070"
 anim = { kind = "shimmer", color = "#ffd060", speed = 0.35 }
 glow = 0.5
 haze = 0.6

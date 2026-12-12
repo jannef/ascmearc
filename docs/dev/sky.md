@@ -29,8 +29,8 @@ the crossing from the height's formula, three passes for the declination, then t
 by asking `Sun::is_up`) for resting until dawn or dusk (`world/turn/rest.rs`) and the wiki's
 daylight table. `time::DAWN` (06:00) is only the day's turn for the daily checks, not the
 sunrise. `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer
-creature shadows both use it). `Sunlight::compute` marches each cell of the bounce area toward the
-sun (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is
+creature shadows both use it). `Sunlight::compute` marches each cell of the area in view (and a cell around it)
+toward the sun (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is
 a `SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
 `Emitter::Point { pos, preset }`; use `SeenLight::pos()`/`preset()`), last in `light_sources()`;
 sky light goes into base light. `PerceptionView::sun()` gives the sun and sky of the moment on a

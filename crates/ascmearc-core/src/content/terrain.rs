@@ -122,9 +122,6 @@ pub(super) struct TerrainSpec {
     /// Light preset the terrain emits (torch sconce, glowing fungus, rune). Opaque terrain (a wall
     /// torch set in its wall) sheds it from its cell into the open cells beside it.
     pub light: Option<String>,
-    /// Tint of the light the surface bounces; white (neutral) by default.
-    #[serde(default = "neutral")]
-    pub bounce: Rgb,
     /// How tall it stands for sun shadows, in cells; default 1 for opaque
     /// terrain, 0 for transparent terrain.
     pub height: Option<u8>,
@@ -311,10 +308,6 @@ fn full_noise() -> u16 {
     100
 }
 
-fn neutral() -> Rgb {
-    Rgb::WHITE
-}
-
 /// The most a terrain's `tint` may be: its colours stay within this share of themselves.
 pub const MAX_TINT: f32 = 0.2;
 
@@ -395,9 +388,6 @@ pub struct TerrainDef {
     /// Light this terrain emits, if any. From an opaque cell (a wall torch) it shines into the
     /// open cells beside it, never through the cell itself (`light::cache::Mask::compute`).
     pub light: Option<LightId>,
-    /// Gameplay: the tint of the light this surface bounces, per channel (white = neutral, the
-    /// full [`crate::light::BOUNCE`] fraction).
-    pub bounce: Rgb,
     /// Gameplay: how tall it stands, in cells, for sun shadows ([`crate::light::Sun`]); 0 casts
     /// none; the tallest bounds how far a shadow can reach.
     pub height: u8,

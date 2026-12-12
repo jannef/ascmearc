@@ -7,7 +7,6 @@ bg = "#173012"
 walkable = false
 transparent = false
 height = 2
-bounce = "#98c878"
 
 [terrain.burn]
 burns = 120

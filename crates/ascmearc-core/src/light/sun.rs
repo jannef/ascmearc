@@ -27,8 +27,8 @@
 //! the same on every platform.
 
 use super::Light;
+use super::area::Area;
 use super::astro::{self, Place, SUNRISE};
-use super::bounce::Area;
 use crate::content::SkyDef;
 use crate::geom::Pos;
 use crate::time::GameTime;

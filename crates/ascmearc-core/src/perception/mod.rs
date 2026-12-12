@@ -58,12 +58,12 @@
 //! carries it ([`PerceptionView::weather`]), and its clouds dim the sun, the moons, and the sky.
 //!
 //! Light on a transparent cell is the ambient light of the place the viewer is in (the level's;
-//! on a chunked level the viewer's chunk's), plus the light of every source that reaches it,
-//! plus weak **bounce light** reflected by the lit surfaces around it ([`crate::light::BOUNCE`]). On a level under the open sky ([`Sky`]) the **sun** by day and
+//! on a chunked level the viewer's chunk's), plus the light of every source that reaches it
+//! (light does not bounce, #3373). On a level under the open sky ([`Sky`]) the **sun** by day and
 //! the **moons** by night are more sources (directional, shaded by tall terrain; see
 //! [`crate::light::Sun`] and [`crate::light::Moon`]), and the **sky** lights every cell that is
-//! not roofed. Ambient plus sky plus bounce is the cell's *base light*: steady, and not tied to
-//! one source.
+//! not roofed. Ambient plus sky (plus a sanctuary's glow, below) is the cell's *base light*:
+//! steady, and not tied to one source.
 //!
 //! A **special room** changes the light inside it: a shadowed room
 //! keeps only part of every bit of it (base light and each source's contribution alike, so they
@@ -74,7 +74,8 @@
 //! - **Wall faces**: an opaque cell is lit by a source as a transparent cell at its own distance
 //!   would be, but only if the viewer sees a face the source lights (an adjacent visible
 //!   transparent cell receives the same source), so light never leaks through a wall to a viewer
-//!   on its dark side. Its bounce light is the brightest of its visible transparent neighbors'.
+//!   on its dark side. Its sky light and glow are the brightest of its visible transparent
+//!   neighbors'.
 //! - **A light in a wall**: a source on an opaque cell (a wall torch set in its wall) shines from
 //!   its cell into the open cells beside it, as its shadowcast starts there, and never through
 //!   the cell: the cell stops sight and other lights as its wall does, and shows its own light
@@ -104,8 +105,6 @@
 mod actors;
 mod below;
 mod lighting;
-#[cfg(test)]
-pub(crate) use lighting::{FLASH_LAYER, STEADY_PASSES};
 #[cfg(test)]
 mod make_tests;
 mod own;
@@ -175,11 +174,8 @@ pub(crate) struct Perception {
     sky: Option<Sky>,
     /// The temperature of the air where the player is.
     temperature: Temperature,
-    /// Ambient plus sky plus bounce light; meaningful on visible cells only.
+    /// Ambient plus sky light plus a room's glow; meaningful on visible cells only.
     base: Window<Light>,
-    /// The part of `base` the bounce of the turn's flashes gives, on visible cells, in position
-    /// order: for the client to fade (`lighting.rs` module docs).
-    flash_bounce: Vec<(Pos, Light)>,
     sight: Window<Sight>,
     /// Visible cells in the order they were found.
     visible_cells: Vec<Pos>,
@@ -366,7 +362,6 @@ impl Perception {
         let mut seeing = Seeing::see(&v, &los, &lighting.light, lights);
         lighting.light_faces(&v, &los, &seeing);
         seeing.see_walls(&v, &los, &lighting.light);
-        let flash_bounce = lighting.flash_bounce(&seeing);
         let sources = lighting.sources(&seeing);
         let seen = actors::seen(&v, &seeing, &lighting.light, lights);
         let zones = zones_seen(&v, &los, &seeing);
@@ -387,7 +382,6 @@ impl Perception {
             sky: v.sky,
             temperature,
             base: lighting.base,
-            flash_bounce,
             sight: seeing.sight,
             visible_cells: seeing.visible_cells,
             light: lighting.light,
@@ -418,13 +412,6 @@ impl Perception {
             below,
             sensed,
         }
-    }
-
-    /// The perception without its flash bounce, and the flash bounce (a test's comparison).
-    #[cfg(test)]
-    pub(crate) fn take_flash_bounce(mut self) -> (Self, Vec<(Pos, Light)>) {
-        let layer = std::mem::take(&mut self.flash_bounce);
-        (self, layer)
     }
 
     /// The level below as the air shows it, if the player stands on a floor above the ground

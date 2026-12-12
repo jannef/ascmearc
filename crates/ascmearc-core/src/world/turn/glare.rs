@@ -20,7 +20,7 @@ impl World {
         let pos = actor.pos;
         let vision = self.state.base_vision(&self.content);
         let eye = &self.content.vision_profiles()[vision];
-        let light = sight::light(&self.state, &self.content, &mut self.lights, pos, eye, true);
+        let light = sight::light(&self.state, &self.content, &mut self.lights, pos, eye);
         blind.dazzled_by(light).then_some(blind)
     }
 

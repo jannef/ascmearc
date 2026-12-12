@@ -24,7 +24,6 @@ struct Row {
     base: Vec<f32>,
     reach: Vec<u32>,
     sky: Option<Vec<f32>>,
-    bounce: Option<Vec<f32>>,
     ease: Option<Vec<f32>>,
 }
 
@@ -36,7 +35,6 @@ impl Row {
             base: vec![0.0; n],
             reach: vec![0; n],
             sky: None,
-            bounce: None,
             ease: None,
         }
     }
@@ -61,7 +59,6 @@ impl Row {
                         .collect(),
                 ),
                 sky: self.sky.as_deref().map(grey),
-                bounce: self.bounce.as_deref().map(grey),
                 ease: (self.ease.as_ref())
                     .map(|e| e.iter().flat_map(|&s| [(s * 255.0) as u8; 4]).collect()),
             }),
@@ -429,7 +426,7 @@ fn light_that_rose_eases_in_from_its_share() {
 }
 
 /// The spells' darkening scales the base light and the lights but the bright ones; slow eyes
-/// scale all of it; a light is drawn by its fade, and the flashes' bounce by theirs.
+/// scale all of it; and a light is drawn by its fade.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_darkening_spares_bright_lights_and_fades_scale_their_own() {
@@ -439,7 +436,6 @@ fn the_darkening_spares_bright_lights_and_fades_scale_their_own() {
     let mut row = Row::dark(3);
     row.base = vec![0.5; 3];
     row.reach = vec![0b01, 0b10, 0];
-    row.bounce = Some(vec![0.0, 0.0, 2.0]);
     let flash = PointLight {
         bright: true,
         fade: 0.5,
@@ -450,7 +446,6 @@ fn the_darkening_spares_bright_lights_and_fades_scale_their_own() {
         reached: 2,
         keep: 0.25,
         eyes: 0.8,
-        bounce_fade: 0.5,
         ..LightParams::default()
     };
     assert_near(
@@ -458,7 +453,7 @@ fn the_darkening_spares_bright_lights_and_fades_scale_their_own() {
         &[
             (0.5 + 2.0) * 0.25 * 0.8,
             0.5 * 0.25 * 0.8 + 4.0 * 0.5 * 0.8,
-            (0.5 + 2.0 * 0.5) * 0.25 * 0.8,
+            0.5 * 0.25 * 0.8,
         ],
     );
     // A light not shown yet (held back until what gives it arrives) lights nothing.

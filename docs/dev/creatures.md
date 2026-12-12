@@ -168,7 +168,7 @@ patrol), paths `world/creatures/path.rs` (A*, fixed tie-breaks), and per-creatur
 docs/dev/surprise.md). Beside it, `Actor::noticed`, the actors it has noticed, filled at the look by
 `notice::looks_at`'s check, the AI's one random draw (docs/dev/surprise.md "Noticing"). Creature sight is `sight.rs`: the player's rules computed per creature, only for
 cells where hostiles stand (nearest first, line of sight only out to that distance, darkvision
-before light, bounce light only when needed); it must stay equal to the player's perception —
+before light); it must stay equal to the player's perception —
 `light_tests::check_creature_sight` compares `sight::light` with the perceived light on every
 visible cell in the light property tests (and under each weather in `weather_tests`). Both take
 the sky from `WorldState::sky` (the weather's clouds included) and overworld sight from

@@ -328,7 +328,6 @@ pub(super) fn check_terrain(defs: &[TerrainDef]) -> Result<(), String> {
             && place.height == grave.height
             && place.roofed == grave.roofed
             && place.stone == grave.stone
-            && place.bounce == grave.bounce
             && place.muffle == grave.muffle
             && place.step_noise == grave.step_noise
             && place.move_cost == grave.move_cost
@@ -349,7 +348,7 @@ pub(super) fn check_terrain(defs: &[TerrainDef]) -> Result<(), String> {
         if !same || !inert(place) || !inert(grave) {
             return err(
                 "must be the same in every rule (walkable, transparent, height, roofed, stone, \
-                 bounce, muffle, noise, cost), and neither a light, stairs, door, chest, \
+                 muffle, noise, cost), and neither a light, stairs, door, chest, \
                  statue, station, or breakable",
             );
         }
