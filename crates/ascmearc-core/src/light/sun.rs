@@ -339,7 +339,9 @@ impl Sunlight {
             return Self::compute(shadow, light, area, tallest, height, exposed, is_opaque);
         }
         let up = !light.is_dark();
-        let lit = (area.cells()).map(|p| up && shade.reaches(body, p)).collect();
+        let lit = (area.cells())
+            .map(|p| up && shade.reaches(body, p))
+            .collect();
         let stored = Self::lit(area, light, lit, &is_opaque);
         debug_assert_eq!(
             stored,

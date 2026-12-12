@@ -21,8 +21,8 @@
 //! afresh otherwise (a level not under the sky, a clock a test moved); debug builds check every
 //! read against a fresh march.
 
-use super::bounce::Area;
 use super::Sky;
+use super::bounce::Area;
 use super::sun::March;
 use crate::chunk::{CHUNK, CHUNK_CELLS, Chunk};
 use crate::content::{Content, TerrainId};
@@ -244,9 +244,7 @@ impl Shaded {
     /// Moves the bound to `bound`: the chunks outside it dropped, those new to it shaded.
     fn rebound(&mut self, grid: &LevelGrid<TerrainId>, bound: Option<Area>) {
         self.bound = bound;
-        let gone: Vec<Chunk> = (self.bits.loaded())
-            .filter(|&c| !self.within(c))
-            .collect();
+        let gone: Vec<Chunk> = (self.bits.loaded()).filter(|&c| !self.within(c)).collect();
         for c in gone {
             self.bits.unload(c);
         }
@@ -277,7 +275,10 @@ impl Shaded {
     fn fill_all(&mut self, grid: &LevelGrid<TerrainId>, b: usize) {
         let blocks: Vec<Area> = match grid.dense() {
             Some(_) => Area::around(
-                [Pos::new(0, 0), Pos::new(grid.width() - 1, grid.height() - 1)],
+                [
+                    Pos::new(0, 0),
+                    Pos::new(grid.width() - 1, grid.height() - 1),
+                ],
                 0,
                 grid.width(),
                 grid.height(),
@@ -303,9 +304,11 @@ impl Shaded {
             return;
         };
         let of = |q: Pos| grid.get(q).map(|t| profile[usize::from(t.0)]);
-        let lit = (body.march).sunny(area, |q| of(q).map_or(0, |p| p.0), |q| {
-            of(q).is_some_and(|p| p.1)
-        });
+        let lit = (body.march).sunny(
+            area,
+            |q| of(q).map_or(0, |p| p.0),
+            |q| of(q).is_some_and(|p| p.1),
+        );
         let bit = 1u8 << b;
         for (p, lit) in area.cells().zip(lit) {
             if let Some(cell) = bits.get_mut(p) {
@@ -415,7 +418,10 @@ mod tests {
         );
         shade.set(&grid, &content, &[Some(longer)], None);
         assert!(shade.holds(0, longer, all));
-        assert!(!shade.holds(0, EAST_SUN, all), "kept for the shadow of the moment");
+        assert!(
+            !shade.holds(0, EAST_SUN, all),
+            "kept for the shadow of the moment"
+        );
         assert_eq!(stored(&shade, all), fresh(&grid, longer, all));
     }
 }
