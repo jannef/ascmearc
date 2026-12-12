@@ -191,7 +191,7 @@ it is gone by Greenleaf, still long before `season_start`:
 | Seedtide 1 | 25.3 cm, about the deepest |
 | Seedtide 15 | 24.2 cm |
 | Rainmoon 1 | 12.9 cm |
-| Greenleaf 1 | GREENLEAF |
+| Greenleaf 1 | 0.0 cm |
 
 ## 4. What snow does in play
 
