@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- A snow-buried grass.
+ A snow-covered grass.
  Looking: direction keys move, Esc or l to stop.
 
 
