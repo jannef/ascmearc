@@ -123,7 +123,9 @@ impl Shade {
             self.0 = Some(Box::new(shaded));
             return;
         };
-        let marched = |b: &Option<Body>| b.as_ref().map(|b| &b.march);
+        fn marched(b: &Option<Body>) -> Option<&March> {
+            b.as_ref().map(|b| &b.march)
+        }
         let changed: Vec<usize> = (0..bodies.len())
             .filter(|&b| {
                 let was = shaded.bodies.get(b).and_then(marched);
