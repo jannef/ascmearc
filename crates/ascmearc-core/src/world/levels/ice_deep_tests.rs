@@ -122,3 +122,55 @@ fn a_swimmer_climbs_out_onto_ice_that_holds() {
     assert!(!w.swimming());
     assert!(texts(&w).iter().any(|t| t == "You climb out onto the ice."));
 }
+
+#[test]
+fn a_lake_freezing_under_a_swimmer_bears_them() {
+    // What stood in the water stands on its ice (`docs/dev/temperature.md`): a swimmer too.
+    let mut w = world("hard_frost");
+    run(&mut w, "move:E move:SE");
+    assert_eq!(w.player_pos(), DEEP);
+    assert!(w.swimming());
+    run(&mut w, "skip:24h");
+    assert_eq!(w.player_pos(), DEEP);
+    assert_ne!(terrain_id(&w, DEEP), "deep_water");
+    assert!(!w.swimming());
+}
+
+#[test]
+fn heat_through_lake_ice_puts_out_the_light() {
+    // The ice melts away under one who stood on it: in deep water their light goes out, as on a
+    // dive.
+    let mut w = world("hard_frost");
+    let content = w.content().clone();
+    let mut lantern = crate::object::Stack::new(content.object_id("lantern").expect("lantern"), 1);
+    lantern.set_light_mode(crate::object::LightMode::Lit);
+    w.player_mut().inventory.push(lantern);
+    let item = w.state.player().inventory.len() - 1;
+    w.apply(&Action::Equip {
+        slot: "tool".into(),
+        item,
+    });
+    let lit = |w: &World| {
+        let me = w.state.player();
+        (me.ready_light(w.content())).map(|i| me.inventory[i].light_mode())
+    };
+    assert_eq!(lit(&w), Some(crate::object::LightMode::Lit));
+    run(&mut w, "move:E*5 move:S");
+    assert_eq!(w.player_pos(), HOLDS);
+    run(&mut w, "thaw:6,2,0");
+    assert!(w.swimming());
+    assert_eq!(lit(&w), Some(crate::object::LightMode::Unlit));
+}
+
+#[test]
+fn diving_into_deep_water_puts_out_burning() {
+    // Deep water is water that freezes now: going in ends what water ends, as wading does.
+    let mut w = world("hard_frost");
+    let burning = w.content().status_id("burning").expect("burning");
+    let me = w.state.player;
+    w.afflict(me, burning, 1, None, &mut Vec::new());
+    assert!(w.state.player().effects.has(burning));
+    run(&mut w, "move:E move:SE");
+    assert!(w.swimming());
+    assert!(!w.state.player().effects.has(burning));
+}
