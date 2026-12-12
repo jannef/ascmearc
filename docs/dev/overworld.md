@@ -530,10 +530,9 @@ an aura leaves an actor outside it untouched (§5.4). A reader that looks only w
 one cell (a stride's way and the foes it keeps clear of, `world/turn/stride.rs`; the hearers of a
 noise, `noise.rs`; the mimics a search finds, `world/skills/search.rs`) asks
 `WorldState::in_focus_near` instead: the ids of the focus chunks that reach there, so on the
-surface a creature's look round reads a few chunks, not all 25 (#3203). While focus is where it
-was kept, that is the kept focus set, borrowed and read for those chunks alone
-(`Actors::in_focus_near`, `Actors::of_near`: the same actors in the same id order, #3382), not a
-set built for each ask. Who stands on a cell (`WorldState::actor_at`,
+surface a creature's look round reads a few chunks, not all 25 (#3203). It borrows the chunk
+index's own sets of those chunks and merges them in id order as they are read
+(`Actors::in_focus_near`, `Actors::of_near`, #3382), so no set is built for each ask. Who stands on a cell (`WorldState::actor_at`,
 a sacrifice's victim, ice's shock) reads only the chunk that holds the cell (`Actors::at_cell`), in
 focus or frozen. A level other than the current one (a forgotten or endless floor) is read through
 its own `on_level`. The whole map (`Actors::values`) is read only for an id or identity link (an

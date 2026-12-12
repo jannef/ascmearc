@@ -150,8 +150,7 @@ impl WorldState {
         self.actors.in_focus(level, focus)
     }
 
-    /// Keeps the ids in level `level`'s focus for [`WorldState::in_focus`] (and, read for fewer
-    /// chunks, [`WorldState::in_focus_near`]) to hand to every reader while focus stays where it
+    /// Keeps the ids in level `level`'s focus for [`WorldState::in_focus`] to hand to every reader while focus stays where it
     /// is (`actors.rs`'s `Actors::keep_focus`, #3267), and those loaded for
     /// [`WorldState::loaded`] while the same chunks are loaded (`Actors::keep_loaded`, #3382): as
     /// each turn begins, after the anchor's rule (`anchor.rs`). A focus moved, or a chunk loaded
@@ -167,8 +166,9 @@ impl WorldState {
     /// [`WorldState::in_focus`] for a reader that wants only those within `p` ± `reach`
     /// (Chebyshev): the ids of the focus's chunks that reach there, so every one in focus within
     /// it, in id order, and perhaps more (all of a dense level's, borrowed). On a level of many
-    /// chunks a creature's look round reads a few chunks, not every one (#3203), from the kept
-    /// focus set when there is one (#3382). Read the actors with `Actors::of_near`.
+    /// chunks a creature's look round reads a few chunks, not every one (#3203): the chunk index's
+    /// sets of those chunks, merged as they are read, no set built (#3382). Read the actors with
+    /// `Actors::of_near`.
     pub(crate) fn in_focus_near(&self, level: &str, p: Pos, reach: i32) -> Near<'_> {
         let focus = self.levels.get(level).and_then(LevelState::focus_bound);
         // A chunk's place is monotonic in a cell's, so the chunks of the overlap of the two
