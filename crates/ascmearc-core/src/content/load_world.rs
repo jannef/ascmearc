@@ -113,6 +113,8 @@ impl Content {
                 local: resolve(file, &spec.local)?,
                 landscape: spec.landscape,
                 levels: spec.levels,
+                crossing: resolve(file, &spec.crossing)?,
+                cut: resolve(file, &spec.cut)?,
                 opens_to: resolve(file, &spec.opens_to)?,
                 closes_to: resolve(file, &spec.closes_to)?,
                 kicked_in: spec.sturdiness.filter(|_| spec.opens_to.is_some()),

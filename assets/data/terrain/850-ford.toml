@@ -9,3 +9,5 @@ fg = "#f4e2b0"
 bg = "#2c3a44"
 travel_minutes = 30
 landscape = "road"
+# On the walk: the river, the road wading across it.
+crossing = "shallow_water"

@@ -27,8 +27,9 @@
 //! level's square is the level, stamped centred with the land round it, under the level's own
 //! record, its burial and statues laid and its waiting people (a town's servant, an escort, what
 //! a forgotten floor dropped) placed as a level's are when it is made (§9.3, §9.4, the design's
-//! O16; `mapgen/local/placed.rs`, [`level_at`]). Crossings and the pass stay unmade (solid,
-//! §6.2) until O15, and are never queued. A made square the anchor leaves outside the 5 × 5 is
+//! O16; `mapgen/local/placed.rs`, [`level_at`]). A crossing is the river with the road across it,
+//! the pass rock with a way cut through it (§9.2, O15), each named as the map names its square.
+//! A made square the anchor leaves outside the 5 × 5 is
 //! stored, and loaded back when it comes into it again (`evict.rs`).
 
 use super::travel::{made_level, make_creatures};
@@ -262,8 +263,8 @@ impl World {
             crate::world::fixtures::graves::bury_on(state, &content, (level, at), &mut part);
         }
         let mut record = part.record.clone();
-        // A fill or rock is no local area, nor a location's square: each goes by its map square's
-        // name, an entrance by its location's if it has one.
+        // A fill, rock, crossing, or the pass is no local area, nor a location's square: each goes
+        // by its map square's name, an entrance by its location's if it has one.
         let named = match holds {
             Some(Placed::Entrance(link)) => link.name.clone(),
             _ => None,

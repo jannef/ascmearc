@@ -95,7 +95,12 @@ fn a_stream_into_a_lake_ends_in_its_deep_water_and_its_port_holds() {
                 let (made, _) =
                     generate_sized(&CONTENT, (campaign, seed), &id, SQUARE, Default::default());
                 let level = made.expect("made");
-                let checked = reach::validate(&level, &CONTENT, &ports);
+                let checked = reach::validate(
+                    &level,
+                    &CONTENT,
+                    Kit::resolve(&CONTENT).expect("the kit"),
+                    &ports,
+                );
                 assert!(
                     !matches!(
                         checked,

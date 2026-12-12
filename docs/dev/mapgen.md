@@ -73,7 +73,9 @@ place: its code, a table it reads, or data that tunes it (a land's terrain share
 a change to contents alone (creatures, loot, traps, drawn at commit) leaves it. The check is
 `mapgen/golden_tests.rs`: the terrain (`mapgen::terrain`, `Shape::default()`) of a forest square
 of the Ascmearc at 120 × 120 (`local::make`, as `local::generate_sized` makes it), of a rock chunk
-(the Ascmearc's mountain square (4, 12), `square_terrain` of `rock:4,12,0`), and of
+(the Ascmearc's mountain square (4, 12), `square_terrain` of `rock:4,12,0`), of a bridge (the
+Wildlands' (62, 21)), a ford (the Ascmearc's (85, 28)), and the pass (the Ascmearc's (12, 28)),
+each `square_terrain` of its `local:x,y`, and of
 Lytelscræf's bottom floor, its hand-made cache stamped, each for seeds 1 to 3, hashed (FNV-1a
 over the size, every cell's terrain id by name, and the `ground` entries) against committed
 values. When one fails, bump the version and put the new hashes in the test.
@@ -92,7 +94,11 @@ cliff and can dig into it), a dungeon's kind (no sky, the underground's fixed te
 ore veins grown as a floor's are (`vein::grow`) from interior rock, by `data/mining.toml`'s
 `[veins]` chance and count and the vein table at its square's danger (0 at the surface today),
 from its own stream `veins/rock:x,y,z`. Neither has creatures, loot, or a start, and neither can
-fail. U1 fills the depths with the same chunk.
+fail. U1 fills the depths with the same chunk. **Crossings and the pass** (#3350): a bridge's or
+a ford's square is land made by the local generator with the river running through it, its
+banks a world function like the bands (`local/crossing.rs`), and the pass is the rock chunk's
+rock with a way cut through it (`fill.rs`, `local/pass.rs`); both in `docs/dev/overworld.md`
+"Chunks".
 
 **Shallow water's depths** (#3148; `mapgen/shallows.rs`, tests `mapgen/shallows_tests.rs`): the
 generators lay `shallow_water`, and once a level is made and validated (`local::make` before it

@@ -197,6 +197,7 @@ mod tests {
                 origin: Pos::new(0, 0),
             },
             size: super::super::SIZE,
+            crossing: None,
         }
     }
 
