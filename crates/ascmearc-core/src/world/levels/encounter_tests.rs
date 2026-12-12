@@ -171,7 +171,7 @@ fn pass_by_generates_no_level_and_makes_no_actor() {
 fn area_of(w: &World) -> (String, Pos) {
     let level = w.state.current();
     (
-        level.record.id.clone(),
+        level.record.id.to_string(),
         Pos::new(level.width() / 2, level.height() / 2),
     )
 }

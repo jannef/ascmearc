@@ -1,6 +1,39 @@
 # GPU visual light: the GPU renders core's light into the picture
 
-Design for #2544 (milestone 0.28.0). Draft: merging the PR approves it.
+**Built; this file is history** (#2544: slices 1 and 2 in #3353 and before it, slices 3 to 8
+together in one PR, as the owner asked on 2026-12-12: "the end state in one PR", no second light
+path). What is current is `docs/dev/rendering.md` "Visual lighting" and "Dynamic light", and
+`docs/dev/client.md` (`Frame::light`, `Frame::light_params`); the numbers are in
+`docs/dev/optimizations.md`.
+
+**As built, where it differs from the text below:**
+
+- **One PR, one path.** The compose pass does all of §9's slices 3 to 8 at once; the CPU
+  composite, `modulation.rs`, `shadows.rs`, the CPU cloud noise, `would_repeat`, and
+  `LightInputs` are deleted. `rising_light.rs` keeps only the per-turn bookkeeping (§5).
+- **UV is folded on the CPU** when the light is packed (`UV_TINT`), so everything on the GPU is
+  red, green, and blue; a UV light's hue drift turns its folded colour.
+- **The modulation has its own target** (`light_mods`, one texel a light, a first draw of the
+  pass), not a row of the light texture (the review's finding 3), and both modes read it.
+- **Walls take the table's lights in the compose pass in both modes** (reach and share on wall
+  cells too), so torch-lit walls flicker (the review's finding 2).
+- **Moving lights and the spell effects' lights are free lights**: no reach or share is packed
+  for them per frame (§5 kept `transient_cells` on the CPU). The GPU lights every lit cell they
+  have a straight way to past the walls the player knows, times what a shadowed room keeps (a
+  byte in the reach texture). So an unknown cell stops nothing (before, a light in an unknown
+  cell lit nothing unless a spell had marked the cell open), and `SpellLights::open` is gone.
+- **The sky layer is the sun's by day and the brighter moon's by night**; the other moon's
+  light is in the base light and casts no creature shadow (the review's finding 6).
+- **The time is in the compose pass's own parameters**, written only on a frame that composes
+  (the frame's uniform is the vertex stages').
+- **No creature-shadow switch** (the review's finding 10): `Settings::creature_shadows` is off
+  with reduced effects and at the lowest quality, nothing else.
+- **The lowest quality** is `LightMode::Flat`: a third pipeline of the map's console
+  (`FLAT_LIGHT`), the compose pass still making the per-cell light once a turn; "unlit" was not
+  built.
+- **The death sheet** takes the snapshot's steady light (`VisualLight::sample`), with no
+  flicker, creature shadows, or lights of the client's own (the review's finding 7).
+
 
 ## 0. What was asked
 

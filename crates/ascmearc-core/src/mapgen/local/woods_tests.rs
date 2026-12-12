@@ -30,7 +30,13 @@ fn laid(seed: u64, cell: (i32, i32)) -> (Land<'static>, Fields, Woods, Vec<Port>
     let mut land = Land::new(&CONTENT, kit, setting.world, setting.ground, setting.size);
     let courses = &mut courses(seed, &id);
     water::sides(&mut land, &setting);
-    water::streams(&mut land, courses, &ports, (streams.spring, streams.pond));
+    water::streams(
+        &mut land,
+        courses,
+        &ports,
+        (streams.spring, streams.pond),
+        None,
+    );
     road::lay(&mut land, courses, &setting.roads, &ports);
     road::open_corners(&mut land, &setting.crossings);
     ports::lay(&mut land, &ports);

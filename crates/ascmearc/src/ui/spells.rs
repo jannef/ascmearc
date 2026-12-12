@@ -393,7 +393,6 @@ impl Spells {
             if k <= 0.0 {
                 continue;
             }
-            out.open.extend(&c.cells);
             let rgb = Vec3::from_array(light.color.map(f32::from)) / 255.0 * k;
             let mut add = |at: Vec2| {
                 out.lights.push(SpellLight {
@@ -435,8 +434,6 @@ impl Spells {
                 }
             }
         }
-        out.open.sort();
-        out.open.dedup();
         out
     }
 }
@@ -742,7 +739,6 @@ pub(super) fn emit(
 /// Adds the light of cast `c`'s embers, `rgb` now: over a burst's radius from its center, along a
 /// bolt every other cell it was seen on, one cell each.
 fn ember_lights(c: &Cast, rgb: Vec3, out: &mut SpellLights) {
-    out.open.extend(&c.cells);
     let mut add = |at: Pos, radius: i32| {
         out.lights.push(SpellLight {
             at: cell(at) + Vec2::splat(0.5),
@@ -1128,7 +1124,6 @@ mod tests {
         assert_eq!(lit.lights[0].at, Vec2::new(40.5, 10.5));
         let light = afterglow.light.expect("a light");
         assert!(lit.lights[0].rgb.x < f32::from(light[0]) / 255.0);
-        assert!(!lit.open.is_empty());
         // Cooled, or with `glow` off: none.
         assert!(
             spells

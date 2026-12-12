@@ -213,52 +213,61 @@ impl Offscreen {
     /// What was drawn, as `width × height × 4` bytes of sRGB RGBA, rows top to bottom. Waits for
     /// the GPU.
     pub fn read(&self, gpu: &Gpu) -> Result<Vec<u8>, String> {
-        let [width, height] = self.size;
-        // A row in the buffer is padded to wgpu's row alignment.
-        let row = width as usize * 4;
-        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize;
-        let padded = row.next_multiple_of(align);
-        let buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("offscreen readback"),
-            size: (padded * height as usize) as u64,
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-        let mut encoder = gpu
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        encoder.copy_texture_to_buffer(
-            self.texture.as_image_copy(),
-            wgpu::TexelCopyBufferInfo {
-                buffer: &buffer,
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(padded as u32),
-                    rows_per_image: Some(height),
-                },
-            },
-            self.texture.size(),
-        );
-        gpu.queue.submit([encoder.finish()]);
-
-        let mapped = Arc::new(AtomicBool::new(false));
-        let flag = mapped.clone();
-        buffer.map_async(wgpu::MapMode::Read, .., move |result| {
-            flag.store(result.is_ok(), Ordering::Relaxed);
-        });
-        gpu.device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .map_err(|e| format!("the GPU did not finish: {e}"))?;
-        if !mapped.load(Ordering::Relaxed) {
-            return Err("the picture could not be read back".into());
-        }
-        let data = buffer
-            .get_mapped_range(..)
-            .map_err(|e| format!("the picture could not be read back: {e}"))?;
-        let mut pixels = Vec::with_capacity(row * height as usize);
-        for line in data.chunks_exact(padded) {
-            pixels.extend_from_slice(&line[..row]);
-        }
-        Ok(pixels)
+        read_texture(gpu, &self.texture, 4)
     }
+}
+
+/// The texels of `texture`, each `texel` bytes, rows top to bottom. Waits for the GPU.
+pub(super) fn read_texture(
+    gpu: &Gpu,
+    texture: &wgpu::Texture,
+    texel: usize,
+) -> Result<Vec<u8>, String> {
+    let (width, height) = (texture.width(), texture.height());
+    // A row in the buffer is padded to wgpu's row alignment.
+    let row = width as usize * texel;
+    let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize;
+    let padded = row.next_multiple_of(align);
+    let buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("offscreen readback"),
+        size: (padded * height as usize) as u64,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut encoder = gpu
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    encoder.copy_texture_to_buffer(
+        texture.as_image_copy(),
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buffer,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded as u32),
+                rows_per_image: Some(height),
+            },
+        },
+        texture.size(),
+    );
+    gpu.queue.submit([encoder.finish()]);
+
+    let mapped = Arc::new(AtomicBool::new(false));
+    let flag = mapped.clone();
+    buffer.map_async(wgpu::MapMode::Read, .., move |result| {
+        flag.store(result.is_ok(), Ordering::Relaxed);
+    });
+    gpu.device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .map_err(|e| format!("the GPU did not finish: {e}"))?;
+    if !mapped.load(Ordering::Relaxed) {
+        return Err("the picture could not be read back".into());
+    }
+    let data = buffer
+        .get_mapped_range(..)
+        .map_err(|e| format!("the picture could not be read back: {e}"))?;
+    let mut pixels = Vec::with_capacity(row * height as usize);
+    for line in data.chunks_exact(padded) {
+        pixels.extend_from_slice(&line[..row]);
+    }
+    Ok(pixels)
 }

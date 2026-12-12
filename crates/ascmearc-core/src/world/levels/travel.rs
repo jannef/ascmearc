@@ -294,7 +294,7 @@ impl World {
             return name;
         }
         match self.state.levels.get(id) {
-            Some(level) => level.record.name.clone(),
+            Some(level) => Arg::from(level.record.name),
             None => Phrase::literal(id).into(),
         }
     }
@@ -450,12 +450,11 @@ impl World {
             self.commit(unmade);
         }
         let target = &self.state.levels[to];
+        // A world's stairs are on the records of the chunks stamped with them (`stamp.rs`).
+        let records = std::iter::once(&target.record).chain(target.chunks.values());
         let arrival = at
             .or_else(|| {
-                target
-                    .record
-                    .stairs
-                    .iter()
+                (records.flat_map(|r| r.stairs.iter()))
                     .find(|s| s.to.as_deref() == Some(from.as_str()))
                     .map(|s| s.pos)
             })
@@ -770,7 +769,7 @@ pub(in crate::world) fn made_level(
     if let Some((_, _, spawning)) = content.spawning(id) {
         let walkable = Spawner::count(content, level.terrain.iter().map(|(_, t)| t));
         let spawner = Spawner::new(seed, id, state.time, spawning.every, walkable);
-        level.record.spawner = Some(spawner);
+        level.record.spawner = Some(Box::new(spawner));
     }
     level
 }

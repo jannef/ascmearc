@@ -6,17 +6,18 @@
 //! changed was sent; a layer's parameters but its clock differ from the last frame's), when its
 //! tints fade or it has a warp (both move with the time while they are there), or when what the
 //! host holds moves by itself on the GPU with the visual time: an animated or hazy cell, a
-//! glyph on a curve, glints with motion on, particle emitters, the burn mask, an exposure that
-//! eases after a flash (the host says, `InputEvent::ExposureEasing`). Only when none of
-//! that holds are the free glyphs compared with the last still frame's (a run's producers push
-//! them anew every frame): so a frame that moves anyway compares and copies no list. So every
+//! glyph on a curve or with a look, glints with motion on, particle emitters, the burn mask, an
+//! exposure that eases after a flash (the host says, `InputEvent::ExposureEasing`). Only when
+//! none of that holds are the free glyphs compared with the last still frame's (a producer that
+//! pushes its glyphs anew sends them though they are the same): so a frame that moves anyway
+//! compares and copies no list. So every
 //! slide, missile, fade, settle, flicker, glyph animation, and particle keeps the pace up while
 //! it runs, whichever step makes it, and a still dungeon is drawn at `still`. Input brings a
 //! frame at once regardless (the host's).
 
 use crate::frontend::{
-    CURVE_STILL, Cells, ConsoleParams, EmitterRow, Frame, FreeGlyphParams, GlowParams, GlowVertex,
-    GlyphInstance, ParticleParams,
+    CURVE_STILL, Cells, ConsoleParams, EmitterRow, Frame, FreeGlyphParams, GLYPH_LOOKS, GlowParams,
+    GlowVertex, GlyphInstance, LightParams, ParticleParams,
 };
 
 /// What the host holds of the frames so far, as far as it moves by itself.
@@ -29,10 +30,12 @@ pub(super) struct Motion {
     glints: bool,
     /// There are particle emitters.
     emitters: bool,
-    /// Some free glyph is on a curve.
+    /// Some free glyph is on a curve or has a look.
     curves: bool,
     /// The free glyphs of the last frame that was still but for them.
     glyphs: StillGlyphs,
+    /// The last frame's part of the light (`Frame::light_params`): no clock in it.
+    light: LightParams,
     /// The last frame's layer parameters, with their clocks stopped.
     params: Option<Params>,
     /// The host's GPU eases the exposure (eye adaptation; `InputEvent::ExposureEasing`): after
@@ -84,6 +87,13 @@ impl Motion {
             changed = true;
         }
         changed |= frame.light.is_some() || frame.burn.field.is_some();
+        // The light's own motion (a flicker, the clouds, light easing in) is made on the GPU:
+        // nothing of it crosses, so the frame says it moves.
+        let lit = frame.light_params.moves(frame.map.params.time);
+        if self.light != frame.light_params {
+            self.light.clone_from(&frame.light_params);
+            changed = true;
+        }
         if let Some(vertices) = &frame.glow.vertices {
             self.glints = vertices.iter().any(glints);
             changed = true;
@@ -109,6 +119,7 @@ impl Motion {
         let glints = self.glints && frame.glow.params.motion > 0.0;
         let post = fading || frame.post.warp.is_some();
         let gpu = self.curves || glints || self.emitters || frame.burn.params.on || self.exposure;
+        let gpu = gpu || lit;
         let runs = animated || gpu;
         if changed || post || runs || !run {
             self.glyphs.forget();
@@ -176,7 +187,7 @@ fn glints(v: &GlowVertex) -> bool {
     v.cell[3] == 0.0
 }
 
-/// Whether the host moves a free glyph with the time.
+/// Whether the host moves a free glyph with the time: on a curve, or by its look (#2587).
 fn on_curve(g: &GlyphInstance) -> bool {
-    g.curve[0] != CURVE_STILL
+    g.curve[0] != CURVE_STILL || g.glyph[1] & GLYPH_LOOKS != 0
 }

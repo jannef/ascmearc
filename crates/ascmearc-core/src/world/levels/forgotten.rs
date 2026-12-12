@@ -70,7 +70,11 @@ pub(in crate::world) fn place_lost(state: &mut WorldState, content: &Content, id
     if lost.level != id {
         return;
     }
-    let Some(level) = state.levels.get_mut(id) else {
+    // Its level as made: itself, or the surface where it is stamped.
+    let Some((on, by)) = super::surface::level_at(state, content, id) else {
+        return;
+    };
+    let Some(level) = state.levels.get_mut(&on) else {
         return;
     };
     let named = |places: &std::collections::BTreeMap<Pos, crate::content::Place>| {
@@ -78,9 +82,10 @@ pub(in crate::world) fn place_lost(state: &mut WorldState, content: &Content, id
             .find(|(_, p)| p.name == lost.at)
             .map(|(&at, _)| at)
     };
-    let Some(at) =
-        named(&level.places).or_else(|| content.level(id).and_then(|l| named(&l.places)))
-    else {
+    let Some(at) = named(&level.places).or_else(|| {
+        let at = content.level(id).and_then(|l| named(&l.places))?;
+        Some(Pos::new(by.x + at.x, by.y + at.y))
+    }) else {
         return;
     };
     let found = std::mem::take(&mut state.lost);
