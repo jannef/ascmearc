@@ -25,9 +25,9 @@ const TURNS: usize = 400;
 /// Longest a rest from dusk to dawn may take, in ms.
 const REST_BUDGET_MS: f64 = 500.0;
 
-/// From the courtyard's and the forest's start (the 1st, 06:30) to midnight under the full moon
+/// From the courtyard's and the forest's start (the 11th, 08:30) to midnight under the full moon
 /// (the 16th), in minutes.
-const TO_FULL_MOON: u64 = (14 * 24 + 17) * 60 + 30;
+const TO_FULL_MOON: u64 = (4 * 24 + 15) * 60 + 30;
 
 /// A cave branch of the campaign's deepest kind: a 120×60 floor of
 /// danger 8 laid down at full population (80 creatures, the ceiling), every one awake to the
@@ -117,10 +117,10 @@ const CASES: [(&str, &str, f64, u64); 16] = [
     ("showcase", "hub", 5.0, 0),
     ("vast", "vast", 16.0, 0),
     ("depths", "depths", 5.0, 0),
-    // Starts at 06:30, while shadows are long.
+    // Starts at 08:30, just after sunrise, while shadows are long.
     ("courtyard", "court", 5.0, 0),
     ("world", "world", 5.0, 0),
-    // A generated forest area of the overworld at 06:30 (walking off an edge, the walk goes
+    // A generated forest area of the overworld at 08:30 (walking off an edge, the walk goes
     // straight back in).
     ("forest", "forest", 5.0, 0),
     // Moon shadows instead of sun shadows.

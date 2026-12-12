@@ -58,8 +58,8 @@ computation) and computes afresh when the clock was moved another way (tests). A
 `Emitter::shadow_steps` gives the shadow line of either. `PerceptionView::sky()` has the moons.
 The pause menu tells the phase in words and the date (`ui/almanac.rs`: `MoonPhase`, the
 day as an ordinal, `Calendar::month_name`); the status bar shows neither. Tune moonlight with
-captures of the `courtyard` and `forest` scenarios at a full moon (the 16th of a month, 00:00:
-`skip:` from the scenario's start) and `--content-dir assets`, which reads `sky.toml` from disk
+captures of the `courtyard` and `forest` scenarios at a full moon (`skip:111h skip:30m`: midnight
+on the 16th) and `--content-dir assets`, which reads `sky.toml` from disk
 without a rebuild. The wiki's daylight, moons, and overworld-sight tables come from `sky.toml`
 (`Moon::brightest`, `Sun::next_rise`); run `cargo xtask wiki` after changing it.
 
@@ -85,8 +85,8 @@ change (`weather_news`: rain starting or growing heavier `say`s, which stops a r
 Look at the weather of a seed: `ASCMEARC_SEED=1 ASCMEARC_FROM=4,1 ASCMEARC_DAYS=10 cargo test -p
 ascmearc-core --lib print_weather -- --ignored --nocapture` (a line per day, `.` clear, `o`
 overcast, `r` rain, `R` heavy). Tune the clouds and the rain with captures of the `courtyard` and
-`forest` scenarios after `skip:330m weather:rain` (noon) and `skip:353h skip:30m weather:heavy`
-(full-moon midnight) with `--content-dir assets`; the wiki's weather tables come from the file.
+`forest` scenarios (they start at 08:30 on the 11th of Darkening) after `skip:210m weather:rain`
+(noon) and `skip:111h skip:30m weather:heavy` (full-moon midnight) with `--content-dir assets`; the wiki's weather tables come from the file.
 The climate is Helsinki's (FMI 1991–2020 normals, cited in the file), the months mapped one to one;
 each `[[month]]` may give its own clear-day `swing` (`Climate::swing(month)`, interpolated
 between the months' middles like the mean).
