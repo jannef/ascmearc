@@ -36,7 +36,7 @@ use crate::lang::template::Template;
 use crate::lang::{Arg, Line, Phrase, Role, Segment, written_key};
 use crate::text::article;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What a rolled quest drew as it was given (saved in its record): a creature type's, a tag's
 /// (`tag:goblin`), or an object type's id, the variant drawn, if any, and how many it asks for.
@@ -201,6 +201,21 @@ impl Content {
                 d.campaign.is_none() || campaign.is_none() || d.campaign.as_deref() == campaign
             })
             .map(|d| d.id.as_str())
+    }
+
+    /// [`Content::quest_objects`], walked once at load: every quest's objects, each rolled
+    /// quest's drawn from every branch it may send the player to.
+    pub(super) fn gather_quest_objects(&self) -> BTreeSet<ObjectId> {
+        let open = |_: &str| true;
+        (self.quests().iter())
+            .flat_map(|def| {
+                let fixed = (!def.is_rolled()).then(|| def.hand_in().map(|(o, _)| o));
+                let rolled = (def.candidates(self, &open).into_iter())
+                    .filter_map(|c| self.object_id(&c.target));
+                fixed.flatten().into_iter().chain(rolled)
+            })
+            .chain(self.quest_unique_objects())
+            .collect()
     }
 
     /// Whether branch `branch`'s population holds creature type `creature`.

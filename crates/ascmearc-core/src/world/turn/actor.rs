@@ -497,8 +497,9 @@ impl Actor {
         let talents = match self.rare().talents.is_empty() {
             true => Vec::new(),
             false => {
-                let mods = self.talent_mods(content).into_owned();
-                let mut skills = mods.growth.skills;
+                // Borrowed: the shared mods are read, never cloned whole (#3367).
+                let mods = self.talent_mods(content);
+                let mut skills = mods.growth.skills.clone();
                 // Master of none: every trained skill counts higher.
                 if mods.growth.trained_skills != 0 {
                     let trained = self

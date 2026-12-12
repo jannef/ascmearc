@@ -9,6 +9,7 @@ use super::{
 };
 
 use crate::object::Stack;
+use std::collections::BTreeSet;
 
 impl Content {
     pub fn object(&self, id: ObjectId) -> &ObjectDef {
@@ -213,6 +214,14 @@ impl Content {
     /// ring, #2715): quest objects always, given by no quest and completed by none.
     pub fn quest_unique_objects(&self) -> impl Iterator<Item = ObjectId> + '_ {
         (self.uniques.iter()).filter(|u| u.quest).map(|u| u.object)
+    }
+
+    /// Every object a quest may ask to be brought or delivered: a fixed quest's, any object a
+    /// rolled one may draw, and a quest unique's ([`Content::quest_unique_objects`]); given or
+    /// not, as creatures' gear is made before a quest is given (`gear/condition.rs`). A pure
+    /// function of the content, gathered once at load.
+    pub(crate) fn quest_objects(&self) -> &BTreeSet<ObjectId> {
+        &self.quest_objects
     }
 
     /// Unique item `id`.
