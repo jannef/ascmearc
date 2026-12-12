@@ -849,10 +849,7 @@ pub(in crate::world) fn make_creature(
         creature: spawn.creature,
         level,
         pos: spawn.pos,
-        patrol: (!spawn.route.is_empty()).then(|| Patrol {
-            route: spawn.route.clone(),
-            step: 0,
-        }),
+        patrol: Patrol::new(&spawn.route),
         energy: 0,
         heard: Vec::new(),
         mind: Default::default(),

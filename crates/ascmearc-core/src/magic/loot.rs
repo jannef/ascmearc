@@ -83,6 +83,7 @@ pub use super::finder::Finder;
 use super::{Affix, AffixKind, Magic, Quality, Rarity, may_roll};
 use crate::content::{AffixDef, Content, FactionId, ItemClassId, ItemKind, ObjectDef, ObjectId};
 use crate::gem;
+use crate::ident::Ident;
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::variant::{self, Source};
@@ -881,7 +882,7 @@ pub fn tiers_rolled(a: &AffixDef, level: u8) -> Range<usize> {
 }
 
 /// A rare item's two-word name: a first word, and a second for its kind of item.
-pub(crate) fn rare_name(content: &Content, rng: &mut Rng, def: &ObjectDef) -> String {
+pub(crate) fn rare_name(content: &Content, rng: &mut Rng, def: &ObjectDef) -> Ident {
     let affixes = content.affixes();
     let first = rng.pick(&affixes.first_names).cloned().unwrap_or_default();
     let seconds = def.kind.and_then(|k| affixes.second_names.get(&k));
@@ -889,7 +890,7 @@ pub(crate) fn rare_name(content: &Content, rng: &mut Rng, def: &ObjectDef) -> St
         .and_then(|words| rng.pick(words))
         .cloned()
         .unwrap_or_default();
-    format!("{first} {second}").trim().to_string()
+    Ident::new(format!("{first} {second}").trim())
 }
 
 /// One of `items` drawn by weight (one draw, [`Rng::weighted`]); `None` if they weigh nothing.

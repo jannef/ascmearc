@@ -46,6 +46,7 @@ use super::danger::{
     CountSpec, DangerRule, DangerSpec, OddsSpec, SpawnSpec, Spawning, SpawningSpec, StrayPool,
 };
 use super::faction::FactionId;
+use crate::ident::Ident;
 use super::flow::Flow;
 use super::light::LightId;
 use super::monster_pool::{MonsterPoolSpec, VaultMonsters};
@@ -579,7 +580,7 @@ pub struct StairsLink {
     pub pos: Pos,
     pub dir: StairsDir,
     /// Target level id; `None` for stairs that lead nowhere yet.
-    pub to: Option<String>,
+    pub to: Option<Ident>,
     /// What the place it leads to is called, when not its level's name: a legend's named
     /// place's, a revealed hidden location's (lines of data), the Pit's.
     #[serde(default)]
@@ -595,7 +596,7 @@ pub struct HiddenLocation {
     /// The terrain the cell becomes when revealed: an entrance, stairs down.
     pub terrain: TerrainId,
     /// The level it leads to; `None`: nowhere yet.
-    pub to: Option<String>,
+    pub to: Option<Ident>,
     /// What it is called once known.
     pub name: String,
     /// What the player is told as a quest reveals it, instead of "<Giver> marks <name> on your

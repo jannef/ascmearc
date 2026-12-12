@@ -40,7 +40,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
     let (level, actors) = world.ground_truth();
     let now = world.time();
     let food = |where_: String, s: &crate::object::Stack| {
-        let made = s.died?;
+        let made = s.died()?;
         let stage = crate::rot::stage(content, s, now)?;
         let (what, verb) = match content.object(s.object).corpse {
             Some(_) => ("corpse", "died"),

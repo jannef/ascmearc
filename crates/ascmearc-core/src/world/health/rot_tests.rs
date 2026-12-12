@@ -114,7 +114,7 @@ fn food_is_made_as_it_comes_into_the_world_and_ages_from_then() {
     let mut w = larder(&content);
     let start = w.time();
     let bread = find(&w, &underfoot(&w), "bread").cloned().expect("bread");
-    assert_eq!(bread.died, Some(start), "made as the level was");
+    assert_eq!(bread.died(), Some(start), "made as the level was");
     assert!(bread.is_valid_for(&content));
     // Only food knows its age (and the dagger of a fixture does not).
     let stage = |w: &World, id: &str| w.stage(find(w, &underfoot(w), id).expect(id));
@@ -315,24 +315,24 @@ fn a_quests_food_never_rots_away_from_the_floor() {
 #[test]
 fn stacks_of_food_keep_the_oldest_age_when_they_join() {
     let (mut w, _) = carrying();
-    let made = find(&w, &w.state.player().inventory, "bread").unwrap().died;
+    let made = find(&w, &w.state.player().inventory, "bread").unwrap().died();
     run(&mut w, "skip:100h");
     // A fresh loaf lies underfoot; picked up, it joins the old ones, which keep their age.
     let bread = object(&w, "bread");
     let mut fresh = Stack::one(bread);
-    fresh.died = Some(w.time());
+    fresh.set_died(Some(w.time()));
     let here = w.player_pos();
     w.state.current_mut().set_pile(here, vec![fresh]);
     run(&mut w, "pickup");
     let inventory = w.state.player().inventory.clone();
     let stacks: Vec<&Stack> = inventory.iter().filter(|s| s.object == bread).collect();
     assert_eq!(stacks.len(), 1, "one stack, not one per age");
-    assert_eq!((stacks[0].count, stacks[0].died), (3, made));
+    assert_eq!((stacks[0].count, stacks[0].died()), (3, made));
     // Dropping some takes the age along.
     let letter = inventory.iter().position(|s| s.object == bread).unwrap();
     let c = crate::action::letter(letter).unwrap();
     run(&mut w, &format!("drop:{c}"));
-    assert_eq!(find(&w, &underfoot(&w), "bread").unwrap().died, made);
+    assert_eq!(find(&w, &underfoot(&w), "bread").unwrap().died(), made);
 }
 
 #[test]
@@ -353,7 +353,7 @@ fn rotted_food_leaves_the_piles_of_other_levels_when_the_player_comes() {
         find(w, cellar.objects_at(apples_at), "apple").cloned()
     };
     assert_eq!(
-        apples(&w).unwrap().died,
+        apples(&w).unwrap().died(),
         Some(arrived),
         "made as the cellar was"
     );
@@ -479,7 +479,7 @@ fn carrying_rotten_bread() -> World {
     let made = GameTime::from_seconds(w.time().seconds() - KEEPS * 3600);
     for stack in &mut w.player_mut().inventory {
         if stack.object == bread {
-            stack.died = Some(made);
+            stack.set_died(Some(made));
         }
     }
     w.perceive(&mut Vec::new());
@@ -571,7 +571,7 @@ fn in_the_store(rotten: bool) -> (World, Stack) {
         .cloned()
         .expect("the meat");
     if rotten {
-        meat.died = Some(GameTime::from_seconds(w.time().seconds() - 61 * 24 * 3600));
+        meat.set_died(Some(GameTime::from_seconds(w.time().seconds() - 61 * 24 * 3600)));
         w.state.current_mut().set_pile(MEAT_AT, vec![meat.clone()]);
     }
     w.perceive(&mut Vec::new());

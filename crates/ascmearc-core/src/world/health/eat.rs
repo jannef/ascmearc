@@ -132,7 +132,7 @@ impl World {
         Spent::Meal(Dish {
             meal,
             object: stack.object,
-            died: stack.died,
+            died: stack.died(),
             turns: food.turns,
         })
     }
@@ -233,7 +233,7 @@ impl World {
     /// food, else the first stack like it there (of the same age if there is one: corpses do not
     /// join). Returns the one taken, with its age, if there was one.
     fn take_one(&mut self, dish: &Dish) -> Option<Stack> {
-        let same = |s: &Stack| s.object == dish.object && s.died == dish.died;
+        let same = |s: &Stack| s.object == dish.object && s.died() == dish.died;
         let like = |s: &Stack| s.object == dish.object;
         let find = |stacks: &[Stack], i: usize| {
             (stacks.get(i).filter(|s| same(s)).map(|_| i))

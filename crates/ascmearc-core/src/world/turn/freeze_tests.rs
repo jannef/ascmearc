@@ -201,7 +201,7 @@ fn seen(w: &World, rats: [ActorId; 2]) -> Vec<String> {
     }
     for (p, pile) in level.objects.iter().filter(|(p, _)| inside(p)) {
         for s in pile {
-            let died = s.died.map(|d| rel(w, d));
+            let died = s.died().map(|d| rel(w, d));
             out.push(format!("pile {p:?} {:?} {died:?}", s.object));
         }
     }

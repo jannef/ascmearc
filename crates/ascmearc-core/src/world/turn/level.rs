@@ -16,6 +16,7 @@ use crate::content::{
 use crate::door::Lock;
 use crate::geom::Pos;
 use crate::ice::Ice;
+use crate::ident::Ident;
 use crate::lang::{Arg, Phrase};
 use crate::level_grid::LevelGrid;
 use crate::light::Light;
@@ -215,7 +216,7 @@ pub struct LevelState {
     /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
     #[serde(default)]
-    pub(crate) below: Option<String>,
+    pub(crate) below: Option<Ident>,
     /// How many storeys above `below` it stands; 0 without one.
     #[serde(default)]
     pub(crate) storey: u8,

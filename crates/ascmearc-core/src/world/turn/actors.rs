@@ -53,7 +53,7 @@ pub struct Actors {
     /// The ids on each chunk of each chunked level ([`Actors::chunk_level`]), by the level's id:
     /// a key for every chunked level, none for a dense one. Empty on a run of dense levels only,
     /// so a move there pays one test of emptiness (#3072).
-    by_chunk: BTreeMap<String, ByChunk>,
+    by_chunk: BTreeMap<Ident, ByChunk>,
     /// The ids of the actors who are someone's ally (`Actor::ally`), wherever they are: a
     /// master's allies are found among them, never in the whole map (#3097). An actor's ally
     /// changes only in [`Actors::set_ally`].
