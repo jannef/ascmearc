@@ -48,7 +48,6 @@ fn grown(
         roads: Vec::new(),
         rivers: Vec::new(),
         lakes: Vec::new(),
-        fills: Vec::new(),
         neighbors: Vec::new(),
         crossings: Vec::new(),
         world,

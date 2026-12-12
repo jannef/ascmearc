@@ -52,7 +52,6 @@ fn grown(seed: u64, (cx, cy): (i32, i32)) -> (Land<'static>, Fields) {
         roads: Vec::new(),
         rivers: Vec::new(),
         lakes: Vec::new(),
-        fills: Vec::new(),
         neighbors: Vec::new(),
         crossings: Vec::new(),
         world,

@@ -134,20 +134,49 @@ fn a_lake_square_is_all_deep_water_and_its_neighbours_rim_meets_it_deep() {
     assert!(reached > 0, "the band's deep water reaches the rim");
 }
 
-/// A land square beside a lake is made from the world map alone, never from its neighbours'
-/// cells: made alone, it is cell for cell what it is when made after every square around it.
-#[test]
-fn a_square_beside_a_lake_is_made_alike_alone_or_after_its_neighbours() {
-    let w = world("walk");
-    let alone = generated(&w, GRASS);
-    let at = (w.state.campaign.as_str(), w.state.seed);
-    for d in crate::geom::Dir::ALL {
-        let (dx, dy) = d.delta();
-        let id = crate::content::local_area_id(Pos::new(GRASS.x + dx, GRASS.y + dy));
-        // Whatever kind of square it is; one that is not made is skipped.
-        let _ = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK));
+/// The still-water strips along the chunk lines inside the pond's water (#3352): on each line
+/// between two of the land squares around it, the facing rim cells, how many pairs are still
+/// water (`water`) on both sides while the cells one in from each rim are deep. Such a pair is
+/// a two-cell stripe of shallows across deep water, straight along the line.
+fn strips(w: &World) -> Vec<String> {
+    let land = |c: Chunk| {
+        let id = crate::content::local_area_id(Pos::new(c.x, c.y));
+        (w.content.local_area(&w.state.campaign, &id)).map(|_| generated(w, c))
+    };
+    let squares: Vec<(Chunk, crate::grid::Grid<crate::content::TerrainId>)> = (23..=27)
+        .flat_map(|y| (54..=58).map(move |x| Chunk::new(x, y)))
+        .filter_map(|c| land(c).map(|t| (c, t)))
+        .collect();
+    let id = |t: &crate::content::TerrainId| w.content.terrain(*t).id.as_str();
+    let mut found = Vec::new();
+    for (a, ta) in &squares {
+        for (b, tb) in &squares {
+            // b east of a (a column line) or south of it (a row line).
+            let across = match (b.x - a.x, b.y - a.y) {
+                (1, 0) => |i: i32, k: i32| (Pos::new(CHUNK - 1 - k, i), Pos::new(k, i)),
+                (0, 1) => |i: i32, k: i32| (Pos::new(i, CHUNK - 1 - k), Pos::new(i, k)),
+                _ => continue,
+            };
+            for i in 0..CHUNK {
+                let ((ra, rb), (ia, ib)) = (across(i, 0), across(i, 1));
+                if [id(&ta[ra]), id(&tb[rb])] == ["water"; 2]
+                    && [id(&ta[ia]), id(&tb[ib])] == ["deep_water"; 2]
+                {
+                    found.push(format!("{a:?}|{b:?} at {i}"));
+                }
+            }
+        }
     }
-    assert!(generated(&w, GRASS) == alone, "made alike");
+    found
+}
+
+/// One lake's water across two land squares reads as one body (#3352): no stripe of shallows
+/// runs along a chunk line between deep water on both sides, around the pond at (56, 25).
+#[test]
+fn no_still_strip_runs_along_a_chunk_line_inside_one_lake() {
+    let w = world("walk");
+    let found = strips(&w);
+    assert!(found.is_empty(), "{} cells: {found:?}", found.len());
 }
 
 #[test]

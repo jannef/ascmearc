@@ -94,13 +94,11 @@ pub(super) struct Setting {
     pub ground: TerrainId,
     /// Directions of the neighboring roads, bridges, and locations, if the cell is a road.
     pub roads: Vec<Dir>,
-    /// Sides with a river beside them, and which way it flows on the overworld.
-    pub rivers: Vec<(Dir, Dir)>,
-    /// Sides with a lake beside them.
+    /// The neighbours (sides and corners) that are a river's square, deep water in every cell
+    /// (the fill, `mapgen/fill.rs`): the band along it is a world function of them (`water.rs`).
+    pub rivers: Vec<water::River>,
+    /// The neighbours (sides and corners) that are a lake's square, deep water in every cell.
     pub lakes: Vec<Dir>,
-    /// The neighbours (sides and corners) that are a lake's or a river's square: the fill, deep
-    /// water in every cell (`mapgen/fill.rs`), known from the map alone.
-    pub fills: Vec<Dir>,
     /// The field levels of the neighboring cells' land (a road cell's: the land it is made as;
     /// a cell with no land of its own, the mountains: its terrain's `levels`).
     pub neighbors: Vec<(Dir, FieldLevels)>,
@@ -177,7 +175,6 @@ impl Setting {
             roads: Vec::new(),
             rivers: Vec::new(),
             lakes: Vec::new(),
-            fills: Vec::new(),
             neighbors: Vec::new(),
             crossings: crossings(content, area.overworld, area.pos),
             world: World {
@@ -212,30 +209,24 @@ impl Setting {
                 }
                 Some(Landscape::River) => {
                     let p = area.pos.step(dir);
-                    let flow = area.overworld.flow.get(&p).map_or(Dir::S, |f| f.dir);
-                    setting.rivers.push((dir, flow));
-                    setting.fills.push(dir);
+                    let flow = |q: Pos| area.overworld.flow.get(&q).map(|f| f.dir);
+                    // The flows of the river's square and of the river squares around it: the
+                    // same whichever square beside it reads them.
+                    let around = (Dir::ALL.iter().map(|d| p.step(*d)))
+                        .chain([p])
+                        .filter_map(flow)
+                        .fold((0, 0), |(x, y), f| (x + f.delta().0, y + f.delta().1));
+                    setting.rivers.push(water::River {
+                        at: dir,
+                        flow: flow(p).unwrap_or(Dir::S),
+                        around,
+                    });
                 }
-                Some(Landscape::Lake) => {
-                    setting.lakes.push(dir);
-                    setting.fills.push(dir);
-                }
+                Some(Landscape::Lake) => setting.lakes.push(dir),
                 Some(land) => setting.neighbors.extend(levels(land).map(|l| (dir, l))),
                 None => {}
             }
         }
-        // Water at a corner only counts where neither side next to it has water already (the
-        // band along the side covers that corner).
-        let wet: Vec<Dir> = (setting.rivers.iter().map(|(d, _)| *d))
-            .chain(setting.lakes.iter().copied())
-            .collect();
-        let counts = |d: Dir| {
-            let (dx, dy) = d.delta();
-            let side = |x, y| Dir::from_delta(x, y).is_some_and(|s| wet.contains(&s));
-            dx == 0 || dy == 0 || !(side(dx, 0) || side(0, dy))
-        };
-        setting.rivers.retain(|(d, _)| counts(*d));
-        setting.lakes.retain(|d| counts(*d));
         if area.landscape == Landscape::Road {
             let most = road_land(content, area.overworld, area.pos);
             let (land, ground) = most.unwrap_or((Landscape::Plains, None));
@@ -643,6 +634,8 @@ mod steading_tests;
 mod terraces_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod water_tests;
 #[cfg(test)]
 mod ways_tests;
 #[cfg(test)]
