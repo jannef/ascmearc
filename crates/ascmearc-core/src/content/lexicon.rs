@@ -32,6 +32,7 @@
 //! | `song:<id>` | a song's (its talent's) `name` in lower case |
 //! | `sign:<element>.<animal>` | a birth sign as players say it ("Fire Manticore") |
 //! | `sign_animal:<id>`, `sign_element:<id>` | a birth sign's animal's and element's `name` as written ("Manticore", "Fire") |
+//! | `moon:<id>` | a moon's `name` as written, a proper name with its own article if it has one ("the Moon", "Wrecca"; `data/sky.toml`) |
 //! | `class:<id>` | a class's `name` in lower case ("warrior") |
 //! | `stance:<id>` | a combat stance's `name` in lower case ("aggressive") |
 //! | `spell:<id>`, `school:<id>`, `damage_type:<id>`, `recipe:<id>`, `slot:<id>`, `item_class:<id>`, `guild:<id>`, `sign_noun:<active>` | magic and gear data names ([`super::magic_word`], #1994) |
@@ -126,6 +127,10 @@ impl Lexicon for Content {
                 Some(LexWord::new(&self.altars().kind(kind).name))
             }
             // A faith is a proper name, said and shown as written ("the Mynster").
+            "moon" => {
+                let def = self.moons().iter().find(|m| m.id == key)?;
+                Some((LexWord::new(&def.name).proper(true)).form("label", &def.name))
+            }
             "faith" => {
                 let def = self.faith(self.faiths().id(key)?);
                 Some((LexWord::new(&def.name).proper(true)).form("label", &def.name))
@@ -347,6 +352,12 @@ impl Content {
     /// A birth sign by its name: `sign:<element>.<animal>` ("the year of the {sign:bare}").
     pub fn sign_phrase(&self, sign: &Sign) -> Phrase {
         Phrase::id(format!("sign:{}.{}", sign.element, sign.animal))
+    }
+
+    /// The moon at `index` of the sky by its name: `moon:<id>` ("the Moon").
+    pub fn moon_phrase(&self, index: usize) -> Phrase {
+        let id = self.moons().get(index).map_or("", |m| m.id.as_str());
+        Phrase::id(format!("moon:{id}"))
     }
 
     /// A birth sign's animal by its name: `sign_animal:<id>` ("Manticore"); an id the horoscope

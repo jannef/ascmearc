@@ -428,9 +428,16 @@ impl MainMenu {
     pub fn draw(&self, console: &mut Console, notice: Option<&str>, unit: TemperatureUnit) {
         let items = self.items();
         let notice_lines = notice.map_or(Vec::new(), |n| wrap(n, 44));
-        let h = 12 + items.len() as i32 + notice_lines.len() as i32;
         // The pause menu is wider, for its line on the world.
         let w = if self.pause { 58 } else { 52 };
+        // Under the line on the world, the sky as the almanac tells it, after a blank row (#3381).
+        let heavens = (self.almanac.as_ref()).map_or(Vec::new(), |a| a.heavens(w - 4));
+        let below = if heavens.is_empty() {
+            0
+        } else {
+            heavens.len() as i32 + 1
+        };
+        let h = 12 + items.len() as i32 + notice_lines.len() as i32 + below;
         let panel = Panel::new(console, "", w, h);
         panel.glaze(console);
         let cx = |text: &str| panel.x + (panel.w - text.chars().count() as i32) / 2;
@@ -443,8 +450,7 @@ impl MainMenu {
         let rule = "═".repeat(title.chars().count());
         console.print(cx(&rule), panel.y + 3, &rule, TEXT_DIM);
         // The pause menu's line on the world, in at most two centred lines (three in a very
-        // narrow window): `The 11th of Darkening, 1444, under a waxing gibbous moon, the air at
-        // 10 °C, the world waits.`
+        // narrow window): `The 11th of Darkening, 1444, the air at 10 °C, the world waits.`
         let tagline = match (&self.almanac, self.pause) {
             (Some(almanac), _) => almanac.lines(unit, panel.inner_w()),
             (None, true) => vec![ui(T::PAUSE_TAGLINE)],
@@ -453,8 +459,11 @@ impl MainMenu {
         for (i, line) in tagline.iter().take(3).enumerate() {
             console.print(cx(line), panel.y + 4 + i as i32, line, TEXT_DIM);
         }
+        for (i, line) in heavens.iter().enumerate() {
+            console.print(cx(line), panel.y + 7 + i as i32, line, TEXT_DIM);
+        }
         for (i, item) in items.iter().enumerate() {
-            let y = panel.y + 7 + i as i32;
+            let y = panel.y + 7 + below + i as i32;
             // Continue names who it resumes.
             let value = match item {
                 MainItem::Continue => self.last.as_deref().unwrap_or(""),
@@ -462,7 +471,7 @@ impl MainMenu {
             };
             panel.row(console, y, i == self.selected, &item.label(), value, 8);
         }
-        let notice_y = panel.y + 8 + items.len() as i32;
+        let notice_y = panel.y + 8 + below + items.len() as i32;
         for (i, line) in notice_lines.iter().enumerate() {
             console.print(
                 panel.inner_x(),

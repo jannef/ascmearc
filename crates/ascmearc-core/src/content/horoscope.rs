@@ -195,7 +195,8 @@ impl Season {
 pub const FULL_MOON_WITHIN: u32 = super::sky::PHASE_ONE / 60;
 
 /// Whether a full moon is up at `time` (the flavour): some moon of
-/// `sky` within [`FULL_MOON_WITHIN`] of full, above the horizon, and the sun down. Wherever
+/// `sky` that gives light at all (a dark moon pulls nothing, #3381) within [`FULL_MOON_WITHIN`]
+/// of full, above the horizon, and the sun down. Wherever
 /// the player is, under the sky, under clouds, or underground: the moon pulls all the same.
 pub fn full_moon_up(time: crate::time::GameTime, sky: &super::SkyDef) -> bool {
     use crate::light::{Moon, Sun};
@@ -204,6 +205,9 @@ pub fn full_moon_up(time: crate::time::GameTime, sky: &super::SkyDef) -> bool {
         return false;
     }
     (sky.moons.iter().enumerate()).any(|(i, def)| {
+        if Moon::brightest(def).is_dark() {
+            return false;
+        }
         let phase = def.phase_at(time);
         phase.abs_diff(super::sky::PHASE_ONE / 2) <= FULL_MOON_WITHIN
             && Moon::at(time, &sun, sky, def, i as u8).is_up()
@@ -530,6 +534,36 @@ pub(super) fn check_talents(
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn a_dark_moon_full_overhead_is_no_full_moon() {
+        // On the equator, at midnight, a 30-day moon full at the epoch stands overhead.
+        let lit = crate::content::MoonDef {
+            id: "lit".into(),
+            name: "Lit".into(),
+            color: crate::light::Light::new(48, 28, 66, 0),
+            sky: crate::light::Light::DARK,
+            size: 100,
+            period_days: 30,
+            period_hours: 0,
+            phase_offset_days: 15,
+            inclination: 0.0,
+            node_longitude: 0.0,
+            node_period_days: 0,
+            distance: 60.0,
+        };
+        let dark = crate::content::MoonDef {
+            color: crate::light::Light::DARK,
+            ..lit.clone()
+        };
+        let sky = |moon| super::super::SkyDef {
+            moons: vec![moon],
+            ..Default::default()
+        };
+        let midnight = crate::time::GameTime::EPOCH;
+        assert!(full_moon_up(midnight, &sky(lit)), "the premise: full and up");
+        assert!(!full_moon_up(midnight, &sky(dark)));
+    }
 
     fn part(kind: &str, id: &str) -> String {
         format!("[[{kind}]]\nid = \"{id}\"\nname = \"{id}\"\ndescription = \"\"\n")

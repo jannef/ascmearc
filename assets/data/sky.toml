@@ -18,6 +18,23 @@ latitude = 60.17
 tilt = 23.44
 midsummer = [6, 21]
 
+# The sky's events (eclipses, moons meeting, the great alignment; #3381) read these:
+#
+#   sun_diameter   the sun's apparent diameter in degrees (default 0.53, Earth's sun's)
+#   moon_diameter  a standard moon's (size 100) apparent diameter from the world's centre, in
+#                  degrees (default 0.52, Earth's Moon's); a moon's is this times its size
+#   conjunction    two moons within this many degrees of each other in the night sky meet
+#                  (default 1)
+#   alignment      every moon within this many degrees of the line through the sun and the
+#                  world, beside the sun or opposite it, is the great alignment (default 2)
+#
+# The standard moon is a little larger than the sun, so the Moon can hide the sun wholly; the
+# small moon only ever stands inside it as a ring.
+sun_diameter = 0.53
+moon_diameter = 0.55
+conjunction = 1.0
+alignment = 2.0
+
 # The moons. Each `[[moon]]` stands on the sun's path through the stars its phase ahead of the
 # sun (a new moon beside it, a full moon opposite, rising about as the sun sets), tilted off that
 # path by its inclination: a full moon stands high on a winter night and low on a summer one.
@@ -25,7 +42,9 @@ midsummer = [6, 21]
 # from it, and casts shadows like the sun's. Several moons add up their light.
 #
 # Fields:
-#   name               shown in the status bar when there is more than one moon
+#   id                 its id: its name is the lexicon's `moon:<id>`
+#   name               its name, a proper name with its own article if it has one ("the Moon"):
+#                      the pause menu and the birth tell each moon's phase by it
 #   color              direct light [r, g, b, uv] of the full moon high in the night sky; less with
 #                      the lit part of its disc, near the horizon, and in twilight (none by day)
 #   sky                light from the sky around it on every cell under the sky, shaded or not,
@@ -33,10 +52,20 @@ midsummer = [6, 21]
 #   size               apparent size in percent of a standard moon (default 100, 1 to 400); its
 #                      light scales with its area (size 200 gives four times the light)
 #   period_days        days from new moon to new moon (1 to 3600)
+#   period_hours       hours on top of period_days (default 0, under 24): a cycle of whole days
+#                      brings every new moon at the same hour (the Moon's at midnight)
 #   phase_offset_days  its age in days at the calendar epoch (default 0: new on the first day of
 #                      the first month), less than period_days
 #   inclination        the tilt of its path against the sun's, in degrees, 0 to 90 (default
 #                      5.14, Earth's Moon's)
+#   node_longitude     where its path crosses the sun's going north (its ascending node) at the
+#                      calendar epoch, in degrees from the spring point (default 0)
+#   node_period_days   days its nodes take to slide once round the sky, westward (default 0:
+#                      they stand still); eclipses come only when the sun is near a node, so
+#                      this moves its eclipse seasons through the year
+#   distance           from the world's centre, in radii of the world (default 60, Earth's
+#                      Moon's): a near moon stands lower seen from the land (its parallax), and
+#                      the world's shadow is wider where it crosses a near moon's path
 #
 # Up to 8 moons. Without moons nights are dark.
 #
@@ -45,19 +74,38 @@ midsummer = [6, 21]
 # With a 30-day period its phase follows the month: new on the 1st, full on the night of the
 # 15th to the 16th (Earth's Moon's 29.53 days would drift through the months; the month is the
 # moon's here).
+#
+# Its orbit is Earth's Moon's, as near as the 30-day month allows: 60 radii out, tilted 5.14°,
+# its nodes sliding round once in 6,800 days (Earth's Moon's 18.6 years), so its eclipses wander
+# through the months and the years.
 [[moon]]
-name = "Moon"
+id = "moon"
+name = "the Moon"
 color = [48, 28, 66, 0]
 sky = [11, 7, 15, 0]
 size = 100
 period_days = 30
 phase_offset_days = 0
 inclination = 5.14
+node_longitude = 0.0
+node_period_days = 6800
+distance = 60.0
 
-# A second, smaller and faster moon would be, for example:
-# [[moon]]
-# name = "Ilse"
-# color = [40, 40, 44, 0]
-# size = 45
-# period_days = 7
-# phase_offset_days = 3
+# Wrecca: a small, dark moon, too faint to light the land (no light at all), a little more than
+# half as far out as the Moon, so it runs round in 11 days (its sidereal period about 10.7 days,
+# the Moon's 27.7 scaled by Kepler's law for 32 radii against 60). Its path leans 3° from the
+# sun's and its nodes slide round in 1,200 days. Its disc is two fifths of the Moon's: it never
+# hides the sun, only stands inside it as a ring, and being near, the world's shadow is wide where
+# it passes, so it is eclipsed often.
+[[moon]]
+id = "wrecca"
+name = "Wrecca"
+color = [0, 0, 0, 0]
+size = 40
+period_days = 11
+period_hours = 3
+phase_offset_days = 4
+inclination = 3.0
+node_longitude = 120.0
+node_period_days = 1200
+distance = 32.0

@@ -1,0 +1,31 @@
+# The sky as the almanac tells it (`light/almanac.rs`), in a learned register. A moon's name
+# (`moon:<id>`: Kuu, Wrecca) is a proper noun; a phase stands after "on" and "oli" as written.
+
+alignment = { text = "Aurinko ja kaikki kuut seisovat yhdessä linjassa.", of = "" }
+born_alignment = { text = "Aurinko ja kaikki kuut seisoivat yhdessä linjassa.", of = "" }
+born_conjunction = { text = "{near:bare} ja {far:bare} seisoivat rinnakkain yötaivaalla.", of = "" }
+born_lunar_partial = { text = "Maailman varjo peitti osan {moon:gen} kehrästä.", of = "" }
+born_lunar_total = { text = "{moon:bare} pimeni ja punersi maailman varjossa.", of = "" }
+born_moon = { text = "{moon:bare} oli {phase:bare}", of = "" }
+born_moons = { text = "Syntymäpäivänäsi {moons:and}.", of = "" }
+born_occultation = { text = "{near:bare} kulki {far:gen} editse.", of = "" }
+born_solar_annular = { text = "{moon:bare} asettui auringon keskelle ja jätti sen ympärille tulirenkaan.", of = "" }
+born_solar_partial = { text = "{moon:bare} peitti osan auringosta.", of = "" }
+born_solar_total = { text = "{moon:bare} sammutti auringon.", of = "" }
+conjunction = { text = "{near:bare} ja {far:bare} seisovat rinnakkain yötaivaalla.", of = "" }
+lunar_partial = { text = "Maailman varjo peittää osan {moon:gen} kehrästä.", of = "" }
+lunar_total = { text = "{moon:bare} lepää pimeänä ja punaisena maailman varjossa.", of = "" }
+moon_down = { text = "{moon:bare} on {phase:bare}, taivaanrannan alla.", of = "" }
+moon_up = { text = "{moon:bare} on {phase:bare}, taivaanrannan yllä.", of = "" }
+occultation = { text = "{near:bare} kulkee {far:gen} editse.", of = "" }
+phase_first_quarter = { text = "ensimmäisessä neljänneksessään", of = "" }
+phase_full = { text = "täysi", of = "" }
+phase_last_quarter = { text = "viimeisessä neljänneksessään", of = "" }
+phase_new = { text = "uusi", of = "" }
+phase_waning_crescent = { text = "vähenevä sirppi", of = "" }
+phase_waning_gibbous = { text = "vähenemässä", of = "" }
+phase_waxing_crescent = { text = "kasvava sirppi", of = "" }
+phase_waxing_gibbous = { text = "kasvamassa täydeksi", of = "" }
+solar_annular = { text = "{moon:bare} seisoo auringon keskellä, tulirenkaan sisällä.", of = "" }
+solar_partial = { text = "{moon:bare} peittää osan auringosta.", of = "" }
+solar_total = { text = "{moon:bare} kätkee auringon.", of = "" }

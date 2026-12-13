@@ -56,12 +56,46 @@ computation) and computes afresh when the clock was moved another way (tests). A
 `shines()` is a `SeenLight` with key `moon_key(index)` and `Emitter::Moon(moon)` after the sun in
 `light_sources()`, lit by `Sunlight::compute(shadow, light, ...)` like the sun;
 `Emitter::shadow_steps` gives the shadow line of either. `PerceptionView::sky()` has the moons.
-The pause menu tells the phase in words and the date (`ui/almanac.rs`: `MoonPhase`, the
-day as an ordinal, `Calendar::month_name`); the status bar shows neither. Tune moonlight with
+The pause menu tells the date (`ui/almanac.rs`: the day as an ordinal, `Calendar::month_name`)
+and, under it, each moon's phase ("The sky's events" below); the status bar shows neither. Tune moonlight with
 captures of the `courtyard` and `forest` scenarios at a full moon (`skip:111h skip:30m`: midnight
 on the 16th) and `--content-dir assets`, which reads `sky.toml` from disk
 without a rebuild. The wiki's daylight, moons, and overworld-sight tables come from `sky.toml`
 (`Moon::brightest`, `Sun::next_rise`); run `cargo xtask wiki` after changing it.
+
+**The sky's events** (#3381; `light/events.rs`, the words `light/almanac.rs`): eclipses of the
+sun (a moon's disc over the sun's, seen from the land, the sun up: total, annular, partial),
+eclipses of a moon (in the world's umbra, `asin(1/distance)` less the sun's radius, the moon up;
+the penumbra is left out), two moons meeting (within `conjunction` degrees from the land, both
+up, the sun down; "passes before" when the discs overlap), and the great alignment (every moon,
+at least two, within `alignment` of the sun–world line). **Pure functions of time**:
+`events::at(time, sky)` and `events::on_day(time, sky)` (the day looked at every `STEP`, two
+minutes, but only in the hours an hourly geocentric check, `near`, leaves open; each event once,
+at its greatest). Nothing stored, so the almanac can foretell them (the wiki's list). Angles are
+`libm`, rounded to thousandths of a degree (`events::milli`) before any comparison. The moon's
+place for the events is shifted from the world's centre to the land (`astro::topocentric`, by
+its `distance` in world radii); its light still uses the place from the centre. Each moon's
+ascending node slides westward once every `node_period_days` from `node_longitude`
+(`astro::node_longitude`; 0 days: it stands still), so eclipse seasons drift through the year.
+The data: `sun_diameter`, `moon_diameter` (a standard moon's; a moon's is that times its `size`
+over 100), `conjunction`, `alignment` at the top of `sky.toml`; `id`, `node_longitude`,
+`node_period_days`, `distance` per moon. A moon's name is the lexicon's `moon:<id>`. **The
+chosen sky** (the owner left orbits and sizes to us, "within reason"): the Moon keeps its 30-day
+cycle, 5.14° tilt, and light, at 60 world radii, 0.55° across against the sun's 0.53° (so it can
+cover the sun wholly), its nodes round in 6,800 days (Earth's Moon's 18.6 years); **Wrecca** is
+a second moon, small (size 40, 0.22°: only annular eclipses of the sun) and dark (`color` none:
+no light, no shadows, no lighting cost, and `full_moon_up` skips a moon that gives no light), at
+32 radii with an 11-day cycle (its sidereal period from the Moon's by Kepler's law), tilted 3°,
+its nodes round in 1,200 days. The counts over a century are the wiki's generated table
+(`xtask/src/wiki/sky_events.rs`); print any span with `ASCMEARC_FROM=1444 ASCMEARC_YEARS=10 cargo
+test --release -p ascmearc-core --lib print_sky_events -- --ignored --nocapture`. **What tells
+them** (`light/almanac.rs`, words `messages/sky.toml`): `almanac::now` for the pause menu (a
+line per moon, its phase and whether it is up, then a line per event under way; from the clock,
+as an almanac knows it, underground too), `almanac::at_birth` for Born under the stars (after the
+birth line) and the story (after the line of the chapter marked `sky = true`, `02-birth.toml`;
+`background::retold`): the phases at noon of the birth day and the day's events. Text only: no
+rule reads an event (a play effect for a birth under a rare event is a later decision of the
+owner's), and the light ignores eclipses.
 
 **Weather** (`weather.rs`; data `data/weather.toml`, `content/weather.rs`,
 `Climate`, `WeatherDef`, `Content::climate()`; optional, always clear without the file, so test

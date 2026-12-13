@@ -1,14 +1,17 @@
-# How you came into the world (the sign says when): small trades, a lucky day acknowledged.
+# How you came into the world (the sign says when): small trades, a lucky day acknowledged, and
+# the sky of that day told after the line.
 [chapter]
 id = "birth"
 name = "Birth"
 paragraph = 1
+# Its line is followed by the sky on the birth day: the moons' phases and what the sky did.
+sky = true
 
 [[line]]
 id = "quiet_birth"
 tier = "common"
 weight = 5
-text = "You were born without sign or omen, which {guardian} counted a mercy."
+text = "You were born without fuss or trouble, which {guardian} counted a mercy."
 
 [[line]]
 id = "hard_winter"

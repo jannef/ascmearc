@@ -355,9 +355,20 @@ fn roll(content: &Content, rng: &mut Rng, effect: &StoryEffect, witness: &Witnes
 /// The paragraphs of `character`'s story in a run of `campaign`, told again from the content
 /// with the slots filled: empty without a story. A line the content no longer has is skipped
 /// (its `set` with it), and the paragraph closes up. Each paragraph is its lines said as one
-/// (`world.lines`), each a line of data in the language shown (#2062).
+/// (`world.lines`), each a line of data in the language shown (#2062). The line of a chapter
+/// marked `sky` is followed by the sky on the birth day (#3381,
+/// [`crate::light::almanac::at_birth`]).
 pub fn retold(content: &Content, campaign: &str, character: &Character) -> Vec<Msg> {
-    paragraphs(lines(content, campaign, character))
+    let mut lines = lines(content, campaign, character);
+    let sky_chapter = (content.background())
+        .and_then(|b| b.chapters_for(campaign).find(|c| c.sky))
+        .map(|c| c.id.as_str());
+    let at = sky_chapter.and_then(|id| lines.iter().position(|(t, _, _)| t.chapter == id));
+    if let (Some(at), Some(sky)) = (at, crate::light::almanac::at_birth(content, &character.born)) {
+        let (told, paragraph, _) = lines[at];
+        lines.insert(at + 1, (told, paragraph, sky));
+    }
+    paragraphs(lines)
 }
 
 /// [`retold`] in English: the dumps' and the tests'.
