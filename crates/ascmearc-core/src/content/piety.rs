@@ -764,7 +764,7 @@ mod tests {
     }
 
     #[test]
-    fn a_faith_without_a_side_has_its_own_table_alone_and_with_none_notices_nothing() {
+    fn a_faith_without_a_side_has_its_own_table_alone() {
         let content = content();
         let (rules, _) = fixture_rules(&content);
         let own = FaithPiety {
@@ -778,6 +778,12 @@ mod tests {
         assert!(table.tags.is_empty() && table.statuses.is_empty());
         let gems = content.item_class_id("gems").expect("a class");
         assert_eq!(table.offerings.classes, BTreeMap::from([(gems, 150)]));
+    }
+
+    #[test]
+    fn a_faith_with_neither_a_side_nor_its_own_table_has_none() {
+        let content = content();
+        let (rules, _) = fixture_rules(&content);
         assert!(merge(&content, &rules, &faith(&content, None, None)).is_none());
     }
 
