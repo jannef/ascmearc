@@ -40,8 +40,9 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
 
-/// How far the farm keeps from the rim: the road's stubs run three cells in.
-const MARGIN: i32 = 5;
+/// How far the farm keeps from the rim: the road's stubs run three cells in. A town's outskirts
+/// keep it too (`outskirts.rs`).
+pub(crate) const MARGIN: i32 = 5;
 /// The yard's rows.
 const YARD: i32 = 5;
 /// The garden's and the orchard's size, their fence included.
@@ -351,16 +352,24 @@ fn diagonal_roads(land: &Land, setting: &Setting) -> Vec<Pos> {
         .collect()
 }
 
-/// The top-left cell of the best site for a farm of `size` (module docs, 2), and whether it is
-/// clear: none clear, the least blocked (a square all but drowned).
-fn site(land: &Land, setting: &Setting, ports: &[Port], size: (i32, i32)) -> Option<(Pos, bool)> {
+/// The top-left cell of the best site for a farm of `size` (module docs, 2), its middle term
+/// measured to `to` (the square's middle; a town's outskirts, the side facing the town,
+/// `outskirts.rs`), and whether it is clear: none clear, the least blocked (a square all but
+/// drowned).
+pub(super) fn site(
+    land: &Land,
+    setting: &Setting,
+    ports: &[Port],
+    size: (i32, i32),
+    to: Pos,
+) -> Option<(Pos, bool)> {
     let (w, h) = (land.width(), land.height());
     let blocked = Sums::of(land, |p| land.claim(p) != Claim::Free || land.is_water(p));
     let fields = Fields::new(land, setting);
     let rough = Sums::of(land, |p| fields.rock(p) > 0 || fields.wet(p) > 0);
     let water = water_distance(land);
     let comings = comings(land, setting, ports);
-    let c = land.center();
+    let c = to;
     let mut best: Option<((i32, i32, i32, i32), Pos)> = None;
     for y in MARGIN + 1..=h - MARGIN - 1 - size.1 {
         for x in MARGIN + 1..=w - MARGIN - 1 - size.0 {
@@ -396,14 +405,14 @@ pub(super) fn lay(land: &mut Land, setting: &Setting, ports: &[Port], rng: &mut 
     let mut chosen = None;
     for tier in [Tier::Whole, Tier::NoOutbuildings] {
         let layout = plan(land, rng, tier);
-        if let Some((at, true)) = site(land, setting, ports, layout.size) {
+        if let Some((at, true)) = site(land, setting, ports, layout.size, land.center()) {
             chosen = Some((layout, at));
             break;
         }
     }
     let (layout, at) = chosen.unwrap_or_else(|| {
         let compact = plan(land, rng, Tier::House);
-        let found = site(land, setting, ports, compact.size);
+        let found = site(land, setting, ports, compact.size, land.center());
         let (w, h) = (land.width(), land.height());
         let middle = Pos::new((w - compact.size.0) / 2, (h - compact.size.1) / 2);
         let at = found.map_or(middle, |(at, _)| at);

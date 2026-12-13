@@ -12,7 +12,7 @@ use crate::world::*;
 use std::sync::LazyLock;
 
 const OVERWORLD: &str = "ascmearc";
-const GODGIFU: Pos = Pos::new(46, 26);
+const GODGIFU: Pos = Pos::new(56, 5);
 /// Cealdhlāw, the barrow beside the end of the way to the barrows: a visible location.
 const CEALDHLAW: Pos = Pos::new(34, 25);
 /// The topics and a cell near the end of each way, far from the town.
@@ -29,9 +29,9 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     Arc::new(Content::load(&files).expect("builtin content"))
 });
 
-/// The walk from the square into the Gæsthūs (past the winners' pedestal at (46, 20), on the
-/// square's axis), to Godgifu's north-west, and a chat with her.
-const TO_THE_INN: &str = "move:S*2 move:SW move:S open:S move:S*4 chat:SE";
+/// The walk from the square across the north road and between the winners' pedestals to the
+/// Gæsthūs's door, in to Godgifu's north-west, and a chat with her.
+const TO_THE_INN: &str = "move:NE*7 move:E*2 open:N move:N*6 chat:SE";
 
 /// A run in Cēaptūn with the player beside Godgifu, talking to her.
 fn at_the_inn() -> World {

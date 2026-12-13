@@ -2,7 +2,8 @@
 //! §9.3, §9.4, §13 O16; `docs/design/ceaptun-chunks.md` §3.1, §3.2, §4): a location's entrance in
 //! the middle of its square, leading on; a hidden one plain ground until revealed; Cēaptūn in its
 //! chunk, joined to the land on every side by its roads, its cellars' way down, its servant, and
-//! its shops' restocking while the chunk is stored.
+//! its shops' restocking while the chunk is stored; its outskirts (`docs/design/ceaptun-chunks.md`
+//! §3.3, #3300), the town's own place, their houses reached from the square.
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelTemplate, SURFACE};
@@ -10,12 +11,16 @@ use crate::geom::{Dir, Pos};
 use crate::test_support::{run, stand_at, world};
 use crate::world::Departed;
 use crate::world::World;
+use crate::world::people::shop::ShopStatus;
 use crate::world::turn::record::Residency;
 
 /// The showcase's Hall, a location square beside the walk's start, leading to the hub.
 const HALL: Chunk = Chunk::new(46, 23);
 /// Cēaptūn's square on the Ascmearc's map.
 const CEAPTUN: Chunk = Chunk::new(18, 28);
+/// Cēaptūn's outskirts (`data/world.toml`, #3300): the squares north and south of the town's,
+/// along the north and south roads, holding its private houses.
+const OUTSKIRTS: [Chunk; 2] = [Chunk::new(18, 27), Chunk::new(18, 29)];
 /// Fyrdelf's square, a hidden location in the hills of Ascdūn.
 const FYRDELF: Chunk = Chunk::new(97, 21);
 
@@ -238,7 +243,7 @@ fn the_stipend_servant_stands_at_its_stamped_cell_once_the_chunk_is_committed() 
         })
         .expect("the servant");
     assert_eq!(servant.level.as_str(), SURFACE);
-    assert_eq!(servant.pos, in_town(&w, Pos::new(40, 27)));
+    assert_eq!(servant.pos, in_town(&w, Pos::new(50, 4)));
 }
 
 #[test]
@@ -295,4 +300,81 @@ fn ceaptuns_chunk_stored_comes_back_alike_without_the_cache() {
     w.drop_chunk_cache();
     go(&mut w, CEAPTUN);
     assert!(cells(&w) == before, "Cēaptūn's chunk came back changed");
+}
+
+#[test]
+fn the_outskirts_are_the_towns_own_place() {
+    let w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let level = w.state.current();
+    let town = level.record_at(middle(CEAPTUN));
+    for c in OUTSKIRTS {
+        let r = level.record_at(middle(c));
+        assert_eq!((r.id, &r.name), (town.id, &town.name), "{c:?}");
+    }
+}
+
+#[test]
+fn each_outskirt_house_has_its_townsfolk_at_home_reached_from_the_square() {
+    let w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let level = w.state.current();
+    let (town, _) = ceaptun(&w);
+    let start = in_town(&w, town.player_start.expect("the square"));
+    // Everything walkable of the focus joined to the square, eight ways, doors opened.
+    let open = |p: Pos| {
+        (level.terrain.get(p)).is_some_and(|t| {
+            let def = w.content.terrain(*t);
+            def.walkable || def.is_closed_door()
+        })
+    };
+    let mut seen = std::collections::BTreeSet::from([start]);
+    let mut queue = vec![start];
+    while let Some(p) = queue.pop() {
+        for d in Dir::ALL {
+            let q = p.step(d);
+            if open(q) && seen.insert(q) {
+                queue.push(q);
+            }
+        }
+    }
+    let ceaptun = w.content.factions().id("ceaptun");
+    for c in OUTSKIRTS {
+        let folk: Vec<Pos> = (w.state.actors.values())
+            .filter(|a| a.level == SURFACE && Chunk::of(a.pos) == c)
+            .filter(|a| a.faction(&w.content) == ceaptun)
+            .map(|a| a.pos)
+            .collect();
+        assert!(!folk.is_empty(), "nobody at home in {c:?}");
+        for p in folk {
+            assert!(seen.contains(&p), "{p:?} in {c:?} is cut off from the square");
+        }
+    }
+}
+
+#[test]
+fn an_outrage_in_the_outskirts_turns_the_town_and_shuts_its_shops() {
+    let mut w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    stand_at(&mut w, middle(OUTSKIRTS[0]));
+    w.outrage_town_here();
+    let faction = w.content.factions().id("ceaptun").expect("the town's folk");
+    assert!(w.state.progress.turned_factions.contains(&faction));
+    let shops: Vec<_> = (w.state.current().shops.iter())
+        .filter(|s| Chunk::of(s.min) == CEAPTUN)
+        .map(|s| s.status)
+        .collect();
+    assert!(!shops.is_empty(), "Cēaptūn's shops");
+    assert!(
+        shops.iter().all(|s| *s == ShopStatus::Outraged),
+        "{shops:?}"
+    );
+}
+
+#[test]
+fn the_towns_trade_talk_is_heard_in_its_outskirts() {
+    let mut w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    stand_at(&mut w, middle(OUTSKIRTS[1]));
+    let villager = w.content.creature_id("villager").expect("villagers");
+    let d = w.content.dialogue_of(villager, None).expect("they talk");
+    let d = w.content.dialogue(d).clone();
+    let economy = d.economy.clone().expect("trade talk");
+    assert_eq!(w.economy_lines(&d), economy.hard.as_slice());
 }

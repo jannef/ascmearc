@@ -979,6 +979,8 @@ fn vaults_are_validated() {
             "attorcoppes_web",
             "barrow_chamber",
             "captains_hall",
+            "ceaptun_cottages",
+            "ceaptun_family_house",
             "crystal_garden",
             "crystal_hollow",
             "drakes_hoard",
@@ -1008,7 +1010,7 @@ fn vaults_are_validated() {
     let shrine = (content.vaults().iter()).find(|v| v.id() == "shrine");
     assert_eq!(shrine.expect("the shrine").entrances.len(), 3);
     let outdoor: Vec<_> = content.vaults().iter().filter(|v| v.is_outdoor()).collect();
-    assert_eq!(outdoor.len(), 12);
+    assert_eq!(outdoor.len(), 14);
 }
 
 #[test]

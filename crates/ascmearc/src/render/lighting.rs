@@ -1590,11 +1590,11 @@ mod tests {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
         let world = World::new(content, "ceaptun", None).expect("world");
         let view = world.perception();
-        for x in [44, 46] {
+        for x in [54, 56] {
             assert_eq!(
-                cell_flags(&view, Pos::new(x, 22)),
+                cell_flags(&view, Pos::new(x, 9)),
                 LIT | OPAQUE | BLOCKS | IN_WALL,
-                "the torch at ({x}, 22) by the inn's door"
+                "the torch at ({x}, 9) by the inn's door"
             );
         }
     }

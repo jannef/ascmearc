@@ -1,6 +1,6 @@
 //! Cēaptūn, the Ascmearc's market town (#336; docs/design/campaign.md §6): entered from its
 //! overworld cell and left by its edge, its two shops and their goods (and nothing sold before
-//! #1248 left unsold), the private houses, the town's animals (never a quest's kill), everyone in it at
+//! #1248 left unsold), the crossroads at its centre (#3300), the town's animals (never a quest's kill), everyone in it at
 //! peace with the player, the Mynster a sanctuary where Sister Hild cures and mends for gold, the
 //! people known by their proper names, Eadric the smith teaching Metalcraft (#1394), Godgifu's rumours (never a reveal; the ways they mark are `rumour_tests.rs`), the dev scenario, and
 //! a replay.
@@ -19,7 +19,7 @@ const SCENARIO: &str =
 const TOWN_CELL: Pos = Pos::new(18, 28);
 const START: Pos = Pos::new(46, 17);
 const HILD: Pos = Pos::new(27, 25);
-const GODGIFU: Pos = Pos::new(46, 26);
+const GODGIFU: Pos = Pos::new(56, 5);
 const LEOFRIC: Pos = Pos::new(60, 26);
 const WULFRUN: Pos = Pos::new(72, 26);
 /// Eadric the smith, the smithy's keeper, at his post.
@@ -188,31 +188,39 @@ fn two_shops_lay_out_only_what_they_trade() {
     }
 }
 
-/// The houses freed by the shops (#1248): closed doors, furniture, and a townsman at home, no
-/// shop.
+/// The crossroads at the town's centre (#3300): the north and south road ends lie on one line of
+/// road from edge to edge (dirt road at the edges, flagstones in town), the west and east ones on
+/// another, so the two roads cross on the square.
 #[test]
-fn the_private_houses_have_doors_furniture_and_folk() {
+fn the_four_roads_cross_at_the_centre() {
     let w = town();
     let level = w.state.current();
-    let terrain = |x, y| CONTENT.terrain(level.terrain[Pos::new(x, y)]).id.as_str();
-    for door in [(53, 9), (65, 9), (70, 9)] {
-        assert_eq!(terrain(door.0, door.1), "door_closed", "{door:?}");
+    let (lw, lh) = (level.terrain.width(), level.terrain.height());
+    let id = |p: Pos| CONTENT.terrain(level.terrain[p]).id.as_str();
+    let road = |p: Pos| matches!(id(p), "dirt_road" | "flagstones" | "bridge");
+    let ends = |edge: Vec<Pos>| -> Vec<Pos> {
+        edge.into_iter().filter(|p| id(*p) == "dirt_road").collect()
+    };
+    let north = ends((0..lw).map(|x| Pos::new(x, 0)).collect());
+    let south = ends((0..lw).map(|x| Pos::new(x, lh - 1)).collect());
+    let west = ends((0..lh).map(|y| Pos::new(0, y)).collect());
+    let east = ends((0..lh).map(|y| Pos::new(lw - 1, y)).collect());
+    let xs: Vec<i32> = north.iter().map(|p| p.x).collect();
+    let ys: Vec<i32> = west.iter().map(|p| p.y).collect();
+    assert_eq!(xs, south.iter().map(|p| p.x).collect::<Vec<_>>(), "N and S in line");
+    assert_eq!(ys, east.iter().map(|p| p.y).collect::<Vec<_>>(), "W and E in line");
+    for &x in &xs {
+        for y in 0..lh {
+            assert!(road(Pos::new(x, y)), "the N-S road broken at ({x}, {y})");
+        }
     }
-    for (x, y, what) in [(49, 4), (51, 4), (63, 4), (68, 8)].map(|(x, y)| (x, y, "bed")) {
-        assert_eq!(terrain(x, y), what, "({x}, {y})");
+    for &y in &ys {
+        for x in 0..lw {
+            assert!(road(Pos::new(x, y)), "the W-E road broken at ({x}, {y})");
+        }
     }
-    assert_eq!(terrain(53, 6), "table");
-    assert_eq!(terrain(52, 6), "stool");
-    for at in [Pos::new(56, 8), Pos::new(70, 7)] {
-        assert_eq!(
-            CONTENT.creature(w.state.actors[&who(&w, at)].creature).id,
-            "villager"
-        );
-        assert!(
-            !level.shops.iter().any(|s| s.contains(at)),
-            "{at:?} is no shop"
-        );
-    }
+    // They cross on the square, by the arrival.
+    assert!(xs.contains(&START.x), "the arrival on the crossing's line");
 }
 
 /// Furniture cuts no one off (#3220): from the square, through the doors, every walkable cell of
@@ -311,9 +319,10 @@ fn everyone_in_town_is_at_peace_with_the_player() {
     let others: Vec<&Actor> = (w.state.actors.values())
         .filter(|a| a.level == "ceaptun" && a.id != player)
         .collect();
-    // Eight townsfolk, six people (the smith's apprentice among them), the Gæsthūs's organist, two
-    // keepers, four training dummies, two dogs, and two cats.
-    assert_eq!(others.len(), 25);
+    // Six townsfolk (the two at home in the houses are out in the outskirts, #3300), six people
+    // (the smith's apprentice among them), the Gæsthūs's organist, two keepers, four training
+    // dummies, two dogs, and two cats.
+    assert_eq!(others.len(), 23);
     for actor in others {
         assert_ne!(
             w.stance(actor.id, player),
@@ -593,12 +602,12 @@ fn godgifu_tells_of_the_march_but_reveals_nothing() {
 }
 
 /// The wall torches set in the wall either side of the Gæsthūs's shut door.
-const INN_TORCHES: [Pos; 2] = [Pos::new(44, 22), Pos::new(46, 22)];
+const INN_TORCHES: [Pos; 2] = [Pos::new(54, 9), Pos::new(56, 9)];
 
 #[test]
 fn the_torches_by_the_inn_door_show_nothing_of_the_inn() {
     let mut w = town();
-    for at in [START, Pos::new(45, 20), Pos::new(44, 21)] {
+    for at in [START, Pos::new(55, 11), Pos::new(54, 10)] {
         put_player(&mut w, at);
         let view = w.perception();
         for torch in INN_TORCHES {
@@ -607,9 +616,9 @@ fn the_torches_by_the_inn_door_show_nothing_of_the_inn() {
                 "{torch} from {at}"
             );
         }
-        // The inn's inside, behind its north wall.
-        for y in 23..=28 {
-            for x in 39..=51 {
+        // The inn's inside, behind its south wall.
+        for y in 3..=8 {
+            for x in 49..=61 {
                 let p = Pos::new(x, y);
                 assert!(
                     !matches!(view.cell(p), CellView::Visible(_)),

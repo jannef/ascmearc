@@ -196,11 +196,11 @@ impl World {
     }
 
     /// The one-liners about the town's trade `d` adds in the town the player is in (the module
-    /// docs); none outside a town.
+    /// docs; the record where they stand, so on the walk its chunk or its outskirts); none
+    /// outside a town.
     pub(in crate::world) fn economy_lines<'d>(&self, d: &'d Dialogue) -> &'d [DialogueLine] {
-        let (Some(economy), Some(town)) =
-            (&d.economy, self.content.town_at(&self.state.current_level))
-        else {
+        let here = self.state.current().record_at(self.player_pos()).id;
+        let (Some(economy), Some(town)) = (&d.economy, self.content.town_at(&here)) else {
             return &[];
         };
         match self.restock_bonus(town) > 0 {

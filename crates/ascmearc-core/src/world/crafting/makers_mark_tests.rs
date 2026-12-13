@@ -208,7 +208,7 @@ fn at_the_patron() -> World {
     let metalcraft = CONTENT.skill_id("metalcraft").expect("metalcraft");
     w.edit_player().skills.add(metalcraft, 40);
     let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = Pos::new(49, 23);
+    w.state.actors.get_mut(&id).expect("player").pos = Pos::new(59, 8);
     w.perceive(&mut Vec::new());
     w
 }

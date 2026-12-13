@@ -14,7 +14,7 @@ use crate::world::*;
 use std::sync::LazyLock;
 
 const HILD: Pos = Pos::new(27, 25);
-const GODGIFU: Pos = Pos::new(46, 26);
+const GODGIFU: Pos = Pos::new(56, 5);
 const LEOFRIC: Pos = Pos::new(60, 26);
 const WULFRUN: Pos = Pos::new(72, 26);
 

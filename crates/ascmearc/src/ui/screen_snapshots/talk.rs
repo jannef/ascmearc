@@ -84,7 +84,7 @@ cases! {
     dialogue_smith: Case {
         name: "dialogue-smith",
         scenario: "ceaptun",
-        actions: "move:NW*7 move:N chat:N",
+        actions: "move:NW*5 move:N*2 move:W*2 move:N chat:N",
         screen: Some("dialogue"),
         ..BASE
     },
@@ -94,7 +94,7 @@ cases! {
         name: "servant-stipend",
         scenario: "ceaptun",
         character: Some("human,male,aristocrat"),
-        actions: "xp:3334 levelup:auto move:SW move:S*3 open:S move:S*2 move:SW*4 chat:W chat:W",
+        actions: "xp:3334 levelup:auto move:NE*7 move:E*2 open:N move:N*2 move:NW*4 chat:W chat:W",
         screen: Some("messages"),
         ..BASE
     },

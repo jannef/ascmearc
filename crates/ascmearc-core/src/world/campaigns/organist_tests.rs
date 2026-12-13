@@ -5,15 +5,15 @@
 
 use crate::world::*;
 
-/// The organ in the inn's north-west corner, and the organist on the stool beside it.
-const ORGAN: Pos = Pos::new(39, 23);
-const ORGANIST: Pos = Pos::new(40, 23);
+/// The organ in the inn's south-west corner, and the organist on the stool beside it.
+const ORGAN: Pos = Pos::new(49, 8);
+const ORGANIST: Pos = Pos::new(50, 8);
 /// Inside the inn, across from the organ, in its light.
-const INSIDE: Pos = Pos::new(48, 27);
-/// Two steps out of the inn's door, on the lane.
-const OUTSIDE: Pos = Pos::new(45, 20);
+const INSIDE: Pos = Pos::new(58, 4);
+/// Two steps out of the inn's door, on the square.
+const OUTSIDE: Pos = Pos::new(55, 11);
 /// The inn's door.
-const DOOR: Pos = Pos::new(45, 22);
+const DOOR: Pos = Pos::new(55, 9);
 /// The far side of the square.
 const FAR: Pos = Pos::new(10, 5);
 
@@ -74,8 +74,8 @@ fn the_player_hears_the_organ_from_the_organ_in_the_inn() {
 #[test]
 fn every_open_cell_of_the_inn_hears_it() {
     let mut world = town();
-    for y in 23..=28 {
-        for x in 39..=51 {
+    for y in 3..=8 {
+        for x in 49..=61 {
             let p = Pos::new(x, y);
             let open = (world.state.current().terrain.get(p))
                 .is_some_and(|t| world.content().terrain(*t).walkable);
@@ -152,18 +152,18 @@ fn the_torches_by_the_door_shine_both_ways_but_carry_no_sound() {
     let sconce = content.terrain_id("wall_sconce").expect("a wall torch");
     let id = content.terrain(sconce).light.expect("a torch sheds light");
     let opaque = |p: Pos| (level.terrain.get(p)).is_none_or(|t| !content.terrain(*t).transparent);
-    for x in [44, 46] {
-        let torch = Pos::new(x, 22);
+    for x in [54, 56] {
+        let torch = Pos::new(x, 9);
         assert_eq!(level.terrain.get(torch), Some(&sconce));
         // Light: its own light reaches the lane outside and the inn inside.
         let mask = crate::light::Mask::compute(torch, id, content.light(id), opaque);
-        assert!(mask.at(Pos::new(x, 21)).is_some(), "the lane by {torch}");
-        assert!(mask.at(Pos::new(x, 23)).is_some(), "the inn by {torch}");
-        // Sound: a noise just inside, beside the torch, reaches the lane only round by the shut
+        assert!(mask.at(Pos::new(x, 10)).is_some(), "the square by {torch}");
+        assert!(mask.at(Pos::new(x, 8)).is_some(), "the inn by {torch}");
+        // Sound: a noise just inside, beside the torch, reaches the square only round by the shut
         // door, not straight through the torch.
-        let field = crate::noise::propagate(level, content, Pos::new(x, 23), 100, 1);
+        let field = crate::noise::propagate(level, content, Pos::new(x, 8), 100, 1);
         let through = 100 - 2 * crate::noise::STEP_LOSS;
-        assert!(field.at(Pos::new(x, 21)) < through, "{torch}");
+        assert!(field.at(Pos::new(x, 10)) < through, "{torch}");
     }
 }
 
@@ -184,7 +184,7 @@ fn the_organ_stops_when_the_organist_leaves_his_post_or_his_routine() {
     put_player(&mut world, INSIDE);
     let id = organist(&world);
     // Off his stool, away from the organ.
-    world.state.actors.get_mut(&id).expect("organist").pos = Pos::new(44, 25);
+    world.state.actors.get_mut(&id).expect("organist").pos = Pos::new(54, 6);
     world.perceive(&mut Vec::new());
     assert_eq!(played(&world), []);
     // Back on it, he plays again.
