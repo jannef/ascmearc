@@ -911,3 +911,16 @@ its map's edge is one cell (a **track end**: the towers' clearings) or two (a **
 level whose square has a road among its eight neighbours on the overworld has a road end
 (Cēaptūn one on each side, Holtwīc on its south edge, Līctūn at its north-west and south-west
 corners). A campaign with the file needs an overworld. Later slices add the world's other facts to the same file.
+
+**A town's outskirts** (`[[outskirts]]`: `town`, `chunk`, `vaults`; docs/design/ceaptun-chunks.md
+§3.3, #3300): a square beside a placed level holding outdoor vaults of the campaign's (Cēaptūn's
+private houses, `ceaptun_family_house` north and `ceaptun_cottages` south of the town;
+`WorldDef::outskirts`, `Content::outskirts_at`). The square stays the map's land; its generator
+sites each vault after the courses as a steading sites its farm (`steading::site`, its middle
+term measured to the side facing the town), on a clear site only, else the vault is left out of
+that attempt, and runs a track from each door to the nearest road (`mapgen/local/outskirts.rs`).
+Its record takes the town's id and name (`world/levels/surface.rs`), so it is the town's place:
+no arrival line between them, and the town's outrage and trade talk read the record where the
+player stands. A vault so named is `pinned` and never drawn as a ruin. Load checks: the town is a
+placed level, the chunk one of the eight around it and a land square with no location, each
+vault an outdoor vault of the campaign's that fits a square inside the steading's margin.

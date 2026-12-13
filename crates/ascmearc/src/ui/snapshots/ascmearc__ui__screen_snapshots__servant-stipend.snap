@@ -2,9 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You are burdened.
- Your squire says: "If yer don't mind me sayin', m'lord, yer look more 'andsome every time."
-
+ Your squire says: "I tells everyone at the Gæsthūs, m'lord: there's none finer in the march than
+ you."
 
 
 ┌─ Messages ───────────────────────────────────────────────────────────────────────────────────────┐
@@ -23,7 +22,8 @@ expression: shown
 │ You receive 786 gold coins, a chain mail shirt (magic), a scroll labelled ELKLAA, and a scroll   │
 │   labelled ABPRA.                                                                                │
 │ You are burdened.                                                                                │
-│ Your squire says: "If yer don't mind me sayin', m'lord, yer look more 'andsome every time."      │
+│ Your squire says: "I tells everyone at the Gæsthūs, m'lord: there's none finer in the march than │
+│   you."                                                                                          │
 │                                                                                                  │
 │ v or Esc close                                                                                   │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

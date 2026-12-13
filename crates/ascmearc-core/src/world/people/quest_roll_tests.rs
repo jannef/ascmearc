@@ -14,7 +14,7 @@ use crate::world::combat::fight::Harm;
 use crate::world::*;
 
 /// Godgifu, in the Gæsthūs: she gives the test quests.
-const GODGIFU: Pos = Pos::new(46, 26);
+const GODGIFU: Pos = Pos::new(56, 5);
 
 const BOUNTY: &str = r#"
 [[quest]]

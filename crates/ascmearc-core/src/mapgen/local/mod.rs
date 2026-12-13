@@ -56,6 +56,7 @@ mod land;
 mod lanes;
 mod noise;
 mod open;
+mod outskirts;
 mod pass;
 mod placed;
 mod ports;
@@ -72,6 +73,7 @@ pub(super) use pass::way as pass_way;
 pub use placed::embed;
 pub use ports::{Port, PortKind};
 pub use reach::arrival;
+pub(crate) use steading::MARGIN as OUTSKIRTS_MARGIN;
 
 use super::{GenError, out_and_back};
 use crate::chunk::Chunk;
@@ -385,6 +387,9 @@ fn make_in(
     // What the square holds besides its land, on the world only (`placed.rs`).
     let holds = (on_world).and_then(|c| content.placed_at(c, Chunk::new(area.pos.x, area.pos.y)));
     let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size));
+    // A town's outskirts: the vaults sited in the square, and the way to the town (`outskirts.rs`).
+    let outskirts =
+        (on_world).and_then(|c| content.outskirts_at(c, Chunk::new(area.pos.x, area.pos.y)));
     let ports = ports::overridden(routed, requested);
     let streams = (streams.spring, streams.pond);
     let def = (content.lands().get(setting.landscape))
@@ -412,7 +417,7 @@ fn make_in(
         let course = (&ports[..], streams);
         let land = (&setting, def, beast);
         let mut plan = steading.then(|| Rng::stream(seed, &format!("steading/{id}")));
-        let laid = ((plan.as_mut(), folk), stamp);
+        let laid = ((plan.as_mut(), folk), stamp, outskirts.as_ref());
         let Some((land, start)) = build(content, kit, land, course, (draws, last), laid) else {
             continue;
         };
@@ -523,20 +528,24 @@ type Roaming = (CreatureId, (i32, i32));
 /// A steading's square: its farm plan's stream and its household.
 type Steading<'a> = (Option<&'a mut Rng>, Option<&'a Vec<Folk>>);
 
+/// A town's outskirts: the way to the town's square, and the vaults sited in it
+/// ([`Content::outskirts_at`]).
+type Outskirts<'c> = ((i32, i32), Vec<&'c crate::content::Vault>);
+
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
 /// from `rng` (the attempt's), its streams, road, and ways crossing the sides at `ports`, a
 /// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
 /// start (the middle, for arrivals not from a side; a steading's yard). The `last` attempt always
 /// has both ([`reach::join`]). A steading's square (`farm_plan`, its plan's stream) has its farm
 /// laid after the streams, its road ending in its yard, and no ruins, and its household (`folk`)
-/// placed last.
+/// placed last. A town's outskirts (`outskirts`) have their vaults sited once the courses are laid.
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
-    ((farm_plan, folk), stamp): (Steading<'_>, Option<Stamp>),
+    ((farm_plan, folk), stamp, outskirts): (Steading<'_>, Option<Stamp>, Option<&Outskirts<'_>>),
 ) -> Option<(Land<'c>, Pos)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
     water::sides(&mut land, setting);
@@ -577,6 +586,9 @@ fn build<'c>(
     ports::lay(&mut land, ports);
     if let Some(Stamp::Entrance(terrain)) = stamp {
         placed::entrance(&mut land, terrain);
+    }
+    if let Some((toward, vaults)) = outskirts {
+        outskirts::lay(&mut land, setting, ports, (vaults, *toward));
     }
     land.seal_rim();
     glade(&mut land, rng, features.kind, features.glade);
@@ -647,8 +659,9 @@ fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
 /// The outdoor vaults a square of `landscape` stamps as ruins: those naming it in their `lands`
 /// if any does (farmland's barns and byres), else those naming no land.
 fn ruins_of(content: &Content, landscape: Landscape) -> Vec<&crate::content::Vault> {
-    // A steading's intact farmhouse (`ruin = false`) is no ruin.
-    let outdoor = || content.vaults().iter().filter(|v| v.is_outdoor() && v.ruin);
+    // A steading's intact farmhouse (`ruin = false`) is no ruin, nor a town's house its outskirts
+    // name (`pinned`).
+    let outdoor = || (content.vaults().iter()).filter(|v| v.is_outdoor() && v.ruin && !v.pinned);
     let named: Vec<_> = outdoor().filter(|v| v.lands.contains(&landscape)).collect();
     match named.is_empty() {
         true => outdoor().filter(|v| v.lands.is_empty()).collect(),

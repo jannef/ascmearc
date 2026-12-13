@@ -88,10 +88,13 @@ impl World {
     /// square of the surface (all its terrain is stored).
     fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
         let record = self.state.levels.get(id)?.chunks.get(&c)?;
-        // A hand-made level's chunk goes by the level's id (`surface.rs`).
+        // A hand-made level's chunk goes by the level's id, a town's outskirts by the town's
+        // (`surface.rs`).
         let level = match self.content.placed_at(&self.state.campaign, c) {
             Some(Placed::Level(level, _)) => Some(level),
-            _ => None,
+            _ => (self.content.world_of(&self.state.campaign))
+                .and_then(|w| w.outskirts(c))
+                .map(|(town, _)| town),
         };
         // A rock chunk's record is `rock`, whatever its key.
         let holds = |square: &str| match parse_rock(square) {

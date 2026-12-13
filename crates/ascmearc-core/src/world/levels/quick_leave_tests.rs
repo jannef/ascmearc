@@ -92,16 +92,16 @@ fn a_hostile_creature_in_sight_stops_it_however_far() {
 #[test]
 fn a_hidden_hostile_creature_within_ten_cells_stops_it_and_one_farther_does_not() {
     let mut w = town();
-    // In the Gæsthūs behind its closed door, ten rows south of the square: unseen.
-    let kobold = kobold_at(&mut w, (-6, 10), 10);
+    // In the Gæsthūs behind its closed door, ten rows north of the square: unseen.
+    let kobold = kobold_at(&mut w, (8, -10), 10);
     let at = w.state.actors[&kobold].pos;
     assert!(!w.perception.sees_actors_at(at), "unseen indoors");
     assert_eq!(at.chebyshev(w.player_pos()), reach(&w));
     refused(&mut w);
     // One row farther, eleven away: it does not count.
-    w.state.actors.get_mut(&kobold).expect("the kobold").pos = Pos::new(at.x, at.y + 1);
+    w.state.actors.get_mut(&kobold).expect("the kobold").pos = Pos::new(at.x, at.y - 1);
     w.perceive(&mut Vec::new());
-    assert!(!w.perception.sees_actors_at(Pos::new(at.x, at.y + 1)));
+    assert!(!w.perception.sees_actors_at(Pos::new(at.x, at.y - 1)));
     leaves(&mut w);
 }
 

@@ -29,7 +29,9 @@
 //! level's square is the level, stamped centred with the land round it, under the level's own
 //! record, its burial and statues laid and its waiting people (a town's servant, an escort, what
 //! a forgotten floor dropped) placed as a level's are when it is made (§9.3, §9.4, the design's
-//! O16; `mapgen/local/placed.rs`, [`level_at`]). A crossing is the river with the road across it,
+//! O16; `mapgen/local/placed.rs`, [`level_at`]). A town's outskirts (its houses in the squares
+//! beside its own, `docs/design/ceaptun-chunks.md` §3.3) are made as land with the houses sited
+//! in them, under the town's id and name. A crossing is the river with the road across it,
 //! the pass rock with a way cut through it (§9.2, O15), each named as the map names its square.
 //! A made square the anchor leaves outside the 5 × 5 is
 //! stored, and loaded back when it comes into it again (`evict.rs`).
@@ -309,6 +311,18 @@ impl World {
             && let Some(name) = named.or_else(|| content.square_name(&state.campaign, c))
         {
             record.name = Name::new(name);
+        }
+        // A town's outskirts are the town's place (docs/design/ceaptun-chunks.md §3.3): its
+        // record's id and name, so a step between them is no arrival.
+        let world = content.world_of(&state.campaign);
+        if let Some((town, _)) = world.and_then(|w| w.outskirts(c))
+            && let Some(level) = content.level(town)
+        {
+            record.id = Ident::new(town);
+            record.name = Name::new(
+                (content.said_level_name(&state.campaign, town))
+                    .unwrap_or_else(|| Phrase::literal(&level.name).into()),
+            );
         }
         let statics = crate::light::statics_of(&part, &content);
         record.statics = statics

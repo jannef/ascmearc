@@ -214,8 +214,9 @@ lane and the bounty board, a named place on the wall beside it: `docs/dev/guild.
 dialogue screen through `SeenActor::dialogue`). Their quests are below ("Cēaptūn's quests"); each one
 done makes their services 5% cheaper (`data/towns/ceaptun.toml`, docs/dev/npcs.md "Goodwill"). The square's 21
 pedestals are the head of the burial chain `ceaptun`, the winners' statues (docs/dev/graves.md,
-#3224): every other cell of its rows 11 and 20, clear of the patrols, the head one (the legend's
-`Q`, `first = true`) at (45, 11) on the square's axis. Below them, the reeve's five cellars
+#3224): every other cell of its rows 11 and 20 either side of the north-south road (columns 45
+and 46, #3300), clear of the patrols, the head one (the legend's `Q`, `first = true`) at (44, 11)
+beside the north road where it comes onto the square. Below them, the reeve's five cellars
 (`ceaptun_cellar_01` to `_05`, #3225), 30 pedestals each, reached by the way down at (63, 27) in
 Leofric's house (the legend's `v`, plank floor until the winners outnumber the square's
 pedestals, then a roofed `cellar_stairs`); each cellar's own way down opens the same way, and

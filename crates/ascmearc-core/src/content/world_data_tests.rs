@@ -139,3 +139,39 @@ fn a_placed_level_with_water_on_its_edge_is_refused() {
     assert!(err.contains("water"), "{err}");
     assert!(err.contains("(5, 25)"), "{err}");
 }
+
+/// Outskirts (docs/design/ceaptun-chunks.md §3.3, #3300) added to the Ascmearc's world: `chunk`
+/// of Cēaptūn's, holding `vault`.
+fn outskirts(chunk: [i32; 2], vault: &str) -> impl FnOnce(&str) -> String {
+    let [x, y] = chunk;
+    move |t| {
+        format!(
+            "{t}\n[[outskirts]]\ntown = \"ceaptun\"\nchunk = [{x}, {y}]\nvaults = [\"{vault}\"]\n"
+        )
+    }
+}
+
+/// A house vault `w` cells wide.
+fn house(w: usize) -> String {
+    let wall = "W".repeat(w);
+    let inner = format!("W{}+", ".".repeat(w - 2));
+    format!(
+        "name = \"House\"\nkind = \"outdoor\"\nturns = false\nmap = '''\n{wall}\n{inner}\n{wall}\n'''\n\n[legend]\n\"W\" = \"timber_wall\"\n\".\" = \"plank_floor\"\n\"+\" = {{ terrain = \"door_closed\", ground = \"plank_floor\" }}\n"
+    )
+}
+
+#[test]
+fn outskirts_not_beside_their_town_are_refused() {
+    let path = "campaigns/ascmearc/vaults/house.toml";
+    let err = edited(outskirts([18, 25], "house"), &[(path, &house(8))])
+        .expect_err("outskirts three squares off");
+    assert!(err.contains("not beside"), "{err}");
+}
+
+#[test]
+fn an_outskirts_house_too_wide_for_its_square_is_refused() {
+    let path = "campaigns/ascmearc/vaults/house.toml";
+    let err = edited(outskirts([19, 27], "house"), &[(path, &house(110))])
+        .expect_err("a house as wide as the square");
+    assert!(err.contains("does not fit"), "{err}");
+}
