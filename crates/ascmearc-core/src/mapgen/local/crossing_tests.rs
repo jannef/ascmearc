@@ -124,7 +124,7 @@ fn road_ends(campaign: &str, seed: u64, cells: [Pos; 2]) -> (Vec<Pos>, Vec<Pos>)
 fn wet_sides_deep(campaign: &str, cell: Pos, grid: &Grid<TerrainId>) -> Vec<String> {
     let mut faults = Vec::new();
     for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-        if beside(campaign, cell, side) != Some(crate::content::Fill::Water) {
+        if beside(campaign, cell, side) != Some(Fill::Water) {
             continue;
         }
         for p in rim(side) {
@@ -244,40 +244,55 @@ fn rock(t: TerrainId) -> bool {
     def.stone && !def.walkable
 }
 
-/// The pass's faults for `seed`: no way from its west rim to its east neighbour's ports, a rim
-/// cell facing a mountain that is not rock (but the cut's mouth, one run on its west rim), or a
-/// port cell of the land beside that is not open.
-fn pass_faults(seed: u64) -> Vec<String> {
-    let (campaign, cell) = PASS;
+/// The faults of pass `cell` of `campaign` for `seed`: a port of the land beside it whose cells
+/// are not open, no way from one port or the cut's mouth to the others, a mouth that is not one
+/// run of one rim, or a rim cell facing a mountain that is not rock (but the mouth).
+fn pass_faults(campaign: &str, cell: Pos, seed: u64) -> Vec<String> {
     let grid = made(campaign, seed, cell);
     let walk = |t: TerrainId| CONTENT.terrain(t).walkable;
     let mut faults = Vec::new();
-    let ports: Vec<Pos> = (facing(campaign, seed, cell, Dir::E).into_iter())
-        .flat_map(|p| p.cells(SQUARE))
-        .collect();
-    if ports.is_empty() {
-        faults.push("no port on the east".to_string());
-    }
-    for p in &ports {
-        if !walk(grid[*p]) {
-            faults.push(format!("east port cell {p} is {}", id(grid[*p])));
-        }
-    }
-    let mouth: Vec<Pos> = rim(Dir::W).into_iter().filter(|p| walk(grid[*p])).collect();
-    if !way(&grid, walk, &mouth, &ports) {
-        faults.push(format!("no way from the west rim {mouth:?} to {ports:?}"));
-    }
-    // The mouth is one run of the west rim.
-    if mouth.windows(2).any(|w| w[1].y != w[0].y + 1) {
-        faults.push(format!("the west mouth is not one run: {mouth:?}"));
-    }
+    let mut ends: Vec<Vec<Pos>> = Vec::new();
     for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-        if beside(campaign, cell, side) != Some(crate::content::Fill::Rock) {
-            continue;
+        for port in facing(campaign, seed, cell, side) {
+            let cells = port.cells(SQUARE);
+            for p in &cells {
+                if !walk(grid[*p]) {
+                    faults.push(format!("{cell} {side:?} port cell {p} is {}", id(grid[*p])));
+                }
+            }
+            ends.push(cells);
         }
+    }
+    if ends.is_empty() {
+        faults.push(format!("{cell}: no port"));
+    }
+    // The mouth: the open cells of the rims facing a mountain, one run of one rim.
+    let rocky: Vec<Dir> = [Dir::N, Dir::E, Dir::S, Dir::W]
+        .into_iter()
+        .filter(|side| beside(campaign, cell, *side) == Some(Fill::Rock))
+        .collect();
+    let mouth: Vec<Pos> = (rocky.iter())
+        .flat_map(|side| rim(*side))
+        .filter(|p| walk(grid[*p]))
+        .collect();
+    let next = |a: Pos, b: Pos| (b.x - a.x).abs() + (b.y - a.y).abs() == 1;
+    if mouth.windows(2).any(|w| !next(w[0], w[1])) {
+        faults.push(format!(
+            "{cell}: the mouth is not one run of one rim: {mouth:?}"
+        ));
+    }
+    if !mouth.is_empty() {
+        ends.push(mouth.clone());
+    }
+    for end in ends.iter().skip(1) {
+        if !way(&grid, walk, &ends[0], end) {
+            faults.push(format!("{cell}: no way from {:?} to {end:?}", ends[0]));
+        }
+    }
+    for side in rocky {
         for p in rim(side) {
-            if !rock(grid[p]) && !(side == Dir::W && mouth.contains(&p)) {
-                faults.push(format!("{side:?} rim {p} is {}", id(grid[p])));
+            if !rock(grid[p]) && !mouth.contains(&p) {
+                faults.push(format!("{cell} {side:?} rim {p} is {}", id(grid[p])));
             }
         }
     }
@@ -288,19 +303,53 @@ fn pass_faults(seed: u64) -> Vec<String> {
 /// port of the road's square on its east, every other rim cell facing a mountain rock.
 #[test]
 fn the_pass_is_a_way_cut_through_rock_from_the_west_rim_to_the_east_port() {
-    let faults = pass_faults(1);
+    let (campaign, cell) = PASS;
+    let faults = pass_faults(campaign, cell, 1);
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
-/// The most facing rim cells in a row with water on one side of a chunk line and none on the
-/// other: a shore that crosses the line where the two squares' rims (one row apart, their world
-/// fields read a cell apart) see it a cell or two apart. A seam would be a long run.
-const SHORE_STEP: usize = 2;
+/// Every crossing (a bridge, a ford) and every pass of every campaign's map, as the campaign
+/// and the square, west to east and north to south.
+fn crossings_and_passes() -> Vec<(String, Pos, Fill)> {
+    let mut found = Vec::new();
+    for campaign in CONTENT.campaigns() {
+        let Some(map) = CONTENT.overworld_of(&campaign.id) else {
+            continue;
+        };
+        for (p, _) in map.terrain.iter() {
+            if let Some(fill @ (Fill::Crossing(_) | Fill::Pass(_))) = CONTENT.fill_at(map, p) {
+                found.push((campaign.id.clone(), p, fill));
+            }
+        }
+    }
+    found
+}
+
+/// How deep in the world's water (`water::Bands::depth`, the bands and a crossing's river: one
+/// world function) each of `cells` of square `cell` lies, as that square's own bands read it (a
+/// cell may lie up to the bands' margin off the square); none without a band.
+fn world_water(campaign: &str, seed: u64, cell: Pos, cells: &[Pos]) -> Vec<Option<i32>> {
+    let area = world_area(&CONTENT, campaign, cell).expect("a square the generator makes");
+    let setting = Setting::read(&CONTENT, &area, seed, SQUARE);
+    let bands = water::Bands::of(&setting, SQUARE);
+    cells
+        .iter()
+        .map(|p| bands.depth(*p).map(|(d, _)| d))
+        .collect()
+}
+
+/// Whether a made cell is water: a band's (still, running, or deep) or a ford's.
+fn wet(t: TerrainId) -> bool {
+    let def = CONTENT.terrain(t);
+    def.swim || def.flows() || id(t).contains("water")
+}
 
 /// What is wrong on side `side` of crossing `cell` (`grid`) for `seed` against the square
 /// beside it that the local generator makes (land, a location's, a crossing): ports that differ
-/// from its, a port cell not walkable on either side, or more than [`SHORE_STEP`] facing cells in
-/// a row with water on one side of the line and none on the other (a seam).
+/// from its, a port cell not walkable on either side, or a seam: a rim cell on either side of
+/// the line, off the ports (a road, a bridge, a stream), whose water is not the world's water
+/// there (but a pocket the deep water closes off, made deep), or the two squares' bands reading
+/// the world's water apart on either rim.
 fn crossing_side_faults(
     campaign: &str,
     seed: u64,
@@ -325,61 +374,80 @@ fn crossing_side_faults(
         ));
     }
     let other = made(campaign, seed, theirs.pos);
-    let water = |t: TerrainId| {
-        let def = CONTENT.terrain(t);
-        def.swim || def.flows() || id(t).contains("water")
-    };
     let walk = |t: TerrainId| CONTENT.terrain(t).walkable;
-    let mut run: Vec<String> = Vec::new();
-    for p in rim(side) {
-        let q = match side {
-            Dir::N => Pos::new(p.x, SQUARE.1 - 1),
-            Dir::S => Pos::new(p.x, 0),
-            Dir::W => Pos::new(SQUARE.0 - 1, p.y),
-            _ => Pos::new(0, p.y),
-        };
-        if water(grid[p]) != water(other[q]) {
-            run.push(format!("{}|{}", id(grid[p]), id(other[q])));
-        } else {
-            run.clear();
+    // The rim's cells, and the facing rim's as the square across has them.
+    let rim = rim(side);
+    let (dx, dy) = side.delta();
+    let shift = |p: Pos| Pos::new(p.x - dx * SQUARE.0, p.y - dy * SQUARE.1);
+    let opposite: Vec<Pos> = rim.iter().map(|p| p.step(side)).collect();
+    // Each square's bands read both rows: its own rim and the one across, as one world function.
+    let both: Vec<Pos> = rim.iter().chain(&opposite).copied().collect();
+    let here = world_water(campaign, seed, cell, &both);
+    let there = world_water(
+        campaign,
+        seed,
+        theirs.pos,
+        &both.iter().map(|p| shift(*p)).collect::<Vec<_>>(),
+    );
+    let covers = |depths: &[Option<i32>]| -> Vec<bool> {
+        depths.iter().map(|d| d.is_some_and(|d| d > 0)).collect()
+    };
+    if covers(&here) != covers(&there) {
+        faults.push(format!(
+            "{cell} {side:?}: the two squares' bands read the world apart"
+        ));
+    }
+    let n = rim.len();
+    for (i, p) in rim.iter().enumerate() {
+        let q = shift(opposite[i]);
+        if facing.iter().any(|port| port.cells(SQUARE).contains(p)) {
+            if !(walk(grid[*p]) && walk(other[q])) {
+                faults.push(format!(
+                    "{cell} {side:?} port cell {p}: {} against {}",
+                    id(grid[*p]),
+                    id(other[q])
+                ));
+            }
+            continue;
         }
-        if run.len() > SHORE_STEP {
-            faults.push(format!("{cell} {side:?} a seam to rim {p}: {run:?}"));
-        }
-        let ported = facing.iter().any(|port| port.cells(SQUARE).contains(&p));
-        if ported && !(walk(grid[p]) && walk(other[q])) {
-            faults.push(format!(
-                "{cell} {side:?} port cell {p}: {} against {}",
-                id(grid[p]),
-                id(other[q])
-            ));
+        for (made, depth, at) in [(grid[*p], here[i], *p), (other[q], there[n + i], q)] {
+            // Water where the world's covers it; on a cell within the shore's reach also a pocket
+            // the deep water closes off, made deep (`water::sides`).
+            let covered = depth.is_some_and(|d| d > 0);
+            let pocket = id(made) == "deep_water" && depth.is_some_and(|d| d > -3);
+            if wet(made) != covered && !pocket {
+                let whose = if at == *p { cell } else { theirs.pos };
+                faults.push(format!(
+                    "{cell} {side:?}: a seam at {whose}'s {at}: {} where the world's depth is {depth:?}",
+                    id(made)
+                ));
+            }
         }
     }
     faults
 }
 
-/// Every rim of each crossing and of the pass matches its neighbour's, for three seeds: a
-/// river-facing rim the fill's deep water, a land-facing one the land's ports and its shore
-/// running on across the line, a crossing beside a crossing the same, the pass's rock where it
-/// faces a mountain.
+/// Every rim of every crossing and every pass of every campaign's map matches its neighbour's,
+/// for three seeds: a river-facing rim the fill's deep water, a rim facing a square the
+/// generator makes the same ports and on both sides of the line the world's own water (a seam
+/// is a rim cell that is not), the pass's rock where it faces a mountain.
 #[test]
 fn every_rim_of_a_crossing_and_the_pass_matches_its_neighbours() {
     let mut faults = Vec::new();
     for seed in SEEDS {
-        for (campaign, cells) in [BRIDGE, FORD] {
-            for cell in cells {
-                let grid = made(campaign, seed, cell);
-                faults.extend(wet_sides_deep(campaign, cell, &grid));
-                for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                    faults.extend(crossing_side_faults(campaign, seed, (cell, &grid), side));
-                }
+        for (campaign, cell, fill) in crossings_and_passes() {
+            if let Fill::Pass(_) = fill {
+                let pass = pass_faults(&campaign, cell, seed);
+                faults.extend(pass.into_iter().map(|f| format!("seed {seed}: {f}")));
+                continue;
+            }
+            let grid = made(&campaign, seed, cell);
+            faults.extend(wet_sides_deep(&campaign, cell, &grid));
+            for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
+                let side_faults = crossing_side_faults(&campaign, seed, (cell, &grid), side);
+                faults.extend(side_faults.into_iter().map(|f| format!("seed {seed}: {f}")));
             }
         }
-        faults.extend(
-            pass_faults(seed)
-                .into_iter()
-                .map(|f| format!("seed {seed}: {f}")),
-        );
     }
     faults.truncate(40);
     assert!(faults.is_empty(), "{faults:#?}");
@@ -388,18 +456,9 @@ fn every_rim_of_a_crossing_and_the_pass_matches_its_neighbours() {
 /// No crossing or pass of any campaign's map fails (§8.6): each is made for three seeds.
 #[test]
 fn every_crossing_and_pass_is_made() {
-    for campaign in CONTENT.campaigns() {
-        let Some(map) = CONTENT.overworld_of(&campaign.id) else {
-            continue;
-        };
-        for (p, t) in map.terrain.iter() {
-            let def = CONTENT.terrain(*t);
-            if def.crossing.is_none() && def.cut.is_none() {
-                continue;
-            }
-            for seed in SEEDS {
-                made(&campaign.id, seed, p);
-            }
+    for (campaign, p, _) in crossings_and_passes() {
+        for seed in SEEDS {
+            made(&campaign, seed, p);
         }
     }
 }
