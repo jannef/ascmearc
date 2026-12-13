@@ -46,6 +46,7 @@ cfg_if! {
         mod dwell_tests;
         mod first_sight_tests;
         pub(in crate::world) mod fixture_factions;
+        mod flight_tests;
         mod gaze_tests;
         mod incorporeal_tests;
         mod mimic_tests;
