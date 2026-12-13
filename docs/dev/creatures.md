@@ -666,8 +666,7 @@ deserializes actors outside a world (`xtask`'s wiki and balance rigs). In debug 
 `World::check_derived` (before each action) and `World::apply` (after it) check that every
 actor's numbers, worn sum, weight, and talent sum equal fresh ones (`Actor::derived_afresh`).
 Only `world/turn` may change a locked value without making the numbers again (`Locked::unlock`:
-a thaw's shift, which moves only moments). `is_whole` keeps its own sum (no grade, growth, or
-Concentration, as before) from the stored stats.
+a thaw's shift, which moves only moments). `is_whole` reads the stored maxima (#3444).
 
 ## Minds and eyes
 
