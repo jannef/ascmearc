@@ -1145,17 +1145,20 @@ What every spell of a damage type does beyond its damage (the design:
     arm hands back what it rolled (`cast_burst`, `cast_bolt`, `cast_cone`, `cast_single`,
     `spell_attack`), and each spread strike is `spell_strikes` at that number: no dice, no roll to
     hit, no Evasion (`spell_hurts` is an area's). It walks `made` by index as it grows, so a creature
-    harmed, however it was struck, conducts and then arcs once (one the water struck only arcs:
+    harmed, however it was struck, conducts and arcs once (one the water struck only arcs:
     a relay through a line of waders would carry it past the reach, and relayed falloff
     compounds to more than the direct one); `Strike::Hit` only, on the cell in its event (a dead
     one's too). `conducts` for every shape, `arc` for a ray, bolt, touch, or line. Conducting
-    (#3387): `World::water_reach(cell, reach)` is a cheapest-path walk over 8 neighbours (a
-    `BinaryHeap` and a `BTreeMap<Pos, cost>`), each cell entered adding its terrain's `conducts`
+    (#3387): `World::water_reach(cells, reach)` is a cheapest-path walk over 8 neighbours from
+    every cell at once (a `BinaryHeap` and a `BTreeMap<Pos, (cost, source index)>`; ties to the
+    lowest index), each cell entered adding its terrain's `conducts`
     (`TerrainDef::conducts`, above 0; ice and dry ground have none), keeping only costs below the
     type's `conducts = { reach }`: bounded by the reach, so a lake costs what the reach covers.
     Each wader not yet struck takes `harm × (reach − cost) / reach` rounded down (`carried`; no
     strike at 0), deep water included (it conducts since #3387, at its dearer cost), no swimmer
-    bonus (the owner). `Spread::carried` keeps each spread strike's harm, so an arc jumps at what
+    bonus (the owner). The cast's own blows, all at the roll, conduct first and together, one walk
+    from all their cells (#3448's review: a wader beside a line's second victim takes it from that
+    one, not by its dearer way to the first); one an arc struck conducts alone, at what it took. `Spread::carried` keeps each spread strike's harm, so an arc jumps at what
     the one it leaves took. A `retinue` never stands anywhere. Fire breath shares
     `cast_bolt` and a mishap `cast_burst`, but only `cast_damage` calls this, and the turned-back
     flight runs after it, so a reflected spell spreads nothing. The event drawn is the first
@@ -1220,7 +1223,8 @@ What every spell of a damage type does beyond its damage (the design:
   numbing on hit and miss, cold ending Burning, a ray's one cell, a burst by its type, a spell's
   own field, the fire left and doused, a place's burst reading nothing, the rider hook, the words,
   a mishap), `world/magic/spell_arc_tests.rs` (the arc's draw by seed, the jump back at the caster and an
-  ally, a chain's jumps and end, the wall, the pond in id order, the falloff, the reach, no relay,
+  ally, a chain's jumps and end, the wall, the pond in id order, the falloff, the reach, a line's
+  cheapest source, no relay,
   deep water, the bounded walk on a lake, Conductor, ice, a burst, the
   `arcs` load checks), `world/magic/spell_type_force_tests.rs` (a big hit and a small, a critical, the held, a
   burst outward and its centre, the report's order, doors locked and trapped, chests, Fireball's

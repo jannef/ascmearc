@@ -21,17 +21,23 @@ const HALL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
     \"~\" = { terrain = \"water\" }\n\
     \"K\" = { terrain = \"floor\", creature = \"kobold\" }\n";
 
-/// A bolt of fixed harm, and a burst, so what each creature lost tells the roll.
+/// A bolt of fixed harm, a burst, and a line, so what each creature lost tells the roll.
 fn zap(id: &str, more: &str) -> String {
-    let resolution = if more.contains("burst") {
+    let resolution = if more.contains("burst") || more.contains("line") {
         "area"
     } else {
         "auto"
     };
+    // A line's reach is its length; the others' is a range.
+    let range = if more.contains("line") {
+        ""
+    } else {
+        "range = 16\n"
+    };
     format!(
         "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"{id}\"\nname = \"{id}\"\ndescription = \"A test.\"\ndifficulty = 9\n\
          school = \"evocation\"\nkind = \"damage\"\nresolution = \"{resolution}\"\n\
-         damage_type = \"electricity\"\nrange = 16\ndamage = \"8\"\n{more}\n\
+         damage_type = \"electricity\"\n{range}damage = \"8\"\n{more}\n\
          [spell.cast]\nnoun = \"zap\"\nverb = \"strikes\"\n"
     )
 }
@@ -50,6 +56,10 @@ fn files() -> ContentFiles {
     files.insert(
         "data/spells/zz_blast.toml",
         &zap("zz_blast", "shape = \"burst\"\nradius = 1"),
+    );
+    files.insert(
+        "data/spells/zz_line.toml",
+        &zap("zz_line", "shape = \"line\"\nlength = 12"),
     );
     // The water's numbers are the fixture's, not the shipped ones (the tests check the rule).
     files.edit_table("spells", |text| {
@@ -125,6 +135,7 @@ fn hall(seed: u64) -> World {
         "lightning_bolt",
         "zz_zap",
         "zz_blast",
+        "zz_line",
     ] {
         learn(&mut w, spell);
     }
@@ -477,6 +488,29 @@ fn the_harm_falls_off_with_the_cost_of_the_water_crossed() {
 }
 
 #[test]
+fn a_wader_takes_a_line_by_its_cheapest_way_to_any_it_harmed() {
+    // Row y = 1, x 5 to 9, shallow water, touching the pond's corner (8, 2). A line along it
+    // harms `first`, then `second`; the wader stands beside `second` (one still cell) and three
+    // cells from `first` (two shallow, one still): it takes the nearer one's, not the first's.
+    let mut w = hall(1);
+    let content = w.content().clone();
+    let shallow = content.terrain_id("shallow_water").expect("shallow water");
+    for x in 5..=9 {
+        w.state
+            .current_mut()
+            .put_terrain(&content, cell(x, 1), shallow);
+    }
+    let first = kobold(&mut w, 5, 1);
+    let second = kobold(&mut w, 9, 1);
+    let wader = kobold(&mut w, 8, 2);
+    stand(&mut w, cell(2, 1));
+    let struck = cast(&mut w, "zz_line", cell(12, 1));
+    assert_eq!(struck, [first, second, wader]);
+    assert_eq!(lost(&w, wader), carried(ZAP, STILL));
+    assert!(carried(ZAP, STILL) > carried(ZAP, 2 * SHALLOW + STILL));
+}
+
+#[test]
 fn a_wader_as_far_as_the_reach_is_not_struck() {
     let mut w = hall(1);
     shallow_row(&mut w);
@@ -519,9 +553,9 @@ fn the_walk_on_a_lake_stops_at_the_reach() {
         }
     }
     let from = cell(11, 3);
-    let reach = w.water_reach(from, REACH);
+    let reach = w.water_reach(&[from], REACH);
     let cells = (REACH - 1) / SHALLOW;
-    for (&p, &cost) in &reach {
+    for (&p, &(cost, _)) in &reach {
         assert_eq!(cost, from.chebyshev(p) as u32 * SHALLOW, "{p:?}");
     }
     let within = |p: Pos| from.chebyshev(p) as u32 <= cells;
@@ -548,8 +582,8 @@ fn ice_is_not_water_and_parts_a_pond() {
     for y in 2..=4 {
         w.frost(cell(9, y), 0, 100_000);
     }
-    assert_eq!(w.water_reach(cell(8, 2), REACH).len(), 3);
-    assert!(w.water_reach(cell(9, 3), REACH).is_empty(), "ice");
+    assert_eq!(w.water_reach(&[cell(8, 2)], REACH).len(), 3);
+    assert!(w.water_reach(&[cell(9, 3)], REACH).is_empty(), "ice");
     // The one on the ice stands beside the target, within an arc's plain reach: that arc's
     // chance is rigged to fail, so only the water could carry the cast on, and ice is no water.
     crate::test_support::rig(&mut w, "spell_arc/jump/player", |rng| rng.below(100) == 99);

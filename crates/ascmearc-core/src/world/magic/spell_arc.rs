@@ -9,8 +9,12 @@
 //!   terrain field: what a cell costs) strikes everyone in the water around it not yet struck, in
 //!   actor id order, as far as the cost of the cells crossed stays below the type's `reach`. The
 //!   harm falls off evenly with that cost: `harm × (reach − cost) / reach`, rounded down, and a
-//!   strike of none is not made. One struck so carries it no further (a line of waders would carry
-//!   it past the reach), but arcs at what it took. Ice and dry ground carry nothing.
+//!   strike of none is not made. Those the cast itself harmed (all at the roll: a line's or a
+//!   burst's several) conduct together, in one walk from all their cells: a wader takes the roll
+//!   by its cheapest way to whichever of them is nearest in cost, the most any of them would carry
+//!   it (ties: the one harmed first is where the flash comes from). One struck so carries it no
+//!   further (a line of waders would carry it past the reach), but arcs at what it took; one an
+//!   arc struck conducts alone, at the harm it took. Ice and dry ground carry nothing.
 //! - **Arcing** ([`World::arc_from`]): the creature harmed strikes the nearest beside it not yet
 //!   struck, at the harm it was struck with, ties by actor id, by the type's chance, or Conductor's, or for certain while the
 //!   spell's `arcs` last (a spell with `arcs` reaches [`ARC_REACH`] cells, never through what stops
@@ -23,7 +27,8 @@
 //!
 //! Determinism: one `below(100)` per creature harmed with someone to jump to, only for a chance
 //! below 100 and past the certain jumps, in event order. The water's walk is a bounded cheapest-path
-//! search over a `BTreeMap`, its cost per cell at least 1, so it visits only cells within `reach`.
+//! search over a `BTreeMap`, its cost per cell at least 1, so it visits only cells within `reach`;
+//! its heap orders by cost, then the index of the cell a way starts on, so ties go to the first.
 //! Saves: nothing is stored.
 
 use crate::action::{AttackKind, Event};
@@ -100,57 +105,68 @@ impl World {
             },
             jumps: jumps.unwrap_or(0),
         };
+        let harmed = |e: &Event| match spell_blow(e, by) {
+            Some((who, to, Strike::Hit { .. })) => Some((who, to)),
+            _ => None,
+        };
+        // The cast's own blows: they conduct together, from all their cells at once.
+        let own = made.len();
+        let cells: Vec<Pos> = made.iter().filter_map(harmed).map(|(_, to)| to).collect();
+        self.conduct((cells.as_slice(), rolled), &mut spread, made);
         let mut next = 0;
         while next < made.len() && self.state.death.is_none() {
-            let harmed = match spell_blow(&made[next], by) {
-                Some((who, to, Strike::Hit { .. })) => Some((who, to)),
-                _ => None,
-            };
+            let blow = harmed(&made[next]);
             next += 1;
-            let Some((who, cell)) = harmed else {
+            let Some((who, cell)) = blow else {
                 continue;
             };
             let harm = spread.carried.get(&who).copied().unwrap_or(rolled);
-            if !spread.wet.contains(&who) {
-                self.conduct((cell, harm), &mut spread, made);
+            if next > own && !spread.wet.contains(&who) {
+                self.conduct((&[cell][..], harm), &mut spread, made);
             }
             self.arc_from((cell, harm), &mut spread, made);
         }
     }
 
-    /// A creature was harmed by `harm` on `cell`: everyone in the water the type reaches from it
-    /// not yet struck is struck, in actor id order, by what the water carries to them.
-    fn conduct(&mut self, (cell, harm): (Pos, i32), spread: &mut Spread, made: &mut Vec<Event>) {
+    /// Creatures were harmed by `harm` on `cells`: everyone in the water the type reaches from
+    /// them not yet struck is struck, in actor id order, by what the water carries to them by
+    /// their cheapest way to any of `cells`, the flash from that cell.
+    fn conduct(
+        &mut self,
+        (cells, harm): (&[Pos], i32),
+        spread: &mut Spread,
+        made: &mut Vec<Event>,
+    ) {
         let Some(reach) = spread.conducts else {
             return;
         };
-        let water = self.water_reach(cell, reach);
+        let water = self.water_reach(cells, reach);
         if water.is_empty() {
             return;
         }
         let near = self.state.in_focus(&self.state.current_level);
-        let waders: Vec<(ActorId, i32)> = (self.state.actors.of(&near))
+        let waders: Vec<(ActorId, Pos, i32)> = (self.state.actors.of(&near))
             .filter(|a| !a.in_retinue() && !spread.struck.contains(&a.id))
             .filter_map(|a| {
-                water
-                    .get(&a.pos)
-                    .map(|&cost| (a.id, carried(harm, cost, reach)))
+                (water.get(&a.pos))
+                    .map(|&(cost, from)| (a.id, cells[from], carried(harm, cost, reach)))
             })
-            .filter(|&(_, harm)| harm > 0)
+            .filter(|&(.., harm)| harm > 0)
             .collect();
-        for (id, harm) in waders {
+        for (id, from, harm) in waders {
             if self.state.death.is_none() {
                 spread.wet.insert(id);
-                self.spread_strike(id, (cell, false), harm, spread, made);
+                self.spread_strike(id, (from, false), harm, spread, made);
             }
         }
     }
 
-    /// The water electricity reaches from `cell` on the current level, each cell with the cost of
-    /// the cheapest way there over 8 neighbours (`cell`'s own 0; each cell entered adds its
-    /// terrain's `conducts`), every cost below `reach`; none if `cell` carries nothing. Ice and
-    /// dry ground carry nothing, so they part the water.
-    pub(super) fn water_reach(&self, cell: Pos, reach: u32) -> BTreeMap<Pos, u32> {
+    /// The water electricity reaches from `from` on the current level, each cell with the cost of
+    /// the cheapest way there over 8 neighbours from any of `from` (each one's own 0; each cell
+    /// entered adds its terrain's `conducts`), every cost below `reach`, and the index in `from`
+    /// of the cell that way starts on (ties: the lowest index). A cell of `from` that carries
+    /// nothing starts nothing. Ice and dry ground carry nothing, so they part the water.
+    pub(super) fn water_reach(&self, from: &[Pos], reach: u32) -> BTreeMap<Pos, (u32, usize)> {
         let level = self.state.current();
         let cost = |p: Pos| {
             (level.terrain.get(p))
@@ -158,15 +174,15 @@ impl World {
                 .map(u32::from)
         };
         let mut spent = BTreeMap::new();
-        if cost(cell).is_none() {
-            return spent;
-        }
-        let mut open = BinaryHeap::from([Reverse((0, cell))]);
-        while let Some(Reverse((at, p))) = open.pop() {
+        let mut open: BinaryHeap<_> = (from.iter().enumerate())
+            .filter(|&(_, &cell)| cost(cell).is_some())
+            .map(|(i, &cell)| Reverse((0, i, cell)))
+            .collect();
+        while let Some(Reverse((at, i, p))) = open.pop() {
             if spent.contains_key(&p) {
                 continue;
             }
-            spent.insert(p, at);
+            spent.insert(p, (at, i));
             for dy in -1..=1 {
                 for dx in -1..=1 {
                     let near = Pos::new(p.x + dx, p.y + dy);
@@ -174,7 +190,7 @@ impl World {
                         continue;
                     }
                     if let Some(step) = cost(near).map(|c| at + c).filter(|&c| c < reach) {
-                        open.push(Reverse((step, near)));
+                        open.push(Reverse((step, i, near)));
                     }
                 }
             }

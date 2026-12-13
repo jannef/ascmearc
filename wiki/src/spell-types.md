@@ -38,7 +38,9 @@ Deeper water carries it a shorter way, and deep water shortest of all:
 there it spreads down as well as out and fades fast. Each cell it crosses costs it something,
 and the harm falls off with the cost. A creature right beside the one struck takes most of the
 roll. One at the edge of its reach takes little or nothing. What anyone resists comes off after
-that, as for any harm.
+that, as for any harm. When one cast harms several creatures in the same water, as a
+[Lightning bolt](magic.md#the-spells) along a stream can, each other creature in the water takes
+it once, from whichever of them gives the most: the one the cheapest way through the water reaches.
 
 {{#include generated/spell-conducting.md}}
 
