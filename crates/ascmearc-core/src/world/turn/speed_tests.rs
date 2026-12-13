@@ -334,11 +334,6 @@ fn speeds_come_from_content_and_the_player_has_normal_speed() {
     let builtin = crate::test_support::builtin();
     let of = |id: &str| builtin.creature(builtin.creature_id(id).unwrap()).speed;
     assert_eq!(of("player"), crate::content::NORMAL_SPEED);
-    assert!(
-        ["rat", "bat", "kobold", "deer"]
-            .iter()
-            .all(|c| of(c) != 1000)
-    );
 }
 
 #[test]

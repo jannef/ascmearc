@@ -218,9 +218,20 @@ fn the_dev_vision_switch_still_works() {
 #[test]
 fn a_class_with_a_faith_starts_professing_it() {
     // The class's starting faith (`faith` in its file; the stages design §3.4, #3214): professed
-    // from the start.
+    // from the start, with the gifts of the standing it starts in.
     let w = start("human,male,berserker", 1);
     let faith = w.content().class("berserker").expect("a class").faith;
     assert!(faith.is_some(), "the fixture's class has a faith");
     assert_eq!(w.state.player().rare().faith, faith);
+    let faith = faith.expect("a faith");
+    let standing = w.standing(faith);
+    let gifts = (w.content().faith(faith).gifts.iter())
+        .filter(|g| !crate::content::PietyRules::rises(standing, g.standing));
+    let mut given = 0;
+    for gift in gifts {
+        given += 1;
+        let held = w.state.player().rare().talents.holds(&gift.talent, None);
+        assert!(held, "{}", gift.talent);
+    }
+    assert!(given > 0, "the fixture's faith gives a gift at the start");
 }
