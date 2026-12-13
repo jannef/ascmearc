@@ -92,7 +92,7 @@ impl Course {
         let index: BTreeMap<Pos, usize> =
             (squares.iter().enumerate()).map(|(i, p)| (*p, i)).collect();
         let down: Vec<Option<Pos>> = (squares.iter())
-            .map(|p| ahead(*p, flow_at(*p), &river))
+            .map(|p| ahead(*p, flow_at(*p), river))
             .collect();
         let down_of = |p: Pos| index.get(&p).and_then(|i| down[*i]);
         // Side by side across the river: one cross-section.
@@ -178,7 +178,7 @@ impl Course {
             let at = point(node[&s]);
             if !sends.contains(&s)
                 && !ended.contains(&s)
-                && let Some(q) = ahead(*p, (fx, fy), &lake)
+                && let Some(q) = ahead(*p, (fx, fy), lake)
             {
                 ended.insert(s);
                 segments.push(Segment {
@@ -188,7 +188,7 @@ impl Course {
             }
             if !gets.contains(&s)
                 && !rose.contains(&s)
-                && let Some(q) = ahead(*p, (-fx, -fy), &source)
+                && let Some(q) = ahead(*p, (-fx, -fy), source)
             {
                 rose.insert(s);
                 segments.push(Segment {

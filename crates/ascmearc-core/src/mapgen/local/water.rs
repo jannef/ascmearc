@@ -433,6 +433,9 @@ pub(super) fn point_on(land: &Land, rng: &mut Rng, side: Dir, margin: i32) -> Po
 /// How far a stream runs straight in from its port, square to the side.
 const STUB: i32 = 3;
 
+/// A placed level the streams keep round: its top-left cell and size (`placed.rs`).
+type KeepOut = Option<(Pos, (i32, i32))>;
+
 /// Lays the streams of the square: each stream port's stream (`ports`, its cells on the rim and
 /// a stub straight in) winding to a meeting place inside, as wide as at its port; a spring rises
 /// at the meeting place, and with `pond` (nowhere lower) the water stands there in a pond. All of
@@ -447,7 +450,7 @@ pub(super) fn streams(
     rng: &mut Rng,
     ports: &[Port],
     (spring, pond): (bool, bool),
-    (keep_out, river): (Option<(Pos, (i32, i32))>, bool),
+    (keep_out, river): (KeepOut, bool),
 ) {
     let ports: Vec<Port> = (ports.iter().copied())
         .filter(|p| p.kind == PortKind::Stream)
