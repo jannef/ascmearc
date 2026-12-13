@@ -233,9 +233,7 @@ impl Bands {
         // A crossing's river: as deep as `p` lies beyond the nearest bank's reach, a bank
         // reaching as far as a river's band would (`crossing.rs`).
         if let Some(banks) = &self.banks {
-            let near = (banks.iter())
-                .map(|at| self.distance(p, *at))
-                .min();
+            let near = (banks.iter()).map(|at| self.distance(p, *at)).min();
             let depth = near.map_or(10 * self.size.0, |d| d - 10 * (river + bend));
             if best.is_none_or(|(d, _)| depth > d) {
                 best = Some((depth, Source::Through));
