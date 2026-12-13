@@ -10,15 +10,14 @@ use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
-    ActionKind, CombatStance, Content, CreatureSpawn, EdgeExit, LevelKind, LevelTemplate,
-    StairsDir, TerrainId, local_area_id, place_word,
+    ActionKind, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, SURFACE, StairsDir,
+    TerrainId, place_word,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
 use crate::ident::Ident;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::mapgen::Shape;
-use crate::mapgen::local::arrival;
 use crate::msg;
 use crate::object::Stack;
 use crate::world::creatures::spawn::Spawner;
@@ -140,14 +139,6 @@ impl World {
         }
         let level = self.state.current();
         let Some(&terrain) = level.terrain.get(to) else {
-            if let Some(exit) = level.exit.clone() {
-                let size = (level.terrain.width(), level.terrain.height());
-                let left = super::edge_exit::side_left(size, to);
-                if !self.can_move() || self.held_at_edge() {
-                    return Spent::Nothing;
-                }
-                return self.leave_by_edge(exit, left, events);
-            }
             self.say(msg::levels::CANNOT_GO_THAT_WAY);
             return Spent::Nothing;
         };
@@ -246,7 +237,6 @@ impl World {
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
         let overworld = self.state.current().record.kind == LevelKind::Overworld;
-        self.step_keeps_edge_exit(dir, overworld);
         self.state.overworld_step = overworld.then_some(dir);
         if to == from {
             // Turned back with nowhere to go: the step's time, spent at the door.
@@ -297,68 +287,42 @@ impl World {
         }
     }
 
-    /// Walks off the edge of an outdoor area (a local area, or a hand-made one an overworld
-    /// location leads into), back to its overworld cell: like taking stairs. The quick leave
-    /// (`quick_leave.rs`) goes the same way. `left` is the side walked off and the offset along
-    /// it, kept for arriving opposite (`edge_exit.rs`); none for the quick leave or a corner.
-    pub(super) fn leave_by_edge(
+    /// Goes up from the surface to cell `pos` of the campaign's map `to`, the quick leave
+    /// (`quick_leave.rs`): like taking stairs.
+    pub(super) fn leave_to_map(
         &mut self,
-        exit: EdgeExit,
-        left: Option<(Dir, i32)>,
+        (to, pos): (String, Pos),
         events: &mut Vec<Event>,
     ) -> Spent {
         let from = self.state.current_level.clone();
-        if let Err(err) = self.travel(&exit.to, Some(exit.pos)) {
+        if let Err(err) = self.travel(&to, Some(pos)) {
             self.say(Msg::new(msg::levels::CANNOT_LEAVE).role("error", Arg::text(err.to_string())) /* lang: error */);
             return Spent::Nothing;
         }
-        // After the level change's clear.
-        self.state.edge_exit = left;
-        events.push(Event::LevelChanged { from, to: exit.to });
+        events.push(Event::LevelChanged { from, to });
         let place = self.level_name(&self.state.current_level);
         self.say(Msg::new(msg::levels::RETURN_TO).role("place", place));
         self.took(true, ActionKind::Stairs)
     }
 
-    /// `>` on an overworld cell that is not a location: enters the cell's local area, arriving
-    /// on the side the player walked onto the cell from (stepping east, on its west side), or at
-    /// its start (the middle) if they did not walk there; on a run whose surface is the walk,
-    /// comes down onto the walk instead (`walk_map.rs`).
+    /// `>` on an overworld cell that is not a location: comes down onto the walk in its square
+    /// (`walk_map.rs`), arriving on the side the player walked onto the cell from (stepping east,
+    /// on its west side), or nearest its middle if they did not walk there.
     pub(super) fn enter_local_area(&mut self, events: &mut Vec<Event>) -> bool {
-        let id = local_area_id(self.player_pos());
-        let Some(area) = self.content.local_area(&self.state.campaign, &id) else {
+        let at = self.player_pos();
+        if !self.walks(at) {
             self.say(msg::levels::NOTHING_TO_EXPLORE);
             return false;
+        }
+        let Some(&terrain) = self.state.current().terrain.get(at) else {
+            return false;
         };
-        let what = Phrase::id(format!("terrain:{}", self.content.terrain(area.terrain).id));
         if !self.can_move() {
             return false;
         }
-        // On a run whose surface is the walk, it comes down onto the walk (`walk_map.rs`).
-        let at = self.player_pos();
-        if self.walks(at) {
-            return self.descend_onto_walk(at, what, events);
-        }
-        let from = self.state.current_level.clone();
-        let step = self.state.overworld_step;
-        let side = step.map(Dir::opposite);
-        let exit = self.state.edge_exit.take();
-        let content = self.content.clone();
-        let arrival = match self.visit(&id, Some(&from)) {
-            Ok(level) => (super::edge_exit::arrival_across(&content, level, exit, step))
-                .or_else(|| side.and_then(|s| arrival(level.terrain.dense()?, &content, s))),
-            Err(err) => {
-                self.say(Msg::new(msg::levels::CANNOT_GO).role("error", Arg::text(err.to_string())) /* lang: error */);
-                return false;
-            }
-        };
-        if let Err(err) = self.travel(&id, arrival) {
-            self.say(Msg::new(msg::levels::CANNOT_GO).role("error", Arg::text(err.to_string())) /* lang: error */);
-            return false;
-        }
-        events.push(Event::LevelChanged { from, to: id });
-        self.say(Msg::new(msg::levels::EXPLORE).role("what", what));
-        true
+        let what = Phrase::id(format!("terrain:{}", self.content.terrain(terrain).id));
+        let what = Msg::new(msg::levels::EXPLORE).role("what", what);
+        self.descend_onto_walk(at, what, events)
     }
 
     pub(in crate::world) fn take_stairs(
@@ -396,22 +360,38 @@ impl World {
         if !self.can_move() {
             return false;
         }
+        // A hand-made level placed on the surface is its square there (`walk_map.rs`): `>` on
+        // its map cell comes down onto the walk; a way up from below comes out on its stairs.
+        let placed = self.placed_on_walk(&to);
+        let place = (link.name.clone()).unwrap_or_else(|| self.level_name(&to));
+        if let Some(c) = placed
+            && kind == LevelKind::Overworld
+        {
+            let what = Msg::new(msg::levels::ENTER_PLACE).role("place", place);
+            return self.descend_onto_walk(Pos::new(c.x, c.y), what, events);
+        }
         let from = self.state.current_level.clone();
         // Those beside the player and after them come too (`stair_followers.rs`).
         let followers = self.stair_followers();
         let found = self.reveal_way_out(&from, &to);
-        if let Err(err) = self.travel(&to, None) {
+        let (dest, at, thawed) = match placed {
+            Some(c) => {
+                let thawed = self.anchor_arrival(SURFACE, c.origin());
+                (SURFACE.to_owned(), self.placed_arrival(&to, &from), thawed)
+            }
+            None => (to.clone(), None, Vec::new()),
+        };
+        if let Err(err) = self.travel(&dest, at) {
             self.say(Msg::new(msg::levels::STAIRS_BLOCKED).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;
         }
+        self.fire_across(&thawed);
         events.push(Event::LevelChanged {
             from: from.clone(),
-            to,
+            to: dest,
         });
-        let level = self.state.current();
-        // A revealed location goes by its own name.
-        let place = (link.name).unwrap_or_else(|| self.level_name(&level.record.id));
-        let id = match (kind, level.record.kind, dir) {
+        let arrived = self.state.current().record.kind;
+        let id = match (kind, arrived, dir) {
             (LevelKind::Overworld, _, _) => msg::levels::ENTER_PLACE,
             (_, LevelKind::Overworld, _) => msg::levels::CLIMB_OUT_TO,
             (_, _, StairsDir::Down) => msg::levels::DESCEND_TO,
@@ -453,13 +433,21 @@ impl World {
             }
             self.commit(unmade);
         }
+        // Left from the surface, the stairs back lead to the place the player stood in there (a
+        // hand-made level stamped in its square: a tower's clearing, `walk_map.rs`).
+        let back = match self.state.levels.get(&from) {
+            Some(level) if from != to && level.terrain.dense().is_none() => {
+                level.record_at(old).id.to_string()
+            }
+            _ => from.clone(),
+        };
         let target = &self.state.levels[to];
         // A world's stairs are on the records of the chunks stamped with them (`stamp.rs`).
         let records = std::iter::once(&target.record).chain(target.chunks.values());
         let arrival = at
             .or_else(|| {
                 (records.flat_map(|r| r.stairs.iter()))
-                    .find(|s| s.to.as_deref() == Some(from.as_str()))
+                    .find(|s| s.to.as_deref() == Some(back.as_str()))
                     .map(|s| s.pos)
             })
             .or(target.start)
@@ -480,7 +468,6 @@ impl World {
         self.state.overworld_step = None;
         // The gates of the marks of the run struck elsewhere open (`seal.rs`).
         self.open_struck_gates();
-        self.state.edge_exit = None;
         self.let_go(player, None);
         // The place the player arrives in: the level's, or on a chunked one the arrival's
         // chunk's (`place.rs`).

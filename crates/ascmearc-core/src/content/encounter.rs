@@ -1,12 +1,11 @@
-//! Encounters on the overworld (`assets/data/encounters.toml`; `docs/dev/encounters.md`): the edge
-//! rule, how near a hostile creature holds the player in an outdoor area when they walk off its edge
-//! (`world/levels/edge_leave.rs`); the numbers of meeting someone on the way ([`Meetings`]); and each
-//! campaign's encounter tables (`campaigns/<id>/data/encounters/*.toml`, [`EncounterTable`]).
+//! Encounters on the overworld (`assets/data/encounters.toml`; `docs/dev/encounters.md`): the
+//! numbers of meeting someone on the way ([`Meetings`]); and each campaign's encounter tables
+//! (`campaigns/<id>/data/encounters/*.toml`, [`EncounterTable`]).
 //!
 //! The meetings live in `world/levels/encounter.rs` (the roll, the lookouts, the choice) and
-//! `world/levels/encounter_area.rs` (the local area and who stands where). Without the file the rules
-//! are [`EncounterRules::default`]: the edge rule at 3 and nobody meets anybody; so does a
-//! campaign without tables.
+//! `world/levels/encounter_area.rs` (the square of the walk and who stands where). Without the
+//! file the rules are [`EncounterRules::default`]: nobody meets anybody; so does a campaign
+//! without tables.
 
 use super::{Content, ContentError, CreatureId, Landscape};
 use crate::daylight::DayPhase;
@@ -17,22 +16,10 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 /// The numbers of encounters.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EncounterRules {
-    /// Walking off the edge of an outdoor area is refused while a creature hostile to the player
-    /// is within this many cells (Chebyshev) of them: 3. 0 never refuses it.
-    pub edge_reach: i32,
     /// Meeting someone on the way; `None` when nobody meets anybody.
     pub meetings: Option<Meetings>,
-}
-
-impl Default for EncounterRules {
-    fn default() -> Self {
-        Self {
-            edge_reach: 3,
-            meetings: None,
-        }
-    }
 }
 
 /// The landscapes a step may roll an encounter on: every land and the road.
@@ -162,7 +149,6 @@ pub struct Evade {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RulesFile {
-    edge_reach: i32,
     rate: Option<BTreeMap<String, u32>>,
     phase: Option<PhaseRates>,
     checks: Option<ChecksSpec>,
@@ -208,12 +194,11 @@ fn by_landscape<T: Copy>(
 }
 
 impl EncounterRules {
-    /// Parses `data/encounters.toml`: an `edge_reach`; and the
-    /// meetings' tables all given or none ([`Meetings::parse`]).
+    /// Parses `data/encounters.toml`: the meetings' tables, all given or none
+    /// ([`Meetings::parse`]).
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: RulesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let edge_reach = parsed.edge_reach;
         let meetings = match parsed {
             RulesFile {
                 rate: None,
@@ -250,7 +235,6 @@ impl EncounterRules {
             )),
         };
         Ok(Self {
-            edge_reach,
             meetings: meetings.transpose().map_err(err)?,
         })
     }

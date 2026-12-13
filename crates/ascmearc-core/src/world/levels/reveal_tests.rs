@@ -128,7 +128,7 @@ fn a_hidden_location_never_reaches_perception_or_the_dumps() {
     }
     // Ground truth knows it: the dev `truth` layer draws its entrance.
     assert_eq!(glyph(&w, Layer::Truth, BARROW), '>');
-    // Stepping onto it is a step into the swamp, and `>` explores the swamp's local area.
+    // Stepping onto it is a step into the swamp, and `>` comes down onto the swamp's square.
     put_player(&mut w, BARROW.step(Dir::N));
     w.apply(&Action::Move(Dir::S));
     assert_eq!(w.player_pos(), BARROW);
@@ -139,7 +139,7 @@ fn a_hidden_location_never_reaches_perception_or_the_dumps() {
     );
     w.apply(&Action::Descend);
     assert_eq!(last(&w), "You explore the swamp.");
-    assert_eq!(w.state.current_level, "local:50,43");
+    assert_eq!(w.state.current_level, crate::content::SURFACE);
 }
 
 #[test]

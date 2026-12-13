@@ -1,7 +1,8 @@
 # A dev scenario of the Ascmearc (#1787): on the track up to Steorratorr, Master Sigeric's tower
 # on the shore of Grægsæ. Mid-morning, so the tower's shadow lies across the grass and the plain
-# and the sea are seen from the windows above. Walked off its edge, the run comes out on the
-# tower's cell, still hidden until Master Ordgar's quarrel marks it.
+# and the sea are seen from the windows above. The level is the run's own here, off the walk
+# (on the walk it is its square, data/world.toml): `<` off the stair goes up to the tower's
+# cell, still hidden until it is marked.
 name = "Steorratorr"
 description = "The plain by the grey sea where Master Sigeric's tower stands: its trap halls, the floors above, and the wizard at the top."
 start_level = "steorratorr"

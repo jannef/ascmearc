@@ -1,5 +1,5 @@
 name = "World"
-description = "The overworld: travel the Wildlands by road and wild, day and night; enter the Hall, the Vast Caverns, the Depths, or any cell's local area with >."
+description = "The overworld: travel the Wildlands by road and wild, day and night; enter the Hall, the Vast Caverns, or the Depths with >, or come down onto the walk anywhere else."
 start_level = "overworld"
 seed = 1
 character = { race = "human", gender = "male", class = "ranger", name = "Osric" }

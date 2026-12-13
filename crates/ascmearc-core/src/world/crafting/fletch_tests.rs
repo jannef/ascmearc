@@ -699,7 +699,13 @@ fn wood_is_free_in_the_woods_and_a_billet_elsewhere() {
         r.result.is_some()
             && !super::fletch::is_fletch(r)
             && r.parts.iter().any(|p| {
-                super::fletch::part_free(&w.content, w.state.current(), w.state.player(), r, p.part)
+                super::fletch::part_free(
+                    &w.content,
+                    (&w.state.campaign, w.state.current()),
+                    w.state.player(),
+                    r,
+                    p.part,
+                )
             })
     });
     assert!(!staff);

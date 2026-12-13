@@ -46,34 +46,38 @@ pub(in crate::mapgen) fn ports_toward(
 
 /// The cells of the way cut through the pass `id` (`local:x,y`, square `pos`) of campaign
 /// `campaign` for `seed`, a `size` square (module docs): three cells wide inside, on the rim only
-/// at the land's ports and the mouth. Drawn from the square's map stream (`map/<id>`).
+/// at the land's ports and the mouth; and the mouth's cells on the rim (none where the land's
+/// ports lie on more than one side). Drawn from the square's map stream (`map/<id>`).
 pub(in crate::mapgen) fn way(
     content: &Content,
     (campaign, seed): (&str, u64),
     (id, pos): (&str, Pos),
     size: (i32, i32),
-) -> Grid<bool> {
+) -> (Grid<bool>, Vec<Pos>) {
     let (w, h) = size;
     let mut cut = Grid::new(w, h, false);
     let ports = ports_toward(content, (campaign, seed), pos, size);
     let mut ends: Vec<Port> = ports.clone();
     let mut sides: Vec<Dir> = ports.iter().map(|p| p.side).collect();
     sides.dedup();
+    let mut mouth = Vec::new();
     // Ports on one side only: the pass leads on through the side opposite.
     if let [only] = sides[..] {
         let side = only.opposite();
         let len = ports::length(size, side);
         let h = crate::rng::lattice(seed, "pass_mouth", 0, (pos.x, pos.y));
         let at = len / 4 + (h % (len / 2 - MOUTH) as u64) as i32;
-        ends.push(Port {
+        let port = Port {
             side,
             kind: ports::PortKind::Way,
             at,
             width: MOUTH,
-        });
+        };
+        mouth = port.cells(size);
+        ends.push(port);
     }
     if ends.is_empty() {
-        return cut;
+        return (cut, mouth);
     }
     let mut rng = Rng::map(seed, id, 0);
     let c = Pos::new(w / 2, h / 2);
@@ -102,5 +106,5 @@ pub(in crate::mapgen) fn way(
             }
         }
     }
-    cut
+    (cut, mouth)
 }

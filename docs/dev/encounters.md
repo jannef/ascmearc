@@ -2,15 +2,15 @@
 
 Developer notes for working on this part of Ascmearc; the design is
 `docs/design/overworld-encounters.md` (its §15, the owner's decisions, overrides the rest), the
-slices #803 (E0, the edge rule: `world/levels/edge_leave.rs`, `docs/dev/overworld.md`), #804 (E1, the
+slices #803 (E0, the edge rule, gone with the walk, #3427), #804 (E1, the
 rules, this file), #805 (E2, the dialog), #806 (E3, the Ascmearc's tables, `draw`, `npc`, and
 `quest_variant`, the pedlar, the wiki page, the spec section), #807 (E4, resting and foraging roll too: "Camping and foraging" below), #808 (E5, the
 pedlar's offer: "The pedlar's offer" below). Keep it current with the code, as CLAUDE.md says.
 
 ## Modules and data
 
-- `assets/data/encounters.toml`, `content/encounter.rs`: `EncounterRules` (`edge_reach`, E0's;
-  `meetings: Option<Meetings>`), `Content::encounters()`, `Content::meetings()`. `Meetings`:
+- `assets/data/encounters.toml`, `content/encounter.rs`: `EncounterRules` (`meetings:
+  Option<Meetings>`), `Content::encounters()`, `Content::meetings()`. `Meetings`:
   `[rate]` (basis points an hour by landscape, every land landscape and the road named),
   `[phase]` (percent by day, twilight, night), `[checks]` (`difficulty`, `cover` by landscape,
   `night`, `twilight`, `rain`, `heavy_rain`, `light`), `[positions]` (`player = { ambush, fight,
@@ -183,16 +183,19 @@ made on the first chat (or ask), on its own stream, so the encounter rolls are u
 
 ## Where everyone stands (`encounter_area.rs`)
 
-The area is visited as `>` visits it; **A** is `mapgen::local::arrival` for `Pending::side` (the
-step's opposite; the dev `meet` without a step: the south). The way is the straight line from A
-to the middle. The player stands `player.<outcome>` percent along it: lying in wait 10 (the
+The cell's square of the walk is come down onto as `>` comes down (`walk_map.rs`, an arrival: the
+surface anchored there, its focus made or thawed); **A** is `mapgen::local::arrival` on the
+square's cells for `Pending::side` (the step's opposite; the dev `meet` without a step: the south),
+as `World::walk_landing` finds it. The way is the straight line from A to the square's middle. The player stands `player.<outcome>` percent along it: lying in wait 10 (the
 nearest cell within two beside opaque terrain, cover, if any), a fight 40, a failed evade 70,
 ambushed 100 (the middle). The party, from the player: a fight `fight` cells further in, spread
 across the way; lying in wait `ambush` further in with a looping route back past the player;
 ambushed `ambushed` around them, the lead toward the edge; a failed evade `close` back toward the
 edge. Every cell is the nearest free one to its mark among those reachable on foot from A
 (walkable, not water). The party is made by `make_creature` (`rolls_gear`: `gear/<actor id>`)
-and recorded as a `Party` (`WorldState::parties`). Awareness: a fight, a failed evade, ambushed:
+and recorded as a `Party` (`WorldState::parties`: its entry, the square met in by its local area's
+id, `area`, and its members, who stay on the walk: met again there, the living ones are placed
+again, a frozen one moved on by its own gap). Awareness: a fight, a failed evade, ambushed:
 `Mind::last_seen` the player's cell and `Actor::noticed` the player; lying in wait: nothing
 noticed (unaware until a look of theirs notices the player, `notice.rs`) and one normal
 action of energy debt; every member's `Mind::noticed` the turn, so the player is never caught

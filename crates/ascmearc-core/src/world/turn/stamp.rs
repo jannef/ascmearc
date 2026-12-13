@@ -68,7 +68,6 @@ impl LevelState {
             chunks: _,
             anchor: _,
             start: _,
-            exit: _,
             below: _,
             storey: _,
             terrain: _,

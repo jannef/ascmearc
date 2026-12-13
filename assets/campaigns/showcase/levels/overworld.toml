@@ -7,7 +7,7 @@
 #
 # Locations are stairs down: the Hall (H, the showcase hub), the mouth of the Vast Caverns (C) in
 # the Hollowcrag, and the way into the Depths (D) in the Barrowdowns. Their levels' `<` lead back
-# here. `>` anywhere else enters that cell's local area. Roads run from the Hall west through the
+# here. `>` anywhere else comes down onto the walk in that cell's square. Roads run from the Hall west through the
 # Thornwood, south-west to the Depths, south to the Sallow Plains, and north-east over the bridge
 # to the caverns. The `world` scenario starts on the road beside the Hall (@).
 name = "The Wildlands"

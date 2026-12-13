@@ -7,7 +7,8 @@ are rows of grave plots, a yew in each corner, a little stone chapel in the midd
 comes there to fight you.
 
 The sexton, **Old Dudda**, walks his rounds of the yard. He will [talk](npcs.md), grimly, but
-has nothing to sell and nothing to ask of you. Walk off the yard's edge to leave.
+has nothing to sell and nothing to ask of you. Walk out of the gate into the land, or go back up to
+the map with `<`.
 
 ## Your dead
 

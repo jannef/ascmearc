@@ -66,11 +66,12 @@ fn entered() -> World {
 }
 
 #[test]
-fn descending_on_the_villages_cell_arrives_on_the_lane() {
+fn descending_on_the_villages_cell_comes_down_in_its_square() {
     let w = entered();
+    assert_eq!(w.state.current_level, crate::content::SURFACE);
     assert_eq!(
-        (w.state.current_level.as_str(), w.player_pos()),
-        ("holtwic", START)
+        crate::chunk::Chunk::of(w.player_pos()),
+        crate::chunk::Chunk::new(VILLAGE_CELL.x, VILLAGE_CELL.y)
     );
 }
 
@@ -87,9 +88,11 @@ fn entering_the_village_says_what_it_is() {
 }
 
 #[test]
-fn down_the_lane_and_off_the_edge_is_the_villages_cell() {
+fn up_from_the_lane_is_the_villages_cell() {
     let mut w = entered();
-    act(&mut w, "move:S*2");
+    let lane = crate::test_support::placed_cell(&w, "holtwic", START);
+    put_player(&mut w, lane);
+    act(&mut w, "ascend");
     assert_eq!(
         (w.state.current_level.as_str(), w.player_pos()),
         ("ascmearc", VILLAGE_CELL)

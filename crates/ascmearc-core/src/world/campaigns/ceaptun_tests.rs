@@ -60,25 +60,21 @@ fn who(world: &World, at: Pos) -> ActorId {
 }
 
 #[test]
-fn the_town_is_entered_from_its_overworld_cell_and_left_by_its_edge() {
+fn the_town_is_come_down_into_from_its_map_cell_and_left_by_the_quick_leave() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     act(&mut w, "move:E*6");
     assert_eq!(w.player_pos(), TOWN_CELL);
     assert_eq!(texts(&w).last().unwrap(), "The way into Cēaptūn is here.");
+    // The town is its square of the walk (`world/levels/walk_map.rs`).
     act(&mut w, "descend");
-    assert_eq!(w.state.current_level, "ceaptun");
-    assert_eq!(w.player_pos(), START, "on the square");
+    assert_eq!(w.state.current_level, crate::content::SURFACE);
+    let square = crate::chunk::Chunk::new(TOWN_CELL.x, TOWN_CELL.y);
+    assert_eq!(crate::chunk::Chunk::of(w.player_pos()), square);
     let words = texts(&w);
     assert!(words.contains(&"Market day in Cēaptūn: the square is loud.".to_string()));
     assert!(words.contains(&"You enter Cēaptūn.".to_string()));
-    // No stairs anywhere: the town is left by its edge, like any outdoor area.
-    let level = CONTENT.level("ceaptun").expect("the town's level");
-    assert!(level.stairs.is_empty(), "{:?}", level.stairs);
-    let exit = level.exit.as_ref().expect("an edge exit");
-    assert_eq!((exit.to.as_str(), exit.pos), ("ascmearc", TOWN_CELL));
-    // West along the main street, out of the gate, and off the edge.
-    put_player(&mut w, Pos::new(0, 16));
-    act(&mut w, "move:W");
+    // No stairs up anywhere: `<` goes up to the map at the town's cell.
+    act(&mut w, "ascend");
     assert_eq!(w.state.current_level, "ascmearc");
     assert_eq!(w.player_pos(), TOWN_CELL);
     assert_eq!(texts(&w).last().unwrap(), "You return to the Ascmearc.");

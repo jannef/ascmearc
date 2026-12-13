@@ -50,9 +50,10 @@ There are five cellars, one under the other, with 30 pedestals each, the highest
 171 statues in all. When every pedestal is taken, the lowest scores are not shown. The first
 winner always keeps the place on the square.
 
-You arrive on the square. Apart from the reeve's trapdoor, the town has no [stairs](terrain.md#stairs). As in any outdoor area,
-walk off its edge to return to its cell on the [overworld](overworld.md), or press `<` when no
-enemy is about ([Leaving an area](overworld.md#leaving-an-area)).
+The town is a square of [the land](overworld.md#local-areas): `>` on its cell takes you down at
+its edge, and you walk in. Apart from the reeve's trapdoor, it has no [stairs](terrain.md#stairs).
+Walk out of its gates into the land around, or press `<` when no enemy is about to go back up to
+its cell on the [overworld](overworld.md) ([Leaving an area](overworld.md#leaving-an-area)).
 
 ### Holtwīc
 
@@ -70,8 +71,8 @@ ever asks you to kill them.
 Its wise-woman, **Gammer Wynflæd**, keeps a cottage apart under the first trees. She knows the
 village, the wood, and the fair folk, and will [talk](npcs.md) of them. A girl of the village,
 Ælfrun, has gone missing in the wood, and the wise-woman will ask you to bring her home: the first
-[escort](quests.md#kinds-of-quests) of the march. Like the town, Holtwīc has no
-[stairs](terrain.md#stairs); walk off its edge to leave.
+[escort](quests.md#kinds-of-quests) of the march. Like the town, Holtwīc is a
+square of the land with no [stairs](terrain.md#stairs): walk out into the land, or go up with `<`.
 
 ### Drȳtorr
 
@@ -121,8 +122,8 @@ up there. You see it by day, dimly by moonlight, and not at all on a dark night.
 from up there is marked on your map of the clearing. A creature seen far below cannot be
 attacked or targeted: look at it, and you are told only what it is.
 
-You leave the clearing by walking off its edge, or by going up with `<` anywhere but on the
-stair when nothing hostile is near.
+You leave the clearing by walking out into the land around, or by going up with `<` anywhere but
+on the stair when nothing hostile is near.
 
 ### Wedertorr
 
@@ -313,7 +314,8 @@ the old order of the realm, and evil now leaks up from deep under the march. He 
 sits in his hall at the top of Heretogaburg with his dead household about him. He never leaves
 that floor. He carries the ring, but he does not wear it.
 
-**To leave, stand on Beorggeat and press `<`.** The game asks first, and you can say no. Leaving
+**To leave, stand on Beorggeat and press `<`**: on its cell of the map, or on the land at the
+pass's west end, where its way opens on the mountains. The game asks first, and you can say no. Leaving
 always ends the run, but how it ends depends on what you carry:
 
 - **With the ring, the last duke slain**: a victory. It does not matter who killed him.
@@ -352,7 +354,7 @@ There is only one ring. Other endings will come later.
 
 ## Regions
 
-The [status bar](the-screen.md#the-screen) names the region you are in, on the [overworld](overworld.md) and in its [local areas](overworld.md#local-areas):
+The [status bar](the-screen.md#the-screen) names the region you are in, on the [overworld](overworld.md) and on its [land](overworld.md#local-areas):
 
 {{#include generated/overworld-regions.md}}
 

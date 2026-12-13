@@ -117,7 +117,7 @@ fn debug_map(level: &LevelTemplate) -> String {
     out
 }
 
-/// Header (name, exit, flow speeds) plus the map, for snapshots: the terrain, the start, and the
+/// Header (name, flow speeds) plus the map, for snapshots: the terrain, the start, and the
 /// water's flow, never the creatures or lights put on it (#1526: those churn with the rosters;
 /// creatures are checked instead, on walkable ground, one to a cell).
 pub(super) fn describe(level: &LevelTemplate) -> String {
@@ -129,9 +129,6 @@ pub(super) fn describe(level: &LevelTemplate) -> String {
     }
     let (w, h) = (level.terrain.width(), level.terrain.height());
     let mut out = format!("{} ({}) {w}x{h}\n", level.name, level.id);
-    if let Some(exit) = &level.exit {
-        let _ = writeln!(out, "edges -> {} at {}", exit.to, exit.pos);
-    }
     let speeds: BTreeSet<u16> = level.flow.values().map(|f| f.speed).collect();
     let _ = writeln!(out, "flow speeds {speeds:?}");
     out + &debug_map(level)
@@ -263,8 +260,6 @@ fn check(level: &LevelTemplate, cell: Pos) -> Result<(), TestCaseError> {
     prop_assert_eq!((terrain.width(), terrain.height()), (w, h));
     prop_assert_eq!(level.kind, LevelKind::Outdoor);
     prop_assert!(level.stairs.is_empty());
-    let exit = level.exit.as_ref().expect("an edge exit");
-    prop_assert_eq!((exit.to.as_str(), exit.pos), ("overworld", cell));
 
     // The start is dry ground in the middle third, and the player reaches every walkable cell
     // from it.
@@ -801,40 +796,6 @@ fn roads_cross_at_their_ports() {
         }
         assert_eq!(on_rim.len(), at_ports.len(), "seed {seed}");
     }
-}
-
-#[test]
-fn arriving_opposite_takes_the_same_offset_or_the_nearest_joined_rim_cell() {
-    let level = area(1, 25, 20);
-    let terrain = &level.terrain;
-    let walkable = |p: Pos| CONTENT.terrain(terrain[p]).walkable;
-    let (_, h) = SIZE;
-    let start = level.player_start;
-    // A walkable west rim cell: that very cell.
-    let open = (0..h)
-        .find(|y| walkable(Pos::new(0, *y)))
-        .expect("a way in");
-    let got = arrival_opposite(terrain, &CONTENT, (Dir::W, open), start);
-    assert_eq!(got, Some(Pos::new(0, open)));
-    // A blocked one: the nearest walkable cell of that side.
-    if let Some(shut) = (0..h).find(|y| !walkable(Pos::new(0, *y))) {
-        let got = arrival_opposite(terrain, &CONTENT, (Dir::W, shut), start).expect("a cell");
-        assert_eq!(got.x, 0);
-        assert!(walkable(got));
-        let nearest = (0..h)
-            .filter(|y| walkable(Pos::new(0, *y)))
-            .map(|y| (y - shut).abs())
-            .min();
-        assert_eq!(Some((got.y - shut).abs()), nearest);
-    }
-    // Off the end of the side: clamped to it.
-    let got = arrival_opposite(terrain, &CONTENT, (Dir::W, 500), start).expect("a cell");
-    assert_eq!(got.x, 0);
-    // Only the four straight sides.
-    assert_eq!(
-        arrival_opposite(terrain, &CONTENT, (Dir::NE, 3), start),
-        None
-    );
 }
 
 /// The cells of `level` reached from `from` over the terrain `wet`, 4-connected.

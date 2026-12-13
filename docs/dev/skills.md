@@ -375,9 +375,9 @@ a turn, `ActionKind::Forage`), dispatched by one arm in `World::player_acts` to
 `keep_at` loop like a prayer's; tests `world/skills/forage_tests.rs`). Data `data/forage.toml`
 (`content/forage.rs`, `ForageRules`, `Content::forage`; optional: without it nobody forages):
 `seconds`, and a `[[ground]]` per `Landscape` (land only) with `chance`, `count` dice, and
-weighted food `finds`. `world::forage_ground(content, level, pos)` is the one place that says
-where: the overworld by the terrain underfoot's `landscape`, a `local:x,y` area by its edge
-exit's overworld cell, never on water or ice (`LevelState::water_at`); the rule and the
+weighted food `finds`. `world::forage_ground(content, campaign, level, pos)` is the one place that says
+where: the overworld by the terrain underfoot's `landscape`, a land square of the walk (its
+chunk record `local:x,y`) and a `local:x,y` area by the map's cell of the square, never on water or ice (`LevelState::water_at`); the rule and the
 abilities menu (`PerceptionView::abilities`: `Unavailable::NotHere`, "not usable here") both
 ask it. Draws: the chance (one keyed draw), the find (`magic::loot::pick_weighted`, one), and
 the count's dice; the food is made then (`rot::made_at`) and joins the pack; then

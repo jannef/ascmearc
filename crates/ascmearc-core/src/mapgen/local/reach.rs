@@ -305,18 +305,6 @@ fn surrounding(land: &Land, cells: &[Pos]) -> crate::content::TerrainId {
         .map_or(land.kit.tree, |(t, _)| t)
 }
 
-/// The cells of side `side` (N, E, S, or W) of a `w`×`h` map.
-fn side_cells(w: i32, h: i32, side: Dir) -> Vec<Pos> {
-    match side {
-        Dir::N | Dir::S => (0..w)
-            .map(|x| Pos::new(x, if side == Dir::N { 0 } else { h - 1 }))
-            .collect(),
-        _ => (0..h)
-            .map(|y| Pos::new(if side == Dir::W { 0 } else { w - 1 }, y))
-            .collect(),
-    }
-}
-
 /// Why a generated local area is not acceptable.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Invalid {
@@ -421,41 +409,6 @@ pub(super) fn validate(
         validate_route(level, content, spawn).map_err(Invalid::BadPatrol)?;
     }
     Ok(())
-}
-
-/// Where a player arrives on side `side` (N, E, S, or W) who left the square across that edge
-/// `offset` cells along it (from its west or north end): the rim cell at the same offset if it is
-/// walkable, else the walkable rim cell on that side nearest it that is joined to `start` (the
-/// level's start, if any), else none (then [`arrival`]). The two facing rims are neighbouring
-/// rows of the world, not the same cells: at a way or a road both are open; elsewhere a tree may
-/// face a gap.
-pub fn arrival_opposite(
-    terrain: &Grid<crate::content::TerrainId>,
-    content: &Content,
-    (side, offset): (Dir, i32),
-    start: Option<Pos>,
-) -> Option<Pos> {
-    let (w, h) = (terrain.width(), terrain.height());
-    if !matches!(side, Dir::N | Dir::E | Dir::S | Dir::W) {
-        return None;
-    }
-    let walkable = |p: Pos| terrain.get(p).is_some_and(|t| content.terrain(*t).walkable);
-    let cells = side_cells(w, h, side);
-    let i = offset.clamp(0, cells.len() as i32 - 1);
-    let target = *cells.get(i as usize)?;
-    if walkable(target) {
-        return Some(target);
-    }
-    let joined = start
-        .filter(|s| walkable(*s))
-        .map(|s| flood(w, h, s, walkable));
-    let along = |p: &Pos| match side {
-        Dir::N | Dir::S => p.x,
-        _ => p.y,
-    };
-    (cells.iter().copied())
-        .filter(|p| walkable(*p) && joined.as_ref().is_none_or(|g| g[*p]))
-        .min_by_key(|p| ((along(p) - i).abs(), along(p)))
 }
 
 /// Where a player walking in from side `side` (any of the 8 directions; a corner allows either
