@@ -234,24 +234,39 @@ impl World {
         let fixed = record.temperature;
         let over = self.state.weather_over(&content, &record.id);
         let o = c.origin();
+        // With no special room on the level every cell has the level's own warmth.
+        let flat = (level.rooms().is_empty()).then(|| level.warmth_at(&content, o).tenths());
         let cells = level.terrain.chunk(c).unwrap_or_default();
         let water: Vec<(Pos, TerrainId, i32)> = (cells.iter().enumerate())
             .filter(|(_, t)| content.terrain(**t).freeze.is_some())
             .map(|(i, t)| {
                 let i = i as i32;
                 let p = Pos::new(o.x + i % CHUNK, o.y + i / CHUNK);
-                (p, *t, level.warmth_at(&content, p).tenths())
+                let warmth = flat.unwrap_or_else(|| level.warmth_at(&content, p).tenths());
+                (p, *t, warmth)
             })
             .filter(|(p, _, _)| !level.ice.contains_key(p))
             .collect();
+        // Each water at each warmth gets the same ice: worked out once for the chunk, by
+        // (water, warmth), not again for each cell (#3416).
+        let mut known: Vec<((TerrainId, i32), u32)> = Vec::new();
         let mut iced = Vec::with_capacity(water.len());
         for (p, w, warmth) in water {
-            let um = match (fixed, content.terrain(w).freeze) {
-                (_, None) => 0,
-                (Some(t), Some(f)) => {
-                    ice::settled(Temperature::from_tenths(t.tenths() + warmth), &f)
+            let um = match known.iter().find(|(key, _)| *key == (w, warmth)) {
+                Some(&(_, um)) => um,
+                None => {
+                    let um = match (fixed, content.terrain(w).freeze) {
+                        (_, None) => 0,
+                        (Some(t), Some(f)) => {
+                            ice::settled(Temperature::from_tenths(t.tenths() + warmth), &f)
+                        }
+                        (None, Some(_)) => {
+                            (self.ice_curves).outdoors(&content, seed, (over, warmth), w, k)
+                        }
+                    };
+                    known.push(((w, warmth), um));
+                    um
                 }
-                (None, Some(_)) => (self.ice_curves).outdoors(&content, seed, (over, warmth), w, k),
             };
             if um > 0 {
                 iced.push((p, w, um));

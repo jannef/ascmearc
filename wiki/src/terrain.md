@@ -83,8 +83,9 @@ splashes just as loudly.
 
 Shallow water comes in three shades. Beside dry ground it is pale. Further from the shore it is
 [knee-deep water](#terrain-knee-deep-water), a little darker, and beside deep water it is
-[thigh-deep water](#terrain-thigh-deep-water), darker again. Only the look differs: all three are
-waded alike, as slowly and as loudly, and [freeze](#ice) alike. A flooded room is pale along its walls
+[thigh-deep water](#terrain-thigh-deep-water), darker again. All three are waded alike, as slowly
+and as loudly, and [freeze](#ice) alike. Only [electricity](spell-types.md#water-carries-it) tells
+them apart: the deeper the water, the shorter the way it carries. A flooded room is pale along its walls
 and a shade darker in the middle.
 
 ### Deep water
