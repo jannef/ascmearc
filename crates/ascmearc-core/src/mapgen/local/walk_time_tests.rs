@@ -63,7 +63,7 @@ fn crossing(level: &LevelTemplate, across: bool) -> Option<u64> {
 }
 
 #[test]
-fn no_land_is_walked_quicker_than_its_walk_percent_says() {
+fn no_land_is_walked_slower_than_its_walk_percent_says() {
     let campaign = "ascmearc";
     let map = CONTENT.overworld_of(campaign).expect("the campaign's map");
     let mut by_terrain: BTreeMap<TerrainId, Vec<Pos>> = BTreeMap::new();

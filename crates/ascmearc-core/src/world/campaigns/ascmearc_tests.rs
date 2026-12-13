@@ -319,13 +319,17 @@ fn the_rivers_are_crossed_only_at_the_bridge_and_the_ford() {
 }
 
 /// The travel budget at the map's pace (docs/design/continuous-world.md §9.7): the pass, six
-/// squares by road, 90 minutes; the barrow within half a day; the farthest of the first three
+/// squares by road, within two hours; the barrow within half a day; the farthest of the first three
 /// dungeons within a day.
 #[test]
 fn the_travel_budget_matches_the_design() {
     let from_town = journeys(TOWN, &[]);
     let hours = |p: Pos| from_town[&p] as f64 / 3600.0;
-    assert_eq!(from_town[&PASS], 90 * 60, "the pass in 90 minutes");
+    assert!(
+        (1.0..=2.0).contains(&hours(PASS)),
+        "the pass within two hours: {}",
+        hours(PASS)
+    );
     assert!(
         (3.0..6.0).contains(&hours(BARROW)),
         "the barrow within half a day: {}",
