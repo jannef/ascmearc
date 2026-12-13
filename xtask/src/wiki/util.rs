@@ -30,6 +30,20 @@ pub(super) fn time_words(duration: Duration) -> String {
     builtin().english_word(duration.spoken(), "bare")
 }
 
+/// A span of time in words to the second: `15 minutes and 45 seconds` (the game's own words,
+/// [`time_words`], drop the seconds once it is a minute or more).
+pub(super) fn exact_time_words(duration: Duration) -> String {
+    let seconds = duration.as_seconds() % 60;
+    if seconds == 0 || duration.as_seconds() < 60 {
+        return time_words(duration);
+    }
+    format!(
+        "{} and {}",
+        time_words(Duration::seconds(duration.as_seconds() - seconds)),
+        time_words(Duration::seconds(seconds))
+    )
+}
+
 /// A word core picks (a message id: a hunger's name, how hurt a creature looks) in English in
 /// `form`.
 pub(super) fn word(id: ascmearc_core::lang::MessageId, form: &str) -> String {
@@ -188,7 +202,7 @@ pub(super) fn at_normal_pace(price: i64) -> String {
 
 /// How long an action of energy price `price` takes an actor of `speed` (it
 /// gains its speed in energy a second), to a tenth of a second under a minute: `6 seconds`,
-/// `7.5 seconds`, `45 minutes`.
+/// `7.5 seconds`, `45 minutes`, to the second above it: `15 minutes and 45 seconds`.
 pub(super) fn at_speed(price: i64, speed: u32) -> String {
     let speed = i64::from(speed.max(1));
     let tenths = (price * 10 + speed / 2) / speed;
@@ -200,7 +214,7 @@ pub(super) fn at_speed(price: i64, speed: u32) -> String {
         true => u64::try_from(tenths / 10).unwrap_or(0),
         false => u64::try_from(price.div_euclid(speed)).unwrap_or(0),
     };
-    time_words(Duration::seconds(seconds))
+    exact_time_words(Duration::seconds(seconds))
 }
 
 /// A kind of term a generated table defines, one row each: the page the table is on and the

@@ -2,7 +2,7 @@
 //! campaign's `data/encounters/`; `docs/dev/encounters.md`): the rates by landscape and phase, the
 //! checks and their odds, the skill ladders, where everyone stands, and each campaign's tables.
 
-use super::util::{Term, capital, link, percent_of, signed, time_words};
+use super::util::{Term, capital, exact_time_words, link, percent_of, signed};
 use ascmearc_core::check;
 use ascmearc_core::content::{
     Content, EncounterEntry, EncounterTable, EncounterWhen, EntryStance, Landscape, TalentEffect,
@@ -75,7 +75,7 @@ pub(super) fn rates(content: &Content) -> String {
                 Some(format!(
                     "{} ({}): {}",
                     capital(&t.name),
-                    time_words(Duration::seconds(seconds)),
+                    exact_time_words(Duration::seconds(seconds)),
                     basis_points(rate * seconds / 3600)
                 ))
             })
