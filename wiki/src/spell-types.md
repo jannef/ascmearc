@@ -23,16 +23,34 @@ holds a laden person, and puts out the fires there.
 
 **Lightning seeks the nearest path.** When a ray, a bolt, a touch, or a line of electricity harms a
 creature, one time in four it strikes once more. It hits the nearest creature beside that one that
-has not been struck yet (ties go to the one that came into the world first), at the same roll.
+has not been struck yet (ties go to the one that came into the world first), as hard as that one was struck.
 Neither a roll to hit nor [Evasion](talents-body.md#talent-evasion) saves anyone from it. That creature
 may arc on again, and so on. It is not choosy: [Spark](magic.md#the-spells) at a rat beside you may
 jump back into you, or into your [ally](allies.md).
 
-**Water carries it.** A creature harmed while standing in [water](terrain.md#water) is part of that
-whole body of water: every cell of open water connected to it, diagonals too. Everyone standing in
-that body who has not been struck yet is struck at the same roll, you too if you are wading. They
-are struck one after another, in the order they came into the world, and each of them may arc.
-Every electricity spell does this, whatever its shape.
+<a id="water-carries-it"></a>**Water carries it.** A creature harmed while standing in [water](terrain.md#water) sends the
+spell on through the water around it, diagonals too. Everyone it reaches who has not been struck
+yet is struck, you too if you are wading or [swimming](terrain.md#deep-water). They are struck one
+after another, in the order they came into the world.
+
+The current does not go on forever, and it weakens as it spreads. Shallow water carries it far.
+Deeper water carries it a shorter way, and deep water shortest of all:
+there it spreads down as well as out and fades fast. Each cell it crosses costs it something,
+and the harm falls off with the cost. A creature right beside the one struck takes most of the
+roll. One at the edge of its reach takes little or nothing. What anyone resists comes off after
+that, as for any harm. When one cast harms several creatures in the same water, as a
+[Lightning bolt](magic.md#the-spells) along a stream can, each other creature in the water takes
+it once, from whichever of them gives the most: the one the cheapest way through the water reaches.
+
+{{#include generated/spell-conducting.md}}
+
+> **Example: Spark in a pool.** Spark rolls 5 against a kobold in still water. Another kobold
+> stands two cells away in the same pool. The way there crosses one more cell of still water,
+> then the cell it stands on: 12 + 12 = 24 of the 60. It takes 5 × (60 − 24) / 60 = 3.
+
+A creature the water struck carries it no further through the water, so a line of waders cannot
+pass it past its reach. It may still arc, at the harm it took. Every electricity spell does this,
+whatever its shape.
 
 [Ice](temperature.md#water-freezes) is not water. It carries nothing, and a frozen band splits a
 pond in two. Each creature only ever takes one hit from a cast. Aiming shows you none of this.

@@ -46,8 +46,8 @@ rate 20: a lake's ice holds a person after about three days at −10 °C, none a
 the load check lets water that freezes be deep (`swim`) instead of walkable, its ice is walked on
 like any, and a fall through it leaves one swimming (the light goes out, by `World::dive_in` on a
 step without the dive's line and by `World::fall_in` when a burst melts the ice under one; the Swim check follows as in any deep water); a creature that cannot swim, left in deep water when the ice goes (a fall, a burst, a thaw, a square loaded in another season), swims out as the untrained player does (`World::open_to`, `swim.rs`; #3406), so nothing is stranded on a lake; a stroke trains no wading
-(`train_wade`), and deep water carries no electricity (`World::water_body`: swum, not waded),
-frozen or not, as before. Tests: `world/levels/ice_deep_tests.rs`. Ice is kept per level, sparsely, in µm
+(`train_wade`), and deep water carries electricity at its own dearer cost a cell (its
+`conducts`, `World::water_reach`; #3387); its ice, like any, carries none. Tests: `world/levels/ice_deep_tests.rs`. Ice is kept per level, sparsely, in µm
 (`LevelState::ice`: `Ice { water, um }`), and the terrain grid shows its look (the water when
 too thin), so sight, memory, look mode, and noise just follow; ice and freezing water are
 transparent and lightless (validated), so light masks never need invalidating. **Never tick
@@ -101,7 +101,7 @@ they stand on. Bursts: `World::frost` (instant freeze; the frost trap, a burst w
 through `World::frost_look`) and `World::shock` (`Shock::Heat` melts: the fireball trap, a burst
 with `heat`; `Shock::Blast(um)` shatters thinner ice: a spell type with `shatter`, force, with a `blast`,
 `spell_type.rs::SHATTERS_UM` a point; dev
-`thaw:x,y,r`) are the hooks traps (`world/fixtures/trap.rs`, `docs/dev/traps.md`) and spell types (`docs/dev/spells.md`, a single cell at radius 0) call. Saved and hashed. **Water bodies**: `World::water_body(cell)` (`world/magic/spell_arc.rs`) is the open water (`LevelState::is_open_water`) connected to a cell over 8 neighbours, filled when electricity harms a creature standing in it (`docs/dev/spells.md`): ice looks like ice, so it is not water and it parts a pond; nothing is stored. Tests: `ice.rs`, `temperature.rs`,
+`thaw:x,y,r`) are the hooks traps (`world/fixtures/trap.rs`, `docs/dev/traps.md`) and spell types (`docs/dev/spells.md`, a single cell at radius 0) call. Saved and hashed. **Electricity in water**: `World::water_reach(cell, reach)` (`world/magic/spell_arc.rs`) is the water a cell's terrain `conducts` through, over 8 neighbours, each cell at the cheapest cost there, bounded by the spell type's reach, walked when electricity harms a creature standing in it (`docs/dev/spells.md`): ice is its own terrain with no `conducts`, so it parts a pond; nothing is stored. Tests: `ice.rs`, `temperature.rs`,
 `world/levels/ice_tests.rs` (growth/melt over rests, weight, falling in, climbing out, sinking objects,
 creatures, bursts, saves, replays, a year's catch-up), `world/levels/ice_load_tests.rs` (a
 square's ice stored and loaded: a melt gone, the same ice whatever the history, what was in the
