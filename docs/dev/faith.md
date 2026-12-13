@@ -362,8 +362,8 @@ snapshots: `class-screen-goblin`, `character-summary`, `character-screen`.
 its own; the loader's
 refusals of faiths and races; no faiths, no race may name one; `a_gift_names_a_granted_talent`), `world/faith/gifts_tests.rs` (a gift given on a rise and by `piety:N`, kept on a fall; the
 Howl's Rage on taking it up, its favoured stage, an elf taken in), `world/character/character_tests.rs`
-(`a_berserker_starts_in_the_howl_with_rage`), `character.rs`
-(`a_goblin_may_be_a_priest`, `a_start_carries_no_faith`;
+(`a_class_with_a_faith_starts_professing_it`), `character.rs`
+(`a_start_carries_no_faith`;
 `specs_parse_and_print_as_race_gender_class`: a fourth word refused), `ui/chargen_screen.rs`
 (`goblins_and_lizardfolk_are_offered_the_priest`), the dump
 test `stats_show_the_players_scores_and_actors_show_everyones`. Altars: `content/altar_tests.rs`
