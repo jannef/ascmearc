@@ -33,15 +33,19 @@ const HALL2: &str = "\
 /// The built-in content with [`HALL`] at `ambient` light, the kobold without its torch; a
 /// `lurker` (Dexterity 16, Stealth 100) when asked.
 fn content(ambient: u8, lurker: bool) -> Arc<Content> {
-    content_in(ambient, lurker, HALL)
+    content_in(ambient, lurker, HALL, false)
 }
 
-/// [`content`] with the map `hall`.
-fn content_in(ambient: u8, lurker: bool, hall: &str) -> Arc<Content> {
+/// [`content`] with the map `hall`, the kobold with its torch if `torch`.
+fn content_in(ambient: u8, lurker: bool, hall: &str, torch: bool) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    // Its torch would light it up (a beacon): this one goes without.
-    let mut kobold = kobold.replacen("light = \"torch\"\n", "", 1);
+    // Its torch would light it up (a beacon): this one goes without, unless asked.
+    let mut kobold = if torch {
+        kobold.to_string()
+    } else {
+        kobold.replacen("light = \"torch\"\n", "", 1)
+    };
     if lurker {
         kobold = (kobold.replacen("dexterity = 13", "dexterity = 16", 1)).replacen(
             "weapon_skills = { spears = 10 }",
@@ -67,12 +71,13 @@ fn content_in(ambient: u8, lurker: bool, hall: &str) -> Arc<Content> {
 
 /// The world of [`content`] (no lurker), every actor even (every score average, no skill).
 fn world(ambient: u8) -> World {
-    world_in(ambient, HALL)
+    world_in(ambient, HALL, false)
 }
 
-/// [`world`] on the map `hall`.
-fn world_in(ambient: u8, hall: &str) -> World {
-    let mut w = World::new(content_in(ambient, false, hall), "test_look", Some(7)).expect("world");
+/// [`world`] on the map `hall`, the kobold with its torch if `torch`.
+fn world_in(ambient: u8, hall: &str, torch: bool) -> World {
+    let content = content_in(ambient, false, hall, torch);
+    let mut w = World::new(content, "test_look", Some(7)).expect("world");
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
         actor.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
@@ -527,7 +532,7 @@ fn the_second_pass_shows_the_newly_noticed_and_drops_the_sound_it_placed() {
 
 #[test]
 fn the_second_pass_keeps_an_invisible_one_hidden() {
-    let mut w = world_in(100, HALL2);
+    let mut w = world_in(100, HALL2, false);
     let k = kobold(&w);
     let other = (w.state.actors.values())
         .find(|a| a.kind == ActorKind::Creature && a.id != k)
@@ -558,4 +563,17 @@ fn the_second_pass_keeps_the_players_allies() {
     unnoticed(&mut w, k, true);
     second_pass_is_the_full_snapshot(&mut w);
     assert!(shown(&w, k) && shown(&w, ally));
+}
+
+#[test]
+fn the_second_pass_shows_the_light_carrier_noticed_by_its_own_light() {
+    // In the dark, the kobold's own torch lights its cell: the light and its source are seen
+    // while it is unnoticed, and stand when it is noticed.
+    let mut w = world_in(0, HALL, true);
+    let k = kobold(&w);
+    put(&mut w, k, 7);
+    unnoticed(&mut w, k, true);
+    let first = second_pass_is_the_full_snapshot(&mut w);
+    assert!(first.in_sight(Pos::new(7, 1)) && !first.shows(k));
+    assert!(shown(&w, k) && !w.perception().light_sources().is_empty());
 }
