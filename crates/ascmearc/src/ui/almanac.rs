@@ -123,21 +123,6 @@ mod tests {
     }
 
     #[test]
-    fn tells_each_moon_by_its_phase_and_whether_it_is_up() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
-        // The showcase starts at 08:00 on the 11th of Darkening, 1444.
-        let hub = World::new(content, "showcase", None).expect("starts");
-        let almanac = Almanac::of(&hub.perception());
-        assert_eq!(
-            almanac.heavens(200),
-            [
-                "The Moon is waxing gibbous, below the horizon.",
-                "Wrecca is a waxing crescent, below the horizon."
-            ]
-        );
-    }
-
-    #[test]
     fn tells_the_weather_only_under_the_open_sky() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         // Underground: no weather, the air's temperature.

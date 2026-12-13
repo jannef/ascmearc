@@ -35,7 +35,8 @@ through the year as the nodes move.
 A moon passes in front of the sun. You see it only while the sun is up.
 
 - **Total**: the moon covers the whole sun. Only the Moon can do this: it looks a little wider
-  than the sun.
+  than the sun. But the Moon is always new at midnight, when the sun is down here, so its
+  eclipses of the sun are never seen from these lands.
 - **Annular**: a moon too small to cover the sun stands wholly inside it, and a ring of the sun
   shines around it. Wrecca can only make this ring, never a total eclipse.
 - **Partial**: the moon covers part of the sun.
