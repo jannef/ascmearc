@@ -22,7 +22,7 @@ fn surface() -> &'static (LevelState, Chunk, Vec<TerrainId>) {
         let c = level.anchor.expect("an anchor");
         let id = format!("local:{},{}", c.x, c.y);
         let at = (w.state.campaign.as_str(), w.state.seed);
-        let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK));
+        let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), fall(&w));
         let base = made.expect("a square").template().terrain.cells().to_vec();
         (level, c, base)
     })
@@ -197,4 +197,9 @@ fn a_stored_chunk_with_common_and_rare_layers_survives_save_and_load() {
     let level = loaded.state.current();
     assert_eq!(level.objects.get(&pile), before.objects.get(&pile));
     assert_eq!(level.dug.get(&dug), Some(&7));
+}
+
+/// The run's fall, what its squares are made with.
+fn fall(w: &crate::world::World) -> &crate::mapgen::Fall {
+    w.fall.as_deref().expect("the run's fall")
 }

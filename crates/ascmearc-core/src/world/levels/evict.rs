@@ -105,7 +105,9 @@ impl World {
             Some(made) => made,
             None => {
                 let at = (key.0.as_str(), key.1);
-                crate::mapgen::square_terrain(&self.content, at, &key.2, (CHUNK, CHUNK)).ok()?
+                let fall = self.fall.as_deref()?;
+                crate::mapgen::square_terrain(&self.content, at, &key.2, (CHUNK, CHUNK), fall)
+                    .ok()?
             }
         };
         Some(made.template().terrain.cells().into())

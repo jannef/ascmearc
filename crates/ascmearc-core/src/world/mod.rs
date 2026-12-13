@@ -686,6 +686,10 @@ pub struct World {
     /// The thread that makes a world's squares' terrain ahead (`world/levels/worker.rs`); not
     /// state, never saved.
     worker: levels::worker::Worker,
+    /// The run's drainage of its campaign's overworld, what its surface's squares' streams are
+    /// read from (`mapgen/local/fall.rs`): made once as the world is made or loaded (none for a
+    /// campaign with no overworld), and shared with the worker; derived, never saved.
+    fall: Option<Arc<crate::mapgen::Fall>>,
     /// The chunked level whose every chunk's ice was last brought up to the clock, and the
     /// ice's tick then (`world/levels/ice.rs`, [`World::update_ice`]); not state, never saved.
     ice_ticked: Option<(String, u64)>,
@@ -1421,6 +1425,8 @@ impl World {
         let player = state.player;
         let stood_on = fixtures::feature::standing(&state);
         let labels = Labels::draw(&content, state.seed);
+        let fall =
+            crate::mapgen::Fall::of_world(&content, &state.campaign, state.seed).map(Arc::new);
         Self {
             content,
             state: Box::new(state),
@@ -1428,6 +1434,7 @@ impl World {
             lights,
             chunk_cache: Default::default(),
             worker: Default::default(),
+            fall,
             ice_ticked: None,
             ice_curves,
             labels,
