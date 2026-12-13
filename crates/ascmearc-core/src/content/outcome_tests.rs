@@ -24,13 +24,11 @@ const ONE_EACH: &str = "[[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"a
                         message = \"C.\"\n";
 
 #[test]
-fn every_outcome_of_the_old_altars_table_has_a_line() {
+fn every_outcome_of_every_table_has_a_line() {
     let content = content();
-    let table = content
-        .outcomes()
-        .get("dead_altar")
-        .expect("the altar's table");
-    assert!(table.outcomes.iter().all(|o| !o.messages.is_empty()));
+    for table in content.outcomes().iter() {
+        assert!(table.outcomes.iter().all(|o| !o.messages.is_empty()));
+    }
 }
 
 #[test]

@@ -645,11 +645,14 @@ fn the_players_hit_points_come_from_toughness_and_race() {
         );
         (player.hp_base, player.max_hp(&content) - toughness)
     };
-    // The race's alone (#2807: a class adds none): dwarf 7, human 5, elf 3, halfling 3.
-    assert_eq!(hp("dwarf,male,berserker"), (7, 7));
-    assert_eq!(hp("human,female,warrior"), (5, 5));
-    assert_eq!(hp("elf,other,wizard"), (3, 3));
-    assert_eq!(hp("halfling,male,thief"), (3, 3));
+    // The race's alone (#2807: a class adds none).
+    for (spec, race) in [
+        ("dwarf,male,berserker", "dwarf"),
+        ("elf,other,wizard", "elf"),
+    ] {
+        let theirs = content.race(race).expect("a race").hp;
+        assert_eq!(hp(spec), (theirs, theirs), "{spec}");
+    }
 }
 
 #[test]

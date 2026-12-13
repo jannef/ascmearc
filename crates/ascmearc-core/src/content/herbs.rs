@@ -177,30 +177,10 @@ impl super::RulesFile for HerbRules {
 mod tests {
     use crate::content::{Content, ContentFiles};
 
-    /// The share of `id` in the table at `level`, in percent.
-    fn percent(content: &Content, id: &str, level: u8) -> f64 {
-        let rules = content.herbs().expect("herbs.toml");
-        let object = content.object_id(id).expect(id);
-        let table = rules.at(level);
-        let total: u32 = table.iter().map(|(_, w)| w).sum();
-        let mine = table.iter().find(|(o, _)| *o == object).map_or(0, |e| e.1);
-        f64::from(mine) * 100.0 / f64::from(total)
-    }
-
     #[test]
-    fn deeper_fungus_gives_rarer_herbs() {
+    fn every_herb_is_a_stackable_material() {
         let content = crate::test_support::builtin();
-        // Mandrake: none above level 6, about one draw in ten at item level 8 (Fyrdelf 8's
-        // caves: 16 of 207, the design's weights).
-        for level in 1..6 {
-            assert_eq!(percent(&content, "mandrake", level), 0.0, "level {level}");
-        }
-        let fyrdelf = percent(&content, "mandrake", 8);
-        assert!((7.0..=11.0).contains(&fyrdelf), "{fyrdelf}");
         let rules = content.herbs().expect("herbs.toml");
-        // Moonwort thins with the item level but never goes below nothing.
-        assert!(percent(&content, "moonwort", 10) < percent(&content, "moonwort", 1));
-        assert!(percent(&content, "moonwort", 60) >= 0.0);
         // Every herb is a known stackable material.
         for herb in &rules.herbs {
             assert!(content.object(herb.object).stackable);

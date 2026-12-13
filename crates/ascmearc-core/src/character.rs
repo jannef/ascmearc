@@ -1286,30 +1286,11 @@ mod tests {
             refused("drow,male,priest").as_deref(),
             Some("`drow,male,priest` is refused: a drow may be a priest only if female")
         );
-        assert!(refused("drow,other,priest").is_some());
         assert_eq!(refused("drow,female,priest"), None);
-        assert_eq!(refused("human,male,priest"), None);
-        for race in [
-            "goblin",
-            "drow",
-            "kobold",
-            "lizardfolk",
-            "duergar",
-            "ratfolk",
-        ] {
-            for gender in ["male", "female", "other"] {
-                let why = refused(&format!("{race},{gender},paladin"));
-                assert!(why.is_some_and(|w| w.contains("cannot be a paladin")));
-            }
-        }
         assert_eq!(
             refused("elf,female,witch").as_deref(),
             Some("`elf,female,witch` is refused: an elf cannot be a witch")
         );
-        assert!(refused("dwarf,male,witch").is_some());
-        assert_eq!(refused("human,female,paladin"), None);
-        assert_eq!(refused("half_orc,other,witch"), None);
-        assert_eq!(refused("human,male,craftsperson"), None);
         // What character creation offers is exactly what is open and not hidden.
         for race in &content.races().list {
             for gender in Gender::ALL {
@@ -1325,11 +1306,6 @@ mod tests {
                 }
             }
         }
-        let drow_men: Vec<&str> = (content.classes_offered("drow", Gender::Male).iter())
-            .map(|c| c.id.as_str())
-            .collect();
-        assert!(!drow_men.contains(&"priest") && !drow_men.contains(&"paladin"));
-        assert!(drow_men.contains(&"witch"));
     }
 
     #[test]

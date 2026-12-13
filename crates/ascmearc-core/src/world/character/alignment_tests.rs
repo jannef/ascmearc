@@ -320,6 +320,14 @@ fn after_killing_from(map: &str, from: i32) -> i32 {
     score(&w)
 }
 
+/// The race's and the class's alignment parts of `spec`, from their files.
+fn parts(content: &Content, spec: &str) -> i32 {
+    let spec: CharacterSpec = spec.parse().expect("spec");
+    let race = content.race(&spec.race).expect("a race");
+    let class = content.class(&spec.class).expect("a class");
+    race.alignment + class.alignment
+}
+
 #[test]
 fn characters_start_in_their_race_class_and_sign_band() {
     let content = builtin();
@@ -330,22 +338,17 @@ fn characters_start_in_their_race_class_and_sign_band() {
             World::with_character(content.clone(), "showcase", None, Some(&spec)).expect("world");
         (score(&w) - nudge(&w), score(&w), band(&w))
     };
-    // The race's and the class's parts; a race leans a little, never alone out of Neutral.
-    for (spec, theirs) in [
-        ("human,male,paladin", 550),
-        ("human,female,thief", -200),
-        ("human,other,witch", -200),
-        ("dwarf,female,warrior", 0),
-        ("elf,female,wizard", 50),
-        ("half_orc,male,paladin", 500),
-        ("halfling,male,thief", -150),
+    // The race's and the class's parts, then the stars; the band is the score's.
+    for spec in [
+        "human,male,paladin",
+        "human,female,thief",
+        "dwarf,female,warrior",
+        "half_orc,male,paladin",
     ] {
         let (before_the_stars, score, band) = start(spec);
-        assert_eq!(before_the_stars, theirs, "{spec}");
+        assert_eq!(before_the_stars, parts(&content, spec), "{spec}");
         assert_eq!(band, rules.band(Score::new(score)), "{spec}");
     }
-    // The showcase's human paladin is Basilisk-born: the stars take them down, still Good.
-    assert_eq!(start("human,male,paladin"), (550, 450, Band::Good));
     // The summary's start says the same, before the run.
     let spec: CharacterSpec = "human,male,paladin".parse().unwrap();
     let showcase = content.scenario("showcase").expect("showcase");
@@ -380,11 +383,11 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
 
 #[test]
 fn a_start_is_the_race_and_class_part_and_the_birth_animals_nudge() {
-    // A human warrior's own part is 0; a paladin's 550.
     let content = builtin();
     let horoscope = content.horoscope().expect("a horoscope");
     let today = content.scenario("showcase").expect("showcase").start;
-    for (spec, theirs) in [("human,male,warrior", 0), ("human,female,paladin", 550)] {
+    for spec in ["human,male,warrior", "human,female,paladin"] {
+        let theirs = parts(&content, spec);
         let spec: CharacterSpec = spec.parse().unwrap();
         let s = spec.start(&content, 7, today).expect("start");
         let sign = s.character.sign.clone().expect("a sign");

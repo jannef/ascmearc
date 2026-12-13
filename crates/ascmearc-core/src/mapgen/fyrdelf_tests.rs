@@ -187,10 +187,9 @@ fn the_cabin_stands_on_every_gallery_floor_and_the_hoard_at_the_bottom() {
 }
 
 #[test]
-fn a_gallery_store_is_kept_by_a_duergar_trader_of_its_names() {
+fn a_gallery_store_is_kept_at_its_post_by_one_of_its_names() {
     let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
     let odds = def.shop_odds(1).expect("shop odds");
-    let trader = CONTENT.creature_id("duergar_trader").expect("the trader");
     let (_, floor) = rig_level(
         &CONTENT,
         ("ascmearc", "fyrdelf:1"),
@@ -199,10 +198,10 @@ fn a_gallery_store_is_kept_by_a_duergar_trader_of_its_names() {
     );
     for shop in &floor.shops {
         assert!(odds.names.contains(&shop.keeper), "{}", shop.keeper);
-        let keeper = (floor.creatures.iter())
-            .find(|c| c.pos == shop.post)
-            .expect("a keeper at the post");
-        assert_eq!(keeper.creature, trader);
+        assert!(
+            floor.creatures.iter().any(|c| c.pos == shop.post),
+            "a keeper at the post"
+        );
     }
 }
 

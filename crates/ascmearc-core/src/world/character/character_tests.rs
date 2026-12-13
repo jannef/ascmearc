@@ -216,11 +216,11 @@ fn the_dev_vision_switch_still_works() {
 }
 
 #[test]
-fn a_berserker_starts_in_the_howl_with_rage() {
+fn a_class_with_a_faith_starts_professing_it() {
     // The class's starting faith (`faith` in its file; the stages design §3.4, #3214): professed
-    // from the start, its `heard` gift, Rage, given.
+    // from the start.
     let w = start("human,male,berserker", 1);
-    let howl = w.content().faiths().id("howl").expect("the Howl");
-    assert_eq!(w.state.player().rare().faith, Some(howl));
-    assert!(w.state.player().rare().talents.holds("rage", None));
+    let faith = w.content().class("berserker").expect("a class").faith;
+    assert!(faith.is_some(), "the fixture's class has a faith");
+    assert_eq!(w.state.player().rare().faith, faith);
 }

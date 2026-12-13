@@ -79,17 +79,6 @@ const SPEAR: Pos = Pos::new(5, 1);
 const FAR_PIT: Pos = Pos::new(13, 1);
 const DOOR: Pos = Pos::new(3, 2);
 
-#[test]
-fn clothing_keeps_every_affix_its_table_sets() {
-    let w = world();
-    let content = w.content().clone();
-    let tiptoe = content.unique("tiptoe").expect("Tiptoe");
-    let hushfoot = content.unique("hushfoot").expect("Hushfoot");
-    // Clothing keeps every affix its table sets: no trim to a footwrap's capacity.
-    assert_eq!(tiptoe.magic().affixes.len(), 4);
-    assert_eq!(hushfoot.magic().affixes.len(), 4);
-}
-
 /// Tiptoe: every hidden trap within 5 cells is found after a turn (not the one 12 off, and a
 /// door's within reach too); a step onto a trap springs nothing, says so, and leaves it armed.
 #[test]

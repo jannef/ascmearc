@@ -655,15 +655,17 @@ fn the_scrolls_are_read_at_a_corpse() {
 }
 
 #[test]
-fn the_shipped_rise_names_a_faction_hostile_to_all() {
+fn every_rise_names_a_faction_hostile_to_all() {
     let w = world(9);
-    let rise = (w.content().spell(sp("rouse_the_dead")).effect.rise.as_ref()).expect("a rise");
-    let faction = w
-        .content()
-        .factions()
-        .id(&rise.berserk_faction)
-        .expect("known");
-    assert!(w.content().factions().def(faction).hostile_to_all);
+    let factions = w.content().factions();
+    let rises = (w.content().spells().iter()).filter_map(|s| Some((s, s.effect.rise.as_ref()?)));
+    let mut any = false;
+    for (spell, rise) in rises {
+        any = true;
+        let faction = factions.id(&rise.berserk_faction).expect("known");
+        assert!(factions.def(faction).hostile_to_all, "{}", spell.id);
+    }
+    assert!(any, "some spell rises the dead");
 }
 
 #[test]

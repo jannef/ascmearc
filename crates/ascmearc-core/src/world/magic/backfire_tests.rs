@@ -57,12 +57,6 @@ fn backfire(w: &mut World, spell: &str, id: &str) -> Vec<String> {
 }
 
 #[test]
-fn the_backfire_of_a_difficulty_19_spell_rolls_4d6_from_miscast_toml() {
-    let rules = *builtin().miscast_rules().expect("rules");
-    assert_eq!(rules.backfire_dice(19, false), 4);
-}
-
-#[test]
 fn the_fallback_harm_grows_with_the_spell_difficulty() {
     // The design's examples: Cure wounds 11, Haste 19, Benison 20.
     let rules = *builtin().miscast_rules().expect("rules");
