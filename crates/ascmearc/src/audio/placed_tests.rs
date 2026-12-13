@@ -264,11 +264,16 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
     }
     assert!(run.world.perception().played().is_empty(), "out of earshot");
     assert!(step(&mut sound, &mut run, None).is_empty());
-    // North up the road beside the inn: once perception hears it, slot 1 plays the set from
-    // where the performance has got to, muffled as its volume says.
+    // North up the road to the inn's row, then east along it to the inn's door: once perception
+    // hears it, slot 1 plays the set from where the performance has got to, muffled as its volume
+    // says.
     let mut joined = None;
-    for _ in 0..20 {
-        let streams = step(&mut sound, &mut run, Some(Dir::N));
+    for _ in 0..30 {
+        let toward = match run.world.player_pos().y > 10 {
+            true => Dir::N,
+            false => Dir::E,
+        };
+        let streams = step(&mut sound, &mut run, Some(toward));
         if !run.world.perception().played().is_empty() {
             assert!(starts(&streams), "{streams:?}");
             joined = Some(streams);

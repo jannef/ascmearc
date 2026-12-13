@@ -115,7 +115,7 @@ cases! {
         scenario: "ceaptun",
         character: Some("human,male,craftsperson"),
         talents: Some("smith,wright,healthy,lean,wortcunner"),
-        actions: "xp:40000 levelup:auto move:SW move:S*3 open:S move:S*2 move:E*4 chat:E chat:E",
+        actions: "xp:40000 levelup:auto move:NE*7 move:E*2 open:N move:N*2 move:E*4 chat:E chat:E",
         screen: Some("messages"),
         ..BASE
     },

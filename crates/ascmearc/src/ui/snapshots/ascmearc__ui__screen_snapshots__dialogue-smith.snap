@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  Eadric says: "Mind the sparks, guv. Look all yer like. What yer pick up, yer pay for at the door,
- innit." Eadric grumbles: "Where's me tongs got to?"
+ innit."
 
 
 

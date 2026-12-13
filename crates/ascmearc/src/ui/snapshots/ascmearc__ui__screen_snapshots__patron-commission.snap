@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your patron says: "The Gæsthūs keeps a tolerable table, I find. The stock I gave you was for a
+ Your patron says: "One does like a well-made thing about the house. The stock I gave you was for a
  javelin, sir. I can wait; I would rather not."
 
 ┌─ Messages ───────────────────────────────────────────────────────────────────────────────────────┐
@@ -23,8 +23,8 @@ expression: shown
 │ Your patron says: "Ah, sir. I want a javelin, Fine or better. Do take this stock for it, and do  │
 │   not keep me waiting too long."                                                                 │
 │ You receive 4 wood billets and an iron ingot.                                                    │
-│ Your patron says: "The Gæsthūs keeps a tolerable table, I find. The stock I gave you was for a   │
-│   javelin, sir. I can wait; I would rather not."                                                 │
+│ Your patron says: "One does like a well-made thing about the house. The stock I gave you was for │
+│   a javelin, sir. I can wait; I would rather not."                                               │
 │                                                                                                  │
 │ v or Esc close                                                                                   │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
