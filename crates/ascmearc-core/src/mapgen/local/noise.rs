@@ -5,7 +5,7 @@
 //! A **world field** ([`World::field`]) takes its lattice values from a hash of the run seed, the
 //! field's name, and the lattice point's world coordinates ([`crate::rng::lattice`]), never from
 //! a square's stream: a cell `(x, y)` of the square of overworld cell `(cx, cy)` samples at `(cx ×
-//! 80 + x, cy × 40 + y)`, so two squares side by side read one unbroken field (a tree line or a
+//! 120 + x, cy × 120 + y)` (`SIZE`), so two squares side by side read one unbroken field (a tree line or a
 //! crag line runs across their edge by itself; docs/design/level-generators.md §7.2).
 
 use crate::geom::Pos;
@@ -125,7 +125,7 @@ fn sum(layers: &[(Octave, i32)], origin: Pos, width: i32, height: i32) -> Grid<i
 }
 
 /// Where a square lies in the world: the run seed and the world coordinates of its top-left
-/// cell (the overworld cell `(cx, cy)`'s square starts at `(cx × 80, cy × 40)`).
+/// cell (the overworld cell `(cx, cy)`'s square starts at `(cx × 120, cy × 120)`, `SIZE`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::mapgen) struct World {
     pub seed: u64,
