@@ -18,7 +18,7 @@
 //!   scaling design, decision 16).
 //! - **Type**: what every spell of its damage type does beyond its damage, on those it harmed
 //!   and the cells it reached (`world/magic/spell_type.rs`), and how it spreads from them through
-//!   water and by arcs, at the same roll (`world/magic/spell_arc.rs`).
+//!   water (less the farther it runs) and by arcs (`world/magic/spell_arc.rs`).
 //! - **Resolution**: `area` (a burst, a cone, a line) strikes everyone in it with one roll, no
 //!   roll to hit, Evasion halving it ([`World::spell_hurts`]) and resistances taking their
 //!   share; `auto` (a ray or a bolt) strikes the first creature on its way, never missing;

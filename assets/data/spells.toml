@@ -91,7 +91,8 @@ grip_at = 10    # the hindrance (before any ease) from which spells are cast in 
 #   fire = { light = "arrow_fire", burns = 60 }   a burst leaves a fire on its centre cell: light
 #            only, on that cell only (it never spreads)
 #   arc = { chance = 25 }   a ray, bolt, touch, or line strike that harms a creature jumps to the
-#            nearest beside it not yet struck, at the same roll, in percent, one draw a creature
+#            nearest beside it not yet struck, by this chance in percent, one draw a creature, at the
+#            harm (before resistance) the one it jumps from was struck by
 #   conducts = { reach = 60 }   water carries it from a creature it harmed: out through the water
 #            connected to that creature's cell (diagonals too), each cell costing its terrain's
 #            `conducts` (terrain/README.toml), as far as the cost stays below `reach`; everyone

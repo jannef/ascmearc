@@ -23,7 +23,7 @@ holds a laden person, and puts out the fires there.
 
 **Lightning seeks the nearest path.** When a ray, a bolt, a touch, or a line of electricity harms a
 creature, one time in four it strikes once more. It hits the nearest creature beside that one that
-has not been struck yet (ties go to the one that came into the world first), at the same roll.
+has not been struck yet (ties go to the one that came into the world first), as hard as that one was struck.
 Neither a roll to hit nor [Evasion](talents-body.md#talent-evasion) saves anyone from it. That creature
 may arc on again, and so on. It is not choosy: [Spark](magic.md#the-spells) at a rat beside you may
 jump back into you, or into your [ally](allies.md).
