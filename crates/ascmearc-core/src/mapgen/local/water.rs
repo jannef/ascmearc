@@ -253,22 +253,47 @@ impl Bands {
         self.depth(p).is_some_and(|(d, _)| d > 0)
     }
 
-    /// Whether `p` is water: a band's, or a lake's or a river's square (deep in every cell).
-    fn wet(&self, p: Pos) -> bool {
+    /// Whether `p` is water: a band's (its depth read in `depths`), or a lake's or a river's
+    /// square (deep in every cell).
+    fn wet(&self, depths: &Depths, p: Pos) -> bool {
         let inside = |at: Dir| self.gap(p, at) == (0, 0);
-        (self.waters()).any(|(at, _)| inside(at)) || self.covers(p)
+        (self.waters()).any(|(at, _)| inside(at)) || depths.at(p).is_some_and(|(d, _)| d > 0)
     }
 
-    /// Whether a band is deep water at `p` (up to one cell off the square): more than [`DEEP`]
+    /// Whether a band is deep water at `p` (up to one cell off the square; its depth and its
+    /// neighbours' read in `depths`): more than [`DEEP`]
     /// columns in or beside a water square, with water all around it, so the shore stays wadeable however the banks
     /// wander. A river's band is deep in the middle too, as the river's square beside it is: the
     /// running water is its shore. A world function like [`Bands::depth`]: deep meets deep across
     /// a chunk line, whichever square lies there.
-    pub fn deep(&self, p: Pos) -> bool {
+    pub fn deep(&self, depths: &Depths, p: Pos) -> bool {
         // Beside a water square it is as deep as the square, however narrow the band.
         let touches = (self.waters()).any(|(at, _)| self.distance(p, at) == 0);
-        self.depth(p).is_some_and(|(d, _)| d > DEEP || touches)
-            && Dir::ALL.iter().all(|d| self.wet(p.step(*d)))
+        depths.at(p).is_some_and(|(d, _)| d > DEEP || touches)
+            && Dir::ALL.iter().all(|d| self.wet(depths, p.step(*d)))
+    }
+}
+
+/// Every cell's [`Bands::depth`] over the square and [`MARGIN`] cells around it, read once: the
+/// deep rule asks each water cell's neighbours too, and the shore's pass asks again (#3438: on a
+/// crossing, water nearly everywhere, each cell's depth was read about ten times).
+pub(super) struct Depths(Grid<Option<(i32, Option<Dir>)>>);
+
+impl Depths {
+    pub fn of(bands: &Bands) -> Self {
+        let (w, h) = (bands.size.0 + 2 * MARGIN, bands.size.1 + 2 * MARGIN);
+        let mut grid = Grid::new(w, h, None);
+        for y in 0..h {
+            for x in 0..w {
+                grid[Pos::new(x, y)] = bands.depth(Pos::new(x - MARGIN, y - MARGIN));
+            }
+        }
+        Self(grid)
+    }
+
+    /// The depth at the square's cell `p` (up to [`MARGIN`] cells off it).
+    fn at(&self, p: Pos) -> Option<(i32, Option<Dir>)> {
+        self.0[Pos::new(p.x + MARGIN, p.y + MARGIN)]
     }
 }
 
@@ -283,13 +308,14 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) {
     if bands.is_empty() {
         return;
     }
+    let depths = Depths::of(&bands);
     for p in land.cells() {
-        let Some((depth, way)) = bands.depth(p) else {
+        let Some((depth, way)) = depths.at(p) else {
             continue;
         };
         if depth > 0 {
             match way {
-                _ if bands.deep(p) => land.set(p, land.kit.deep_water),
+                _ if bands.deep(&depths, p) => land.set(p, land.kit.deep_water),
                 Some(dir) => land.set_running(p, Flow::new(dir, RIVER_SPEED)),
                 None => land.set(p, land.kit.water),
             }
@@ -303,9 +329,9 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) {
     // bank, ground the deep water rings): every shallow water and every bank left is waded or
     // walked to from the land. Only a pocket's cells change: the square across still counts a
     // rim cell so made as water (`Bands::wet`), so nothing of its own changes.
-    let land_side = |p: Pos| bands.depth(p).is_none_or(|(d, _)| d <= -3);
+    let land_side = |p: Pos| depths.at(p).is_none_or(|(d, _)| d <= -3);
     let shore = shore_reach(land, land_side);
-    let in_reach = |p: Pos| bands.depth(p).is_some_and(|(d, _)| d > -3);
+    let in_reach = |p: Pos| depths.at(p).is_some_and(|(d, _)| d > -3);
     let cut_off: Vec<Pos> = (land.cells())
         .filter(|p| !shore[*p] && in_reach(*p) && land.is_walkable(*p))
         .collect();
