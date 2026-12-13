@@ -148,7 +148,7 @@ fn no_draw_of_a_rolled_kill_quest_is_what_a_beast_friend_calms() {
     for q in rolled_kill_quests() {
         let campaign = q.campaign.as_deref();
         for seed in 0..200 {
-            druid.state.seed = seed;
+            druid.reseed(seed);
             if let Some(roll) = druid.roll_quest(q) {
                 assert!(!animal(&CONTENT, campaign, &roll.target), "{}", q.id);
             }

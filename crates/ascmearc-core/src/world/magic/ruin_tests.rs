@@ -115,13 +115,14 @@ fn unread_scrolls_burnt_are_told_by_their_label_and_count() {
 fn one_burnt() -> (World, Pos) {
     let mut w = wizard();
     let at = lay(&mut w, "scroll_of_fireball", 1);
-    w.state.seed = (0..1000)
+    let seed = (0..1000)
         .find(|&seed| {
             let mut copy = w.clone();
-            copy.state.seed = seed;
+            copy.reseed(seed);
             burnt(&copy, 1) == 1
         })
         .expect("a seed whose first draw burns");
+    w.reseed(seed);
     let (player, fire) = (w.state.player, Some(kind(&w, "fire")));
     blow(&mut w, Caster::Actor(player), at, &burst(fire));
     (w, at)

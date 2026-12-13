@@ -158,7 +158,7 @@ fn two_weapons_feint_once_an_action() {
     );
     let kobold = foe_beside(&mut w, "kobold", 3);
     for seed in 0..20 {
-        w.state.seed = seed;
+        w.reseed(seed);
         let plain = attack_draws(&w, kobold, None);
         assert_eq!(
             attack_draws(&w, kobold, Some(150)),
@@ -208,7 +208,7 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
         let will = w.state.actors[&kobold].check_modifier(&content, Stat::Willpower);
         let mut made = 0;
         for seed in 0..120 {
-            w.state.seed = seed;
+            w.reseed(seed);
             w.edit_actor(kobold).expect("there").effects = Default::default();
             let natural = next_natural(&w, player, kobold);
             w.feint_rider(player, kobold, &mut Vec::new());
@@ -228,7 +228,7 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
     let will = w.state.actors[&will_of_iron].check_modifier(&content, Stat::Willpower);
     assert!(24 < base + will, "out of reach");
     for seed in 0..300 {
-        w.state.seed = seed;
+        w.reseed(seed);
         w.feint_rider(player, will_of_iron, &mut Vec::new());
     }
     assert!(!staggered(&w, will_of_iron), "no natural 24 staggers it");

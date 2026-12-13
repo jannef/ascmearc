@@ -57,7 +57,7 @@ fn world(carry: &str, reader: Reader, seed: u64) -> World {
     let mut w = World::new(content(carry), "hall", None).expect("world");
     train(&mut w, "spellcraft", None);
     train(&mut w, "decipher_script", reader);
-    w.state.seed = seed;
+    w.reseed(seed);
     w
 }
 
