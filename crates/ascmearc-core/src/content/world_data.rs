@@ -208,7 +208,11 @@ impl Content {
     /// The way from square `c` of campaign `campaign`'s surface to the town whose outskirts it
     /// is (each of x and y -1, 0, or 1), and the vaults sited in it (docs/design/ceaptun-chunks.md
     /// §3.3, `mapgen/local/outskirts.rs`); `None` for a square that is none.
-    pub fn outskirts_at(&self, campaign: &str, c: Chunk) -> Option<((i32, i32), Vec<&super::Vault>)> {
+    pub fn outskirts_at(
+        &self,
+        campaign: &str,
+        c: Chunk,
+    ) -> Option<((i32, i32), Vec<&super::Vault>)> {
         let world = self.world_of(campaign)?;
         let (town, names) = world.outskirts(c)?;
         let at = world.chunk_of(town)?;
@@ -273,7 +277,11 @@ impl Content {
             let world = self.parse_world(id, &path, text)?;
             // A vault the outskirts name is sited there for certain, never drawn as a ruin.
             for (_, vaults) in world.outskirts.values() {
-                for v in self.vaults.iter_mut().filter(|v| vaults.iter().any(|n| n == v.id())) {
+                for v in self
+                    .vaults
+                    .iter_mut()
+                    .filter(|v| vaults.iter().any(|n| n == v.id()))
+                {
                     v.pinned = true;
                 }
             }

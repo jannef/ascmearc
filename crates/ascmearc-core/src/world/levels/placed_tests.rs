@@ -345,7 +345,10 @@ fn each_outskirt_house_has_its_townsfolk_at_home_reached_from_the_square() {
             .collect();
         assert!(!folk.is_empty(), "nobody at home in {c:?}");
         for p in folk {
-            assert!(seen.contains(&p), "{p:?} in {c:?} is cut off from the square");
+            assert!(
+                seen.contains(&p),
+                "{p:?} in {c:?} is cut off from the square"
+            );
         }
     }
 }

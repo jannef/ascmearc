@@ -207,8 +207,16 @@ fn the_four_roads_cross_at_the_centre() {
     let east = ends((0..lh).map(|y| Pos::new(lw - 1, y)).collect());
     let xs: Vec<i32> = north.iter().map(|p| p.x).collect();
     let ys: Vec<i32> = west.iter().map(|p| p.y).collect();
-    assert_eq!(xs, south.iter().map(|p| p.x).collect::<Vec<_>>(), "N and S in line");
-    assert_eq!(ys, east.iter().map(|p| p.y).collect::<Vec<_>>(), "W and E in line");
+    assert_eq!(
+        xs,
+        south.iter().map(|p| p.x).collect::<Vec<_>>(),
+        "N and S in line"
+    );
+    assert_eq!(
+        ys,
+        east.iter().map(|p| p.y).collect::<Vec<_>>(),
+        "W and E in line"
+    );
     for &x in &xs {
         for y in 0..lh {
             assert!(road(Pos::new(x, y)), "the N-S road broken at ({x}, {y})");

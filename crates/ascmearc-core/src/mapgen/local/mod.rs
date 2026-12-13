@@ -373,7 +373,8 @@ fn make_in(
     let holds = (on_world).and_then(|c| content.placed_at(c, Chunk::new(area.pos.x, area.pos.y)));
     let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size));
     // A town's outskirts: the vaults sited in the square, and the way to the town (`outskirts.rs`).
-    let outskirts = (on_world).and_then(|c| content.outskirts_at(c, Chunk::new(area.pos.x, area.pos.y)));
+    let outskirts =
+        (on_world).and_then(|c| content.outskirts_at(c, Chunk::new(area.pos.x, area.pos.y)));
     let ports = ports::overridden(routed, requested);
     let streams = (streams.spring, streams.pond);
     let def = (content.lands().get(setting.landscape))
