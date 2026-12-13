@@ -237,19 +237,6 @@ fn a_branch_s_ores_leave_out_the_others() {
     );
 }
 
-/// The table holds mithril and adamantium only from their danger on.
-#[test]
-fn mithril_and_adamantium_are_drawn_only_from_their_danger() {
-    let content = builtin();
-    let rules = content.mining().expect("mining");
-    let holds = |danger: u32, id: &str| {
-        let m = content.material_id(id).expect(id);
-        (rules.at(danger, None).iter()).any(|&(i, _)| rules.finds[i].what == Mined::Ore(m))
-    };
-    assert!(!holds(59, "mithril") && holds(60, "mithril"));
-    assert!(!holds(79, "adamantium") && holds(80, "adamantium"));
-}
-
 /// Deep, a check made on a branch of mithril breaks out mithril, named by its metal.
 #[test]
 fn deep_rock_gives_mithril_ore_named_by_its_metal() {

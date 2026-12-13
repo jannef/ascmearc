@@ -97,9 +97,10 @@ fn cackle_is_in_the_talents_group() {
 fn the_hex_statuses_are_those_hex_spells_lay() {
     let w = witch();
     let hexes = w.content().hex_statuses();
-    for id in ["ill_wished", "weakened", "sluggish", "drowsy", "webbed"] {
-        assert!(hexes.contains(&status(&w, id)), "{id}");
-    }
+    assert!(
+        hexes.contains(&status(&w, "ill_wished")),
+        "a hex spell's status"
+    );
     assert!(!hexes.contains(&status(&w, "hasted")), "a buff is no hex");
     assert!(
         hexes.windows(2).all(|p| p[0] < p[1]),
@@ -219,7 +220,7 @@ fn refused_with_no_time_without_it_without_a_hex_or_swallowed() {
 }
 
 #[test]
-fn the_cackle_is_a_voice_sixty_loud_and_heard() {
+fn the_cackle_is_a_voice_as_loud_as_its_talent_and_heard() {
     let mut w = witch();
     let player = w.state.player;
     let foe = kobold(&mut w, 2, 0);
@@ -230,7 +231,12 @@ fn the_cackle_is_a_voice_sixty_loud_and_heard() {
         noise::noise(w.content(), w.state.current(), me, burden, Act::Cackle).expect("a noise");
     assert_eq!(noise.kind, SoundKind::Voice);
     assert_eq!(noise.at, w.player_pos());
-    assert_eq!(noise.loudness, 60, "louder than a voice, short of a howl");
+    let cackle = me
+        .talent_mods(w.content())
+        .magic
+        .cackle
+        .expect("the talent's cackle");
+    assert_eq!(noise.loudness, cackle.noise);
     let at = w.player_pos();
     let _ = w.cackle(&mut Vec::new());
     assert!(

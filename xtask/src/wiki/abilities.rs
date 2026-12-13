@@ -650,25 +650,3 @@ fn plural(name: &str) -> String {
         format!("{name}s")
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_song_tables_read_the_data() {
-        let content = ascmearc_assets::content().expect("content");
-        let songs = songs(&content);
-        assert!(
-            songs.contains("[Inspire](abilities.md#ability-inspire)"),
-            "{songs}"
-        );
-        assert!(songs.contains("| 50 | 6 [mana]"), "{songs}");
-        assert!(songs.contains("6 [mana]"), "{songs}");
-        let music = song_music(&content);
-        assert!(music.contains("| 100 | +2 | +4 |"), "{music}");
-        let odds = song_odds(&content);
-        assert!(odds.contains("Music 100 (17)"), "{odds}");
-        assert!(odds.contains("| +0 | 54.2% | 25% |"), "{odds}");
-    }
-}

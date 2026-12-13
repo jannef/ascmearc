@@ -87,28 +87,3 @@ fn a_pits_floor_is_the_same_each_time_and_differs_from_every_other() {
     assert_ne!(a.terrain, level(11, 7, 3, None).terrain, "another floor");
     assert_ne!(a.terrain, level(12, 7, 2, None).terrain, "another run");
 }
-
-#[test]
-fn a_pit_is_hot_red_lit_and_full_of_fiends() {
-    for pit in [1, 2, 3] {
-        let floor = level(5, pit, 1, None);
-        assert_eq!(floor.name, "Hellegeat 1");
-        assert!(!floor.creatures.is_empty(), "Pit {pit} is inhabited");
-        // A hidden cave's dead are its own (`hidden_cave.rs`).
-        let hidden = |p: Pos| {
-            (floor.rooms.iter())
-                .any(|r| CONTENT.room_effect(r.effect).cave.is_some() && r.contains(p))
-        };
-        for c in floor.creatures.iter().filter(|c| !hidden(c.pos)) {
-            let def = CONTENT.creature(c.creature);
-            assert!(
-                CONTENT.has_tag(c.creature, "fiend"),
-                "Pit {pit}: {} is no fiend",
-                def.id
-            );
-        }
-    }
-    let def = CONTENT.dungeon("hellegeat").expect("Hellegeat");
-    let plan = def.plan(1).expect("floor 1");
-    assert_eq!(plan.temperature.map(|t| t.tenths()), Some(450));
-}

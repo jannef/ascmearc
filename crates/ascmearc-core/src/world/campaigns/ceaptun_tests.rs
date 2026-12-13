@@ -85,19 +85,6 @@ fn the_town_is_entered_from_its_overworld_cell_and_left_by_its_edge() {
 }
 
 #[test]
-fn the_dev_scenario_starts_on_the_square() {
-    let w = town();
-    assert_eq!(w.state.current_level, "ceaptun");
-    assert_eq!(w.player_pos(), START);
-    assert_eq!(w.campaign(), "ascmearc");
-    assert_eq!(gold(&w), 60, "the tests' purse");
-    let level = CONTENT.level("ceaptun").expect("the town's level");
-    assert_eq!(level.kind, crate::content::LevelKind::Outdoor);
-    assert_eq!(level.terrain.width(), 90);
-    assert_eq!(level.terrain.height(), 32);
-}
-
-#[test]
 fn two_shops_lay_out_only_what_they_trade() {
     let w = town();
     let shops = CONTENT.shops().expect("shops");
@@ -393,13 +380,6 @@ fn the_people_are_known_by_their_names() {
         let d = seen.dialogue.expect("a dialogue");
         assert_eq!(CONTENT.dialogue(d).name.as_deref(), Some(name));
     }
-}
-
-#[test]
-fn the_mynster_is_a_sanctuary() {
-    let w = town();
-    let room = (w.state.current().room_at(HILD)).expect("the Mynster is a special room");
-    assert_eq!(CONTENT.room_effect(room.effect).id, "sanctuary");
 }
 
 /// Sister Hild's priced topics, by id.

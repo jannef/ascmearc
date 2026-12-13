@@ -4,7 +4,7 @@
 
 use super::caster_tests::sp;
 use super::spell_type_tests::{files, start};
-use crate::content::SpellData;
+use crate::content::{School, SpellData};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::world::*;
 
@@ -43,10 +43,10 @@ fn data<'a>(w: &'a World, spell: &str) -> &'a SpellData {
 #[test]
 fn every_transmutation_spell_has_a_point_to_100() {
     let w = caster(14, 10);
-    for spell in SPELLS {
-        let ranks = &data(&w, spell).ranks;
-        let steps: Vec<u8> = ranks.steps().iter().map(|(r, _)| *r).collect();
-        assert_eq!(steps, (2..=10).collect::<Vec<u8>>(), "{spell}");
+    let school = (w.content().spells().iter()).filter(|s| s.school == School::Transmutation);
+    for spell in school {
+        let steps: Vec<u8> = spell.ranks.steps().iter().map(|(r, _)| *r).collect();
+        assert_eq!(steps, (2..=10).collect::<Vec<u8>>(), "{}", spell.id);
     }
 }
 

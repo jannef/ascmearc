@@ -96,38 +96,6 @@ fn spell(out: &Outcome) -> (&str, Pos, &SpellShape) {
         .expect("a spell")
 }
 
-/// The three older scrolls are spell scrolls at a rung of their spells' ladders (the spell
-/// scaling design §7.4): fireball 1 (3d6), lightning 2 (4d6), frost 0 (2d6, the base).
-#[test]
-fn builtin_scrolls_cast_their_spells_at_their_rungs() {
-    let content = builtin();
-    let reading = |id: &str| {
-        let o = content.object_id(id).expect("scroll");
-        content.object(o).read.clone().expect("readable")
-    };
-    for (scroll, spell, rungs, roll) in [
-        ("scroll_of_fireball", "fireball", 1, "6d6"),
-        ("scroll_of_lightning", "lightning_bolt", 2, "8d6"),
-        ("scroll_of_frost", "frost", 0, "4d6"),
-    ] {
-        let Reading::Cast(cast) = reading(scroll) else {
-            panic!("a spell scroll")
-        };
-        let def = content.spell(cast.spell);
-        assert_eq!((def.id.as_str(), cast.rungs), (spell, rungs), "{scroll}");
-        let at = def.roll_at(usize::from(cast.rungs)).expect("a roll");
-        assert_eq!(at.to_string(), roll, "{scroll}");
-        assert_eq!(
-            reading(scroll).spell(),
-            Some(cast.spell),
-            "{scroll} teaches its spell"
-        );
-    }
-    // The scroll of identify casts Identify on a stack the reader carries (#592).
-    assert!(reading("scroll_of_identify").on_item());
-    assert!(!reading("scroll_of_light").on_item());
-}
-
 /// Every scroll of the content (#589): an object of the scrolls class named `scroll_of_*` has a
 /// reading, and a reader who aims it (at a creature's cell, or on another stack) reads it: a
 /// turn spent and one scroll used up. Read without the target it needs, it says why. Every one

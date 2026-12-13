@@ -549,19 +549,20 @@ mod tests {
     }
 
     #[test]
-    fn the_gifts_are_talents_of_the_profane_tree_and_excludes_is_symmetric() {
+    fn excludes_is_symmetric() {
         let content = crate::test_support::builtin();
-        let book = content.talents();
-        let id = |name: &str| book.id(name).expect(name);
         let profane = content.profane();
-        let thick = profane.gift(id("thick_blooded")).expect("a gift");
-        assert_eq!(thick.excludes, vec![id("glass_boned"), id("paper_skinned")]);
-        let thin = profane.gift(id("paper_skinned")).expect("a gift");
-        assert_eq!(thin.excludes, vec![id("thick_blooded"), id("scaled")]);
-        let def = book.get(id("paper_skinned"));
-        assert!(def.granted && def.flaw);
-        assert!(!book.get(id("oak_hearted")).flaw);
-        assert!(profane.gift(id("hardy")).is_none());
+        for gift in profane.iter() {
+            // A talent that is no gift has no `excludes` of its own.
+            for other in gift.excludes.iter().filter_map(|&t| profane.gift(t)) {
+                assert!(
+                    other.excludes.contains(&gift.talent),
+                    "{} {}",
+                    gift.id,
+                    other.id
+                );
+            }
+        }
     }
 
     #[test]

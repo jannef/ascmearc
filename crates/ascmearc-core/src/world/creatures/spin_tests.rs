@@ -62,14 +62,14 @@ fn spun(w: &World, id: ActorId) -> bool {
 }
 
 #[test]
-fn the_spiders_that_leave_webs_spin_them() {
+fn every_spinner_spins_with_a_chance_a_cooldown_and_a_most() {
     let content = crate::test_support::builtin();
-    for id in ["barrow_spider", "large_spider"] {
-        let c = content.creature(content.creature_id(id).expect("a spider"));
-        let spins = c.spins.as_ref().expect("it spins");
+    let spinners = (content.creature_defs().iter()).filter_map(|c| Some((c, c.spins.as_ref()?)));
+    for (c, spins) in spinners {
         assert!(
             spins.chance > 0 && spins.cooldown > 0 && spins.most > 0,
-            "{id}"
+            "{}",
+            c.id
         );
     }
 }

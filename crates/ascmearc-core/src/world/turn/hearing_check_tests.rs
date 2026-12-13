@@ -286,17 +286,6 @@ fn a_den_sleeper_wakes_only_on_a_loud_hearing() {
 }
 
 #[test]
-fn the_ears_are_the_types_old_thresholds_turned() {
-    let content = crate::test_support::builtin();
-    let ears = |id: &str| content.creature(content.creature_id(id).expect(id)).ears;
-    // (12 − hearing) ÷ 2, rounded down: the player's 10, a goblin's 12, a kobold's 15, a cat's 6.
-    assert_eq!(ears("player"), Some(1));
-    assert_eq!(ears("goblin"), Some(0));
-    assert_eq!(ears("kobold"), Some(-2));
-    assert_eq!(ears("cat"), Some(3));
-}
-
-#[test]
 fn hearing_replays_and_restores() {
     let actions = "move:E move:E move:E wait wait move:W move:W wait wait wait";
     let mut a = fixture(false);

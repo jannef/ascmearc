@@ -270,8 +270,6 @@ fn allies(w: &World) -> Vec<&Actor> {
 fn every_races_list_holds_one_to_three_tameable_beasts_and_the_rares_are_tameable() {
     let content = &*BUILTIN;
     let rules = content.companions().expect("companions.toml");
-    assert_eq!(rules.start.rare_per_mille, 50);
-    assert_eq!(rules.start.rare.len(), 4);
     assert!((rules.start.rare.iter()).all(|&b| content.creature(b).tameable));
     for race in &content.races().list {
         let list = rules

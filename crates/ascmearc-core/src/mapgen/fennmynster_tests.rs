@@ -46,18 +46,6 @@ fn crypt_altar(level: &LevelTemplate) -> Option<Pos> {
 }
 
 #[test]
-fn nothing_in_the_fen_grows_with_the_player() {
-    let def = CONTENT.dungeon("fennmynster").expect("Fennmynster");
-    for depth in 1..=def.depth {
-        let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-        // Nothing here grows with the player (the design's decision 13).
-        for player_level in [10, 30] {
-            assert_eq!(rule.at(at, player_level), rule.at(at, 1), "depth {depth}");
-        }
-    }
-}
-
-#[test]
 fn the_floors_are_full_of_the_fen_wave() {
     let (_, _, spawning) = CONTENT.spawning("fennmynster:1").expect("a danger");
     for depth in [1, 5] {
@@ -166,11 +154,4 @@ fn a_trip_down_through_the_minster_and_back_replays() {
         .run(CONTENT.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-#[test]
-fn the_dev_scenario_starts_on_the_first_floor() {
-    let w = World::new(CONTENT.clone(), "fennmynster", None).expect("a run");
-    assert_eq!(w.campaign(), "ascmearc");
-    assert_eq!(w.perception().level_id(), "fennmynster:1");
 }

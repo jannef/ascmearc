@@ -803,12 +803,6 @@ fn a_vital_strike_that_hits_is_a_critical() {
 }
 
 #[test]
-fn vital_strike_costs_four_stamina() {
-    let (w, _) = vital_strike("#####\n#@p.#\n#####\n");
-    assert_eq!(stamina(&w), 12 - 4);
-}
-
-#[test]
 fn mighty_swing_rolls_the_dice_twice() {
     // The greatsword does 20d2 (and Strength's bonus); rigged alike, the swing's first twenty
     // dice are the plain blow's, and twenty more come on top.

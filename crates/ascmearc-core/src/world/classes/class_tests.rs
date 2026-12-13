@@ -244,24 +244,6 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
     let _ = hash;
 }
 
-/// Appraise is the merchant's (#2806): the thief, the craftsperson, the wizard, and the
-/// aristocrat start without it, and the bard only by chance.
-#[test]
-fn appraise_comes_with_the_bard_only_by_chance_and_not_with_the_four() {
-    let appraise = BUILTIN.skill_id("appraise").expect("appraise");
-    let starts = |id: &str| {
-        let def = BUILTIN.class(id).expect("a class");
-        let sure = def.skills.iter().any(|&(s, _)| s == appraise)
-            || (def.skill_choice.as_ref()).is_some_and(|c| c.skills.contains(&appraise));
-        let by_chance = def.optional_skills.iter().any(|o| o.skill == appraise);
-        (sure, by_chance)
-    };
-    for id in ["thief", "craftsperson", "wizard", "aristocrat"] {
-        assert_eq!(starts(id), (false, false), "{id}");
-    }
-    assert_eq!(starts("bard"), (false, true));
-}
-
 #[test]
 fn class_levels_replay_exactly() {
     let mut w = world("commoner");

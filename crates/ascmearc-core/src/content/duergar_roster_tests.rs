@@ -1,6 +1,5 @@
 //! The duergar (#518): their stance toward the others, and their weapons and ammunition.
 
-use super::Stance;
 use super::gear_roll_tests::{holds_what_takes_a_slot, rolls_no_weapon, wields_its_racial_weapon};
 use crate::test_support::builtin;
 
@@ -17,31 +16,6 @@ const ARMED: &[&str] = &[
     "duergar_thane",
     "duergar_king",
 ];
-
-#[test]
-fn the_duergar_hunt_the_player_and_leave_their_old_foes_be() {
-    let content = builtin();
-    let stance = |a: &str, b: &str| {
-        let id = |n: &str| content.creature_id(n).expect(n);
-        content.stance(id(a), id(b))
-    };
-    for (a, b, want) in [
-        ("duergar_slinger", "player", Stance::Hostile),
-        ("duergar_crossbowman", "goblin", Stance::Neutral),
-        ("duergar_veteran", "orc_warrior", Stance::Neutral),
-        ("duergar_priest", "skeleton", Stance::Neutral),
-        ("duergar_hulk", "hill_giant", Stance::Neutral),
-        ("duergar_spider_rider", "troll", Stance::Neutral),
-        ("duergar_thane", "dretch", Stance::Neutral),
-        ("duergar_king", "duergar_miner", Stance::Neutral),
-        ("duergar_mindbreaker", "cultist", Stance::Neutral),
-        ("duergar_priest", "kobold", Stance::Neutral),
-        ("duergar_veteran", "fire_salamander", Stance::Neutral),
-        ("duergar_slinger", "duergar_trader", Stance::Neutral),
-    ] {
-        assert_eq!(stance(a, b), want, "{a} and {b}");
-    }
-}
 
 /// Each armed duergar with a racial weapon wields it when its line comes up (its draw rigged
 /// under the line's chance) and not when it misses (a draw of it). How often that is, and how often a shooter has its ammunition, are

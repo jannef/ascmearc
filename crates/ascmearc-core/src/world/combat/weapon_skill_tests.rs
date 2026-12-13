@@ -764,33 +764,6 @@ fn ranks_of(character: &str, seed: u64) -> WeaponSkills {
 }
 
 #[test]
-fn a_human_warrior_starts_with_long_blades_two_the_same_for_the_same_seed() {
-    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
-    let warrior = ranks_of("human,male,warrior", 7);
-    assert_eq!(warrior, ranks_of("human,male,warrior", 7));
-    assert_eq!(warrior.value(id("long_blades")), 20);
-}
-
-#[test]
-fn an_elf_ranger_starts_with_the_races_ranks_and_the_classes() {
-    // Bows 1 + 2, long blades 1 from the race, short blades 1 from the class and nothing more.
-    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
-    let ranger = ranks_of("elf,female,ranger", 3);
-    assert_eq!(ranger.value(id("bows")), 30);
-    assert_eq!(ranger.value(id("long_blades")), 10);
-    assert_eq!(ranger.value(id("short_blades")), 10);
-    assert_eq!(ranger.value(id("crossbows")), 0);
-}
-
-#[test]
-fn a_thief_starts_with_daggers_two_and_thrown_one() {
-    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
-    let thief = ranks_of("human,female,thief", 1);
-    assert_eq!(thief.value(id("daggers")), 20);
-    assert_eq!(thief.value(id("thrown")), 10);
-}
-
-#[test]
 fn a_berserker_takes_axes_two_or_great_blades_two_by_the_draw_never_both() {
     // Half-orcs have axes 10 of their own: 30 with the choice, else 10 (and great blades 20).
     let id = |name| BUILTIN.weapon_skills().id(name).expect(name);

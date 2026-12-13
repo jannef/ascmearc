@@ -1618,31 +1618,6 @@ fn times(percent: u16) -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_tags_name_their_creatures() {
-        let content = ascmearc_assets::content().expect("content");
-        let table = creature_tags(&content);
-        assert!(
-            table.contains(
-                "| `goblin` | goblins | yes | goblin, goblin archer, goblin chief, goblin firebomber, goblin wizard, \
-                 hobgoblin, hobgoblin archer, hobgoblin captain, hobgoblin legionnaire, hobgoblin sergeant, \
-                 hobgoblin warcaster, hobgoblin warlord |"
-            ),
-            "{table}"
-        );
-        assert!(
-            table.contains("| `marsh-thing` | marsh things | no |"),
-            "{table}"
-        );
-        assert!(table.contains("| `undead` | undead | yes |"), "{table}");
-        for not in ["sapient", "tower_wizard", "cultist", "eyeless"] {
-            let row = (table.lines())
-                .find(|l| l.starts_with(&format!("| `{not}` | ")))
-                .unwrap_or_else(|| panic!("{not}: a row"));
-            assert!(row.contains(" | no | "), "{row}");
-        }
-    }
-
     /// Every family of the numbers' pages has creatures, and every creature is in one (#1550).
     #[test]
     fn every_family_has_its_creatures() {

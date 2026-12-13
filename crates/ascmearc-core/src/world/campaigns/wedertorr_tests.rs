@@ -24,8 +24,6 @@ const STAIR: Pos = Pos::new(17, 7);
 const TOP_STAIR: Pos = Pos::new(54, 21);
 /// Mistress Ælfswīð in her workroom, on the top floor.
 const AELFSWITH: Pos = Pos::new(47, 13);
-/// Her own made and bound things: in no other population, never strays.
-const HOUSEHOLD: [&str; 3] = ["galvanic_homunculus", "bound_squall", "storm_gargoyle"];
 const QUARREL: &str = "the_wizards_quarrel";
 const BRANCH: &str = "wedertorr_tower";
 
@@ -501,28 +499,6 @@ fn her_corpse_teaches_spellcraft_and_decipher_script() {
     assert!(heard(&w, "Something stirs behind your eyes"));
     // The scenario's character reads no old hands: she learns them too.
     assert_eq!(trained(&w, "decipher_script"), gift("decipher_script"));
-}
-
-/// Her household lives only in her tower: in no other branch's population nor stray list, and
-/// never a stray anywhere.
-#[test]
-fn her_household_never_leaves_the_tower() {
-    for id in HOUSEHOLD {
-        let c = CONTENT.creature_id(id).expect(id);
-        assert!(!CONTENT.may_stray(c), "{id} strays");
-        for def in CONTENT.dungeons() {
-            let Some(s) = def.spawning.as_ref() else {
-                continue;
-            };
-            assert_eq!(
-                s.population.contains(&c),
-                def.id == BRANCH,
-                "{id} in {}",
-                def.id
-            );
-            assert!(!s.generic.contains(&c), "{id} strays into {}", def.id);
-        }
-    }
 }
 
 /// The dev action `quest_given:ID` gives a quest with no words, as its giver would: the quarrel

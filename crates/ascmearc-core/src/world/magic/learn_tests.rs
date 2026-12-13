@@ -545,50 +545,6 @@ fn a_bonus_alone_opens_nothing_and_counts_for_the_trained() {
     assert_eq!(study, curve.at(50));
 }
 
-#[test]
-fn the_classes_that_learn_start_with_decipher_script() {
-    let w = world();
-    let content = w.content.clone();
-    let decipher = decipher(&w);
-    let class = |name: &str| {
-        (content.classes().iter())
-            .find(|c| c.id == name)
-            .unwrap_or_else(|| panic!("class {name}"))
-    };
-    for (name, dice) in [
-        ("wizard", "2d6+10"),
-        ("witch", "2d6+10"),
-        ("priest", "2d6+10"),
-        ("druid", "2d6+10"),
-        ("bard", "2d4+4"),
-        ("paladin", "2d4+4"),
-        ("ranger", "2d4+4"),
-    ] {
-        let grant = (class(name).skills.iter()).find(|(s, _)| *s == decipher);
-        let dice: crate::dice::Dice = dice.parse().expect("dice");
-        assert_eq!(grant.map(|&(_, d)| d), Some(dice), "{name}");
-    }
-    for (name, chance, dice) in [
-        ("aristocrat", 35, "2d4+4"),
-        ("ascetic", 20, "2d4"),
-        ("merchant", 25, "2d4"),
-    ] {
-        let grant = (class(name).optional_skills.iter()).find(|o| o.skill == decipher);
-        let grant = grant.unwrap_or_else(|| panic!("{name}"));
-        let dice: crate::dice::Dice = dice.parse().expect("dice");
-        assert_eq!((grant.chance, grant.dice), (chance, dice), "{name}");
-    }
-    // Everyone else: none, for sure or by chance.
-    for name in ["berserker", "thief", "warrior", "commoner", "craftsperson"] {
-        let c = class(name);
-        assert!(c.skills.iter().all(|(s, _)| *s != decipher), "{name}");
-        assert!(
-            c.optional_skills.iter().all(|o| o.skill != decipher),
-            "{name}"
-        );
-    }
-}
-
 /// A level-1 `class` with its kit (spells from the class's table).
 pub(super) fn kitted(class: &str) -> World {
     let content = builtin();

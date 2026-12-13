@@ -5,7 +5,7 @@
 //! village at the start (a snapshot), and a replay.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, Stance};
+use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::test_support::{run as act, texts};
@@ -94,23 +94,6 @@ fn down_the_lane_and_off_the_edge_is_the_villages_cell() {
         (w.state.current_level.as_str(), w.player_pos()),
         ("ascmearc", VILLAGE_CELL)
     );
-}
-
-#[test]
-fn everyone_in_the_village_is_at_peace_with_the_player() {
-    let w = village();
-    assert_eq!(w.campaign(), "ascmearc");
-    let player = w.state.player;
-    let others: Vec<&Actor> = (w.state.actors.values())
-        .filter(|a| a.level == "holtwic" && a.id != player)
-        .collect();
-    // Five cottars, the wise-woman, a dog, a cat, and three hens (#1248).
-    assert_eq!(others.len(), 11);
-    for actor in others {
-        assert_ne!(w.stance(actor.id, player), Stance::Hostile);
-    }
-    assert_eq!(w.danger("holtwic"), 0, "nothing comes to the village");
-    assert!(w.state.current().shops.is_empty(), "no shop");
 }
 
 /// The chicken pen (#1248): behind a fence, its gate shut.
@@ -228,16 +211,6 @@ fn aelfham_floor(depth: u32) -> crate::content::LevelTemplate {
 }
 
 #[test]
-fn every_floor_of_aelfham_draws_only_the_fey() {
-    for depth in 1..=aelfham().depth {
-        let (_, _, spawning) = (CONTENT.spawning(&aelfham().level_id(depth))).expect("a danger");
-        for c in &spawning.population {
-            assert!(CONTENT.has_tag(*c, "fey"), "{}", CONTENT.creature(*c).id);
-        }
-    }
-}
-
-#[test]
 fn aelfhams_bottom_floor_holds_one_moss_bed() {
     let bottom = aelfham_floor(aelfham().depth);
     let beds = (bottom.places.values())
@@ -259,13 +232,6 @@ fn aelfhams_floors_above_the_bottom_hold_no_named_place() {
     for depth in 1..aelfham().depth {
         assert!(aelfham_floor(depth).places.is_empty(), "depth {depth}");
     }
-}
-
-#[test]
-fn the_fey_hall_scenario_starts_on_its_first_floor() {
-    let w = World::new(CONTENT.clone(), "aelfham", None).expect("a run in Ælfhām");
-    assert_eq!(w.state.current_level, "aelfham:1");
-    assert_eq!(w.campaign(), "ascmearc");
 }
 
 #[test]

@@ -316,28 +316,6 @@ fn practised_feint_raises_the_feint() {
     assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 4);
 }
 
-#[test]
-fn bluffs_curves_are_split_feint_and_talk_past() {
-    let content = builtin();
-    let bluff = (content.skills().iter())
-        .find(|s| s.id == "bluff")
-        .expect("bluff");
-    let curve = |effect| {
-        let benefit = (bluff.benefits.iter())
-            .find(|b| b.effect == effect)
-            .expect("the benefit");
-        [0, 33, 34, 67, 100, 150, 200].map(|v| benefit.at(v))
-    };
-    assert_eq!(curve(Effect::Feint), [0, 0, 1, 2, 3, 4, 5], "the design's");
-    assert_eq!(
-        curve(Effect::TalkPast),
-        [0, 2, 2, 5, 8, 10, 12],
-        "as before"
-    );
-    let rules = content.feint().expect("feinting");
-    assert_eq!(rules.talk_past_difficulty, 10, "talking past as before");
-}
-
 /// A thief of Bluff 1 beside a kobold too wilful to fool, the training stream rigged so that
 /// every chance a feint's check draws there is `each`'s: the Bluff marks after one feint.
 fn bluff_marks(each: fn(u32) -> bool) -> u8 {

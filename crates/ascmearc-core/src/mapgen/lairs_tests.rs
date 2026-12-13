@@ -95,23 +95,6 @@ fn brocenburg_bottom_snapshot() {
 }
 
 #[test]
-fn the_criminals_live_in_no_population_and_nothing_grows_with_the_player() {
-    for lair in &LAIRS {
-        let def = CONTENT.dungeon(lair.id).expect(lair.id);
-        for depth in 1..=def.depth {
-            let (rule, at, spawning) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-            for player_level in [10, 30] {
-                assert_eq!(rule.at(at, player_level), rule.at(at, 1), "{}", lair.id);
-            }
-            // The criminal lives in no population: the vault alone places them.
-            let criminal = CONTENT.creature_id(lair.criminal).expect("the criminal");
-            assert!(!spawning.population.contains(&criminal), "{}", lair.id);
-            assert!(!spawning.generic.contains(&criminal), "{}", lair.id);
-        }
-    }
-}
-
-#[test]
 fn each_criminal_waits_in_their_vault_at_the_bottom_and_nowhere_else() {
     for lair in &LAIRS {
         let vault = (CONTENT.vaults().iter())

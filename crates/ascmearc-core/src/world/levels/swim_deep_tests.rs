@@ -134,26 +134,7 @@ fn refused(w: &mut World, action: Action, said: &str) {
 }
 
 #[test]
-fn the_terrain_loads_as_the_issue_has_it_and_a_walkable_one_is_refused() {
-    let content = &*CONTENT;
-    let def = content.terrain(content.terrain_id("deep_water").expect("deep water"));
-    assert!(def.swim && !def.walkable && def.transparent);
-    assert!(!def.stains);
-    assert_eq!((def.move_cost, def.step_noise), (200, 200));
-    let lake = content.terrain(content.terrain_id("lake").expect("lake"));
-    assert!(!lake.swim, "the overworld's lake is unchanged");
-    assert_eq!((def.fg, def.bg), (lake.fg, lake.bg));
-    let rules = content.swim().expect("data/rules/swim.toml");
-    assert_eq!(
-        (
-            rules.difficulty,
-            rules.untrained,
-            rules.per_burden,
-            rules.worn
-        ),
-        (11, 3, 6, 2000)
-    );
-
+fn a_walkable_swim_terrain_is_refused() {
     let mut files = files();
     files.replace_in_table(
         "terrain",

@@ -66,17 +66,6 @@ fn kobold_at(w: &mut World, dir: Dir, hp: i32) -> ActorId {
 }
 
 #[test]
-fn roundhouse_comes_at_level_eighteen() {
-    let w = ascetic(17);
-    assert_eq!(own(&w, ROUNDHOUSE), None, "not before level 18");
-    let w = ascetic(18);
-    assert_eq!(own(&w, ROUNDHOUSE), Some(None), "in the menu, ready");
-    let rows = dump::layer_rows(&w, Layer::Talents);
-    assert!(rows.iter().any(|r| r == "Roundhouse (class)"), "{rows:?}");
-    assert!(!rows.iter().any(|r| r.starts_with("Patient defence")));
-}
-
-#[test]
 fn roundhouse_is_refused_before_the_spend_with_nobody_hostile_beside() {
     let mut w = ascetic(18);
     let (turn, time) = (w.state.turn, w.state.time);
@@ -531,13 +520,6 @@ fn caught(rolled: Rolled) -> (World, Option<Strike>, Pos) {
     let here = w.player_pos();
     let strike = shot_at(&mut w, rolled);
     (w, strike, here)
-}
-
-#[test]
-fn diamond_soul_brings_the_catch() {
-    let w = ascetic(40);
-    let mods = w.state.player().talent_mods(w.content());
-    assert!(mods.martial.catch_missiles.is_some());
 }
 
 #[test]

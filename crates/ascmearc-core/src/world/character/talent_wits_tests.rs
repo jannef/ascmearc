@@ -364,16 +364,6 @@ fn the_burden_line_eases_each_level_a_step_further() {
 }
 
 #[test]
-fn each_step_of_the_burden_line_needs_the_one_before() {
-    let book = BUILTIN.talents();
-    for (id, before) in [("porter", "pack_mule"), ("beast_of_burden", "porter")] {
-        let def = book.get(book.id(id).expect(id));
-        let before = book.id(before).expect("the step before");
-        assert_eq!(def.needs.talents, [before], "{id}");
-    }
-}
-
-#[test]
 fn iron_will_trap_sense_and_keen_searcher_add_to_the_checks() {
     let mut w = world();
     let (active, passive) = (

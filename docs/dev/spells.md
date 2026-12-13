@@ -952,8 +952,7 @@ cast path shares.
      Scorching ray (2d6 then, at most 12) for 6 mana, about 17 casts from the
      pool, and an area (Fireball, 26 mana) four. Passes: spells cost real mana. No spell
      above tier 3 exists yet, so a caster past level 18 reached no higher ceiling.
-  5. **Tests**: `the_shipped_cost_table_reads_as_the_design_has_it` and
-     `the_shipped_table_makes_areas_dearer_and_touches_cheaper`; there is no cap check at load
+  5. **Tests**: `the_shipped_table_makes_areas_dearer_and_touches_cheaper`; there is no cap check at load
      (decision 16).
 - **Wiki**: `xtask/src/wiki/spells.rs` (`spell-shapes.md`, `spell-resolutions.md` (resolution,
   roll, cost), `spell-list.md` (spell, difficulty, school, shape and resolution,

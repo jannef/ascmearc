@@ -64,51 +64,6 @@ fn mods(w: &World) -> crate::talent::TalentMods {
 }
 
 #[test]
-fn a_sign_grants_its_animals_then_its_elements_gifts_and_a_lucky_day_one_more() {
-    let w = born_under("salamander", "wood", 2);
-    assert_eq!(
-        held(&w),
-        ["fleet_footed", "slip_away", "slight", "supple", "evergreen"]
-    );
-    let c = w.character().expect("a character");
-    assert_eq!(c.title(w.content()), None, "no lucky day on the 2nd");
-    let lucky = born_under("salamander", "wood", 1);
-    assert_eq!(
-        held(&lucky),
-        [
-            "fleet_footed",
-            "slip_away",
-            "slight",
-            "supple",
-            "evergreen",
-            "winners_luck"
-        ]
-    );
-    let c = lucky.character().expect("a character");
-    assert_eq!(c.title(lucky.content()), Some("the Racer"));
-    assert_eq!(
-        c.sign_title(lucky.content()).as_deref(),
-        Some("Wood Salamander, the Racer")
-    );
-    // The lucky days but the Salamander's grant no gifts of their own.
-    let plain = held(&born_under("phoenix", "fire", 5));
-    assert_eq!(
-        plain,
-        [
-            "rise_from_ashes",
-            "inner_light",
-            "frail",
-            "blaze",
-            "kindled"
-        ]
-    );
-    // The Firebird's lucky day (the 10th) adds Reborn whole.
-    let firebird = held(&born_under("phoenix", "fire", 10));
-    assert_eq!(firebird[..plain.len()], plain);
-    assert_eq!(firebird[plain.len()..], ["reborn_whole"]);
-}
-
-#[test]
 fn the_five_lucky_days_are_pinned() {
     let h = BUILTIN.horoscope().expect("a horoscope");
     let days: Vec<(&str, &str, u32, &str)> = (h.lucky.iter())

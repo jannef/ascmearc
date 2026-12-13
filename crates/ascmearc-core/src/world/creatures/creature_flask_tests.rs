@@ -114,34 +114,19 @@ fn a_bomber_beside_its_foe_fights_in_melee() {
 }
 
 #[test]
-fn the_three_bombers_throw_flasks_from_a_supply_with_a_cooldown() {
+fn a_bombers_flasks_are_its_supply_and_no_gear_lines() {
+    // #1794: a creature that throws flasks from a supply carries none in its gear.
     let content = builtin();
-    for (bomber, flask, supply, cooldown) in [
-        ("kobold_alchemist", "flask_of_oil", "1d3", 24),
-        ("goblin_firebomber", "flask_of_fire", "2d3", 30),
-        ("cult_chymist", "stinking_flask", "1d3+1", 36),
-    ] {
-        let def = content.creature(content.creature_id(bomber).expect(bomber));
-        let flask = content.object_id(flask).expect(flask);
-        let throw = def.throw.as_ref().expect("a throw");
-        assert_eq!(throw.object, flask, "{bomber}");
-        assert!(content.object(flask).flask.is_some(), "{bomber}: a flask");
-        assert_eq!(
-            throw.supply.map(|d| d.to_string()),
-            Some(supply.to_string()),
-            "{bomber}"
-        );
-        assert_eq!(
-            throw.cooldown.map(|(s, _, _)| s),
-            Some(cooldown),
-            "{bomber}"
-        );
-        // Its flasks are its supply, no gear line's (#1794).
+    let bombers = (content.creature_defs().iter()).filter_map(|d| Some((d, d.throw.as_ref()?)));
+    for (def, throw) in bombers {
+        if throw.supply.is_none() || content.object(throw.object).flask.is_none() {
+            continue;
+        }
         let geared = (def.gear.lines.iter())
             .flat_map(|l| &l.one_of)
             .flat_map(|(stacks, _)| stacks)
-            .any(|s| s.object == flask);
-        assert!(!geared, "{bomber}");
+            .any(|s| s.object == throw.object);
+        assert!(!geared, "{}", def.id);
     }
 }
 

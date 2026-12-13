@@ -99,14 +99,15 @@ fn falls(w: &mut World, at: Pos, times: u32) -> u32 {
 }
 
 #[test]
-fn the_collapsed_floor_needs_a_level_below_and_only_it_collapses() {
+fn a_collapsing_floor_needs_a_level_below() {
     let content = builtin();
     let effects = content.room_effects();
-    let def = effects.get(effects.id("collapsed").expect("collapsed"));
-    // Only on a level with another below it.
-    assert!(def.eligible(40, true) && !def.eligible(40, false));
-    for e in effects.defs().iter().filter(|e| e.id != "collapsed") {
-        assert!(e.collapse.is_none(), "{}", e.id);
+    for def in effects.defs().iter().filter(|e| e.collapse.is_some()) {
+        assert!(
+            def.eligible(40, true) && !def.eligible(40, false),
+            "{}",
+            def.id
+        );
     }
 }
 

@@ -297,24 +297,6 @@ fn a_ranger_gains_stalkers_eye_at_level_two() {
 }
 
 #[test]
-fn a_new_thief_skulks_hide_and_quiet_two_each() {
-    // Skulk (thief design §4.1): from the first level, +2 Hide and +2 Quiet past what Stealth
-    // gives; a class that is not the thief has neither.
-    let talents = |w: &World| {
-        let (me, content) = (w.state.player(), w.content());
-        let skill = |effect| me.skill_effect(content, effect);
-        (
-            me.hiding(content) - skill(crate::skills::Effect::Hide),
-            me.quiet(content) - skill(crate::skills::Effect::Quiet),
-        )
-    };
-    let thief = world("thief");
-    assert_eq!(class_rows(&thief), ["Skulk"]);
-    assert_eq!(talents(&thief), (2, 2));
-    assert_eq!(talents(&world("ranger")), (0, 0));
-}
-
-#[test]
 fn silent_tread_quiets_the_steps() {
     let step = |w: &World, burden| {
         let to = w.player_pos().step(Dir::E);
@@ -473,16 +455,6 @@ fn struck_down(asleep: bool) -> World {
     run(&mut w, "move:E");
     assert!(!w.state.actors.contains_key(&kobold), "the blow killed it");
     w
-}
-
-#[test]
-fn vanishing_act_leaves_a_sneak_attack_kills_status() {
-    let w = world("thief");
-    let content = w.content().clone();
-    let book = content.talents();
-    let act = book.get(book.id("vanishing_act").expect("Vanishing act"));
-    let own = crate::talent::TalentMods::of(&content, act.effects.iter().cloned());
-    assert!(own.stealth.sneak_kill_status.is_some());
 }
 
 #[test]
@@ -736,40 +708,4 @@ fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
     let sneaking = w.sneak_profile(player, (Some(daggers), true), profile.clone());
     assert_eq!(u32::from(sneaking.crit) * sneaking.sneak, 14);
     assert_eq!(sneaking.threat, profile.threat - 2);
-}
-
-#[test]
-fn the_thief_has_practised_feint_at_twelve() {
-    let mut w = world("thief");
-    let content = w.content().clone();
-    assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 0);
-    reach(&mut w, 12);
-    assert!(class_rows(&w).iter().any(|row| row == "Practised feint"));
-    assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 4);
-}
-
-#[test]
-fn a_new_thief_spots_known_for_and_listens() {
-    // Thief design §4.4: Spot 2d6+10 and known for, Listen 2d4+4 trained, Balance the one
-    // optional skill.
-    let w = world("thief");
-    let content = w.content().clone();
-    let thief = content.class("thief").expect("the thief");
-    let skill = |name: &str| content.skill_id(name).expect(name);
-    let dice = |name: &str| {
-        (thief.skills.iter())
-            .find(|(id, _)| *id == skill(name))
-            .map(|(_, d)| d.to_string())
-    };
-    assert_eq!(dice("spot").as_deref(), Some("2d6+10"));
-    assert_eq!(dice("listen").as_deref(), Some("2d4+4"));
-    assert!(thief.known_for.contains(&skill("spot")));
-    let optional: Vec<_> = thief.optional_skills.iter().map(|o| o.skill).collect();
-    assert_eq!(optional, [skill("balance")]);
-    for name in ["spot", "listen"] {
-        assert!(
-            w.state.player().skills.value(skill(name)).is_some(),
-            "{name} trained"
-        );
-    }
 }

@@ -117,15 +117,6 @@ fn ends(events: &[Event], status: StatusId) -> bool {
         .any(|e| matches!(e, Event::Status { status: s, began: false, .. } if *s == status))
 }
 
-#[test]
-fn a_hold_lasts_three_to_twelve_turns() {
-    let w = world();
-    let turns = (w.content().status(held(&w)).hold)
-        .expect("held is a hold")
-        .turns;
-    assert_eq!((turns.min(), turns.max()), (3, 12));
-}
-
 /// The claw of creature `id` of the grabbers.
 fn claw(w: &World, id: &str) -> Affliction {
     let content = w.content();

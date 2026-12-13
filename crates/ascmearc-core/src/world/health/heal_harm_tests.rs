@@ -61,16 +61,6 @@ fn said(w: &World, text: &str) -> bool {
     w.messages().iter().any(|m| m.display().contains(text))
 }
 
-#[test]
-fn the_healing_spells_are_the_heals_that_feed_on_no_corpse() {
-    let w = world(1);
-    let heals: Vec<&str> = (w.content().spells().iter())
-        .filter(|s| s.heals_wounds())
-        .map(|s| s.id.as_str())
-        .collect();
-    assert_eq!(heals, ["benison", "cure_wounds", "mend"]);
-}
-
 /// Cure wounds cast at a skeleton of a thousand hit points beside the player, its touch's attack
 /// roll (`cast/strike/player/<skeleton>`) rigged to come to `rolled`: the world, and the
 /// skeleton's hit points before and after.

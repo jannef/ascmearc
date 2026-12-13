@@ -127,14 +127,15 @@ fn the_margin_alone_sets_the_grade() {
     let content = Content::builtin().expect("content");
     let settings = content.recipes().settings();
     let grade = |margin| grade(settings, margin);
+    let (fine, marvellous, masterwork) = (settings.fine, settings.marvellous, settings.masterwork);
     assert_eq!(grade(-1), Grade::Failed);
     assert_eq!(grade(0), Grade::Plain);
-    assert_eq!(grade(5), Grade::Plain);
-    assert_eq!(grade(6), Grade::Fine);
-    assert_eq!(grade(11), Grade::Fine);
-    assert_eq!(grade(12), Grade::Marvellous);
-    assert_eq!(grade(19), Grade::Marvellous);
-    assert_eq!(grade(20), Grade::Masterwork);
+    assert_eq!(grade(fine - 1), Grade::Plain);
+    assert_eq!(grade(fine), Grade::Fine);
+    assert_eq!(grade(marvellous - 1), Grade::Fine);
+    assert_eq!(grade(marvellous), Grade::Marvellous);
+    assert_eq!(grade(masterwork - 1), Grade::Marvellous);
+    assert_eq!(grade(masterwork), Grade::Masterwork);
 }
 
 #[test]

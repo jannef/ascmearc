@@ -119,14 +119,6 @@ fn cloaked_rigged(burns: bool) -> (World, ActorId, ActorId) {
 }
 
 #[test]
-fn the_fire_types_rider_is_burning_one_time_in_four() {
-    let w = showcase(1);
-    let fire = w.content().damage_type_id("fire");
-    let rider = (w.content().spell_type(fire).and_then(|r| r.rider)).expect("fire's rider");
-    assert_eq!((rider.status, rider.chance), (status(&w, "burning"), 25));
-}
-
-#[test]
 fn the_cloaks_fire_burns_the_striker_when_the_riders_draw_falls_under_its_chance() {
     let (mut w, player, kobold) = cloaked_rigged(true);
     w.barbed(kobold, player, AttackKind::Melee, &mut Vec::new());

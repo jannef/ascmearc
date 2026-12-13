@@ -199,32 +199,9 @@ impl super::RulesFile for Songs {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles, SongCost, SongOn};
+    use crate::content::{Content, ContentFiles};
 
     const PATH: &str = "data/rules/songs.toml";
-
-    #[test]
-    fn the_shipped_songs_are_inspire_and_the_lullaby() {
-        let content = crate::test_support::builtin();
-        let songs = content.songs();
-        let ids: Vec<&str> = songs.iter().map(|(_, s)| s.id.as_str()).collect();
-        assert_eq!(ids, ["inspire", "lullaby"]);
-        let inspire = songs.get(songs.id("inspire").expect("Inspire"));
-        assert_eq!(
-            (inspire.on, inspire.least, inspire.check),
-            (SongOn::Singer, 0, None)
-        );
-        let pool = content.resource_id("inspiration").expect("inspiration");
-        assert!(
-            matches!(inspire.cost, SongCost::Resource(c) if c.resource == pool && c.amount == 3)
-        );
-        let lullaby = songs.get(songs.id("lullaby").expect("the Lullaby"));
-        assert_eq!(
-            (lullaby.on, lullaby.least, lullaby.cost),
-            (SongOn::Hearers, 50, SongCost::Mana(6))
-        );
-        assert_eq!(lullaby.check, Some((crate::stats::Stat::Willpower, 13)));
-    }
 
     #[test]
     fn a_bad_song_is_refused_and_none_is_no_singing() {

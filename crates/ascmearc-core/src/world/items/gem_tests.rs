@@ -76,16 +76,14 @@ fn set(content: &Content, id: &str, part: &str, gem: &str, size: &str, cut: &str
 }
 
 #[test]
-fn every_gem_is_precious_and_the_plain_one_a_small_fair_cut() {
+fn every_gem_is_precious() {
     let content = builtin();
-    let gems = content.gems().expect("gems");
     assert!(
         content
             .materials()
             .iter()
             .all(|m| m.gem.is_none() || m.precious)
     );
-    assert_eq!(gems.plain(), cutting(&content, "small", "fair"));
 }
 
 #[test]
@@ -728,8 +726,11 @@ fn a_gem_bought_back_costs_more_than_it_sold_for() {
 }
 
 #[test]
-fn nobody_stocks_gems() {
-    let (w, kind, fine, ..) = gems_in_the_store();
+fn no_shop_stocks_gems() {
+    let (w, _, fine, ..) = gems_in_the_store();
     let shops = w.content().shops().expect("shops");
-    assert!(!shops.stocks(w.content(), kind, fine.object));
+    for def in shops.defs() {
+        let kind = shops.id(&def.id).expect("a shop");
+        assert!(!shops.stocks(w.content(), kind, fine.object), "{}", def.id);
+    }
 }

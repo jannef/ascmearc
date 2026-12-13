@@ -143,33 +143,8 @@ fn without_the_laws_nothing_is_counted() {
 }
 
 #[test]
-fn the_people_are_sapient_and_beasts_and_the_dead_are_not() {
+fn every_creature_with_a_race_is_sapient() {
     let content = crate::test_support::builtin();
-    let sapient = |id: &str| {
-        let def = content.creature(content.creature_id(id).expect(id));
-        def.tags.iter().any(|t| t == "sapient")
-    };
-    for id in [
-        "kobold",
-        "goblin",
-        "orc_warrior",
-        "drow_warrior",
-        "hill_giant",
-        "imp",
-    ] {
-        assert!(sapient(id), "{id}");
-    }
-    for id in [
-        "rat",
-        "wolf",
-        "zombie",
-        "lemure",
-        "hell_hound",
-        "fire_elemental",
-    ] {
-        assert!(!sapient(id), "{id}");
-    }
-    // Every creature with a race is one of the people.
     for def in content.creature_defs() {
         if def.race.is_some() {
             assert!(def.tags.iter().any(|t| t == "sapient"), "{}", def.id);

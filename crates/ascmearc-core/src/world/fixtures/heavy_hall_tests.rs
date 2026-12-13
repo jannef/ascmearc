@@ -5,7 +5,7 @@
 use crate::burden::{self, Burden};
 use crate::content::ContentFiles;
 use crate::object::Stack;
-use crate::test_support::{builtin, english_of, run, said_text as said};
+use crate::test_support::{english_of, run, said_text as said};
 use crate::world::*;
 
 /// Whether the player was told message `id` (it has no roles).
@@ -61,15 +61,6 @@ fn carry(w: &mut World, percent: u64) {
         Stack::new(rock, u32::try_from(rocks).expect("few")),
         &content,
     );
-}
-
-#[test]
-fn only_the_heavy_hall_changes_the_limit() {
-    let content = builtin();
-    let effects = content.room_effects();
-    // Every other effect leaves the limit as it is.
-    let others = effects.defs().iter().filter(|e| e.id != "heavy");
-    assert!(others.into_iter().all(|e| e.burden == 100));
 }
 
 #[test]

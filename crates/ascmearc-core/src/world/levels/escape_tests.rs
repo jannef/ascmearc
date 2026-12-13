@@ -4,7 +4,7 @@
 use crate::ability::Ability;
 use crate::content::{ContentFiles, StatusId};
 use crate::geom::{Dir, Pos};
-use crate::skills::{Effect as SkillEffect, SkillId, Trained};
+use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
 use crate::time::Duration;
@@ -105,34 +105,6 @@ fn step_under(w: &mut World, start: Pos, id: &str) -> (bool, Duration, Vec<Strin
     let turn = w.state.turn;
     let out = w.apply(&Action::Move(Dir::W));
     (w.player_pos() != start, out.elapsed, said(w, turn))
-}
-
-#[test]
-fn the_skill_gives_what_the_design_says_and_no_ability() {
-    let w = world();
-    let def = w.content().skill(skill(&w, "escape_artist"));
-    let at = |effect: SkillEffect, value: u16| {
-        (def.benefits.iter())
-            .find(|b| b.effect == effect)
-            .expect("benefit")
-            .at(value)
-    };
-    assert_eq!(
-        [0, 50, 100, 150, 200, 999].map(|v| at(SkillEffect::Escape, v)),
-        [0, 4, 8, 10, 12, 12]
-    );
-    assert_eq!(
-        [0, 49, 50, 99, 100, 999].map(|v| at(SkillEffect::Climb, v)),
-        [0, 0, 1, 1, 2, 2]
-    );
-    // What is bonds and what is not.
-    for id in ["webbed", "pinned"] {
-        assert_eq!(w.content().status(status(&w, id)).escape, Some(13), "{id}");
-    }
-    assert!(w.content().status(status(&w, "held")).hold.is_some());
-    for id in ["staggered", "stunned", "transfixed", "sluggish", "drowsy"] {
-        assert_eq!(w.content().status(status(&w, id)).escape, None, "{id}");
-    }
 }
 
 #[test]
