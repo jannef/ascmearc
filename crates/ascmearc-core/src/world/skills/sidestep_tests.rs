@@ -15,8 +15,14 @@ use crate::world::*;
 /// character: no talents): `a` a known arrow trap, `h` a hidden one, `p` a known pit, `o` an
 /// open door with a known arrow trap.
 fn world(map: &str, stats: &str) -> World {
+    world_with(map, stats, |_| {})
+}
+
+/// [`world`] on the built-in content with `edit` made to its files.
+fn world_with(map: &str, stats: &str, edit: impl FnOnce(&mut ContentFiles)) -> World {
     let mut files = ContentFiles::builtin();
     files.remove("data/hunger.toml");
+    edit(&mut files);
     let legend = r#"
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
@@ -60,13 +66,6 @@ fn sprung(out: &Outcome) -> bool {
     (out.events.iter()).any(|e| matches!(e, Event::TrapSprung { .. }))
 }
 
-/// How many of the 144 natural rolls let the player avoid the known trap east of them now.
-fn ways(world: &World) -> u32 {
-    let kind = world.state.current().traps[&EAST].kind;
-    let difficulty = world.content().trap(kind).difficulty;
-    crate::check::ways(world.sidestep_modifier(), i32::from(difficulty))
-}
-
 /// Rigs the seed so that the next sidestep's check against the trap east avoids it (`avoid`) or
 /// fails.
 fn rig(world: &mut World, avoid: bool) {
@@ -85,22 +84,59 @@ fn dodging(world: &World) -> SkillId {
     SkillId(u8::try_from(i).expect("few skills"))
 }
 
+/// `text` with the first `key = …` line after `anchor` set to `key = value`; `text` unchanged
+/// without `anchor`.
+fn set_after(text: &str, anchor: &str, key: &str, value: &str) -> String {
+    let Some(at) = text.find(anchor) else {
+        return text.to_string();
+    };
+    let line = format!("\n{key} =");
+    let start = at + text[at..].find(&line).unwrap_or_else(|| panic!("no {key}")) + 1;
+    let end = start + text[start..].find('\n').unwrap_or(text.len() - start);
+    format!("{}{key} = {value}{}", &text[..start], &text[end..])
+}
+
+/// [`world`] on a fixture: the `[avoid]` bonus 6 and the arrow trap's difficulty 19.
+fn fixture_world(map: &str) -> World {
+    world_with(map, AVERAGE, |files| {
+        files.edit_table("traps", |t| {
+            let t = set_after(t, "[avoid]", "bonus", "6");
+            set_after(&t, "id = \"arrow\"", "difficulty", "19")
+        });
+    })
+}
+
+/// A step east onto the fixture's arrow trap, its check rigged on the natural roll that makes
+/// dodge + 6 against 19 at its edge (`made`) or fails it by one.
+fn fixture_step(made: bool) -> bool {
+    let mut w = fixture_world("#####\n#@a.#\n#####\n");
+    let kind = w.state.current().traps[&EAST].kind;
+    assert_eq!(w.content().trap(kind).difficulty, 19, "the fixture's");
+    assert_eq!(
+        *w.content().trap_avoid(),
+        TrapAvoid { bonus: 6 },
+        "the fixture's"
+    );
+    let modifier = w.trap_dodge() + 6;
+    crate::test_support::rig_check(&mut w, "sidestep/player", modifier, 19, made);
+    !sprung(&step(&mut w))
+}
+
 #[test]
-fn the_check_is_dodge_and_the_bonus_against_the_trap_s_difficulty() {
-    let w = world("####\n#@a#\n####\n", AVERAGE);
-    let avoid = *w.content().trap_avoid();
-    assert_eq!(avoid, TrapAvoid { bonus: 2 }, "data/traps.toml's [avoid]");
-    assert_eq!(avoid.modifier(3), 5);
-    // The arrow trap's difficulty (14) at dodge 0: 2d12 + 2 reaching 14, 89 of 144; the pit's
-    // (13) is easier, the fireball's (17) harder.
-    let arrow = w.content().trap(w.state.current().traps[&EAST].kind);
-    assert_eq!(arrow.difficulty, 14);
-    assert_eq!(ways(&w), 89);
-    assert_eq!(avoid.ways(0, 13), 99);
-    assert_eq!(avoid.ways(0, 17), 55);
-    // No sure ends (#2578): out of reach is never, within it always.
-    assert_eq!(avoid.ways(-20, 14), 0);
-    assert_eq!(avoid.ways(20, 14), 144);
+fn a_roll_reaching_the_traps_difficulty_with_dodge_and_the_bonus_avoids_it() {
+    assert!(fixture_step(true));
+}
+
+#[test]
+fn a_roll_one_short_of_the_traps_difficulty_with_dodge_and_the_bonus_sets_it_off() {
+    assert!(!fixture_step(false));
+}
+
+#[test]
+fn the_check_has_no_sure_ends() {
+    // #2578: out of reach is never, within it always.
+    let avoid = TrapAvoid { bonus: 6 };
+    assert_eq!([avoid.ways(-30, 19), avoid.ways(30, 19)], [0, 144]);
 }
 
 #[test]
