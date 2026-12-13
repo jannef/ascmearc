@@ -131,11 +131,11 @@ fn a_start_place_no_square_of_the_walk_lays_is_refused_at_load() {
 }
 
 #[test]
-fn the_ascmearc_scenario_still_starts_on_the_maps_beorggeat() {
+fn the_ascmearc_scenario_still_starts_on_the_maps_player_start() {
     let w = world("ascmearc");
-    let (map, p) = map_place(&w, BEORGGEAT);
-    assert_eq!(w.state.current_level, map);
-    assert_eq!(w.player_pos(), p);
+    let map = (w.content.overworld_of(&w.state.campaign)).expect("a map");
+    assert_eq!(w.state.current_level, map.id);
+    assert_eq!(Some(w.player_pos()), map.player_start);
 }
 
 #[test]
