@@ -71,7 +71,9 @@ so what the player or a spell did to it is gone; as it is made or loaded
 (`World::ice_as_weather_left_it`, from `surface.rs::make_square` and `evict.rs`) each cell of its
 open water that freezes gets the ice the weather alone gives it then, a pure function of the
 seed and the time, so a square's ice never depends on when it was first visited, made, or
-stored, or what was loaded before it. **One curve per temperature source**, not per cell
+stored, or what was loaded before it; a square works out each water's ice once per warmth in it,
+not per cell, and asks no cell's warmth on a level with no special room (#3416). **One curve per
+temperature source**, not per cell
 (`IceCurves`, `World`'s, not state): under the open sky, each water's ice at each warmth a room
 adds (with the weather's override), ticked as `advance_ice` ticks from open water at
 `ice::season_start`, the middle of the climate's warmest month (July, 22 °C) at or before the
