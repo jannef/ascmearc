@@ -19,6 +19,8 @@
 //! - **Fire on the ground** (burning terrain) never burns it, and it neither goes round fire nor
 //!   steps out of it (`fire.rs`, [`World::fireproof`]).
 //! - **Snow** keeps no mark of it (`snow.rs`).
+//! - **Electricity in water** never reaches it, and one struck over the water starts nothing
+//!   in it (`world/magic/spell_arc.rs`).
 //!
 //! Left as they are: a door's or a chest's trap (sprung by hand, not by a foot), a spell's or a
 //! breath's fire, and the brink (lava, open air, a river or lake on the map), still closed to

@@ -199,6 +199,8 @@ on the ground or in the water touches them:
   step takes the time of a step on bare floor, and sounds the same over water as over stone
   ([how loud](hearing.md#how-loud)).
 - [Webs](#webs) never catch them.
+- Lightning [running through water](spell-types.md#water-carries-it) never reaches them, and
+  one struck over the water sends nothing into it.
 - [Fire on the ground](fire.md#standing-in-fire) never burns them, so they do not go round it.
   That goes for burning grass and webs and for [Balefire](magic.md#spell-balefire) alike.
   [Slick](magic.md#spell-slick) ground never trips them, and rime on the ground never chills them.
