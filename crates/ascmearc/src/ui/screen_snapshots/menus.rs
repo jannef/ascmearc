@@ -205,6 +205,22 @@ cases! {
         screen: Some("pause"),
         ..BASE
     },
+    // The sky's lines during an event (#3381): 110 hours on, Wrecca lies wholly in the world's
+    // shadow.
+    pause_menu_eclipse: Case {
+        name: "pause-menu-eclipse",
+        actions: "skip:110h",
+        screen: Some("pause"),
+        ..BASE
+    },
+    // The same in Finnish.
+    pause_menu_eclipse_fi: Case {
+        name: "pause-menu-eclipse-fi",
+        actions: "skip:110h",
+        screen: Some("pause"),
+        lang: Some("fi"),
+        ..BASE
+    },
     help_screen: Case {
         name: "help-screen",
         actions: "wait",

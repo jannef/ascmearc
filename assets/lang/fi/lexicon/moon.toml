@@ -1,0 +1,4 @@
+# Lexicon: the moons (`moon:<id>`, `data/sky.toml`), proper names. The Moon is Kuu; Wrecca keeps
+# its name.
+moon = { word = "Kuu/18", proper = true }
+wrecca = { word = "Wrecca/9", proper = true }

@@ -1,13 +1,13 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
-
 
               ┌─ Born under the stars ───────────────────────────────────────────────┐
               │                                                                      │
               │  You were born on 29 Greenleaf 1410, in the year of the Water        │
-              │  Basilisk. You are 34 years old.                                     │
+              │  Basilisk. You are 34 years old. On the day you were born the Moon   │
+              │  was new and Wrecca was waxing gibbous.                              │
               │                                                                      │
               │  Rode coiled around the Roc's talon and slid off in front of it at   │
               │  the gate: patient and unblinking, and trusted by no one. Rivers     │

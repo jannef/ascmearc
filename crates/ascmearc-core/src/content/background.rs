@@ -4,7 +4,7 @@
 //! the chapters, one file each: `data/background/NN-<chapter>.toml`, then a campaign's own in
 //! `campaigns/<id>/data/background/` (after the shared ones; a campaign never redefines a
 //! shared chapter). A chapter is a `[chapter]` table (`id`, `name`, `paragraph` 1 to 4, slot
-//! `defaults`) and its `[[line]]`s (`id`, `tier`, `weight`, `text`, `when`, `only`, `effects`,
+//! `defaults`, `sky`: its line is followed by the sky on the birth day) and its `[[line]]`s (`id`, `tier`, `weight`, `text`, `when`, `only`, `effects`,
 //! `tags`, `set`). [`crate::background`] tells a story from them.
 //!
 //! Checked here: ids; every id a `when` names exists; a tag asked was set by an earlier
@@ -425,6 +425,8 @@ struct ChapterHead {
     defaults: BTreeMap<String, String>,
     #[serde(default)]
     when: ChapterWhenSpec,
+    #[serde(default)]
+    sky: bool,
 }
 
 #[derive(Deserialize)]
@@ -480,6 +482,9 @@ pub struct Chapter {
     pub when: ChapterWhen,
     /// An epilogue's chapter (told as the run ends), not the opening story's.
     pub epilogue: bool,
+    /// Its line is followed by the sky on the character's birth day (#3381,
+    /// [`crate::light::almanac::at_birth`]).
+    pub sky: bool,
     pub lines: Vec<Line>,
 }
 
@@ -727,6 +732,7 @@ impl Content {
             campaign,
             when,
             epilogue,
+            sky: head.sky,
             lines,
         })
     }

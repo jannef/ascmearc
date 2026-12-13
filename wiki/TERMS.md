@@ -97,6 +97,11 @@ above.
 | A halfling's pipe, smoking it, making and enchanting one | `pipe.md`, `pipe.md#smoking-it`, `pipe.md#making-one`, `pipe.md#enchanting-it` |
 | Sunlight, sky light | `sun.md#sky-light` |
 | Moonlight, the moon's phases | `sun.md#moonlight`, `sun.md#phases` |
+| The moons (the Moon, Wrecca), their orbits, nodes | `sky-events.md#the-moons` |
+| Eclipse of the sun, total, annular, partial | `sky-events.md#eclipses-of-the-sun` |
+| Eclipse of a moon, the world's shadow | `sky-events.md#eclipses-of-a-moon` |
+| Moons meeting, passing before | `sky-events.md#moons-meeting` |
+| The great alignment | `sky-events.md#the-great-alignment` |
 | Line of sight, field of view | `sight.md#line-of-sight` |
 | Memory, remembered cells | `sight.md#memory` |
 | Vision type (Normal, Low-light, Darkvision, UV sight), light-blind | `vision.md#the-four-types` |
