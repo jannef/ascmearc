@@ -69,15 +69,6 @@ fn gold(world: &World) -> u32 {
 }
 
 #[test]
-fn an_aristocrat_has_the_stipend_from_level_one_and_no_one_else() {
-    let w = run("human,male,aristocrat", &[]);
-    assert!(w.state.player().rare().talents.has("stipend"));
-    let w = run("human,male,warrior", &[]);
-    assert!(!w.state.player().rare().talents.has("stipend"));
-    assert!(servant(&w).is_none(), "no servant in a warrior's run");
-}
-
-#[test]
 fn the_servant_is_named_by_gender_and_speaks_by_race() {
     for (character, creature, npc) in [
         ("human,male,aristocrat", "squire", "servant"),

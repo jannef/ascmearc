@@ -108,6 +108,7 @@ fn a_dropped_letter_waits_for_the_temple_and_turns_up_on_the_altar_step() {
 #[test]
 fn what_a_thief_carries_or_wears_a_chest_and_a_statue_hold_all_come_off() {
     let mut w = start(2);
+    let content = w.content.clone();
     w.travel("ceaptun", None).expect("Cēaptūn, made first");
     jump(&mut w, 1);
     let letter = CONTENT.object_id("sealed_letter").expect("the letter");
@@ -115,8 +116,12 @@ fn what_a_thief_carries_or_wears_a_chest_and_a_statue_hold_all_come_off() {
     // A thief carrying a letter (its pack holds what it wears too).
     let thief = far_away(&mut w, "kobold", None);
     let a = w.state.actors.get_mut(&thief).expect("the thief");
-    a.inventory.push(Stack::one(dagger));
-    a.inventory.push(Stack::one(letter));
+    a.edit(&content)
+        .inventory
+        .push(Stack::one(dagger), &content);
+    a.edit(&content)
+        .inventory
+        .push(Stack::one(letter), &content);
     // One in a shut chest, one in a statue, one on the ground, each beside something ordinary.
     let level = w.state.levels.get_mut(&floor(1)).expect("the floor");
     let (c, s, g) = (Pos::new(1, 1), Pos::new(2, 1), Pos::new(3, 1));
@@ -175,6 +180,7 @@ fn an_escort_left_on_a_forgotten_floor_catches_up() {
     let at = w.state.actors[&girl].pos;
     let player = w.state.player;
     w.state.actors.set_ally(
+        &w.content,
         girl,
         Some(Ally {
             master: player,

@@ -12,7 +12,8 @@
 //!   is underground: a dungeon's kind, no sky, the fixed temperature below. The same chunk
 //!   fills the depths (U1);
 //! - **the pass** (`local:x,y`, O15): the rock chunk's rock with a way cut through it ([`pass`]),
-//!   under the open sky.
+//!   under the open sky; the map's named place on its square (Beorggeat) lies on the cells of
+//!   its mouth (O17b, §9.6).
 //!
 //! None has creatures, loot, or a start; none ever fails. A crossing (a bridge, a ford) is
 //! made by the local generator, as land with the river through it (`local/crossing.rs`).
@@ -97,7 +98,7 @@ fn pass(
     (size, fall): ((i32, i32), &Fall),
 ) -> Result<Terrain, GenError> {
     let pal = Palette::resolve(content).map_err(GenError::Content)?;
-    let cut = super::local::pass_way(content, (campaign, seed), (id, pos), size, fall);
+    let (cut, mouth) = super::local::pass_way(content, (campaign, seed), (id, pos), size, fall);
     let mut terrain = faced(&pal, size, |p| cut[p]);
     for (p, open) in cut.iter() {
         if *open {
@@ -111,7 +112,15 @@ fn pass(
         &pal,
         &mut terrain,
     );
-    let template = plain(content, id, LevelKind::Outdoor, terrain);
+    let mut template = plain(content, id, LevelKind::Outdoor, terrain);
+    // The map's place on its square (Beorggeat) lies at the mouth, where the pass leads on
+    // (§9.6): its endings are met there, and a scenario may start there.
+    let place = content
+        .overworld_of(campaign)
+        .and_then(|m| m.places.get(&pos));
+    if let Some(place) = place {
+        template.places = mouth.into_iter().map(|p| (p, place.clone())).collect();
+    }
     Ok(Terrain::local(seed, template, Vec::new()))
 }
 
@@ -201,7 +210,6 @@ fn plain(content: &Content, id: &str, kind: LevelKind, terrain: Grid<TerrainId>)
         folk: Default::default(),
         pervading: None,
         shops: Vec::new(),
-        exit: None,
         item_level: content.item_level(id),
         loot: Vec::new(),
         monsters: Vec::new(),

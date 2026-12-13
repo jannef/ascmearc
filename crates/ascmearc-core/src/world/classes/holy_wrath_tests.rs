@@ -16,7 +16,7 @@ fn paladin() -> World {
     let pool = w.content().resource_id("stamina").expect("stamina");
     let max = w.resource_max(w.state.player, pool);
     set_stamina(&mut w, max / 2);
-    let mana = w.state.player().max_mana(w.content());
+    let mana = w.state.player().max_mana();
     assert!(
         mana >= 4,
         "a paladin with mana for a few turns of it: {mana}"

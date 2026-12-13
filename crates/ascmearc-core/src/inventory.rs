@@ -1,12 +1,13 @@
 //! What an actor carries and what of it it wears ([`Inventory`]), with what everything worn does
-//! to it, summed once as it changes (#3369).
+//! to it, summed once as it changes (#3369), and what it all weighs (#3400).
 //!
-//! The stacks, the equipment, and the sum are private: reading goes through `&` (the inventory
-//! reads as its stacks, `[Stack]`), and every change goes through the methods below, which fix
-//! the equipment's positions and sum what is worn again when the change can alter it. The sum
-//! ([`Mods::worn`]) is derived: never saved, hashed, or compared; a loaded inventory is summed
-//! once by `World::assemble` ([`Inventory::sum`]), and in debug builds `World::apply` checks
-//! after every action that each actor's sum is what a fresh one would be.
+//! The stacks, the equipment, the sum, and the weight are private: reading goes through `&` (the
+//! inventory reads as its stacks, `[Stack]`), and every change goes through the methods below,
+//! which fix the equipment's positions, sum what is worn again when the change can alter it, and
+//! weigh the stacks again when it can alter their weight. The sum ([`Mods::worn`]) and the weight
+//! ([`object::weight_of`]) are derived: never saved, hashed, or compared; a loaded inventory is
+//! summed and weighed once by `World::assemble` ([`Inventory::sum`]), and in debug builds
+//! `World::apply` checks before every action that each actor's are what fresh ones would be.
 
 use crate::action::Positions;
 use crate::content::{Content, SlotId};
@@ -24,6 +25,8 @@ pub struct Inventory {
     /// What everything worn does ([`Mods::worn`]); `None` while that is nothing, so a creature
     /// that wears nothing magic keeps no sum.
     worn: Option<Box<Mods>>,
+    /// What its stacks weigh, in grams ([`object::weight_of`]).
+    carried: u64,
 }
 
 /// The sum of nothing worn.
@@ -44,6 +47,7 @@ impl Inventory {
             stacks,
             equipment,
             worn: None,
+            carried: 0,
         }
     }
 
@@ -62,17 +66,37 @@ impl Inventory {
         self.worn.as_deref().unwrap_or(&NOTHING)
     }
 
-    /// Whether the kept sum is what a fresh [`Mods::worn`] gives (the debug check after every
-    /// action).
+    /// What its stacks weigh, in grams: the kept weight.
+    pub fn carried(&self) -> u64 {
+        self.carried
+    }
+
+    /// Whether the kept sum is what a fresh [`Mods::worn`] gives, and the kept weight what a fresh
+    /// [`object::weight_of`] gives (the debug check before and after every action).
+    #[cfg(any(debug_assertions, test))]
     pub(crate) fn summed(&self, content: &Content) -> bool {
+        if self.carried != object::weight_of(&self.stacks, content) {
+            return false;
+        }
         if self.equipment.is_empty() {
             return self.worn.is_none();
         }
         *self.worn() == Mods::worn(&self.stacks, &self.equipment, content)
     }
 
-    /// Sums what is worn afresh.
+    /// Sums what is worn and weighs the stacks afresh.
     pub(crate) fn sum(&mut self, content: &Content) {
+        self.weigh(content);
+        self.sum_worn(content);
+    }
+
+    /// Weighs its stacks afresh.
+    fn weigh(&mut self, content: &Content) {
+        self.carried = object::weight_of(&self.stacks, content);
+    }
+
+    /// Sums what is worn afresh.
+    fn sum_worn(&mut self, content: &Content) {
         self.worn = if self.equipment.is_empty() {
             None
         } else {
@@ -84,14 +108,14 @@ impl Inventory {
     /// Puts stack `item` on in `slots` (what [`crate::equipment::slots_taken`] gives).
     pub fn put_on(&mut self, slots: &[SlotId], item: usize, content: &Content) {
         self.equipment.put(slots, item);
-        self.sum(content);
+        self.sum_worn(content);
     }
 
     /// Takes stack `item` out of every slot it is in.
     pub fn take_off(&mut self, item: usize, content: &Content) {
         if self.equipment.holds(item) {
             self.equipment.take_off(item);
-            self.sum(content);
+            self.sum_worn(content);
         }
     }
 
@@ -99,14 +123,16 @@ impl Inventory {
     /// ([`object::add_to_inventory`]), else goes last. Where it is now.
     pub fn add(&mut self, stack: Stack, content: &Content) -> usize {
         let at = object::add_to_inventory_at(&mut self.stacks, stack, content);
+        self.weigh(content);
         if self.equipment.holds(at) {
-            self.sum(content);
+            self.sum_worn(content);
         }
         at
     }
 
     /// Adds `stack` last, in a place of its own (worn by nothing yet). Where it is.
-    pub fn push(&mut self, stack: Stack) -> usize {
+    pub fn push(&mut self, stack: Stack, content: &Content) -> usize {
+        self.carried += stack.weight(content);
         self.stacks.push(stack);
         self.stacks.len() - 1
     }
@@ -124,8 +150,9 @@ impl Inventory {
             .collect();
         removed.reverse();
         self.equipment.after_removal(positions);
+        self.weigh(content);
         if worn {
-            self.sum(content);
+            self.sum_worn(content);
         }
         removed
     }
@@ -159,6 +186,7 @@ impl Inventory {
             self.remove(&Positions::of([item]), content);
             true
         } else {
+            self.weigh(content);
             false
         }
     }
@@ -172,8 +200,9 @@ impl Inventory {
         change: impl FnOnce(&mut Stack) -> R,
     ) -> R {
         let out = change(&mut self.stacks[item]);
+        self.weigh(content);
         if self.equipment.holds(item) {
-            self.sum(content);
+            self.sum_worn(content);
         }
         out
     }
@@ -187,7 +216,7 @@ impl Inventory {
     }
 
     /// Moves its stacks' moments on by `by` ([`Stack::shift`], as a frozen chunk thaws): only
-    /// when each died, which nothing worn reads, so the sum stands.
+    /// when each died, which nothing worn or weighed reads, so the sum and the weight stand.
     pub(crate) fn shift(&mut self, by: crate::time::Duration) {
         self.stacks.iter_mut().for_each(|s| s.shift(by));
     }
@@ -222,7 +251,7 @@ impl<'a> IntoIterator for &'a Inventory {
     }
 }
 
-/// Equal when their stacks and equipment are: the sum follows from those.
+/// Equal when their stacks and equipment are: the sum and the weight follow from those.
 impl PartialEq for Inventory {
     fn eq(&self, other: &Self) -> bool {
         self.stacks == other.stacks && self.equipment == other.equipment
@@ -231,7 +260,7 @@ impl PartialEq for Inventory {
 
 impl Eq for Inventory {}
 
-/// Its stacks and equipment; the sum follows from those.
+/// Its stacks and equipment; the sum and the weight follow from those.
 impl fmt::Debug for Inventory {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Inventory")

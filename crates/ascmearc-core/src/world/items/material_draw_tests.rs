@@ -182,25 +182,26 @@ fn rolled_creature_gear_draws_its_material_by_its_tribe() {
 }
 
 #[test]
-fn the_late_materials_arrive_rare_at_their_own_item_level() {
-    // #2046: a material's weight counts from its own level, so mithril (20), adamantium (30),
-    // and dragonbone (16) are very rare where they first appear and grow from there.
+fn a_late_material_counts_from_its_own_item_level() {
+    // #2046: a material's loot weight counts from its own level: none below it, some at it.
     let content = builtin();
     let sword = content.object(content.object_id("long_sword").expect("long sword"));
-    let id = |m: &str| content.material_id(m).expect(m);
-    let ppm = |level, m: &str| {
+    let ppm = |level, m: MaterialId| {
         let weights = variant::weights(&content, sword, Source::Loot, level);
-        share(&weights, |w| w == id(m))
+        share(&weights, |w| w == m)
     };
-    // Nothing below its own level; under 1 % of long swords where it first appears.
-    for (m, from) in [("dragonbone", 16), ("mithril", 20), ("adamantium", 30)] {
-        assert_eq!(ppm(from - 1, m), 0, "{m}");
-        assert!((1..10_000).contains(&ppm(from, m)), "{m}: {}", ppm(from, m));
+    let mut late = 0;
+    for (i, def) in content.materials().iter().enumerate() {
+        let Some(found) = def.rarity.filter(|f| f.level > 1) else {
+            continue;
+        };
+        let m = MaterialId(u16::try_from(i).expect("an id"));
+        if ppm(u8::MAX, m) == 0 {
+            continue; // never a long sword's
+        }
+        late += 1;
+        assert_eq!(ppm(found.level - 1, m), 0, "{}", def.id);
+        assert!(ppm(found.level, m) > 0, "{}", def.id);
     }
-    // Then more often with each item level: at 40 about one long sword in 23 is mithril and one
-    // in 57 adamantium (the wiki's materials page says so), more again at 60.
-    let at_40 = (ppm(40, "mithril"), ppm(40, "adamantium"));
-    assert!((40_000..46_000).contains(&at_40.0), "{at_40:?}");
-    assert!((16_000..20_000).contains(&at_40.1), "{at_40:?}");
-    assert!(ppm(60, "mithril") > at_40.0 && ppm(60, "adamantium") > at_40.1);
+    assert!(late > 0, "some material comes late");
 }

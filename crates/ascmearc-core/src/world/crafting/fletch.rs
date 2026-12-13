@@ -94,9 +94,9 @@ pub(super) fn fletcher_seconds(content: &Content, actor: &Actor, recipe: &Recipe
 
 /// Whether wood is free at `at` on `level` (module docs): its landscape on `data/recipes.toml`'s
 /// `free_wood`.
-pub(super) fn wood_free(content: &Content, level: &LevelState, at: Pos) -> bool {
+pub(super) fn wood_free(content: &Content, campaign: &str, level: &LevelState, at: Pos) -> bool {
     let free = &content.recipes().settings().free_wood;
-    crate::world::skills::forage::landscape_at(content, level, at)
+    crate::world::skills::forage::landscape_at(content, campaign, level, at)
         .is_some_and(|l| free.contains(&l))
 }
 
@@ -104,7 +104,7 @@ pub(super) fn wood_free(content: &Content, level: &LevelState, at: Pos) -> bool 
 /// `count = "fletch"` recipe's part whose every worked material is wood, on wooded ground.
 pub(super) fn part_free(
     content: &Content,
-    level: &LevelState,
+    (campaign, level): (&str, &LevelState),
     actor: &Actor,
     recipe: &RecipeDef,
     part: usize,
@@ -118,5 +118,5 @@ pub(super) fn part_free(
     let worked = super::craft::worked_materials(content, recipe, result.object, part);
     let wood =
         |m: &crate::content::MaterialId| content.material(*m).group.as_deref() == Some("wood");
-    !worked.is_empty() && worked.iter().all(wood) && wood_free(content, level, actor.pos)
+    !worked.is_empty() && worked.iter().all(wood) && wood_free(content, campaign, level, actor.pos)
 }

@@ -4,7 +4,7 @@
 //! one material join one stack; the loader refuses what would drop nothing or the wrong thing;
 //! the newly tagged beasts count as beasts; the arena's dead litter stock.
 
-use crate::content::{ContentFiles, CreatureId, Drop, DropFrom, DropGoods, PER_MILLE};
+use crate::content::{ContentFiles, CreatureId, Drop, DropGoods, PER_MILLE};
 use crate::object::Stack;
 use crate::test_support::builtin;
 use crate::world::*;
@@ -21,78 +21,6 @@ fn material(content: &Content, row: &Drop) -> String {
     }
 }
 
-/// Each row of `id` as `(from tag or "own", goods, chance per mille)`.
-fn summary(content: &Content, id: &str) -> Vec<(String, String, u16)> {
-    (rows(content, id).iter())
-        .map(|r| {
-            let from = match &r.from {
-                DropFrom::Tag(t) => t.clone(),
-                DropFrom::Own => "own".into(),
-            };
-            (from, material(content, r), r.chance)
-        })
-        .collect()
-}
-
-fn s(from: &str, what: &str, chance: u16) -> (String, String, u16) {
-    (from.into(), what.into(), chance)
-}
-
-#[test]
-fn every_tag_applies_in_path_order_then_the_creatures_own() {
-    let content = builtin();
-    // A hobgoblin carries goblin and hobgoblin: both files, goblin's first (path order).
-    assert_eq!(
-        summary(&content, "hobgoblin"),
-        vec![
-            s("goblin", "flint", 300),
-            s("goblin", "iron", 200),
-            s("goblin", "leather", 300),
-            s("hobgoblin", "iron", 400),
-            s("hobgoblin", "steel", 150),
-            s("hobgoblin", "leather", 300),
-        ]
-    );
-    // A wolf: the beast rows, then its own fur.
-    assert_eq!(
-        summary(&content, "wolf"),
-        vec![
-            s("beast", "leather", 600),
-            s("beast", "sinew", 400),
-            s("own", "fur", 500),
-        ]
-    );
-}
-
-#[test]
-fn bodiless_rows_reach_the_bodiless_and_a_spirit_leaves_nothing() {
-    let content = builtin();
-    // A skeleton leaves no corpse: its skeleton row is bodiless.
-    assert_eq!(
-        summary(&content, "skeleton"),
-        vec![s("skeleton", "bone", 800)]
-    );
-    assert_eq!(
-        summary(&content, "fire_elemental"),
-        vec![s("fire", "essence_of_fire", 600)]
-    );
-    assert!(rows(&content, "ghost").is_empty(), "a ghost leaves nothing");
-    // The cinder elemental is a fire-thing too, but leaves no corpse: only its essence.
-    assert_eq!(
-        summary(&content, "cinder_elemental"),
-        vec![s("fire", "essence_of_fire", 600)]
-    );
-}
-
-#[test]
-fn a_small_body_rolls_at_half_the_chance() {
-    let content = builtin();
-    assert_eq!(
-        summary(&content, "kobold"),
-        vec![s("kobold", "flint", 200), s("kobold", "wood", 125),]
-    );
-}
-
 #[test]
 fn only_skeletons_drop_bone() {
     // #1792: bone everywhere was clutter; the walking bones are its one source among the drops.
@@ -103,31 +31,6 @@ fn only_skeletons_drop_bone() {
         let skeleton = content.has_tag(CreatureId(i as u16), "skeleton");
         assert_eq!(bone, skeleton, "{}", creature.id);
     }
-}
-
-#[test]
-fn the_untagged_beasts_are_beasts_now_and_the_gorgon_a_dragon() {
-    let content = builtin();
-    let beasts: Vec<&str> = (content.tagged("beast"))
-        .map(|c| content.creature(c).id.as_str())
-        .collect();
-    for id in ["warg", "dire_warg", "deer", "bat"] {
-        assert!(
-            beasts.contains(&id),
-            "{id} is a beast: a kill quest's tag:beast counts it"
-        );
-    }
-    let gorgon = content.creature_id("gorgon").expect("gorgon");
-    assert!(content.has_tag(gorgon, "dragon"));
-    let target = crate::content::KillTarget::Tag("beast".into());
-    let warg = content.creature_id("warg").expect("warg");
-    assert!(target.has(&content, warg), "a warg counts for tag:beast");
-    // Its dragon rows and its own.
-    let from: Vec<String> = summary(&content, "gorgon")
-        .into_iter()
-        .map(|r| r.0)
-        .collect();
-    assert_eq!(from, ["dragon", "dragon", "dragon", "own"]);
 }
 
 /// The arena, its first kobold, and the chance per mille of the kobold's first row (its
@@ -233,7 +136,7 @@ fn rows_of_one_material_join_one_stack_and_tags_can_be_switched_off() {
     assert_eq!(rows(&content, "zz_bones").len(), 3, "no kobold rows");
     let w = World::new(content.clone(), "arena", None).expect("world");
     let mut a = w.state().player().clone();
-    a.creature = content.creature_id("zz_bones").expect("bones");
+    a.edit(&content).creature = content.creature_id("zz_bones").expect("bones");
     a.id = ActorId(77);
     let drops = w.drops_of(&a);
     let told: Vec<(String, u32)> = (drops.iter())

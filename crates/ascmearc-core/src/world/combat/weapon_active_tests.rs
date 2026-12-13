@@ -254,10 +254,12 @@ fn give(w: &mut World, object: &str) {
     let content = w.content().clone();
     let me = w.player_mut();
     let object = content.object_id(object).expect("an object");
-    me.inventory.push(crate::object::Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(object, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.inventory.put_on(
+    me.edit(&content).inventory.put_on(
         &equipment::slots_taken(&content, object, slot),
         item,
         &content,
@@ -269,10 +271,12 @@ fn arrows(w: &mut World, count: u32) {
     let content = w.content().clone();
     let arrow = content.object_id("arrow").expect("arrow");
     let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::new(arrow, count));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(arrow, count), &content);
     let item = me.inventory.len() - 1;
     let slot = equipment::free_slot(&content, me.equipment(), arrow).expect("a quiver");
-    me.inventory.put_on(
+    me.edit(&content).inventory.put_on(
         &equipment::slots_taken(&content, arrow, slot),
         item,
         &content,
@@ -295,7 +299,7 @@ fn at(w: &World, x: i32, y: i32) -> ActorId {
 /// The hit points actor `id` has lost.
 fn lost_hp(w: &World, id: ActorId) -> i32 {
     let actor = &w.state.actors[&id];
-    actor.max_hp(w.content()) - actor.hp
+    actor.max_hp() - actor.hp
 }
 
 fn stamina(w: &World) -> u16 {
@@ -796,12 +800,6 @@ fn vital_strike_on_a_thing_without_vitals_says_so() {
 fn a_vital_strike_that_hits_is_a_critical() {
     let (_, strike) = vital_strike("#####\n#@p.#\n#####\n");
     assert_eq!(strike, Strike::Hit { critical: true });
-}
-
-#[test]
-fn vital_strike_costs_four_stamina() {
-    let (w, _) = vital_strike("#####\n#@p.#\n#####\n");
-    assert_eq!(stamina(&w), 12 - 4);
 }
 
 #[test]

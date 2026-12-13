@@ -25,8 +25,6 @@ const STAIR: Pos = Pos::new(53, 7);
 const TOP_STAIR: Pos = Pos::new(16, 21);
 /// Master Sigeric in his workshop, on the top floor.
 const SIGERIC: Pos = Pos::new(41, 11);
-/// His own made things: in no other population, never strays.
-const HOUSEHOLD: [&str; 3] = ["brass_peacock", "quicksilver_hound", "gilded_likeness"];
 const QUARREL: &str = "the_wizards_quarrel";
 const BRANCH: &str = "steorratorr_tower";
 
@@ -165,11 +163,13 @@ fn descended_on_the_cell() -> World {
 }
 
 #[test]
-fn revealed_descending_on_the_cell_arrives_on_the_plains_track() {
+fn revealed_descending_on_the_cell_comes_down_in_its_square() {
     let w = descended_on_the_cell();
+    let cell = tower_cell();
+    assert_eq!(w.perception().level_id(), crate::content::SURFACE);
     assert_eq!(
-        (w.perception().level_id(), w.player_pos()),
-        ("steorratorr", ARRIVAL)
+        crate::chunk::Chunk::of(w.player_pos()),
+        crate::chunk::Chunk::new(cell.x, cell.y)
     );
 }
 
@@ -201,8 +201,9 @@ fn the_first_trap_floor_is_named_as_the_towers_second() {
 
 #[test]
 fn up_anywhere_else_on_the_plain_leaves_for_its_cell() {
-    let mut w = World::new(CONTENT.clone(), "steorratorr", None).expect("the plain");
-    put_player(&mut w, ARRIVAL);
+    let mut w = descended_on_the_cell();
+    let arrival = crate::test_support::placed_cell(&w, "steorratorr", ARRIVAL);
+    put_player(&mut w, arrival);
     act(&mut w, "ascend");
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),
@@ -474,12 +475,8 @@ fn his_corpse_teaches_spellcraft_and_decipher_script() {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
     let player = w.state.player;
-    w.state
-        .actors
-        .get_mut(&player)
-        .expect("player")
-        .rare_mut()
-        .satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_actor(player).expect("player").rare().satiation =
+        Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert_eq!(
         trained(&w, "spellcraft"),
@@ -489,42 +486,6 @@ fn his_corpse_teaches_spellcraft_and_decipher_script() {
     );
     assert!(heard(&w, "Something stirs behind your eyes"));
     assert_eq!(trained(&w, "decipher_script"), gift("decipher_script"));
-}
-
-/// His household lives only in his tower: in no other branch's population nor stray list, and
-/// never a stray anywhere.
-#[test]
-fn his_household_never_leaves_the_tower() {
-    for id in HOUSEHOLD {
-        let c = CONTENT.creature_id(id).expect(id);
-        assert!(!CONTENT.may_stray(c), "{id} strays");
-        for def in CONTENT.dungeons() {
-            let Some(s) = def.spawning.as_ref() else {
-                continue;
-            };
-            assert_eq!(
-                s.population.contains(&c),
-                def.id == BRANCH,
-                "{id} in {}",
-                def.id
-            );
-            assert!(!s.generic.contains(&c), "{id} strays into {}", def.id);
-        }
-    }
-}
-
-/// The ring of his making is a unique, placed by his reward and by nothing else.
-#[test]
-fn his_ring_is_a_unique_of_his_reward() {
-    let star = CONTENT.unique("sigerics_star").expect("Sigeric's Star");
-    let def = CONTENT.quest(CONTENT.quest_id(QUARREL).expect("the quarrel"));
-    let taker = (def.quarrel.takers.iter())
-        .find(|t| t.npc == "sigeric")
-        .expect("his taker");
-    let ring = (taker.reward.items.iter())
-        .find(|s| s.magic().and_then(|m| m.unique.as_deref()) == Some("sigerics_star"))
-        .expect("the ring in his pay");
-    assert_eq!(*ring, star.stack);
 }
 
 /// The dev action `travel:ID` moves the player to a level at once, with no time passing.

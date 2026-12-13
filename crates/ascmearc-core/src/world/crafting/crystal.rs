@@ -77,7 +77,7 @@ impl World {
         self.say(Msg::new(msg::crafting::CRUSH_CRYSTAL).role("crystal", crystal));
         self.drank_goods(meal, &one);
         let me = self.player_mut();
-        let max = me.max_mana(&content);
+        let max = me.max_mana();
         me.mana = me
             .mana
             .saturating_add(crystals.consume_mana)
@@ -96,7 +96,7 @@ impl World {
                 let content = self.content.clone();
                 let player = self.player_mut();
                 let one = player.inventory[i].single();
-                player.inventory.spend(i, 1, &content);
+                player.edit(&content).inventory.spend(i, 1, &content);
                 one
             }
             Meal::Floor(i) => {

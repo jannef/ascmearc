@@ -97,7 +97,7 @@ fn the_player_companion_is_found_among_the_allies_alone() {
         until: None,
         rooted: false,
     };
-    w.state.actors.set_ally(rat, Some(ally));
+    w.state.actors.set_ally(&w.content, rat, Some(ally));
     assert_eq!((w.companion(), probe::touched()), (Some(rat), 0));
 }
 

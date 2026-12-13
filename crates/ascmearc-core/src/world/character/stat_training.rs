@@ -251,7 +251,7 @@ impl World {
         }
         if target == player && blow.damage > 0 {
             self.train_stat(StatUse::Hurt);
-            let max = self.state.player().max_hp(&self.content);
+            let max = self.state.player().max_hp();
             let critical = matches!(blow.strike, Strike::Hit { critical: true });
             if critical || crate::combat::big_hit(blow.damage, max) {
                 self.train_stat(StatUse::BigHit);
@@ -371,7 +371,7 @@ impl World {
             if marks < 0 {
                 // A score always carries the stat damage on it.
                 let floor = actor.rare().damage.get(stat).saturating_add(1);
-                if !actor.stats.untrain(stat, floor) {
+                if !actor.edit(&content).stats.untrain(stat, floor) {
                     continue;
                 }
                 // A drop pays its price back; a pile short of it goes to zero, no credit.
@@ -379,19 +379,19 @@ impl World {
                     (i64::from(marks) + i64::from(price)).min(0) as i32;
                 // The most hit points and mana may have fallen: never below 1, a drop never
                 // kills.
-                actor.hp = actor.hp.min(actor.max_hp(&content)).max(1);
-                actor.mana = actor.mana.min(actor.max_mana(&content));
+                actor.hp = actor.hp.min(actor.max_hp()).max(1);
+                actor.mana = actor.mana.min(actor.max_mana());
                 moved.push(Moved::Fell(stat));
                 continue;
             }
-            let before = actor.max_hp(&content);
-            if !actor.stats.train(stat) {
+            let before = actor.max_hp();
+            if !actor.edit(&content).stats.train(stat) {
                 continue;
             }
             // A rise pays its price; a pile short of it goes to zero, no debt.
             actor.rare_mut().stat_marks[stat] = (i64::from(marks) - i64::from(price)).max(0) as i32;
             // A Toughness rise adds a hit point to the maximum: it comes at once.
-            let grown = actor.max_hp(&content) - before;
+            let grown = actor.max_hp() - before;
             if grown > 0 {
                 actor.hp += grown;
             }

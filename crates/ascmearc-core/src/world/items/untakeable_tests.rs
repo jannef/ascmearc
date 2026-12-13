@@ -40,9 +40,12 @@ fn apply(w: &mut World, actions: &str) -> Outcome {
 
 /// Gives the player `count` of `object`; its letter.
 fn give(w: &mut World, object: &str, count: u32) -> char {
+    let content = w.content.clone();
     let id = w.content().object_id(object).expect(object);
     let me = w.player_mut();
-    me.inventory.push(Stack::new(id, count));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(id, count), &content);
     letter(me.inventory.len() - 1).expect("a letter")
 }
 

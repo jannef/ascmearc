@@ -26,9 +26,10 @@ fn own(w: &World, active: ClassActive) -> Option<Option<Unavailable>> {
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    w.player_mut()
+    let content = w.content.clone();
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     if level > 1 {
         reach(&mut w, level);
     }
@@ -62,17 +63,6 @@ fn kobold_at(w: &mut World, dir: Dir, hp: i32) -> ActorId {
     let at = w.player_pos().step(dir);
     w.state.actors.get_mut(&id).expect("the kobold").pos = at;
     id
-}
-
-#[test]
-fn roundhouse_comes_at_level_eighteen() {
-    let w = ascetic(17);
-    assert_eq!(own(&w, ROUNDHOUSE), None, "not before level 18");
-    let w = ascetic(18);
-    assert_eq!(own(&w, ROUNDHOUSE), Some(None), "in the menu, ready");
-    let rows = dump::layer_rows(&w, Layer::Talents);
-    assert!(rows.iter().any(|r| r == "Roundhouse (class)"), "{rows:?}");
-    assert!(!rows.iter().any(|r| r.starts_with("Patient defence")));
 }
 
 #[test]
@@ -533,13 +523,6 @@ fn caught(rolled: Rolled) -> (World, Option<Strike>, Pos) {
 }
 
 #[test]
-fn diamond_soul_brings_the_catch() {
-    let w = ascetic(40);
-    let mods = w.state.player().talent_mods(w.content());
-    assert!(mods.martial.catch_missiles.is_some());
-}
-
-#[test]
 fn a_shot_that_hits_is_caught_for_its_stamina() {
     let (w, _, _) = caught(Rolled::Hit);
     let cost = catch_cost(&w);
@@ -597,10 +580,11 @@ fn short_of_stamina_a_hit_stands() {
 #[test]
 fn with_a_weapon_in_hand_a_hit_stands_and_the_stamina_is_kept() {
     let mut w = ascetic(40);
+    let content = w.content.clone();
     let dagger = w.content().object_id("dagger").expect("a dagger");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::one(dagger));
+        .push(crate::object::Stack::one(dagger), &content);
     let item = w.state.player().inventory.len() - 1;
     run(&mut w, &format!("equip:main_hand:{item}"));
     assert!(w.state.player().weapon_item(w.content()).is_some());

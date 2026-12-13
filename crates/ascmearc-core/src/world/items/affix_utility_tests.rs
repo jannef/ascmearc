@@ -143,16 +143,19 @@ fn magic(object: &str, id: &str, value: i32, identified: bool) -> Stack {
 fn wear(w: &mut World, who: ActorId, slot: &str, stack: Stack) {
     let content = w.content().clone();
     let actor = w.state.actors.get_mut(&who).expect("actor");
-    actor.inventory.push(stack);
+    actor.edit(&content).inventory.push(stack, &content);
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
     for &s in &taken {
         if let Some(other) = actor.equipment().get(s) {
-            actor.inventory.take_off(other, &content);
+            actor.edit(&content).inventory.take_off(other, &content);
         }
     }
-    actor.inventory.put_on(&taken, item, &content);
+    actor
+        .edit(&content)
+        .inventory
+        .put_on(&taken, item, &content);
 }
 
 fn kobold(w: &World) -> ActorId {
@@ -233,10 +236,11 @@ fn a_ring_of_sustenance_slows_hunger_and_keeps_the_pace_above_zero() {
 /// What a trap's 20 piercing damage takes from `who`, given hit points enough that nothing of it
 /// is cut short by dying (a human's own are fewer since #2807).
 fn trapped(w: &mut World, who: ActorId) -> i32 {
+    let content = w.content.clone();
     let trap = w.content().trap_id("arrow").expect("a trap");
     let kind = w.content().damage_type_id("piercing");
     if let Some(actor) = w.state.actors.get_mut(&who) {
-        actor.hp_base += 100;
+        actor.edit(&content).hp_base += 100;
         actor.hp += 100;
     }
     let hp = w.state.actors[&who].hp;

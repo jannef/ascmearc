@@ -46,7 +46,7 @@ pub(in crate::world) fn wear_innate(actor: &mut Actor, content: &Content) {
         let sdef = content.status(status);
         let refreshes = sdef.stacking == crate::content::Stacking::Refresh;
         if refreshes || actor.effects.get(status).is_none() {
-            actor.effects.add(status, sdef, 1, None);
+            actor.edit(content).effects.add(status, sdef, 1, None);
         }
     }
 }

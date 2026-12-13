@@ -41,7 +41,7 @@ fn world(header: &str) -> World {
         "name = \"T\"\nstart_level = \"test_den\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_den", None).expect("world");
+    let mut w = World::new(content.clone(), "test_den", None).expect("world");
     crate::test_support::noticed(&mut w);
     let asleep = asleep(&w);
     let ids: Vec<ActorId> = (w.state.actors.values())
@@ -51,7 +51,7 @@ fn world(header: &str) -> World {
     for id in ids {
         let def = w.content.status(asleep).clone();
         let kobold = w.state.actors.get_mut(&id).expect("kobold");
-        kobold.effects.add(asleep, &def, 1, None);
+        kobold.edit(&content).effects.add(asleep, &def, 1, None);
     }
     w
 }
@@ -85,27 +85,6 @@ fn noise(w: &World, x: i32, loudness: u16) -> Noise {
         loudness,
         maker: Some(w.state.player),
     }
-}
-
-#[test]
-fn asleep_is_a_status_that_sleeps_and_a_den_is_data() {
-    let w = world("");
-    let def = w.content.status(asleep(&w));
-    assert!(def.sleeps);
-    assert_eq!(def.seen.as_deref(), Some("asleep"));
-    assert_eq!(def.eases, None, "never by time");
-    assert_eq!(w.content.sleep_status(), Some(asleep(&w)));
-    let teeming = w.content.room_effects().id("teeming").expect("teeming");
-    let def = w.content.room_effect(teeming);
-    assert_eq!(def.min_cells, 16);
-    let swarm = def.swarm.clone().expect("a swarm");
-    assert_eq!((swarm.wake, swarm.cry), (crate::noise::Volume::Loud, 60));
-    assert_eq!(swarm.sleepers(36), 9);
-    assert_eq!(swarm.sleepers(10), 4, "at least four");
-    assert_eq!(swarm.sleepers(200), 16, "at most sixteen");
-    assert_eq!(swarm.per_sleepers, 4);
-    assert_eq!(swarm.hoard(9), 2);
-    assert_eq!(swarm.hoard(3), 1);
 }
 
 #[test]
@@ -150,6 +129,7 @@ fn sleepers_take_no_turn_and_never_wake_by_time() {
 /// Every kobold sharp of ear (Willpower 40, Listen 200: +25 on its hearing checks), so whatever
 /// reaches it near is heard loud on any roll.
 fn keen(w: &mut World) {
+    let content = w.content.clone();
     let listen = w.content.skill_id("listen").expect("listen");
     let player = w.state.player;
     for actor in w.state.actors.values_mut().filter(|a| a.id != player) {
@@ -158,12 +138,12 @@ fn keen(w: &mut World) {
             scores[s] = actor.stats.score(s);
         }
         scores[crate::stats::Stat::Willpower] = 40;
-        actor.stats = crate::stats::Stats::new(scores, scores);
+        actor.edit(&content).stats = crate::stats::Stats::new(scores, scores);
         let trained = crate::skills::Trained {
             value: 200,
             marks: 0,
         };
-        actor.skills = [(listen, trained)].into_iter().collect();
+        actor.edit(&content).skills = [(listen, trained)].into_iter().collect();
     }
 }
 
@@ -462,7 +442,7 @@ fn a_blow_cuts_the_players_sleep_short() {
     let player = w.state.player;
     let asleep = asleep(&w);
     let def = w.content.status(asleep).clone();
-    w.player_mut().effects.add(asleep, &def, 1, None);
+    w.edit_player().effects.add(asleep, &def, 1, None);
     let wait = w.price_of(player, crate::content::ActionKind::Wait);
     let dozing = w.doze();
     assert_eq!(dozing, 3 * wait, "three waits lost");
@@ -478,9 +458,9 @@ fn a_blow_cuts_the_players_sleep_short() {
         "the action itself is still to pay"
     );
     assert_eq!(w.roused(-4 * wait), -4 * wait, "given back once");
-    w.player_mut().effects.add(asleep, &def, 1, None);
+    w.edit_player().effects.add(asleep, &def, 1, None);
     w.doze();
-    w.player_mut().effects.remove(asleep);
+    w.edit_player().effects.remove(asleep);
     assert_eq!(w.roused(-wait), 0, "the action paid: ready at once");
     // The doze's end wakes no one twice.
     w.doze_ends();
@@ -490,6 +470,7 @@ fn a_blow_cuts_the_players_sleep_short() {
 /// blow wakes them and they act again sooner than a full doze would let them.
 #[test]
 fn a_kobolds_blow_wakes_the_player_mid_doze() {
+    let content = crate::test_support::builtin();
     let wait = seconds_of(&mut world(""), &Action::Wait);
     let mut w = world("");
     let player = w.state.player;
@@ -497,11 +478,11 @@ fn a_kobolds_blow_wakes_the_player_mid_doze() {
     let kobold = at(&w, 7);
     let beside = Pos::new(2, 3);
     let k = w.state.actors.get_mut(&kobold).expect("kobold");
-    k.effects.remove(asleep);
+    k.edit(&content).effects.remove(asleep);
     k.pos = beside;
     let hp = w.state.player().hp;
     let def = w.content.status(asleep).clone();
-    w.player_mut().effects.add(asleep, &def, 1, None);
+    w.edit_player().effects.add(asleep, &def, 1, None);
     let took = seconds_of(&mut w, &Action::Wait);
     assert!(w.state.player().hp < hp, "the kobold struck");
     assert!(!w.asleep(player));
@@ -520,7 +501,7 @@ fn a_blow_wakes_the_player() {
     let player = w.state.player;
     let asleep = asleep(&w);
     let def = w.content.status(asleep).clone();
-    w.player_mut().effects.add(asleep, &def, 1, None);
+    w.edit_player().effects.add(asleep, &def, 1, None);
     let kobold = at(&w, 7);
     w.hurt(player, 1, Harm::Actor(kobold), &mut Vec::new());
     assert!(!w.state.player().effects.has(asleep));

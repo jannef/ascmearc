@@ -5,7 +5,9 @@
 //! [`World::run_over`], the one test of whether the run still goes on. Leaving tells the
 //! epilogue (`World::tell_epilogue`, docs/dev/background.md "The epilogue"), saved on the ending.
 
-use crate::content::EndingDef;
+use crate::chunk::Chunk;
+use crate::content::{EndingDef, SURFACE};
+use crate::geom::Pos;
 use crate::lang::Arg;
 use crate::msg;
 use crate::time::GameTime;
@@ -48,11 +50,24 @@ impl World {
         let level = &self.state.current_level;
         let at = self.player_pos();
         let mut met: Vec<&EndingDef> = (self.content.endings().iter())
-            .filter(|e| e.campaign == self.state.campaign && e.level == *level && e.pos == at)
+            .filter(|e| e.campaign == self.state.campaign)
+            .filter(|e| (e.level == *level && e.pos == at) || self.on_walk_at(e, at))
             .filter(|e| self.ending_met(e))
             .collect();
         met.sort_by_key(|e| Reverse(e.rank));
         met
+    }
+
+    /// Whether the player, at `at`, stands at ending `e`'s place on the walk
+    /// (docs/design/continuous-world.md §9.6): a row at a named place of the campaign's map is
+    /// met on the surface where the place's square lays it (the pass's west end, `mapgen/fill.rs`).
+    fn on_walk_at(&self, e: &EndingDef, at: Pos) -> bool {
+        if self.state.current_level != SURFACE || Chunk::of(at) != Chunk::new(e.pos.x, e.pos.y) {
+            return false;
+        }
+        let map = self.content.overworld_of(&self.state.campaign);
+        map.is_some_and(|m| m.id == e.level)
+            && (self.state.current().place(&self.content, at)).is_some_and(|p| p.name == e.at)
     }
 
     /// Whether ending `e`'s conditions hold: the unique it names carried (in the pack or worn),

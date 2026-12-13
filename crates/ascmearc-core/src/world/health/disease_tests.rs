@@ -367,8 +367,7 @@ fn failed_checks_damage_stats_and_toughness_lowers_the_most_hit_points() {
     assert_eq!(w.state().player().hp, 38);
     // Every rule reads the damaged scores: Defence by Dexterity 9.
     let me = w.state().player();
-    let content = w.content().clone();
-    assert_eq!(me.effective_stats(&content).modifier(Stat::Dexterity), -1);
+    assert_eq!(me.effective_stats().modifier(Stat::Dexterity), -1);
     // Another day, more damage: it adds up.
     rest_day(&mut w);
     assert_eq!(
@@ -779,6 +778,7 @@ fn diseases_and_stat_damage_replay() {
 /// wait) and two points of Strength damage: no day rested out.
 fn aching() -> World {
     let mut w = world_on(ALONE, WEAK_WILLED);
+    let content = w.content.clone();
     run(&mut w, "infect:ache");
     let ache = disease(&w, "ache");
     let player = w.player_id();
@@ -790,7 +790,11 @@ fn aching() -> World {
         .expect("caught")
         .left = 1;
     assert!(
-        !actor.rare_mut().damage.take(Stat::Strength, 2, strength),
+        !actor
+            .edit(&content)
+            .rare()
+            .damage
+            .take(Stat::Strength, 2, strength),
         "no score left at 0"
     );
     run(&mut w, "wait");
@@ -842,8 +846,9 @@ fn a_save_diseased_with_no_disease_is_refused() {
 
 #[test]
 fn a_save_with_a_disease_showing_and_not_diseased_is_refused() {
+    let content = crate::test_support::builtin();
     assert!(refused(|a, status| {
-        a.effects.remove(status);
+        a.edit(&content).effects.remove(status);
     }));
 }
 
@@ -856,9 +861,10 @@ fn a_save_with_an_unknown_disease_is_refused() {
 
 #[test]
 fn a_save_with_damage_a_score_cannot_carry_is_refused() {
+    let content = crate::test_support::builtin();
     assert!(refused(|a, _| {
-        a.rare_mut().damage.take(Stat::Toughness, 5, 40);
-        a.stats = crate::stats::Stats::new(
+        a.edit(&content).rare().damage.take(Stat::Toughness, 5, 40);
+        a.edit(&content).stats = crate::stats::Stats::new(
             crate::stats::PerStat::splat(3),
             crate::stats::PerStat::splat(3),
         );

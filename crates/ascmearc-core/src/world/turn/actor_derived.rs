@@ -1,0 +1,340 @@
+//! What an actor's hot numbers are made from, and those numbers, made as it changes (#3400).
+//!
+//! An actor's speed, its effective stats, and its maximum hit points and mana are read many times
+//! a turn (the scheduler, every check, every second of a rest), and each is worked out from many
+//! inputs: its body (its creature type), stats, skills, status effects, what it wears, grade, and
+//! base hit points and mana ([`Inputs`]), and of its rare fields its form, stat damage, ally (a
+//! kept beast's grade), hunger, and talents ([`RareInputs`]). Those inputs are locked
+//! ([`Locked`]): an actor reads them as its own fields (it derefs to [`Inputs`], its rare block
+//! to [`RareInputs`]), and changes them only through [`Actor::edit`], whose guard makes the
+//! numbers again ([`Actor::rederive`]) as it goes. The numbers ([`Derived`]) are derived: never
+//! saved, hashed, or compared; `World::assemble` makes them for every actor loaded, and in debug
+//! builds `World::check_derived` checks before each action that each actor's are what fresh ones
+//! would be (`docs/dev/creatures.md` "Derived numbers").
+
+use super::actor::Actor;
+use super::actor_rare::Rare;
+use crate::content::{Content, CreatureId};
+use crate::hunger::Satiation;
+use crate::inventory::Inventory;
+use crate::skills::Skills;
+use crate::stats::{StatDamage, Stats};
+use crate::status::Effects;
+use crate::talent::Talents;
+use crate::world::{Ally, AllySource, CompanionData, Underneath};
+use std::ops::{Deref, DerefMut};
+
+/// A value read through `&` ([`Deref`]) and changed only by the actor's own modules: through
+/// [`Actor::edit`], which makes what is derived from it again, or (`world/turn`'s storage: a
+/// thaw's shift, a save read back) where nothing derived can change.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Locked<T>(T);
+
+impl<T> Locked<T> {
+    pub const fn new(value: T) -> Self {
+        Self(value)
+    }
+
+    /// It, to change without making anything again: for `world/turn`'s own storage only.
+    pub(in crate::world::turn) fn unlock(&mut self) -> &mut T {
+        &mut self.0
+    }
+}
+
+impl<T> Deref for Locked<T> {
+    type Target = T;
+
+    #[inline]
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+/// What an actor's derived numbers are made from, held inline (module docs). An actor reads them
+/// as its own fields; [`Actor::edit`] changes them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Inputs {
+    /// Its body's type: its own, or a form's while one shapes it ([`Actor::underneath`]). Its
+    /// faction and side read [`Actor::true_type`].
+    pub creature: CreatureId,
+    /// What it carries, lettered `a` on (see [`crate::object`]), and what of it it wears and
+    /// wields, by slot ([`crate::equipment`]), with what that does to it and what it weighs,
+    /// summed as it changes ([`crate::inventory`]): read through `&`, changed only through its
+    /// methods. Others see what a creature wears and wields; never what else it carries.
+    pub inventory: Inventory,
+    /// Its scores and potentials ([`crate::stats`]): from its creature type,
+    /// the player's from the scenario. Known to the rules (and dev tools) for every actor; the
+    /// player is shown only their own scores. Rules read them through
+    /// [`Actor::effective_stats`], which magic items raise and status effects and stat damage
+    /// may lower.
+    pub stats: Stats,
+    /// What its maximum hit points add to its Toughness: the creature type's `base_hp`, the
+    /// player's race and class (the scenario's `hp`).
+    pub hp_base: i32,
+    /// What its maximum mana adds to its mental stats' modifiers: the creature type's `mana`, the
+    /// player's race and class (the scenario's `mana`) and what their levels added.
+    pub mana_base: i32,
+    /// Its trained skills, with their values and training marks ([`crate::skills`]): its creature
+    /// type's, the player's from their race and class. Every other skill is untrained: it gives
+    /// nothing. Known to the rules (and dev tools) for every actor; the player is shown only their
+    /// own trained skills' values.
+    pub skills: Skills,
+    /// The status effects it suffers ([`crate::status`]).
+    pub effects: Effects,
+    /// Its grade ([`crate::grade`]): −1 lesser, +1 greater, 0
+    /// neither, drawn as it is made. Read through [`Actor::graded`].
+    pub grade: i8,
+}
+
+/// What an actor's derived numbers are made from among its rare fields (module docs): read
+/// through its block ([`Rare`] derefs to them), changed through [`Edit::rare`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RareInputs {
+    /// Its own self under a form (`world/health/form.rs`): its true type, the form status, and
+    /// what the form adds to its scores. `None` in its own body.
+    pub underneath: Option<Underneath>,
+    /// The points its diseases took off its scores, mending once none shows ([`StatDamage`]).
+    pub damage: StatDamage,
+    /// Whose ally it is, and what it was told (`world/allies/ally.rs`): a summon or a
+    /// companion on the player's side. `None` for every other actor. Changed only through
+    /// `Actors::set_ally`, which keeps the index of allies.
+    pub ally: Option<Ally>,
+    /// How fed it is: the player's, when the content has hunger; creatures
+    /// do not hunger (`None`).
+    pub satiation: Option<Satiation>,
+    /// The talents it holds ([`crate::talent`]), by id: the player's picks;
+    /// a creature's empty until data gives it some. What they do is read through
+    /// [`Actor::talent_mods`].
+    pub talents: Talents,
+}
+
+impl RareInputs {
+    /// None of them: an actor without a block's.
+    pub const NONE: Self = Self {
+        underneath: None,
+        damage: StatDamage::none(),
+        ally: None,
+        satiation: None,
+        talents: Talents::none(),
+    };
+}
+
+/// What is derived from an actor's inputs (module docs), made by [`Actor::rederive`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Derived {
+    speed: u32,
+    stats: Stats,
+    max_hp: i32,
+    max_mana: i32,
+}
+
+/// Always equal: it follows from the inputs, which an actor's equality compares.
+impl PartialEq for Derived {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Derived {}
+
+impl Derived {
+    #[cfg(any(debug_assertions, test))]
+    fn same(&self, other: &Self) -> bool {
+        (self.speed, self.stats, self.max_hp, self.max_mana)
+            == (other.speed, other.stats, other.max_hp, other.max_mana)
+    }
+}
+
+/// An actor's inputs to change ([`Actor::edit`]): as it goes out of scope, a rare block the
+/// change left empty is dropped and what is derived is made again.
+#[derive(Debug)]
+pub struct Edit<'a> {
+    actor: &'a mut Actor,
+    content: &'a Content,
+    /// Its body as the change began: a new one sums its talents again for it.
+    body: CreatureId,
+}
+
+impl Deref for Edit<'_> {
+    type Target = Inputs;
+
+    #[inline]
+    fn deref(&self) -> &Inputs {
+        &self.actor.inputs
+    }
+}
+
+impl DerefMut for Edit<'_> {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut Inputs {
+        self.actor.inputs.unlock()
+    }
+}
+
+impl Edit<'_> {
+    /// Its rare inputs to change: the block is made if it holds none (and dropped again if the
+    /// change leaves it empty).
+    pub fn rare(&mut self) -> &mut RareInputs {
+        (self.actor.rare.get_or_insert_with(Box::default))
+            .inputs
+            .unlock()
+    }
+
+    /// Its rare inputs to change in place, if it holds a block.
+    pub fn rare_held(&mut self) -> Option<&mut RareInputs> {
+        (self.actor.rare.as_deref_mut()).map(|r| r.inputs.unlock())
+    }
+
+    /// How fed it is, to change, if it hungers.
+    pub fn satiation(&mut self) -> Option<&mut Satiation> {
+        self.rare_held()?.satiation.as_mut()
+    }
+
+    /// Whose ally it is, to change, if anyone's.
+    pub fn ally(&mut self) -> Option<&mut Ally> {
+        self.rare_held()?.ally.as_mut()
+    }
+
+    /// Its data as someone's kept beast ([`Actor::kept`]), to change.
+    pub fn kept(&mut self) -> Option<&mut CompanionData> {
+        self.ally()?.source.data_mut()
+    }
+
+    /// Its data as the player's companion ([`Actor::companion`]), to change.
+    pub fn companion(&mut self) -> Option<&mut CompanionData> {
+        match &mut self.ally()?.source {
+            AllySource::Companion(data) => Some(data),
+            AllySource::Summoned { .. }
+            | AllySource::Familiar(_)
+            | AllySource::Charmed { .. }
+            | AllySource::Escort { .. } => None,
+        }
+    }
+}
+
+impl Drop for Edit<'_> {
+    fn drop(&mut self) {
+        if self.actor.rare.as_deref().is_some_and(Rare::is_empty) {
+            self.actor.rare = None;
+        }
+        if self.actor.creature != self.body {
+            self.actor.resum_talents(self.content);
+        }
+        self.actor.rederive(self.content);
+    }
+}
+
+impl Deref for Actor {
+    type Target = Inputs;
+
+    #[inline]
+    fn deref(&self) -> &Inputs {
+        &self.inputs
+    }
+}
+
+impl Deref for Rare {
+    type Target = RareInputs;
+
+    #[inline]
+    fn deref(&self) -> &RareInputs {
+        &self.inputs
+    }
+}
+
+impl Actor {
+    /// Its inputs to change (module docs): what is derived from them is made again with `content`
+    /// when the change is done.
+    pub fn edit<'a>(&'a mut self, content: &'a Content) -> Edit<'a> {
+        Edit {
+            body: self.creature,
+            actor: self,
+            content,
+        }
+    }
+
+    /// Makes what is derived from its inputs again: every [`Actor::edit`] ends here, and so does
+    /// an actor made or read back ([`Actor::rebuild`]).
+    pub(crate) fn rederive(&mut self, content: &Content) {
+        self.derived = self.derive(content);
+    }
+
+    /// Makes everything derived of it afresh: what it wears summed and weighed, its talents
+    /// summed for its body, and its numbers (an actor made, or read back from a save).
+    pub fn rebuild(&mut self, content: &Content) {
+        self.inputs.unlock().inventory.sum(content);
+        self.resum_talents(content);
+        self.rederive(content);
+    }
+
+    fn derive(&self, content: &Content) -> Derived {
+        let stats = self.stats_afresh(content);
+        Derived {
+            speed: self.speed_afresh(content),
+            stats,
+            max_hp: self.max_hp_from(content, &stats),
+            max_mana: self.max_mana_from(content, &stats),
+        }
+    }
+
+    /// Whether what is derived of it is what its inputs make afresh: its numbers, what it wears
+    /// summed and weighed, and its talents' sum (debug builds check it before each action,
+    /// `World::check_derived`).
+    #[cfg(any(debug_assertions, test))]
+    pub(crate) fn derived_afresh(&self, content: &Content) -> bool {
+        self.inventory.summed(content)
+            && self.talents_summed(content)
+            && self.derived.same(&self.derive(content))
+    }
+
+    /// Its speed: its creature type's, scaled by its talents' percent (a birth
+    /// sign's Fleet, Ponderous) plus its skills' (Athletics, [`crate::skills::Effect::Speed`]),
+    /// the two added together; the skills never take the sum past
+    /// [`crate::content::MAX_SPEED`] percent. At least 1. Hidden from the player. Stored
+    /// (module docs).
+    #[inline]
+    pub fn speed(&self) -> u32 {
+        self.derived.speed
+    }
+
+    /// Its stats as the rules read them: its own scores, each raised by what it wears and
+    /// wields, then less what its status effects take from them (strong poison lowers Strength and
+    /// Dexterity), what hunger takes while it is Weak or worse (`[weak]` in `data/hunger.toml`,
+    /// Strength and Dexterity), and its stat damage. The penalties add up; no score goes
+    /// below 1. Every rule that reads a score reads these. Stored (module docs).
+    #[inline]
+    pub fn effective_stats(&self) -> Stats {
+        self.derived.stats
+    }
+
+    /// Its maximum hit points: its (effective) Toughness plus [`Inputs::hp_base`] plus what it
+    /// wears and wields adds, at least 1. Toughness damage lowers it, as in D&D 3.5. Stored
+    /// (module docs).
+    #[inline]
+    pub fn max_hp(&self) -> i32 {
+        self.derived.max_hp
+    }
+
+    /// Its maximum mana: [`Inputs::mana_base`] plus what it wears and wields
+    /// adds, plus its (effective) mental stats' modifiers, at least 0, scaled by its talents'
+    /// percent. Damage to those stats lowers it, as Toughness damage lowers the hit points.
+    /// Stored (module docs).
+    #[inline]
+    pub fn max_mana(&self) -> i32 {
+        self.derived.max_mana
+    }
+}
+
+/// Test set-up: a save broken on purpose (a skill or an object the content lacks), whose numbers
+/// could not be made.
+#[cfg(test)]
+impl Actor {
+    /// Its inputs to change with nothing made again.
+    pub(crate) fn inputs_unmade(&mut self) -> &mut Inputs {
+        self.inputs.unlock()
+    }
+}
+
+#[cfg(test)]
+#[path = "actor_derived_tests.rs"]
+mod tests;

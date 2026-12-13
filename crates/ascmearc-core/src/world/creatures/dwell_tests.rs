@@ -44,12 +44,12 @@ fn world(room: bool, header: &str) -> World {
         "name = \"T\"\nstart_level = \"test_room\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_room", None).expect("world");
+    let mut w = World::new(content.clone(), "test_room", None).expect("world");
     let ids: Vec<ActorId> = w.state.actors.keys().copied().collect();
     for id in ids {
         let actor = w.state.actors.get_mut(&id).expect("actor");
-        actor.mana_base = 20;
-        let max = actor.max_mana(&w.content);
+        actor.edit(&content).mana_base = 20;
+        let max = actor.max_mana();
         w.state.actors.get_mut(&id).expect("actor").mana = max;
     }
     w
@@ -164,6 +164,7 @@ fn the_end_of_ebbing_is_said() {
 #[test]
 fn everyone_inside_ebbs_creatures_too_but_not_those_without_mana() {
     let mut w = world(true, "");
+    let content = w.content.clone();
     let (inside, outside) = (at(&w, 18).id, at(&w, 13).id);
     let full = w.state.actors[&inside].mana;
     wait(&mut w, 30);
@@ -176,9 +177,9 @@ fn everyone_inside_ebbs_creatures_too_but_not_those_without_mana() {
     let mut w = world(true, "");
     let id = at(&w, 18).id;
     let kobold = w.state.actors.get_mut(&id).expect("kobold");
-    kobold.mana_base = 0;
+    kobold.edit(&content).mana_base = 0;
     kobold.mana = 0;
-    assert_eq!(w.state.actors[&id].max_mana(&w.content), 0, "no pool");
+    assert_eq!(w.state.actors[&id].max_mana(), 0, "no pool");
     wait(&mut w, 5);
     assert!(!w.state.actors[&id].effects.has(ebbing(&w)));
 }

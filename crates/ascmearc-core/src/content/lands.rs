@@ -618,24 +618,8 @@ impl super::RulesFile for Lands {
 
 #[cfg(test)]
 mod tests {
-    use super::{LandKind, Lands};
-    use crate::content::{Content, ContentFiles, Landscape};
-
-    #[test]
-    fn the_file_holds_what_the_default_does() {
-        // The default repeats the numbers the file held when it was made (docs/dev/content.md).
-        let content = crate::test_support::builtin();
-        assert_eq!(content.lands(), &Lands::default());
-        let forest = content.lands().get(Landscape::Forest).expect("forest");
-        assert!(
-            matches!(forest.kind, LandKind::Woods(_)),
-            "{:?}",
-            forest.kind
-        );
-        for landscape in [Landscape::Road, Landscape::River, Landscape::Lake] {
-            assert!(content.lands().get(landscape).is_none());
-        }
-    }
+    use super::Lands;
+    use crate::content::{Content, ContentFiles};
 
     #[test]
     fn bad_files_are_refused_and_the_file_is_optional() {

@@ -100,7 +100,7 @@ impl World {
         }
         let chosen = Positions::of(shed.iter().map(|&(i, _)| i));
         let (dropped, kept) = super::carry::split(&inventory, &chosen);
-        self.state.inventory_mut().keep(kept, &chosen, &content);
+        self.edit_player().inventory.keep(kept, &chosen, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();
@@ -110,7 +110,7 @@ impl World {
         let id = self.state.player;
         self.keep_hp_within_max(id);
         let me = self.player_mut();
-        let max_mana = me.max_mana(&content);
+        let max_mana = me.max_mana();
         me.mana = me.mana.min(max_mana);
     }
 }

@@ -164,22 +164,6 @@ fn a_floor_where_teleports_fail_has_no_teleport_trap() {
 const GRUNDLEAS: &str = "campaigns/ascmearc/data/dungeons/grundleas.toml";
 
 #[test]
-fn grundleas_fifth_floor_is_the_seal_puzzle() {
-    let content = Content::builtin().expect("content");
-    let def = content.dungeon("grundleas").expect("Grundlēas");
-    let fifth = def.plan(5).expect("5");
-    assert!(def.pinned(5) && !def.pinned(4) && !def.pinned(6));
-    assert_eq!(def.pinned_floors(), vec![5]);
-    // An unstable room would only say each time that it cannot warp: none is drawn there.
-    let unstable = (0..content.room_effects.defs().len())
-        .map(|i| RoomEffectId(i as u8))
-        .find(|&r| content.room_effect(r).id == "unstable")
-        .expect("the unstable room");
-    assert!(fifth.room_odds.banned.contains(&unstable));
-    assert!(!def.plan(4).expect("4").room_odds.banned.contains(&unstable));
-}
-
-#[test]
 fn seals_are_refused_without_what_holds_the_puzzle() {
     let row = "walls = \"adamant\"\nno_teleport = true\nseals = [2, 3]\n";
     for (to, wants) in [

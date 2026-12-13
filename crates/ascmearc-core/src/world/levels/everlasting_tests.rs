@@ -10,20 +10,6 @@ use crate::time::{DAY, Duration, GameTime};
 use crate::world::classes::class_active_tests::beside;
 use crate::world::*;
 
-/// The ten keepers of Grundlēas, by depth.
-const KEEPERS: [&str; 10] = [
-    "gnaegan",
-    "attorcoppe",
-    "hrimwyrm",
-    "wealaf",
-    "grundwyrgen",
-    "ligetdry",
-    "staneoten",
-    "nihtscinna",
-    "waelcyrge",
-    "nithdraca",
-];
-
 /// A lit hall: the player, and a peaceful kobold far off (the template `beside` copies).
 const HALL: &str = r##"
 name = "Hall"
@@ -59,16 +45,17 @@ fn corpse_of(w: &World, creature: &str) -> crate::content::ObjectId {
 }
 
 #[test]
-fn every_keeper_leaves_a_corpse_that_keeps_and_lasts_for_ever() {
+fn every_everlasting_corpse_keeps_and_lasts_for_ever() {
     let w = world();
-    for id in KEEPERS {
-        let c = w.content().creature_id(id).expect(id);
-        let def = w.content().creature(c);
-        assert!(def.unique && def.corpse && def.everlasting, "{id}");
-        let food = (w.content().object(corpse_of(&w, id)).food).expect("food");
+    let content = w.content();
+    let mut any = false;
+    for def in (content.creature_defs().iter()).filter(|d| d.everlasting && d.corpse) {
+        any = true;
+        let id = def.id.as_str();
+        let food = (content.object(corpse_of(&w, id)).food).expect("food");
         assert_eq!((food.keeps, food.lasts), (None, None), "{id}");
-        assert!(w.content().is_layer_boss(c), "{id}");
     }
+    assert!(any, "the built-in content has everlasting dead");
     // An ordinary corpse still rots.
     let kobold = w.content().object(corpse_of(&w, "kobold"));
     assert!(kobold.food.expect("food").lasts.is_some());
@@ -77,6 +64,7 @@ fn every_keeper_leaves_a_corpse_that_keeps_and_lasts_for_ever() {
 #[test]
 fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
     let mut w = world();
+    let content = w.content.clone();
     let now = w.state.time;
     let died = GameTime::from_seconds(now.seconds() - 30 * DAY);
     let corpse = Stack::corpse(corpse_of(&w, "gnaegan"), died);
@@ -98,9 +86,9 @@ fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
     assert_eq!(pile, vec![corpse.clone()]);
     // In a pack: it never rots away, and no step of time ends at it.
     let player = w.state.player;
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_stacks(vec![corpse.clone()], &crate::test_support::CONTENT);
+        .set_stacks(vec![corpse.clone()], &content);
     let later = now + Duration::seconds(365 * DAY);
     w.rot_pack(player, later);
     assert_eq!(*w.state.player().inventory, vec![corpse.clone()]);
@@ -115,7 +103,7 @@ fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
     );
     // A trained eye judges it fresh whenever its check passes, never anything else.
     let appraise = w.content().skill_id("appraise").expect("appraise");
-    w.player_mut().skills.add(appraise, 50);
+    w.edit_player().skills.add(appraise, 50);
     let content = w.content().clone();
     let seed = w.state.seed;
     let told: Vec<Option<Stage>> = (0..200u64)

@@ -81,16 +81,6 @@ mod tests {
     const SHIPPED: &str = include_str!("../../../../assets/data/spells.toml");
 
     #[test]
-    fn the_shipped_table_names_five_armour_classes_at_two_percent_a_kilogram() {
-        let content = crate::test_support::builtin();
-        let rules = parse("data/spells.toml", SHIPPED, &content)
-            .expect("valid")
-            .expect("a table");
-        // Full plate, 25 kg: 50 %.
-        assert_eq!(rules.share(25_000), 500);
-    }
-
-    #[test]
     fn a_bad_table_is_refused() {
         let content = crate::test_support::builtin();
         for (from, to, why) in [

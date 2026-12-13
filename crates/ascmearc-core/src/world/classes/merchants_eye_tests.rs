@@ -31,6 +31,7 @@ fn world() -> World {
 
 /// An unidentified magic ring, put at the end of the pack; its position.
 fn ring(w: &mut World) -> usize {
+    let content = w.content.clone();
     let id = w.content.object_id("silver_ring").expect("ring");
     let magic = Magic {
         rarity: Rarity::Magic,
@@ -46,19 +47,25 @@ fn ring(w: &mut World) -> usize {
         curse_known: false,
         unique: None,
     };
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(Stack::with_magic(id, 1, magic))
+        .push(Stack::with_magic(id, 1, magic), &content)
 }
 
 /// The player holds no talent, and Appraise at the tuning's `from` plus `above` (trained).
 fn appraise_at_from(w: &mut World, above: i32) {
+    let content = w.content.clone();
     let bar = w.content.tuning().merchants_eye.expect("the look's tuning");
     let value = u16::try_from(i32::from(bar.from) + above).expect("a value");
     let me = w.player_mut();
-    me.rare_mut().talents = crate::talent::Talents::default();
-    let others: Vec<_> = me.skills.iter().filter(|&(s, _)| s != bar.skill).collect();
-    me.skills = (others.into_iter())
+    me.edit(&content).rare().talents = crate::talent::Talents::default();
+    let others: Vec<_> = me
+        .edit(&content)
+        .skills
+        .iter()
+        .filter(|&(s, _)| s != bar.skill)
+        .collect();
+    me.edit(&content).skills = (others.into_iter())
         .chain([(
             bar.skill,
             crate::skills::Trained {

@@ -48,8 +48,8 @@ fn world() -> World {
     let me = w.player_mut();
     me.rare_mut().alignment = Some(Score::new(-150));
     me.rare_mut().faith = content.faiths().id("dark");
-    me.hp = me.max_hp(&content);
-    me.mana_base = 20;
+    me.hp = me.max_hp();
+    me.edit(&content).mana_base = 20;
     me.mana = 20;
     let dark = content.faiths().id("dark").expect("the Dark");
     // Blessed: every prayer of a test is answered, one thing at a time, and may release.
@@ -190,8 +190,8 @@ fn a_hex_turns_on_its_caster_seen_and_a_holder_is_webbed() {
 fn the_dark_feeds_to_the_brim() {
     let mut w = world();
     let hunger = w.content.hunger().expect("hunger").states;
-    w.player_mut()
-        .rare_mut()
+    w.edit_player()
+        .rare()
         .satiation
         .as_mut()
         .expect("hungers")

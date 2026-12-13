@@ -8,6 +8,7 @@ use crate::stats::{PerStat, Stat, Stats};
 use crate::world::*;
 
 fn hall() -> World {
+    let content = crate::test_support::builtin();
     let mut w = start(Arc::new(Content::load(&files()).expect("content")), 7);
     for spell in ["flay", "bind", "renewal", "unbinding", "barkskin"] {
         w.player_mut()
@@ -17,7 +18,7 @@ fn hall() -> World {
     // Mana enough for every cast here: a human's own is less than a wizard's was before
     // #2807 took the class's away.
     let me = w.player_mut();
-    me.mana_base += 50;
+    me.edit(&content).mana_base += 50;
     me.mana += 50;
     w
 }
@@ -25,7 +26,7 @@ fn hall() -> World {
 /// The kobold at `at` made a creature of type `creature`.
 fn make(w: &mut World, target: ActorId, creature: &str) {
     let id = w.content().creature_id(creature).expect("a creature");
-    w.state.actors.get_mut(&target).expect("there").creature = id;
+    w.edit_actor(target).expect("there").creature = id;
 }
 
 fn degrees(w: &World, who: ActorId, id: &str) -> u16 {
@@ -68,7 +69,7 @@ fn flay_bleeds_by_the_casters_presence_and_never_a_skeleton() {
         let mut w = hall();
         let mut stats = PerStat::splat(14);
         stats[Stat::Presence] = presence;
-        w.player_mut().stats = Stats::new(stats, PerStat::splat(40));
+        w.edit_player().stats = Stats::new(stats, PerStat::splat(40));
         let target = kobold_at(&mut w, (6, 0), 1000);
         make(&mut w, target, creature);
         put_back(&mut w, target, at);

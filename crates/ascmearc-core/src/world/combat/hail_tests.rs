@@ -57,11 +57,11 @@ fn world(sling: Option<&str>) -> World {
         (launcher, "missile_weapon"),
         (crate::object::Stack::new(stones, 20), "missiles"),
     ] {
-        me.inventory.push(stack);
+        me.edit(&content).inventory.push(stack, &content);
         let item = me.inventory.len() - 1;
         let slot = content.slot_id(slot).expect("slot");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.inventory.put_on(&taken, item, &content);
+        me.edit(&content).inventory.put_on(&taken, item, &content);
     }
     let player = w.player_id();
     for a in w.state.actors.values_mut().filter(|a| a.id != player) {
@@ -135,12 +135,7 @@ fn the_ice_chills_who_starts_a_turn_on_it_for_five_turns() {
     assert_eq!(zone.until(), now + Duration::seconds(30));
     let kobold = kobold_at(&w, Pos::new(7, 1));
     let status = w.content().status_id("sluggish").expect("sluggish");
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .unwrap()
-        .effects
-        .remove(status);
+    w.edit_actor(kobold).unwrap().effects.remove(status);
     w.zone_turn_start(kobold, &mut events);
     assert!(sluggish(&w, kobold), "chilled again on the ice");
     let far = kobold_at(&w, FAR);

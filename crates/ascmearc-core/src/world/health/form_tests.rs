@@ -45,7 +45,7 @@ pub(super) fn shape(w: &mut World, id: &str) {
 pub(super) fn unshape(w: &mut World, id: &str) {
     let (player, s) = (w.state.player, status(w, id));
     let effect = *w.state.player().effects.get(s).expect("shaped");
-    w.player_mut().effects.remove(s);
+    w.edit_player().effects.remove(s);
     w.ended(player, &[effect], &mut Vec::new());
 }
 
@@ -90,11 +90,7 @@ fn form_adds_its_table_to_base_scores() {
         .min();
     let raised = i32::from(w.state.player().raised_stats().score(Stat::Dexterity));
     shape(&mut w, "bear_form");
-    let shaped = w
-        .state
-        .player()
-        .effective_stats(&content)
-        .score(Stat::Dexterity);
+    let shaped = w.state.player().effective_stats().score(Stat::Dexterity);
     assert_eq!(i32::from(shaped), raised - own + bear);
 }
 
@@ -110,12 +106,11 @@ fn level_up_in_form_adds_own_toughness() {
 #[test]
 fn form_keeps_hp_fraction() {
     let mut w = showcase();
-    let content = w.content().clone();
-    let before = w.state.player().max_hp(&content);
+    let before = w.state.player().max_hp();
     w.player_mut().hp = before / 3;
     let hp = w.state.player().hp;
     shape(&mut w, "bear_form");
-    let after = w.state.player().max_hp(&content);
+    let after = w.state.player().max_hp();
     assert_ne!(after, before, "the bear's Toughness moves the maximum");
     // The same share of the new maximum, rounded to the nearest (a half up).
     assert_eq!(

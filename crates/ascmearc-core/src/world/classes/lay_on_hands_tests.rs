@@ -56,7 +56,8 @@ fn lay_on_hands_trains_as_mana_spent() {
     plain_marks(&mut w);
     let spellcraft = w.content().skill_id("spellcraft").expect("spellcraft");
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let trained: Vec<_> = (skills.iter())
         .map(|(s, t)| {
             (
@@ -70,6 +71,7 @@ fn lay_on_hands_trains_as_mana_spent() {
         })
         .collect();
     *skills = trained.into_iter().collect();
+    drop(edit);
     w.state.training = rigged_stream("training", |r| {
         r.chance(30);
         r.chance(25)
@@ -85,7 +87,7 @@ fn lay_on_hands_trains_as_mana_spent() {
 fn lay_on_hands_overheal_becomes_a_shield() {
     let mut w = world("paladin");
     let content = w.content.clone();
-    let max = w.state.player().max_hp(&content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max - 1;
     w.player_mut().mana = 3;
     let mods = w.state.player().talent_mods(&content);

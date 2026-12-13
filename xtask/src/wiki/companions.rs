@@ -178,7 +178,7 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
         );
         for grade in GRADES {
             let mut actor = bare(content, id);
-            actor.rare_mut().ally = Some(Ally {
+            actor.edit(content).rare().ally = Some(Ally {
                 master: actor.id,
                 source: AllySource::Companion(CompanionData {
                     lift: 0,
@@ -192,7 +192,7 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
                 until: None,
                 rooted: false,
             });
-            let hp = actor.max_hp(content);
+            let hp = actor.max_hp();
             let blow = actor.melee(content);
             let defence = actor.defence(content, Burden::Unburdened, None);
             let natural = defence.bonus(Category::Natural);

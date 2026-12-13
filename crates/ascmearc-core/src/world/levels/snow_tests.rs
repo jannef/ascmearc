@@ -12,8 +12,8 @@ use crate::snow::{Cover, Pack, falls};
 use crate::test_support::{chunked_world, run};
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
 use crate::weather::snowfall;
-use crate::world::World;
 use crate::world::levels::ice_curve::IceCurves;
+use crate::world::{ActorId, World};
 use std::sync::{Arc, LazyLock};
 
 /// An open field under the sky: grass, forest floor, marsh, and a roofed floor,
@@ -153,8 +153,8 @@ fn lay(w: &mut World, cm: u32) {
 /// The player trained in Balance at `value` (untrained with `None`).
 fn set_balance(w: &mut World, value: Option<u8>) {
     let id: SkillId = w.content().skill_id("balance").expect("balance");
-    let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut player = w.edit_player();
+    let skills = &mut player.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((id, Trained { value, marks: 0 }));
@@ -320,7 +320,8 @@ fn the_player_perceives_the_snow_only_under_the_sky() {
     assert!(view.snows());
     assert_eq!(view.snow_pack(), Some(mm));
     assert_eq!(view.snow(GRASS), mm);
-    assert_eq!(view.snow(FOREST), mm * 60 / 100);
+    // As the rules reckon it (`look_mode_names_the_band_a_step_is_priced_by_at_its_edge`).
+    assert_eq!(view.snow(FOREST), w.snow_at(FOREST) / 1000);
     assert_eq!((view.snow(MARSH), view.snow(ROOFED)), (0, 0));
     let cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
     let view = cellar.perception();
@@ -477,4 +478,107 @@ fn the_player_sees_no_buried_blood() {
     let view = w.perception();
     assert!(view.blood(GRASS).is_none(), "buried under two days of snow");
     assert!(view.blood(Pos::new(4, 2)).is_some(), "fresh");
+}
+
+/// A creature of the first kind `which` picks, at `p` on the field.
+fn creature_at(
+    w: &mut World,
+    p: Pos,
+    which: impl Fn(&crate::content::CreatureDef) -> bool,
+) -> ActorId {
+    let content = w.content.clone();
+    let index = (content.creature_defs().iter())
+        .position(which)
+        .expect("such a creature");
+    let id = crate::content::CreatureId(u16::try_from(index).expect("an id"));
+    let spawn = crate::content::CreatureSpawn {
+        creature: id,
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: p,
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: false,
+        status: Vec::new(),
+    };
+    let level = w.state.current_level.clone();
+    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
+}
+
+/// Whether a creature of the first kind `which` picks, stepping east across the field, leaves
+/// a mark in the snow.
+fn marks_the_snow(which: impl Fn(&crate::content::CreatureDef) -> bool) -> bool {
+    let mut w = field();
+    lay(&mut w, 20);
+    let (from, to) = (Pos::new(6, 2), Pos::new(7, 2));
+    let id = creature_at(&mut w, from, which);
+    let stepped = w.creature_steps(id, crate::geom::Dir::E, &mut Vec::new());
+    assert!(matches!(
+        stepped,
+        crate::world::creatures::ai::Stepped::Moved(_)
+    ));
+    assert_eq!(w.state.actors[&id].pos, to);
+    w.state.current().snow_marks.contains_key(&to)
+}
+
+#[test]
+fn a_walking_creature_leaves_a_footprint() {
+    let content = CONTENT.clone();
+    assert!(marks_the_snow(|d| !d.flies
+        && content
+            .incorporeal(content.creature_id(&d.id).expect("id"))
+            .is_none()
+        && !d.rooted
+        && d.animated.is_none()));
+}
+
+#[test]
+fn a_flying_creature_leaves_no_footprint() {
+    let content = CONTENT.clone();
+    assert!(!marks_the_snow(|d| d.flies
+        && content
+            .incorporeal(content.creature_id(&d.id).expect("id"))
+            .is_none()));
+}
+
+#[test]
+fn an_incorporeal_creature_leaves_no_footprint() {
+    let content = CONTENT.clone();
+    assert!(!marks_the_snow(|d| !d.flies
+        && content
+            .incorporeal(content.creature_id(&d.id).expect("id"))
+            .is_some()));
+}
+
+#[test]
+fn look_mode_names_the_band_a_step_is_priced_by_at_its_edge() {
+    let mut w = field();
+    let def = w.content().climate().snow().expect("snow").clone();
+    let level = w.state.current();
+    let share = crate::snow::share(level, w.content(), FOREST, level.terrain[FOREST]);
+    assert!(0 < share && share < 100, "the forest floor holds a part");
+    // A pack whose part on the forest floor reaches a band's lower edge in µm, though its whole
+    // mm times the part fall short of it.
+    let edge = u32::from(def.band[1].from) * 10 * 1000;
+    let depth = (edge * 100).div_ceil(share);
+    assert!(
+        depth / 1000 * share / 100 < edge / 1000,
+        "{depth}: the edge is between"
+    );
+    // At 1000 kg/m³ the depth is the water.
+    let k = tick(&w);
+    w.ice_curves.lay_snow(
+        k,
+        Pack {
+            water: depth,
+            density: 1_000_000,
+        },
+    );
+    *w.perception = w.computed_perception();
+    let rules = w.snow_at(FOREST) / 1000;
+    assert_eq!(rules, edge / 1000, "the rules reach the edge");
+    assert_eq!(w.perception().snow(FOREST), rules);
 }

@@ -325,7 +325,7 @@ impl World {
             MishapEffect::Refund => {
                 if let Some(me) = self.state.actors.get(&caster) {
                     let back = me.spell_cost(&content, cast.def);
-                    let most = me.max_mana(&content);
+                    let most = me.max_mana();
                     if let Some(me) = self.state.actors.get_mut(&caster) {
                         me.mana = (me.mana + back).min(most.max(me.mana));
                     }
@@ -418,10 +418,13 @@ impl World {
         };
         let before = me.rare().damage.get(stat);
         let score = me.stats.score(stat);
-        me.rare_mut().damage.take(stat, i32::from(points), score);
+        me.edit(&content)
+            .rare()
+            .damage
+            .take(stat, i32::from(points), score);
         let took = me.rare().damage.get(stat) > before;
-        me.hp = me.hp.min(me.max_hp(&content)).max(1);
-        me.mana = me.mana.min(me.max_mana(&content));
+        me.hp = me.hp.min(me.max_hp()).max(1);
+        me.mana = me.mana.min(me.max_mana());
         if took && caster == self.state.player {
             self.say(crate::world::character::stat_deeds::drop_news(stat));
         }

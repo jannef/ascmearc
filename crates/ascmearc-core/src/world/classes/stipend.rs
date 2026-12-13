@@ -264,7 +264,7 @@ impl World {
             if load.carried + stack.weight(&content) > load.limit {
                 left.push(stack);
             } else {
-                self.state.inventory_mut().add(stack.clone(), &content);
+                self.edit_player().inventory.add(stack.clone(), &content);
                 taken.push(stack);
             }
         }

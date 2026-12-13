@@ -32,8 +32,8 @@ kick = 1000
 light = 1000
 # Lowering a lit lantern's hood: a flick of its shutter. Dousing a hooded lantern takes `light`.
 hood = 500
-# Taking stairs, entering a location or a local area from the overworld, and walking off the
-# edge of a local area.
+# Taking stairs, entering a location or coming down onto the walk from the overworld, and going
+# back up to it (`<` on the walk).
 stairs = 1000
 pick_up = 1000
 drop = 1000

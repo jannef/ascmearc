@@ -36,7 +36,7 @@ impl World {
         let me = self.player_mut();
         let gone: Vec<Effect> = me.effects.iter().copied().collect();
         for e in &gone {
-            me.effects.remove(e.status);
+            me.edit(&content).effects.remove(e.status);
         }
         events.extend(gone.iter().map(|e| Event::Status {
             actor: player,
@@ -46,7 +46,7 @@ impl World {
         // A form burned away gives back their own body (`world/health/form.rs`).
         self.reshape(player, None);
         let me = self.player_mut();
-        me.hp = me.max_hp(&content);
+        me.hp = me.max_hp();
         self.settle_stance(player);
         true
     }
@@ -97,7 +97,7 @@ impl World {
                 .get(status)
                 .is_some_and(|e| e.by == Some(holder));
             if held && Some(actor.id) != keep {
-                actor.effects.remove(status);
+                actor.edit(&self.content).effects.remove(status);
             }
         }
     }

@@ -44,9 +44,9 @@ impl World {
         let stat = Stat::ALL[rng.index(Stat::ALL.len())];
         let points = dice.roll(&mut rng).max(1);
         let me = self.player_mut();
-        let before = me.max_hp(&content);
-        me.stats.gift(stat, points);
-        let grown = me.max_hp(&content) - before;
+        let before = me.max_hp();
+        me.edit(&content).stats.gift(stat, points);
+        let grown = me.max_hp() - before;
         if grown > 0 {
             me.hp += grown;
         }
@@ -55,13 +55,14 @@ impl World {
     /// Wrath of the forgotten: a random stat's potential and score fall by `dice`, for good,
     /// never below [`DRAIN_FLOOR`]. Whether anything fell.
     pub(super) fn wrath_stat(&mut self, dice: Dice) -> bool {
+        let content = self.content.clone();
         let mut rng = draw!(self, "boons/wrath_stat/player");
         let stat = Stat::ALL[rng.index(Stat::ALL.len())];
         let points = u8::try_from(dice.roll(&mut rng).max(1)).unwrap_or(u8::MAX);
         let me = self.player_mut();
-        let fell = me.stats.lessen(stat, points, DRAIN_FLOOR);
+        let fell = me.edit(&content).stats.lessen(stat, points, DRAIN_FLOOR);
         let score = me.stats.score(stat);
-        me.rare_mut().damage.take(stat, 0, score);
+        me.edit(&content).rare().damage.take(stat, 0, score);
         let id = self.state.player;
         self.keep_hp_within_max(id);
         fell
@@ -111,9 +112,9 @@ impl World {
         }
         self.state.experience = rules.threshold_for(below, factor);
         let me = self.player_mut();
-        me.hp_base = (me.hp_base - hp).max(1);
-        me.mana_base = (me.mana_base - mana).max(0);
-        let (max_hp, max_mana) = (me.max_hp(&content), me.max_mana(&content));
+        me.edit(&content).hp_base = (me.hp_base - hp).max(1);
+        me.edit(&content).mana_base = (me.mana_base - mana).max(0);
+        let (max_hp, max_mana) = (me.max_hp(), me.max_mana());
         me.hp = me.hp.min(max_hp).max(1);
         me.mana = me.mana.min(max_mana).max(0);
         (self.news).push(Msg::new(msg::fixtures::LEVEL_AGAIN).role("level", i64::from(below)));
@@ -215,7 +216,7 @@ impl World {
                 character.as_ref(),
                 &boons,
                 &stripped,
-                (slotted, &mut me.rare_mut().talents),
+                (slotted, &mut me.edit(&content).rare().talents),
             );
             me.rare_mut().boons = boons;
             self.state.progress.stripped = stripped;

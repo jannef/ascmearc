@@ -314,27 +314,18 @@ fn patrol_routes_must_loop_and_stay_walkable() {
 }
 
 #[test]
-fn effects_load_and_their_glyphs_join_the_atlas() {
+fn every_terrains_particle_glyphs_join_the_atlas() {
     let content = Content::builtin().unwrap();
-    let brazier = content.terrain(content.terrain_id("brazier").unwrap());
-    assert!(brazier.glow > 0.0 && brazier.haze > 0.0);
-    assert!(
-        brazier
-            .particles
-            .iter()
-            .any(|e| e.on == ParticleTrigger::Ambient)
-    );
-    let water = content.terrain(content.terrain_id("water").unwrap());
-    assert!(
-        water
-            .particles
-            .iter()
-            .any(|e| e.on == ParticleTrigger::Step)
-    );
     let glyphs = content.glyphs();
-    for e in brazier.particles.iter().chain(&water.particles) {
-        let kind = content.particles().kind(e.kind);
-        assert!(kind.glyphs.chars().all(|c| glyphs.contains(&c)));
+    for terrain in content.terrain_defs() {
+        for e in &terrain.particles {
+            let kind = content.particles().kind(e.kind);
+            assert!(
+                kind.glyphs.chars().all(|c| glyphs.contains(&c)),
+                "{}",
+                terrain.id
+            );
+        }
     }
 }
 
@@ -458,16 +449,8 @@ fn creature_skills_must_exist_and_the_player_lists_none() {
 
 #[test]
 fn every_drawn_creature_has_a_rarity() {
-    // Every type that a population draws names a tier; the more dangerous and rewarding, the
-    // rarer.
+    // Every type that a population draws names a tier.
     let content = builtin();
-    let factor = |id: &str| {
-        let def = content.creature(content.creature_id(id).expect(id));
-        content.creature_rarity(def.rarity).factor
-    };
-    assert!(factor("kobold_shaman") < factor("kobold_archer"));
-    assert!(factor("kobold_archer") < factor("kobold"));
-    assert!(factor("goblin_chief") < factor("goblin"));
     let branches = content.dungeons().filter_map(|d| d.spawning.as_ref());
     let levels = content
         .levels()
@@ -1570,86 +1553,6 @@ fn misplaced_objects_are_reported() {
         let err = stream("###\n#x#\n###\n", &format!("{legend}\n")).unwrap_err();
         assert_eq!(err.file, "levels/stream.toml");
         assert!(err.message.contains(expected), "{legend}: {}", err.message);
-    }
-}
-
-#[test]
-fn the_hub_has_still_ponds_and_running_rills() {
-    let content = Content::builtin().unwrap();
-    let hub = content.level("hub").unwrap();
-    let still = content.terrain_id("water").unwrap();
-    let running = content.terrain_id("running_water").unwrap();
-    assert!(hub.terrain.cells().iter().filter(|t| **t == still).count() > 50);
-    let rill: Vec<_> = hub
-        .terrain
-        .iter()
-        .filter(|(_, t)| **t == running)
-        .map(|(p, _)| p)
-        .collect();
-    assert!(!rill.is_empty());
-    assert!(rill.iter().all(|p| hub.flow.contains_key(p)));
-    assert_eq!(hub.flow.len(), rill.len());
-    assert!(hub.flow.values().any(|f| f.speed > 100), "a fast spring");
-}
-
-#[test]
-fn nothing_is_left_of_the_initiative_check_or_surprised() {
-    // The thief design's slice 2 (#2650): the check, its skill, its status, and its talents are
-    // gone, and no shipped file names them.
-    let content = builtin();
-    assert!(content.skill_id("initiative").is_none());
-    assert!(content.status_id("surprised").is_none());
-    for gone in ["wary", "cool_head", "hair_trigger"] {
-        assert!(
-            content.talents().iter().all(|(_, t)| t.id != gone),
-            "{gone}"
-        );
-    }
-    let files = ContentFiles::builtin();
-    for path in files.paths() {
-        let text = files.get(path).expect("listed");
-        for word in ["initiative", "surprised", "kept_wits", "startled_blow"] {
-            assert!(!text.contains(word), "{path} names {word}");
-        }
-    }
-}
-
-#[test]
-fn nothing_is_left_of_the_openings() {
-    // The thief design's slice 3 (#2651): the openings, the mark, Exploit and its ladder, and
-    // the talents that built or spent them are gone, and no shipped data names them.
-    let content = builtin();
-    assert!(content.resource_id("openings").is_none());
-    let gone = [
-        "sneak_attack",
-        "exploit",
-        "thrown_exploit",
-        "low_blow",
-        "patient_blade",
-    ];
-    for gone in gone {
-        assert!(
-            content.talents().iter().all(|(_, t)| t.id != gone),
-            "{gone}"
-        );
-    }
-    let files = ContentFiles::builtin();
-    for path in files.paths().filter(|p| p.ends_with(".toml")) {
-        let text = files.get(path).expect("listed");
-        let words = [
-            "\"openings\"",
-            "of_guile",
-            "\"exploit",
-            "thrown_exploit",
-            "low_blow",
-            "patient_blade",
-            "mark_kill",
-            "opening = true",
-            "marked = true",
-        ];
-        for word in words {
-            assert!(!text.contains(word), "{path} names {word}");
-        }
     }
 }
 

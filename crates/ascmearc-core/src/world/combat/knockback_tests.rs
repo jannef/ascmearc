@@ -133,7 +133,7 @@ fn slam_of(w: &World, post: ActorId, cells: usize) -> i32 {
 
 fn lost_hp(w: &World, id: ActorId) -> i32 {
     let actor = &w.state.actors[&id];
-    actor.max_hp(w.content()) - actor.hp
+    actor.max_hp() - actor.hp
 }
 
 #[test]

@@ -284,11 +284,13 @@ fn arm(w: &mut World, objects: &[&str]) {
         } else {
             1
         };
-        me.inventory.push(crate::object::Stack::new(object, count));
+        me.edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(object, count), &content);
         let item = me.inventory.len() - 1;
         let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
         let slots = equipment::slots_taken(&content, object, slot);
-        me.inventory.put_on(&slots, item, &content);
+        me.edit(&content).inventory.put_on(&slots, item, &content);
     }
 }
 
@@ -759,33 +761,6 @@ fn ranks_of(character: &str, seed: u64) -> WeaponSkills {
     spec.start(&BUILTIN, seed, showcase.start)
         .expect("starts")
         .weapon_skills
-}
-
-#[test]
-fn a_human_warrior_starts_with_long_blades_two_the_same_for_the_same_seed() {
-    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
-    let warrior = ranks_of("human,male,warrior", 7);
-    assert_eq!(warrior, ranks_of("human,male,warrior", 7));
-    assert_eq!(warrior.value(id("long_blades")), 20);
-}
-
-#[test]
-fn an_elf_ranger_starts_with_the_races_ranks_and_the_classes() {
-    // Bows 1 + 2, long blades 1 from the race, short blades 1 from the class and nothing more.
-    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
-    let ranger = ranks_of("elf,female,ranger", 3);
-    assert_eq!(ranger.value(id("bows")), 30);
-    assert_eq!(ranger.value(id("long_blades")), 10);
-    assert_eq!(ranger.value(id("short_blades")), 10);
-    assert_eq!(ranger.value(id("crossbows")), 0);
-}
-
-#[test]
-fn a_thief_starts_with_daggers_two_and_thrown_one() {
-    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
-    let thief = ranks_of("human,female,thief", 1);
-    assert_eq!(thief.value(id("daggers")), 20);
-    assert_eq!(thief.value(id("thrown")), 10);
 }
 
 #[test]

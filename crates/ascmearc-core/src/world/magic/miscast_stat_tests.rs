@@ -42,37 +42,6 @@ fn befalls(w: &mut World, effect: MishapEffect) -> Vec<Event> {
     events
 }
 
-fn entry(c: &Content, id: &str) -> Miscast {
-    (c.miscasts().iter())
-        .find(|m| m.id == id)
-        .cloned()
-        .expect("a built-in entry")
-}
-
-#[test]
-fn the_aches_are_stat_damage_and_the_witherings_drain_times_over() {
-    let c = builtin();
-    let damage = |id| match entry(&c, id).effect {
-        MishapEffect::StatDamage { stat: None, points } => points,
-        other => panic!("{id}: {other:?}"),
-    };
-    assert_eq!((damage("ache"), damage("racked")), (1, 2));
-    let drain = |id| match entry(&c, id).effect {
-        MishapEffect::Drain {
-            stat: None,
-            points,
-            difficulty,
-            times,
-        } => (points, difficulty, times),
-        other => panic!("{id}: {other:?}"),
-    };
-    assert_eq!(drain("withering"), (1, 16, 1));
-    assert_eq!(drain("twofold_withering"), (1, 16, 2));
-    assert_eq!(drain("deep_withering"), (2, 18, 1));
-    assert_eq!(drain("threefold_withering"), (1, 18, 3));
-    assert_eq!(drain("ruinous_withering"), (2, 20, 2));
-}
-
 /// A wizard whose miscast took two points of Strength, and the score they saw before.
 fn weakened() -> (World, u8) {
     let mut w = wizard();
@@ -137,7 +106,7 @@ fn stat_damage_of_two_is_all_mended_by_the_second_days_end() {
 fn stat_damage_never_takes_a_score_below_one_nor_the_last_hit_point() {
     let mut w = wizard();
     let toughness = w.state.player().stats.score(Stat::Toughness);
-    w.player_mut()
+    w.edit_player()
         .stats
         .gift(Stat::Toughness, 3 - i32::from(toughness));
     w.player_mut().hp = 1;

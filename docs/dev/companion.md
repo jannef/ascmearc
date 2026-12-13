@@ -134,7 +134,7 @@ one place in `actor.rs`:
 | to hit, damage | `Actor::melee` (`Actor::grown`) | `+ above ÷ to_hit_every` (4); `+ above ÷ damage_bonus_every` (6) flat and `above ÷ damage_dice_every` (12) more dice of the attack's first group (`Roll::more`) |
 | Defence | `Actor::defence` | `+ above ÷ defence_every` (6) in the Natural category, with the hide's or alone |
 | Protection | `Actor::protection_plus` | the body rule at the grade (`Actor::growth_protection`: the hide's `body` in the creature's data, by `data/rules/tuning.toml` `[body]`, `content::BodyRules`; `docs/dev/creatures.md` "Natural Protection by body and level"; no hide: a hide), never below the type's own |
-| stats | `Actor::stats_with` | St, Dx, To `+ above ÷ stat_every` (5), so Toughness feeds the hit points and Strength the blow too |
+| stats | `Actor::stats_afresh` (stored as `effective_stats`) | St, Dx, To `+ above ÷ stat_every` (5), so Toughness feeds the hit points and Strength the blow too |
 
 Speed, senses, size, and resistances are the type's. The wiki prints the table at the cadence
 levels through the real `Actor` (`xtask/src/wiki/companions.rs::growth`).

@@ -118,7 +118,7 @@ impl World {
         let over = marks.len().saturating_sub(self.marks_held().max(1));
         for old in marks.drain(..over) {
             if let Some(actor) = self.state.actors.get_mut(&old) {
-                actor.effects.remove(status);
+                actor.edit(&self.content).effects.remove(status);
             }
         }
         self.state.marks = marks;
@@ -133,7 +133,7 @@ impl World {
         };
         for id in std::mem::take(&mut self.state.marks) {
             if let Some(actor) = self.state.actors.get_mut(&id) {
-                actor.effects.remove(status);
+                actor.edit(&self.content).effects.remove(status);
             }
         }
     }

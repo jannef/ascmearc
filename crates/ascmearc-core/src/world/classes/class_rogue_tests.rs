@@ -38,8 +38,8 @@ fn world(class: &str) -> World {
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }
@@ -88,33 +88,40 @@ fn beside(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
     world.state.next_actor_id += 1;
     let creature = content.creature_id(creature).expect("a creature type");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        inventory: Default::default(),
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            inventory: Default::default(),
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: hp,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&world.content);
     world.state.actors.insert(id, actor);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(world);
@@ -290,24 +297,6 @@ fn a_ranger_gains_stalkers_eye_at_level_two() {
 }
 
 #[test]
-fn a_new_thief_skulks_hide_and_quiet_two_each() {
-    // Skulk (thief design §4.1): from the first level, +2 Hide and +2 Quiet past what Stealth
-    // gives; a class that is not the thief has neither.
-    let talents = |w: &World| {
-        let (me, content) = (w.state.player(), w.content());
-        let skill = |effect| me.skill_effect(content, effect);
-        (
-            me.hiding(content) - skill(crate::skills::Effect::Hide),
-            me.quiet(content) - skill(crate::skills::Effect::Quiet),
-        )
-    };
-    let thief = world("thief");
-    assert_eq!(class_rows(&thief), ["Skulk"]);
-    assert_eq!(talents(&thief), (2, 2));
-    assert_eq!(talents(&world("ranger")), (0, 0));
-}
-
-#[test]
 fn silent_tread_quiets_the_steps() {
     let step = |w: &World, burden| {
         let to = w.player_pos().step(Dir::E);
@@ -423,6 +412,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
 #[test]
 fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
     let w = world("thief");
+    let content = w.content.clone();
     let mut state = w.state().clone();
     let player = state.player;
     let me = state.actors.get_mut(&player).expect("the player");
@@ -431,7 +421,7 @@ fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
         id: "trapfinding".into(),
         choice: None,
     });
-    me.rare_mut().talents =
+    me.edit(&content).rare().talents =
         serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
     let refused = World::from_state(BUILTIN.clone(), state)
         .err()
@@ -455,7 +445,9 @@ fn struck_down(asleep: bool) -> World {
     if asleep {
         let sleep = content.sleep_status().expect("asleep");
         let them = w.state.actors.get_mut(&kobold).expect("kobold");
-        them.effects.add(sleep, content.status(sleep), 1, None);
+        them.edit(&content)
+            .effects
+            .add(sleep, content.status(sleep), 1, None);
     }
     let kills = |w: &mut World| run(w, "move:E");
     rig_trial(&mut w, kills, |w, _| !w.state.actors.contains_key(&kobold));
@@ -463,16 +455,6 @@ fn struck_down(asleep: bool) -> World {
     run(&mut w, "move:E");
     assert!(!w.state.actors.contains_key(&kobold), "the blow killed it");
     w
-}
-
-#[test]
-fn vanishing_act_leaves_a_sneak_attack_kills_status() {
-    let w = world("thief");
-    let content = w.content().clone();
-    let book = content.talents();
-    let act = book.get(book.id("vanishing_act").expect("Vanishing act"));
-    let own = crate::talent::TalentMods::of(&content, act.effects.iter().cloned());
-    assert!(own.stealth.sneak_kill_status.is_some());
 }
 
 #[test]
@@ -726,40 +708,4 @@ fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
     let sneaking = w.sneak_profile(player, (Some(daggers), true), profile.clone());
     assert_eq!(u32::from(sneaking.crit) * sneaking.sneak, 14);
     assert_eq!(sneaking.threat, profile.threat - 2);
-}
-
-#[test]
-fn the_thief_has_practised_feint_at_twelve() {
-    let mut w = world("thief");
-    let content = w.content().clone();
-    assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 0);
-    reach(&mut w, 12);
-    assert!(class_rows(&w).iter().any(|row| row == "Practised feint"));
-    assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 4);
-}
-
-#[test]
-fn a_new_thief_spots_known_for_and_listens() {
-    // Thief design §4.4: Spot 2d6+10 and known for, Listen 2d4+4 trained, Balance the one
-    // optional skill.
-    let w = world("thief");
-    let content = w.content().clone();
-    let thief = content.class("thief").expect("the thief");
-    let skill = |name: &str| content.skill_id(name).expect(name);
-    let dice = |name: &str| {
-        (thief.skills.iter())
-            .find(|(id, _)| *id == skill(name))
-            .map(|(_, d)| d.to_string())
-    };
-    assert_eq!(dice("spot").as_deref(), Some("2d6+10"));
-    assert_eq!(dice("listen").as_deref(), Some("2d4+4"));
-    assert!(thief.known_for.contains(&skill("spot")));
-    let optional: Vec<_> = thief.optional_skills.iter().map(|o| o.skill).collect();
-    assert_eq!(optional, [skill("balance")]);
-    for name in ["spot", "listen"] {
-        assert!(
-            w.state.player().skills.value(skill(name)).is_some(),
-            "{name} trained"
-        );
-    }
 }

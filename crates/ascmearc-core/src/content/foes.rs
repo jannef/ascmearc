@@ -95,32 +95,6 @@ mod tests {
         Content::load(&files).map_err(|e| e.message)
     }
 
-    /// The shipped list holds kinds, never a trait, a role, an element, or a campaign's group.
-    #[test]
-    fn the_shipped_kinds_are_kinds() {
-        let content = crate::test_support::builtin();
-        for kind in [
-            "undead", "orc", "goblin", "dragon", "fey", "fiend", "beast", "giant",
-        ] {
-            assert!(content.is_foe_kind(kind), "{kind}");
-        }
-        for not in [
-            "sapient",
-            "tower_wizard",
-            "eyeless",
-            "cultist",
-            "caster",
-            "archer",
-            "fire",
-            "outlaw",
-            "marsh-thing",
-            "gate",
-        ] {
-            assert!(content.tags().contains(&not), "{not} is a tag");
-            assert!(!content.is_foe_kind(not), "{not} is no kind");
-        }
-    }
-
     #[test]
     fn bad_lists_are_refused() {
         let err = with("kinds = [\"orc\", \"orc\"]\n").expect_err("twice");

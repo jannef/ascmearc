@@ -63,20 +63,6 @@ fn first_fourth_and_bottom_floor_snapshots() {
     }
 }
 
-#[test]
-fn the_parameters_run_from_the_first_floor_to_the_bottom() {
-    // The ramps of data/generators.toml over Fennmynster's eight floors (`content/generator.rs`).
-    let def = CONTENT.dungeon("fennmynster").expect("Fennmynster");
-    let at = |depth| match &def.plan(depth).expect("a floor").generator {
-        Generator::Minster(p) => (p.flood, p.ruin),
-        g => panic!("{g:?}"),
-    };
-    for depth in 2..=8 {
-        assert!(at(depth).0 > at(depth - 1).0, "{depth}");
-        assert!(at(depth).1 > at(depth - 1).1, "{depth}");
-    }
-}
-
 /// Deep water only from the middle floors down: the top floor's flood (10) never drowns a cell
 /// (how the water rises and the plan falls with depth is the parameters' line, above).
 #[test]

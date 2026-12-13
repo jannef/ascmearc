@@ -48,11 +48,11 @@ fn wear(w: &mut World) -> usize {
     let mut stack = content.unique(CLOAK).expect(CLOAK).stack.clone();
     stack.identify();
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("cloak").expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
     item
 }
 
@@ -68,16 +68,15 @@ fn rage(w: &World) -> Option<u16> {
 
 /// The player, set to full health, is hurt to `hp` hit points (a harm no talent eases).
 fn hurt_to(w: &mut World, hp: i32) {
-    let content = w.content().clone();
     let me = w.player_mut();
-    me.hp = me.max_hp(&content);
+    me.hp = me.max_hp();
     let damage = me.hp - hp;
     let (player, now) = (w.state.player, w.state.time);
     assert!(!w.hurt(player, damage, Harm::Starving(now), &mut Vec::new()));
 }
 
 fn max(w: &World) -> i32 {
-    w.state.player().max_hp(w.content())
+    w.state.player().max_hp()
 }
 
 #[test]

@@ -79,12 +79,11 @@ fn world() -> World {
 /// Puts the player back on the top level at `at`, whole.
 fn back(w: &mut World, at: Pos) {
     w.state.current_level = "test_top".into();
-    let content = w.content.clone();
     let id = w.state.player;
     w.state.actors.set_level(id, "test_top");
     let player = w.player_mut();
     player.pos = at;
-    player.hp = player.max_hp(&content);
+    player.hp = player.max_hp();
 }
 
 /// The player steps onto `at` `times` times (put back after each fall); how many fell.
@@ -100,14 +99,15 @@ fn falls(w: &mut World, at: Pos, times: u32) -> u32 {
 }
 
 #[test]
-fn the_collapsed_floor_needs_a_level_below_and_only_it_collapses() {
+fn a_collapsing_floor_needs_a_level_below() {
     let content = builtin();
     let effects = content.room_effects();
-    let def = effects.get(effects.id("collapsed").expect("collapsed"));
-    // Only on a level with another below it.
-    assert!(def.eligible(40, true) && !def.eligible(40, false));
-    for e in effects.defs().iter().filter(|e| e.id != "collapsed") {
-        assert!(e.collapse.is_none(), "{}", e.id);
+    for def in effects.defs().iter().filter(|e| e.collapse.is_some()) {
+        assert!(
+            def.eligible(40, true) && !def.eligible(40, false),
+            "{}",
+            def.id
+        );
     }
 }
 
@@ -132,9 +132,10 @@ fn step_drawing(w: &mut World, at: Pos, drawn: u32) -> bool {
 
 /// The player made Burdened by plate armour in the pack.
 fn burden(w: &mut World) {
+    let content = w.content.clone();
     let plate = w.content().object_id("plate_armour").expect("plate armour");
     while w.load_of(w.state.player).penalty() < Burden::Burdened {
-        w.player_mut().inventory.push(Stack::one(plate));
+        w.edit_player().inventory.push(Stack::one(plate), &content);
     }
     assert_eq!(w.load_of(w.state.player).penalty(), Burden::Burdened);
 }
@@ -294,7 +295,7 @@ fn fall_with_dodging(roll: i32, dodging: i32) -> (i32, i32) {
     let seed = w.state.seed;
     let mut w = world();
     let skill = w.content().skill_id("dodging").expect("dodging");
-    w.player_mut().skills.add(skill, dodging);
+    w.edit_player().skills.add(skill, dodging);
     let cut = (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Fall);
     back(&mut w, CRACKED);
     w.player_mut().hp = 100;

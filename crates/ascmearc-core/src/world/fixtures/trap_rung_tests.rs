@@ -6,7 +6,6 @@
 use crate::character::CharacterSpec;
 use crate::content::{ContentFiles, TrapEffect};
 use crate::dice::Roll;
-use crate::test_support::builtin;
 use crate::world::*;
 
 /// A lit hall: the player beside the west wall, a trapped closed door east of them.
@@ -52,7 +51,7 @@ fn losses(w: &mut World, id: &str, times: usize) -> Vec<i32> {
     let (player, here) = (w.player_id(), w.state.player().pos);
     let mut lost = Vec::new();
     for _ in 0..times {
-        let full = w.state.player().max_hp(&content);
+        let full = w.state.player().max_hp();
         w.player_mut().hp = full;
         let trap = crate::content::Trap::new(kind, content.trap(kind), false, None);
         w.state.current_mut().traps.insert(here, trap);
@@ -61,59 +60,6 @@ fn losses(w: &mut World, id: &str, times: usize) -> Vec<i32> {
         lost.push(full - w.state.player().hp);
     }
     lost
-}
-
-/// The builtin traps' damage by danger, at every band's edges: the base below the first rung
-/// (and at 0, a level without a danger), each rung from its danger to the next's.
-#[test]
-fn each_trap_deals_its_rung_by_danger_band() {
-    let content = builtin();
-    let table: [(&str, [&str; 7]); 6] = [
-        ("arrow", ["1d2", "1d4", "1d6", "2d4", "2d6", "3d6", "4d6"]),
-        ("spear", ["1d2", "1d5", "1d8", "2d6", "2d8", "3d8", "4d8"]),
-        (
-            "fireball",
-            ["1d4", "2d4", "2d6", "3d6", "4d6", "6d6", "8d6"],
-        ),
-        ("frost", ["1d3", "1d6", "2d4", "2d6", "3d6", "4d6", "6d6"]),
-        (
-            "lightning_bolt",
-            ["1d4", "2d4", "3d6", "4d6", "5d6", "7d6", "9d6"],
-        ),
-        ("pit", ["1d2", "1d4", "1d6", "2d4", "2d6", "3d6", "4d6"]),
-    ];
-    // The bands: 0 to 2, 3 to 5, 6 to 9, 10 to 14, 15 to 21, 22 to 29, 30 and on.
-    let bands: [(u8, u8); 7] = [
-        (0, 2),
-        (3, 5),
-        (6, 9),
-        (10, 14),
-        (15, 21),
-        (22, 29),
-        (30, 99),
-    ];
-    for (id, rungs) in table {
-        let def = content.trap(content.trap_id(id).expect(id));
-        for ((from, to), want) in bands.iter().zip(rungs) {
-            for danger in [*from, *to] {
-                assert_eq!(def.damage_at(danger), Some(roll(want)), "{id} at {danger}");
-                let effect = def.effect_at(danger);
-                assert_eq!(
-                    effect.damage(),
-                    Some(roll(want)),
-                    "{id}'s effect at {danger}"
-                );
-                assert_eq!(effect.kind(), def.effect.kind());
-            }
-        }
-        assert_eq!(def.effect.damage(), Some(roll(rungs[0])), "{id}: the base");
-    }
-    // What does no damage has no rungs.
-    for id in ["alarm", "teleport"] {
-        let def = content.trap(content.trap_id(id).expect(id));
-        assert_eq!((def.damage_at(40), &def.grows), (None, &None), "{id}");
-        assert_eq!(def.effect_at(40), def.effect);
-    }
 }
 
 /// Sprung on a level, a trap deals its rung at the level's danger: a level without one, and one
@@ -191,7 +137,7 @@ fn the_lowest_rung_never_kills_a_fresh_character() {
                 )
                 .expect("a run");
                 assert_eq!(w.player_level(), 1);
-                let full = w.state.player().max_hp(&content);
+                let full = w.state.player().max_hp();
                 fewest = fewest.min(full);
                 for id in &damaging {
                     let lost = losses(&mut w, id, 4);

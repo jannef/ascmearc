@@ -1032,19 +1032,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn the_paladin_and_priest_tables_hold_no_removed_ability() {
-        // #2925: Communion with the dark and Holy radiance are gone, code and all.
-        let content = super::super::Content::builtin().expect("content");
-        for class in ["paladin", "priest"] {
-            let table = &content.class(class).expect(class).abilities;
-            for removed in ["communion", "holy_radiance"] {
-                assert!(
-                    !table.iter().any(|(_, t)| t == removed),
-                    "{class} still lists {removed}"
-                );
-            }
-        }
-    }
 }

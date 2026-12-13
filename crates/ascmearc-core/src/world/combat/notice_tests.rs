@@ -64,15 +64,15 @@ fn fixture(ambient: u8, notice: bool, eyes: &str, even: bool) -> World {
         "name = \"T\"\nstart_level = \"test_notice\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_notice", None).expect("world");
+    let mut w = World::new(content.clone(), "test_notice", None).expect("world");
     if !even {
         return w;
     }
     ungrade(&mut w);
     // Even sides: every score average, so every modifier 0; no skill.
     for actor in w.state.actors.values_mut() {
-        actor.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-        actor.skills = Default::default();
+        actor.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+        actor.edit(&content).skills = Default::default();
     }
     w
 }
@@ -99,19 +99,21 @@ fn put(w: &mut World, id: ActorId, x: i32) {
 
 /// Sets actor `id`'s score in `stat`.
 fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
+    let content = w.content.clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
     let mut scores = PerStat::splat(AVERAGE);
     for s in Stat::ALL {
         scores[s] = actor.stats.score(s);
     }
     scores[stat] = value;
-    actor.stats = Stats::new(scores, scores);
+    actor.edit(&content).stats = Stats::new(scores, scores);
 }
 
 /// Trains actor `id` in `skill` to `value`.
 fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
     let skill = w.content.skill_id(skill).expect("skill");
-    let skills = &mut w.state.actors.get_mut(&id).expect("actor").skills;
+    let mut edit = w.edit_actor(id).expect("actor");
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
     all.push((
         skill,
@@ -121,6 +123,7 @@ fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// The eyes creature `id` sees with.
@@ -176,7 +179,7 @@ fn rig(w: &mut World, id: ActorId, other: ActorId, made: bool) {
     let rules = rules(w);
     let needed = rules.base + passive(w, id, other);
     let me = &w.state.actors[&id];
-    let modifier = me.effective_stats(&w.content).modifier(Stat::Willpower)
+    let modifier = me.effective_stats().modifier(Stat::Willpower)
         + me.skill_effect(&w.content, crate::skills::Effect::Spot);
     let label = label(w, id, other);
     crate::test_support::rig(w, &label, |rng| check::check(rng, modifier, needed) == made);
@@ -206,7 +209,7 @@ fn the_designs_two_examples_exactly() {
     let needed = rules(&w).base + passive(&mut w, k, player);
     assert_eq!(needed, 15);
     let willpower = w.state.actors[&k]
-        .effective_stats(&w.content)
+        .effective_stats()
         .modifier(Stat::Willpower);
     assert_eq!(willpower, -1);
     assert_eq!(check::ways(willpower, needed), 45);
@@ -313,7 +316,7 @@ fn a_beacon_loses_its_bonuses_and_its_own_light_is_counted_once() {
     assert_eq!(passive(&mut w, k, player), rules.dark + 2);
     let lit = w.content.status_id("lit").expect("lit");
     let def = w.content.status(lit).clone();
-    w.player_mut().effects.add(lit, &def, 1, None);
+    w.edit_player().effects.add(lit, &def, 1, None);
     let preset = def.light.expect("it sheds light");
     assert_eq!(w.content.light(preset).beacon, None, "the fallback");
     assert_eq!(passive(&mut w, k, player), -rules.beacon);
@@ -532,7 +535,7 @@ fn the_unseen_blow_finds_one_that_lost_sight_unaware() {
     // Invisible, unaware again, whatever it hunts.
     let invisible = w.content.status_id("invisible").expect("invisible");
     let def = w.content.status(invisible).clone();
-    w.player_mut().effects.add(invisible, &def, 5, None);
+    w.edit_player().effects.add(invisible, &def, 5, None);
     assert!(w.unaware(k, player));
 }
 
@@ -649,12 +652,12 @@ fn lit_room_with(creature: &str) -> (World, ActorId) {
         "name = \"T\"\nstart_level = \"test_notice\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_notice", None).expect("world");
+    let mut w = World::new(content.clone(), "test_notice", None).expect("world");
     ungrade(&mut w);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-    me.skills = Default::default();
+    me.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+    me.edit(&content).skills = Default::default();
     let it = kobold(&w);
     (w, it)
 }
@@ -671,7 +674,7 @@ fn the_player_notices_creatures_by_their_stealth_as_the_design_gives() {
         let (mut w, it) = lit_room_with(creature);
         let player = w.state.player;
         let them = &w.state.actors[&it];
-        let before = them.effective_stats(&w.content).modifier(Stat::Dexterity)
+        let before = them.effective_stats().modifier(Stat::Dexterity)
             + them.skill_effect(&w.content, crate::skills::Effect::Hide);
         assert_eq!(
             before, passive,

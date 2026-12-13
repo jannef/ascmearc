@@ -14,6 +14,7 @@ use crate::world::*;
 /// wear and wield, in an open room of floor 21 by 11 cells walled round, its west end at the
 /// player's cell.
 fn arena() -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
@@ -29,7 +30,7 @@ fn arena() -> World {
     let me = w.player_mut();
     for i in (0..me.inventory.len()).rev() {
         if !me.equipment().holds(i) {
-            me.inventory.remove_one(i, &crate::test_support::CONTENT);
+            me.edit(&content).inventory.remove_one(i, &content);
         }
     }
     let (floor, wall) = (
@@ -72,9 +73,12 @@ fn put(w: &mut World, kind: &str, p: Pos) -> ActorId {
 
 /// Gives the player `count` of object `id`, at the end of their pack; its position.
 fn give(w: &mut World, id: &str, count: u32) -> usize {
+    let content = w.content.clone();
     let object = w.content().object_id(id).expect("an object");
     let me = w.player_mut();
-    me.inventory.push(Stack::new(object, count));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(object, count), &content);
     me.inventory.len() - 1
 }
 
@@ -84,9 +88,10 @@ fn has_status(w: &World, who: ActorId, id: &str) -> bool {
 }
 
 fn clear_status(w: &mut World, who: ActorId, id: &str) {
+    let content = w.content.clone();
     let status = w.content().status_id(id).expect("a status");
     let actor = w.state.actors.get_mut(&who).expect("an actor");
-    actor.effects.remove(status);
+    actor.edit(&content).effects.remove(status);
 }
 
 fn carries(w: &World, who: ActorId, id: &str) -> u32 {
@@ -124,10 +129,10 @@ fn rig_snatch(w: &mut World, thief: ActorId, made: bool) {
         .steals
         .as_ref()
         .expect("a thief");
-    let hand = them.effective_stats(&content).modifier(Stat::Dexterity)
+    let hand = them.effective_stats().modifier(Stat::Dexterity)
         + them.skill_effect(&content, crate::skills::Effect::Steal)
         + steals.hand;
-    let will = (w.state.player().effective_stats(&content)).modifier(Stat::Willpower);
+    let will = (w.state.player().effective_stats()).modifier(Stat::Willpower);
     let label = format!(
         "snatch/{}/{}",
         w.state.actors.key(thief),
@@ -238,7 +243,7 @@ fn a_snatch_is_the_players_steal_contest_against_their_willpower() {
     let willpower = |w: &mut World, score: u8| {
         let mut scores = w.state.player().stats.scores();
         scores[crate::stats::Stat::Willpower] = score;
-        w.player_mut().stats = crate::stats::Stats::new(scores, scores);
+        w.edit_player().stats = crate::stats::Stats::new(scores, scores);
     };
     willpower(&mut w, 10);
     rig_snatch(&mut w, nymph, true);
@@ -349,6 +354,7 @@ fn a_risen_or_summoned_thief_never_steals() {
             false => them.rare_mut().risen = Some(now),
             true => {
                 w.state.actors.set_ally(
+                    &w.content,
                     nymph,
                     Some(Ally {
                         master: player,
@@ -372,16 +378,15 @@ fn a_risen_or_summoned_thief_never_steals() {
 #[test]
 fn it_never_steals_from_a_creature() {
     let mut w = arena();
+    let content = w.content.clone();
     let me = w.player_pos();
     let nymph = put(&mut w, "nymph", Pos::new(me.x + 5, me.y));
     let victim = put(&mut w, "kobold", Pos::new(me.x + 6, me.y));
     let bread = w.content().object_id("bread").expect("bread");
-    w.state
-        .actors
-        .get_mut(&victim)
+    w.edit_actor(victim)
         .expect("kobold")
         .inventory
-        .set_stacks(vec![Stack::new(bread, 2)], &crate::test_support::CONTENT);
+        .set_stacks(vec![Stack::new(bread, 2)], &content);
     for _ in 0..200 {
         clear_status(&mut w, nymph, "theft");
         w.snatch(nymph, victim, AttackKind::Melee, &mut Vec::new());

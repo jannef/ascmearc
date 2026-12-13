@@ -46,14 +46,16 @@ fn satisfaction() -> Stack {
 
 /// The player wields `stack` in their main hand, and carries nothing else.
 fn wield(w: &mut World, stack: Stack) {
+    let content = w.content.clone();
     let hand = (w.content().hand_slots().next()).expect("a hand");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(vec![stack], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&[hand], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![stack], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[hand], 0, &content);
 }
 
 fn kobold(w: &World) -> ActorId {
@@ -68,8 +70,8 @@ fn kobold(w: &World) -> ActorId {
 fn hale(w: &mut World, foe: ActorId, wound: i32) {
     let content = w.content().clone();
     let it = w.state.actors.get_mut(&foe).expect("the kobold");
-    it.hp_base += 10_000;
-    it.hp = it.max_hp(&content) - wound;
+    it.edit(&content).hp_base += 10_000;
+    it.hp = it.max_hp() - wound;
 }
 
 /// The player's blow with what they wield, sure to hit and never threatening a critical by its

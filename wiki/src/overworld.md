@@ -49,8 +49,10 @@ whole map are on [The Ascmearc](ascmearc.md).
 Some cells are **locations**: ways into other levels, such as a hall, a cave, or a
 [dungeon](dungeons.md). Walking onto one tells you where it leads, and `>` enters it. You arrive on
 the [stairs](terrain.md#stairs) that lead back, and `<` there takes you out to the overworld at the
-location. A town has no [stairs](terrain.md#stairs). You arrive in it, and leave it as you leave a
-local area ([Leaving an area](#leaving-an-area)).
+location. A town, a village, a churchyard, or a wizard's clearing is a square of the land itself
+([Local areas](#local-areas)): `>` on its cell takes you down onto the land there, and you walk
+out of it into the land around, or go back up as from anywhere on the land
+([Leaving an area](#leaving-an-area)).
 
 ### Hidden locations
 
@@ -90,9 +92,17 @@ reveals one.
 
 ## Local areas
 
-On any other cell whose [terrain](terrain.md) has a local area (the "Local area" column above),
-press `>` to explore that cell on foot. You enter an outdoor area of 80 by 40 cells, made for that
-cell:
+On any other cell you can stand on, press `>` to come down onto the land and walk it on foot.
+Every cell of the map is a square of land 120 by 120 cells, and the squares join into one land:
+walk off the side of one square and you are in the next, with no edge in between. The map marks
+every square you set foot in.
+
+- Rivers and lakes are deep water all the way across, a square of it. You can
+  [swim](terrain.md#deep-water) in, but 120 cells of deep water with nowhere to rest is probably death. A
+  bridge or a ford carries the road over.
+- Mountains and the volcano are solid rock, a cliff where the land meets them. You can
+  [dig](digging.md) into them; inside, you are under a roof, out of the sun and the weather.
+- The pass, Beorggeat, is a way cut through the rock from the road to the mountains' far side.
 
 - It is made the first time you go there, and stays as you left it afterwards.
 - What it looks like follows the terrain of the cell and its neighbours: meadows, woods with
@@ -110,10 +120,8 @@ cell:
   gap of open ground two cells wide, and the next area has its gap at the same place. Neither
   lies under a river or a lake. A road that runs off diagonally crosses at the corner, and the
   corner is open in every area that meets there. A road that ends in an area runs on as a trail.
-- Not every side has a way out. Towards mountains the ground rises into crags that close most of
-  that side, and the edge of the map has no way out at all. A side whose diagonal neighbour can be
-  walked keeps a gap at that end, so you can always leave towards a cell you can step to. Every
-  area has at least one way out.
+- Towards mountains the ground rises into crags that close most of that side. The edge of the
+  world cannot be crossed.
 - **Forests grow by age.** Old wood has big [trees](terrain.md#terrain-tree) four or five steps
   apart on bare floor, with bluebells. Younger wood has trees three steps apart and a
   [bush](terrain.md#terrain-bush) on about one cell in five. The youngest wood is a thicket:
@@ -131,13 +139,8 @@ cell:
   [companion](companions.md#companions).
 - You arrive on the side you walked onto the cell from (on the road if you came along one), or in a
   clearing in the middle if you did not walk there.
-- **You arrive opposite where you left.** Walk off an area by its north, east, south, or west
-  side, take one step the same way on the overworld, and press `>`: you arrive on the facing side
-  of the next area at the same place along it. If that cell is blocked, you arrive at the nearest
-  open cell of that side. Doing anything else first (waiting, a step another way, a second step)
-  forgets where you left, and you arrive as usual.
-- Walk off any edge to return to the overworld cell. This takes 6 seconds, like taking
-  [stairs](terrain.md#stairs). See [Leaving an area](#leaving-an-area) for the quicker way.
+- Press `<` to go back up to the map, at the cell of the square you are in
+  ([Leaving an area](#leaving-an-area)).
 - Inside, a step is a pace again, not a journey: 6 seconds on open ground. By day the
   [sun and sky](sun.md#sky-light) light the area, under the same [weather](weather.md) as the
   overworld. At night only the [moon](sun.md#moonlight) lights it. Under a bright moon and a clear
@@ -283,8 +286,8 @@ How often a field has each use and each boundary:
 
 A **steading** is a lone farm. It is a [location](#locations), drawn `⌂` on the map, and `>` on it
 takes you into the farm. You arrive in its yard. The farm fills its own area: the land around it
-is like the land next to it, and you leave it by any edge, as you leave a
-[local area](#leaving-an-area). Like every location, its square is safe: nobody is
+is like the land next to it, and you walk on out of it into the next square, as anywhere on
+the [land](#local-areas). Like every location, its square is safe: nobody is
 [met on the way](encounters.md#the-chance-of-meeting-someone) when you step onto it.
 
 - **The farm** is a house and one or two outbuildings (a barn, a byre) round a yard of trodden
@@ -309,19 +312,10 @@ The Ascmearc has four steadings, and a household lives at each
 
 ## Leaving an area
 
-Every outdoor place you reach from the overworld is left the same way: a
-[local area](#local-areas), and a town such as Cēaptūn, which has no stairs. **Walk off any edge**
-and you are back on its cell of the overworld, in 6 seconds, like taking
-[stairs](terrain.md#stairs).
-
-But not with an enemy at your heels. While any creature [hostile](creatures.md#factions) to you is
-within **3 cells** of you (a diagonal step counts as one cell; seen or not, awake or asleep), you
-are told "They are too close to slip away." and no time passes. Fight, or get farther from them
-first.
-
-There is a quicker way: press `<` anywhere in the area (except on [stairs](terrain.md#stairs) up,
-which you take as usual). You leave at once, exactly as if you had walked off the edge, **unless an
-enemy is about**. An enemy is about if there is:
+There is no edge to walk off: the land goes on. To go back up to the map, press `<` anywhere on the
+land (except on [stairs](terrain.md#stairs) up, which you take as usual). You are on the map at
+the cell of the square you stood in, in 6 seconds, like taking [stairs](terrain.md#stairs),
+**unless an enemy is about**. An enemy is about if there is:
 
 - any creature [hostile](creatures.md#factions) to you that you can see, however far away, or
 - any [hostile](creatures.md#factions) creature you cannot see within **10 cells** of you, a
@@ -330,11 +324,10 @@ enemy is about**. An enemy is about if there is:
 
 Creatures that are not [hostile](creatures.md#factions), such as townsfolk, merchants, and
 [deer](creatures.md#creature-deer), never stop you. If an enemy is about, you are told "You cannot
-slip away with enemies about." and no time passes. Walk off the edge instead, where none is within
-3 cells of you.
+slip away with enemies about." and no time passes. Fight, or get away from them first.
 
-Underground and on the overworld itself, `<` still needs [stairs](terrain.md#stairs). An outdoor
-place that no overworld cell leads into is left by its stairs.
+Underground and on the overworld itself, `<` still needs [stairs](terrain.md#stairs). Climbing up
+out of a town's cellars or a tower brings you back onto the land, on the stairs you went down.
 
 See also: [Encounters on the way](encounters.md), [The Ascmearc](ascmearc.md), and
 [Weather](weather.md).

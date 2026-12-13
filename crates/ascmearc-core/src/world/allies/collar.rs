@@ -113,7 +113,7 @@ impl World {
         let spent = self.price_for(&kinds);
         let one = self.state.player().inventory[item].single();
         let content = self.content.clone();
-        self.state.inventory_mut().spend(item, 1, &content);
+        self.edit_player().inventory.spend(item, 1, &content);
         (spent, one)
     }
 
@@ -127,10 +127,12 @@ impl World {
             return;
         };
         let at = actor.pos;
-        let old =
-            (actor.equipment().get(slot)).map(|worn| actor.inventory.remove_one(worn, &content));
-        let on = actor.inventory.push(collar);
-        actor.inventory.put_on(&[slot], on, &content);
+        let mut edit = actor.edit(&content);
+        let old = (edit.inventory.equipment().get(slot))
+            .map(|worn| edit.inventory.remove_one(worn, &content));
+        let on = edit.inventory.push(collar, &content);
+        edit.inventory.put_on(&[slot], on, &content);
+        drop(edit);
         let Some(old) = old else {
             return;
         };

@@ -174,7 +174,7 @@ fn heat_through_lake_ice_puts_out_the_light() {
     let content = w.content().clone();
     let mut lantern = crate::object::Stack::new(content.object_id("lantern").expect("lantern"), 1);
     lantern.set_light_mode(crate::object::LightMode::Lit);
-    w.player_mut().inventory.push(lantern);
+    w.edit_player().inventory.push(lantern, &content);
     let item = w.state.player().inventory.len() - 1;
     w.apply(&Action::Equip {
         slot: "tool".into(),

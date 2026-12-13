@@ -21,13 +21,15 @@ const WAYS: [&str; 4] = [
 
 /// The showcase as `character`, every score 14, holding nothing.
 fn world(character: &str) -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = character.parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     w
 }
 
@@ -36,10 +38,13 @@ fn wield(w: &mut World, object: &str) -> usize {
     let content = w.content().clone();
     let me = w.player_mut();
     let object = content.object_id(object).expect(object);
-    me.inventory.push(Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(object, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.inventory
+    me.edit(&content)
+        .inventory
         .put_on(&slots_taken(&content, object, slot), item, &content);
     item
 }

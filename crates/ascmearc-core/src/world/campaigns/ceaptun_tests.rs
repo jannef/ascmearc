@@ -60,41 +60,24 @@ fn who(world: &World, at: Pos) -> ActorId {
 }
 
 #[test]
-fn the_town_is_entered_from_its_overworld_cell_and_left_by_its_edge() {
+fn the_town_is_come_down_into_from_its_map_cell_and_left_by_the_quick_leave() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     act(&mut w, "move:E*6");
     assert_eq!(w.player_pos(), TOWN_CELL);
     assert_eq!(texts(&w).last().unwrap(), "The way into Cēaptūn is here.");
+    // The town is its square of the walk (`world/levels/walk_map.rs`).
     act(&mut w, "descend");
-    assert_eq!(w.state.current_level, "ceaptun");
-    assert_eq!(w.player_pos(), START, "on the square");
+    assert_eq!(w.state.current_level, crate::content::SURFACE);
+    let square = crate::chunk::Chunk::new(TOWN_CELL.x, TOWN_CELL.y);
+    assert_eq!(crate::chunk::Chunk::of(w.player_pos()), square);
     let words = texts(&w);
     assert!(words.contains(&"Market day in Cēaptūn: the square is loud.".to_string()));
     assert!(words.contains(&"You enter Cēaptūn.".to_string()));
-    // No stairs anywhere: the town is left by its edge, like any outdoor area.
-    let level = CONTENT.level("ceaptun").expect("the town's level");
-    assert!(level.stairs.is_empty(), "{:?}", level.stairs);
-    let exit = level.exit.as_ref().expect("an edge exit");
-    assert_eq!((exit.to.as_str(), exit.pos), ("ascmearc", TOWN_CELL));
-    // West along the main street, out of the gate, and off the edge.
-    put_player(&mut w, Pos::new(0, 16));
-    act(&mut w, "move:W");
+    // No stairs up anywhere: `<` goes up to the map at the town's cell.
+    act(&mut w, "ascend");
     assert_eq!(w.state.current_level, "ascmearc");
     assert_eq!(w.player_pos(), TOWN_CELL);
     assert_eq!(texts(&w).last().unwrap(), "You return to the Ascmearc.");
-}
-
-#[test]
-fn the_dev_scenario_starts_on_the_square() {
-    let w = town();
-    assert_eq!(w.state.current_level, "ceaptun");
-    assert_eq!(w.player_pos(), START);
-    assert_eq!(w.campaign(), "ascmearc");
-    assert_eq!(gold(&w), 60, "the tests' purse");
-    let level = CONTENT.level("ceaptun").expect("the town's level");
-    assert_eq!(level.kind, crate::content::LevelKind::Outdoor);
-    assert_eq!(level.terrain.width(), 90);
-    assert_eq!(level.terrain.height(), 32);
 }
 
 #[test]
@@ -395,13 +378,6 @@ fn the_people_are_known_by_their_names() {
     }
 }
 
-#[test]
-fn the_mynster_is_a_sanctuary() {
-    let w = town();
-    let room = (w.state.current().room_at(HILD)).expect("the Mynster is a special room");
-    assert_eq!(CONTENT.room_effect(room.effect).id, "sanctuary");
-}
-
 /// Sister Hild's priced topics, by id.
 fn hild_prices(w: &World) -> Vec<(String, u32)> {
     (w.topics(who(w, HILD)).into_iter())
@@ -469,6 +445,7 @@ fn a_cure_costs_her_price() {
 #[test]
 fn factor_wulfrun_identifies_what_the_player_carries_for_gold() {
     let mut w = town();
+    let content = w.content.clone();
     let wulfrun = who(&w, WULFRUN);
     let service = (w.topics(wulfrun).into_iter())
         .find(|t| t.id == "identify")
@@ -485,9 +462,9 @@ fn factor_wulfrun_identifies_what_the_player_carries_for_gold() {
     assert_eq!(gold(&w), 60);
     // An unidentified scroll: 100 gold, more than the player has.
     let scroll = CONTENT.object_id("scroll_of_fireball").expect("fireball");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::one(scroll));
+        .push(crate::object::Stack::one(scroll), &content);
     act(&mut w, "ask:E:identify");
     assert_eq!(texts(&w).last().unwrap(), "You cannot pay.");
     assert_eq!(w.unidentified().len(), 1);
@@ -509,18 +486,18 @@ fn metalcraft(world: &World) -> Option<u16> {
 /// The town with the player (untrained in Metalcraft) holding `n` gold coins, west of Eadric.
 fn at_the_smithy(n: u32) -> World {
     let mut w = town();
+    let content = w.content.clone();
     assert_eq!(metalcraft(&w), None, "Wulfstan never learnt it");
     let coin = CONTENT.object_id("gold_coin").expect("gold");
     let player = w.player_mut();
     player
+        .edit(&content)
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| {
-            v.retain(|stack| stack.object != coin)
-        });
+        .edit_stacks(&content, |v| v.retain(|stack| stack.object != coin));
     if n > 0 {
         let mut gold = crate::object::Stack::one(coin);
         gold.count = n;
-        player.inventory.push(gold);
+        player.edit(&content).inventory.push(gold, &content);
     }
     put_player(&mut w, EADRIC.step(Dir::W));
     w

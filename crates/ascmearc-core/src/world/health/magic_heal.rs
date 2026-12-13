@@ -31,12 +31,11 @@ impl World {
         back: i32,
         events: &mut Vec<Event>,
     ) -> i32 {
-        let content = self.content.clone();
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return 0;
         };
         let before = actor.hp;
-        let max = actor.max_hp(&content);
+        let max = actor.max_hp();
         actor.hp = actor.hp.saturating_add(back.max(0)).min(max).max(before);
         let gained = actor.hp - before;
         self.cure_by_magic(id, events);

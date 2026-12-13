@@ -79,11 +79,17 @@ fn wear(w: &mut World, slot: &str, object: &str, id: &str, value: i32) {
     let content = w.content().clone();
     let object = content.object_id(object).expect("object");
     let player = w.player_mut();
-    player.inventory.push(Stack::with_magic(object, 1, magic));
+    player
+        .edit(&content)
+        .inventory
+        .push(Stack::with_magic(object, 1, magic), &content);
     let item = player.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, player.inventory[item].object, slot);
-    player.inventory.put_on(&taken, item, &content);
+    player
+        .edit(&content)
+        .inventory
+        .put_on(&taken, item, &content);
 }
 
 fn kept(w: &World) -> u8 {
@@ -219,7 +225,7 @@ fn of_wands_raises_a_wands_rung_beside_wand_mastery() {
     let rung = |w: &World| {
         let me = w.state.player();
         let by = crate::world::CastBy::Wand(wand.min_rung);
-        me.spell_rung(&content, def, by, &me.spell_mods(&content, def))
+        me.spell_rung(def, by, &me.spell_mods(&content, def))
     };
     assert_eq!(rung(&w), 0, "the wand's own");
     wear(&mut w, "left_ring", "iron_ring", "fixture_of_wands", 2);

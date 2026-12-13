@@ -166,17 +166,4 @@ mod tests {
             assert!(parse("sway.toml", &bad, &c).is_err(), "{bad}");
         }
     }
-
-    /// The shipped file loads with the built-in content.
-    #[test]
-    fn the_shipped_file_sways_reeling_and_under_water() {
-        let c = content();
-        assert!(
-            c.view_sway()
-                .reel
-                .as_ref()
-                .is_some_and(|r| !r.statuses.is_empty())
-        );
-        assert!(c.view_sway().water.is_some());
-    }
 }

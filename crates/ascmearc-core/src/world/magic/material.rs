@@ -104,14 +104,14 @@ impl World {
         let content = self.content.clone();
         let player = self.player_mut();
         for &(at, count) in &picks {
-            (player.inventory).change(at, &content, |s| s.count -= count);
+            (player.edit(&content).inventory).change(at, &content, |s| s.count -= count);
         }
         let emptied = Positions::of(
             (picks.iter())
                 .map(|&(at, _)| at)
                 .filter(|&at| player.inventory[at].count == 0),
         );
-        player.inventory.remove(&emptied, &content);
+        player.edit(&content).inventory.remove(&emptied, &content);
         for stack in taken {
             let what = self.lore().title_phrase(&stack).count(stack.count);
             self.say(Msg::new(msg::magic::CRUMBLES_TO_DUST).role("what", what));

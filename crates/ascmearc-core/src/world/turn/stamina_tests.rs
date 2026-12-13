@@ -37,7 +37,7 @@ fn give(w: &mut World, talent: &str) {
 
 /// Every score `score` (potentials 40).
 fn scores(w: &mut World, score: u8) {
-    w.player_mut().stats = Stats::new(PerStat::splat(score), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(score), PerStat::splat(40));
 }
 
 #[test]
@@ -100,10 +100,7 @@ fn toughness_damage_lowers_the_maximum() {
     let mut w = world("warrior");
     scores(&mut w, 14);
     let full = max(&w);
-    w.player_mut()
-        .rare_mut()
-        .damage
-        .take(Stat::Toughness, 6, 10);
+    w.edit_player().rare().damage.take(Stat::Toughness, 6, 10);
     assert!(max(&w) < full);
 }
 

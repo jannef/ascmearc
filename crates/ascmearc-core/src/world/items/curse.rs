@@ -67,8 +67,8 @@ impl World {
         if item >= self.state.player().inventory.len() {
             return;
         }
-        let shown =
-            (self.player_mut().inventory).change(item, &content, |s| s.show_curse(&content));
+        let shown = (self.player_mut().edit(&content).inventory)
+            .change(item, &content, |s| s.show_curse(&content));
         if shown && !quiet {
             self.say(msg::items::IT_IS_CURSED);
         }
@@ -116,12 +116,13 @@ impl World {
             let what = self.lore().phrase(&self.state.player().inventory[i]);
             self.say(take_off_line(action, what));
         }
-        let worn = &mut self.player_mut().inventory;
+        let mut player = self.player_mut().edit(&content);
         for i in held {
-            worn.take_off(i, &content);
+            player.inventory.take_off(i, &content);
         }
-        worn.take_off(item, &content);
-        worn.put_on(&taken, item, &content);
+        player.inventory.take_off(item, &content);
+        player.inventory.put_on(&taken, item, &content);
+        drop(player);
         self.say(Msg::new(msg::items::TWISTS_IN_GRIP).role("what", title));
         Spent::Turn(price)
     }
@@ -155,7 +156,7 @@ impl World {
         }
         self.say(msg::items::FALLS_AT_FEET);
         let (released, kept) = split(&inventory, &bound);
-        self.state.inventory_mut().keep(kept, &bound, &content);
+        self.edit_player().inventory.keep(kept, &bound, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();
@@ -165,7 +166,7 @@ impl World {
         let id = self.state.player;
         self.keep_hp_within_max(id);
         let me = self.player_mut();
-        let max_mana = me.max_mana(&content);
+        let max_mana = me.max_mana();
         me.mana = me.mana.min(max_mana);
     }
 }

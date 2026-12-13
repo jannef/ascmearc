@@ -56,14 +56,16 @@ fn roll(text: &str) -> Roll {
 
 /// Actor `id` wields `stack` in its main hand, and carries nothing else.
 fn wield(w: &mut World, id: ActorId, stack: Stack) {
+    let content = w.content.clone();
     let hand = (w.content().hand_slots().next()).expect("a hand");
     let me = w.state.actors.get_mut(&id).expect("the actor");
-    me.inventory
-        .set_stacks(vec![stack], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&[hand], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![stack], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[hand], 0, &content);
 }
 
 fn kobold(w: &World) -> ActorId {
@@ -181,7 +183,7 @@ fn a_hit_rolls_the_rungs_dice() {
     crate::test_support::rig(&mut w, &label, |r| {
         crate::combat::roll_natural(r) == 12 && grown.damage.roll(r, 0) == 12
     });
-    let hp = w.state.actors[&foe].max_hp(w.content());
+    let hp = w.state.actors[&foe].max_hp();
     w.state.actors.get_mut(&foe).expect("the kobold").hp = hp + 100;
     let blow = w.attack_with(
         player,

@@ -2,7 +2,7 @@
 //! `docs/design/stealth.md` §4.5, §4.6): the snapshot leaves out the unnoticed and never a friend,
 //! the check's needed numbers, the unnoticed as the unseen ("Something hits you.", the blow at
 //! the unseen), what the senses beyond sight show, the familiar's eyes, Spot's training, one
-//! check a turn, saves, and a replay.
+//! check a turn, saves, a replay, and the snapshot's second pass after a look (`World::look_round`).
 
 use super::notice;
 use crate::action::parse_actions;
@@ -22,13 +22,30 @@ const HALL: &str = "\
 ##############
 ";
 
+/// [`HALL`] with a second kobold below the first.
+const HALL2: &str = "\
+##############
+#@..........k#
+#...........k#
+##############
+";
+
 /// The built-in content with [`HALL`] at `ambient` light, the kobold without its torch; a
 /// `lurker` (Dexterity 16, Stealth 100) when asked.
 fn content(ambient: u8, lurker: bool) -> Arc<Content> {
+    content_in(ambient, lurker, HALL, false)
+}
+
+/// [`content`] with the map `hall`, the kobold with its torch if `torch`.
+fn content_in(ambient: u8, lurker: bool, hall: &str, torch: bool) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    // Its torch would light it up (a beacon): this one goes without.
-    let mut kobold = kobold.replacen("light = \"torch\"\n", "", 1);
+    // Its torch would light it up (a beacon): this one goes without, unless asked.
+    let mut kobold = if torch {
+        kobold.to_string()
+    } else {
+        kobold.replacen("light = \"torch\"\n", "", 1)
+    };
     if lurker {
         kobold = (kobold.replacen("dexterity = 13", "dexterity = 16", 1)).replacen(
             "weapon_skills = { spears = 10 }",
@@ -40,7 +57,7 @@ fn content(ambient: u8, lurker: bool) -> Arc<Content> {
     files.insert(
         "levels/test_look.toml",
         &format!(
-            "name = \"Test\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{HALL}'''\n\
+            "name = \"Test\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{hall}'''\n\
              [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
              \"k\" = {{ terrain = \"floor\", creature = \"kobold\" }}\n"
         ),
@@ -54,11 +71,18 @@ fn content(ambient: u8, lurker: bool) -> Arc<Content> {
 
 /// The world of [`content`] (no lurker), every actor even (every score average, no skill).
 fn world(ambient: u8) -> World {
-    let mut w = World::new(content(ambient, false), "test_look", Some(7)).expect("world");
+    world_in(ambient, HALL, false)
+}
+
+/// [`world`] on the map `hall`, the kobold with its torch if `torch`.
+fn world_in(ambient: u8, hall: &str, torch: bool) -> World {
+    let content = content_in(ambient, false, hall, torch);
+    let mut w = World::new(content, "test_look", Some(7)).expect("world");
+    let built = w.content.clone();
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
-        actor.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-        actor.skills = Default::default();
+        actor.edit(&built).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+        actor.edit(&built).skills = Default::default();
     }
     w
 }
@@ -88,19 +112,21 @@ fn put(w: &mut World, id: ActorId, x: i32) {
 
 /// Sets actor `id`'s score in `stat`.
 fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
+    let content = w.content.clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
     let mut scores = PerStat::splat(AVERAGE);
     for s in Stat::ALL {
         scores[s] = actor.stats.score(s);
     }
     scores[stat] = value;
-    actor.stats = Stats::new(scores, scores);
+    actor.edit(&content).stats = Stats::new(scores, scores);
 }
 
 /// Trains actor `id` in `skill` to `value`.
 fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
     let skill = w.content.skill_id(skill).expect("skill");
-    let skills = &mut w.state.actors.get_mut(&id).expect("actor").skills;
+    let mut edit = w.edit_actor(id).expect("actor");
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
     all.push((
         skill,
@@ -110,6 +136,7 @@ fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// What the player's roll must reach to notice `other` where it stands.
@@ -132,7 +159,7 @@ fn unnoticed(w: &mut World, other: ActorId, made: bool) {
     w.player_missed.1.clear();
     let needed = needed(w, other);
     let me = w.state.player();
-    let modifier = me.effective_stats(&w.content).modifier(Stat::Willpower)
+    let modifier = me.effective_stats().modifier(Stat::Willpower)
         + me.skill_effect(&w.content, crate::skills::Effect::Spot);
     let label = format!("notice/{PLAYER_KEY}/{}", w.state.actors.key(other));
     crate::test_support::rig(w, &label, |rng| check::check(rng, modifier, needed) == made);
@@ -316,12 +343,9 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
         scent: None,
         quarry: None,
     };
-    (w.state
-        .actors
-        .get_mut(&cat)
-        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut())))
-    .expect("an ally")
-    .source = AllySource::Familiar(data);
+    (w.edit_actor(cat).expect("cat").ally())
+        .expect("an ally")
+        .source = AllySource::Familiar(data);
     // A greater familiar's: its senses are hers.
     w.set_familiar_tier(2);
     w.state.actors.get_mut(&cat).expect("cat").pos = Pos::new(12, 1);
@@ -467,4 +491,91 @@ fn a_reload_makes_no_second_check_in_the_turn() {
         assert!(!shown(w, k));
     }
     assert_eq!(loaded.state_hash(), w.state_hash());
+}
+
+/// The look's second pass (`World::look_round`): the first pass's snapshot, the player's look,
+/// which must change whom they have noticed, then only what depends on actors made again. It is
+/// the snapshot a full computation makes; returned is the first pass's.
+fn second_pass_is_the_full_snapshot(w: &mut World) -> Perception {
+    let cover = w.ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
+    let (first, found) = Perception::look(&w.state, &w.content, &mut w.lights, &cover);
+    *w.perception = first.clone();
+    assert!(w.player_looks(), "the look changed whom the player noticed");
+    (w.perception).see_actors_again(&w.state, &w.content, &mut w.lights, &found);
+    let full = w.computed_perception();
+    assert!(
+        *w.perception == full,
+        "the second pass differs from a full computation"
+    );
+    first
+}
+
+#[test]
+fn the_second_pass_shows_the_newly_noticed_and_drops_the_sound_it_placed() {
+    let mut w = world(100);
+    let k = kobold(&w);
+    put(&mut w, k, 7);
+    unnoticed(&mut w, k, true);
+    // Its step, heard while it was unnoticed: placed on its cell, which counts as hidden.
+    let at = Pos::new(7, 1);
+    w.player_mut().heard.push(crate::noise::Heard {
+        kind: crate::noise::SoundKind::Footsteps,
+        at,
+        source: at,
+        loudness: 10,
+        volume: crate::noise::Volume::Loud,
+        seen: false,
+    });
+    let first = second_pass_is_the_full_snapshot(&mut w);
+    assert!(!first.shows(k) && !first.sounds().is_empty());
+    assert!(shown(&w, k) && w.perception.sounds().is_empty());
+}
+
+#[test]
+fn the_second_pass_keeps_an_invisible_one_hidden() {
+    let mut w = world_in(100, HALL2, false);
+    let k = kobold(&w);
+    let other = (w.state.actors.values())
+        .find(|a| a.kind == ActorKind::Creature && a.id != k)
+        .expect("the second kobold")
+        .id;
+    let invisible = w.content.status_id("invisible").expect("invisible");
+    let def = w.content.status(invisible).clone();
+    let mut them = w.edit_actor(other).expect("the second kobold");
+    them.effects.add(invisible, &def, 50, None);
+    drop(them);
+    put(&mut w, k, 7);
+    unnoticed(&mut w, k, true);
+    second_pass_is_the_full_snapshot(&mut w);
+    assert!(shown(&w, k) && !shown(&w, other) && w.perception.conceals(other));
+}
+
+#[test]
+fn the_second_pass_keeps_the_players_allies() {
+    let mut w = world(100);
+    let k = kobold(&w);
+    let kind = w.state.actors[&k].creature;
+    let ally = w.make_ally(
+        kind,
+        Pos::new(2, 1),
+        AllySource::Summoned { spell: None },
+        None,
+    );
+    put(&mut w, k, 7);
+    unnoticed(&mut w, k, true);
+    second_pass_is_the_full_snapshot(&mut w);
+    assert!(shown(&w, k) && shown(&w, ally));
+}
+
+#[test]
+fn the_second_pass_shows_the_light_carrier_noticed_by_its_own_light() {
+    // In the dark, the kobold's own torch lights its cell: the light and its source are seen
+    // while it is unnoticed, and stand when it is noticed.
+    let mut w = world_in(0, HALL, true);
+    let k = kobold(&w);
+    put(&mut w, k, 7);
+    unnoticed(&mut w, k, true);
+    let first = second_pass_is_the_full_snapshot(&mut w);
+    assert!(first.in_sight(Pos::new(7, 1)) && !first.shows(k));
+    assert!(shown(&w, k) && !w.perception().light_sources().is_empty());
 }

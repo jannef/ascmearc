@@ -307,7 +307,12 @@ impl World {
         };
         let content = self.content.clone();
         let player = self.player_mut();
-        crate::world::people::shop::take(&mut player.inventory, coin, gold, &content);
+        crate::world::people::shop::take(
+            &mut player.edit(&content).inventory,
+            coin,
+            gold,
+            &content,
+        );
         let now = self.state.time.seconds() / WEEK;
         let fund = &mut self.state.fund;
         if fund.cents == 0 {

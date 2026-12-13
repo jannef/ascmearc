@@ -58,8 +58,8 @@ proptest! {
         changes in prop::collection::vec((0..CHUNK_CELLS, change()), 0..64),
         based in any::<bool>(),
     ) {
-        let (level, c, base) = surface();
         let content = crate::test_support::builtin();
+        let (level, c, base) = surface();
         let mut level = level.clone();
         let o = c.origin();
         for (i, change) in changes {

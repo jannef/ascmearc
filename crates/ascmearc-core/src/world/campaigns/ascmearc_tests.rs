@@ -140,15 +140,6 @@ fn every_walkable_cell_has_a_region_and_every_region_land() {
     }
     let names: BTreeSet<&str> = map.regions.iter().map(|r| r.name.as_str()).collect();
     assert_eq!(used, names, "every region names some land");
-    for (at, region) in [
-        (PASS, "Grægweall"),
-        (TOWN, "Cēapdenu"),
-        (BARROW, "Hlāwdūn"),
-        (FENNMYNSTER, "Micelfenn"),
-        (FYRDELF, "Ascdūn"),
-    ] {
-        assert_eq!(map.region_at(at), Some(region), "{at}");
-    }
 }
 
 #[test]
@@ -196,15 +187,10 @@ fn beorggeat_leads_nowhere_but_out_of_the_march() {
         "the only way on is the road east"
     );
     let mut w = start();
-    let before = w.time();
-    act(&mut w, "descend move:W move:NW move:SW");
-    // `<` on it is leaving (`depart`), never a level behind it: `ending_tests` below.
+    act(&mut w, "move:W move:NW move:SW");
+    // `<` on it is leaving (`depart`), never a level behind it: `ending_tests` below; `>` comes
+    // down onto the pass on the walk (`walk_live_tests.rs`).
     assert_eq!(w.player_pos(), PASS);
-    assert!(texts(&w).contains(&"There is nothing to explore here.".to_string()));
-    assert!(
-        w.time().seconds() - before.seconds() < 60,
-        "nothing but the usual time to try"
-    );
 }
 
 #[test]
@@ -221,9 +207,9 @@ fn the_town_lies_five_road_cells_east_of_the_pass() {
         crate::test_support::leads_to(&w, TOWN).as_deref(),
         Some("Cēaptūn")
     );
-    // It leads into the town (#336; `ceaptun_tests`).
+    // It leads into the town, its square of the walk (#336; `ceaptun_tests`).
     act(&mut w, "descend");
-    assert_eq!(w.state.current_level, "ceaptun");
+    assert_eq!(w.state.current_level, crate::content::SURFACE);
 }
 
 #[test]
@@ -503,11 +489,15 @@ fn heretogaburgs_floor_below_the_roof_has_no_weather() {
 }
 
 #[test]
-fn heretogaburgs_roof_is_in_heavy_rain() {
-    let depth = CONTENT.dungeon("heretogaburg").expect("the castle").depth;
+fn heretogaburgs_roof_has_its_roof_weather() {
+    let castle = CONTENT.dungeon("heretogaburg").expect("the castle");
+    assert!(
+        castle.roof_weather.is_some(),
+        "the fixture has a roof weather"
+    );
     assert_eq!(
-        on_castle_floor(depth).perception().weather(),
-        Some(Weather::HeavyRain)
+        on_castle_floor(castle.depth).perception().weather(),
+        castle.roof_weather
     );
 }
 

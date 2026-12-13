@@ -93,10 +93,11 @@ fn at(w: &World, p: Pos) -> ActorId {
 
 /// Sets `actor`'s score in `stat` (and its potential with it).
 fn set_score(w: &mut World, actor: ActorId, stat: Stat, score: u8) {
+    let content = w.content.clone();
     let me = w.state.actors.get_mut(&actor).expect("the actor");
     let mut scores = me.stats.scores();
     scores[stat] = score;
-    me.stats = Stats::new(scores, scores);
+    me.edit(&content).stats = Stats::new(scores, scores);
 }
 
 /// A thief so deft and a victim so dull that only a natural 2 fails (or, `deft` false, only a

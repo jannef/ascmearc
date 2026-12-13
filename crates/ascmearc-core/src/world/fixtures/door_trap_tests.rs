@@ -298,7 +298,7 @@ fn terrain(world: &World, p: Pos) -> String {
 /// Hit points actor `id` has lost.
 fn lost(world: &World, id: ActorId) -> i32 {
     let a = &world.state.actors[&id];
-    a.max_hp(&world.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn creature_at(world: &World, p: Pos) -> ActorId {
@@ -519,8 +519,9 @@ fn searching_finds_a_doors_trap() {
 /// rounds).
 fn trap_hall() -> World {
     let mut w = World::new(builtin(), "traps", None).expect("the trap hall");
+    let content = w.content.clone();
     for actor in w.state.actors.values_mut() {
-        actor.grade = 0;
+        actor.edit(&content).grade = 0;
     }
     w
 }

@@ -447,6 +447,7 @@ impl World {
             // Waste not: the item as it was, the attempt counted; a proof
             // item withstands below instead, with its own line.
             self.player_mut()
+                .edit(&content)
                 .inventory
                 .change(at, &content, |s| s.set_worked(worked));
             self.say(spared);
@@ -455,6 +456,7 @@ impl World {
         if !made {
             // A failure is item damage like any other (`item_damage.rs`).
             self.player_mut()
+                .edit(&content)
                 .inventory
                 .change(at, &content, |s| s.set_worked(worked));
             let (line, survived) = match self.harm_item(at, ItemHarm::Work) {
@@ -477,6 +479,7 @@ impl World {
         };
         self.say(line);
         self.player_mut()
+            .edit(&content)
             .inventory
             .change(at, &content, |s| s.set_worked(worked));
         true
@@ -486,12 +489,13 @@ impl World {
     /// the position of the one to work.
     pub(super) fn set_apart(&mut self, item: usize) -> usize {
         let content = self.content.clone();
-        let pack = &mut self.player_mut().inventory;
+        let mut player = self.player_mut().edit(&content);
+        let pack = &mut player.inventory;
         match pack.get(item) {
             Some(stack) if stack.count > 1 => {
                 let one = stack.single();
                 pack.change(item, &content, |s| s.count -= 1);
-                pack.push(one)
+                pack.push(one, &content)
             }
             _ => item,
         }

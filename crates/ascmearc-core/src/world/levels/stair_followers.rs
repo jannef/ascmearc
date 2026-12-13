@@ -68,7 +68,7 @@ impl World {
         let keeps_place = def.budge != Budge::Always
             || def.rooted
             || def.mimic.is_some()
-            || (def.lurks && me.hp >= me.max_hp(content))
+            || (def.lurks && me.hp >= me.max_hp())
             || me.rare().npc.is_some()
             || content.is_layer_boss(me.creature)
             || (state.current().shops.iter()).any(|shop| shop.keeper == id);

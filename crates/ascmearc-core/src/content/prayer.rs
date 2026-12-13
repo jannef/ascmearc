@@ -659,8 +659,8 @@ mod tests {
 
     #[test]
     fn each_standing_holds_its_bands_uses_answers_and_name() {
-        use PrayerUse::*;
         let content = crate::test_support::builtin();
+        use PrayerUse::*;
         let rules = content.prayer().expect("rules");
         let held = |s| rules.held(s).expect("held");
         let uses = |s| held(s).uses.into_iter().collect::<Vec<_>>();

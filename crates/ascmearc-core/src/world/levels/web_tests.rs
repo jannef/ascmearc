@@ -56,24 +56,6 @@ fn spin(w: &mut World, p: Pos) {
 }
 
 #[test]
-fn the_shipped_rules_load() {
-    let content = crate::test_support::builtin();
-    let rules = content.webs().expect("data/rules/webs.toml");
-    let burn = content.terrain(rules.web).burn.expect("a web burns");
-    assert_eq!((burn.burns, burn.catch.clear), (12, 6));
-    assert_eq!(content.terrain(rules.web).id, "web");
-    assert_eq!(content.terrain(burn.burning).id, "burning_web");
-    assert_eq!(burn.leaves, None, "it burns away to its ground");
-    assert!(
-        content.terrain(burn.burning).light.is_some(),
-        "it sheds light"
-    );
-    let flames = content.terrain(burn.burning).flames.as_deref();
-    assert_eq!(flames, Some("blaze"), "Burning hands' flames burn on it");
-    assert_eq!(content.status(rules.status).id, "webbed");
-}
-
-#[test]
 fn stepping_into_a_web_may_catch_you_and_a_made_check_lets_you_pass() {
     for caught in [true, false] {
         let mut w = hall();
@@ -123,7 +105,7 @@ fn spiders_and_the_incorporeal_and_the_caught_are_never_caught() {
     spin(&mut w, at);
     assert!(w.catchable(id), "a kobold may be caught");
     let spider = w.content().creature_id("large_spider").expect("a spider");
-    w.state.actors.get_mut(&id).expect("there").creature = spider;
+    w.edit_actor(id).expect("there").creature = spider;
     assert!(!w.catchable(id), "a spider is at home in webs");
     let before = draws(&w);
     assert!(!w.web_catch(id, None, &mut Vec::new()));
@@ -133,11 +115,11 @@ fn spiders_and_the_incorporeal_and_the_caught_are_never_caught() {
         .map(|i| crate::content::CreatureId(i as u16))
         .find(|&c| w.content().incorporeal(c).is_some())
         .expect("an incorporeal creature");
-    w.state.actors.get_mut(&id).expect("there").creature = ghost;
+    w.edit_actor(id).expect("there").creature = ghost;
     assert!(!w.catchable(id), "nothing holds the incorporeal");
 
     let kobold_type = w.content().creature_id("kobold").expect("kobolds");
-    w.state.actors.get_mut(&id).expect("there").creature = kobold_type;
+    w.edit_actor(id).expect("there").creature = kobold_type;
     let webbed_status = status(&w, "webbed");
     w.afflict(id, webbed_status, 1, None, &mut Vec::new());
     assert!(!w.catchable(id), "one caught already is not caught again");

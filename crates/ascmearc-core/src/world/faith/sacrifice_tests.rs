@@ -44,13 +44,13 @@ fn chapel(files: &mut ContentFiles, altar: &str) {
 pub(super) fn world_of(mut files: ContentFiles, altar: &str, faith: &str, piety: i32) -> World {
     chapel(&mut files, altar);
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_chapel", None).expect("world");
+    let mut w = World::new(content.clone(), "test_chapel", None).expect("world");
     let faith = w.content.faiths().id(faith).expect("a faith");
     let me = w.player_mut();
     me.rare_mut().faith = Some(faith);
     me.rare_mut().alignment = Some(Score::new(0));
-    me.hp_base = 1000;
-    let max = w.state.player().max_hp(&w.content);
+    me.edit(&content).hp_base = 1000;
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w.state.progress.prayer = None;
     w.state.progress.piety.insert(faith, Piety::new(piety));
@@ -105,13 +105,13 @@ pub(super) fn pray(w: &mut World) -> u64 {
 }
 
 pub(super) fn hurt(w: &mut World) {
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max / 2;
 }
 
 pub(super) fn healed(w: &World) -> bool {
     let me = w.state.player();
-    me.hp == me.max_hp(&w.content)
+    me.hp == me.max_hp()
 }
 
 pub(super) fn rules(w: &World) -> crate::content::SacrificeRules {

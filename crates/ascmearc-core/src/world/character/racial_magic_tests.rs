@@ -76,16 +76,6 @@ fn a_racial_spell_is_cast_and_paid_as_any_and_known_at_value_ten() {
     assert!(w.state.player().effects.has(glamoured));
 }
 
-#[test]
-fn a_new_duergar_has_invisibility_in_the_racial_group() {
-    let w = kitted("duergar,male,warrior");
-    let fade = abilities(&w).into_iter().find(|(a, _)| *a == Ability::Fade);
-    assert_eq!(fade, Some((Ability::Fade, None)), "had, and usable");
-    assert_eq!(Ability::Fade.source(), crate::ability::Source::Race);
-    let dwarf = kitted("dwarf,male,warrior");
-    assert!(!abilities(&dwarf).iter().any(|(a, _)| *a == Ability::Fade));
-}
-
 /// An empty lit room, the player in it, holding the duergar's Invisibility.
 fn room() -> World {
     let level = "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n\

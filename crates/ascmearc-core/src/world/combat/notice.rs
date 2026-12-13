@@ -132,7 +132,7 @@ fn notices(
     let (Some(me), Some(them)) = (state.actors.get(&id), state.actors.get(&other)) else {
         return false;
     };
-    let modifier = me.effective_stats(content).modifier(Stat::Willpower) + me.notice(content);
+    let modifier = me.effective_stats().modifier(Stat::Willpower) + me.notice(content);
     // An outcome every throw gives (all 144 of 2d12 make it, or none) is not rolled: the same
     // outcome, no draw.
     match check::ways(modifier, needed) {
@@ -175,7 +175,7 @@ pub(in crate::world) fn passive(
     };
     let brightness = i32::from(eye.perceive(cell).brightness());
     let busy = busy(state, content, rules, me, Some(them.key));
-    them.effective_stats(content).modifier(Stat::Dexterity)
+    them.effective_stats().modifier(Stat::Dexterity)
         + them.hiding(content)
         + rules.distance(me.pos.chebyshev(p), beacon.is_some())
         + rules.light(brightness, i32::from(eye.threshold), beacon.is_some())
@@ -237,7 +237,7 @@ impl World {
     /// refreshed if noticed or not hostile (noticed with no check), else checked for (once a
     /// turn for each), and each noticed by the check marks
     /// Spot's `sight` use. Returns whether the set now holds other actors than before, so the
-    /// snapshot, which leaves out the unnoticed, must be computed again.
+    /// snapshot, which leaves out the unnoticed, must see its actors again.
     pub(in crate::world) fn player_looks(&mut self) -> bool {
         let Some(rules) = rules(&self.content) else {
             return false;

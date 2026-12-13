@@ -9,44 +9,39 @@ A campaign's overworld (the showcase's is
 other action, waiting and `>` included, the usual 6 s).
 Its locations are stairs-down terrain (`hall`, `cave_mouth`, `dungeon_entrance`) whose legend `to`
 names the level; the level's `<` with `to = "overworld"` leads back to the location (`World::travel`
-arrives on the stairs leading back). `>` on any other cell enters the local area `local:x,y`
-(`content/overworld.rs`: `local_area_id`, `parse_local_area`, `Content::local_area(campaign, id)`, valid where
-the terrain has a `local` ground and a land or road `landscape`; a location only where its terrain
-has a `local` ground, a **steading**, below), generated on the first visit by
-the outdoor generator (`mapgen/local/`, below); the edge exit (`exit` in `LevelState`) makes
-walking off any edge return to the cell. `>` arrives on the side the player walked onto the cell
-from: `WorldState::overworld_step` (the last overworld step, cleared by any level change) picks
-the side and `mapgen::local::arrival` the edge cell (road first, then dry, open ground near the
-middle of the side); without a step, at the level's start (the middle). **Arriving opposite
-where you left** (#2698, `world/levels/edge_exit.rs`): walking off an outdoor area by one of its
-four straight sides records `WorldState::edge_exit`, the side and the offset along it (from its
-west or north end), after the level change's clear (not for a step off a corner, nor the quick
-leave); the next action keeps it only if it is the first overworld step since, the same way
-(`step_keeps_edge_exit`), and `>` in the cell stepped into then arrives at
-`mapgen::local::arrival_opposite`: the rim cell at that offset on the opposite side, else the
-nearest walkable rim cell on that side joined to the level's start, else `arrival` as before.
-Any other action that does something (`drop_edge_exit_after` in `World::apply`), a second step,
-or any level change drops it; saved. `overworld_step` is untouched (the
-encounters read it). Tests: `world/levels/edge_exit_tests.rs`.
-A hand-made `outdoor` level an overworld location leads into (stairs down or a hidden location's
-`to`, first in the overworld's order) gets the location as its `exit` when content loads
-(`content/overworld.rs::link_edge_exits`, called once after the levels are parsed; no level-file
-field), so it is left by its edge like a local area (Cēaptūn has no stairs). The quick leave
+arrives on the stairs leading back). **`>` on any other cell comes down onto the walk**, the
+surface `world:0` (below, "The map and the walk", #3427, the design's O17b), in that cell's square:
+every run of a campaign with an overworld walks it, made empty as the run first comes down
+(`World::surface_ready`). A square the walk makes is `Content::surface_square`: land (`local:x,y`,
+`content/overworld.rs`: `local_area_id`, `parse_local_area`, `Content::local_area(campaign, id)`,
+valid where the terrain has a `local` ground and a land or road `landscape`; a location only where
+its terrain has a `local` ground, a **steading**, below), a crossing, the pass, a location's
+square, or a hand-made level's. The player comes down on the side they walked onto the cell from:
+`WorldState::overworld_step` (the last overworld step, cleared by any level change) picks the side
+and `mapgen::local::arrival` the edge cell of the square (road first, then dry, open ground near
+the middle of the side); without a step, on the walkable cell nearest the square's middle. There
+is no edge to leave a square by: a step off it is a step into the next. The square generator
+(`mapgen/local/`, below) makes them at `local::SIZE`, 120 × 120, a chunk.
+A dungeon's location still leads into its level by its stairs (its floors are outside the world
+until the underground goes live, U3). **A hand-made level placed on the surface** (`data/world.toml`:
+Cēaptūn, Holtwīc, Līctūn, the towers' clearings) is its square there: `>` on its map cell comes
+down onto the walk in the square, and its floors' way up (Līctūn's crypt, a tower's first floor)
+comes out there, on its stairs that lead back down, else at the level's player start
+(`World::placed_on_walk`, `World::placed_arrival`, `world/levels/walk_map.rs`; `take_stairs`). A
+run that starts on such a level or on a local area (a dev scenario: `ceaptun`, `drytorr`, `forest`)
+keeps it as a level of its own, off the walk, with no edge to leave by (`surface::level_at` finds
+it there first); on a placed level `<` goes up to the map at its square, a local area has no way
+up. The quick leave
 (#474; `world/levels/quick_leave.rs`): `Action::Ascend` with no
-stairs up underfoot on an `Outdoor` level with an `exit` goes through `leave_by_edge` (priced as
-`Stairs` by the dispatch) unless `enemies_about`: an actor on the level with
+stairs up underfoot on the surface goes to the campaign's map at the square under the player
+(`World::walk_exit`, `World::leave_to_map`, priced as `Stairs` by the dispatch) unless
+`enemies_about`: an actor on the level with
 `Stance::Hostile` toward the player that `Perception::sees_actors_at`, or any within
 `[quick_leave] reach` (`data/rules/tuning.toml`; 10, Chebyshev) unseen; ground truth, read as a rule. Refused, it says
 `QUICK_LEAVE_REFUSED` and spends nothing. `take_stairs` calls it in its "no way" branch, so stairs
 underfoot win and dungeons and the overworld are untouched. Tests: `world/levels/quick_leave_tests.rs`.
-The edge rule (#803, `world/levels/edge_leave.rs`): `player_moves` off the grid of a level with an
-`exit` asks `held_at_edge` before `leave_by_edge`: any actor on the level with `Stance::Hostile`
-toward the player within `EncounterRules::edge_reach` (`data/encounters.toml`,
-`content/encounter.rs`; 3, 0 off; without the file the default 3), Chebyshev, seen or
-not (ground truth, like the quick leave's unseen clause, so no sight test). Refused, it says
-`EDGE_LEAVE_REFUSED` and spends nothing. The quick leave is untouched (its wider check refuses
-first). `data/encounters.toml` is the file the encounters design (docs/design/overworld-encounters.md)
-grows. Tests: `world/levels/edge_leave_tests.rs`.
+The edge rule (#803), arriving opposite where you left (#2698), and the edge exit of local areas
+and hand-made outdoor levels went with the walk (#3427): nothing is left by its edge.
 Sight on the overworld is line
 of sight within `daylight::overworld_sight` (day 9, twilight 5, night 2 plus one per
 `MOONLIGHT_PER_CELL` of `Sky::moonlight`, at most `SIGHT_MOONLIT` 4), ignoring light. The
@@ -71,8 +66,8 @@ hills' badger, none or one, grazed as the deer after them so the land and herd a
 its glade. The pond, ruins, deer, and beast, and the lone trees, bushes, and boulders `cover.rs`
 scatters, are counted per 80 × 40 cells: a square of another size has as many per cell
 (`Land::per_cells`; #3027), so the continuous world's 120 × 120 squares (design
-`docs/design/continuous-world.md` §3.1) have 4.5 times as many and today's squares exactly those.
-The square's size is a parameter (`Setting::size`; the game's is `local::SIZE`, 80 × 40;
+`docs/design/continuous-world.md` §3.1) have 4.5 times as many as an 80 × 40 area once did.
+The square's size is a parameter (`Setting::size`; the game's is `local::SIZE`, 120 × 120, a chunk;
 `local::generate_sized` and `ascmearc-cli sweep --area-size` make another). Every land (plains, grassland, forest, dense forest, hills, swamp, farmland) needs a table and a
 road, river, or lake may have none (a road cell is made as the land of most of its neighbors);
 the loader refuses either, naming the table; each land has an `elevation` range,
@@ -87,7 +82,7 @@ name no land; `lands` is refused on a dungeon vault and a level, and must name l
 builds with, checked when content with an overworld loads), `noise.rs` (integer value noise and
 quantiles: "this share of the area"; **world fields**, `World::field`, whose lattice values are
 `rng::lattice` hashes of the seed, the field's name, and the lattice point's world coordinates, a
-cell `(x, y)` of overworld cell `(cx, cy)`'s square sampling at `(cx × 80 + x, cy × 40 + y)`, so
+cell `(x, y)` of overworld cell `(cx, cy)`'s `w × h` square sampling at `(cx × w + x, cy × h + y)`, so
 squares side by side read one unbroken field; an octave's lattice column and easing are worked
 out once per column and its row and easing once per row, the same integers as one cell's alone,
 #3414), `fields.rs` (the canopy, age, height, and wetness
@@ -223,7 +218,7 @@ closed door as a way, `reach::is_way`, so a field's gate joins its block and is 
 (#3027, design `continuous-world.md` §8.6): a square has two attempts, and the second, if
 the first fails validation, joins every pocket (`join`'s `last`), clearing through what is laid inside (water, ruins) when nothing else leads there (deep water forded as shallow water, so no dry ground borders the deep),
 and is checked by `validate_joined` only for what a seamless world needs, the start and every
-walkable cell joined to it, so `generate` never gives a square up (`GenError::Exhausted`); `arrival`, `arrival_opposite`), and `ports.rs` (**ports**, #2698, design §7.3: where a course crosses one of
+walkable cell joined to it, so `generate` never gives a square up (`GenError::Exhausted`); `arrival`), and `ports.rs` (**ports**, #2698, design §7.3: where a course crosses one of
 the four straight sides, a place along it and a width, a pure function of the seed, the edge's
 two cells, the kind, and the river and lake bands over the edge's ends, `water::Bands`, which
 each square asks of its own rim and its neighbour's; the **map** router gives a road port where
@@ -403,7 +398,7 @@ by how the encounter went. A rest and a forage on the overworld roll too, each t
 ## Chunks: the continuous world's storage
 
 The storage the continuous world is built on (#3028, design `docs/design/continuous-world.md`
-§3.2, §3.3), used in a run only by the `walk` dev scenario's surface (below). `crate::chunk`: a **chunk** is a 120 × 120
+§3.2, §3.3), used in a run by the surface, the walk (below). `crate::chunk`: a **chunk** is a 120 × 120
 square of cells (`CHUNK`), `Chunk::of(p)` the one holding a cell; chunks order by row, then
 column, the world-coordinate order every iteration across chunks keeps. A level's terrain is a
 `LevelGrid` (`level_grid.rs`), and the cells seen of its memory (`seen.rs`) are shaped the same: **dense** (every level today, written to a save as a
@@ -632,10 +627,13 @@ arrival's free cell is sought, so the turn of the arrival already sees its focus
 
 **The surface, loaded around the anchor** (#3188, the design's O10a, §5.1, §8.3;
 `world/levels/surface.rs`). The surface is `world:0`, a world-sized level as large as its
-campaign's overworld map in chunks (`content::SURFACE`); in a run only the `walk` dev scenario
-(the showcase's Wildlands, behind the `showcase` feature) is on it yet: its scenario names
-`start_level = "world:0"`, and its run starts in the square of the map's player start, anchored
-there, at that square's own start. On that arrival and each time the anchor moves, every unmade
+campaign's overworld map in chunks (`content::SURFACE`); a run comes down onto it from the map
+(below, "The map and the walk"), or starts on it: a scenario naming `start_level = "world:0"`
+(the `walk` dev scenario, the showcase's Wildlands behind the `showcase` feature) starts in the
+square of the map's player start, anchored there, at that square's own start; with a
+`start_place`, a place of the map that its square lays on the walk (`Content::walk_place`: the
+pass's mouth, Beorggeat, below), on the first of its cells there (`World::arrive_on_surface`;
+the load check refuses any other name, `content/validate.rs`). On that arrival and each time the anchor moves, every unmade
 land square of the anchor's **focus** is made at once, in world-coordinate order
 (`World::load_around`); those of the **ring** around it (the 16 around focus) wait, and right
 after each player action, before any creature acts, the first of them still unmade in
@@ -718,8 +716,7 @@ of most of its neighbours, its roads coming in) or, hidden, as the land it shows
   floor dropped (`forgotten.rs`), each finding the level by `surface::level_at` (itself, or its
   chunk of the surface and its top-left cell there). A stamped level's land is made as the
   location's square, whose neighbours do not blend their fields towards it (a location has no
-  land of its own on the map): its rim may differ from theirs in class, joined at the ports, until
-  the walk goes live and the map's local areas go.
+  land of its own on the map): its rim may differ from theirs in class, joined at the ports.
 
 The stamp moves **stairs and seals** too (`LevelState::stamp`): they are on the chunk's record,
 moved to the chunk's cells, and read at the cell (`LevelState::stairs_at` reads
@@ -730,23 +727,32 @@ only while it is in focus and its chunk not frozen (`LevelState::in_focus`, the 
 included, waits, unmarked, and catches up as an anchor's move brings it into focus (`anchor.rs`);
 its town is the one of the place it stands in (`record_at(shop.min)`).
 
-**The map and the walk** (#3351, the design's O17a, §9.1, §9.5; `world/levels/walk_map.rs`,
-`walk_map_tests.rs`). On a run whose surface is the walk (one that holds `world:0`: today only the
-`walk` dev scenario's), `<` on the surface is the quick leave (`quick_leave.rs`: refused with
+**The map and the walk** (#3351, #3427, the design's O17a, O17b, §9.1, §9.5, §9.6;
+`world/levels/walk_map.rs`, `walk_map_tests.rs`, `walk_live_tests.rs`). Every run of a campaign
+with a map walks its surface. `<` on the surface is the quick leave (`quick_leave.rs`: refused with
 enemies about, priced as stairs) to the campaign's map at the square under the player
 (`World::walk_exit`); the retinue comes along as on any travel. The level left is stored whole
 (below, "Eviction", `World::store_left`): nothing of it is loaded while the player is on the map,
 and map steps pass the run's clock only. `>` on the map onto a square the walk makes
-(`Content::surface_square`, where today's `>` would enter a local area) is an **arrival**, never an
-anchor's move (`World::descend_onto_walk`): the surface is anchored at the square, its focus made or
-loaded back and thawed at once (moved on by the time away, "Freezing"), its ring queued; then the
-player comes down on the side they walked onto the map's cell from (`mapgen::local::arrival` on
-the square's cells), or, with no map step since `<`, on the walkable cell nearest its middle. A
-location's square still leads into its level by its stairs. **The map's marker**: each square the surface's anchor comes to
-(an arrival, or the player more than the margin into it) is marked seen on the map as a cell seen
-there is (`World::mark_on_map`, from the anchor's move, never an ordinary step); nothing while the
-map is not made (the `walk` scenario starts on the surface, and its first `<` makes the map).
-Every other run's `<`, `>`, and local areas are unchanged.
+(`Content::surface_square`: land, a crossing, the pass, a hand-made level's square) is an
+**arrival**, never an anchor's move (`World::descend_onto_walk`): the surface is made empty if the
+run has none yet (`World::surface_ready`), anchored at the square, its focus made or loaded back
+and thawed at once (moved on by the time away, "Freezing"), its ring queued; then the player comes
+down on the side they walked onto the map's cell from (`mapgen::local::arrival` on the square's
+cells), or, with no map step since `<`, on the walkable cell nearest its middle. A dungeon's
+location square still leads into its level by its stairs. A map encounter opens on the walk in its
+square the same way (`encounter_area.rs`, `docs/dev/encounters.md`). **The map's marker**: each
+square the player sets foot in is marked seen on the map as a cell seen there is
+(`World::mark_on_map`): the square the anchor comes to (an arrival, or the player more than the
+margin into it), and, on a step within the margin, the player's own square when it is not the
+anchor's (a corner cut; `anchor.rs`); nothing while the map is not made (the `walk` scenario starts
+on the surface, and its first `<` makes the map). **The region** the status bar names is the
+map's at the player's square (`PerceptionView::region`), and **the wild** a forage or a fletcher's
+wood reads is the map cell's landscape of a land square (`forage.rs::landscape_at`, by the chunk's
+record, `local:x,y`). **Beorggeat** (§9.6): the pass lays its map cell's named place on the cells of
+its mouth (`mapgen/fill.rs`, `local/pass.rs`), so an ending row at that place of the map
+(`data/endings/`, `level` the map) is met there on the walk too (`World::ending_here`): `depart`
+there asks the same question; `depart` on the map's `P` stays.
 
 **Eviction and the cache** (#3205, the design's O10b, §3.3, §8.4; `world/levels/evict.rs`). When
 the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored
@@ -870,9 +876,9 @@ walk the loaded chunks; and the dumps print focus, a chunked level's as a window
 
 A campaign's world as one place (design `docs/design/continuous-world.md` §4) is its
 `data/world.toml` (`content/world_data.rs`, `Content::world_of(campaign)`, a `WorldDef`; the
-Ascmearc's alone has one). Only the `walk` dev scenario reads it in a run, which squares to make
+Ascmearc's alone has one). The walk reads it for which squares to make
 (`Content::surface_square`; a campaign without the file, the test world, has none of its levels
-stamped there); the surface goes live with the walk.
+stamped there).
 The surface is `world:0`, and every square of the campaign's overworld map is its chunk
 (x, y, 0); `WorldDef::surface(chunk)` says what one holds (`SurfaceChunk`), `None` off the map:
 

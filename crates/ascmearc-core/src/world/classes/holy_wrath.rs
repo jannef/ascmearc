@@ -29,7 +29,7 @@ impl World {
             return Spent::Nothing;
         };
         if let Some(&on) = self.state.player().effects.get(wrath.status) {
-            self.player_mut().effects.remove(wrath.status);
+            self.edit_player().effects.remove(wrath.status);
             self.ended(player, &[on], events);
             return Spent::NoTime;
         }
@@ -59,7 +59,7 @@ pub(in crate::world) fn upkeep(actor: &mut Actor, content: &Content, turns: u64)
     // it: it ends at its next turn.
     if turns > 0 && !held(content, actor) {
         let on = actor.effects.get(wrath.status).copied();
-        actor.effects.remove(wrath.status);
+        actor.edit(content).effects.remove(wrath.status);
         return on;
     }
     let stamina = content.everyone_resource();
@@ -67,7 +67,7 @@ pub(in crate::world) fn upkeep(actor: &mut Actor, content: &Content, turns: u64)
         let held = (stamina.and_then(|s| actor.rare().resources.get(s))).map_or(0, |p| p.value);
         if held < wrath.stamina || actor.mana < wrath.mana {
             let on = actor.effects.get(wrath.status).copied();
-            actor.effects.remove(wrath.status);
+            actor.edit(content).effects.remove(wrath.status);
             return on;
         }
         if let Some(pool) =

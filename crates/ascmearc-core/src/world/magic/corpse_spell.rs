@@ -95,7 +95,7 @@ impl World {
         };
         let content = self.content.clone();
         let me = self.state.player();
-        let (max_hp, max_mana) = (me.max_hp(&content), me.max_mana(&content));
+        let (max_hp, max_mana) = (me.max_hp(), me.max_mana());
         let gives_mana = cast.def.effect.mana.is_some() && me.mana < max_mana;
         let bleeds = !self.cured_by_magic(self.state.player).is_empty();
         if me.hp >= max_hp && !gives_mana && !bleeds {
@@ -260,10 +260,10 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let max = actor.max_hp(&content);
+        let max = actor.max_hp();
         actor.hp = (max * i32::from(rise.hit_points) + 99) / 100;
         if let Some(disguise) = content.disguise_status() {
-            actor.effects.remove(disguise);
+            actor.edit(&content).effects.remove(disguise);
         }
     }
 }

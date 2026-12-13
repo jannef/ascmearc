@@ -25,10 +25,10 @@ fn town() -> World {
     me.rare_mut().faith = Some(dark);
     me.rare_mut().alignment = Some(Score::new(-1));
     me.take_talent(&content, "defile", None);
-    me.mana_base = 200;
+    me.edit(&content).mana_base = 200;
     me.mana = 200;
-    me.hp_base = 5000;
-    let max = w.state.player().max_hp(&w.content.clone());
+    me.edit(&content).hp_base = 5000;
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     let me = w.state.player;
     w.state.actors.get_mut(&me).expect("player").pos = Pos::new(26, 28);

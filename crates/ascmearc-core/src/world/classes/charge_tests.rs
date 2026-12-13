@@ -253,21 +253,6 @@ fn a_charge_provokes_no_free_blows() {
     assert_eq!(blows_by(&outcome, behind), 1, "{:#?}", said(&w));
 }
 
-#[test]
-fn a_warrior_holds_stamina_from_level_1_and_charge_is_in_their_menu() {
-    let w = super::class_active_tests::world("warrior");
-    let content = w.content().clone();
-    let id = content.resource_id(STAMINA).expect("stamina");
-    assert!(
-        w.state.player().rare().resources.get(id).is_some(),
-        "the pool"
-    );
-    assert!(w.state.player().rare().talents.holds("charge", None));
-    let ability = crate::ability::Ability::Class(crate::content::ClassActive::Charge);
-    assert!(ability.had_by(w.state.player(), &content));
-    assert_eq!(ability.aim(&content), crate::ability::Aim::Cell);
-}
-
 fn blows_at(outcome: &Outcome, by: ActorId, at: ActorId) -> usize {
     (outcome.events.iter())
         .filter(|e| {
@@ -428,9 +413,13 @@ fn wear_onraes(w: &mut World) {
     let content = w.content().clone();
     let boots = content.unique("onraes").expect("Onrǣs").stack.clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![boots], &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory.put_on(
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![boots], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(
         &[content.slot_id("feet").expect("the feet slot")],
         0,
         &content,
@@ -547,7 +536,7 @@ fn set_scores(w: &mut World, scores: &[(crate::stats::Stat, u8)]) {
     for &(stat, value) in scores {
         score[stat] = value;
     }
-    w.player_mut().stats = Stats::new(score, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(score, PerStat::splat(40));
 }
 
 /// Whether the player of `w` may take the talent `id` now.

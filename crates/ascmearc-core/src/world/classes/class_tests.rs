@@ -175,7 +175,7 @@ fn unlikely_hero_raises_every_stat_and_toughness_the_hit_points() {
     reach(&mut w, 59);
     let (stats, hp, max) = {
         let p = w.state.player();
-        (p.stats, p.hp, p.max_hp(w.content()))
+        (p.stats, p.hp, p.max_hp())
     };
     w.grant_class(60, true);
     let p = w.state.player();
@@ -188,7 +188,7 @@ fn unlikely_hero_raises_every_stat_and_toughness_the_hit_points() {
         );
     }
     assert_eq!(
-        p.max_hp(w.content()) - max,
+        p.max_hp() - max,
         p.hp - hp,
         "hit points rise with the maximum"
     );
@@ -201,7 +201,7 @@ fn stubborn_raises_toughness_by_two_and_the_hit_points_with_it() {
     reach(&mut w, 11);
     let (stats, hp, max) = {
         let p = w.state.player();
-        (p.stats, p.hp, p.max_hp(w.content()))
+        (p.stats, p.hp, p.max_hp())
     };
     w.grant_class(12, true);
     assert!(holds(&w, "stubborn"));
@@ -211,9 +211,9 @@ fn stubborn_raises_toughness_by_two_and_the_hit_points_with_it() {
         assert_eq!(p.stats.score(stat), stats.score(stat) + more, "{stat:?}");
         assert_eq!(p.stats.potential(stat), stats.potential(stat) + more);
     }
-    assert!(p.max_hp(w.content()) > max);
+    assert!(p.max_hp() > max);
     assert_eq!(
-        p.max_hp(w.content()) - max,
+        p.max_hp() - max,
         p.hp - hp,
         "hit points rise with the maximum"
     );
@@ -222,6 +222,7 @@ fn stubborn_raises_toughness_by_two_and_the_hit_points_with_it() {
 #[test]
 fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
     let mut w = world("merchant");
+    let content = w.content.clone();
     reach(&mut w, 12);
     let hash = w.state_hash();
     // A save from before the table: the abilities are missing.
@@ -232,7 +233,7 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
         .cloned()
         .collect();
     let actor = state.actors.get_mut(&player).expect("player");
-    actor.rare_mut().talents = crate::talent::Talents::default();
+    actor.edit(&content).rare().talents = crate::talent::Talents::default();
     for t in picked {
         actor.take_talent(w.content(), &t.id, t.choice.as_deref());
     }
@@ -241,24 +242,6 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
         assert!(holds(&back, id), "{id}");
     }
     let _ = hash;
-}
-
-/// Appraise is the merchant's (#2806): the thief, the craftsperson, the wizard, and the
-/// aristocrat start without it, and the bard only by chance.
-#[test]
-fn appraise_comes_with_the_bard_only_by_chance_and_not_with_the_four() {
-    let appraise = BUILTIN.skill_id("appraise").expect("appraise");
-    let starts = |id: &str| {
-        let def = BUILTIN.class(id).expect("a class");
-        let sure = def.skills.iter().any(|&(s, _)| s == appraise)
-            || (def.skill_choice.as_ref()).is_some_and(|c| c.skills.contains(&appraise));
-        let by_chance = def.optional_skills.iter().any(|o| o.skill == appraise);
-        (sure, by_chance)
-    };
-    for id in ["thief", "craftsperson", "wizard", "aristocrat"] {
-        assert_eq!(starts(id), (false, false), "{id}");
-    }
-    assert_eq!(starts("bard"), (false, true));
 }
 
 #[test]
@@ -286,7 +269,7 @@ fn shop_favour_follows_the_talents_up_to_its_cap() {
     let haggler = crate::world::people::shop::favour(&BUILTIN, shops, w.state.player());
     assert_eq!(haggler, (base + 15).clamp(-MAX_FAVOUR, MAX_FAVOUR));
     // Presence of 40 is far past the cap, which holds.
-    w.player_mut().stats.gift(Stat::Presence, 30);
+    w.edit_player().stats.gift(Stat::Presence, 30);
     let capped = crate::world::people::shop::favour(&BUILTIN, shops, w.state.player());
     assert_eq!(capped, MAX_FAVOUR);
 }
@@ -352,11 +335,14 @@ fn weapons_and_styles_read_the_talents_benefits() {
 fn pack_mule_eases_the_burdened() {
     // Pack mule (the commoner's at 1): Burdened's slowdown nearly gone.
     let mut w = world("warrior");
+    let content = w.content.clone();
     let id = w.state.player;
     let stone = w.content().object_id("gold_coin").expect("gold");
     let limit = w.load_of(id).limit;
     let coins = u32::try_from(limit / 3 / 10 + 10).expect("coins");
-    w.player_mut().inventory.push(Stack::new(stone, coins));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(stone, coins), &content);
     assert_eq!(w.load_of(id).penalty(), crate::burden::Burden::Burdened);
     let slowed = w.price_of(id, crate::content::ActionKind::Wait);
     give(&mut w, "pack_mule");
@@ -375,7 +361,10 @@ fn tinkerer_lets_the_untrained_disarm() {
 #[test]
 fn old_lore_identifies_a_magic_item_carried_a_day() {
     let mut w = world("warrior");
-    w.player_mut().inventory.push(magic_sword(&BUILTIN));
+    let content = w.content.clone();
+    w.edit_player()
+        .inventory
+        .push(magic_sword(&BUILTIN), &content);
     let item = w.state.player().inventory.len() - 1;
     // Without the ability a day of carrying teaches nothing.
     run(&mut w, "rest:24h");

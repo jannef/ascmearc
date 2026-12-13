@@ -70,12 +70,15 @@ impl World {
         let stack = &self.state.player().inventory[at];
         let mut worked = stack.worked().cloned().unwrap_or_else(Worked::default);
         if worked.damaged {
-            self.player_mut().inventory.remove_one(at, &content);
+            self.player_mut()
+                .edit(&content)
+                .inventory
+                .remove_one(at, &content);
             self.keep_hp_within_max(self.state.player);
             return Harmed::Destroyed;
         }
         worked.damage(harm);
-        (self.player_mut().inventory).change(at, &content, |s| s.set_worked(worked));
+        (self.player_mut().edit(&content).inventory).change(at, &content, |s| s.set_worked(worked));
         Harmed::Damaged
     }
 

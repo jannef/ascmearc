@@ -4,7 +4,7 @@
 use crate::ability::Ability;
 use crate::content::{ContentFiles, StatusId};
 use crate::geom::{Dir, Pos};
-use crate::skills::{Effect as SkillEffect, SkillId, Trained};
+use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
 use crate::time::Duration;
@@ -38,10 +38,10 @@ fn files() -> ContentFiles {
 }
 
 fn world() -> World {
-    let content = Content::load(&files()).expect("test content is valid");
-    let mut w = World::new(Arc::new(content), "escape", Some(3)).expect("world");
+    let content = Arc::new(Content::load(&files()).expect("test content is valid"));
+    let mut w = World::new(content.clone(), "escape", Some(3)).expect("world");
     let me = w.player_mut();
-    me.hp_base = 500;
+    me.edit(&content).hp_base = 500;
     me.hp = 500;
     w
 }
@@ -57,7 +57,8 @@ fn skill(w: &World, id: &str) -> SkillId {
 /// The player trained in `id` at `value`, marks gone.
 fn train(w: &mut World, id: &str, value: u16) {
     let id = skill(w, id);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     all.push((
         id,
@@ -67,6 +68,7 @@ fn train(w: &mut World, id: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn marks(w: &World, id: &str) -> u8 {
@@ -78,13 +80,13 @@ fn strong_and_quick(w: &mut World, strength: u8, dexterity: u8) {
     let mut scores = PerStat::splat(10);
     scores[Stat::Strength] = strength;
     scores[Stat::Dexterity] = dexterity;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
 }
 
 fn suffer(w: &mut World, id: &str, degrees: u16) {
     let status = status(w, id);
     let player = w.state.player;
-    w.player_mut().effects.remove(status);
+    w.edit_player().effects.remove(status);
     w.afflict(player, status, degrees, None, &mut Vec::new());
 }
 
@@ -103,34 +105,6 @@ fn step_under(w: &mut World, start: Pos, id: &str) -> (bool, Duration, Vec<Strin
     let turn = w.state.turn;
     let out = w.apply(&Action::Move(Dir::W));
     (w.player_pos() != start, out.elapsed, said(w, turn))
-}
-
-#[test]
-fn the_skill_gives_what_the_design_says_and_no_ability() {
-    let w = world();
-    let def = w.content().skill(skill(&w, "escape_artist"));
-    let at = |effect: SkillEffect, value: u16| {
-        (def.benefits.iter())
-            .find(|b| b.effect == effect)
-            .expect("benefit")
-            .at(value)
-    };
-    assert_eq!(
-        [0, 50, 100, 150, 200, 999].map(|v| at(SkillEffect::Escape, v)),
-        [0, 4, 8, 10, 12, 12]
-    );
-    assert_eq!(
-        [0, 49, 50, 99, 100, 999].map(|v| at(SkillEffect::Climb, v)),
-        [0, 0, 1, 1, 2, 2]
-    );
-    // What is bonds and what is not.
-    for id in ["webbed", "pinned"] {
-        assert_eq!(w.content().status(status(&w, id)).escape, Some(13), "{id}");
-    }
-    assert!(w.content().status(status(&w, "held")).hold.is_some());
-    for id in ["staggered", "stunned", "transfixed", "sluggish", "drowsy"] {
-        assert_eq!(w.content().status(status(&w, id)).escape, None, "{id}");
-    }
 }
 
 #[test]

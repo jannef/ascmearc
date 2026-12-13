@@ -123,7 +123,7 @@ impl World {
             }
             Draught::Mana { dice } => {
                 let points = dice.roll(&mut draw!(self, "potion/mana/player")).max(0);
-                let max = self.state.player().max_mana(&content);
+                let max = self.state.player().max_mana();
                 let me = self.player_mut();
                 let before = me.mana;
                 me.mana = me.mana.saturating_add(points).min(max).max(me.mana);
@@ -259,7 +259,7 @@ impl World {
                 let player = self.player_mut();
                 let one = player.inventory[i].single();
                 if !kept {
-                    player.inventory.spend(i, 1, &content);
+                    player.edit(&content).inventory.spend(i, 1, &content);
                 }
                 (one, kept)
             }

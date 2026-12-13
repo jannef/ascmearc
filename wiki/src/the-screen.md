@@ -7,7 +7,7 @@ also covers the info pages, the menus, and the death screen; the keys are on
 
 Below the map, the **status bar** shows, from left to right:
 
-- The name of the level. On the overworld and in its local areas, also the region you are in.
+- The name of the level. On the overworld and on its land, also the region you are in.
 - Your [hit points](hit-points.md#hit-points), as `HP 18/24`: what you have left, then your most
   (see [Combat](combat.md)).
 - Your [mana](mana.md#how-much-mana-you-have), as `MP 5/12`, the same way (see [Mana](mana.md)).

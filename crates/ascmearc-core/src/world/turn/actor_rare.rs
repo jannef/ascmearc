@@ -11,29 +11,24 @@
 //! rare, in the order it always did (`world/turn/actor_save.rs`).
 
 use super::actor::Actor;
+use super::actor_derived::{Locked, RareInputs};
 use crate::alignment::{Alignment, Score};
 use crate::content::{FactionId, FaithId};
 use crate::disease::Diseases;
-use crate::hunger::Satiation;
 use crate::ident::Ident;
 use crate::resource::Pools;
-use crate::stats::{PerStat, StatDamage};
-use crate::talent::{Taken, Talents};
+use crate::stats::PerStat;
+use crate::talent::Taken;
 use crate::time::GameTime;
 use crate::world::combat::tally::Tallies;
 use crate::world::creatures::split::Split;
-use crate::world::{
-    ActorId, Ally, FreeBlows, Gathered, Planted, Shield, Streak, Talk, Truce, Underneath,
-};
+use crate::world::{ActorId, FreeBlows, Gathered, Planted, Shield, Streak, Talk, Truce};
 use std::ops::{Deref, DerefMut};
 
 /// The rare fields of an [`Actor`] (module docs), each its empty value while the actor holds no
 /// block.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Rare {
-    /// Its own self under a form (`world/health/form.rs`): its true type, the form status, and
-    /// what the form adds to its scores. `None` in its own body.
-    pub underneath: Option<Underneath>,
     /// The alternative resources it holds ([`crate::resource`]): pools
     /// beside hit points and mana that something granted it (Rage, Inspiration), in resource order.
     /// None for most actors (creatures get none); changed only through `World::grant_resource`,
@@ -44,8 +39,6 @@ pub struct Rare {
     pub stat_marks: PerStat<i32>,
     /// The diseases it carries, incubating or showing ([`crate::disease`]).
     pub diseases: Diseases,
-    /// The points its diseases took off its scores, mending once none shows ([`StatDamage`]).
-    pub damage: StatDamage,
     /// The points drains took off its scores for good, by stat (`World::drain`): already off
     /// [`Actor::stats`], counted so a temple's mending can give them back.
     pub drained: PerStat<u8>,
@@ -59,10 +52,6 @@ pub struct Rare {
     /// (docs/design/monster-dread.md §5.5, `world/creatures/split.rs`): its kill pays less and counts for
     /// no quest.
     pub split_from: Option<Split>,
-    /// Whose ally it is, and what it was told (`world/allies/ally.rs`): a summon or a
-    /// companion on the player's side. `None` for every other actor. Changed only through
-    /// `Actors::set_ally`, which keeps the index of allies.
-    pub ally: Option<Ally>,
     /// When a risen creature that serves no one departs (`world/magic/corpse_spell.rs`: Rouse the
     /// dead's berserk), or a summoned one the player struck (its ally's `until`,
     /// `world/people/provoke.rs`): it leaves nothing when it falls again. `None` for every other actor.
@@ -78,16 +67,9 @@ pub struct Rare {
     /// (changed only by heresy); `None` professes nothing (every creature, and a character of
     /// content without faiths).
     pub faith: Option<FaithId>,
-    /// How fed it is: the player's, when the content has hunger; creatures
-    /// do not hunger (`None`).
-    pub satiation: Option<Satiation>,
     /// The free blows it is given: none until talents and class
     /// abilities give them. Read through `World::free_blows_of`.
     pub free_blows: FreeBlows,
-    /// The talents it holds ([`crate::talent`]), by id: the player's picks;
-    /// a creature's empty until data gives it some. What they do is read through
-    /// [`Actor::talent_mods`].
-    pub talents: Talents,
     /// The talents an old altar gave it for life (Chosen, a
     /// talent; Forsaken, a flaw), each also held in `talents`: never a
     /// level's pick, put back with a race's and a birth sign's gifts whenever those are
@@ -127,26 +109,26 @@ pub struct Rare {
     /// (`world/health/shield.rs`). Read through [`Actor::shield_at`]; `None` for one that holds
     /// none.
     pub shield: Option<Shield>,
+    /// What of its rare fields its derived numbers are made from (`world/turn/actor_derived.rs`):
+    /// its form, stat damage, ally, hunger, and talents, read as its own fields (it derefs to
+    /// them), changed only through [`Actor::edit`].
+    pub inputs: Locked<RareInputs>,
 }
 
 /// The block every actor without one reads: [`Rare::default`], made at compile time, so a read
 /// of an actor without a block checks nothing else.
 static EMPTY: Rare = Rare {
-    underneath: None,
     resources: Pools::none(),
     stat_marks: PerStat::splat(0),
     diseases: Diseases::none(),
-    damage: StatDamage::none(),
     drained: PerStat::splat(0),
     faction_override: None,
     summoner: None,
     split_from: None,
-    ally: None,
     risen: None,
     alignment: None,
     alignment_override: None,
     faith: None,
-    satiation: None,
     free_blows: FreeBlows {
         cleave: false,
         great_cleave: false,
@@ -155,7 +137,6 @@ static EMPTY: Rare = Rare {
         flurry: false,
         gatekeeper: false,
     },
-    talents: Talents::none(),
     boons: Vec::new(),
     streak: None,
     npc: None,
@@ -174,6 +155,7 @@ static EMPTY: Rare = Rare {
     gathered: None,
     truce: None,
     shield: None,
+    inputs: Locked::new(RareInputs::NONE),
 };
 
 impl Rare {

@@ -198,13 +198,13 @@ fn no_tithe_with_a_lesser_familiar_or_none_alive() {
 fn the_tithe_stops_at_her_maximum_and_says_nothing_when_full() {
     let mut w = witch();
     let player = w.state.player;
-    let max = w.state.player().max_mana(w.content());
+    let max = w.state.player().max_mana();
     let target = foe(&mut w, "lesser_air_elemental", 2);
     lay(&mut w, target, "ill_wished", Some(player));
     w.player_mut().mana = max - 2;
     spell(&mut w, target, 500);
     // The kill may bring a level, and its mana with it: the maximum is read after each.
-    let max = |w: &World| w.state.player().max_mana(w.content());
+    let max = |w: &World| w.state.player().max_mana();
     assert_eq!(w.state.player().mana, max(&w), "5 owed, 2 paid");
     let target = foe(&mut w, "lesser_air_elemental", 2);
     lay(&mut w, target, "ill_wished", Some(player));

@@ -15,17 +15,18 @@ use crate::world::*;
 
 /// A human warrior carrying nothing, untrained, strong enough that no shield burdens them.
 fn world() -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     me.weapon_skills = Default::default();
-    me.rare_mut().talents = Default::default();
-    me.stats = me
+    me.edit(&content).rare().talents = Default::default();
+    me.edit(&content).stats = me
         .stats
         .raised(|s| if s == Stat::Strength { 40 } else { 0 });
     w
@@ -33,6 +34,7 @@ fn world() -> World {
 
 /// The player carries one of `object`, made of `material` if given; its inventory position.
 fn carry(w: &mut World, object: &str, material: Option<&str>) -> usize {
+    let content = w.content.clone();
     let object = CONTENT.object_id(object).expect(object);
     let mut stack = Stack::one(object);
     if let Some(m) = material {
@@ -40,18 +42,18 @@ fn carry(w: &mut World, object: &str, material: Option<&str>) -> usize {
         stack = stack.with_parts(vec![ItemPart::material(&CONTENT, None, m)]);
     }
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     me.inventory.len() - 1
 }
 
 /// The player takes up `item` in a free hand.
 fn wield(w: &mut World, item: usize) {
+    let content = w.content.clone();
     let me = w.player_mut();
-    let object = me.inventory[item].object;
+    let object = me.edit(&content).inventory[item].object;
     let slot = equipment::free_slot(&CONTENT, me.equipment(), object).expect("a free hand");
     let slots = equipment::slots_taken(&CONTENT, object, slot);
-    me.inventory
-        .put_on(&slots, item, &crate::test_support::CONTENT);
+    me.edit(&content).inventory.put_on(&slots, item, &content);
 }
 
 /// The player carries and takes up one of `object` made of `material`; its inventory position.

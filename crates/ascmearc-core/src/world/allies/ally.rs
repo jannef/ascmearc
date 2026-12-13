@@ -154,7 +154,7 @@ impl AllySource {
         }
     }
 
-    pub(super) const fn data_mut(&mut self) -> Option<&mut CompanionData> {
+    pub(crate) const fn data_mut(&mut self) -> Option<&mut CompanionData> {
         match self {
             AllySource::Companion(data) | AllySource::Familiar(data) => Some(data),
             AllySource::Summoned { .. }
@@ -279,7 +279,7 @@ impl World {
             until,
             rooted: false,
         };
-        self.state.actors.set_ally(id, Some(ally));
+        self.state.actors.set_ally(&self.content, id, Some(ally));
         // A rest perceives after the turn something appeared.
         self.spawned += 1;
         id
@@ -332,8 +332,8 @@ impl World {
             }
             let id = self.make_ally(kind, at, AllySource::Summoned { spell: None }, until);
             if overworld
-                && let Some(ally) = (self.state.actors.get_mut(&id))
-                    .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()))
+                && let Some(a) = self.state.actors.get_mut(&id)
+                && let Some(ally) = a.edit(&self.content).ally()
             {
                 ally.retinue = true;
             }
@@ -472,14 +472,15 @@ impl World {
     }
 
     pub(super) fn set_order(&mut self, id: ActorId, order: Order) {
-        if let Some(ally) = (self.state.actors.get_mut(&id))
-            .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()))
-        {
-            ally.order = order;
-        }
-        // A new order ends a hunt Sic 'em began (`sic.rs`).
-        if let Some(data) = (self.state.actors.get_mut(&id)).and_then(Actor::companion_mut) {
-            data.quarry = None;
+        if let Some(a) = self.state.actors.get_mut(&id) {
+            let mut edit = a.edit(&self.content);
+            if let Some(ally) = edit.ally() {
+                ally.order = order;
+            }
+            // A new order ends a hunt Sic 'em began (`sic.rs`).
+            if let Some(data) = edit.companion() {
+                data.quarry = None;
+            }
         }
     }
 
@@ -656,7 +657,7 @@ impl World {
             self.cross_to(id, to, pos);
             if let Some(a) = self.state.actors.get_mut(&id) {
                 a.mind = Mind::default();
-                if let Some(ally) = a.rare_held_mut().and_then(|r| r.ally.as_mut()) {
+                if let Some(ally) = a.edit(&self.content).ally() {
                     ally.retinue = overworld;
                     ally.order = Order::Follow;
                 }

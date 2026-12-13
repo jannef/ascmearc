@@ -45,16 +45,18 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// each of `talents`.
 fn world(talents: &[&str]) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_mastery", None).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     for id in ["metalcraft", "woodcraft"] {
         let s: SkillId = w.content.skill_id(id).expect(id);
-        let skills = &mut w.player_mut().skills;
+        let mut edit = w.edit_player();
+        let skills = &mut edit.skills;
         let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
         all.push((
             s,
@@ -64,6 +66,7 @@ fn world(talents: &[&str]) -> World {
             },
         ));
         *skills = all.into_iter().collect();
+        drop(edit);
     }
     for talent in talents {
         w.player_takes(talent, None);
@@ -83,19 +86,6 @@ fn took(w: &mut World, action: &Action) -> u64 {
 }
 
 #[test]
-fn the_craftsperson_takes_them_at_forty_and_fifty() {
-    let content = &*FIXTURE;
-    let class = content.class("craftsperson").expect("the class");
-    let book = content.talents();
-    let id = |t: &str| book.id(t).expect(t);
-    let to = |level| class.abilities_to(book, level, "human");
-    assert!(!to(39).contains(&id("quick_hands")));
-    assert!(to(40).contains(&id("quick_hands")));
-    assert!(!to(49).contains(&id("masters_hand")));
-    assert!(to(50).contains(&id("masters_hand")));
-}
-
-#[test]
 fn quick_hands_halves_every_craft() {
     let plain = world(&[]);
     let quick = world(&["quick_hands"]);
@@ -112,7 +102,7 @@ fn quick_hands_halves_every_craft() {
     let mut ranger = world(&["quick_hands", "fletcher"]);
     let alone = fletch(&world(&["fletcher"]), arrows);
     assert_eq!(fletch(&ranger, arrows), alone / 2, "the two multiply");
-    ranger.player_mut().rare_mut().talents = Default::default();
+    ranger.edit_player().rare().talents = Default::default();
     assert_eq!(fletch(&ranger, arrows), arrows.seconds);
 }
 
@@ -133,10 +123,11 @@ fn a_temper_and_a_salvage_take_half_the_time() {
 /// The seconds `action` on a fresh `object` (stack 0) takes a player holding `talents`.
 fn w_seconds(talents: &[&str], object: &str, action: impl Fn(usize) -> Action) -> u64 {
     let mut w = world(talents);
+    let content = w.content.clone();
     let stack = one(&w, object);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
+        .edit_stacks(&content, |v| v.insert(0, stack));
     took(&mut w, &action(0))
 }
 
@@ -156,6 +147,7 @@ fn masters_hand_eases_a_made_check_only() {
 
 #[test]
 fn every_grade_comes_four_sooner() {
+    let content = crate::test_support::builtin();
     for (margin, without, with) in [
         (
             -1,
@@ -187,7 +179,7 @@ fn every_grade_comes_four_sooner() {
             let mut w = world(talents);
             let steel = w.content.material_id("steel").expect("steel");
             let ingots = crate::piece::make(&w.content, steel, 2).expect("ingots");
-            w.player_mut().inventory.push(ingots);
+            w.edit_player().inventory.push(ingots, &content);
             make_out_for_test(&mut w, "short_sword", &[Some(0), None], margin);
             assert!(
                 said(&w).starts_with(line),

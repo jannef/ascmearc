@@ -65,10 +65,11 @@ impl World {
             }
             return false;
         }
-        let inventory = self.state.inventory_mut();
+        let mut player = self.edit_player();
         let places: Vec<usize> = (chosen.iter())
-            .map(|i| inventory.add(pile[i].clone(), &content))
+            .map(|i| player.inventory.add(pile[i].clone(), &content))
             .collect();
+        drop(player);
         let (got, left) = split(&pile, &chosen);
         self.state.current_mut().set_pile(here, left);
         // In a shop, goods for sale are now owed for.
@@ -129,7 +130,7 @@ impl World {
         let spent = self.price_for(&kinds);
         let (dropped, kept) = split(&inventory, &chosen);
         let content = self.content.clone();
-        self.state.inventory_mut().keep(kept, &chosen, &content);
+        self.edit_player().inventory.keep(kept, &chosen, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();

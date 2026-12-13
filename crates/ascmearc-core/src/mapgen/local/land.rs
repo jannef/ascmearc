@@ -20,7 +20,7 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use std::collections::BTreeMap;
 
-/// The cells a square's counts are written for: today's local area, 80 × 40.
+/// The cells a square's counts are written for: 80 × 40, the size local areas had before the walk.
 pub(super) const COUNTED_PER: i64 = 80 * 40;
 
 /// How much of a cell later passes may change.

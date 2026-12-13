@@ -64,8 +64,8 @@ impl Actor {
     }
 
     /// How far `effect` reaches in its hands: [`RodEffect::reach`] by its effective stats.
-    pub fn rod_reach(&self, content: &Content, effect: &RodEffect) -> i32 {
-        effect.reach(&self.effective_stats(content))
+    pub fn rod_reach(&self, effect: &RodEffect) -> i32 {
+        effect.reach(&self.effective_stats())
     }
 
     /// What a use of `rod` costs it in all: [`Actor::rod_base`], then Frugal caster's cut
@@ -101,7 +101,7 @@ impl World {
             return Spent::Nothing;
         }
         let effect = content.rod_effect(rod.effect);
-        let reach = self.state.player().rod_reach(&content, effect);
+        let reach = self.state.player().rod_reach(effect);
         if effect.shape == RodShape::Burst
             && !self.within_reach(at, reach, crate::msg::combat::AIM_ZAP)
         {

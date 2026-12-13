@@ -13,10 +13,10 @@ use crate::world::*;
 
 /// A wizard (14 in every score) wearing and holding nothing, with `content`.
 fn bare_with(content: Arc<Content>) -> World {
-    let mut w = world_with(content, "wizard");
+    let mut w = world_with(content.clone(), "wizard");
     let me = w.player_mut();
     for (_, item) in me.equipment().items().collect::<Vec<_>>() {
-        me.inventory.take_off(item, &crate::test_support::CONTENT);
+        me.edit(&content).inventory.take_off(item, &content);
     }
     w
 }
@@ -30,11 +30,11 @@ fn bare() -> World {
 fn wear(w: &mut World, slot: &str, stack: Stack) {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
 }
 
 /// One `object` of its own material.

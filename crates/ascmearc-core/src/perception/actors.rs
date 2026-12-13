@@ -3,7 +3,7 @@
 //! unseen, disguised mimics), who they see and how each looks, what they wear and wield, the
 //! statuses that show on them, and a hall of mirrors' images.
 
-use super::seeing::Seeing;
+use super::seeing::Found;
 use super::{Disguise, SeenActor, SeenGear, Shape, Sight, Viewing};
 use crate::color::Rgb;
 use crate::content::{Content, Stance, StatusId};
@@ -28,20 +28,21 @@ pub(super) struct Seen {
     pub(super) reached: Vec<ActorId>,
 }
 
-/// Who the player sees on the cells `seeing` shows, by `light` (the shadowy hide in the dim).
+/// Who the player sees on the cells `sight` shows, by `light` (the shadowy hide in the dim), and
+/// by what else the cells seen `found`.
 pub(super) fn seen(
     v: &Viewing,
-    seeing: &Seeing,
+    sight: &Window<Sight>,
+    found: &Found,
     light: &Window<Light>,
     lights: &mut LightCache,
 ) -> Seen {
     let (state, content, level, viewer) = (v.state, v.content, v.level, v.viewer);
-    let sight = &seeing.sight;
     // The unseen (`world/creatures/unseen.rs`): the shadowy on cells dim to the player's eyes, the
     // invisible, and the hostiles the player has not noticed.
     let dim = |p: Pos| !v.overworld && light.get(p).is_some_and(|l| v.eye.dim(*l));
     let concealed =
-        world::unseen_by_player(state, content, &dim, &seeing.scented, &seeing.bond_known);
+        world::unseen_by_player(state, content, &dim, &found.scented, &found.bond_known);
     let near = content.tuning().unseen.draught;
     let draught = (concealed.iter()).any(|c| c.shadowy && c.pos.chebyshev(viewer) <= near);
     let unseen = |a: &Actor| concealed.iter().any(|c| c.id == a.id);
@@ -53,7 +54,7 @@ pub(super) fn seen(
     let here = state.actors.loaded(level);
     let reached: Vec<ActorId> = (state.actors.of(&here))
         .filter(|a| a.id != player.id && !a.in_retinue() && !hidden(a))
-        .filter(|a| seeing.by_eye.get(a.pos) == Some(&true))
+        .filter(|a| found.by_eye.get(a.pos) == Some(&true))
         .filter(|a| world::eyes_miss(content, player, a, &dim).is_none())
         .map(|a| a.id)
         .collect();
@@ -78,7 +79,7 @@ pub(super) fn seen(
             dialogue: content.dialogue_of(a.creature, a.rare().npc.as_deref()),
             faction: a.faction(content),
             pos: a.pos,
-            health: a.health(content),
+            health: a.health(),
             shape: shape(a, content),
             unaware: false,
             ally: a.master() == Some(state.player),

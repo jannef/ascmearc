@@ -126,7 +126,7 @@ fn wrath_lowers_a_stat_and_its_potential_never_below_three() {
     assert!((1..=3).contains(&(potential - p)), "{potential} -> {p}");
     // At the floor everywhere: nothing falls, and the other line is said.
     let mut w = world();
-    w.player_mut().stats = Stats::new(PerStat::splat(3), PerStat::splat(3));
+    w.edit_player().stats = Stats::new(PerStat::splat(3), PerStat::splat(3));
     befall(&mut w, "wrath");
     assert_eq!(scores(&w), (18, 18));
     assert!(said(
@@ -140,16 +140,16 @@ fn wrath_keeps_stat_damage_and_hit_points_within_what_is_left() {
     let mut w = world();
     let content = w.content.clone();
     let me = w.player_mut();
-    me.stats = Stats::new(PerStat::splat(5), PerStat::splat(5));
+    me.edit(&content).stats = Stats::new(PerStat::splat(5), PerStat::splat(5));
     for stat in Stat::ALL {
-        me.rare_mut().damage.take(stat, 4, 5);
+        me.edit(&content).rare().damage.take(stat, 4, 5);
     }
-    let max = me.max_hp(&content);
+    let max = me.max_hp();
     w.player_mut().hp = max;
     befall(&mut w, "wrath");
     let me = w.state.player();
     assert!(me.rare().damage.is_valid_for(&me.stats));
-    assert!(me.hp <= me.max_hp(&w.content));
+    assert!(me.hp <= me.max_hp());
 }
 
 #[test]
@@ -190,7 +190,7 @@ fn unmade_takes_a_level_back_and_the_level_regained_gives_no_choices() {
         me.hp_base < hp_base,
         "the level's hit points are taken back"
     );
-    assert!(me.hp <= me.max_hp(&w.content) && me.hp >= 1);
+    assert!(me.hp <= me.max_hp() && me.hp >= 1);
     assert!(me.mana_base <= mana_base);
     // Gained again: the hit points come back, the choices do not.
     let need = w.content.experience().threshold_for(3, factor) - w.player_xp();

@@ -145,7 +145,8 @@ impl World {
                 .vigour
                 .eases_every(status, every),
         );
-        let Some(effect) = self.player_mut().effects.get_mut(status) else {
+        let mut edit = self.player_mut().edit(&content);
+        let Some(effect) = edit.effects.get_mut(status) else {
             return;
         };
         if every == 0 {

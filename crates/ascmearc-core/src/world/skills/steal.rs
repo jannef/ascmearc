@@ -143,8 +143,8 @@ impl World {
         if pick >= actor.inventory.len() {
             return None;
         }
-        let stack = actor.inventory.remove_one(pick, &content);
-        self.state.inventory_mut().add(stack.clone(), &content);
+        let stack = actor.edit(&content).inventory.remove_one(pick, &content);
+        self.edit_player().inventory.add(stack.clone(), &content);
         Some(stack)
     }
 
@@ -173,10 +173,10 @@ impl World {
         ) else {
             return false;
         };
-        let modifier = thief.effective_stats(content).modifier(Stat::Dexterity)
+        let modifier = thief.effective_stats().modifier(Stat::Dexterity)
             + thief.skill_effect(content, Effect::Steal)
             + hand;
-        let against = them.effective_stats(content).modifier(Stat::Willpower);
+        let against = them.effective_stats().modifier(Stat::Willpower);
         check::contest(rng, modifier, against)
     }
 

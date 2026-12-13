@@ -148,7 +148,8 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&patient) else {
             return;
         };
-        let Some(effect) = actor.effects.get_mut(status) else {
+        let mut edit = actor.edit(&content);
+        let Some(effect) = edit.effects.get_mut(status) else {
             return;
         };
         if !made {
@@ -159,7 +160,8 @@ impl World {
             return;
         }
         let ended = *effect;
-        actor.effects.remove(status);
+        edit.effects.remove(status);
+        drop(edit);
         self.ended(patient, &[ended], events);
     }
 

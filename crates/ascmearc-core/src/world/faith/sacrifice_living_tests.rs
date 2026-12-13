@@ -119,15 +119,14 @@ fn a_corpse_counts_by_its_creatures_level_and_a_faiths_zero_cancels_its_sides() 
 fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
     // The Howl takes any living creature at 150 percent.
     let mut w = at(&own("howl"), "howl", 0);
+    let content = w.content.clone();
     hurt_player(&mut w);
     let kobold = ally_on_the_altar(&mut w, "kobold");
     let gold_id = w.content.object_id("gold_coin").unwrap();
-    w.state
-        .actors
-        .get_mut(&kobold)
+    w.edit_actor(kobold)
         .unwrap()
         .inventory
-        .set_stacks(vec![Stack::new(gold_id, 7)], &crate::test_support::CONTENT);
+        .set_stacks(vec![Stack::new(gold_id, 7)], &content);
     pray(&mut w);
     assert!(!alive(&w, kobold), "slain");
     assert!(said_text(&w, "You slay the kobold on the altar."));
@@ -144,14 +143,11 @@ fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
     // No corpse; what it carried lies on the altar, no part of this offering.
     assert_eq!(on_altar(&w), ["gold_coin"]);
     let me = w.state.player();
-    assert!(
-        me.hp < me.max_hp(&w.content),
-        "the offering, not the prayer"
-    );
+    assert!(me.hp < me.max_hp(), "the offering, not the prayer");
 }
 
 fn hurt_player(w: &mut World) {
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max / 2;
 }
 
