@@ -91,10 +91,14 @@ take longer in the same way, and Survival shortens it as usual. Creatures wade t
 
 ### Tracks and melted patches
 
-Every step into the snow leaves a footprint: yours, and every creature's. A trodden cell holds
+Every step into the snow leaves a footprint: yours, and every creature's that walks. A creature
+that flies leaves none, and neither does an
+[incorporeal](creature-bodies.md#incorporeal-creatures) one. A trodden cell holds
 only the snow that has fallen since, so a trail across a snowy field shows, and fills in again
 as more snow falls. [Fire](fire.md#how-it-spreads), a burst of heat, and digging melt or clear the
 snow the same way. A track costs as much to walk as the snow around it.
+
+{{#include generated/snow-fliers.md}}
 
 ### Blood on snow
 
@@ -127,7 +131,7 @@ Arriving under the sky says nothing; the pause menu tells the weather.
 
 Rain or snow starting, or growing heavier, wakes you: it stops a [rest](resting.md). That
 counts rain turning to heavy snow, or snow to heavy rain, too. Other news (clouds gathering or
-parting, the rain or snow easing or stopping, or turning to the other as heavy as before) is
+parting, the rain or snow easing or stopping, or turning to the other no heavier than before) is
 written to the message line but does not stop a rest.
 
 ## What you see
