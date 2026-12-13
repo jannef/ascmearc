@@ -122,6 +122,6 @@ impl World {
 /// ([`Effect::Intimidate`], read here and nowhere else): the player's ([`World::threat_difficulty`])
 /// and a roaring weapon's wielder's (`world/combat/roar.rs`).
 pub(in crate::world) fn threat(me: &crate::world::Actor, content: &Content, base: i32) -> i32 {
-    base + me.effective_stats(content).modifier(Stat::Strength)
+    base + me.effective_stats().modifier(Stat::Strength)
         + me.skill_effect(content, Effect::Intimidate)
 }

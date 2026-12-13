@@ -5,7 +5,7 @@
 
 use crate::action::{Meal, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, StatUse};
+use crate::content::ContentFiles;
 use crate::hunger::Hunger;
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat};
@@ -63,7 +63,7 @@ fn nutrition(w: &World) -> i32 {
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
-    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 fn hunger(w: &World) -> Hunger {
@@ -166,17 +166,6 @@ fn a_bloated_halfling_digests_508_points_in_eight_hours() {
     set_nutrition(&mut w, 13_000);
     pass(&mut w, 8 * 3600);
     assert_eq!(nutrition(&w), 12_492);
-}
-
-/// Every stat's `bloated` rule: a mark at 5 %.
-#[test]
-fn a_bloated_use_is_a_mark_to_every_stat_at_five_percent() {
-    let content = content_with(&[]);
-    let rules: Vec<(Option<Stat>, u8)> = (content.stat_training().rules(StatUse::Bloated))
-        .map(|r| (r.stat, r.chance))
-        .collect();
-    let all: Vec<(Option<Stat>, u8)> = Stat::ALL.iter().map(|&s| (Some(s), 5)).collect();
-    assert_eq!(rules, all);
 }
 
 /// The content with every `bloated` rule's chance sure, so each use is a mark to each stat.

@@ -200,7 +200,6 @@ impl LevelState {
             ground: _,
             ground_memory: _,
             start: _,
-            exit: _,
             lights: _,
             altars: _,
             flow: _,
@@ -449,7 +448,6 @@ impl Actor {
             id: _,
             key: _,
             kind: _,
-            creature: _,
             level: _,
             pos: _,
             patrol: _,
@@ -459,25 +457,32 @@ impl Actor {
             // Turns, not the clock (module docs).
             noticed: _,
             waited: _,
-            stats: _,
             hp: _,
-            hp_base: _,
             regen: _,
             mana: _,
-            mana_base: _,
             mana_regen: _,
-            skills: _,
-            // Banks of seconds lived (module docs).
-            effects: _,
             weapon_skills: _,
-            grade: _,
             stance: _,
             spells: _,
             // Its thaw's, taken by it.
             frozen_at: _,
-            inventory,
             rare,
+            inputs,
+            // Nothing it is derived from moves with the clock.
+            derived: _,
         } = self;
+        // A shift changes nothing derived (`actor_derived.rs`): what is carried keeps its weight.
+        let crate::world::Inputs {
+            creature: _,
+            stats: _,
+            hp_base: _,
+            mana_base: _,
+            skills: _,
+            // Banks of seconds lived (module docs).
+            effects: _,
+            grade: _,
+            inventory,
+        } = inputs.unlock();
         inventory.shift(by);
         if let Some(rare) = rare {
             rare.shift(by);
@@ -495,7 +500,6 @@ impl crate::world::Rare {
             stat_marks: _,
             // Banks of seconds lived (module docs).
             diseases: _,
-            damage: _,
             drained: _,
             faction_override: _,
             summoner: _,
@@ -503,9 +507,7 @@ impl crate::world::Rare {
             alignment: _,
             alignment_override: _,
             faith: _,
-            satiation: _,
             free_blows: _,
-            talents: _,
             boons: _,
             npc: _,
             talk: _,
@@ -514,12 +516,19 @@ impl crate::world::Rare {
             planted: _,
             gathered: _,
             truce: _,
-            underneath,
-            ally,
             risen,
             rage_sleeps,
             shield,
+            inputs,
         } = self;
+        // Neither a form's melded pack nor an ally's moments are derived from (`actor_derived.rs`).
+        let crate::world::RareInputs {
+            damage: _,
+            satiation: _,
+            talents: _,
+            underneath,
+            ally,
+        } = inputs.unlock();
         if let Some(underneath) = underneath {
             underneath.shift(by);
         }

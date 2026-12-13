@@ -53,14 +53,15 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// The room; the player carries nothing, Enchanting 100, every score 10, `seed` their fate.
 fn world(seed: u64) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_seal", Some(seed)).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     let id = w.content.skill_id("enchanting").expect("enchanting");
     let mut all: Vec<_> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != id)
@@ -72,14 +73,17 @@ fn world(seed: u64) -> World {
             marks: 0,
         },
     ));
-    w.player_mut().skills = all.into_iter().collect();
+    w.edit_player().skills = all.into_iter().collect();
     w
 }
 
 /// `count` of `object`, at the end of the pack.
 fn item(w: &mut World, object: &str, count: u32) {
+    let content = w.content.clone();
     let id = w.content.object_id(object).expect(object);
-    w.player_mut().inventory.push(Stack::new(id, count));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(id, count), &content);
 }
 
 /// `count` crystals of `colour`, at the end of the pack.
@@ -115,7 +119,7 @@ fn sword(w: &mut World, affixes: &[&str], rare: bool) {
             .worked(content.object(id))
             .expect("arms"),
     );
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 /// A plain Masterwork long sword at the end of the pack.
@@ -123,7 +127,7 @@ fn plain_sword(w: &mut World) {
     item(w, "long_sword", 1);
     let content = w.content.clone();
     let at = w.state.player().inventory.len() - 1;
-    w.player_mut().inventory.change(at, &content, |stack| {
+    w.edit_player().inventory.change(at, &content, |stack| {
         let worked = Quality::Masterwork.worked(content.object(stack.object));
         stack.set_worked(worked.expect("arms"));
     });

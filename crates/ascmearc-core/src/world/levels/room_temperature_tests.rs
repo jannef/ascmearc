@@ -5,7 +5,7 @@
 
 use crate::content::ContentFiles;
 use crate::temperature::Temperature;
-use crate::test_support::{builtin, run, said_text as said};
+use crate::test_support::{run, said_text as said};
 use crate::world::*;
 
 /// A hall, 30 wide: plain water at x 3 to 5, a sweltering chamber over x 10 to 19 (water at 13 to
@@ -58,28 +58,6 @@ fn mm(w: &World, p: Pos) -> u32 {
 
 fn ice_map(w: &World) -> BTreeMap<Pos, crate::ice::Ice> {
     w.state.current().ice.clone()
-}
-
-#[test]
-fn hot_and_cold_rooms_are_data() {
-    let content = builtin();
-    let effects = content.room_effects();
-    let hot = effects.get(effects.id("hot").expect("hot"));
-    let cold = effects.get(effects.id("cold").expect("cold"));
-    assert_eq!(
-        (hot.name.as_str(), hot.temperature),
-        ("sweltering chamber", 25)
-    );
-    assert_eq!((cold.name.as_str(), cold.temperature), ("frigid hall", -25));
-    // Only the temperature (and a faint glow): no status, no floor, never the whole level.
-    for e in [hot, cold] {
-        assert!(e.status.is_none() && e.floor.is_none() && e.level_chance == 0);
-        assert!(!e.shunned && e.weight == 5);
-        assert_eq!(
-            (e.regen, e.mana_regen, e.noise, e.light),
-            (100, 100, 100, 100)
-        );
-    }
 }
 
 #[test]

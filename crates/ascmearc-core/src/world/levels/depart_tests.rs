@@ -143,10 +143,11 @@ fn slain_and_lives_choose_the_row() {
 fn an_overloaded_player_cannot_depart() {
     // Too much to move is too much to leave: refused as taking stairs is (`can_move`).
     let mut w = quarry_at(ROAD);
+    let content = w.content.clone();
     let rock = w.content.object_id("rock").expect("rock");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::new(rock, 1000));
+        .push(crate::object::Stack::new(rock, 1000), &content);
     let load = w.actor_load(w.state.player).expect("the player");
     assert_eq!(load.burden(), crate::burden::Burden::Overloaded);
     let (turn, time) = (w.state.turn, w.state.time);

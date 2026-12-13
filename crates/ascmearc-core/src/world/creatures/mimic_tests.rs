@@ -211,9 +211,10 @@ fn a_touch_reveals_it_with_a_free_blow_and_no_time() {
 #[test]
 fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
     let mut w = world("mimics");
+    let content = w.content.clone();
     crate::world::magic::caster_tests::learn(&mut w, "knock");
     let me = w.player_mut();
-    me.mana_base = 40;
+    me.edit(&content).mana_base = 40;
     me.mana = 40;
     below(&mut w, 3);
     run(&mut w, &format!("use:knock:{},{}", MIMIC.x, MIMIC.y));
@@ -232,13 +233,12 @@ fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
 fn a_blow_or_harm_reveals_it() {
     // A missile stops at it.
     let mut w = world("mimics");
-    w.player_mut()
-        .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    let content = w.content.clone();
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
     let dagger = w.content().object_id("dagger").expect("dagger");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::one(dagger));
+        .push(crate::object::Stack::one(dagger), &content);
     run(&mut w, "throw:a:3,1");
     assert!(!disguised(&w));
     assert!(said(&w, "The coffer shudders: it is a mimicling!"));
@@ -264,7 +264,8 @@ fn searching_and_spot_find_it_out() {
     run(&mut w, "rest:3m");
     assert!(disguised(&w), "untrained: never");
     let spot = w.content().skill_id("spot").expect("spot");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != spot).collect();
     all.push((
         spot,
@@ -274,6 +275,7 @@ fn searching_and_spot_find_it_out() {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
     run(&mut w, "rest:3m");
     assert!(!disguised(&w), "trained in Spot");
 }
@@ -321,10 +323,7 @@ fn it_takes_no_turn_and_no_creature_sets_on_it() {
     run(&mut w, "rest:1h");
     assert_eq!(w.state.actors[&id].pos, MIMIC, "it never moved");
     assert!(disguised(&w));
-    assert_eq!(
-        w.state.actors[&id].hp,
-        w.state.actors[&id].max_hp(w.content())
-    );
+    assert_eq!(w.state.actors[&id].hp, w.state.actors[&id].max_hp());
     let _ = kobold;
     // It counts as a hostile on the level (the spawn cap).
     assert!(w.stance(w.state.player, id) == Stance::Hostile);

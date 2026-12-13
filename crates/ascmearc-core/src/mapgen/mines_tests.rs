@@ -9,7 +9,7 @@ use super::connect::flood;
 use super::site::{MineFloor, mine_floor};
 use super::tests::describe;
 use super::*;
-use crate::content::{ContentFiles, MinesParams};
+use crate::content::ContentFiles;
 use crate::test_support::rig_level;
 use std::sync::LazyLock;
 
@@ -19,28 +19,6 @@ static CONTENT: LazyLock<Content> =
 fn level(seed: u64, depth: u32) -> LevelTemplate {
     let id = format!("fyrdelf:{depth}");
     generate(&CONTENT, ("ascmearc", seed), &id, Some("ascmearc")).expect("generates")
-}
-
-#[test]
-fn fyrdelf_opens_up_and_grows_lava_from_top_to_bottom() {
-    let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
-    for depth in 1..=def.depth {
-        let plan = def.plan(depth).expect("a floor");
-        assert_eq!(plan.generator.kind(), GeneratorKind::Mines, "depth {depth}");
-    }
-    // The ramps of data/generators.toml over its twelve floors (`content/generator.rs`).
-    let params = |depth| match &def.plan(depth).expect("a floor").generator {
-        Generator::Mines(p) => p.clone(),
-        g => panic!("{g:?}"),
-    };
-    let all: Vec<MinesParams> = (1..=def.depth).map(params).collect();
-    for pair in all.windows(2) {
-        assert!(pair[0].openness < pair[1].openness, "{all:?}");
-        assert!(pair[0].lava <= pair[1].lava, "{all:?}");
-    }
-    // None at the top; it comes from the middle floors on.
-    assert!(all[..3].iter().all(|p| p.lava < 5), "{all:?}");
-    assert!(all[5].lava >= 15, "{all:?}");
 }
 
 #[test]

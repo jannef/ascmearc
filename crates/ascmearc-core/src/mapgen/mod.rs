@@ -911,7 +911,6 @@ fn terrain_counting(
             folk: Default::default(),
             pervading: canvas.pervading,
             shops: canvas.shops,
-            exit: None,
             item_level,
             loot: Vec::new(),
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).

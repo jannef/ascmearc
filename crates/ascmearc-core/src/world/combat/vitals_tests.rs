@@ -79,16 +79,18 @@ pub(super) fn one(w: &World, id: &str) -> ActorId {
 
 /// Puts `id` to sleep: it has seen no one.
 pub(super) fn lull(w: &mut World, id: ActorId) {
+    let content = w.content.clone();
     let asleep = w.content.sleep_status().expect("asleep");
     let def = w.content.status(asleep).clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.effects.add(asleep, &def, 1, None);
+    actor.edit(&content).effects.add(asleep, &def, 1, None);
 }
 
 /// The player trained in `skill` to `value`.
 pub(in crate::world) fn train(w: &mut World, skill: &str, value: u16) {
     let id = w.content().skill_id(skill).expect("skill");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(crate::skills::SkillId, Trained)> =
         skills.iter().filter(|(s, _)| *s != id).collect();
     all.push((
@@ -99,6 +101,7 @@ pub(in crate::world) fn train(w: &mut World, skill: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// The player's blow at `target` with a ×`crit` critical, as sure to hit as it can be and a

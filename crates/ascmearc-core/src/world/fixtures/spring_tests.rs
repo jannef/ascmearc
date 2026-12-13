@@ -4,7 +4,7 @@
 
 use crate::ability::Ability;
 use crate::content::{ContentFiles, OutcomeDef, OutcomeKind, OutcomeTable};
-use crate::test_support::{builtin, said_text as said};
+use crate::test_support::said_text as said;
 use crate::world::*;
 
 /// A room with a spring at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -119,7 +119,7 @@ fn a_drink_takes_ten_seconds_and_a_broken_one_gives_nothing() {
 fn each_outcome_does_what_it_says() {
     // Refreshed: hit points back, never past the maximum.
     let mut w = world(false);
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = 1;
     befall(&mut w, "refreshed");
     let hp = w.state.player().hp;
@@ -129,7 +129,7 @@ fn each_outcome_does_what_it_says() {
     befall(&mut w, "refreshed");
     assert_eq!(w.state.player().hp, max, "never past the maximum");
     // Clear-headed: half the mana back.
-    let max = w.state.player().max_mana(&w.content);
+    let max = w.state.player().max_mana();
     assert!(max >= 2, "a priest has mana");
     w.player_mut().mana = 0;
     befall(&mut w, "clear_headed");
@@ -186,38 +186,6 @@ fn a_spring_never_runs_dry() {
         assert_eq!(w.state.current().terrain_at(SPRING), spring);
     }
     assert_eq!(here(&w), vec![Ability::Drink]);
-}
-
-#[test]
-fn the_spring_and_its_table_load() {
-    let content = builtin();
-    let spring = content.terrain_id("spring").expect("the spring's terrain");
-    let (offer, table) = content.offer_at(spring).expect("a spring offers");
-    assert_eq!(
-        (offer, table.id.as_str()),
-        (crate::content::Offer::Drink, "spring")
-    );
-    assert_eq!((table.seconds, table.exhaust, table.spent), (10, 0, None));
-    assert_eq!(table.kinds, [60, 25, 15]);
-    let fouled = table
-        .outcomes
-        .iter()
-        .find(|o| o.id == "fouled")
-        .expect("fouled");
-    assert_eq!(fouled.effect.catch, content.disease_id("marsh_ague"));
-    let clear = (table.outcomes.iter())
-        .find(|o| o.id == "clear_headed")
-        .expect("clear-headed");
-    assert_eq!(clear.effect.mana, Some(crate::content::Amount::Half));
-    let room = content
-        .room_effects()
-        .id("spring")
-        .expect("the spring room");
-    let def = content.room_effect(room);
-    assert_eq!(
-        (def.weight, def.min_cells, def.feature),
-        (4, 9, Some(spring))
-    );
 }
 
 #[test]

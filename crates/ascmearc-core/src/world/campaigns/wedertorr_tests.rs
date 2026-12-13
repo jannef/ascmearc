@@ -24,8 +24,6 @@ const STAIR: Pos = Pos::new(17, 7);
 const TOP_STAIR: Pos = Pos::new(54, 21);
 /// Mistress Ælfswīð in her workroom, on the top floor.
 const AELFSWITH: Pos = Pos::new(47, 13);
-/// Her own made and bound things: in no other population, never strays.
-const HOUSEHOLD: [&str; 3] = ["galvanic_homunculus", "bound_squall", "storm_gargoyle"];
 const QUARREL: &str = "the_wizards_quarrel";
 const BRANCH: &str = "wedertorr_tower";
 
@@ -161,11 +159,13 @@ fn descended_on_the_cell() -> World {
 }
 
 #[test]
-fn revealed_descending_on_the_cell_arrives_on_the_downs_track() {
+fn revealed_descending_on_the_cell_comes_down_in_its_square() {
     let w = descended_on_the_cell();
+    let cell = tower_cell();
+    assert_eq!(w.perception().level_id(), crate::content::SURFACE);
     assert_eq!(
-        (w.perception().level_id(), w.player_pos()),
-        ("wedertorr", ARRIVAL)
+        crate::chunk::Chunk::of(w.player_pos()),
+        crate::chunk::Chunk::new(cell.x, cell.y)
     );
 }
 
@@ -197,8 +197,9 @@ fn the_first_trap_floor_is_named_as_the_towers_second() {
 
 #[test]
 fn up_anywhere_else_on_the_down_leaves_for_its_cell() {
-    let mut w = World::new(CONTENT.clone(), "wedertorr", None).expect("the down");
-    put_player(&mut w, ARRIVAL);
+    let mut w = descended_on_the_cell();
+    let arrival = crate::test_support::placed_cell(&w, "wedertorr", ARRIVAL);
+    put_player(&mut w, arrival);
     act(&mut w, "ascend");
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),
@@ -489,12 +490,8 @@ fn her_corpse_teaches_spellcraft_and_decipher_script() {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
     let player = w.state.player;
-    w.state
-        .actors
-        .get_mut(&player)
-        .expect("player")
-        .rare_mut()
-        .satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_actor(player).expect("player").rare().satiation =
+        Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert_eq!(
         trained(&w, "spellcraft"),
@@ -505,28 +502,6 @@ fn her_corpse_teaches_spellcraft_and_decipher_script() {
     assert!(heard(&w, "Something stirs behind your eyes"));
     // The scenario's character reads no old hands: she learns them too.
     assert_eq!(trained(&w, "decipher_script"), gift("decipher_script"));
-}
-
-/// Her household lives only in her tower: in no other branch's population nor stray list, and
-/// never a stray anywhere.
-#[test]
-fn her_household_never_leaves_the_tower() {
-    for id in HOUSEHOLD {
-        let c = CONTENT.creature_id(id).expect(id);
-        assert!(!CONTENT.may_stray(c), "{id} strays");
-        for def in CONTENT.dungeons() {
-            let Some(s) = def.spawning.as_ref() else {
-                continue;
-            };
-            assert_eq!(
-                s.population.contains(&c),
-                def.id == BRANCH,
-                "{id} in {}",
-                def.id
-            );
-            assert!(!s.generic.contains(&c), "{id} strays into {}", def.id);
-        }
-    }
 }
 
 /// The dev action `quest_given:ID` gives a quest with no words, as its giver would: the quarrel

@@ -72,9 +72,7 @@ pub(super) fn goblin(w: &World, x: i32) -> ActorId {
 pub(super) fn lull(w: &mut World, id: ActorId) {
     let asleep = w.content.sleep_status().expect("asleep");
     let def = w.content.status(asleep).clone();
-    w.state
-        .actors
-        .get_mut(&id)
+    w.edit_actor(id)
         .expect("actor")
         .effects
         .add(asleep, &def, 1, None);
@@ -389,6 +387,7 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
             .unaware
     };
     let mut w = world(120, Rules::Shipped);
+    let content = w.content.clone();
     let id = goblin(&w, 2);
     crate::test_support::noticed(&mut w);
     // Beside the player in the light, having noticed them, it sees them.
@@ -400,7 +399,7 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
     // Awake again and hunting the player, it is aware.
     let asleep = w.content.sleep_status().expect("asleep");
     let me = w.state.actors.get_mut(&id).expect("goblin");
-    me.effects.remove(asleep);
+    me.edit(&content).effects.remove(asleep);
     me.mind.last_seen = Some(Pos::new(1, 2));
     assert!(!unaware(&mut w, id));
     // Without the talent the snapshot never says.

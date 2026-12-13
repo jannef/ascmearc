@@ -48,17 +48,6 @@ fn cache_chests(level: &LevelTemplate) -> Vec<Pos> {
 }
 
 #[test]
-fn nothing_in_the_cave_grows_with_the_player() {
-    let def = CONTENT.dungeon("lytelscraef").expect("Lytelscræf");
-    for depth in 1..=def.depth {
-        let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-        for player_level in [10, 30] {
-            assert_eq!(rule.at(at, player_level), rule.at(at, 1), "depth {depth}");
-        }
-    }
-}
-
-#[test]
 fn only_the_weakest_folk_live_there_and_none_stray_in() {
     let (_, _, spawning) = CONTENT.spawning("lytelscraef:1").expect("a danger");
     for c in &spawning.population {

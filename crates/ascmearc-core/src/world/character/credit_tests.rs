@@ -43,11 +43,11 @@ fn world(wearing: bool) -> World {
         let content = w.content().clone();
         let stack = content.unique(AMULET).expect(AMULET).stack.clone();
         let me = w.player_mut();
-        me.inventory.push(stack);
+        me.edit(&content).inventory.push(stack, &content);
         let item = me.inventory.len() - 1;
         let slot = content.slot_id("neck").expect("slot");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.inventory.put_on(&taken, item, &content);
+        me.edit(&content).inventory.put_on(&taken, item, &content);
     }
     w
 }

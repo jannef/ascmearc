@@ -5,8 +5,8 @@
 //!   `data/skills/`), [`crate::skills::Skills::trains_effect`], while `data/forage.toml`
 //!   exists. Anyone else is told "You do not know how to live off the land." and no time passes.
 //! - **Where** ([`forage_ground`]): on the overworld, by the landscape of the terrain underfoot;
-//!   in a local area (`local:x,y`), by the landscape of its overworld cell (its edge exit), so an
-//!   area forages as its cell does. Only a landscape with a row in `data/forage.toml` (land: not
+//!   on the walk (`world:0`) and in a local area (`local:x,y`), by the landscape of the map's
+//!   cell of the square, so a square forages as its cell does. Only a landscape with a row in `data/forage.toml` (land: not
 //!   a road or water), and never standing in water or on ice. Anywhere else is refused, taking
 //!   no time ("There is nothing to forage here."), and the abilities menu greys it out ("not
 //!   usable here", [`crate::ability::Unavailable::NotHere`]). Towns, dungeons, and hand-made
@@ -50,6 +50,7 @@ use crate::world::{LevelState, Spent, World};
 /// be foraged, or without `data/forage.toml`.
 pub(crate) fn forage_ground<'a>(
     content: &'a Content,
+    campaign: &str,
     level: &LevelState,
     at: Pos,
 ) -> Option<&'a ForageGround> {
@@ -57,19 +58,25 @@ pub(crate) fn forage_ground<'a>(
     if level.water_at(content, at).is_some() {
         return None;
     }
-    rules.ground(landscape_at(content, level, at)?)
+    rules.ground(landscape_at(content, campaign, level, at)?)
 }
 
-/// The landscape of the wild at `at` on `level`: the overworld's cell, or a local area's own
-/// overworld cell; `None` anywhere else (a dungeon, a town). What a forage searches, and where
-/// wood is free for arrows (`world/crafting/fletch.rs`).
-pub(crate) fn landscape_at(content: &Content, level: &LevelState, at: Pos) -> Option<Landscape> {
+/// The landscape of the wild at `at` on `level` of a run of campaign `campaign`: the
+/// overworld's cell; on the walk, the map's cell of a land square (its record a local area's,
+/// `local:x,y`), and so in a local area of its own; `None` anywhere else (a dungeon, a town, a
+/// hand-made level's square). What a forage searches, and where wood is free for arrows
+/// (`world/crafting/fletch.rs`).
+pub(crate) fn landscape_at(
+    content: &Content,
+    campaign: &str,
+    level: &LevelState,
+    at: Pos,
+) -> Option<Landscape> {
     let terrain = match level.record.kind {
         LevelKind::Overworld => level.terrain_at(at)?,
         _ => {
-            parse_local_area(&level.record.id)?;
-            let exit = level.exit.as_ref()?;
-            *content.level(&exit.to)?.terrain.get(exit.pos)?
+            let cell = parse_local_area(&level.record_at(at).id)?;
+            *content.overworld_of(campaign)?.terrain.get(cell)?
         }
     };
     content.terrain(terrain).landscape
@@ -87,7 +94,14 @@ impl World {
         let Some(rules) = content.forage() else {
             return Spent::Nothing;
         };
-        if forage_ground(&content, self.state.current(), self.player_pos()).is_none() {
+        if forage_ground(
+            &content,
+            &self.state.campaign,
+            self.state.current(),
+            self.player_pos(),
+        )
+        .is_none()
+        {
             self.say(msg::skills::NOTHING_TO_FORAGE);
             return Spent::Nothing;
         }
@@ -125,7 +139,12 @@ impl World {
     /// A forage ran its time: the chance, and the find (module docs).
     fn forage_done(&mut self) {
         let content = self.content.clone();
-        let Some(ground) = forage_ground(&content, self.state.current(), self.player_pos()) else {
+        let Some(ground) = forage_ground(
+            &content,
+            &self.state.campaign,
+            self.state.current(),
+            self.player_pos(),
+        ) else {
             self.say(msg::skills::NOTHING_TO_EAT);
             return;
         };
@@ -144,7 +163,7 @@ impl World {
                 let [stack] = stacks;
                 let what = self.lore().phrase(&stack);
                 self.say(Msg::new(msg::skills::FORAGED).role("what", what));
-                self.state.inventory_mut().add(stack, &content);
+                self.edit_player().inventory.add(stack, &content);
                 self.forage_herbs(ground);
             }
             None => self.say(msg::skills::NOTHING_TO_EAT),
@@ -175,6 +194,6 @@ impl World {
         let [stack] = stacks;
         let what = self.lore().phrase(&stack);
         self.say(Msg::new(msg::skills::HERBS_BESIDES).role("what", what));
-        self.state.inventory_mut().add(stack, &content);
+        self.edit_player().inventory.add(stack, &content);
     }
 }

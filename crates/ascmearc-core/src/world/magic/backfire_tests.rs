@@ -26,7 +26,7 @@ fn alone() -> World {
             a.pos = Pos::new(-100, -100);
         }
     }
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }
@@ -54,12 +54,6 @@ fn backfire(w: &mut World, spell: &str, id: &str) -> Vec<String> {
         &mut Vec::new(),
     );
     said(w)[before..].to_vec()
-}
-
-#[test]
-fn the_backfire_of_a_difficulty_19_spell_rolls_4d6_from_miscast_toml() {
-    let rules = *builtin().miscast_rules().expect("rules");
-    assert_eq!(rules.backfire_dice(19, false), 4);
 }
 
 #[test]

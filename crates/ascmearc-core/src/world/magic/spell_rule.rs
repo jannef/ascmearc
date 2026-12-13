@@ -109,7 +109,7 @@ impl World {
             .filter(|a| {
                 a.id == player || a.rare().ally.as_ref().is_some_and(|x| x.master == player)
             })
-            .filter(|a| a.hp < a.max_hp(&content) || !self.cured_by_magic(a.id).is_empty())
+            .filter(|a| a.hp < a.max_hp() || !self.cured_by_magic(a.id).is_empty())
             .filter(|a| !undead.contains(&a.id))
             .map(|a| a.id)
             .collect();
@@ -216,6 +216,7 @@ impl World {
     /// level is entered: `fixtures/landing.rs`), one drawn evenly in cell order, and what
     /// it `ends` ends. Refused (said, `false`) with nowhere to go.
     pub(super) fn cast_blink(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
+        let content = self.content.clone();
         let Some(blink) = &cast.def.effect.blink else {
             return false;
         };
@@ -243,7 +244,7 @@ impl World {
             .filter_map(|&s| me.effects.get(s).copied())
             .collect();
         for e in &ended {
-            me.effects.remove(e.status);
+            me.edit(&content).effects.remove(e.status);
         }
         self.ended(player, &ended, events);
         self.spell_landed(cast, player, true);

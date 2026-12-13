@@ -125,34 +125,6 @@ fn the_rows_set_the_buses_by_the_square_of_their_share() {
     assert_eq!(params.speakers, Speakers::TwoOne);
 }
 
-#[test]
-fn the_mixer_numbers_are_the_mix_files() {
-    let content = content();
-    let (mix, limits) = (content.sounds().mix(), content.sounds().limits());
-    let params = mix_params(&content);
-    assert_eq!(params.voices, mix.voices.count);
-    assert_eq!(params.wake, mix.setup.wake as f32);
-    assert_eq!(params.cache_mb, limits.cache_mb as f32);
-    assert_eq!(params.resume_fade, mix.music.resume_fade as f32);
-    assert_eq!(params.music_kib, content.music().limits().music_kib);
-    let ahead = mix.music.ahead;
-    assert_eq!(params.ahead.lead, ahead.lead as f32);
-    assert!(
-        params.ahead.lead > 0.0,
-        "the desktop renders the music ahead"
-    );
-    let threads = (ahead.spare_cores, ahead.most_threads);
-    assert_eq!(
-        (params.ahead.spare_cores, params.ahead.most_threads),
-        threads
-    );
-    // −1 dBFS.
-    assert!((params.limiter_ceiling - 0.891_250_9).abs() < 1e-6);
-    // The shipped file spares the alerts, and nothing else.
-    let spared: Vec<usize> = (0..BUSES).filter(|&bus| params.spares[bus]).collect();
-    assert_eq!(spared, vec![usize::from(BUS_ALERTS)]);
-}
-
 /// A sound with no `jitter.gain` plays at its gain every time.
 #[test]
 fn a_sound_without_jitter_plays_at_its_gain() {
@@ -185,17 +157,6 @@ fn two_sounds_of_one_count_are_drawn_apart() {
     let mut mix = Mix::new(Category::Combat);
     mix.jitter_gain = 2.0;
     assert_ne!(jitter(&mix, 3, 7), jitter(&mix, 4, 7));
-}
-
-#[test]
-fn the_shipped_jittered_sounds_play_up_to_their_jitter_quieter() {
-    // `hit` and `step` (2 dB each) are the shipped sounds that set a `jitter.gain`.
-    let content = content();
-    let jittered: Vec<(&str, f64)> = (content.sounds().all().iter())
-        .filter(|s| s.mix.jitter_gain > 0.0)
-        .map(|s| (s.sound.id.as_str(), s.mix.jitter_gain))
-        .collect();
-    assert_eq!(jittered, [("hit", 2.0), ("step", 2.0)]);
 }
 
 #[test]

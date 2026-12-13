@@ -26,7 +26,7 @@ fn the_scenario_knows_every_buff_and_hex_spell() {
         assert_eq!(player.knows_spell(&CONTENT, id), lays, "{}", spell.id);
     }
     assert!(
-        player.max_mana(&CONTENT) >= 300,
+        player.max_mana() >= 300,
         "mana to cast them again and again"
     );
 }

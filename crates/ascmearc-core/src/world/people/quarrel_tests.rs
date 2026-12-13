@@ -291,8 +291,8 @@ fn dagger_thrown_at_the_scholar(rolled: Rolled) -> World {
     let mut w = given();
     let dagger = w.content().object_id("dagger").expect("dagger");
     let content = w.content().clone();
-    w.state
-        .inventory_mut()
+    w.edit_player()
+        .inventory
         .add(crate::object::Stack::one(dagger), &content);
     let item = (w.state.player().inventory.iter())
         .position(|s| s.object == dagger)
@@ -470,7 +470,7 @@ fn a_skill_already_trained_gets_its_marks_instead() {
     // Marks counted once, so the count is the reward's (no race's draw).
     plain_marks(&mut w);
     let spellcraft = w.content().skill_id("spellcraft").expect("skill");
-    w.player_mut().skills.add(spellcraft, 20);
+    w.edit_player().skills.add(spellcraft, 20);
     // The reward's marks, given as any marks are (they may roll the skill at once).
     let def = w
         .content()

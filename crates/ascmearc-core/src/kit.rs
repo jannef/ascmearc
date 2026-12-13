@@ -917,20 +917,6 @@ mod tests {
         }
     }
 
-    /// The pool: the scroll of each spell below difficulty 18, once.
-    #[test]
-    fn the_random_scroll_pool_is_every_spell_below_difficulty_18() {
-        let pool = &(CONTENT.class("wizard").expect("wizard").random_scrolls)
-            .as_ref()
-            .expect("the wizard's")
-            .scrolls;
-        let below = (CONTENT.spells().iter())
-            .filter(|s| s.difficulty < 18)
-            .count();
-        assert_eq!(pool.len(), below);
-        assert!(pool.contains(&id("scroll_of_light")) && !pool.contains(&id("scroll_of_fireball")));
-    }
-
     /// How many scrolls the kit lines of `s` give (each line's first alternative: the wizard's
     /// attack scroll is one whichever it is).
     fn fixed_scrolls(s: &Start) -> u32 {

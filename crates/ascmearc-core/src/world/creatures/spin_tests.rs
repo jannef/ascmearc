@@ -15,10 +15,11 @@ static HALL: LazyLock<Arc<Content>> =
 /// at (12, 3) that has seen no one.
 fn hall() -> (World, ActorId) {
     let mut w = start(HALL.clone(), 1);
+    let content = w.content.clone();
     let id = kobold_at(&mut w, (10, 0), 10_000);
     let spider = w.content().creature_id("large_spider").expect("a spider");
     let actor = w.state.actors.get_mut(&id).expect("there");
-    actor.creature = spider;
+    actor.edit(&content).creature = spider;
     actor.mind = Mind::default();
     (w, id)
 }
@@ -61,14 +62,14 @@ fn spun(w: &World, id: ActorId) -> bool {
 }
 
 #[test]
-fn the_spiders_that_leave_webs_spin_them() {
+fn every_spinner_spins_with_a_chance_a_cooldown_and_a_most() {
     let content = crate::test_support::builtin();
-    for id in ["barrow_spider", "large_spider"] {
-        let c = content.creature(content.creature_id(id).expect("a spider"));
-        let spins = c.spins.as_ref().expect("it spins");
+    let spinners = (content.creature_defs().iter()).filter_map(|c| Some((c, c.spins.as_ref()?)));
+    for (c, spins) in spinners {
         assert!(
             spins.chance > 0 && spins.cooldown > 0 && spins.most > 0,
-            "{id}"
+            "{}",
+            c.id
         );
     }
 }
@@ -133,6 +134,7 @@ fn an_ally_spins_nothing() {
     let at = w.state.actors[&id].pos;
     let player = w.state.player;
     w.state.actors.set_ally(
+        &w.content,
         id,
         Some(Ally {
             master: player,

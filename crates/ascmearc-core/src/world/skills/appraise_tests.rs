@@ -36,7 +36,8 @@ fn magic_sword() -> Stack {
 
 /// The player carries a magic sword they do not know; its position.
 fn carry_sword(w: &mut World) -> usize {
-    w.player_mut().inventory.push(magic_sword());
+    let content = w.content.clone();
+    w.edit_player().inventory.push(magic_sword(), &content);
     w.state.player().inventory.len() - 1
 }
 
@@ -91,12 +92,12 @@ fn negotiation_moves_prices_and_appraise_no_longer_does() {
     let content = BUILTIN.clone();
     let shops = content.shops().expect("shops");
     let base = crate::world::people::shop::favour(&content, shops, w.state.player());
-    w.player_mut().skills.add(skill("appraise"), 100);
+    w.edit_player().skills.add(skill("appraise"), 100);
     assert_eq!(
         crate::world::people::shop::favour(&content, shops, w.state.player()),
         base
     );
-    w.player_mut().skills.add(skill("negotiation"), 100);
+    w.edit_player().skills.add(skill("negotiation"), 100);
     assert!(crate::world::people::shop::favour(&content, shops, w.state.player()) > base);
 }
 
@@ -105,7 +106,7 @@ fn an_appraiser_tells_a_carried_thing_for_what_it_is_in_time() {
     let mut w = world("merchant");
     let item = carry_sword(&mut w);
     let before = w.lore().describe(&w.state.player().inventory[item]);
-    w.player_mut().skills.add(skill("appraise"), 200);
+    w.edit_player().skills.add(skill("appraise"), 200);
     let marks = |w: &World| {
         w.state
             .player()
@@ -164,7 +165,7 @@ fn the_checks_come_on_the_hour_however_the_time_is_cut() {
     // Less than an hour from a time past the hour crosses no hour: nothing is checked.
     let mut w = world("merchant");
     carry_sword(&mut w);
-    w.player_mut().skills.add(skill("appraise"), 999);
+    w.edit_player().skills.add(skill("appraise"), 999);
     let start = crate::time::GameTime::from_seconds(10 * HOUR + 1);
     let hash = w.state_hash();
     w.appraise_hours(start, HOUR - 2);
@@ -177,7 +178,7 @@ fn the_checks_come_on_the_hour_however_the_time_is_cut() {
 fn appraiser(told: bool) -> (World, usize) {
     let mut w = world("merchant");
     crate::test_support::alone(&mut w);
-    w.player_mut().skills.add(skill("appraise"), 200);
+    w.edit_player().skills.add(skill("appraise"), 200);
     let item = carry_sword(&mut w);
     let chance = (w.state.player().skill_effect(&BUILTIN, Effect::Identify)).clamp(0, 100);
     let chance = chance.unsigned_abs();
@@ -214,7 +215,7 @@ fn an_hour_whose_look_fails_tells_nothing() {
 #[test]
 fn an_appraisal_replays() {
     let mut w = world("merchant");
-    w.player_mut().skills.add(skill("appraise"), 999);
+    w.edit_player().skills.add(skill("appraise"), 999);
     carry_sword(&mut w);
     let mut again = w.clone();
     run(&mut w, "skip:10h wait rest:2h");
@@ -226,9 +227,12 @@ fn an_appraisal_replays() {
 
 /// The player carries a flask of fire whose kind they do not know; its position.
 fn carry_flask(w: &mut World) -> usize {
+    let content = w.content.clone();
     let flask = BUILTIN.object_id("flask_of_fire").expect("flask");
     assert!(!w.lore().is_identified(flask), "unknown to begin with");
-    w.player_mut().inventory.push(Stack::new(flask, 1));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(flask, 1), &content);
     w.state.player().inventory.len() - 1
 }
 
@@ -238,7 +242,7 @@ fn untrain(w: &mut World, ids: &[&str]) {
     let kept: crate::skills::Skills = (w.state.player().skills.iter())
         .filter(|(s, _)| !gone.contains(s))
         .collect();
-    w.player_mut().skills = kept;
+    w.edit_player().skills = kept;
 }
 
 #[test]
@@ -248,7 +252,7 @@ fn an_alchemist_tells_potions_and_only_potions() {
     let (sword, flask) = (carry_sword(&mut w), carry_flask(&mut w));
     let object = w.state.player().inventory[flask].object;
     let before = w.lore().describe(&w.state.player().inventory[flask]);
-    w.player_mut().skills.add(skill("alchemy"), 200);
+    w.edit_player().skills.add(skill("alchemy"), 200);
     assert_eq!(
         w.state
             .player()
@@ -280,7 +284,7 @@ fn an_enchanter_tells_magic_and_not_potions() {
     untrain(&mut w, &["appraise", "alchemy", "enchanting"]);
     let (sword, flask) = (carry_sword(&mut w), carry_flask(&mut w));
     let object = w.state.player().inventory[flask].object;
-    w.player_mut().skills.add(skill("enchanting"), 200);
+    w.edit_player().skills.add(skill("enchanting"), 200);
     let now = w.state.time;
     w.appraise_hours(now, 200 * HOUR);
     assert!(known(&w, sword), "{:?}", said(&w));
@@ -313,9 +317,10 @@ fn untrained_nobody_tells_a_potion_or_magic() {
 #[test]
 fn the_capacity_line_is_told_only_to_one_trained_in_appraise() {
     let mut w = world("warrior");
+    let content = w.content.clone();
     let item = carry_sword(&mut w);
     let plain = BUILTIN.object_id("dagger").expect("dagger");
-    w.player_mut().inventory.push(Stack::one(plain));
+    w.edit_player().inventory.push(Stack::one(plain), &content);
     let dagger = w.state.player().inventory.len() - 1;
     let lines = |w: &World, at: usize| -> Vec<String> {
         let stack = &w.state.player().inventory[at];
@@ -324,18 +329,18 @@ fn the_capacity_line_is_told_only_to_one_trained_in_appraise() {
             .collect()
     };
     let told = |lines: &[String]| lines.iter().any(|l| l.contains("bear"));
-    w.player_mut().skills = Default::default();
+    w.edit_player().skills = Default::default();
     assert!(!told(&lines(&w, item)) && !told(&lines(&w, dagger)));
-    w.player_mut().skills.add(skill("appraise"), 1);
+    w.edit_player().skills.add(skill("appraise"), 1);
     let sword = lines(&w, item);
     assert!(
         sword.contains(&"It can bear two enchantments.".to_string()),
         "{sword:?}"
     );
     assert!(lines(&w, dagger).contains(&"It can bear two enchantments.".to_string()));
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(item, &crate::test_support::CONTENT, |s| s.identify());
+        .change(item, &content, |s| s.identify());
     let known = lines(&w, item);
     let bears = match w.state.player().inventory[item]
         .known_magic()

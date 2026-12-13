@@ -1,8 +1,10 @@
 //! Where an encounter's fight opens (`docs/dev/encounters.md`):
-//! the cell's local area, as `>` would open it, the player and the party placed by outcome.
+//! the cell's square of the walk, as `>` comes down onto it (`walk_map.rs`, an arrival), the
+//! player and the party placed by outcome.
 //!
 //! The **way in** is the straight line from the arrival cell **A** (the edge cell
-//! `mapgen::local::arrival` gives for the side the player came from) to the area's middle. The
+//! `mapgen::local::arrival` gives for the side the player came from, as `>` lands) to the
+//! square's middle. The
 //! player stands `[positions] player.<outcome>` percent of the way along it (the owner: the more
 //! the encounter favours them, the nearer the edge; ambushed, in the middle). The party, from
 //! the player: a fight `fight` cells further in, spread one cell apart across the way; lying in
@@ -14,7 +16,8 @@
 
 use super::encounter::{How, Opening, Party};
 use crate::action::Event;
-use crate::content::{BASE_TURN, Content, CreatureSpawn, local_area_id, price};
+use crate::chunk::Chunk;
+use crate::content::{BASE_TURN, Content, CreatureSpawn, SURFACE, local_area_id, price};
 use crate::geom::{Dir, Pos};
 use crate::world::{ActorId, World, levels::travel::make_creature};
 use std::collections::BTreeSet;
@@ -91,17 +94,18 @@ impl World {
             return;
         };
         let Opening { pending, how } = opening;
-        let id = local_area_id(pending.cell);
         let from = self.state.current_level.clone();
-        let Ok(level) = self.visit(&id, Some(&from)) else {
+        if !self.walks(pending.cell) || !self.surface_ready() {
             return;
-        };
-        // The middle of the anchor's chunk: of the area on a dense level (`world/turn/focus.rs`).
+        }
+        let id = SURFACE.to_owned();
+        // The square's focus first, so the way in is sought in the square as it is.
+        let c = Chunk::new(pending.cell.x, pending.cell.y);
+        let thawed = self.anchor_arrival(&id, c.origin());
+        let a = self.walk_landing(c, Some(pending.side));
+        let level = &self.state.levels[&id];
+        // The middle of the anchor's chunk, the square's (`world/turn/focus.rs`).
         let (middle, far) = (level.middle(), level.focus_reach());
-        let a = (level.terrain.dense())
-            .and_then(|terrain| crate::mapgen::local::arrival(terrain, &content, pending.side))
-            .or(level.start)
-            .unwrap_or(middle);
         let reach = reachable(level, &content, a);
         let near = self.state.in_focus(&id);
         let occupied: BTreeSet<Pos> = (self.state.actors.of(&near)).map(|x| x.pos).collect();
@@ -131,6 +135,8 @@ impl World {
         if self.travel(&id, Some(me)).is_err() {
             return;
         }
+        // Fire across the lines of the chunks that thawed, now the level is the player's.
+        self.fire_across(&thawed);
         events.push(Event::LevelChanged {
             from,
             to: id.clone(),
@@ -213,7 +219,12 @@ impl World {
             let actor = match known.get(i) {
                 Some(&actor) => {
                     self.state.actors.set_pos(actor, spot);
+                    let now = self.state.time;
                     if let Some(x) = self.state.actors.get_mut(&actor) {
+                        // One left frozen in a chunk out of focus comes on by its own gap.
+                        if let Some(since) = x.frozen_at.take() {
+                            x.shift(now.since(since));
+                        }
                         x.energy = 0;
                         x.mind = Default::default();
                         x.patrol = crate::world::Patrol::new(&route);
@@ -246,7 +257,7 @@ impl World {
         if known.is_empty() && !members.is_empty() {
             self.state.parties.push(Party {
                 entry: pending.entry.clone(),
-                level: id.clone(),
+                area: local_area_id(pending.cell),
                 members: members.clone(),
             });
         }

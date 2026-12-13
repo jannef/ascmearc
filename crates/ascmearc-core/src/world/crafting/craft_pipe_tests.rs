@@ -29,8 +29,10 @@ fn world(race: &str) -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_bench", None).expect("world");
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
     let mut all: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != woodcraft)
@@ -42,17 +44,18 @@ fn world(race: &str) -> World {
             marks: 0,
         },
     ));
-    w.player_mut().skills = all.into_iter().collect();
+    w.edit_player().skills = all.into_iter().collect();
     let knife = w.content.object_id("knife").expect("knife");
-    w.player_mut().inventory.push(Stack::one(knife));
+    w.edit_player().inventory.push(Stack::one(knife), &content);
     w
 }
 
 /// `count` pieces of `material` at the end of the pack.
 fn stock(w: &mut World, material: &str, count: u32) {
+    let content = w.content.clone();
     let m = w.content.material_id(material).expect(material);
     let stack = crate::piece::make(&w.content, m, count).expect("stock");
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 fn pipe_recipe(w: &World) -> RecipeId {

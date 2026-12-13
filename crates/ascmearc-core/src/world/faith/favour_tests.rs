@@ -34,7 +34,8 @@ fn magic(w: &World, object: &str, id: &str, value: i32) -> Stack {
 
 /// Puts `stack` in the player's pack; its letter.
 fn carry(w: &mut World, stack: Stack) -> String {
-    let at = w.player_mut().inventory.push(stack);
+    let content = w.content.clone();
+    let at = w.edit_player().inventory.push(stack, &content);
     crate::action::letter(at).expect("a letter").to_string()
 }
 

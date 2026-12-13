@@ -133,7 +133,7 @@ fn a_familiar_comes_named_whole_and_shown_in_the_dumps() {
     let kind = content.creature(beast.creature);
     assert!(rules.names.contains(&data.name), "{}", data.name);
     assert_eq!(data.grade, kind.level.max(1));
-    assert_eq!(beast.hp, beast.max_hp(content), "whole");
+    assert_eq!(beast.hp, beast.max_hp(), "whole");
     assert!(
         beast.rare().ally.as_ref().unwrap().until.is_none(),
         "for good"
@@ -214,9 +214,7 @@ fn the_touch_lays_her_evil_eye_with_her_as_the_giver_and_keeps_her_hexes_going()
     let mut events = Vec::new();
     // Her Hex of weakness, worn a while.
     w.afflict(kobold, weakened, 2, Some(player), &mut events);
-    w.state
-        .actors
-        .get_mut(&kobold)
+    w.edit_actor(kobold)
         .unwrap()
         .effects
         .get_mut(weakened)
@@ -380,11 +378,9 @@ fn a_witch_may_keep_a_familiar_and_a_companion_at_once() {
     let id = (w.allies_of(w.state.player).into_iter())
         .find(|id| w.state.actors[id].creature == hound)
         .unwrap();
-    w.state
-        .actors
-        .get_mut(&id)
+    w.edit_actor(id)
         .unwrap()
-        .rare_mut()
+        .rare()
         .ally
         .as_mut()
         .unwrap()

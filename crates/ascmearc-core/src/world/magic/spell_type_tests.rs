@@ -43,7 +43,7 @@ pub(in crate::world) fn start(content: Arc<Content>, seed: u64) -> World {
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     for spell in ["fireball", "frost", "scorching_ray", "ray_of_frost"]
         .into_iter()
         .chain(["magic_missile", "blight", "grave_breath"])
@@ -69,10 +69,11 @@ pub(in crate::world) fn cell(x: i32, y: i32) -> Pos {
 
 /// `target` stands at `at` again, whole and untouched by any status.
 pub(super) fn put_back(w: &mut World, target: ActorId, at: Pos) {
+    let content = w.content.clone();
     let actor = w.state.actors.get_mut(&target).expect("there");
     actor.pos = at;
     actor.hp = 10_000;
-    actor.effects = Default::default();
+    actor.edit(&content).effects = Default::default();
 }
 
 /// The player, whole and with mana, untrained so no rank grows the dice, casts `spell` at `at`:
@@ -83,9 +84,9 @@ pub(in crate::world) fn cast(
     at: Pos,
     target: Option<ActorId>,
 ) -> Vec<Strike> {
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
-    w.player_mut().mana_base = 400;
+    w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     w.player_mut().weapon_skills = Default::default();
     *w.perception = w.computed_perception();
@@ -110,7 +111,7 @@ fn fireball_burns(creature: Option<&str>, burns: bool) -> bool {
     let target = kobold_at(&mut w, (10, 0), 10_000);
     if let Some(id) = creature {
         let id = w.content().creature_id(id).expect("a creature");
-        w.state.actors.get_mut(&target).expect("there").creature = id;
+        w.edit_actor(target).expect("there").creature = id;
     }
     put_back(&mut w, target, at);
     let fire = w.content().damage_type_id("fire");
@@ -170,12 +171,7 @@ fn a_burning_creature_sheds_the_embers_small_light() {
 fn a_creature_not_burning_sheds_no_ember() {
     let (mut w, target, ember) = burning_kobold();
     let burning = status(&w, "burning");
-    w.state
-        .actors
-        .get_mut(&target)
-        .expect("there")
-        .effects
-        .remove(burning);
+    w.edit_actor(target).expect("there").effects.remove(burning);
     *w.perception = w.computed_perception();
     assert!(!sheds(&w, target, ember));
 }

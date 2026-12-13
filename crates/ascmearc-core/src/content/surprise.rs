@@ -218,8 +218,8 @@ mod tests {
 
     #[test]
     fn the_loudness_term_and_the_stages_are_the_designs() {
-        use crate::noise::Volume;
         let content = crate::test_support::builtin();
+        use crate::noise::Volume;
         let heard = content.surprise().and_then(|r| r.heard).expect("hearing");
         // A darkling's 15, a step's 60, a fighter in mail's 75, a goblin's 120.
         assert_eq!([15, 60, 75, 120].map(|l| heard.loudness(l)), [4, 0, -2, -6]);

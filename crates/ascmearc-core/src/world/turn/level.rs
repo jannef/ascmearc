@@ -9,9 +9,8 @@ use crate::chest::Chest;
 use crate::chunk::Chunk;
 use crate::color::Rgb;
 use crate::content::{
-    Altar, CharColors, Content, EdgeExit, Flow, Here, HiddenLocation, LevelKind, LevelTemplate,
-    LightId, Place, RoomEffectId, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap,
-    TrapId,
+    Altar, CharColors, Content, Flow, Here, HiddenLocation, LevelKind, LevelTemplate, LightId,
+    Place, RoomEffectId, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap, TrapId,
 };
 use crate::door::Lock;
 use crate::geom::Pos;
@@ -68,8 +67,6 @@ pub struct LevelState {
     pub(crate) ground_memory: BTreeMap<Pos, TerrainId>,
     /// Where the player arrives when no staircase leads back to where they came from.
     pub(crate) start: Option<Pos>,
-    /// Where walking off the edge leads (local areas: back to their overworld cell).
-    pub(crate) exit: Option<EdgeExit>,
     /// Lights placed on cells (overriding the terrain's own light), by position.
     #[serde(with = "by_pos")]
     pub(crate) lights: BTreeMap<Pos, LightId>,
@@ -277,7 +274,6 @@ impl LevelState {
             ground: template.ground.clone(),
             ground_memory: BTreeMap::new(),
             start: template.player_start,
-            exit: template.exit.clone(),
             lights: template.lights.clone(),
             altars: template.altars.clone(),
             flow: template.flow.clone(),

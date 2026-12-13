@@ -117,7 +117,7 @@ pub(super) fn allies_of(state: &WorldState, content: &Content) -> Vec<AllyView> 
                 id: a.id,
                 creature: a.creature,
                 name: content.creature(a.creature).name.clone(),
-                health: a.health(content),
+                health: a.health(),
                 order: ally.order,
                 source: ally.source.clone(),
                 lasts,

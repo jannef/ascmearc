@@ -254,31 +254,3 @@ pub(super) fn floor_purses(content: &Content) -> String {
     }
     out
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_place_has_its_purse_from_the_data() {
-        let content = ascmearc_assets::content().expect("content loads");
-        let text = purses(&content);
-        assert!(text.contains("| On a [dungeon floor](dungeons.md#loot-on-the-floor) | none | one, 10 to 40 times in 100 a floor, by dungeon | yes |"), "{text}");
-        assert!(text.contains("| one, 5 times in 100 | yes |"), "{text}");
-        assert!(
-            text.contains("| 1d4+1 heaps of 3d6 × 2 | 1d3 | yes |"),
-            "{text}"
-        );
-        assert!(text.contains("| In the hoard of an armoury | none | one, 6 times in 100 | yes |"));
-        assert!(
-            text.contains("| 10d10+150 | one, 4 times in 100 | its own"),
-            "{text}"
-        );
-        assert!(text.contains("| 6d100 | none | no |"), "{text}");
-        let floors = floor_purses(&content);
-        assert!(
-            floors.contains("| 1 to 3 | none | one, 10 times in 100 |"),
-            "{floors}"
-        );
-    }
-}

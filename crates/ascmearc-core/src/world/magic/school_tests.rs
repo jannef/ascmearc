@@ -19,9 +19,9 @@ fn set(w: &mut World, id: &str, value: Option<u16>) {
     let rest: Skills = (w.state.player().skills.iter())
         .filter(|&(s, _)| s != id)
         .collect();
-    w.player_mut().skills = rest;
+    w.edit_player().skills = rest;
     if let Some(value) = value {
-        w.player_mut().skills.add(id, i32::from(value));
+        w.edit_player().skills.add(id, i32::from(value));
     }
 }
 
@@ -115,7 +115,7 @@ fn hall(map: &str) -> World {
     let mut w = World::new(content.clone(), "hall", Some(1)).expect("world");
     set_decipher(&mut w, 0);
     let spellcraft = content.skill_id("spellcraft").expect("spellcraft");
-    w.player_mut().skills.add(spellcraft, 999);
+    w.edit_player().skills.add(spellcraft, 999);
     w.player_mut()
         .spells
         .insert(sp("grave_breath"), crate::skills::Trained::at(10));

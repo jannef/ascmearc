@@ -1,8 +1,8 @@
 # Drȳtorr's clearing and ground floor (#1784; docs/design/wizard-tower.md §3; docs/dev/towers.md):
 # a hand-made outdoor level, a clearing in Holegnwudu with Master Ordgar's tower standing in it,
 # entered from its hidden cell on the Ascmearc's overworld (I, at 19, 11; revealed by Gammer
-# Wynflæd's "A sprig of rowan"), arriving on the track from the south (@). Like any outdoor area
-# it is left by walking off its edge (or with `<` when no enemy is about and not on the stair).
+# Wynflæd's "A sprig of rowan"), arriving on the track from the south (@). on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
+# at its cell when no enemy is about.
 #
 # The tower (W, 41×19 at (20, 6)–(60, 24); #1823 made it this big, so the generated floors above
 # have room for rooms and halls) is dressed stone no pick or blast breaks, roofed, with unglazed

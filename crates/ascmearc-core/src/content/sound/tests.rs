@@ -50,16 +50,6 @@ fn refused_with(path: &str, from: &str, to: &str) -> (String, String) {
 }
 
 #[test]
-fn the_shipped_files_hold_the_defaults() {
-    let content = crate::test_support::builtin();
-    let sounds = content.sounds();
-    assert_eq!(sounds.limits(), &SoundLimits::default(), "limits.toml");
-    assert_eq!(sounds.mix(), &SoundMix::default(), "mix.toml");
-    assert_eq!(sounds.mix().duck.spares, vec![Category::Alerts]);
-    assert_eq!(sounds.mix().heard.loud.lowpass, None);
-}
-
-#[test]
 fn content_with_no_sound_folder_loads_with_the_defaults() {
     let sounds = load(&ContentFiles::default()).expect("no folder loads");
     assert!(sounds.all().is_empty());

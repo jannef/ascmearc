@@ -88,11 +88,15 @@ fn wear(w: &mut World, items: &[(Stack, &str)]) {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory
+    me.edit(&content)
+        .inventory
         .set_stacks(items.iter().map(|(s, _)| s.clone()).collect(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     for (i, (_, slot)) in items.iter().enumerate() {
-        me.inventory
+        me.edit(&content)
+            .inventory
             .put_on(&[content.slot_id(slot).expect(slot)], i, &content);
     }
 }
@@ -242,7 +246,7 @@ fn a_hit_soaked_to_nothing_does_no_damage_and_draws_no_blood_nor_wound() {
     let tortoise = at_the_tortoise(&mut w, Rolled::Hit);
     assert_eq!(punch(&mut w, tortoise), Some(Strike::Soaked));
     let shell = &w.state.actors[&tortoise];
-    assert_eq!(shell.hp, shell.max_hp(w.content()));
+    assert_eq!(shell.hp, shell.max_hp());
     assert!(shell.effects.is_empty());
     assert!(w.state().current().blood.is_empty());
 }
@@ -266,7 +270,7 @@ fn an_unsoaked_bite_hurts_and_poisons() {
     let (w, blow) = bitten(false);
     assert!(matches!(blow.strike, Strike::Hit { .. }), "{blow:?}");
     let me = w.state.player();
-    assert!(me.hp < me.max_hp(w.content()), "hurt");
+    assert!(me.hp < me.max_hp(), "hurt");
     assert!(!me.effects.is_empty(), "poisoned");
 }
 
@@ -275,7 +279,7 @@ fn a_soaked_bite_neither_hurts_nor_poisons() {
     let (w, blow) = bitten(true);
     assert_eq!(blow.strike, Strike::Soaked);
     let me = w.state.player();
-    assert_eq!(me.hp, me.max_hp(w.content()), "unhurt");
+    assert_eq!(me.hp, me.max_hp(), "unhurt");
     assert!(me.effects.is_empty(), "not poisoned");
 }
 

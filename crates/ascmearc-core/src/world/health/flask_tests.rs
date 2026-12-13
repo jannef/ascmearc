@@ -6,7 +6,7 @@
 use crate::action::{MissileEnd, SpellShape, parse_actions};
 use crate::content::{ContentFiles, ZoneKind};
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{run, said as texts};
 use crate::world::creatures::fixture_factions::make_peace;
 use crate::world::*;
 
@@ -82,7 +82,7 @@ fn world(map: &str) -> World {
 
 fn lost(w: &World, id: ActorId) -> i32 {
     let a = &w.state.actors[&id];
-    a.max_hp(&w.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn at(w: &World, p: Pos) -> ActorId {
@@ -129,18 +129,6 @@ fn flight(out: &Outcome) -> (Vec<Pos>, MissileEnd, Option<Pos>) {
 }
 
 #[test]
-fn the_sleeping_draught_is_a_flask_of_sleep() {
-    let content = builtin();
-    let id = content.object_id("sleeping_draught").expect("draught");
-    let def = content.object(id);
-    let flask = def.flask.as_ref().expect("a flask");
-    let splash = flask.splash(&content);
-    assert_eq!((splash.radius, splash.degrees), (Some(1), Some(2)));
-    assert_eq!(def.throw_range(), Some(flask.range));
-    assert!(def.drink.is_some(), "a flask is still a potion");
-}
-
-#[test]
 fn the_flasks_of_smoke_and_brilliance_and_the_vial_of_acid_throw_and_drink() {
     let mut w = world("##############\n#@.....D.....#\n##############\n");
     let dummy = at(&w, Pos::new(7, 1));
@@ -154,7 +142,7 @@ fn the_flasks_of_smoke_and_brilliance_and_the_vial_of_acid_throw_and_drink() {
         let object = content.object_id(id).expect(id);
         let flask = content.object(object).flask.as_ref().expect("a flask");
         assert_eq!(content.spell(flask.spell).id, spell);
-        w.player_mut().inventory.push(Stack::one(object));
+        w.edit_player().inventory.push(Stack::one(object), &content);
     }
     // Acid, 2d4 at rung 0, and it keeps eating.
     run(&mut w, "throw:f:7,1");

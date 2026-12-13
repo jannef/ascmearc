@@ -205,16 +205,7 @@ fn the_flavour_table_is_checked() {
         "an unknown light `nope`",
     );
     bad("[flavour]\nbirthday = 1", "unknown field");
-    // The built-in table, and none.
-    let flavour = BUILTIN.flavour().expect("the table");
-    assert_eq!(
-        (
-            flavour.birthday_healing,
-            flavour.birth_month_cooldown,
-            flavour.full_moon_reach
-        ),
-        (125, 50, 2)
-    );
+    // Content without the table has none.
     assert!(PLAIN.flavour().is_none());
     // The seasons name elements and months, and are small.
     let season = |line: &str| format!("[flavour]\nseasons.{line}");

@@ -2,7 +2,7 @@
 //! went with the old altar's lean, among it).
 
 use super::*;
-use crate::content::{Content, Offer};
+use crate::content::Content;
 
 fn content() -> Content {
     Content::builtin().expect("content")
@@ -24,32 +24,11 @@ const ONE_EACH: &str = "[[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"a
                         message = \"C.\"\n";
 
 #[test]
-fn every_outcome_of_the_old_altars_table_has_a_line() {
+fn every_outcome_of_every_table_has_a_line() {
     let content = content();
-    let table = content
-        .outcomes()
-        .get("dead_altar")
-        .expect("the altar's table");
-    assert!(table.outcomes.iter().all(|o| !o.messages.is_empty()));
-}
-
-#[test]
-fn a_room_offers_pray_beside_its_feature_and_nothing_once_spent() {
-    let content = content();
-    let altar = content.terrain_id("altar").expect("altar");
-    let spent = content.terrain_id("spent_altar").expect("spent");
-    let (offer, table) = content.offer_at(altar).expect("the altar offers");
-    assert_eq!((offer, table.id.as_str()), (Offer::Pray, "dead_altar"));
-    assert!(content.offer_at(spent).is_none());
-    let room = content.room_effects().id("altar").expect("the altar room");
-    let def = content.room_effect(room);
-    assert_eq!(def.feature, Some(altar));
-    assert!(def.side_light(crate::alignment::Alignment::Good).is_some());
-    assert!(
-        def.side_light(crate::alignment::Alignment::Neutral)
-            .is_none()
-    );
-    assert!(!def.can_pervade());
+    for table in content.outcomes().iter() {
+        assert!(table.outcomes.iter().all(|o| !o.messages.is_empty()));
+    }
 }
 
 #[test]

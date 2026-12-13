@@ -47,10 +47,12 @@ fn world(kobold: bool) -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_whittle", None).expect("world");
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     w
 }
 
@@ -60,10 +62,11 @@ fn object(w: &World, id: &str) -> crate::content::ObjectId {
 
 /// One of `id` in the pack's first place.
 fn give(w: &mut World, id: &str) {
+    let content = w.content.clone();
     let stack = Stack::one(object(w, id));
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
+        .edit_stacks(&content, |v| v.insert(0, stack));
 }
 
 /// The state of the stack in the pack's first place, if there is one worked.
@@ -141,8 +144,10 @@ fn the_trained_have_it_beside_the_missiles_on_woodcrafts_screen() {
     assert!(!names.contains(&"Fletch".to_string()), "{names:?}");
     assert!(Ability::Profession(wood).had_by(w.state.player(), &w.content));
     // Untrained, none of it (#1387): no screen, no row, and Whittle refused with no time.
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     *skills = skills.iter().filter(|(s, _)| *s != wood).collect();
+    drop(edit);
     assert!(w.perception().recipes(wood).is_empty());
     assert!(!Ability::Profession(wood).had_by(w.state.player(), &w.content));
     give(&mut w, "knife");
@@ -162,7 +167,8 @@ fn bow() -> World {
     give(&mut w, "knife");
     give(&mut w, "short_bow");
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != woodcraft).collect();
     all.push((
         woodcraft,
@@ -172,6 +178,7 @@ fn bow() -> World {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
     w
 }
 
@@ -220,7 +227,8 @@ fn an_attempt_trains_dexterity() {
     give(&mut w, "knife");
     give(&mut w, "short_bow");
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != woodcraft).collect();
     all.push((
         woodcraft,
@@ -230,6 +238,7 @@ fn an_attempt_trains_dexterity() {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
     let spent = w.start_whittle(0);
     assert_eq!(
         super::work::stat_of(&w, spent),
@@ -240,11 +249,12 @@ fn an_attempt_trains_dexterity() {
 /// A knife and a club (in the pack's first place) worked to `worked`.
 fn club(worked: Worked) -> World {
     let mut w = world(false);
+    let content = w.content.clone();
     give(&mut w, "knife");
     give(&mut w, "club");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(0, &crate::test_support::CONTENT, |s| s.set_worked(worked));
+        .change(0, &content, |s| s.set_worked(worked));
     w
 }
 

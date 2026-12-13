@@ -28,7 +28,7 @@
 
 use crate::action::{DiseaseNews, Event};
 use crate::check::check;
-use crate::content::{DiseaseId, Effect, TerrainId};
+use crate::content::{Content, DiseaseId, Effect, TerrainId};
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::draw;
@@ -224,7 +224,7 @@ impl World {
             }
             let points = dice.roll(&mut rng);
             let score = actor.stats.score(stat);
-            let gone = actor.rare_mut().damage.take(stat, points, score);
+            let gone = actor.edit(&content).rare().damage.take(stat, points, score);
             no_toughness |= gone && stat == Stat::Toughness;
         }
         let lost = def.hp.map_or(0, |hp| hp.roll(&mut rng));
@@ -250,9 +250,9 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return false;
         };
-        actor.hp = actor.hp.min(actor.max_hp(&content));
+        actor.hp = actor.hp.min(actor.max_hp());
         // Damage to the mental stats lowers the most mana the same way.
-        actor.mana = actor.mana.min(actor.max_mana(&content));
+        actor.mana = actor.mana.min(actor.max_mana());
         // A Restore power near may undo the death (`restore.rs`).
         if def.kills && no_toughness && !self.restored(id, events) {
             self.dies(id, by, of, when, events);
@@ -287,7 +287,7 @@ impl World {
         }
         if let Some(status) = status
             && !actor.rare().diseases.shows()
-            && actor.effects.remove(status)
+            && actor.edit(&self.content).effects.remove(status)
             && id == player
         {
             events.push(Event::Status {
@@ -344,22 +344,25 @@ pub(super) fn until_next(actor: &Actor) -> Option<u64> {
 /// `seconds` pass for `actor`'s diseases and stat damage (callers keep them within
 /// [`until_next`]): a point of every damaged stat mends each day it mends, and the diseases'
 /// timers run. Returns the diseases whose turn came, in disease order.
-pub(super) fn pass(actor: &mut Actor, seconds: u64) -> Vec<DiseaseId> {
+pub(super) fn pass(actor: &mut Actor, content: &Content, seconds: u64) -> Vec<DiseaseId> {
     // No disease and no damage: nothing passes (and no block of rare fields is made).
     if !actor.has_rare() {
         return Vec::new();
     }
     if mending(actor) {
         let banked = u64::from(actor.rare().damage.mend) + seconds;
+        let mut edit = actor.edit(content);
+        let damage = &mut edit.rare().damage;
         if banked >= DAY {
-            actor.rare_mut().damage.mend_point();
+            damage.mend_point();
         }
-        actor.rare_mut().damage.mend = u32::try_from(banked % DAY).unwrap_or(0);
-        if !actor.rare().damage.is_damaged() {
-            actor.rare_mut().damage.mend = 0;
+        damage.mend = u32::try_from(banked % DAY).unwrap_or(0);
+        if !damage.is_damaged() {
+            damage.mend = 0;
         }
-    } else {
-        actor.rare_mut().damage.mend = 0;
+    } else if actor.rare().damage.mend != 0 {
+        // Only the mending's bank, which nothing derived reads; a block is never made for it.
+        actor.edit(content).rare().damage.mend = 0;
     }
     actor.rare_mut().diseases.pass(seconds)
 }

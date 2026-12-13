@@ -118,7 +118,10 @@ fn afflict(w: &mut World, id: ActorId, status: &str) {
     let content = w.content.clone();
     let status = content.status_id(status).expect("status");
     let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.effects.add(status, content.status(status), 1, None);
+    actor
+        .edit(&content)
+        .effects
+        .add(status, content.status(status), 1, None);
 }
 
 #[test]
@@ -290,12 +293,7 @@ fn a_found_out_mimic_stays() {
     });
     let id = beside(&w);
     let disguise = w.content.disguise_status().expect("disguised");
-    w.state
-        .actors
-        .get_mut(&id)
-        .expect("mimic")
-        .effects
-        .remove(disguise);
+    w.edit_actor(id).expect("mimic").effects.remove(disguise);
     run(&mut w, "descend");
     assert_eq!(w.state.actors[&id].level, "test_top");
 }
@@ -345,7 +343,7 @@ fn several_types_are_counted_in_a_list() {
     });
     let rat = w.content().creature_id("rat").expect("rat");
     let last = at(&w, 4, 3);
-    w.state.actors.get_mut(&last).expect("actor").creature = rat;
+    w.edit_actor(last).expect("actor").creature = rat;
     run(&mut w, "descend");
     told(
         &w,

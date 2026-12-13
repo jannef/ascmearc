@@ -32,8 +32,8 @@ level and the retinue, id order), `World::allies_here(master)` (the current leve
 **The side**: `World::make_ally` makes it with `travel::make_creature` on a `CreatureSpawn` with
 the player's faction as `faction` (so `faction_override` is the player's), `rolls_gear = false`
 (a beast carries nothing), and bumps `World::spawned`. That one assignment does the work: enemy
-AI (`nearest_hostile_in_sight`), the spawn cap (`spawn.rs::hostiles_here`), the quick leave, the
-edge rule, coarse turns (`stride.rs`), and displacement (`talk.rs`) all read stances and treat it
+AI (`nearest_hostile_in_sight`), the spawn cap (`spawn.rs::hostiles_here`), the quick leave,
+coarse turns (`stride.rs`), and displacement (`talk.rs`) all read stances and treat it
 as the player's with no branch of their own. Two reads needed a line: `talk.rs::disturbs_rest`
 (an ally never disturbs a rest) and the three places that must not see the retinue (below).
 

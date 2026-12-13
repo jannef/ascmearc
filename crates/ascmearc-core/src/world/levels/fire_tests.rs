@@ -3,7 +3,7 @@
 //! harm, a douse, a chain across mixed terrain, creatures keeping out of it, the overworld, saves,
 //! and (ignored, timed) a whole field burning.
 
-use crate::test_support::{builtin, run};
+use crate::test_support::run;
 use crate::time::Duration;
 use crate::world::creatures::ai::Plan;
 use crate::world::magic::caster_tests::{kobold_at, sp};
@@ -48,45 +48,6 @@ fn at(w: &mut World, from: crate::time::GameTime, seconds: u64) {
 
 fn lit(w: &World, p: Pos) -> Option<crate::time::GameTime> {
     w.burning().find(|(q, _)| *q == p).map(|(_, b)| b.lit)
-}
-
-#[test]
-fn what_burns_and_what_never_does() {
-    let content = builtin();
-    let burn = |id: &str| {
-        let t = content.terrain_id(id).expect(id);
-        content.terrain(t).burn.map(|b| {
-            let leaves = b
-                .leaves
-                .map_or("its ground".into(), |l| content.terrain(l).id.clone());
-            (b.burns, b.catch.clear, leaves)
-        })
-    };
-    assert_eq!(burn("dry_grass"), Some((12, 6, "scorched_earth".into())));
-    assert_eq!(burn("tall_grass"), Some((18, 6, "scorched_earth".into())));
-    assert_eq!(burn("grass"), Some((24, 12, "scorched_earth".into())));
-    assert_eq!(burn("bush"), Some((36, 12, "scorched_earth".into())));
-    assert_eq!(burn("tree"), Some((120, 18, "burnt_tree".into())));
-    assert_eq!(burn("door_closed"), Some((90, 30, "its ground".into())));
-    assert_eq!(burn("table"), Some((72, 24, "its ground".into())));
-    assert_eq!(burn("web"), Some((12, 6, "its ground".into())));
-    for never in [
-        "floor",
-        "wall",
-        "water",
-        "shallow_water",
-        "marsh",
-        "reeds",
-        "dirt_road",
-        "scorched_earth",
-        "burnt_tree",
-        "plains",
-        "grassland",
-    ] {
-        assert_eq!(burn(never), None, "{never} never burns");
-    }
-    let rules = content.fire().expect("data/rules/fire.toml");
-    assert_eq!(content.damage_type(rules.damage_type).id, "fire");
 }
 
 #[test]

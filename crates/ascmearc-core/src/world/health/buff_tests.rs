@@ -292,10 +292,12 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     let content = w.content().clone();
     let buckler = content.object_id("buckler").expect("a buckler");
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory.push(crate::object::Stack::new(buckler, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(buckler, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = equipment::free_slot(&content, me.equipment(), buckler).expect("a hand");
-    me.inventory.put_on(
+    me.edit(&content).inventory.put_on(
         &equipment::slots_taken(&content, buckler, slot),
         item,
         &content,
@@ -356,7 +358,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
     let mut w = world(ALONE);
     let content = w.content().clone();
     let player = w.player_id();
-    let scores = |w: &World| w.state.actors[&player].effective_stats(&content);
+    let scores = |w: &World| w.state.actors[&player].effective_stats();
     let calm = scores(&w);
     let lasting = w.state.player().lasting_max_hp(&content);
     // Raging comes of the Rage resource, not of `afflict`.
@@ -379,7 +381,7 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
         );
     }
     // Tougher, it can take more hit points, healed up to them in time.
-    let max = w.state.player().max_hp(&content);
+    let max = w.state.player().max_hp();
     assert!(max > lasting);
     w.state.actors.get_mut(&player).expect("player").hp = max;
     run(&mut w, "read:a");

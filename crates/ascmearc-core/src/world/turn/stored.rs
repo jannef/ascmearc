@@ -129,7 +129,6 @@ impl LevelState {
             anchor: _,
             terrain: _,
             start: _,
-            exit: _,
             below: _,
             storey: _,
             // The level's lists stay in it (module docs).

@@ -50,12 +50,12 @@ fn at_seeded(altar: &str, class: &str, faith: Option<&str>, seed: Option<u64>) -
         ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_chapel", seed).expect("world");
+    let mut w = World::new(content.clone(), "test_chapel", seed).expect("world");
     let faith = faith.map(|f| w.content.faiths().id(f).expect("a faith"));
     let me = w.player_mut();
     me.rare_mut().faith = faith;
     me.rare_mut().alignment = Some(Score::new(0));
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     hurt(&mut w);
     w.state.progress.prayer = None;
     w
@@ -72,13 +72,13 @@ fn named(faith: &str, home: bool) -> String {
 }
 
 fn hurt(w: &mut World) {
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max / 2;
 }
 
 fn healed(w: &World) -> bool {
     let me = w.state.player();
-    me.hp == me.max_hp(&w.content)
+    me.hp == me.max_hp()
 }
 
 /// The strain now (0 without any).

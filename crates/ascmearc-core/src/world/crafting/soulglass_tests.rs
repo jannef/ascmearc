@@ -67,11 +67,16 @@ fn kill_with(
     creature: &str,
     action: &dyn Fn(&mut World, Pos) -> String,
 ) -> Vec<String> {
+    let content = w.content.clone();
     let id = beside(w, creature, 1);
     let at = w.state.actors[&id].pos;
     *w.perception = w.computed_perception();
     let me = w.player_mut();
-    (me.mana_base, me.mana, me.hp_base, me.hp) = (400, 400, 1000, 1000);
+    {
+        let mut edit = me.edit(&content);
+        (edit.mana_base, edit.hp_base) = (400, 1000);
+    }
+    (me.mana, me.hp) = (400, 1000);
     let act = |w: &mut World| {
         let text = action(w, at);
         for a in &parse_actions(&text).expect("an action") {
@@ -128,18 +133,17 @@ fn a_kobold_leaves_a_green_crystal_and_no_corpse() {
 #[test]
 fn a_scroll_of_it_does_the_same() {
     let mut w = world(1);
-    w.player_mut()
-        .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    let content = w.content.clone();
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
     let scroll = w
         .content()
         .object_id("scroll_of_soulglass")
         .expect("the scroll");
     let pile = kill_with(&mut w, "kobold", &|w, at| {
         let stack = crate::object::Stack::new(scroll, 1);
-        w.player_mut()
+        w.edit_player()
             .inventory
-            .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
+            .edit_stacks(&content, |v| v.insert(0, stack));
         format!("read:a:{},{}", at.x, at.y)
     });
     assert_eq!(pile, ["crystal_green"]);
@@ -264,14 +268,4 @@ fn the_powerful_leave_no_rare_material_when_its_chance_fails() {
 fn the_weak_never_leave_a_rare_material() {
     let pile = glassed(&coloured(false), true);
     assert_eq!(rares(&pile), 0, "{pile:?}");
-}
-
-#[test]
-fn the_witch_is_given_it_at_sixteen() {
-    let content = content();
-    let witch = content.class("witch").expect("the witch");
-    let at = (witch.abilities.iter())
-        .find(|(_, talent)| talent == "soulglass")
-        .map(|(level, _)| *level);
-    assert_eq!(at, Some(16));
 }

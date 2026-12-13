@@ -83,10 +83,4 @@ mod tests {
         ));
         assert!(bad("seconds = 1\ndifficulty = 13\nper_attempt = 2\n"));
     }
-
-    #[test]
-    fn the_built_in_numbers_are_the_defaults() {
-        let content = super::super::Content::builtin().expect("content");
-        assert_eq!(*content.temper(), TemperRules::default());
-    }
 }

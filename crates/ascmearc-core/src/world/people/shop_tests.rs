@@ -129,11 +129,12 @@ fn out_through_the_wall(w: &mut World) {
 
 /// The player's Presence score, set as base and current.
 fn set_presence(w: &mut World, score: u8) {
+    let content = w.content.clone();
     let player = w.player_id();
     let me = w.state.actors.get_mut(&player).expect("the player");
     let mut scores = me.stats.scores();
     scores[Stat::Presence] = score;
-    me.stats = Stats::new(scores, scores);
+    me.edit(&content).stats = Stats::new(scores, scores);
 }
 
 #[test]
@@ -848,10 +849,11 @@ fn a_dead_keepers_goods_are_free_to_take() {
 /// buying the dagger and paying for it: the Negotiation marks it leaves.
 fn negotiation_marks_of_a_deal(training: crate::rng::Rng) -> Option<u8> {
     let mut w = in_shop();
+    let content = w.content.clone();
     let negotiation = w.content().skill_id("negotiation").expect("negotiation");
     let me = w.player_mut();
-    me.skills = crate::skills::Skills::default();
-    me.skills.add(negotiation, 10);
+    me.edit(&content).skills = crate::skills::Skills::default();
+    me.edit(&content).skills.add(negotiation, 10);
     w.state.training = training;
     apply(&mut w, "goto:56,13 pickup pay");
     assert!(shop(&w).unpaid.is_empty(), "a deal made");
@@ -896,12 +898,13 @@ fn presence_lowers_and_raises_the_price() {
 /// The shop with the player at Presence 10, Negotiation at 100 or untrained.
 fn haggler(trained: bool) -> World {
     let mut w = in_shop();
+    let content = w.content.clone();
     set_presence(&mut w, 10);
     let negotiation = w.content().skill_id("negotiation").expect("negotiation");
     let me = w.player_mut();
-    me.skills = crate::skills::Skills::default();
+    me.edit(&content).skills = crate::skills::Skills::default();
     if trained {
-        me.skills.add(negotiation, 100);
+        me.edit(&content).skills.add(negotiation, 100);
     }
     w
 }
@@ -956,10 +959,13 @@ fn a_presence_ring_worn_prices_as_the_score_it_gives() {
     };
     (magic.check(content.object(ring), &content)).expect("a valid ring");
     let me = w.player_mut();
-    me.inventory.push(Stack::with_magic(ring, 1, magic));
     let slot = content.slot_id("left_ring").expect("left ring");
-    me.inventory
-        .put_on(&[slot], me.inventory.len() - 1, &content);
+    let mut edit = me.edit(&content);
+    let at = edit
+        .inventory
+        .push(Stack::with_magic(ring, 1, magic), &content);
+    edit.inventory.put_on(&[slot], at, &content);
+    drop(edit);
     assert_eq!(price(&w, &dagger), charming);
 }
 
@@ -973,7 +979,7 @@ fn presence_damage_prices_as_the_score_it_leaves() {
     // At 10, 4 points of Presence damage: as off-putting as a 6.
     set_presence(&mut w, 10);
     assert!(price(&w, &dagger) < off_putting, "undamaged it is cheaper");
-    assert!(!w.player_mut().rare_mut().damage.take(Stat::Presence, 4, 10));
+    assert!(!w.edit_player().rare().damage.take(Stat::Presence, 4, 10));
     assert_eq!(price(&w, &dagger), off_putting);
 }
 
@@ -1063,7 +1069,8 @@ fn wriggle_past_the_keeper(at: Pos, dir: &str) {
     let keeper = keeper(&w);
     w.state.actors.get_mut(&keeper).expect("keeper").pos = at;
     let id = w.content().skill_id("escape_artist").expect("skill");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != id).collect();
     all.push((
         id,
@@ -1073,6 +1080,7 @@ fn wriggle_past_the_keeper(at: Pos, dir: &str) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
     let rng = (draws(&w), w.state.training.clone());
     let out = apply(&mut w, dir);
     assert!(!out.took_turn);

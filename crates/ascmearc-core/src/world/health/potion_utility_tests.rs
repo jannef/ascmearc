@@ -44,7 +44,7 @@ fn nutrition(w: &World) -> i32 {
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
-    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 #[test]
@@ -80,10 +80,11 @@ fn sustenance_feeds_a_meals_worth_never_into_bloated() {
 #[test]
 fn restoration_mends_damage_restores_drains_and_ends_stiffening() {
     let mut w = world("[\"potion_of_restoration\", \"potion_of_restoration\"]");
+    let content = w.content.clone();
     let strength = w.state.player().stats.score(Stat::Strength);
     let me = w.player_mut();
-    me.rare_mut().damage.take(Stat::Dexterity, 3, 10);
-    let lost = me.stats.drain(Stat::Strength, 2, 3);
+    me.edit(&content).rare().damage.take(Stat::Dexterity, 3, 10);
+    let lost = me.edit(&content).stats.drain(Stat::Strength, 2, 3);
     me.rare_mut().drained[Stat::Strength] = lost;
     assert!(lost > 0);
     let stiffening = w.content.status_id("stiffening").expect("stiffening");
@@ -143,9 +144,9 @@ fn blinking_moves_the_drinker_to_a_free_cell_without_a_draw() {
 #[test]
 fn blinking_on_the_overworld_does_nothing() {
     let content = Arc::new(content_with("[]", &[]).expect("content"));
-    let mut w = World::new(content, "world", Some(7)).expect("world");
+    let mut w = World::new(content.clone(), "world", Some(7)).expect("world");
     let blink = w.content.object_id("potion_of_blinking").expect("potion");
-    w.player_mut().inventory.push(Stack::one(blink));
+    w.edit_player().inventory.push(Stack::one(blink), &content);
     let here = w.player_pos();
     let letter = crate::action::position_text(w.state.player().inventory.len() - 1);
     let out = run(&mut w, &format!("eat:{letter}"));

@@ -63,13 +63,13 @@ fn marks(world: &World, id: &str) -> u8 {
 
 /// A short bow ready, with `arrows` arrows, and nothing else carried.
 fn archer(world: &mut World, arrows: u32) {
+    let content = world.content.clone();
     let bow = world.content().object_id("short_bow").expect("bow");
     let arrow = world.content().object_id("arrow").expect("arrow");
     let me = world.player_mut();
-    me.inventory.set_stacks(
-        vec![Stack::one(bow), Stack::new(arrow, arrows)],
-        &crate::test_support::CONTENT,
-    );
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![Stack::one(bow), Stack::new(arrow, arrows)], &content);
     act(world, "equip:missile_weapon:a equip:missiles:b");
 }
 

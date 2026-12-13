@@ -200,6 +200,14 @@ pub(super) struct Seeing {
     pub(super) bond_known: Vec<ActorId>,
 }
 
+/// What the creatures step reads of [`Seeing`] besides the cells seen: kept from a snapshot's
+/// first pass for its second (`Perception::see_actors_again`).
+pub(crate) struct Found {
+    pub(super) scented: Vec<ActorId>,
+    pub(super) by_eye: Window<bool>,
+    pub(super) bond_known: Vec<ActorId>,
+}
+
 impl Seeing {
     /// Which cells the player sees by `light` (the light step's): transparent cells with enough
     /// light or within darkvision, those Blood scent and the bond find, and the walls around

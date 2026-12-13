@@ -17,18 +17,16 @@ use crate::world::*;
 /// A human wizard of `content` who knows `spell`, with an empty pack, free hands, and mana enough
 /// for anything.
 fn caster_of(content: Arc<Content>, spell: &str) -> World {
-    let mut w = world_with(content, "wizard");
+    let mut w = world_with(content.clone(), "wizard");
     w.player_mut()
         .spells
         .insert(sp(spell), crate::skills::Trained::at(10));
-    w.player_mut()
-        .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
     // The kit goes, its hands with it: a gem carried first must not read as held (the free hand).
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Equipment::default(), &crate::test_support::CONTENT);
-    w.player_mut().mana_base = 1_000;
+        .set_equipment(Equipment::default(), &content);
+    w.edit_player().mana_base = 1_000;
     w.player_mut().mana = 1_000;
     w
 }
@@ -63,7 +61,8 @@ fn gem(w: &World, gem: &str, size: &str, cut: &str) -> Stack {
 
 /// Puts `stack` in the pack, last.
 fn carry(w: &mut World, stack: Stack) {
-    w.player_mut().inventory.push(stack);
+    let content = w.content.clone();
+    w.edit_player().inventory.push(stack, &content);
 }
 
 /// `count` of herb `id` (an object of `herbs.toml`).

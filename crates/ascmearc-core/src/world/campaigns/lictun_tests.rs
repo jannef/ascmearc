@@ -1,5 +1,5 @@
 //! Līctūn, Cēaptūn's churchyard by the south road, and its crypts (#1258, #1682): the way in from
-//! the town and out by the edge, nobody but the sexton and nothing coming, Old Dudda's words, the
+//! its map cell, its square of the walk, nobody but the sexton and nothing coming, Old Dudda's words, the
 //! ten old graves and the forty plots, the run's dead laid oldest first (never the petrified), the
 //! way down opening once a level is full, the crypts filled in turn, all out of the state hash and
 //! kept by a save, and a replay verified without the graveyard.
@@ -14,8 +14,6 @@ use std::sync::LazyLock;
 
 /// Līctūn's cell on the overworld, beside the south road.
 const YARD_CELL: Pos = Pos::new(19, 32);
-/// Where the player arrives in the yard: the road outside the gate.
-const START: Pos = Pos::new(2, 13);
 /// The chain's levels, the yard first.
 const CHAIN: [&str; 21] = [
     "lictun",
@@ -56,14 +54,14 @@ fn on_the_cell() -> World {
     w
 }
 
-/// A run of the Ascmearc in the yard, given `graveyard` as the run begins.
+/// A run of the Ascmearc in the yard, given `graveyard` as the run begins: the yard made as a
+/// level of its own (put there, as a run that starts in it has it), so its cells are its map's.
+/// On the walk it is stamped in its square (`world/levels/placed_tests.rs`).
 fn yard(graveyard: Vec<Fallen>) -> World {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut w = on_the_cell();
     w.set_graveyard(graveyard, Vec::new());
-    act(
-        &mut w,
-        &format!("goto:{},{} descend", YARD_CELL.x, YARD_CELL.y),
-    );
+    w.travel("lictun", None).expect("in the yard");
+    w.perceive(&mut Vec::new());
     assert_eq!(w.state.current_level, "lictun");
     w
 }
@@ -131,12 +129,13 @@ fn stepping_onto_the_yards_cell_says_the_way_in_is_here() {
 }
 
 #[test]
-fn descending_on_the_yards_cell_arrives_on_the_road_outside_the_gate() {
+fn descending_on_the_yards_cell_comes_down_in_its_square_of_the_walk() {
     let mut w = on_the_cell();
     act(&mut w, "descend");
+    assert_eq!(w.state.current_level, crate::content::SURFACE);
     assert_eq!(
-        (w.state.current_level.as_str(), w.player_pos()),
-        ("lictun", START)
+        crate::chunk::Chunk::of(w.player_pos()),
+        crate::chunk::Chunk::new(YARD_CELL.x, YARD_CELL.y)
     );
 }
 
@@ -156,16 +155,6 @@ fn the_yard_has_no_way_down_while_it_has_room() {
     assert!(
         w.state.current().record.stairs.is_empty(),
         "no way down yet"
-    );
-}
-
-#[test]
-fn the_yards_edge_leads_back_to_its_cell() {
-    let mut w = yard(Vec::new());
-    act(&mut w, "move:W*3");
-    assert_eq!(
-        (w.state.current_level.as_str(), w.player_pos()),
-        ("ascmearc", YARD_CELL)
     );
 }
 
@@ -506,7 +495,8 @@ fn the_same_dead_are_laid_the_same_every_time() {
 /// The yard made with none of the dead, and then given `n` (as a replay's dump gives them).
 fn given_late(n: usize) -> World {
     let mut late = on_the_cell();
-    act(&mut late, "descend");
+    late.travel("lictun", None).expect("in the yard");
+    late.perceive(&mut Vec::new());
     late.set_graveyard(many(n), Vec::new());
     late
 }
@@ -566,7 +556,13 @@ fn a_run_to_the_yard_replays_exactly_under_any_graveyard() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(open(&w, "lictun"));
+    // The yard's way down is open where it is stamped on the walk.
+    let at = burial("lictun").stairs.as_ref().expect("a way down").pos;
+    let at = crate::test_support::placed_cell(&w, "lictun", at);
+    assert!(
+        w.state.current().stairs_at(at).is_some(),
+        "open on the walk"
+    );
     // Verified with no graveyard at all.
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")

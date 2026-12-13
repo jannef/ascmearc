@@ -133,6 +133,7 @@ fn the_words_are_the_types_else_its_tags_else_small_and_big() {
 
 #[test]
 fn a_grade_changes_hit_points_the_blow_and_speed() {
+    let content = crate::test_support::builtin();
     let w = arena();
     let kobold = CONTENT.creature_id("kobold").expect("kobold");
     let plain = (w.state().actors.values())
@@ -141,40 +142,46 @@ fn a_grade_changes_hit_points_the_blow_and_speed() {
         .clone();
     let graded = |grade| {
         let mut a = plain.clone();
-        a.grade = grade;
+        a.edit(&content).grade = grade;
         a
     };
     let (base, greater, lesser) = (graded(0), graded(1), graded(-1));
-    let hp = base.max_hp(&CONTENT);
-    assert_eq!(greater.max_hp(&CONTENT), hp * 125 / 100);
-    assert_eq!(lesser.max_hp(&CONTENT), hp * 75 / 100);
+    let hp = base.max_hp();
+    assert_eq!(greater.max_hp(), hp * 125 / 100);
+    assert_eq!(lesser.max_hp(), hp * 75 / 100);
     assert_eq!(greater.lasting_max_hp(&CONTENT), hp * 125 / 100);
     let blow = base.melee(&CONTENT);
     assert_eq!(greater.melee(&CONTENT).to_hit, blow.to_hit + 1);
     assert_eq!(greater.melee(&CONTENT).bonus, blow.bonus + 2);
     assert_eq!(lesser.melee(&CONTENT).to_hit, blow.to_hit - 1);
     assert_eq!(lesser.melee(&CONTENT).bonus, blow.bonus - 2);
-    let speed = base.speed(&CONTENT);
-    assert_eq!(greater.speed(&CONTENT), speed * 90 / 100);
-    assert_eq!(lesser.speed(&CONTENT), speed * 110 / 100);
+    let speed = base.speed();
+    assert_eq!(greater.speed(), speed * 90 / 100);
+    assert_eq!(lesser.speed(), speed * 110 / 100);
 }
 
 #[test]
 fn the_grade_is_saved_and_hashed() {
+    let content = crate::test_support::builtin();
     let w = arena();
     let state = w.state().clone();
     let (&id, plain) = (state.actors.iter())
         .find(|(_, a)| a.kind == ActorKind::Creature && a.grade == 0)
         .expect("an ungraded creature");
     let mut greater = plain.clone();
-    greater.grade = 1;
+    greater.edit(&content).grade = 1;
     let text = serde_json::to_string(&greater).expect("json");
     assert!(text.contains("\"grade\":1"), "{text}");
     let back: crate::world::Actor = serde_json::from_str(&text).expect("back");
     assert_eq!(back.grade, 1);
     // The hash tells the two apart.
     let mut changed = state.clone();
-    changed.actors.get_mut(&id).expect("actor").grade = 1;
+    changed
+        .actors
+        .get_mut(&id)
+        .expect("actor")
+        .edit(&content)
+        .grade = 1;
     let changed = World::from_state(CONTENT.clone(), changed).expect("world");
     let again = World::from_state(CONTENT.clone(), state).expect("world");
     assert_eq!(again.state_hash(), w.state_hash());
@@ -213,14 +220,15 @@ fn the_actors_dump_and_the_json_say_the_grade() {
 
 #[test]
 fn a_kept_beast_reads_as_ungraded() {
+    let content = crate::test_support::builtin();
     let w = arena();
     let mut a = (w.state().actors.values())
         .find(|a| a.kind == ActorKind::Creature)
         .expect("a creature")
         .clone();
-    a.grade = 1;
+    a.edit(&content).grade = 1;
     assert_eq!(a.graded(), 1);
-    a.rare_mut().ally = Some(crate::world::Ally {
+    a.edit(&content).rare().ally = Some(crate::world::Ally {
         master: w.state().player,
         source: crate::world::AllySource::Companion(crate::world::CompanionData {
             name: "Snel".into(),

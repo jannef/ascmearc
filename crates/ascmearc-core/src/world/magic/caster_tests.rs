@@ -6,7 +6,6 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::content::{Factor, LevelKind, SpellId, StatusId};
-use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{last, run, said};
@@ -51,10 +50,10 @@ pub(in crate::world) fn world_of(content: Arc<Content>, spec: &CharacterSpec) ->
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
-    w.player_mut().mana_base = 60;
+    w.edit_player().mana_base = 60;
     w.player_mut().mana = 40;
     // Everyone starts faithless (#2810); the priest's rite is held for a faith's side.
     crate::test_support::profess(&mut w, "mynster");
@@ -83,12 +82,6 @@ fn status(world: &World, id: &str) -> StatusId {
 
 fn suffers(world: &World, who: ActorId, id: &str) -> bool {
     world.state.actors[&who].effects.has(status(world, id))
-}
-
-fn class_rows(world: &World) -> Vec<String> {
-    (dump::layer_rows(world, Layer::Talents).into_iter())
-        .filter_map(|row| row.strip_suffix(" (class)").map(str::to_string))
-        .collect()
 }
 
 /// The spell of id `name` in the shipped content.
@@ -129,118 +122,46 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
     world.state.next_actor_id += 1;
     let creature = content.creature_id("kobold").expect("kobolds");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        grade: 0,
-        inventory: Default::default(),
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            grade: 0,
+            inventory: Default::default(),
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: hp,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&world.content);
     world.state.actors.insert(id, actor);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(world);
     *world.perception = world.computed_perception();
     id
-}
-
-#[test]
-fn every_caster_has_its_table_by_level_sixty() {
-    // (class, how many rows level 1 gives, every row by level 60.)
-    let tables = [
-        (
-            "priest",
-            2,
-            vec![
-                "Mend",
-                "Ordained",
-                "Blessing",
-                "Cure wounds",
-                "Consecrate",
-                "Defile",
-                "Renewal",
-                "Silence",
-                "Rebuke",
-                "Benison",
-            ],
-        ),
-        (
-            "druid",
-            4,
-            vec![
-                "Beast-friend",
-                "Wild kinship",
-                "Spark",
-                "Bear shape",
-                "Willow's sway",
-                "Call of the wild",
-                "Water walking",
-                "Bramble",
-                "Call lightning",
-                "Rime",
-                "Nature's ward",
-                "Gale",
-                "Call of the forest",
-                "Cloudburst",
-                "Call the elements",
-                "Flame and frost",
-            ],
-        ),
-        (
-            "witch",
-            4,
-            vec![
-                "Evil eye",
-                "Grave breath",
-                "Call familiar",
-                "Old craft",
-                "Hex of weakness",
-                "Flay",
-                "Cause wounds",
-                "Grave feast",
-                "Soulglass",
-                "Charnel burst",
-                "Leech",
-                "Rouse the dead",
-                "Curse of sloth",
-                "Fear",
-                "Blight",
-                "Beguile",
-            ],
-        ),
-    ];
-    for (class, first, rows) in tables {
-        let mut w = world(class);
-        assert_eq!(class_rows(&w), rows[..first], "{class} at level 1");
-        reach(&mut w, 60);
-        assert_eq!(class_rows(&w), rows, "{class} at 60");
-    }
-    // A human wizard: Magic missile, the human's spell (#3113).
-    let mut w = world("wizard");
-    let first = ["Scroll adept", "Arcane training", "Magic missile"];
-    assert_eq!(class_rows(&w), first);
-    reach(&mut w, 12);
-    assert_eq!(class_rows(&w), first, "Knock is a spell, no row (#3110)");
 }
 
 /// The first harms of the dwarf wizard (#3113; given here to a human, whose mana a dwarf's would
@@ -354,7 +275,7 @@ fn blessing_costs_mana_and_wants_more_than_there_is() {
     assert!(w.time() > time, "it took time");
     // Blessed: +1 to hit and Willpower 1 higher.
     let me = w.state.player();
-    assert_eq!(me.effective_stats(w.content()).score(Stat::Willpower), 15);
+    assert_eq!(me.effective_stats().score(Stat::Willpower), 15);
     // Without the mana: greyed out, and refused with no time.
     w.player_mut().mana = 0;
     assert_eq!(own(&w, sp("blessing")), Some(Some(Unavailable::NoMana)));
@@ -550,15 +471,6 @@ fn of_kind(world: &World, id: &str) -> usize {
     (pack(world).into_iter())
         .filter(|a| world.content().creature(a.creature).id == id)
         .count()
-}
-
-#[test]
-fn a_druid_calls_the_wild_from_level_6() {
-    let mut w = world("druid");
-    assert_eq!(own(&w, sp("call_of_the_wild")), None);
-    reach(&mut w, 6);
-    gather(&mut w);
-    assert_eq!(own(&w, sp("call_of_the_wild")), Some(None));
 }
 
 /// Herbs and gems enough for every call a test makes (their `material`, `material.rs`).

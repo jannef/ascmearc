@@ -236,7 +236,7 @@ fn trap_id(world: &World, id: &str) -> TrapId {
 /// Hit points actor `id` has lost.
 fn lost(world: &World, id: ActorId) -> i32 {
     let a = &world.state.actors[&id];
-    a.max_hp(&world.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn creature_at(world: &World, p: Pos) -> ActorId {

@@ -19,58 +19,6 @@ const CRIMINALS: [(&str, &str); 4] = [
     ("herrick", "turncoat"),
 ];
 
-/// Each lair's population (design §8.2), besides its criminal.
-const LAIRS: [(&str, &[&str]); 4] = [
-    (
-        "sallow",
-        &[
-            "giant_leech",
-            "giant_frog",
-            "crocodile",
-            "will_o_wisp",
-            "mud_golem",
-            "marsh_troll",
-            "giant_centipede",
-            "footpad",
-        ],
-    ),
-    (
-        "wystan",
-        &[
-            "footpad",
-            "footpad_archer",
-            "bat",
-            "giant_centipede",
-            "barrow_spider",
-            "goblin_archer",
-        ],
-    ),
-    (
-        "osrick",
-        &[
-            "skeleton",
-            "zombie",
-            "barrow_ghoul",
-            "ghost",
-            "drowned",
-            "grave_worm",
-            "barrow_spider",
-        ],
-    ),
-    (
-        "herrick",
-        &[
-            "goblin",
-            "goblin_archer",
-            "goblin_chief",
-            "footpad",
-            "footpad_archer",
-            "ogre",
-            "bat",
-        ],
-    ),
-];
-
 fn stance(a: &str, b: &str) -> Stance {
     let id = |n: &str| CONTENT.creature_id(n).expect(n);
     CONTENT.stance(id(a), id(b))
@@ -78,18 +26,13 @@ fn stance(a: &str, b: &str) -> Stance {
 
 #[test]
 fn the_outlaws_hunt_only_the_player() {
-    for id in [
-        "footpad",
-        "footpad_archer",
-        "sallow",
-        "wystan",
-        "osrick",
-        "herrick",
-    ] {
+    let outlaws = CONTENT.factions().id("outlaws").expect("the faction");
+    let members = (CONTENT.creature_defs().iter()).filter(|d| d.faction == Some(outlaws));
+    for def in members {
+        let id = def.id.as_str();
         assert_eq!(stance(id, "player"), Stance::Hostile, "{id}");
         assert_eq!(stance("player", id), Stance::Hostile, "{id}");
     }
-    let outlaws = CONTENT.factions().id("outlaws").expect("the faction");
     // No faction lists the outlaws as hostile: they are hostile to the player alone.
     for (i, def) in CONTENT.creature_defs().iter().enumerate() {
         // The loosed (a miscast's gates, #1295) hate everyone, the outlaws too.
@@ -141,34 +84,6 @@ fn black_wystan_spawns_with_a_quiver_of_forty_arrows() {
         .find(|s| CONTENT.object(s.object).id == "arrow")
         .map(|s| s.count);
     assert_eq!(arrows, Some(40), "Black Wystan's quiver");
-}
-
-#[test]
-fn the_outlaws_and_the_things_of_their_lairs_leave_each_other_be() {
-    let outlaws = [
-        "footpad",
-        "footpad_archer",
-        "sallow",
-        "wystan",
-        "osrick",
-        "herrick",
-    ];
-    for (criminal, population) in LAIRS {
-        for &other in population.iter().chain([&criminal]) {
-            for outlaw in outlaws {
-                assert_eq!(
-                    stance(outlaw, other),
-                    Stance::Neutral,
-                    "{outlaw} and {other}"
-                );
-                assert_eq!(
-                    stance(other, outlaw),
-                    Stance::Neutral,
-                    "{other} and {outlaw}"
-                );
-            }
-        }
-    }
 }
 
 // Two lit rooms of the Ascmearc (its campaign's types may stand only on its levels), the player

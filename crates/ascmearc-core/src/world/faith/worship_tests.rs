@@ -50,16 +50,13 @@ fn at_as(class: &str, altar: &str, faith: &str, piety: i32) -> World {
         ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_chapel", None).expect("world");
+    let mut w = World::new(content.clone(), "test_chapel", None).expect("world");
     let faith = w.content.faiths().id(faith).expect("a faith");
     let me = w.player_mut();
     me.rare_mut().faith = Some(faith);
     me.rare_mut().alignment = Some(Score::new(0));
-    me.hp_base = 1000;
-    let (max, mana) = (
-        w.state.player().max_hp(&w.content),
-        w.state.player().max_mana(&w.content),
-    );
+    me.edit(&content).hp_base = 1000;
+    let (max, mana) = (w.state.player().max_hp(), w.state.player().max_mana());
     w.player_mut().hp = max;
     w.player_mut().mana = mana;
     w.state.progress.prayer = None;
@@ -90,13 +87,13 @@ fn pray(w: &mut World) -> u64 {
 }
 
 fn hurt(w: &mut World) {
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max / 2;
 }
 
 fn healed(w: &World) -> bool {
     let me = w.state.player();
-    me.hp == me.max_hp(&w.content)
+    me.hp == me.max_hp()
 }
 
 /// The clock moved on to the next dawn.

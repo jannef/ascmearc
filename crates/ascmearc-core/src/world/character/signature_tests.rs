@@ -44,12 +44,7 @@ fn eat(w: &mut World, creature: &str) {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
     let player = w.state.player;
-    w.state
-        .actors
-        .get_mut(&player)
-        .unwrap()
-        .rare_mut()
-        .satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_actor(player).unwrap().rare().satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
 }
 

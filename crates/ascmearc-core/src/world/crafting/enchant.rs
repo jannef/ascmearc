@@ -306,7 +306,7 @@ pub(super) fn steps(
 pub(crate) fn craft_steps_given(
     content: &Content,
     lore: Lore<'_>,
-    level: &LevelState,
+    (campaign, level): (&str, &LevelState),
     player: &Actor,
     recipe: RecipeId,
     picks: &[Option<usize>],
@@ -314,7 +314,7 @@ pub(crate) fn craft_steps_given(
     let def = content.recipe(recipe);
     match def.uses {
         Some(RecipeUse::Enchant(_)) => steps(content, lore, player, def, picks),
-        _ => crate::world::craft_steps(content, lore, level, player, recipe),
+        _ => crate::world::craft_steps(content, lore, (campaign, level), player, recipe),
     }
 }
 
@@ -809,6 +809,7 @@ impl World {
                     .and_then(|m| Some(name::name_phrase(m.name.as_deref()?, m.unique.is_some())))
                     .unwrap_or_else(|| name.clone());
                 self.player_mut()
+                    .edit(&content)
                     .inventory
                     .change(at, &content, |s| *s = made);
                 let text = match (kind, stone) {
@@ -887,7 +888,8 @@ impl World {
         sorted.sort_unstable();
         let mut gone = Vec::new();
         let content = self.content.clone();
-        let pack = &mut self.player_mut().inventory;
+        let mut player = self.player_mut().edit(&content);
+        let pack = &mut player.inventory;
         for (n, &at) in sorted.iter().enumerate() {
             if n > 0 && sorted[n - 1] == at {
                 continue;
@@ -901,6 +903,7 @@ impl World {
                 None => {}
             }
         }
+        drop(player);
         crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &gone, &content);
     }
 

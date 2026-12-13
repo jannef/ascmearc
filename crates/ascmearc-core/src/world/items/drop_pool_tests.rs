@@ -81,7 +81,7 @@ fn a_creature_s_rare_drop_may_be_a_unique_of_the_pool_but_none_found() {
         .find(|a| a.kind == ActorKind::Creature)
         .expect("a creature")
         .clone();
-    a.creature = CreatureId(i as u16);
+    a.edit(&content).creature = CreatureId(i as u16);
     let drops = |w: &World| -> Vec<String> {
         (1..3000)
             .filter_map(|id| {

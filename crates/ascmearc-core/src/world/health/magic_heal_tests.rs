@@ -16,7 +16,7 @@ fn bleeding(w: &World, id: ActorId) -> u16 {
 
 fn whole(w: &World) -> bool {
     let me = w.state.player();
-    me.hp == me.max_hp(w.content())
+    me.hp == me.max_hp()
 }
 
 /// The player casts `name` (learnt now) at the cell `(dx, dy)` from them (`None`: on
@@ -86,12 +86,15 @@ fn a_heal_laid_on_a_bleeding_creature_stops_it_and_is_seen() {
 #[test]
 fn a_healing_potion_drunk_whole_stops_bleeding() {
     let mut w = world_with(BUILTIN.clone(), "warrior");
+    let content = w.content.clone();
     let player = w.state.player;
     run(&mut w, "afflict:bleeding*5");
     assert_eq!(bleeding(&w, player), 5);
     let potion = w.content().object_id("potion_of_healing").expect("potion");
     let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::new(potion, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(potion, 1), &content);
     let item = me.inventory.len() - 1;
     run(&mut w, &format!("eat:{item}"));
     assert_eq!(bleeding(&w, player), 0);
@@ -111,8 +114,8 @@ fn born(animal: &str) -> World {
     });
     character.born.day = 2;
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }

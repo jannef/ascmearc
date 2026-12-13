@@ -125,7 +125,7 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        actor.effects.remove(sleep);
+        actor.edit(&self.content).effects.remove(sleep);
         let (pos, creature) = (actor.pos, actor.creature);
         // The player, woken by a blow or at the end of their doze (`doze_ends`): told.
         let def = self.content.status(sleep);

@@ -31,12 +31,14 @@ fn ranger(survival: u16, bow: bool) -> World {
     if bow {
         let content = w.content().clone();
         let me = w.player_mut();
-        me.inventory
-            .push(content.unique("feolaga").expect("Fēolaga").stack.clone());
+        me.edit(&content).inventory.push(
+            content.unique("feolaga").expect("Fēolaga").stack.clone(),
+            &content,
+        );
         let item = me.inventory.len() - 1;
         let slot = content.slot_id("missile_weapon").expect("slot");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.inventory.put_on(&taken, item, &content);
+        me.edit(&content).inventory.put_on(&taken, item, &content);
     }
     w
 }
@@ -44,7 +46,8 @@ fn ranger(survival: u16, bow: bool) -> World {
 /// The player's skill `id` set to `value`, trained.
 fn skill_at(w: &mut World, id: &str, value: u16) {
     let skill = w.content().skill_id(id).expect("a skill");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
     all.push((
         skill,
@@ -54,6 +57,7 @@ fn skill_at(w: &mut World, id: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn rules(w: &World) -> MarkingRules {

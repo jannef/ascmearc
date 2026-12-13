@@ -122,7 +122,7 @@ impl World {
         let Some(at) = supply_at(me, object) else {
             return;
         };
-        me.inventory.spend(at, 1, &self.content);
+        me.edit(&self.content).inventory.spend(at, 1, &self.content);
     }
 }
 

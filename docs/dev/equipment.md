@@ -126,14 +126,19 @@ positions and sum what is worn again when the change can alter it:
 | `new(stacks, equipment, content)` | an inventory, made where actors are made | always |
 | `put_on(slots, item, content)`, `take_off(item, content)` | wear or stop wearing a stack | always (take off: if worn) |
 | `add(stack, content)` | joins a like stack, else last (`object::add_to_inventory_at`); where it is | if it joined a worn stack |
-| `push(stack)` | last, a place of its own; where it is | never: nothing wears it yet |
+| `push(stack, content)` | last, a place of its own; where it is | never: nothing wears it yet |
 | `remove(positions, content)`, `remove_one(item, content)` | out of the pack, off the actor, the rest moved up (`Equipment::after_removal`) | if a removed one was worn |
 | `spend(item, count, content)` | `count` off one stack, removed when none is left | if it removed a worn stack (the sum never reads the count) |
 | `keep(kept, gone, content)` | a pack worked out from the old one: those `gone` names out, the others in place, changed or not | always |
 | `change(item, content, f)`, `change_each(content, f)` | a stack changed in place: its magic, charges, scars, object, count | `change`: if worn; `change_each`: always |
 | `replace(stacks, equipment, content)` | a whole new pack (a form's meld, a story's kit), giving back the old | always |
 
-The sum is derived: never saved, hashed, or compared (`Inventory`'s `PartialEq` and `Debug` go
+Each method also weighs the stacks again when the change can alter their weight (`carried()`,
+`object::weight_of`, #3400), which `burden::load` reads in place of weighing the pack on every
+step and noise. An actor's inventory is one of the inputs of its derived numbers, so it is
+changed through `Actor::edit` (`docs/dev/creatures.md` "Derived numbers").
+
+The sum and the weight are derived: never saved, hashed, or compared (`Inventory`'s `PartialEq` and `Debug` go
 by the stacks and equipment alone); a save holds the stacks and equipment as two fields of the
 actor, the bytes they always were (`actor_save.rs`). A loaded actor is summed once, in
 `World::assemble`, before anything reads it. A creature that wears nothing magic keeps no sum

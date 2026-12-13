@@ -62,6 +62,7 @@ fn values(w: &mut World, values: &[(&str, u16)]) {
 /// mana put back before each cast and the target's hit points high; what each blow on it was,
 /// and the most damage one did.
 fn casts(w: &mut World, target: ActorId, (tx, ty): (i32, i32), n: usize) -> (Vec<Strike>, i32) {
+    let content = w.content.clone();
     let here = w.player_pos();
     let skills = w.state.player().weapon_skills.clone();
     let mut strikes = Vec::new();
@@ -69,12 +70,12 @@ fn casts(w: &mut World, target: ActorId, (tx, ty): (i32, i32), n: usize) -> (Vec
     for _ in 0..n {
         w.player_mut().weapon_skills = skills.clone();
         w.player_mut().mana = 40;
-        let max = w.state.player().max_hp(w.content());
+        let max = w.state.player().max_hp();
         w.player_mut().hp = max;
         let them = w.state.actors.get_mut(&target).expect("the kobold");
         them.pos = Pos::new(here.x + tx, here.y + ty);
         them.hp = 10_000;
-        them.effects = Default::default();
+        them.edit(&content).effects = Default::default();
         *w.perception = w.computed_perception();
         let at = Pos::new(here.x + tx, here.y + ty);
         let out = w.apply(&Action::Cast("arcane_bolt".into(), Some(at)));
@@ -176,9 +177,12 @@ fn cast(w: &mut World, name: &str, at: Option<(i32, i32)>) -> Vec<Event> {
 
 /// The player in plate (armour that hinders casting).
 fn in_plate(w: &mut World) {
+    let content = w.content.clone();
     let plate = w.content().object_id("plate_armour").expect("plate");
     let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::new(plate, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(plate, 1), &content);
     let item = me.inventory.len() - 1;
     run(w, &format!("equip:body:{item}"));
     assert!(w.state.player().worn_spell_cost(w.content()) > 0);
@@ -511,7 +515,9 @@ fn in_armour_battle_caster_is_the_style() {
     }
     let plate = content.object_id("plate_armour").expect("plate");
     let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::new(plate, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(plate, 1), &content);
     let item = me.inventory.len() - 1;
     run(&mut w, &format!("equip:body:{item}"));
     let me = w.state.player();

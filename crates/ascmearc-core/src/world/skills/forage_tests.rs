@@ -53,7 +53,8 @@ fn train(w: &mut World, value: Option<u16>) {
     let id = survival(w);
     let herbalism = w.content().skill_id("herbalism").expect("Herbalism");
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = (skills.iter())
         .filter(|(s, _)| *s != id && *s != herbalism)
         .collect();
@@ -67,6 +68,7 @@ fn train(w: &mut World, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn forage_in_menu(w: &World) -> Option<Option<Unavailable>> {
@@ -85,7 +87,13 @@ fn food_count(w: &World) -> u32 {
 
 /// The landscape the player forages on, if any.
 fn ground(w: &World) -> Option<Landscape> {
-    forage_ground(w.content(), w.state.current(), w.player_pos()).map(|g| g.landscape)
+    forage_ground(
+        w.content(),
+        &w.state.campaign,
+        w.state.current(),
+        w.player_pos(),
+    )
+    .map(|g| g.landscape)
 }
 
 #[test]
@@ -142,7 +150,7 @@ fn foraging_is_for_the_wild_only() {
     let mut seen = (false, false);
     for (p, t) in level.terrain.iter() {
         let landscape = content.terrain(*t).landscape;
-        let found = forage_ground(&content, level, p).map(|g| g.landscape);
+        let found = forage_ground(&content, &w.state.campaign, level, p).map(|g| g.landscape);
         match landscape {
             Some(l) if content.forage().expect("rules").ground(l).is_some() => {
                 assert_eq!(found, Some(l), "{p:?}");
@@ -163,7 +171,7 @@ fn foraging_is_for_the_wild_only() {
         .find(|(_, t)| content.terrain(**t).freeze.is_some())
         .map(|(p, _)| p);
     if let Some(p) = water {
-        assert!(forage_ground(&content, w.state.current(), p).is_none());
+        assert!(forage_ground(&content, &w.state.campaign, w.state.current(), p).is_none());
     }
 }
 
@@ -184,7 +192,13 @@ fn forage_ends(w: &World) -> u64 {
 
 /// The chance in percent the player's forage here finds food: the ground's and Survival's.
 fn food_chance(w: &World) -> u32 {
-    let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
+    let ground = forage_ground(
+        w.content(),
+        &w.state.campaign,
+        w.state.current(),
+        w.player_pos(),
+    )
+    .expect("wild");
     let bonus = w.state.player().skill_effect(w.content(), Effect::Forage);
     (i32::from(ground.chance) + bonus)
         .clamp(0, 100)
@@ -272,7 +286,13 @@ fn a_find_is_one_of_the_grounds_finds_by_its_count() {
     let mut w = finding();
     let before = food_count(&w);
     w.apply(&Action::Forage);
-    let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
+    let ground = forage_ground(
+        w.content(),
+        &w.state.campaign,
+        w.state.current(),
+        w.player_pos(),
+    )
+    .expect("wild");
     let got = food_count(&w) - before;
     assert!(
         (1..=ground.count.max().unsigned_abs()).contains(&got),
@@ -284,7 +304,13 @@ fn a_find_is_one_of_the_grounds_finds_by_its_count() {
 fn food_found_is_fresh() {
     let mut w = finding();
     w.apply(&Action::Forage);
-    let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
+    let ground = forage_ground(
+        w.content(),
+        &w.state.campaign,
+        w.state.current(),
+        w.player_pos(),
+    )
+    .expect("wild");
     let made: Vec<_> = (w.state.player().inventory.iter())
         .filter(|s| ground.finds.iter().any(|(o, _)| *o == s.object))
         .map(|s| s.died())
@@ -361,7 +387,7 @@ fn forage_replays_verify() {
 /// The player trained in Herbalism at `value` too.
 fn train_herbalism(w: &mut World, value: u16) {
     let id = w.content().skill_id("herbalism").expect("Herbalism");
-    w.player_mut().skills.add(id, value.into());
+    w.edit_player().skills.add(id, value.into());
 }
 
 fn herbs_found(w: &World) -> usize {

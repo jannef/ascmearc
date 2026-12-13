@@ -389,8 +389,8 @@ fn a_lane_enters_as_few_cells_inside_the_blocks_as_it_must() {
     assert!(lanes > 0);
 }
 
-/// Every farmland square of the Ascmearc and every steading beside farmland, as the local area
-/// (80 × 40) and as the world's square (120 × 120), for each seed: from its roads and lanes,
+/// Every farmland square of the Ascmearc and every steading beside farmland, as the world's square
+/// (`mapgen::square_terrain`), for each seed: from its roads and lanes,
 /// through the gates and doors and never over a field line's hedge, fence, or wall (nor the rim's
 /// hedge), every walkable cell off the rim is reached (a rim cell may be a sliver of a block that
 /// opens on the next square): every block keeps a gate on a way to the road, and the steading's
@@ -419,78 +419,73 @@ fn every_block_of_every_farmland_square_is_reached_from_the_lanes() {
         let blocks = blocks(seed);
         for &(cell, fields) in &cells {
             let local = local_area_id(cell);
-            let small = square(seed, (cell.x, cell.y));
-            let big =
-                crate::mapgen::square_terrain(&CONTENT, ("ascmearc", seed), &local, (120, 120))
-                    .expect("a square")
-                    .template()
-                    .terrain
-                    .clone();
-            for t in [&small.terrain, &big] {
-                let (w, h) = (t.width(), t.height());
-                let at = |p: Pos| (cell.x * w + p.x, cell.y * h + p.y);
-                // A field line's boundary, or the hedge on the rim towards another land.
-                let rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
-                let bound = |p: Pos| {
-                    fields
-                        && (blocks.on_line(at(p)) || rim(p))
-                        && t.get(p).is_some_and(|t| bounds.contains(t))
-                };
-                let way = |p: Pos| {
-                    t.get(p).is_some_and(|x| {
-                        let def = CONTENT.terrain(*x);
-                        def.is_closed_door() || def.walkable && !bound(p)
-                    })
-                };
-                let mut reached = Grid::new(w, h, false);
-                let mut queue: Vec<Pos> = (t.iter())
-                    .filter(|(_, x)| **x == road)
-                    .map(|(p, _)| p)
-                    .collect();
-                assert!(
-                    !queue.is_empty(),
-                    "seed {seed} {cell} ({w} × {h}) has a lane"
-                );
-                for p in &queue {
-                    reached[*p] = true;
-                }
-                while let Some(c) = queue.pop() {
-                    for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                        let q = c.step(d);
-                        if t.in_bounds(q) && !reached[q] && way(q) {
-                            reached[q] = true;
-                            queue.push(q);
-                        }
+            let t = &crate::mapgen::square_terrain(&CONTENT, ("ascmearc", seed), &local, SIZE)
+                .expect("a square")
+                .template()
+                .terrain
+                .clone();
+            let (w, h) = (t.width(), t.height());
+            let at = |p: Pos| (cell.x * w + p.x, cell.y * h + p.y);
+            // A field line's boundary, or the hedge on the rim towards another land.
+            let rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
+            let bound = |p: Pos| {
+                fields
+                    && (blocks.on_line(at(p)) || rim(p))
+                    && t.get(p).is_some_and(|t| bounds.contains(t))
+            };
+            let way = |p: Pos| {
+                t.get(p).is_some_and(|x| {
+                    let def = CONTENT.terrain(*x);
+                    def.is_closed_door() || def.walkable && !bound(p)
+                })
+            };
+            let mut reached = Grid::new(w, h, false);
+            let mut queue: Vec<Pos> = (t.iter())
+                .filter(|(_, x)| **x == road)
+                .map(|(p, _)| p)
+                .collect();
+            assert!(
+                !queue.is_empty(),
+                "seed {seed} {cell} ({w} × {h}) has a lane"
+            );
+            for p in &queue {
+                reached[*p] = true;
+            }
+            while let Some(c) = queue.pop() {
+                for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
+                    let q = c.step(d);
+                    if t.in_bounds(q) && !reached[q] && way(q) {
+                        reached[q] = true;
+                        queue.push(q);
                     }
                 }
-                for (p, _) in t.iter() {
-                    // What lies round a cell cut off, by row, for the message.
-                    let round = || {
-                        (-2..=2)
-                            .map(|dy| {
-                                (-2..=2)
-                                    .map(|dx| {
-                                        let q = Pos::new(p.x + dx, p.y + dy);
-                                        let name =
-                                            t.get(q).map(|x| CONTENT.terrain(*x).id.as_str());
-                                        format!(
-                                            "{}{}",
-                                            name.unwrap_or("-"),
-                                            if bound(q) { "|" } else { "" }
-                                        )
-                                    })
-                                    .collect::<Vec<_>>()
-                                    .join(" ")
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\n")
-                    };
-                    assert!(
-                        reached[p] || !way(p) || rim(p),
-                        "seed {seed} {cell} ({w} × {h}): {p} is cut off from the lanes\n{}",
-                        round()
-                    );
-                }
+            }
+            for (p, _) in t.iter() {
+                // What lies round a cell cut off, by row, for the message.
+                let round = || {
+                    (-2..=2)
+                        .map(|dy| {
+                            (-2..=2)
+                                .map(|dx| {
+                                    let q = Pos::new(p.x + dx, p.y + dy);
+                                    let name = t.get(q).map(|x| CONTENT.terrain(*x).id.as_str());
+                                    format!(
+                                        "{}{}",
+                                        name.unwrap_or("-"),
+                                        if bound(q) { "|" } else { "" }
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                };
+                assert!(
+                    reached[p] || !way(p) || rim(p),
+                    "seed {seed} {cell} ({w} × {h}): {p} is cut off from the lanes\n{}",
+                    round()
+                );
             }
         }
     }

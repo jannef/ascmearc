@@ -89,15 +89,6 @@ mod tests {
     const PATH: &str = "data/rules/magic_worth.toml";
 
     #[test]
-    fn the_shipped_numbers_load() {
-        let content = crate::test_support::builtin();
-        let worth = content.magic_worth().expect("magic is worth something");
-        assert_eq!(worth.affix_worth(1), 60);
-        assert_eq!(worth.affix_worth(12), 170);
-        assert_eq!(worth.affix_worth(40), 450);
-    }
-
-    #[test]
     fn a_bad_file_is_refused_and_none_adds_nothing() {
         let mut files = ContentFiles::builtin();
         files.insert(

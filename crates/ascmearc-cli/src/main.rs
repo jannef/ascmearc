@@ -523,9 +523,6 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
         };
         println!("hidden stairs at {p} -> {to} ({opens})");
     }
-    if let Some(exit) = &level.exit {
-        println!("edges -> {} at {}", exit.to, exit.pos);
-    }
     let ports = match &args.edge {
         Some(edges) => {
             let asked = parse_edges(edges)?;

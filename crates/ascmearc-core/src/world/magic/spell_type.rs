@@ -75,7 +75,7 @@ impl World {
                 .collect();
             if let Some(actor) = self.state.actors.get_mut(&id) {
                 for e in &ended {
-                    actor.effects.remove(e.status);
+                    actor.edit(&content).effects.remove(e.status);
                 }
             }
             self.ended(id, &ended, events);
@@ -94,7 +94,7 @@ impl World {
         let (Some(bite), Some(actor)) = (bite, self.state.actors.get(&target)) else {
             return amount;
         };
-        let (hp, most) = (i64::from(actor.hp), i64::from(actor.max_hp(&self.content)));
+        let (hp, most) = (i64::from(actor.hp), i64::from(actor.max_hp()));
         if hp * 100 >= most * i64::from(bite.below_percent) {
             return amount;
         }
@@ -119,7 +119,7 @@ impl World {
             return;
         };
         let critical = matches!(blow.strike, Strike::Hit { critical: true });
-        let big = combat::big_hit(blow.damage, actor.max_hp(&content));
+        let big = combat::big_hit(blow.damage, actor.max_hp());
         if self.rooted(target) || !(big || critical) {
             return;
         }
@@ -273,7 +273,7 @@ impl World {
             .copied()
             .collect();
         for e in &ended {
-            actor.effects.remove(e.status);
+            actor.edit(&content).effects.remove(e.status);
         }
         self.ended(id, &ended, events);
     }

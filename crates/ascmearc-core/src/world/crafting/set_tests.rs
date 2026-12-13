@@ -77,14 +77,15 @@ fn fixture(open: bool) -> Arc<Content> {
 fn world(kobold: bool, seed: u64) -> World {
     let scenario = if kobold { "test_watched" } else { "test_alone" };
     let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in ["jewelcraft", "woodcraft"] {
         train(&mut w, id, 100);
     }
@@ -108,7 +109,7 @@ fn train(w: &mut World, id: &str, value: u16) {
             marks: 0,
         },
     ));
-    w.player_mut().skills = all.into_iter().collect();
+    w.edit_player().skills = all.into_iter().collect();
 }
 
 fn marks(w: &World, id: &str) -> Option<u8> {
@@ -126,22 +127,24 @@ fn gem(w: &mut World, gem: &str, size: &str, cut: &str) {
     };
     let m = content.material_id(gem).expect(gem);
     let part = ItemPart::gem(&content, None, m, cutting);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(Stack::one(gems.object).with_parts(vec![part]));
+        .push(Stack::one(gems.object).with_parts(vec![part]), &content);
 }
 
 /// One of `object`, at the end of the pack.
 fn item(w: &mut World, object: &str) {
+    let content = w.content.clone();
     let id = w.content.object_id(object).expect(object);
-    w.player_mut().inventory.push(Stack::one(id));
+    w.edit_player().inventory.push(Stack::one(id), &content);
 }
 
 /// `count` pieces of `material` stock, at the end of the pack.
 fn stock(w: &mut World, material: &str, count: u32) {
+    let content = w.content.clone();
     let m = w.content.material_id(material).expect(material);
     let stack = crate::piece::make(&w.content, m, count).expect("stock");
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 fn pack(w: &World) -> Vec<String> {
@@ -229,6 +232,7 @@ fn a_failure_chips_the_gem_and_leaves_the_item() {
 #[test]
 fn the_steps_offer_unset_items_and_cut_gems_only() {
     let mut w = world(false, 1);
+    let content = w.content.clone();
     item(&mut w, "long_sword");
     gem(&mut w, "ruby", "medium", "uncut");
     gem(&mut w, "garnet", "small", "fair");
@@ -240,9 +244,9 @@ fn the_steps_offer_unset_items_and_cut_gems_only() {
         w.content.material_id("topaz").expect("topaz"),
         w.content.gems().expect("gems").plain(),
     );
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(Stack::one(ring).with_parts(vec![set]));
+        .push(Stack::one(ring).with_parts(vec![set]), &content);
     item(&mut w, "silver_ring");
     let steps = w.perception().craft_steps(recipe(&w, "set"));
     let at = |n: usize| -> Vec<usize> { steps[n].options.iter().map(|o| o.at).collect() };
@@ -265,6 +269,7 @@ fn the_steps_offer_unset_items_and_cut_gems_only() {
 #[test]
 fn every_refusal_takes_no_time() {
     let mut w = world(false, 1);
+    let content = w.content.clone();
     item(&mut w, "long_sword");
     gem(&mut w, "ruby", "medium", "uncut");
     gem(&mut w, "garnet", "small", "fair");
@@ -276,7 +281,7 @@ fn every_refusal_takes_no_time() {
     let mut plain = unique.clone();
     plain.set_magic(None);
     assert!(settable(&w.content, &plain) && !settable(&w.content, &unique));
-    w.player_mut().inventory.push(unique);
+    w.edit_player().inventory.push(unique, &content);
     let before = w.state.time;
     apply(&mut w, "craft:set:f,c");
     assert_eq!(last(&w), "It is unique: no craft of yours will change it.");
@@ -308,7 +313,7 @@ fn set_ruby(margin: i32) -> World {
     plain_marks(&mut w);
     let mut scores = PerStat::splat(10);
     scores[crate::stats::Stat::Dexterity] = 1;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(10));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(10));
     item(&mut w, "long_sword");
     gem(&mut w, "ruby", "medium", "fine");
     let content = w.content.clone();

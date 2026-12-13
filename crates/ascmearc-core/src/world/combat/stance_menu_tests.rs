@@ -76,7 +76,7 @@ fn the_menu_lists_the_chosen_stances_then_the_martial_ones_known() {
 #[test]
 fn a_martial_stance_not_known_is_not_listed() {
     let mut w = knowing("warrior");
-    w.player_mut().rare_mut().talents = Default::default();
+    w.edit_player().rare().talents = Default::default();
     assert!(rows(&w).iter().all(|&(s, _)| s != zephyr()));
 }
 

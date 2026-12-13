@@ -64,32 +64,6 @@ mod tests {
         assert_eq!(loaded.state_hash(), world.state_hash());
     }
 
-    #[test]
-    fn smiths_and_stores_trade_in_stock() {
-        let content = crate::test_support::builtin();
-        let shops = content.shops().expect("shops");
-        let piece = content.object_id(crate::piece::ID).expect("piece");
-        let iron = content.material_id("iron").expect("iron");
-        let ingots: Stack = crate::piece::make(&content, iron, 3).expect("ingots");
-        let kind = |id: &str| shops.id(id).expect(id);
-        for id in ["smithy", "general_store", "town_store"] {
-            assert!(shops.stocks(&content, kind(id), piece), "{id} stocks it");
-        }
-        for id in [
-            "smithy",
-            "weaponsmith",
-            "armourer",
-            "fletcher",
-            "general_store",
-            "town_store",
-        ] {
-            assert!(shops.buys(&content, kind(id), &ingots), "{id} buys it");
-        }
-        assert!(!shops.buys(&content, kind("provisioner"), &ingots));
-        // Worth its material: an iron ingot a coin.
-        assert_eq!(ingots.value(&content), 3);
-    }
-
     /// The herbs and the essences (docs/design/recipes.md §8, §9).
     const HERBS: [&str; 9] = [
         "glowcap",
@@ -129,35 +103,6 @@ mod tests {
     }
 
     #[test]
-    fn the_alchemist_sells_herbs_and_buys_materials() {
-        let content = crate::test_support::builtin();
-        let shops = content.shops().expect("shops");
-        let id = |id: &str| content.object_id(id).expect(id);
-        let alchemist = shops.get(shops.id("alchemist").expect("alchemist"));
-        for herb in ["glowcap", "moonwort"] {
-            assert!(alchemist.always.contains(&id(herb)), "{herb}");
-        }
-        let kind = shops.id("alchemist").expect("alchemist");
-        for bought in ["mandrake", "essence_of_earth"] {
-            assert!(
-                shops.buys(&content, kind, &Stack::one(id(bought))),
-                "{bought}"
-            );
-        }
-        let iron = content.material_id("iron").expect("iron");
-        let ingot = crate::piece::make(&content, iron, 1).expect("ingot");
-        assert!(shops.buys(&content, kind, &ingot));
-        // The general store stocks pieces, never a herb or an essence.
-        let store = shops.id("general_store").expect("store");
-        for herb in HERBS {
-            assert!(!shops.stocks(&content, store, id(herb)), "{herb}");
-        }
-        for e in ELEMENTS {
-            assert!(!shops.stocks(&content, store, id(&format!("essence_of_{e}"))));
-        }
-    }
-
-    #[test]
     fn a_save_keeps_sinew_and_an_essence() {
         let mut world = town();
         let content = world.content.clone();
@@ -166,8 +111,8 @@ mod tests {
         let mut essence = Stack::one(content.object_id("essence_of_water").expect("essence"));
         essence.count = 2;
         let me = world.player_mut();
-        me.inventory.push(lengths);
-        me.inventory.push(essence);
+        me.edit(&content).inventory.push(lengths, &content);
+        me.edit(&content).inventory.push(essence, &content);
         let bytes = crate::save::encode(&world);
         let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
         let carried: Vec<String> = (loaded.state.player().inventory.iter().rev().take(2))

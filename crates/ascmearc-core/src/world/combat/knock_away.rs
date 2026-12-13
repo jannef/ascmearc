@@ -129,7 +129,7 @@ impl World {
         let line = Msg::new(msg::combat::KNOCKED_FROM_HAND).role("who", who);
         self.say(line.role("what", what));
         let me = self.player_mut();
-        let stack = me.inventory.remove_one(item, &content);
+        let stack = me.edit(&content).inventory.remove_one(item, &content);
         let level = self.state.current_mut();
         let mut pile = level.objects_at(at).to_vec();
         object::add_to_pile(&mut pile, &[stack], &content);

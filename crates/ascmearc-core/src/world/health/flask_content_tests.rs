@@ -57,7 +57,7 @@ fn at(w: &World, p: Pos) -> ActorId {
 
 fn lost(w: &World, id: ActorId) -> i32 {
     let a = &w.state.actors[&id];
-    a.max_hp(&w.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn suffers(w: &World, id: ActorId, status: &str) -> Option<u16> {
@@ -84,23 +84,10 @@ fn thrown(letter: char) -> (World, ActorId) {
 #[test]
 fn every_flask_is_a_potion_with_a_splash_and_a_label() {
     let content = builtin();
-    for id in [
-        "flask_of_oil",
-        "stinking_flask",
-        "flask_of_tar",
-        "flask_of_enfeeblement",
-        "flask_of_sloth",
-        "flask_of_darkness",
-        "vial_of_nightmares",
-        "vial_of_silence",
-        "flask_of_thunder",
-        "blasting_flask",
-        "holy_water",
-    ] {
-        let def = content.object(content.object_id(id).expect(id));
-        let flask = def.flask.as_ref().expect(id);
-        assert!(def.drink.is_some(), "{id} is drunk too");
-        assert!(flask.words.is_some(), "{id} says its own words");
+    let flasks = (content.object_defs().iter()).filter_map(|d| Some((d, d.flask.as_ref()?)));
+    for (def, flask) in flasks {
+        assert!(def.drink.is_some(), "{} is drunk too", def.id);
+        assert!(flask.words.is_some(), "{} says its own words", def.id);
     }
 }
 

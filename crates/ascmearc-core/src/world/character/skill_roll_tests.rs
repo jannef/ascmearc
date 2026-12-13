@@ -23,7 +23,7 @@ fn world(character: &str) -> World {
 fn set_intelligence(world: &mut World, intelligence: u8) {
     let mut scores = PerStat::splat(10);
     scores[Stat::Intelligence] = intelligence;
-    world.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+    world.edit_player().stats = Stats::new(scores, PerStat::splat(40));
 }
 
 /// Grants the XP that takes the player to `level`.
@@ -47,11 +47,13 @@ fn trained(world: &World, id: &str) -> Option<Trained> {
 /// Sets the player's skill `id` to `value` with `marks`, training it.
 fn set(world: &mut World, id: &str, value: u8, marks: u8) {
     let id = skill(world, id);
-    let skills = &mut world.player_mut().skills;
+    let mut edit = world.edit_player();
+    let skills = &mut edit.skills;
     let others: Vec<_> = skills.iter().filter(|&(s, _)| s != id).collect();
     *skills = (others.into_iter())
         .chain([(id, Trained { value, marks })])
         .collect();
+    drop(edit);
 }
 
 /// What one roll on `id` (at `value` with `marks`) adds, over `tries` level-ups' first rolls,
@@ -93,7 +95,7 @@ fn a_level_gives_the_base_the_races_and_intelligences_rolls() {
     assert_eq!(rolls("human,other,bard", 10), 3, "no class's gift");
     // Trained in nothing, a level has nothing to roll on.
     let mut w = world("human,male,warrior");
-    w.player_mut().skills = Default::default();
+    w.edit_player().skills = Default::default();
     assert_eq!(w.level_rolls(), 0);
     reach(&mut w, 2);
     assert_eq!(w.due(), None, "nothing due");
@@ -355,7 +357,7 @@ fn marks_only_gather_and_stay_at_255() {
     assert_eq!(w.state.levels_rng, levels, "nothing rolled");
     // An untrained skill earns nothing.
     let mut bare = world("human,male,warrior");
-    bare.player_mut().skills = Default::default();
+    bare.edit_player().skills = Default::default();
     assert!(!bare.mark_skill(id, 500));
     assert_eq!(trained(&bare, "stealth"), None);
 }

@@ -95,7 +95,7 @@ impl World {
             };
             let now = me.skills.get(id).map_or(0, |t| i32::from(t.value));
             if me.skills.get(id).is_none() || rolled > now {
-                me.skills.add(id, (rolled - now).max(0));
+                me.edit(&content).skills.add(id, (rolled - now).max(0));
             }
         }
     }
@@ -103,11 +103,10 @@ impl World {
     /// A new character of a lineage is given its template `template` as the run begins (the
     /// half-elf's), and starts with full hit points and mana, as every character does.
     pub(in crate::world) fn be_born_of(&mut self, template: &str) {
-        let content = self.content.clone();
         self.bestow(self.state.player, template, None);
         let me = self.player_mut();
-        me.hp = me.max_hp(&content);
-        me.mana = me.max_mana(&content);
+        me.hp = me.max_hp();
+        me.mana = me.max_mana();
     }
 
     /// The lineage the player is of, by race id ([`crate::content::Races::lineage_of`]): the

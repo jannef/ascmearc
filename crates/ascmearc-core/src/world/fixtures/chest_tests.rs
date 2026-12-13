@@ -77,8 +77,9 @@ fn terrain(w: &World, p: Pos) -> String {
 }
 
 fn give(w: &mut World, id: &str) {
+    let content = w.content.clone();
     let object = w.content().object_id(id).expect("object");
-    w.player_mut().inventory.push(Stack::one(object));
+    w.edit_player().inventory.push(Stack::one(object), &content);
 }
 
 /// How many of object `id` lie in the pile at `p`.
@@ -216,7 +217,8 @@ fn a_locked_chest_refuses_without_a_key_and_opens_with_a_skeleton_key() {
 fn pick_lock_opens_a_chest() {
     let mut w = world("hall");
     let open_lock = w.content().skill_id("open_lock").expect("Open lock");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != open_lock).collect();
     all.push((
         open_lock,
@@ -226,6 +228,7 @@ fn pick_lock_opens_a_chest() {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
     below(&mut w, 9);
     let turn = w.state.turn;
     run(&mut w, "pick:N");

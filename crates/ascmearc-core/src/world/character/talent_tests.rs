@@ -39,8 +39,8 @@ fn world_with(content: Arc<Content>) -> World {
     let mut w = World::from_state(content.clone(), state).expect("restores");
     // Nor the race's grant (a human's Versatile, world/character/racial_tests.rs) until a restore.
     let slotted = w.state.player().slotted(&content);
-    w.player_mut()
-        .rare_mut()
+    w.edit_player()
+        .rare()
         .talents
         .regrant(&content, slotted, &[]);
     w
@@ -48,17 +48,19 @@ fn world_with(content: Arc<Content>) -> World {
 
 /// Every score (and potential) of the player set to `score`.
 fn set_scores(world: &mut World, score: u8) {
+    let content = world.content.clone();
     let player = world.state.player;
     let actor = world.state.actors.get_mut(&player).expect("player");
-    actor.stats = Stats::new(PerStat::splat(score), PerStat::splat(score));
+    actor.edit(&content).stats = Stats::new(PerStat::splat(score), PerStat::splat(score));
 }
 
 fn set_score(world: &mut World, stat: Stat, score: u8) {
+    let content = world.content.clone();
     let player = world.state.player;
     let actor = world.state.actors.get_mut(&player).expect("player");
-    let mut scores = actor.stats.scores();
+    let mut scores = actor.edit(&content).stats.scores();
     scores[stat] = score;
-    actor.stats = Stats::new(scores, PerStat::splat(40));
+    actor.edit(&content).stats = Stats::new(scores, PerStat::splat(40));
 }
 
 /// Grants the XP that takes the player to `level`, and spends the levels' skill rolls (on the
@@ -149,8 +151,7 @@ fn prerequisites_are_checked_and_said_in_words() {
 fn hardy_is_taken_once_and_grows_with_the_levels() {
     let mut w = world();
     set_scores(&mut w, 17);
-    let content = w.content().clone();
-    let max = |w: &World| player(w).max_hp(&content);
+    let max = |w: &World| player(w).max_hp();
     reach(&mut w, 3);
     let before = max(&w);
     let hp_before = player(&w).hp;
@@ -219,7 +220,7 @@ fn without_talents_a_level_asks_for_none() {
 /// A warrior trained in nothing (no rolls due) at level 3, its talent pick due.
 fn a_pick_due() -> World {
     let mut w = world();
-    w.player_mut().skills = Default::default();
+    w.edit_player().skills = Default::default();
     reach(&mut w, 3);
     assert_eq!(w.due().map(|d| (d.talents, d.rolls)), Some((1, 0)));
     w
@@ -402,7 +403,7 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
     };
     let stealth = content.skill_id("stealth").expect("stealth");
     let spot = content.skill_id("spot").expect("spot");
-    w.player_mut().skills = [(stealth, trained), (spot, trained)].into_iter().collect();
+    w.edit_player().skills = [(stealth, trained), (spot, trained)].into_iter().collect();
     let p = player(&w);
     let skill = |effect| p.skill_effect(&content, effect);
     assert!(skill(crate::skills::Effect::Hide) > 0);

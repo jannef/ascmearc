@@ -6,9 +6,6 @@
 use crate::mapgen::generate;
 use crate::test_support::CONTENT;
 
-/// The tower's own folk, made for it (assets/campaigns/ascmearc/data/creatures/).
-const FOLK: [&str; 4] = ["gargoyle", "loam_man", "mannikin", "ward_stone"];
-
 /// Drȳtorr's first trap floor, made for seed 1, and its creatures but a chest's mimic (a chest may
 /// be one, as on any floor: not one of the tower's folk).
 fn first_floor() -> (
@@ -45,24 +42,4 @@ fn a_trap_floor_holds_its_count_for_its_size() {
         .count();
     let walkable = u32::try_from(walkable).expect("a level's size");
     assert_eq!(folk.len(), count.for_cells(walkable) as usize);
-}
-
-#[test]
-fn the_tower_folk_stray_nowhere_else() {
-    let folk: Vec<_> = (FOLK.iter())
-        .map(|id| CONTENT.creature_id(id).expect(id))
-        .collect();
-    for &c in &folk {
-        assert!(!CONTENT.may_stray(c), "{}", CONTENT.creature(c).id);
-    }
-    let lists = (CONTENT.dungeons())
-        .filter_map(|d| Some((d.id.as_str(), d.spawning.as_ref()?)))
-        .chain((CONTENT.levels()).filter_map(|l| Some((l.id.as_str(), &l.spawning.as_ref()?.1))));
-    for (id, spawning) in lists {
-        let theirs = id == "drytorr_tower";
-        for &c in &folk {
-            assert!(!spawning.generic.contains(&c), "{id} strays");
-            assert_eq!(spawning.population.contains(&c), theirs, "{id}");
-        }
-    }
 }

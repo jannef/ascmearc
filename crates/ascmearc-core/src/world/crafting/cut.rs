@@ -241,7 +241,7 @@ impl World {
             let part = ItemPart::gem(&content, None, gem, less);
             let made = Stack::new(gems.object, 1).with_parts(vec![part]);
             self.say(Msg::new(msg::crafting::IT_IS_NOW).role("what", self.lore().phrase(&made)));
-            self.state.inventory_mut().add(made, &content);
+            self.edit_player().inventory.add(made, &content);
         }
         if self.trains(Use::Craft) {
             self.train_skill(Use::Craft, def.skill);

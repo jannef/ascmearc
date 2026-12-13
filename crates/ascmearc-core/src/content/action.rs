@@ -57,8 +57,8 @@ pub enum ActionKind {
     Light,
     /// Lowering a lantern's hood.
     Hood,
-    /// Taking stairs: also entering a location or a local area from the overworld, and walking
-    /// off the edge of a local area back to it.
+    /// Taking stairs: also entering a location or coming down onto the walk from the overworld,
+    /// and going back up to it (the quick leave).
     Stairs,
     PickUp,
     Drop,

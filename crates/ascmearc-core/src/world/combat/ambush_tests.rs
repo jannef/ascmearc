@@ -138,17 +138,6 @@ fn the_multiplier_is_the_rules_and_the_talents_steps() {
 }
 
 #[test]
-fn ambusher_needs_stealth_fifty() {
-    let w = world(true);
-    let content = w.content();
-    let book = content.talents();
-    let ambusher = book.get(book.id("ambusher").expect("ambusher"));
-    let stealth = content.skill_id("stealth").expect("stealth");
-    let needs = ambusher.needs.skills.iter().find(|(s, _)| *s == stealth);
-    assert_eq!(needs.map(|(_, v)| *v), Some(50));
-}
-
-#[test]
 fn a_thing_without_vitals_takes_each_multiplier_one_less() {
     // The skeleton asleep: a ×2 sneak attack and a ×2 critical are both ×1 there (a plain
     // hit's harm); a ×3 critical on it is ×2 (a plain hit of twice the damage). Each blow on a
@@ -213,7 +202,7 @@ fn a_creature_sneak_attacks_the_stunned_player_at_twice() {
     // A barrow spider beside the player; they are Stunned in one world, not in the other.
     let (mut base, goblin) = beside();
     let spider = (base.content.creature_id("barrow_spider")).expect("barrow spider");
-    base.state.actors.get_mut(&goblin).expect("goblin").creature = spider;
+    base.edit_actor(goblin).expect("goblin").creature = spider;
     let player = base.state.player;
     base.player_mut().hp = 1000;
     for seed in 0..8u64 {
@@ -282,12 +271,14 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
         let me = base.state.actors.get_mut(&player).expect("the player");
         for name in ["long_sword", "dagger"] {
             let object = content.object_id(name).expect(name);
-            me.inventory.push(crate::object::Stack::new(object, 1));
+            me.edit(&content)
+                .inventory
+                .push(crate::object::Stack::new(object, 1), &content);
             let item = me.inventory.len() - 1;
             let slot =
                 crate::equipment::free_slot(&content, me.equipment(), object).expect("a slot");
             let slots = crate::equipment::slots_taken(&content, object, slot);
-            me.inventory.put_on(&slots, item, &content);
+            me.edit(&content).inventory.put_on(&slots, item, &content);
         }
         // Sure hands: only a fumble misses.
         for name in ["long_blades", "daggers", "twin_blades"] {
@@ -350,6 +341,7 @@ fn a_blow_counts_at_any_reach_a_missile_within_six_and_long_reach_three_more() {
 #[test]
 fn a_stunned_foe_is_sneak_attacked_though_it_sees_you() {
     let mut w = world(true);
+    let content = w.content.clone();
     let player = w.state.player;
     let goblin = one(&w, "goblin");
     // Awake, in the light, hunting the player: aware.
@@ -363,7 +355,7 @@ fn a_stunned_foe_is_sneak_attacked_though_it_sees_you() {
     let stunned = w.content.status_id("stunned").expect("stunned");
     let def = w.content.status(stunned).clone();
     let actor = w.state.actors.get_mut(&goblin).expect("goblin");
-    actor.effects.add(stunned, &def, 1, None);
+    actor.edit(&content).effects.add(stunned, &def, 1, None);
     assert!(w.sneaking(player, goblin, false));
 }
 

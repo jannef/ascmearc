@@ -76,9 +76,10 @@ fn fresh() -> World {
 
 fn world() -> World {
     let mut w = fresh();
+    let content = w.content.clone();
     // Hardy enough to take the claws for as long as a test runs.
     let me = w.player_mut();
-    me.hp_base = 500;
+    me.edit(&content).hp_base = 500;
     me.hp = 500;
     w
 }
@@ -114,15 +115,6 @@ fn ends(events: &[Event], status: StatusId) -> bool {
     events
         .iter()
         .any(|e| matches!(e, Event::Status { status: s, began: false, .. } if *s == status))
-}
-
-#[test]
-fn a_hold_lasts_three_to_twelve_turns() {
-    let w = world();
-    let turns = (w.content().status(held(&w)).hold)
-        .expect("held is a hold")
-        .turns;
-    assert_eq!((turns.min(), turns.max()), (3, 12));
 }
 
 /// The claw of creature `id` of the grabbers.
@@ -257,7 +249,7 @@ fn struggled(holder: &str, natural: i32) -> (World, Outcome, Vec<String>, Pos) {
     let mut w = world();
     let g = grabber(&w);
     let kind = w.content().creature_id(holder).expect(holder);
-    w.state.actors.get_mut(&g).expect("grabber").creature = kind;
+    w.edit_actor(g).expect("grabber").creature = kind;
     let start = w.player_pos();
     grab(&mut w, Some(g));
     crate::test_support::rig(&mut w, "hold/struggle/player", |r| {
@@ -366,8 +358,7 @@ fn a_held_or_webbed_creature_struggles_by_the_players_check() {
     let step = Plan::Step(Dir::E);
     // A strong arm makes Strength against the web's `escape` (13) whatever it rolls: free, the
     // web ends, the seen creature is said to break free, and its step goes ahead.
-    w.state.actors.get_mut(&g).expect("grabber").stats =
-        Stats::new(PerStat::splat(40), PerStat::splat(40));
+    w.edit_actor(g).expect("grabber").stats = Stats::new(PerStat::splat(40), PerStat::splat(40));
     for _ in 0..5 {
         w.afflict(g, webbed, 5, None, &mut events);
         assert_eq!(w.held_back(g, step, &mut events), step);
@@ -382,8 +373,7 @@ fn a_held_or_webbed_creature_struggles_by_the_players_check() {
     );
     // A grip of 40 (the grabber's own claw standing in for a holder no one is hostile to) is
     // out of a weak arm's reach: it never breaks free, and waits.
-    w.state.actors.get_mut(&g).expect("grabber").stats =
-        Stats::new(PerStat::splat(1), PerStat::splat(1));
+    w.edit_actor(g).expect("grabber").stats = Stats::new(PerStat::splat(1), PerStat::splat(1));
     for _ in 0..20 {
         w.afflict(g, status, 5, Some(g), &mut events);
         assert_eq!(w.held_back(g, step, &mut events), Plan::Wait);

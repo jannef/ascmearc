@@ -4,7 +4,7 @@
 //! unburdened, in the plain stance: an energy price is the cost times 6.
 
 use crate::character::CharacterSpec;
-use crate::content::ActionKind;
+use crate::content::{ActionKind, Role};
 use crate::equipment;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
@@ -13,19 +13,21 @@ use crate::world::*;
 
 /// A human warrior carrying nothing.
 fn world() -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     w
 }
 
 /// The player carries one of `object`, made of `material` if given; its inventory position.
 fn carry(w: &mut World, object: &str, material: Option<&str>) -> usize {
+    let content = w.content.clone();
     let object = CONTENT.object_id(object).expect(object);
     let mut stack = Stack::one(object);
     if let Some(m) = material {
@@ -33,7 +35,7 @@ fn carry(w: &mut World, object: &str, material: Option<&str>) -> usize {
         stack = stack.with_parts(vec![ItemPart::material(&CONTENT, None, m)]);
     }
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     me.inventory.len() - 1
 }
 
@@ -47,18 +49,22 @@ fn blow(w: &World, item: Option<usize>) -> i64 {
     )
 }
 
-#[test]
-fn a_dagger_blow_costs_700() {
-    let mut w = world();
-    let dagger = carry(&mut w, "dagger", None);
-    assert_eq!(blow(&w, Some(dagger)), 700 * 6);
+/// What the skill of `role` sets an attack of it to cost.
+fn role_cost(role: Role) -> i64 {
+    let skills = CONTENT.weapon_skills();
+    let skill = skills.of_role(role).expect("a skill of the role");
+    i64::from(skills.skill(skill).attack_cost.expect("an attack cost"))
 }
 
 #[test]
-fn a_great_axe_blow_costs_1400() {
-    let mut w = world();
-    let axe = carry(&mut w, "great_axe", None);
-    assert_eq!(blow(&w, Some(axe)), 1400 * 6);
+fn a_weapons_blow_costs_its_own_attack_cost() {
+    for object in ["dagger", "great_axe"] {
+        let mut w = world();
+        let weapon = carry(&mut w, object, None);
+        let def = CONTENT.object(CONTENT.object_id(object).expect(object));
+        let cost = i64::from(def.attack_cost.expect("a cost"));
+        assert_eq!(blow(&w, Some(weapon)), cost * 6, "{object}");
+    }
 }
 
 #[test]
@@ -87,13 +93,13 @@ fn a_blow_with_another_metal_costs_its_base_moved_by_its_weight() {
 }
 
 #[test]
-fn a_blow_with_bare_hands_costs_700() {
+fn a_blow_with_bare_hands_costs_the_unarmed_skills_attack_cost() {
     let w = world();
-    assert_eq!(blow(&w, None), 700 * 6);
+    assert_eq!(blow(&w, None), role_cost(Role::Unarmed) * 6);
 }
 
 #[test]
-fn a_thrown_dagger_costs_900() {
+fn a_thrown_dagger_costs_the_thrown_skills_attack_cost() {
     let mut w = world();
     let dagger = carry(&mut w, "dagger", None);
     let price = w.attack_price(
@@ -102,20 +108,23 @@ fn a_thrown_dagger_costs_900() {
         Some(dagger),
         AttackSkills::default(),
     );
-    assert_eq!(price, 900 * 6);
+    assert_eq!(price, role_cost(Role::Thrown) * 6);
 }
 
 #[test]
-fn a_heavy_crossbow_reloads_for_1500() {
+fn a_heavy_crossbow_reloads_for_its_own_reload_cost() {
     let mut w = world();
+    let content = w.content.clone();
     let crossbow = carry(&mut w, "heavy_crossbow", None);
     let object = w.state.player().inventory[crossbow].object;
     let me = w.player_mut();
     let slot = equipment::free_slot(&CONTENT, me.equipment(), object).expect("a free slot");
-    me.inventory
-        .put_on(&[slot], crossbow, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .put_on(&[slot], crossbow, &content);
+    let reload = CONTENT.object(object).reload_cost.expect("a reload cost");
     assert_eq!(
         w.reload_price(w.player_id(), AttackSkills::default()),
-        1500 * 6
+        i64::from(reload) * 6
     );
 }

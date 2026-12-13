@@ -13,16 +13,17 @@ use crate::world::*;
 
 /// A human warrior carrying nothing, untrained.
 fn world() -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     me.weapon_skills = Default::default();
-    me.rare_mut().talents = Default::default();
+    me.edit(&content).rare().talents = Default::default();
     w
 }
 
@@ -51,18 +52,18 @@ fn item(object: &str, celerity: i32) -> Stack {
 
 /// The player carries `stack`; its inventory position.
 fn carry(w: &mut World, stack: Stack) -> usize {
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     me.inventory.len() - 1
 }
 
 /// The player wears `stack` in `slot`.
 fn wear(w: &mut World, slot: &str, stack: Stack) {
+    let content = w.content.clone();
     let item = carry(w, stack);
     let slot = CONTENT.slot_id(slot).expect(slot);
-    w.player_mut()
-        .inventory
-        .put_on(&[slot], item, &crate::test_support::CONTENT);
+    w.edit_player().inventory.put_on(&[slot], item, &content);
 }
 
 /// Raises the player's weapon skill or style `id` to `value`.

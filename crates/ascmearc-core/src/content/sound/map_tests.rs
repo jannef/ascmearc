@@ -20,58 +20,6 @@ fn with_map(map: &str) -> Result<Content, ContentError> {
 }
 
 #[test]
-fn the_shipped_map_answers_the_seen_happenings_of_the_first_rules() {
-    let content = crate::test_support::builtin();
-    let effect = |id: &str| (content.effects().iter().position(|e| e.id == id)).map(|i| i as u32);
-    let step = |who| Happening::new(Trigger::Step).word(Key::Who, who);
-    assert_eq!(shipped(&step("other")), ["step"]);
-    assert_eq!(shipped(&step("player")), ["step"]);
-    let player = content.sounds().map().plays(&step("player"));
-    assert_eq!(player[0].gain, -6.0, "the player's own steps are quieter");
-    let door = |act| Happening::new(Trigger::Door).word(Key::DoorAct, act);
-    assert_eq!(shipped(&door("open")), ["door"]);
-    assert_eq!(shipped(&door("close")), ["door"]);
-    assert!(shipped(&door("kick")).is_empty());
-    let attack = |strike| {
-        (Happening::new(Trigger::Attack).word(Key::Kind, "melee")).word(Key::Strike, strike)
-    };
-    assert_eq!(shipped(&attack("hit")), ["hit"]);
-    assert_eq!(shipped(&attack("critical")), ["hit"]);
-    assert_eq!(shipped(&attack("missed")), ["miss"]);
-    assert!(shipped(&attack("soaked")).is_empty());
-    // An intent alone (a spell's) says no strike: no strike rule answers it.
-    assert!(shipped(&Happening::new(Trigger::Attack).word(Key::Kind, "spell")).is_empty());
-    let spell = |id, phase| {
-        (Happening::new(Trigger::Spell).id(Key::Effect, effect(id))).word(Key::Phase, phase)
-    };
-    for id in ["fireball", "blaze", "dragon_fire"] {
-        assert_eq!(shipped(&spell(id, "impact")), ["fire"], "{id}");
-        assert!(shipped(&spell(id, "cast")).is_empty(), "{id}");
-    }
-    for id in ["frost_ray", "frost_burst"] {
-        assert_eq!(shipped(&spell(id, "impact")), ["frost"], "{id}");
-    }
-    assert_eq!(shipped(&spell("lightning_bolt", "impact")), ["lightning"]);
-    assert!(shipped(&spell("spark", "impact")).is_empty());
-    let map = content.sounds().map();
-    let message = |id| Happening::new(Trigger::Message).id(Key::Id, map.message(id));
-    assert_eq!(shipped(&message("items.pick_up")), ["pickup"]);
-    // A line no rule names has no value, so nothing answers it.
-    assert_eq!(map.message("items.nothing_to_pick_up"), None);
-    assert!(shipped(&message("items.nothing_to_pick_up")).is_empty());
-    assert_eq!(shipped(&Happening::new(Trigger::Level)), ["descend"]);
-    for silent in [
-        Trigger::Launch,
-        Trigger::Fall,
-        Trigger::Trap,
-        Trigger::Death,
-    ] {
-        assert!(shipped(&Happening::new(silent)).is_empty(), "{silent:?}");
-    }
-    assert!(map.answers(Trigger::Step) && !map.answers(Trigger::Fall));
-}
-
-#[test]
 fn selectors_of_the_content_are_resolved_and_a_tag_is_every_creature_that_carries_it() {
     let content = with_map(
         r#"

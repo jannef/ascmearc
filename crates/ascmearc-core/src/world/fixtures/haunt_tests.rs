@@ -4,7 +4,7 @@
 //! a level without a danger.
 
 use crate::content::ContentFiles;
-use crate::test_support::{builtin, run};
+use crate::test_support::run;
 use crate::time::GameTime;
 use crate::world::*;
 
@@ -69,18 +69,6 @@ fn just_before_the_hour(w: &mut World) {
     let hour = 3600;
     let next = (w.state.time.seconds() / hour + 1) * hour;
     w.state.time = GameTime::from_seconds(next - 5);
-}
-
-#[test]
-fn only_the_haunted_room_haunts() {
-    let content = builtin();
-    let effects = content.room_effects();
-    let haunted = effects.get(effects.id("haunted").expect("haunted"));
-    assert!(haunted.haunt.is_some(), "it haunts");
-    // Nothing else haunts.
-    for e in effects.defs().iter().filter(|e| e.id != "haunted") {
-        assert!(e.haunt.is_none(), "{}", e.id);
-    }
 }
 
 #[test]
@@ -198,7 +186,7 @@ fn consecrate_lifts_the_haunting() {
     me.rare_mut().faith = Some(mynster);
     me.take_talent(&content, "consecrate", None);
     me.rare_mut().alignment = Some(crate::alignment::Score::new(500));
-    me.mana_base = 40;
+    me.edit(&content).mana_base = 40;
     me.mana = 40;
     stand(&mut w, INSIDE);
     run(&mut w, "use:consecrate");

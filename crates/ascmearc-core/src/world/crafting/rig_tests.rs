@@ -65,9 +65,9 @@ fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Optio
             .content
             .skill_id("disable_device")
             .expect("disable_device");
-        w.player_mut().skills.add(disable, 10);
+        w.edit_player().skills.add(disable, 10);
     }
-    w.player_mut().stats = crate::stats::Stats::new(
+    w.edit_player().stats = crate::stats::Stats::new(
         crate::stats::PerStat::splat(10),
         crate::stats::PerStat::splat(40),
     );
@@ -87,17 +87,18 @@ fn carry(world: &mut World, object: &str, count: u32) {
     let id = world.content.object_id(object).expect(object);
     let content = world.content.clone();
     world
-        .state
-        .inventory_mut()
+        .edit_player()
+        .inventory
         .add(Stack::new(id, count), &content);
 }
 
 /// A billet of wood and a knife.
 fn billet(world: &mut World) {
+    let content = world.content.clone();
     carry(world, "knife", 1);
     let wood = world.content.material_id("wood").expect("wood");
     let stack = crate::piece::make(&world.content, wood, 1).expect("a billet");
-    world.player_mut().inventory.push(stack);
+    world.edit_player().inventory.push(stack, &content);
 }
 
 fn count_of(world: &World, object: &str) -> u32 {
@@ -307,9 +308,9 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
     // Dexterity 1 (−5): only so clumsy a rigger can fail by `snaps_by` (10) against 10.
     let mut scores = crate::stats::PerStat::splat(10);
     scores[crate::stats::Stat::Dexterity] = 1;
-    w.player_mut().stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
+    w.edit_player().stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
     billet(&mut w);
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     let snaps_by = w.content.rigs().expect("rigs").snaps_by;
     rig_check(&mut w, "stakes", -snaps_by);
@@ -425,7 +426,7 @@ fn without_the_rigs_nobody_rigs() {
     let me = World::new(content.clone(), "showcase", None).expect("world");
     let mut actor = me.state.player().clone();
     let disable = content.skill_id("disable_device").expect("disable_device");
-    actor.skills.add(disable, 10);
+    actor.edit(&content).skills.add(disable, 10);
     assert!(!Ability::Class(ClassActive::Rig).had_by(&actor, &content));
 }
 

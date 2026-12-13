@@ -119,7 +119,7 @@ fn hit(strike: Strike) -> bool {
 }
 
 fn full(w: &World) -> i32 {
-    w.state.player().max_hp(w.content())
+    w.state.player().max_hp()
 }
 
 #[test]

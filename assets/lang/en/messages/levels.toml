@@ -127,7 +127,6 @@ thaw_dev = "Heat melts the ice around {x:bare},{y:bare} (dev)."
 # The encounter's dialog text for a party met again: `told`, how it was met, and `known`, the
 # line that remembers it, both as said.
 told_known = "{told:bare} {known:bare}"
-too_close = "They are too close to slip away."
 wait_in_cover = "You wait in cover."
 wake_at_camp = "You wake to find {party:bare} at your camp."
 wake_close_by = "You wake to the sound of {party:bare} close by your camp."

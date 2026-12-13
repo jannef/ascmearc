@@ -90,12 +90,8 @@ fn sick(w: &World) -> bool {
 
 /// Dexterity damage on the player, `points` of it.
 fn hurt(w: &mut World, points: i32) {
-    let player = w.player_mut();
-    let score = player.stats.score(Stat::Dexterity);
-    player
-        .rare_mut()
-        .damage
-        .take(Stat::Dexterity, points, score);
+    let score = w.state.player().stats.score(Stat::Dexterity);
+    (w.edit_player().rare().damage).take(Stat::Dexterity, points, score);
 }
 
 fn damage(w: &World) -> u8 {
@@ -236,12 +232,7 @@ fn a_mending_is_refused_while_a_disease_shows() {
 #[test]
 fn a_mending_restores_every_point_for_its_price() {
     let mut w = world(100);
-    let score = |w: &World| {
-        w.state()
-            .player()
-            .effective_stats(w.content())
-            .score(Stat::Dexterity)
-    };
+    let score = |w: &World| w.state().player().effective_stats().score(Stat::Dexterity);
     let whole = score(&w);
     hurt(&mut w, 3);
     run(&mut w, "ask:E:mend");

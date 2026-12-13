@@ -795,9 +795,22 @@ mod tests {
             }
         }
         w.apply(&Action::Descend);
-        assert_eq!(w.perception().level_id(), "lictun");
+        // The yard is its square of the walk, stamped centred in it.
+        assert_eq!(w.perception().level_id(), ascmearc_core::content::SURFACE);
+        let content = w.content();
+        let square = (content.world_of("ascmearc")).and_then(|d| d.chunk_of("lictun"));
+        let yard = content.level("lictun").expect("the yard");
+        let size = (yard.terrain.width(), yard.terrain.height());
+        let chunk = ascmearc_core::chunk::CHUNK;
+        let at = ascmearc_core::content::centred((chunk, chunk), size);
+        let o = square.expect("the yard's square").origin();
+        // On the road outside the gate, where the yard's map starts a player.
+        let gate = format!("goto:{},{} wait", o.x + at.x + 2, o.y + at.y + 13);
+        for action in ascmearc_core::action::parse_actions(&gate).expect("actions") {
+            w.apply(&action);
+        }
         // One of the town's own, by the chapel (a fixed grave, `docs/dev/graves.md`).
-        let stone = Pos::new(21, 19);
+        let stone = Pos::new(o.x + at.x + 21, o.y + at.y + 19);
         let cut = ascmearc_core::messages::english_arg(
             w.content(),
             &w.ground_truth().0.graves()[&stone],

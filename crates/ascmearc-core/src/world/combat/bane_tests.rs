@@ -37,20 +37,23 @@ fn slot(id: &str) -> crate::content::SlotId {
 #[test]
 fn a_bane_strikes_its_own_creatures_harder_and_no_one_else() {
     let mut w = world("berserker");
+    let content = w.content.clone();
     let me = w.player_pos();
     let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 3, me.y), 10);
     let mut player = w.state.player().clone();
-    player.inventory.set_stacks(
-        vec![baned("dagger", 1, "of_orc_bane", 2)],
-        &crate::test_support::CONTENT,
-    );
     player
+        .edit(&content)
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_stacks(vec![baned("dagger", 1, "of_orc_bane", 2)], &content);
     player
+        .edit(&content)
         .inventory
-        .put_on(&[slot("main_hand")], 0, &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
+    player
+        .edit(&content)
+        .inventory
+        .put_on(&[slot("main_hand")], 0, &content);
     let blow = player.melee(&CONTENT);
     assert_eq!(blow.banes, [("orc".to_string(), 2)]);
     let at_orc = w.baned(orc, blow.clone());
@@ -64,12 +67,13 @@ fn a_bane_strikes_its_own_creatures_harder_and_no_one_else() {
 #[test]
 fn a_shot_carries_the_launchers_bane_and_its_arrows() {
     let mut w = world("berserker");
+    let content = w.content.clone();
     let me = w.player_pos();
     let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);
     let skeleton = foe_at(&mut w, "skeleton", Pos::new(me.x + 3, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 4, me.y), 10);
     let mut player = w.state.player().clone();
-    player.inventory.set_stacks(
+    player.edit(&content).inventory.set_stacks(
         vec![
             baned("short_bow", 1, "of_orc_bane", 1),
             baned("arrow", 12, "of_undead_bane", 2),
@@ -77,14 +81,17 @@ fn a_shot_carries_the_launchers_bane_and_its_arrows() {
         &crate::test_support::CONTENT,
     );
     player
+        .edit(&content)
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     player
+        .edit(&content)
         .inventory
-        .put_on(&[slot("missile_weapon")], 0, &crate::test_support::CONTENT);
+        .put_on(&[slot("missile_weapon")], 0, &content);
     player
+        .edit(&content)
         .inventory
-        .put_on(&[slot("missiles")], 1, &crate::test_support::CONTENT);
+        .put_on(&[slot("missiles")], 1, &content);
     let shot = player.ranged(&CONTENT).expect("a shot");
     assert_eq!(
         shot.banes,
@@ -116,6 +123,7 @@ fn every_shipped_bane_has_its_creatures() {
 /// than Small, nothing against the small, nothing in melee, and a plain sling has none.
 #[test]
 fn entbana_fells_the_big_and_spares_the_small() {
+    let content = crate::test_support::builtin();
     use crate::action::AttackKind;
     let u = CONTENT.unique("entbana").expect("Entbana");
     let small = CONTENT.size_index("small").expect("small");
@@ -134,12 +142,15 @@ fn entbana_fells_the_big_and_spares_the_small() {
     assert!(orc_size > small && kobold_size == small);
     let hold = |w: &mut World, stack: Stack| {
         let me = w.player_mut();
-        me.inventory
-            .set_stacks(vec![stack], &crate::test_support::CONTENT);
-        me.inventory
-            .set_equipment(Default::default(), &crate::test_support::CONTENT);
-        me.inventory
-            .put_on(&[slot("missile_weapon")], 0, &crate::test_support::CONTENT);
+        me.edit(&content)
+            .inventory
+            .set_stacks(vec![stack], &content);
+        me.edit(&content)
+            .inventory
+            .set_equipment(Default::default(), &content);
+        me.edit(&content)
+            .inventory
+            .put_on(&[slot("missile_weapon")], 0, &content);
     };
     hold(&mut w, u.stack.clone());
     let shot = w.state.player().ranged(&CONTENT).expect("a shot");

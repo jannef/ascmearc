@@ -203,7 +203,7 @@ impl World {
     /// Lockbreaker), and what they wear (Hobnailed): as if stronger.
     pub(in crate::world) fn kick_force(&self) -> u8 {
         let me = self.state.player();
-        let strength = me.effective_stats(&self.content).score(Stat::Strength);
+        let strength = me.effective_stats().score(Stat::Strength);
         let athletics = me.skill_effect(&self.content, Effect::Kick);
         let mighty =
             me.talent_mods(&self.content).delving.door_kick + me.mods().get(ItemEffect::DoorKick);

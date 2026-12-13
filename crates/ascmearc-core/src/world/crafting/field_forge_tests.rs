@@ -64,13 +64,15 @@ fn world_asking(map: &str, k: &str, metal: bool, asking: Option<&str>) -> World 
     let mut w = World::new(content.clone(), "test_hall", None).expect("world");
     let metal_id = w.content.skill_id("metalcraft").expect("metalcraft");
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.skills = Default::default();
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).skills = Default::default();
     if metal {
-        me.skills.add(metal_id, 10);
+        me.edit(&content).skills.add(metal_id, 10);
     }
     w.learn_mining();
     w
@@ -78,9 +80,10 @@ fn world_asking(map: &str, k: &str, metal: bool, asking: Option<&str>) -> World 
 
 /// `count` steel ingots put at the end of the pack.
 fn ingots(w: &mut World, count: u32) {
+    let content = w.content.clone();
     let steel = w.content.material_id("steel").expect("steel");
     let stack = crate::piece::make(&w.content, steel, count).expect("ingots");
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 fn terrain_at(w: &World, p: Pos) -> String {
@@ -128,7 +131,7 @@ fn field_forge_needs_metalcraft() {
     ingots(&mut w, 1);
     refused(&mut w, "use:field_forge:E", "You have no such ability.");
     let metal = w.content.skill_id("metalcraft").expect("metalcraft");
-    w.player_mut().skills.add(metal, 10);
+    w.edit_player().skills.add(metal, 10);
     let out = run(&mut w, "use:field_forge:E");
     assert!(out[0].took_turn, "{}", last(&w));
 }
@@ -136,11 +139,12 @@ fn field_forge_needs_metalcraft() {
 #[test]
 fn it_is_refused_with_no_time_without_an_ingot_or_open_ground() {
     let mut w = world(true, false);
+    let content = w.content.clone();
     refused(&mut w, "use:field_forge:E", "You have no ingot to set.");
     // A billet of wood is no ingot.
     let oak = w.content.material_id("hardwood").expect("hardwood");
     let billet = crate::piece::make(&w.content, oak, 3).expect("billets");
-    w.player_mut().inventory.push(billet);
+    w.edit_player().inventory.push(billet, &content);
     refused(&mut w, "use:field_forge:E", "You have no ingot to set.");
     ingots(&mut w, 1);
     // A wall, and a door.
@@ -247,7 +251,7 @@ fn the_makeshift_anvil_works_as_the_anvil() {
     assert_eq!(temper.station, Some(anvil));
     // Temper itself is begun there.
     let sword = content.object_id("long_sword").expect("sword");
-    w.player_mut()
+    w.edit_player()
         .inventory
         .edit_stacks(&content, |v| v.insert(0, Stack::one(sword)));
     let start = w.state.time;
@@ -263,7 +267,7 @@ fn a_pick_clears_it_to_floor_with_nothing_mined() {
     run(&mut w, "use:field_forge:E");
     let content = w.content.clone();
     let pick = content.object_id("pick_axe").expect("pick-axe");
-    w.player_mut().inventory.push(Stack::one(pick));
+    w.edit_player().inventory.push(Stack::one(pick), &content);
     let at = w.state.player().inventory.len() - 1;
     run(
         &mut w,

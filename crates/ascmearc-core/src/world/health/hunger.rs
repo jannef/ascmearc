@@ -85,6 +85,10 @@ impl World {
         let Some(def) = content.hunger() else {
             return (0, None);
         };
+        // An actor that does not hunger has nothing to digest: no edit, so nothing made again.
+        if (self.state.actors.get(&id)).is_none_or(|a| a.rare().satiation.is_none()) {
+            return (0, None);
+        }
         let percent = self.hunger_percent();
         // Starving's damage, as hunger's harm falls on it (the ratfolk craving's doubled).
         let damage = (self.state.actors.get(&id)).map_or(def.starve.damage, |a| {
@@ -94,9 +98,10 @@ impl World {
                 .harm(i32::from(def.starve.damage));
             u16::try_from(harm).unwrap_or(u16::MAX)
         });
-        let Some(fed) = (self.state.actors.get_mut(&id))
-            .and_then(|a| a.rare_held_mut().and_then(|r| r.satiation.as_mut()))
-        else {
+        let Some(mut edit) = self.edit_actor(id) else {
+            return (0, None);
+        };
+        let Some(fed) = edit.satiation() else {
             return (0, None);
         };
         let before = def.state(fed.nutrition);
@@ -109,6 +114,7 @@ impl World {
             fed.starving = 0;
             0
         };
+        drop(edit);
         // Each hit point the player starves away may cost Toughness marks.
         if id == self.state.player && lost > 0 {
             self.stat_deed_times(crate::content::StatDeed::Starved, lost.unsigned_abs());
@@ -156,11 +162,7 @@ impl World {
             return;
         }
         let percent = self.hunger_percent();
-        if let Some(fed) = self
-            .player_mut()
-            .rare_held_mut()
-            .and_then(|r| r.satiation.as_mut())
-        {
+        if let Some(fed) = self.edit_player().satiation() {
             let seconds = u64::from(points) * u64::from(def.burn_seconds);
             fed.burn(seconds, percent, def.burn_seconds);
         }

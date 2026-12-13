@@ -173,7 +173,7 @@ impl World {
         } else {
             0
         };
-        let modifier = me.effective_stats(&self.content).modifier(Stat::Willpower) + listen + door;
+        let modifier = me.effective_stats().modifier(Stat::Willpower) + listen + door;
         Some((
             modifier,
             rules.base + self.passive(&rules, &heard, r, noise),
@@ -214,8 +214,7 @@ impl World {
             SoundKind::Footsteps | SoundKind::DoorOpened | SoundKind::DoorClosed
         );
         let mover = maker.map_or(0, |m| {
-            m.effective_stats(content).modifier(Stat::Dexterity)
-                + if quiet { m.quiet(content) } else { 0 }
+            m.effective_stats().modifier(Stat::Dexterity) + if quiet { m.quiet(content) } else { 0 }
         });
         let cells = i32::from(noise.loudness.saturating_sub(r.loudness) / noise::STEP_LOSS);
         let busy = (self.state.actors.get(&r.id))

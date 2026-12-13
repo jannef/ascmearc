@@ -1,6 +1,7 @@
-//! The map and the walk (`docs/design/continuous-world.md` §9.1, §9.5, §13 O17a), on a run whose
-//! surface is the walk: one that holds `world:0` (`content::SURFACE`; today only the `walk` dev
-//! scenario's). Every other run's `<`, `>`, and local areas are as they were.
+//! The map and the walk (`docs/design/continuous-world.md` §9.1, §9.5, §13 O17a, O17b): every
+//! run of a campaign with a map walks its surface, `world:0` (`content::SURFACE`), made as the
+//! run first comes down onto it ([`World::surface_ready`]). There is no edge to leave a square
+//! by: a step off one is a step into the next.
 //!
 //! - **`<` on the surface** is the quick leave (`quick_leave.rs`: refused with enemies about,
 //!   priced as stairs) to the campaign's map at the square under the player ([`World::walk_exit`]).
@@ -8,60 +9,109 @@
 //!   every loaded chunk frozen, then stored, so nothing of it is loaded and nothing on it changes
 //!   while the player is on the map; map steps pass the run's clock only. Its anchor stays where
 //!   it was, read by nothing until an arrival moves it.
-//! - **`>` on the map** onto a square the walk makes ([`World::walks`]) is an arrival (§8.3),
-//!   never an anchor's move ([`World::descend_onto_walk`]): the surface is anchored at the square, its
-//!   focus made or loaded back and thawed at once (moved on by the time away), its ring queued;
-//!   then the player comes down in it on the side they came from (`reach::arrival`, as a local
-//!   area's arrival), or nearest its middle if they did not walk onto it. A location's square
-//!   still leads into its level, by its stairs.
-//! - **The map's marker** ([`World::mark_on_map`]): each square the surface's anchor comes to
-//!   (the player stood more than the margin into it, or arrived in it) is marked seen on the map,
-//!   as the map marks a cell the player sees there: on the anchor's move, never an ordinary
-//!   step. Nothing while the map is not made (the `walk` scenario starts on the surface, and its
-//!   map is made by its first `<`).
+//! - **`>` on the map** onto a square the walk makes ([`World::walks`]: land, a crossing, the
+//!   pass, a hand-made level's square) is an arrival (§8.3), never an anchor's move
+//!   ([`World::descend_onto_walk`]): the surface is anchored at the square, its focus made or
+//!   loaded back and thawed at once (moved on by the time away), its ring queued; then the player
+//!   comes down in it on the side they came from (`reach::arrival`), or nearest its middle if
+//!   they did not walk onto it. A dungeon's location square still leads into its level, by its
+//!   stairs; a hand-made level placed on the surface (`data/world.toml`) is its square, so `>` on
+//!   its map cell comes down there, and its floors' way up comes out on its stairs there
+//!   ([`World::placed_on_walk`]).
+//! - **The map's marker** ([`World::mark_on_map`]): each square the player sets foot in is
+//!   marked seen on the map (§9.5), as the map marks a cell the player sees there: the square the
+//!   anchor comes to, and the one under the player when it is another (a corner cut within the
+//!   margin). Nothing while the map is not made (the `walk` scenario starts on the surface, and
+//!   its map is made by its first `<`).
 
 use crate::action::Event;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{EdgeExit, SURFACE};
+use crate::content::SURFACE;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
-use crate::lang::{Arg, Msg, Phrase};
+use crate::lang::{Arg, Msg};
 use crate::mapgen::local::arrival;
 use crate::msg;
 use crate::world::World;
 
 impl World {
-    /// Where `<` on the surface leads: the campaign's map at the square under the player. `None`
-    /// on any other level.
-    pub(super) fn walk_exit(&self) -> Option<EdgeExit> {
-        if self.state.current_level != SURFACE {
+    /// Where `<` on the surface leads: the campaign's map and the square under the player. On a
+    /// hand-made level placed on the surface but a level of its own in the run (a dev scenario
+    /// that starts on it), the map at its square. `None` on any other level.
+    pub(super) fn walk_exit(&self) -> Option<(String, Pos)> {
+        let map = self.content.overworld_of(&self.state.campaign)?;
+        let here = self.state.current_level.as_str();
+        let c = match here {
+            SURFACE => Chunk::of(self.player_pos()),
+            _ => self
+                .content
+                .world_of(&self.state.campaign)?
+                .chunk_of(here)?,
+        };
+        Some((map.id.clone(), Pos::new(c.x, c.y)))
+    }
+
+    /// Whether `>` on the map's cell `at` comes down onto the walk: the campaign has a map and
+    /// the square there is one the walk makes.
+    pub(super) fn walks(&self, at: Pos) -> bool {
+        (self.content)
+            .surface_square(&self.state.campaign, Chunk::new(at.x, at.y))
+            .is_some()
+    }
+
+    /// The run's surface, made empty (nothing of it made) the first time the run comes down
+    /// onto it; whether the run has one (a campaign with no map has none).
+    pub(in crate::world) fn surface_ready(&mut self) -> bool {
+        if self.state.levels.contains_key(SURFACE) {
+            return true;
+        }
+        let (campaign, now) = (self.state.campaign.clone(), self.state.time);
+        match super::surface::surface(&self.content, (&campaign, now)) {
+            Some(surface) => {
+                self.state.insert_level(surface);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The square of the run's surface hand-made level `to` is placed in (`data/world.toml`),
+    /// when the run's way to it leads there: it is not a level of its own in the run (a dev
+    /// scenario that starts on it keeps it so, `surface::level_at`), and the surface is ready.
+    pub(super) fn placed_on_walk(&mut self, to: &str) -> Option<Chunk> {
+        if self.state.levels.contains_key(to) {
             return None;
         }
-        let map = self.content.overworld_of(&self.state.campaign)?;
-        let c = Chunk::of(self.player_pos());
-        Some(EdgeExit {
-            to: map.id.clone(),
-            pos: Pos::new(c.x, c.y),
-        })
+        let c = self.content.world_of(&self.state.campaign)?.chunk_of(to)?;
+        self.surface_ready().then_some(c)
     }
 
-    /// Whether `>` on the map's cell `at` comes down onto the walk: the run's surface is the walk
-    /// and the square there is one it makes.
-    pub(super) fn walks(&self, at: Pos) -> bool {
-        self.state.levels.contains_key(SURFACE)
-            && (self.content)
-                .surface_square(&self.state.campaign, Chunk::new(at.x, at.y))
-                .is_some()
+    /// Where the way up from level `from` comes out in hand-made level `to`'s square of the
+    /// surface, anchored there: on its stairs that lead down to `from`, else at the level's
+    /// player start; `None` (the travel's own rule) if neither is there.
+    pub(super) fn placed_arrival(&self, to: &str, from: &str) -> Option<Pos> {
+        let surface = self.state.levels.get(SURFACE)?;
+        let (_, origin) = super::surface::level_at(&self.state, &self.content, to)?;
+        let records = std::iter::once(&surface.record).chain(surface.chunks.values());
+        let back = (records.flat_map(|r| r.stairs.iter()))
+            .find(|s| s.to.as_deref() == Some(from))
+            .map(|s| s.pos);
+        let start = (self.content.level(to)?.player_start)
+            .map(|p| Pos::new(origin.x + p.x, origin.y + p.y));
+        back.or(start)
     }
 
-    /// `>` on the map's cell `at` onto the walk, `what` the land there (module docs). Whether it
-    /// was done.
+    /// `>` on the map's cell `at` onto the walk, saying `what` (module docs). Whether it was
+    /// done.
     pub(super) fn descend_onto_walk(
         &mut self,
         at: Pos,
-        what: Phrase,
+        what: Msg,
         events: &mut Vec<Event>,
     ) -> bool {
+        if !self.surface_ready() {
+            return false;
+        }
         let from = self.state.current_level.clone();
         let side = self.state.overworld_step.map(Dir::opposite);
         let c = Chunk::new(at.x, at.y);
@@ -79,14 +129,14 @@ impl World {
             from,
             to: SURFACE.to_owned(),
         });
-        self.say(Msg::new(msg::levels::EXPLORE).role("what", what));
+        self.say(what);
         true
     }
 
     /// Where the player comes down in loaded chunk `c` of the surface: on side `side` as a local
     /// area's arrival is, else (no side, or none walkable there) the walkable cell nearest its
     /// middle, else its middle (as one not loaded).
-    fn walk_landing(&self, c: Chunk, side: Option<Dir>) -> Pos {
+    pub(super) fn walk_landing(&self, c: Chunk, side: Option<Dir>) -> Pos {
         let o = c.origin();
         let middle = Pos::new(CHUNK / 2, CHUNK / 2);
         let cells = (self.state.levels.get(SURFACE)).and_then(|l| l.terrain.chunk(c));

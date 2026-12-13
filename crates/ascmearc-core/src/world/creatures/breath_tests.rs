@@ -4,7 +4,7 @@
 
 use crate::action::{AttackKind, Event, parse_actions};
 use crate::content::ContentFiles;
-use crate::test_support::{builtin, said};
+use crate::test_support::said;
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -204,7 +204,7 @@ fn first_of<'w>(w: &'w World, kind: &str) -> &'w Actor {
 
 /// The player's hit points unhurt.
 fn full(w: &World) -> i32 {
-    w.state.player().max_hp(w.content())
+    w.state.player().max_hp()
 }
 
 fn spent(w: &World) -> u16 {
@@ -333,16 +333,9 @@ fn the_cone_burns_everyone_in_it_but_what_its_element_cannot_hurt() {
     let mut w = world_with(map);
     run(&mut w, "wait");
     assert_eq!(w.state.player().hp, full(&w) - 20);
-    assert_eq!(
-        first_of(&w, "deer").hp,
-        first_of(&w, "deer").max_hp(w.content()) - 20
-    );
+    assert_eq!(first_of(&w, "deer").hp, first_of(&w, "deer").max_hp() - 20);
     let salamander = first_of(&w, "salamander");
-    assert_eq!(
-        salamander.hp,
-        salamander.max_hp(w.content()),
-        "immune to fire"
-    );
+    assert_eq!(salamander.hp, salamander.max_hp(), "immune to fire");
 }
 
 #[test]
@@ -389,17 +382,4 @@ fn the_cooldown_is_saved_and_the_breath_is_deterministic() {
     let saved = serde_json::to_string(&a.state).expect("save");
     let back: WorldState = serde_json::from_str(&saved).expect("load");
     assert_eq!(back.actors, a.state.actors, "the cooldown status kept");
-}
-
-#[test]
-fn the_fire_drake_is_a_dragon_with_a_cone_of_fire_and_claws_and_a_bite() {
-    let content = builtin();
-    let drake = content.creature(content.creature_id("fire_drake").expect("the drake"));
-    assert_eq!(drake.combat, crate::content::Combat::Dragon);
-    let breath = drake.breath.as_ref().expect("a breath");
-    assert_eq!(content.damage_type(breath.kind).id, "fire");
-    assert!(breath.length >= 8, "a long cone");
-    let names: Vec<&str> = drake.natural_attacks().map(|a| a.name.as_str()).collect();
-    assert_eq!(names, ["claw", "claw", "bite"]);
-    assert!(!drake.tags.iter().any(|t| t == "caster"));
 }

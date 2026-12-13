@@ -282,7 +282,7 @@ impl World {
             .filter_map(|&status| me.effects.get(status).copied())
             .collect();
         for e in &ended {
-            me.effects.remove(e.status);
+            me.edit(&content).effects.remove(e.status);
         }
         self.ended(player, &ended, events);
         Spent::NoTime

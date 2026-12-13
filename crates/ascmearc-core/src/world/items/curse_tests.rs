@@ -112,7 +112,8 @@ fn cursed(w: &World, object: &str, id: &str, value: i32) -> Stack {
 
 /// Puts `stack` in the player's pack; its letter's position.
 fn carry(w: &mut World, stack: Stack) -> usize {
-    w.player_mut().inventory.push(stack)
+    let content = w.content.clone();
+    w.edit_player().inventory.push(stack, &content)
 }
 
 fn letter(i: usize) -> String {

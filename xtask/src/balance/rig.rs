@@ -128,6 +128,10 @@ pub(super) fn edit(world: World, edit: impl FnOnce(&mut BTreeMap<ActorId, Actor>
     let mut state = serde_json::to_value(world.state()).expect("the state serializes");
     let mut actors: BTreeMap<ActorId, Actor> =
         serde_json::from_value(state["actors"].take()).expect("the actors");
+    // What is derived of each is made as a world loads; the edit reads it first.
+    for actor in actors.values_mut() {
+        actor.rebuild(&content);
+    }
     edit(&mut actors);
     state["actors"] = serde_json::to_value(&actors).expect("the actors serialize");
     let state: WorldState = serde_json::from_value(state).expect("the state");
@@ -148,7 +152,7 @@ pub(super) fn actor(world: &World, id: ActorId) -> Option<&Actor> {
 /// may roll a grade: the probes measure the type).
 pub(super) fn ungrade(content: &Content, actors: &mut BTreeMap<ActorId, Actor>, player: ActorId) {
     for a in actors.values_mut().filter(|a| a.id != player) {
-        a.grade = 0;
-        a.hp = a.max_hp(content);
+        a.edit(content).grade = 0;
+        a.hp = a.max_hp();
     }
 }

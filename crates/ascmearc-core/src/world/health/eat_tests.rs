@@ -61,12 +61,7 @@ fn lay(w: &mut World, creature: &str, ago: u64) {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, died)]);
     let player = w.state.player;
-    w.state
-        .actors
-        .get_mut(&player)
-        .unwrap()
-        .rare_mut()
-        .satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_actor(player).unwrap().rare().satiation = Some(crate::hunger::Satiation::new(1000));
 }
 
 fn pantry(content: &Arc<Content>) -> World {
@@ -271,7 +266,7 @@ fn set_decipher(w: &mut World, value: Option<u16>) {
     if let Some(v) = value {
         skills.add(id, i32::from(v));
     }
-    w.player_mut().skills = skills;
+    w.edit_player().skills = skills;
 }
 
 const LEARN: &str = "Strange letters swim before your eyes, and settle into sense.";

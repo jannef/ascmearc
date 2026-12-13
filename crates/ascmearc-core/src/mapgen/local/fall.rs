@@ -326,12 +326,17 @@ impl Fall {
 /// to the next.
 const ELEVATION: &[(i32, i32)] = &[(6, 3), (3, 1)];
 
+/// The lattice the world `elevation` field is read on, a map cell to each 80 × 40 of it: the
+/// field's own grain, laid down when squares were that size, which no square's size changes
+/// (the slopes, and so every square's streams, stay as they were).
+const ELEVATION_CELL: (i32, i32) = (80, 40);
+
 /// How far up its land's range (in [`super::noise::MAX`]ths) the ground climbs from the
 /// neighbour nearer the water into overworld cell `p`: 20 to 104, steeper where the world
 /// `elevation` field at the middle of its square is high, so a land's ground reaches the top of
 /// its range some 10 to 50 squares from the water.
 fn slope(seed: u64, p: Pos) -> i32 {
-    let (w, h) = super::SIZE;
+    let (w, h) = ELEVATION_CELL;
     let world = super::noise::World {
         seed,
         origin: Pos::new(p.x * w + w / 2, p.y * h + h / 2),

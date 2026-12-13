@@ -327,11 +327,10 @@ fn a_composite_shows_its_materials_in_bands() {
     let actor = w.state.actors.get_mut(&blade).expect("the blade");
     for (id, slot) in [("leather_boots", "feet"), ("iron_helm", "head")] {
         let object = content.object_id(id).expect(id);
-        actor.inventory.push(Stack::one(object));
         let slot = content.slot_id(slot).expect(slot);
-        actor
-            .inventory
-            .put_on(&[slot], actor.inventory.len() - 1, &content);
+        let mut edit = actor.edit(&content);
+        let at = edit.inventory.push(Stack::one(object), &content);
+        edit.inventory.put_on(&[slot], at, &content);
     }
     w.perceive(&mut Vec::new());
     let fg = |id: &str| content.object(content.object_id(id).expect(id)).fg;
