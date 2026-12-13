@@ -79,10 +79,16 @@ fn river_way(out: (i32, i32), flow: Dir, around: (i32, i32)) -> Dir {
 /// water runs on across a chunk line as one body. A water square farther than a square away lies
 /// more than a band's width off, so the three by three squares around a square are all that can
 /// reach it, or the margin around it.
-pub(super) struct Bands<'s> {
-    setting: &'s Setting,
+pub(super) struct Bands {
     size: (i32, i32),
-    /// How far the banks wander in or out, per cell: the world field `bank`.
+    /// The water squares around, rivers first, each side and corner in one order: the order of
+    /// their world cells, the same from every square beside them.
+    waters: Vec<(Dir, Option<River>)>,
+    /// On a crossing (`crossing.rs`), the land squares beside it, each laying a bank in it.
+    banks: Option<Vec<Dir>>,
+    /// How far the banks wander in or out, per cell: the world field `bank`. The fields are
+    /// made only on a crossing or where a water square lies around (empty otherwise: nothing
+    /// reads them).
     meander: Grid<i32>,
     /// How wide a lake's band and a river's are, per cell: the world fields `lake_width` and
     /// `river_width`.
@@ -101,9 +107,29 @@ enum Source<'r> {
     Through,
 }
 
-impl<'s> Bands<'s> {
+impl Bands {
     /// The bands of the square `setting` describes, `size` cells.
-    pub fn of(setting: &'s Setting, size: (i32, i32)) -> Self {
+    pub fn of(setting: &Setting, size: (i32, i32)) -> Self {
+        let mut rivers = setting.rivers.clone();
+        rivers.sort_by_key(|r| (r.at.delta().1, r.at.delta().0));
+        let mut lakes = setting.lakes.clone();
+        lakes.sort_by_key(|d| (d.delta().1, d.delta().0));
+        let waters: Vec<(Dir, Option<River>)> = (rivers.into_iter().map(|r| (r.at, Some(r))))
+            .chain(lakes.into_iter().map(|d| (d, None)))
+            .collect();
+        let banks = setting.crossing.as_ref().map(|c| c.banks.clone());
+        if waters.is_empty() && banks.is_none() {
+            let none = || Grid::new(0, 0, 0);
+            return Self {
+                size,
+                waters,
+                banks,
+                meander: none(),
+                lake_width: none(),
+                river_width: none(),
+                through: None,
+            };
+        }
         let world = World {
             origin: Pos::new(
                 setting.world.origin.x - MARGIN,
@@ -116,10 +142,11 @@ impl<'s> Bands<'s> {
             let (dx, dy) = screen(r.flow);
             (x + dx, y + dy)
         });
-        let through = (setting.crossing.is_some() && flows != (0, 0)).then(|| nearest(flows));
+        let through = (banks.is_some() && flows != (0, 0)).then(|| nearest(flows));
         Self {
-            setting,
             size,
+            waters,
+            banks,
             meander: world.field("bank", w, h, &[(8, 2), (3, 1)]),
             lake_width: world.field("lake_width", w, h, &[(24, 1)]),
             river_width: world.field("river_width", w, h, &[(24, 1)]),
@@ -128,9 +155,7 @@ impl<'s> Bands<'s> {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.setting.rivers.is_empty()
-            && self.setting.lakes.is_empty()
-            && self.setting.crossing.is_none()
+        self.waters.is_empty() && self.banks.is_none()
     }
 
     /// A field's value at the square's cell `p` (up to [`MARGIN`] off it).
@@ -177,20 +202,18 @@ impl<'s> Bands<'s> {
         river_way(out, river.flow, river.around)
     }
 
-    /// The water squares around, rivers first, each side and corner in one order: the order of
-    /// their world cells, the same from every square beside them.
+    /// The water squares around, in their order (the field `waters`).
     fn waters(&self) -> impl Iterator<Item = (Dir, Option<&River>)> {
-        let mut rivers: Vec<&River> = self.setting.rivers.iter().collect();
-        rivers.sort_by_key(|r| (r.at.delta().1, r.at.delta().0));
-        let mut lakes = self.setting.lakes.clone();
-        lakes.sort_by_key(|d| (d.delta().1, d.delta().0));
-        (rivers.into_iter().map(|r| (r.at, Some(r)))).chain(lakes.into_iter().map(|d| (d, None)))
+        (self.waters.iter()).map(|(at, river)| (*at, river.as_ref()))
     }
 
     /// How deep into the water of a band `p` lies (positive: in it), and its flow if a river's;
     /// none without a band. `p` may lie up to [`MARGIN`] cells off the square. A pure function
     /// of the world: every square that reaches the same world cell gets the same answer.
     pub fn depth(&self, p: Pos) -> Option<(i32, Option<Dir>)> {
+        if self.is_empty() {
+            return None;
+        }
         let bend =
             ((Self::at(&self.meander, p) - noise::MAX / 2) * 30 / noise::MAX).clamp(-BEND, BEND);
         let width = |field: &Grid<i32>, (lo, hi): (i32, i32)| {
@@ -209,10 +232,8 @@ impl<'s> Bands<'s> {
         }
         // A crossing's river: as deep as `p` lies beyond the nearest bank's reach, a bank
         // reaching as far as a river's band would (`crossing.rs`).
-        if let Some(crossing) = &self.setting.crossing {
-            let near = (crossing.banks.iter())
-                .map(|at| self.distance(p, *at))
-                .min();
+        if let Some(banks) = &self.banks {
+            let near = (banks.iter()).map(|at| self.distance(p, *at)).min();
             let depth = near.map_or(10 * self.size.0, |d| d - 10 * (river + bend));
             if best.is_none_or(|(d, _)| depth > d) {
                 best = Some((depth, Source::Through));
