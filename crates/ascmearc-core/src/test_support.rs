@@ -217,12 +217,12 @@ pub(crate) fn said_text(world: &World, text: &str) -> bool {
 /// (`rng.rs`, "Keys": the label without its moment, `fight/strike/player/<key>`) at the world's
 /// clock satisfies `wanted`: a test rigs a check's outcome with it. Panics after 10 000 seeds.
 pub(crate) fn rig(world: &mut World, label: &str, mut wanted: impl FnMut(&mut Rng) -> bool) {
-    let state = world.state_mut();
+    let state = world.state();
     let second = state.time.seconds();
     let seed = (0..10_000u64)
         .find(|&seed| wanted(&mut state.draws.peek(seed, second, label)))
         .unwrap_or_else(|| panic!("no seed rigs `{label}`"));
-    state.seed = seed;
+    world.reseed(seed);
 }
 
 /// [`rig`] for several draws at once: sets `world`'s run seed to the first one (from 0) under
@@ -249,8 +249,8 @@ pub(crate) fn rig_all_at<const N: usize>(
     // A label named again is its next draw after the one before.
     let ahead: [u32; N] =
         std::array::from_fn(|i| labels[..i].iter().filter(|&&l| l == labels[i]).count() as u32);
-    let state = world.state_mut();
-    state.seed = first_seed(1_000_000, |seed| {
+    let state = world.state();
+    let seed = first_seed(1_000_000, |seed| {
         let mut i = 0;
         wanted(labels.map(|label| {
             let rng = state.draws.peek_ahead(seed, second, label, ahead[i]);
@@ -258,6 +258,7 @@ pub(crate) fn rig_all_at<const N: usize>(
             rng
         }))
     });
+    world.reseed(seed);
 }
 
 /// The first run seed (from 0, below `most`) that `rigs`: the search of [`rig_all_at`] and
@@ -282,11 +283,12 @@ pub(crate) type Wanted<'a> = (&'a str, &'a dyn Fn(&mut Rng) -> bool);
 /// under which the next keyed draw of each label satisfies its own predicate. Panics after a
 /// million seeds.
 pub(crate) fn rig_each(world: &mut World, wanted: &[Wanted<'_>]) {
-    let state = world.state_mut();
+    let state = world.state();
     let second = state.time.seconds();
-    state.seed = first_seed(1_000_000, |seed| {
+    let seed = first_seed(1_000_000, |seed| {
         (wanted.iter()).all(|(label, ok)| ok(&mut state.draws.peek(seed, second, label)))
     });
+    world.reseed(seed);
 }
 
 /// The natural roll a check (`check::check`: two draws, its natural roll) with `modifier`
@@ -377,12 +379,12 @@ pub(crate) fn rig_trial<T>(
     let seed = (0..2_000u64)
         .find(|&seed| {
             let mut copy = world.clone();
-            copy.state_mut().seed = seed;
+            copy.reseed(seed);
             let made = act(&mut copy);
             premise(&copy, made)
         })
         .unwrap_or_else(|| panic!("no seed shows the premise"));
-    world.state_mut().seed = seed;
+    world.reseed(seed);
 }
 
 /// Sets `world`'s training stream (the chances of skills' and stats' marks, [`Rng::training`]) to

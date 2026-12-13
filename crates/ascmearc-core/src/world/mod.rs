@@ -1490,6 +1490,16 @@ impl World {
         &mut self.state
     }
 
+    /// Sets the run's seed, and remakes the drainage made from it ([`World::fall`]'s field): how
+    /// a test rigs a run (`test_support::rig`), never by the seed alone, which would leave the
+    /// surface's squares read from the old seed's streams.
+    #[cfg(test)]
+    pub(crate) fn reseed(&mut self, seed: u64) {
+        self.state.seed = seed;
+        self.fall =
+            crate::mapgen::Fall::of_world(&self.content, &self.state.campaign, seed).map(Arc::new);
+    }
+
     pub fn state(&self) -> &WorldState {
         &self.state
     }
