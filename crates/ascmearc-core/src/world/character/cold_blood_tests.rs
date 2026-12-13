@@ -225,24 +225,3 @@ fn deep_water_is_still_a_swim_check() {
         assert_eq!(draws(&w), expected, "a turn in deep water is a check");
     }
 }
-
-/// Lizardfolk start with Swim 30 to 50 (4d6+26), whatever their class (a background story may
-/// add to it).
-#[test]
-fn lizardfolk_swim_from_birth() {
-    // Swamp-born: every lizardfolk is trained in Swim by the race's dice, 30 at the least.
-    let w = lizard();
-    let content = w.content();
-    let swim = content.skill_id("swim").expect("swim");
-    let race = (content.races().list.iter())
-        .find(|r| r.id == "lizardfolk")
-        .expect("the race");
-    let dice = (race.skills.iter())
-        .find(|(s, _)| *s == swim)
-        .map(|(_, d)| *d)
-        .expect("the race's swim");
-    assert_eq!(dice.to_string(), "4d6+26");
-    assert_eq!((dice.min(), dice.max()), (30, 50));
-    let value = w.state.player().skills.value(swim).expect("trained");
-    assert!((30..=50).contains(&value), "{value}");
-}

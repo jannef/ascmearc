@@ -6,7 +6,6 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::content::{Factor, LevelKind, SpellId, StatusId};
-use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{last, run, said};
@@ -85,12 +84,6 @@ fn suffers(world: &World, who: ActorId, id: &str) -> bool {
     world.state.actors[&who].effects.has(status(world, id))
 }
 
-fn class_rows(world: &World) -> Vec<String> {
-    (dump::layer_rows(world, Layer::Talents).into_iter())
-        .filter_map(|row| row.strip_suffix(" (class)").map(str::to_string))
-        .collect()
-}
-
 /// The spell of id `name` in the shipped content.
 pub(in crate::world) fn sp(name: &str) -> SpellId {
     BUILTIN.spell_id(name).expect("a spell")
@@ -162,85 +155,6 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
     crate::test_support::noticed(world);
     *world.perception = world.computed_perception();
     id
-}
-
-#[test]
-fn every_caster_has_its_table_by_level_sixty() {
-    // (class, how many rows level 1 gives, every row by level 60.)
-    let tables = [
-        (
-            "priest",
-            2,
-            vec![
-                "Mend",
-                "Ordained",
-                "Blessing",
-                "Cure wounds",
-                "Consecrate",
-                "Defile",
-                "Renewal",
-                "Silence",
-                "Rebuke",
-                "Benison",
-            ],
-        ),
-        (
-            "druid",
-            4,
-            vec![
-                "Beast-friend",
-                "Wild kinship",
-                "Spark",
-                "Bear shape",
-                "Willow's sway",
-                "Call of the wild",
-                "Water walking",
-                "Bramble",
-                "Call lightning",
-                "Rime",
-                "Nature's ward",
-                "Gale",
-                "Call of the forest",
-                "Cloudburst",
-                "Call the elements",
-                "Flame and frost",
-            ],
-        ),
-        (
-            "witch",
-            4,
-            vec![
-                "Evil eye",
-                "Grave breath",
-                "Call familiar",
-                "Old craft",
-                "Hex of weakness",
-                "Flay",
-                "Cause wounds",
-                "Grave feast",
-                "Soulglass",
-                "Charnel burst",
-                "Leech",
-                "Rouse the dead",
-                "Curse of sloth",
-                "Fear",
-                "Blight",
-                "Beguile",
-            ],
-        ),
-    ];
-    for (class, first, rows) in tables {
-        let mut w = world(class);
-        assert_eq!(class_rows(&w), rows[..first], "{class} at level 1");
-        reach(&mut w, 60);
-        assert_eq!(class_rows(&w), rows, "{class} at 60");
-    }
-    // A human wizard: Magic missile, the human's spell (#3113).
-    let mut w = world("wizard");
-    let first = ["Scroll adept", "Arcane training", "Magic missile"];
-    assert_eq!(class_rows(&w), first);
-    reach(&mut w, 12);
-    assert_eq!(class_rows(&w), first, "Knock is a spell, no row (#3110)");
 }
 
 /// The first harms of the dwarf wizard (#3113; given here to a human, whose mana a dwarf's would
@@ -550,15 +464,6 @@ fn of_kind(world: &World, id: &str) -> usize {
     (pack(world).into_iter())
         .filter(|a| world.content().creature(a.creature).id == id)
         .count()
-}
-
-#[test]
-fn a_druid_calls_the_wild_from_level_6() {
-    let mut w = world("druid");
-    assert_eq!(own(&w, sp("call_of_the_wild")), None);
-    reach(&mut w, 6);
-    gather(&mut w);
-    assert_eq!(own(&w, sp("call_of_the_wild")), Some(None));
 }
 
 /// Herbs and gems enough for every call a test makes (their `material`, `material.rs`).

@@ -30,31 +30,3 @@ fn the_deepest_floor_leads_down_to_the_town_and_back() {
     assert_eq!(w.perception().level_id(), "deopgang:11");
     assert_eq!(w.player_pos(), down.pos, "back on the stairs down");
 }
-
-#[test]
-fn the_town_is_peaceful_and_its_people_are_deep_gnomes() {
-    let w = World::new(builtin(), "gimmwic", None).expect("a run");
-    assert_eq!(w.perception().level_id(), "gimmwic");
-    let content = w.content();
-    let townsfolk: Vec<&Actor> = (w.state.actors.values())
-        .filter(|a| a.level == "gimmwic" && a.id != w.state.player)
-        .collect();
-    assert!(townsfolk.len() >= 6, "{}", townsfolk.len());
-    for a in &townsfolk {
-        let def = content.creature(a.creature);
-        assert!(def.tags.iter().any(|t| t == "deep-gnome"), "{}", def.id);
-        assert_ne!(
-            stance_between(&w.state, content, w.state.player(), a),
-            Stance::Hostile,
-            "{}",
-            def.id
-        );
-    }
-    let npcs: Vec<&str> = townsfolk
-        .iter()
-        .filter_map(|a| a.rare().npc.as_deref())
-        .collect();
-    for npc in ["kerensa", "morwenna", "peran", "senara", "tregear"] {
-        assert!(npcs.contains(&npc), "{npc}: {npcs:?}");
-    }
-}

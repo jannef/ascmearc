@@ -202,8 +202,11 @@ fn letting_fiends_through_costs_the_gate_nothing() {
 #[test]
 fn a_rift_lets_through_its_pool() {
     let (w, _, g) = let_through();
-    let pool = ["dretch", "quasit"].map(|c| w.content().creature_id(c).expect("a fiend"));
-    for fiend in called(&w, g) {
+    let rift = w.content().creature(w.state.actors[&g].creature);
+    let pool = &rift.summon.as_ref().expect("a rift summons").pool;
+    let called = called(&w, g);
+    assert!(!called.is_empty(), "something came through");
+    for fiend in called {
         assert!(pool.contains(&fiend.creature));
     }
 }

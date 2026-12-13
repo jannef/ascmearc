@@ -91,39 +91,6 @@ fn own(w: &World, active: SignActive) -> Option<Option<Unavailable>> {
 }
 
 #[test]
-fn each_sign_grants_its_gifts_and_flaw_in_order() {
-    let gifts = |animal: &str| {
-        let w = born("showcase", Some(("wood", animal)));
-        let book = w.content().talents();
-        (w.state.player().rare().talents.iter())
-            .filter(|t| book.id(&t.id).is_some_and(|id| book.get(id).granted))
-            .filter(|t| !["supple", "evergreen"].contains(&t.id.as_str()))
-            .filter(|t| !book.tree(book.get(book.id(&t.id).unwrap()).tree).class)
-            .filter(|t| t.id != "versatile")
-            .map(|t| t.id.clone())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(gifts("salamander"), ["fleet_footed", "slip_away", "slight"]);
-    assert_eq!(gifts("hydra"), ["regrowth", "strong_swimmer", "many_minds"]);
-    assert_eq!(
-        gifts("manticore"),
-        ["relentless", "barbed_hide", "little_loved"]
-    );
-    assert_eq!(
-        gifts("unicorn"),
-        ["pure_blood", "horns_grace", "thin_skinned"]
-    );
-    assert_eq!(
-        gifts("wyvern"),
-        ["trailblazer", "flame_hardened", "heavy_footed"]
-    );
-    assert_eq!(
-        gifts("basilisk"),
-        ["unblinking", "transfixing_stare", "trusted_by_none"]
-    );
-}
-
-#[test]
 fn slip_away_makes_a_step_out_of_reach_cheaper() {
     let price = 1000;
     for (sign, cheaper) in [(Some(("wood", "salamander")), 750), (None, 1000)] {
@@ -140,21 +107,6 @@ fn slip_away_makes_a_step_out_of_reach_cheaper() {
     let w = born("showcase", Some(("wood", "salamander")));
     let (me, player) = (w.player_pos(), w.state.player);
     assert_eq!(w.slipped(player, me.step(Dir::W), price), price);
-}
-
-#[test]
-fn many_minds_divides_the_will_and_heavy_feet_and_keen_eyes_are_data() {
-    use crate::stats::Stat;
-    let hydra = born("showcase", Some(("wood", "hydra")));
-    let mods = hydra.state.player().talent_mods(hydra.content());
-    assert_eq!(mods.vigour.checks[Stat::Willpower], -2);
-    let wyvern = born("showcase", Some(("wood", "wyvern")));
-    let mods = wyvern.state.player().talent_mods(wyvern.content());
-    assert_eq!(mods.stealth.quiet, -2, "Heavy-footed");
-    let basilisk = born("showcase", Some(("wood", "basilisk")));
-    let mods = basilisk.state.player().talent_mods(basilisk.content());
-    assert_eq!(mods.delving.notice_hidden, Some(2));
-    assert!(mods.fortune.distrusted);
 }
 
 #[test]

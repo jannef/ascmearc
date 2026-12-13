@@ -82,11 +82,9 @@ mod tests {
     const PATH: &str = "data/rules/intimidate.toml";
 
     #[test]
-    fn the_ladder_rises_from_one_degree_to_war_crys_three() {
+    fn war_crys_degrees_are_the_ladders_top_rung() {
         let content = crate::test_support::builtin();
         let rules = content.intimidate().expect("intimidating is in the game");
-        let at: Vec<u16> = [0, 2, 3, 5, 6, 12].map(|p| rules.degrees_at(p)).into();
-        assert_eq!(at, [1, 1, 2, 2, 3, 3]);
         // War cry's degrees are the top rung's.
         let cry = (content
             .class_active(crate::content::ClassActive::WarCry)

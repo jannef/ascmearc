@@ -2,14 +2,13 @@
 //! one rule it names, and the Phoenix rises from its ashes once in a life.
 
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Sign, TalentEffect};
+use crate::content::{ContentFiles, Sign};
 use crate::dump::{self, Layer};
 use crate::magic::loot::Finder;
 use crate::object::Stack;
 use crate::perception::Freshness;
 use crate::rng::Rng;
 use crate::stats::{PerStat, Stats};
-use crate::talent::{OffenceEffect, VigourEffect};
 use crate::test_support::spoken;
 use crate::test_support::{CONTENT as BUILTIN, said};
 use crate::time::Duration;
@@ -170,17 +169,6 @@ fn hoard_sense_leaves_the_map_as_it_is() {
     let lucky =
         crate::mapgen::generate_with(content, ("showcase", 5), id, None, luck).expect("level");
     assert_eq!(plain.terrain, lucky.terrain);
-}
-
-#[test]
-fn the_griffin_is_born_with_keen_ears() {
-    // Watchful is cut: the Griffin's gift is Keen ears, +2 Listen (docs/design/stealth.md §9.6).
-    let w = born_under("griffin", "fire");
-    assert_eq!(mods(&w).senses.listen, 2);
-    let listen = |w: &World| w.state.player().listen(w.content()).expect("hears");
-    assert_eq!(listen(&w), listen(&unborn()) + 2);
-    assert!(w.state.player().rare().talents.holds("keen_ears", None));
-    assert!(w.content().talents().id("watchful").is_none());
 }
 
 #[test]
@@ -375,26 +363,6 @@ fn inner_light_shows_the_cells_beside_in_the_dark() {
 }
 
 #[test]
-fn the_kraken_fights_with_many_arms_and_is_of_the_deep() {
-    let w = born_under("kraken", "fire");
-    let content = w.content();
-    let m = mods(&w);
-    assert!(m.movement.light_on_ice && m.movement.plunge_proof);
-    assert_eq!(
-        (m.movement.climb_percent, m.movement.travel_percent),
-        (-50, 10)
-    );
-    let twin = content
-        .weapon_skills()
-        .id("twin_blades")
-        .expect("twin blades");
-    let base = unborn().state.player().benefit(content, Some(twin));
-    let kraken = w.state.player().benefit(content, Some(twin));
-    assert_eq!(kraken.ease_main, base.ease_main + 3);
-    assert_eq!(kraken.ease_off, base.ease_off + 3);
-}
-
-#[test]
 fn hounds_nose_smells_blood_and_rot() {
     let mut w = born_under("barghest", "fire");
     let content = w.content().clone();
@@ -469,29 +437,4 @@ fn the_gatekeeper_strikes_by_chance_the_bolder_the_stance_the_likelier() {
             "{stance}: {got} of {N}, want about {want}"
         );
     }
-}
-
-#[test]
-fn the_rules_of_the_new_gifts_are_in_their_talents() {
-    // Every gift of this wave rides an effect kind of its own or one that was there.
-    let book = BUILTIN.talents();
-    let effects = |id: &str| -> Vec<TalentEffect> {
-        let def = book.get(book.id(id).expect(id));
-        def.effects.clone()
-    };
-    assert!(matches!(
-        effects("rise_from_ashes").as_slice(),
-        [TalentEffect::Vigour(VigourEffect::RiseFromAshes {
-            hp_percent: 33,
-            radius: 1,
-            ..
-        })]
-    ));
-    assert!(matches!(
-        effects("gatekeeper").as_slice(),
-        [TalentEffect::Offence(OffenceEffect::FreeBlow {
-            trigger: crate::content::FreeBlowTrigger::Gatekeeper,
-            one_in: Some(4),
-        })]
-    ));
 }

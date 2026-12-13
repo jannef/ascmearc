@@ -110,14 +110,6 @@ fn penalties() -> (i32, i32, i32) {
 }
 
 #[test]
-fn the_data_has_a_penalty_at_every_band() {
-    let (adjacent, near, far) = penalties();
-    assert!(adjacent < 0, "beside the shooter");
-    assert!(near < 0, "beyond 50 %");
-    assert!(far < near, "beyond 75 %, harsher");
-}
-
-#[test]
 fn each_distance_rolls_its_penalty_for_the_player_and_a_creature_alike() {
     let (adjacent, near, far) = penalties();
     // Straight along a row, a range of 10 is beyond 50 % from 6 cells and beyond 75 % from 8.

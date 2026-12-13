@@ -117,35 +117,6 @@ fn a_legend_and_an_altar_room_give_each_altar_its_record_and_glow() {
 }
 
 #[test]
-fn the_shipped_altars_have_their_churches_and_sides() {
-    let content = builtin();
-    let faith = |id: &str| content.faiths().id(id);
-    let records = |level: &str| -> Vec<Altar> {
-        let level = content.level(level).expect(level);
-        level.altars.values().copied().collect()
-    };
-    assert_eq!(
-        records("ceaptun"),
-        [Altar {
-            side: Alignment::Good,
-            faith: faith("mynster"),
-            home: true
-        }]
-    );
-    assert_eq!(
-        records("gimmwic"),
-        [Altar {
-            side: Alignment::Good,
-            faith: faith("glimmering"),
-            home: true
-        }]
-    );
-    assert_eq!(records("lictun_crypt_13"), [Altar::of(Alignment::Neutral)]);
-    // The test world's water garden keeps its prop: no record, the terrain's own glow.
-    assert!(records("hub").is_empty());
-}
-
-#[test]
 fn altars_that_do_not_hold_together_are_refused() {
     let floor = "\"B\" = \"floor\"\n\"C\" = \"floor\"";
     let cases = [

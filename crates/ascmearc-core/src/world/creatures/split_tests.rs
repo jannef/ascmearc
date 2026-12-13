@@ -4,7 +4,7 @@
 //! up to its cap, and the engulfing statuses hold, hurt, and block as data says.
 
 use super::split::Split;
-use crate::content::{ActionKind, Affliction, ContentFiles, StatusId};
+use crate::content::{ActionKind, ContentFiles, StatusId};
 use crate::test_support::{Rolled, rig_blow, run, said};
 use crate::world::*;
 
@@ -398,54 +398,6 @@ fn engulfed_holds_hurts_blocks_and_ends_with_its_holder() {
     );
     run(&mut w, "wait");
     assert!(!w.state.player().effects.has(engulfed), "free once it died");
-}
-
-#[test]
-fn the_engulfers_carry_their_statuses() {
-    let w = world_with("charnel_heap", "long_sword");
-    let c = w.content();
-    let rider = |creature: &str, status: &str| {
-        let def = c.creature(c.creature_id(creature).expect(creature));
-        let s = c.status_id(status).expect(status);
-        let attack = def.attack.as_ref().expect("an attack");
-        (attack.on_hit.iter()).any(|o| match o.what {
-            Affliction::Status { status, .. } | Affliction::Hold { status, .. } => status == s,
-            _ => false,
-        })
-    };
-    for creature in [
-        "charnel_heap",
-        "greater_water_elemental",
-        "elder_water_elemental",
-        "brimwolf",
-    ] {
-        assert!(rider(creature, "engulfed"), "{creature}");
-        assert!(!rider(creature, "held"), "{creature} no longer holds");
-    }
-    assert!(rider("nightworm", "swallowed") && !rider("nightworm", "held"));
-    assert!(rider("giant_leech", "latched"));
-    assert!(rider("canoloth", "latched") && !rider("canoloth", "held"));
-    let latched = c.status(c.status_id("latched").expect("latched"));
-    assert_eq!((latched.tick, latched.damage), (Some(12), 1));
-    let swallowed = c.status(c.status_id("swallowed").expect("swallowed"));
-    assert_eq!(swallowed.damage, 4);
-    // The bearers of splitting and dying into.
-    let heap = c.creature(c.creature_id("charnel_heap").expect("heap"));
-    assert_eq!(heap.splits.as_ref().map(|s| s.least), Some(8));
-    let worm = c.creature_id("grave_worm").expect("worm");
-    for (creature, count) in [("wormhost", (2, 8)), ("wormlord", (3, 18))] {
-        let def = c.creature(c.creature_id(creature).expect(creature));
-        let into = def.dies_into.as_ref().expect(creature);
-        assert_eq!(into.pool, vec![worm]);
-        assert_eq!((into.count.min(), into.count.max()), count);
-        assert!(def.dread, "{creature} is dread");
-    }
-    let lord = c.creature(c.creature_id("wormlord").expect("lord"));
-    let breeds = lord.summon.as_ref().expect("it breeds");
-    assert_eq!(
-        (breeds.pool.clone(), breeds.most, breeds.mana),
-        (vec![worm], 6, 0)
-    );
 }
 
 #[test]

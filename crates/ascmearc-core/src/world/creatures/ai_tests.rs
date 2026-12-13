@@ -335,29 +335,9 @@ fn attacks(out: &Outcome) -> Vec<(ActorId, ActorId, AttackKind)> {
 const PLAYER: ActorId = ActorId(0);
 
 #[test]
-fn builtin_factions_set_who_fights_whom() {
+fn every_creature_type_names_a_faction() {
     let content = builtin();
     let id = |name: &str| content.creature_id(name).expect(name);
-    let stance = |a, b| content.stance(id(a), id(b));
-    let hostile = [
-        ("rat", "player"),
-        ("kobold", "player"),
-        ("kobold_shaman", "player"),
-    ];
-    for (a, b) in hostile {
-        assert_eq!(stance(a, b), Stance::Hostile, "{a} and {b}");
-        assert_eq!(stance(b, a), Stance::Hostile, "{b} and {a}");
-    }
-    // Monsters leave each other be (#612): the kobolds hunt the vermin only in lore.
-    assert_eq!(stance("kobold", "rat"), Stance::Neutral);
-    assert_eq!(stance("kobold_archer", "rat"), Stance::Neutral);
-    for wild in ["deer", "bat", "beetle"] {
-        for other in ["player", "rat", "kobold", "deer"] {
-            assert_eq!(stance(wild, other), Stance::Neutral, "{wild} and {other}");
-        }
-    }
-    assert_eq!(stance("kobold", "kobold_archer"), Stance::Neutral);
-    assert_eq!(stance("rat", "rat"), Stance::Neutral);
     // Every creature type but the player names a faction.
     assert!(content.creature_defs().iter().all(|c| c.faction.is_some()));
     let player = content

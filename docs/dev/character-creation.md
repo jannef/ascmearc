@@ -106,8 +106,8 @@ race's `faith` in `races.toml` is the faith of their people. Otherwise no class 
 (#2927): the race alone says which faiths are open, and no faith closes a class, so a goblin or
 lizardfolk may be a priest. The summary shows no faith;
 the character screen shows one after Alignment once it is held. Tests: `character.rs`
-(`a_goblin_may_be_a_priest`, `a_start_carries_no_faith`), `world/character/character_tests.rs`
-(`a_berserker_starts_in_the_howl_with_rage`), `chargen_screen.rs`
+(`a_start_carries_no_faith`), `world/character/character_tests.rs`
+(`a_class_with_a_faith_starts_professing_it`), `chargen_screen.rs`
 (`goblins_and_lizardfolk_are_offered_the_priest`, `the_summary_names_no_faith`), the text
 snapshot `class-screen-goblin`.
 

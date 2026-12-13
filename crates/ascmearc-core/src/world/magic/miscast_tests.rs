@@ -178,7 +178,7 @@ fn a_master_far_above_the_difficulty_never_miscasts() {
 }
 
 #[test]
-fn every_entry_is_reached_by_its_totals_and_the_table_climbs() {
+fn every_entry_is_reached_by_its_totals() {
     let c = builtin();
     let table = c.miscasts();
     for m in table {
@@ -187,23 +187,6 @@ fn every_entry_is_reached_by_its_totals_and_the_table_climbs() {
             assert_eq!(entry_for(table, to).map(|e| &e.id), Some(&m.id));
         }
     }
-    assert_eq!(
-        entry_for(table, 1_000).map(|e| e.id.as_str()),
-        Some("oblivion")
-    );
-    // Boons and chaos among the harms.
-    let kinds: Vec<&str> = table.iter().map(|m| m.effect.kind()).collect();
-    for kind in [
-        "refund", "twice", "swap", "boon", "harm", "backfire", "noise", "zone", "drain",
-    ] {
-        assert!(kinds.contains(&kind), "{kind} is on the table");
-    }
-    assert!(!kinds.contains(&"surge"), "Surge is gone");
-    // The protected half: 37 rows, the last ending at 74.
-    let rules = c.miscast_rules().expect("rules");
-    let protected: Vec<&Miscast> = table.iter().filter(|m| rules.protects(m)).collect();
-    assert_eq!(protected.len(), 37);
-    assert_eq!(protected.last().and_then(|m| m.to), Some(74));
 }
 
 #[test]

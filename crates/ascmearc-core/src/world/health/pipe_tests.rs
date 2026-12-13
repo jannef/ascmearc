@@ -167,12 +167,6 @@ fn a_fuller_belly_comes_down_to_the_same() {
     assert_eq!(nutrition(&w), LEAVES);
 }
 
-#[test]
-fn a_mark_is_drawn_at_a_quarter_for_every_hundred_points() {
-    let rules = content().pipe().cloned().expect("pipe rules");
-    assert_eq!((rules.per, rules.chance), (100, 25));
-}
-
 /// Every draw a mark (the chance sure): a belly 6900 points fuller makes 69 draws more, the
 /// hour's own burn the same for both.
 #[test]

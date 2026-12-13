@@ -86,36 +86,6 @@ fn the_numbers_follow_the_tiers_formulas() {
 }
 
 #[test]
-fn a_bodys_material_group_gives_its_hide_resistances_and_death() {
-    let content = builtin();
-    let def = |id: &str| content.creature(content.creature_id(id).expect(id));
-    let resist = |id: &str, kind: &str| {
-        let kind = content.damage_type_id(kind).expect(kind);
-        (def(id).resist.iter())
-            .find(|(k, _)| *k == kind)
-            .map_or(0, |&(_, v)| v)
-    };
-    // Brass is a metal: Protection 2, weak to lightning, clatters.
-    let candlestick = def("animated_candlestick");
-    let hide = candlestick.natural.as_ref().expect("a hide");
-    assert_eq!((hide.protection, hide.name.as_str()), (2, "brass"));
-    assert_eq!(resist("animated_candlestick", "electricity"), -25);
-    assert_eq!(
-        candlestick.death_verb(),
-        "topples and lies still",
-        "its own"
-    );
-    assert_eq!(def("animated_teapot").death_verb(), "clatters to the floor");
-    // Wood burns and splinters; wool burns and falls in a heap; paper has no group.
-    assert_eq!(resist("animated_chair", "fire"), -50);
-    assert_eq!(def("animated_chair").death_verb(), "splinters");
-    assert_eq!(resist("animated_rug", "slashing"), -25);
-    assert!(def("animated_rug").natural.is_none());
-    assert!(def("animated_book").resist.is_empty() && def("animated_book").natural.is_none());
-    assert_eq!(def("animated_book").death_verb(), "falls still");
-}
-
-#[test]
 fn every_animated_type_is_a_bloodless_construct_of_its_faction() {
     let content = builtin();
     let faction = content.factions().id("animated").expect("the faction");

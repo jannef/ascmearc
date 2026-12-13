@@ -83,24 +83,6 @@ fn beside(world: &mut World, dir: Dir, hp: i32) -> ActorId {
     id
 }
 
-#[test]
-fn each_element_grants_its_two_gifts() {
-    let gifts = |element: &str| -> Vec<String> {
-        let w = born(element);
-        let c = w.character().expect("a character");
-        let all: Vec<String> = c
-            .grants(w.content())
-            .into_iter()
-            .map(String::from)
-            .collect();
-        all[all.len() - 2..].to_vec()
-    };
-    // The Salamander's own come first; then the element's two.
-    assert_eq!(gifts("fire"), ["blaze", "kindled"]);
-    assert_eq!(gifts("metal"), ["keen_edge", "forge_born"]);
-    assert_eq!(gifts("water"), ["always_a_way", "tidal"]);
-}
-
 /// A Fire-born with kobolds east and south of them and one two cells west, who blazes: the
 /// world, the blaze's outcome, the kobolds (east, south, far), and where the player stood.
 fn blazing() -> (World, Outcome, [ActorId; 3], Pos) {

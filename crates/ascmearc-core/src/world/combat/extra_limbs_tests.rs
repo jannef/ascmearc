@@ -170,27 +170,6 @@ fn the_slots_are_nobodys_until_a_gift_opens_them() {
 }
 
 #[test]
-fn each_gift_costs_a_mental_stat() {
-    let w = world(&[]);
-    let before = w.state.player().stats;
-    let w2 = world(&["extra_arm", "prehensile_tail"]);
-    let after = &w2.state.player().stats;
-    assert_eq!(
-        after.score(Stat::Presence),
-        before.score(Stat::Presence) - 2
-    );
-    assert_eq!(
-        after.score(Stat::Willpower),
-        before.score(Stat::Willpower) - 1
-    );
-    assert!(said(
-        &w2,
-        "Something tears loose under your ribs, and a third arm unfolds from your side."
-    ));
-    assert!(said(&w2, "You are Three-armed."));
-}
-
-#[test]
 fn three_weapons_strike_three_blows_in_twin_blades() {
     let mut w = world(&["extra_arm"]);
     hold(

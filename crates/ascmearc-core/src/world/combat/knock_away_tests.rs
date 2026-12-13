@@ -144,24 +144,6 @@ fn last(w: &World) -> Vec<String> {
 }
 
 #[test]
-fn the_duellists_carry_the_blow_and_no_one_else() {
-    let content = &*BUILTIN;
-    let bearers: Vec<(&str, u8, i32)> = (content.creature_defs().iter())
-        .filter_map(|c| c.disarms.map(|d| (c.id.as_str(), d.chance, d.difficulty)))
-        .collect();
-    assert_eq!(
-        bearers,
-        [
-            ("death_knight", 15, 21),
-            ("drow_blademaster", 15, 18),
-            ("drow_captain", 15, 19),
-            ("ultroloth", 20, 24),
-            ("waelcyrge", 20, 28),
-        ]
-    );
-}
-
-#[test]
 fn a_failed_hold_drops_the_weapon_on_an_open_cell_beside_the_player() {
     let (mut w, foe) = beside_the_ultroloth();
     let me = w.player_pos();

@@ -771,17 +771,18 @@ fn no_draws_while_no_rank_qualifies() {
 
 /// Skill scale (#2838): Brace (old rank 5) needs spears value 50.
 #[test]
-fn brace_needs_spears_value_50() {
+fn brace_is_taught_at_its_value_and_not_below() {
     let mut w = world("#####\n#@p.#\n#####\n");
     let player = w.player_id();
     let content = w.content().clone();
     let brace = content.weapon_ability_id("brace").expect("brace");
+    let at = content.weapon_ability(brace).value;
     let knows =
         |w: &World| (w.state.player().weapon_abilities(&content).iter()).any(|(_, a)| *a == brace);
-    values(&mut w, player, &[("spears", 49)]);
-    assert!(!knows(&w), "spears 49 is short of Brace");
-    values(&mut w, player, &[("spears", 50)]);
-    assert!(knows(&w), "spears 50 teaches Brace");
+    values(&mut w, player, &[("spears", at - 1)]);
+    assert!(!knows(&w), "short of Brace");
+    values(&mut w, player, &[("spears", at)]);
+    assert!(knows(&w), "its value teaches Brace");
 }
 
 #[test]

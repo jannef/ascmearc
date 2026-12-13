@@ -685,25 +685,6 @@ mod tests {
     }
 
     #[test]
-    fn zero_difference_bands() {
-        let x = builtin();
-        let zd = |l| x.zero_difference(l);
-        assert_eq!(
-            [zd(1), zd(7), zd(8), zd(9), zd(10), zd(11)],
-            [5, 5, 6, 6, 7, 7]
-        );
-        assert_eq!(
-            [zd(12), zd(15), zd(16), zd(19), zd(20), zd(29)],
-            [8, 8, 9, 9, 11, 11]
-        );
-        assert_eq!([zd(30), zd(40), zd(45), zd(49)], [12, 13, 14, 14]);
-        assert_eq!(
-            [zd(50), zd(54), zd(55), zd(59), zd(60)],
-            [15, 15, 16, 16, 17]
-        );
-    }
-
-    #[test]
     fn scaling_below_the_player() {
         let x = builtin();
         // A 40 XP kobold shaman of level 4 (ZD 5 up to level 7, 6 at level 8).

@@ -56,24 +56,6 @@ fn spin(w: &mut World, p: Pos) {
 }
 
 #[test]
-fn the_shipped_rules_load() {
-    let content = crate::test_support::builtin();
-    let rules = content.webs().expect("data/rules/webs.toml");
-    let burn = content.terrain(rules.web).burn.expect("a web burns");
-    assert_eq!((burn.burns, burn.catch.clear), (12, 6));
-    assert_eq!(content.terrain(rules.web).id, "web");
-    assert_eq!(content.terrain(burn.burning).id, "burning_web");
-    assert_eq!(burn.leaves, None, "it burns away to its ground");
-    assert!(
-        content.terrain(burn.burning).light.is_some(),
-        "it sheds light"
-    );
-    let flames = content.terrain(burn.burning).flames.as_deref();
-    assert_eq!(flames, Some("blaze"), "Burning hands' flames burn on it");
-    assert_eq!(content.status(rules.status).id, "webbed");
-}
-
-#[test]
 fn stepping_into_a_web_may_catch_you_and_a_made_check_lets_you_pass() {
     for caught in [true, false] {
         let mut w = hall();

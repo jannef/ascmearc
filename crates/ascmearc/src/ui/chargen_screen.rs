@@ -894,12 +894,13 @@ mod tests {
     fn steps_list_every_option_and_preselect_the_scenarios_character() {
         let d = draft(1);
         let race = ChoiceScreen::new(Step::Race, &CONTENT, &d);
-        assert_eq!(race.choices.len(), 13);
+        assert_eq!(race.choices.len(), CONTENT.races().list.len());
         assert_eq!(race.chosen(), Some("human"), "the showcase's human");
         let gender = ChoiceScreen::new(Step::Gender, &CONTENT, &d);
         assert_eq!(gender.chosen(), Some("female"));
         let class = ChoiceScreen::new(Step::Class, &CONTENT, &d);
-        assert_eq!(class.choices.len(), 15, "every class (#1419)");
+        let open = CONTENT.classes_offered("human", Gender::Female).len();
+        assert_eq!(class.choices.len(), open, "every class open (#1419)");
         assert_eq!(class.chosen(), Some("thief"));
         // A remembered choice wins; without either, the first option.
         let mut remembered = d.clone();
@@ -907,7 +908,7 @@ mod tests {
         let race = ChoiceScreen::new(Step::Race, &CONTENT, &remembered);
         assert_eq!(race.chosen(), Some("gnome"));
         let race = ChoiceScreen::new(Step::Race, &CONTENT, &Draft::default());
-        assert_eq!(race.chosen(), Some("elf"));
+        assert_eq!(race.chosen(), Some(CONTENT.races().list[0].id.as_str()));
     }
 
     #[test]

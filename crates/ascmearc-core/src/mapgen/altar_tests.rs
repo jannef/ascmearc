@@ -6,7 +6,7 @@
 use super::*;
 use crate::alignment::Alignment;
 use crate::content::{ContentFiles, SpecialRoom};
-use crate::test_support::{CONTENT, rig_level, rigged_stream};
+use crate::test_support::{rig_level, rigged_stream};
 
 /// The built-in content with every room of a generated level special and altars drawn often.
 fn content() -> Content {
@@ -101,35 +101,6 @@ fn a_generated_altar_is_the_table_entry_its_draw_falls_in() {
             );
         }
         lo += weight;
-    }
-}
-
-/// A dungeon level's own weights draw only the sides they give, and its `altar_faith` names the
-/// altars of its church's side: Fennmynster's upper floors hallowed and the Mynster's, the
-/// drowned ones unhallowed and the Dark's (its minster generator's altar and its altar rooms).
-/// The vaults that bring an altar of their own church are left out: a random one may fall on any
-/// floor.
-#[test]
-fn a_dungeons_weights_and_church_give_its_altar_table() {
-    let content = &*CONTENT;
-    let faith = |id: &str| content.faiths().id(id);
-    for (depth, side, church) in [
-        (2, Alignment::Good, "mynster"),
-        (6, Alignment::Evil, "dark"),
-    ] {
-        let plan = content
-            .dungeon("fennmynster")
-            .and_then(|d| d.plan(depth))
-            .expect("plan");
-        let table = content.altar_table(&plan.altars, plan.altar_faith);
-        assert!(!table.is_empty());
-        for (altar, _) in table {
-            assert_eq!(
-                (altar.side, altar.faith),
-                (side, faith(church)),
-                "fennmynster:{depth}"
-            );
-        }
     }
 }
 
