@@ -48,8 +48,6 @@ pub mod data_line;
 pub mod data_word;
 mod death_scene;
 mod decipher;
-#[cfg(test)]
-mod demon_roster_tests;
 mod dialogue;
 mod dialogue_line;
 mod difficulty_curve;
@@ -165,6 +163,8 @@ mod piety;
 mod pipe;
 pub mod place_word;
 mod plural;
+#[cfg(test)]
+mod population_tests;
 mod potion;
 mod prayer;
 mod profane;

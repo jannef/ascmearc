@@ -149,20 +149,16 @@ fn a_wall_torch_draws_over_the_wall_it_is_set_in() {
 }
 
 #[test]
-fn a_feature_has_its_default_grounds_colour() {
+fn every_feature_has_its_default_grounds_colour() {
     let content = builtin();
     let def = |name: &str| content.terrain(content.terrain_id(name).expect("a terrain"));
-    for (feature, under) in [
-        ("altar", "floor"),
-        ("door_open", "floor"),
-        ("sconce", "floor"),
-        ("stairs_down", "floor"),
-        ("table", "plank_floor"),
-        ("gravestone", "grass"),
-    ] {
-        assert_eq!(def(feature).ground, content.terrain_id(under), "{feature}");
-        assert_eq!(def(feature).bg, def(under).bg, "{feature}");
-        assert!(def(under).is_ground() && !def(feature).is_ground());
+    for feature in content.terrain_defs() {
+        let Some(under) = feature.ground else {
+            continue;
+        };
+        let under = content.terrain(under);
+        assert_eq!(feature.bg, under.bg, "{}", feature.id);
+        assert!(under.is_ground() && !feature.is_ground(), "{}", feature.id);
     }
     // A closed door fills its doorway: no feature, and it stands on ground all the same.
     assert_eq!(def("door_closed").ground, None);

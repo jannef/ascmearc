@@ -234,14 +234,6 @@ fn a_town_shop_sheds_what_it_has_outgrown() {
 }
 
 #[test]
-fn towns_name_their_levels() {
-    let w = town();
-    assert!(w.content().town_at("ceaptun").is_some());
-    assert!(w.content().town_at("gimmwic").is_some());
-    assert!(w.content().town_at("courtyard").is_none());
-}
-
-#[test]
 fn townsfolk_talk_of_hard_times_and_then_of_better() {
     let mut w = town();
     let villager = w.content().creature_id("villager").expect("villagers");

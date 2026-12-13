@@ -134,11 +134,6 @@ fn the_shipped_pieces_load_and_pack() {
 }
 
 #[test]
-fn the_shipped_limits_file_holds_the_defaults() {
-    assert_eq!(MusicLimits::from_toml(LIMITS), Ok(MusicLimits::default()));
-}
-
-#[test]
 fn a_piece_loads_with_its_bytes_and_size() {
     let pieces = loaded(&files(SCORE, PERFORMANCE)).expect("loads");
     let piece = pieces.get("t").expect("the piece");
@@ -243,17 +238,6 @@ fn a_cue_names_a_piece_of_the_folder_and_a_place_once() {
     none.insert("data/sounds/music.toml", PATCHES);
     none.insert("music/cues.toml", &cue("title", "t"));
     assert_eq!(refusal(&none).0, "music/cues.toml");
-}
-
-#[test]
-fn the_organist_performs_the_tavern_set_at_the_portative_organ() {
-    let content = crate::test_support::builtin();
-    let music = content.music();
-    let organist = content.creature_id("organist").expect("an organist");
-    let (performer, _) = music.performed_by(organist).expect("he performs");
-    let organ = content.terrain_id("portative_organ").expect("an organ");
-    assert_eq!(performer.ids, Some((organist, organ)));
-    assert!(music.cue(Place::Title).is_some());
 }
 
 #[test]

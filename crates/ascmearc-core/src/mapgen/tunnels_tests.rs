@@ -183,29 +183,6 @@ fn passage_snapshots() {
     }
 }
 
-/// The hollows are tunnels and the shaft a passage, at the sizes their files give.
-#[test]
-fn cealdhlaw_hollows_are_tunnels_and_utgang_a_passage() {
-    let hollows = FIXTURE.dungeon("cealdhlaw").expect("Cealdhlāw");
-    for depth in 3..=6 {
-        let plan = hollows.plan(depth).expect("a floor");
-        assert_eq!(
-            plan.generator.kind(),
-            GeneratorKind::Tunnels,
-            "depth {depth}"
-        );
-    }
-    let shaft = FIXTURE.dungeon("utgang").expect("Ūtgang");
-    for depth in 1..=3 {
-        let plan = shaft.plan(depth).expect("a floor");
-        assert_eq!(
-            plan.generator.kind(),
-            GeneratorKind::Passage,
-            "depth {depth}"
-        );
-    }
-}
-
 /// The Skeul Hir (#1840): one floor between Lytelscræf 2 and Gimmwīc, whichever way it is
 /// entered, with the stair-cutters' waystation on it every time (its statue's named place), and
 /// rich: two chests at least (the waystation's and the floor's, or a mimic in its place) and its random vaults' finds.

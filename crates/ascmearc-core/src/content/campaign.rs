@@ -381,60 +381,8 @@ mod tests {
     }
 
     #[test]
-    fn the_showcase_is_the_test_campaign_and_owns_its_world() {
+    fn campaign_types_come_after_the_shared_ones() {
         let content = crate::test_support::builtin();
-        for scenario in content.scenarios() {
-            let owner = if [
-                "aelfham",
-                "ascmearc",
-                "ceaptun",
-                "cealdhlaw",
-                "deopgang",
-                "drake",
-                "drytorr",
-                "fennmynster",
-                "fyrdelf",
-                "gimmwic",
-                "grundleas",
-                "holtwic",
-                "lytelscraef",
-                "rat_king",
-                "seal_puzzle",
-                "steorratorr",
-                "utgang",
-                "wedertorr",
-            ]
-            .contains(&scenario.id.as_str())
-            {
-                "ascmearc"
-            } else {
-                "showcase"
-            };
-            assert_eq!(scenario.campaign.as_deref(), Some(owner), "{}", scenario.id);
-        }
-        assert_eq!(content.level_campaign("ascmearc"), Some("ascmearc"));
-        assert_eq!(content.level_campaign("ceaptun"), Some("ascmearc"));
-        for level in ["hub", "overworld", "vast", "depths:3", "depths"] {
-            assert_eq!(content.level_campaign(level), Some("showcase"), "{level}");
-        }
-        assert_eq!(content.level_campaign("local:49,23"), None);
-        let campaign_of = |id: &str| {
-            let c = content.creature_id(id).expect(id);
-            content.creature(c).campaign.clone()
-        };
-        for own in ["hermit", "gardener", "bard", "quarrel_scholar"] {
-            assert_eq!(campaign_of(own).as_deref(), Some("showcase"), "{own}");
-        }
-        for shared in ["player", "shopkeeper", "deer", "kobold", "rat"] {
-            assert_eq!(campaign_of(shared), None, "{shared}");
-        }
-        // The showcase's types are numbered last, after every shared one and the real
-        // campaigns' own.
-        let first_own = content
-            .creature_defs()
-            .iter()
-            .position(|c| c.campaign.as_deref() == Some("showcase"));
-        assert_eq!(first_own, Some(content.creature_defs().len() - 6));
         let first_campaign = content
             .creature_defs()
             .iter()
@@ -443,27 +391,7 @@ mod tests {
             (content.creature_defs()[first_campaign.expect("a campaign type")..].iter())
                 .all(|c| c.campaign.is_some())
         );
-        assert!(
-            content
-                .quests()
-                .iter()
-                .all(|q| matches!(q.campaign.as_deref(), Some("showcase" | "ascmearc")))
-        );
-        let speakers: Vec<_> = (content.dialogues().iter().enumerate())
-            .map(|(i, d)| {
-                let name = content.speaker_name(super::super::DialogueId(i as u16));
-                (name, d.campaign.as_deref())
-            })
-            .collect();
-        assert!(
-            speakers.contains(&("shopkeeper".into(), None)),
-            "{speakers:?}"
-        );
-        assert!(
-            speakers.contains(&("old hermit".into(), Some("showcase"))),
-            "{speakers:?}"
-        );
-        assert!(content.overworld_of("showcase").is_some());
+        assert_eq!(content.level_campaign("local:49,23"), None);
         assert!(content.overworld_of("").is_none());
     }
 

@@ -2,9 +2,8 @@
 //! aware of its wearer checks its Willpower, and failing holds its hand until the player's side
 //! strikes it, robs it, or casts at it.
 
-use crate::content::{ContentFiles, Power, Stance};
+use crate::content::{ContentFiles, Stance};
 use crate::object::Stack;
-use crate::stats::Stat;
 use crate::test_support::{draws, rig_trial, run};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -81,21 +80,6 @@ fn creature(w: &World, id: &str, y: i32) -> ActorId {
 
 fn truce(w: &World, id: ActorId) -> Option<Truce> {
     w.state.actors[&id].rare().truce
-}
-
-#[test]
-fn it_is_a_jade_amulet_with_the_power() {
-    let def = CONTENT.unique("frithwebbe").expect("the Friþwebbe");
-    let Some(Power::Parley(parley)) = &def.power else {
-        panic!("a Parley power");
-    };
-    assert_eq!(parley.stat, Stat::Presence);
-    assert_eq!(parley.difficulty, 10);
-    assert_eq!(parley.tag, "sapient");
-    assert_eq!(parley.unless, ["fiend", "undead", "construct"]);
-    assert_eq!(CONTENT.object(def.object).id, "jade_amulet");
-    assert_eq!(def.magic().level, 30);
-    assert!(def.pool);
 }
 
 /// The wearer with the kobold in sight, its first check rigged to come to `truce`

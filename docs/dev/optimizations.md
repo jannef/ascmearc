@@ -51,6 +51,26 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### The sun's and the moons' shade stored on the current level (#3398, PR #3425), 2026-12-13
+
+- **Tried:** the shade of each body in the sky kept as a bit per cell on the current level (a
+  dense level whole, a world's 9 focus chunks). The terrain's writers kept it cell by cell, and
+  the whole of it was marched again whenever a body's rounded shadow line (its march) changed.
+  Every reader of light read the bits instead of marching its area each turn. A first form also
+  re-marched on every clock move of a rest. That doubled the forest row's rest. The final form
+  kept the shade only at perception and outside long actions.
+- **Measured (on Linux, callgrind Ir inside `World::apply`, `bench-turns`, main `ca3895c6e`):**
+  the 400-turn walk part was better on the dense rows: forest −18.3 %, court −14.3 %, c-moon
+  −9.5 %, f-moon −15.3 %. Their rests changed by +0.1 to +0.5 %. It was worse on the world
+  rows: world +267 % (333 M to 1,222 M), walk +68 % (12.2 G to 20.6 G), walk-long +19 %. Their
+  rests were +4 to +7 %. The shade's upkeep was `world` 960 M against main's 100 M of reader
+  marches, `walk` 9.8 G against 2.6 G, and `walk-long` 62.1 G against 11.6 G.
+- **Rejected because** the march changes often on the overworld (long turns) and the surface
+  (a 130,000-cell focus). Re-marching the whole store each time costs several times what marching
+  the area read each turn does. Making it pay there would need the store filled lazily per
+  block where it is read: a cache with validity rules, for a saving of at most 9–18 % on the
+  dense rows' walk turns. The branch `fshade` is kept.
+
 ### Metal's fixed GPU memory: what it is, and the one setting of ours tried (#3290), 2026-12-12
 
 - **Question:** a profile (2026-12-07) found about 100 MB of GPU memory on the Mac that does

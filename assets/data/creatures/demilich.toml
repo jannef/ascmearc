@@ -11,6 +11,7 @@ rarity = "very_rare"
 loot = 100
 unique = true
 name = "demilich"
+flies = true
 glyph = "L"
 fg = "#e8fff0"
 speed = 1200

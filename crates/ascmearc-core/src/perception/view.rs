@@ -473,7 +473,7 @@ impl<'a> PerceptionView<'a> {
 
     /// How deep the snow lies on open ground, in mm: known only under the open sky.
     pub fn snow_pack(&self) -> Option<u32> {
-        self.snapshot.snow.as_ref().map(|s| s.pack)
+        self.snapshot.snow.as_ref().map(|s| s.pack / 1000)
     }
 
     /// The temperature of the air where the player is, which they feel,

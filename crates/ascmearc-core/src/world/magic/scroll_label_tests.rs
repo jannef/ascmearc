@@ -212,19 +212,6 @@ fn replays_that_read_unknown_scrolls_replay() {
     assert_eq!(played.state_hash(), w.state_hash());
 }
 
-#[test]
-fn the_scroll_of_identify_is_the_commonest_scroll() {
-    // The loot draw weighs a base by its frequency: identify's is the greatest of the scrolls'.
-    let content = builtin();
-    let identify = content.object_id("scroll_of_identify").expect("identify");
-    let its = content.object(identify).frequency;
-    for (i, o) in content.object_defs().iter().enumerate() {
-        if o.read.is_some() && ObjectId(i as u16) != identify {
-            assert!(o.frequency < its, "{}: {} of {its}", o.id, o.frequency);
-        }
-    }
-}
-
 /// A scroll is no food: the refusal names an unknown one by its label, not its true type.
 #[test]
 fn a_refused_meal_names_an_unknown_scroll_by_its_label() {

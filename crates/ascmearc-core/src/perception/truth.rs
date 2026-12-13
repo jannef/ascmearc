@@ -228,7 +228,8 @@ impl<'a> PerceptionView<'a> {
             CellView::Remembered(t) => t,
             CellView::Unknown => return 0,
         };
-        snow.pack * crate::snow::share(self.level, self.content, p, t) / 100
+        let share = u64::from(crate::snow::share(self.level, self.content, p, t));
+        (u64::from(snow.pack) * share / 100 / 1000) as u32
     }
 
     /// The ground under the feature at `p` as the player knows it (`crate::ground`): what it

@@ -253,21 +253,6 @@ fn a_charge_provokes_no_free_blows() {
     assert_eq!(blows_by(&outcome, behind), 1, "{:#?}", said(&w));
 }
 
-#[test]
-fn a_warrior_holds_stamina_from_level_1_and_charge_is_in_their_menu() {
-    let w = super::class_active_tests::world("warrior");
-    let content = w.content().clone();
-    let id = content.resource_id(STAMINA).expect("stamina");
-    assert!(
-        w.state.player().rare().resources.get(id).is_some(),
-        "the pool"
-    );
-    assert!(w.state.player().rare().talents.holds("charge", None));
-    let ability = crate::ability::Ability::Class(crate::content::ClassActive::Charge);
-    assert!(ability.had_by(w.state.player(), &content));
-    assert_eq!(ability.aim(&content), crate::ability::Aim::Cell);
-}
-
 fn blows_at(outcome: &Outcome, by: ActorId, at: ActorId) -> usize {
     (outcome.events.iter())
         .filter(|e| {

@@ -10,7 +10,7 @@
 
 use crate::geom::Pos;
 use crate::grid::Grid;
-use crate::rng::Rng;
+use crate::rng::{Lattice, Rng};
 
 /// Noise values run from 0 to this.
 pub(super) const MAX: i32 = 1000;
@@ -63,17 +63,33 @@ impl Octave {
         }
     }
 
-    /// The value at `p`, in the coordinates the lattice was made in.
-    fn at(&self, p: Pos) -> i32 {
+    /// Adds `weight` times the octave's value at each cell of the `width`×`height` map whose
+    /// top-left cell lies at `origin` (in the coordinates the lattice was made in) to `sums`, row
+    /// by row. A cell's lattice column and easing across depend only on its column, and its
+    /// lattice row and easing down only on its row, so each is worked out once per column and
+    /// once per row; the value is the same lerps of the same four lattice values as one cell's
+    /// alone.
+    fn add(&self, sums: &mut [i32], origin: Pos, (width, height): (i32, i32), weight: i32) {
         let (sx, sy) = (2 * self.step, self.step);
-        let (gx, gy) = (p.x.div_euclid(sx), p.y.div_euclid(sy));
-        let ex = ease(p.x.rem_euclid(sx), sx);
-        let ey = ease(p.y.rem_euclid(sy), sy);
-        let (gx, gy) = (gx - self.base.0, gy - self.base.1);
-        let v = |x: i32, y: i32| self.values[(y * self.cols + x) as usize];
-        let top = lerp(v(gx, gy), v(gx + 1, gy), ex);
-        let bottom = lerp(v(gx, gy + 1), v(gx + 1, gy + 1), ex);
-        lerp(top, bottom, ey)
+        let columns: Vec<(usize, i32)> = (0..width)
+            .map(|x| {
+                let x = origin.x + x;
+                let gx = x.div_euclid(sx) - self.base.0;
+                (gx as usize, ease(x.rem_euclid(sx), sx))
+            })
+            .collect();
+        let cols = self.cols as usize;
+        for (y, row) in (0..height).zip(sums.chunks_exact_mut(width.max(1) as usize)) {
+            let y = origin.y + y;
+            let gy = (y.div_euclid(sy) - self.base.1) as usize;
+            let ey = ease(y.rem_euclid(sy), sy);
+            let (upper, lower) = (&self.values[gy * cols..], &self.values[(gy + 1) * cols..]);
+            for (sum, &(gx, ex)) in row.iter_mut().zip(&columns) {
+                let top = lerp(upper[gx], upper[gx + 1], ex);
+                let bottom = lerp(lower[gx], lower[gx + 1], ex);
+                *sum += lerp(top, bottom, ey) * weight;
+            }
+        }
     }
 }
 
@@ -100,15 +116,12 @@ pub(super) fn field(rng: &mut Rng, width: i32, height: i32, octaves: &[(i32, i32
 /// The octaves summed over the map whose top-left cell lies at `origin`.
 fn sum(layers: &[(Octave, i32)], origin: Pos, width: i32, height: i32) -> Grid<i32> {
     let total: i32 = layers.iter().map(|(_, w)| w).sum::<i32>().max(1);
-    let mut grid = Grid::new(width, height, 0);
-    for y in 0..height {
-        for x in 0..width {
-            let at = Pos::new(origin.x + x, origin.y + y);
-            let sum: i32 = layers.iter().map(|(o, w)| o.at(at) * w).sum();
-            grid[Pos::new(x, y)] = sum / total;
-        }
+    let mut sums = vec![0; (width * height) as usize];
+    for (octave, weight) in layers {
+        octave.add(&mut sums, origin, (width, height), *weight);
     }
-    grid
+    let cells = sums.into_iter().map(|sum| sum / total).collect();
+    Grid::from_vec(width, height, cells)
 }
 
 /// Where a square lies in the world: the run seed and the world coordinates of its top-left
@@ -136,10 +149,8 @@ impl World {
     pub fn field(self, name: &str, width: i32, height: i32, octaves: &[(i32, i32)]) -> Grid<i32> {
         let layers: Vec<(Octave, i32)> = (octaves.iter().enumerate())
             .map(|(i, &(step, weight))| {
-                let value = |x, y| {
-                    let h = crate::rng::lattice(self.seed, name, i as u32 + 1, (x, y));
-                    (h % (MAX as u64 + 1)) as i32
-                };
+                let lattice = Lattice::new(self.seed, name, i as u32 + 1);
+                let value = |x, y| (lattice.at((x, y)) % (MAX as u64 + 1)) as i32;
                 (
                     Octave::with(self.origin, width, height, step, value),
                     weight,
@@ -213,6 +224,51 @@ mod tests {
         // Another name is another field.
         assert_ne!(west, world(80).field("age", 80, 40, &octaves));
         assert!(west.cells().iter().all(|v| (0..=MAX).contains(v)));
+    }
+
+    /// One octave's value at the cell `p`, worked out for that cell alone: the reading the sum
+    /// by rows and columns must give, bit for bit.
+    fn at(o: &Octave, p: Pos) -> i32 {
+        let (sx, sy) = (2 * o.step, o.step);
+        let (gx, gy) = (p.x.div_euclid(sx) - o.base.0, p.y.div_euclid(sy) - o.base.1);
+        let (ex, ey) = (ease(p.x.rem_euclid(sx), sx), ease(p.y.rem_euclid(sy), sy));
+        let v = |x: i32, y: i32| o.values[(y * o.cols + x) as usize];
+        let top = lerp(v(gx, gy), v(gx + 1, gy), ex);
+        let bottom = lerp(v(gx, gy + 1), v(gx + 1, gy + 1), ex);
+        lerp(top, bottom, ey)
+    }
+
+    #[test]
+    fn world_fields_equal_the_per_cell_sum() {
+        // Random squares anywhere in the world (negative coordinates too), sizes, seeds, and
+        // octaves: the field is each cell's octaves summed one cell at a time, each lattice value
+        // hashed whole.
+        let mut rng = Rng::stream(3, "noise-sum");
+        for _ in 0..200 {
+            let seed = u64::from(rng.below(u32::MAX)) << 8 | u64::from(rng.below(256));
+            let origin = Pos::new(rng.range(-5000, 5000), rng.range(-5000, 5000));
+            let (width, height) = (rng.range(1, 130), rng.range(1, 70));
+            let octaves: Vec<(i32, i32)> = (0..rng.range(1, 3))
+                .map(|_| (rng.range(1, 30), rng.range(1, 4)))
+                .collect();
+            let name = ["bank", "canopy", "lake_width"][rng.index(3)];
+            let field = World { seed, origin }.field(name, width, height, &octaves);
+            let layers: Vec<(Octave, i32)> = (octaves.iter().enumerate())
+                .map(|(i, &(step, weight))| {
+                    let value = |x, y| {
+                        let h = crate::rng::lattice(seed, name, i as u32 + 1, (x, y));
+                        (h % (MAX as u64 + 1)) as i32
+                    };
+                    (Octave::with(origin, width, height, step, value), weight)
+                })
+                .collect();
+            let total: i32 = octaves.iter().map(|(_, w)| w).sum();
+            for (p, v) in field.iter() {
+                let world = Pos::new(origin.x + p.x, origin.y + p.y);
+                let sum: i32 = layers.iter().map(|(o, w)| at(o, world) * w).sum();
+                assert_eq!(*v, sum / total, "seed {seed}, origin {origin}, cell {p}");
+            }
+        }
     }
 
     #[test]

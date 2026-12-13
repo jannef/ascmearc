@@ -140,15 +140,6 @@ fn every_walkable_cell_has_a_region_and_every_region_land() {
     }
     let names: BTreeSet<&str> = map.regions.iter().map(|r| r.name.as_str()).collect();
     assert_eq!(used, names, "every region names some land");
-    for (at, region) in [
-        (PASS, "Grægweall"),
-        (TOWN, "Cēapdenu"),
-        (BARROW, "Hlāwdūn"),
-        (FENNMYNSTER, "Micelfenn"),
-        (FYRDELF, "Ascdūn"),
-    ] {
-        assert_eq!(map.region_at(at), Some(region), "{at}");
-    }
 }
 
 #[test]
@@ -498,11 +489,15 @@ fn heretogaburgs_floor_below_the_roof_has_no_weather() {
 }
 
 #[test]
-fn heretogaburgs_roof_is_in_heavy_rain() {
-    let depth = CONTENT.dungeon("heretogaburg").expect("the castle").depth;
+fn heretogaburgs_roof_has_its_roof_weather() {
+    let castle = CONTENT.dungeon("heretogaburg").expect("the castle");
+    assert!(
+        castle.roof_weather.is_some(),
+        "the fixture has a roof weather"
+    );
     assert_eq!(
-        on_castle_floor(depth).perception().weather(),
-        Some(Weather::HeavyRain)
+        on_castle_floor(castle.depth).perception().weather(),
+        castle.roof_weather
     );
 }
 

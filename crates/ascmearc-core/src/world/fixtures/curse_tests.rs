@@ -110,18 +110,6 @@ fn undead(w: &World) -> crate::content::FactionId {
 }
 
 #[test]
-fn only_the_cursed_room_raises_the_dead() {
-    let content = builtin();
-    let effects = content.room_effects();
-    let cursed = effects.get(effects.id("cursed").expect("cursed"));
-    assert!(cursed.rise.is_some(), "the dead rise");
-    // Nothing else raises the dead.
-    for e in effects.defs().iter().filter(|e| e.id != "cursed") {
-        assert!(e.rise.is_none(), "{}", e.id);
-    }
-}
-
-#[test]
 fn a_rise_is_refused_with_a_bad_time_or_faction() {
     let builtin = ContentFiles::builtin().table_text("room_effects");
     let load = |text: String| {

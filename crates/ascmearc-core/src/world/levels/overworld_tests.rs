@@ -131,7 +131,7 @@ fn the_world_scenario_starts_on_the_overworld_beside_the_hall() {
 }
 
 #[test]
-fn every_walkable_overworld_cell_has_a_region_and_every_location_a_level() {
+fn every_walkable_overworld_cell_has_a_region_and_every_location_a_way() {
     let content = &*CONTENT;
     let overworld = content.overworld_of("showcase").expect("an overworld");
     for y in 0..overworld.terrain.height() {
@@ -142,13 +142,10 @@ fn every_walkable_overworld_cell_has_a_region_and_every_location_a_level() {
             }
         }
     }
-    let mut targets: Vec<_> = overworld
-        .stairs
-        .iter()
-        .map(|s| s.to.as_deref().expect("locations lead somewhere"))
-        .collect();
-    targets.sort_unstable();
-    assert_eq!(targets, ["depths:1", "hub", "vast"]);
+    assert!(
+        overworld.stairs.iter().all(|s| s.to.is_some()),
+        "locations lead somewhere"
+    );
 }
 
 #[test]

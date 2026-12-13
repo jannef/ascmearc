@@ -8,7 +8,8 @@
 //! dearer by its depth band ([`World::snow_step`], `world/turn/schedule.rs`).
 //!
 //! **Marks** (`LevelState::snow_marks`): "the snow here was reset at T", written by a step onto
-//! a cell with snow (any creature's, the player's too: footprints), fire or heat (a cell that
+//! a cell with snow (any creature's, the player's too: footprints; none of one that flies or is
+//! incorporeal, [`World::tread_snow`]), fire or heat (a cell that
 //! catches fire, a heat burst), and digging. A marked cell holds only the snow fallen since T
 //! (times its terrain's percent), never more than an unmarked cell would. A mark is dropped once
 //! fresh snow has filled it (at once when the pack has melted), as the clock moves
@@ -18,7 +19,7 @@
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::snow::Cover;
-use crate::world::{World, WorldState};
+use crate::world::{ActorId, World, WorldState};
 
 /// Brings the snow cover of `curves` up to the clock of `state`, when the player is on a level
 /// under the open sky and the climate has snow; `true` if it moved.
@@ -64,6 +65,20 @@ impl World {
         };
         def.band(self.snow_at(p) / 1000)
             .map_or(0, |band| u32::from(band.step))
+    }
+
+    /// Actor `id` has stepped onto `at`: a footprint there (module docs), unless it flies,
+    /// floats, or is incorporeal (`CreatureDef::flies`; nothing of an incorporeal one presses
+    /// down, as on ice).
+    pub(in crate::world) fn tread_snow(&mut self, id: ActorId, at: Pos) {
+        let Some(actor) = self.state.actors.get(&id) else {
+            return;
+        };
+        let kind = actor.creature;
+        if self.content.creature(kind).flies || self.content.incorporeal(kind).is_some() {
+            return;
+        }
+        self.mark_snow(at);
     }
 
     /// Resets the snow at `p` on the player's level now, if it holds any (module docs).

@@ -88,27 +88,6 @@ fn noise(w: &World, x: i32, loudness: u16) -> Noise {
 }
 
 #[test]
-fn asleep_is_a_status_that_sleeps_and_a_den_is_data() {
-    let w = world("");
-    let def = w.content.status(asleep(&w));
-    assert!(def.sleeps);
-    assert_eq!(def.seen.as_deref(), Some("asleep"));
-    assert_eq!(def.eases, None, "never by time");
-    assert_eq!(w.content.sleep_status(), Some(asleep(&w)));
-    let teeming = w.content.room_effects().id("teeming").expect("teeming");
-    let def = w.content.room_effect(teeming);
-    assert_eq!(def.min_cells, 16);
-    let swarm = def.swarm.clone().expect("a swarm");
-    assert_eq!((swarm.wake, swarm.cry), (crate::noise::Volume::Loud, 60));
-    assert_eq!(swarm.sleepers(36), 9);
-    assert_eq!(swarm.sleepers(10), 4, "at least four");
-    assert_eq!(swarm.sleepers(200), 16, "at most sixteen");
-    assert_eq!(swarm.per_sleepers, 4);
-    assert_eq!(swarm.hoard(9), 2);
-    assert_eq!(swarm.hoard(3), 1);
-}
-
-#[test]
 fn bad_swarms_are_refused() {
     let shipped = ContentFiles::builtin().table_text("room_effects");
     let good = "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 4, \

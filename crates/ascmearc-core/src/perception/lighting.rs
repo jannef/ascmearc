@@ -12,6 +12,10 @@ use crate::light::{
     Area, Light, LightCache, SUN_KEY, Sunlight, falloff, lit_in_sight, moon_key, wall_faces,
 };
 
+#[cfg(test)]
+#[path = "faces_tests.rs"]
+mod faces_tests;
+
 /// The light the player perceives on the cells in view.
 pub(super) struct Lighting {
     /// Perceived ambient light.
@@ -169,20 +173,29 @@ impl Lighting {
     /// light of their visible transparent neighbors, then each source's light at their own
     /// distance (the sun's or a moon's where it reaches them) if they face a visible cell it
     /// lights.
+    ///
+    /// The faces are found once, in position order; each source then looks only at those beside
+    /// the cells it lights that the player sees (#3396: stepping round every such cell of every
+    /// source took over a quarter of a turn in the hub).
     pub(super) fn light_faces(&mut self, v: &Viewing, los: &Los, seeing: &Seeing) {
         let sight = &seeing.sight;
         let is_seen = |q: Pos| sight.get(q) == Some(&Sight::Seen);
         let is_face = |w: Pos| v.is_opaque(w) && (los.lit(w) || sight.get(w) == Some(&Sight::Edge));
-        for &w in los.lit_cells().iter().chain(&seeing.visible_cells) {
-            if is_face(w) {
-                let from_neighbors = Dir::ALL
-                    .map(|d| w.step(d))
-                    .into_iter()
-                    .filter(|q| is_seen(*q) && !v.is_opaque(*q))
-                    .fold(Light::DARK, |acc, q| acc.max(self.indirect.at(v, q)));
-                self.base[w] = v.shade(w, self.ambient.saturating_add(from_neighbors));
-                self.light[w] = self.base[w];
-            }
+        // Every face is in line of sight or a completed wall (`Seeing::see`).
+        let mut faces: Vec<Pos> = (los.lit_cells().iter().chain(&seeing.visible_cells))
+            .copied()
+            .filter(|&w| is_face(w))
+            .collect();
+        faces.sort();
+        faces.dedup();
+        for &w in &faces {
+            let from_neighbors = Dir::ALL
+                .map(|d| w.step(d))
+                .into_iter()
+                .filter(|q| is_seen(*q) && !v.is_opaque(*q))
+                .fold(Light::DARK, |acc, q| acc.max(self.indirect.at(v, q)));
+            self.base[w] = v.shade(w, self.ambient.saturating_add(from_neighbors));
+            self.light[w] = self.base[w];
         }
         let beams = &self.beams;
         let light_at = |key: u64, emitter: Emitter, w: Pos| {
@@ -197,13 +210,29 @@ impl Lighting {
             };
             v.shade(w, v.eye.perceive(light))
         };
-        for source in &mut self.lit {
+        // Each source's cells the player sees, marked with the source's place in the list, and
+        // their box a cell wider: where its faces are.
+        let (width, height) = (v.level.width(), v.level.height());
+        let (lo, hi) = los.bounds;
+        let mut marks = Window::new(width, height, lo, hi, u32::MAX);
+        for (i, source) in self.lit.iter_mut().enumerate() {
+            let mark = u32::try_from(i).expect("fewer sources than u32::MAX");
+            let seen = (source.cells.iter())
+                .map(|&(q, _)| q)
+                .filter(|&q| is_seen(q));
+            for q in seen.clone() {
+                if let Some(m) = marks.get_mut(q) {
+                    *m = mark;
+                }
+            }
+            let Some(near) = Area::around(seen, 1, width, height) else {
+                continue;
+            };
             let (key, emitter) = (source.key, source.emitter);
             source.faces = wall_faces(
-                &source.cells,
+                faces.iter().copied().filter(|&w| near.contains(w)),
+                |q| marks.get(q) == Some(&mark),
                 |w| light_at(key, emitter, w),
-                is_seen,
-                is_face,
             );
         }
         for source in &self.lit {

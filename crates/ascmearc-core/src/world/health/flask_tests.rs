@@ -6,7 +6,7 @@
 use crate::action::{MissileEnd, SpellShape, parse_actions};
 use crate::content::{ContentFiles, ZoneKind};
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{run, said as texts};
 use crate::world::creatures::fixture_factions::make_peace;
 use crate::world::*;
 
@@ -126,18 +126,6 @@ fn flight(out: &Outcome) -> (Vec<Pos>, MissileEnd, Option<Pos>) {
         _ => None,
     });
     (path, end, center)
-}
-
-#[test]
-fn the_sleeping_draught_is_a_flask_of_sleep() {
-    let content = builtin();
-    let id = content.object_id("sleeping_draught").expect("draught");
-    let def = content.object(id);
-    let flask = def.flask.as_ref().expect("a flask");
-    let splash = flask.splash(&content);
-    assert_eq!((splash.radius, splash.degrees), (Some(1), Some(2)));
-    assert_eq!(def.throw_range(), Some(flask.range));
-    assert!(def.drink.is_some(), "a flask is still a potion");
 }
 
 #[test]

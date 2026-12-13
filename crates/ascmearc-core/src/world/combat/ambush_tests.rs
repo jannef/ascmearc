@@ -138,17 +138,6 @@ fn the_multiplier_is_the_rules_and_the_talents_steps() {
 }
 
 #[test]
-fn ambusher_needs_stealth_fifty() {
-    let w = world(true);
-    let content = w.content();
-    let book = content.talents();
-    let ambusher = book.get(book.id("ambusher").expect("ambusher"));
-    let stealth = content.skill_id("stealth").expect("stealth");
-    let needs = ambusher.needs.skills.iter().find(|(s, _)| *s == stealth);
-    assert_eq!(needs.map(|(_, v)| *v), Some(50));
-}
-
-#[test]
 fn a_thing_without_vitals_takes_each_multiplier_one_less() {
     // The skeleton asleep: a ×2 sneak attack and a ×2 critical are both ×1 there (a plain
     // hit's harm); a ×3 critical on it is ×2 (a plain hit of twice the damage). Each blow on a

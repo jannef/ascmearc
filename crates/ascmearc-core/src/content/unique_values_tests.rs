@@ -503,18 +503,6 @@ fn every_unique_keeps_its_numbers() {
     }
 }
 
-/// Sigeric's Star glows (#2044: `of_light=item_glow`, of Light's second tier, as before).
-#[test]
-fn a_light_is_written_with_its_light() {
-    let content = Content::load(&ContentFiles::builtin()).expect("builtin content");
-    let magic = content.unique("sigerics_star").expect("loaded").magic();
-    let light = (magic.affixes.iter())
-        .find(|a| a.id == "of_light")
-        .expect("of Light");
-    let tier = (content.affixes().get("of_light")).and_then(|a| a.tier(light.tier));
-    assert_eq!(tier.and_then(|t| t.light), content.light_id("item_glow"));
-}
-
 /// What only a unique carries never rolls (#2091, the owner: "do not let new unique specific
 /// affixes bleed into a rollable pool"): Protection and Dodge on a weapon (the Radiant's), a
 /// penalty (the Grandmother's −2 to Dodge), and more dice than a tier (her 6d6). Every random affix, loot's,

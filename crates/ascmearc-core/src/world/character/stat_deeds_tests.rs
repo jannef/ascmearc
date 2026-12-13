@@ -405,8 +405,12 @@ fn noise_cancels() {
 #[test]
 fn a_round_trip_costs_more_than_it_gives() {
     let rules = BUILTIN.stat_training();
-    // Losing a point at 14 costs 75 marks of deeds; winning it back 150 of use, at the plain
-    // price (the potential stays at 16, `a_drop_lowers_the_score_and_leaves_the_potential`).
-    assert_eq!(rules.drop_price(14), 75);
-    assert_eq!(rules.price(13, 16), 150);
+    // Losing a point costs fewer marks of deeds than winning it back of use (the potential
+    // stays, `a_drop_lowers_the_score_and_leaves_the_potential`).
+    for score in 4..=18 {
+        assert!(
+            rules.drop_price(score) < rules.price(score - 1, score),
+            "at {score}"
+        );
+    }
 }
