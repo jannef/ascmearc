@@ -129,7 +129,7 @@ Some talents need a word more:
   already been to keeps what lies there, and the levels themselves never change.
 - [Breaker](talents-body.md#talent-breaker)'s kick drives a foe one cell straight back when it hits, if
   that cell is free. A wall, a creature, a [trap](traps.md), or [ice](temperature.md) behind the foe
-  holds it where it is.
+  holds it where it is, but a trap or ice never holds a [flying](terrain.md#flying) foe.
 
 The trees you can pick from are on five pages, by what they are about:
 

@@ -207,7 +207,7 @@ The *active* ones are used from the menu for [stamina](stances.md#stamina) and t
   cells, one cell at a time, as long as the next cell is free. Driving palm and Mountain breaker
   then stagger a foe they moved or slammed. Mountain breaker slams a foe that a wall, a closed door, a piece of furniture, or a body
   stops short: 1d6 damage for every cell it did not travel, twice that on a critical. Its
-  [resistance](damage-types.md#armour-and-resistance) counts, but its Protection does not. Deep water, lava, and open air stop a foe at the brink, unslammed. A foe that
+  [resistance](damage-types.md#armour-and-resistance) counts, but its Protection does not. Deep water, lava, and open air stop a foe at the brink, unslammed, but a [flying](terrain.md#flying) foe crosses deep water. A foe that
   stands fast is not moved.
 - **[Step of the wind](fighting-styles.md#style-ability-wind-step)** takes a fifth of a wait's
   time and makes your next action [light-footed](status-list.md#status-light-footed): it takes
