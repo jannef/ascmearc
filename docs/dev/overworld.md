@@ -680,7 +680,9 @@ column, alone), so every edge along a bridge or a ford puts its road at the same
 crossing runs in one row (or column) from the land's port on one bank to the other's. **The pass** (a map terrain with a `cut`, Beorggeat's `mountain_pass`,
 `Fill::Pass`) is made under `local:x,y` by `mapgen/fill.rs`: the rock chunk's rock and veins with
 a way of the `cut` ground (`rocky_ground`) cut three cells wide from every port the land beside
-lays on its sides (`local/pass.rs`, those ports read from the land's own router) to a junction,
+lays on its sides (`local/pass.rs`, those ports read from the land's own router; a road square
+beside it on a side counts the pass as a road's end, `Setting::roads`, so its road runs to a
+road port the cut opens at, #3452) to a junction,
 and, the ports being on one side only, on to a mouth on the rim opposite (Beorggeat's west end),
 its bared rock showing its face. Its record is the surface's (outdoors, under the sky, named
 as the map names its square), so a tunnel dug into its walls is under the sky too, unlike a

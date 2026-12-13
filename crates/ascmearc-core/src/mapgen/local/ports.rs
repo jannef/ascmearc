@@ -13,9 +13,9 @@
 //! it does.
 //!
 //! The **map** router decides which edges a course crosses from the hand-made overworld: a road
-//! port where both cells are road (or one a location), and a way, two cells of open ground, on
-//! every edge between two walkable cells, and towards a walkable corner neighbour, so every square
-//! keeps a way out ([`route`]). The **fall** router (`fall.rs`) decides the streams:
+//! port where both cells are road (or one a location, or the pass beside a road on a side), and
+//! a way, two cells of open ground, on every edge between two walkable cells, and towards a
+//! walkable corner neighbour, so every square keeps a way out ([`route`]). The **fall** router (`fall.rs`) decides the streams:
 //! a stream port, one to three cells of shallow water, on every edge a stream crosses on its way
 //! down, also towards a mountain it comes out of and a river or lake it runs into. A lane port
 //! crosses each edge of the lane tree ([`Lanes`]): from each cell of a land grown as fields

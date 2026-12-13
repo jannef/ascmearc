@@ -210,6 +210,16 @@ impl Setting {
             if def.stairs.is_some() && def.landscape != Some(Landscape::Road) {
                 setting.roads.push(dir);
             }
+            // So does the pass beside it on a side: the road runs into its cut, which opens at
+            // the road's port (`pass.rs`).
+            let side = dir.delta().0 == 0 || dir.delta().1 == 0;
+            let pass = || {
+                let fill = content.fill_at(area.overworld, area.pos.step(dir));
+                matches!(fill, Some(crate::content::Fill::Pass(_)))
+            };
+            if side && pass() {
+                setting.roads.push(dir);
+            }
             match def.landscape {
                 Some(Landscape::Road) => {
                     setting.roads.push(dir);
