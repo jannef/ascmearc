@@ -702,56 +702,106 @@ mod tests {
         }
     }
 
+    /// A fixture faith on `side` with `own` as its `[faith.piety]` (the first faith's other
+    /// fields, which the merge never reads).
+    fn faith(content: &Content, side: Option<Alignment>, own: Option<FaithPiety>) -> FaithDef {
+        let mut def = content.faiths().get(FaithId(0)).clone();
+        def.side = side;
+        def.piety = own;
+        def
+    }
+
+    /// The shipped rules with a fixture goodly base: theft −7, a paid debt 3, a hostile killed
+    /// 4; a `zz_beast` killed −2; any kill while under the first status 6; coin and food taken
+    /// whole and at half.
+    fn fixture_rules(content: &Content) -> (PietyRules, String) {
+        let status = content.status_ids().next().expect("a status").1.id.clone();
+        let mut rules = rules();
+        rules.good = DeedTable {
+            deeds: BTreeMap::from([
+                (Deed::Theft, -7),
+                (Deed::PaidDebt, 3),
+                (Deed::KilledHostile, 4),
+            ]),
+            kills: KillTable {
+                tags: BTreeMap::from([("zz_beast".to_string(), -2)]),
+                while_status: BTreeMap::from([(status.clone(), 6)]),
+            },
+            offerings: vec![class("coins", 100), class("food", 50)],
+            offences: Vec::new(),
+        };
+        (rules, status)
+    }
+
+    fn class(c: &str, worth: u16) -> OfferingRow {
+        OfferingRow {
+            class: Some(c.into()),
+            worth,
+            ..OfferingRow::default()
+        }
+    }
+
     #[test]
     fn a_faiths_table_is_its_sides_base_with_its_own_over_it() {
         let content = content();
-        let rules = content.piety().expect("piety.toml");
-        let id = |f: &str| content.faiths().id(f).expect("a faith");
-        let mynster = rules.table(id("mynster")).expect("a table");
-        assert_eq!(mynster.worth(Deed::Consecrated), 10);
-        assert_eq!(mynster.worth(Deed::Theft), -5, "the base's");
-        let dark = rules.table(id("dark")).expect("a table");
-        assert_eq!(dark.worth(Deed::MadePeace), 0, "cancelled");
-        assert_eq!(
-            dark.tags.get("fiend"),
-            None,
-            "the Dark minds no fiend's death (#2814)"
-        );
-        let howl = rules.table(id("howl")).expect("a table");
-        assert_eq!(howl.statuses.len(), 1);
-        assert!(rules.table(id("frogs")).is_none());
-        // The Big Ones' empty table: a score with no deeds, that only prayer moves.
-        let big = rules.table(id("big_ones")).expect("an empty table");
-        assert!(big.deeds.is_empty() && big.tags.is_empty());
+        let (rules, status) = fixture_rules(&content);
+        let own = FaithPiety {
+            deeds: BTreeMap::from([(Deed::PaidDebt, 9), (Deed::KilledHostile, 0)]),
+            kills: KillTable {
+                tags: BTreeMap::from([("zz_beast".to_string(), 5), ("zz_dead".to_string(), 1)]),
+                while_status: BTreeMap::new(),
+            },
+            ..FaithPiety::default()
+        };
+        let def = faith(&content, Some(Alignment::Good), Some(own));
+        let table = merge(&content, &rules, &def).expect("a table");
+        let worths = [Deed::Theft, Deed::PaidDebt, Deed::KilledHostile].map(|d| table.worth(d));
+        assert_eq!(worths, [-7, 9, 0], "the base's, its own over it, cancelled");
+        let tags: Vec<(&str, i32)> = table.tags.iter().map(|(t, &w)| (t.as_str(), w)).collect();
+        assert_eq!(tags, [("zz_beast", 5), ("zz_dead", 1)]);
+        let status = content.status_id(&status).expect("the status");
+        assert_eq!(table.statuses, BTreeMap::from([(status, 6)]), "the base's");
+    }
+
+    #[test]
+    fn a_faith_without_a_side_has_its_own_table_alone() {
+        let content = content();
+        let (rules, _) = fixture_rules(&content);
+        let own = FaithPiety {
+            deeds: BTreeMap::from([(Deed::PaidDebt, 9)]),
+            offerings: vec![class("gems", 150)],
+            ..FaithPiety::default()
+        };
+        let def = faith(&content, None, Some(own));
+        let table = merge(&content, &rules, &def).expect("a table");
+        assert_eq!(table.deeds, BTreeMap::from([(Deed::PaidDebt, 9)]));
+        assert!(table.tags.is_empty() && table.statuses.is_empty());
+        let gems = content.item_class_id("gems").expect("a class");
+        assert_eq!(table.offerings.classes, BTreeMap::from([(gems, 150)]));
+    }
+
+    #[test]
+    fn a_faith_with_neither_a_side_nor_its_own_table_has_none() {
+        let content = content();
+        let (rules, _) = fixture_rules(&content);
+        assert!(merge(&content, &rules, &faith(&content, None, None)).is_none());
     }
 
     #[test]
     fn a_faiths_offerings_are_its_sides_rows_with_its_own_over_them() {
         let content = content();
-        let rules = content.piety().expect("piety.toml");
-        let id = |f: &str| content.faiths().id(f).expect("a faith");
-        let class = |c: &str| content.item_class_id(c).expect("a class");
-        let takes = |f: &str, c: &str| {
-            rules
-                .table(id(f))?
-                .offerings
-                .classes
-                .get(&class(c))
-                .copied()
+        let (rules, _) = fixture_rules(&content);
+        let own = FaithPiety {
+            offerings: vec![class("food", 200), class("gems", 150)],
+            ..FaithPiety::default()
         };
-        // Every side's base takes coin.
-        assert_eq!(takes("mynster", "coins"), Some(100));
-        assert_eq!(takes("howl", "coins"), Some(100));
-        assert_eq!(takes("elder_light", "coins"), Some(100), "the base alone");
-        // A faith's own rows beside it, and one over it.
-        assert_eq!(takes("mynster", "potions"), Some(100));
-        assert_eq!(takes("hearth", "food"), Some(200));
-        assert_eq!(takes("glimmering", "gems"), Some(150));
-        assert_eq!(takes("reckoner", "coins"), Some(200), "over the base's");
-        assert_eq!(takes("mynster", "melee_weapons"), None);
-        // No side: its own rows only.
-        assert_eq!(takes("big_ones", "coins"), Some(100));
-        assert_eq!(takes("big_ones", "food"), Some(100));
-        assert_eq!(takes("big_ones", "gems"), None);
+        let def = faith(&content, Some(Alignment::Good), Some(own));
+        let table = merge(&content, &rules, &def).expect("a table");
+        let id = |c: &str| content.item_class_id(c).expect("a class");
+        assert_eq!(
+            table.offerings.classes,
+            BTreeMap::from([(id("coins"), 100), (id("food"), 200), (id("gems"), 150)]),
+            "the base's coin, its own food over the base's, its own gems beside"
+        );
     }
 }

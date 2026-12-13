@@ -99,3 +99,40 @@ fn a_loaded_world_makes_every_actors_numbers() {
     let stale = (back.state.actors.values()).find(|a| !a.derived_afresh(&back.content));
     assert_eq!(stale.map(|a| a.id), None);
 }
+
+// ---- whole: at the stored maxima ---------------------------------------------------------------
+
+/// The player one hit point short of their stored maximum, with all their mana.
+fn one_hit_point_short(w: &mut World) {
+    let me = w.player_mut();
+    me.hp = me.max_hp() - 1;
+    me.mana = me.max_mana();
+}
+
+#[test]
+fn a_greater_grade_one_hit_point_short_is_not_whole() {
+    let mut w = world();
+    w.edit_player().grade = 1;
+    one_hit_point_short(&mut w);
+    assert!(!player(&w).is_whole());
+}
+
+#[test]
+fn concentrations_deeper_pool_one_mana_short_is_not_whole() {
+    let mut w = world();
+    let content = Arc::clone(&w.content);
+    let (id, _) = (content.skill_ids())
+        .find(|(_, def)| def.benefits.iter().any(|b| b.effect == Effect::MaxMana))
+        .expect("a skill that deepens the pool");
+    w.edit_player().mana_base += 50;
+    let shallow = player(&w).max_mana();
+    w.edit_player().skills.add(id, 200);
+    assert!(
+        player(&w).max_mana() > shallow,
+        "the skill deepens the pool"
+    );
+    let me = w.player_mut();
+    me.hp = me.max_hp();
+    me.mana = me.max_mana() - 1;
+    assert!(!player(&w).is_whole());
+}

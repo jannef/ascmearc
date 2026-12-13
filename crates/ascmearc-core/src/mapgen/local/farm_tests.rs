@@ -417,13 +417,15 @@ fn every_block_of_every_farmland_square_is_reached_from_the_lanes() {
     let road = id("dirt_road");
     for seed in 1..=3 {
         let blocks = blocks(seed);
+        let fall = super::fall::Fall::of_world(&CONTENT, "ascmearc", seed).expect("an overworld");
         for &(cell, fields) in &cells {
             let local = local_area_id(cell);
-            let t = &crate::mapgen::square_terrain(&CONTENT, ("ascmearc", seed), &local, SIZE)
-                .expect("a square")
-                .template()
-                .terrain
-                .clone();
+            let t =
+                &crate::mapgen::square_terrain(&CONTENT, ("ascmearc", seed), &local, SIZE, &fall)
+                    .expect("a square")
+                    .template()
+                    .terrain
+                    .clone();
             let (w, h) = (t.width(), t.height());
             let at = |p: Pos| (cell.x * w + p.x, cell.y * h + p.y);
             // A field line's boundary, or the hedge on the rim towards another land.

@@ -540,6 +540,20 @@ fn the_companion_grows_with_its_masters_level() {
 }
 
 #[test]
+fn a_grown_companion_one_hit_point_short_is_not_whole() {
+    let mut w = kitted("human,male,ranger", 7);
+    let id = w.companion().expect("a companion");
+    let own = BUILTIN.creature(w.state.actors[&id].creature).level;
+    let mut edit = w.edit_actor(id).expect("the companion");
+    edit.companion().expect("companion data").grade = own + 10;
+    drop(edit);
+    let beast = w.state.actors.get_mut(&id).unwrap();
+    beast.hp = beast.max_hp() - 1;
+    beast.mana = beast.max_mana();
+    assert!(!w.state.actors[&id].is_whole());
+}
+
+#[test]
 fn the_body_rule_at_a_grade() {
     let rule = BUILTIN.tuning().body;
     // The file's numbers are the default's (a test's bare content plays by the same).

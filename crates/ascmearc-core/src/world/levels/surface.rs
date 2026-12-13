@@ -19,7 +19,8 @@
 //! the cache no longer keeps them. A
 //! square of the map's own ([`Content::surface_square`]: its land, a lake's or a river's fill, a
 //! mountain's rock chunk, §9.2) is made at 120 × 120 by the square generator
-//! ([`crate::mapgen::square_terrain`]), its contents drawn as it is committed, from the run as it
+//! ([`crate::mapgen::square_terrain`], its streams read from the run's drainage, made once as
+//! the world is made or loaded, `World::fall`), its contents drawn as it is committed, from the run as it
 //! stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from the next
 //! id, and the whole stamped at its chunk's origin (`world/turn/stamp.rs`) under its own record
 //! (its static lights and its spawner's walkable cells counted; a fill or rock named as the map
@@ -42,6 +43,7 @@ use crate::geom::Pos;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
 use crate::light::{Light, RING};
+use crate::mapgen::Fall;
 use crate::time::GameTime;
 use crate::world::turn::record::Residency;
 use crate::world::turn::stamp::shifted;
@@ -198,12 +200,15 @@ impl World {
                 }
             }
         }
+        let Some(fall) = &self.fall else {
+            return;
+        };
         let (campaign, seed) = (&self.state.campaign, self.state.seed);
         let keys = (wanted.into_iter())
             .filter_map(|c| self.content.surface_square(campaign, c))
             .map(|square| (campaign.clone(), seed, square))
             .collect();
-        self.worker.ask(&self.content, keys);
+        self.worker.ask((&self.content, fall), keys);
     }
 
     /// The unmade land squares around world-sized level `id`'s anchor, in world-coordinate order:
@@ -255,9 +260,15 @@ impl World {
         let at = (self.state.campaign.as_str(), self.state.seed);
         // Made ahead by the worker, or now (`worker.rs`): the same terrain either way.
         let key = (at.0.to_owned(), at.1, id.clone());
+        let fall = self.fall.clone()?;
+        // The run's fall is the one its campaign and seed make (debug builds; `World::fall`).
+        debug_assert!(
+            Fall::of_world(&content, at.0, at.1).as_ref() == Some(&*fall),
+            "the run's fall is stale"
+        );
         let terrain = match self.worker.take(&key) {
             Some(made) => made,
-            None => crate::mapgen::square_terrain(&content, at, &id, (CHUNK, CHUNK)).ok()?,
+            None => crate::mapgen::square_terrain(&content, at, &id, (CHUNK, CHUNK), &fall).ok()?,
         };
         // Its base, kept while it is loaded: what storing it reads (`evict.rs`).
         let base = (on == SURFACE).then(|| terrain.template().terrain.cells().into());

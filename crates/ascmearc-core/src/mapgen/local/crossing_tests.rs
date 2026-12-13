@@ -23,7 +23,8 @@ const PASS: (&str, Pos) = ("ascmearc", Pos::new(12, 28));
 /// The terrain square `cell` of `campaign`'s surface is made with for `seed`.
 fn made(campaign: &str, seed: u64, cell: Pos) -> Grid<TerrainId> {
     let id = local_area_id(cell);
-    let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE);
+    let fall = fall::Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
+    let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE, &fall);
     let made = made.unwrap_or_else(|e| panic!("{campaign} {id} seed {seed}: {e}"));
     made.template().terrain.clone()
 }
@@ -472,7 +473,9 @@ fn a_made_ford_passes_the_port_check_of_a_first_attempt() {
     for seed in SEEDS {
         for cell in cells {
             let id = local_area_id(cell);
-            let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE);
+            let fall = fall::Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
+            let made =
+                crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE, &fall);
             let made = made.unwrap_or_else(|e| panic!("{id} seed {seed}: {e}"));
             let ports = routed(campaign, seed, cell);
             let area = world_area(&CONTENT, campaign, cell).expect("a crossing");

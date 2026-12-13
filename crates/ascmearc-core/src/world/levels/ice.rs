@@ -445,6 +445,10 @@ impl World {
     /// holds it (it may break through), before the step is priced and taken. See the module
     /// docs.
     pub(in crate::world) fn tread(&mut self, id: ActorId, from: Pos, to: Pos) -> Footing {
+        // A flyer never touches the ice (`flight.rs`).
+        if self.flies(id) {
+            return Footing::Plain;
+        }
         let Some(ice) = self.state.current().ice_at(to) else {
             return Footing::Plain;
         };
@@ -519,7 +523,8 @@ impl World {
             }
             _ => {}
         }
-        if self.state.current().is_open_water(&self.content, at) {
+        // The water quenches what it touches: never a flyer (`flight.rs`).
+        if self.state.current().is_open_water(&self.content, at) && !self.flies(id) {
             self.quench(id, events);
         }
         // A footprint in the snow there (`snow.rs`).
@@ -674,7 +679,10 @@ impl World {
             let standing = standing.map(|a| a.id);
             self.break_ice(p);
             broke += 1;
-            if let (true, Some(id)) = (bore, standing) {
+            // A flyer (`flight.rs`) stays where it was, over the water.
+            if let (true, Some(id)) = (bore, standing)
+                && !self.flies(id)
+            {
                 if id == self.state.player {
                     self.say(msg::levels::PLUNGE);
                 }

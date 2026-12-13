@@ -103,7 +103,7 @@ fn a_made_square_holds_its_generated_terrain_and_creatures_at_its_chunks_origin(
     let c = anchor(&w);
     let id = format!("local:{},{}", c.x, c.y);
     let at = (w.state.campaign.as_str(), w.state.seed);
-    let terrain = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK));
+    let terrain = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), fall(&w));
     let square =
         crate::mapgen::contents(&w.content, terrain.expect("a square"), &Default::default());
     let o = c.origin();
@@ -244,4 +244,20 @@ fn circling_a_four_chunk_corner_makes_and_changes_nothing() {
             .chain(side(sw, Dir::N))
     };
     changes_nothing_along(&mut w, (0..100).flat_map(lap));
+}
+
+/// The run's fall, what its squares are made with.
+fn fall(w: &World) -> &crate::mapgen::Fall {
+    w.fall.as_deref().expect("the run's fall")
+}
+
+#[test]
+fn a_run_on_the_surface_has_the_fall_of_its_campaign_and_seed_made_and_loaded() {
+    // Made once as the world is made or loaded, never saved (#3415).
+    let w = walk();
+    let fresh = crate::mapgen::Fall::of_world(&w.content, &w.state.campaign, w.state.seed);
+    assert!(fresh.is_some());
+    assert_eq!(w.fall.as_deref(), fresh.as_ref());
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    assert_eq!(loaded.fall.as_deref(), fresh.as_ref());
 }

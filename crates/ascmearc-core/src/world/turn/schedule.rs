@@ -338,14 +338,21 @@ impl World {
                 .map_or(to, |&(_, like)| self.content.terrain(like)),
             None => to,
         };
-        let mut price = level.step_price(to, step);
-        if snow > 0 {
+        // A flyer (`flight.rs`) pays nothing for the ground: off the overworld a plain step's
+        // price, whatever the terrain, and no snow anywhere. Its journey on the map is as long.
+        let flies = self.flies(id);
+        let mut price = if flies && level.record.kind != LevelKind::Overworld {
+            crate::content::price(step, BASE_TURN).max(1)
+        } else {
+            level.step_price(to, step)
+        };
+        if snow > 0 && !flies {
             price = percent_of(price, 100 + snow);
         }
         // A strong swimmer wades as if on dry land, and so does one
         // Undertow (a Water-born's pick) or Water walking bears. Swim spares a part of it, never
         // more.
-        if self.wading_step(to) {
+        if !flies && self.wading_step(to) {
             // A creature that swims swims deep water at a plain step's price (`swim.rs`).
             let free = talents.movement.swimmer
                 || actor.wades_free(&self.content)
@@ -357,7 +364,9 @@ impl World {
             };
             let plain = crate::content::price(step, BASE_TURN).max(1);
             price = surcharge_spared(price, plain, spared);
-        } else if self.rough_step(to) || (snow > 0 && level.record.kind != LevelKind::Overworld) {
+        } else if !flies
+            && (self.rough_step(to) || (snow > 0 && level.record.kind != LevelKind::Overworld))
+        {
             // Rough ground that is not water, or snow: Balance spares a part of what it adds.
             let spared = actor.skill_effect(&self.content, Effect::Footing);
             let plain = crate::content::price(step, BASE_TURN).max(1);
