@@ -31,10 +31,24 @@ loot = [5, 10]
 purse = { gems = { chance = 25 } }
 key = "iron_key"
 danger = { base = 26, per_depth = 2 }
-# The duke's dead: his household and what the leak from below has drawn to his halls.
+# The duke's dead, his household, are most of the castle's folk on every floor; with them come a
+# knight's empty panoply standing guard, and what the leak from below has drawn to his halls:
+# fiends, and from the fourth floor elementals. A draw takes nothing above a floor's danger and
+# nothing more than 8 below it, so the low floors need the lesser of them (levels 19 to 29):
+# without those the gate (26) and the floor above it (28) were left empty (#3390).
 population = [
-    "ghoul_lord", "greater_shadow", "rotting_drake", "draugr_lord", "black_shuck", "nosferatu",
-    "mummy_lord", "screaming_skull", "church_grim", "white_lady", "bone_colossus", "wraith_lord",
+    # The dead.
+    "revenant", "fetch", "mummy_priest", "bodach", "grave_knight", "banshee", "wight_lord",
+    "vampire", "bone_drake", "dread_wraith", "headless_knight", "rotting_drake", "greater_shadow",
+    "ghoul_lord", "black_shuck", "draugr_lord", "nosferatu", "mummy_lord", "screaming_skull",
+    "church_grim", "white_lady", "bone_colossus", "wraith_lord",
+    # A construct: the animated panoply, at every floor's danger.
+    "animated_panoply",
+    # Fiends.
+    "balgura", "canoloth", "night_hag", "marilith",
+    # Elementals.
+    "greater_air_elemental", "greater_ice_elemental", "greater_fire_elemental",
+    "elder_earth_elemental",
 ]
 # As thick as the minster's, a built place of as many rooms (Fennmynster).
 population_count = { per_1000 = 20, least = 25, most = 80 }

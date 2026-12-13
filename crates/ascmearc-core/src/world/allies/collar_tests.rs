@@ -240,7 +240,7 @@ fn a_familiar_wears_a_collar_as_a_companion_does() {
         .retinue = true;
     let actor = w.state.actors.get_mut(&id).expect("the familiar");
     actor.pos = Pos::new(0, 0);
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let row = (w.perception().abilities().into_iter())
         .find(|a| a.ability == Ability::Give)
         .expect("listed");

@@ -475,7 +475,7 @@ fn banes_take_coins_the_lantern_and_the_most_precious_thing() {
 fn a_tithe_never_takes_a_quests_object() {
     let mut w = world("neutral", false);
     let content = w.content.clone();
-    let quest = (w.quest_objects().into_iter())
+    let quest = (w.quest_objects().iter().copied())
         .find(|&o| crate::object::Stack::new(o, 1).value(&content) > 0)
         .expect("a quest object of some worth");
     let gold = content.object_id("gold_coin").expect("gold");

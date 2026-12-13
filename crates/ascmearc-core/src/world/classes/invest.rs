@@ -148,7 +148,7 @@ impl World {
         let Some((town, partner)) = self.partner_town() else {
             return 0;
         };
-        let done = (self.state.quests.records.iter()).filter(|(_, r)| r.completed > 0);
+        let done = (self.state.quests.records()).filter(|(_, r)| r.completed > 0);
         let mut bonus = 0i32;
         for (id, _) in done {
             let of_town = (self.content.quest_id(id))

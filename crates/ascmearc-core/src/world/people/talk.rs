@@ -474,8 +474,7 @@ impl World {
         k: u32,
     ) -> &'d DialogueLine {
         let key = self.rotation_key(id, b"lines");
-        let done =
-            |quest: &str| (self.state.quests.records.get(quest)).is_some_and(|r| r.completed > 0);
+        let done = |quest: &str| (self.state.quests.record(quest)).is_some_and(|r| r.completed > 0);
         let lines: Vec<&DialogueLine> = (d.lines.iter())
             .chain(
                 (d.after.iter())

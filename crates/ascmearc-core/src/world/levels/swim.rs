@@ -30,7 +30,11 @@
 //! **Creatures** without `swims` stay out and close in on the shore ([`World::route_to_shore`]);
 //! allies too, and none is swapped into the water (`Refusal::Water`). A creature that `swims`
 //! paths, chases, flees, and steps through deep water as over ground ([`World::open_to`]), always
-//! makes its checks (it rolls none), and swims at a plain step's price (`step_price`).
+//! makes its checks (it rolls none), and swims at a plain step's price (`step_price`). One
+//! without `swims` that is in deep water all the same (the ice went from under it: `ice.rs`,
+//! `ice_curve.rs`) swims as the untrained player does, at deep water's own price, until it is out
+//! (#3406): it is never stranded there. It too rolls no check; once out, the water is closed to
+//! it again.
 
 use crate::burden::Burden;
 use crate::content::{Content, SwimRules, TerrainDef};
@@ -100,9 +104,29 @@ impl World {
     }
 
     /// Whether terrain `def` is open to the steps of creature `id`: walkable, deep water for
-    /// one that swims, or lava for a firewalker (`firewalk.rs`). Incorporeal creatures and doors are their callers' business.
+    /// one that swims or is in it ([`World::afloat_in`]), or lava for a firewalker
+    /// (`firewalk.rs`). Incorporeal creatures and doors are their callers' business.
     pub(in crate::world) fn open_to(&self, id: ActorId, def: &TerrainDef) -> bool {
-        def.walkable || (def.swim && self.swims(id)) || self.walks_on(id, def)
+        def.walkable || self.opens_to(id)(def)
+    }
+
+    /// [`World::open_to`] for creature `id` over many cells (a path search): whether it swims
+    /// or is afloat is asked once, not once per cell.
+    pub(in crate::world) fn opens_to(&self, id: ActorId) -> impl Fn(&TerrainDef) -> bool + '_ {
+        let swims = self.swims(id) || self.afloat_in(id);
+        move |def: &TerrainDef| def.walkable || (def.swim && swims) || self.walks_on(id, def)
+    }
+
+    /// Whether actor `id` is in deep water. A creature that does not swim gets there only when
+    /// the ice goes from under it (a fall through, a burst, a thaw, a square loaded in another
+    /// season); there it swims as the player does, untrained, until it climbs out (module docs).
+    fn afloat_in(&self, id: ActorId) -> bool {
+        let Some(me) = self.state.actors.get(&id) else {
+            return false;
+        };
+        (self.state.levels.get(me.level.as_str()))
+            .and_then(|level| level.terrain.get(me.pos))
+            .is_some_and(|t| self.content.terrain(*t).swim)
     }
 
     /// `said`, with no time, if the player is in deep water. Whether they are.

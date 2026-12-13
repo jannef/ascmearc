@@ -14,14 +14,15 @@
 //! [`Actors::set_npc`]. The index is derived: never saved or hashed (the actors serialize as a
 //! map by id, the bytes a `BTreeMap` of them writes), rebuilt on load. So are the ids in focus
 //! kept for each chunked level as a turn begins ([`Actors::keep_focus`], `kept.rs`, #3267),
-//! which the same methods keep in step.
+//! which the same methods keep in step, and the ids loaded ([`Actors::keep_loaded`], #3382).
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
 use crate::ident::Ident;
 use crate::light::Area;
 use crate::world::{Actor, ActorId, ActorKey, Ally, LevelState};
-use kept::{Kept, KeptFocus};
+pub(crate) use kept::Near;
+use kept::{Kept, KeptSets, Of, Span};
 use serde::de::{MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
@@ -63,9 +64,10 @@ pub struct Actors {
     /// `travel::make_creature`), any number for an encounter party's voice
     /// (`Content::is_voice`). An actor's npc id changes only in [`Actors::set_npc`].
     by_npc: BTreeMap<Ident, BTreeSet<ActorId>>,
-    /// The ids in focus on each chunked level, kept as a turn begins ([`Actors::keep_focus`]):
-    /// a chunk entered or left in `by_chunk` is entered or left here in the same call.
-    kept: KeptFocus,
+    /// The ids in focus and those loaded on each chunked level, kept as a turn begins
+    /// ([`Actors::keep_focus`], [`Actors::keep_loaded`]): a chunk entered or left in `by_chunk`
+    /// is entered or left here in the same call.
+    kept: KeptSets,
 }
 
 impl Index<&ActorId> for Actors {
@@ -157,7 +159,7 @@ impl Actors {
             by_npc: by_npc(&store),
             store,
             by_chunk: BTreeMap::new(),
-            kept: KeptFocus::default(),
+            kept: KeptSets::default(),
         }
     }
 
@@ -208,27 +210,42 @@ impl Actors {
     /// [`Actors::in_focus`] to hand out while focus stays there; with no focus, or on a level
     /// not keyed by chunk, keeps none.
     pub(crate) fn keep_focus(&mut self, level: &str, focus: Option<Area>) {
-        let span = focus.map(|f| (Chunk::of(f.min), Chunk::of(f.max)));
-        match (span, self.by_chunk.get(level)) {
-            (Some((lo, hi)), Some(chunks)) => {
-                let kept = self.kept.0.get(level);
-                if !kept.is_some_and(|k| (k.lo, k.hi) == (lo, hi)) {
-                    let kept = Kept::of(chunks, lo, hi);
-                    self.kept.0.insert(level.to_string(), kept);
+        match (focus.map(Span::of), self.by_chunk.get(level)) {
+            (Some(span), Some(chunks)) => {
+                let of = Of::Span(span);
+                if !self.kept.focus.get(level).is_some_and(|k| k.of == of) {
+                    let kept = Kept::of(chunks, of);
+                    self.kept.focus.insert(level.to_string(), kept);
                 }
             }
             _ => {
-                self.kept.0.remove(level);
+                self.kept.focus.remove(level);
             }
+        }
+    }
+
+    /// Keeps the ids of chunked level `level` whose chunk is among `loaded` (the level's loaded
+    /// chunks now, in world-coordinate order), for [`Actors::loaded`] to hand out while the same
+    /// chunks are loaded; on a level not keyed by chunk, keeps none.
+    pub(crate) fn keep_loaded(&mut self, level: &str, loaded: impl Iterator<Item = Chunk>) {
+        let Some(chunks) = self.by_chunk.get(level) else {
+            self.kept.loaded.remove(level);
+            return;
+        };
+        let of = Of::Loaded(loaded.collect());
+        if !self.kept.loaded.get(level).is_some_and(|k| k.of == of) {
+            let kept = Kept::of(chunks, of);
+            self.kept.loaded.insert(level.to_string(), kept);
         }
     }
 
     /// Every kept set made again from the chunk index (after a change to the whole index).
     fn rekeep(&mut self) {
-        for (level, kept) in &mut self.kept.0 {
-            *kept = match self.by_chunk.get(level.as_str()) {
-                Some(chunks) => Kept::of(chunks, kept.lo, kept.hi),
-                None => Kept::of(&ByChunk::new(), kept.lo, kept.hi),
+        let by_chunk = &self.by_chunk;
+        for (level, kept) in self.kept.all_mut() {
+            *kept = match by_chunk.get(level.as_str()) {
+                Some(chunks) => kept.remade(chunks),
+                None => kept.remade(&ByChunk::new()),
             };
         }
     }
@@ -255,18 +272,44 @@ impl Actors {
         if let Some(focus) = focus
             && let Some(chunks) = self.by_chunk.get(level)
         {
-            let (lo, hi) = (Chunk::of(focus.min), Chunk::of(focus.max));
-            if let Some(kept) = self.kept.0.get(level)
-                && (kept.lo, kept.hi) == (lo, hi)
+            let of = Of::Span(Span::of(focus));
+            if let Some(kept) = self.kept.focus.get(level)
+                && kept.of == of
             {
                 return Cow::Borrowed(&kept.ids);
             }
-            return Cow::Owned(Kept::of(chunks, lo, hi).ids);
+            return Cow::Owned(Kept::of(chunks, of).ids);
         }
         match self.by_level.get(level) {
             Some(ids) => Cow::Borrowed(ids),
             None => Cow::Owned(BTreeSet::new()),
         }
+    }
+
+    /// [`Actors::in_focus`] for a reader that wants only the chunks of `near`
+    /// ([`WorldState::in_focus_near`](crate::world::WorldState)): on a chunked level the chunk
+    /// index's own sets of those chunks, borrowed, which [`Actors::of_near`] merges in id order
+    /// (no set built); else [`Actors::in_focus`]'s set.
+    pub(crate) fn in_focus_near(&self, level: &str, near: Option<Area>) -> Near<'_> {
+        if let Some(near) = near
+            && let Some(chunks) = self.by_chunk.get(level)
+        {
+            return Near::Chunks(
+                Span::of(near)
+                    .chunks()
+                    .filter_map(|c| chunks.get(&c))
+                    .collect(),
+            );
+        }
+        Near::Ids(self.in_focus(level, near))
+    }
+
+    /// The actors of `near` ([`Actors::in_focus_near`]), in id order.
+    pub(crate) fn of_near<'a>(
+        &'a self,
+        near: &'a Near<'_>,
+    ) -> impl Iterator<Item = &'a Actor> + 'a {
+        near.ids().map(move |id| self.read(id))
     }
 
     /// The actors on level `level` in the chunk that holds `p`, in id order: on a dense level
@@ -287,12 +330,22 @@ impl Actors {
 
     /// The ids of the actors on `level` whose chunk is loaded, in id order: what is seen or
     /// lights (`docs/design/continuous-world.md` §6.1); all of the level's
-    /// ([`Actors::on_level`]) on a dense level, borrowed as [`Actors::in_focus`]'s.
+    /// ([`Actors::on_level`]) on a dense level, borrowed as [`Actors::in_focus`]'s, and so is a
+    /// chunked level's kept set while the chunks it was kept for are those loaded
+    /// ([`Actors::keep_loaded`]).
     pub(crate) fn loaded(&self, level: &LevelState) -> Cow<'_, BTreeSet<ActorId>> {
         let id = level.record.id.as_str();
         if let Some(chunks) = self.by_chunk.get(id) {
-            let ids = level.terrain.loaded().filter_map(|c| chunks.get(&c));
-            return Cow::Owned(ids.flatten().copied().collect());
+            if let Some(Kept {
+                of: Of::Loaded(kept),
+                ids,
+            }) = self.kept.loaded.get(id)
+                && level.terrain.loaded().eq(kept.iter().copied())
+            {
+                debug_assert_eq!(*ids, kept::gather(chunks, level.terrain.loaded()));
+                return Cow::Borrowed(ids);
+            }
+            return Cow::Owned(kept::gather(chunks, level.terrain.loaded()));
         }
         match self.by_level.get(id) {
             Some(ids) => Cow::Borrowed(ids),
@@ -522,9 +575,8 @@ impl Actors {
             && self.by_npc == by_npc(&self.store)
             && (self.by_chunk.iter())
                 .all(|(level, chunks)| *chunks == chunk_index(&self.store, level))
-            && (self.kept.0.iter()).all(|(level, kept)| {
-                *kept == Kept::of(&chunk_index(&self.store, level), kept.lo, kept.hi)
-            })
+            && (self.kept.all())
+                .all(|(level, kept)| *kept == kept.remade(&chunk_index(&self.store, level)))
     }
 }
 

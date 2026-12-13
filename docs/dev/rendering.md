@@ -673,21 +673,23 @@ light path, and nothing of it runs on the CPU per frame but a few numbers.
 **Per turn** (when `Game` changes, the grid moves, or a setting a pack reads does:
 `lighting::update`) `VisualLight::pack` packs the perceived light of the map grid's cells plus a
 one-cell margin, from the perception snapshot only: the **base light** (`PerceptionView::base_light`,
-ambient plus gameplay bounce; with the moons', darkvision's glow, and the lights past the light
+ambient plus sky light; with the moons', darkvision's glow, and the lights past the light
 slots), the **flags** (which cells are in sight, walls, where a noticed creature stands; the
 saturation; the field light), the **light table** (the snapshot's point sources, at most
 `slots` of `assets/data/lights.toml`, 64: place, falloff, colour, key, and the preset's stability)
 with each cell's **reach** (a bit a light, where the game lets it reach the cell) and **share**
 (the perceived contributions over the falloff at the cell's centre, so the GPU's steady sum there
 is the game's light: `the_packed_light_is_the_perceived_light`), the **sky's light** apart (the
-sun's, or by night the brighter moon's), the spells' flashes' **bounce** light apart, and, where
+sun's, or by night the brighter moon's), and, where
 light rose, the share it **eases** in from. It is sent in `Frame::light` when it changed (the
 flags alone when only the LOS mask's marks did), about once a turn.
 **Per frame** the client sends `Frame::light_params` (`VisualLight::params`): the table with
 each light's fade (a spell's flash by its visual fade, a source held back until its missile
 arrives at 0) and, after the table's, the client's own **free lights** (a burning missile in
 flight, the spell effects' lights: no reach names them, they light every lit cell they have a
-straight way to past the walls the player knows, times what a shadowed room keeps), the spells'
+straight way to past the walls the player knows, times what a shadowed room keeps; the light
+slots cap the table only, so these take the room past it up to `MAX_LIGHTS`, 96, and a full
+table never puts them out, `a_full_table_leaves_room_for_the_frames_own_lights`), the spells'
 darkening and slow eyes (two numbers), the running ease, the cloud shadows' scale, and the
 creature shadows' numbers. **On the GPU** the compose pass draws two triangles before the scene,
 only on a frame where something in it changed (the light or the parameters given anew, or the
@@ -697,7 +699,7 @@ writes each light's flicker now (one texel a light: its hue's tint times its fad
 and the eyes; its intensity in alpha), and `compose` writes the light texture, one texel a cell:
 base + sky · clouds · the creatures' shadow line + Σ over the cell's reach of a light's colour ·
 falloff at the centre · share · modulation · what the creatures in its way keep, all of that
-eased; then the flashes' bounce by its fade and the bright lights (a flash, a spell's own, which
+eased; then the bright lights (a flash, a spell's own, which
 the darkening leaves alone and which never ease); alpha is the intensity gain (the mean of the
 lights' intensities weighed by the light they draw, base light = 1), applied after shading so a
 flicker reads the same in dim and in overbright light. Walls take the table's lights here in
@@ -737,8 +739,8 @@ sees: never on remembered cells, in the shade, or by night. Gameplay light lives
 masks, kept for every level visited, so a terrain change on any level calls `terrain_changed`
 (#1518; ice, transparent to transparent, writes directly), a `hollow` preset's leaving out its own cell, and the player's carried light from
 `WorldState::carried_light`, `world/items/lamp.rs`: a lantern ready in the Tool slot, by its object's
-`light` and the stack's mode, hooded its `hooded` preset; `bounce.rs`: one weak
-bounce; `sun.rs`: sunlight; `moon.rs`: moonlight and `Sky`) and is combined in `perception/lighting.rs`;
+`light` and the stack's mode, hooded its `hooded` preset; `area.rs`: the rectangle the sun's and the
+moons' light is found on; `sun.rs`: sunlight; `moon.rs`: moonlight and `Sky`) and is combined in `perception/lighting.rs`;
 Σ contributions + base light == `light(p)` is a tested invariant. **Creature shadows**
 (visual only; `render/light_sources.rs` has the numbers, `light_table.wgsl::light_way` the
 walk): each creature **the player has noticed** (the snapshot's actors, never the world's: an
@@ -977,7 +979,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     1.1, and on a dungeon's `ground` only at 2.1, the pool about a brazier, above a carried
     light's). The field light (`render/lighting.rs`, the light flag texture's two last bytes) is
     the brightest channel of the snapshot's steady light, the same in basic and dynamic light: no
-    spell flash or its bounce, spell light, burning missile, flicker, cloud or creature shadow,
+    spell flash, spell light, burning missile, flicker, cloud or creature shadow,
     spell darkening, or eyes' adjustment, and taken before rising light eases. So a field's
     specks never pop in or out with a flash or a flicker; they change only when the turn's light
     does.
@@ -1123,12 +1125,8 @@ keys), and `SpellLights::flash` gives each flash preset's share,
 quadratic ease-out, 0 = no fade). `VisualLight` draws a flash source's contributions times its
 share, measures them so for darkvision (a faded flash looks as the cell did before it), and adds
 them with the spell light, out of the darkening. It never changes which cells are lit: a cell
-the snapshot shows stays at its floor at worst, a dark one stays dark. Its bounce light, part
-of the snapshot's base light (the rules see by all of it), fades with it: on a turn a flash
-lights a cell in line of sight, `perception/lighting.rs` also finds the bounce without the flashes, and
-`PerceptionView::flash_bounce` carries the difference per visible cell; `VisualLight` takes
-`1 − share` of it out of the base light, by the share of the slowest-fading flash preset (in full
-while none fades), so no glow lingers until the player acts. `motion` off: no fade, the rules' light steady. **Afterimage** (`ui/afterimage.rs`, design
+the snapshot shows stays at its floor at worst, a dark one stays dark. Light does not bounce
+(#3373), so no glow of a flash lingers in the base light until the player acts. `motion` off: no fade, the rules' light steady. **Afterimage** (`ui/afterimage.rs`, design
 `fx-eye-candy` 4.10): a jagged bolt with an `afterimage` (Lightning bolt's, Spark's) leaves, from
 its end, the strokes of its last shape (`spells::trace`: its last flicker slot, no forks, on the
 cells seen) drawn still in the afterimage's dark colour at its `opacity`, fading out over its

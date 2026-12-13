@@ -116,7 +116,7 @@ pub(super) fn adaptation(before: f32, after: f32) -> f32 {
 }
 
 /// The steady light on the player's own cell (luma, 1.0 = fully lit): the snapshot's light
-/// there less what the spells' flashes give it (their sources and their bounce). `None` where
+/// there less what the spells' flashes give it. `None` where
 /// the player does not see their own cell (blind).
 pub(super) fn steady_brightness(view: &PerceptionView<'_>) -> Option<f32> {
     let at = view.viewer();
@@ -125,7 +125,7 @@ pub(super) fn steady_brightness(view: &PerceptionView<'_>) -> Option<f32> {
     let flashes = (view.light_sources().iter())
         .filter(|s| s.is_flash())
         .flat_map(|s| s.contributions.iter());
-    for (p, l) in flashes.chain(view.flash_bounce()) {
+    for (p, l) in flashes {
         if *p == at {
             light -= rgb(l.rgb);
         }

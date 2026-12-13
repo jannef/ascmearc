@@ -8,7 +8,6 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::{CreatureSpawn, LevelKind};
 use crate::geom::{Dir, Pos};
 use crate::light::Light;
-use crate::perception::Perception;
 use crate::temperature::Temperature;
 use crate::test_support::{chunked_world_made, run, said_text, stand_at, world};
 use crate::world::levels::travel::make_creature;
@@ -52,7 +51,7 @@ fn record(w: &mut World, c: Chunk) -> &mut ChunkRecord {
 /// Stands the player on `p` and perceives from there.
 fn perceive_at(w: &mut World, p: Pos) {
     stand_at(w, p);
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 #[test]
@@ -179,7 +178,7 @@ fn a_step_within_one_place_says_no_arrival_line() {
 fn a_step_into_a_reach_quests_place_reaches_it() {
     let mut w = two_places("local:14,27", "fennmynster:3");
     run(&mut w, "quest_given:fen_minster move:E");
-    let reached = w.state.quests.records.get("fen_minster").map(|r| r.reached);
+    let reached = w.state.quests.record("fen_minster").map(|r| r.reached);
     assert_eq!(reached, Some(true));
 }
 

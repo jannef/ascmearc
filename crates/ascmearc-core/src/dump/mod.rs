@@ -117,16 +117,22 @@ pub fn layer_rows_in(world: &World, layer: Layer, code: &str) -> Vec<String> {
 }
 
 /// One-line summary used as the dump header; under the open sky it names the weather (and the
-/// weather coming, `then rain`, for a Weather-wise player), and it has the temperature where the
+/// weather coming, `then rain`, for a Weather-wise player; `snowing` while it snows, and the snow
+/// on open ground, `snow 120mm`), and it has the temperature where the
 /// player is (and `dazzled` while strong light dazzles them, `averted` while they avert their
 /// eyes from a gaze).
 fn summary(world: &World) -> String {
     let view = world.perception();
     // Spelled as in the JSON dump (`heavy_rain`).
     let spelled = |w: Weather| serde_json::to_value(w).ok()?.as_str().map(str::to_string);
+    // While it snows, `snowing`; with snow on the ground, its depth (`snow 120mm`).
+    let snowing = if view.snows() { " snowing" } else { "" };
+    let pack = (view.snow_pack().filter(|&mm| mm > 0))
+        .map(|mm| format!(" snow {mm}mm"))
+        .unwrap_or_default();
     let weather = (view.weather())
         .and_then(spelled)
-        .map(|w| format!(" weather {w}"))
+        .map(|w| format!(" weather {w}{snowing}{pack}"))
         .unwrap_or_default();
     let temperature = view.temperature();
     let (hp, max) = view.own_hp();

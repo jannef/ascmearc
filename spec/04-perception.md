@@ -12,7 +12,7 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 ## Light
 
 - Light is integer RGB plus UV per cell. 255 is fully lit; more is overbright.
-- A cell's light is ambient, plus sky light, plus every source that reaches it, plus one weak bounce.
+- A cell's light is ambient, plus sky light, plus every source that reaches it. Light does not bounce.
 - Light never passes through walls. A wall is lit only on a face the viewer sees, and never brighter than the floor beside it.
 - Light sources: lit terrain, placed lights, fires, carried lights, and glowing magic items.
 - A light set into a wall (a wall torch in the wall itself) is part of the wall: it blocks sight like the wall, and lights only the open cells beside it, never through the wall. Any other light in a cell that blocks sight gives none.
@@ -46,6 +46,7 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 - Under the open sky, a sun follows the time of day, and moons follow their phases and paths. Tall terrain casts shadows: long at dawn and dusk, short at noon. Roofed cells get no sky.
 - Weather is one sky over all outdoor levels. It is a pure function of the run and the time, so skipping time needs no history. Clouds dim and flatten the light. Rain shortens overworld sight.
 - The player knows the weather only under the open sky. Rain starting or growing heavier stops a rest; other weather news is told without stopping it.
+- In the cold, rain falls as snow (`docs/design/snow.md`). Snow lies under the open sky as one cover, the same everywhere, growing and settling as it falls and melting in the warmth; a cell holds its terrain's share of it, none indoors or underground. Deeper snow makes steps dearer, as rough ground. Steps, fire, heat, and digging leave marks that hold only the snow fallen since, and snow fallen on blood hides it; the marks change only what is seen. The player sees the snow on the cells they see, and today's on the ones they remember.
 
 ## Temperature and ice
 

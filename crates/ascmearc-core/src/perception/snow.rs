@@ -1,0 +1,76 @@
+//! The snow the player perceives (`docs/design/snow.md` §6; the model is [`crate::snow`]):
+//! under the open sky only, as the weather is, whether it snows, the pack's depth, and each seen
+//! cell's snow with its mark counted. A remembered cell shows today's pack on its remembered
+//! terrain, without marks: the pack is the same everywhere, so nothing leaks. Seen blood the
+//! snow has buried is left out ([`crate::snow::buries`]).
+
+use super::{Seeing, Sight, Viewing};
+use crate::geom::Pos;
+use crate::snow::Cover;
+use crate::weather;
+
+/// What the player perceives of the snow, under the open sky.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct SeenSnow {
+    /// Whether it snows where the player is.
+    pub snows: bool,
+    /// The pack's depth on open ground, in mm.
+    pub pack: u32,
+    /// The seen cells with a mark, in position order, each with its snow in mm.
+    pub marked: Vec<(Pos, u32)>,
+}
+
+impl SeenSnow {
+    /// The snow of seen cell `p` with a mark, in mm, if it has one.
+    pub fn marked_at(&self, p: Pos) -> Option<u32> {
+        let i = self.marked.binary_search_by_key(&p, |&(q, _)| q).ok()?;
+        Some(self.marked[i].1)
+    }
+}
+
+/// The snow the player perceives through `seeing` under `cover`; `None` where they are not
+/// under the open sky.
+pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Option<SeenSnow> {
+    v.sky.as_ref()?;
+    let (state, content) = (v.state, v.content);
+    let over = state.weather_over(content, &state.here().id);
+    let snows = weather::snows(state.seed, state.time, content.climate(), over.as_ref());
+    let marks = &v.level.snow_marks;
+    let seen = |p: &Pos| seeing.sight.get(*p) == Some(&Sight::Seen);
+    // Whichever is fewer, the marks or the cells in view, is walked.
+    let mut cells: Vec<Pos> = if marks.len() <= seeing.visible_cells.len() {
+        marks.keys().copied().filter(seen).collect()
+    } else {
+        let mut cells: Vec<Pos> = (seeing.visible_cells.iter().copied())
+            .filter(|p| seen(p) && marks.contains_key(p))
+            .collect();
+        cells.sort_unstable();
+        cells
+    };
+    cells.dedup();
+    let marked = (cells.into_iter())
+        .map(|p| {
+            (
+                p,
+                crate::snow::on_cell(v.level, content, cover, p, true) / 1000,
+            )
+        })
+        .collect();
+    Some(SeenSnow {
+        snows,
+        pack: cover.pack.mm(),
+        marked,
+    })
+}
+
+/// `blood`, the cells whose blood the player sees, without those the snow has buried.
+pub(super) fn unburied(v: &Viewing<'_>, cover: &Cover<'_>, mut blood: Vec<Pos>) -> Vec<Pos> {
+    if v.sky.is_none() || cover.total == 0 {
+        return blood;
+    }
+    blood.retain(|p| {
+        (v.level.blood.get(p))
+            .is_none_or(|stain| !crate::snow::buries(v.level, v.content, cover, *p, stain.spilled))
+    });
+    blood
+}

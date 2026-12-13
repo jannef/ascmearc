@@ -43,7 +43,7 @@ fn lay(w: &mut World, object: &str, count: u32) -> Pos {
         .unwrap_or_default();
     pile.push(Stack::new(object, count));
     w.state.current_mut().set_pile(at, pile);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     at
 }
 

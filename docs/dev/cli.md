@@ -326,9 +326,9 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   same walk after the run has made 2,000 squares elsewhere (`walk-long`: jumps of up to two
   squares there and back, untimed, the actor map holding their creatures; the walk then starts
   where `walk`'s does, at its time of day a day on), 16 ms, and its average turn within 10 % of
-  `walk`'s when both run (its rest is shown beside `walk`'s, not judged, as `long`'s is); an arrival on the surface (`arrive`: its 9 focus squares made at once;
-  until `>` comes down from the map, the `walk` scenario's start, the whole `World::new` timed,
-  five after one untimed), 150 ms; a dusk-to-dawn rest 500 ms (on `delf`
+  `walk`'s when both run (its rest is shown beside `walk`'s, not judged, as `long`'s is); an arrival on the surface (`arrive`: `>` from the map onto the walk, its 9 focus squares made
+  at once: from the `walk` scenario's start, `<` and five map steps east, untimed, then the
+  whole `>` action timed on a clone of that run, five after one untimed), 150 ms; a dusk-to-dawn rest 500 ms (on `delf`
   too: far creatures take coarse turns while the player rests, `docs/dev/creatures.md`), also
   beside the arena's fight going on unseen until one side is dead (a walk that gets the player
   killed starts over, untimed; a level it gains has its choices made, untimed, `levelup:auto`), and rested on to dawn when rain wakes the player.
@@ -437,7 +437,8 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   lights), for captures and perf checks (`cargo xtask gen-vast` makes it).
 - `walk`: the Wildlands as one seamless world, `world:0` (`docs/dev/overworld.md` "The surface,
   loaded around the anchor"): on the road beside the Hall, the squares around the player made
-  as they walk: the land, the lakes and rivers as deep water, the mountains as rock.
+  as they walk: the land, the lakes and rivers as deep water, the bridge as the river with the
+  road over it, the mountains as rock.
 
 ### The run and the character
 
@@ -882,7 +883,8 @@ ended by an ending (its row's id), else `departure ID` where the player stands o
 hungry, `dazzled` while strong light dazzles light-blind eyes, `allies 2` while the player has
 allies on the level or in their retinue, `encounter pending: a band of kobolds (ambush, evade,
 fight)` while an overworld encounter waits for an answer, the weather under the open sky
-(`weather rain`), the `temperature` (`temperature -3.5 °C`), and the hash.
+(`weather rain`, with `snowing` while it snows and the snow on open ground, `snow 120mm`), the
+`temperature` (`temperature -3.5 °C`), and the hash.
 
 ### JSON dumps
 

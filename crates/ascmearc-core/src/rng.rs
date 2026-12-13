@@ -434,17 +434,35 @@ pub const WEIGHTS_OVERFLOW: &str = "the weights add up to more than 4294967295";
 /// bytes, then mixed (SplitMix64's finalizer) so every bit depends on every input. A world field's
 /// lattice value and a rim cell's tree are this, never a draw of a square's stream, so two
 /// squares side by side read one unbroken world (`mapgen/local/noise.rs`; docs/design/level-generators.md §7.2).
-pub fn lattice(run_seed: u64, name: &str, layer: u32, (x, y): (i32, i32)) -> u64 {
-    let mut key = Key::new(run_seed);
-    key.bytes(name.as_bytes());
-    key.bytes(&[0xff]);
-    key.bytes(&layer.to_le_bytes());
-    key.bytes(&x.to_le_bytes());
-    key.bytes(&y.to_le_bytes());
-    let mut z = key.0;
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    z ^ (z >> 31)
+pub fn lattice(run_seed: u64, name: &str, layer: u32, point: (i32, i32)) -> u64 {
+    Lattice::new(run_seed, name, layer).at(point)
+}
+
+/// [`lattice`] over one seed, name, and layer, their bytes hashed once: a world field's octave
+/// hashes every lattice point of it from here (FNV-1a runs byte by byte, so the point's bytes
+/// folded on after give [`lattice`]'s value exactly).
+#[derive(Clone, Copy, Debug)]
+pub struct Lattice(u64);
+
+impl Lattice {
+    pub fn new(run_seed: u64, name: &str, layer: u32) -> Self {
+        let mut key = Key::new(run_seed);
+        key.bytes(name.as_bytes());
+        key.bytes(&[0xff]);
+        key.bytes(&layer.to_le_bytes());
+        Self(key.0)
+    }
+
+    /// The hash of the world point `(x, y)`.
+    pub fn at(self, (x, y): (i32, i32)) -> u64 {
+        let mut key = Key(self.0);
+        key.bytes(&x.to_le_bytes());
+        key.bytes(&y.to_le_bytes());
+        let mut z = key.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
 }
 
 /// The 64-bit key of stream `label` in the run with `run_seed`: FNV-1a over the seed's

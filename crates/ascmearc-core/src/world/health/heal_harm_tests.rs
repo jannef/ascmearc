@@ -46,7 +46,7 @@ fn put(w: &mut World, creature: &str, (dx, dy): (i32, i32), hp: i32) -> ActorId 
     let id = kobold_at(w, (dx, dy), hp);
     let kind = w.content().creature_id(creature).expect("a creature");
     w.edit_actor(id).expect("there").creature = kind;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     id
 }
 

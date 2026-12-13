@@ -1,5 +1,6 @@
 //! Ice on deep water (#3375): a lake freezes over only after days of hard frost, a mild night
-//! leaves it open, and a fall through its ice leaves one swimming.
+//! leaves it open, a fall through its ice leaves one swimming, and a creature that cannot swim
+//! left in the water when the ice goes swims out (#3406).
 
 use crate::content::ContentFiles;
 use crate::test_support::{run, texts};
@@ -31,6 +32,30 @@ map = '''
     )
 }
 
+/// A lake at -10 °C: deep water (D) around ice that holds (i) in its middle, two cells from any
+/// shore, and the player on the far shore.
+const LAKE: &str = r#"
+name = "Lake"
+temperature = -10
+ambient = [255, 255, 255, 0]
+map = '''
+##############
+#.DDDDD......#
+#.DDDDD......#
+#.DDiDD.....@#
+#.DDDDD......#
+#.DDDDD......#
+##############
+'''
+[legend]
+"@" = { terrain = "floor", spawn = "player" }
+"D" = "deep_water"
+"i" = { terrain = "deep_water", ice = 100 }
+"#;
+
+/// The ice in the middle of [`LAKE`].
+const MIDDLE: Pos = Pos::new(4, 3);
+
 const STILL: Pos = Pos::new(2, 2);
 const DEEP: Pos = Pos::new(3, 2);
 const THIN: Pos = Pos::new(5, 2);
@@ -45,6 +70,11 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
             &format!("name = \"{name}\"\nstart_level = \"{name}\"\nhp = 100\n"),
         );
     }
+    files.insert("levels/lake.toml", LAKE);
+    files.insert(
+        "scenarios/lake.toml",
+        "name = \"lake\"\nstart_level = \"lake\"\nhp = 100\n",
+    );
     Arc::new(Content::load(&files).expect("test content is valid"))
 });
 
@@ -173,4 +203,43 @@ fn diving_into_deep_water_puts_out_burning() {
     run(&mut w, "move:E move:SE");
     assert!(w.swimming());
     assert!(!w.state.player().effects.has(burning));
+}
+
+#[test]
+fn an_ally_left_in_a_lake_by_a_thaw_swims_out() {
+    // A wolf, which cannot swim, follows the player onto the ice; the ice melts from under it in
+    // the middle of the lake. It swims out to its leader as any creature afloat would.
+    let mut w = world("lake");
+    run(&mut w, "ally:wolf");
+    let wolf = w.content().creature_id("wolf").expect("wolf");
+    let id = (w.state.actors.values())
+        .find(|a| a.creature == wolf)
+        .map(|a| a.id)
+        .expect("the wolf");
+    assert!(!w.swims(id));
+    w.state.actors.set_pos(id, MIDDLE);
+    run(&mut w, "thaw:4,3,0");
+    assert_eq!(terrain_id(&w, MIDDLE), "deep_water");
+    run(&mut w, "wait*20");
+    let at = w.state.actors[&id].pos;
+    let level = w.state.current();
+    assert!(
+        level.is_walkable(w.content(), at),
+        "the wolf is still in the water at {at:?}"
+    );
+}
+
+#[test]
+fn a_replay_of_a_creature_swimming_out_of_a_thawed_lake_verifies() {
+    // A wolf summoned onto the ice in the middle of the lake, the ice melted under it, and the
+    // turns it swims out in.
+    let mut a = world("lake");
+    let mut replay = crate::replay::Replay::new(&a);
+    let text = "summon:wolf@4,3 thaw:4,3,0 wait*20";
+    for action in &crate::action::parse_actions(text).expect("actions") {
+        a.apply(action);
+        replay.push(action, &a);
+    }
+    let replayed = replay.run(CONTENT.clone()).expect("the replay verifies");
+    assert_eq!(replayed.state_hash(), a.state_hash());
 }

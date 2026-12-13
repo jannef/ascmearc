@@ -55,7 +55,7 @@ fn opened(gate: &str) -> (World, ActorId, ActorId) {
     w.player_mut().hp = max;
     w.player_mut().mana = 40;
     let k = kobold(&mut w, 2, 100_000);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let here = w.player_pos();
     w.apply(&Action::Cast(
         "spark".into(),
@@ -270,7 +270,7 @@ fn beside_the_gate() -> (World, ActorId, ActorId, ActorId) {
     let level = w.state.current_level.clone();
     let fiend = super::travel::make_creature(&mut w.state, &content, &level, &spawn);
     w.state.actors.get_mut(&fiend).expect("the fiend").hp = 100_000;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     (w, k, fiend, g)
 }
 

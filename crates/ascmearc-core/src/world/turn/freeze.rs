@@ -228,6 +228,7 @@ impl LevelState {
             zone_memory: _,
             // The weather's (module docs).
             ice: _,
+            snow_marks: _,
             // Rebuilt from `burning` and `catching` as the fires resume (`fire.rs`).
             burn_due: _,
             // No shop is made in a world's chunk (location squares stay unmade until O16); its

@@ -113,6 +113,8 @@ impl Content {
                 local: resolve(file, &spec.local)?,
                 landscape: spec.landscape,
                 levels: spec.levels,
+                crossing: resolve(file, &spec.crossing)?,
+                cut: resolve(file, &spec.cut)?,
                 opens_to: resolve(file, &spec.opens_to)?,
                 closes_to: resolve(file, &spec.closes_to)?,
                 kicked_in: spec.sturdiness.filter(|_| spec.opens_to.is_some()),
@@ -125,9 +127,12 @@ impl Content {
                 holds: spec.holds.unwrap_or_default(),
                 stairs: spec.stairs,
                 light,
-                bounce: spec.bounce,
                 height,
                 roofed: spec.roofed,
+                snow: spec
+                    .snow
+                    .unwrap_or(if spec.walkable { 100 } else { 0 })
+                    .min(100),
                 stains: spec.stains,
                 stone: spec.stone,
                 works_as: resolve(file, &spec.works_as)?,

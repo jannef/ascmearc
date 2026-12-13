@@ -193,7 +193,7 @@ fn balefire() -> Balefire {
     let here = on_dry_floor(&mut w);
     let kobold = dummy(&mut w, (2, 0));
     w.state.current_mut().record.ambient = Light::DARK;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let line: Vec<Pos> = (1..=6).map(|dx| cell(here.x + dx, here.y)).collect();
     let before = bright(&w, line[2]);
     let began = w.time();

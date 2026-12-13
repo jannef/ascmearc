@@ -1,0 +1,236 @@
+# The folk of the four steadings (campaigns/ascmearc/data/dialogue/steadings.toml). Everyone is
+# human and has no `register` of their own, so all speak as commoners: Stadin slangi (#1896), the
+# old slang, spoken plain as Holtwīc's cottars speak it (country folk, no modern things), each
+# with a voice of their own: Goda leans on the loans, Brand hardly speaks.
+
+# Hwætestede.
+[ascmearc.eadwine]
+greet = { text = "Päivää. Varo vehnää, ku tuut läpi. Joka tähkä on laskettu.", of = "9bb608" }
+greet_evil = [
+    { text = "Pois mun maalta. Mulla on varsta, ja mä osaan heiluttaa sitä.", of = "5ff722" },
+    { text = "Ei täällä oo mitään sun sorttisille. Tie on tuolla.", of = "adb7d6" },
+]
+lines = [
+    { text = "Koko rajamaan parasta vehnää, tää. Puolet Cēaptūnin leivästä on mun.", of = "678c3c" },
+    { text = "Kylvetään syksyllä, leikataan helteillä. Niinku mun faijakin teki.", of = "6c6f07" },
+    { text = "Varikset kävi taas ylimmällä pellolla. Colan pitäis pelotella niitä.", of = "79cdf2" },
+    { text = "Joinain vuosina tähkissä on tuhkaa. Jauhoja siitä silti tulee, ku pesee.", of = "06d391" },
+    { text = "Holtwīciin on tunnin matka tietä ylös. Hyvää väkeä. Vähän kummallista, kyllä.", of = "fd5e00" },
+    { text = "Vuoret takana, metsä edessä. Täällä ei oo kenenkään maata ku meidän.", of = "1c358a" },
+]
+mutter = [
+    { text = "Sade tekis hyvää. Ei liikaa, kyllä.", of = "a4e72b" },
+    { text = "Varikset. Aina ne varikset.", of = "9c10e2" },
+    { text = "Viikate pitäis takoa.", of = "7e1f56" },
+]
+
+[ascmearc.eadwine.topic]
+wheat = { text = "Vehnää pitkillä pelloilla, papuja lyhyillä, ja yks kesannolla, vuoron perään. Sadonkorjuun jälkeen kärryt menee Cēaptūniin, myllylle ja torille. Hyvä vuosi, ni syödään hyvin koko talvi. Huono vuosi, ni syödään siemenviljat ja rukoillaan.", of = "07f8c2" }
+holtwic = { text = "Tietä ylös, siellä missä se loppuu. Mökkiläisiä, tusina taloa, ja vanha Wynflæd-mummo, joka tuntee metsän. Hyviä naapureita. Ne ei mee puihin pimeellä, enkä menis mäkään.", of = "4596a5" }
+lytelscraef = { text = "Vuoren juurella on luola, täältä etelään solan luona. Lytelscræf, sitä sanotaan. Rottia ja lepakoita ja pieniä koiranaamasia otuksia, kobolteja. Kundit menee sinne näyttämään ja tulee pureskeltuina takas. Useimmat tulee takas.", of = "8a705c" }
+
+[ascmearc.eadwine.topic_name]
+wheat = { text = "Vehnä", of = "7c033b" }
+holtwic = { text = "Holtwīc", of = "76e6fe" }
+lytelscraef = { text = "Pieni luola", of = "03fa12" }
+
+[ascmearc.eadgyth]
+greet = { text = "Pyyhi jalkas. Mä just lakasin.", of = "ee29e7" }
+greet_evil = [
+    { text = "Mä oon nähny sun kaltasia ennenkin. Ulos, ennen ku mä haen Ēadwinen.", of = "307d36" },
+    { text = "Älä tuu mun keittiöön. Ei askeltakaan.", of = "dfedb7" },
+]
+lines = [
+    { text = "Leipä on uunissa. Ei, sä et saa yhtään.", of = "1c1100" },
+    { text = "Ēadwine puhuu vehnästään niinku se ois sen skidejä. Kysy siltä, mee.", of = "25d823" },
+    { text = "Toripäivänä mä vien munat Cēaptūniin. Takas ennen pimeetä, aina.", of = "5e9e4d" },
+    { text = "Tänne ei tuu ku kuskeja ja eksyneitä. Kumpi sä oot?", of = "4446e9" },
+    { text = "Vähän pihlajaa oven päälle. Mun mutsin tapa, Holtwīcistä.", of = "3e8ec9" },
+    { text = "Cola syö enemmän ku me kolme yhteensä. Tekee duunia kyllä. Ku sitä vahtii.", of = "d21576" },
+]
+mutter = [
+    { text = "Jauhoja joka paikassa. Joka paikassa.", of = "4a3576" },
+    { text = "Mihin se kundi on menny?", of = "4073bd" },
+    { text = "Tulta pitäis lisätä.", of = "aa7ab7" },
+]
+
+[ascmearc.eadgyth.topic]
+ceaptun = { text = "Kauppakaupunki, tietä alas siellä, missä tiet risteää. Kaikki maksaa tuplasti sen, mitä pitäis, ja vouti ottaa kymmenyksensä siitä, mitä jää. Mut kuitenkin. Sisar Hild Mynsterissä pani mun käden kohdalleen, ku se meni poikki, ja pyysi reilun hinnan.", of = "034341" }
+
+[ascmearc.eadgyth.topic_name]
+ceaptun = { text = "Cēaptūn", of = "5d84f5" }
+
+[ascmearc.cola]
+greet = { text = "Moro! Sä et oo näiltä main. Kukaan ei oo näiltä main paitsi me.", of = "95b277" }
+greet_evil = [
+    { text = "Mä en pelkää sua. Paljoo.", of = "192d38" },
+    { text = "Ēadwine! Ēadwine, täällä on joku!", of = "9bb5af" },
+]
+lines = [
+    { text = "Mä pelottelen variksia. Tsiigailen niitä, ainakin.", of = "df81f7" },
+    { text = "Musta tulee seikkailija joku päivä. Heti ku sato on sisällä.", of = "432a48" },
+    { text = "Kuski sano, et kumpujen alla on kultaa. Kuolleitten kultaa, kyllä.", of = "1d9eb2" },
+    { text = "Mä kävin kerran Lytelscræfissa. Vaan mutkaan asti. Siellä haisi.", of = "f857e1" },
+    { text = "Väki sanoo, et vuoren alla menee tie pikkumiehille. Hullua, eiks.", of = "6b5d88" },
+]
+mutter = [
+    { text = "Hus! Mee, hus!", of = "a5080c" },
+    { text = "Mun kädet on ihan loppu.", of = "3b8472" },
+    { text = "Lyön vetoo, et mä pärjäisin koboltille. Lyön vetoo.", of = "c8e9ef" },
+]
+
+[ascmearc.cola.topic]
+rumours = { text = "Se kuski, joka tulee viljan perään, se sanoo, et idässä nummilla on hautakumpu, Cealdhlāw, missä kuolleet dallailee öisin. Ja solan luona luola täynnä kobolteja. Ja jotain isoo vuoressa, joka savuaa. Mä menisin tsiigaa, mut Ēadwine sanoo, et kuka sit hoitais variksia.", of = "0555a7" }
+
+[ascmearc.cola.topic_name]
+rumours = { text = "Huhut", of = "b80cbc" }
+
+# Æppelstede.
+[ascmearc.eadburh]
+greet = { text = "Tuu sisään puitten alle, kultaseni. Varo putoomia, ne on liukkaita.", of = "1a663c" }
+greet_evil = [
+    { text = "Sussa on mätää, mä haistan sen. Pois mun tarhasta.", of = "f5791c" },
+    { text = "Mun puut ei halua sua lähelleen. Enkä mäkään.", of = "635b74" },
+]
+lines = [
+    { text = "Neljäkymmentä puuta. Mun ukko istutti ekan, Jumala sitä siunatkoon.", of = "a1bd37" },
+    { text = "Poimitaan syksyllä, puristetaan uudenkuun aikaan. Siitä tulee siideri.", of = "e15d1c" },
+    { text = "Puille lauletaan loppiaisena, tai ne murjottaa koko vuoden.", of = "13f084" },
+    { text = "Lēofa on kiltti poika. Kiipee ku orava, syö ku porsas.", of = "35adba" },
+    { text = "Līctūnista soi kellot, ku joku haudataan. Mä lasken ne, tässä iässä.", of = "35991a" },
+    { text = "Halla kukkiin, ni ei omenoita. Ei auta muu ku rukoilla.", of = "cf99b9" },
+]
+mutter = [
+    { text = "Kaneli, valkea kuulas, punakaneli...", of = "d0cf16" },
+    { text = "Ampiaisia putoomissa taas.", of = "21d12f" },
+    { text = "Voi mun vanhat polvet.", of = "1f1af3" },
+]
+
+[ascmearc.eadburh.topic]
+orchard = { text = "Makeita omenoita syötäväks, happamia puristimeen. Siiderit me viedään Cēaptūniin Gæsthūsiin, ja Godgifu maksaa kolikoissa, mikä on enemmän ku useimmat tekee. Joka talvi me lauletaan puille ja kaadetaan kupillinen niitten juurille. Naura vaan. Kantaahan ne satoo, eikö.", of = "aec19a" }
+lictun = { text = "Kirkkomaa, tietä ylös kaupunkia kohti. Dudda-vaari kaivaa haudat ja sisar Hild sanoo sanat. Mun ukko on siellä. Mä kävelen sinne, ku jalat antaa myöten. Dudda sanoo, et maa on hiljanen. Enimmäkseen, se sanoo. Mä en kysy loppua.", of = "e8a52b" }
+barrows = { text = "Ylhäällä nummilla, pohjoiseen ja itään, on ne vanhat kummut. Cealdhlāw tien vieressä, ja ylempänä kokonainen kenttä niitä, enemmän ku jaksaa laskee. Niillä on valoja joinain öinä. Mun ukko sano, et anna kuolleitten pitää kultansa, ja se oli oikeessa useimmista asioista.", of = "1a3076" }
+
+[ascmearc.eadburh.topic_name]
+orchard = { text = "Omenatarha", of = "953188" }
+lictun = { text = "Līctūn", of = "214fe4" }
+barrows = { text = "Hautakummut", of = "69fe97" }
+
+[ascmearc.leofa]
+greet = { text = "Mä oon täällä ylhäällä! Ei, täällä! Puussa!", of = "2b6b74" }
+greet_evil = [
+    { text = "Mummo! Mummo, täällä on paha!", of = "957f12" },
+    { text = "Mä pysyn täällä ylhäällä, kunnes sä meet.", of = "0bc5ea" },
+]
+lines = [
+    { text = "Mä pääsen ison puun latvaan asti. Mummo sanoo, et ei saa.", of = "7fcf0d" },
+    { text = "Parhaat omenat on latvassa. Kaikki tietää sen.", of = "b267b5" },
+    { text = "Mun mutsi ja faija kuoli kuumeeseen. Mummolla on nyt mut.", of = "b3bbdd" },
+    { text = "Mä näin kerran suden. Puusta käsin. Ei se ollu niin iso.", of = "8403cb" },
+    { text = "Ampiaiset pisti mua tänään kahdesti. Älä kerro mummolle, et mä itkin.", of = "6ebcb9" },
+]
+mutter = [
+    { text = "Yks koriin, yks mulle...", of = "d49e73" },
+    { text = "Auts. Ampiaisia.", of = "f35c2b" },
+    { text = "Uskallanks mä ylimmälle oksalle.", of = "07473f" },
+]
+
+# Berewīc.
+[ascmearc.goda]
+greet = { text = "Kas, janonen naama! Istu alas, kulta. Kaljaa on.", of = "c1f959" }
+greet_evil = [
+    { text = "Ei kaljaa sulle. Ei tänään, ei ikinä.", of = "70e283" },
+    { text = "Brand! Hae keppi. Täällä on huono jätkä.", of = "09939a" },
+]
+lines = [
+    { text = "Ohraa pelloilla, maltaita ladossa, kaljaa tynnyrissä. Se on Berewīc.", of = "72090f" },
+    { text = "Jokainen kuski itätiellä pysähtyy tässä. Ne sanoo, et se on kalja. Se oon mä.", of = "d9810a" },
+    { text = "Kahlaamolle on päivän matka itään. Varo jokee tulvalla, se vie hevosia.", of = "6c47ac" },
+    { text = "Brand on lampaitten kanssa. Tai nukkuu ladossa. Jompikumpi.", of = "223621" },
+    { text = "Tää satsi pantiin ukkospäivänä. Potkii ku muuli, tää.", of = "48e035" },
+    { text = "Näitsä valot ylhäällä nummilla? Älä mee tsiigaa. Väki ei tuu takas.", of = "ec02cc" },
+]
+mutter = [
+    { text = "Mäskiä pitäis hämmentää.", of = "863a2a" },
+    { text = "Mihin se mun äijä on menny?", of = "8c6fdc" },
+    { text = "Humalaa? Ei me mitään humalaa tarvita.", of = "cd8a6e" },
+]
+
+[ascmearc.goda.topic]
+ale = { text = "Ohra liotetaan, idätetään ladon lattialla, kuivataan tulen päällä, sit mäskätään ja keitetään ja annetaan käydä. Viikko siihen menee, ja hyvä nenä. Mä myyn kuskeille, ja Gæsthūsiin, ku Godgifulta loppuu, mikä on joka sadonkorjuu. Kukaan ei pane kaljaa niinku Goda, kulta. Kysy keltä vaan tiellä.", of = "552a90" }
+east_road = { text = "Cēaptūnista itään, nummien yli, kahlaamolle mustan veden yli ja sen takana olevaan kylään. Kuskeja, karjanajajia, joku kulkukauppias. Rosvojakin joinain vuosina, ja pahempaa pimeen tultua. Sä kävelet sen päivällä, kulta, ja pysähdyt Godan luona.", of = "312104" }
+downs = { text = "Hlāwdūn, meistä pohjoiseen, pelkkää ruohoo ja vanhoja kumpuja. Cealdhlāw on se iso kumpu tien vieressä, kylmä ku hauta, mikä se onkin. Ylempänä on kokonainen kenttä niitä. Lampaat ei syö kummankaan lähellä, ja lampailla on enemmän järkee ku seikkailijoilla.", of = "238d0e" }
+
+[ascmearc.goda.topic_name]
+ale = { text = "Kalja", of = "b63484" }
+east_road = { text = "Itätie", of = "68411c" }
+downs = { text = "Nummet", of = "d1c169" }
+
+[ascmearc.brand]
+greet = { text = "Mm. Huomenta.", of = "2d1cad" }
+greet_evil = [
+    { text = "Ei.", of = "3d6b8e" },
+    { text = "Mee. Pois.", of = "ec0ec3" },
+]
+lines = [
+    { text = "Lampaat voi hyvin.", of = "fd010f" },
+    { text = "Goda puhuu. Mä hoidan lampaat.", of = "6ae377" },
+    { text = "Tuuli käy nummilta. Kylmä tulossa.", of = "082e17" },
+    { text = "Älä juo tummaa kaljaa. Jos meinaat kävellä sen jälkeen.", of = "7b76ca" },
+    { text = "Uuhi katos kumpujen luona. En menny hakeen.", of = "0a4bd3" },
+]
+mutter = [
+    { text = "Mm.", of = "9e6e7d" },
+    { text = "Tänne, tänne.", of = "187b8f" },
+    { text = "Sadetta.", of = "72eea8" },
+]
+
+# Ēastede.
+[ascmearc.wulfhere]
+greet = { text = "Päivää. Kalanhaju on ankeriaista, ei musta. Enimmäkseen.", of = "002124" }
+greet_evil = [
+    { text = "Mä panen sut jokeen ankeriaitten sekaan. Mee.", of = "74be00" },
+    { text = "Ei täällä oo sulle mitään. Ei edes kalanpäätä.", of = "b0bc24" },
+]
+lines = [
+    { text = "Ankeriasmertoja joessa, kauraa rannalla. Täällä ei oo nälkä koskaan.", of = "ed9cb4" },
+    { text = "Joki tulvii joka kevät. Jättää hyvää mutaa. Vie jonkun lampaan.", of = "f22a96" },
+    { text = "Tie jatkuu meistä itään, suolle. Kukaan ei mee niin pitkälle.", of = "d8acb2" },
+    { text = "Savuankerias säilyy koko talven. Cēaptūnin väki maksaa siitä hyvin.", of = "290a7f" },
+    { text = "Æbbe hoitaa mertat nykyään. Paremmin ku mä, se.", of = "feb22e" },
+    { text = "Näin portaat, jotka meni alas ruohikossa, etelässä, kaukana tien takana. Annoin niitten olla.", of = "e5a173" },
+]
+mutter = [
+    { text = "Pajua pitäis leikata mertoihin.", of = "45af1e" },
+    { text = "Joki nousee.", of = "d85598" },
+    { text = "Vene vuotaa taas.", of = "f50816" },
+]
+
+[ascmearc.wulfhere.topic]
+river = { text = "Beorhtburna, kirkas joki, tulee vuorilta alas ja virtaa itään mustaan veteen. Kirkas ja kylmä, täynnä ankeriaita ja taimenia. Pajumertat yöks, tyhjennetään aamulla. Vaan tulvalla se on paha. Sillon se ottaa, mitä haluaa.", of = "0b8ce9" }
+fen = { text = "Micelfenn, idässä, missä joet kohtaa. Kaislaa ja mustaa vettä niin pitkälle ku silmä näkee. Valoja siellä öisin, liikkuu ympäriinsä. Väki sanoo, et sinne on uponnu vanha kirkko jonnekin, kellot ja kaikki. Mä oon kuullu ne kellot. Kerran. Mä en kalasta siihen suuntaan enää.", of = "7e795d" }
+steps = { text = "Etelässä, tyhjässä ruohikossa, on portaat hakattu paljaaseen kallioon, alaspäin. Ei taloo, ei muuria, vaan portaat. Mun ukki sano, et ne menee alas loputtomiin, eikä koskaan samaan paikkaan kahdesti. Väkee menee sinne. Jotkut tulee ylös, kummien juttujen kanssa.", of = "68c50d" }
+
+[ascmearc.wulfhere.topic_name]
+river = { text = "Joki", of = "54995b" }
+fen = { text = "Suo", of = "db2ca6" }
+steps = { text = "Portaat ruohikossa", of = "a6b954" }
+
+[ascmearc.aebbe]
+greet = { text = "Varo! Sä seisot ankeriasmerran vieressä. Älä potkase sitä.", of = "8a94ec" }
+greet_evil = [
+    { text = "Isä! Täällä on vieras, ja se näyttää väärältä!", of = "ced4c8" },
+    { text = "Mulla on perkuuveitsi, enkä mä pelkää käyttää sitä.", of = "0a2c56" },
+]
+lines = [
+    { text = "Kaheksantoista ankeriasta viime yönä. Ennätys, se.", of = "801987" },
+    { text = "Jokee pitää tuntee. Missä se on syvä, missä vuolas.", of = "adb25a" },
+    { text = "Mulla on joskus oma vene. Maalaan sen punaseks.", of = "3bcde6" },
+    { text = "Isä ei mee itään enää. Ei niitten kellojen jälkeen.", of = "cb13eb" },
+    { text = "Cēaptūnin kundit tulee kalaan eikä saa mitään. Naurattaa.", of = "e5c6a8" },
+]
+mutter = [
+    { text = "Liukas otus. Saatiin sut.", of = "67b745" },
+    { text = "Syötti, syötti, missä syötti.", of = "3f35a1" },
+    { text = "Yheksäntoista tänä yönä. Yheksäntoista.", of = "4ac6ee" },
+]

@@ -66,7 +66,7 @@ fn hall(seed: u64) -> World {
 }
 
 fn see(w: &mut World) {
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 /// A sturdy creature of `creature` at `at` that will take no turn while the test looks.

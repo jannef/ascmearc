@@ -89,7 +89,7 @@ pub(in crate::world) fn cast(
     w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     w.player_mut().weapon_skills = Default::default();
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let out = w.apply(&Action::Cast(spell.into(), Some(at)));
     (out.events.iter())
         .filter_map(|e| match e {
@@ -148,7 +148,7 @@ fn burning_kobold() -> (World, ActorId, crate::content::LightId) {
     let target = kobold_at(&mut w, (10, 0), 10_000);
     let burning = status(&w, "burning");
     w.afflict(target, burning, 1, None, &mut Vec::new());
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let ember = w.content().light_id("ember").expect("ember");
     (w, target, ember)
 }
@@ -172,7 +172,7 @@ fn a_creature_not_burning_sheds_no_ember() {
     let (mut w, target, ember) = burning_kobold();
     let burning = status(&w, "burning");
     w.edit_actor(target).expect("there").effects.remove(burning);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     assert!(!sheds(&w, target, ember));
 }
 

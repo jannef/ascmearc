@@ -28,7 +28,7 @@ fn cast(w: &mut World, name: &str, at: Option<(i32, i32)>) {
         .insert(spell, crate::skills::Trained::at(10));
     w.player_mut().mana = 60;
     let here = w.player_pos();
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let at = at.map(|(dx, dy)| Pos::new(here.x + dx, here.y + dy));
     let out = w.apply(&Action::Cast(name.into(), at));
     assert!(out.took_turn, "{name} went off: {:?}", said(w).last());

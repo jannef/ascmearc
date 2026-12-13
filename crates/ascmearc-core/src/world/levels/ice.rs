@@ -429,6 +429,8 @@ impl World {
     /// tick due until the clock reaches the next, so its thousands of records are not read on
     /// every turn of a long run (#3209). A world new or loaded reads them all first.
     pub(in crate::world) fn update_ice(&mut self) {
+        // The snow cover ticks with the ice (`snow.rs`).
+        self.update_snow();
         let tick = self.state.time.seconds() / crate::ice::TICK;
         let level = &self.state.current_level;
         if (self.ice_ticked.as_ref()).is_some_and(|(id, t)| *t == tick && id == level) {
@@ -520,6 +522,8 @@ impl World {
         if self.state.current().is_open_water(&self.content, at) {
             self.quench(id, events);
         }
+        // A footprint in the snow there (`snow.rs`).
+        self.mark_snow(at);
         self.zone_tread(id, (from, at), events);
         // A web there may catch it (`web.rs`), a fire burns it (`fire.rs`).
         self.web_tread(id, at, events);
@@ -649,6 +653,10 @@ impl World {
         let content = self.content.clone();
         let mut broke = 0;
         for p in self.burst(center, radius) {
+            // Heat melts the snow it reaches (`snow.rs`).
+            if shock == Shock::Heat {
+                self.mark_snow(p);
+            }
             let level = self.state.current();
             let Some(ice) = level.ice_at(p) else {
                 continue;

@@ -1065,7 +1065,7 @@ fn touched(missed: Strike) -> usize {
     give(&mut w, kobold, "wa_shield");
     let here = w.player_pos();
     w.state.actors.get_mut(&kobold).expect("kobold").pos = Pos::new(here.x + 1, here.y);
-    *w.perception = crate::perception::Perception::compute(&w.state, &content, &mut w.lights);
+    *w.perception = w.computed_perception();
     rig_cast(&mut w, kobold, "use:arcane_bolt", |blows| {
         blows.first().is_some_and(|b| b.2 == missed)
     });

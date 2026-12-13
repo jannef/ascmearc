@@ -148,21 +148,48 @@ pub(super) fn dead_end(ways: &[Dir], ports: &[Port]) -> Option<Dir> {
     }
 }
 
+/// A crossing's road (a bridge, a ford: `crossing.rs`), built straight, never wandering: each
+/// road port's stub runs straight in ([`stubs`]); two ends (the ports on either bank) are joined
+/// by one straight line, in one row when the ports lie on the crossing's line (`ports.rs`), and
+/// more ends each run straight to the middle. Draws nothing. Returns its junction.
+pub(super) fn straight(land: &mut Land, ways: &[Dir], ports: &[Port]) -> Option<Pos> {
+    let ends = stubs(land, ways, ports);
+    match ends[..] {
+        [] => None,
+        [a, b] => {
+            segment(land, a, b, false);
+            Some(Pos::new((a.x + b.x) / 2, (a.y + b.y) / 2))
+        }
+        _ => {
+            let middle = land.center();
+            for end in ends {
+                segment(land, end, middle, false);
+            }
+            Some(middle)
+        }
+    }
+}
+
 /// A road from `from` to `to` in gentle bends, two cells wide; on the rim only if `rim`.
 fn wind(land: &mut Land, rng: &mut Rng, from: Pos, to: Pos, rim: bool) {
     let points = course(rng, from, to, 1, 5);
     for pair in points.windows(2) {
-        let (dx, dy) = (pair[1].x - pair[0].x, pair[1].y - pair[0].y);
-        // Two cells wide: the second beside the first, across the way it runs.
-        let side = if dx.abs() >= 2 * dy.abs() {
-            (0, 1)
-        } else {
-            (1, 0)
-        };
-        for p in line(pair[0], pair[1]) {
-            for q in [p, Pos::new(p.x + side.0, p.y + side.1)] {
-                pave(land, q, rim);
-            }
+        segment(land, pair[0], pair[1], rim);
+    }
+}
+
+/// A straight road from `a` to `b`, two cells wide; on the rim only if `rim`.
+fn segment(land: &mut Land, a: Pos, b: Pos, rim: bool) {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    // Two cells wide: the second beside the first, across the way it runs.
+    let side = if dx.abs() >= 2 * dy.abs() {
+        (0, 1)
+    } else {
+        (1, 0)
+    };
+    for p in line(a, b) {
+        for q in [p, Pos::new(p.x + side.0, p.y + side.1)] {
+            pave(land, q, rim);
         }
     }
 }
@@ -171,7 +198,8 @@ pub(super) fn pave(land: &mut Land, p: Pos, rim: bool) {
     if !land.in_bounds(p) || (!rim && land.on_edge(p)) {
         return;
     }
-    let surface = if land.is_water(p) {
+    // Over water, and over the bridge a road crossing it laid before, a bridge.
+    let surface = if land.is_water(p) || land.get(p) == Some(land.kit.bridge) {
         land.kit.bridge
     } else {
         land.kit.road

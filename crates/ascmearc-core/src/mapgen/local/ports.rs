@@ -227,6 +227,17 @@ pub(super) fn route_in(
         let (len, way) = (length(size, side), (covered, end));
         let road_at =
             world.and_then(|c| super::placed::aligned(content, (c, area.pos), side, size));
+        // A road onto, off, or between crossings lies on the crossing's line (`crossing.rs`):
+        // every edge of a bridge's row (or column) puts its road at the same place, wet or dry,
+        // so the bridge runs straight from bank to bank.
+        let crossing = |p: Pos| {
+            matches!(
+                content.fill_at(area.overworld, p),
+                Some(crate::content::Fill::Crossing(_))
+            )
+        };
+        let bridged = crossing(area.pos) || crossing(area.pos.step(side));
+        let road_at = road_at.or_else(|| bridged.then(|| crossing_line(seed, area.pos, side, len)));
         place_at(seed, key, (side, len), kinds, (way, &taken), road_at)
     };
     let way = [(PortKind::Way, PortKind::Way.width())];
@@ -290,8 +301,24 @@ fn place(
     place_at(seed, key, side, kinds, way, None)
 }
 
+/// Where a road crosses an edge with a crossing on either side of it (`crossing.rs`): a hash of
+/// the seed and the crossing's line alone (its row of squares for an edge running north–south,
+/// its column for one running east–west), in the middle half of the side. Every edge along that
+/// line puts its road at the same place, so a bridge or a ford runs straight from bank to bank.
+fn crossing_line(seed: u64, pos: Pos, side: Dir, len: i32) -> i32 {
+    let (across, line) = match side {
+        Dir::E | Dir::W => (0, pos.y),
+        _ => (1, pos.x),
+    };
+    let width = PortKind::Road.width();
+    let room = len - 2 * (len / 4) - width + 1;
+    let h = crate::rng::lattice(seed, "crossing_line", across, (line, 0));
+    len / 4 + (h % room.max(1) as u64) as i32
+}
+
 /// [`place`], a road at `road_at` cells along the side if given (in line with a placed level's
-/// road end, `placed.rs`) instead of where the hash puts it.
+/// road end, `placed.rs`, or on a crossing's line, [`crossing_line`]) instead of where the hash
+/// puts it.
 fn place_at(
     seed: u64,
     (across, cell): (u32, (i32, i32)),

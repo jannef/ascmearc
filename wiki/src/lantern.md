@@ -48,9 +48,8 @@ around you, but not the cell you stand on.
   it, and no farther. They get about 24 % of full light straight beside you and 19 % on the
   diagonals, and normal eyes need 16 %. [Low-light eyes](vision.md#the-four-types) see out to 2
   cells, except the far corners. [Darkvision](vision.md#the-four-types) is as good as ever.
-- **You are seen less.** Your own cell gets none of the lantern's light, only a glimmer reflected
-  off the ground nearby: at most an eighth of the light around you, too little for any eyes. So
-  creatures whose eyes need light do not see you by it, even right next to you, while you see them
+- **You are seen less.** Your own cell gets none of the lantern's light (light does not
+  [bounce](light.md#what-light-is)), too little for any eyes. So creatures whose eyes need light do not see you by it, even right next to you, while you see them
   in its ring. Creatures with [darkvision](vision.md#the-four-types) still see you within their
   darkvision, and any other light that falls on you (a torch, daylight) shows you as usual.
   Hooded, the lantern is the least bad light to [be noticed](skill-uses.md#being-noticed) by.

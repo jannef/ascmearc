@@ -336,8 +336,17 @@ Four of the design's reserved "farms and hamlets" (`campaign.md` §5.5) are stea
 (`docs/dev/overworld.md`, `mapgen/local/steading.rs`): Hwætestede (12, 19), Æppelstede (30, 36),
 Berewīc (52, 29), and Ēastede (46, 44), legend `H`, `A`, `B`, `J` (terrain `steading`, `⌂`).
 Each leads into its own square, generated with a farm: a house, one or two outbuildings, a yard,
-a garden, an orchard, and fields. They have **no people**: who lives at each is later campaign
-content (a level's people, `npc`s, are not generated). Their names follow the naming rule (§5.8:
+a garden, an orchard, and fields. **Their people** (#3391) are each legend entry's `folk`
+(`content/folk.rs`: a creature type, an optional `npc`, and the part of the farm, `at` =
+`house`, `outbuilding`, `yard`, `garden`, `orchard`), placed when the square is made
+(`steading::settle`, `docs/dev/overworld.md`): Hwætestede's Ēadwine, Ēadgyth, Cola, and a
+`hound`; Æppelstede's Ēadburh, Lēofa, and two `chicken`s; Berewīc's Goda, Brand, and two
+`sheep`; Ēastede's Wulfhere, Æbbe, and a `hound`. The people are `cottar`s with npc dialogues
+(`data/dialogue/steadings.toml`, the march's commoners' register; Finnish in
+`lang/fi/dialogue/steadings.toml`): one-liners, mutters, and topics on the farm and the country
+round it, never naming a hidden place. Tests: `mapgen/local/steading_tests.rs` (at home, alike
+every time, the load checks), `world/campaigns/steading_folk_tests.rs` (at peace, still at the
+farm after a day, the farmer's words). Their names follow the naming rule (§5.8:
 wheat, apple, barley, and river steadings put into Old English); Finnish keeps them as names
 (`lexicon/place.toml`, `level.ascmearc.legend.<char>`).
 

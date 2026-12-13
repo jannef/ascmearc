@@ -69,7 +69,7 @@ pub(super) fn spark(w: &mut World, k: ActorId) -> Vec<String> {
     let kobold = w.state.actors.get_mut(&k).expect("the kobold");
     kobold.pos = Pos::new(here.x + 2, here.y);
     kobold.hp = 10_000;
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let before = said(w).len();
     let at = Pos::new(here.x + 2, here.y);
     w.apply(&Action::Cast("spark".into(), Some(at)));
@@ -443,7 +443,7 @@ fn a_creature_miscasts_too_and_is_told_when_seen() {
     let shaman = kobold(&mut w, 3, 50);
     let spark = c.spell_id("spark").expect("spark");
     let staggered = c.status_id("staggered").expect("staggered");
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let player = w.state.player;
     let me = w.state.actors[&shaman].clone();
     let def = c.spell(spark);
@@ -467,7 +467,7 @@ fn a_seen_line_names_the_caster_in_lower_case_inside_it() {
     let (mut w, _) = wizard(c.clone());
     let shaman = kobold(&mut w, 3, 50);
     let spark = c.spell_id("spark").expect("spark");
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let player = w.state.player;
     let me = w.state.actors[&shaman].clone();
     let cast = super::cast::Cast::by_creature(&me, &c, (spark, c.spell(spark)));

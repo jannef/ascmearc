@@ -104,11 +104,11 @@ impl QuestRecord {
 
 /// The player's quests and the kills they count (saved and hashed; left out of the state while
 /// empty).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Quests {
     /// The quests the player has heard of, by id.
     #[serde(default)]
-    pub(in crate::world) records: BTreeMap<String, QuestRecord>,
+    records: BTreeMap<String, QuestRecord>,
     /// The player's kills of every creature type: by level id, then by creature type id.
     #[serde(default)]
     kills: BTreeMap<String, BTreeMap<String, u32>>,
@@ -120,9 +120,77 @@ pub struct Quests {
     /// nothing as it is given.
     #[serde(default)]
     once: BTreeSet<String>,
+    /// The objects protected for the quests' sake (`item_damage::quest_objects`), derived from `records`:
+    /// recomputed by the methods that change a record, rebuilt as a world is assembled
+    /// ([`Quests::rebuild`]); never saved, so never hashed.
+    #[serde(skip)]
+    protected: BTreeSet<ObjectId>,
 }
 
+/// Equal by what is saved: the protected set is derived from it.
+impl PartialEq for Quests {
+    fn eq(&self, other: &Self) -> bool {
+        let Quests {
+            records,
+            kills,
+            slain,
+            once,
+            protected: _,
+        } = self;
+        (records, kills, slain, once) == (&other.records, &other.kills, &other.slain, &other.once)
+    }
+}
+
+impl Eq for Quests {}
+
 impl Quests {
+    /// The objects protected for the quests' sake (`World::quest_objects`), as stored.
+    pub(crate) fn protected(&self) -> &BTreeSet<ObjectId> {
+        &self.protected
+    }
+
+    /// Recomputes the protected set from the records: as a world is assembled (made or
+    /// restored), and after every change of a record ([`Quests::edit`], [`Quests::edit_or_new`]).
+    pub(in crate::world) fn rebuild(&mut self, content: &Content) {
+        self.protected = crate::world::combat::item_damage::quest_objects(content, self);
+    }
+
+    /// Whether the stored protected set is the one the records give now (checked after every
+    /// action in debug builds).
+    pub(in crate::world) fn protected_is_fresh(&self, content: &Content) -> bool {
+        self.protected == crate::world::combat::item_damage::quest_objects(content, self)
+    }
+
+    /// Changes quest `id`'s record by `change`, if the player has heard of it; the protected
+    /// set follows. The one way a record changes but [`Quests::edit_or_new`].
+    pub(in crate::world) fn edit<R>(
+        &mut self,
+        content: &Content,
+        id: &str,
+        change: impl FnOnce(&mut QuestRecord) -> R,
+    ) -> Option<R> {
+        let changed = self.records.get_mut(id).map(change);
+        if changed.is_some() {
+            self.rebuild(content);
+        }
+        changed
+    }
+
+    /// Changes quest `id`'s record by `change`, made at `stage` first if the player has not
+    /// heard of it; the protected set follows.
+    pub(in crate::world) fn edit_or_new<R>(
+        &mut self,
+        content: &Content,
+        id: &str,
+        stage: Stage,
+        change: impl FnOnce(&mut QuestRecord) -> R,
+    ) -> R {
+        let record = (self.records.entry(id.to_string())).or_insert(QuestRecord::new(stage));
+        let changed = change(record);
+        self.rebuild(content);
+        changed
+    }
+
     pub fn is_empty(&self) -> bool {
         self.records.is_empty()
             && self.kills.is_empty()
@@ -883,20 +951,21 @@ impl World {
             _ => false,
         };
         let quests = &mut self.state.quests;
-        let record =
-            (quests.records.entry(def.id.clone())).or_insert(QuestRecord::new(Stage::Active));
-        let repeat = record.completed > 0;
-        record.stage = Stage::Active;
-        record.reached = reached;
-        record.roll = roll;
-        // A pick, drawn from a whole pool, or a repeat counts only the kills from now on; an
-        // authored variant counts every kill, as a quest not rolled does (Leofric's rats).
-        let picked = record.roll.is_some() && matches!(def.roll, Some(Rolled::Pick(_)));
+        let (repeat, picked) = quests.edit_or_new(&content, &def.id, Stage::Active, |record| {
+            let repeat = record.completed > 0;
+            record.stage = Stage::Active;
+            record.reached = reached;
+            record.roll = roll;
+            // A pick, drawn from a whole pool, or a repeat counts only the kills from now on;
+            // an authored variant counts every kill, as a quest not rolled does (Leofric's rats).
+            let picked = record.roll.is_some() && matches!(def.roll, Some(Rolled::Pick(_)));
+            (repeat, picked)
+        });
         let given = quests.given(&content, def).into_owned();
         let kills = quests.kills_for(&content, &given);
-        if let Some(record) = quests.records.get_mut(&def.id) {
+        quests.edit(&content, &def.id, |record| {
             record.counted = if picked || repeat { kills } else { 0 };
-        }
+        });
         let handed = match given.goal {
             Goal::Deliver { object, .. } => {
                 let mut letter = Stack::one(object);
@@ -992,11 +1061,11 @@ impl World {
                     .role("what", what),
             );
         }
-        if let Some(record) = self.state.quests.records.get_mut(&def.id) {
+        self.state.quests.edit(&content, &def.id, |record| {
             record.stage = Stage::Done;
             record.completed += 1;
             record.counted = 0;
-        }
+        });
         match asked {
             Some((topic, events)) => {
                 self.answer(id, done, Some(topic.into()), events);
@@ -1167,11 +1236,10 @@ impl World {
         let content = self.content.clone();
         for def in content.quests() {
             let here = matches!(&def.goal, Goal::Reach { level: l } if l == level);
-            if let Some(record) = self.state.quests.records.get_mut(&def.id)
-                && here
-                && record.stage == Stage::Active
-            {
-                record.reached = true;
+            if here && self.state.quests.is_active(def) {
+                self.state
+                    .quests
+                    .edit(&content, &def.id, |r| r.reached = true);
             }
         }
     }

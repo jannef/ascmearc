@@ -310,8 +310,23 @@ impl World {
     /// Swimmer's water) costs that terrain's step. Off the overworld wading is spared by Swim's
     /// percent ([`Effect::Wade`]), all of it by the talents that spare it. On the overworld its
     /// skills (survival) take their percent off the journey, rounded up (at
-    /// least 1).
+    /// least 1). Snow-free: a step onto a cell of the level is [`World::step_price_at`].
     pub(in crate::world) fn step_price(&self, id: ActorId, to: &TerrainDef, fleeing: bool) -> i64 {
+        self.priced_step(id, to, 0, fleeing)
+    }
+
+    /// [`World::step_price`] onto `to` on the current level, its terrain's, made dearer by the
+    /// snow there by its depth band's percent ([`World::snow_step`], `world/levels/snow.rs`).
+    /// Off the overworld that surcharge is rough ground, which Balance spares a part of
+    /// ([`Effect::Footing`]); on the overworld it lengthens the journey, which survival and the
+    /// talents then shorten.
+    pub(in crate::world) fn step_price_at(&self, id: ActorId, to: Pos, fleeing: bool) -> i64 {
+        let terrain = self.content.terrain(self.state.current().terrain[to]);
+        self.priced_step(id, terrain, self.snow_step(to), fleeing)
+    }
+
+    /// [`World::step_price`] with `snow` percent more for the snow there.
+    fn priced_step(&self, id: ActorId, to: &TerrainDef, snow: u32, fleeing: bool) -> i64 {
         let actor = &self.state.actors[&id];
         let talents = actor.talent_mods(&self.content);
         let step = self.cost_of(id, ActionKind::Step);
@@ -324,6 +339,9 @@ impl World {
             None => to,
         };
         let mut price = level.step_price(to, step);
+        if snow > 0 {
+            price = percent_of(price, 100 + snow);
+        }
         // A strong swimmer wades as if on dry land, and so does one
         // Undertow (a Water-born's pick) or Water walking bears. Swim spares a part of it, never
         // more.
@@ -339,8 +357,8 @@ impl World {
             };
             let plain = crate::content::price(step, BASE_TURN).max(1);
             price = surcharge_spared(price, plain, spared);
-        } else if self.rough_step(to) {
-            // Rough ground that is not water: Balance spares a part of what it adds.
+        } else if self.rough_step(to) || (snow > 0 && level.record.kind != LevelKind::Overworld) {
+            // Rough ground that is not water, or snow: Balance spares a part of what it adds.
             let spared = actor.skill_effect(&self.content, Effect::Footing);
             let plain = crate::content::price(step, BASE_TURN).max(1);
             price = surcharge_spared(price, plain, spared);

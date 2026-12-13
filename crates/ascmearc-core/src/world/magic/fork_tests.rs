@@ -70,7 +70,7 @@ fn cast(w: &mut World, who: &[(ActorId, (i32, i32))]) -> Vec<(Vec<Strike>, i32)>
         it.hp = 10_000;
         it.pos = Pos::new(here.x + dx, here.y + dy);
     }
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let out = w.apply(&Action::Cast(
         "arcane_bolt".into(),
         Some(Pos::new(here.x + 2, here.y)),

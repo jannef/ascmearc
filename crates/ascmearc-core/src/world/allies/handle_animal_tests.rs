@@ -169,7 +169,7 @@ fn a_commoner_sets_their_tamed_beast_on_a_foe_for_stamina_from_the_allies_group(
     // character holds.
     let full = stamina(&w).expect("stamina");
     assert!(full >= 5);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     let row = (w.perception().abilities().into_iter())
         .find(|a| a.ability == Ability::Class(ClassActive::Sic))
         .expect("Sic 'em in the menu");

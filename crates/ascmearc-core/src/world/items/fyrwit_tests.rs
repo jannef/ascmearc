@@ -4,7 +4,7 @@
 
 use crate::content::ContentFiles;
 use crate::object::Stack;
-use crate::perception::{Perception, Sensed};
+use crate::perception::Sensed;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -64,7 +64,7 @@ fn world(worn: bool, more: Vec<Stack>) -> World {
     if worn {
         me.edit(&content).inventory.put_on(&[neck], 0, &content);
     }
-    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     w
 }
 

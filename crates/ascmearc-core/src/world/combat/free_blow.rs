@@ -215,8 +215,9 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return false;
         };
-        let near = self.state.in_focus(&me.level);
-        let behind: Vec<ActorId> = (self.state.actors.of(&near))
+        // Only those beside it can be left: the chunks that reach its cell (#3396).
+        let near = self.state.in_focus_near(&me.level, me.pos, 1);
+        let behind: Vec<ActorId> = (self.state.actors.of_near(&near))
             // Who it leaves first: its talents are dear to read.
             // Whom the opportunist may strike: a hostile, or anyone in its blind fury
             // (`blind_fury.rs`).
@@ -240,8 +241,9 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return;
         };
-        let near = self.state.in_focus(&me.level);
-        let keepers: Vec<ActorId> = (self.state.actors.of(&near))
+        // Only those beside it can strike: the chunks that reach its cell (#3396).
+        let near = self.state.in_focus_near(&me.level, me.pos, 1);
+        let keepers: Vec<ActorId> = (self.state.actors.of_near(&near))
             .filter(|other| other.id != id)
             .filter(|other| other.pos.chebyshev(me.pos) == 1 && other.pos.chebyshev(from) > 1)
             .filter(|other| self.gatekeeper_odds(other).is_some() || self.lies_in_wait(other, me))

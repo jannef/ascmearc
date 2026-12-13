@@ -116,7 +116,7 @@ fn a_swing_in_holy_wrath_strikes_every_hostile_beside() {
     let mut w = paladin();
     let east = beside_at(&mut w, "goblin", 100_000, Dir::E);
     let west = beside_at(&mut w, "goblin", 100_000, Dir::W);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
     in_wrath(&mut w);
     let player = w.state.player;
     let outcome = one(&mut w, "move:E");

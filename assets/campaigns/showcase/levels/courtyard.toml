@@ -5,8 +5,7 @@
 # sky; at night there is neither (a lamp still burns in the gazebo).
 #
 # Heights (data/terrain/): the walls 1, trees (T) 2, the gazebo roof (=, o) 2, standing
-# stones (O) 3. The gazebo floor is roofed: no sun or sky reaches it, only its lamp and a little
-# bounce light from the sunlit grass around it.
+# stones (O) 3. The gazebo floor is roofed: no sun or sky reaches it, only its lamp.
 #
 # People (#146): a gardener (G) and a wandering bard (B), both peaceful: they talk (`C`), mutter
 # to themselves now and then, and swap places with you when they are in your way (#147).

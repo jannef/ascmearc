@@ -416,8 +416,7 @@ fn arena() -> (World, ActorId) {
 }
 
 fn given(w: &mut World) {
-    let record = QuestRecord::new(Stage::Active);
-    w.state.quests.records.insert("lich".into(), record);
+    (w.state.quests).edit_or_new(&w.content, "lich", Stage::Active, |_| ());
 }
 
 fn lich_status(w: &World) -> String {
@@ -473,6 +472,7 @@ fn wulfruns_drake_dead_first_meets_the_quest_as_it_is_given() {
             "slain": ["fire_drake"]}"#,
     )
     .expect("records");
+    w.state.quests.rebuild(&w.content);
     let id = w.state.player;
     w.state.actors.get_mut(&id).expect("player").pos = Pos::new(71, 26);
     w.perceive(&mut Vec::new());

@@ -351,6 +351,8 @@ pub fn embed(land: LevelTemplate, map: &LevelTemplate, at: Pos) -> LevelTemplate
         places,
         regions,
         rooms,
+        // The overworld's alone.
+        folk: _,
         pervading,
         shops,
         // On the world no edge is left by.

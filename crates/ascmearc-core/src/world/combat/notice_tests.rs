@@ -555,7 +555,7 @@ fn unnoticed_it_is_unaware_and_stalkers_eye_says_so() {
         "its sight reaches them, but it has not noticed them"
     );
     let seen = |w: &mut World| {
-        *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+        *w.perception = w.computed_perception();
         (w.perception().actors().iter())
             .find(|a| a.id == k)
             .map(|a| a.unaware)

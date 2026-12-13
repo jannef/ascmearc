@@ -60,7 +60,7 @@ fn on(w: &mut World, id: ActorId, name: &str) {
 }
 
 fn look(w: &mut World) {
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 /// A kobold beside the player (east), of `hp` hit points, and the player cloaked in fire.

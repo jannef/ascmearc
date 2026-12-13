@@ -41,8 +41,7 @@ impl World {
         let Some(restock) = &town.restock else {
             return 0;
         };
-        let done =
-            |quest: &str| (self.state.quests.records.get(quest)).is_some_and(|r| r.completed > 0);
+        let done = |quest: &str| (self.state.quests.record(quest)).is_some_and(|r| r.completed > 0);
         let quests: u32 = (restock.quests.iter())
             .filter(|(q, _)| done(q))
             .map(|(_, &b)| b)
@@ -73,7 +72,8 @@ impl World {
             for i in 0..self.state.levels[&id].shops.len() {
                 let level = &self.state.levels[&id];
                 let shop = &level.shops[i];
-                if !level.in_focus(shop.min) {
+                // Frozen too while its level's focus is left (the level left, `travel.rs`).
+                if !level.in_focus(shop.min) || level.record_at(shop.min).frozen_at.is_some() {
                     continue;
                 }
                 // The town of the place it stands in: its level's, or a stamped level's chunk's.

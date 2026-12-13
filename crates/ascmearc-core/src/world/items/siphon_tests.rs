@@ -107,7 +107,7 @@ fn foe(w: &mut World, dx: i32) -> ActorId {
 fn put(w: &mut World, id: ActorId, dx: i32) {
     let here = w.player_pos();
     w.state.actors.get_mut(&id).expect("the foe").pos = Pos::new(here.x + dx, here.y);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    *w.perception = w.computed_perception();
 }
 
 fn stamina(w: &World) -> u16 {
