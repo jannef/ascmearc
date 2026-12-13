@@ -63,7 +63,7 @@ impl World {
         };
         if ally {
             let who = self.phrase_of(target);
-            let was = self.state.actors.set_ally(target, None);
+            let was = self.state.actors.set_ally(&self.content, target, None);
             // A called one keeps its time: it departs then, and leaves nothing when it falls,
             // as a risen one serving no one does (`Actor::risen`).
             if let Some(Ally {

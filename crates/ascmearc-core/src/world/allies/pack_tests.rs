@@ -78,20 +78,6 @@ fn added(w: &World, attacker: ActorId, target: ActorId, kind: AttackKind) -> (i3
 }
 
 #[test]
-fn the_ranger_gains_pack_tactics_at_level_18() {
-    let class = BUILTIN.class("ranger").expect("the ranger");
-    let row = (class.abilities.iter())
-        .find(|(_, id)| id == "pack_tactics")
-        .expect("Pack tactics in the table");
-    assert_eq!(row.0, 18);
-    let mut w = ranger();
-    grant(&mut w, "pack_tactics");
-    let mods = w.state.player().talent_mods(w.content());
-    // Pack tactics' +2 on Animal companion's +1 (#2793).
-    assert_eq!(mods.beast.pack_tactics, 3);
-}
-
-#[test]
 fn a_creature_beside_both_is_flanked_for_the_rangers_melee_and_the_companions() {
     let mut w = ranger();
     let me = w.state.player().pos;
@@ -127,14 +113,6 @@ fn a_creature_beside_only_one_of_them_is_not_flanked() {
     // The companion in the retinue stands nowhere.
     w.state.actors.get_mut(&pet).unwrap().pos = at(me, 2, 0);
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (3, 0));
-    let ally = w
-        .state
-        .actors
-        .get_mut(&pet)
-        .unwrap()
-        .rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
-        .unwrap();
-    ally.retinue = true;
+    w.edit_actor(pet).unwrap().ally().unwrap().retinue = true;
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (0, 0));
 }

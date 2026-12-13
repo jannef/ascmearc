@@ -113,9 +113,10 @@ fn nutrition(w: &World) -> i32 {
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
+    let content = w.content.clone();
     let player = w.state.player;
     let fed = w.state.actors.get_mut(&player).unwrap();
-    fed.rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
+    fed.edit(&content).rare().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 fn hunger(w: &World) -> Hunger {
@@ -400,10 +401,9 @@ fn other_long_actions_stop_on_getting_hungrier_but_not_on_each_hit_point() {
     let mut w = world_in(&content, "pantry");
     set_nutrition(&mut w, -1);
     let player = w.state.player;
-    let fed = (w.state.actors.get_mut(&player))
-        .and_then(|a| a.rare_held_mut().and_then(|r| r.satiation.as_mut()))
-        .expect("the player hungers");
-    fed.starving = 300;
+    let mut edit = w.edit_actor(player).expect("the player");
+    edit.satiation().expect("the player hungers").starving = 300;
+    drop(edit);
     let out = run(&mut w, "search:100").remove(0);
     assert!(out.elapsed >= Duration::minutes(10), "{:?}", out.elapsed);
     assert!(!said(&w, "You are wasting away from hunger."));
@@ -918,12 +918,11 @@ fn a_loaded_run_eats_as_the_saved_one_does() {
 /// incubation cut to its last second, then a wait) if `shows`.
 fn rotting_with_a_remedy(shows: bool) -> World {
     let mut w = world("pantry");
+    let content = w.content.clone();
     let root = object(&w, "angelica_root");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| {
-            v.insert(0, Stack::new(root, 2))
-        });
+        .edit_stacks(&content, |v| v.insert(0, Stack::new(root, 2)));
     run(&mut w, "infect:grave_rot");
     if shows {
         let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");

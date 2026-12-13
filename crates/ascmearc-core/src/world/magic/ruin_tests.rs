@@ -207,12 +207,15 @@ fn quest_objects_and_uniques_survive_any_number_of_casts() {
 #[test]
 fn what_is_carried_is_untouched_and_traps_ruin_nothing() {
     let mut w = wizard();
+    let content = w.content.clone();
     let fire = Some(kind(&w, "fire"));
     let scroll = w
         .content()
         .object_id("scroll_of_fireball")
         .expect("a scroll");
-    w.player_mut().inventory.push(Stack::new(scroll, 50));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(scroll, 50), &content);
     let carried = |w: &World| {
         (w.state.player().inventory.iter())
             .filter(|s| s.object == scroll)

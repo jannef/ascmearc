@@ -38,7 +38,7 @@ bar, and the info pages.
 | Close a door | `c` (then a direction, if several are beside you) |
 | [Kick](doors.md#kicking-a-door-open) (a door, to break it in, or a creature) | `k`, then a direction, always |
 | Go down [stairs](terrain.md#stairs), or enter a place on the [overworld](overworld.md#locations) | `>` |
-| Go up stairs, or [leave an outdoor area](overworld.md#leaving-an-area) when no enemy is about | `<` |
+| Go up stairs, or [go back up to the map](overworld.md#leaving-an-area) from the land when no enemy is about | `<` |
 | [Pick up](objects.md#picking-up) | `,` or `;` |
 | [Drop](objects.md#dropping) (your [pack](objects.md#your-pack) in its drop mode; `D` there too) | `d` |
 | [Pay](shops.md#buying) the [shopkeeper](creatures.md#creature-shopkeeper) | `p` |

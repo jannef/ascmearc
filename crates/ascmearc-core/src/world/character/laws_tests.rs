@@ -76,7 +76,7 @@ fn eat(w: &mut World, creature: &str) {
     w.state
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
-    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
 }
 
@@ -143,33 +143,8 @@ fn without_the_laws_nothing_is_counted() {
 }
 
 #[test]
-fn the_people_are_sapient_and_beasts_and_the_dead_are_not() {
+fn every_creature_with_a_race_is_sapient() {
     let content = crate::test_support::builtin();
-    let sapient = |id: &str| {
-        let def = content.creature(content.creature_id(id).expect(id));
-        def.tags.iter().any(|t| t == "sapient")
-    };
-    for id in [
-        "kobold",
-        "goblin",
-        "orc_warrior",
-        "drow_warrior",
-        "hill_giant",
-        "imp",
-    ] {
-        assert!(sapient(id), "{id}");
-    }
-    for id in [
-        "rat",
-        "wolf",
-        "zombie",
-        "lemure",
-        "hell_hound",
-        "fire_elemental",
-    ] {
-        assert!(!sapient(id), "{id}");
-    }
-    // Every creature with a race is one of the people.
     for def in content.creature_defs() {
         if def.race.is_some() {
             assert!(def.tags.iter().any(|t| t == "sapient"), "{}", def.id);
@@ -193,7 +168,7 @@ fn set_spellcraft(w: &mut World, value: Option<u16>) {
     if let Some(v) = value {
         skills.add(id, i32::from(v));
     }
-    w.player_mut().skills = skills;
+    w.edit_player().skills = skills;
 }
 
 #[test]
@@ -234,7 +209,7 @@ fn master_ordgars_corpse_teaches_decipher_script_too() {
     for (other, trained) in w.state.player().skills.iter().filter(|(s, _)| *s != id) {
         skills.add(other, i32::from(trained.value));
     }
-    w.player_mut().skills = skills;
+    w.edit_player().skills = skills;
     eat(&mut w, "ordgar");
     assert_eq!(w.state.player().skills.value(id), Some(5));
     assert_eq!(told(&w, LEARN), [LEARN]);

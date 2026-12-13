@@ -60,14 +60,15 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 fn world(kobold: bool, seed: u64) -> World {
     let scenario = if kobold { "test_watched" } else { "test_alone" };
     let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in ["metalcraft", "woodcraft", "jewelcraft"] {
         train(&mut w, id, None);
     }
@@ -81,7 +82,8 @@ fn skill(w: &World, id: &str) -> SkillId {
 /// Sets the player's skill `id` to `value` with no marks, or leaves them without it.
 fn train(w: &mut World, id: &str, value: Option<u16>) {
     let s = skill(w, id);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
     if let Some(value) = value {
         all.push((
@@ -93,6 +95,7 @@ fn train(w: &mut World, id: &str, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn marks(w: &World, id: &str) -> Option<u8> {
@@ -129,10 +132,11 @@ fn staff(w: &World) -> Stack {
 
 /// What `make` makes, in the pack's first place.
 fn give(w: &mut World, make: impl FnOnce(&World) -> Stack) {
+    let content = w.content.clone();
     let stack = make(w);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
+        .edit_stacks(&content, |v| v.insert(0, stack));
 }
 
 fn pack(w: &World) -> Vec<String> {
@@ -491,7 +495,8 @@ fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
     let mut w = world(false, 3);
     let (sword, staff) = (object(&w, "long_sword"), object(&w, "quarterstaff"));
     let loaf = super::work_on::rotting_loaf(&w);
-    (w.player_mut().inventory).edit_stacks(&crate::test_support::CONTENT, |pack| {
+    let c = w.content.clone();
+    (w.edit_player().inventory).edit_stacks(&c, |pack| {
         pack.extend([loaf, Stack::one(sword), Stack::one(staff)]);
     });
     w.apply(&Action::Salvage { item: 1 });

@@ -50,7 +50,7 @@ fn at_the_patron(character: &str) -> World {
     let mut w = run(character);
     act(&mut w, "xp:60000 levelup:auto");
     assert!(w.state.player().rare().talents.has("patron"), "{character}");
-    w.player_mut().skills.add(skill("metalcraft"), 40);
+    w.edit_player().skills.add(skill("metalcraft"), 40);
     put_player(&mut w, BESIDE);
     w
 }
@@ -81,7 +81,7 @@ fn give(w: &mut World, object: ObjectId, quality: Option<Quality>) {
         stack.set_worked(worked);
     }
     let content = w.content.clone();
-    w.state.inventory_mut().add(stack, &content);
+    w.edit_player().inventory.add(stack, &content);
 }
 
 #[test]
@@ -257,12 +257,12 @@ fn nothing_to_commission_is_idle_and_the_patrons_death_drops_the_commission() {
     act(&mut w, "xp:60000 levelup:auto");
     put_player(&mut w, BESIDE);
     // Every skill forgotten: nothing to ask for.
-    w.player_mut().skills = crate::skills::Skills::default();
+    w.edit_player().skills = crate::skills::Skills::default();
     act(&mut w, "chat:E");
     assert!(spoke(&w).contains("worth hiring, madam"), "{}", spoke(&w));
     assert!(w.state.patron.is_empty());
     // Trained again: a commission, then the patron dies and it is off.
-    w.player_mut().skills.add(skill("metalcraft"), 40);
+    w.edit_player().skills.add(skill("metalcraft"), 40);
     act(&mut w, "chat:E");
     assert!(w.state.patron.open.is_some());
     let id = the_patron(&w).expect("a patron").id;

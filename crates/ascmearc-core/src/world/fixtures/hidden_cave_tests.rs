@@ -45,11 +45,14 @@ fn found() -> (World, Pos, Dir) {
 
 /// [`found`], the breach dug through with a pick-axe.
 fn dug() -> (World, Pos, Dir) {
+    let content = crate::test_support::builtin();
     let (mut w, breach, dir) = found();
     w.learn_mining();
     let pick = w.content().object_id("pick_axe").expect("a pick-axe");
     let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::new(pick, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(pick, 1), &content);
     let item = me.inventory.len() - 1;
     run(&mut w, &format!("equip:tool:{item} dig:{dir:?}"));
     (w, breach, dir)

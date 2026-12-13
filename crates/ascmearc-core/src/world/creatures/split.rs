@@ -95,7 +95,7 @@ impl World {
             new.rare_mut().summoner = summoner;
             new.rare_mut().split_from = Some(Split::Half);
         }
-        self.state.actors.set_ally(made, ally);
+        self.state.actors.set_ally(&self.content, made, ally);
         if let Some(me) = self.state.actors.get_mut(&id) {
             me.hp = hp - half;
         }

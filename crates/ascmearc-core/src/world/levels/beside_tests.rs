@@ -43,7 +43,7 @@ fn doors_beside_the_player_are_what_open_close_listen_wedge_and_pick_lock_act_on
         )
     });
     let me = w.player_mut();
-    me.skills = (me.skills.iter()).chain(trained).collect();
+    me.edit(&content).skills = (me.skills.iter()).chain(trained).collect();
     w.perceive(&mut Vec::new());
     for what in [Beside::Open, Beside::Close, Beside::Use(Ability::PickLock)] {
         assert_eq!(ways(&w, what), [], "{what:?}");

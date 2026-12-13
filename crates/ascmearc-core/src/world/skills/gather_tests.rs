@@ -64,7 +64,8 @@ fn herbalism(w: &World) -> SkillId {
 fn train(w: &mut World, value: Option<u16>) {
     let id = herbalism(w);
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((
@@ -76,6 +77,7 @@ fn train(w: &mut World, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn here(w: &World) -> Vec<Ability> {

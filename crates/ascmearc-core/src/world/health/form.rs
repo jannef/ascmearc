@@ -54,9 +54,10 @@ pub struct Underneath {
 /// `actor`'s melded pack and gear back on it: as they were, and what it gained in the form
 /// joined to them after.
 fn unmeld(actor: &mut Actor, inventory: Vec<Stack>, equipment: Equipment, content: &Content) {
-    let (gained, _) = actor.inventory.replace(inventory, equipment, content);
+    let mut edit = actor.edit(content);
+    let (gained, _) = edit.inventory.replace(inventory, equipment, content);
     for stack in gained {
-        actor.inventory.add(stack, content);
+        edit.inventory.add(stack, content);
     }
 }
 
@@ -72,13 +73,15 @@ impl Actor {
     /// Its melded pack and gear back on it as it dies in a form, so that what it carried falls
     /// with it (`World::creature_dies`); nothing in its own body.
     pub(in crate::world) fn unmeld_at_death(&mut self, content: &Content) {
-        let Some(under) = self.rare_held_mut().and_then(|r| r.underneath.as_mut()) else {
+        let mut edit = self.edit(content);
+        let Some(under) = edit.rare_held().and_then(|r| r.underneath.as_mut()) else {
             return;
         };
         let (inventory, equipment) = (
             std::mem::take(&mut under.inventory),
             std::mem::take(&mut under.equipment),
         );
+        drop(edit);
         unmeld(self, inventory, equipment, content);
     }
 }
@@ -172,20 +175,22 @@ impl World {
                 equipment: Equipment::default(),
             }
         });
-        let before = actor.max_hp(&content);
+        let before = actor.max_hp();
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
         // What is melded: kept from the form before, else everything carried now.
-        let old = actor.rare_mut().underneath.take();
+        let old = actor.edit(&content).rare().underneath.take();
         let (inventory, equipment) = match old {
             Some(old) => (old.inventory, old.equipment),
-            None => (actor.inventory).replace(Vec::new(), Equipment::default(), &content),
+            None => {
+                (actor.edit(&content).inventory).replace(Vec::new(), Equipment::default(), &content)
+            }
         };
         let back = underneath.is_none();
         match underneath {
             Some(u) => {
-                actor.rare_mut().underneath = Some(Underneath {
+                actor.edit(&content).rare().underneath = Some(Underneath {
                     inventory,
                     equipment,
                     ..u
@@ -193,11 +198,11 @@ impl World {
             }
             None => unmeld(actor, inventory, equipment, &content),
         }
-        actor.creature = shaping.and_then(|s| content.status(s).form).unwrap_or(own);
+        actor.edit(&content).creature = shaping.and_then(|s| content.status(s).form).unwrap_or(own);
         actor.resum_talents(&content);
-        let after = actor.max_hp(&content);
+        let after = actor.max_hp();
         actor.hp = kept_share(actor.hp, before, after);
-        let max_mana = actor.max_mana(&content);
+        let max_mana = actor.max_mana();
         actor.mana = actor.mana.min(max_mana);
         // A gift given in the form, or a change of species, settles on the way back: what the
         // own body has no slot for falls (`body_slots.rs`, `character/polymorph.rs`).
@@ -218,7 +223,7 @@ impl World {
             self.say(msg::health::NO_SHAPE_TO_RESUME);
             return Spent::Nothing;
         };
-        self.player_mut().effects.remove(effect.status);
+        self.edit_player().effects.remove(effect.status);
         self.ended(player, &[effect], events);
         Spent::Turn(self.price_of(player, ActionKind::Wait))
     }

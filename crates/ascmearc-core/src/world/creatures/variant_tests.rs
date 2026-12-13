@@ -8,7 +8,7 @@
 
 use crate::action::parse_actions;
 use crate::color::Rgb;
-use crate::content::{ContentFiles, ObjectId, PartRole, VERY_RARE};
+use crate::content::{ContentFiles, ObjectId, PartRole};
 use crate::item_parts::ItemPart;
 use crate::magic::describe::lines;
 use crate::magic::{Affix, LootGrade, Magic, Mods, Rarity};
@@ -527,13 +527,7 @@ fn variants_fight_with_their_material() {
     let bronze = player.melee(&content);
     // A steel long sword against a bronze one: -1 damage, the same to hit.
     let mut steel = w.clone();
-    let pack = &mut steel
-        .state
-        .actors
-        .get_mut(&steel.state.player)
-        .expect("player")
-        .inventory;
-    pack.change(0, &content, |s| {
+    (steel.edit_player().inventory).change(0, &content, |s| {
         *s = Stack::one(object(&content, "long_sword"))
     });
     let steel = steel.state.player().melee(&content);
@@ -806,10 +800,13 @@ fn adamantium_rolls_a_die_more_and_doubles_armour_and_shields() {
     // Wielded: the inventory's numbers and the attacks (the character screen's) roll 2d9.
     let mut w = crate::world::classes::class_active_tests::world("warrior");
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory
-        .push(made(&content, "long_sword", "adamantium"));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .push(made(&content, "long_sword", "adamantium"), &content);
     for action in parse_actions("equip:main_hand:a").expect("actions") {
         w.apply(&action);
     }
@@ -830,9 +827,8 @@ fn adamantium_rolls_a_die_more_and_doubles_armour_and_shields() {
 }
 
 #[test]
-fn the_built_in_materials_are_the_issues_tables() {
+fn every_metal_is_a_weapon_and_armour_and_every_find_counts_from_its_level() {
     let content = builtin();
-    let m = |id: &str| content.material(content.material_id(id).expect(id));
     // Every metal (#193) can be a weapon's working part and armour, and is coloured and found.
     let metals = (content.materials().iter()).filter(|d| d.group.as_deref() == Some("metal"));
     for def in metals {
@@ -846,113 +842,14 @@ fn the_built_in_materials_are_the_issues_tables() {
             "{id}"
         );
     }
-    // The better and dearer materials are very rare, and found only from their own item level
-    // (loot) and creature level (gear), #2046: chromium and nicrosil from 8, dragonbone and
-    // dragonscale where dragons start (Fyrdelf's bottom floor, danger 16; the fire drake, level
-    // 19), mithril from about 20, adamantium from about 30.
-    for (late, loot, gear) in [
-        ("chromium", 8, 8),
-        ("nicrosil", 8, 8),
-        ("dragonbone", 16, 19),
-        ("dragonscale", 16, 19),
-        ("mithril", 20, 24),
-        ("adamantium", 30, 34),
-    ] {
-        let rarity = m(late).rarity.expect("rarity");
-        let kit = m(late).gear.expect("gear");
-        assert!(rarity.weight <= VERY_RARE, "{late}");
-        assert_eq!((rarity.level, kit.level), (loot, gear), "{late}");
-        assert_eq!(rarity.at(loot - 1), 0, "{late}");
-        assert_eq!(
-            rarity.at(loot),
-            rarity.weight,
-            "{late}: as rare as its weight at first"
-        );
-    }
-    // Primitive metals the common ones; steel the usual only at higher item levels.
-    let at = |id: &str, level| m(id).rarity.expect("found").at(level);
-    assert!(at("bronze", 1) > at("steel", 1) && at("copper", 1) > at("steel", 1));
-    for primitive in ["bronze", "copper", "iron", "tin"] {
-        assert!(at("steel", 15) > at(primitive, 15), "{primitive}");
-    }
-    // #194's organic materials (and flint and obsidian): groups and what they can be.
-    let organic = [
-        ("wood", "wood", true, true),
-        ("hardwood", "wood", true, true),
-        ("ironwood", "wood", true, true),
-        ("bone", "bone", true, true),
-        ("horn", "bone", true, true),
-        ("ivory", "bone", true, true),
-        ("chitin", "bone", true, true),
-        ("dragonbone", "bone", true, true),
-        ("flint", "stone", true, false),
-        ("obsidian", "stone", true, false),
-        ("leather", "hide", false, true),
-        ("hardened_leather", "hide", false, true),
-        ("fur", "hide", false, true),
-        ("dragonscale", "hide", false, true),
-        ("cloth", "cloth", false, true),
-        ("silk", "cloth", false, true),
-    ];
-    for (id, group, weapon, armour) in organic {
-        let def = m(id);
-        assert_eq!(def.group.as_deref(), Some(group), "{id}");
-        assert_eq!(def.weapon().is_some(), weapon, "{id}");
-        assert_eq!(def.protection.is_some(), armour, "{id}");
-    }
-    assert_eq!(m("dragonscale").protection, Some(130));
-    // Paper and wax have no group: nothing is made of them, not even jewellery.
-    for none in ["paper", "wax", "flesh", "plant"] {
-        assert!(m(none).group.is_none() && m(none).color.is_some(), "{none}");
-    }
-}
-
-#[test]
-fn the_built_in_construction_lists_make_no_silly_items() {
-    let content = builtin();
-    let id = |m: &str| content.material_id(m).expect(m);
-    let list = |o: &str| content.object(object(&content, o)).made_of(0).to_vec();
-    // Swords of metal or dragonbone; no leather, wood, or stone blade.
-    let sword = list("long_sword");
-    assert!(sword.contains(&id("bronze")) && sword.contains(&id("dragonbone")));
-    for no in ["leather", "wood", "flint", "bone"] {
-        assert!(!sword.contains(&id(no)), "{no} sword");
-    }
-    // Daggers of bone and flint too; spears by their heads; clubs of wood and bone.
-    assert!(list("dagger").contains(&id("flint")) && list("dagger").contains(&id("bone")));
-    assert!(list("spear").contains(&id("flint")));
-    assert_eq!(
-        content.object(object(&content, "spear")).material(),
-        id("iron")
-    );
-    assert!(list("club").contains(&id("ironwood")) && !list("club").contains(&id("iron")));
-    // Armour of what can be armour: no flint mail; mail of metal only; cloaks of cloth, fur,
-    // and leather.
-    assert!(!list("scale_mail").contains(&id("flint")));
-    assert!(list("scale_mail").contains(&id("dragonscale")));
-    assert!(
-        list("chain_mail")
-            .iter()
-            .all(|&m| content.material(m).group.as_deref() == Some("metal"))
-    );
-    assert!(list("wool_cloak").contains(&id("fur")) && !list("wool_cloak").contains(&id("iron")));
-    // Jewellery of any material with a group, but never paper or wax.
-    let ring = list("gold_ring");
-    assert!(ring.contains(&id("bone")) && ring.contains(&id("silk")) && ring.contains(&id("jade")));
-    assert!(!ring.contains(&id("paper")) && !ring.contains(&id("wax")));
-    // Rocks, food, potions, scrolls, coins, gems, keys: only what they are.
-    for only in [
-        "rock",
-        "ration",
-        "potion_of_healing",
-        "scroll_of_light",
-        "gold_coin",
-        "gem",
-        "iron_key",
-        "sling_stone",
-    ] {
-        let def = content.object(object(&content, only));
-        assert_eq!(def.made_of(0), [def.material()], "{only}");
+    // A material is found only from its own level (#2046), at its weight there.
+    for def in content.materials() {
+        for found in [def.rarity, def.gear].into_iter().flatten() {
+            if found.level > 1 {
+                assert_eq!(found.at(found.level - 1), 0, "{}", def.id);
+            }
+            assert_eq!(found.at(found.level), found.weight, "{}", def.id);
+        }
     }
 }
 

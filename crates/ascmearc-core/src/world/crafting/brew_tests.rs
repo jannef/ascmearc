@@ -52,9 +52,9 @@ fn world_asking(value: u16, asking: Option<&str>) -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_still", Some(3)).expect("world");
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
     train(&mut w, value);
     w
 }
@@ -76,15 +76,16 @@ fn train(w: &mut World, value: u16) {
             marks: 0,
         },
     ));
-    w.player_mut().skills = all.into_iter().collect();
+    w.edit_player().skills = all.into_iter().collect();
 }
 
 /// `count` of herb (or any stackable object) `id` at the end of the pack.
 fn give(w: &mut World, id: &str, count: u32) {
+    let content = w.content.clone();
     let object = w.content.object_id(id).expect(id);
     let mut stack = Stack::one(object);
     stack.count = count;
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 fn said(w: &World, back: usize) -> String {
@@ -326,7 +327,7 @@ fn a_brew_is_refused_with_no_time_without_the_herbs_or_beyond_skill() {
     let rest: Vec<(SkillId, Trained)> = (w.player_mut().skills.iter())
         .filter(|(s, _)| *s != id)
         .collect();
-    w.player_mut().skills = rest.into_iter().collect();
+    w.edit_player().skills = rest.into_iter().collect();
     assert!(w.perception().recipes(id).is_empty());
 }
 
@@ -348,7 +349,7 @@ fn intelligence_is_the_brews_stat() {
     let w = world(100);
     let def = w.content.recipe(recipe(&w, "potion_of_healing"));
     let me = w.state.player();
-    let want = me.effective_stats(&w.content).modifier(Stat::Intelligence)
+    let want = me.effective_stats().modifier(Stat::Intelligence)
         + me.skill_effect_of(&w.content, alchemy(&w), crate::skills::Effect::Craft)
         + me.talent_mods(&w.content).vigour.check(Stat::Intelligence);
     assert_eq!(w.craft_modifier(def), want);

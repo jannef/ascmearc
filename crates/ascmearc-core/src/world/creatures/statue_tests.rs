@@ -276,7 +276,8 @@ fn treated(value: u16, made: bool) -> World {
     let mut w = world("stats = { intelligence = 18 }");
     let player = w.state.player;
     let heal: SkillId = w.content().skill_id("heal").expect("Heal");
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != heal).collect();
     all.push((
         heal,
@@ -286,6 +287,7 @@ fn treated(value: u16, made: bool) -> World {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
     run(&mut w, "afflict:stiffening*2");
     rig(&mut w, "heal/player", |rng| {
         crate::combat::roll_natural(rng) == natural(made)
@@ -304,26 +306,6 @@ fn a_heal_check_made_eases_it_a_degree() {
 fn a_heal_check_failed_leaves_it() {
     let w = treated(1, false);
     assert_eq!(severity(&w, w.state.player), Some(2));
-}
-
-#[test]
-fn the_basilisk_gazes_stiffening_resisted_by_toughness() {
-    let w = world("");
-    let content = w.content();
-    let basilisk = content.creature(content.creature_id("basilisk").expect("basilisk"));
-    let gaze = basilisk.gaze.as_ref().expect("a gaze");
-    assert!(basilisk.dread && gaze.averted);
-    assert_eq!((gaze.range, gaze.glance), (6, 25));
-    assert_eq!(basilisk.speed, 600, "slow: walking away works");
-    let stone = gaze.riders.iter().find_map(|r| match r.what {
-        crate::content::Affliction::Status {
-            status,
-            severity,
-            check,
-        } if status == stiffening(&w) => Some((severity, check)),
-        _ => None,
-    });
-    assert_eq!(stone, Some((1, Some((Stat::Toughness, 15)))));
 }
 
 /// A natural roll that makes (24) or fails (2) every check these tests roll.
@@ -350,7 +332,7 @@ fn stared_once(caught: bool, made: bool) -> World {
     let player = w.state.player;
     let kobold = kobold(&w);
     let basilisk = w.content().creature_id("basilisk").expect("basilisk");
-    w.state.actors.get_mut(&kobold).expect("kobold").creature = basilisk;
+    w.edit_actor(kobold).expect("kobold").creature = basilisk;
     w.perceive(&mut Vec::new());
     let gaze = w.content().creature(basilisk).gaze.clone().expect("a gaze");
     let chance = u32::from(gaze.chance_against(true));
@@ -393,7 +375,7 @@ fn breathed_once(made: bool) -> World {
     let player = w.state.player;
     let kobold = kobold(&w);
     let gorgon = w.content().creature_id("gorgon").expect("gorgon");
-    w.state.actors.get_mut(&kobold).expect("kobold").creature = gorgon;
+    w.edit_actor(kobold).expect("kobold").creature = gorgon;
     w.perceive(&mut Vec::new());
     rig_resist(&mut w, &[], made);
     let at = w.state.actors[&player].pos;

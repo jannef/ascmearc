@@ -108,11 +108,15 @@ fn wear(w: &mut World, items: &[(Stack, &str)]) {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory
+    me.edit(&content)
+        .inventory
         .set_stacks(items.iter().map(|(s, _)| s.clone()).collect(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     for (i, (_, slot)) in items.iter().enumerate() {
-        me.inventory
+        me.edit(&content)
+            .inventory
             .put_on(&[content.slot_id(slot).expect(slot)], i, &content);
     }
 }
@@ -368,10 +372,13 @@ fn a_flaming_daggers_blows_carry_a_fire_die_after_the_point() {
     let w = world();
     let content = w.content().clone();
     let mut me = w.state.player().clone();
-    me.inventory
+    me.edit(&content)
+        .inventory
         .set_stacks(vec![magic("dagger", "flaming", 4, 4, false)], &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory.put_on(
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(
         &[content.slot_id("main_hand").expect("main hand")],
         0,
         &content,
@@ -387,15 +394,19 @@ fn a_flaming_arrows_shot_carries_the_arrows_own_fire() {
     let w = world();
     let content = w.content().clone();
     let mut me = w.state.player().clone();
-    me.inventory
+    me.edit(&content)
+        .inventory
         .set_stacks(vec![one("short_bow"), one("flaming_arrow")], &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory.put_on(
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(
         &[content.slot_id("missile_weapon").expect("slot")],
         0,
         &content,
     );
-    me.inventory
+    me.edit(&content)
+        .inventory
         .put_on(&[content.slot_id("missiles").expect("slot")], 1, &content);
     let shot = me.ranged(&content).expect("a shot");
     assert_eq!(shot.kinds.main(), Some(kind("piercing")));
@@ -439,12 +450,14 @@ fn every_elemental_rider_lands_on_a_hit_and_is_never_soaked() {
         let (sides, dice) = (a.tiers[top].max, u32::from(a.tiers[top].dice));
         let element = a.damage_type.expect("an elemental affix names its kind");
         let mut me = w.state.player().clone();
-        me.inventory.set_stacks(
+        me.edit(&content).inventory.set_stacks(
             vec![magic("dagger", &a.id, a.tiers.len() as u8, sides, false)],
             &content,
         );
-        me.inventory.set_equipment(Default::default(), &content);
-        me.inventory.put_on(
+        me.edit(&content)
+            .inventory
+            .set_equipment(Default::default(), &content);
+        me.edit(&content).inventory.put_on(
             &[content.slot_id("main_hand").expect("main hand")],
             0,
             &content,

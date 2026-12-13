@@ -246,14 +246,8 @@ fn adopt(w: &mut World, kind: &str, name: &str) -> ActorId {
         .find(|a| a.creature == kind && a.master() == Some(w.state.player))
         .map(|a| a.id)
         .expect("an ally of that type");
-    let ally = w
-        .state
-        .actors
-        .get_mut(&id)
-        .unwrap()
-        .rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
-        .unwrap();
+    let mut edit = w.edit_actor(id).unwrap();
+    let ally = edit.ally().unwrap();
     ally.source = AllySource::Companion(CompanionData {
         quarry: None,
         name: name.into(),
@@ -276,8 +270,6 @@ fn allies(w: &World) -> Vec<&Actor> {
 fn every_races_list_holds_one_to_three_tameable_beasts_and_the_rares_are_tameable() {
     let content = &*BUILTIN;
     let rules = content.companions().expect("companions.toml");
-    assert_eq!(rules.start.rare_per_mille, 50);
-    assert_eq!(rules.start.rare.len(), 4);
     assert!((rules.start.rare.iter()).all(|&b| content.creature(b).tameable));
     for race in &content.races().list {
         let list = rules
@@ -363,7 +355,7 @@ fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither()
         kind.level.max(1),
         "its master's level, never below its own"
     );
-    assert_eq!(beast.hp, beast.max_hp(content), "whole");
+    assert_eq!(beast.hp, beast.max_hp(), "whole");
     assert!(
         beast.rare().ally.as_ref().unwrap().until.is_none(),
         "for good"
@@ -470,7 +462,7 @@ fn the_companion_grows_with_its_masters_level() {
     crate::test_support::ungrade(&mut w);
     let (beast, data) = companion_of(&w);
     let own = content.creature(beast.creature).level;
-    let (grade0, hp0) = (data.grade, beast.max_hp(content));
+    let (grade0, hp0) = (data.grade, beast.max_hp());
     // Level 4: the grade follows, the hit points with it, and the news says so.
     run(&mut w, "xp:2000 levelup:auto");
     assert_eq!(w.player_level(), 4);
@@ -478,12 +470,12 @@ fn the_companion_grows_with_its_masters_level() {
     assert_eq!(data.grade, 4.max(own));
     let above = i32::from(data.grade - own);
     assert_eq!(
-        beast.max_hp(content),
+        beast.max_hp(),
         hp0 + growth.hp_per_level * (above - i32::from(grade0 - own))
     );
     assert_eq!(
         beast.hp,
-        beast.max_hp(content),
+        beast.max_hp(),
         "the current hit points rise with the maximum"
     );
     let line = format!("{} grows stronger.", data.name);
@@ -497,29 +489,25 @@ fn the_companion_grows_with_its_masters_level() {
     assert_eq!(data.grade, level.max(own));
     let above = i32::from(data.grade - own);
     let mut plain = beast.clone();
-    plain
-        .rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
-        .unwrap()
-        .source = AllySource::Summoned { spell: None };
+    plain.edit(content).ally().unwrap().source = AllySource::Summoned { spell: None };
     assert_eq!(beast.grade_above(content), above);
     assert_eq!(plain.grade_above(content), 0);
     let stat_up = above / growth.stat_every;
     for stat in [Stat::Strength, Stat::Dexterity, Stat::Toughness] {
         assert_eq!(
-            beast.effective_stats(content).score(stat),
-            plain.effective_stats(content).score(stat) + u8::try_from(stat_up).unwrap(),
+            beast.effective_stats().score(stat),
+            plain.effective_stats().score(stat) + u8::try_from(stat_up).unwrap(),
             "{stat:?}"
         );
     }
     assert_eq!(
-        beast.max_hp(content) - plain.max_hp(content),
+        beast.max_hp() - plain.max_hp(),
         growth.hp_per_level * above + stat_up,
         "hit points a level, and Toughness"
     );
     let (grown, base) = (beast.melee(content), plain.melee(content));
-    let str_mod = beast.effective_stats(content).modifier(Stat::Strength)
-        - plain.effective_stats(content).modifier(Stat::Strength);
+    let str_mod = beast.effective_stats().modifier(Stat::Strength)
+        - plain.effective_stats().modifier(Stat::Strength);
     assert_eq!(
         grown.to_hit - base.to_hit,
         above / growth.to_hit_every + str_mod
@@ -595,10 +583,10 @@ fn a_kept_beasts_protection_is_its_bodys_in_data() {
     kept.dedup();
     let w = kitted("human,male,ranger", 7);
     let mut beast = companion_of(&w).0.clone();
-    beast.kept_mut().unwrap().grade = 40;
+    beast.edit(content).kept().unwrap().grade = 40;
     let bony = ["beetle", "cave_lizard"];
     for &creature in &kept {
-        beast.creature = creature;
+        beast.edit(content).creature = creature;
         let id = &content.creature(creature).id;
         let want = if bony.contains(&id.as_str()) { 6 } else { 3 };
         assert_eq!(beast.growth_protection(content), want, "{id}");

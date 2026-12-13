@@ -20,8 +20,9 @@
 //! whatever its anchor was, thaws its focus, makes the rest of it at once, and queues its ring
 //! ([`World::anchor_arrival`]); leaving one freezes its focus ([`World::freeze_focus`]) and
 //! stores every chunk of it still loaded (`World::store_left`, `world/levels/evict.rs`), so an
-//! arrival back loads them again. The surface's square the anchor comes to is marked on the map
-//! (`world/levels/walk_map.rs`).
+//! arrival back loads them again. Each square of the surface the player sets foot in is marked on
+//! the map (`world/levels/walk_map.rs`): the one the anchor comes to, and the player's own within
+//! the margin.
 //!
 //! A dense level has no anchor: one test of the level's kind per action, the rest out of line.
 
@@ -47,6 +48,10 @@ impl World {
         if !was.is_some_and(|a| outside(a, at) <= MARGIN) {
             let thawed = self.anchor_at(&id, at);
             self.fire_across(&thawed);
+        } else if id == crate::content::SURFACE && was != Some(Chunk::of(at)) {
+            // A square set foot in within the margin of the anchor's is marked on the map too
+            // (§9.5: a corner cut), as the anchor's own is as it comes there.
+            self.mark_on_map(Chunk::of(at));
         }
         self.commit_queued(&id);
         self.ask_ahead(&id, at);

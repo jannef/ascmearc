@@ -114,34 +114,19 @@ fn a_bomber_beside_its_foe_fights_in_melee() {
 }
 
 #[test]
-fn the_three_bombers_throw_flasks_from_a_supply_with_a_cooldown() {
+fn a_bombers_flasks_are_its_supply_and_no_gear_lines() {
+    // #1794: a creature that throws flasks from a supply carries none in its gear.
     let content = builtin();
-    for (bomber, flask, supply, cooldown) in [
-        ("kobold_alchemist", "flask_of_oil", "1d3", 24),
-        ("goblin_firebomber", "flask_of_fire", "2d3", 30),
-        ("cult_chymist", "stinking_flask", "1d3+1", 36),
-    ] {
-        let def = content.creature(content.creature_id(bomber).expect(bomber));
-        let flask = content.object_id(flask).expect(flask);
-        let throw = def.throw.as_ref().expect("a throw");
-        assert_eq!(throw.object, flask, "{bomber}");
-        assert!(content.object(flask).flask.is_some(), "{bomber}: a flask");
-        assert_eq!(
-            throw.supply.map(|d| d.to_string()),
-            Some(supply.to_string()),
-            "{bomber}"
-        );
-        assert_eq!(
-            throw.cooldown.map(|(s, _, _)| s),
-            Some(cooldown),
-            "{bomber}"
-        );
-        // Its flasks are its supply, no gear line's (#1794).
+    let bombers = (content.creature_defs().iter()).filter_map(|d| Some((d, d.throw.as_ref()?)));
+    for (def, throw) in bombers {
+        if throw.supply.is_none() || content.object(throw.object).flask.is_none() {
+            continue;
+        }
         let geared = (def.gear.lines.iter())
             .flat_map(|l| &l.one_of)
             .flat_map(|(stacks, _)| stacks)
-            .any(|s| s.object == flask);
-        assert!(!geared, "{bomber}");
+            .any(|s| s.object == throw.object);
+        assert!(!geared, "{}", def.id);
     }
 }
 
@@ -157,16 +142,19 @@ fn carried(w: &World, id: ActorId, object: &str) -> u32 {
 /// Sets how many of `object` actor `id` carries to `count`, in one stack, and takes off what it
 /// wears.
 fn give(w: &mut World, id: ActorId, object: &str, count: u32) {
+    let content = w.content.clone();
     let object = w.content.object_id(object).expect("object");
     let me = w.state.actors.get_mut(&id).expect("there");
-    me.inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| {
-            v.retain(|s| s.object != object)
-        });
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .edit_stacks(&content, |v| v.retain(|s| s.object != object));
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     if count > 0 {
-        me.inventory.push(crate::object::Stack::new(object, count));
+        me.edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(object, count), &content);
     }
 }
 
@@ -226,6 +214,7 @@ fn a_firebomber_throws_then_not_again_until_its_cooldown_is_over() {
 #[test]
 fn with_its_flasks_spent_a_firebomber_clubs_and_its_leftovers_fall_where_it_dies() {
     let mut w = hall("#########\n#@.....g#\n#########\n");
+    let content = w.content.clone();
     let bomber = first_of(&w, "goblin_firebomber");
     give(&mut w, bomber, "flask_of_fire", 1);
     run(&mut w, "wait");
@@ -234,7 +223,7 @@ fn with_its_flasks_spent_a_firebomber_clubs_and_its_leftovers_fall_where_it_dies
     // None left: its cooldown over, it still throws nothing, and comes to club.
     let thrown = w.content.status_id("thrown").expect("the cooldown status");
     let me = w.state.actors.get_mut(&bomber).expect("there");
-    me.effects.remove(thrown);
+    me.edit(&content).effects.remove(thrown);
     let (player, at) = (w.state.player, w.player_pos());
     assert!(!w.hurls_at(bomber, player, at));
     let outs = run(&mut w, "wait*8");

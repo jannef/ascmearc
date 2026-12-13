@@ -72,14 +72,16 @@ fn unique(id: &str) -> Stack {
 
 /// The player wears `stack` on their feet, and carries nothing else.
 fn wear(w: &mut World, stack: Stack) {
+    let content = w.content.clone();
     let feet = CONTENT.slot_id("feet").expect("the feet");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(vec![stack], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&[feet], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![stack], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[feet], 0, &content);
 }
 
 /// The adder, moved beside the player (east of them).
@@ -109,6 +111,7 @@ fn hit(damage: i32) -> Blow {
 #[test]
 fn each_step_builds_momentum_to_three_and_any_other_action_empties_it() {
     let mut w = world(1);
+    let content = w.content.clone();
     wear(&mut w, unique("leohtfot"));
     run(&mut w, "move:E");
     assert_eq!(gathered(&w), Some(Gathered::Momentum(1)));
@@ -121,9 +124,9 @@ fn each_step_builds_momentum_to_three_and_any_other_action_empties_it() {
     run(&mut w, "move:E");
     assert_eq!(gathered(&w), Some(Gathered::Momentum(1)));
     // Without the boots, nothing builds.
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     run(&mut w, "move:E");
     assert_eq!(gathered(&w), None);
 }
@@ -156,6 +159,7 @@ fn a_bare_handed_hit_adds_a_d6_a_point_and_full_tilt_drives_the_foe_back() {
 #[test]
 fn an_armed_blow_a_shot_or_a_miss_adds_nothing() {
     let mut w = world(1);
+    let content = w.content.clone();
     wear(&mut w, unique("leohtfot"));
     let foe = adder_beside(&mut w);
     let player = w.state.player;
@@ -177,9 +181,8 @@ fn an_armed_blow_a_shot_or_a_miss_adds_nothing() {
     let dagger = Stack::one(CONTENT.object_id("dagger").expect("a dagger"));
     let hand = CONTENT.slot_id("main_hand").expect("the main hand");
     let me = w.player_mut();
-    me.inventory.push(dagger);
-    me.inventory
-        .put_on(&[hand], 1, &crate::test_support::CONTENT);
+    me.edit(&content).inventory.push(dagger, &content);
+    me.edit(&content).inventory.put_on(&[hand], 1, &content);
     let armed = w.momentum_blow((player, foe), (AttackKind::Melee, None), hit(5));
     assert_eq!(armed.damage, 5);
 }
@@ -210,9 +213,10 @@ fn a_bump_after_steps_spends_it_in_play() {
 fn full_tilt_pays_for_the_flurry() {
     use crate::world::classes::class_active_tests::{beside, world as class_world};
     let mut w = class_world("ascetic");
-    w.player_mut()
+    let content = w.content.clone();
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     let feet = CONTENT.slot_id("feet").expect("the feet");
     let boots = w
         .content()
@@ -221,10 +225,9 @@ fn full_tilt_pays_for_the_flurry() {
         .stack
         .clone();
     let me = w.player_mut();
-    me.inventory.push(boots);
+    me.edit(&content).inventory.push(boots, &content);
     let at = me.inventory.len() - 1;
-    me.inventory
-        .put_on(&[feet], at, &crate::test_support::CONTENT);
+    me.edit(&content).inventory.put_on(&[feet], at, &content);
     let stamina = w.content().resource_id("stamina").expect("stamina");
     w.player_mut().rare_mut().resources.set(stamina, 5);
     let kobold = beside(&mut w, "kobold", 500);
@@ -250,6 +253,7 @@ fn full_tilt_pays_for_the_flurry() {
 #[test]
 fn misses_gather_dodge_without_a_cap_until_a_blow_lands() {
     let mut w = world(1);
+    let content = w.content.clone();
     wear(&mut w, unique("faegerfot"));
     let player = w.state.player;
     let dodge = |w: &World| w.target_of(player).defence.bonus(Category::Dodge);
@@ -288,9 +292,9 @@ fn misses_gather_dodge_without_a_cap_until_a_blow_lands() {
     assert_eq!(dodge(&w), base);
     // Taken off, it is gone.
     w.gather_on(player, AttackKind::Melee, missed);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     run(&mut w, "wait");
     assert_eq!(gathered(&w), None);
 }

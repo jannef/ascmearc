@@ -10,6 +10,7 @@ use crate::world::*;
 /// An elf wizard in the showcase, every score 14, trained in nothing but Concentration at
 /// `value` (untrained with `None`), with a pool of `base` before Concentration, full.
 fn wizard(value: Option<u16>, base: i32) -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "elf,female,wizard".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
@@ -18,20 +19,23 @@ fn wizard(value: Option<u16>, base: i32) -> World {
         .skill_id("concentration")
         .expect("concentration");
     let player = w.player_mut();
-    player.stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    player.skills = Skills::default();
+    player.edit(&content).stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    player.edit(&content).skills = Skills::default();
     if let Some(value) = value {
-        player.skills.add(concentration, i32::from(value));
+        player
+            .edit(&content)
+            .skills
+            .add(concentration, i32::from(value));
     }
     // Every score 14 gives the three mental modifiers +2 each.
-    player.mana_base = base - 6;
-    let max = w.state.player().max_mana(&w.content);
+    player.edit(&content).mana_base = base - 6;
+    let max = w.state.player().max_mana();
     w.player_mut().mana = max;
     w
 }
 
 fn max(w: &World) -> i32 {
-    w.state.player().max_mana(&w.content)
+    w.state.player().max_mana()
 }
 
 fn marks(w: &World) -> u8 {
@@ -80,7 +84,7 @@ fn the_pool_grows_a_little_and_at_most_a_fifth() {
 fn mana_follows_the_maximum_down_when_the_skill_goes() {
     let mut w = wizard(Some(100), 30);
     assert_eq!(w.state.player().mana, 35);
-    w.player_mut().skills = Skills::default();
+    w.edit_player().skills = Skills::default();
     run(&mut w, "wait");
     assert_eq!(w.state.player().mana, 30);
 }

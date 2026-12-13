@@ -32,7 +32,7 @@ fn pit_loss(w: &mut World, dodging: Option<i32>) -> i32 {
     let pit = content.trap_id("pit").expect("pit");
     if let Some(value) = dodging {
         let skill = content.skill_id("dodging").expect("dodging");
-        w.player_mut().skills.add(skill, value);
+        w.edit_player().skills.add(skill, value);
     }
     let (player, here) = (w.player_id(), w.state.player().pos);
     let trap = crate::content::Trap::new(pit, content.trap(pit), false, None);
@@ -50,7 +50,7 @@ fn fall_with_dodging(roll: i32, dodging: i32) -> (i32, i32) {
     crate::test_support::rig_trial(&mut w, |w| pit_loss(w, None), |_, loss| loss == roll);
     let skill = w.content().skill_id("dodging").expect("dodging");
     let mut cut = w.clone();
-    cut.player_mut().skills.add(skill, dodging);
+    cut.edit_player().skills.add(skill, dodging);
     let cut = (cut.state.player()).skill_effect(cut.content(), crate::skills::Effect::Fall);
     (pit_loss(&mut w, Some(dodging)), cut)
 }

@@ -16,9 +16,11 @@ fn hall(content: &Arc<Content>) -> (World, ActorId) {
         .expect("the wizard")
         .id;
     let me = w.state.actors.get_mut(&wizard).expect("the wizard");
-    me.inventory.set_stacks(Vec::new(), content);
-    me.inventory.set_equipment(Equipment::default(), content);
-    me.mana = me.max_mana(content);
+    me.edit(content).inventory.set_stacks(Vec::new(), content);
+    me.edit(content)
+        .inventory
+        .set_equipment(Equipment::default(), content);
+    me.mana = me.max_mana();
     (w, wizard)
 }
 
@@ -42,15 +44,17 @@ fn wear(w: &mut World, actor: ActorId, (object, slot): (&str, &str), (id, value)
     let object = content.object_id(object).expect("an object");
     let slot = content.slot_id(slot).expect("a slot");
     let me = w.state.actors.get_mut(&actor).expect("the actor");
-    me.inventory.push(Stack::with_magic(object, 1, magic));
-    me.inventory
-        .put_on(&[slot], me.inventory.len() - 1, &content);
+    let mut edit = me.edit(&content);
+    let at = edit
+        .inventory
+        .push(Stack::with_magic(object, 1, magic), &content);
+    edit.inventory.put_on(&[slot], at, &content);
 }
 
 /// The wizard's maximum mana and mana pace.
 fn numbers(w: &World, id: ActorId) -> (i32, u32) {
     let me = &w.state.actors[&id];
-    (me.max_mana(w.content()), w.mana_rate(id))
+    (me.max_mana(), w.mana_rate(id))
 }
 
 /// Mana it gets back over `seconds` from none.
@@ -70,7 +74,7 @@ fn a_creature_wearing_mana_affixes_has_more_mana_sooner() {
     // Its Concentration aside (it deepens the pool and quickens the pace too;
     // `concentration_tests.rs`): the affixes alone.
     for w in [&mut plain, &mut worn] {
-        w.state.actors.get_mut(&id).expect("the wizard").skills = Default::default();
+        w.edit_actor(id).expect("the wizard").skills = Default::default();
     }
     wear(&mut worn, id, ("gold_ring", "left_ring"), ("mystic", 5));
     wear(&mut worn, id, ("jade_amulet", "neck"), ("of_clarity", 50));
@@ -78,7 +82,7 @@ fn a_creature_wearing_mana_affixes_has_more_mana_sooner() {
     // Without them it is as its type makes it: its mana and mind, the normal pace.
     let def = content.creature(content.creature_id("goblin_wizard").expect("type"));
     let me = &plain.state.actors[&id];
-    let stats = me.effective_stats(&content);
+    let stats = me.effective_stats();
     let base = crate::mana::max_mana(&stats, def.base_mana);
     assert_eq!(numbers(&plain, id), (base, 100));
     // With them: five more, half again as fast.
@@ -118,12 +122,12 @@ fn wizard_short_of_mana(content: &Arc<Content>, ringed: bool) -> (World, ActorId
     let (mut w, id) = hall(content);
     let cost = summoning_cost(content);
     let me = w.state.actors.get_mut(&id).expect("the wizard");
-    me.mana_base -= me.max_mana(content) - (cost - 1);
-    me.mana = me.max_mana(content);
+    me.edit(content).mana_base -= me.max_mana() - (cost - 1);
+    me.mana = me.max_mana();
     if ringed {
         wear(&mut w, id, ("gold_ring", "left_ring"), ("mystic", 5));
         let me = w.state.actors.get_mut(&id).expect("the wizard");
-        me.mana = me.max_mana(content);
+        me.mana = me.max_mana();
     }
     (w, id)
 }

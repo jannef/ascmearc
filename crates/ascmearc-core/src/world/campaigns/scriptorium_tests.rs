@@ -54,7 +54,8 @@ fn skill(w: &World, id: &str) -> SkillId {
 fn trained(w: &mut World) {
     let (decipher, stealth) = (skill(w, "decipher_script"), skill(w, "stealth"));
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = (skills.iter())
         .filter(|(s, _)| *s != decipher && *s != stealth)
         .collect();
@@ -68,6 +69,7 @@ fn trained(w: &mut World) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn marks(w: &World, id: &str) -> u8 {
@@ -129,6 +131,7 @@ fn a_sneak_inside_whose_draw_fails_leaves_stealth_unmarked() {
 #[test]
 fn a_check_inside_marks_decipher_script_twice_and_a_study_too() {
     let mut w = world(10);
+    let content = w.content.clone();
     run(&mut w, "identify");
     trained(&mut w);
     place(&mut w, INSIDE);
@@ -143,11 +146,11 @@ fn a_check_inside_marks_decipher_script_twice_and_a_study_too() {
     );
     // Decipher script 200 more: `study` +22, so Frost's check cannot fail.
     let decipher = skill(&w, "decipher_script");
-    w.player_mut().skills.add(decipher, 200);
+    w.edit_player().skills.add(decipher, 200);
     let grimoire = w.content.object_id("grimoire_of_frost").expect("object");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::new(grimoire, 1));
+        .push(crate::object::Stack::new(grimoire, 1), &content);
     let at = w.state.player().inventory.len() - 1;
     run(
         &mut w,

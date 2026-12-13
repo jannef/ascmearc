@@ -83,10 +83,12 @@ fn set_gold(w: &mut World, amount: u32) {
     let content = w.content.clone();
     let currency = content.shops().expect("shops").currency;
     let player = w.state.player;
-    let pack = &mut w.state.actors.get_mut(&player).expect("player").inventory;
+    let mut edit = w.edit_actor(player).expect("player");
+    let pack = &mut edit.inventory;
     pack.edit_stacks(&content, |v| v.retain(|s| s.object != currency));
     if amount > 0 {
         pack.add(Stack::new(currency, amount), &content);
+        drop(edit);
     }
 }
 

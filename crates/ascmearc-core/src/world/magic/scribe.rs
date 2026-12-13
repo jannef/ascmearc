@@ -199,8 +199,8 @@ impl World {
             }
         }
         self.use_up_blank(at);
-        self.state
-            .inventory_mut()
+        self.edit_player()
+            .inventory
             .add(Stack::one(writing.scroll), &content);
         self.learn_scroll(writing.scroll);
         let what = Phrase::id(format!("object:{}", content.object(writing.scroll).id));
@@ -210,6 +210,9 @@ impl World {
     /// One blank scroll of the player's stack `at` used up (the equipment's letters followed).
     fn use_up_blank(&mut self, at: usize) {
         let content = self.content.clone();
-        self.player_mut().inventory.spend(at, 1, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .spend(at, 1, &content);
     }
 }

@@ -19,7 +19,7 @@ fn spec(text: &str) -> CharacterSpec {
 fn world(character: &str) -> World {
     let mut w = World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec(character)))
         .expect("world");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w
 }
 
@@ -72,7 +72,7 @@ fn every_racial_talent_asks_for_its_race_and_only_that_race_is_offered_it() {
         let tree = book.tree_id("racial").expect("the racial tree");
         let mut w = world(&format!("{race},male,warrior"));
         // Enough of everything that only the race decides.
-        w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
+        w.edit_player().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
         let mut ids: Vec<String> = (offered(&w).into_iter())
             .filter(|id| book.id(id).is_some_and(|t| book.get(t).tree == tree))
             .collect();
@@ -98,7 +98,7 @@ fn every_racial_talent_asks_for_its_race_and_only_that_race_is_offered_it() {
 fn half_elves_may_take_the_elves_talents_but_humans_and_drow_may_not() {
     let take = |race: &str| {
         let mut w = world(&format!("{race},male,ranger"));
-        w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
+        w.edit_player().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
         let bows = CONTENT.weapon_skills().id("bows").expect("bows");
         w.player_mut().weapon_skills.raise(bows, 30);
         let book = w.content().talents();
@@ -319,7 +319,7 @@ fn half_orcs_hit_harder_when_badly_hurt_and_have_a_thicker_hide() {
     let mut w = world("half_orc,male,berserker");
     let content = w.content().clone();
     let bonus = |w: &World| w.state.player().melee(&content).bonus;
-    let max = w.state.player().max_hp(&content);
+    let max = w.state.player().max_hp();
     let whole = bonus(&w);
     give(&mut w, "ferocity");
     assert_eq!(bonus(&w), whole, "not while hale");

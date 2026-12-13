@@ -160,16 +160,12 @@ impl World {
     }
 
     /// What a step in `dir` would be for the player: an attack on a hostile creature there,
-    /// opening a closed door, leaving a local area by its edge (as stairs), or a step.
+    /// opening a closed door, or a step.
     fn move_kind(&self, dir: Dir) -> ActionKind {
         let level = self.state.current();
         let to = self.player_pos().step(dir);
         let Some(&terrain) = level.terrain.get(to) else {
-            return if level.exit.is_some() {
-                ActionKind::Stairs
-            } else {
-                ActionKind::Step
-            };
+            return ActionKind::Step;
         };
         if self.content.terrain(terrain).is_closed_door() {
             return ActionKind::OpenDoor;

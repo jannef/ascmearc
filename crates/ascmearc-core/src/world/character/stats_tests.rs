@@ -72,6 +72,7 @@ fn creatures_start_with_their_types_stats_on_every_level() {
 #[test]
 fn stats_are_saved_and_hashed() {
     let mut w = showcase();
+    let content = w.content.clone();
     w.apply(&Action::Wait);
     let restored = save::decode(&save::encode(&w), CONTENT.clone()).expect("decode");
     assert_eq!(restored.state.player().stats, w.state.player().stats);
@@ -84,8 +85,10 @@ fn stats_are_saved_and_hashed() {
     for stat in Stat::ALL {
         potential.entry(stat).or_insert(actor.stats.potential(stat));
     }
-    let scores = Stat::ALL.map(|s| (s, actor.stats.score(s))).into();
-    actor.stats = Stats::from_data(&scores, &potential).expect("valid");
+    let scores = Stat::ALL
+        .map(|s| (s, actor.edit(&content).stats.score(s)))
+        .into();
+    actor.edit(&content).stats = Stats::from_data(&scores, &potential).expect("valid");
     assert_ne!(other.hash(), w.state.hash());
 }
 

@@ -23,7 +23,7 @@ fn world() -> World {
 }
 
 fn set_scores(world: &mut World, score: u8) {
-    world.player_mut().stats = Stats::new(PerStat::splat(score), PerStat::splat(40));
+    world.edit_player().stats = Stats::new(PerStat::splat(score), PerStat::splat(40));
 }
 
 /// The player takes talent `id`, without a level to pick it at.
@@ -96,12 +96,7 @@ fn vigour_gives_hit_points_back_then_winds() {
 
 #[test]
 fn poison_resistance_shortens_poison_and_spares_the_scores() {
-    let strength = |w: &World| {
-        w.state
-            .player()
-            .effective_stats(w.content())
-            .score(Stat::Strength)
-    };
+    let strength = |w: &World| w.state.player().effective_stats().score(Stat::Strength);
     let player = |w: &World| w.state.player;
     // Strong poison lowers Strength; poisoned once, it lasts its two minutes.
     let mut w = world();
@@ -126,12 +121,7 @@ fn poison_resistance_shortens_poison_and_spares_the_scores() {
 
 #[test]
 fn unbowed_halves_what_statuses_take_and_keeps_what_they_give() {
-    let strength = |w: &World| {
-        w.state
-            .player()
-            .effective_stats(w.content())
-            .score(Stat::Strength)
-    };
+    let strength = |w: &World| w.state.player().effective_stats().score(Stat::Strength);
     let mut w = world();
     run(&mut w, "afflict:exhausted");
     assert_eq!(strength(&w), 13);
@@ -153,7 +143,7 @@ fn clotting_stanches_big_hits_and_criticals_and_bleeding_stops_sooner() {
     };
     let hit = |w: &mut World, critical: bool| {
         let player = w.state.player;
-        let max = w.state.player().max_hp(w.content());
+        let max = w.state.player().max_hp();
         let blow = Blow {
             strike: Strike::Hit { critical },
             damage: max / 2,
@@ -268,8 +258,12 @@ fn iron_grip_cheapens_blows_with_two_handed_weapons_only() {
     let sword = content.object_id("great_sword").expect("a great sword");
     let dagger = content.object_id("dagger").expect("a dagger");
     let me = w.player_mut();
-    me.inventory.push(Stack::one(sword));
-    me.inventory.push(Stack::one(dagger));
+    me.edit(&content)
+        .inventory
+        .push(Stack::one(sword), &content);
+    me.edit(&content)
+        .inventory
+        .push(Stack::one(dagger), &content);
     let (great, small) = (me.inventory.len() - 2, me.inventory.len() - 1);
     let price = |w: &World, item| {
         w.attack_price(id, ActionKind::Melee, Some(item), AttackSkills::default())
@@ -318,22 +312,18 @@ fn a_staggering_blow_staggers_on_a_confirmed_critical_in_melee() {
     // Staggered, its next action costs half again as much.
     let wait = w.price_of(foe, ActionKind::Wait);
     let staggered = status(&w, "staggered");
-    w.state
-        .actors
-        .get_mut(&foe)
-        .expect("foe")
-        .effects
-        .remove(staggered);
+    w.edit_actor(foe).expect("foe").effects.remove(staggered);
     assert_eq!(wait, w.price_of(foe, ActionKind::Wait) * 3 / 2);
 }
 
 #[test]
 fn pack_mule_raises_the_burden_cap_on_dexterity() {
     let mut w = world();
+    let content = w.content.clone();
     set_scores(&mut w, 20);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Equipment::default(), &crate::test_support::CONTENT);
+        .set_equipment(Equipment::default(), &content);
     let content = w.content().clone();
     let dex = |w: &World| {
         (w.state.player().defence(&content, Burden::Strained, None)).bonus(Category::Dexterity)
@@ -399,7 +389,7 @@ fn quick_makes_the_player_quicker_once() {
     // rises by exactly the stated percent, and prices stay what they were.
     let mut w = world();
     let id = w.state.player;
-    let speed = |w: &World| w.state.player().speed(&w.content);
+    let speed = |w: &World| w.state.player().speed();
     let wait = w.price_of(id, ActionKind::Wait);
     let base = speed(&w);
     give(&mut w, "quick");
@@ -410,10 +400,7 @@ fn quick_makes_the_player_quicker_once() {
         .find(|(a, _)| **a != id)
         .map(|(_, a)| a.clone())
         .expect("a creature");
-    assert_eq!(
-        rat.speed(&w.content),
-        w.content.creature(rat.creature).speed
-    );
+    assert_eq!(rat.speed(), w.content.creature(rat.creature).speed);
 }
 
 #[test]

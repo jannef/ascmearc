@@ -87,7 +87,9 @@ impl World {
                 until: Some(until),
                 rooted: false,
             };
-            self.state.actors.set_ally(target, Some(ally));
+            self.state
+                .actors
+                .set_ally(&self.content, target, Some(ally));
         }
         let who = self.called_phrase(&self.state.actors[&target]);
         let words = (self.content.spell_of(cast.spell)).map(|s| data_line::charm(&s.id, false));
@@ -127,7 +129,7 @@ impl World {
         };
         actor.rare_mut().faction_override = faction;
         let pos = actor.pos;
-        self.state.actors.set_ally(id, None);
+        self.state.actors.set_ally(&self.content, id, None);
         // What it summoned while charmed took the player's side with it, and goes back with it.
         let content = self.content.clone();
         let theirs = self.state.actors[&id].faction(&content);

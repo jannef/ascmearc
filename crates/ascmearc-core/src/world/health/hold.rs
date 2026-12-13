@@ -86,7 +86,7 @@ impl World {
         }
         for (id, e) in loose {
             if let Some(actor) = self.state.actors.get_mut(&id) {
-                actor.effects.remove(e.status);
+                actor.edit(&self.content).effects.remove(e.status);
             }
             self.ended(id, &[e], events);
         }
@@ -224,7 +224,7 @@ impl World {
         );
         self.struggled();
         if free {
-            self.player_mut().effects.remove(status);
+            self.player_mut().edit(&content).effects.remove(status);
             self.say(match name {
                 Some(name) => Msg::new(msg::health::BREAK_FREE_OF).role("who", name),
                 None => msg::health::BREAK_FREE.into(),
@@ -254,7 +254,7 @@ impl World {
         if free {
             let player = self.state.player;
             if let Some(effect) = self.state.player().effects.get(status).copied() {
-                self.player_mut().effects.remove(status);
+                self.edit_player().effects.remove(status);
                 self.ended(player, &[effect], events);
             }
         } else if let Some(seen) = self.content.seen_phrase(status) {
@@ -318,7 +318,7 @@ impl World {
             return false;
         }
         if let Some(me) = self.state.actors.get_mut(&id) {
-            me.effects.remove(status);
+            me.edit(&content).effects.remove(status);
         }
         self.ended(id, &[effect], events);
         if self.perception.sees_actors_at(pos) {

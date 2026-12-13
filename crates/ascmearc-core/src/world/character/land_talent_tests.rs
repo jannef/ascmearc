@@ -175,7 +175,7 @@ fn blood_scent_sees_a_bleeding_creature_in_the_dark() {
     look(&mut w);
     assert!(sees(&w, rat), "bleeding, within the scent's reach");
     // Without the talent, the same rat stays unseen.
-    w.player_mut().rare_mut().talents = Default::default();
+    w.edit_player().rare().talents = Default::default();
     look(&mut w);
     assert!(!sees(&w, rat));
 }
@@ -198,7 +198,7 @@ fn a_full_moon_lets_hounds_nose_smell_blood_two_cells_farther() {
     look(&mut w);
     assert!(sees(&w, rat), "the full moon: two cells more");
     // Blood scent is no gift: the moon does not lengthen it.
-    w.player_mut().rare_mut().talents = Default::default();
+    w.edit_player().rare().talents = Default::default();
     give(&mut w, "blood_scent");
     let reach = w.state.player().talent_mods(&CONTENT).senses.scent[0].1;
     if reach < 7 {

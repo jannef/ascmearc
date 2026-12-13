@@ -59,8 +59,10 @@ fn wizard(content: &Arc<Content>, seed: u64, school: bool) -> World {
         if school {
             skills.add(evocation, i32::from(VALUE));
         }
-        me.skills = skills;
-        me.mana_base = 200;
+        let mut edit = me.edit(&c);
+        edit.skills = skills;
+        edit.mana_base = 200;
+        drop(edit);
         me.mana = 200;
     })
 }

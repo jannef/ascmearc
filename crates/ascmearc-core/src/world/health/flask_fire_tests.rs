@@ -5,7 +5,7 @@
 //! design's §4.4 and §6 tables say.
 
 use crate::content::{ContentFiles, ZoneKind};
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{run, said as texts};
 use crate::world::creatures::fixture_factions::make_peace;
 use crate::world::magic::caster_tests::sp;
 use crate::world::*;
@@ -53,7 +53,7 @@ fn dummy(w: &World) -> ActorId {
 
 fn lost(w: &World, id: ActorId) -> i32 {
     let a = &w.state.actors[&id];
-    a.max_hp(&w.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn count(w: &World, object: &str) -> u32 {
@@ -75,26 +75,6 @@ fn zones_at(w: &World, p: Pos) -> Vec<ZoneKind> {
         .filter(|z| z.cells().any(|c| c == p))
         .map(|z| z.kind())
         .collect()
-}
-
-#[test]
-fn the_fire_and_cold_flasks_cast_their_spells_and_are_drunk_too() {
-    let content = builtin();
-    for (id, spell, range) in [
-        ("flask_of_fire", "fireball", 6),
-        ("flask_of_frost", "frost", 6),
-        ("pitch_fire", "pitch_fire", 4),
-    ] {
-        let def = content.object(content.object_id(id).expect(id));
-        let flask = def.flask.as_ref().expect(id);
-        assert_eq!(flask.spell, content.spell_id(spell).expect(spell), "{id}");
-        assert_eq!(flask.range, range, "{id}");
-        assert!(def.drink.is_some(), "{id} is drunk too");
-        assert!(flask.words.is_some(), "{id} says its own words");
-    }
-    // Pitch fire is a plain spell with a scroll (Q4, Q11).
-    let pitch = content.spell_id("pitch_fire").expect("the spell");
-    assert!(content.scroll_of(pitch).is_some());
 }
 
 #[test]

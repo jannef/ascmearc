@@ -63,7 +63,8 @@ fn swim(w: &World) -> SkillId {
 fn set_swim(w: &mut World, value: Option<u16>) {
     let id = swim(w);
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((
@@ -75,6 +76,7 @@ fn set_swim(w: &mut World, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn marks(w: &World) -> Option<u8> {
@@ -301,10 +303,7 @@ fn the_plunges_check_is_toughness_and_swim_against_the_tuning() {
     // The check's modifier is the Toughness modifier with Swim's points (none at 0), against
     // `[plunge] difficulty`: the natural that makes it exactly keeps the player up, one less not.
     let w = world(1);
-    let modifier = {
-        let content = w.content().clone();
-        (w.state.player().effective_stats(&content)).modifier(Stat::Toughness)
-    };
+    let modifier = { (w.state.player().effective_stats()).modifier(Stat::Toughness) };
     let against = CONTENT.tuning().plunge.difficulty;
     for (natural, up) in [(against - modifier, true), (against - modifier - 1, false)] {
         let (mut w, _) = plunging(natural);

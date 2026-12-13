@@ -304,11 +304,13 @@ fn arm(w: &mut World, objects: &[&str]) {
         } else {
             1
         };
-        me.inventory.push(crate::object::Stack::new(object, count));
+        me.edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(object, count), &content);
         let item = me.inventory.len() - 1;
         let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
         let slots = equipment::slots_taken(&content, object, slot);
-        me.inventory.put_on(&slots, item, &content);
+        me.edit(&content).inventory.put_on(&slots, item, &content);
     }
 }
 

@@ -23,9 +23,9 @@ impl Actor {
     /// Its base mana grows by `by` (a level, Deep well), and its mana by what that adds to its
     /// maximum: `by`, and what Concentration deepens the larger pool by.
     pub(crate) fn grow_mana_base(&mut self, content: &Content, by: i32) {
-        let before = self.max_mana(content);
-        self.mana_base += by;
-        self.mana += self.max_mana(content) - before;
+        let before = self.max_mana();
+        self.edit(content).mana_base += by;
+        self.mana += self.max_mana() - before;
     }
 
     /// Mana pool `pool` deepened by its skills ([`Effect::MaxMana`]), at most by a fifth.

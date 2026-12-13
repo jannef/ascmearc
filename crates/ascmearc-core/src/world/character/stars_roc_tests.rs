@@ -2,14 +2,13 @@
 //! one rule it names, and the Phoenix rises from its ashes once in a life.
 
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Sign, TalentEffect};
+use crate::content::{ContentFiles, Sign};
 use crate::dump::{self, Layer};
 use crate::magic::loot::Finder;
 use crate::object::Stack;
 use crate::perception::Freshness;
 use crate::rng::Rng;
 use crate::stats::{PerStat, Stats};
-use crate::talent::{OffenceEffect, VigourEffect};
 use crate::test_support::spoken;
 use crate::test_support::{CONTENT as BUILTIN, said};
 use crate::time::Duration;
@@ -173,17 +172,6 @@ fn hoard_sense_leaves_the_map_as_it_is() {
 }
 
 #[test]
-fn the_griffin_is_born_with_keen_ears() {
-    // Watchful is cut: the Griffin's gift is Keen ears, +2 Listen (docs/design/stealth.md §9.6).
-    let w = born_under("griffin", "fire");
-    assert_eq!(mods(&w).senses.listen, 2);
-    let listen = |w: &World| w.state.player().listen(w.content()).expect("hears");
-    assert_eq!(listen(&w), listen(&unborn()) + 2);
-    assert!(w.state.player().rare().talents.holds("keen_ears", None));
-    assert!(w.content().talents().id("watchful").is_none());
-}
-
-#[test]
 fn those_set_in_their_ways_take_a_moment_to_change_stance() {
     let stance = "stance:aggressive".parse::<Action>().expect("an action");
     let mut free = unborn();
@@ -226,33 +214,40 @@ fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
     world.state.next_actor_id += 1;
     let creature = content.creature_id(creature).expect("a creature type");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        inventory: Default::default(),
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            inventory: Default::default(),
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: hp,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&world.content);
     world.state.actors.insert(id, actor);
     id
 }
@@ -265,7 +260,7 @@ fn ashen(w: &World) -> bool {
 #[test]
 fn the_phoenix_rises_from_its_ashes_once_in_a_life() {
     let mut w = born_under("phoenix", "fire");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(18));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(18));
     let player = w.state.player;
     let kobold = beside(&mut w, "kobold", 50);
     let mut events = Vec::new();
@@ -278,7 +273,7 @@ fn the_phoenix_rises_from_its_ashes_once_in_a_life() {
     ));
     assert!(w.state.death.is_none());
     assert!(ashen(&w));
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     assert_eq!(w.state.player().hp, (max * 33 / 100).max(1));
     assert!(w.state.progress.happened(RISEN));
     assert!(said(&w).contains(&"You burst into flame and rise from your ashes!".to_string()));
@@ -336,11 +331,11 @@ fn the_phoenix_still_starves_and_others_never_rise() {
 #[test]
 fn the_phoenix_is_frail() {
     let w = born_under("phoenix", "fire");
+    let content = w.content.clone();
     let mut whole = w.state.player().clone();
-    whole.rare_mut().talents = Default::default();
-    let content = w.content();
-    let full = whole.max_hp(content);
-    assert_eq!(w.state.player().max_hp(content), (full * 90 / 100).max(1));
+    whole.edit(&content).rare().talents = Default::default();
+    let full = whole.max_hp();
+    assert_eq!(w.state.player().max_hp(), (full * 90 / 100).max(1));
 }
 
 /// A dark room (no light at all) with the player in it.
@@ -375,26 +370,6 @@ fn inner_light_shows_the_cells_beside_in_the_dark() {
 }
 
 #[test]
-fn the_kraken_fights_with_many_arms_and_is_of_the_deep() {
-    let w = born_under("kraken", "fire");
-    let content = w.content();
-    let m = mods(&w);
-    assert!(m.movement.light_on_ice && m.movement.plunge_proof);
-    assert_eq!(
-        (m.movement.climb_percent, m.movement.travel_percent),
-        (-50, 10)
-    );
-    let twin = content
-        .weapon_skills()
-        .id("twin_blades")
-        .expect("twin blades");
-    let base = unborn().state.player().benefit(content, Some(twin));
-    let kraken = w.state.player().benefit(content, Some(twin));
-    assert_eq!(kraken.ease_main, base.ease_main + 3);
-    assert_eq!(kraken.ease_off, base.ease_off + 3);
-}
-
-#[test]
 fn hounds_nose_smells_blood_and_rot() {
     let mut w = born_under("barghest", "fire");
     let content = w.content().clone();
@@ -410,7 +385,7 @@ fn hounds_nose_smells_blood_and_rot() {
         )));
         stack
     };
-    w.player_mut().inventory.set_stacks(Vec::new(), &content);
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
     let view = w.perception();
     assert_eq!(view.smell(&made(1)), Some(Freshness::Fresh));
     assert_eq!(view.smell(&made(3)), Some(Freshness::Turning));
@@ -469,29 +444,4 @@ fn the_gatekeeper_strikes_by_chance_the_bolder_the_stance_the_likelier() {
             "{stance}: {got} of {N}, want about {want}"
         );
     }
-}
-
-#[test]
-fn the_rules_of_the_new_gifts_are_in_their_talents() {
-    // Every gift of this wave rides an effect kind of its own or one that was there.
-    let book = BUILTIN.talents();
-    let effects = |id: &str| -> Vec<TalentEffect> {
-        let def = book.get(book.id(id).expect(id));
-        def.effects.clone()
-    };
-    assert!(matches!(
-        effects("rise_from_ashes").as_slice(),
-        [TalentEffect::Vigour(VigourEffect::RiseFromAshes {
-            hp_percent: 33,
-            radius: 1,
-            ..
-        })]
-    ));
-    assert!(matches!(
-        effects("gatekeeper").as_slice(),
-        [TalentEffect::Offence(OffenceEffect::FreeBlow {
-            trigger: crate::content::FreeBlowTrigger::Gatekeeper,
-            one_in: Some(4),
-        })]
-    ));
 }

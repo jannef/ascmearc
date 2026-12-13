@@ -80,29 +80,31 @@ fn wear(w: &mut World, slot: &str, stack: Stack) -> usize {
     let content = w.content().clone();
     let player = w.state.player;
     let actor = w.state.actors.get_mut(&player).expect("player");
-    actor.inventory.push(stack);
+    actor.edit(&content).inventory.push(stack, &content);
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let object = actor.inventory[item].object;
     let taken = crate::equipment::slots_taken(&content, object, slot);
     for &s in &taken {
         if let Some(other) = actor.equipment().get(s) {
-            actor.inventory.take_off(other, &content);
+            actor.edit(&content).inventory.take_off(other, &content);
         }
     }
-    actor.inventory.put_on(&taken, item, &content);
+    actor
+        .edit(&content)
+        .inventory
+        .put_on(&taken, item, &content);
     item
 }
 
 /// The player carries `stack` without wearing it.
 fn carry(w: &mut World, stack: Stack) {
+    let content = w.content.clone();
     let player = w.state.player;
-    w.state
-        .actors
-        .get_mut(&player)
+    w.edit_actor(player)
         .expect("player")
         .inventory
-        .push(stack);
+        .push(stack, &content);
 }
 
 fn me(w: &World) -> &Actor {
@@ -274,7 +276,7 @@ fn ranged_effects_change_shots_and_throws() {
             .object(w.content().object_id("dagger").expect("dagger"))
             .attack
             .expect("a weapon"),
-        &me(&w).effective_stats(w.content()),
+        &me(&w).effective_stats(),
     );
     assert_eq!(
         me(&w).thrown(item, w.content()).map(|p| p.bonus),
@@ -336,16 +338,16 @@ fn life_stats_and_load_effects_apply_to_the_wearer() {
     let mut w = world();
     let content = w.content().clone();
     let (max, scores, load) = (
-        me(&w).max_hp(&content),
-        me(&w).effective_stats(&content),
+        me(&w).max_hp(),
+        me(&w).effective_stats(),
         w.load_of(w.state.player),
     );
     let ring = magic(&w, "iron_ring", &[("hale", 4), ("of_the_bear", 1)], true);
     wear(&mut w, "left_ring", ring);
     let amulet = magic(&w, "bone_amulet", &[("of_the_mule", 5)], true);
     wear(&mut w, "neck", amulet);
-    assert_eq!(me(&w).max_hp(&content), max + 4);
-    let now = me(&w).effective_stats(&content);
+    assert_eq!(me(&w).max_hp(), max + 4);
+    let now = me(&w).effective_stats();
     assert_eq!(now.score(Stat::Strength), scores.score(Stat::Strength) + 1);
     assert_eq!(
         now.potential(Stat::Strength),
@@ -399,7 +401,7 @@ fn worn_magic_raises_the_scores_status_effects_lower() {
     let content = w.content().clone();
     let ring = magic(&w, "iron_ring", &[("of_the_bear", 2)], true);
     wear(&mut w, "left_ring", ring);
-    let strength = |w: &World| me(w).effective_stats(&content).score(Stat::Strength);
+    let strength = |w: &World| me(w).effective_stats().score(Stat::Strength);
     assert_eq!(strength(&w), 12 + 2);
     let to_hit = me(&w).melee(&content).to_hit;
     // Four degrees of poison: a point of Strength off the raised score, for every rule.
@@ -487,16 +489,16 @@ fn stealth_quiets_footsteps_and_light_shines_from_the_wearer() {
 fn effects_apply_only_while_worn_and_unidentified_ones_too() {
     let mut w = world();
     let content = w.content().clone();
-    let scores = me(&w).effective_stats(&content);
+    let scores = me(&w).effective_stats();
     let ring = magic(&w, "iron_ring", &[("of_the_bear", 1)], false);
     carry(&mut w, ring.clone());
     assert_eq!(
-        me(&w).effective_stats(&content),
+        me(&w).effective_stats(),
         scores,
         "carried, not worn: nothing"
     );
     let item = wear(&mut w, "left_ring", ring);
-    let strength = me(&w).effective_stats(&content).score(Stat::Strength);
+    let strength = me(&w).effective_stats().score(Stat::Strength);
     assert_eq!(
         strength,
         scores.score(Stat::Strength) + 1,
@@ -604,10 +606,16 @@ fn steps_with_magic_items_replay_from_the_same_start() {
 #[test]
 fn a_save_with_an_affix_the_content_lacks_is_refused() {
     let (w, _) = carrying_magic();
+    let content = w.content.clone();
     let mut bad = w.state().clone();
     let player = bad.player;
     let ring = magic(&w, "iron_ring", &[("of_nonsense", 1)], false);
-    (bad.actors.get_mut(&player).expect("player").inventory).push(ring);
+    (bad.actors
+        .get_mut(&player)
+        .expect("player")
+        .edit(&content)
+        .inventory)
+        .push(ring, &content);
     assert!(World::from_state(w.content().clone(), bad).is_err());
 }
 
@@ -676,7 +684,7 @@ fn deeper_than_the_floor(w: &World) -> (Actor, u8) {
         .position(|d| d.level > 3 && d.loot > 0)
         .expect("a creature above the floor's level that drops loot");
     let mut a = a_kobold(w);
-    a.creature = crate::content::CreatureId(u16::try_from(deep).unwrap());
+    a.edit(content).creature = crate::content::CreatureId(u16::try_from(deep).unwrap());
     let level = content.creature(a.creature).level;
     (a, level)
 }

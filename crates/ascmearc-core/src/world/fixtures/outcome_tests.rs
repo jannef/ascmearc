@@ -57,10 +57,10 @@ fn world_with(side: &str, kobold: bool, table: Option<&str>) -> World {
         files.insert("data/outcomes/dead_altar.toml", table);
     }
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_altar", None).expect("world");
+    let mut w = World::new(content.clone(), "test_altar", None).expect("world");
     // Sturdy enough for any outcome but the explosion's tests.
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
     // Everyone starts faithless (#2810); a prayer away from the altar is the Mynster's.
     crate::test_support::profess(&mut w, "mynster");
@@ -109,7 +109,7 @@ fn pray_prays_at_an_old_altar_beside_and_the_here_group_never_lists_it() {
     w.apply(&Action::Move(Dir::S));
     assert_eq!(w.prayer_altar(), None, "two cells away");
     // Away from the altar Pray is the prayer: unhurt, nothing to pray for.
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     let before = w.state.time;
     w.apply(&Action::Pray);
@@ -289,7 +289,7 @@ fn mended_heals_fully() {
     let mut w = world("neutral", false);
     w.player_mut().hp = 10;
     befall(&mut w, "mended");
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     assert_eq!(w.state.player().hp, max);
 }
 
@@ -310,7 +310,7 @@ fn gifts_lie_beside_the_altar_nearest_the_player_but_not_under_them() {
 #[test]
 fn replenished_restores_all_mana() {
     let mut w = world("neutral", false);
-    let max = w.state.player().max_mana(&w.content);
+    let max = w.state.player().max_mana();
     w.player_mut().mana = 0;
     befall(&mut w, "replenished");
     assert_eq!(w.state.player().mana, max);
@@ -319,7 +319,7 @@ fn replenished_restores_all_mana() {
 #[test]
 fn sapped_drains_mana() {
     let mut w = world("neutral", false);
-    let max = w.state.player().max_mana(&w.content);
+    let max = w.state.player().max_mana();
     assert!(max > 0, "a warrior with mana to drain");
     w.player_mut().mana = max;
     befall(&mut w, "sapped");
@@ -405,7 +405,7 @@ fn glimpse_identifies_and_muddled_forgets_or_says_their_other_line() {
         10,
         crate::magic::loot::LootGrade::Magic,
     );
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
     let i = w.state.player().inventory.len() - 1;
     befall(&mut w, "glimpse");
     assert!(said(&w, "Something you carry becomes clear to you."));
@@ -437,18 +437,18 @@ fn banes_take_coins_the_lantern_and_the_most_precious_thing() {
     let content = w.content.clone();
     let copper = content.object_id("copper_coin").expect("copper");
     let gold = content.object_id("gold_coin").expect("gold");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::new(copper, 30));
+        .push(crate::object::Stack::new(copper, 30), &content);
     befall(&mut w, "lightened");
     let left: u32 = (w.state.player().inventory.iter())
         .filter(|s| s.object == copper)
         .map(|s| s.count)
         .sum();
     assert_eq!(left, 21, "a third (rounded down) of 30 gone");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::new(gold, 5));
+        .push(crate::object::Stack::new(gold, 5), &content);
     befall(&mut w, "tithe");
     assert!(
         !w.state.player().inventory.iter().any(|s| s.object == gold),
@@ -458,9 +458,11 @@ fn banes_take_coins_the_lantern_and_the_most_precious_thing() {
     let lantern = content.object_id("lantern").expect("lantern");
     let tool = content.slot_id("tool").expect("tool slot");
     let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::one(lantern));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::one(lantern), &content);
     let at = me.inventory.len() - 1;
-    me.inventory.put_on(&[tool], at, &content);
+    me.edit(&content).inventory.put_on(&[tool], at, &content);
     w.apply(&Action::UseTool);
     assert!(w.state.carried_light(w.content()).is_some(), "lit");
     befall(&mut w, "snuffed");
@@ -478,10 +480,16 @@ fn a_tithe_never_takes_a_quests_object() {
         .expect("a quest object of some worth");
     let gold = content.object_id("gold_coin").expect("gold");
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory.push(crate::object::Stack::new(quest, 1000));
-    me.inventory.push(crate::object::Stack::new(gold, 1));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(quest, 1000), &content);
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(gold, 1), &content);
     let worth = |w: &World, at: usize| w.state.player().inventory[at].value(&content);
     assert!(
         worth(&w, 0) > worth(&w, 1),

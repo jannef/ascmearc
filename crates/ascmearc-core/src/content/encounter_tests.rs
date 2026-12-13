@@ -6,9 +6,8 @@ use super::{Content, ContentFiles};
 const SHIPPED: &str = include_str!("../../../../assets/data/encounters.toml");
 
 #[test]
-fn an_edge_reach_alone_meets_nobody() {
-    let rules = EncounterRules::parse("x", "edge_reach = 0").unwrap();
-    assert_eq!(rules.edge_reach, 0);
+fn a_file_with_no_tables_meets_nobody() {
+    let rules = EncounterRules::parse("x", "").unwrap();
     assert_eq!(rules.meetings, None, "no tables: nobody meets anybody");
 }
 
@@ -25,7 +24,7 @@ fn the_shipped_meetings_hold_together() {
 
 #[test]
 fn the_meetings_are_all_given_or_none() {
-    let some = "edge_reach = 3\n[phase]\nday = 100\ntwilight = 100\nnight = 100\n";
+    let some = "[phase]\nday = 100\ntwilight = 100\nnight = 100\n";
     let err = EncounterRules::parse("x", some).unwrap_err().to_string();
     assert!(err.contains("all given or none"), "{err}");
     let no_swamp = SHIPPED.replace("swamp = 800\n", "");

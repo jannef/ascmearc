@@ -53,7 +53,7 @@ impl World {
             return (0, degrees);
         };
         let me = self.state.player();
-        let missing = (me.max_hp(&self.content) - me.hp).max(0);
+        let missing = (me.max_hp() - me.hp).max(0);
         let heal = i32::from(per_level) * i32::from(self.player_level());
         (heal.min(missing), fewer)
     }

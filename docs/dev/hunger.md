@@ -86,7 +86,7 @@ sick.", said at once by `sicken`). `run_turn` adds `faint()` to the player's pri
 `World::bloated` is inside `burdened`, so every price is slowed while Bloated; `exert(kind)`
 after the player's blow, shot, or throw (priced before it); `die_of(cause, when)` kills without
 an `Event::Died` (`Death::cause`: `Cause::Starvation`, `Choked`; a death by food poisoning is
-the status's, `Death::of`). Weak lowers `Actor::effective_stats(content)` (adding to the status
+the status's, `Death::of`). Weak lowers `Actor::effective_stats()` (stored, made again as the nutrition changes through `Edit::satiation`, `docs/dev/creatures.md` "Derived numbers") (adding to the status
 effects' `penalty`, `Stats::adjusted_by`), which combat profiles, `Actor::defence`,
 `burden::load`, and `own_scores` read; never `actor.stats` directly in a rule that hunger
 should touch. Long fast (`HungerMods::no_hunger_weakness`, #775's rework) is read in those two

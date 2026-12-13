@@ -5,8 +5,6 @@ mod blood_dev;
 pub(in crate::world) mod chunk_cache;
 mod commit;
 pub(in crate::world) mod depart;
-mod edge_exit;
-mod edge_leave;
 pub(in crate::world) mod encounter;
 mod encounter_area;
 pub(in crate::world) mod endless;
@@ -43,8 +41,6 @@ cfg_if! {
         mod commit_tests;
         mod crossing_tests;
         mod depart_tests;
-        mod edge_exit_tests;
-        mod edge_leave_tests;
         mod encounter_tests;
         mod endless_tests;
         mod escape_tests;
@@ -77,6 +73,7 @@ cfg_if! {
         mod swim_drown_tests;
         mod swim_tests;
         mod tower_tests;
+        mod walk_live_tests;
         mod walk_map_tests;
         mod way_out_tests;
         mod web_tests;

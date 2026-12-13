@@ -249,7 +249,7 @@ pub fn favour(content: &Content, shops: &Shops, actor: &crate::world::Actor) -> 
 /// lowered by stat damage), their skills, and their talents, without a keeper's view of their
 /// alignment. A service's price moves by it (`service.rs`: a healer's and a sage's, #1031).
 pub fn haggling(content: &Content, shops: &Shops, actor: &crate::world::Actor) -> i32 {
-    let presence = actor.effective_stats(content).modifier(Stat::Presence);
+    let presence = actor.effective_stats().modifier(Stat::Presence);
     let presence = presence * i32::from(shops.presence);
     let bargain = actor.skill_effect(content, Effect::Bargain);
     presence + bargain + actor.talent_mods(content).fortune.favour_percent
@@ -510,11 +510,16 @@ impl World {
         let currency = self.shop_kinds().currency;
         let content = self.content.clone();
         if let Some(giver) = self.state.actors.get_mut(&from) {
-            take(&mut giver.inventory, currency, amount, &content);
+            take(
+                &mut giver.edit(&content).inventory,
+                currency,
+                amount,
+                &content,
+            );
         }
         if let Some(taker) = self.state.actors.get_mut(&to) {
             let gold = Stack::new(currency, amount);
-            taker.inventory.add(gold, &content);
+            taker.edit(&content).inventory.add(gold, &content);
         }
     }
 
@@ -578,7 +583,7 @@ impl World {
             .map(|(s, &n)| part_of(s, s.count - n))
             .filter(|s| s.count > 0)
             .collect();
-        self.state.inventory_mut().keep(kept, &gone, &content);
+        self.edit_player().inventory.keep(kept, &gone, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();

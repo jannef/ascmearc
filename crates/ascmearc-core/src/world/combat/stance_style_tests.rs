@@ -85,11 +85,13 @@ fn holding(stance: CombatStance, object: &str) -> World {
     let content = w.content().clone();
     let me = w.player_mut();
     let object = content.object_id(object).expect(object);
-    me.inventory.push(crate::object::Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(object, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
     let slots = equipment::slots_taken(&content, object, slot);
-    me.inventory.put_on(&slots, item, &content);
+    me.edit(&content).inventory.put_on(&slots, item, &content);
     w
 }
 

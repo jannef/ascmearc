@@ -8,9 +8,9 @@ day, and what has happened in your story so far.
 
 ## The chance of meeting someone
 
-Every step onto an overworld cell with a [local area](overworld.md#local-areas) may meet someone.
-Water and every [location](overworld.md#locations) are safe: towns, dungeon entrances, and
-[steadings](overworld.md#steadings) too, though a steading's farm fills a local area of its own.
+Every step onto an overworld cell of open land or road may meet someone.
+Water, bridges, fords, the pass, and every [location](overworld.md#locations) are safe: towns,
+dungeon entrances, and [steadings](overworld.md#steadings) too.
 Resting or foraging there is safe as well. The chance is a rate **per hour of travel**, set by
 the land you step onto, times the hours the step takes. A longer step leaves you exposed for
 longer.
@@ -103,10 +103,10 @@ do nothing else, except pick what a new level brings or change your
   Talking your way past counts as making peace: a little good for your
   [alignment](alignment.md#what-moves-you), and it pleases or angers your god as its
   [deeds](piety.md#what-pleases-your-god) say. A failed try counts for nothing.
-- **Stand and fight.** You go to meet them in the cell's [local area](overworld.md#local-areas).
+- **Stand and fight.** You go down onto the [land](overworld.md#local-areas) of the cell to meet them.
 - **Hail them** or **Pass by** (travellers who mean you no harm). If you hail them, you meet them
-  in the local area, where you can [talk](npcs.md#chatting) to them as to anyone.
-- **Hunt them** or **Let them be** (animals). If you hunt, you find them in the local area. A deer
+  on the land, where you can [talk](npcs.md#chatting) to them as to anyone.
+- **Hunt them** or **Let them be** (animals). If you hunt, you find them on the land. A deer
   is good [food](food.md#corpses).
 
 A party you got away from stays where you left it. Meet the same sort of party on that cell again
@@ -115,17 +115,17 @@ before."
 
 ## Where the fight happens
 
-A fight, a hail, or a hunt opens the local area of the cell you stepped onto, on the side you came
-from, as `>` would. How far in you stand depends on how the encounter went: the better it went for
-you, the nearer you are to the edge you came from.
+A fight, a hail, or a hunt takes you down onto the land of the cell you stepped onto, on the side
+of its square you came from, as `>` would. How far in you stand depends on how the encounter went:
+the better it went for you, the nearer you are to the side you came from.
 
 {{#include generated/encounter-positions.md}}
 
 Ambushed, you lose your first turns (the table says how many): the party takes them before you
 have noticed it, long enough for each of them to close in and strike. Each one's first attack on
 you is a [sneak attack](sneak-attacks.md), with no roll. Once one has struck you, you know it is
-there, and its later attacks are plain. To get away, [leave the area](overworld.md#leaving-an-area) as you would any other, which
-needs no enemy within three cells of you.
+there, and its later attacks are plain. To get away, get clear of them first: going back up to the map
+[needs no enemy about](overworld.md#leaving-an-area).
 
 ## Camping and foraging
 

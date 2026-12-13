@@ -82,7 +82,7 @@ impl World {
         let Some((below, every, resource)) = actor.wakes(&content) else {
             return;
         };
-        let hurt = i64::from(actor.hp) * 100 < i64::from(actor.max_hp(&content)) * i64::from(below);
+        let hurt = i64::from(actor.hp) * 100 < i64::from(actor.max_hp()) * i64::from(below);
         let Some(raging) = content.resource(resource).status else {
             return;
         };
@@ -101,7 +101,7 @@ impl World {
         let after = content.status(raging).follows;
         let tired = (self.state.actors.get_mut(&id)).and_then(|a| {
             let effect = a.effects.get(after?).copied()?;
-            a.effects.remove(effect.status);
+            a.edit(&content).effects.remove(effect.status);
             Some(effect)
         });
         if let Some(effect) = tired {

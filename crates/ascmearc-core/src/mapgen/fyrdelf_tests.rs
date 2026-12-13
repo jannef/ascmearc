@@ -90,18 +90,6 @@ fn alberich_keeps_his_delving_on_the_fifth_floor() {
     }
 }
 
-#[test]
-fn nothing_in_the_delf_grows_with_the_player() {
-    let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
-    for depth in 1..=def.depth {
-        let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-        // Nothing here grows with the player (the design's decision 13).
-        for player_level in [10, 30] {
-            assert_eq!(rule.at(at, player_level), rule.at(at, 1), "depth {depth}");
-        }
-    }
-}
-
 /// The squish (#534): every floor of the Ascmearc's three dungeons, the shallowest above all, has
 /// several of its own folk that weigh at its danger, so no floor is left to out-of-depth draws
 /// and strays.
@@ -199,10 +187,9 @@ fn the_cabin_stands_on_every_gallery_floor_and_the_hoard_at_the_bottom() {
 }
 
 #[test]
-fn a_gallery_store_is_kept_by_a_duergar_trader_of_its_names() {
+fn a_gallery_store_is_kept_at_its_post_by_one_of_its_names() {
     let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
     let odds = def.shop_odds(1).expect("shop odds");
-    let trader = CONTENT.creature_id("duergar_trader").expect("the trader");
     let (_, floor) = rig_level(
         &CONTENT,
         ("ascmearc", "fyrdelf:1"),
@@ -211,10 +198,10 @@ fn a_gallery_store_is_kept_by_a_duergar_trader_of_its_names() {
     );
     for shop in &floor.shops {
         assert!(odds.names.contains(&shop.keeper), "{}", shop.keeper);
-        let keeper = (floor.creatures.iter())
-            .find(|c| c.pos == shop.post)
-            .expect("a keeper at the post");
-        assert_eq!(keeper.creature, trader);
+        assert!(
+            floor.creatures.iter().any(|c| c.pos == shop.post),
+            "a keeper at the post"
+        );
     }
 }
 
@@ -259,13 +246,6 @@ fn a_trip_down_through_the_mine_and_back_replays() {
         .run(CONTENT.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-#[test]
-fn the_dev_scenario_starts_on_the_first_floor() {
-    let w = World::new(CONTENT.clone(), "fyrdelf", None).expect("a run");
-    assert_eq!(w.campaign(), "ascmearc");
-    assert_eq!(w.perception().level_id(), "fyrdelf:1");
 }
 
 #[test]

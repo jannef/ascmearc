@@ -213,8 +213,9 @@ fn a_step_into_an_image_meets_only_glass() {
 #[test]
 fn a_missile_aimed_at_an_image_flies_on_through_it() {
     let mut w = world();
+    let content = w.content.clone();
     let dagger = w.content.object_id("dagger").expect("dagger");
-    w.player_mut().inventory.push(Stack::one(dagger));
+    w.edit_player().inventory.push(Stack::one(dagger), &content);
     let letter = w.state.player().inventory.len() - 1;
     put_player(&mut w, Pos::new(16, 3));
     // An image a few cells off, with open floor beyond it on the dagger's line.

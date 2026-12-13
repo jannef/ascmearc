@@ -38,11 +38,9 @@ fn snel() -> CompanionData {
 }
 
 fn keep(w: &mut World, id: ActorId, source: AllySource) {
-    w.state
-        .actors
-        .get_mut(&id)
+    w.edit_actor(id)
         .unwrap()
-        .rare_mut()
+        .rare()
         .ally
         .as_mut()
         .unwrap()

@@ -27,7 +27,7 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return;
         };
-        let tenth = (actor.max_hp(&self.content) / 10).max(1);
+        let tenth = (actor.max_hp() / 10).max(1);
         if actor.hp <= 0 || actor.hp - before < tenth || !self.perception.sees_actors_at(actor.pos)
         {
             return;

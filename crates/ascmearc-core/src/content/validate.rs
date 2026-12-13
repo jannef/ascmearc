@@ -218,6 +218,17 @@ impl Content {
                     format!("unknown start level `{}`", scenario.start_level),
                 ));
             }
+            // A start on the walk at a place: one its square lays there (§9.6).
+            if let Some(place) = &scenario.start_place
+                && (!surface || self.walk_place(campaign, place).is_none())
+            {
+                return Err(ContentError::new(
+                    &file,
+                    format!(
+                        "`start_place = \"{place}\"`: no place of the walk (`world:0`) is named so"
+                    ),
+                ));
+            }
             if let Some(level) = self.levels.get(&scenario.start_level)
                 && level.player_start.is_none()
             {

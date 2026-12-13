@@ -70,14 +70,13 @@ pub(crate) use kit::Kit;
 pub(super) use pass::way as pass_way;
 pub use placed::embed;
 pub use ports::{Port, PortKind};
-pub use reach::{arrival, arrival_opposite};
+pub use reach::arrival;
 
 use super::{GenError, out_and_back};
 use crate::chunk::Chunk;
 use crate::content::{
-    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, Fill, Folk, HiddenLocation, LandDef,
-    LandKind, Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink,
-    TerrainId,
+    Content, CreatureId, CreatureSpawn, FieldLevels, Fill, Folk, HiddenLocation, LandDef, LandKind,
+    Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink, TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -87,8 +86,9 @@ use noise::World;
 use placed::Stamp;
 use std::collections::BTreeMap;
 
-/// Width and height of a local area.
-pub const SIZE: (i32, i32) = (80, 40);
+/// Width and height of a local area: a square of the walk, a chunk across
+/// (docs/design/continuous-world.md §3.1).
+pub const SIZE: (i32, i32) = (crate::chunk::CHUNK, crate::chunk::CHUNK);
 
 /// A square's attempts: its first, and if that fails validation the last, which cannot
 /// (docs/design/continuous-world.md §8.6): so no square takes more than twice the work of one.
@@ -429,10 +429,6 @@ fn make_in(
             folk: Default::default(),
             pervading: None,
             shops: Vec::new(),
-            exit: Some(EdgeExit {
-                to: area.overworld.id.clone(),
-                pos: area.pos,
-            }),
             item_level: content.item_level(id),
             loot: Vec::new(),
             monsters: Vec::new(),

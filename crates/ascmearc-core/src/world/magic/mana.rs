@@ -191,7 +191,7 @@ impl World {
             self.say(msg::magic::TOO_LITTLE_BLOOD);
             return Spent::Nothing;
         }
-        let max = me.max_mana(&content);
+        let max = me.max_mana();
         if me.mana >= max {
             self.say(msg::magic::MANA_FULL);
             return Spent::Nothing;
@@ -221,12 +221,12 @@ impl Actor {
 /// Mana back for `actor` over `seconds` at `rate` percent of the normal pace: its progress
 /// ([`Actor::mana_regen`]) grows by `rate` a second, and every [`mana::regen_seconds`] × 100 of
 /// it is a point. Nothing at its maximum (the progress is dropped) or dead.
-pub(in crate::world) fn regain(actor: &mut Actor, content: &Content, seconds: u64, rate: u32) {
-    let Some(need) = need(actor, content) else {
+pub(in crate::world) fn regain(actor: &mut Actor, seconds: u64, rate: u32) {
+    let Some(need) = need(actor) else {
         actor.mana_regen = 0;
         return;
     };
-    let max = actor.max_mana(content);
+    let max = actor.max_mana();
     let banked =
         u64::from(actor.mana_regen).saturating_add(seconds.saturating_mul(u64::from(rate)));
     let gained = i32::try_from(banked / need).unwrap_or(i32::MAX);
@@ -240,8 +240,8 @@ pub(in crate::world) fn regain(actor: &mut Actor, content: &Content, seconds: u6
 
 /// Seconds until `actor`'s next point of mana back at `rate` (at least 1): a moment of
 /// `World::live`'s loop. `None` when none is coming: at its maximum, dead, or at no pace.
-pub(in crate::world) fn until_regained(actor: &Actor, content: &Content, rate: u32) -> Option<u64> {
-    let need = need(actor, content)?;
+pub(in crate::world) fn until_regained(actor: &Actor, rate: u32) -> Option<u64> {
+    let need = need(actor)?;
     let bank = u64::from(actor.mana_regen);
     (rate > 0).then(|| need.saturating_sub(bank).div_ceil(u64::from(rate)).max(1))
 }
@@ -255,8 +255,8 @@ pub(in crate::world) fn drain(actor: &mut Actor, amount: i32) {
 
 /// The progress `actor` needs for a point of mana back ([`Actor::mana_regen`]); `None` when it
 /// gets no more: at its maximum, or dead.
-fn need(actor: &Actor, content: &Content) -> Option<u64> {
-    let willpower = actor.effective_stats(content).score(Stat::Willpower);
-    (actor.hp > 0 && actor.mana < actor.max_mana(content))
+fn need(actor: &Actor) -> Option<u64> {
+    let willpower = actor.effective_stats().score(Stat::Willpower);
+    (actor.hp > 0 && actor.mana < actor.max_mana())
         .then(|| u64::from(mana::regen_seconds(willpower)) * 100)
 }

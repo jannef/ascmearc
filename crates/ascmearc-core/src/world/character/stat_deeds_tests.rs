@@ -42,13 +42,14 @@ fn marks(world: &World, stat: Stat) -> i32 {
 
 /// Every score 10, every potential `potential`; the piles empty.
 fn set_stats(world: &mut World, potential: u8) {
+    let content = world.content.clone();
     let p = world.player_mut();
-    p.stats = Stats::new(PerStat::splat(10), PerStat::splat(potential));
+    p.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(potential));
     p.rare_mut().stat_marks = PerStat::splat(0);
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
-    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 /// The player's faint chance a turn while Fainting (`data/hunger.toml`).
@@ -98,8 +99,9 @@ fn rig_check(w: &mut World, stat: Stat, moves: bool) {
 /// Strength at 14 (its potential 16) with `pile` marks.
 fn strength_at_fourteen(pile: i32) -> World {
     let mut w = world_with(BUILTIN.clone());
+    let content = w.content.clone();
     let p = w.player_mut();
-    p.stats = Stats::new(PerStat::splat(14), PerStat::splat(16));
+    p.edit(&content).stats = Stats::new(PerStat::splat(14), PerStat::splat(16));
     p.rare_mut().stat_marks = PerStat::splat(0);
     p.rare_mut().stat_marks[Stat::Strength] = pile;
     w
@@ -208,13 +210,16 @@ fn no_faint_draws_no_mark() {
 #[test]
 fn acting_overloaded_costs_dexterity_marks_but_waiting_searching_and_dropping_do_not() {
     let mut w = world_with(SURE.clone());
+    let content = w.content.clone();
     set_stats(&mut w, 18);
     let boulder = w.content().object_id("boulder").expect("boulder");
     let p = w.player_mut();
-    p.inventory
-        .set_stacks(vec![Stack::new(boulder, 10)], &crate::test_support::CONTENT);
-    p.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    p.edit(&content)
+        .inventory
+        .set_stacks(vec![Stack::new(boulder, 10)], &content);
+    p.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     let load = w.load_of(w.state.player);
     assert_eq!(load.burden(), Burden::Overloaded);
     run(&mut w, "wait*3 search search:3");
@@ -351,9 +356,10 @@ fn a_pile_that_does_not_drop_keeps_its_marks() {
 #[test]
 fn a_drop_never_goes_below_the_floors_and_never_kills() {
     let mut w = world_with(BUILTIN.clone());
+    let content = w.content.clone();
     set_stats(&mut w, 18);
     // At 3 nothing falls, and the pile stays.
-    w.player_mut().stats = Stats::new(PerStat::splat(3), PerStat::splat(18));
+    w.edit_player().stats = Stats::new(PerStat::splat(3), PerStat::splat(18));
     w.player_mut().rare_mut().stat_marks[Stat::Dexterity] = -10_000;
     w.check_stats();
     assert_eq!(w.state.player().stats.score(Stat::Dexterity), 3);
@@ -362,20 +368,19 @@ fn a_drop_never_goes_below_the_floors_and_never_kills() {
     let mut w = world_with(BUILTIN.clone());
     set_stats(&mut w, 18);
     let p = w.player_mut();
-    p.stats = Stats::new(PerStat::splat(6), PerStat::splat(18));
-    p.rare_mut().damage.take(Stat::Strength, 5, 6);
+    p.edit(&content).stats = Stats::new(PerStat::splat(6), PerStat::splat(18));
+    p.edit(&content).rare().damage.take(Stat::Strength, 5, 6);
     p.rare_mut().stat_marks[Stat::Strength] = -10_000;
     w.check_stats();
     assert_eq!(w.state.player().stats.score(Stat::Strength), 6);
     // A Toughness drop cuts the hit points to the new maximum.
     let mut w = world_with(BUILTIN.clone());
     let p = w.player_mut();
-    p.stats = Stats::new(PerStat::splat(30), PerStat::splat(30));
+    p.edit(&content).stats = Stats::new(PerStat::splat(30), PerStat::splat(30));
     p.rare_mut().stat_marks = PerStat::splat(0);
     p.rare_mut().stat_marks[Stat::Toughness] = -100_000;
-    let content = w.content().clone();
     let p = w.player_mut();
-    p.hp = p.max_hp(&content);
+    p.hp = p.max_hp();
     let before = p.hp;
     w.check_stats();
     let p = w.state.player();
@@ -385,7 +390,7 @@ fn a_drop_never_goes_below_the_floors_and_never_kills() {
         "a level's check drops it"
     );
     assert_eq!(p.stats.potential(Stat::Toughness), 30);
-    assert!(p.hp <= p.max_hp(&content) && p.hp >= 1 && p.hp <= before);
+    assert!(p.hp <= p.max_hp() && p.hp >= 1 && p.hp <= before);
     assert!(spoken(&w, &w.news).iter().any(|m| m == "You feel frailer."));
 }
 
@@ -405,8 +410,12 @@ fn noise_cancels() {
 #[test]
 fn a_round_trip_costs_more_than_it_gives() {
     let rules = BUILTIN.stat_training();
-    // Losing a point at 14 costs 75 marks of deeds; winning it back 150 of use, at the plain
-    // price (the potential stays at 16, `a_drop_lowers_the_score_and_leaves_the_potential`).
-    assert_eq!(rules.drop_price(14), 75);
-    assert_eq!(rules.price(13, 16), 150);
+    // Losing a point costs fewer marks of deeds than winning it back of use (the potential
+    // stays, `a_drop_lowers_the_score_and_leaves_the_potential`).
+    for score in 4..=18 {
+        assert!(
+            rules.drop_price(score) < rules.price(score - 1, score),
+            "at {score}"
+        );
+    }
 }

@@ -4,6 +4,7 @@
 //! fills [`In`] and moves it into an actor.
 
 use super::actor::{Actor, ActorId, ActorKey, ActorKind, Mind, Noticed, Patrol};
+use super::actor_derived::{Inputs, Locked, RareInputs};
 use super::actor_rare::Rare;
 use crate::alignment::{Alignment, Score};
 use crate::content::{CombatStance, CreatureId, FactionId, FaithId, SpellId};
@@ -36,23 +37,18 @@ impl Serialize for Actor {
 impl From<In> for Actor {
     fn from(i: In) -> Actor {
         let rare = Rare {
-            underneath: i.underneath,
             resources: i.resources,
             stat_marks: i.stat_marks,
             diseases: i.diseases,
-            damage: i.damage,
             drained: i.drained,
             faction_override: i.faction_override,
             summoner: i.summoner,
             split_from: i.split_from,
-            ally: i.ally,
             risen: i.risen,
             alignment: i.alignment,
             alignment_override: i.alignment_override,
             faith: i.faith,
-            satiation: i.satiation,
             free_blows: i.free_blows,
-            talents: i.talents,
             boons: i.boons,
             streak: i.streak,
             npc: i.npc,
@@ -64,12 +60,18 @@ impl From<In> for Actor {
             gathered: i.gathered,
             truce: i.truce,
             shield: i.shield,
+            inputs: Locked::new(RareInputs {
+                underneath: i.underneath,
+                damage: i.damage,
+                ally: i.ally,
+                satiation: i.satiation,
+                talents: i.talents,
+            }),
         };
         Actor {
             id: i.id,
             key: i.key,
             kind: i.kind,
-            creature: i.creature,
             level: i.level,
             pos: i.pos,
             patrol: i.patrol,
@@ -78,22 +80,27 @@ impl From<In> for Actor {
             mind: i.mind,
             noticed: i.noticed,
             waited: i.waited,
-            inventory: crate::inventory::Inventory::unsummed(i.inventory, i.equipment),
-            stats: i.stats,
             hp: i.hp,
-            hp_base: i.hp_base,
             regen: i.regen,
             mana: i.mana,
-            mana_base: i.mana_base,
             mana_regen: i.mana_regen,
-            skills: i.skills,
-            effects: i.effects,
             weapon_skills: i.weapon_skills,
-            grade: i.grade,
             stance: i.stance,
             spells: i.spells,
             frozen_at: i.frozen_at,
             rare: rare.boxed(),
+            // Made as the world is assembled (`World::assemble`).
+            inputs: Locked::new(Inputs {
+                creature: i.creature,
+                inventory: crate::inventory::Inventory::unsummed(i.inventory, i.equipment),
+                stats: i.stats,
+                hp_base: i.hp_base,
+                mana_base: i.mana_base,
+                skills: i.skills,
+                effects: i.effects,
+                grade: i.grade,
+            }),
+            derived: Default::default(),
         }
     }
 }

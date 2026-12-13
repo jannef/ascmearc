@@ -24,7 +24,7 @@ which refuses `stairs` in a form's `blocks`). As one begins (`World::afflict`) a
 is held, then another held form, the last in status order, else the true type) and
 `Actor::underneath` to the true type, the form status, and `shift`: per stat, the form's
 `Content::species` adjustment less the actor's own (`WorldState::species_of`: the player's race,
-else its true type's), dice at their average rounded half up. `Actor::stats_with` adds the shift,
+else its true type's), dice at their average rounded half up. `Actor::stats_afresh` (stored as `effective_stats`) adds the shift,
 so only the effective scores move: the stored ones, `raised_stats`, and `World::level_hp` stay the
 actor's own. Hit points keep their share of the maximum both ways. Readers of the body follow
 `Actor::creature`; `Actor::faction` and `Actor::nature` read `Actor::true_type`, and so does

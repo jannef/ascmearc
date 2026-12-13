@@ -59,7 +59,7 @@ pub(in crate::world) fn cast_at(
     (target, (tx, ty)): (ActorId, (i32, i32)),
 ) -> (Vec<Strike>, i32) {
     let here = w.player_pos();
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w.player_mut().mana = 40;
     // Untrained in every school, so no rank its marks raise grows the dice between casts.
@@ -311,12 +311,13 @@ fn take_every_cut(w: &mut World) {
     };
     let ring = content.object_id("iron_ring").expect("a ring");
     let me = w.player_mut();
-    me.inventory
-        .push(crate::object::Stack::with_magic(ring, 1, magic));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::with_magic(ring, 1, magic), &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("the slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
 }
 
 #[test]
@@ -353,7 +354,9 @@ fn armour_makes_spells_dearer() {
     assert_eq!(w.state.player().spell_cost(&content, bolt), 11);
     let plate = content.object_id("plate_armour").expect("plate");
     let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::new(plate, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(plate, 1), &content);
     let item = me.inventory.len() - 1;
     run(&mut w, &format!("equip:body:{item}"));
     // 22 kg at 2 % a kilogram (#2820).
@@ -371,7 +374,7 @@ fn willpower_climbs_the_reach_ladder_to_its_last_rung() {
     let mut reach_at = |score: u8| {
         let mut scores = PerStat::splat(14);
         scores[Stat::Willpower] = score;
-        w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+        w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
         w.perception()
             .own_spell_reach(sp("arcane_bolt"))
             .and_then(|r| r.range)
@@ -407,7 +410,7 @@ pub(in crate::world) fn scores(w: &mut World, scores: &[(Stat, u8)]) {
     for &(stat, score) in scores {
         all[stat] = score;
     }
-    w.player_mut().stats = Stats::new(all, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(all, PerStat::splat(40));
 }
 
 /// An auto bolt of level 6 that never misses: 2d6, a die more at Intelligence 13, a bigger
@@ -441,8 +444,8 @@ fn the_rung_is_the_count_of_rungs_the_score_reaches() {
     }
     // What a drain or a worn item does to the score counts: the effective score climbs.
     scores(&mut w, &[(Stat::Intelligence, 15)]);
-    w.player_mut()
-        .rare_mut()
+    w.edit_player()
+        .rare()
         .damage
         .take(Stat::Intelligence, 3, 15);
     assert_eq!(own_roll(&w), "2d6", "15 drained to 12");

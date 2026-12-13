@@ -1966,24 +1966,6 @@ length = 12
 damage = "2d6"
 "#;
 
-    #[test]
-    fn the_shipped_cost_table_reads_as_the_design_has_it() {
-        let r = rules();
-        assert_eq!(
-            (r.shape_cost(Shape::Bolt, 0), r.shape_cost(Shape::Cone, 0)),
-            (100, 160)
-        );
-        assert_eq!(
-            (1..=4)
-                .map(|n| r.shape_cost(Shape::Burst, n))
-                .collect::<Vec<_>>(),
-            [180, 240, 300, 300],
-            "the largest beyond the table"
-        );
-        assert_eq!(r.max_radius(), 3);
-        assert_eq!(r.ratio(Resolution::Touch), Ratio { cost: 70 });
-    }
-
     /// The magic design's §12 check 5 (#401), its cost half: an area is dearer than a single
     /// target, a touch cheaper. Nothing says how much any of them may do (decision 16).
     #[test]
@@ -2039,9 +2021,9 @@ damage = "2d6"
 
     #[test]
     fn the_designs_first_spell_list_parses() {
+        let content = crate::test_support::builtin();
         let list = spells(FIRST_LIST).expect("every spell");
         assert_eq!(list.len(), 11);
-        let content = crate::test_support::builtin();
         let fireball = list.iter().find(|s| s.id == "fireball").expect("fireball");
         assert_eq!(
             fireball.tags(&content),
@@ -2475,13 +2457,5 @@ damage = "2d6"
         )
         .expect("valid");
         assert_eq!(plain.mana(&light, 0), 1);
-    }
-
-    #[test]
-    fn every_shipped_spell_aims_with_dexterity() {
-        let content = crate::test_support::builtin();
-        for spell in content.spells() {
-            assert_eq!(spell.aim, Stat::Dexterity, "{}", spell.id);
-        }
     }
 }

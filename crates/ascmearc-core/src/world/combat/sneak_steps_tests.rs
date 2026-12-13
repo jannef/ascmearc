@@ -20,11 +20,13 @@ fn wield(w: &mut World, name: &str) {
     let content = w.content().clone();
     let object = content.object_id(name).expect(name);
     let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(object, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = crate::equipment::free_slot(&content, me.equipment(), object).expect("a slot");
     let slots = crate::equipment::slots_taken(&content, object, slot);
-    me.inventory.put_on(&slots, item, &content);
+    me.edit(&content).inventory.put_on(&slots, item, &content);
 }
 
 /// `actor`'s sneak multiplier for an attack of `kind` made `with` (as the fight asks it).
@@ -139,11 +141,12 @@ fn a_dagger_blow_on_a_sleeper_rolls_three_times_from_rank_three() {
 fn the_drow_assassin_strikes_at_four() {
     // A drow assassin beside the Stunned player: ×4, the 20 four times against once.
     let mut base = world(true);
+    let content = base.content.clone();
     let goblin = one(&base, "goblin");
     let assassin = (base.content.creature_id("drow_assassin")).expect("drow assassin");
     {
         let a = base.state.actors.get_mut(&goblin).expect("goblin");
-        a.creature = assassin;
+        a.edit(&content).creature = assassin;
         a.pos = Pos::new(2, 1);
     }
     let player = base.state.player;

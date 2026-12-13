@@ -29,6 +29,7 @@ impl World {
     /// reprieve's status, and lose its stat for good; its words are said. Returns whether it saved
     /// them (each never twice).
     pub(in crate::world) fn reprieve(&mut self, events: &mut Vec<Event>) -> bool {
+        let content = self.content.clone();
         let player = self.state.player;
         let mods = self.state.player().talent_mods(&self.content).into_owned();
         let Some(reprieve) =
@@ -45,7 +46,7 @@ impl World {
         let me = self.player_mut();
         me.hp = 1;
         if let Some((stat, by)) = reprieve.stat {
-            me.stats.gift(stat, by);
+            me.edit(&content).stats.gift(stat, by);
         }
         self.afflict(player, reprieve.status, 1, None, events);
         true

@@ -816,10 +816,10 @@ fn status_effects_are_saved_and_in_the_state_hash() {
     // A save whose effects this content cannot have is refused.
     let mut state = w.state().clone();
     let me = state.actors.get_mut(&player).expect("player");
-    me.effects = Default::default();
-    me.effects
-        .add(StatusId(0), w.content().status(StatusId(0)), 1, None);
-    me.effects.iter_mut().for_each(|e| e.status = StatusId(9));
+    let effects = &mut me.inputs_unmade().effects;
+    *effects = Default::default();
+    effects.add(StatusId(0), w.content().status(StatusId(0)), 1, None);
+    effects.iter_mut().for_each(|e| e.status = StatusId(9));
     assert!(matches!(
         World::from_state(w.content().clone(), state),
         Err(WorldError::InconsistentState(_))

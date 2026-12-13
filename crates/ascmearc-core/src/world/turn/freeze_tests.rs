@@ -137,12 +137,12 @@ fn fill(w: &mut World) -> [ActorId; 2] {
         until: Some(at(150)),
         rooted: false,
     };
-    w.state.actors.set_ally(summon, Some(ally));
+    w.state.actors.set_ally(&w.content, summon, Some(ally));
     let risen = still_rat(w, cell(FROZEN, 110, 110));
     let silenced = content.status_id("silenced").expect("silenced");
     let def = content.status(silenced);
     let rat = w.state.actors.get_mut(&risen).expect("the rat");
-    rat.effects.add(silenced, def, 3, None);
+    rat.edit(&content).effects.add(silenced, def, 3, None);
     rat.rare_mut().risen = Some(at(200));
     rat.rare_mut().rage_sleeps = Some(at(40));
     rat.rare_mut().shield = Some(Shield {

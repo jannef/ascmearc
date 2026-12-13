@@ -1,13 +1,4 @@
 # Encounters on the overworld (docs/design/overworld-encounters.md).
-#
-# Walking off the edge of an outdoor area (a local area of the overworld, or a hand-made one an
-# overworld location leads into) back to the overworld is refused while a creature hostile to
-# you is within `edge_reach` cells of you, seen or not: "They are too close to slip away." It
-# takes no time. Distance counts diagonal steps as one (a creature two cells east and three
-# north is three away). The quick leave (`<` off any stairs) has its own, wider rule.
-
-# How near a hostile creature holds you at the edge, in cells (0: never).
-edge_reach = 3
 
 # Meeting someone on the way (#804). The tables below are all given or none (then nobody meets
 # anybody); who is met is each campaign's (`campaigns/<id>/data/encounters/*.toml`), and a

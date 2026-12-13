@@ -156,7 +156,7 @@ pub fn study_odds(actor: &Actor, content: &Content, spell: SpellId) -> Option<Od
 /// Intelligence modifier, the skills' `study` benefit (Decipher script), the school's skill, and
 /// Quick study's bonus. A scribing's check asks the same (`scribe.rs`).
 pub fn study_bonus(actor: &Actor, content: &Content, school: School) -> i32 {
-    (actor.effective_stats(content).modifier(Stat::Intelligence))
+    (actor.effective_stats().modifier(Stat::Intelligence))
         + actor.skill_effect(content, Effect::Study)
         + actor.school_bonus(content, school)
         + actor.talent_mods(content).magic.study_bonus
@@ -198,7 +198,7 @@ impl World {
             }
             return Spent::Nothing;
         }
-        if me.max_mana(&content) <= 0 {
+        if me.max_mana() <= 0 {
             self.say(msg::magic::NO_GIFT_FOR_MAGIC);
             return Spent::Nothing;
         }
@@ -323,7 +323,10 @@ impl World {
             }
         }
         let content = self.content.clone();
-        self.player_mut().inventory.spend(at, 1, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .spend(at, 1, &content);
         self.say(msg::magic::GRIMOIRE_CRUMBLES);
     }
 

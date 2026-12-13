@@ -172,7 +172,7 @@ impl World {
         let Some((_, power)) = player.dig_tool(&self.content) else {
             return;
         };
-        let strength = player.effective_stats(&self.content).score(Stat::Strength);
+        let strength = player.effective_stats().score(Stat::Strength);
         // Breaker, a Delving tool or gear, and
         // Mining (#1343): more work a turn.
         let faster = player.talent_mods(&self.content).delving.dig_percent

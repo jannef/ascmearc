@@ -85,18 +85,6 @@ fn cut_off(content: &Content, template: &LevelTemplate) -> Vec<String> {
                 cut.push(format!("{}: {what} at {p:?}, from {from:?}", template.id));
             }
         }
-        if let Some(exit) = &level.exit {
-            let (w, h) = (level.terrain.width(), level.terrain.height());
-            let edge = (level.terrain.iter())
-                .map(|(p, _)| p)
-                .any(|p| (p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1) && reached(p));
-            if !edge {
-                cut.push(format!(
-                    "{}: no edge to {} from {from:?}",
-                    template.id, exit.to
-                ));
-            }
-        }
     }
     cut
 }

@@ -118,7 +118,8 @@ fn rubies(w: &mut World, p: Pos, n: usize) {
 /// The player trained in `skill` to `value`.
 fn train(w: &mut World, skill: &str, value: u16) {
     let id = w.content().skill_id(skill).expect("skill");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     all.push((
         id,
@@ -128,6 +129,7 @@ fn train(w: &mut World, skill: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 #[test]

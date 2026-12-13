@@ -20,7 +20,7 @@ stats, content, and where the actor stands (a heavy hall's `burden` scales the l
 docs/dev/special-rooms.md "Heavy halls"). Every penalty goes by `Load::penalty`: prices in `schedule.rs`
 (`World::burdened`, inside `price_of` and `step_price`: the one place, so every action and
 overworld journey is slowed), `World::defence_of`, `make_noise`, and moving (`World::can_move`
-refuses steps, edge exits, stairs, and entering a location or local area: "You carry too much to
+refuses steps, stairs, the quick leave, and entering a location or local area: "You carry too much to
 move."; `creature_steps` makes an overloaded creature wait). `World::apply` says the change
 (`burden_news`) right after the player's action. Presentation reads `PerceptionView::own_load`:
 the status bar (`Burdened`/`Strained`/`Overloaded` after the HP, priority 1), the inventory

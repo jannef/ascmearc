@@ -33,12 +33,14 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     Arc::new(Content::load(&files).expect("builtin content"))
 });
 
-/// A run of the Ascmearc in the yard, given the graveyard's dead and departed as it begins.
+/// A run of the Ascmearc in the yard (put there from its cell), given the graveyard's dead and departed as it begins.
 fn yard(fallen: Vec<Fallen>, departed: Vec<Departed>) -> World {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     w.set_graveyard(fallen, departed);
     act(&mut w, WALK);
-    act(&mut w, "descend");
+    // The yard as a level of its own (on the walk it is stamped in its square, `placed_tests.rs`).
+    w.travel("lictun", None).expect("in the yard");
+    w.perceive(&mut Vec::new());
     assert_eq!(w.state.current_level, "lictun");
     w
 }
@@ -208,7 +210,8 @@ fn the_departed_are_out_of_the_hash_and_a_save_keeps_them() {
     // Given after the yard was made: stood the same as made with them, and taken away, undone.
     let mut late = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     act(&mut late, WALK);
-    act(&mut late, "descend");
+    late.travel("lictun", None).expect("in the yard");
+    late.perceive(&mut Vec::new());
     late.set_graveyard(Vec::new(), left(25));
     assert_eq!(late.state.levels["lictun"], full.state.levels["lictun"]);
     late.set_graveyard(Vec::new(), Vec::new());

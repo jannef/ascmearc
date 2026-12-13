@@ -152,7 +152,7 @@ fn materials_show_before_the_item_is_identified() {
     };
     let amulet = Stack::with_magic(object(&content, "gold_amulet"), 1, magic);
     let player = w.state.player;
-    (w.state.actors.get_mut(&player).expect("player").inventory).push(amulet);
+    (w.edit_actor(player).expect("player").inventory).push(amulet, &content);
     w.apply(&Action::Wait);
     let seen = (w.perception().inventory().iter())
         .find(|s| s.object == object(&content, "gold_amulet"))
@@ -280,9 +280,12 @@ fn objects_of_several_parts_survive_saves_and_replays() {
     let content = content();
     let mut w = World::new(content.clone(), "showcase", None).expect("world");
     let player = w.state.player;
-    let pack = &mut w.state.actors.get_mut(&player).expect("player").inventory;
-    pack.push(Stack::one(object(&content, "gold_amulet")));
-    pack.push(Stack::one(object(&content, "long_sword")));
+    let mut edit = w.edit_actor(player).expect("player");
+    edit.inventory
+        .push(Stack::one(object(&content, "gold_amulet")), &content);
+    edit.inventory
+        .push(Stack::one(object(&content, "long_sword")), &content);
+    drop(edit);
     let state = w.state().clone();
     for action in crate::action::parse_actions("wait drop:0 pickup").expect("actions") {
         w.apply(&action);

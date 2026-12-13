@@ -13,7 +13,7 @@ use crate::world::*;
 /// A human priest at a piety of 1000, hard to kill, hurt (something to pray for), with `strain` found.
 fn tired_priest(strain: u16) -> World {
     let mut w = world_with(BUILTIN.clone(), "priest");
-    w.player_mut().hp_base = 1000;
+    w.edit_player().hp_base = 1000;
     devout(&mut w, 1000);
     hurt(&mut w);
     let at = w.state.time;
@@ -26,7 +26,7 @@ fn tired_priest(strain: u16) -> World {
 }
 
 fn hurt(w: &mut World) {
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max / 2;
 }
 
@@ -60,7 +60,7 @@ fn befell(w: &World, outcome: &OutcomeDef) -> bool {
 /// (mirrored from its stream, in the tier of the strain it leaves).
 fn before_the_fourth() -> (World, i32, OutcomeDef) {
     let mut w = world_with(BUILTIN.clone(), "priest");
-    w.player_mut().hp_base = 1000;
+    w.edit_player().hp_base = 1000;
     devout(&mut w, 1000);
     for _ in 0..3 {
         hurt(&mut w);
@@ -82,7 +82,7 @@ fn the_fourth_quick_prayer_is_answered_first() {
     run(&mut w, "pray");
     let me = w.state.player();
     assert!(
-        outcome.effect.smite.is_some() || me.hp == me.max_hp(w.content()),
+        outcome.effect.smite.is_some() || me.hp == me.max_hp(),
         "answered first"
     );
 }

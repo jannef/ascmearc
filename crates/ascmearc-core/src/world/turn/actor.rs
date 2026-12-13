@@ -1,5 +1,6 @@
 //! Actors: the player and creatures.
 
+pub use super::actor_derived::{Derived, Edit, Inputs, Locked, RareInputs};
 pub use super::actor_key::{ActorKey, Noticed, PLAYER_KEY};
 pub use super::patrol::Patrol;
 use crate::action::AttackKind;
@@ -18,13 +19,11 @@ use crate::equipment::Equipment;
 use crate::geom::Pos;
 use crate::hunger::Hunger;
 use crate::ident::Ident;
-use crate::inventory::Inventory;
 use crate::magic::Mods;
 use crate::noise::Heard;
-use crate::object::{Stack, Weight, weight_of};
-use crate::skills::{Effect, SkillId, Skills, Trained};
+use crate::object::{Stack, Weight};
+use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::status::Effects;
 use crate::talent::TalentMods;
 use crate::weapon_skills::WeaponSkills;
 use serde::{Deserialize, Serialize};
@@ -118,9 +117,6 @@ pub struct Actor {
     /// never moved by how many actors were made before it.
     pub key: ActorKey,
     pub kind: ActorKind,
-    /// Its body's type: its own, or a form's while one shapes it ([`Actor::underneath`]). Its
-    /// faction and side read [`Actor::true_type`].
-    pub creature: CreatureId,
     pub level: Ident,
     pub pos: Pos,
     pub patrol: Option<Patrol>,
@@ -146,22 +142,8 @@ pub struct Actor {
     /// creature's AI wait): it is still, and harder to notice (`[notice] still`). Set by each
     /// action it takes.
     pub waited: bool,
-    /// What it carries, lettered `a` on (see [`crate::object`]), and what of it it wears and
-    /// wields, by slot ([`crate::equipment`]), with what that does to it, summed as it changes
-    /// ([`crate::inventory`]): read through `&`, changed only through its methods. Others see
-    /// what a creature wears and wields; never what else it carries.
-    pub inventory: Inventory,
-    /// Its scores and potentials ([`crate::stats`]): from its creature type,
-    /// the player's from the scenario. Known to the rules (and dev tools) for every actor; the
-    /// player is shown only their own scores. Rules read them through
-    /// [`Actor::effective_stats`], which magic items raise and status effects and stat damage
-    /// may lower.
-    pub stats: Stats,
     /// Hit points left; at 0 or below it is dead.
     pub hp: i32,
-    /// What its maximum hit points add to its Toughness: the creature type's `base_hp`, the
-    /// player's race and class (the scenario's `hp`).
-    pub hp_base: i32,
     /// Progress toward its next hit point back, while it is hurt, in hundredths of a second of
     /// game time at the normal pace: each second adds its healing rate in
     /// percent (100 normally, 200 resting, less or none while a status slows it), and every
@@ -170,27 +152,14 @@ pub struct Actor {
     /// Mana left: the second pool beside hit points, which magic spends
     /// (`World::spend_mana`, the one way).
     pub mana: i32,
-    /// What its maximum mana adds to its mental stats' modifiers: the creature type's `mana`, the
-    /// player's race and class (the scenario's `mana`) and what their levels added.
-    pub mana_base: i32,
     /// Progress toward its next point of mana back, like [`Actor::regen`] toward a hit point:
     /// each second adds its mana rate in percent, and every [`crate::mana::regen_seconds`] × 100
     /// of it is a point.
     pub mana_regen: u32,
-    /// Its trained skills, with their values and training marks ([`crate::skills`]): its creature
-    /// type's, the player's from their race and class. Every other skill is untrained: it gives
-    /// nothing. Known to the rules (and dev tools) for every actor; the player is shown only their
-    /// own trained skills' values.
-    pub skills: Skills,
-    /// The status effects it suffers ([`crate::status`]).
-    pub effects: Effects,
     /// Its rank and marks in every weapon skill ([`crate::weapon_skills`]): a creature's from its
     /// type, the player's from their race and class. Only the player trains. The player is shown
     /// their own ranks; what a rank gives stays hidden.
     pub weapon_skills: WeaponSkills,
-    /// Its grade ([`crate::grade`]): −1 lesser, +1 greater, 0
-    /// neither, drawn as it is made. Read through [`Actor::graded`].
-    pub grade: i8,
     /// Its combat stance: the player chooses theirs; creatures stay neutral.
     pub stance: CombatStance,
     /// The spells it has learned for good (`world/magic/learn.rs`), each with how well it
@@ -208,6 +177,12 @@ pub struct Actor {
     /// every creature of a stored square holds one (#3271 measured).
     pub frozen_at: Option<crate::time::GameTime>,
     pub(crate) rare: Option<Box<super::actor_rare::Rare>>,
+    /// What its derived numbers are made from, held inline (`world/turn/actor_derived.rs`): read
+    /// as its own fields (an actor derefs to them), changed only through [`Actor::edit`].
+    pub inputs: Locked<Inputs>,
+    /// What is derived from its inputs (its speed, effective stats, maximum hit points and mana),
+    /// made as they change: never saved, hashed, or compared.
+    pub derived: Derived,
 }
 
 /// Whether no drain took anything ([`Actor::drained`]).
@@ -353,13 +328,13 @@ impl Actor {
     /// Takes talent `id` for `choice` ([`Talents::take`]), its sum made again for its body.
     pub(crate) fn take_talent(&mut self, content: &Content, id: &str, choice: Option<&str>) {
         let slotted = self.slotted(content);
-        self.rare_mut().talents.take(content, slotted, id, choice);
+        (self.edit(content).rare().talents).take(content, slotted, id, choice);
     }
 
     /// Lets go of talent `id` ([`Talents::forget`]), its sum made again for its body.
     pub(crate) fn forget_talent(&mut self, content: &Content, id: &str) {
         let slotted = self.slotted(content);
-        self.rare_mut().talents.forget(content, slotted, id);
+        (self.edit(content).rare().talents).forget(content, slotted, id);
     }
 
     /// Sums its talents again for its body ([`Talents::resum`]): as the body changes, and as a
@@ -369,7 +344,7 @@ impl Actor {
             return;
         }
         let slotted = self.slotted(content);
-        self.rare_mut().talents.resum(content, slotted);
+        (self.edit(content).rare().talents).resum(content, slotted);
     }
 
     /// Whether its talents' stored sum is the one made afresh (debug builds' check).
@@ -378,11 +353,8 @@ impl Actor {
         (self.rare().talents).summed_afresh(content, self.slotted(content))
     }
 
-    /// Its speed: its creature type's, scaled by its talents' percent (a birth
-    /// sign's Fleet, Ponderous) plus its skills' (Athletics, [`Effect::Speed`]), the two added
-    /// together; the skills never take the sum past [`MAX_SPEED`] percent. At least 1. Hidden
-    /// from the player.
-    pub fn speed(&self, content: &Content) -> u32 {
+    /// [`Actor::speed`], worked out afresh from its inputs (`actor_derived.rs`).
+    pub(super) fn speed_afresh(&self, content: &Content) -> u32 {
         let base = content.creature(self.creature).speed;
         let talents = self.talent_mods(content).movement.speed_percent;
         let percent = match self.skill_effect(content, Effect::Speed) {
@@ -402,20 +374,11 @@ impl Actor {
         self.rare().satiation.map(|s| def.state(s.nutrition))
     }
 
-    /// Its stats as the rules read them: its own scores, each raised by what it wears and
-    /// wields, then less what its status effects take from them (strong poison lowers Strength and
-    /// Dexterity), what hunger takes while it is Weak or worse (`[weak]` in `data/hunger.toml`,
-    /// Strength and Dexterity), and its stat damage. The penalties add up; no score goes
-    /// below 1. Every rule that reads a score reads these.
-    pub fn effective_stats(&self, content: &Content) -> Stats {
-        self.stats_with(content, self.mods())
-    }
-
     /// What it adds to a check of `stat` (#1551): the modifier of its effective score and
     /// what its talents add to every check of the stat (Iron will). Each check adds its own
     /// terms (a skill, a resistance) to this.
     pub fn check_modifier(&self, content: &Content, stat: Stat) -> i32 {
-        (self.effective_stats(content).modifier(stat))
+        (self.effective_stats().modifier(stat))
             .saturating_add(self.talent_mods(content).vigour.check(stat))
     }
 
@@ -436,7 +399,9 @@ impl Actor {
         self.stats.raised(|stat| mods.stat(stat))
     }
 
-    fn stats_with(&self, content: &Content, mods: &Mods) -> Stats {
+    /// [`Actor::effective_stats`], worked out afresh from its inputs (`actor_derived.rs`).
+    pub(super) fn stats_afresh(&self, content: &Content) -> Stats {
+        let mods = self.mods();
         // A companion's grade raises its Strength, Dexterity, and Toughness (`companion.rs`).
         let raised = (self.raised_with(mods)).raised(|stat| self.growth_stat(content, stat));
         // A form's table in place of its own (`world/health/form.rs`).
@@ -546,11 +511,11 @@ impl Actor {
         bonus
     }
 
-    /// Its maximum hit points: its (effective) Toughness plus [`Actor::hp_base`] plus what it
-    /// wears and wields adds, at least 1. Toughness damage lowers it, as in D&D 3.5.
-    pub fn max_hp(&self, content: &Content) -> i32 {
+    /// [`Actor::max_hp`] worked out afresh from its inputs and its effective `stats`
+    /// (`actor_derived.rs`).
+    pub(super) fn max_hp_from(&self, content: &Content, stats: &Stats) -> i32 {
         let mods = self.mods();
-        let toughness = self.stats_with(content, mods).score(Stat::Toughness);
+        let toughness = stats.score(Stat::Toughness);
         // A companion's grade above its type (`companion.rs`).
         let grown = self.growth_hp(content);
         let max = self.frail(
@@ -595,7 +560,7 @@ impl Actor {
     /// what it wears and its stats worked out once for both.
     pub fn is_whole(&self, content: &Content) -> bool {
         let mods = self.mods();
-        let stats = self.stats_with(content, mods);
+        let stats = self.effective_stats();
         let max_hp = combat::max_hp(
             stats.score(Stat::Toughness),
             self.hp_base + mods.get(ItemEffect::MaxHp),
@@ -607,14 +572,11 @@ impl Actor {
         self.hp >= self.frail(content, max_hp) && self.mana >= max_mana
     }
 
-    /// Its maximum mana: [`Actor::mana_base`] plus what it wears and wields
-    /// adds, plus its (effective) mental stats' modifiers, at least 0, scaled by its talents'
-    /// percent ([`Actor::mana_scaled`]). Damage to those stats
-    /// lowers it, as Toughness damage lowers the hit points.
-    pub fn max_mana(&self, content: &Content) -> i32 {
+    /// [`Actor::max_mana`] worked out afresh from its inputs and its effective `stats`
+    /// (`actor_derived.rs`).
+    pub(super) fn max_mana_from(&self, content: &Content, stats: &Stats) -> i32 {
         let mods = self.mods();
-        let stats = self.stats_with(content, mods);
-        let pool = crate::mana::max_mana(&stats, self.mana_base + mods.get(ItemEffect::MaxMana));
+        let pool = crate::mana::max_mana(stats, self.mana_base + mods.get(ItemEffect::MaxMana));
         self.mana_scaled(content, self.deeper_pool(content, pool))
     }
 
@@ -643,8 +605,8 @@ impl Actor {
     }
 
     /// How hurt it looks, in words.
-    pub fn health(&self, content: &Content) -> Health {
-        Health::of(self.hp, self.max_hp(content))
+    pub fn health(&self) -> Health {
+        Health::of(self.hp, self.max_hp())
     }
 
     /// Its natural armour: its race's (`race`, the player's when the run has
@@ -699,7 +661,7 @@ impl Actor {
                 )
             })
             .collect();
-        let dexterity = self.stats_with(content, mods).modifier(Stat::Dexterity);
+        let dexterity = self.effective_stats().modifier(Stat::Dexterity);
         // A piece's armour skill raises its cap (`armour_skill.rs`); Pack mule the burden's.
         let talents = self.talent_mods(content);
         let worn = (equipped.iter()).filter_map(|(_, o, m, _)| {
@@ -1511,7 +1473,7 @@ impl Actor {
         // Bare hands: no weapon, or a wielded thing that is none (a shield in the main hand).
         let fists = natural.is_none() && weapon.is_none_or(|s| s.attack(content).is_none());
         let benefit = self.attack_benefit(content, AttackKind::Melee, None);
-        let mut profile = Profile::melee(&attack, &self.stats_with(content, mods)).with(&benefit);
+        let mut profile = Profile::melee(&attack, &self.effective_stats()).with(&benefit);
         profile.penetration = penetration;
         // A natural attack's own `on_hit` (a giant rat's poison), first of what a hit causes:
         // each of several natural attacks its own (`natural.rs`); bare hands carry the
@@ -1575,7 +1537,7 @@ impl Actor {
             // Armour-breaker: a confirmed critical ignores more Protection.
             profile.critical_penetration += talents.offence.critical_penetration;
             // Ferocity (a half-orc's): every attack hits harder below a third of its hit points.
-            if talents.offence.ferocity != 0 && self.hp.saturating_mul(3) < self.max_hp(content) {
+            if talents.offence.ferocity != 0 && self.hp.saturating_mul(3) < self.max_hp() {
                 profile.bonus += talents.offence.ferocity;
             }
         }
@@ -1610,7 +1572,7 @@ impl Actor {
         let attack = stack.attack(content)?;
         let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Melee, Some(stack.object));
-        let mut profile = Profile::melee(&attack, &self.stats_with(content, mods)).with(&benefit);
+        let mut profile = Profile::melee(&attack, &self.effective_stats()).with(&benefit);
         profile.penetration = content.object(stack.object).penetration;
         let penalty = content.weapon_skills().two_weapons().off;
         profile.to_hit += TwoWeapons::eased(penalty, benefit.ease_off);
@@ -1640,7 +1602,7 @@ impl Actor {
         attack.strength =
             (attack.strength).map(|s| u8::try_from((i32::from(s) - draw).max(1)).unwrap_or(1));
         let benefit = self.attack_benefit(content, AttackKind::Ranged, None);
-        let mut profile = Profile::ranged(&attack, &self.stats_with(content, mods)).with(&benefit);
+        let mut profile = Profile::ranged(&attack, &self.effective_stats()).with(&benefit);
         profile.penetration = def.penetration;
         // Added damage: the launcher's own, its affixes', the ammunition's own, its affixes'.
         profile.riders.extend(def.added);
@@ -1666,7 +1628,7 @@ impl Actor {
         let attack = stack.attack(content).filter(|_| def.can_throw())?;
         let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Thrown, Some(stack.object));
-        let mut profile = Profile::thrown(&attack, &self.stats_with(content, mods));
+        let mut profile = Profile::thrown(&attack, &self.effective_stats());
         if def.is_improvised() {
             profile = profile.improvised();
         }
@@ -1686,7 +1648,7 @@ impl Actor {
         let throw = content.creature(self.creature).throw.as_ref()?;
         let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Thrown, Some(throw.object));
-        let stats = self.stats_with(content, mods);
+        let stats = self.effective_stats();
         let mut profile = Profile::thrown(&throw.attack.attack, &stats).with(&benefit);
         mods.sharpen(&mut profile);
         Some(self.stanced(content, profile))
@@ -1708,7 +1670,7 @@ impl Actor {
         let attack = content.object(shield).bash.as_ref()?;
         let benefit = self.attack_benefit(content, AttackKind::Melee, Some(shield));
         let mods = self.mods();
-        let mut profile = Profile::melee(attack, &self.stats_with(content, mods)).with(&benefit);
+        let mut profile = Profile::melee(attack, &self.effective_stats()).with(&benefit);
         if let Some(banes) = self.shield_banes(content) {
             profile.to_hit += banes.to_hit;
         }
@@ -1757,8 +1719,8 @@ impl Actor {
             None => crate::dice::Dice::of(1, hands),
         };
         fists.damage = die.into();
-        let mut profile = Profile::melee(&fists, &self.stats_with(content, mods))
-            .with(&self.benefit(content, skill));
+        let mut profile =
+            Profile::melee(&fists, &self.effective_stats()).with(&self.benefit(content, skill));
         mods.sharpen(&mut profile);
         // Sindertread's Firewalk: the kick burns (`world/levels/firewalk.rs`).
         if let Some(walk) = self.firewalk(content) {
@@ -1775,7 +1737,7 @@ impl Actor {
     pub fn weight(&self, content: &Content) -> Weight {
         Weight {
             base: u64::from(content.creature(self.creature).weight),
-            carried: weight_of(&self.inventory, content),
+            carried: self.inventory.carried(),
         }
     }
 }

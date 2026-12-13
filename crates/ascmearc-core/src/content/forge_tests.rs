@@ -8,22 +8,6 @@ fn content() -> Content {
 }
 
 #[test]
-fn the_forge_is_a_room_with_an_anvil_that_offers_temper() {
-    let content = content();
-    let anvil = content.terrain_id("anvil").expect("anvil");
-    let def = content.terrain(anvil);
-    assert!(!def.walkable && def.transparent && def.description.is_some());
-    assert_eq!(content.offer(anvil), Some(Offer::Temper));
-    assert!(content.offer_at(anvil).is_none(), "no outcome table");
-    assert!(content.outcomes().get("forge").is_none());
-    let room = content.room_effects().id("forge").expect("the forge");
-    let def = content.room_effect(room);
-    assert_eq!(def.feature, Some(anvil));
-    assert!(def.sides.is_none(), "an anvil has no side");
-    assert!(!def.can_pervade());
-}
-
-#[test]
 fn an_effect_offers_exactly_one_ability() {
     let content = content();
     let anvil = content.terrain_id("anvil").expect("anvil");

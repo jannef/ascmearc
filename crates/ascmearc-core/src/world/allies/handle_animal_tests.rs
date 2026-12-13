@@ -80,6 +80,7 @@ fn kobold_at(w: &mut World, p: Pos) -> ActorId {
 
 /// `actor`'s skill `id` trained at `value`.
 fn set_skill(actor: &mut Actor, id: SkillId, value: u16) {
+    let content = crate::test_support::builtin();
     let mut all: Vec<(SkillId, Trained)> = actor.skills.iter().filter(|(s, _)| *s != id).collect();
     all.push((
         id,
@@ -88,7 +89,7 @@ fn set_skill(actor: &mut Actor, id: SkillId, value: u16) {
             marks: 0,
         },
     ));
-    actor.skills = all.into_iter().collect();
+    actor.edit(&content).skills = all.into_iter().collect();
 }
 
 fn stamina(w: &World) -> Option<u16> {

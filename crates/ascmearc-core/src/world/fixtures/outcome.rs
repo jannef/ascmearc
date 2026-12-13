@@ -100,6 +100,7 @@ impl World {
         events: &mut Vec<Event>,
         before: impl FnOnce(&mut Self),
     ) -> bool {
+        let content = self.content.clone();
         let me = self.state.player;
         let mut before = Some(before);
         let mut found = |w: &mut Self| {
@@ -211,7 +212,7 @@ impl World {
             let points = wither.roll(&mut rng);
             let actor = self.player_mut();
             let score = actor.stats.score(stat);
-            actor.rare_mut().damage.take(stat, points, score);
+            actor.edit(&content).rare().damage.take(stat, points, score);
             done = true;
         }
         if let Some((stat, points)) = effect.drain_stat
@@ -281,10 +282,9 @@ impl World {
     /// Hit points back by magic ([`World::heal_by_magic`]: bleeding stops too): `heal`'s roll,
     /// half the maximum, or all of them, never past it.
     fn restore_hp(&mut self, heal: Amount, events: &mut Vec<Event>) {
-        let content = self.content.clone();
         let roll = match heal {
             Amount::Dice(d) => d.roll(&mut draw!(self, "outcome/restore_hp/player")),
-            Amount::Half => self.state.player().max_hp(&content) / 2,
+            Amount::Half => self.state.player().max_hp() / 2,
             Amount::Full => i32::MAX,
         };
         let player = self.state.player;
@@ -293,14 +293,13 @@ impl World {
 
     /// Mana back: `mana`'s roll, half the maximum, or all of it, never past it.
     fn restore_mana(&mut self, mana: Amount) {
-        let content = self.content.clone();
         let roll = match mana {
             Amount::Dice(d) => d.roll(&mut draw!(self, "outcome/restore_mana/player")),
-            Amount::Half => self.state.player().max_mana(&content) / 2,
+            Amount::Half => self.state.player().max_mana() / 2,
             Amount::Full => i32::MAX,
         };
         let me = self.player_mut();
-        let max = me.max_mana(&content);
+        let max = me.max_mana();
         me.mana = me.mana.saturating_add(roll.max(0)).min(max).max(me.mana);
     }
 
@@ -311,13 +310,14 @@ impl World {
         statuses: &[crate::content::StatusId],
         events: &mut Vec<Event>,
     ) -> bool {
+        let content = self.content.clone();
         let me = self.state.player;
         let actor = self.player_mut();
         let ended: Vec<_> = (statuses.iter())
             .filter_map(|&s| actor.effects.get(s).copied())
             .collect();
         for e in &ended {
-            actor.effects.remove(e.status);
+            actor.edit(&content).effects.remove(e.status);
         }
         self.ended(me, &ended, events);
         !ended.is_empty()
@@ -359,11 +359,7 @@ impl World {
         let Some(least) = def.least(target) else {
             return;
         };
-        if let Some(fed) = self
-            .player_mut()
-            .rare_held_mut()
-            .and_then(|r| r.satiation.as_mut())
-        {
+        if let Some(fed) = self.edit_player().satiation() {
             fed.nutrition = least;
             fed.banked = 0;
         }
@@ -470,6 +466,7 @@ impl World {
         let i = known[draw!(self, "outcome/forget/player").index(known.len())];
         let content = self.content.clone();
         self.player_mut()
+            .edit(&content)
             .inventory
             .change(i, &content, Stack::forget);
         true
@@ -498,7 +495,7 @@ impl World {
             if Some(content.object(me.inventory[i].object).class) != coins || kept[i] {
                 continue;
             }
-            me.inventory.change(i, &content, |s| {
+            me.edit(&content).inventory.change(i, &content, |s| {
                 s.count -= s.count * u32::from(percent) / 100
             });
             if me.inventory[i].count == 0 {
@@ -706,5 +703,5 @@ pub(in crate::world) fn remove_stacks(
     content: &crate::content::Content,
 ) {
     let positions = Positions::of(positions.iter().copied());
-    actor.inventory.remove(&positions, content);
+    actor.edit(content).inventory.remove(&positions, content);
 }

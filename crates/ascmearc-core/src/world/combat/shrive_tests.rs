@@ -73,11 +73,15 @@ fn world(stack: Option<Stack>, strain: Option<u16>) -> World {
     let content = CONTENT.clone();
     let stack = stack.unwrap_or_else(|| content.unique("scrift").expect("Scrift").stack.clone());
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![stack], &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![stack], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     let hand = content.slot_id("main_hand").expect("the main hand");
     let taken = crate::equipment::slots_taken(&content, me.inventory[0].object, hand);
-    me.inventory.put_on(&taken, 0, &content);
+    me.edit(&content).inventory.put_on(&taken, 0, &content);
     let at = w.state.time;
     w.state.progress.prayer = strain.map(|value| Strain {
         value,

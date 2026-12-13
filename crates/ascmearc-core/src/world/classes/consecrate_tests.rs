@@ -53,7 +53,7 @@ fn priest(altar: &str, faith: &str, cursed: bool) -> World {
     me.rare_mut().faith = Some(faith);
     me.rare_mut().alignment = Some(Score::new(lean));
     me.take_talent(&content, "consecrate", None);
-    me.mana_base = 40;
+    me.edit(&content).mana_base = 40;
     me.mana = 40;
     w
 }

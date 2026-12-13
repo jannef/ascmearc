@@ -619,8 +619,9 @@ impl World {
 
     /// A message when the weather the player sees changes under the open sky (never on
     /// arriving there: the status bar shows it), each a weather and whether it snows. Rain or
-    /// snow starting or growing heavier stops a rest; clouds gathering or parting, and rain or
-    /// snow easing, stopping, or turning to the other, are only logged.
+    /// snow starting or growing heavier (turning to the other's heavy kind too) stops a rest;
+    /// clouds gathering or parting, and rain or snow easing, stopping, or turning to the other
+    /// no heavier, are only logged.
     pub(super) fn weather_news(&mut self, from: (Weather, bool), to: (Weather, bool)) {
         use Weather::{Clear, HeavyRain, Overcast, Rain};
         let text = match (from, to) {

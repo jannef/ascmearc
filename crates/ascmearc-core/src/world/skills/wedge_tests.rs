@@ -49,13 +49,19 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// The hall, the player a tough human with Woodcraft `woodcraft` (none: untrained).
 fn world(woodcraft: Option<u16>) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_wedge_plain", Some(7)).expect("world");
+    let content = w.content.clone();
     let id: SkillId = w.content.skill_id("woodcraft").expect("Woodcraft");
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-    let rest: Vec<_> = me.skills.iter().filter(|(s, _)| *s != id).collect();
-    me.skills = rest
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    let rest: Vec<_> = me
+        .edit(&content)
+        .skills
+        .iter()
+        .filter(|(s, _)| *s != id)
+        .collect();
+    me.edit(&content).skills = rest
         .into_iter()
         .chain(woodcraft.map(|value| {
             (

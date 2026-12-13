@@ -199,8 +199,9 @@ opt in.
 
 `campaigns/ascmearc/levels/ceaptun.toml` (90×32, `kind = "outdoor"`, `item_level = 1`, no
 danger), entered from the overworld's `T` (`to = "ceaptun"`), arriving on the square (its `@`), and,
-with no stairs, left by its edge back to that cell (or `<` when no enemy is about;
-docs/dev/overworld.md, the edge exit of a hand-made outdoor level and the quick leave). The map was drawn by a throwaway script and is edited by hand now. Its
+with no stairs: on the walk it is its square of the surface (`data/world.toml`), walked out of
+into the land, and `<` goes up to that cell when no enemy is about (docs/dev/overworld.md, "The
+map and the walk"). The map was drawn by a throwaway script and is edited by hand now. Its
 `[[shop]]`s (general store, weaponsmith, armourer, provisioner; keepers named in Old English)
 lay out `[[pile]]`s of goods each kind buys; the Forge also has an `anvil` (legend `A`, at (35, 5) beside the smith's brazier), the `forge` effect's feature, so Temper is offered beside it and walking into it asks (#975, #1023; free, not the shop's service); the Mynster is a `sanctuary` `[[room]]`. The people
 are campaign creature types (`data/creatures/{villager,sister,innkeeper,reeve,mine_factor,guildmaster}.toml`)
@@ -261,7 +262,7 @@ replay), `mapgen/cealdhlaw_tests.rs` (the chamber and its chalice on floor 2 for
 `campaigns/ascmearc/levels/holtwic.toml` (72×26, `kind = "outdoor"`, `item_level = 1`, no
 danger, no shop), entered from the overworld's `V` (18, 17), the cell north of the north road's
 last road cell (18, 18), arriving on the lane from the south (its `@`, (30, 24)), and, with no
-stairs, left by its edge back to that cell like Cēaptūn. Cottages round a green with a well,
+stairs, its square of the walk like Cēaptūn. Cottages round a green with a well,
 hedged fields, the wood (trees, pines, forest floor) on the east; a named place, the hoar-stone
 (54, 4). The people are campaign creature types `cottar` (five, on `route`s) and `wise_woman`
 (`data/creatures/{cottar,wise_woman}.toml`); their words are `data/dialogue/holtwic.toml`: the
@@ -309,7 +310,7 @@ Wedertorr. Tests: `world/campaigns/steorratorr_tests.rs`. Its dev scenario is `s
 `campaigns/ascmearc/levels/lictun.toml` (52×27, `kind = "outdoor"`, `item_level = 1`, no
 danger, no shop), entered from the overworld's `g` (19, 32), beside the south road four cells
 out of Cēaptūn (overworld terrain `graveyard`, `†`), arriving on the road outside the gate (its
-`@`, (2, 13)), and left by its edge back to that cell. A `drystone_wall` (shared: stone, seen
+`@`, (2, 13)), its square of the walk like Cēaptūn. A `drystone_wall` (shared: stone, seen
 past, not walked through) with a `gate_open` lych-gate on the road; forty `grave_plot`s in four
 rows of ten and ten fixed `gravestone`s by the chapel (each its own legend entry with its
 `epitaph`: Cēaptūn's own dead, world-building material); yews (`tree`) in the corners; a little

@@ -40,11 +40,11 @@ fn world(lurk: bool) -> World {
         "name = \"T\"\nstart_level = \"test_lurk_passive\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_lurk_passive", None).expect("world");
+    let mut w = World::new(content.clone(), "test_lurk_passive", None).expect("world");
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
-        actor.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-        actor.skills = Default::default();
+        actor.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+        actor.edit(&content).skills = Default::default();
     }
     if lurk {
         w.player_takes("lurk", None);
@@ -64,6 +64,7 @@ fn kobolds(w: &World) -> Vec<ActorId> {
 /// Puts the kobolds back at the far end, every one of them with nothing noticed and calm, and
 /// the player at the west end.
 fn reset(w: &mut World) {
+    let content = w.content.clone();
     let player = w.state.player;
     w.state.actors.get_mut(&player).expect("the player").pos = Pos::new(1, 1);
     for (i, id) in kobolds(w).into_iter().enumerate() {
@@ -71,7 +72,7 @@ fn reset(w: &mut World) {
         k.pos = Pos::new(12, 1 + i as i32);
         k.noticed.clear();
         k.mind = Default::default();
-        k.effects = Default::default();
+        k.edit(&content).effects = Default::default();
         k.hp = 500;
     }
     w.news.clear();
@@ -198,13 +199,14 @@ fn the_blow_ends_a_search_of_several_turns() {
     // The kobold comes to look at a noise by the thief's cell; it walks up in the dark, unseen
     // by the thief (no darkvision) and missing them (a hider far beyond its dice).
     let mut w = world(true);
+    let content = w.content.clone();
     let player = w.state.player;
     let a = kobolds(&w)[0];
     let b = kobolds(&w)[1];
     w.state.actors.remove(&b);
     let skill = w.content.skill_id("stealth").expect("stealth");
     let me = w.player_mut();
-    me.skills = [(
+    me.edit(&content).skills = [(
         skill,
         crate::skills::Trained {
             value: 200,

@@ -138,14 +138,14 @@ fn lurkers_wait_out_a_rest_away_from_the_player() {
     for (&id, at) in ids.iter().zip(before) {
         let me = &w.state.actors[&id];
         assert_eq!(me.pos, at);
-        assert_eq!(me.hp, me.max_hp(&w.content));
+        assert_eq!(me.hp, me.max_hp());
         assert!(me.mind.last_seen.is_some(), "it saw the other court");
     }
     let mut w = world_with(ROOMS, false);
     w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     let hurt = (meenlocks(&w).iter()).any(|id| {
         let me = &w.state.actors[id];
-        me.hp < me.max_hp(&w.content)
+        me.hp < me.max_hp()
     });
     assert!(
         hurt || meenlocks(&w).len() < 2,

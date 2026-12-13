@@ -334,10 +334,12 @@ mod tests {
     /// fields in their block (`actor_rare.rs`), 416 bytes; with its key's second and counter in
     /// one word (24 bytes, not 32), its patrol, equipment, and the moment it froze packed
     /// (#3354), 376; with the sum of what it wears kept behind one pointer, `None` while that is
-    /// nothing (#3369), 384.
+    /// nothing (#3369), 384; with its speed, effective stats, and maximum hit points and mana
+    /// stored, and what it carries weighed (#3400), 424.
     #[test]
     fn an_actor_keeps_its_ids_in_pointers() {
         assert!(std::mem::size_of::<ActorKey>() <= 24);
-        assert!(std::mem::size_of::<crate::world::Actor>() <= 384);
+        let size = std::mem::size_of::<crate::world::Actor>();
+        assert!(size <= 424, "{size}");
     }
 }

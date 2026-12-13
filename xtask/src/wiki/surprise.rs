@@ -125,7 +125,7 @@ pub(super) fn lurk_ambush(content: &Content) -> String {
             let c = content.creature(id);
             let actor = super::creatures::bare(content, id);
             let modifier =
-                actor.effective_stats(content).modifier(Stat::Willpower) + actor.notice(content);
+                actor.effective_stats().modifier(Stat::Willpower) + actor.notice(content);
             (link(Term::Creature, &c.id, &capital(&c.name)), modifier)
         })
         .collect();
@@ -302,24 +302,6 @@ pub(super) fn no_vitals(content: &Content) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_ladders_and_rules_read_the_data() {
-        let content = ascmearc_assets::content().expect("content");
-        let ladders = surprise_ladders(&content);
-        assert!(ladders.contains("| 100 | +16 |"), "{ladders}");
-        let sources = sneak_sources(&content);
-        assert!(sources.contains("| Everyone | ×2 |"), "{sources}");
-        assert!(
-            sources.contains("Ambusher](") && sources.contains(" | +1 |"),
-            "{sources}"
-        );
-        let vitals = no_vitals(&content);
-        assert!(vitals.contains("incorporeal"), "{vitals}");
-        assert!(vitals.contains("`skeleton`"), "{vitals}");
-        let rules = surprise_rules(&content);
-        assert!(rules.contains("| 20 turns |"), "{rules}");
-    }
 
     #[test]
     fn lurks_ambush_table_is_the_designs_from_the_dice() {

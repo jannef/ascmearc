@@ -68,27 +68,10 @@ impl Actor {
         }
     }
 
-    pub(super) fn companion_mut(&mut self) -> Option<&mut CompanionData> {
-        match &mut self.rare_held_mut().and_then(|r| r.ally.as_mut())?.source {
-            AllySource::Companion(data) => Some(data),
-            AllySource::Summoned { .. }
-            | AllySource::Familiar(_)
-            | AllySource::Charmed { .. }
-            | AllySource::Escort { .. } => None,
-        }
-    }
-
     /// Its data, if it is someone's **kept** beast, a companion or a familiar
     /// ([`AllySource::kept`]): what the shared rules read (the name, growth, always along).
     pub fn kept(&self) -> Option<&CompanionData> {
         self.rare().ally.as_ref()?.source.data()
-    }
-
-    pub(super) fn kept_mut(&mut self) -> Option<&mut CompanionData> {
-        self.rare_held_mut()
-            .and_then(|r| r.ally.as_mut())?
-            .source
-            .data_mut()
     }
 
     /// How far its grade stands above its type's level (`[growth]`'s `above`), 0 for anyone
@@ -207,14 +190,17 @@ impl World {
         let id = self.make_ally(creature, at, AllySource::Companion(data), None);
         let name = name_for(&content, self.state.seed, id);
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            if let Some(data) = actor.kept_mut() {
-                data.name = name.clone();
+            {
+                let mut edit = actor.edit(&content);
+                if let Some(data) = edit.kept() {
+                    data.name = name.clone();
+                }
+                if overworld && let Some(ally) = edit.ally() {
+                    ally.retinue = true;
+                }
             }
             // Its grade raised its maximum: it starts whole.
-            actor.hp = actor.max_hp(&content);
-            if overworld && let Some(ally) = actor.rare_held_mut().and_then(|r| r.ally.as_mut()) {
-                ally.retinue = true;
-            }
+            actor.hp = actor.max_hp();
         }
         let kind = fight::creature(content.creature(creature));
         self.say(
@@ -238,7 +224,7 @@ impl World {
         let level = self.player_level();
         let name = name_for(&content, self.state.seed, id);
         let actor = self.state.actors.get_mut(&id)?;
-        let before = actor.max_hp(&content);
+        let before = actor.max_hp();
         let grade = (rules.growth).grade(level, content.creature(actor.creature).level);
         actor.rare_mut().faction_override = faction;
         actor.mind = crate::world::Mind::default();
@@ -257,9 +243,9 @@ impl World {
             until: None,
             rooted: false,
         };
-        self.state.actors.set_ally(id, Some(ally));
+        self.state.actors.set_ally(&self.content, id, Some(ally));
         let actor = self.state.actors.get_mut(&id)?;
-        let after = actor.max_hp(&content);
+        let after = actor.max_hp();
         actor.hp += (after - before).max(0);
         Some(name)
     }
@@ -279,17 +265,20 @@ impl World {
             };
             let own = content.creature(actor.creature).level;
             let grade = rules.growth.grade(level, own);
-            let before = actor.max_hp(&content);
-            let Some(data) = actor.kept_mut() else {
-                continue;
+            let before = actor.max_hp();
+            let name = {
+                let mut edit = actor.edit(&content);
+                let Some(data) = edit.kept() else {
+                    continue;
+                };
+                let grade = grade.saturating_add(data.lift);
+                if grade <= data.grade {
+                    continue;
+                }
+                data.grade = grade;
+                data.name.clone()
             };
-            let grade = grade.saturating_add(data.lift);
-            if grade <= data.grade {
-                continue;
-            }
-            data.grade = grade;
-            let name = data.name.clone();
-            let after = actor.max_hp(&content);
+            let after = actor.max_hp();
             actor.hp += after - before;
             let who = Phrase::literal(&name);
             self.news
@@ -323,7 +312,9 @@ impl World {
             return;
         };
         let fresh = data.scent != Some(target);
-        if let Some(data) = (self.state.actors.get_mut(&id)).and_then(Actor::kept_mut) {
+        if let Some(actor) = self.state.actors.get_mut(&id)
+            && let Some(data) = actor.edit(&self.content).kept()
+        {
             data.scent = Some(target);
         }
         if fresh && self.perception.sees_actors_at(pos) && !self.perception.sees_actors_at(at) {

@@ -48,8 +48,6 @@ pub mod data_line;
 pub mod data_word;
 mod death_scene;
 mod decipher;
-#[cfg(test)]
-mod demon_roster_tests;
 mod dialogue;
 mod dialogue_line;
 mod difficulty_curve;
@@ -438,8 +436,7 @@ pub use learning::{Band, Mishap, MishapEffect, ScribeRules, StudyRules, drawn_am
 pub use leaving::{Laid, Leaving};
 pub(crate) use level::validate_route;
 pub use level::{
-    CreatureSpawn, EdgeExit, HiddenLocation, LevelKind, LevelTemplate, Place, Region, StairsLink,
-    parse_route,
+    CreatureSpawn, HiddenLocation, LevelKind, LevelTemplate, Place, Region, StairsLink, parse_route,
 };
 pub use light::{Dips, Drift, HueDrift, LightId, LightPreset, Stability};
 pub use loot_source::{Explode, LootSources};
@@ -1577,7 +1574,6 @@ impl Content {
             content.level_campaigns.insert(id.to_string(), campaign);
             content.levels.insert(id.to_string(), level);
         }
-        overworld::link_edge_exits(&mut content.levels);
         if let Err((id, why)) = overworld::link_steadings(&mut content.levels, &content.terrain) {
             return Err(ContentError::new(&content.level_file(&id), why));
         }

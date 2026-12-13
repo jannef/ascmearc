@@ -316,6 +316,7 @@ impl World {
         if band == SetBand::Set {
             let at = self.set_apart(work.item);
             self.player_mut()
+                .edit(&content)
                 .inventory
                 .change(at, &content, |s| *s = made);
             let name = self.lore().phrase(&self.state.player().inventory[at]);
@@ -341,7 +342,7 @@ impl World {
         let part = ItemPart::gem(&content, None, gem, less);
         let chipped = Stack::new(gems.object, 1).with_parts(vec![part]);
         self.say(Msg::new(msg::crafting::IT_IS_NOW).role("what", self.lore().phrase(&chipped)));
-        self.state.inventory_mut().add(chipped, &content);
+        self.edit_player().inventory.add(chipped, &content);
     }
 }
 

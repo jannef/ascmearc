@@ -1,9 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 214
 expression: shown
 ---
  Welcome to Forest. Press ? for controls.
- Lēof, your hound, pads at your heel.
+ Fugol, your hound, pads at your heel.
 
 
 

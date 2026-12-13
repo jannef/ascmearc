@@ -48,9 +48,10 @@ fn fresh(class: &str) -> World {
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    w.player_mut()
+    let content = w.content.clone();
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     if level > 1 {
         reach(&mut w, level);
     }
@@ -140,10 +141,13 @@ fn quivering_palm_with_a_weapon_in_hand_is_refused_before_the_spend() {
     let content = w.content().clone();
     let dagger = content.object_id("dagger").expect("a dagger");
     let me = w.player_mut();
-    me.inventory.push(Stack::new(dagger, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(dagger, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = free_slot(&content, me.equipment(), dagger).expect("a free slot");
-    me.inventory
+    me.edit(&content)
+        .inventory
         .put_on(&slots_taken(&content, dagger, slot), item, &content);
     let turn = w.state.turn;
     run(&mut w, "use:quivering_palm:E");

@@ -58,14 +58,15 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// every score 10 (a modifier of 0), `seed` their fate.
 fn world(seed: u64) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_enchant", Some(seed)).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     train(&mut w, 100);
     w
 }
@@ -87,7 +88,7 @@ fn train(w: &mut World, value: u16) {
             marks: 0,
         },
     ));
-    w.player_mut().skills = all.into_iter().collect();
+    w.edit_player().skills = all.into_iter().collect();
 }
 
 fn marks(w: &World) -> Option<u8> {
@@ -97,14 +98,18 @@ fn marks(w: &World) -> Option<u8> {
 
 /// `count` of `object`, at the end of the pack.
 fn item(w: &mut World, object: &str, count: u32) {
+    let content = w.content.clone();
     let id = w.content.object_id(object).expect(object);
-    w.player_mut().inventory.push(Stack::new(id, count));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(id, count), &content);
 }
 
 /// A crystal of `colour`, at the end of the pack.
 fn crystal(w: &mut World, colour: &str) {
+    let content = w.content.clone();
     let object = crystal_object(&w.content, colour);
-    w.player_mut().inventory.push(Stack::one(object));
+    w.edit_player().inventory.push(Stack::one(object), &content);
 }
 
 /// A long sword with `affixes` (ids at tier 1, the least value), magic or `rare`, identified or
@@ -129,16 +134,16 @@ fn magic_sword(w: &mut World, affixes: &[&str], rare: bool, identified: bool) {
         unique: None,
     };
     let sword = content.object_id("long_sword").expect("sword");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(Stack::with_magic(sword, 1, magic));
+        .push(Stack::with_magic(sword, 1, magic), &content);
 }
 
 /// The last stack of the pack made of `quality`.
 fn worked_as(w: &mut World, quality: Quality) {
     let content = w.content.clone();
     let at = w.state.player().inventory.len() - 1;
-    w.player_mut().inventory.change(at, &content, |stack| {
+    w.edit_player().inventory.change(at, &content, |stack| {
         let worked = quality.worked(content.object(stack.object)).expect("arms");
         stack.set_worked(worked);
     });
@@ -396,15 +401,14 @@ fn the_reach_grows_with_enchanting_and_a_higher_item_keeps_its_level() {
     }
     // Quicken rolls at a found item's own level when it is higher than the reach.
     let mut w = world(1);
+    let content = w.content.clone();
     train(&mut w, 10);
     magic_sword(&mut w, &["sharp"], false, true);
-    w.player_mut()
-        .inventory
-        .change(0, &crate::test_support::CONTENT, |s| {
-            if let Some(m) = s.magic_mut() {
-                m.level = 9;
-            }
-        });
+    w.edit_player().inventory.change(0, &content, |s| {
+        if let Some(m) = s.magic_mut() {
+            m.level = 9;
+        }
+    });
     crystal(&mut w, "red");
     enchant_out_for_test(&mut w, "quicken", &[Some(0), Some(1)], EnchantBand::Made);
     assert_eq!(checked(&w, 0).level, 9);
@@ -560,6 +564,7 @@ fn the_steps_plan_and_rows_say_what_the_work_takes() {
 #[test]
 fn every_refusal_takes_no_time() {
     let mut w = world(1);
+    let content = w.content.clone();
     item(&mut w, "long_sword", 1); // a
     crystal(&mut w, "red"); // b
     magic_sword(&mut w, &["sharp"], false, false); // c: unknown
@@ -568,7 +573,7 @@ fn every_refusal_takes_no_time() {
     item(&mut w, "iron_ring", 1); // f
     apply(&mut w, "equip:left_ring:f");
     let ruby = w.content.object_id("heart_crystal").expect("heart-crystal");
-    w.player_mut().inventory.push(Stack::one(ruby)); // g
+    w.edit_player().inventory.push(Stack::one(ruby), &content); // g
     item(&mut w, "long_sword", 1); // h
     worked_as(&mut w, Quality::Masterwork);
     let before = w.state.time;
@@ -616,7 +621,7 @@ fn every_refusal_takes_no_time() {
     train(&mut w, 5);
     apply(&mut w, "craft:quicken:c,b");
     assert_eq!(last(&w), "That is beyond your skill.");
-    w.player_mut().skills = Default::default();
+    w.edit_player().skills = Default::default();
     apply(&mut w, "craft:kindle:a,b");
     assert_eq!(last(&w), "You are not trained in Enchanting.");
     assert_eq!(w.state.time, before);
@@ -662,9 +667,9 @@ fn a_colour_with_nothing_left_to_bind_is_refused() {
         curse_known: false,
         unique: None,
     };
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(Stack::with_magic(pick, 1, magic));
+        .push(Stack::with_magic(pick, 1, magic), &content);
     crystal(&mut w, "red");
     let before = w.state.time;
     apply(&mut w, "craft:quicken:a,b");
@@ -901,12 +906,13 @@ fn imbue_says_the_items_new_name() {
 /// made check with the three picked from it, the count of affixes drawn rigged to `count`.
 fn imbued_from_one_stack(count: u8) -> World {
     let mut w = world(1);
+    let content = w.content.clone();
     item(&mut w, "long_sword", 1);
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "red");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(1, &crate::test_support::CONTENT, |s| s.count = 4);
+        .change(1, &content, |s| s.count = 4);
     let counts = w.content.affixes().rare_counts.clone();
     rig(&mut w, "enchant/affixes/player", |r| {
         pick_weighted(r, &counts) == Some(&count)
@@ -963,25 +969,24 @@ fn imbues_crystals_each_give_an_affix_of_their_colour() {
 #[test]
 fn a_failed_imbue_spends_all_three_crystals() {
     let mut w = world(1);
+    let content = w.content.clone();
     crystal(&mut w, "red"); // a
     item(&mut w, "long_sword", 1); // b
     worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "blue"); // c
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(2, &crate::test_support::CONTENT, |s| s.count = 2);
+        .change(2, &content, |s| s.count = 2);
     let picks = [Some(1), Some(0), Some(2), Some(2)];
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Failed);
     assert!(said(&w, "The crystals go dark in your hands."));
     assert_eq!(pack(&w), ["a Masterwork long sword"]);
     // Failed by `warps_by`: it warps, and the crystals around it are spent all the same.
     let red = crystal_object(&w.content, "red");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| {
-            v.insert(0, Stack::one(red))
-        });
-    w.player_mut().inventory.push(Stack::new(red, 2));
+        .edit_stacks(&content, |v| v.insert(0, Stack::one(red)));
+    w.edit_player().inventory.push(Stack::new(red, 2), &content);
     let picks = [Some(1), Some(0), Some(2), Some(2)];
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Warped);
     assert_eq!(pack(&w), ["a warped long sword"], "{:?}", texts(&w));
@@ -1049,7 +1054,7 @@ fn ennoble_asks_room_for_one_affix_more() {
     assert_eq!(last(&w), "It would not hold so much.");
     assert_eq!(w.state.time, before);
     let content = w.content.clone();
-    w.player_mut().inventory.change(0, &content, |stack| {
+    w.edit_player().inventory.change(0, &content, |stack| {
         let worked = Quality::Marvellous.worked(content.object(stack.object));
         stack.set_worked(worked.expect("arms"));
     });
@@ -1081,7 +1086,7 @@ fn a_warp_on_a_stack_warps_one_and_a_proof_item_says_it_withstood() {
     let content = w.content.clone();
     let adamantium = content.material_id("adamantium").expect("adamantium");
     let at = w.state.player().inventory.len() - 1;
-    w.player_mut().inventory.change(at, &content, |sword| {
+    w.edit_player().inventory.change(at, &content, |sword| {
         *sword = sword
             .clone()
             .with_parts(vec![crate::item_parts::ItemPart::material(
@@ -1097,10 +1102,11 @@ fn a_warp_on_a_stack_warps_one_and_a_proof_item_says_it_withstood() {
 /// crystal where they went and kindles the sword, never the crystal or the dagger after them.
 #[test]
 fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
+    let content = crate::test_support::builtin();
     for seed in 1..20 {
         let mut w = world(seed);
         let loaf = super::work_on::rotting_loaf(&w);
-        w.player_mut().inventory.push(loaf);
+        w.edit_player().inventory.push(loaf, &content);
         item(&mut w, "long_sword", 1);
         crystal(&mut w, "red");
         item(&mut w, "dagger", 1);
@@ -1121,6 +1127,7 @@ fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
 
 #[test]
 fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
+    let content = crate::test_support::builtin();
     use crate::content::{Effect, ItemKind};
     use crate::stats::Stat;
     let pipe = FIXTURE.object_id("pipe").expect("pipe");
@@ -1163,7 +1170,7 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
     let mut w = world(1);
     let strength = |w: &World| {
         let me = w.state.player();
-        me.effective_stats(&w.content).score(Stat::Strength)
+        me.effective_stats().score(Stat::Strength)
     };
     let bare = strength(&w);
     let magic = Magic {
@@ -1181,12 +1188,10 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
         unique: None,
     };
     let stack = Stack::with_magic(pipe, 1, magic);
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
     assert_eq!(strength(&w), bare);
     let tool = w.content.slot_id("tool").expect("tool");
-    w.player_mut()
-        .inventory
-        .put_on(&[tool], 0, &crate::test_support::CONTENT);
+    w.edit_player().inventory.put_on(&[tool], 0, &content);
     assert_eq!(strength(&w), bare + 1);
 }
 

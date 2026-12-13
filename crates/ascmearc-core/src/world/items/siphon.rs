@@ -46,11 +46,7 @@ impl World {
         if mana <= 0 && pools.is_empty() {
             return;
         }
-        let max_mana = if mana > 0 {
-            actor.max_mana(&self.content)
-        } else {
-            0
-        };
+        let max_mana = if mana > 0 { actor.max_mana() } else { 0 };
         let Some(actor) = self.state.actors.get_mut(&by) else {
             return;
         };

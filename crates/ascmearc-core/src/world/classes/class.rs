@@ -26,12 +26,12 @@ use crate::world::{Actor, World};
 /// Toughness raises its hit points with its maximum).
 pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &TalentDef, level: u8) {
     let mods = TalentMods::of(content, def.effects.iter().cloned());
-    let before = actor.max_hp(content);
+    let before = actor.max_hp();
     for (stat, by) in mods.vigour.stats.iter().filter(|&(_, by)| by != 0) {
-        actor.stats.gift(stat, by);
+        actor.edit(content).stats.gift(stat, by);
     }
-    let hp = mods.vigour.hp_at(level) + actor.max_hp(content) - before;
-    actor.hp_base += mods.vigour.hp_at(level);
+    let hp = mods.vigour.hp_at(level) + actor.max_hp() - before;
+    actor.edit(content).hp_base += mods.vigour.hp_at(level);
     actor.hp += hp;
     actor.grow_mana_base(content, mods.magic.mana_at(level));
     hold(content, actor, &mods.resource.grants, level);
@@ -240,7 +240,7 @@ impl World {
         };
         let mut known = Vec::new();
         let content = self.content.clone();
-        (self.player_mut().inventory).change_each(&content, |i, stack| {
+        (self.player_mut().edit(&content).inventory).change_each(&content, |i, stack| {
             if stack.carry_for(&content, seconds, needed) {
                 known.push(i);
             }

@@ -71,7 +71,7 @@ impl World {
     ) -> i64 {
         let price = self.price_of(id, ActionKind::Kick);
         let strength = self.state.actors[&id]
-            .effective_stats(&self.content)
+            .effective_stats()
             .score(Stat::Strength);
         let wedge = self.wedge_at(to);
         let kicked_in = self

@@ -129,11 +129,14 @@ fn item(w: &World, object: &str, id: &str, value: i32) -> Stack {
 fn wear(w: &mut World, id: ActorId, slot: &str, stack: Stack) -> usize {
     let content = w.content().clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.inventory.push(stack);
+    actor.edit(&content).inventory.push(stack, &content);
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor.inventory.put_on(&taken, item, &content);
+    actor
+        .edit(&content)
+        .inventory
+        .put_on(&taken, item, &content);
     item
 }
 
@@ -404,7 +407,7 @@ fn zap_and_read(w: &mut World, (scroll, wand): (usize, usize), target: ActorId) 
     for text in actions {
         let action = &crate::action::parse_actions(&text).expect("parses")[0];
         w.state.actors.get_mut(&target).expect("kobold").hp = 10_000;
-        let max = w.state.player().max_hp(w.content());
+        let max = w.state.player().max_hp();
         w.player_mut().hp = max;
         let out = w.apply(action);
         assert!(out.took_turn, "{text}");
@@ -430,8 +433,12 @@ fn a_scroll_and_a_wand_keep_their_own_aim_and_threat() {
         .expect("scroll");
     let wand = content.object_id("wand_of_scorching_ray").expect("wand");
     let me = plain.player_mut();
-    me.inventory.push(Stack::new(scroll, 40));
-    me.inventory.push(Stack::new(wand, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(scroll, 40), &content);
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(wand, 1), &content);
     let at = (me.inventory.len() - 2, me.inventory.len() - 1);
     let mut worn = World::from_state(content.clone(), plain.state().clone()).expect("restores");
     let player = worn.player_id();

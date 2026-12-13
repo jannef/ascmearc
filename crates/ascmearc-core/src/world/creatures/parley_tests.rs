@@ -2,9 +2,8 @@
 //! aware of its wearer checks its Willpower, and failing holds its hand until the player's side
 //! strikes it, robs it, or casts at it.
 
-use crate::content::{ContentFiles, Power, Stance};
+use crate::content::{ContentFiles, Stance};
 use crate::object::Stack;
-use crate::stats::Stat;
 use crate::test_support::{draws, rig_trial, run};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -59,14 +58,16 @@ fn amulet() -> Stack {
 
 /// The player wears the Friþwebbe, and carries nothing else.
 fn wear(w: &mut World) {
+    let content = w.content.clone();
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&[neck], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![amulet()], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[neck], 0, &content);
 }
 
 /// The creature of type `id` at row `y`.
@@ -81,21 +82,6 @@ fn creature(w: &World, id: &str, y: i32) -> ActorId {
 
 fn truce(w: &World, id: ActorId) -> Option<Truce> {
     w.state.actors[&id].rare().truce
-}
-
-#[test]
-fn it_is_a_jade_amulet_with_the_power() {
-    let def = CONTENT.unique("frithwebbe").expect("the Friþwebbe");
-    let Some(Power::Parley(parley)) = &def.power else {
-        panic!("a Parley power");
-    };
-    assert_eq!(parley.stat, Stat::Presence);
-    assert_eq!(parley.difficulty, 10);
-    assert_eq!(parley.tag, "sapient");
-    assert_eq!(parley.unless, ["fiend", "undead", "construct"]);
-    assert_eq!(CONTENT.object(def.object).id, "jade_amulet");
-    assert_eq!(def.magic().level, 30);
-    assert!(def.pool);
 }
 
 /// The wearer with the kobold in sight, its first check rigged to come to `truce`
@@ -207,6 +193,7 @@ fn a_blow_a_spell_or_a_theft_of_the_players_side_breaks_it_for_good() {
     hold(&mut w);
     let ally = creature(&w, "rat", 1);
     w.state.actors.set_ally(
+        &w.content,
         ally,
         Some(Ally {
             master: player,
@@ -260,14 +247,16 @@ fn a_struck_creature_that_held_its_hand_turns_hostile_in_play() {
 #[test]
 fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
     let mut w = world(1);
+    let content = w.content.clone();
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&[neck], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![amulet()], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[neck], 0, &content);
     w.parley_put_on(0);
     let (near, away) = (creature(&w, "kobold", 1), creature(&w, "kobold", 3));
     assert_eq!(
@@ -278,12 +267,12 @@ fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
     assert_eq!(truce(&w, away), None, "unaware: it will check");
     // The equip action does the same.
     let mut w = world(1);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    w.player_mut()
+        .set_stacks(vec![amulet()], &content);
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     run(&mut w, "equip:neck:a");
     assert_eq!(truce(&w, creature(&w, "kobold", 1)), Some(Truce::Refused));
 }

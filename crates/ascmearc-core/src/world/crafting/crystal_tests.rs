@@ -48,14 +48,15 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// A human commoner alone in a room, carrying nothing, every score 10, `seed` their fate.
 fn world(seed: u64) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_crystal", Some(seed)).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     me.rare_mut().alignment = Some(Score::new(0));
     w
 }
@@ -65,8 +66,9 @@ fn object(w: &World, id: &str) -> ObjectId {
 }
 
 fn give(w: &mut World, id: &str, count: u32) {
+    let content = w.content.clone();
     let stack = Stack::new(object(w, id), count);
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 fn count(w: &World, id: &str) -> u32 {
@@ -90,8 +92,8 @@ fn a_crystal_consumed_gives_mana_to_the_maximum_willpower_marks_and_a_step_towar
     let mut w = world(1);
     plain_marks(&mut w);
     give(&mut w, "crystal_red", 2);
-    w.player_mut().mana_base = 10;
-    let max = w.state.player().max_mana(&w.content);
+    w.edit_player().mana_base = 10;
+    let max = w.state.player().max_mana();
     assert!(max > 6, "room for the crystal's mana: {max}");
     w.player_mut().mana = 0;
     let marks = w.state.player().rare().stat_marks[Stat::Willpower];
@@ -243,6 +245,7 @@ fn salvage(
     rig: impl FnOnce(&mut World, &Stack),
 ) -> World {
     let mut w = world(seed);
+    let content = w.content.clone();
     plain_marks(&mut w);
     if let Some(value) = skill {
         let s = enchanting(&w);
@@ -254,10 +257,10 @@ fn salvage(
                 marks: 0,
             },
         ));
-        w.player_mut().skills = all.into_iter().collect();
+        w.edit_player().skills = all.into_iter().collect();
     }
     let stack = make(&w);
-    w.player_mut().inventory.push(stack.clone());
+    w.edit_player().inventory.push(stack.clone(), &content);
     rig(&mut w, &stack);
     w.apply(&Action::Salvage { item: 0 });
     w

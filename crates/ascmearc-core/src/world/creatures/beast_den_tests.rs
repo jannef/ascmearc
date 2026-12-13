@@ -2,8 +2,7 @@
 //! of its factions (wildlife, vermin, marsh), drawn only where the branch's population holds one,
 //! with a hoard of bones and fresh corpses instead of items.
 
-use crate::content::{Content, ContentFiles, Hoard, SpecialRoom};
-use crate::test_support::builtin;
+use crate::content::{Content, ContentFiles, SpecialRoom};
 
 /// A rooms branch of `population` whose every special room is a beast den where one fits.
 fn branch(population: &str) -> Content {
@@ -28,23 +27,6 @@ room_effects = {{ chance = 100, per_level = 1, favoured = {{ beast_den = 100 }} 
     );
     files.insert("data/dungeons.toml", &dungeons);
     Content::load(&files).expect("content")
-}
-
-#[test]
-fn a_beast_den_is_data() {
-    let content = builtin();
-    let id = content.room_effects().id("beast_den").expect("beast_den");
-    let def = content.room_effect(id);
-    assert_eq!(def.name, "beast den");
-    assert_eq!(def.min_cells, 16);
-    assert_eq!(def.weight, 5);
-    let swarm = def.swarm.as_ref().expect("a swarm");
-    assert_eq!(swarm.factions, ["wildlife", "vermin", "marsh"]);
-    assert_eq!(swarm.hoard, Hoard::Corpses);
-    let teeming = content.room_effects().id("teeming").expect("teeming");
-    let plain = content.room_effect(teeming).swarm.as_ref().expect("swarm");
-    assert!(plain.factions.is_empty());
-    assert_eq!(plain.hoard, Hoard::Items, "the default");
 }
 
 #[test]

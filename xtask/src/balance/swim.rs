@@ -80,7 +80,7 @@ fn stroke(content: &Arc<Content>, seed: u64, swim: Option<u16>, burdened: bool) 
                 },
             ));
         }
-        me.skills = all.into_iter().collect();
+        me.edit(content).skills = all.into_iter().collect();
         me.pos = IN_WATER;
     });
     w.apply(&Action::Move(Dir::E));

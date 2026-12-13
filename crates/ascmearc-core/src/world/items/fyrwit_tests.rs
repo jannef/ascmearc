@@ -49,17 +49,20 @@ fn fyrwit() -> Stack {
 /// The curio room, the player wearing the Fyrwit or not, and carrying `more` besides.
 fn world(worn: bool, more: Vec<Stack>) -> World {
     let mut w = World::new(CONTENT.clone(), "curio", Some(1)).expect("world");
+    let content = w.content.clone();
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_stacks(vec![fyrwit()], &crate::test_support::CONTENT);
-    me.inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.extend(more));
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![fyrwit()], &content);
+    me.edit(&content)
+        .inventory
+        .edit_stacks(&content, |v| v.extend(more));
     if worn {
-        me.inventory
-            .put_on(&[neck], 0, &crate::test_support::CONTENT);
+        me.edit(&content).inventory.put_on(&[neck], 0, &content);
     }
     *w.perception = w.computed_perception();
     w

@@ -14,12 +14,16 @@ fn me(w: &mut World) -> &mut Actor {
 
 /// A human warrior in the showcase, trained in nothing, carrying a long sword.
 fn world() -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let sword = CONTENT.object_id("long_sword").expect("a long sword");
-    me(&mut w).skills = Default::default();
-    me(&mut w).inventory.push(Stack::one(sword));
+    me(&mut w).edit(&content).skills = Default::default();
+    me(&mut w)
+        .edit(&content)
+        .inventory
+        .push(Stack::one(sword), &content);
     w
 }
 
@@ -37,8 +41,9 @@ fn reads_its_make(w: &World) -> bool {
 }
 
 fn train(w: &mut World, skill: &str) {
+    let content = w.content().clone();
     let id = CONTENT.skill_id(skill).expect(skill);
-    me(w).skills.add(id, 10);
+    me(w).edit(&content).skills.add(id, 10);
 }
 
 #[test]

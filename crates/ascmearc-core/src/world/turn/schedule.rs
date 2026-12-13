@@ -426,7 +426,7 @@ impl World {
     /// rest): all the energy they have and will gain until then.
     pub(in crate::world) fn price_until(&self, until: GameTime) -> i64 {
         let player = self.state.player();
-        let speed = i64::from(player.speed(&self.content));
+        let speed = i64::from(player.speed());
         let seconds = i64::try_from(until.since(self.state.time).as_seconds()).unwrap_or(i64::MAX);
         player.energy.saturating_add(speed.saturating_mul(seconds))
     }
@@ -439,7 +439,7 @@ impl World {
         let player = self.state.player;
         let scheduled = |a: &Actor| Scheduled {
             id: a.id,
-            speed: a.speed(&self.content),
+            speed: a.speed(),
             energy: a.energy,
         };
         let focus = self.state.current().focus_bound();
@@ -642,7 +642,7 @@ impl World {
                 let steps = i64::from((a.pos.chebyshev(player) - close - 1 - ahead).max(0));
                 let cheapest = cheapest(self.cost_of(a.id, ActionKind::Step));
                 let short = steps.saturating_mul(cheapest).saturating_sub(a.energy);
-                let speed = a.speed(&self.content);
+                let speed = a.speed();
                 Duration::seconds(wait(short.saturating_neg(), speed))
             })
             .min()

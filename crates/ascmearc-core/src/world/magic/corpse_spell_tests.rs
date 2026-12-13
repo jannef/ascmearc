@@ -20,7 +20,7 @@ fn world(seed: u64) -> World {
             .spells
             .insert(sp(spell), crate::skills::Trained::at(10));
     }
-    w.player_mut().mana_base = 400;
+    w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     w.player_mut().weapon_skills = Default::default();
     w
@@ -248,7 +248,7 @@ fn the_feast_heals_and_gives_mana_within_their_maxima() {
     let mut w = world(5);
     let beside = cell(3, 3);
     lay(&mut w, "kobold", beside);
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = 1;
     let turn = w.state.turn;
     w.player_mut().mana = 100;
@@ -266,8 +266,8 @@ fn the_feast_heals_and_gives_mana_within_their_maxima() {
     ));
 
     // Never past the maxima: hurt by a point, with the mana only just short.
-    let max_hp = w.state.player().max_hp(w.content());
-    let max_mana = w.state.player().max_mana(w.content());
+    let max_hp = w.state.player().max_hp();
+    let max_mana = w.state.player().max_mana();
     lay(&mut w, "kobold", beside);
     w.player_mut().hp = max_hp - 1;
     w.player_mut().mana = max_mana;
@@ -288,9 +288,9 @@ fn the_feast_reaches_only_a_touch_and_wants_something_to_give() {
     // On the player's own cell it is within a touch.
     let here = w.player_pos();
     lay(&mut w, "kobold", here);
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
-    let full = w.state.player().max_mana(w.content());
+    let full = w.state.player().max_mana();
     w.player_mut().mana = full;
     assert_eq!(w.state.turn, turn);
     cast(&mut w, "grave_feast", here);
@@ -308,13 +308,12 @@ fn the_feast_reaches_only_a_touch_and_wants_something_to_give() {
 fn an_ogres_corpse_rises_an_ogre_at_half_its_hit_points_with_no_gear() {
     let at = cell(6, 1);
     let (w, ogre) = rising(false, "ogre", at);
-    let content = w.content().clone();
     let a = &w.state.actors[&ogre];
     assert!(
         a.pos.chebyshev(at) <= 1,
         "its turn has passed since it stood"
     );
-    assert_eq!(a.hp, (a.max_hp(&content) + 1) / 2, "half, rounded up");
+    assert_eq!(a.hp, (a.max_hp() + 1) / 2, "half, rounded up");
     assert!(a.inventory.is_empty(), "no gear");
     assert_eq!(a.rare().npc, None);
 }
@@ -485,7 +484,7 @@ fn a_berserk_one_serves_no_one_in_the_berserk_faction() {
         content.factions().def(a.faction(&content).expect("one")).id,
         "berserk"
     );
-    assert_eq!(a.hp, (a.max_hp(&content) + 1) / 2);
+    assert_eq!(a.hp, (a.max_hp() + 1) / 2);
     assert_eq!(w.allies_here(w.state.player).len(), 0, "no ally counted");
 }
 
@@ -632,8 +631,10 @@ fn the_scrolls_are_read_at_a_corpse() {
     let object = content
         .object_id("scroll_of_rouse_the_dead")
         .expect("a scroll");
-    w.player_mut().inventory.set_stacks(Vec::new(), &content);
-    w.player_mut().inventory.push(Stack::new(object, 2));
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
+    w.edit_player()
+        .inventory
+        .push(Stack::new(object, 2), &content);
     let mana = w.state.player().mana;
     // No corpse there: refused, the scroll kept, no time.
     let turn = w.state.turn;
@@ -655,15 +656,17 @@ fn the_scrolls_are_read_at_a_corpse() {
 }
 
 #[test]
-fn the_shipped_rise_names_a_faction_hostile_to_all() {
+fn every_rise_names_a_faction_hostile_to_all() {
     let w = world(9);
-    let rise = (w.content().spell(sp("rouse_the_dead")).effect.rise.as_ref()).expect("a rise");
-    let faction = w
-        .content()
-        .factions()
-        .id(&rise.berserk_faction)
-        .expect("known");
-    assert!(w.content().factions().def(faction).hostile_to_all);
+    let factions = w.content().factions();
+    let rises = (w.content().spells().iter()).filter_map(|s| Some((s, s.effect.rise.as_ref()?)));
+    let mut any = false;
+    for (spell, rise) in rises {
+        any = true;
+        let faction = factions.id(&rise.berserk_faction).expect("known");
+        assert!(factions.def(faction).hostile_to_all, "{}", spell.id);
+    }
+    assert!(any, "some spell rises the dead");
 }
 
 #[test]
