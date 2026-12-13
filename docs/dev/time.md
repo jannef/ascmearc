@@ -19,8 +19,9 @@ step takes walking its square on the walk (the design's O18, docs/design/continu
 `CHUNK` steps of `BASE_TURN` times the terrain's `walk_percent`, times the map's percent (`[map]`
 of `data/rules/tuning.toml`, at least 100: the map is never quicker than the walk), to the second
 (`content::terrain::map_step`, filled into `TerrainDef::map_step` once the tuning loads,
-`Content::time_map_steps`). `mapgen/local/walk_time_tests.rs` checks each land's
-`walk_percent` against its squares' cheapest crossing. The clock, hunger, the weather, and the sky
+`Content::time_map_steps`). `mapgen/local/walk_time_tests.rs` checks that the map is never
+quicker than walking: every square of every land, crossed the cheapest way, takes no longer than
+its map step (`walk_percent` × the map's percent). The clock, hunger, the weather, and the sky
 run through a map step as through any action; the walk's chunks are frozen meanwhile and shift by
 the time away when they thaw.
 `player_acts` returns `Spent::Turn(price)` (`World::price_of(actor, kind)`, `World::step_price`),
