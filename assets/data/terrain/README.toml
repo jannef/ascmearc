@@ -78,9 +78,11 @@
 # this one is; none: a feature, one with `ground`, burns away to the ground its cell stands on,
 # docs/dev/rendering.md "Features and their ground"). Terrain without one never burns; the
 # overworld never burns.
-# Overworld terrain: travel_minutes (an overworld step onto it at normal speed: the
-# step's base time instead of 6 seconds; required for walkable terrain on the
-# overworld), local (the ground of the local area entered with `>` from a cell of it; none:
+# Overworld terrain: walk_percent (how long walking its square on the walk takes, in percent of
+# a square of open ground, 120 steps of 6 seconds: 100 for roads and open land, more where the
+# land slows a crossing, 1 to 1000; a map step onto it takes that times the map's percent,
+# rules/tuning.toml's [map], at normal speed, instead of 6 seconds; required for walkable terrain
+# on the overworld; a test checks it against the walk's cheapest crossing), local (the ground of the local area entered with `>` from a cell of it; none:
 # nothing to explore there), and landscape (what its land is like in
 # local areas: "plains", "grassland", "forest", "dense_forest", "hills", "swamp", or "farmland" pick the
 # generator of its own local areas; "road" runs a road through them towards the neighboring

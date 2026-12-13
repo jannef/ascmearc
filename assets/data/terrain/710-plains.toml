@@ -1,4 +1,4 @@
-# The overworld: the land at large, at map scale. A step takes `travel_minutes`.
+# The overworld: the land at large, at map scale. A step takes walking its square (`walk_percent`).
 
 [[terrain]]
 id = "plains"
@@ -6,6 +6,6 @@ name = "plains"
 glyph = "."
 fg = "#b4a660"
 bg = "#100f09"
-travel_minutes = 45
+walk_percent = 100
 local = "dry_grass"
 landscape = "plains"

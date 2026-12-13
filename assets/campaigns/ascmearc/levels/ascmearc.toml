@@ -1,6 +1,6 @@
 # The overworld of the Ascmearc (docs/design/campaign.md §5): the ash march at map
-# scale, 120x60. A step is a journey of the terrain's `travel_minutes` (road 20, plains 45,
-# grassland 50, forest 90, hills 120, swamp and dense forest 150, a ford 30).
+# scale, 120x60. A step is a journey across a square of the walk: the terrain's `walk_percent`
+# of 120 steps on open ground, slowed by the map's percent (data/rules/tuning.toml's [map]).
 #
 # The player comes in by Beorggeat (P), the pass in Grægweall, the western wall, with no level
 # behind it: crossing it back ends the run (data/endings/beorggeat.toml). Two cells from it, in the foot of the wall, is Lytelscræf (8, the little

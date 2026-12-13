@@ -74,6 +74,18 @@ impl Content {
                     )));
                 }
             };
+            if (spec.walk_percent)
+                .is_some_and(|p| !(1..=super::terrain::MOST_WALK_PERCENT).contains(&p))
+            {
+                return Err(ContentError::new(
+                    file,
+                    format!(
+                        "terrain `{}`: `walk_percent` must be 1 to {}",
+                        spec.id,
+                        super::terrain::MOST_WALK_PERCENT
+                    ),
+                ));
+            }
             if spec.conducts == Some(0) {
                 return Err(err(format!(
                     "terrain `{}`: `conducts` must be above 0",
@@ -115,7 +127,9 @@ impl Content {
                 walkable: spec.walkable,
                 transparent: spec.transparent,
                 move_cost: spec.move_cost,
-                travel_minutes: spec.travel_minutes,
+                walk_percent: spec.walk_percent,
+                // Filled in once the tuning loads (`time_map_steps`).
+                map_step: None,
                 local: resolve(file, &spec.local)?,
                 landscape: spec.landscape,
                 levels: spec.levels,
@@ -285,6 +299,15 @@ impl Content {
                 Some((TerrainId(i as u16), file.to_string(), pieces))
             })
             .collect())
+    }
+
+    /// Each overworld terrain's [`TerrainDef::map_step`]: its `walk_percent` slowed by the map's
+    /// percent (`[map]` of `data/rules/tuning.toml`), once the tuning has loaded.
+    pub(super) fn time_map_steps(&mut self) {
+        let map_percent = self.tuning.map.percent;
+        for t in &mut self.terrain {
+            t.map_step = (t.walk_percent).map(|w| super::terrain::map_step(w, map_percent));
+        }
     }
 
     /// The doors' `pieces` (from [`Content::load_terrain`]), after the materials and the stock:
@@ -842,7 +865,7 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
         && spec.stairs.is_none()
         && spec.opens_to.is_none()
         && spec.closes_to.is_none()
-        && spec.travel_minutes.is_none();
+        && spec.walk_percent.is_none();
     if !plain {
         return Err(
             "water that freezes and ice must be walkable (or deep water that freezes), \

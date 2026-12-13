@@ -45,6 +45,11 @@ mouth_reach = 3
 [quick_leave]
 reach = 10
 
+# A step on the map: as long as walking its square on the walk (120 steps of 6 seconds, times the
+# terrain's `walk_percent`), times this percent: a little slower than walking. 100 to 1000.
+[map]
+percent = 125
+
 # A long action (a rest, a run, a dig) stops when a hostile creature in view comes
 # within `stop_within` steps. 0 to 40.
 [long_action]

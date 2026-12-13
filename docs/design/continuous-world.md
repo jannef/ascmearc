@@ -720,8 +720,10 @@ same on the map, a little slower.
     map step = 120 × 6 s × walk_percent / 100 × map_percent / 100
 
 - `walk_percent` per landscape replaces `travel_minutes` (100 for road and open land, more where
-  trees and bog slow a crossing); a test generates a square of each land and checks its cheapest
-  crossing against the number.
+  trees and bog slow a crossing): a land's usual square, not its worst. A test generates every
+  square of every land on the map and checks that the map is never quicker than walking: each
+  square's cheapest crossing takes no longer than its map step, `walk_percent` × `map_percent`
+  (the map's percent is the margin for a land's hardest squares).
 - `map_percent = 125` (`data/world.toml`, new): plains 15 minutes on the map (45 today); the pass
   to Cēaptūn, six squares by road, 72 minutes on foot and 90 on the map (two hours today).
 - Hunger burns by time, as now; rations, prices, and journeys are checked against the shorter

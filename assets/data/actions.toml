@@ -5,8 +5,8 @@
 # attacks a cost of their own (`attack_cost` in creatures.toml).
 
 # A step onto terrain of move_cost 100; a step costs this scaled by the terrain's move_cost
-# (shallow water, 200: twice as much). On the overworld a step's base is the terrain's
-# travel_minutes instead of 6 seconds.
+# (shallow water, 200: twice as much). On the overworld a step's base is the time of walking
+# the terrain's square (its walk_percent, rules/tuning.toml's [map]) instead of 6 seconds.
 step = 1000
 # A creature's wait, a rest's turn, and the abilities priced as a wait. The player's own wait is a
 # turn of searching (`search` below; #1326).

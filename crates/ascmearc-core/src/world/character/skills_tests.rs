@@ -418,10 +418,12 @@ fn survival_shortens_journeys_on_the_overworld_only() {
     let player = w.state.player;
     let road = w.content.terrain_id("road").expect("road");
     let road = w.content.terrain(road).clone();
-    for (survival, minutes) in [(None, 20 * 60), (Some(50), 18 * 60), (Some(100), 16 * 60)] {
+    let journey = i64::try_from(road.map_step.expect("a map step").as_seconds()).expect("seconds");
+    // A tenth quicker at 50, a fifth at 100.
+    for (survival, percent) in [(None, 100), (Some(50), 90), (Some(100), 80)] {
         set(&mut w, "survival", survival);
         let price = w.step_price(player, &road, false);
-        assert_eq!(price, i64::from(minutes) * 1000, "survival {survival:?}");
+        assert_eq!(price, journey * percent * 10, "survival {survival:?}");
     }
     // Nothing off the overworld.
     let mut yard = world("yard");

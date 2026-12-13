@@ -1,7 +1,7 @@
 //! The overworld and its local areas.
 //!
 //! A campaign's overworld is its one level of kind `overworld`: a map of the land at large in the usual
-//! level format, with overworld terrain (each with `travel_minutes`) and locations, which are
+//! level format, with overworld terrain (each with `walk_percent`) and locations, which are
 //! stairs down to other levels. Every other overworld cell whose terrain names a `local` ground
 //! leads into a **local area**, an outdoor level generated on the first visit
 //! ([`crate::mapgen`]) whose id is `local:x,y` after its overworld cell. Like a dungeon branch
@@ -252,7 +252,7 @@ mod tests {
         });
         assert!(
             err.as_ref()
-                .is_err_and(|e| e.contains("`floor` is walkable but has no travel_minutes")),
+                .is_err_and(|e| e.contains("`floor` is walkable but has no walk_percent")),
             "{err:?}"
         );
         let err = load_with(|f| {
