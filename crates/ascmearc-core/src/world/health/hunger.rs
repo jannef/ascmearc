@@ -98,23 +98,24 @@ impl World {
                 .harm(i32::from(def.starve.damage));
             u16::try_from(harm).unwrap_or(u16::MAX)
         });
-        let Some(mut edit) = self.edit_actor(id) else {
+        // Its numbers are made again only as it crosses Weak (`Actor::change_satiation`).
+        let Some((before, was, now, lost)) = (self.state.actors.get_mut(&id)).and_then(|a| {
+            a.change_satiation(&content, |fed| {
+                let before = def.state(fed.nutrition);
+                let was = fed.nutrition;
+                fed.burn(seconds, percent, def.burn_seconds);
+                let now = fed.nutrition;
+                let lost = if before == Hunger::Starving {
+                    fed.starve(seconds, def.starve.seconds, damage)
+                } else {
+                    fed.starving = 0;
+                    0
+                };
+                (before, was, now, lost)
+            })
+        }) else {
             return (0, None);
         };
-        let Some(fed) = edit.satiation() else {
-            return (0, None);
-        };
-        let before = def.state(fed.nutrition);
-        let was = fed.nutrition;
-        fed.burn(seconds, percent, def.burn_seconds);
-        let now = fed.nutrition;
-        let lost = if before == Hunger::Starving {
-            fed.starve(seconds, def.starve.seconds, damage)
-        } else {
-            fed.starving = 0;
-            0
-        };
-        drop(edit);
         // Each hit point the player starves away may cost Toughness marks.
         if id == self.state.player && lost > 0 {
             self.stat_deed_times(crate::content::StatDeed::Starved, lost.unsigned_abs());
@@ -162,9 +163,12 @@ impl World {
             return;
         }
         let percent = self.hunger_percent();
-        if let Some(fed) = self.edit_player().satiation() {
-            let seconds = u64::from(points) * u64::from(def.burn_seconds);
-            fed.burn(seconds, percent, def.burn_seconds);
+        let seconds = u64::from(points) * u64::from(def.burn_seconds);
+        let player = self.state.player;
+        if let Some(me) = self.state.actors.get_mut(&player) {
+            me.change_satiation(&content, |fed| {
+                fed.burn(seconds, percent, def.burn_seconds);
+            });
         }
         self.hunger_news(before);
     }
