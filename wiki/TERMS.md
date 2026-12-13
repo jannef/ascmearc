@@ -125,6 +125,7 @@ above.
 | Terrain, walls, water, stairs, creatures following you on stairs | `terrain.md#walls`, `terrain.md#water`, `terrain.md#stairs` |
 | Deep water, swimming | `terrain.md#deep-water` |
 | Webs, getting caught | `terrain.md#webs` |
+| Flying, creatures that fly over water, ice, and traps | `terrain.md#flying` |
 | Breaking free of a web or a pin, the struggle | `held.md#webs-and-pins` |
 | Fire, burning grass and trees, burning webs, what burns, catch time, fire in the rain | `fire.md`, `fire.md#how-it-spreads` |
 | Spiders spinning webs | `creature-tricks.md#spinners` |

@@ -27,6 +27,8 @@
 //! **Afloat**: dropping, picking up, resting, searching, digging, and lighting a light are refused
 //! with no time ([`World::refused_afloat`]); the rest goes on as anywhere.
 //!
+//! A creature that flies (`flight.rs`) goes over deep water as over ground, and never swims.
+//!
 //! **Creatures** without `swims` stay out and close in on the shore ([`World::route_to_shore`]);
 //! allies too, and none is swapped into the water (`Refusal::Water`). A creature that `swims`
 //! paths, chases, flees, and steps through deep water as over ground ([`World::open_to`]), always
@@ -104,8 +106,8 @@ impl World {
     }
 
     /// Whether terrain `def` is open to the steps of creature `id`: walkable, deep water for
-    /// one that swims or is in it ([`World::afloat_in`]), or lava for a firewalker
-    /// (`firewalk.rs`). Incorporeal creatures and doors are their callers' business.
+    /// one that swims, flies over it (`flight.rs`), or is in it ([`World::afloat_in`]), or lava
+    /// for a firewalker (`firewalk.rs`). Incorporeal creatures and doors are their callers' business.
     pub(in crate::world) fn open_to(&self, id: ActorId, def: &TerrainDef) -> bool {
         def.walkable || self.opens_to(id)(def)
     }
@@ -113,7 +115,8 @@ impl World {
     /// [`World::open_to`] for creature `id` over many cells (a path search): whether it swims
     /// or is afloat is asked once, not once per cell.
     pub(in crate::world) fn opens_to(&self, id: ActorId) -> impl Fn(&TerrainDef) -> bool + '_ {
-        let swims = self.swims(id) || self.afloat_in(id);
+        // A flyer keeps above it (`flight.rs`).
+        let swims = self.swims(id) || self.flies(id) || self.afloat_in(id);
         move |def: &TerrainDef| def.walkable || (def.swim && swims) || self.walks_on(id, def)
     }
 

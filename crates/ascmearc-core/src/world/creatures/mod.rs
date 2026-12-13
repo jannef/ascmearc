@@ -11,6 +11,7 @@ mod creature_burst;
 mod creature_cast;
 mod den;
 mod first_sight;
+mod flight;
 mod gaze;
 mod incorporeal;
 pub(in crate::world) mod mimic;
