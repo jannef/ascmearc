@@ -66,6 +66,7 @@ mod terraces;
 mod water;
 mod woods;
 
+pub(crate) use fall::Fall;
 pub(crate) use kit::Kit;
 pub(super) use pass::way as pass_way;
 pub use placed::embed;
@@ -293,20 +294,21 @@ pub(super) fn make(
     effort: &mut super::Effort,
     made: (&[Port], (i32, i32)),
 ) -> Result<super::Terrain, GenError> {
-    make_in(content, at, id, effort, made, false)
+    make_in(content, at, id, effort, made, None)
 }
 
-/// The world's square `local:x,y` made `size` cells (`mapgen::square_terrain`): as [`make`]
-/// makes its local area, and a location's square too, with what it holds stamped in it
-/// (`placed.rs`).
+/// The world's square `local:x,y` made `size` cells (`mapgen::square_terrain`), its streams
+/// read from the run's `fall`: as [`make`] makes its local area, and a location's square too,
+/// with what it holds stamped in it (`placed.rs`).
 pub(super) fn make_square(
     content: &Content,
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
+    fall: &Fall,
 ) -> Result<super::Terrain, GenError> {
     let effort = &mut super::Effort::default();
-    make_in(content, at, id, effort, (&[], size), true)
+    make_in(content, at, id, effort, (&[], size), Some(fall))
 }
 
 /// The area square `pos` of campaign `campaign`'s map is made as on the world: its local area,
@@ -337,20 +339,20 @@ pub(super) fn world_area<'c>(
     })
 }
 
-/// [`make`], or on the `world` [`make_square`].
+/// [`make`], or on the world [`make_square`], with the run's `world` fall.
 fn make_in(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
     effort: &mut super::Effort,
     (requested, size): (&[Port], (i32, i32)),
-    world: bool,
+    world: Option<&Fall>,
 ) -> Result<super::Terrain, GenError> {
     effort.size = size;
     let area = match world {
-        true => (crate::content::parse_local_area(id))
+        Some(_) => (crate::content::parse_local_area(id))
             .and_then(|pos| world_area(content, campaign, pos)),
-        false => content.local_area(campaign, id),
+        None => content.local_area(campaign, id),
     }
     .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
@@ -364,8 +366,11 @@ fn make_in(
         },
         None => kit,
     };
-    let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
-    let on_world = world.then_some(campaign);
+    let streams = match world {
+        Some(fall) => fall.at(area.pos),
+        None => Fall::of(content, area.overworld, seed).at(area.pos),
+    };
+    let on_world = world.map(|_| campaign);
     let routed = ports::route_in(content, &area, &setting, &streams, on_world);
     // What the square holds besides its land, on the world only (`placed.rs`).
     let holds = (on_world).and_then(|c| content.placed_at(c, Chunk::new(area.pos.x, area.pos.y)));

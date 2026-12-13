@@ -20,11 +20,12 @@ const STUB: i32 = 3;
 const MOUTH: i32 = 3;
 
 /// The ports the land beside square `pos` of campaign `campaign`'s surface lays on the edges
-/// it shares with it for `seed`, as `pos` sees them (on its own sides), for a `size` square.
+/// it shares with it for `seed`, as `pos` sees them (on its own sides), for a `size` square,
+/// their streams read from the run's `fall`.
 pub(in crate::mapgen) fn ports_toward(
     content: &Content,
     (campaign, seed): (&str, u64),
-    pos: Pos,
+    (pos, fall): (Pos, &fall::Fall),
     size: (i32, i32),
 ) -> Vec<Port> {
     let mut found = Vec::new();
@@ -33,7 +34,7 @@ pub(in crate::mapgen) fn ports_toward(
             continue;
         };
         let setting = Setting::read(content, &area, seed, size);
-        let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
+        let streams = fall.at(area.pos);
         let theirs = ports::route_in(content, &area, &setting, &streams, Some(campaign));
         found.extend(
             (theirs.into_iter())
@@ -47,16 +48,18 @@ pub(in crate::mapgen) fn ports_toward(
 /// The cells of the way cut through the pass `id` (`local:x,y`, square `pos`) of campaign
 /// `campaign` for `seed`, a `size` square (module docs): three cells wide inside, on the rim only
 /// at the land's ports and the mouth; and the mouth's cells on the rim (none where the land's
-/// ports lie on more than one side). Drawn from the square's map stream (`map/<id>`).
+/// ports lie on more than one side). Drawn from the square's map stream (`map/<id>`); the run's
+/// `fall` gives the land's streams beside it.
 pub(in crate::mapgen) fn way(
     content: &Content,
     (campaign, seed): (&str, u64),
     (id, pos): (&str, Pos),
     size: (i32, i32),
+    fall: &fall::Fall,
 ) -> (Grid<bool>, Vec<Pos>) {
     let (w, h) = size;
     let mut cut = Grid::new(w, h, false);
-    let ports = ports_toward(content, (campaign, seed), pos, size);
+    let ports = ports_toward(content, (campaign, seed), (pos, fall), size);
     let mut ends: Vec<Port> = ports.clone();
     let mut sides: Vec<Dir> = ports.iter().map(|p| p.side).collect();
     sides.dedup();

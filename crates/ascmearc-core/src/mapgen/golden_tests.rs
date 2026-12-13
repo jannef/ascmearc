@@ -107,7 +107,7 @@ fn a_rock_chunk_s_terrain_is_unchanged() {
             18312553933748691293,
             8530572715220496549,
         ],
-        |seed| square_terrain(&CONTENT, ("ascmearc", seed), "rock:4,12,0", SQUARE),
+        |seed| square("ascmearc", seed, "rock:4,12,0"),
     );
 }
 
@@ -122,7 +122,7 @@ fn a_bridge_square_s_terrain_is_unchanged() {
             17966453107793906911,
             8323913277728361273,
         ],
-        |seed| square_terrain(&CONTENT, ("showcase", seed), "local:62,21", SQUARE),
+        |seed| square("showcase", seed, "local:62,21"),
     );
 }
 
@@ -136,7 +136,7 @@ fn a_ford_square_s_terrain_is_unchanged() {
             3194594855436970167,
             5032897519383007556,
         ],
-        |seed| square_terrain(&CONTENT, ("ascmearc", seed), "local:85,28", SQUARE),
+        |seed| square("ascmearc", seed, "local:85,28"),
     );
 }
 
@@ -150,6 +150,12 @@ fn the_pass_s_terrain_is_unchanged() {
             17441960073840351125,
             2102690009988646125,
         ],
-        |seed| square_terrain(&CONTENT, ("ascmearc", seed), "local:12,28", SQUARE),
+        |seed| square("ascmearc", seed, "local:12,28"),
     );
+}
+
+/// Square `id` of `campaign`'s surface made for `seed` ([`square_terrain`], with the run's fall).
+fn square(campaign: &str, seed: u64, id: &str) -> Result<Terrain, GenError> {
+    let fall = Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
+    square_terrain(&CONTENT, (campaign, seed), id, SQUARE, &fall)
 }
