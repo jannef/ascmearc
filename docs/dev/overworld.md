@@ -5,8 +5,9 @@ rules it implements are in spec/07-generation.md. Keep it current with the code,
 
 A campaign's overworld (the showcase's is
 `assets/campaigns/showcase/levels/overworld.toml`) is its one level of kind `overworld`
-(`Content::overworld_of(campaign)`; a run's local areas are its campaign's, `docs/dev/campaign.md`) (`LevelKind::Overworld`: a step's base time is the terrain's `travel_minutes`; every
-other action, waiting and `>` included, the usual 6 s).
+(`Content::overworld_of(campaign)`; a run's local areas are its campaign's, `docs/dev/campaign.md`) (`LevelKind::Overworld`: a step's base time is walking the terrain's square on the walk, its
+`walk_percent` of 120 steps of 6 s, slowed by the map's percent, `TerrainDef::map_step`,
+docs/dev/time.md; every other action, waiting and `>` included, the usual 6 s).
 Its locations are stairs-down terrain (`hall`, `cave_mouth`, `dungeon_entrance`) whose legend `to`
 names the level; the level's `<` with `to = "overworld"` leads back to the location (`World::travel`
 arrives on the stairs leading back). **`>` on any other cell comes down onto the walk**, the

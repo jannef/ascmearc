@@ -221,6 +221,9 @@ fn trailblazers_cross_rough_country_as_plains_and_journey_quicker() {
     let wyvern = Some(("wood", "wyvern"));
     for rough in ["forest", "hills", "swamp"] {
         assert_eq!(price(wyvern, rough), price(wyvern, "plains"), "{rough}");
+    }
+    // Forest is walked as quickly as plains by anyone; hills and swamp are slower.
+    for rough in ["hills", "swamp"] {
         assert!(price(None, rough) > price(None, "plains"), "{rough}");
     }
     assert_eq!(price(wyvern, "plains"), price(None, "plains") * 80 / 100);

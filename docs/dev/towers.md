@@ -36,7 +36,7 @@ windows show the forest around with no cross-level work.
 
 | File | Flags | Why |
 |---|---|---|
-| `925-tower` | `stairs = "down"`, `travel_minutes = 30`, glyph `I` | the overworld location; between the other locations in number (C1 places one) |
+| `925-tower` | `stairs = "down"`, `walk_percent = 100`, glyph `I` | the overworld location; between the other locations in number (C1 places one) |
 | `975-tower_wall` | not walkable, opaque, `roofed`, `height = 3`, `stone`, no `hardness` | the shell: three cells tall for a long shadow; dwarves notice hidden things on it as on any stone wall |
 | `980-tower_floor` | `roofed`, `stone` | flagstones under the roof |
 | `985-window` | not walkable, transparent, `roofed`, `height = 2`, glyph `=`, no `hardness` | an unglazed opening: sight, sound (`docs/dev/hearing.md`: solid is neither walkable nor transparent), and missiles pass; never opens, never breaks |

@@ -160,26 +160,34 @@ fn a_step_takes_the_travel_time_of_the_terrain_stepped_onto() {
     // Untrained in survival, which would make journeys quicker (`skills_tests.rs`).
     let player = world.state.player;
     world.edit_actor(player).expect("the player").skills = Default::default();
-    let minutes = |m| Duration::minutes(m);
-    for (dir, terrain, took) in [
-        (Dir::N, "forest", minutes(90)),
-        (Dir::W, "plains", minutes(45)),
-        (Dir::S, "grassland", minutes(50)),
-        (Dir::E, "road", minutes(20)),
-        (Dir::NE, "dense_forest", minutes(150)),
-        (Dir::E, "hills", minutes(120)),
-        (Dir::E, "swamp", minutes(150)),
-        (Dir::SW, "bridge", minutes(20)),
-        (Dir::NE, "swamp", minutes(150)),
-        (Dir::E, "road", minutes(20)),
-        (Dir::S, "hall", minutes(30)),
+    let content = world.content().clone();
+    let map_step = |id: &str| {
+        let terrain = content.terrain(content.terrain_id(id).expect("terrain"));
+        terrain.map_step.expect("overworld terrain")
+    };
+    let start = world.time();
+    let mut total = Duration::seconds(0);
+    for (dir, terrain) in [
+        (Dir::N, "forest"),
+        (Dir::W, "plains"),
+        (Dir::S, "grassland"),
+        (Dir::E, "road"),
+        (Dir::NE, "dense_forest"),
+        (Dir::E, "hills"),
+        (Dir::E, "swamp"),
+        (Dir::SW, "bridge"),
+        (Dir::NE, "swamp"),
+        (Dir::E, "road"),
+        (Dir::S, "hall"),
     ] {
+        let took = map_step(terrain);
         let outcome = world.apply(&Action::Move(dir));
         assert_eq!(terrain_id(&world), terrain, "{dir}");
         assert_eq!(outcome.elapsed, took, "{terrain}");
         assert!(outcome.took_turn);
+        total = total + took;
     }
-    assert_eq!(world.time().hour(), 8 + 14);
+    assert_eq!(world.time().since(start), total);
     assert_eq!(last_message(&world), "The way into the Hub is here.");
 
     // Every other action takes the 6-second base, here too: waiting, and so a rest's turns.

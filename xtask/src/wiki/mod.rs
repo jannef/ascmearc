@@ -601,7 +601,7 @@ mod tests {
             text("vision.md")
                 .contains("| Darkvision | 40 of 255 (15.7% of full light) | 5 cells |")
         );
-        assert!(text("terrain-overworld.md").contains("| Road | `·` | 20 minutes |"));
+        assert!(text("terrain-overworld.md").contains("| Road | `·` | 15 minutes |"));
         assert!(text("terrain-local.md").contains("| Still water | `~` | yes | no | 12 seconds |"));
         assert!(text("terrain-local.md").contains("| 12 seconds | very loud, 200% |"));
         assert!(text("terrain-local.md").contains("muffles sound by 30"));

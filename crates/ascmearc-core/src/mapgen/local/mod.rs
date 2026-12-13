@@ -769,6 +769,8 @@ mod terraces_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod walk_time_tests;
+#[cfg(test)]
 mod water_tests;
 #[cfg(test)]
 mod ways_tests;

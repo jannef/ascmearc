@@ -11,6 +11,6 @@ fg = "#d8b070"
 bg = "#1c1a0c"
 stairs = "down"
 glow = 0.15
-travel_minutes = 30
+walk_percent = 100
 local = "grass"
 landscape = "road"

@@ -355,8 +355,9 @@ impl LevelState {
     /// (its cost of [`crate::content::ActionKind::Step`]). This is how the rules decide movement
     /// time ([`TerrainDef::step_price`]): on local levels a step is the step's
     /// cost scaled by the terrain's `move_cost` percent over the 6-second base; on the overworld
-    /// it is the step's cost over the terrain's `travel_minutes` (content validation guarantees
-    /// walkable overworld terrain has them). The actor's speed then decides how long it takes.
+    /// it is the step's cost over the terrain's `map_step`, walking its square slowed by the map's
+    /// percent (content validation guarantees walkable overworld terrain has a `walk_percent`).
+    /// The actor's speed then decides how long it takes.
     pub fn step_price(&self, terrain: &TerrainDef, step: u32) -> i64 {
         terrain.step_price(step, self.record.kind)
     }

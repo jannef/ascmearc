@@ -10,11 +10,19 @@ calendar math; `DAWN`/`DUSK`), `content/calendar.rs` (month names from `data/cal
 **Action costs** (M13): every action that takes time has a cost in energy
 (`ActionKind`, costs in `data/actions.toml`: 1000 = a normal action; a creature type may give its
 attacks their own `attack_cost`; `Content::action_cost`) and a base time, `BASE_TURN` (6 s) for
-everything but an overworld step, whose base is the terrain's `travel_minutes`. Its energy price
+everything but an overworld step, whose base is the terrain's `map_step` (below). Its energy price
 is `content::price(cost, base)` = cost × base seconds; an actor gains its speed in energy per
 second, so it takes `cost / 1000 × 1000 / speed × base` (1400 at speed 1000: 8.4 s; 1000 at 1111:
 about 5.4 s). `TerrainDef::step_price` (asked through `LevelState::step_price`) is the one place
-movement time is decided: `move_cost` percent on local levels, `travel_minutes` on the overworld.
+movement time is decided: `move_cost` percent on local levels, `map_step` on the overworld. A map
+step takes walking its square on the walk (the design's O18, docs/design/continuous-world.md §9.7):
+`CHUNK` steps of `BASE_TURN` times the terrain's `walk_percent`, times the map's percent (`[map]`
+of `data/rules/tuning.toml`, at least 100: the map is never quicker than the walk), to the second
+(`content::terrain::map_step`, filled into `TerrainDef::map_step` once the tuning loads,
+`Content::time_map_steps`). `mapgen/local/walk_time_tests.rs` checks each land's
+`walk_percent` against its squares' cheapest crossing. The clock, hunger, the weather, and the sky
+run through a map step as through any action; the walk's chunks are frozen meanwhile and shift by
+the time away when they thaw.
 `player_acts` returns `Spent::Turn(price)` (`World::price_of(actor, kind)`, `World::step_price`),
 `run_turn` (the energy scheduler, `world/turn/schedule.rs`) charges the player for it
 and runs the other actors on the level in time order until the player may act again, advancing

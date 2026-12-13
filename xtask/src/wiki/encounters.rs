@@ -2,7 +2,7 @@
 //! campaign's `data/encounters/`; `docs/dev/encounters.md`): the rates by landscape and phase, the
 //! checks and their odds, the skill ladders, where everyone stands, and each campaign's tables.
 
-use super::util::{Term, capital, link, percent_of, signed};
+use super::util::{Term, capital, link, percent_of, signed, time_words};
 use ascmearc_core::check;
 use ascmearc_core::content::{
     Content, EncounterEntry, EncounterTable, EncounterWhen, EntryStance, Landscape, TalentEffect,
@@ -11,6 +11,7 @@ use ascmearc_core::daylight::DayPhase;
 use ascmearc_core::dice::Dice;
 use ascmearc_core::skills::Effect;
 use ascmearc_core::talent::DelvingEffect;
+use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -70,11 +71,12 @@ pub(super) fn rates(content: &Content) -> String {
         let steps: Vec<String> = (content.terrain_defs().iter())
             .filter(|t| t.landscape == Some(l) && t.local.is_some())
             .filter_map(|t| {
-                let minutes = u64::from(t.travel_minutes?);
+                let seconds = t.map_step?.as_seconds();
                 Some(format!(
-                    "{} ({minutes} min): {}",
+                    "{} ({}): {}",
                     capital(&t.name),
-                    basis_points(rate * minutes / 60)
+                    time_words(Duration::seconds(seconds)),
+                    basis_points(rate * seconds / 3600)
                 ))
             })
             .collect();

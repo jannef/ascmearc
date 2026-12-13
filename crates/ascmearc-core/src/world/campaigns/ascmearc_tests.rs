@@ -83,23 +83,23 @@ fn terrain_at(at: Pos) -> &'static str {
     &CONTENT.terrain(overworld().terrain[at]).id
 }
 
-/// The quickest journey from `from` to every cell, in minutes at normal speed, without
-/// stepping onto terrain `except` (the overworld's travel times; 8 directions).
-fn journeys(from: Pos, except: &[&str]) -> BTreeMap<Pos, u32> {
+/// The quickest journey from `from` to every cell, in seconds at normal speed, without
+/// stepping onto terrain `except` (the overworld's map steps; 8 directions).
+fn journeys(from: Pos, except: &[&str]) -> BTreeMap<Pos, u64> {
     let map = &overworld().terrain;
-    let minutes = |p: Pos| {
+    let seconds = |p: Pos| {
         let t = CONTENT.terrain(map[p]);
-        (t.walkable && !except.contains(&t.id.as_str())).then_some(u32::from(t.travel_minutes?))
+        (t.walkable && !except.contains(&t.id.as_str())).then_some(t.map_step?.as_seconds())
     };
     let mut best = BTreeMap::from([(from, 0)]);
-    let mut queue = BinaryHeap::from([(std::cmp::Reverse(0u32), from)]);
+    let mut queue = BinaryHeap::from([(std::cmp::Reverse(0u64), from)]);
     while let Some((std::cmp::Reverse(d), p)) = queue.pop() {
         if best.get(&p).is_some_and(|b| *b < d) {
             continue;
         }
         for dir in Dir::ALL {
             let n = p.step(dir);
-            let Some(m) = map.in_bounds(n).then(|| minutes(n)).flatten() else {
+            let Some(m) = map.in_bounds(n).then(|| seconds(n)).flatten() else {
                 continue;
             };
             if best.get(&n).is_none_or(|b| *b > d + m) {
@@ -318,20 +318,23 @@ fn the_rivers_are_crossed_only_at_the_bridge_and_the_ford() {
     assert!(dry.contains_key(&BARROW), "the barrow is on this side");
 }
 
+/// The travel budget at the map's pace (docs/design/continuous-world.md §9.7): the pass, six
+/// squares by road, 90 minutes; the barrow within half a day; the farthest of the first three
+/// dungeons within a day.
 #[test]
 fn the_travel_budget_matches_the_design() {
     let from_town = journeys(TOWN, &[]);
-    let hours = |p: Pos| f64::from(from_town[&p]) / 60.0;
-    assert!((1.5..3.0).contains(&hours(PASS)), "{}", hours(PASS));
+    let hours = |p: Pos| from_town[&p] as f64 / 3600.0;
+    assert_eq!(from_town[&PASS], 90 * 60, "the pass in 90 minutes");
     assert!(
-        (6.0..12.0).contains(&hours(BARROW)),
-        "the barrow within a day: {}",
+        (3.0..6.0).contains(&hours(BARROW)),
+        "the barrow within half a day: {}",
         hours(BARROW)
     );
     for far in [FENNMYNSTER, FYRDELF] {
         assert!(
-            (24.0..48.0).contains(&hours(far)),
-            "{far}: about a day and a half: {}",
+            (12.0..24.0).contains(&hours(far)),
+            "{far}: within a day: {}",
             hours(far)
         );
     }

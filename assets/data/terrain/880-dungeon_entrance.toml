@@ -6,4 +6,4 @@ fg = "#f0e6c8"
 bg = "#120e0c"
 stairs = "down"
 glow = 0.2
-travel_minutes = 30
+walk_percent = 100

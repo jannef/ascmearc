@@ -4,6 +4,6 @@ name = "grassland"
 glyph = '"'
 fg = "#6cb84e"
 bg = "#0b1709"
-travel_minutes = 50
+walk_percent = 100
 local = "grass"
 landscape = "grassland"

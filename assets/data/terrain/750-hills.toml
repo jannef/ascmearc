@@ -4,6 +4,6 @@ name = "hills"
 glyph = "^"
 fg = "#bc9a62"
 bg = "#17110a"
-travel_minutes = 120
+walk_percent = 105
 local = "rocky_ground"
 landscape = "hills"

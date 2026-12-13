@@ -6,6 +6,6 @@ snow = 60
 glyph = "♣"
 fg = "#42a24c"
 bg = "#071208"
-travel_minutes = 90
+walk_percent = 100
 local = "forest_floor"
 landscape = "forest"

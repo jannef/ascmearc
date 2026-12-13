@@ -1333,6 +1333,8 @@ impl Content {
         // tuning too, a mimic's hide being the body rule's.
         content.chests = content.load_or_default(files)?;
         content.tuning = content.load_or_default(files)?;
+        // A map step's time is its land's walk slowed by the tuning's map percent.
+        content.time_map_steps();
         content.mimics = mimic::Mimics::parse(files, &content)?;
         content.load_creatures(files)?;
         spell_type::lay_immunities(&mut content);
