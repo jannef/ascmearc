@@ -51,6 +51,29 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### Actors' shared definition blocks behind an `Arc` (#3271 part 3), 2026-12-13
+
+- **Tried (measured, not built):** the blocks every creature copies from its type when it is made
+  (`stats`, `hp_base`, `mana_base`, `skills`, `weapon_skills`, `spells`; `talents` is in the rare
+  block since #3271's first steps) behind one shared `Arc`, after the cold block, the ids, and the
+  stored derived numbers (#3442) had landed. A throwaway probe on Mac, release, main `83d3c639d`:
+  a decoded 4,312-square surface (16,266 creatures; its whole state 15.06 MB) and the 40-floor
+  dungeon (3,271 creatures; 3.80 MB).
+- **Measured:** an actor is 416 bytes inline; with its heap, a surface creature is 500 B and a
+  dungeon creature 557 B. Every creature's blocks still equal a fresh spawn's (16,266 of 16,266
+  and 3,271 of 3,271), one distinct block per type (5 and 52). The blocks are 92 B inline, plus
+  52 B of heap per surface creature (`skills`' one-entry map, 64 B on 79 % of them) and 19 B per
+  dungeon creature.
+- **Computed:** sharing saves 140 B a surface creature (28 %), 2.28 MB of the 15.06 MB; 107 B a
+  dungeon creature (19 %), 0.35 MB of 3.80 MB. The sharing must be made again on load (a decoded
+  save gives each actor its own copy), and every write copies the block first (copy on write).
+- **Also computed:** `skills` and `spells` as sorted boxed slices and `weapon_skills` as a boxed
+  slice, unshared: 49 B a surface creature, 0.80 MB; 0.08 MB in the dungeon.
+- **Why not:** about 2 MB on a large surface (the actors are 8.9 MB of it, down from about 21 MB
+  before #3271's first steps), for an `Arc` in the inputs, a sharing pass at spawn and load, and
+  a copy on write in the edit guard. The boxed slices are smaller still. Worth it only if creature
+  counts grow several times.
+
 ### The sun's and the moons' shade stored on the current level (#3398, PR #3425), 2026-12-13
 
 - **Tried:** the shade of each body in the sky kept as a bit per cell on the current level (a
@@ -270,8 +293,8 @@ branch on GitHub so the code can be found again.
   definition blocks today: 16,123 of 16,123 stored-square creatures equal a fresh spawn, and over
   9.2 M creature-turns only the player wrote them (measured). Sharing saves 18–21 % of a bulk
   creature (computed), most of it `Talents`' 80 inline bytes, which the cold block gets without
-  an `Arc`. Sharing is #3271's third step, built only if it still pays after the first two:
-  measure it then.
+  an `Arc`. Measured again after the first two steps and not built: "Actors' shared definition
+  blocks behind an `Arc`" above.
 
 ### The actor store: a `HashMap` and a plain slab, against the sparse set (#3262), 2026-12-07
 
