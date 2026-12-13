@@ -43,11 +43,11 @@ fn arm(w: &mut World, launcher: Stack) {
     let bolts = Stack::new(content.object_id("bolt").expect("bolts"), 20);
     let me = w.player_mut();
     for (slot, stack) in [("missile_weapon", launcher), ("missiles", bolts)] {
-        me.inventory.push(stack);
+        me.edit(&content).inventory.push(stack, &content);
         let item = me.inventory.len() - 1;
         let slot = content.slot_id(slot).expect("slot");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.inventory.put_on(&taken, item, &content);
+        me.edit(&content).inventory.put_on(&taken, item, &content);
     }
 }
 
@@ -130,7 +130,7 @@ fn only_its_shots_smoke() {
     let stack = smoulder(&w);
     arm(&mut w, stack);
     let dagger = Stack::one(content.object_id("dagger").expect("dagger"));
-    w.player_mut().inventory.push(dagger);
+    w.edit_player().inventory.push(dagger, &content);
     let item = w.state.player().inventory.len() - 1;
     w.apply(&Action::Throw {
         item,

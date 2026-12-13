@@ -92,7 +92,7 @@ impl World {
             missile,
             damage: blow.damage,
             hp: victim.hp,
-            max_hp: victim.max_hp(&self.content),
+            max_hp: victim.max_hp(),
             critical: blow.strike == Strike::Hit { critical: true },
             size: self.content.size(size).blood,
             seed: blood::seed(self.state.turn, self.state.time, source, target.0),

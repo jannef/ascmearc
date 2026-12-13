@@ -152,8 +152,8 @@ The first of the three towers (design §9, §10): Master Ordgar's, in Holegnwudu
   `danger = 5` (the traps' growth) needs a population (`content/danger.rs`): Ælfhām's sprites and
   pixies, already in every Ascmearc stray list (`Content::fill_generic` adds a level's population
   to its campaign's, so new wildlife would stray into every branch; a tower branch's household it
-  leaves out, as a portal branch's), `stray = 0`, a cap of three, a try every 30 minutes. Left by its edge or `<` off the stair,
-  back to the tower's cell.
+  leaves out, as a portal branch's), `stray = 0`, a cap of three, a try every 30 minutes. On the walk the clearing is its
+  square; `<` off the stair goes up to the tower's cell.
 - **The floors**, `data/dungeons/drytorr_tower.toml`: `floors = 4`, so `drytorr_tower:1` and `:2`
   ("Drȳtorr 2" and "3", danger 6 and 7), the stair (40, 7) → (59, 23) → (21, 7); the tower folk
   as population ("A tower's household" below), `{ per_1000 = 20, least = 8, most = 14 }`; arrow,

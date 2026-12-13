@@ -106,7 +106,7 @@ impl World {
         }
         self.say(msg::character::CLEAN_WARMTH);
         for e in &ended {
-            self.player_mut().effects.remove(e.status);
+            self.player_mut().edit(&content).effects.remove(e.status);
         }
         self.ended(player, &ended, events);
         for disease in diseases {

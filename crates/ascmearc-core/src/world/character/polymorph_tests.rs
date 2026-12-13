@@ -10,16 +10,15 @@ use crate::world::*;
 
 /// A character of `spec` (`race,gender,class`) in the showcase, carrying and wearing nothing.
 fn world(spec: &str) -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = spec.parse().expect("a character");
     let mut w =
         World::start_run(builtin(), "showcase", Some(1), Some(&spec), None, false).expect("world");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory.set_equipment(
-        crate::equipment::Equipment::default(),
-        &crate::test_support::CONTENT,
-    );
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(crate::equipment::Equipment::default(), &content);
     w
 }
 
@@ -29,9 +28,12 @@ fn rat(w: &World) -> CreatureId {
 
 /// A stack of `id` in the player's pack, at the end.
 fn carry(w: &mut World, id: &str) -> usize {
+    let content = w.content.clone();
     let object = w.content().object_id(id).expect(id);
     let me = w.player_mut();
-    me.inventory.push(Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(object, 1), &content);
     me.inventory.len() - 1
 }
 

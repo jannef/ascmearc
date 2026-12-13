@@ -1,8 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 214
 expression: shown
 ---
- Lēof, your hound, pads at your heel.
+ Fugol, your hound, pads at your heel.
  You set to work on ┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │

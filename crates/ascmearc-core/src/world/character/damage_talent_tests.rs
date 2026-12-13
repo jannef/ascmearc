@@ -14,6 +14,7 @@ use crate::world::*;
 
 /// A human warrior in the showcase, every score 14, holding nothing.
 fn world() -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
@@ -23,9 +24,10 @@ fn world() -> World {
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
     let me = w.player_mut();
-    me.stats = Stats::new(PerStat::splat(14), PerStat::splat(14));
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).stats = Stats::new(PerStat::splat(14), PerStat::splat(14));
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     w
 }
 
@@ -39,10 +41,13 @@ fn wield(w: &mut World, object: &str) {
     let content = w.content().clone();
     let me = w.player_mut();
     let object = content.object_id(object).expect(object);
-    me.inventory.push(Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(object, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.inventory
+    me.edit(&content)
+        .inventory
         .put_on(&slots_taken(&content, object, slot), item, &content);
 }
 
@@ -108,7 +113,7 @@ fn crusher_drives_bludgeoning_blows_through_protection() {
     give(&mut w, "crusher", None);
     assert_eq!(melee(&w), mace + 2, "a mace crushes");
     // A sword cuts and stabs: Crusher does nothing for it.
-    w.player_mut()
+    w.edit_player()
         .inventory
         .set_equipment(Default::default(), &content);
     wield(&mut w, "long_sword");
@@ -127,7 +132,7 @@ fn crusher_drives_bludgeoning_blows_through_protection() {
             .penetration
     );
     // Bare hands strike.
-    w.player_mut()
+    w.edit_player()
         .inventory
         .set_equipment(Default::default(), &content);
     assert_eq!(melee(&w), 2, "fists crush too");

@@ -18,7 +18,7 @@
 //!   scaling design, decision 16).
 //! - **Type**: what every spell of its damage type does beyond its damage, on those it harmed
 //!   and the cells it reached (`world/magic/spell_type.rs`), and how it spreads from them through
-//!   water and by arcs, at the same roll (`world/magic/spell_arc.rs`).
+//!   water (less the farther it runs) and by arcs (`world/magic/spell_arc.rs`).
 //! - **Resolution**: `area` (a burst, a cone, a line) strikes everyone in it with one roll, no
 //!   roll to hit, Evasion halving it ([`World::spell_hurts`]) and resistances taking their
 //!   share; `auto` (a ray or a bolt) strikes the first creature on its way, never missing;
@@ -497,11 +497,10 @@ impl World {
         if let Some(at) = at.filter(|_| self.heal_hurts(target)) {
             return self.heal_sears(cast, at, events);
         }
-        let content = self.content.clone();
         let Some(actor) = self.state.actors.get(&target) else {
             return false;
         };
-        if actor.hp >= actor.max_hp(&content) && self.cured_by_magic(target).is_empty() {
+        if actor.hp >= actor.max_hp() && self.cured_by_magic(target).is_empty() {
             let who = match target == player {
                 true => self.you(),
                 false => self.called_phrase(actor),
@@ -572,7 +571,7 @@ impl World {
         self.say(msg::magic::CLEANSING_WARMTH);
         let from = events.len();
         for e in &ended {
-            self.player_mut().effects.remove(e.status);
+            self.edit_player().effects.remove(e.status);
         }
         self.ended(player, &ended, events);
         for disease in sick {
@@ -1051,7 +1050,7 @@ impl World {
         let to_hit = if own.is_some() {
             me.spell_to_hit(&self.content, def) + self.creature_aim(caster)
         } else {
-            me.item_spell_to_hit(&self.content)
+            me.item_spell_to_hit()
         };
         // The spell's school and the caster style it is cast in: the caster's own spells that roll
         // to hit only, as its aim is.
@@ -1395,9 +1394,9 @@ impl<'c> Cast<'c> {
             pay,
             skills: caster.spell_skills(content, def),
             reach: caster.spell_reach_with(content, def, &mods),
-            roll: caster.spell_roll_with(content, def, by, &mods),
+            roll: caster.spell_roll_with(def, by, &mods),
             reroll: mods.reroll,
-            degrees: caster.spell_degrees_with(content, def, &mods),
+            degrees: caster.spell_degrees_with(def, &mods),
             riders: mods.riders,
             read: Cell::new(None),
             outcome: Cell::new(Outcome::default()),

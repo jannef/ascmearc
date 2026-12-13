@@ -63,7 +63,7 @@ pub(super) fn wizard(content: Arc<Content>) -> (World, ActorId) {
 /// it brought.
 pub(super) fn spark(w: &mut World, k: ActorId) -> Vec<String> {
     w.player_mut().mana = 40;
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     let here = w.player_pos();
     let kobold = w.state.actors.get_mut(&k).expect("the kobold");
@@ -277,7 +277,7 @@ fn a_noise_is_heard_and_a_zone_is_laid() {
         value: 200,
         marks: 0,
     };
-    kobold.skills = [(listen, trained)].into_iter().collect();
+    kobold.edit(&c).skills = [(listen, trained)].into_iter().collect();
     let thunder = entry(&c, "thunder");
     w.miscast(player, &cast, Aim::Player(None), &thunder, &mut Vec::new());
     assert!(!w.state.actors[&k].heard.is_empty(), "the kobold heard it");
@@ -321,7 +321,7 @@ fn the_spell_goes_off_in_full_before_the_rider() {
     };
     assert!(hit < slip, "the spell first: {lines:?}");
     assert!(w.state.actors[&k].hp < 10_000, "the spark struck in full");
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     assert!(w.state.player().hp < max, "and then the sparks bit");
 }
 

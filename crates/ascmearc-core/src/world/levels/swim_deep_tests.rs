@@ -75,7 +75,8 @@ fn with_kobold(seed: u64) -> World {
 fn set_swim(w: &mut World, value: Option<u16>) {
     let id = swim(w);
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((
@@ -87,6 +88,7 @@ fn set_swim(w: &mut World, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
     w.perceive(&mut Vec::new());
 }
 
@@ -111,7 +113,7 @@ fn carry(w: &mut World, level: Burden) {
     let content = w.content().clone();
     while w.actor_load(w.state.player).expect("load").burden() < level {
         let stack = Stack::new(rock, 1);
-        w.player_mut().inventory.add(stack, &content);
+        w.edit_player().inventory.add(stack, &content);
     }
 }
 
@@ -230,7 +232,9 @@ fn the_difficulty_grows_untrained_burdened_and_by_the_weight_worn() {
     // Plate (22 kg) adds 11 by itself.
     let plate = content.object_id("plate_armour").expect("plate");
     let me = w.player_mut();
-    me.inventory.push(Stack::new(plate, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(plate, 1), &content);
     let item = me.inventory.len() - 1;
     hardy(&mut w);
     w.apply(&format!("equip:body:{item}").parse().expect("equip"));
@@ -343,7 +347,7 @@ fn lantern(w: &mut World, mode: LightMode) -> usize {
     let mut stack = Stack::new(object, 1);
     stack.set_light_mode(mode);
     let player = w.player_mut();
-    player.inventory.push(stack);
+    player.edit(&content).inventory.push(stack, &content);
     player.inventory.len() - 1
 }
 
@@ -458,7 +462,7 @@ fn swim_odds(w: &World) -> (i32, i32) {
 /// of the maximum, rounded up.
 fn harm_of(w: &World, by: i32) -> i32 {
     let percent = w.content().swim().expect("rules").harm.percent(by) as i32;
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     (max * percent + 99) / 100
 }
 

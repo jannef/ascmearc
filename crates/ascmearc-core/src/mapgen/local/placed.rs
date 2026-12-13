@@ -17,8 +17,7 @@
 //!   way round what is laid ([`cheapest_path`]), never `road::wind`, so a road keeps to the
 //!   margin of land the level leaves ([`MARGIN`]).
 //!
-//! A level is stamped only in a square it fits with [`MARGIN`] cells of land on every side, so
-//! the local areas of the map (80 × 40) are made as before.
+//! A level is stamped only in a square it fits with [`MARGIN`] cells of land on every side.
 
 use super::super::connect::cheapest_path;
 use super::Setting;
@@ -356,7 +355,6 @@ pub fn embed(land: LevelTemplate, map: &LevelTemplate, at: Pos) -> LevelTemplate
         pervading,
         shops,
         // On the world no edge is left by.
-        exit: _,
         item_level,
         // Empty on a hand-made level.
         loot: _,
@@ -436,7 +434,6 @@ pub fn embed(land: LevelTemplate, map: &LevelTemplate, at: Pos) -> LevelTemplate
         arrival: arrival.clone(),
         ambient: *ambient,
         kind: *kind,
-        exit: None,
         item_level: *item_level,
         pervading: *pervading,
         temperature: *temperature,

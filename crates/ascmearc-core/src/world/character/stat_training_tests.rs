@@ -53,7 +53,7 @@ fn set_marks(world: &mut World, stat: Stat, n: i32) {
 
 /// Every score 10, every potential `potential`.
 fn set_stats(world: &mut World, potential: u8) {
-    world.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(potential));
+    world.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(potential));
 }
 
 /// Grants the XP that takes the player to `level`: the stat checks of each level are made then,
@@ -193,11 +193,7 @@ fn blows_given_and_taken_train_strength_dexterity_toughness_and_willpower() {
     w.train_fight((other, player), AttackKind::Melee, &hit(1, true));
     assert_eq!(marks(&w)[Stat::Toughness], 3);
     // Hungry, a blow that lands trains Willpower too.
-    if let Some(s) = w
-        .player_mut()
-        .rare_held_mut()
-        .and_then(|r| r.satiation.as_mut())
-    {
+    if let Some(s) = w.edit_player().satiation() {
         *s = crate::hunger::Satiation::new(0);
     }
     assert!(
@@ -365,8 +361,7 @@ fn a_rise_is_told_in_words() {
 fn a_toughness_rise_brings_its_hit_point_at_once() {
     let mut w = world_with(BUILTIN.clone());
     set_stats(&mut w, 18);
-    let content = w.content.clone();
-    let before = (w.state.player().hp, w.state.player().max_hp(&content));
+    let before = (w.state.player().hp, w.state.player().max_hp());
     let mut level_only = w.clone();
     reach(&mut level_only, 2);
     set_marks(&mut w, Stat::Toughness, 60_000);
@@ -374,9 +369,9 @@ fn a_toughness_rise_brings_its_hit_point_at_once() {
     let p = w.state.player();
     let q = level_only.state.player();
     assert_eq!(p.stats.score(Stat::Toughness), 11);
-    assert_eq!(p.max_hp(&content), q.max_hp(&content) + 1);
+    assert_eq!(p.max_hp(), q.max_hp() + 1);
     assert_eq!(p.hp, q.hp + 1);
-    assert!(p.max_hp(&content) > before.1);
+    assert!(p.max_hp() > before.1);
 }
 
 #[test]
@@ -570,7 +565,7 @@ static DAILY: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// A world on `DAILY` whose player never hungers (days pass in these tests).
 fn daily_world() -> World {
     let mut w = world_with(DAILY.clone());
-    w.player_mut().rare_mut().satiation = None;
+    w.edit_player().rare().satiation = None;
     w
 }
 
@@ -591,6 +586,7 @@ fn live_for(w: &mut World, seconds: u64, piece: u64) {
 /// What one daily check does to `w` (its training stream, then the stats and marks), worked
 /// out apart: the stats that rise.
 fn expected_daily(w: &mut World) -> Vec<Stat> {
+    let content = w.content.clone();
     let rules = w.content.stat_training().clone();
     let mut risen = Vec::new();
     for stat in Stat::ALL {
@@ -602,7 +598,7 @@ fn expected_daily(w: &mut World) -> Vec<Stat> {
         let odds = rules.odds(marks.unsigned_abs(), price);
         if w.state.training.below(ODDS_SCALE) < odds && marks > 0 {
             let actor = w.player_mut();
-            actor.stats.train(stat);
+            actor.edit(&content).stats.train(stat);
             actor.rare_mut().stat_marks[stat] = (marks - price as i32).max(0);
             risen.push(stat);
         }
@@ -756,7 +752,7 @@ fn the_next_check_is_saved_scheduled_on_load_and_absent_without_the_data() {
     let content = Arc::new(Content::load(&files).expect("content without stats.toml"));
     let mut w = world_with(content);
     assert_eq!(w.state.next_stat_check, None);
-    w.player_mut().rare_mut().satiation = None;
+    w.edit_player().rare().satiation = None;
     let training = w.state.training.clone();
     live_for(&mut w, 2 * DAY, 3600);
     assert_eq!(w.state.training, training);

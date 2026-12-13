@@ -59,7 +59,7 @@ impl World {
     pub(crate) fn learn_mining(&mut self) {
         let id = self.content().skill_id("mining").expect("Mining");
         if self.state.player().skills.get(id).is_none() {
-            self.player_mut().skills.add(id, 0);
+            self.edit_player().skills.add(id, 0);
         }
     }
 }
@@ -599,9 +599,9 @@ fn a_miner_digs_faster_and_each_wall_dug_through_marks_mining() {
         let skills: crate::skills::Skills = (w.state.player().skills.iter())
             .filter(|(s, _)| *s != id)
             .collect();
-        w.player_mut().skills = skills;
+        w.edit_player().skills = skills;
         if let Some(value) = mining {
-            w.player_mut().skills.add(id, value.into());
+            w.edit_player().skills.add(id, value.into());
         }
         run(&mut w, "move:E*3");
         let took = dig(&mut w, "N");
@@ -617,7 +617,7 @@ fn a_miner_digs_faster_and_each_wall_dug_through_marks_mining() {
     // A wall a blast breaks is no dig: no mark.
     let mut w = cellar(10);
     let id = w.content().skill_id("mining").expect("Mining");
-    w.player_mut().skills.add(id, 10);
+    w.edit_player().skills.add(id, 10);
     let had = w.state.player().skills.get(id).map(|t| t.marks);
     let mut events = Vec::new();
     w.blast(Pos::new(3, 1), 1, 1000, &mut events);

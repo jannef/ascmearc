@@ -46,11 +46,11 @@ fn world() -> World {
     let content = w.content().clone();
     let stack = content.unique(AXE).expect(AXE).stack.clone();
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("main_hand").expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
     w
 }
 
@@ -131,6 +131,7 @@ fn a_foe_that_quailed_is_not_checked_again_this_fight() {
 #[test]
 fn a_kick_or_another_weapon_never_roars() {
     let mut w = world();
+    let content = w.content.clone();
     let player = w.state.player;
     let rat = at(&w, 4, 1);
     let unarmed = w
@@ -146,11 +147,9 @@ fn a_kick_or_another_weapon_never_roars() {
     let mut w = world();
     let axe = w.content().object_id("great_axe").expect("great axe");
     let item = w.state.player().weapon_item(w.content()).expect("wielded");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(item, &crate::test_support::CONTENT, |s| {
-            *s = crate::object::Stack::new(axe, 1)
-        });
+        .change(item, &content, |s| *s = crate::object::Stack::new(axe, 1));
     let skills = axe_skills(&w);
     w.roar(player, (AttackKind::Melee, None, skills), &mut Vec::new());
     assert!(!frightened(&w, at(&w, 4, 1)));

@@ -17,9 +17,11 @@ fn paladin(oath: bool) -> World {
     let mut w = world("paladin");
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.hp_base = 200;
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).hp_base = 200;
     let sword = match oath {
         true => content.unique("oath").expect("the Oath").stack.clone(),
         false => Stack::new(content.object_id("long_sword").expect("a sword"), 1),
@@ -27,9 +29,9 @@ fn paladin(oath: bool) -> World {
     let hand = content.hand_slots().next().expect("a hand");
     let slots = crate::equipment::slots_taken(&content, sword.object, hand);
     let me = w.player_mut();
-    me.inventory.push(sword);
-    me.inventory.put_on(&slots, 0, &content);
-    let max = w.state.player().max_hp(&content);
+    me.edit(&content).inventory.push(sword, &content);
+    me.edit(&content).inventory.put_on(&slots, 0, &content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max - 50;
     w
 }

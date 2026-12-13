@@ -305,16 +305,6 @@ impl Region {
     }
 }
 
-/// Where walking off the edge of a level leads: from a local area, or a hand-made outdoor level
-/// an overworld location leads into (`overworld::link_edge_exits`), back to that overworld cell.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct EdgeExit {
-    /// The level id (the overworld).
-    pub to: String,
-    /// Where the player arrives there.
-    pub pos: Pos,
-}
-
 /// What a map character stands for.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
@@ -701,9 +691,6 @@ pub struct LevelTemplate {
     /// Shops, none overlapping another; each keeper is among `creatures`, at
     /// the shop's post.
     pub shops: Vec<ShopPlan>,
-    /// Where walking off the edge leads (local areas, and hand-made outdoor levels an overworld
-    /// location leads into); `None`: the edge cannot be crossed.
-    pub exit: Option<EdgeExit>,
     /// The item level of loot here: a hand-made level's `item_level`
     /// (default 1), a branch level's danger (`Content::item_level`).
     pub item_level: u8,
@@ -1388,7 +1375,6 @@ pub(super) fn parse_level(
         rooms,
         pervading,
         shops,
-        exit: None,
         item_level,
         loot,
         monsters,

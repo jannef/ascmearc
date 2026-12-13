@@ -73,7 +73,7 @@ fn bread_made(w: &World, ago: u64) -> Stack {
 fn judged_rigged(ago: u64, under: bool) -> Option<rot::Stage> {
     let mut w = world(false);
     let appraise = skill(&w, "appraise");
-    w.player_mut().skills.add(appraise, 40);
+    w.edit_player().skills.add(appraise, 40);
     let food = bread_made(&w, ago);
     let content = w.content().clone();
     let now = w.time();
@@ -131,7 +131,7 @@ fn a_trained_eye_is_told_nothing_when_its_draw_falls_on_the_chance() {
 fn food_looked_at_again_within_the_hour_is_told_the_same() {
     let mut w = world(false);
     let appraise = skill(&w, "appraise");
-    w.player_mut().skills.add(appraise, 1);
+    w.edit_player().skills.add(appraise, 1);
     let food = breads(&w, 120);
     assert_eq!(told(&w, &food), told(&w, &food));
 }
@@ -141,9 +141,9 @@ fn survival_and_appraise_add_up() {
     let mut w = world(false);
     let (appraise, survival) = (skill(&w, "appraise"), skill(&w, "survival"));
     let food = breads(&w, 120);
-    w.player_mut().skills.add(survival, 1);
+    w.edit_player().skills.add(survival, 1);
     let one = told(&w, &food);
-    w.player_mut().skills.add(appraise, 1);
+    w.edit_player().skills.add(appraise, 1);
     let both = told(&w, &food);
     for (a, b) in one.iter().zip(&both) {
         assert!(a.is_none() || a == b, "what one tells, both tell");
@@ -161,7 +161,7 @@ fn survival_and_appraise_add_up() {
 fn no_food_no_word() {
     let mut w = world(false);
     let appraise = skill(&w, "appraise");
-    w.player_mut().skills.add(appraise, 200);
+    w.edit_player().skills.add(appraise, 200);
     let dagger = Stack::new(w.content().object_id("dagger").expect("dagger"), 1);
     assert_eq!(w.perception().judge(&dagger), None);
 }
@@ -170,7 +170,7 @@ fn no_food_no_word() {
 fn eating_food_whose_freshness_was_told_trains_appraise() {
     let mut w = world(true);
     let appraise = skill(&w, "appraise");
-    w.player_mut().skills.add(appraise, 100);
+    w.edit_player().skills.add(appraise, 100);
     let marks = |w: &World| {
         let player = w.state.player();
         player.skills.get(appraise).expect("trained").marks
@@ -193,7 +193,7 @@ fn eating_food_whose_freshness_was_told_trains_appraise() {
 fn a_new_object_type_does_not_re_decide_what_is_told() {
     let mut w = world(false);
     let appraise = skill(&w, "appraise");
-    w.player_mut().skills.add(appraise, 40);
+    w.edit_player().skills.add(appraise, 40);
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/objects/aaa_nail.toml",

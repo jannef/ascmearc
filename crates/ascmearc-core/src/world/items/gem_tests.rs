@@ -631,8 +631,8 @@ fn a_save_with_a_gem_content_does_not_know_is_refused() {
     let content = w.content().clone();
     let mut bad = w.state().clone();
     let player = bad.player;
-    let pack = &mut bad.actors.get_mut(&player).expect("player").inventory;
-    pack.push(
+    let mut edit = bad.actors.get_mut(&player).expect("player").edit(&content);
+    edit.inventory.push(
         Stack::one(object(&content, "gem")).with_parts(vec![ItemPart {
             part: None,
             of: "opal".into(),
@@ -641,7 +641,9 @@ fn a_save_with_a_gem_content_does_not_know_is_refused() {
                 cut: "fair".into(),
             }),
         }]),
+        &content,
     );
+    drop(edit);
     assert!(World::from_state(content, bad).is_err());
 }
 
@@ -651,8 +653,10 @@ fn a_save_with_a_loose_gem_without_its_gem_is_refused() {
     let content = w.content().clone();
     let mut bad = w.state().clone();
     let player = bad.player;
-    let pack = &mut bad.actors.get_mut(&player).expect("player").inventory;
-    pack.push(Stack::one(object(&content, "gem")));
+    let mut edit = bad.actors.get_mut(&player).expect("player").edit(&content);
+    let pack = &mut edit.inventory;
+    pack.push(Stack::one(object(&content, "gem")), &content);
+    drop(edit);
     assert!(World::from_state(content, bad).is_err());
 }
 
@@ -670,9 +674,11 @@ fn gems_in_the_store() -> (World, crate::content::ShopId, Stack, Stack, i32) {
     let fine = gem(&content, "garnet", "medium", "fine");
     let rough = gem(&content, "garnet", "tiny", "uncut");
     let player = w.state.player;
-    let pack = &mut w.state.actors.get_mut(&player).expect("player").inventory;
-    pack.push(fine.clone());
-    pack.push(rough.clone());
+    let mut edit = w.edit_actor(player).expect("player");
+    let pack = &mut edit.inventory;
+    pack.push(fine.clone(), &content);
+    pack.push(rough.clone(), &content);
+    drop(edit);
     let f = crate::world::people::shop::favour(&content, shops, w.state.player());
     (w, kind, fine, rough, f)
 }

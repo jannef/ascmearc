@@ -369,7 +369,8 @@ above.
 | Hindrance, armour that hinders casting, the armoured grip | `spellcasting.md#armour-and-gestures` |
 | Free hand, a spell's gesture and what you hold, a staff to cast with | `spellcasting.md#the-free-hand` |
 | Spell type, what a spell of a damage type does beyond its damage | `spell-types.md` |
-| Arc, conducting through water, what an electricity spell does | `spell-types.md` |
+| Arc, what an electricity spell does | `spell-types.md` |
+| Conducting through water, how far electricity runs in water | `spell-types.md#water-carries-it` |
 | Burning | `status-effects.md#burning` |
 | Corroded | `status-effects.md#corroded` |
 | How a spell resolves (attack, auto, area, touch) | `spellcasting.md#how-a-spell-finds-its-target` |

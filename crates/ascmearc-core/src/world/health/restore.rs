@@ -54,11 +54,10 @@ impl World {
         if !draw!(self, "unique/restore").chance(u32::from(chance)) {
             return false;
         }
-        let content = self.content.clone();
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return false;
         };
-        actor.hp = actor.max_hp(&content);
+        actor.hp = actor.max_hp();
         self.cure_by_magic(id, events);
         let seen = self.perception.sees_actors_at(pos);
         if id == player {

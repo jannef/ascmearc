@@ -23,7 +23,7 @@ fn world() -> World {
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w
 }
 
@@ -203,10 +203,10 @@ fn treasure_hunter_asks_for_either_of_two() {
         talent::may_take(&content, &who, def, None).is_ok()
     };
     assert!(may(&w), "Intelligence 14");
-    w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     assert!(!may(&w));
     let appraise = content.skill_id("appraise").expect("appraise");
-    w.player_mut().skills.add(appraise, 20);
+    w.edit_player().skills.add(appraise, 20);
     assert!(may(&w), "Appraise 20 will do");
 }
 
@@ -231,7 +231,7 @@ fn skill_focus_counts_the_chosen_trained_skill_higher_past_100_too() {
         let due = &w.state.progress.due;
         assert!(due.iter().any(|d| d.talents > 0), "{due:?}");
         let had = i32::from(w.state.player().skills.value(skill).expect("trained"));
-        w.player_mut().skills.add(skill, value - had);
+        w.edit_player().skills.add(skill, value - had);
         w
     };
     let kick = |w: &World| w.state.player().skill_effect(&content, Effect::Kick);
@@ -285,19 +285,18 @@ fn skill_focus_counts_the_chosen_trained_skill_higher_past_100_too() {
 fn the_burden_line_eases_each_level_a_step_further() {
     use crate::stats::Stat;
     let mut w = world();
+    let content = w.content.clone();
     let me = w.state.player;
     // Dexterity 30, so every burden's cap on it in Defence binds; nothing worn caps it, and no
     // Balance eases the slowdown.
     let mut scores = PerStat::splat(14);
     scores[Stat::Dexterity] = 30;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
-    w.player_mut()
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    w.player_mut()
-        .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    w.player_mut().skills = Default::default();
+        .set_equipment(Default::default(), &content);
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
+    w.edit_player().skills = Default::default();
     let content = w.content().clone();
     let dex = (w.state.player().stats).modifier(Stat::Dexterity);
     let free_dv = w.perception().own_defence();
@@ -308,7 +307,7 @@ fn the_burden_line_eases_each_level_a_step_further() {
     // Carries `num`/`den` of the limit now: the burden, the penalty, a wait's price, Defence.
     let at = |w: &mut World, num: u64, den: u64| {
         let count = u32::try_from(w.load_of(me).limit * num / den / weight).expect("count");
-        w.player_mut()
+        w.edit_player()
             .inventory
             .set_stacks(vec![Stack::new(dagger, count)], &content);
         let load = w.load_of(me);
@@ -465,16 +464,17 @@ fn lockbreaker_kicks_harder_and_quieter_and_tunneler_digs_faster() {
 
 #[test]
 fn gourmand_stops_short_of_bloated() {
+    let content = crate::test_support::builtin();
     let eat = |gourmand: bool| {
         let mut w = world();
         if gourmand {
             give(&mut w, "gourmand");
         }
         let ration = w.content().object_id("ration").expect("ration");
-        w.player_mut().inventory.push(Stack::one(ration));
+        w.edit_player().inventory.push(Stack::one(ration), &content);
         let at = w.state.player().inventory.len() - 1;
-        w.player_mut()
-            .rare_mut()
+        w.edit_player()
+            .rare()
             .satiation
             .as_mut()
             .expect("hungers")

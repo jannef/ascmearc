@@ -85,7 +85,7 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        if !actor.effects.remove(status) {
+        if !actor.edit(&self.content).effects.remove(status) {
             return;
         }
         let (pos, creature) = (actor.pos, actor.creature);

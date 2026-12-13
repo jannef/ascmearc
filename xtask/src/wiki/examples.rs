@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills, Rage, and Saving (the score); #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills, Rage, Saving (the score), and Spell types; #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -209,7 +209,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
             weapon_dice = weapon.damage,
         ),
     );
-    let hp = kobold.max_hp(&content);
+    let hp = kobold.max_hp();
     says(&block, &format!("kobold has {hp} hit points"));
     let sides = i32::try_from(die.sides()).expect("sides");
     let killing = (1..=sides).filter(|r| r + bonus >= hp).count() as i32;
@@ -1601,4 +1601,24 @@ fn gems_a_cut_that_makes_a_gem_worth_a_spell() {
         &format!("it is worth {fine}, enough for Sunfire ({sunfire})"),
     );
     assert!(fair >= elements && fair < sunfire && fine >= sunfire);
+}
+
+#[test]
+fn spell_types_spark_in_a_pool() {
+    let content = content();
+    let block = example("spell-types.md", "Spark in a pool");
+    let kind = content.damage_type_id("electricity");
+    let rules = content.spell_type(kind).expect("electricity's rule");
+    let reach = i32::from(rules.conducts.expect("water carries it"));
+    let still = content.terrain_id("water").expect("still water");
+    let cost = i32::from(content.terrain(still).conducts.expect("it conducts"));
+    let (rolled, spent) = (5, 2 * cost);
+    says(&block, &format!("{cost} + {cost} = {spent} of the {reach}"));
+    says(
+        &block,
+        &format!(
+            "{rolled} × ({reach} − {spent}) / {reach} = {}",
+            rolled * (reach - spent) / reach
+        ),
+    );
 }

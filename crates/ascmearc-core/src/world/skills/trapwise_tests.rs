@@ -54,11 +54,11 @@ fn world() -> World {
 fn wear_on(w: &mut World, who: ActorId, slot: &str, stack: crate::object::Stack) -> usize {
     let content = w.content().clone();
     let a = w.state.actors.get_mut(&who).expect("actor");
-    a.inventory.push(stack);
+    a.edit(&content).inventory.push(stack, &content);
     let item = a.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, a.inventory[item].object, slot);
-    a.inventory.put_on(&taken, item, &content);
+    a.edit(&content).inventory.put_on(&taken, item, &content);
     item
 }
 
@@ -122,6 +122,7 @@ fn without_tiptoe_the_pit_springs() {
 #[test]
 fn a_creature_wearing_tiptoe_springs_nothing() {
     let mut w = world();
+    let content = w.content.clone();
     let kobold = (w.state.actors.values())
         .find(|a| a.id != w.player_id())
         .map(|a| a.id)
@@ -138,12 +139,10 @@ fn a_creature_wearing_tiptoe_springs_nothing() {
         .map(|a| a.equipment().items().collect::<Vec<_>>())
         .expect("kobold");
     for (_, item) in other {
-        w.state
-            .actors
-            .get_mut(&kobold)
+        w.edit_actor(kobold)
             .expect("kobold")
             .inventory
-            .take_off(item, &crate::test_support::CONTENT);
+            .take_off(item, &content);
     }
     w.step_onto_trap(FAR_PIT, kobold, &mut events);
     assert!(sprung(&events));
@@ -196,7 +195,7 @@ fn hushfoot_rewards_bare_feet_only() {
     assert!(!w.state.player().treads_over_traps(&content));
     w.feel_traps();
     assert!(!known(&w, PIT), "shod feet feel nothing");
-    w.player_mut().inventory.take_off(shoes, &content);
+    w.edit_player().inventory.take_off(shoes, &content);
     assert!(w.state.player().treads_over_traps(&content));
     assert_eq!(loud(&w), 0, "bare feet make no sound");
     assert_eq!(dodge(&w), plain_dodge + 3);

@@ -30,13 +30,13 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 /// A run of `scenario` as a human commoner carrying nothing, trained in no skill.
 fn world(content: Arc<Content>, scenario: &str) -> World {
-    let mut w = World::new(content, scenario, None).expect("world");
+    let mut w = World::new(content.clone(), scenario, None).expect("world");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.skills = Default::default();
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).skills = Default::default();
     w
 }
 
@@ -54,12 +54,15 @@ fn train(w: &mut World, id: &str, value: u16) {
             marks: 0,
         },
     ));
-    w.player_mut().skills = all.into_iter().collect();
+    w.edit_player().skills = all.into_iter().collect();
 }
 
 fn give(w: &mut World, id: &str, count: u32) {
+    let content = w.content.clone();
     let object = w.content.object_id(id).expect(id);
-    w.player_mut().inventory.push(Stack::new(object, count));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(object, count), &content);
 }
 
 /// The row of profession `id` named `name`, as [`rows`] says it.
@@ -173,6 +176,7 @@ fn the_untrained_see_no_rows_and_the_trained_what_is_beyond_them() {
 #[test]
 fn a_stock_part_wants_a_piece_the_profession_works_that_the_part_may_be_made_of() {
     let mut w = world(FIXTURE.clone(), "forge");
+    let content = w.content.clone();
     w.apply(&Action::Move(Dir::E));
     train(&mut w, "metalcraft", 20);
     let sword = |w: &World| row(w, "metalcraft", "Long sword");
@@ -180,11 +184,11 @@ fn a_stock_part_wants_a_piece_the_profession_works_that_the_part_may_be_made_of(
     // Hardwood is no metal; iron is.
     let wood = w.content.material_id("hardwood").expect("hardwood");
     let billet = crate::piece::make(&w.content, wood, 2).expect("a billet");
-    w.player_mut().inventory.push(billet);
+    w.edit_player().inventory.push(billet, &content);
     assert!(sword(&w).ends_with("(no metal to hand)"));
     let iron = w.content.material_id("iron").expect("iron");
     let ingot = crate::piece::make(&w.content, iron, 1).expect("an ingot");
-    w.player_mut().inventory.push(ingot);
+    w.edit_player().inventory.push(ingot, &content);
     assert_eq!(sword(&w), "Long sword: 3 ingots, an anvil, about 1 hour");
 }
 
@@ -257,13 +261,12 @@ fn crafting_untrained_built_in_unknown_or_out_of_reach_is_refused_with_no_time()
 #[test]
 fn jewelcrafts_rows_are_cut_set_and_the_jewellery() {
     let mut w = world(FIXTURE.clone(), "showcase");
-    w.player_mut()
-        .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    let content = w.content.clone();
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
     // Jewelcraft's are the trained's alone.
     assert!(rows(&w, "jewelcraft").is_empty());
     let jewel = skill(&w, "jewelcraft");
-    w.player_mut().skills = [(
+    w.edit_player().skills = [(
         jewel,
         Trained {
             value: 10,

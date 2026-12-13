@@ -29,8 +29,7 @@ struct TypeSpec {
     douses: bool,
     fire: Option<FireSpec>,
     arc: Option<ArcSpec>,
-    #[serde(default)]
-    conducts: bool,
+    conducts: Option<ConductsSpec>,
     #[serde(default)]
     shove: bool,
     #[serde(default)]
@@ -49,6 +48,12 @@ struct TypeSpec {
 #[serde(deny_unknown_fields)]
 struct ArcSpec {
     chance: u8,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConductsSpec {
+    reach: u16,
 }
 
 #[derive(Deserialize)]
@@ -126,8 +131,10 @@ pub struct SpellType {
     /// The percent chance a single-target or line strike jumps to a creature beside the one it
     /// harmed (`world/magic/spell_arc.rs`).
     pub arc: Option<u8>,
-    /// Whether it strikes everyone standing in the body of water of a creature it harmed.
-    pub conducts: bool,
+    /// Water carries it from a creature it harmed (`world/magic/spell_arc.rs`): how far, as the
+    /// cost the water's cells (each terrain's `conducts`) may add up to before nothing is left.
+    /// The harm falls off evenly with the cost spent: whole at the creature, none at the reach.
+    pub conducts: Option<u16>,
     /// Whether a big hit or a critical knocks the target a cell away.
     pub shove: bool,
     /// Whether a burst's blast shatters the thin ice it reaches.
@@ -233,7 +240,10 @@ fn resolve(spec: TypeSpec, content: &Content) -> Result<SpellType, String> {
         douses: spec.douses,
         fire,
         arc: spec.arc.map(|a| a.chance),
-        conducts: spec.conducts,
+        conducts: match spec.conducts {
+            Some(c) if c.reach == 0 => return Err("`conducts`: `reach` must be above 0".into()),
+            c => c.map(|c| c.reach),
+        },
         shove: spec.shove,
         shatter: spec.shatter,
         doors: spec.doors,

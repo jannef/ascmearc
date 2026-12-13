@@ -105,11 +105,13 @@ fn descended_on_the_cell() -> World {
 }
 
 #[test]
-fn revealed_descending_on_the_cell_arrives_on_the_clearings_track() {
+fn revealed_descending_on_the_cell_comes_down_in_the_clearings_square() {
     let w = descended_on_the_cell();
+    let cell = tower_cell();
+    assert_eq!(w.perception().level_id(), crate::content::SURFACE);
     assert_eq!(
-        (w.perception().level_id(), w.player_pos()),
-        ("drytorr", ARRIVAL)
+        crate::chunk::Chunk::of(w.player_pos()),
+        crate::chunk::Chunk::new(cell.x, cell.y)
     );
 }
 
@@ -152,7 +154,8 @@ fn on_the_clearing_the_stair_climbs_and_anywhere_else_up_leaves() {
     act(&mut w, "reveal:drytorr");
     put_player(&mut w, tower_cell());
     act(&mut w, "descend");
-    put_player(&mut w, STAIR);
+    let stair = crate::test_support::placed_cell(&w, "drytorr", STAIR);
+    put_player(&mut w, stair);
     act(&mut w, "ascend");
     assert_eq!(
         (
@@ -165,9 +168,10 @@ fn on_the_clearing_the_stair_climbs_and_anywhere_else_up_leaves() {
     act(&mut w, "descend");
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),
-        ("drytorr", STAIR)
+        (crate::content::SURFACE, stair)
     );
-    put_player(&mut w, ARRIVAL);
+    let arrival = crate::test_support::placed_cell(&w, "drytorr", ARRIVAL);
+    put_player(&mut w, arrival);
     act(&mut w, "ascend");
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),

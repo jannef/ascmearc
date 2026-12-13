@@ -47,16 +47,19 @@ fn wear(w: &mut World, slot: &str, stack: Stack) {
     let content = w.content().clone();
     let player = w.state.player;
     let actor = w.state.actors.get_mut(&player).expect("player");
-    actor.inventory.push(stack);
+    actor.edit(&content).inventory.push(stack, &content);
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
     for &s in &taken {
         if let Some(other) = actor.equipment().get(s) {
-            actor.inventory.take_off(other, &content);
+            actor.edit(&content).inventory.take_off(other, &content);
         }
     }
-    actor.inventory.put_on(&taken, item, &content);
+    actor
+        .edit(&content)
+        .inventory
+        .put_on(&taken, item, &content);
 }
 
 #[test]

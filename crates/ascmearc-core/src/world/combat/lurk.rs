@@ -17,7 +17,7 @@ impl World {
         let me = &self.state.actors[&id];
         let lurks = self.content.creature(me.creature).lurks;
         match plan {
-            Plan::Step(_) if lurks && me.hp >= me.max_hp(&self.content) => Plan::Wait,
+            Plan::Step(_) if lurks && me.hp >= me.max_hp() => Plan::Wait,
             plan => plan,
         }
     }

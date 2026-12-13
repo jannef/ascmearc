@@ -452,9 +452,10 @@ pub(super) fn bare(content: &Content, id: CreatureId) -> Actor {
     });
     let mut actor: Actor = serde_json::from_value(saved)
         .unwrap_or_else(|e| panic!("a bare {} does not load: {e}", def.id));
-    actor.skills = def.skills.clone();
+    actor.rebuild(content);
+    actor.edit(content).skills = def.skills.clone();
     actor.weapon_skills = def.weapon_skills.clone();
-    actor.hp = actor.max_hp(content);
+    actor.hp = actor.max_hp();
     actor
 }
 
@@ -616,8 +617,8 @@ pub(super) fn creature_defences(content: &Content) -> String {
         }
         // Regeneration (`world/health/regen.rs`): its own healing pace, stopped by fire and acid.
         let hp = match c.regen {
-            100 => actor.max_hp(content).to_string(),
-            pace => format!("{}, heals {} as fast", actor.max_hp(content), times(pace)),
+            100 => actor.max_hp().to_string(),
+            pace => format!("{}, heals {} as fast", actor.max_hp(), times(pace)),
         };
         let _ = writeln!(
             out,
@@ -1224,7 +1225,7 @@ pub(super) fn creature_spells(content: &Content) -> String {
             continue;
         }
         let mut actor = bare(content, id);
-        actor.mana_base = c.base_mana;
+        actor.edit(content).mana_base = c.base_mana;
         let spells: Vec<String> = (c.spells.iter())
             .map(|&s| {
                 let spell = content.spell(s);
@@ -1248,7 +1249,7 @@ pub(super) fn creature_spells(content: &Content) -> String {
             link(Term::Creature, &c.id, &capital(&c.name)),
             c.level,
             content.creature_rarity(c.rarity).name,
-            actor.max_mana(content),
+            actor.max_mana(),
             spells.join(", ")
         );
     }

@@ -163,11 +163,13 @@ fn descended_on_the_cell() -> World {
 }
 
 #[test]
-fn revealed_descending_on_the_cell_arrives_on_the_plains_track() {
+fn revealed_descending_on_the_cell_comes_down_in_its_square() {
     let w = descended_on_the_cell();
+    let cell = tower_cell();
+    assert_eq!(w.perception().level_id(), crate::content::SURFACE);
     assert_eq!(
-        (w.perception().level_id(), w.player_pos()),
-        ("steorratorr", ARRIVAL)
+        crate::chunk::Chunk::of(w.player_pos()),
+        crate::chunk::Chunk::new(cell.x, cell.y)
     );
 }
 
@@ -199,8 +201,9 @@ fn the_first_trap_floor_is_named_as_the_towers_second() {
 
 #[test]
 fn up_anywhere_else_on_the_plain_leaves_for_its_cell() {
-    let mut w = World::new(CONTENT.clone(), "steorratorr", None).expect("the plain");
-    put_player(&mut w, ARRIVAL);
+    let mut w = descended_on_the_cell();
+    let arrival = crate::test_support::placed_cell(&w, "steorratorr", ARRIVAL);
+    put_player(&mut w, arrival);
     act(&mut w, "ascend");
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),
@@ -472,12 +475,8 @@ fn his_corpse_teaches_spellcraft_and_decipher_script() {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
     let player = w.state.player;
-    w.state
-        .actors
-        .get_mut(&player)
-        .expect("player")
-        .rare_mut()
-        .satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_actor(player).expect("player").rare().satiation =
+        Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert_eq!(
         trained(&w, "spellcraft"),

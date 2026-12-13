@@ -76,7 +76,7 @@ impl World {
         // An approach unseen counts its steps (`approach.rs`).
         self.count_unseen_step();
         // Wading through a marsh may give a disease, by how long the step takes.
-        let speed = self.state.player().speed(&self.content);
+        let speed = self.state.player().speed();
         self.wade(
             onto,
             u64::try_from(price).unwrap_or(0) / u64::from(speed.max(1)),

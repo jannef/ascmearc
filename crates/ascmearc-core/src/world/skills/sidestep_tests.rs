@@ -205,14 +205,15 @@ fn plate_armour_lowers_an_agile_players_dodge() {
     let bare = w.trap_dodge();
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(
+    me.edit(&content).inventory.set_stacks(
         std::iter::once(crate::object::Stack::one(
             content.object_id("plate_armour").expect("plate"),
         ))
         .collect(),
         &content,
     );
-    me.inventory
+    me.edit(&content)
+        .inventory
         .put_on(&[content.slot_id("body").expect("body")], 0, &content);
     assert!(w.trap_dodge() < bare, "{} of {bare}", w.trap_dodge());
 }
@@ -222,7 +223,7 @@ fn dodging_raises_the_sidestep_modifier() {
     let mut w = world("#####\n#@a.#\n#####\n", AVERAGE);
     let before = w.sidestep_modifier();
     let id = dodging(&w);
-    w.player_mut().skills.add(id, 40);
+    w.edit_player().skills.add(id, 40);
     assert!(w.sidestep_modifier() > before);
 }
 
@@ -235,7 +236,7 @@ fn dodging_adds_to_the_check_on_steps_of_its_own() {
     let id = dodging(&fresh);
     let at = |value: i32| {
         let mut w = fresh.clone();
-        w.player_mut().skills.add(id, value);
+        w.edit_player().skills.add(id, value);
         (w.trap_dodge(), w.sidestep_modifier())
     };
     assert_eq!(
@@ -280,7 +281,7 @@ fn a_step_not_chosen_and_a_doors_trap_get_no_chance() {
 fn avoiding_a_trap_may_train_dodge() {
     let mut w = world("#####\n#@a.#\n#####\n", AVERAGE);
     let id = dodging(&w);
-    w.player_mut().skills.add(id, 10);
+    w.edit_player().skills.add(id, 10);
     assert!(w.trains(Use::Dodge));
     rig(&mut w, true);
     let training = w.state.training.clone();

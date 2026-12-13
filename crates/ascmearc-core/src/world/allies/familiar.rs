@@ -132,14 +132,17 @@ impl World {
         let back = returning.is_some();
         let name = returning.unwrap_or_else(|| name_for(&content, self.state.seed, id));
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            if let Some(data) = actor.kept_mut() {
-                data.name = name.clone();
+            {
+                let mut edit = actor.edit(&content);
+                if let Some(data) = edit.kept() {
+                    data.name = name.clone();
+                }
+                if overworld && let Some(ally) = edit.ally() {
+                    ally.retinue = true;
+                }
             }
             // Its grade raised its maximum: it starts whole.
-            actor.hp = actor.max_hp(&content);
-            if overworld && let Some(ally) = actor.rare_held_mut().and_then(|r| r.ally.as_mut()) {
-                ally.retinue = true;
-            }
+            actor.hp = actor.max_hp();
         }
         if let Some(character) = self.state.character.as_mut() {
             character.familiar = Some(RememberedFamiliar {

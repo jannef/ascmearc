@@ -33,9 +33,10 @@ fn stunned(w: &World) -> StatusId {
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    w.player_mut()
+    let content = w.content.clone();
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     reach(&mut w, level);
     at_normal_speed(&mut w);
     w
@@ -94,10 +95,13 @@ fn a_strike_with_a_weapon_in_hand_is_refused_before_the_stamina_is_spent() {
     let content = w.content().clone();
     let dagger = content.object_id("dagger").expect("a dagger");
     let me = w.player_mut();
-    me.inventory.push(Stack::new(dagger, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(dagger, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = free_slot(&content, me.equipment(), dagger).expect("a free slot");
-    me.inventory
+    me.edit(&content)
+        .inventory
         .put_on(&slots_taken(&content, dagger, slot), item, &content);
     run(&mut w, "use:stunning_strike:E");
     assert_eq!(last(&w), "Your hands are not free.");
@@ -176,7 +180,7 @@ fn the_stunned_foes_next_action_ends_it() {
     let kobold = beside(&mut w, "kobold", 500);
     let status = stunned(&w);
     let def = w.content().status(status).clone();
-    (w.state.actors.get_mut(&kobold).expect("kobold").effects).add(status, &def, 1, None);
+    (w.edit_actor(kobold).expect("kobold").effects).add(status, &def, 1, None);
     for _ in 0..6 {
         if !suffers(&w, kobold, "stunned") {
             return;

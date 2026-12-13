@@ -1,8 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 214
 expression: shown
 ---
- Lēof, your boar, pads at your heel.
+ Fugol, your boar, pads at your heel.
  You search the land┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐zelnuts.
                     │                                                          │
                     │ Birth sign                                               │

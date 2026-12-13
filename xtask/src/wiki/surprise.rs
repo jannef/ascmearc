@@ -125,7 +125,7 @@ pub(super) fn lurk_ambush(content: &Content) -> String {
             let c = content.creature(id);
             let actor = super::creatures::bare(content, id);
             let modifier =
-                actor.effective_stats(content).modifier(Stat::Willpower) + actor.notice(content);
+                actor.effective_stats().modifier(Stat::Willpower) + actor.notice(content);
             (link(Term::Creature, &c.id, &capital(&c.name)), modifier)
         })
         .collect();

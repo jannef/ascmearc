@@ -200,7 +200,10 @@ impl World {
         let who = self.beast_phrase(beast);
         let content = self.content.clone();
         let fed = self.first_food().is_some_and(|i| {
-            self.player_mut().inventory.spend(i, 1, &content);
+            self.player_mut()
+                .edit(&content)
+                .inventory
+                .spend(i, 1, &content);
             true
         });
         let (modifier, difficulty) = self.tame_odds(beast, fed);

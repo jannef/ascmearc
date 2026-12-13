@@ -84,13 +84,19 @@ fn plain(content: &Content, object: &str) -> Stack {
 fn outfit(w: &mut World, who: ActorId, kit: Vec<(Stack, &str)>) {
     let content = w.content().clone();
     let actor = w.state.actors.get_mut(&who).expect("actor");
-    actor.inventory.set_stacks(Vec::new(), &content);
-    actor.inventory.set_equipment(Default::default(), &content);
+    actor
+        .edit(&content)
+        .inventory
+        .set_stacks(Vec::new(), &content);
+    actor
+        .edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     for (i, (stack, slot)) in kit.into_iter().enumerate() {
-        actor.inventory.push(stack);
+        actor.edit(&content).inventory.push(stack, &content);
         let slot = content.slot_id(slot).expect(slot);
         let slots = crate::equipment::slots_taken(&content, actor.inventory[i].object, slot);
-        actor.inventory.put_on(&slots, i, &content);
+        actor.edit(&content).inventory.put_on(&slots, i, &content);
     }
 }
 
@@ -392,7 +398,7 @@ fn of_the_bear_hits_harder_and_of_the_ox_holds_more_life() {
         vec![(plain(&content, "long_sword"), "main_hand")],
     );
     let me = |w: &World| w.state.actors[&panoply].clone();
-    let (before, life) = (me(&w).melee(&content), me(&w).max_hp(&content));
+    let (before, life) = (me(&w).melee(&content), me(&w).max_hp());
     outfit(
         &mut w,
         panoply,
@@ -413,7 +419,7 @@ fn of_the_bear_hits_harder_and_of_the_ox_holds_more_life() {
         after.bonus > before.bonus && after.to_hit >= before.to_hit,
         "{after:?} {before:?}"
     );
-    assert!(me(&w).max_hp(&content) > life);
+    assert!(me(&w).max_hp() > life);
 }
 
 #[test]

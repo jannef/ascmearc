@@ -113,14 +113,6 @@ fn a_creature_beside_only_one_of_them_is_not_flanked() {
     // The companion in the retinue stands nowhere.
     w.state.actors.get_mut(&pet).unwrap().pos = at(me, 2, 0);
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (3, 0));
-    let ally = w
-        .state
-        .actors
-        .get_mut(&pet)
-        .unwrap()
-        .rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
-        .unwrap();
-    ally.retinue = true;
+    w.edit_actor(pet).unwrap().ally().unwrap().retinue = true;
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (0, 0));
 }

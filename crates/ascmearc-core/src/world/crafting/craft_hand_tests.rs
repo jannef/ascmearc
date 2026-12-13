@@ -40,10 +40,12 @@ fn world() -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_forge", None).expect("world");
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     train(&mut w, "metalcraft", 50);
     train(&mut w, "woodcraft", 50);
     w
@@ -66,7 +68,7 @@ fn train(w: &mut World, id: &str, value: u16) {
             marks: 0,
         },
     ));
-    w.player_mut().skills = all.into_iter().collect();
+    w.edit_player().skills = all.into_iter().collect();
 }
 
 fn marks(w: &World, id: &str) -> u8 {
@@ -75,15 +77,17 @@ fn marks(w: &World, id: &str) -> u8 {
 
 /// `count` pieces of `material` at the end of the pack.
 fn stock(w: &mut World, material: &str, count: u32) {
+    let content = w.content.clone();
     let m = w.content.material_id(material).expect(material);
     let stack = crate::piece::make(&w.content, m, count).expect("stock");
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 /// One `object` at the end of the pack.
 fn carry(w: &mut World, object: &str) {
+    let content = w.content.clone();
     let id = w.content.object_id(object).expect(object);
-    w.player_mut().inventory.push(Stack::one(id));
+    w.edit_player().inventory.push(Stack::one(id), &content);
 }
 
 fn recipe(w: &World, id: &str) -> RecipeId {
@@ -226,7 +230,7 @@ fn a_recipes_profession_is_its_directorys_for_the_stat_the_skill_and_the_mark() 
     let mut w = world();
     let content = w.content.clone();
     let me = w.state.player();
-    let stats = me.effective_stats(&content);
+    let stats = me.effective_stats();
     let woodcraft = content.recipe(recipe(&w, "knife_by_hand"));
     let metalcraft = content.recipe(recipe(&w, "knife"));
     // A flint knife by Woodcraft's Dexterity, a steel one by Metalcraft's Strength; both at 50

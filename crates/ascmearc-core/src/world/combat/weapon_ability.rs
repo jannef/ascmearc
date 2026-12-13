@@ -551,7 +551,7 @@ impl World {
         let Some(victim) = self.state.actors.get(&target) else {
             return;
         };
-        if !combat::big_hit(blow.damage, victim.max_hp(&self.content)) {
+        if !combat::big_hit(blow.damage, victim.max_hp()) {
             return;
         }
         let fired = Fired {
@@ -590,12 +590,12 @@ impl World {
             .collect();
         let was_staggered = (content.ids().staggered).is_some_and(|s| spent.contains(&s));
         for status in spent {
-            let left = (actor.effects.get_mut(status)).map_or(0, |e| {
+            let left = (actor.edit(&content).effects.get_mut(status)).map_or(0, |e| {
                 e.severity = e.severity.saturating_sub(1);
                 e.severity
             });
             if left == 0 {
-                actor.effects.remove(status);
+                actor.edit(&content).effects.remove(status);
                 events.push(Event::Status {
                     actor: id,
                     status,

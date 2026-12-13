@@ -52,7 +52,8 @@ fn skill(w: &World, id: &str) -> SkillId {
 /// The player trained in `id` at `value` (`None`: untrained).
 fn train(w: &mut World, id: &str, value: Option<u16>) {
     let id = skill(w, id);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((
@@ -64,6 +65,7 @@ fn train(w: &mut World, id: &str, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn wall(w: &World) -> crate::content::TerrainId {
@@ -450,7 +452,7 @@ fn forge(seed: u64) -> World {
     );
     let content = Arc::new(Content::load(&files).expect("content"));
     let mut w = World::new(content.clone(), "test_forge", Some(seed)).expect("world");
-    w.player_mut().inventory.set_stacks(Vec::new(), &content);
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
     w
 }
 
@@ -480,12 +482,13 @@ fn the_ore_says_its_metal_iron_too() {
 #[test]
 fn smelt_makes_the_ore_s_ingot_at_an_anvil() {
     let mut w = forge(1);
+    let content = w.content.clone();
     train(&mut w, "metalcraft", Some(1));
     let scores = crate::stats::PerStat::splat(10);
-    w.player_mut().stats = crate::stats::Stats::new(scores, scores);
+    w.edit_player().stats = crate::stats::Stats::new(scores, scores);
     let ore = copper_ore(&w, 2);
     assert_eq!(ore.describe(&w.content), "2 lumps of copper ore");
-    w.player_mut().inventory.push(ore);
+    w.edit_player().inventory.push(ore, &content);
     rig_recipe(&mut w, "smelt", &[Some(0)], 0);
     for action in parse_actions("craft:smelt:a").expect("parse") {
         w.apply(&action);
@@ -504,7 +507,7 @@ fn smelt_is_not_listed_for_the_untrained() {
     let rows = super::craft::recipe_rows(
         &w.content,
         w.lore(),
-        w.state.current(),
+        (&w.state.campaign, w.state.current()),
         w.state.player(),
         None,
         w.content.recipe(smelt).skill,

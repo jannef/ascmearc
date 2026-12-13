@@ -53,8 +53,8 @@ impl World {
             c.story = story.told;
         }
         let player = self.player_mut();
-        player.hp = player.max_hp(&content);
-        player.mana = player.max_mana(&content);
+        player.hp = player.max_hp();
+        player.mana = player.max_mana();
     }
 
     /// Tells the epilogue of a run ending by ending `id` (`Action::Depart`, before the ending is
@@ -122,10 +122,10 @@ impl World {
     /// Applies one rolled effect of the story to the player.
     fn apply_story(&mut self, content: &Content, effect: Rolled) {
         match effect {
-            Rolled::Stat(stat, by) => self.player_mut().stats.gift(stat, by),
+            Rolled::Stat(stat, by) => self.player_mut().edit(content).stats.gift(stat, by),
             Rolled::Gold(by) => self.story_gold(content, by),
             Rolled::Item(stack, keep) => self.story_item(content, stack, keep),
-            Rolled::Skill(id, by) => self.player_mut().skills.add(id, by),
+            Rolled::Skill(id, by) => self.player_mut().edit(content).skills.add(id, by),
             Rolled::WeaponMarks(to, count) => {
                 let id = match to {
                     Marks::Skill(id) => Some(id),
@@ -158,11 +158,14 @@ impl World {
         };
         let player = self.player_mut();
         if by > 0 {
-            player.inventory.add(Stack::new(gold, by as u32), content);
+            player
+                .edit(content)
+                .inventory
+                .add(Stack::new(gold, by as u32), content);
             return;
         }
         let left = by.unsigned_abs();
-        crate::world::people::shop::take(&mut player.inventory, gold, left, content);
+        crate::world::people::shop::take(&mut player.edit(content).inventory, gold, left, content);
     }
 
     /// An item into the pack as a kit line puts it: worn or wielded in a free slot, else carried.
@@ -174,13 +177,14 @@ impl World {
         }
         let player = self.player_mut();
         let (items, equipment) =
-            (player.inventory).replace(Vec::new(), Default::default(), content);
+            (player.edit(content).inventory).replace(Vec::new(), Default::default(), content);
         let mut pack = Pack { items, equipment };
         let at = pack.put(stack, content);
         if keep != Keep::Carry {
             pack.equip(at, content);
         }
         player
+            .edit(content)
             .inventory
             .replace(pack.items, pack.equipment, content);
     }

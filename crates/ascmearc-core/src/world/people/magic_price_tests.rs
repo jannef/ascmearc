@@ -124,6 +124,7 @@ fn without_the_rules_file_magic_adds_nothing() {
 #[test]
 fn the_bill_keeps_a_magic_item_as_it_was_taken() {
     let mut w = super::shop_tests::in_shop();
+    let content = w.content.clone();
     let unknown = magic_dagger(w.content(), Rarity::Magic, false);
     let known = magic_dagger(w.content(), Rarity::Magic, true);
     *w.state
@@ -149,9 +150,9 @@ fn the_bill_keeps_a_magic_item_as_it_was_taken() {
     let item = w.state.player().inventory.len() - 1;
     // Identified since, it is still the unpaid dagger, owed at the price it was taken at.
     assert!(
-        w.player_mut()
+        w.edit_player()
             .inventory
-            .change(item, &crate::test_support::CONTENT, |s| s.identify())
+            .change(item, &content, |s| s.identify())
     );
     let view = w.perception();
     assert_eq!(view.unpaid()[item], Some(asked));
@@ -164,6 +165,7 @@ fn the_bill_keeps_a_magic_item_as_it_was_taken() {
 #[test]
 fn an_identified_magic_item_sells_for_more() {
     let mut w = super::shop_tests::in_shop();
+    let content = w.content.clone();
     let f = favour(w.content(), shops(&w), w.state.player());
     let offer = |w: &World, s: &Stack| shops(w).offer(w.content(), shop(w).kind, s, f);
     let plain = offer(
@@ -178,7 +180,7 @@ fn an_identified_magic_item_sells_for_more() {
     );
     let item = w.state.player().inventory.len();
     let rare = magic_dagger(w.content(), Rarity::Rare, true);
-    w.player_mut().inventory.push(rare);
+    w.edit_player().inventory.push(rare, &content);
     apply(&mut w, &format!("sell:{}", letter(item).expect("a letter")));
     let sold = crate::test_support::last_text(&w);
     assert!(sold.contains(&format!("for {known} gold")), "{sold}");

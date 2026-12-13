@@ -411,7 +411,7 @@ fn arena() -> (World, ActorId) {
         .find(|a| a.creature == kobold)
         .expect("a kobold")
         .id;
-    w.state.actors.get_mut(&id).expect("it").creature = lich;
+    w.edit_actor(id).expect("it").creature = lich;
     (w, id)
 }
 

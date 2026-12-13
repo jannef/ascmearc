@@ -2,8 +2,8 @@
 //! docs/dev/overworld.md "The world's data"). The surface is `world:0`: every square of the
 //! campaign's overworld map is a chunk of it, (x, y, 0). The file places the hand-made outdoor
 //! levels each in its square; the map names the location squares, each holding the entrance of
-//! the level its location leads to. Only the `walk` dev scenario plays the surface yet
-//! (`world/levels/surface.rs`); it goes live for the campaign with the walk (the design's O17b).
+//! the level its location leads to. Every run of the campaign walks the surface
+//! (`world/levels/surface.rs`, `world/levels/walk_map.rs`; the design's O17b).
 
 use super::{
     Content, ContentError, ContentFiles, HiddenLocation, Landscape, LevelTemplate, StairsDir,
@@ -205,6 +205,15 @@ impl Content {
             _ if def.levels.is_some() && !def.walkable => Some(Fill::Rock),
             _ => None,
         }
+    }
+
+    /// The square of campaign `campaign`'s surface that lays its map's place named `name` on the
+    /// walk (docs/design/continuous-world.md §9.6): a pass's, at its mouth (`mapgen/fill.rs`).
+    /// `None` for a place of the map no square lays, and for a name the map has no place by.
+    pub fn walk_place(&self, campaign: &str, name: &str) -> Option<Chunk> {
+        let map = self.overworld_of(campaign)?;
+        let (at, _) = map.places.iter().find(|(_, p)| p.name == name)?;
+        matches!(self.fill_at(map, *at)?, Fill::Pass(_)).then_some(Chunk::new(at.x, at.y))
     }
 
     /// The name of square `c` of campaign `campaign`'s surface as the game says it: its map

@@ -676,8 +676,8 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   doors, special rooms, and an FNV-1a hash of the whole level's `Debug`, which moves with
   anything on it; `--areas N` adds N local areas of each campaign's overworld, spread evenly
   over its explorable cells in row order; `--area-size WxH` makes those areas that size instead
-  of the game's 80 × 40 (`120x120`: the continuous world's square, docs/design/continuous-world.md
-  §3.1); `--talents` gives the finder whose loot the levels roll. `sweep --time` prints, instead of the lines, a Markdown table of how long the same
+  of the game's 120 × 120 (the continuous world's square, docs/design/continuous-world.md §3.1;
+  `80x40`, the size areas had before the walk); `--talents` gives the finder whose loot the levels roll. `sweep --time` prints, instead of the lines, a Markdown table of how long the same
   generations took, one row per generator kind (`local area` for an overworld's square) and
   size: how many levels were made, the median and the worst time of the whole generation
   (every attempt, the loot, the population), and the attempts used, mean and most (16 is every

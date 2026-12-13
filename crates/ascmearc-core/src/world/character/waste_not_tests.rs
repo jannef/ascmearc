@@ -48,16 +48,18 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// Waste not when `waste_not`.
 fn world(waste_not: bool) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_waste", None).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     for id in ["metalcraft", "woodcraft"] {
         let s: SkillId = w.content.skill_id(id).expect(id);
-        let skills = &mut w.player_mut().skills;
+        let mut edit = w.edit_player();
+        let skills = &mut edit.skills;
         let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
         all.push((
             s,
@@ -67,6 +69,7 @@ fn world(waste_not: bool) -> World {
             },
         ));
         *skills = all.into_iter().collect();
+        drop(edit);
     }
     if waste_not {
         w.player_takes("waste_not", None);
@@ -143,10 +146,11 @@ fn a_salvage_by_the_thrifty_gives_back_three_quarters() {
     // even at a natural 2 (a rig of the salvage's draw to a 2 or a 24 gives the same), so no
     // draw decides it.
     let mut w = world(true);
+    let content = w.content.clone();
     let staff = one(&w, "quarterstaff");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, staff));
+        .edit_stacks(&content, |v| v.insert(0, staff));
     w.apply(&Action::Salvage { item: 0 });
     assert_eq!(pack(&w), ["8 wood billets"]);
 }
@@ -154,16 +158,17 @@ fn a_salvage_by_the_thrifty_gives_back_three_quarters() {
 #[test]
 fn a_failed_recipe_gives_back_all_its_stock_and_the_gem() {
     let mut w = world(true);
+    let content = w.content.clone();
     let steel = w.content.material_id("steel").expect("steel");
     let ingots = crate::piece::make(&w.content, steel, 7).expect("ingots");
-    w.player_mut().inventory.push(ingots);
+    w.edit_player().inventory.push(ingots, &content);
     let content = w.content.clone();
     let gems = content.gems().expect("gems");
     let mut cutting = gems.plain();
     cutting.cut = gems.cut_id("fair").expect("fair");
     let ruby = content.material_id("ruby").expect("ruby");
     let part = crate::item_parts::ItemPart::gem(&content, None, ruby, cutting);
-    (w.player_mut().inventory).push(Stack::one(gems.object).with_parts(vec![part]));
+    (w.edit_player().inventory).push(Stack::one(gems.object).with_parts(vec![part]), &content);
     make_out_for_test(&mut w, "great_sword", &[Some(0), Some(1)], -1);
     assert!(said(
         &w,
@@ -174,7 +179,7 @@ fn a_failed_recipe_gives_back_all_its_stock_and_the_gem() {
     // A failure by far the same.
     let mut w = world(true);
     let ingots = crate::piece::make(&w.content, steel, 2).expect("ingots");
-    w.player_mut().inventory.push(ingots);
+    w.edit_player().inventory.push(ingots, &content);
     make_out_for_test(&mut w, "short_sword", &[Some(0), None], -30);
     assert_eq!(pack(&w), ["2 steel ingots"]);
 }
@@ -195,6 +200,7 @@ fn fail(w: &mut World, action: &Action, line: &str) -> bool {
 fn a_failed_temper_spoils_nothing_and_counts() {
     let spared = "The work goes wrong, but you know when to stop before the steel spoils.";
     let mut w = world(true);
+    let content = w.content.clone();
     let mut sword = one(&w, "long_sword");
     sword.set_worked(Worked {
         improved: vec![Aspect::Die, Aspect::ToHit],
@@ -203,9 +209,9 @@ fn a_failed_temper_spoils_nothing_and_counts() {
         by: None,
         marked: false,
     });
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, sword));
+        .edit_stacks(&content, |v| v.insert(0, sword));
     assert!(fail(&mut w, &Action::Temper { item: 0 }, spared));
     let after = w.state.player().inventory[0]
         .worked()
@@ -223,9 +229,9 @@ fn a_failed_temper_spoils_nothing_and_counts() {
         by: None,
         marked: false,
     });
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, sword));
+        .edit_stacks(&content, |v| v.insert(0, sword));
     assert!(fail(&mut w, &Action::Temper { item: 0 }, spared));
     let after = w.state.player().inventory[0]
         .worked()
@@ -236,9 +242,9 @@ fn a_failed_temper_spoils_nothing_and_counts() {
     // Without the talent the same failure cracks it.
     let mut w = world(false);
     let sword = one(&w, "long_sword");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, sword));
+        .edit_stacks(&content, |v| v.insert(0, sword));
     assert!(fail(
         &mut w,
         &Action::Temper { item: 0 },
@@ -250,12 +256,13 @@ fn a_failed_temper_spoils_nothing_and_counts() {
 fn adamantium_withstands_before_waste_not_spares() {
     // #1444 with #1420: a proof item's failure is withstood by its material, its own line said.
     let mut w = world(true);
+    let content = w.content.clone();
     let m = w.content.material_id("adamantium").expect("adamantium");
     let part = crate::item_parts::ItemPart::material(&w.content, None, m);
     let sword = one(&w, "long_sword").with_parts(vec![part]);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, sword));
+        .edit_stacks(&content, |v| v.insert(0, sword));
     let withstood = "The work goes wrong, but no harm is done.";
     assert!(fail(&mut w, &Action::Temper { item: 0 }, withstood));
     assert!(!said(
@@ -272,11 +279,12 @@ fn adamantium_withstands_before_waste_not_spares() {
 #[test]
 fn a_failed_whittle_spoils_nothing() {
     let mut w = world(true);
+    let content = w.content.clone();
     let (knife, bow) = (one(&w, "knife"), one(&w, "short_bow"));
-    w.player_mut().inventory.push(knife);
-    w.player_mut()
+    w.edit_player().inventory.push(knife, &content);
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, bow));
+        .edit_stacks(&content, |v| v.insert(0, bow));
     assert!(fail(
         &mut w,
         &Action::Whittle { item: 0 },

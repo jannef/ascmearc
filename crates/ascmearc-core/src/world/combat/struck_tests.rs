@@ -82,9 +82,14 @@ fn wear(w: &mut World, slot: &str, stack: Stack) {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory.set_stacks(vec![stack], &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![stack], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
         .put_on(&[content.slot_id(slot).expect("the slot")], 0, &content);
 }
 
@@ -344,8 +349,8 @@ fn hardiness(w: &World) -> (i32, i32, u8) {
     let me = w.state.player();
     (
         w.defence_of(w.state.player).bonus(Category::Armour),
-        me.max_hp(&CONTENT),
-        me.effective_stats(&CONTENT).score(Stat::Toughness),
+        me.max_hp(),
+        me.effective_stats().score(Stat::Toughness),
     )
 }
 

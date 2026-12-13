@@ -613,20 +613,13 @@ fn hit_points_are_toughness_plus_race_and_class_or_the_creatures_base() {
         "hp = 7\nstats = { toughness = 14 }",
     );
     let player = w.state().player();
-    assert_eq!(
-        (player.hp, player.max_hp(w.content()), player.hp_base),
-        (21, 21, 7)
-    );
+    assert_eq!((player.hp, player.max_hp(), player.hp_base), (21, 21, 7));
     assert_eq!(w.perception().own_hp(), (21, 21));
     let rat = actor(&w, 1).expect("rat");
-    assert_eq!(
-        (rat.hp, rat.max_hp(w.content())),
-        (4, 4),
-        "Toughness 4, no base"
-    );
+    assert_eq!((rat.hp, rat.max_hp()), (4, 4), "Toughness 4, no base");
     let brute = actor(&w, 2).expect("brute");
-    assert_eq!((brute.hp, brute.max_hp(w.content())), (40, 40));
-    assert_eq!(rat.health(w.content()), Health::Unhurt);
+    assert_eq!((brute.hp, brute.max_hp()), (40, 40));
+    assert_eq!(rat.health(), Health::Unhurt);
 }
 
 #[test]
@@ -638,12 +631,8 @@ fn the_players_hit_points_come_from_toughness_and_race() {
             World::with_character(content.clone(), "showcase", None, Some(&spec)).expect("world");
         let player = w.state().player();
         let toughness = i32::from(player.stats.score(crate::stats::Stat::Toughness));
-        assert_eq!(
-            player.hp,
-            player.max_hp(&content),
-            "{spec}: full at the start"
-        );
-        (player.hp_base, player.max_hp(&content) - toughness)
+        assert_eq!(player.hp, player.max_hp(), "{spec}: full at the start");
+        (player.hp_base, player.max_hp() - toughness)
     };
     // The race's alone (#2807: a class adds none).
     for (spec, race) in [
@@ -667,7 +656,7 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
     assert_eq!(w.perception().own_defence(), 14);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.inventory.set_stacks(
+    me.edit(&content).inventory.set_stacks(
         ["mail", "buckler", "staff"]
             .iter()
             .map(|o| crate::object::Stack::one(id(o)))
@@ -675,9 +664,15 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
         &content,
     );
     let slot = |s: &str| content.slot_id(s).expect(s);
-    me.inventory.put_on(&[slot("body")], 0, &content);
-    me.inventory.put_on(&[slot("off_hand")], 1, &content);
-    me.inventory.put_on(&[slot("main_hand")], 2, &content);
+    me.edit(&content)
+        .inventory
+        .put_on(&[slot("body")], 0, &content);
+    me.edit(&content)
+        .inventory
+        .put_on(&[slot("off_hand")], 1, &content);
+    me.edit(&content)
+        .inventory
+        .put_on(&[slot("main_hand")], 2, &content);
     let dv = me.defence(&content, Burden::Unburdened, None);
     // The mail caps Dexterity at +1; armour 5, shield 2, parry 3.
     assert_eq!(dv.bonus(Category::Dexterity), 1);
@@ -687,7 +682,7 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
     assert_eq!(dv.total(), 21);
     // A clumsy player keeps the whole penalty under armour (and a load).
     let mut clumsy = me.clone();
-    clumsy.stats = crate::stats::Stats::from_data(
+    clumsy.edit(&content).stats = crate::stats::Stats::from_data(
         &std::collections::BTreeMap::from([(crate::stats::Stat::Dexterity, 6)]),
         &Default::default(),
     )
@@ -1062,8 +1057,7 @@ fn a_creature_with_a_bow_ready_shoots_and_its_arrow_comes_down_at_the_target() {
 fn an_arrow_that_hits_hurts_and_is_told() {
     let mut w = shot_at(24);
     w.apply(&Action::Wait);
-    let content = w.content().clone();
-    assert!(w.state().player().hp < w.state().player().max_hp(&content));
+    assert!(w.state().player().hp < w.state().player().max_hp());
     let shown = messages(&w);
     assert!(
         shown
@@ -1129,9 +1123,10 @@ fn stance_parry_counts_only_when_it_beats_the_weapons() {
     let staff = content.object_id("staff").expect("staff");
     let slot = content.slot_id("main_hand").expect("slot");
     let me = w.state.actors.get_mut(&ActorId(0)).expect("player");
-    me.inventory
+    me.edit(&content)
+        .inventory
         .set_stacks(vec![crate::object::Stack::one(staff)], &content);
-    me.inventory.put_on(&[slot], 0, &content);
+    me.edit(&content).inventory.put_on(&[slot], 0, &content);
     let dv = w.perception().own_defence();
     take(&mut w, CombatStance::Defensive);
     // Dodge +2; the staff's parry of 3 beats the stance's 1.

@@ -216,6 +216,7 @@ fn an_ally_beside_the_player_goes_with_them_and_is_in_focus_there_unfrozen() {
 #[test]
 fn a_companion_left_in_a_frozen_chunk_arrives_thawed_by_its_gap() {
     let mut w = row_at(EDGE);
+    let content = w.content.clone();
     run(&mut w, "ally:wolf");
     let id = w.allies_of(w.state.player)[0];
     let data = CompanionData {
@@ -231,7 +232,12 @@ fn a_companion_left_in_a_frozen_chunk_arrives_thawed_by_its_gap() {
         until: now + Duration::hours(26),
     };
     let a = w.state.actors.get_mut(&id).expect("the wolf");
-    a.rare_mut().ally.as_mut().expect("an ally").source = AllySource::Companion(data);
+    a.edit(&content)
+        .rare()
+        .ally
+        .as_mut()
+        .expect("an ally")
+        .source = AllySource::Companion(data);
     a.rare_mut().shield = Some(shield);
     w.state.actors.set_pos(id, cell(RING, 50, 60));
     // The player goes west: the anchor's move leaves the companion's chunk frozen.

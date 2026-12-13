@@ -38,6 +38,7 @@ fn a_band_reads_alike_from_every_square_beside_it() {
             let map = CONTENT.overworld_of(campaign).expect("an overworld");
             for (a, setting) in &wet {
                 let mine = water::Bands::of(setting, SQUARE);
+                let my_depths = water::Depths::of(&mine);
                 for dir in Dir::ALL {
                     let b = a.step(dir);
                     let Some(area) = CONTENT.local_area_at(map, b) else {
@@ -45,6 +46,7 @@ fn a_band_reads_alike_from_every_square_beside_it() {
                     };
                     let theirs = Setting::read(&CONTENT, &area, seed, SQUARE);
                     let theirs = water::Bands::of(&theirs, SQUARE);
+                    let their_depths = water::Depths::of(&theirs);
                     let (dx, dy) = dir.delta();
                     let (w, h) = SQUARE;
                     let near = |p: Pos| (-1..=w).contains(&p.x) && (-1..=h).contains(&p.y);
@@ -61,7 +63,11 @@ fn a_band_reads_alike_from_every_square_beside_it() {
                             // water near enough reads none where the other reads dry land).
                             let wet = |d: Option<(i32, Option<Dir>)>| d.filter(|(d, _)| *d > 0);
                             assert_eq!(wet(mine.depth(p)), wet(theirs.depth(q)), "{at}");
-                            assert_eq!(mine.deep(p), theirs.deep(q), "{at}");
+                            assert_eq!(
+                                mine.deep(&my_depths, p),
+                                theirs.deep(&their_depths, q),
+                                "{at}"
+                            );
                         }
                     }
                 }

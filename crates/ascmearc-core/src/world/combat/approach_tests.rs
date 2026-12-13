@@ -45,9 +45,14 @@ fn shod(w: &mut World) {
     let boots = CONTENT.unique("stampers").expect("the Stampers");
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![boots.stack.clone()], &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![boots.stack.clone()], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
         .put_on(&[content.slot_id("feet").expect("feet")], 0, &content);
 }
 
@@ -83,6 +88,7 @@ fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
 #[test]
 fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
     let mut w = world();
+    let content = w.content.clone();
     shod(&mut w);
     let player = w.state.player;
     let foe = kobold(&w);
@@ -123,8 +129,9 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
     );
     // Without the Stampers the count is nothing.
     let mut bare = me.clone();
-    bare.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    bare.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     w.state.actors.insert(player, bare);
     w.state.actors.insert(foe, them.clone());
     w.state.unseen_steps = 3;
@@ -154,9 +161,14 @@ fn the_stampers_steps_are_silent_while_unburdened() {
     let plain = Stack::new(CONTENT.object_id("leather_boots").expect("boots"), 1);
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![plain], &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![plain], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
         .put_on(&[content.slot_id("feet").expect("feet")], 0, &content);
     assert!(loud(&w).is_some());
     shod(&mut w);

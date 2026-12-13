@@ -210,10 +210,12 @@ fn arm(w: &mut World, object: &str) {
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
     let object = content.object_id(object).expect("an object");
-    me.inventory.push(crate::object::Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(object, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.inventory.put_on(
+    me.edit(&content).inventory.put_on(
         &equipment::slots_taken(&content, object, slot),
         item,
         &content,
@@ -600,7 +602,7 @@ fn a_creature_walking_away_in_the_dark_takes_the_opportunists_blow() {
     arm(&mut w, "axe");
     let player = w.player_id();
     let kobold = at(&w, 3, 2);
-    let full = w.state.actors[&kobold].max_hp(&content);
+    let full = w.state.actors[&kobold].max_hp();
     switch(&mut w, player, |f| f.opportunist = true);
     for _ in 0..3 {
         w.apply(&Action::Wait);

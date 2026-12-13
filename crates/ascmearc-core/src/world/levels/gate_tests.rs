@@ -50,8 +50,8 @@ fn opened(gate: &str) -> (World, ActorId, ActorId) {
     w.player_mut()
         .spells
         .insert(spark, crate::skills::Trained::at(10));
-    w.player_mut().hp_base = 100_000;
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().hp_base = 100_000;
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w.player_mut().mana = 40;
     let k = kobold(&mut w, 2, 100_000);
@@ -175,7 +175,7 @@ fn a_gate_at_its_most_lets_no_more_through() {
             .summoner = Some(g);
     }
     // Its cooldown over: only its `most` holds it back.
-    (w.state.actors.get_mut(&g).expect("the gate").effects).remove(summon.status);
+    (w.edit_actor(g).expect("the gate").effects).remove(summon.status);
     w.apply(&Action::Wait);
     assert_eq!(w.live_summons(g), usize::from(summon.most));
 }

@@ -28,7 +28,7 @@
 use crate::check;
 use crate::content::{
     ActionKind, BASE_TURN, Content, CreatureId, EncounterEntry, EncounterTable, EncounterWhen,
-    EntryStance, Landscape, LevelKind, local_area_id,
+    EntryStance, Landscape, LevelKind, SURFACE, local_area_id,
 };
 use crate::daylight::{self, DayPhase};
 use crate::geom::{Dir, Pos};
@@ -193,7 +193,9 @@ pub(in crate::world) enum Watch {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Party {
     pub entry: String,
-    pub level: String,
+    /// The square it was met in, by its local area's id (`local:x,y`); its members are on the
+    /// walk.
+    pub area: String,
     pub members: Vec<ActorId>,
 }
 
@@ -405,7 +407,7 @@ impl World {
 
     /// The game seconds an energy price is to the player, at their speed.
     fn seconds_of(&self, price: i64) -> u64 {
-        let speed = u64::from(self.state.player().speed(&self.content).max(1));
+        let speed = u64::from(self.state.player().speed().max(1));
         u64::try_from(price).unwrap_or(0) / speed
     }
 
@@ -615,14 +617,20 @@ impl World {
             .map(|p| p.entry.as_str())
     }
 
-    /// The living members of earlier parties of `entry` in the area of `cell`.
+    /// The living members of earlier parties of `entry` met in the square of `cell`, still on
+    /// the walk.
     pub(super) fn known_party(&self, entry: &str, cell: Pos) -> Vec<ActorId> {
-        let level = local_area_id(cell);
+        let area = local_area_id(cell);
         (self.state.parties.iter())
-            .filter(|p| p.entry == entry && p.level == level)
+            .filter(|p| p.entry == entry && p.area == area)
             .flat_map(|p| &p.members)
             .copied()
-            .filter(|id| self.state.actors.get(id).is_some_and(|a| a.level == level))
+            .filter(|id| {
+                self.state
+                    .actors
+                    .get(id)
+                    .is_some_and(|a| a.level == SURFACE)
+            })
             .collect()
     }
 

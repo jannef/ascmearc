@@ -15,10 +15,11 @@ static HALL: LazyLock<Arc<Content>> =
 /// at (12, 3) that has seen no one.
 fn hall() -> (World, ActorId) {
     let mut w = start(HALL.clone(), 1);
+    let content = w.content.clone();
     let id = kobold_at(&mut w, (10, 0), 10_000);
     let spider = w.content().creature_id("large_spider").expect("a spider");
     let actor = w.state.actors.get_mut(&id).expect("there");
-    actor.creature = spider;
+    actor.edit(&content).creature = spider;
     actor.mind = Mind::default();
     (w, id)
 }
@@ -133,6 +134,7 @@ fn an_ally_spins_nothing() {
     let at = w.state.actors[&id].pos;
     let player = w.state.player;
     w.state.actors.set_ally(
+        &w.content,
         id,
         Some(Ally {
             master: player,

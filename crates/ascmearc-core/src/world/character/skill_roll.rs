@@ -281,6 +281,7 @@ impl World {
         match id {
             SkillRef::Skill(id) => {
                 self.player_mut()
+                    .edit(&content)
                     .skills
                     .roll(id, rolled, content.skill_rolls());
                 let name = content.skill_phrase(id);
@@ -318,7 +319,7 @@ impl World {
         let school = (content.skill(id).benefits.iter()).any(|b| b.effect == Effect::School);
         let more = (self.state.player().talent_mods(&content).growth).marks_percent(id, school);
         let by = self.race_counted_marks(more, by);
-        self.player_mut().skills.add_marks(id, by)
+        self.player_mut().edit(&content).skills.add_marks(id, by)
     }
 
     /// `by` training marks for the player's spell `spell`, if they know it (#3359): counted as

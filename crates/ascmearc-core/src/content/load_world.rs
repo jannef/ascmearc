@@ -74,6 +74,12 @@ impl Content {
                     )));
                 }
             };
+            if spec.conducts == Some(0) {
+                return Err(err(format!(
+                    "terrain `{}`: `conducts` must be above 0",
+                    spec.id
+                )));
+            }
             if !(0.0..=super::terrain::MAX_TINT).contains(&spec.tint) {
                 return Err(ContentError::new(
                     file,
@@ -175,6 +181,7 @@ impl Content {
                     }
                 },
                 ice: spec.ice,
+                conducts: spec.conducts,
                 breaks,
                 face: resolve(file, &spec.face)?,
                 anim: spec.anim.clone(),

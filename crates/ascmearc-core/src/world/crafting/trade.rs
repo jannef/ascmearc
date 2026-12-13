@@ -40,7 +40,7 @@ impl World {
         let seed = self.state.seed;
         let mut rng = Rng::stream(seed, &format!("character/trade/{spec}/{skill}"));
         let rolled = dice.roll(&mut rng);
-        self.player_mut().skills.add(id, rolled);
+        self.player_mut().edit(content).skills.add(id, rolled);
         // The loader checked the lines (`check_trades`).
         let Ok(kit) = content.kit_lines(tools) else {
             return;

@@ -12,6 +12,7 @@ use crate::world::*;
 /// floor walled round, its west end at the player's cell, wielding a long sword and nothing
 /// else in the hands.
 fn arena(seed: u64) -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
@@ -25,10 +26,10 @@ fn arena(seed: u64) -> World {
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     let sword = object(&w, "long_sword");
     wield(&mut w, Stack::new(sword, 1));
     let (floor, wall) = (
@@ -60,9 +61,9 @@ fn wield(w: &mut World, stack: Stack) {
     let hand = content.hand_slots().next().expect("a hand");
     let slots = crate::equipment::slots_taken(&content, stack.object, hand);
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     let item = me.inventory.len() - 1;
-    me.inventory.put_on(&slots, item, &content);
+    me.edit(&content).inventory.put_on(&slots, item, &content);
 }
 
 /// A creature of type `kind` at `p`, of the undead (hostile to the player).
@@ -259,8 +260,9 @@ fn a_two_handed_grip_holds_better_than_one_hand() {
     let me = w.state.player();
     let lone = rank(&w, me.style(content, AttackKind::Melee, None));
     let one = super::knock_away::hold(content, me, sword) - rank(&w, content.object(sword).skill);
-    w.player_mut().inventory.set_stacks(Vec::new(), content);
+    w.edit_player().inventory.set_stacks(Vec::new(), content);
     w.player_mut()
+        .edit(content)
         .inventory
         .set_equipment(Default::default(), content);
     let great = object(&w, "great_sword");

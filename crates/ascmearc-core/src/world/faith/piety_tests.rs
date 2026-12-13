@@ -166,7 +166,7 @@ fn a_kill_sums_its_kind_its_tags_and_the_status_it_was_made_under() {
     assert_eq!(score(&w, "howl"), None);
     let raging = w.content().status_id("raging").expect("raging");
     let def = w.content().status(raging).clone();
-    w.player_mut().effects.add(raging, &def, 1, None);
+    w.edit_player().effects.add(raging, &def, 1, None);
     w.please_kill(ghoul, Deed::KilledHostile);
     assert_eq!(score(&w, "howl"), Some(1));
     w.please_kill(ghoul, Deed::KilledPeaceful);
@@ -213,7 +213,7 @@ fn the_hooks_count_their_deeds() {
     w.state
         .current_mut()
         .set_pile(here, vec![Stack::new(bread, 1)]);
-    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert_eq!(score(&w, "hearth"), Some(1), "{:?}", said(&w));
 }
@@ -319,7 +319,7 @@ fn prayer_hears_by_the_standing() {
     assert_eq!(standing(&w, "mynster"), Standing::Heard);
     set(&mut w, "mynster", -1);
     assert_eq!(standing(&w, "mynster"), Standing::Unheard);
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max / 2;
     run(&mut w, "pray");
     assert_eq!(

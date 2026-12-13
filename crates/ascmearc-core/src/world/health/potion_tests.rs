@@ -90,7 +90,7 @@ fn a_potion_of_healing_heals_at_once_in_a_turn_and_is_used_up() {
 #[test]
 fn healing_never_goes_past_the_maximum_and_greater_healing_stops_bleeding() {
     let mut w = world("[\"potion_of_greater_healing\", \"potion_of_full_healing\"]");
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     afflict(&mut w, "bleeding", 2);
     run(&mut w, "eat:a");
     assert_eq!(w.state.player().hp, max);
@@ -122,7 +122,7 @@ fn a_potion_of_mana_gives_mana_back() {
     let spec: CharacterSpec = "human,male,wizard".parse().expect("a character");
     let content = content_with("[\"potion_of_mana\"]", &[]);
     let mut w = World::with_character(content, "potion_hall", Some(7), Some(&spec)).expect("world");
-    let max = w.state.player().max_mana(&w.content);
+    let max = w.state.player().max_mana();
     assert!(max > 0);
     w.player_mut().mana = 0;
     run(&mut w, "eat:a");

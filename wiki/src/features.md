@@ -14,9 +14,9 @@ night](time.md#days), and [weather](weather.md#how-the-weather-changes). Every s
 takes real [travel](overworld.md#travel) time: a road is quick, a swamp slow, and mountains cannot
 be crossed. Its [locations](overworld.md#locations) lead to the market town of
 [Cēaptūn](ascmearc.md#the-places) and to the dungeons. Two of them stay
-[hidden](overworld.md#hidden-locations) until a quest tells you where they are. Any other cell
-opens an outdoor [area](overworld.md#local-areas) made for your run (meadow, forest, hills, swamp,
-or riverbank), which you leave by walking off its edge.
+[hidden](overworld.md#hidden-locations) until a quest tells you where they are. On any other cell,
+`>` takes you down onto [the land](overworld.md#local-areas) itself (meadow, forest, hills, swamp,
+or riverbank), one land with no edges, made for your run as you walk it.
 
 ![An overworld at noon](images/m9-overworld-noon.png)
 

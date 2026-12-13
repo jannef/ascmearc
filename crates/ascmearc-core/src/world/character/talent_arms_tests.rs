@@ -19,7 +19,7 @@ fn world() -> World {
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(14));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(14));
     w
 }
 
@@ -58,10 +58,13 @@ fn arm(w: &mut World, objects: &[&str]) {
     let me = w.player_mut();
     for name in objects {
         let object = content.object_id(name).expect(name);
-        me.inventory.push(Stack::new(object, 1));
+        me.edit(&content)
+            .inventory
+            .push(Stack::new(object, 1), &content);
         let item = me.inventory.len() - 1;
         let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
-        me.inventory
+        me.edit(&content)
+            .inventory
             .put_on(&slots_taken(&content, object, slot), item, &content);
     }
 }
@@ -197,7 +200,7 @@ fn role_talents_add_to_every_skill_of_their_role() {
     let without = defence(&w).bonus(Category::Shield);
     arm(&mut w, &["long_sword", "small_shield"]);
     let shield = defence(&w).bonus(Category::Shield);
-    w.player_mut().rare_mut().talents = Default::default();
+    w.edit_player().rare().talents = Default::default();
     assert_eq!(defence(&w).bonus(Category::Shield), shield - 1);
     assert_eq!(without, 0);
 }
@@ -209,7 +212,9 @@ fn far_shot_reaches_farther() {
     let content = w.content().clone();
     let me = |w: &World| w.state.player().clone();
     let dagger = content.object_id("dagger").expect("dagger");
-    w.player_mut().inventory.push(Stack::new(dagger, 1));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(dagger, 1), &content);
     let item = me(&w).inventory.len() - 1;
     let (shot, throw) = (
         me(&w).launcher_range(&content).expect("a bow"),
@@ -223,7 +228,7 @@ fn far_shot_reaches_farther() {
 #[test]
 fn guard_talents_change_defence_and_protection() {
     let mut w = world();
-    w.player_mut().stats = Stats::new(PerStat::splat(20), PerStat::splat(20));
+    w.edit_player().stats = Stats::new(PerStat::splat(20), PerStat::splat(20));
     arm(&mut w, &["plate_armour"]);
 
     // Deflection +1.
@@ -295,7 +300,7 @@ fn elemental_ward_resists_the_chosen_element() {
 #[test]
 fn prerequisites_of_the_trees_are_said_in_words() {
     let mut w = world();
-    w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     reach(&mut w, 3);
     run(&mut w, "talent:deadly_aim");
     assert_eq!(
@@ -311,7 +316,7 @@ fn prerequisites_of_the_trees_are_said_in_words() {
     );
     w.player_forgets("weapon_focus");
     // A launcher at 30 meets "a missile weapon skill 30".
-    w.player_mut().stats = Stats::new(PerStat::splat(13), PerStat::splat(13));
+    w.edit_player().stats = Stats::new(PerStat::splat(13), PerStat::splat(13));
     set_rank(&mut w, "slings", 30);
     run(&mut w, "talent:deadly_aim");
     assert_eq!(last(&w), "You learn Deadly aim.");

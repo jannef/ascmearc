@@ -284,8 +284,12 @@ fn lock(world: &World, p: Pos) -> Option<Option<String>> {
 
 /// Puts one `object` in the player's pack.
 fn give(world: &mut World, object: &str) {
+    let content = world.content.clone();
     let object = world.content().object_id(object).expect(object);
-    world.player_mut().inventory.push(Stack::one(object));
+    world
+        .edit_player()
+        .inventory
+        .push(Stack::one(object), &content);
 }
 
 const EAST: Pos = Pos::new(2, 1);
@@ -479,7 +483,7 @@ fn athletics_adds_its_kick_effect_to_the_kickers_strength() {
     let athletics = content.skill_id("athletics").expect("athletics");
     let mut w = World::new(content.clone(), "average", None).expect("world");
     let strength = w.kick_force();
-    w.player_mut().skills.add(athletics, 100);
+    w.edit_player().skills.add(athletics, 100);
     let effect = (w.state.player()).skill_effect(&content, crate::skills::Effect::Kick);
     assert!(effect > 0, "athletics 100 helps a kick");
     assert_eq!(i32::from(w.kick_force()), i32::from(strength) + effect);
@@ -491,7 +495,7 @@ fn athletics_breaks_a_door_on_a_draw_strength_alone_would_not() {
     let athletics = content.skill_id("athletics").expect("athletics");
     let mut w = World::new(content, "average", None).expect("world");
     let strength = u32::from(w.kick_force());
-    w.player_mut().skills.add(athletics, 100);
+    w.edit_player().skills.add(athletics, 100);
     rig_kick(&mut w, strength);
     w.apply(&Action::Kick(Dir::E));
     assert_eq!(terrain(&w, EAST), "floor");
@@ -503,7 +507,7 @@ fn athletics_marks_after_a_kick(scenario: &str) -> Option<u8> {
     let content = athletic_content();
     let athletics = content.skill_id("athletics").expect("athletics");
     let mut w = World::new(content, scenario, None).expect("world");
-    w.player_mut().skills.add(athletics, 0);
+    w.edit_player().skills.add(athletics, 0);
     crate::test_support::rig_training(&mut w, |w| drop(w.apply(&Action::Kick(Dir::E))), |d| d == 0);
     w.apply(&Action::Kick(Dir::E));
     w.state.player().skills.get(athletics).map(|t| t.marks)

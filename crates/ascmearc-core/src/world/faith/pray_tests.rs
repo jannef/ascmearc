@@ -26,11 +26,10 @@ pub(super) fn priest(level: u8) -> World {
         reach(&mut w, level);
     }
     w.player_forgets("ordained");
-    let content = w.content().clone();
     let me = w.player_mut();
     me.rare_mut().alignment = Some(Score::new(0));
-    me.hp = me.max_hp(&content);
-    me.mana = me.max_mana(&content);
+    me.hp = me.max_hp();
+    me.mana = me.max_mana();
     devout(&mut w, 5000);
     w
 }
@@ -46,22 +45,18 @@ fn strain(w: &World) -> Option<Strain> {
 
 /// The player hurt to half their hit points.
 pub(super) fn hurt(w: &mut World) {
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max / 2;
 }
 
 pub(super) fn full_hp(w: &World) -> bool {
     let me = w.state.player();
-    me.hp == me.max_hp(w.content())
+    me.hp == me.max_hp()
 }
 
 fn hungry(w: &mut World) {
     let hungry = w.content().hunger().expect("hunger").states.hungry;
-    if let Some(s) = w
-        .player_mut()
-        .rare_held_mut()
-        .and_then(|r| r.satiation.as_mut())
-    {
+    if let Some(s) = w.edit_player().satiation() {
         s.nutrition = hungry;
     }
 }
@@ -197,9 +192,7 @@ fn each_use_comes_at_its_standing() {
     devout(&mut w, 2000);
     let content = w.content().clone();
     let me = w.player_mut();
-    me.rare_mut()
-        .damage
-        .take(crate::stats::Stat::Strength, 2, 14);
+    (me.edit(&content).rare().damage).take(crate::stats::Stat::Strength, 2, 14);
     me.rare_mut().drained[crate::stats::Stat::Toughness] = 1;
     run(&mut w, "pray");
     let me = w.state.player();
@@ -215,7 +208,7 @@ fn each_use_comes_at_its_standing() {
     devout(&mut w, 2000);
     run(&mut w, "pray");
     let me = w.state.player();
-    assert_eq!(me.mana, me.max_mana(&content));
+    assert_eq!(me.mana, me.max_mana());
     assert_eq!(last(&w), "Your mind is filled.");
 }
 
@@ -294,7 +287,7 @@ fn exalted_answers_two_and_chosen_all_and_every_pool() {
     run(&mut w, "pray");
     let me = w.state.player();
     assert!(!has(&w, "poisoned") && !has(&w, "webbed") && full_hp(&w));
-    assert_eq!(me.mana, me.max_mana(w.content()));
+    assert_eq!(me.mana, me.max_mana());
     assert_eq!(hunger(&w), crate::hunger::Hunger::Satiated);
     if let Some(pool) = me.rare().resources.get(stamina) {
         assert_eq!(pool.value, max, "every pool filled");
@@ -478,7 +471,7 @@ fn a_god_that_does_not_hear_the_player_is_silent() {
     let state = w.prayer_state().expect("held");
     assert_eq!(state.standing, crate::content::Standing::Unheard);
     // Nothing to pray for is still refused free, heard or not.
-    w.player_mut().hp = w.state.player().max_hp(w.content());
+    w.player_mut().hp = w.state.player().max_hp();
     let turn = w.state.turn;
     run(&mut w, "pray");
     assert_eq!(last(&w), "You have nothing to pray for.");
@@ -499,7 +492,7 @@ fn everyone_prays_alike_by_their_standing() {
     devout(&mut w, 0);
     let content = w.content().clone();
     w.player_mut().rare_mut().alignment = Some(Score::new(0));
-    w.player_mut().hp = w.state.player().max_hp(&content);
+    w.player_mut().hp = w.state.player().max_hp();
     assert!(Ability::Pray.had_by(w.state.player(), &content));
     assert!(pray_row(&w).starts_with("Bede (faith)"), "{}", pray_row(&w));
     // Poisoned and unhurt: poison is Favoured's, so nothing is spent.

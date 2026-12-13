@@ -71,11 +71,14 @@ fn wear(w: &mut World, id: ActorId, unique: &str) -> usize {
     let content = w.content().clone();
     let stack = content.unique(unique).expect(unique).stack.clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.inventory.push(stack);
+    actor.edit(&content).inventory.push(stack, &content);
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor.inventory.put_on(&taken, item, &content);
+    actor
+        .edit(&content)
+        .inventory
+        .put_on(&taken, item, &content);
     item
 }
 
@@ -86,7 +89,7 @@ fn kill(w: &mut World, id: ActorId, harm: Harm) -> bool {
 
 fn full(w: &World, id: ActorId) -> bool {
     let a = &w.state.actors[&id];
-    a.hp == a.max_hp(w.content())
+    a.hp == a.max_hp()
 }
 
 #[test]
@@ -222,7 +225,7 @@ fn its_curse_binds_it_until_a_temple_lifts_it() {
     let content = w.content().clone();
     let stone = content.unique(STONE).expect("stone").stack.clone();
     assert!(stone.is_cursed(&content), "cursed");
-    let item = w.player_mut().inventory.push(stone);
+    let item = w.edit_player().inventory.push(stone, &content);
     let letter = crate::action::letter(item).expect("a letter");
     for action in
         parse_actions(&format!("equip:left_ring:{letter} remove:left_ring")).expect("actions parse")

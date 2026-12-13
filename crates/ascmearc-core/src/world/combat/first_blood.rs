@@ -16,8 +16,7 @@ impl World {
         if !profile.first_blood {
             return profile;
         }
-        let whole =
-            (self.state.actors.get(&target)).is_some_and(|a| a.hp >= a.max_hp(&self.content));
+        let whole = (self.state.actors.get(&target)).is_some_and(|a| a.hp >= a.max_hp());
         profile.sure_critical |= whole;
         profile
     }

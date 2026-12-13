@@ -118,6 +118,7 @@ fn every_scenario_character_keeps_the_birth_and_sign_it_had() {
 #[test]
 fn gifts_are_granted_afresh_on_restore_and_picks_are_kept() {
     let w = born_under("roc", "earth", 9);
+    let content = w.content.clone();
     assert_eq!(
         held(&w),
         [
@@ -131,7 +132,7 @@ fn gifts_are_granted_afresh_on_restore_and_picks_are_kept() {
     // A save that lost them (or predates them) gets them back; a picked talent stays after.
     let mut state = w.state().clone();
     let actor = state.actors.get_mut(&state.player).expect("player");
-    actor.rare_mut().talents = Default::default();
+    actor.edit(&content).rare().talents = Default::default();
     actor.take_talent(w.content(), "drilled", None); // the warrior's own ability, held before the pick
     actor.take_talent(w.content(), "charge", None); // and its table's Charge
     actor.take_talent(w.content(), "hardy", None);
@@ -174,17 +175,17 @@ fn a_run_without_a_sign_holds_no_gifts() {
 #[test]
 fn fleet_footed_and_winners_luck_are_quicker_and_ponderous_slower() {
     let normal = born_under("hydra", "fire", 5);
-    let base = player(&normal).speed(normal.content());
+    let base = player(&normal).speed();
     assert_eq!(
-        player(&born_under("salamander", "fire", 5)).speed(&BUILTIN),
+        player(&born_under("salamander", "fire", 5)).speed(),
         base * 105 / 100
     );
     assert_eq!(
-        player(&born_under("sphinx", "fire", 5)).speed(&BUILTIN),
+        player(&born_under("sphinx", "fire", 5)).speed(),
         base * 95 / 100
     );
     let racer = born_under("salamander", "wood", 1);
-    assert_eq!(player(&racer).speed(&BUILTIN), base * 110 / 100);
+    assert_eq!(player(&racer).speed(), base * 110 / 100);
 }
 
 #[test]
@@ -240,13 +241,13 @@ fn pure_blood_spares_the_scores_from_poison() {
     let mut plain = born_under("manticore", "fire", 5);
     let mut unicorn = born_under("unicorn", "fire", 5);
     let id = plain.player_id();
-    let before = player(&plain).effective_stats(&BUILTIN).scores();
+    let before = player(&plain).effective_stats().scores();
     plain.afflict(id, poisoned, 6, None, &mut events);
     unicorn.afflict(id, poisoned, 6, None, &mut events);
-    let after = player(&plain).effective_stats(&BUILTIN).scores();
+    let after = player(&plain).effective_stats().scores();
     assert_ne!(before, after, "strong poison weakens");
     assert_eq!(
-        player(&unicorn).effective_stats(&BUILTIN).scores(),
+        player(&unicorn).effective_stats().scores(),
         player(&unicorn).raised_stats().scores(),
         "but not the pure of blood"
     );
@@ -378,7 +379,7 @@ fn sign_prerequisites_are_read_off_the_birth_and_said_in_words() {
 #[test]
 fn gifts_cannot_be_picked_and_dumps_mark_them() {
     let mut w = born_under("salamander", "wood", 1);
-    w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(18));
+    w.edit_player().stats = Stats::new(PerStat::splat(18), PerStat::splat(18));
     let rows = dump::ascii(&w, &[Layer::Stats, Layer::Talents]);
     assert!(rows.contains("Sign Wood Salamander, the Racer"), "{rows}");
     assert!(rows.contains("Brisk (sign)"), "{rows}");

@@ -286,6 +286,7 @@ fn adamantium_draws_as_any_other_piece() {
 
 #[test]
 fn a_damaged_weapon_is_weaker_in_a_creatures_hand() {
+    let content = crate::test_support::builtin();
     let w = World::new(CONTENT.clone(), "traps", None).expect("traps");
     let kobold = CONTENT.creature_id("kobold").expect("kobold");
     let actor = (w.state().actors.values())
@@ -300,10 +301,10 @@ fn a_damaged_weapon_is_weaker_in_a_creatures_hand() {
         let mut pack = Pack::default();
         let at = pack.put(sword, &CONTENT);
         pack.equip(at, &CONTENT);
-        a.inventory
-            .set_stacks(pack.items, &crate::test_support::CONTENT);
-        a.inventory
-            .set_equipment(pack.equipment, &crate::test_support::CONTENT);
+        a.edit(&content).inventory.set_stacks(pack.items, &content);
+        a.edit(&content)
+            .inventory
+            .set_equipment(pack.equipment, &content);
         a.melee(&CONTENT)
     };
     let mut rusted = Worked::default();

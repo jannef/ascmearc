@@ -167,13 +167,10 @@ fn pass_by_generates_no_level_and_makes_no_actor() {
     );
 }
 
-/// The arrival edge cell's distance from the player along the way, and the area's middle.
+/// The level the fight opened on, and the middle of its square (the anchor's).
 fn area_of(w: &World) -> (String, Pos) {
     let level = w.state.current();
-    (
-        level.record.id.to_string(),
-        Pos::new(level.width() / 2, level.height() / 2),
-    )
+    (level.record.id.to_string(), level.middle())
 }
 
 #[test]
@@ -182,7 +179,9 @@ fn a_chosen_fight_opens_the_area_with_everyone_aware_on_free_walkable_cells() {
     let cell = w.player_pos();
     act(&mut w, "meet:kobolds:drop encounter:fight");
     let (id, middle) = area_of(&w);
-    assert_eq!(id, local_area_id(cell));
+    assert_eq!(id, crate::content::SURFACE);
+    let square = crate::chunk::Chunk::new(cell.x, cell.y);
+    assert_eq!(crate::chunk::Chunk::of(w.player_pos()), square);
     let members = party(&w);
     assert_eq!(members.len(), 3);
     let me = w.player_pos();
@@ -280,11 +279,8 @@ fn a_party_got_away_from_is_met_again_and_known() {
     let cell = w.player_pos();
     act(&mut w, "meet:kobolds:drop encounter:fight");
     let first = party(&w);
-    // Back to the overworld cell (nobody within reach of the edge rule: they are far in).
-    let exit = w.state.current().exit.clone().expect("an edge exit");
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).unwrap().pos = Pos::new(0, 0);
-    let _ = w.travel(&exit.to, Some(exit.pos));
+    // Back up to the map's cell.
+    let _ = w.travel("overworld", Some(cell));
     assert_eq!(w.player_pos(), cell);
     act(&mut w, "meet:kobolds:met");
     let view = w.perception().encounter().expect("pending");
@@ -396,13 +392,16 @@ fn forager(w: &mut World) {
         marks: 0,
     };
     skills.push((survival, trained));
-    me.skills = skills.into_iter().collect();
+    me.edit(&content).skills = skills.into_iter().collect();
     let campaign = w.state.campaign.clone();
     let level = w.state.current();
     let from = w.player_pos();
     let wild = (level.terrain.iter())
         .map(|(p, _)| p)
-        .filter(|&p| crate::world::skills::forage::forage_ground(&content, level, p).is_some())
+        .filter(|&p| {
+            crate::world::skills::forage::forage_ground(&content, &w.state.campaign, level, p)
+                .is_some()
+        })
         .filter(|&p| content.local_area(&campaign, &local_area_id(p)).is_some())
         .min_by_key(|&p| (p.chebyshev(from), p))
         .expect("wild land near the start");
@@ -448,11 +447,12 @@ fn talking() -> Arc<Content> {
 /// `bluff` (`None`: untrained).
 fn talker(seed: u64, presence: u8, bluff: Option<u16>) -> World {
     let mut w = World::new(talking(), "world", Some(seed)).expect("world");
+    let content = w.content.clone();
     let skill = w.content().skill_id("bluff").expect("bluff");
     let p = w.player_mut();
     let mut scores = crate::stats::PerStat::splat(14);
     scores[crate::stats::Stat::Presence] = presence;
-    p.stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
+    p.edit(&content).stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
     let mut all: Vec<_> = p.skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = bluff {
         all.push((
@@ -463,7 +463,7 @@ fn talker(seed: u64, presence: u8, bluff: Option<u16>) -> World {
             },
         ));
     }
-    p.skills = all.into_iter().collect();
+    p.edit(&content).skills = all.into_iter().collect();
     w
 }
 
@@ -555,7 +555,7 @@ fn an_invisible_players_lantern_gives_them_away_to_no_party() {
     // keeps watch by ear alone (Willpower + Listen against the difficulty + stalk + rain).
     let invisible = w.content.status_id("invisible").expect("invisible");
     let def = w.content.status(invisible).clone();
-    w.player_mut().effects.add(invisible, &def, 50, None);
+    w.edit_player().effects.add(invisible, &def, 50, None);
     let lead = w.content.creature(kobold);
     let ears = lead.ears.expect("it hears")
         + (lead.skills).effect(&w.content, crate::skills::Effect::Listen);

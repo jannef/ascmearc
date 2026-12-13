@@ -204,8 +204,8 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
             continue;
         };
         let mods = player.spell_mods(content, def);
-        let rung = player.spell_rung(content, def, crate::world::CastBy::Own, &mods);
-        let score = player.effective_stats(content).score(ladder.stat);
+        let rung = player.spell_rung(def, crate::world::CastBy::Own, &mods);
+        let score = player.effective_stats().score(ladder.stat);
         let mut why = vec![format!(
             "{} {score}",
             content.english_word(ladder.stat.abbrev(), "bare")

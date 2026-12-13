@@ -28,34 +28,41 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
     w.state.next_actor_id += 1;
     let creature = content.creature_id(creature).expect("a creature type");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        inventory: Default::default(),
-        stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
         heard: Vec::new(),
-        hp_base: 50,
         hp: 50,
         level: w.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            inventory: Default::default(),
+            stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: 50,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&w.content);
     w.state.actors.insert(id, actor);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(w);
@@ -65,7 +72,8 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
 /// The player's Intimidate set to `value` (trained), the rest of their skills as they are.
 fn intimidate_at(w: &mut World, value: Option<u16>) {
     let intimidate = w.content().skill_id("intimidate").expect("intimidate");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
     if let Some(value) = value {
         all.push((
@@ -77,6 +85,7 @@ fn intimidate_at(w: &mut World, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// A warrior alone on the level, Strength `strength` (the rest 14), Intimidate `value`.
@@ -86,7 +95,7 @@ fn bully(strength: u8, value: Option<u16>) -> World {
     w.state.actors.retain(|&id, _| id == player);
     let mut scores = PerStat::splat(14);
     scores[Stat::Strength] = strength;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
     intimidate_at(&mut w, value);
     w
 }

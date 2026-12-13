@@ -285,7 +285,7 @@ impl World {
         let content = self.content.clone();
         let player = self.player_mut();
         player.inventory.get(item)?;
-        player.inventory.spend(item, 1, &content);
+        player.edit(&content).inventory.spend(item, 1, &content);
         Some((one, false))
     }
 }

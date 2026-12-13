@@ -204,7 +204,7 @@ fn first_of<'w>(w: &'w World, kind: &str) -> &'w Actor {
 
 /// The player's hit points unhurt.
 fn full(w: &World) -> i32 {
-    w.state.player().max_hp(w.content())
+    w.state.player().max_hp()
 }
 
 fn spent(w: &World) -> u16 {
@@ -333,16 +333,9 @@ fn the_cone_burns_everyone_in_it_but_what_its_element_cannot_hurt() {
     let mut w = world_with(map);
     run(&mut w, "wait");
     assert_eq!(w.state.player().hp, full(&w) - 20);
-    assert_eq!(
-        first_of(&w, "deer").hp,
-        first_of(&w, "deer").max_hp(w.content()) - 20
-    );
+    assert_eq!(first_of(&w, "deer").hp, first_of(&w, "deer").max_hp() - 20);
     let salamander = first_of(&w, "salamander");
-    assert_eq!(
-        salamander.hp,
-        salamander.max_hp(w.content()),
-        "immune to fire"
-    );
+    assert_eq!(salamander.hp, salamander.max_hp(), "immune to fire");
 }
 
 #[test]

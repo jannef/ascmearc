@@ -46,13 +46,13 @@ fn world(map: &str) -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_work", Some(3)).expect("world");
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
     let moonwort = w.content.object_id("moonwort").expect("moonwort");
     let mut stack = Stack::one(moonwort);
     stack.count = 2;
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
     w
 }
 

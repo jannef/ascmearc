@@ -201,7 +201,10 @@ impl World {
             self.say(why);
             return;
         }
-        self.player_mut().inventory.spend(item, 1, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .spend(item, 1, &content);
         self.set_terrain(at, anvil);
         self.say(msg::crafting::MAKESHIFT_ANVIL);
     }

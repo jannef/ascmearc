@@ -181,6 +181,9 @@ pub(super) struct TerrainSpec {
     pub brink: bool,
     /// Water: how ice grows on it.
     pub freeze: Option<FreezeSpec>,
+    /// Water: what a cell of it costs electricity crossing it (`[types]` `conducts`); none: it
+    /// carries none.
+    pub conducts: Option<u16>,
     /// Ice: the thinnest ice that looks like this, in mm; it lies on water.
     pub ice: Option<u16>,
     pub anim: Option<GlyphAnim>,
@@ -457,6 +460,9 @@ pub struct TerrainDef {
     pub brink: bool,
     /// Gameplay: water that freezes, and how ([`crate::ice`]).
     pub freeze: Option<Freeze>,
+    /// Gameplay: what a cell of it costs electricity the water carries
+    /// (`world/magic/spell_arc.rs`), above 0; `None`: it carries none (dry ground, ice).
+    pub conducts: Option<u16>,
     /// Gameplay: ice of at least this many mm looks like this terrain (thin ice, ice, thick ice),
     /// up to the next such terrain's; it covers water ([`crate::ice`]).
     pub ice: Option<u16>,

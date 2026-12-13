@@ -265,7 +265,7 @@ impl Actor {
     /// It as the player knows it: every unidentified item it carries without its magic.
     fn as_known(&self, content: &Content) -> Actor {
         let mut me = self.clone();
-        (me.inventory).change_each(content, |_, stack| *stack = stack.as_known());
+        (me.edit(content).inventory).change_each(content, |_, stack| *stack = stack.as_known());
         me
     }
 }

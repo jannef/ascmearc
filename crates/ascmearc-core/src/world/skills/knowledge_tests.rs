@@ -18,10 +18,11 @@ fn knowledge() -> SkillId {
 /// The showcase with average stats and nothing trained, and a creature on its level.
 fn world(seed: u64) -> (World, ActorId) {
     let mut w = World::new(BUILTIN.clone(), "showcase", Some(seed)).expect("world");
+    let content = w.content.clone();
     let player = w.player_id();
     let me = w.player_mut();
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-    me.skills = Default::default();
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).skills = Default::default();
     let creature = (w.state.actors.keys().copied())
         .find(|&id| id != player)
         .expect("a creature on the showcase's level");
@@ -47,12 +48,15 @@ fn drain() -> Drain {
 
 #[test]
 fn knowledge_adds_only_above_the_creatures_level_a_little() {
+    let content = crate::test_support::builtin();
     let (mut w, creature) = world(1);
     let at = level(&w, creature);
     let bonus = |w: &World, margin: Option<i32>| {
         let mut me = w.state.player().clone();
         if let Some(margin) = margin {
-            me.skills.add(knowledge(), i32::from(at) + margin);
+            me.edit(&content)
+                .skills
+                .add(knowledge(), i32::from(at) + margin);
         }
         super::knowledge::resist_bonus(&BUILTIN, &me, at)
     };
@@ -70,7 +74,7 @@ fn knowledge_adds_only_above_the_creatures_level_a_little() {
         assert_eq!(bonus(&w, Some(margin)), expected, "{margin} above");
     }
     // A rank of 0 stands above no creature of level 1 or more.
-    w.player_mut().skills.add(knowledge(), 0);
+    w.edit_player().skills.add(knowledge(), 0);
     assert!(at >= 1);
     assert_eq!(
         super::knowledge::resist_bonus(&BUILTIN, w.state.player(), at),
@@ -85,7 +89,7 @@ fn drain_at_the_edge() -> (World, ActorId, Drain) {
     let drain = drain();
     let (mut w, creature) = world(1);
     let at = level(&w, creature);
-    w.player_mut().skills.add(knowledge(), i32::from(at) + 40);
+    w.edit_player().skills.add(knowledge(), i32::from(at) + 40);
     let bonus = super::knowledge::resist_bonus(&BUILTIN, w.state.player(), at);
     assert!(bonus > 0, "Knowledge adds above the level");
     // What the rules add besides: the check's own modifier (its stat's, its talents') and a
@@ -138,7 +142,7 @@ fn an_untrained_player_resisting_gets_nothing_and_draws_no_mark() {
 /// [`world`] with the player's Knowledge at 200.
 fn knowing() -> (World, ActorId) {
     let (mut w, creature) = world(1);
-    w.player_mut().skills.add(knowledge(), 200);
+    w.edit_player().skills.add(knowledge(), 200);
     (w, creature)
 }
 
@@ -209,7 +213,7 @@ fn resisting_marks_no_knowledge_on_a_training_draw_that_fails() {
 fn discovery_experience_marks_knowledge() {
     let (mut w, creature) = world(1);
     plain_marks(&mut w);
-    w.player_mut().skills.add(knowledge(), 10);
+    w.edit_player().skills.add(knowledge(), 10);
     let kind = w.state.actors[&creature].creature;
     let marks = |w: &World| {
         w.state
@@ -243,7 +247,7 @@ fn lore_room() -> (World, Pos, Pos) {
     );
     let content = Arc::new(Content::load(&files).expect("content"));
     let mut w = World::new(content, "know_room", None).expect("world");
-    w.player_mut().skills = Default::default();
+    w.edit_player().skills = Default::default();
     (w, Pos::new(1, 1), Pos::new(3, 1))
 }
 
@@ -264,7 +268,7 @@ fn known_at(w: &World, at: Pos) -> Vec<(String, String)> {
 
 fn train_knowledge(w: &mut World, value: i32) {
     let id = w.content().skill_id("knowledge").expect("knowledge");
-    w.player_mut().skills.add(id, value);
+    w.edit_player().skills.add(id, value);
 }
 
 fn resist_bonus_against(w: &World, at: Pos) -> i32 {

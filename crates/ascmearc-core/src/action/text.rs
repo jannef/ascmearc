@@ -1095,9 +1095,15 @@ fn parse_cell(text: &str) -> Result<Pos, String> {
     Ok(Pos::new(coord(x)?, coord(y)?))
 }
 
-/// The farthest a cell of action text lies from 0 on either axis: far past any level, and near
-/// enough that the cell arithmetic (`Pos::dist2`, lines, sight) never overflows (#1569).
-pub const MOST_COORDINATE: i32 = 10_000;
+/// The farthest a cell of action text lies from 0 on either axis: past every cell of every
+/// level, the surface's included (a chunk to each square of its campaign's map: the Ascmearc's is
+/// 14,400 cells wide), and near enough that the cell arithmetic (`Pos::dist2` of two such cells,
+/// lines, sight) never overflows (#1569): checked below.
+pub const MOST_COORDINATE: i32 = 16_000;
+
+// Two cells of action text are at most 2 × MOST_COORDINATE apart on each axis: their squared
+// distance, summed over both, fits an `i32`.
+const _: () = assert!(8 * (MOST_COORDINATE as i64) * (MOST_COORDINATE as i64) <= i32::MAX as i64);
 
 /// The most times `ACTION*N` repeats an action ([`parse_actions`]).
 pub const MOST_REPEATS: usize = 100_000;
@@ -1139,6 +1145,20 @@ mod tests {
             missing.is_empty(),
             "docs/dev/cli.md lacks the verbs {missing:?}"
         );
+    }
+
+    /// Every cell of every campaign's surface (a chunk to each square of its map) is written in
+    /// action text: the far corner of each parses, as `goto:` takes it.
+    #[test]
+    fn the_far_corner_of_every_surface_is_a_cell_of_action_text() {
+        let content = crate::test_support::builtin();
+        let overworld = crate::content::LevelKind::Overworld;
+        let chunk = crate::chunk::CHUNK;
+        for map in content.levels().filter(|l| l.kind == overworld) {
+            let (w, h) = (map.terrain.width() * chunk, map.terrain.height() * chunk);
+            let text = format!("{},{}", w - 1, h - 1);
+            assert!(parse_cell(&text).is_ok(), "{}: {text}", map.id);
+        }
     }
 
     #[test]

@@ -19,7 +19,7 @@ fn other(w: &World) -> ActorId {
 /// The least harm that is a big hit to the player: 1/`big_share` of their maximum, rounded up.
 fn big(w: &World) -> i32 {
     let share = w.content().rage_rules().expect("the file ships").big_share;
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     (max + share - 1) / share
 }
 
@@ -145,11 +145,11 @@ fn wear_beornhama(w: &mut World) {
         .clone();
     stack.identify();
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("cloak").expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
 }
 
 #[test]
@@ -185,7 +185,7 @@ fn a_lent_rage_is_one_stage() {
     wear_beornhama(&mut w);
     // At full health with the cloak's hit points, then down to a point: the bear wakes and
     // lends its rage (`wakes.rs`).
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     let (player, now) = (w.state.player, w.state.time);
     assert!(!w.hurt(player, max - 1, Harm::Starving(now), &mut Vec::new()));
@@ -212,7 +212,7 @@ fn kinbane() -> (World, crate::talent::RageUnbidden) {
 #[test]
 fn a_fifth_is_a_big_hit_for_the_unbidden() {
     let (mut w, unbidden) = kinbane();
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     let share = unbidden.big_share;
     let damage = (max + share - 1) / share;
     assert!(damage < big(&w), "less than the rules' big hit");

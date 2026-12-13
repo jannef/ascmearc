@@ -116,44 +116,33 @@ fn heard_at(map: &str, from: (i32, i32), loudness: u16, to: (i32, i32)) -> u16 {
 }
 
 fn actor(content: &Content, creature: &str) -> Actor {
-    Actor {
+    let mut actor = Actor {
         id: ActorId(1),
         key: "test".into(),
         kind: ActorKind::Creature,
-        creature: content.creature_id(creature).expect("creature"),
         level: "t".into(),
         pos: Pos::new(1, 1),
         patrol: None,
         energy: 0,
         heard: Vec::new(),
         mind: Default::default(),
-        inventory: Default::default(),
         noticed: Default::default(),
         waited: false,
-        stats: Default::default(),
         hp: 10,
-        hp_base: 0,
         regen: 0,
         mana: 0,
-        mana_base: 0,
         mana_regen: 0,
-        skills: Default::default(),
-        effects: Default::default(),
         weapon_skills: Default::default(),
-        grade: 0,
         spells: Default::default(),
         stance: Default::default(),
         frozen_at: None,
         rare: crate::world::Rare {
-            underneath: None,
             resources: Default::default(),
             diseases: Default::default(),
-            damage: Default::default(),
             drained: Default::default(),
             faction_override: None,
             summoner: None,
             split_from: None,
-            ally: None,
             risen: None,
             alignment: None,
             alignment_override: None,
@@ -168,14 +157,32 @@ fn actor(content: &Content, creature: &str) -> Actor {
             truce: None,
             shield: None,
             streak: None,
-            satiation: None,
             free_blows: Default::default(),
-            talents: Default::default(),
             boons: Vec::new(),
             stat_marks: Default::default(),
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                underneath: None,
+                damage: Default::default(),
+                ally: None,
+                satiation: None,
+                talents: Default::default(),
+            }),
         }
         .boxed(),
-    }
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature: content.creature_id(creature).expect("creature"),
+            inventory: Default::default(),
+            stats: Default::default(),
+            hp_base: 0,
+            mana_base: 0,
+            skills: Default::default(),
+            effects: Default::default(),
+            grade: 0,
+        }),
+        derived: Default::default(),
+    };
+    actor.rebuild(content);
+    actor
 }
 
 const ROOM: &str = "#########\n#.......#\n#.......#\n#########\n";

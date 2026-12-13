@@ -97,8 +97,7 @@ impl World {
             {
                 continue;
             }
-            if self.content.status(status).touches_only_mana() && actor.max_mana(&self.content) <= 0
-            {
+            if self.content.status(status).touches_only_mana() && actor.max_mana() <= 0 {
                 continue;
             }
             self.afflict(id, status, 1, None, events);
