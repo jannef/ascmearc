@@ -1138,7 +1138,7 @@ description = { text = "Maahisen näppärät sormet: voit purkaa tietämiäsi an
 description = { text = "Aistisi ovat metsästäjän: kuulet ja näet sen, minkä muut ohittavat.", of = "9b0795" }
 
 [trailblazer]
-description = { text = "Matkasi maailmankartalla taittuvat nopeammin, eivätkä metsät, kukkulat ja suot hidasta sinua enempää kuin tasangot.", of = "20db84" }
+description = { text = "Matkasi maailmankartalla taittuvat nopeammin, eivätkä kukkulat ja suot hidasta sinua enempää kuin tasangot.", of = "c39f72" }
 
 [transfixing_stare]
 description = { text = "Basiliskin tuijotus: lähellä oleva vihollinen, joka näkee sinut, hidastuu hetkeksi ryömintään; silmäsi lepäävät sen jälkeen kaksi tuntia.", of = "ce4d17" }
