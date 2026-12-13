@@ -998,3 +998,41 @@ fn iron_stomach_keeps_rotten_food_and_too_much_down() {
     assert!(!said(&w, "You vomit!"));
     assert!(nutrition(&w) > 3900, "kept down, it feeds");
 }
+
+/// The player at `nutrition`, their stored numbers left stale on purpose (a Toughness gift that
+/// makes nothing again), then `seconds` digested: whether the numbers are made afresh after.
+fn made_again_by_digesting(nutrition: i32, seconds: u64) -> (World, bool) {
+    let mut w = world("pantry");
+    set_nutrition(&mut w, nutrition);
+    let player = w.state.player;
+    let actor = w.state.actors.get_mut(&player).expect("the player");
+    actor.inputs_unmade().stats.gift(Stat::Toughness, 6);
+    w.digest(player, seconds);
+    let fresh = w.state.player().derived_afresh(&w.content);
+    (w, fresh)
+}
+
+#[test]
+fn a_hunger_step_that_stays_on_one_side_of_weak_makes_no_numbers_again() {
+    let content = content();
+    let def = content.hunger().expect("hunger");
+    let fed = def.least(Hunger::NotHungry).expect("a least") + 100;
+    let (w, fresh) = made_again_by_digesting(fed, 60);
+    assert!(nutrition(&w) < fed, "it burned");
+    assert_eq!(hunger(&w), Hunger::NotHungry);
+    assert!(!fresh, "the stored numbers were left as they were");
+}
+
+#[test]
+fn a_hunger_step_into_weak_makes_the_numbers_again() {
+    let content = content();
+    let def = content.hunger().expect("hunger");
+    let least = def.least(Hunger::Hungry).expect("a least");
+    // The burn from the lowest Hungry nutrition to the first Weak point.
+    let mut w = world("pantry");
+    set_nutrition(&mut w, least);
+    let seconds = w.until_hungrier(w.state.player).expect("it hungers");
+    let (w, fresh) = made_again_by_digesting(least, seconds);
+    assert_eq!(hunger(&w), Hunger::Weak);
+    assert!(fresh, "crossing Weak made the stored numbers again");
+}

@@ -1816,7 +1816,10 @@ impl World {
             .edit(&self.content)
     }
 
-    /// Actor `id`'s inputs to change ([`Actor::edit`]), if it exists.
+    /// Actor `id`'s inputs to change ([`Actor::edit`]), if it exists: tests' set-up (the rules
+    /// change one actor's through `self.state.actors`, hunger's through
+    /// [`Actor::change_satiation`]).
+    #[cfg(test)]
     pub(crate) fn edit_actor(&mut self, id: ActorId) -> Option<Edit<'_>> {
         Some(self.state.actors.get_mut(&id)?.edit(&self.content))
     }
