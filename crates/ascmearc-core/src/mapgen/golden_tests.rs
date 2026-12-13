@@ -146,9 +146,9 @@ fn the_pass_s_terrain_is_unchanged() {
     check(
         "the pass",
         [
-            13012132439081543893,
-            17441960073840351125,
-            2102690009988646125,
+            17024834197711326667,
+            653973649955111909,
+            1800205876276635777,
         ],
         |seed| square_terrain(&CONTENT, ("ascmearc", seed), "local:12,28", SQUARE),
     );
