@@ -528,7 +528,7 @@ pub use shape_light::ShapeLight;
 pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef};
-pub use sky::{MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef};
+pub use sky::{MOON_DISTANCE, MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
 pub use somatic::Somatic;
@@ -1333,6 +1333,8 @@ impl Content {
         // tuning too, a mimic's hide being the body rule's.
         content.chests = content.load_or_default(files)?;
         content.tuning = content.load_or_default(files)?;
+        // A map step's time is its land's walk slowed by the tuning's map percent.
+        content.time_map_steps();
         content.mimics = mimic::Mimics::parse(files, &content)?;
         content.load_creatures(files)?;
         spell_type::lay_immunities(&mut content);

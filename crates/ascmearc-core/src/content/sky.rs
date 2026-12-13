@@ -20,6 +20,10 @@ pub const PHASE_ONE: u32 = 1 << 16;
 /// Moon's.
 pub const MOON_INCLINATION: f64 = 5.14;
 
+/// A moon's distance where its data gives none, in radii of the world: Earth's Moon's (60.3),
+/// rounded.
+pub const MOON_DISTANCE: f64 = 60.0;
+
 /// The sky over the land: the frame the sun moves in, and the moons.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SkyDef {
@@ -31,6 +35,16 @@ pub struct SkyDef {
     /// The day of the year (0 the first day of the first month) whose noon is midsummer, the
     /// sun farthest north; midwinter is half a year later, the equinoxes a quarter either side.
     pub midsummer: u32,
+    /// The sun's apparent diameter, in degrees.
+    pub sun_diameter: f64,
+    /// The apparent diameter of a standard moon ([`STANDARD_SIZE`]) seen from the world's
+    /// centre, in degrees: a moon's is this times its `size` over the standard.
+    pub moon_diameter: f64,
+    /// Two moons within this many degrees of each other in the night sky are in conjunction.
+    pub conjunction: f64,
+    /// Every moon within this many degrees of the line through the sun and the world (beside the
+    /// sun or opposite it) is the great alignment.
+    pub alignment: f64,
     /// In file order.
     pub moons: Vec<MoonDef>,
 }
@@ -39,6 +53,10 @@ pub struct SkyDef {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MoonDef {
+    /// Its id: its name is the lexicon's `moon:<id>`.
+    pub id: String,
+    /// Its name as English says it, a proper name with its own article if it has one ("the
+    /// Moon", "Wrecca").
     pub name: String,
     /// Direct light of this moon when full and high in the night sky, `[r, g, b, uv]` (it falls
     /// on every cell under the open sky that no taller terrain shades from it).
@@ -53,6 +71,10 @@ pub struct MoonDef {
     pub size: u16,
     /// Days from new moon to new moon.
     pub period_days: u32,
+    /// Hours on top of `period_days` (default 0, under 24): a cycle that is not a whole number
+    /// of days brings its new and full moons at a different hour each time.
+    #[serde(default)]
+    pub period_hours: u32,
     /// The moon's age (days since its last new moon) at the calendar epoch (default 0: new on
     /// the first day of the first year).
     #[serde(default)]
@@ -61,6 +83,19 @@ pub struct MoonDef {
     /// north or south of the sun's path it may stand.
     #[serde(default = "moon_inclination")]
     pub inclination: f64,
+    /// Where its path crosses the sun's going north (its ascending node) at the calendar epoch,
+    /// in degrees of the sun's path from the spring point (default 0).
+    #[serde(default)]
+    pub node_longitude: f64,
+    /// Days its nodes take to slide once round the sky, westward, against the moon's own motion
+    /// (default 0: they stand still).
+    #[serde(default)]
+    pub node_period_days: u32,
+    /// How far it is from the world's centre, in radii of the world (default [`MOON_DISTANCE`]):
+    /// how much its place shifts with where on the world it is seen from, and how wide the
+    /// world's shadow is where it crosses it.
+    #[serde(default = "moon_distance")]
+    pub distance: f64,
 }
 
 fn standard_size() -> u16 {
@@ -71,13 +106,27 @@ fn moon_inclination() -> f64 {
     MOON_INCLINATION
 }
 
+fn moon_distance() -> f64 {
+    MOON_DISTANCE
+}
+
 impl MoonDef {
     /// How far through its cycle the moon is at `time`, in 1/[`PHASE_ONE`]: 0 at new moon, a
     /// quarter at first quarter, half at full moon, three quarters at last quarter.
     pub fn phase_at(&self, time: GameTime) -> u32 {
-        let period = u64::from(self.period_days) * DAY;
+        let period = self.period();
         let age = (time.seconds() + u64::from(self.phase_offset_days) * DAY) % period;
         (age * u64::from(PHASE_ONE) / period) as u32
+    }
+
+    /// Seconds from new moon to new moon.
+    pub fn period(&self) -> u64 {
+        u64::from(self.period_days) * DAY + u64::from(self.period_hours) * crate::time::HOUR
+    }
+
+    /// Its apparent diameter seen from the world's centre, in degrees.
+    pub fn diameter(&self, sky: &SkyDef) -> f64 {
+        sky.moon_diameter * f64::from(self.size) / f64::from(STANDARD_SIZE)
     }
 }
 
@@ -91,12 +140,39 @@ struct SkyFile {
     /// `[month, day]`, both from 1.
     #[serde(default = "first_day")]
     midsummer: [u32; 2],
+    #[serde(default = "sun_diameter")]
+    sun_diameter: f64,
+    #[serde(default = "standard_diameter")]
+    moon_diameter: f64,
+    #[serde(default = "conjunction")]
+    conjunction: f64,
+    #[serde(default = "alignment")]
+    alignment: f64,
     #[serde(default)]
     moon: Vec<MoonDef>,
 }
 
 fn first_day() -> [u32; 2] {
     [1, 1]
+}
+
+/// The sun's apparent diameter where the file gives none, in degrees: Earth's sun's (0.533).
+fn sun_diameter() -> f64 {
+    0.53
+}
+
+/// A standard moon's apparent diameter where the file gives none, in degrees: Earth's Moon's
+/// (0.518).
+fn standard_diameter() -> f64 {
+    0.52
+}
+
+fn conjunction() -> f64 {
+    1.0
+}
+
+fn alignment() -> f64 {
+    2.0
 }
 
 /// Parses and checks `data/sky.toml`.
@@ -125,7 +201,47 @@ pub(super) fn parse(file: &str, text: &str) -> Result<SkyDef, ContentError> {
             moon.name
         )));
     }
+    for (field, value, range) in [
+        ("sun_diameter", parsed.sun_diameter, 0.0..=10.0),
+        ("moon_diameter", parsed.moon_diameter, 0.0..=10.0),
+        ("conjunction", parsed.conjunction, 0.0..=90.0),
+        ("alignment", parsed.alignment, 0.0..=90.0),
+    ] {
+        if !range.contains(&value) {
+            return Err(err(format!(
+                "`{field}` is from {} to {} degrees",
+                range.start(),
+                range.end()
+            )));
+        }
+    }
+    if let Some((i, moon)) =
+        (parsed.moon.iter().enumerate()).find(|(_, m)| !(2.0..=1e6).contains(&m.distance))
+    {
+        return Err(err(format!(
+            "moon {} (`{}`): `distance` is from 2 to 1000000 radii of the world",
+            i + 1,
+            moon.name
+        )));
+    }
+    if let Some((i, moon)) = (parsed.moon.iter().enumerate())
+        .find(|(i, m)| parsed.moon[..*i].iter().any(|o| o.id == m.id))
+    {
+        return Err(err(format!(
+            "moon {} (`{}`): another moon has the id `{}`",
+            i + 1,
+            moon.name,
+            moon.id
+        )));
+    }
     // The phase is the time modulo the period.
+    if let Some((i, moon)) = (parsed.moon.iter().enumerate()).find(|(_, m)| m.period_hours >= 24) {
+        return Err(err(format!(
+            "moon {} (`{}`): `period_hours` is under 24",
+            i + 1,
+            moon.name
+        )));
+    }
     if let Some((i, moon)) = (parsed.moon.iter().enumerate()).find(|(_, m)| m.period_days == 0) {
         return Err(err(format!(
             "moon {} (`{}`): `period_days` is at least 1",
@@ -137,6 +253,10 @@ pub(super) fn parse(file: &str, text: &str) -> Result<SkyDef, ContentError> {
         latitude: parsed.latitude,
         tilt: parsed.tilt,
         midsummer: (month - 1) * DAYS_PER_MONTH as u32 + day - 1,
+        sun_diameter: parsed.sun_diameter,
+        moon_diameter: parsed.moon_diameter,
+        conjunction: parsed.conjunction,
+        alignment: parsed.alignment,
         moons: parsed.moon,
     })
 }
@@ -147,6 +267,7 @@ mod tests {
 
     const ONE: &str = r#"
 [[moon]]
+id = "moon"
 name = "Moon"
 color = [48, 28, 66, 0]
 sky = [11, 7, 15, 0]

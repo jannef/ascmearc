@@ -1,6 +1,6 @@
-//! Action costs: an action's cost and the actor's speed decide how long it
-//! takes, `cost / 1000 × 1000 / speed × 6 s` (an overworld step: its travel time instead of
-//! 6 s), exactly over any run of actions; resting ends exactly at its goal at any speed.
+//! Action costs: an action's cost and the actor's speed decide how long it takes,
+//! `cost / 1000 × 1000 / speed × 6 s` (a map step: walking its square, slowed by the map, instead
+//! of 6 s), exactly over any run of actions; resting ends exactly at its goal at any speed.
 
 use crate::action::parse_actions;
 use crate::content::{ActionCosts, ContentFiles, NORMAL_COST};
@@ -73,14 +73,14 @@ id = "plains"
 name = "plains"
 glyph = "."
 fg = "#a0a060"
-travel_minutes = 45
+walk_percent = 300
 
 [[terrain]]
 id = "road"
 name = "road"
 glyph = "="
 fg = "#a08060"
-travel_minutes = 20
+walk_percent = 400
 
 [[terrain]]
 id = "tower"
@@ -88,7 +88,7 @@ name = "tower"
 glyph = "T"
 fg = "#c0c0c0"
 stairs = "down"
-travel_minutes = 30
+walk_percent = 200
 "##;
 
 const FACTIONS: &str = r##"
@@ -548,25 +548,32 @@ fn creatures_attacks_use_their_costs() {
     assert_eq!(content.action_cost(of("archer"), ActionKind::Shoot), 1000);
 }
 
+/// The design's O18 (docs/design/continuous-world.md §9.7): a map step takes walking its square on
+/// the walk, `CHUNK` steps onto open ground, times the terrain's `walk_percent`, slowed by the
+/// map's percent; it scales with speed as any step, and the map's other actions take their usual
+/// time.
 #[test]
-fn overworld_steps_take_their_travel_time_scaled_by_speed_and_the_rest_six_seconds() {
-    let minutes = |m| Duration::minutes(m);
-    // Road, road, onto the tower (30 minutes), into the keep and out, a wait, onto the plains.
-    let actions = "move:E move:E move:E descend ascend wait move:S";
-    let mut w = world("wilds", 1000);
-    let outs = run(&mut w, actions);
-    let took: Vec<_> = outs.iter().map(|o| o.elapsed).collect();
-    let expected = [20, 20, 30].map(minutes).to_vec();
-    assert_eq!(took[..3], expected);
-    assert_eq!(took[3..6], [secs(6); 3]);
-    assert_eq!(took[6], minutes(45));
-    // Twice as fast, everything takes half as long.
-    let mut w = world("wilds", 2000);
-    let took: Vec<_> = run(&mut w, actions).iter().map(|o| o.elapsed).collect();
-    let expected = [10, 10, 15].map(minutes).to_vec();
-    assert_eq!(took[..3], expected);
-    assert_eq!(took[3..6], [secs(3); 3]);
-    assert_eq!(took[6], secs(45 * 30));
+fn a_map_step_takes_walking_its_square_slowed_by_the_map() {
+    for speed in [1000, 2000] {
+        // One step onto open ground (`move_cost` 100) on a level.
+        let walk = run(&mut world("yard", speed), "move:E")[0].elapsed;
+        let mut w = world("wilds", speed);
+        let content = w.content().clone();
+        let map_percent = u64::from(content.tuning().map.percent);
+        let journey = |id: &str| {
+            let terrain = content.terrain(content.terrain_id(id).expect("terrain"));
+            let walk_percent = u64::from(terrain.walk_percent.expect("overworld terrain"));
+            let square = walk.as_seconds() * crate::chunk::CHUNK as u64;
+            secs(square * walk_percent * map_percent / 10_000)
+        };
+        // Road, road, onto the tower, into the keep and out, a wait, onto the plains.
+        let outs = run(&mut w, "move:E move:E move:E descend ascend wait move:S");
+        let took: Vec<_> = outs.iter().map(|o| o.elapsed).collect();
+        let expected = ["road", "road", "tower"].map(journey).to_vec();
+        assert_eq!(took[..3], expected, "speed {speed}");
+        assert_eq!(took[3..6], [walk; 3], "speed {speed}");
+        assert_eq!(took[6], journey("plains"), "speed {speed}");
+    }
 }
 
 #[test]

@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 /// The built-in moon: faint, slightly purple, new on the 1st and full on the 16th at midnight.
 const MOON: &str = r#"
 [[moon]]
+id = "moon"
 name = "Moon"
 color = [48, 28, 66, 0]
 sky = [11, 7, 15, 0]
@@ -22,6 +23,7 @@ period_days = 30
 /// A second moon: small, fast, and on its own cycle.
 const SECOND: &str = r#"
 [[moon]]
+id = "ilse"
 name = "Ilse"
 color = [40, 40, 44, 0]
 sky = [6, 6, 8, 0]

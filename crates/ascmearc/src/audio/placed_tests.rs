@@ -253,9 +253,9 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
     let first = step(&mut sound, &mut run, None);
     let heard = !run.world.perception().played().is_empty();
     assert_eq!(starts(&first), heard, "{first:?}");
-    // North, out of earshot: it stops (if it played), and nothing sounds there.
+    // South, out of earshot: it stops (if it played), and nothing sounds there.
     for _ in 0..8 {
-        let streams = step(&mut sound, &mut run, Some(Dir::N));
+        let streams = step(&mut sound, &mut run, Some(Dir::S));
         assert!(!starts(&streams), "{streams:?}");
         if run.world.perception().played().is_empty() {
             assert_eq!(stops(&streams), heard, "{streams:?}");
@@ -264,11 +264,16 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
     }
     assert!(run.world.perception().played().is_empty(), "out of earshot");
     assert!(step(&mut sound, &mut run, None).is_empty());
-    // South toward the inn's door: once perception hears it, slot 1 plays the set from where
-    // the performance has got to, muffled as its volume says.
+    // North up the road to the inn's row, then east along it to the inn's door: once perception
+    // hears it, slot 1 plays the set from where the performance has got to, muffled as its volume
+    // says.
     let mut joined = None;
-    for _ in 0..12 {
-        let streams = step(&mut sound, &mut run, Some(Dir::S));
+    for _ in 0..30 {
+        let toward = match run.world.player_pos().y > 10 {
+            true => Dir::N,
+            false => Dir::E,
+        };
+        let streams = step(&mut sound, &mut run, Some(toward));
         if !run.world.perception().played().is_empty() {
             assert!(starts(&streams), "{streams:?}");
             joined = Some(streams);
@@ -328,7 +333,7 @@ fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
     let settings = AudioSettings::default();
     let fade = content.sounds().mix().music.placed.fade as f32;
     let world = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("a run");
-    let inside = ascmearc_core::Pos::new(48, 27);
+    let inside = ascmearc_core::Pos::new(58, 4);
     let organist = content.creature_id("organist").expect("an organist");
     let id = (world.ground_truth().1)
         .find(|a| a.creature == organist)

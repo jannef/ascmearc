@@ -3,7 +3,7 @@
 //! Every action that takes time has a cost in energy, [`NORMAL_COST`] (1000) for a normal action.
 //! How long it takes an actor follows from the cost, the action's base time, and the actor's
 //! speed: `cost / 1000 × 1000 / speed × base`, the base being [`BASE_TURN`] (6 s) for every
-//! action but a step on the overworld, whose base is the terrain's `travel_minutes`. A normal
+//! action but a step on the overworld, whose base is the terrain's `map_step`. A normal
 //! action takes a creature of normal speed 6 seconds, one of cost 1400 8.4 seconds, and a
 //! normal action at speed 1111 about 5.4 seconds. The scheduler (`world/turn/schedule.rs`) turns a
 //! cost into an energy [`price`].
@@ -35,7 +35,7 @@ const _: () = assert!(NORMAL_COST == super::NORMAL_SPEED);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ActionKind {
     /// A step onto terrain of `move_cost` 100. A step costs this scaled by the terrain's
-    /// `move_cost` percent; on the overworld it costs this over the terrain's `travel_minutes`.
+    /// `move_cost` percent; on the overworld it costs this over the terrain's `map_step`.
     Step,
     Wait,
     /// Holding back for one's own sake in a fight: a fighting ability that strikes no foe (Shield

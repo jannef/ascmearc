@@ -28,19 +28,20 @@ bridge and the ford.
 ### Cēaptūn
 
 **Cēaptūn** is the first place to go. It is a walled market town, and safe. On its square stand
-two [shops](shops.md), a general store and a smithy, with private houses beside them; dogs and
+two [shops](shops.md), a general store and a smithy; dogs and
 cats wander its lanes; the Mynster, the temple, where you may
 [rest](resting.md#how-resting-works) and Sister Hild [cures and mends](npcs.md#services) for
 [gold](shops.md#money); the Gæsthūs, the inn, where Godgifu has news of the march and an
-organist plays in the corner; and the Gildhalle of the [Weyfarers' Gilde](guild.md), where Wat One-Eye gives out work, with its
+organist plays in the corner, across the north road from the smithy; and the Gildhalle of the [Weyfarers' Gilde](guild.md), where Wat One-Eye gives out work, with its
 [yard of training dummies](guild.md#the-yard) across the lane (see
-[Shops](shops.md) and [People and talk](npcs.md)). It stands at a crossroads: a road leaves the town on each of its four
-sides, west through the gate towards the pass, east over the mill race, and north and south
-between the houses.
+[Shops](shops.md) and [People and talk](npcs.md)). It stands at a crossroads: two roads cross on
+its square, one west through the gate towards the pass and east over the mill race, the other
+north past the inn and south past the reeve's house. The townsfolk's homes stand outside the
+town, along the north and south roads.
 
 Along the square's north and south edges stand 21 stone pedestals. Each one who
 [leaves the march with the ring](#leaving-the-march) gets a bronze statue there: the very first
-winner on the pedestal in the middle of the north row, behind the well, for good, and the 20
+winner on the pedestal at the head of the north row, beside the north road, for good, and the 20
 winners with the highest [score](saving.md#your-score) on the others, the highest first. Until
 someone wins, the pedestals stand bare.
 

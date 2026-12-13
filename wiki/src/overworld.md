@@ -5,9 +5,11 @@ not a pace, and each step takes real time.
 
 ## Travel
 
-A step on the overworld takes as long as the [terrain](terrain.md) you step onto: minutes or
-hours. Every other action takes its usual time, as anywhere else. [Waiting](turns.md#what-actions-cost)
-takes 6 seconds, and so does entering a [location](overworld.md#locations) or a
+A step on the overworld crosses one square of the land, the square `>` takes you down onto. It
+takes as long as walking across that square on foot, 120 paces of 6 seconds, and a quarter
+longer: the map is never quicker than the walk. Open land and roads take 15 minutes a step at a
+normal pace. Land that is hard going on foot, such as marsh, takes longer (the table below). Every other action takes its usual time, as anywhere else.
+[Waiting](turns.md#what-actions-cost) takes 6 seconds, and so does entering a [location](overworld.md#locations) or a
 [local area](#local-areas) with `>` (see [Turns and movement](turns.md)).
 [Resting](resting.md#how-resting-works) passes the hours quickly all the same (see
 [Resting](resting.md)). Mountains, volcanoes, and open water cannot be crossed. A river can only be
@@ -15,7 +17,8 @@ crossed by a bridge or at a ford.
 
 {{#include generated/terrain-overworld.md}}
 
-Roads and bridges are the fast way to travel; swamp and dense forest are the slow way. The
+Most land is crossed as quickly as a road, since a walker finds the open ways through a wood.
+Swamp, farmland behind its fences, and hills are slower. The
 [survival](skill-benefits.md) skill makes every journey quicker, by up to a fifth. The
 [status bar](the-screen.md#the-screen) shows the name of the region you are in, here and in its
 [local areas](#local-areas).

@@ -7,7 +7,8 @@
 //! kept beast's grade), hunger, and talents ([`RareInputs`]). Those inputs are locked
 //! ([`Locked`]): an actor reads them as its own fields (it derefs to [`Inputs`], its rare block
 //! to [`RareInputs`]), and changes them only through [`Actor::edit`], whose guard makes the
-//! numbers again ([`Actor::rederive`]) as it goes. The numbers ([`Derived`]) are derived: never
+//! numbers again ([`Actor::rederive`]) as it goes (hunger's hot path through
+//! [`Actor::change_satiation`], which makes them only as it crosses Weak). The numbers ([`Derived`]) are derived: never
 //! saved, hashed, or compared; `World::assemble` makes them for every actor loaded, and in debug
 //! builds `World::check_derived` checks before each action that each actor's are what fresh ones
 //! would be (`docs/dev/creatures.md` "Derived numbers").
@@ -251,6 +252,27 @@ impl Actor {
             actor: self,
             content,
         }
+    }
+
+    /// How fed it is, changed by `change`, if it hungers (`None`, and `change` not run, if it
+    /// does not): the hot path of hunger, a step of every time step (#3445). Of hunger its numbers
+    /// read only whether it is Weak or worse ([`crate::hunger::Hunger::is_weak`]), so they are
+    /// made again only when the change crosses that line, either way.
+    pub fn change_satiation<R>(
+        &mut self,
+        content: &Content,
+        change: impl FnOnce(&mut Satiation) -> R,
+    ) -> Option<R> {
+        let def = content.hunger();
+        let weak = |fed: &Satiation| def.is_some_and(|d| d.state(fed.nutrition).is_weak());
+        let rare = self.rare.as_deref_mut()?;
+        let fed = rare.inputs.unlock().satiation.as_mut()?;
+        let was = weak(fed);
+        let out = change(fed);
+        if weak(fed) != was {
+            self.rederive(content);
+        }
+        Some(out)
     }
 
     /// Makes what is derived from its inputs again: every [`Actor::edit`] ends here, and so does

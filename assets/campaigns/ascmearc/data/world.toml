@@ -33,3 +33,21 @@ chunk = [103, 40]
 [[surface]]
 level = "wedertorr"
 chunk = [42, 23]
+
+# Cēaptūn's outskirts (docs/design/ceaptun-chunks.md §3.3; #3300): its private houses, out in the
+# squares north and south of the town's along the roads. Each `[[outskirts]]` names a square
+# beside a placed level (`town`, its chunk one of the eight around the level's) and the outdoor
+# vaults (`vaults`, the campaign's) the square generator sites in it on clear ground near its
+# roads, towards the town, as a steading sites its farm. The square is the town's place: its
+# record is the town's, so walking between them says no arrival. A vault named here is never drawn
+# as a ruin.
+
+[[outskirts]]
+town = "ceaptun"
+chunk = [18, 27]
+vaults = ["ceaptun_family_house"]
+
+[[outskirts]]
+town = "ceaptun"
+chunk = [18, 29]
+vaults = ["ceaptun_cottages"]

@@ -61,14 +61,14 @@ id = "plains"
 name = "plains"
 glyph = "."
 fg = "#a0a060"
-travel_minutes = 45
+walk_percent = 300
 
 [[terrain]]
 id = "road"
 name = "road"
 glyph = "="
 fg = "#a08060"
-travel_minutes = 20
+walk_percent = 400
 
 [[terrain]]
 id = "tower"
@@ -76,7 +76,7 @@ name = "tower"
 glyph = "T"
 fg = "#c0c0c0"
 stairs = "down"
-travel_minutes = 30
+walk_percent = 200
 "##;
 
 const FACTIONS: &str = r##"
@@ -535,17 +535,22 @@ fn a_rest_burdened_still_ends_exactly_at_its_goal() {
 
 #[test]
 fn overworld_journeys_take_longer_under_a_load() {
-    let minutes = |w: &mut World, actions: &str| took(w, actions) / 60;
     let mut w = world("wilds");
     let player = w.player_id();
-    // The road: 20 minutes a step unburdened, 25 burdened, 30 strained.
-    assert_eq!(minutes(&mut w, "move:E"), 20);
+    let content = w.content().clone();
+    let journey = |id: &str| {
+        let terrain = content.terrain(content.terrain_id(id).expect("terrain"));
+        terrain.map_step.expect("overworld terrain").as_seconds()
+    };
+    // The road: its map step unburdened, a quarter longer burdened, half again strained.
+    let road = journey("road");
+    assert_eq!(took(&mut w, "move:E"), road);
     carry(&mut w, player, 20);
-    assert_eq!(minutes(&mut w, "move:W"), 25);
+    assert_eq!(took(&mut w, "move:W"), road * 5 / 4);
     carry(&mut w, player, 40);
-    assert_eq!(minutes(&mut w, "move:E"), 30);
-    // Plains, 45 minutes: 67.5 strained, so two take exactly 135 minutes.
-    assert_eq!(took(&mut w, "move:N move:E"), 135 * 60);
+    assert_eq!(took(&mut w, "move:E"), road * 3 / 2);
+    // Two plains steps strained: exactly three plains steps' time.
+    assert_eq!(took(&mut w, "move:N move:E"), journey("plains") * 3);
     // Waiting and entering a location take their 6 s slowed too.
     assert_eq!(took(&mut w, "wait"), 9);
     run(&mut w, "move:SE");

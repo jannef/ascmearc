@@ -84,9 +84,9 @@ pub enum LevelKind {
     Dungeon,
     /// Under the open sky.
     Outdoor,
-    /// The map of the land at large: a step is a journey of the terrain's `travel_minutes`, sight
-    /// reaches as far as daylight allows, and cells that are not locations lead into
-    /// outdoor local areas.
+    /// The map of the land at large: a step is a journey across a square of the walk (the
+    /// terrain's `map_step`), sight reaches as far as daylight allows, and cells that are not
+    /// locations lead into outdoor local areas.
     Overworld,
 }
 
@@ -1401,11 +1401,11 @@ pub(super) fn parse_level(
     if template.kind == LevelKind::Overworld {
         let untimed = template.terrain.cells().iter().find(|t| {
             let def = content.terrain(**t);
-            def.walkable && def.travel_minutes.is_none()
+            def.walkable && def.walk_percent.is_none()
         });
         if let Some(t) = untimed {
             return Err(err(format!(
-                "overworld terrain `{}` is walkable but has no travel_minutes",
+                "overworld terrain `{}` is walkable but has no walk_percent",
                 content.terrain(*t).id
             )));
         }

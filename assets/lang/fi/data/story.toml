@@ -28,7 +28,7 @@ wise_woman = { text = "Isoäitisi oli pitäjän tietäjänainen, ja kasvoit hän
 old_money = { text = "Synnyit rahaan, ja raha syntyi sinulle: talolla oli nimi, ja nimellä paikka voudin pöydässä.", of = "00fd5e" }
 
 [data.birth]
-quiet_birth = { text = "Synnyit ilman merkkiä tai enteitä, minkä {guardian:nom} katsoi armoksi.", of = "78e9f5" }
+quiet_birth = { text = "Synnyit ilman hälyä tai vaivaa, minkä {guardian:nom} katsoi armoksi.", of = "1c46bf" }
 hard_winter = { text = "Tulit kovana talvena, kun joki jäätyi pohjaa myöten, ja tulit varhain ja pienenä.", of = "04f2ce" }
 on_the_road = { text = "Synnyit tien päällä, kärryjen perällä kahden kaupungin välillä, etkä ole sen jälkeen viihtynyt yhdessä paikassa.", of = "586456" }
 the_twin = { text = "Synnyit kaksosena. Toinen ei elänyt viikon loppuun, eikä {guardian:nom} koskaan puhunut siitä.", of = "cd5066" }

@@ -1097,13 +1097,10 @@ impl World {
 }
 
 /// The energy price of a plain step onto overworld terrain `terrain` (the dev `meet`'s stand-in
-/// for the step a roll follows).
+/// for the step a roll follows): its map step's time, else a second.
 fn price_of_travel(content: &Content, terrain: Option<crate::content::TerrainId>) -> i64 {
-    let minutes = terrain
-        .and_then(|t| content.terrain(t).travel_minutes)
-        .unwrap_or(1);
-    crate::content::price(
-        1000,
-        crate::time::Duration::seconds(u64::from(minutes) * 60),
-    )
+    let journey = terrain
+        .and_then(|t| content.terrain(t).map_step)
+        .unwrap_or(crate::time::Duration::seconds(1));
+    crate::content::price(1000, journey)
 }

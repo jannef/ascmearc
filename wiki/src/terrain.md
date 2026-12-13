@@ -205,6 +205,8 @@ on the ground or in the water touches them:
   That goes for burning grass and webs and for [Balefire](magic.md#spell-balefire) alike.
   [Slick](magic.md#spell-slick) ground never trips them, and rime on the ground never chills them.
 - They leave no [tracks in the snow](weather.md#tracks-and-melted-patches).
+- A blow or spell that drives one back carries it on over ice, a trap, or deep water, where it
+  would stop a walker short.
 
 The air is another matter. A foul cloud, smoke, and darkness reach them as they reach anyone, and
 so does fire that is cast, thrown, or breathed at them. A trapped door or chest still goes off if

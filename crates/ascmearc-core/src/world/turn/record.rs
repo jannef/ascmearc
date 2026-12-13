@@ -26,7 +26,8 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChunkRecord {
     /// The id of the level it holds (`lytelscraef:2`, `local:14,27`, `ceaptun`); a dense level's
-    /// own id. Interned (`ident.rs`), as every record is kept for the run (#3299).
+    /// own id. A town's outskirts carry the town's (docs/design/ceaptun-chunks.md §3.3): the
+    /// place, not the map. Interned (`ident.rs`), as every record is kept for the run (#3299).
     pub(crate) id: Ident,
     /// Its name as the game says it, a line of data by its key or a phrase
     /// ([`crate::content::Content::said_level_name`]): the status bar, a save's summary, where

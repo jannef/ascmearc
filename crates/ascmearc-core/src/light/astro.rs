@@ -11,10 +11,12 @@
 //! the height alone.
 //!
 //! **A moon** stands on the ecliptic its phase ahead of the sun (its elongation: a new moon with
-//! the sun, a full moon opposite), lifted off it by its inclination, `sin β = sin i sin λ` (its
-//! ascending node fixed at the spring point). Its right ascension and declination follow from
-//! the tilt, and its hour angle is the sun's plus the difference of their right ascensions. Its
-//! own parallax and the node's slow turn are left out.
+//! the sun, a full moon opposite), lifted off it by its inclination, `sin β = sin i sin(λ − Ω)`,
+//! where `Ω` is its ascending node, sliding westward once every `node_period_days` (#3381: so
+//! its eclipses wander through the year, as Earth's Moon's do). Its right ascension and
+//! declination follow from the tilt, and its hour angle is the sun's plus the difference of their
+//! right ascensions. That is its place seen from the world's centre; [`topocentric`] shifts it
+//! for the land, by the moon's `distance` (the sky's events need it; the light does not).
 //!
 //! **Determinism**: floating point with `libm`'s pure-Rust functions only, never the
 //! platform's (`f64::sin` and kin round their last bits differently from one system to the
@@ -109,15 +111,65 @@ pub fn elongation(phase: u32) -> f64 {
     TAU * (f64::from(phase) / f64::from(PHASE_ONE))
 }
 
-/// Where the moon `def` stands at `time`.
+/// The longitude of the moon `def`'s ascending node at `time`, in radians: its
+/// `node_longitude` at the epoch, less a whole turn every `node_period_days` (none when 0).
+pub(crate) fn node_longitude(time: GameTime, def: &MoonDef) -> f64 {
+    let start = rad(def.node_longitude);
+    if def.node_period_days == 0 {
+        return start;
+    }
+    let period = u64::from(def.node_period_days) * DAY;
+    start - TAU * ((time.seconds() % period) as f64 / period as f64)
+}
+
+/// The moon `def`'s ecliptic longitude and latitude at `time` (radians), seen from the world's
+/// centre.
+pub(crate) fn moon_ecliptic(time: GameTime, sky: &SkyDef, def: &MoonDef) -> (f64, f64) {
+    let lambda = sun_longitude(time, sky) + elongation(def.phase_at(time));
+    let from_node = lambda - node_longitude(time, def);
+    let beta = libm::asin(libm::sin(rad(def.inclination)) * libm::sin(from_node));
+    (lambda, beta)
+}
+
+/// Where the moon `def` stands at `time`, seen from the world's centre.
 pub(crate) fn moon(time: GameTime, sky: &SkyDef, def: &MoonDef) -> Place {
     let tilt = rad(sky.tilt);
     let sun = sun_longitude(time, sky);
-    let lambda = sun + elongation(def.phase_at(time));
-    let beta = libm::asin(libm::sin(rad(def.inclination)) * libm::sin(lambda));
+    let (lambda, beta) = moon_ecliptic(time, sky, def);
     let (sun_ra, _) = equatorial(sun, 0.0, tilt);
     let (ra, dec) = equatorial(lambda, beta, tilt);
     horizontal(rad(sky.latitude), dec, sun_hour_angle(time) + sun_ra - ra)
+}
+
+/// The moon at `place` (seen from the world's centre) `distance` world radii away, seen from the
+/// land on the world's surface: its direction (a unit vector) and its distance from there, in
+/// world radii. The land is one radius up from the centre, so the moon stands a little lower,
+/// most of all near the horizon (its parallax).
+pub(crate) fn topocentric(place: Place, distance: f64) -> (Place, f64) {
+    let (east, north, up) = (
+        place.east * distance,
+        place.north * distance,
+        place.up * distance - 1.0,
+    );
+    let length = libm::sqrt(east * east + north * north + up * up);
+    let unit = Place {
+        east: east / length,
+        north: north / length,
+        up: up / length,
+    };
+    (unit, length)
+}
+
+/// The angle between two directions (unit vectors), in degrees.
+pub(crate) fn separation(a: Place, b: Place) -> f64 {
+    let dot = a.east * b.east + a.north * b.north + a.up * b.up;
+    let cross = [
+        a.north * b.up - a.up * b.north,
+        a.up * b.east - a.east * b.up,
+        a.east * b.north - a.north * b.east,
+    ];
+    let sine = libm::sqrt(cross.iter().map(|c| c * c).sum::<f64>());
+    deg(libm::atan2(sine, dot))
 }
 
 /// The first whole second after `from`, within three days, at which the sun has risen

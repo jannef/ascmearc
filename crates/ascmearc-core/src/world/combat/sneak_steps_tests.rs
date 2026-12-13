@@ -126,7 +126,7 @@ fn a_dagger_blow_on_a_sleeper_rolls_three_times_from_rank_three() {
     let player = base.state.player;
     for seed in 0..8u64 {
         let mut awake = base.clone();
-        awake.state.seed = seed;
+        awake.reseed(seed);
         let mut asleep = awake.clone();
         lull(&mut asleep, goblin);
         let profile = fixed(&awake, player, 20);
@@ -154,7 +154,7 @@ fn the_drow_assassin_strikes_at_four() {
     assert_eq!(multiplier(&base, goblin, AttackKind::Melee, None), 4);
     for seed in 0..8u64 {
         let mut plain = base.clone();
-        plain.state.seed = seed;
+        plain.reseed(seed);
         let mut stunned = plain.clone();
         let status = stunned.content.status_id("stunned").expect("stunned");
         stunned.afflict(player, status, 1, Some(goblin), &mut Vec::new());

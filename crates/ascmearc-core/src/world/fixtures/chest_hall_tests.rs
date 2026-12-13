@@ -76,7 +76,7 @@ fn the_pick_axe_digs_into_the_greater_treasure_room() {
     let w = (0..40u64)
         .map(|seed| {
             let mut w = world();
-            w.state.seed = seed;
+            w.reseed(seed);
             w.learn_mining();
             run(
                 &mut w,

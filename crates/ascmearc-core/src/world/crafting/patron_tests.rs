@@ -9,8 +9,8 @@ use crate::test_support::{CONTENT, english_of, run as act, texts};
 use crate::world::*;
 
 /// The patron's corner of the Gæsthūs, and the cell west of it.
-const CORNER: Pos = Pos::new(50, 23);
-const BESIDE: Pos = Pos::new(49, 23);
+const CORNER: Pos = Pos::new(60, 8);
+const BESIDE: Pos = Pos::new(59, 8);
 
 /// A run in Cēaptūn as `character`, with its kit.
 fn run(character: &str) -> World {

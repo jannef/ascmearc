@@ -1,6 +1,6 @@
 //! The winners' statues on Cēaptūn's square (#3224) and in the reeve's five cellars below it
-//! (#3225; `docs/design/winners-statues.md` §3 to §6): twenty-one pedestals, the head one on the
-//! square's axis; the first winner ever on the head pedestal whatever came after, the rest by
+//! (#3225; `docs/design/winners-statues.md` §3 to §6): twenty-one pedestals either side of the
+//! north-south road across the square (#3300), the head one where the north road comes onto it; the first winner ever on the head pedestal whatever came after, the rest by
 //! score on the others (the highest first, a winner without a score below every scored one, ties
 //! the oldest first) and on down the cellars, thirty a cellar; each statue keeping its words;
 //! only winners; a way down that opens only when the winners outnumber the pedestals down to it,
@@ -14,8 +14,8 @@ use crate::test_support::run as act;
 use crate::world::*;
 use std::sync::LazyLock;
 
-/// The head pedestal, where the square's axis meets its north edge.
-const HEAD: Pos = Pos::new(45, 11);
+/// The head pedestal, beside the north road where it comes onto the square.
+const HEAD: Pos = Pos::new(44, 11);
 /// The way down to the cellars, in the south-east corner of the reeve's house.
 const TRAPDOOR: Pos = Pos::new(63, 27);
 /// The chain: the square, then the reeve's cellars, the deepest last.
@@ -137,11 +137,13 @@ fn terrain(w: &World, p: Pos) -> &str {
 }
 
 #[test]
-fn twenty_one_bare_pedestals_on_the_square_the_head_one_on_its_axis() {
+fn twenty_one_bare_pedestals_on_the_square_the_head_one_by_the_north_road() {
     let b = burial();
     assert_eq!(b.first_plinth, Some(HEAD));
-    let north = (35..=55).step_by(2).filter(|&x| x != HEAD.x);
-    let south = (36..=54).step_by(2);
+    // Every other cell either side of the road (x 45 and 46).
+    let sides = |west: i32| (west..=44).step_by(2).chain((47..=55).step_by(2));
+    let north = sides(34).filter(|&x| x != HEAD.x);
+    let south = sides(36);
     let others: Vec<Pos> = (north.map(|x| Pos::new(x, 11)))
         .chain(south.map(|x| Pos::new(x, 20)))
         .collect();

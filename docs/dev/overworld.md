@@ -5,8 +5,9 @@ rules it implements are in spec/07-generation.md. Keep it current with the code,
 
 A campaign's overworld (the showcase's is
 `assets/campaigns/showcase/levels/overworld.toml`) is its one level of kind `overworld`
-(`Content::overworld_of(campaign)`; a run's local areas are its campaign's, `docs/dev/campaign.md`) (`LevelKind::Overworld`: a step's base time is the terrain's `travel_minutes`; every
-other action, waiting and `>` included, the usual 6 s).
+(`Content::overworld_of(campaign)`; a run's local areas are its campaign's, `docs/dev/campaign.md`) (`LevelKind::Overworld`: a step's base time is walking the terrain's square on the walk, its
+`walk_percent` of 120 steps of 6 s, slowed by the map's percent, `TerrainDef::map_step`,
+docs/dev/time.md; every other action, waiting and `>` included, the usual 6 s).
 Its locations are stairs-down terrain (`hall`, `cave_mouth`, `dungeon_entrance`) whose legend `to`
 names the level; the level's `<` with `to = "overworld"` leads back to the location (`World::travel`
 arrives on the stairs leading back). **`>` on any other cell comes down onto the walk**, the
@@ -920,3 +921,16 @@ its map's edge is one cell (a **track end**: the towers' clearings) or two (a **
 level whose square has a road among its eight neighbours on the overworld has a road end
 (Cēaptūn one on each side, Holtwīc on its south edge, Līctūn at its north-west and south-west
 corners). A campaign with the file needs an overworld. Later slices add the world's other facts to the same file.
+
+**A town's outskirts** (`[[outskirts]]`: `town`, `chunk`, `vaults`; docs/design/ceaptun-chunks.md
+§3.3, #3300): a square beside a placed level holding outdoor vaults of the campaign's (Cēaptūn's
+private houses, `ceaptun_family_house` north and `ceaptun_cottages` south of the town;
+`WorldDef::outskirts`, `Content::outskirts_at`). The square stays the map's land; its generator
+sites each vault after the courses as a steading sites its farm (`steading::site`, its middle
+term measured to the side facing the town), on a clear site only, else the vault is left out of
+that attempt, and runs a track from each door to the nearest road (`mapgen/local/outskirts.rs`).
+Its record takes the town's id and name (`world/levels/surface.rs`), so it is the town's place:
+no arrival line between them, and the town's outrage and trade talk read the record where the
+player stands. A vault so named is `pinned` and never drawn as a ruin. Load checks: the town is a
+placed level, the chunk one of the eight around it and a land square with no location, each
+vault an outdoor vault of the campaign's that fits a square inside the steading's margin.

@@ -6,43 +6,47 @@
 # (east, Beorhtburna's mill race). Everyone here is peaceful (the townsfolk, the people, and the
 # merchants), so the town is safe unless the player steals.
 #
-# The crossroads (#3221): four roads leave the town, each two cells of dirt road where it meets
-# the map's edge (a road end, `content/world_data.rs`): west out of the gate towards the pass,
-# east over the race on a bridge, north between the general store and the smithy, and south
-# between the Mynster and the inn, past the shrine stone.
+# The crossroads (#3221, #3300): four roads meet at the town's centre, on the square, and leave
+# it straight, each two cells of dirt road where it meets the map's edge (a road end,
+# `content/world_data.rs`), flagstones in town: west out of the gate towards the pass, east over
+# the race on a bridge (the main street, rows 15 and 16), and north and south along columns 45
+# and 46, between the smithy and the Gæsthūs and on south past the reeve's garden.
 #
 # The square: the well, two braziers, the winners' 21 pedestals along its north and south edges
-# (the [burial] table below), and the townsfolk (villagers, 1-6) on their rounds of the square,
-# the lanes, and the main street.
+# either side of the north-south road (the [burial] table below), and the townsfolk (villagers,
+# 1-6) on their rounds of the square, the lanes, and the main street.
 #
 # North of the square, two shops (#1248), each a timber house with its door
 # open on the lane and its goods on the plank floor (the [[shop]] and [[pile]] tables at the
 # end): the general store (west; everything but arms and armour: food for the road, angelica
 # root, light, tools, potions, scrolls, and cloaks; shelves on its walls and a counter) and the smithy (arms, missiles, and armour; a
 # fire and an anvil in the smith's corner, Temper works at the anvil). Their keepers are the
-# shopkeepers of data/shops.toml, named here. East of them, private houses behind closed doors:
-# a family's house with its hearth, beds, and table, and two cottages under one roof, each
-# with its hearth, a townsman at home in two of them.
+# shopkeepers of data/shops.toml, named here. Across the north road, the Gæsthūs (the inn), its
+# door on the square. The town's private houses stand out in the squares north and south of the
+# town's, along the roads (data/world.toml's `[[outskirts]]`, the campaign's vaults
+# `ceaptun_family_house` and `ceaptun_cottages`; #3300).
 #
 # The town's animals (#1248), wildlife at peace with everyone and in no population, so no quest
 # draws them: a dog along the lane north of the shops (e), another on the green east of the
-# square (d), a cat on the strip south of the Mynster and the inn (c), and the granary's mouser
-# (C).
+# square (d), a cat on the strip south of the Mynster (c), and the granary's mouser (C).
 #
 # South of the square: the Mynster (stone), the temple, its columns flanking the nave and a fountain
 # behind the altar, a sanctuary (the [[room]] table: wounds
-# heal faster and nothing hostile steps in) where Sister Hild (H) cures and mends for gold; the
-# Gæsthūs (the inn), where Godgifu (G) has news of the march and bread by her counter for
-# travellers, her ale barrels behind her, a hearth, tables and stools for her guests, and in the
-# north-west corner the organist (o) at his portative organ (#2394); Reeve Leofric's house (L), at his desk among his
+# heal faster and nothing hostile steps in) where Sister Hild (H) cures and mends for gold; across
+# the south road Reeve Leofric's house (L), at his desk among his
 # shelves and coffer, the trapdoor to his cellars in its corner (v); Factor Wulfrun's office (F), its desk, shelves, and coffers; and in the south-east corner
 # the Gildhalle, the hall of the Weyfarers' Gilde (docs/design/adventurers-guild.md §4), where
 # Wat One-Eye (M) gives the guild's work by its table and weapon racks, its bounty board (N) beside the door; across the lane
 # its yard, where training dummies (Y) stand to be struck and shot at. A shrine stone
 # stands by the Mynster's door.
 #
+# The Gæsthūs, north of the square (#3300), where Godgifu (G) has news of the march and bread by
+# her counter for travellers, her ale barrels behind her, a hearth, tables and stools for her
+# guests, and in the south-west corner the organist (o) at his portative organ (#2394).
+#
 # Texture: the granary by the wall, its sacks of grain, fields inside the wall, the pond north-east, and outside
-# the gate the gallows hill (a dead tree on rocky ground) beside the road from the pass.
+# the gate the gallows hill (a dead tree on rocky ground) beside the road from the pass; trees
+# and flowers where the houses stood.
 name = "Cēaptūn"
 kind = "outdoor"
 arrival = "Market day in Cēaptūn: the square is loud."
@@ -50,44 +54,45 @@ item_level = 1
 # The houses' doors, sconces, hearths, and furniture, and the Mynster's altar, stand on planks.
 ground = "plank_floor"
 map = '''
-TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
-......#.............e...........,,....................................................↓↓..
-......#.WWWWWWWW................,,.............................................*......↓↓..
-.rrrr.#.WSSpppSW...WWWWWWWWWWWWW,,WWWWWWWWWWW...WWWWWWWWWWW...WWWWWWWWWWW.....~~~~~...↓↓..
-.rxrr.#.WpppppSW...W≡ppppppppp≡W,,WBPpppppppW...W=p=pppppBW...W=pp=W=ppBW....~~~~~~~.T↓↓..
-.rrrr.#.WpppCppW...W≡pppplpppp≡W,,WAppppppppW...WppppplpppW...WplppWpplpW....~~~~~~~..↓↓.T
-.rrrr.#.WppppppW...W≡ppp═══ppppW,,WpppplppppW...WpppsΠΠsppW...WpΠspWpppsW.....~~~~~...↓↓..
-......#.WSpppppW...WpppppppppppW,,WpppppppppW...WpppppppppW...WppppWpΠ8pW........6....↓↓..
-......#.WWW+WWWW...WpppppppppppW,,WpppppppppW...W=pppppp7pW...WBpppW=pppW...T...**....↓↓..
-.T....#............WWWWWŧ'ŧWWWWW,,WWWWŧ'ŧWWWW...WWWWW+WWWWW...WWW+WWWW+WW.............↓↓..
+TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+......#.............e........................,,.......................................↓↓..
+......#.WWWWWWWW.............................::.WWWWWWWWWWWWWWW................*......↓↓..
+.rrrr.#.WSSpppSW...WWWWWWWWWWWWW..WWWWWWWWWWW::.WpsΠspp○○○ppppW......*........~~~~~...↓↓..
+.rxrr.#.WpppppSW...W≡ppppppppp≡W..WBPpppppppW::.WpppppppppsΠspW...T..........~~~~~~~.T↓↓..
+.rrrr.#.WpppCppW...W≡pppplpppp≡W..WAppppppppW::.WpppppppGpppppW..............~~~~~~~..↓↓.T
+.rrrr.#.WppppppW...W≡ppp═══ppppW..WpppplppppW::.WBplppppΠΠΠlppW...............~~~~~...↓↓..
+......#.WSpppppW...WpppppppppppW..WpppppppppW::.WpsΠΠsppppsΠspW........T.........6....↓↓..
+......#.WWW+WWWW...WpppppppppppW..WpppppppppW::.W♫opppppppppppW.*...........T...**....↓↓..
+.T....#............WWWWWŧ'ŧWWWWW..WWWWŧ'ŧWWWW::.WWWWWWŧ+ŧWWWWWW.......................↓↓..
 ......#..........:3::::::::::::::::::::::::::::::::::::::::::::::::::::::::::.........↓↓..
-...T..#."""""""..:..............:::V:V:V:V:V:Q:V:V:V:V:V:.............................↓↓..
+...T..#."""""""..:..............::V:V:V:V:V:Q::V:V:V:V:V:.............................↓↓..
 ......#."""""""..:..............::::1::::::::::::::::::::.Td..........T...............↓↓T.
-......#."""""""..:.............*:::::::::::::~:::::::::::..*...T..............T.......↓↓..
+......#."""""""..:.............*:::::::~:::::::::::::::::..*...T..............T.......↓↓..
 ......#..........:.............*:::::::::::::::::::::::::..*..........................↓↓..
 ,,,,,,::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::hh,,
 ,,,,,,:::4::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::hh,,
 ......#..........:................::::::::::::@::::::::::................Y,,,,,,,,,,,,↓↓..
 .bbb..#..........:...............T:::::R:::::::::::R:::::...T............,,,,,,,,,,,,,↓↓..
 .bbb..#."""""""".:................:2:::::::::::::::::::::**..............,,,,Y,,Y,,Y,,↓↓..
-......#."""""""".:................::V:V:V:V:V:V:V:V:V:V::................,,,,,,,,,,,,,↓↓..
+......#."""""""".:................::V:V:V:V:V::V:V:V:V:V:................,,,,,,,,,,,,,↓↓..
 ..T...#."""""""".:::5:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::....↓↓..
-......#.""T"""""...######ŧ+ŧ######..,,WWWWWWŧ+ŧWWWWWW...WWWW+WWWW...WWWW+WWWWWWWW+WNWW↓↓.T
-......#.""""""""...#ppppppppppppp#.O,,W♫opppppppppppW...W≡≡pppp≡W...W≡ppppppWWpppppppW↓↓..
-......#.""""""""...#pplpIpppIplpp#..,,WpsΠΠsppppsΠspW...Wpppppp≡W...W≡ppppppWWplpppplW↓↓..
-....T.#.""""""""T..#pppppppHppppp#.*,,WBplppppΠΠΠlppW.T.Wplp╤╤ppW.T.WppppplpWWpppppppW↓↓..
-......#.""""""""...#ppppppfpppppp#.*,,WpppppppGpppppW...WpppL╓ppW...WpppFpppWWsΠΠppp‡W↓↓..
-......#.""""""""...#pplpIp_pIplpp#..,,WpppppppppsΠspW...W▣pppppvW...Wpp╤╤p▣▣WWpppMpp‡W↓↓T.
-.T....#.""""""""T..#pppppp{pppppp#..,,WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
-......#.""""""""...###############..,,WWWWWWWWWWWWWWW..T..............................↓↓..
-......#.............................,,..c.............................................↓↓..
-TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+......#.""T"""""...######ŧ+ŧ######...........::.........WWWW+WWWW...WWWW+WWWWWWWW+WNWW↓↓.T
+......#.""""""""...#ppppppppppppp#.O.....*...::..*......W≡≡pppp≡W...W≡ppppppWWpppppppW↓↓..
+......#.""""""""...#pplpIpppIplpp#...........::.........Wpppppp≡W...W≡ppppppWWplpppplW↓↓..
+....T.#.""""""""T..#pppppppHppppp#.*...T.....::....T..T.Wplp╤╤ppW.T.WppppplpWWpppppppW↓↓..
+......#.""""""""...#ppppppfpppppp#.*.........::.........WpppL╓ppW...WpppFpppWWsΠΠppp‡W↓↓..
+......#.""""""""...#pplpIp_pIplpp#...........::.........W▣pppppvW...Wpp╤╤p▣▣WWpppMpp‡W↓↓T.
+.T....#.""""""""T..#pppppp{pppppp#....b......::.....b...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
+......#.""""""""...###############...........::........T..............................↓↓..
+......#.................................c....,,.......................................↓↓..
+TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 '''
 
 # The winners' statues (#3224, docs/dev/graves.md): the square is the head of the burial chain
-# `ceaptun`. Its 21 pedestals stand on every other cell of its north and south edges, clear of
-# the patrols (rows 10, 12, 19, and 21) and the lanes; the head one (Q), where the square's axis
-# (the inn's door, the well) meets its north edge, holds the first winner ever, the other twenty
+# `ceaptun`. Its 21 pedestals stand on every other cell of its north and south edges either side
+# of the north-south road, clear of the patrols (rows 10, 12, 19, and 21), the lanes, and the
+# road; the head one (Q), beside the north road where it comes onto the square (#3300), holds
+# the first winner ever, the other twenty
 # (V) the highest scores. The lower scores stand below, in the reeve's five cellars
 # (`ceaptun_cellar_01` to `_05`, #3225), down the way in his house (v). The n-th winner (the
 # oldest first) takes line n modulo three.
@@ -139,17 +144,13 @@ departed_epitaphs = [
 "4" = { terrain = "flagstones", creature = "villager", route = "E22 W22", faction = "ceaptun" }
 "5" = { terrain = "flagstones", creature = "villager", route = "E58 W58", faction = "ceaptun" }
 "6" = { terrain = "grass", creature = "villager", faction = "ceaptun" }
-# At home in the private houses.
-"7" = { terrain = "plank_floor", creature = "villager", faction = "ceaptun" }
-"8" = { terrain = "plank_floor", creature = "villager", faction = "ceaptun" }
-# The houses' furniture.
-"=" = "bed"
+# Tables and stools.
 "Π" = "table"
 "s" = "stool"
 # Each building furnished to its use (#3220): the granary's sacks, the shelves of the general
 # store, the reeve's house, and the factor's office, the store's counter, the Mynster's columns and
 # its fountain, the writing desks, the reeve's chair, and the coffers of the reeve and the
-# factor, and the Gildhalle's weapon racks. The cottages' hearths are braziers ("B").
+# factor, and the Gildhalle's weapon racks. The Gæsthūs's hearth is a brazier ("B").
 "S" = "sacks"
 "≡" = "wall_shelves"
 "═" = "counter"
@@ -195,7 +196,7 @@ area = [19, 22, 33, 29]
 
 # Bread and apples by the Gæsthūs's counter, free to travellers.
 [[pile]]
-at = [44, 26]
+at = [54, 5]
 objects = ["bread*2", "apple*3"]
 
 # The general store: everything but arms and armour (the smithy's): potions, scrolls, food for

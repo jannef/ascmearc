@@ -63,7 +63,7 @@ fn plain_and_sneak(
     (0..12u64)
         .map(|seed| {
             let mut plain = base.clone();
-            plain.state.seed = seed;
+            plain.reseed(seed);
             let mut sneak = plain.clone();
             lull(&mut sneak, goblin);
             let p = profile(&plain);
@@ -149,7 +149,7 @@ fn a_thing_without_vitals_takes_each_multiplier_one_less() {
     for seed in 0..8u64 {
         let blow = |asleep: bool, bonus: i32, critical: (u8, bool)| {
             let mut w = base.clone();
-            w.state.seed = seed;
+            w.reseed(seed);
             if asleep {
                 lull(&mut w, skeleton);
             }
@@ -207,7 +207,7 @@ fn a_creature_sneak_attacks_the_stunned_player_at_twice() {
     base.player_mut().hp = 1000;
     for seed in 0..8u64 {
         let mut plain = base.clone();
-        plain.state.seed = seed;
+        plain.reseed(seed);
         let mut stunned = plain.clone();
         let status = stunned.content.status_id("stunned").expect("stunned");
         stunned.afflict(player, status, 1, Some(goblin), &mut Vec::new());

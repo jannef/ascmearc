@@ -176,7 +176,7 @@ fn a_pit_is_stepped_over_lightly() {
 fn a_hidden_trap_always_goes_off() {
     for s in 0..40 {
         let mut w = world("#####\n#@h.#\n#####\n", AGILE);
-        w.state.seed = s;
+        w.reseed(s);
         assert!(sprung(&step(&mut w)), "stream {s}");
     }
 }
@@ -192,7 +192,7 @@ fn the_agile_avoid_a_known_trap_on_a_roll_the_clumsy_set_it_off_on() {
     crate::test_support::rig_check(&mut agile, "sidestep/player", modifier, difficulty, true);
     let mut clumsy = world(map, CLUMSY);
     assert!(clumsy.sidestep_modifier() < agile.sidestep_modifier());
-    clumsy.state.seed = agile.state.seed;
+    clumsy.reseed(agile.state.seed);
     assert!(!sprung(&step(&mut agile)), "avoided");
     assert!(sprung(&step(&mut clumsy)), "set off");
 }

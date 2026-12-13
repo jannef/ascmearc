@@ -57,21 +57,21 @@ id = "plains"
 name = "plains"
 glyph = "."
 fg = "#a0a060"
-travel_minutes = 45
+walk_percent = 300
 
 [[terrain]]
 id = "road"
 name = "road"
 glyph = "="
 fg = "#a08060"
-travel_minutes = 20
+walk_percent = 400
 
 [[terrain]]
 id = "forest"
 name = "forest"
 glyph = "&"
 fg = "#40a040"
-travel_minutes = 90
+walk_percent = 600
 "##;
 
 // The player and "normal" have the default speed, 1000.
@@ -226,7 +226,7 @@ map = '''
 "##;
 
 // An overworld: a road and a forest for the player to travel, and two creatures crossing the
-// plains below them (45 minutes a step).
+// plains below them.
 const WILDS: &str = r##"
 name = "Wilds"
 kind = "overworld"
@@ -467,9 +467,12 @@ fn action_counts_stay_proportional_to_speed_over_long_spans() {
 
 #[test]
 fn action_counts_stay_proportional_on_the_overworld() {
-    // Road (20 min) and forest (90 min) steps and 6-second waits; the creatures' steps across
-    // the plains take 45 minutes.
+    // Road and forest steps and 6-second waits; the creatures' steps across the plains.
     let mut w = world("wilds");
+    let map_step = |id: &str| {
+        let terrain = CONTENT.terrain(CONTENT.terrain_id(id).expect("terrain"));
+        terrain.map_step.expect("overworld terrain")
+    };
     let start = w.time();
     let ids = [ActorId(1), ActorId(2)];
     let journey = "move:E move:E move:E move:E move:E move:S move:W move:W move:W move:W move:W \
@@ -478,10 +481,12 @@ fn action_counts_stay_proportional_on_the_overworld() {
     let elapsed = w.time().since(start);
     assert_eq!(
         elapsed,
-        Duration::minutes(20 * (6 * 20 + 6 * 90)) + Duration::seconds(20 * 6)
+        Duration::seconds(
+            20 * (6 * map_step("road").as_seconds() + 6 * map_step("forest").as_seconds() + 6)
+        )
     );
     for (id, steps) in ids.iter().zip(steps) {
-        assert_proportional(&w, elapsed, *id, steps, Duration::minutes(45));
+        assert_proportional(&w, elapsed, *id, steps, map_step("plains"));
     }
 }
 

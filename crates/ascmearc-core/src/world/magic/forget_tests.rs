@@ -181,7 +181,7 @@ fn amnesia_takes_one_more_and_blank_takes_every_spell() {
     // The same amnesia, from the same state and seed, takes the same second spell.
     let draw = |seed| {
         let mut w = kitted("wizard");
-        w.state.seed = seed;
+        w.reseed(seed);
         for s in ["spark", "frost", "fireball"] {
             w.player_mut()
                 .spells

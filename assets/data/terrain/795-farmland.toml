@@ -5,6 +5,6 @@ glyph = "≡"
 fg = "#c4aa5c"
 bg = "#14100a"
 # Lanes between the fields: quicker than open grass, slower than the road.
-travel_minutes = 40
+walk_percent = 110
 local = "grass"
 landscape = "farmland"

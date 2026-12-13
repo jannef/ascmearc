@@ -278,7 +278,9 @@ fn kobold_drawing(drawn: impl Fn(u32) -> u32) -> (World, Actor, u32) {
     assert_eq!(material(&content, flint), "flint");
     let chance = u32::from(flint.chance);
     let label = format!("materials/{}", kobold.id.0);
-    w.state.seed = crate::test_support::rig_seed(&label, |r| r.below(PER_MILLE) == drawn(chance));
+    w.reseed(crate::test_support::rig_seed(&label, |r| {
+        r.below(PER_MILLE) == drawn(chance)
+    }));
     (w, kobold, chance)
 }
 
@@ -311,7 +313,7 @@ fn with_and_without_drops() -> (World, World, Actor) {
     bare.remove("data/drops");
     let bare = Arc::new(Content::load(&bare).expect("content without drops"));
     let mut v = World::new(bare, "arena", None).expect("world");
-    v.state.seed = w.state.seed;
+    v.reseed(w.state.seed);
     (w, v, kobold)
 }
 

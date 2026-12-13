@@ -1,8 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- The way into Cēaptūn is here.
+ Clouds gather.
  You meet a pedlar on the way.
 
 

@@ -6,6 +6,7 @@ use super::level::LevelKind;
 use super::light::LightId;
 use super::overworld::Landscape;
 use super::particles::Placement;
+use crate::chunk::CHUNK;
 use crate::color::Rgb;
 use crate::dice::Dice;
 use crate::geom::Pos;
@@ -80,8 +81,9 @@ pub(super) struct TerrainSpec {
     /// What a step onto this terrain costs, in percent of a normal step.
     #[serde(default = "full_cost")]
     pub move_cost: u16,
-    /// Overworld terrain: minutes one overworld step onto it takes.
-    pub travel_minutes: Option<u16>,
+    /// Overworld terrain: how long walking its square takes, in percent of a square of open
+    /// ground (`CHUNK` steps of 6 s); a map step onto it takes that, slowed by the map's percent.
+    pub walk_percent: Option<u16>,
     /// Overworld terrain: the ground of the local area entered from it (`>` on the cell); none
     /// means the cell has no local area.
     pub local: Option<String>,
@@ -320,6 +322,18 @@ fn full_noise() -> u16 {
     100
 }
 
+/// The most a terrain's `walk_percent` may be: a square ten times as slow as open ground.
+pub const MOST_WALK_PERCENT: u16 = 1000;
+
+/// How long a map step takes at a normal pace onto terrain whose square walks in `walk_percent`
+/// of open ground's time (docs/design/continuous-world.md §9.7): the walk across it, [`CHUNK`]
+/// steps of [`BASE_TURN`], scaled by `walk_percent` and then by the map's `map_percent`, to the
+/// second.
+pub fn map_step(walk_percent: u16, map_percent: u16) -> Duration {
+    let walk = BASE_TURN.as_seconds() * CHUNK as u64;
+    Duration::seconds(walk * u64::from(walk_percent) * u64::from(map_percent) / 10_000)
+}
+
 /// The most a terrain's `tint` may be: its colours stay within this share of themselves.
 pub const MAX_TINT: f32 = 0.2;
 
@@ -356,11 +370,17 @@ pub struct TerrainDef {
     pub transparent: bool,
     /// What a step onto this terrain costs, in percent of a normal step (the `step` action's
     /// cost): 100 is a normal step, 200 (shallow water) takes twice as long. Always at least 1.
-    /// Local levels only: on the overworld a step takes the terrain's `travel_minutes`.
+    /// Local levels only: on the overworld a step takes the terrain's [`TerrainDef::map_step`].
     pub move_cost: u16,
-    /// Overworld terrain: minutes one overworld step onto it takes (1 to a day). Every walkable
-    /// terrain on the overworld has it.
-    pub travel_minutes: Option<u16>,
+    /// Overworld terrain: how long walking its square on the walk takes, in percent of a square
+    /// of open ground ([`CHUNK`] steps of [`BASE_TURN`]): 100 for a road and open land, more
+    /// where trees and bog slow a crossing (1 to [`MOST_WALK_PERCENT`]). Every walkable terrain
+    /// on the overworld has it.
+    pub walk_percent: Option<u16>,
+    /// Overworld terrain: how long a map step onto it takes at a normal pace ([`map_step`] of
+    /// its `walk_percent` and the map's percent, `[map]` of `data/rules/tuning.toml`), filled in
+    /// once the tuning loads.
+    pub map_step: Option<Duration>,
     /// Overworld terrain: the ground of the local area entered from a cell of it; `None` if such
     /// cells have no local area (roads have one; bridges and locations do not).
     pub local: Option<TerrainId>,
@@ -495,13 +515,11 @@ impl TerrainDef {
     /// The energy price of stepping onto this terrain on a level of `kind` for an actor whose
     /// step costs `step` (the rules ask through
     /// [`crate::world::LevelState::step_price`]): on the overworld the step's cost over the
-    /// terrain's `travel_minutes`; elsewhere the step's cost scaled by its `move_cost` percent
+    /// terrain's [`TerrainDef::map_step`]; elsewhere the step's cost scaled by its `move_cost` percent
     /// over the 6-second base ([`BASE_TURN`]). The actor's speed decides how long it takes.
     pub fn step_price(&self, step: u32, kind: LevelKind) -> i64 {
-        match (kind, self.travel_minutes) {
-            (LevelKind::Overworld, Some(minutes)) => {
-                price(step, Duration::minutes(u64::from(minutes)))
-            }
+        match (kind, self.map_step) {
+            (LevelKind::Overworld, Some(journey)) => price(step, journey),
             _ => (price(step, BASE_TURN) * i64::from(self.move_cost) / 100).max(1),
         }
     }

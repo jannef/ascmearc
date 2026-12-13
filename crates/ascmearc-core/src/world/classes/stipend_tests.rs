@@ -11,8 +11,8 @@ use crate::talent::TalentMods;
 use crate::test_support::{CONTENT, run as act, texts};
 use crate::world::*;
 
-/// Beside the servant's cell (40, 27) in the Gæsthūs, east of it.
-const BESIDE: Pos = Pos::new(41, 27);
+/// Beside the servant's cell (50, 4) in the Gæsthūs, east of it.
+const BESIDE: Pos = Pos::new(51, 4);
 
 /// A run in Cēaptūn as `character` with the creation picks `talents`, the rest filled with
 /// the first offered of another tree.
@@ -85,7 +85,7 @@ fn the_servant_is_named_by_gender_and_speaks_by_race() {
         let s = servant(&w).unwrap_or_else(|| panic!("{character}: a servant"));
         assert_eq!(w.content().creature(s.creature).id, creature, "{character}");
         assert_eq!(s.rare().npc.as_deref(), Some(npc), "{character}");
-        assert_eq!(s.pos, Pos::new(40, 27));
+        assert_eq!(s.pos, Pos::new(50, 4));
         assert_eq!(w.called(s), format!("your {creature}"));
     }
 }

@@ -24,7 +24,7 @@ fn overworld_ids(content: &Content) -> BTreeSet<String> {
 }
 
 fn is_overworld_terrain(t: &TerrainDef, ids: &BTreeSet<String>) -> bool {
-    t.travel_minutes.is_some() || t.landscape.is_some() || ids.contains(&t.id)
+    t.walk_percent.is_some() || t.landscape.is_some() || ids.contains(&t.id)
 }
 
 pub(super) fn local_terrain(content: &Content) -> String {
@@ -226,7 +226,7 @@ pub(super) fn overworld_terrain(content: &Content) -> String {
         .iter()
         .filter(|t| is_overworld_terrain(t, &ids))
     {
-        let travel = match t.travel_minutes {
+        let travel = match t.map_step {
             Some(_) => at_normal_pace(t.step_price(step, LevelKind::Overworld)),
             None => "impassable".to_string(),
         };

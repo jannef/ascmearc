@@ -1148,11 +1148,11 @@ fn a_reflected_bolt_rolls_the_casters_climbed_dice() {
         .filter(|&seed| high(seed))
         .find(|&seed| {
             let mut copy = w.clone();
-            copy.state_mut().seed = seed;
+            copy.reseed(seed);
             blocked_first(&cast_at_kobold(&mut copy, kobold, "use:arcane_bolt"))
         })
         .expect("a seed");
-    w.state_mut().seed = seed;
+    w.reseed(seed);
     let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
     assert_eq!(turned_back(&blows, kobold), 1, "{blows:?}");
     let hurt = 10_000 - w.state.player().hp;

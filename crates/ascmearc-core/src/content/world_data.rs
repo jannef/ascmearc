@@ -90,6 +90,9 @@ pub struct WorldDef {
     levels: BTreeMap<Chunk, String>,
     /// The location squares, by chunk: the level each one's entrance leads to.
     locations: BTreeMap<Chunk, String>,
+    /// The towns' outskirts, by chunk (docs/design/ceaptun-chunks.md §3.3): the placed level
+    /// whose place the square is, and the outdoor vaults sited in it.
+    outskirts: BTreeMap<Chunk, (String, Vec<String>)>,
 }
 
 /// What a chunk of the surface holds.
@@ -107,6 +110,11 @@ impl WorldDef {
     /// The chunk hand-made level `level` is placed in, if it is.
     pub fn chunk_of(&self, level: &str) -> Option<Chunk> {
         (self.levels.iter()).find_map(|(c, l)| (l == level).then_some(*c))
+    }
+
+    /// The town whose outskirts chunk `chunk` is, and the vaults sited in it, if it is one.
+    pub fn outskirts(&self, chunk: Chunk) -> Option<(&str, &[String])> {
+        (self.outskirts.get(&chunk)).map(|(town, vaults)| (town.as_str(), vaults.as_slice()))
     }
 
     /// What surface chunk `chunk` holds; `None` off the map.
@@ -129,6 +137,16 @@ impl WorldDef {
 struct WorldFile {
     #[serde(default)]
     surface: Vec<SurfaceSpec>,
+    #[serde(default)]
+    outskirts: Vec<OutskirtsSpec>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OutskirtsSpec {
+    town: String,
+    chunk: [i32; 2],
+    vaults: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -191,6 +209,23 @@ impl Content {
         map.hidden.get(&at).map(Placed::Hidden)
     }
 
+    /// The way from square `c` of campaign `campaign`'s surface to the town whose outskirts it
+    /// is (each of x and y -1, 0, or 1), and the vaults sited in it (docs/design/ceaptun-chunks.md
+    /// §3.3, `mapgen/local/outskirts.rs`); `None` for a square that is none.
+    pub fn outskirts_at(
+        &self,
+        campaign: &str,
+        c: Chunk,
+    ) -> Option<((i32, i32), Vec<&super::Vault>)> {
+        let world = self.world_of(campaign)?;
+        let (town, names) = world.outskirts(c)?;
+        let at = world.chunk_of(town)?;
+        let vaults = (names.iter())
+            .filter_map(|n| self.vaults.iter().find(|v| v.id() == n))
+            .collect();
+        Some(((at.x - c.x, at.y - c.y), vaults))
+    }
+
     /// What cell `at` of overworld `map` is filled with if it has no local area (§9.2): a lake
     /// or a river (their `landscape`) water; the mountains and the volcano, the terrain the land
     /// beside rises towards (its `levels`) and nobody walks, rock; a terrain with a `crossing`
@@ -245,6 +280,16 @@ impl Content {
                 continue;
             };
             let world = self.parse_world(id, &path, text)?;
+            // A vault the outskirts name is sited there for certain, never drawn as a ruin.
+            for (_, vaults) in world.outskirts.values() {
+                for v in self
+                    .vaults
+                    .iter_mut()
+                    .filter(|v| vaults.iter().any(|n| n == v.id()))
+                {
+                    v.pinned = true;
+                }
+            }
             self.worlds.push(world);
         }
         Ok(())
@@ -313,13 +358,67 @@ impl Content {
             self.check_dry_edges(id, level).map_err(err)?;
             levels.insert(chunk, id.to_string());
         }
+        let mut outskirts = BTreeMap::new();
+        for spec in &file.outskirts {
+            let [x, y] = spec.chunk;
+            let chunk = Chunk::new(x, y);
+            let at = (levels.iter()).find_map(|(c, l)| (*l == spec.town).then_some(*c));
+            let at = at.ok_or_else(|| {
+                err(format!(
+                    "`outskirts`: no level `{}` placed on the surface",
+                    spec.town
+                ))
+            })?;
+            let beside = (x - at.x).abs() <= 1 && (y - at.y).abs() <= 1 && chunk != at;
+            if !beside {
+                return Err(err(format!(
+                    "outskirts of `{}` at chunk ({x}, {y}): not beside its chunk ({}, {})",
+                    spec.town, at.x, at.y
+                )));
+            }
+            let pos = Pos::new(x, y);
+            if self.local_area_at(map, pos).is_none() || locations.contains_key(&chunk) {
+                return Err(err(format!(
+                    "outskirts at chunk ({x}, {y}): not a square of land with nothing placed"
+                )));
+            }
+            if outskirts.contains_key(&chunk) {
+                return Err(err(format!("outskirts at chunk ({x}, {y}) given twice")));
+            }
+            for name in &spec.vaults {
+                self.check_outskirts_vault(campaign, name).map_err(err)?;
+            }
+            outskirts.insert(chunk, (spec.town.clone(), spec.vaults.clone()));
+        }
         Ok(WorldDef {
             campaign: campaign.to_string(),
             width,
             height,
             levels,
             locations,
+            outskirts,
         })
+    }
+
+    /// Vault `name`, named by campaign `campaign`'s outskirts, is an outdoor vault of the
+    /// campaign's own that fits a square inside the margin the siting keeps off its rim
+    /// (`mapgen/local/outskirts.rs`).
+    fn check_outskirts_vault(&self, campaign: &str, name: &str) -> Result<(), String> {
+        let vault = (self.vaults.iter())
+            .find(|v| v.id() == name && v.is_outdoor())
+            .ok_or_else(|| format!("`outskirts`: no outdoor vault `{name}`"))?;
+        if vault.campaign.as_deref() != Some(campaign) {
+            return Err(format!("`outskirts`: vault `{name}` is not {campaign}'s"));
+        }
+        let most = CHUNK - 2 * crate::mapgen::local::OUTSKIRTS_MARGIN - 2;
+        let (w, h) = (vault.width(), vault.height());
+        if w > most || h > most {
+            return Err(format!(
+                "`outskirts`: vault `{name}` is {w} × {h}: it does not fit a square, at most \
+                 {most} × {most}"
+            ));
+        }
+        Ok(())
     }
 
     /// Level `id` (`level`), placed in a chunk, has no water on the edge of its map

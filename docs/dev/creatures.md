@@ -403,7 +403,8 @@ off; an unstable room's warp still does), `swim.rs::opens_to` (deep water opens 
 paths), `schedule.rs::priced_step` (a plain step off the overworld, no snow), `noise.rs::plain_noise`
 (no terrain `step_noise`), `web.rs::catchable`, `zone.rs` (`zone_burns`, `zone_trips`, rime in
 `zone_fouls`), `fire.rs` (`fire_burns`, `fireproof`), `spell_arc.rs` (the water's conducting:
-never a wader, and starts no walk; tests in `spell_arc_tests.rs`), and `snow.rs::tread_snow`. Left alone: door
+never a wader, and starts no walk; tests in `spell_arc_tests.rs`), `weapon_active.rs::stops_at`
+(no ice, trap, or deep water stops its drive; tests in `knockback_tests.rs`), and `snow.rs::tread_snow`. Left alone: door
 and chest traps (sprung by hand), clouds (foul air, smoke, darkness), a spell's or a breath's
 fire, and the brink terrains (lava, open air, a river or lake on the map), which stay closed.
 `bone_wyvern` walks (the owner). Tests: `world/creatures/flight_tests.rs`, one rule each, on a
@@ -658,6 +659,9 @@ whose guard (`Edit`) gives `&mut` access to them (`rare()`, `rare_held()`, `ally
 (`take_talent`, `forget_talent`, `resum_talents`) and `Actors::set_ally` go through it too. A
 statement-long `actor.edit(&content).effects.add(...)` makes them once; several changes share one
 guard. A reader holding the guard cannot read the actor, so no rule reads a stale number.
+Hunger's hot path (`World::digest` at every time step, `World::exert`) changes satiation through
+`Actor::change_satiation` instead, which makes the numbers again only when the change moves the
+actor across Weak, all they read of hunger (#3445).
 
 The numbers are never saved, hashed, or compared (`Derived`'s equality is always true); an actor
 made or read back is rebuilt (`Actor::rebuild`: its inventory summed and weighed, its talents

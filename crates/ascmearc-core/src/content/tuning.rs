@@ -32,6 +32,8 @@ pub struct Tuning {
     pub pit: PitRules,
     /// The quick leave (`world/levels/quick_leave.rs`).
     pub quick_leave: QuickLeave,
+    /// A map step's time (`content/terrain.rs` `map_step`).
+    pub map: MapRules,
     /// What stops a long action (`world/turn/rest.rs`).
     pub long_action: LongAction,
     /// Where a creature that comes may appear (`world/creatures/spawn.rs`).
@@ -107,6 +109,14 @@ pub struct PitRules {
 pub struct QuickLeave {
     /// How near (Chebyshev) an unseen hostile creature stops it.
     pub reach: i32,
+}
+
+/// A map step's time against the walk's (docs/design/continuous-world.md §9.7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapRules {
+    /// A map step takes walking its square on the walk times this percent: never quicker.
+    pub percent: u16,
 }
 
 /// What stops a long action (a rest, a run, a dig).
@@ -225,6 +235,7 @@ impl Default for Tuning {
             siphon: Range { range: 3 },
             pit: PitRules { mouth_reach: 3 },
             quick_leave: QuickLeave { reach: 10 },
+            map: MapRules { percent: 125 },
             long_action: LongAction { stop_within: 5 },
             spawn: SpawnRules { away: 8 },
             unseen: UnseenRules {
@@ -313,6 +324,7 @@ impl Tuning {
         within("siphon.range", t.siphon.range, 1, MOST_CELLS)?;
         within("pit.mouth_reach", t.pit.mouth_reach, 1, MOST_CELLS)?;
         within("quick_leave.reach", t.quick_leave.reach, 0, MOST_CELLS)?;
+        within("map.percent", i32::from(t.map.percent), 100, 1000)?;
         within(
             "long_action.stop_within",
             t.long_action.stop_within,

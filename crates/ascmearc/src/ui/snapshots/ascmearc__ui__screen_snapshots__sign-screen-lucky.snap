@@ -1,12 +1,12 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
-
               ┌─ Born under the stars ───────────────────────────────────────────────┐
               │                                                                      │
               │  You were born on 11 Rainmoon 1415, in the year of the Water         │
-              │  Kraken. You are 29 years old.                                       │
+              │  Kraken. You are 29 years old. On the day you were born the Moon     │
+              │  was waxing gibbous and Wrecca was at its last quarter.              │
               │                                                                      │
               │  Could not leave the water, so swam the long way round by sea and    │
               │  arrived on the evening tide: strong and deep, and ungainly ashore.  │

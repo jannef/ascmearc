@@ -88,6 +88,7 @@ mod searching;
 mod services;
 mod sight;
 mod skills;
+mod sky_events;
 mod spells;
 mod stains;
 mod stats;
@@ -247,6 +248,7 @@ const TOPICS: &[&[(&str, Table)]] = &[
     services::TABLES,
     sight::TABLES,
     skills::TABLES,
+    sky_events::TABLES,
     spells::TABLES,
     stains::TABLES,
     stats::TABLES,
@@ -586,7 +588,7 @@ mod tests {
         assert!(text("status-effects.md").contains("You shed light 6 cells around you"));
         assert!(
             text("moons.md").contains(
-                "| Moon | 30 days | standard | about 17% of full light | 1 Frostmere, Year 1 |"
+                "| The Moon | 30 days | standard | about 17% of full light | 1 Frostmere, Year 1 |"
             ),
             "{}",
             text("moons.md")
@@ -601,7 +603,7 @@ mod tests {
             text("vision.md")
                 .contains("| Darkvision | 40 of 255 (15.7% of full light) | 5 cells |")
         );
-        assert!(text("terrain-overworld.md").contains("| Road | `·` | 20 minutes |"));
+        assert!(text("terrain-overworld.md").contains("| Road | `·` | 15 minutes |"));
         assert!(text("terrain-local.md").contains("| Still water | `~` | yes | no | 12 seconds |"));
         assert!(text("terrain-local.md").contains("| 12 seconds | very loud, 200% |"));
         assert!(text("terrain-local.md").contains("muffles sound by 30"));

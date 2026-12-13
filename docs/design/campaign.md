@@ -31,7 +31,7 @@ Design document for the owner's review (2026-10-25). Written against `origin/mai
 |---|---|
 | Campaigns | a directory per world under `assets/campaigns/<id>/` holding what is the world's own (its overworld and levels, scenarios, dungeon branches, quests, dialogue, its own **semi-unique creatures** (people, bosses), and any vaults of its own) with a `campaign.toml` (name, description, the scenario New run starts, `kind = "test"` for the showcase); everything else (`assets/data`, `assets/vaults`) stays shared engine data. **Ids are global string slugs, unique across campaigns** (a duplicate is a content error naming both files; a prefix in the slug is the only namespacing there will be). A run records its campaign (`WorldState::campaign`), local areas and the content fingerprint resolve through it. §3 |
 | The showcase in release builds | a cargo feature `showcase` on `warlock-core`, **on by default** and forwarded by `warlock` and `warlock-cli`; `build.rs` embeds `assets/campaigns/showcase/` only with it, so a release build holds not one byte of the test world. The release workflow and `cargo xtask web` build with `--no-default-features`; every dev command, test, golden, and benchmark is unchanged. A CI job checks the release configuration, and a test that a release build's content holds no campaign of kind `test`. §4 |
-| The overworld | **120×60** (the Wildlands is 100×50): one third mountains and sea, ~5 000 walkable cells, 40 locations at least 6 cells apart claim under a third of them; three to four days across by road, a day and a half to the farthest of the first three dungeons. The pass is on the west edge, **a closed way back** (the player came through it and cannot leave by it), the town five road cells east of it. The volcano stands in the eastern range, the big river runs from it to the sea through the marsh, a second river from the western wall joins it; two deep forests. §5 |
+| The overworld | **120×60** (the Wildlands is 100×50): one third mountains and sea, ~5 000 walkable cells, 40 locations at least 6 cells apart claim under a third of them; 16 to 20 hours, under a day, to the farthest of the first three dungeons (§5.6, at the map's pace since O18). The pass is on the west edge, **a closed way back** (the player came through it and cannot leave by it), the town five road cells east of it. The volcano stands in the eastern range, the big river runs from it to the sea through the marsh, a second river from the western wall joins it; two deep forests. §5 |
 | Names | plain English words for what a place is, put into **Old English** ("market town" → *cēap* + *tūn* → **Cēaptūn**), in spellings the game's font draws; the campaign is **the Ascmearc** ("the ash march"), id and directory `ascmearc`. The table of every name, its source words, and its meaning is §5.8. |
 | The first town | **Cēaptūn**, a hand-made outdoor level (about 90×32) at the crossroads below the pass: four shops of the existing kinds, a temple whose nave is a sanctuary and whose sister **sells services** (a cure of every disease, a mending of stat damage), an inn with an innkeeper who trades rumours, and three quest-givers (the reeve, the temple's sister, the mine-factor), each with a short chain on the existing kill/bring/reach/deliver quests. §6 |
 | The dungeons | three generated branches at rising difficulty, each with an overworld entrance: **Cealdhlāw** (6 levels, danger 1–6, visible from the start, most of a day's walk from town), **Fennmynster** (8 levels, danger 4–11, hidden, revealed by the sister's second quest), **Fyrdelf** (12 levels, danger 8–19, hidden, revealed by the mine-factor's second quest). A branch may set its own special-room and shop odds (`room_effects`, `shops` on `DungeonDef`). §7 |
@@ -191,7 +191,7 @@ The player enters the map through **Beorggeat** ("the mountain gate"), a cut in 
 | Locations | 3 | 40: the pass, the town, 3 dungeons, 35 reserved sites (§5.5) |
 | Walkable cells per location | 1 080 | ~120, at least 6 cells between any two: 40 patches of 6×6 claim 29 % of the walkable cells |
 | Across by road, 12 h of daylight a day (`travel_minutes`: road 20, plains 45, grassland 50, forest 90, hills 120, swamp and dense forest 150, `data/terrain.toml`) | 2¾ days | **3⅓ days** (a day's march: 36 road cells, 16 plains, 14 grassland, 8 forest, 6 hills, 5 swamp) |
-| Town to the farthest of the first three dungeons | — | a day and a half (§5.6) |
+| Town to the farthest of the first three dungeons | — | 16 to 20 hours, under a day (§5.6) |
 
 Why not 100×50: with 40 locations it is 81 walkable cells each, and the 6-cell spacing claims 43 % of the land: every third patch is a site, which reads as crowded, and the mountains and the sea leave the coast nowhere to breathe. Why not larger: 150×75 puts the far dungeon two and a half days out and the ends of the map a week apart; the owner asked for "not too vast", and a 120×60 map is already a place of journeys (a trip to Fennmynster and back is three days with a night in the marsh). The travel minutes are shared engine data; they stay. The local areas (80×40 per cell) are unchanged.
 
@@ -264,13 +264,15 @@ Added later (#792, the owner 2026-11-01): **Lytelscræf**, a starter dungeon in 
 
 ### 5.6 The travel budget (at normal speed, by day; nights double it since the player rests)
 
-| Journey | Cells | Time | Days (12 h of travel) |
-|---|---|---|---|
-| The pass → Cēaptūn | 5 road | 1 h 40 | the first hour |
-| Cēaptūn → Cealdhlāw | 14 road, 2 hills | 8 h 40 | within a day; back by dusk is not possible after a delve: camp, or sleep in the barrows' first level |
-| Cēaptūn → Fennhām → Fennmynster | 48 road, 8 swamp | 16 h + 20 h | a day and a half; a night on the road and a night in the marsh (the marsh's disease checks, `docs/dev/status-effects.md`) |
-| Cēaptūn → the ford → Fyrdelf | 64 road, 10 hills | 21 h + 20 h | a day and three quarters |
-| The town to the volcano's foot | 64 road, 24 hills | 21 h + 48 h | three days: the far end of the map, for later designs |
+Since O18 (`docs/design/continuous-world.md` §9.7) a map step takes walking its square, slowed by the map's percent: 15 minutes on a road or plains, a little more on hills and in the swamp. The times below are the quickest journeys on the map as `the_travel_budget_matches_the_design` (`crates/ascmearc-core/src/world/campaigns/ascmearc_tests.rs`) measures them.
+
+| Journey | Time | Days (12 h of travel) |
+|---|---|---|
+| The pass → Cēaptūn | 1 h 30 | the first hour and a half |
+| Cēaptūn → Cealdhlāw | 4 h | half a day: there and back by dusk is possible, a delve between is not |
+| Cēaptūn → Fennhām → Fennmynster | 16 h | well under two days of travel: a night on the road or in the marsh (the marsh's disease checks, `docs/dev/status-effects.md`) |
+| Cēaptūn → the ford → Fyrdelf | 20 h | under two days of travel |
+| The town to the volcano's foot | — | the far end of the map, for later designs |
 
 Food: a human burns a ration a day (`data/hunger.toml`); the trips are why the provisioner is in the town (§6).
 

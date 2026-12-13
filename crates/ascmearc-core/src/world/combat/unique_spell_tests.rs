@@ -196,7 +196,7 @@ fn the_turn_where(wanted: impl Fn(&[Option<Strike>]) -> bool) -> (World, Outcome
     (0..1000)
         .find_map(|seed| {
             let mut w = base.clone();
-            w.state.seed = seed;
+            w.reseed(seed);
             let outcome = w.apply(&Action::Wait);
             let strikes: Vec<Option<Strike>> = (outcome.events.iter())
                 .filter_map(|e| match *e {

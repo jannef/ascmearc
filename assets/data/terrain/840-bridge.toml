@@ -4,7 +4,7 @@ name = "bridge"
 glyph = "="
 fg = "#e8c48c"
 bg = "#4a3820"
-travel_minutes = 20
+walk_percent = 100
 # Roads in the local areas beside it lead onto it. Local areas lay it where a road fords water.
 landscape = "road"
 # On the walk: the river, the road across it on a bridge.

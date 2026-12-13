@@ -21,7 +21,7 @@ const ABILITY: &str = "[[weapon_ability]]\nid = \"wt_drive\"\nname = \"Drive\"\n
 const STANCE: &str = "\n[[stance]]\nid = \"wt_rooted\"\nname = \"Rooted stance\"\nplant = 1\n";
 
 /// A post in plate no bare-handed blow gets through (Protection soaks at least 20), so what it
-/// loses is the slam's alone; and a plain post, which a critical gets through (a soaked blow is
+/// loses is the slam's alone; its flying twin (a kite, `flight.rs`); and a plain post, which a critical gets through (a soaked blow is
 /// no critical).
 const CREATURES: &str = r##"
 [[creature]]
@@ -44,6 +44,18 @@ weight = 60000
 faction = "vermin"
 speed = 100
 base_hp = 1000
+
+[[creature]]
+id = "wt_kite"
+name = "kite"
+glyph = "k"
+fg = "#806040"
+weight = 60000
+faction = "vermin"
+speed = 100
+base_hp = 1000
+natural = { defence = 0, protection = 40, name = "stone skin" }
+flies = true
 "##;
 
 fn level(map: &str) -> String {
@@ -56,7 +68,10 @@ map = '''
 "@" = {{ terrain = "floor", spawn = "player" }}
 "r" = {{ terrain = "floor", creature = "wt_rock" }}
 "p" = {{ terrain = "floor", creature = "wt_post" }}
+"k" = {{ terrain = "floor", creature = "wt_kite" }}
 "~" = {{ terrain = "deep_water" }}
+"^" = {{ terrain = "floor", trap = "pit" }}
+"t" = {{ terrain = "water", ice = 20 }}
 "=" = {{ terrain = "lava" }}
 "##
     )
@@ -182,6 +197,47 @@ fn a_knockback_toward_lava_stops_at_the_brink_with_no_slam() {
     drive(&mut w);
     assert_eq!(w.state.actors[&post].pos.x, 3);
     assert_eq!(lost_hp(&w, post), 0);
+}
+
+/// Where the post (`r`) or its flying twin (`k`) on `map` ends, driven three cells east from x 2.
+fn driven_to(map: &str, who: char) -> i32 {
+    let mut w = world(&map.replace('r', &who.to_string()));
+    let post = rigged(&mut w, Rolled::Hit);
+    drive(&mut w);
+    w.state.actors[&post].pos.x
+}
+
+#[test]
+fn a_knockback_carries_a_flyer_over_deep_water() {
+    let map = "########\n#@r.~..#\n########\n";
+    assert_eq!(driven_to(map, 'r'), 3, "the walker stops at the brink");
+    assert_eq!(
+        driven_to(map, 'k'),
+        5,
+        "the flyer goes the full three cells"
+    );
+}
+
+#[test]
+fn a_knockback_carries_a_flyer_over_a_trap() {
+    let map = "########\n#@r.^..#\n########\n";
+    assert_eq!(driven_to(map, 'r'), 3, "the trap stops the walker");
+    assert_eq!(
+        driven_to(map, 'k'),
+        5,
+        "the flyer goes the full three cells"
+    );
+}
+
+#[test]
+fn a_knockback_carries_a_flyer_over_ice() {
+    let map = "########\n#@r.t..#\n########\n";
+    assert_eq!(driven_to(map, 'r'), 3, "the ice stops the walker");
+    assert_eq!(
+        driven_to(map, 'k'),
+        5,
+        "the flyer goes the full three cells"
+    );
 }
 
 #[test]

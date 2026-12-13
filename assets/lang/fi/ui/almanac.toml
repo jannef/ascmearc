@@ -14,54 +14,9 @@ text = "{sky:bare}, {degrees:bare}"
 of = "b08634"
 text = "{day:bare}. {month:bare} {year:bare}"
 
-[moon]
-of = "f0c0f5"
-text = ", taivaalla {phase:bare}"
-
-[moon_named]
-of = "20b981"
-text = "{name:bare} ({phase:bare})"
-
-[moons]
-of = "57771b"
-text = ", taivaalla {moons:and}"
-
-# A moon's phase, as a whole noun.
-[phase_first_quarter]
-of = "9f7faa"
-text = "kasvava puolikuu"
-
-[phase_full]
-of = "0b7788"
-text = "täysikuu"
-
-[phase_last_quarter]
-of = "d76177"
-text = "vähenevä puolikuu"
-
-[phase_new]
-of = "10c6dc"
-text = "uusikuu"
-
-[phase_waning_crescent]
-of = "147426"
-text = "vähenevä kuunsirppi"
-
-[phase_waning_gibbous]
-of = "ea47e2"
-text = "vähenevä kuu"
-
-[phase_waxing_crescent]
-of = "03eb65"
-text = "kasvava kuunsirppi"
-
-[phase_waxing_gibbous]
-of = "584166"
-text = "kasvava kuu"
-
 [sentence]
-of = "449ad6"
-text = "{date:bare}{moon:bare}, {air:bare}. Maailma odottaa."
+of = "7dafc2"
+text = "{date:bare}, {air:bare}. Maailma odottaa."
 
 [sky_clear]
 of = "0b7283"

@@ -1,0 +1,29 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+ Time skips ahead 110 hours (dev).
+
+
+                     ┌────────────────────────────────────────────────────────┐
+                     │                                                        │
+                     │                      P A U S E D                       │
+                     │                      ═══════════                       │
+                     │   The 15th of Darkening, 1444, the air at 10 °C, the   │
+                     │                      world waits.                      │
+                     │                                                        │
+                     │          The Moon is full, above the horizon.          │
+                     │           Wrecca is full, above the horizon.           │
+                     │    Wrecca lies dark and red in the world's shadow.     │
+                     │                                                        │
+                     │ > Resume                                               │
+                     │   Settings                                             │
+                     │   Controls                                             │
+                     │   Save and quit to menu                                │
+                     │   Quit                                                 │
+                     │                                                        │
+                     │                                                        │
+                     │                                                        │
+                     │ ↑↓ select   Enter choose   Esc resume                  │
+                     └────────────────────────────────────────────────────────┘

@@ -221,13 +221,13 @@ fn rig_forage(w: &mut World, draws: &[(&str, u32)]) {
                 .all(|(label, d)| w.state.draws.peek(seed, end, label).below(100) == *d);
             peeked && {
                 let mut copy = w.clone();
-                copy.state.seed = seed;
+                copy.reseed(seed);
                 copy.apply(&Action::Forage);
                 copy.state.time.seconds() == end && copy.state.time > start
             }
         })
         .expect("a seed rigs the forage");
-    w.state.seed = seed;
+    w.reseed(seed);
 }
 
 /// A forager of Survival 0 whose forage begun now finds food (drawn just under its chance).
