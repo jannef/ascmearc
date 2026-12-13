@@ -143,9 +143,9 @@ thaw, is not stuck there: it swims, slowly and without fail, until it climbs out
 An ally that followed you onto a lake swims after you.
 
 Deep water is rarer than pools of shallow water. About one cave floor in six has a pool with a
-deep middle (its shore stays shallow). Lakes and rivers are deep water, and so is the middle of
-their water in the wilderness areas beside them: only a strip along the bank can be waded, still
-water by a lake and running water by a river. Ponds and streams can always be waded, and no
+deep middle (its shore stays shallow). Lakes are deep water, and so is the middle of
+their water in the wilderness areas beside them: only a strip along the shore can be waded. A
+river's middle is deep too, with a strip of running water along each bank that can be waded. Ponds and streams can always be waded, and no
 hand-made level, vault, or special room has deep water.
 
 ## Ice

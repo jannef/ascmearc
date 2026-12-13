@@ -45,6 +45,7 @@
 //! per 80 × 40 cells, so a square of another size has as many per cell. Integer-only; no
 //! hash-map iteration.
 
+mod course;
 mod cover;
 mod crossing;
 mod fall;
@@ -102,9 +103,11 @@ pub(super) struct Setting {
     pub ground: TerrainId,
     /// Directions of the neighboring roads, bridges, and locations, if the cell is a road.
     pub roads: Vec<Dir>,
-    /// The neighbours (sides and corners) that are a river's square, deep water in every cell
-    /// (the fill, `mapgen/fill.rs`): the band along it is a world function of them (`water.rs`).
-    pub rivers: Vec<water::River>,
+    /// The pieces of a river's course that come near enough for its band to reach the square
+    /// (`course.rs`): the band is a world function of them (`water.rs`).
+    pub course: Vec<course::Segment>,
+    /// The square is a river's: land with the river through it (#3433), no road of its own.
+    pub river: bool,
     /// The neighbours (sides and corners) that are a lake's square, deep water in every cell.
     pub lakes: Vec<Dir>,
     /// The field levels of the neighboring cells' land (a road cell's: the land it is made as;
@@ -184,7 +187,8 @@ impl Setting {
             landscape: area.landscape,
             ground: area.ground,
             roads: Vec::new(),
-            rivers: Vec::new(),
+            course: Vec::new(),
+            river: matches!(content.fill_at(area.overworld, area.pos), Some(Fill::River)),
             lakes: Vec::new(),
             neighbors: Vec::new(),
             crossings: crossings(content, area.overworld, area.pos),
@@ -219,20 +223,13 @@ impl Setting {
                         setting.neighbors.push((dir, l));
                     }
                 }
+                // A river's square is land made as a road's is, the river through it (#3433).
                 Some(Landscape::River) => {
-                    let p = area.pos.step(dir);
-                    let flow = |q: Pos| area.overworld.flow.get(&q).map(|f| f.dir);
-                    // The flows of the river's square and of the river squares around it: the
-                    // same whichever square beside it reads them.
-                    let around = (Dir::ALL.iter().map(|d| p.step(*d)))
-                        .chain([p])
-                        .filter_map(flow)
-                        .fold((0, 0), |(x, y), f| (x + f.delta().0, y + f.delta().1));
-                    setting.rivers.push(water::River {
-                        at: dir,
-                        flow: flow(p).unwrap_or(Dir::S),
-                        around,
-                    });
+                    if let Some((land, _)) = road_land(content, area.overworld, area.pos.step(dir))
+                        && let Some(l) = levels(land)
+                    {
+                        setting.neighbors.push((dir, l));
+                    }
                 }
                 Some(Landscape::Lake) => setting.lakes.push(dir),
                 Some(land) => setting.neighbors.extend(levels(land).map(|l| (dir, l))),
@@ -244,9 +241,12 @@ impl Setting {
             let (land, ground) = most.unwrap_or((Landscape::Plains, None));
             setting.landscape = land;
             setting.ground = ground.unwrap_or(area.ground);
-        } else {
+        }
+        if area.landscape != Landscape::Road || setting.river {
             setting.roads.clear();
         }
+        let course = course::Course::of(content, area.overworld, size);
+        setting.course = course.near(setting.world.origin, size, water::REACH);
         setting
     }
 }
@@ -324,8 +324,11 @@ pub(super) fn world_area<'c>(
     }
     let terrain = *map.terrain.get(pos)?;
     let def = content.terrain(terrain);
-    let crossing = matches!(content.fill_at(map, pos), Some(Fill::Crossing(_)));
-    if !crossing && (def.stairs.is_none() || !def.walkable) {
+    let river = matches!(
+        content.fill_at(map, pos),
+        Some(Fill::Crossing(_) | Fill::River)
+    );
+    if !river && (def.stairs.is_none() || !def.walkable) {
         return None;
     }
     Some(LocalArea {
@@ -398,7 +401,8 @@ fn make_in(
         let land = (&setting, def, beast);
         let mut plan = steading.then(|| Rng::stream(seed, &format!("steading/{id}")));
         let laid = ((plan.as_mut(), folk), stamp);
-        let Some((land, start)) = build(content, kit, land, course, (draws, last), laid) else {
+        let Some((land, start, banks)) = build(content, kit, land, course, (draws, last), laid)
+        else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -453,8 +457,8 @@ fn make_in(
             template.creatures = kept;
         }
         let valid = match last {
-            true => reach::validate_joined(&template, content),
-            false => reach::validate(&template, content, kit, &ports),
+            true => reach::validate_joined(&template, content, &banks),
+            false => reach::validate(&template, content, kit, (&ports, &banks)),
         };
         if valid.is_ok() {
             super::shallows::grade(&mut template.terrain, content);
@@ -511,7 +515,8 @@ type Steading<'a> = (Option<&'a mut Rng>, Option<&'a Vec<Folk>>);
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
 /// from `rng` (the attempt's), its streams, road, and ways crossing the sides at `ports`, a
 /// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
-/// start (the middle, for arrivals not from a side; a steading's yard). The `last` attempt always
+/// start (the middle, for arrivals not from a side; a steading's yard), and the start of each
+/// other bank a river's band parts it into (`reach::banks`). The `last` attempt always
 /// has both ([`reach::join`]). A steading's square (`farm_plan`, its plan's stream) has its farm
 /// laid after the streams, its road ending in its yard, and no ruins, and its household (`folk`)
 /// placed last.
@@ -522,9 +527,9 @@ fn build<'c>(
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
     ((farm_plan, folk), stamp): (Steading<'_>, Option<Stamp>),
-) -> Option<(Land<'c>, Pos)> {
+) -> Option<(Land<'c>, Pos, Vec<Pos>)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
-    water::sides(&mut land, setting);
+    let divide = water::sides(&mut land, setting);
     // A placed level is laid first, as a block the courses keep round (`placed.rs`).
     let level = match stamp {
         Some(Stamp::Level { map, at }) => {
@@ -534,7 +539,13 @@ fn build<'c>(
         _ => None,
     };
     let keep_out = level.map(|(map, at)| (at, (map.terrain.width(), map.terrain.height())));
-    water::streams(&mut land, courses, ports, streams, keep_out);
+    water::streams(
+        &mut land,
+        courses,
+        ports,
+        streams,
+        (keep_out, setting.river),
+    );
     let farm = farm_plan.map(|plan| steading::lay(&mut land, setting, ports, plan));
     let junction = match (&farm, stamp) {
         (Some(farm), _) => Some(farm.yard),
@@ -602,7 +613,8 @@ fn build<'c>(
         }
         None => return None,
     };
-    reach::join(&mut land, start, last)?;
+    let banks = reach::banks(&land, &divide, start);
+    reach::join_banks(&mut land, (start, &banks), last)?;
     let deer = land.per_cells(rng.range(features.deer.0, features.deer.1));
     graze(&mut land, rng, kit.deer, deer, start);
     // After the deer, so an area's land and herd are what they were before the beasts came.
@@ -614,7 +626,7 @@ fn build<'c>(
     if let (Some(farm), Some(folk)) = (&farm, folk) {
         steading::settle(&mut land, farm, folk, start);
     }
-    Some((land, start))
+    Some((land, start, banks))
 }
 
 /// Keeps a glade clear around the middle; in the woods it is grassy, in a swamp a dry hummock.

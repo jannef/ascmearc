@@ -270,10 +270,12 @@ impl Fall {
         (self.springs[p] as i32).min(WIDEST)
     }
 
-    /// The streams of the square of overworld cell `p`.
+    /// The streams of the square of overworld cell `p`: of water (a river's square, land with
+    /// the river through it, #3433), only the streams that run into it.
     pub fn at(&self, p: Pos) -> Streams {
         let mut streams = Streams::default();
-        if self.ground.get(p) != Some(&Ground::Carries) {
+        let ground = self.ground.get(p);
+        if ground != Some(&Ground::Carries) && ground != Some(&Ground::Water) {
             return streams;
         }
         for d in SIDES {
@@ -281,6 +283,9 @@ impl Fall {
             if self.ground.get(q).is_some() && self.sends(q) && self.down[q] == Some(d.opposite()) {
                 streams.inflow.push((d, self.width(q)));
             }
+        }
+        if ground == Some(&Ground::Water) {
+            return streams;
         }
         streams.spring = self.spring[p];
         if self.sends(p) {

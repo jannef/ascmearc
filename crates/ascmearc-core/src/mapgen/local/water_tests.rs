@@ -9,8 +9,8 @@ use crate::test_support::CONTENT;
 /// The continuous world's square.
 const SQUARE: (i32, i32) = (120, 120);
 
-/// Every overworld cell of `campaign` with a local area beside a lake or a river, and its
-/// setting for `seed`.
+/// Every overworld cell of `campaign` with a local area beside a lake or near a river's course,
+/// and its setting for `seed`.
 fn beside_water(campaign: &str, seed: u64) -> Vec<(Pos, Setting)> {
     let map = CONTENT.overworld_of(campaign).expect("an overworld");
     (0..map.terrain.height())
@@ -18,30 +18,43 @@ fn beside_water(campaign: &str, seed: u64) -> Vec<(Pos, Setting)> {
         .filter_map(|p| {
             let area = CONTENT.local_area(campaign, &local_area_id(p))?;
             let setting = Setting::read(&CONTENT, &area, seed, SQUARE);
-            (!setting.rivers.is_empty() || !setting.lakes.is_empty()).then_some((p, setting))
+            (!setting.course.is_empty() || !setting.lakes.is_empty()).then_some((p, setting))
+        })
+        .collect()
+}
+
+/// Every square of `campaign`'s surface the local generator makes (land, a river's, a crossing,
+/// a location's) with a lake beside it or a river's course near, and its setting for `seed`.
+fn world_beside_water(campaign: &str, seed: u64) -> Vec<(Pos, Setting)> {
+    let map = CONTENT.overworld_of(campaign).expect("an overworld");
+    (map.terrain.iter().map(|(p, _)| p))
+        .filter_map(|p| {
+            let area = world_area(&CONTENT, campaign, p)?;
+            let setting = Setting::read(&CONTENT, &area, seed, SQUARE);
+            (!setting.course.is_empty() || !setting.lakes.is_empty()).then_some((p, setting))
         })
         .collect()
 }
 
 /// The guard of the owner's rule (a square depends on the map and the seed only, never on
-/// another square's cells) for the bands: for every land square beside water and every land
-/// square around it, both read the same water, depth, flow, and deep water at every world cell both
-/// reach, the shared rims and one cell beyond each. A band that read anything of its own square
-/// (which of its sides has water, how it is thinned at a corner, a field read from its own
-/// corner) would differ across the line.
+/// another square's cells) for the bands: for every square of the world beside water (a river's
+/// own too, #3433) and every such square around it, both read the same water, depth, flow, and
+/// deep water at every world cell both reach, the shared rims and one cell beyond each. A band
+/// that read anything of its own square (which of its sides has water, how it is thinned at a
+/// corner, a field read from its own corner, the part of a river's course it sees) would differ
+/// across the line.
 #[test]
 fn a_band_reads_alike_from_every_square_beside_it() {
     let mut compared = 0;
     for campaign in ["showcase", "ascmearc"] {
         for seed in [1, 2] {
-            let wet = beside_water(campaign, seed);
-            let map = CONTENT.overworld_of(campaign).expect("an overworld");
+            let wet = world_beside_water(campaign, seed);
             for (a, setting) in &wet {
                 let mine = water::Bands::of(setting, SQUARE);
                 let my_depths = water::Depths::of(&mine);
                 for dir in Dir::ALL {
                     let b = a.step(dir);
-                    let Some(area) = CONTENT.local_area_at(map, b) else {
+                    let Some(area) = world_area(&CONTENT, campaign, b) else {
                         continue;
                     };
                     let theirs = Setting::read(&CONTENT, &area, seed, SQUARE);
@@ -105,7 +118,7 @@ fn a_stream_into_a_lake_ends_in_its_deep_water_and_its_port_holds() {
                     &level,
                     &CONTENT,
                     Kit::resolve(&CONTENT).expect("the kit"),
-                    &ports,
+                    (&ports, &[]),
                 );
                 assert!(
                     !matches!(

@@ -18,6 +18,13 @@ fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
     .expect("generates")
 }
 
+/// The showcase's square at `(x, y)` as the world makes it (a river's square too, #3433).
+fn world_square(seed: u64, x: i32, y: i32) -> LevelTemplate {
+    let id = local_area_id(Pos::new(x, y));
+    let made = crate::mapgen::square_terrain(&CONTENT, ("showcase", seed), &id, SIZE);
+    made.expect("generates").template().clone()
+}
+
 /// Overworld cells with every landscape and every neighbor that shapes an area (see the map in
 /// `assets/campaigns/showcase/levels/overworld.toml`).
 const CELLS: [(&str, i32, i32); 13] = [
@@ -165,9 +172,10 @@ fn swamp_snapshot() {
     insta::assert_snapshot!("swamp_seed_7", describe(&area(7, 60, 44)));
 }
 
+/// The Wildlands' river's east square (59, 12): land with the river through it (#3433).
 #[test]
-fn riverbank_snapshot() {
-    insta::assert_snapshot!("riverbank_seed_1", describe(&area(1, 57, 12)));
+fn river_snapshot() {
+    insta::assert_snapshot!("river_seed_1", describe(&world_square(1, 59, 12)));
 }
 
 #[test]
@@ -330,25 +338,24 @@ proptest! {
         }
     }
 
-    /// The landscapes keep what every seed gives them: a road on roads, the river along the
-    /// east side, the lake's shore. How much of a square is trees, crags, or pools depends on
+    /// The landscapes keep what every seed gives them: a road on roads, the river through its
+    /// square running downstream, the lake's shore. How much of a square is trees, crags, or pools depends on
     /// where it lies in the world fields, with no bound that holds for every seed, so those
     /// shares are left to the snapshots and to `dense_forests_are_denser`.
     #[test]
     fn landscapes_keep_their_fixed_features(seed: u64) {
         prop_assert!(share(&area(seed, 40, 23), &["dirt_road"]) > 0, "a road on roads");
-        // The river runs along the east side, south as on the overworld, deep where it meets
-        // the river's square (#3352).
-        let bank = area(seed, 57, 12);
-        let east = bank.terrain.width() - 1;
-        prop_assert!(!bank.flow.is_empty(), "running water");
-        for (p, flow) in &bank.flow {
-            prop_assert_eq!(flow.dir, Dir::S, "{}", p);
+        // The river runs through its two squares (#3433; its course on the line between them,
+        // winding into either), downstream (south, as on the overworld), never back up; the land
+        // beside it is dry.
+        let (river, other) = (world_square(seed, 58, 12), world_square(seed, 59, 12));
+        let flows: Vec<_> = river.flow.iter().chain(&other.flow).collect();
+        prop_assert!(!flows.is_empty(), "running water");
+        for (p, flow) in flows {
+            prop_assert!(flow.dir.delta().1 >= 0, "{} runs {:?}", p, flow.dir);
         }
-        for y in 0..bank.terrain.height() {
-            let t = &CONTENT.terrain(bank.terrain[Pos::new(east, y)]).id;
-            prop_assert_eq!(t.as_str(), "deep_water", "{}", y);
-        }
+        prop_assert!(share(&area(seed, 57, 12), &["deep_water"]) == 0, "a dry bank");
+        let east = river.terrain.width() - 1;
         // The lake's deep water reaches the east side, facing the lake's square (#3343).
         let lake = area(seed, 65, 28);
         prop_assert_eq!(lake.terrain[Pos::new(east, 20)], id("deep_water"));
@@ -431,9 +438,6 @@ fn ruins_are_outdoor_vaults_stamped_with_their_objects() {
 fn arrivals_prefer_dry_ground_near_the_middle_of_the_side() {
     let level = area(1, 57, 12);
     let h = SIZE.1;
-    // The east side is all the river's deep water, as its square is (#3352): no one arrives
-    // there.
-    assert_eq!(arrival(&level.terrain, &CONTENT, Dir::E), None);
     let west = arrival(&level.terrain, &CONTENT, Dir::W).expect("west");
     assert_eq!(west.x, 0);
     assert!(CONTENT.terrain(level.terrain[west]).move_cost <= 100);
@@ -541,7 +545,7 @@ fn a_retry_never_changes_the_rim() {
                     (draws, false),
                     ((None, None), None),
                 );
-                made.map(|(l, _)| l.terrain)
+                made.map(|(l, _, _)| l.terrain)
             };
             let Some(first) = attempt(0) else { continue };
             for k in 1..3 {
@@ -880,7 +884,7 @@ fn streams_run_on_from_spring_to_water() {
                         seed,
                         SIZE,
                     );
-                    if setting.rivers.is_empty() && setting.lakes.is_empty() {
+                    if setting.course.is_empty() && setting.lakes.is_empty() {
                         // A square in a filled hollow has a pond the stream runs through: its
                         // still water joins the courses there (#2781).
                         let still = if streams.pond { id("water") } else { shallow };
