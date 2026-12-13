@@ -10,6 +10,7 @@ rarity = "very_rare"
 dread = true
 loot = 4
 name = "pixie"
+flies = true
 first_sight = "A pixie. When it laughs, your pack is lighter."
 glyph = "f"
 fg = "#c890f0"

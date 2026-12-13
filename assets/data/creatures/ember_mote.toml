@@ -7,6 +7,7 @@ level = 2
 xp = 20
 rarity = "uncommon"
 name = "ember mote"
+flies = true
 glyph = "e"
 fg = "#ff7a30"
 speed = 1300

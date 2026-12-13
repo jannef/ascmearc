@@ -6,6 +6,7 @@ level = 5
 xp = 35
 rarity = "uncommon"
 name = "frost mote"
+flies = true
 glyph = "e"
 fg = "#c0f0ff"
 speed = 1100

@@ -14,7 +14,8 @@ use crate::weather;
 pub(crate) struct SeenSnow {
     /// Whether it snows where the player is.
     pub snows: bool,
-    /// The pack's depth on open ground, in mm.
+    /// The pack's depth on open ground, in µm: a cell's share is taken of it as the rules take
+    /// it (`snow::on_cell`), so look mode names the band a step is priced by.
     pub pack: u32,
     /// The seen cells with a mark, in position order, each with its snow in mm.
     pub marked: Vec<(Pos, u32)>,
@@ -58,7 +59,7 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
         .collect();
     Some(SeenSnow {
         snows,
-        pack: cover.pack.mm(),
+        pack: cover.pack.depth(),
         marked,
     })
 }

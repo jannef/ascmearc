@@ -112,12 +112,14 @@ the level goes through it, `World::step_price` stays the snow-free price of a te
 step dearer by the depth band's `step` percent (`World::snow_step`, `SnowDef::band`), rough
 ground off the overworld (Balance's `Effect::Footing` spares part of it, `train_rough_step` marks
 `Use::RoughStep`), a longer journey on the map. **Marks** (`LevelState::snow_marks`, saved and
-hashed): `World::mark_snow` from `after_tread` (every step, player and creatures alike, and a
-stride's cells, `stride.rs`), `set_alight` (`fire.rs`), `World::shock` with `Shock::Heat`, and
+hashed): `World::mark_snow` from `after_tread` through `World::tread_snow` (every step, player
+and creatures alike, and a stride's cells, `stride.rs`; none for a creature with `flies` or one
+incorporeal), `set_alight` (`fire.rs`), `World::shock` with `Shock::Heat`, and
 `break_wall` (`dig.rs`); a marked cell holds `Cover::fallen_depth(T)` times its share, never more
 than the pack. A stored square keeps none (`stored.rs::take_layers` drops them); no rule reads
 them. **Perception** (`perception/snow.rs`): under the open sky `SeenSnow` (`snows`, the pack in
-mm, the seen marked cells' snow); `PerceptionView::snows`, `snow_pack`, `snow(p)` (a seen cell
+µm so a cell's share of it rounds as the rules' does and look mode names the band a step is
+priced by, the seen marked cells' snow in mm); `PerceptionView::snows`, `snow_pack`, `snow(p)` (a seen cell
 with its mark, a remembered one today's pack on its remembered terrain); seen blood the snow
 buried (`snow::buries`: the water fallen since `Stain::spilled` at the `fresh` density times the
 share, deeper than `buries`) is left out of the snapshot. `World::weather_news` compares
