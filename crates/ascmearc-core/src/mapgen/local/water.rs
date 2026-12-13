@@ -1,10 +1,12 @@
-//! Water in local areas: a river or a lake shore along the sides that border one on the
-//! overworld, ponds, and streams. Running water (a river's) gets a flow on every cell; along a
-//! stretch of river it runs one way at one speed, turning only where the water bends. A stream is
-//! shallow water from its ports and its spring to a meeting place inside (`fall.rs` routes it).
+//! Water in local areas: a river's band along its course (`course.rs`), a lake shore along the
+//! sides that border one on the overworld, ponds, and streams. Running water (a river's) gets a
+//! flow on every cell; along a stretch of river it runs one way at one speed, turning only where
+//! the course bends. A stream is shallow water from its ports and its spring to a meeting place
+//! inside (`fall.rs` routes it), or in a river's square to the river.
 
 use super::super::connect::cheapest_path;
 use super::Setting;
+use super::course::Segment;
 use super::land::{Claim, Land};
 use super::noise::{self, World};
 use super::ports::{Port, PortKind};
@@ -15,40 +17,30 @@ use crate::rng::Rng;
 
 /// Flow speed of rivers, in percent.
 const RIVER_SPEED: u16 = 100;
-/// A lake's still water deeper than this many columns in is deep water where still water lies
-/// all around it, the shore three columns wide staying wadeable.
+/// Water deeper than this many columns in is deep water where water lies all around it, the
+/// shore three columns wide staying wadeable.
 const DEEP: i32 = 3;
 /// How many cells around the square the bands are read over: the rim's neighbours in the squares
 /// beside it, and theirs, which the deep rule looks at.
 const MARGIN: i32 = 2;
-/// Banks wander up to this many columns in or out.
+/// A lake's banks wander up to this many columns in or out.
 const BEND: i32 = 8;
-
-/// A river's square beside this one (`Setting::rivers`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::mapgen) struct River {
-    /// Where it lies: a side or a corner.
-    pub at: Dir,
-    /// Which way it flows on the overworld.
-    pub flow: Dir,
-    /// The flows of its square and the river squares around it, summed: what breaks a tie in
-    /// the way its band runs.
-    pub around: (i32, i32),
-}
-
-fn dot(a: (i32, i32), b: (i32, i32)) -> i32 {
-    a.0 * b.0 + a.1 * b.1
-}
-
-/// A direction on screen: columns across, rows counted twice (a cell is about twice as tall as
-/// wide).
-fn screen(d: Dir) -> (i32, i32) {
-    let (x, y) = d.delta();
-    (x, 2 * y)
-}
+/// A river's banks wander up to this many columns in or out, on its own width.
+const RIVER_BEND: i32 = 3;
+/// How wide a river's band is from its course to either bank, in columns: the least and the
+/// most, by the world field `river_width`.
+const RIVER_HALF: (i32, i32) = (9, 14);
+/// How far a river winds off its course, at most: columns across, rows down (the world fields
+/// `river_wx`, `river_wy`, octaves a square tall).
+const WIND: (i32, i32) = (30, 15);
+/// How near a course must come to a square for its band to reach it, in cells: the winding and
+/// the widest band, with the margin.
+pub(super) const REACH: i32 = WIND.0 + RIVER_HALF.1 + RIVER_BEND + MARGIN + 1;
 
 /// The step closest to the way `v` points on screen.
 fn nearest(v: (i32, i32)) -> Dir {
+    let dot = |a: (i32, i32), b: (i32, i32)| a.0 * b.0 + a.1 * b.1;
+    let screen = |d: Dir| (d.delta().0, 2 * d.delta().1);
     // Each step's length on screen, in thousandths: 1, 2, and √5.
     let length = |d: Dir| match d.delta() {
         (0, _) => 2000,
@@ -60,102 +52,81 @@ fn nearest(v: (i32, i32)) -> Dir {
         .unwrap_or(Dir::S)
 }
 
-/// Which way a river runs at a cell that lies `out` from its square (on screen): across `out`,
-/// around the square, the way closest to the river's `flow` on the overworld, then to the flows
-/// `around` it.
-fn river_way(out: (i32, i32), flow: Dir, around: (i32, i32)) -> Dir {
-    let [a, b] = [(-out.1, out.0), (out.1, -out.0)];
-    let key = |t: (i32, i32)| (dot(t, screen(flow)), dot(t, around));
-    nearest(if key(b) > key(a) { b } else { a })
-}
-
-/// The water squares around a square and the world fields its bands are made of, read over the
-/// square and [`MARGIN`] cells around it.
+/// The lake squares and the river course around a square and the world fields its bands are
+/// made of, read over the square and [`MARGIN`] cells around it.
 ///
 /// **The bands are one world function** (#3352): how deep in the water a cell lies is a
-/// function of its world cell and the map alone. A band's width and its bank's wander are world
-/// fields, and the distance is to the water square's own cells, so two squares beside the same
-/// lake or river, or one square and the square beside it, give one answer for one cell: the
-/// water runs on across a chunk line as one body. A water square farther than a square away lies
-/// more than a band's width off, so the three by three squares around a square are all that can
-/// reach it, or the margin around it.
+/// function of its world cell and the map alone. A lake's band: its width and its bank's wander
+/// are world fields, and the distance is to the lake square's own cells. A river's band (#3433):
+/// the distance is to the river's course (`course.rs`, drawn from the map alone), from the cell
+/// moved by the world's winding fields, against a width that is a world field too. So two
+/// squares give one answer for one cell: the water runs on across a chunk line as one body. A
+/// lake square farther than a square away lies more than a band's width off, so the three by
+/// three squares around a square are all that can reach it; a course is read where it comes
+/// within [`REACH`] of the square.
 pub(super) struct Bands {
     size: (i32, i32),
-    /// The water squares around, rivers first, each side and corner in one order: the order of
-    /// their world cells, the same from every square beside them.
-    waters: Vec<(Dir, Option<River>)>,
-    /// On a crossing (`crossing.rs`), the land squares beside it, each laying a bank in it.
-    banks: Option<Vec<Dir>>,
+    /// The square's top-left world cell.
+    origin: Pos,
+    /// The lake squares around, each side and corner in one order: the order of their world
+    /// cells, the same from every square beside them.
+    lakes: Vec<Dir>,
+    /// The pieces of a river's course near enough to reach the square.
+    course: Vec<Segment>,
     /// How far the banks wander in or out, per cell: the world field `bank`. The fields are
-    /// made only on a crossing or where a water square lies around (empty otherwise: nothing
-    /// reads them).
+    /// made only where a lake square lies around or a course comes near (empty otherwise:
+    /// nothing reads them).
     meander: Grid<i32>,
     /// How wide a lake's band and a river's are, per cell: the world fields `lake_width` and
     /// `river_width`.
     lake_width: Grid<i32>,
     river_width: Grid<i32>,
-    /// On a crossing (`crossing.rs`), which way the river runs through it: the way closest to
-    /// its rivers' flows on the overworld, summed; none for a lake's.
-    through: Option<Dir>,
-}
-
-/// Whose water a cell's depth is ([`Bands::depth`]): a band's, a river's if it has one, or the
-/// river through a crossing.
-#[derive(Clone, Copy)]
-enum Source<'r> {
-    Band(Option<&'r River>),
-    Through,
+    /// How far a river winds off its course, across and down: the world fields `river_wx` and
+    /// `river_wy`.
+    wind_x: Grid<i32>,
+    wind_y: Grid<i32>,
 }
 
 impl Bands {
     /// The bands of the square `setting` describes, `size` cells.
     pub fn of(setting: &Setting, size: (i32, i32)) -> Self {
-        let mut rivers = setting.rivers.clone();
-        rivers.sort_by_key(|r| (r.at.delta().1, r.at.delta().0));
         let mut lakes = setting.lakes.clone();
         lakes.sort_by_key(|d| (d.delta().1, d.delta().0));
-        let waters: Vec<(Dir, Option<River>)> = (rivers.into_iter().map(|r| (r.at, Some(r))))
-            .chain(lakes.into_iter().map(|d| (d, None)))
-            .collect();
-        let banks = setting.crossing.as_ref().map(|c| c.banks.clone());
-        if waters.is_empty() && banks.is_none() {
-            let none = || Grid::new(0, 0, 0);
-            return Self {
-                size,
-                waters,
-                banks,
-                meander: none(),
-                lake_width: none(),
-                river_width: none(),
-                through: None,
-            };
+        let none = || Grid::new(0, 0, 0);
+        let origin = setting.world.origin;
+        let mut bands = Self {
+            size,
+            origin,
+            lakes,
+            course: setting.course.clone(),
+            meander: none(),
+            lake_width: none(),
+            river_width: none(),
+            wind_x: none(),
+            wind_y: none(),
+        };
+        if bands.is_empty() {
+            return bands;
         }
         let world = World {
-            origin: Pos::new(
-                setting.world.origin.x - MARGIN,
-                setting.world.origin.y - MARGIN,
-            ),
+            origin: Pos::new(origin.x - MARGIN, origin.y - MARGIN),
             ..setting.world
         };
         let (w, h) = (size.0 + 2 * MARGIN, size.1 + 2 * MARGIN);
-        let flows = (setting.rivers.iter()).fold((0, 0), |(x, y), r| {
-            let (dx, dy) = screen(r.flow);
-            (x + dx, y + dy)
-        });
-        let through = (banks.is_some() && flows != (0, 0)).then(|| nearest(flows));
-        Self {
-            size,
-            waters,
-            banks,
-            meander: world.field("bank", w, h, &[(8, 2), (3, 1)]),
-            lake_width: world.field("lake_width", w, h, &[(24, 1)]),
-            river_width: world.field("river_width", w, h, &[(24, 1)]),
-            through,
+        bands.meander = world.field("bank", w, h, &[(8, 2), (3, 1)]);
+        if !bands.lakes.is_empty() {
+            bands.lake_width = world.field("lake_width", w, h, &[(24, 1)]);
         }
+        if !bands.course.is_empty() {
+            bands.river_width = world.field("river_width", w, h, &[(24, 1)]);
+            bands.wind_x = world.field("river_wx", w, h, &[(60, 1)]);
+            bands.wind_y = world.field("river_wy", w, h, &[(60, 1)]);
+        }
+        bands
     }
 
     pub fn is_empty(&self) -> bool {
-        self.waters.is_empty() && self.banks.is_none()
+        self.lakes.is_empty() && self.course.is_empty()
     }
 
     /// A field's value at the square's cell `p` (up to [`MARGIN`] off it).
@@ -163,7 +134,7 @@ impl Bands {
         field[Pos::new(p.x + MARGIN, p.y + MARGIN)]
     }
 
-    /// From the water square `at` to the cell `p`: how many columns and rows lie between them,
+    /// From the lake square `at` to the cell `p`: how many columns and rows lie between them,
     /// counting `p`'s own (none inside it), each with its sign (towards `p`).
     fn gap(&self, p: Pos, at: Dir) -> (i32, i32) {
         let (dx, dy) = at.delta();
@@ -180,7 +151,7 @@ impl Bands {
         (one(p.x, dx, self.size.0), one(p.y, dy, self.size.1))
     }
 
-    /// How far `p` lies from the water square `at`, in tenths of a column (a row counts as
+    /// How far `p` lies from the lake square `at`, in tenths of a column (a row counts as
     /// two): none on the cells that touch it, rounded about its corners.
     fn distance(&self, p: Pos, at: Dir) -> i32 {
         let (gx, gy) = self.gap(p, at);
@@ -188,23 +159,28 @@ impl Bands {
         (100 * (ax * ax + 4 * ay * ay)).isqrt()
     }
 
-    /// Which way a river's band runs at `p`: around the river's square, the way closest to the
-    /// river's own flow on the overworld, then to the flows around it.
-    fn way(&self, p: Pos, river: &River) -> Dir {
-        let (gx, gy) = self.gap(p, river.at);
-        // As the distance counts it: a row or column touching the square's is level with it,
-        // so a river runs straight on along two squares of it, across their chunk line.
-        let level = |g: i32| g.signum() * (g.abs() - 1).max(0);
-        let out = match (level(gx), level(gy)) {
-            (0, 0) => (gx, 2 * gy),
-            (x, y) => (x, 2 * y),
+    /// How deep in a river's band `p` lies, in tenths of a column (positive: in it), and the way
+    /// it runs there: the band's half width less the distance from the course of `p` wound off it
+    /// by the winding fields; none with no course near.
+    fn river(&self, p: Pos) -> Option<(i32, Dir)> {
+        if self.course.is_empty() {
+            return None;
+        }
+        let wound = |field: &Grid<i32>, most: i32| {
+            (Self::at(field, p) - noise::MAX / 2) * 2 * most / noise::MAX
         };
-        river_way(out, river.flow, river.around)
-    }
-
-    /// The water squares around, in their order (the field `waters`).
-    fn waters(&self) -> impl Iterator<Item = (Dir, Option<&River>)> {
-        (self.waters.iter()).map(|(at, river)| (*at, river.as_ref()))
+        let cell = (
+            self.origin.x + p.x + wound(&self.wind_x, WIND.0),
+            self.origin.y + p.y + wound(&self.wind_y, WIND.1),
+        );
+        let (distance, segment) = (self.course.iter())
+            .map(|s| (s.distance(cell), s))
+            .min_by_key(|(d, _)| *d)?;
+        let (lo, hi) = RIVER_HALF;
+        let half = (lo + Self::at(&self.river_width, p) * (hi - lo + 1) / (noise::MAX + 1)).min(hi);
+        let bend = ((Self::at(&self.meander, p) - noise::MAX / 2) * RIVER_BEND * 4 / noise::MAX)
+            .clamp(-RIVER_BEND, RIVER_BEND);
+        Some((10 * (half + bend) - distance, nearest(segment.way())))
     }
 
     /// How deep into the water of a band `p` lies (positive: in it), and its flow if a river's;
@@ -214,38 +190,27 @@ impl Bands {
         if self.is_empty() {
             return None;
         }
-        let bend =
-            ((Self::at(&self.meander, p) - noise::MAX / 2) * 30 / noise::MAX).clamp(-BEND, BEND);
-        let width = |field: &Grid<i32>, (lo, hi): (i32, i32)| {
-            (lo + Self::at(field, p) * (hi - lo + 1) / (noise::MAX + 1)).min(hi)
-        };
-        let lake = width(&self.lake_width, (16, 22));
-        let river = width(&self.river_width, (11, 15));
-        // In tenths, so the nearest water square wins even where whole columns tie.
-        let mut best: Option<(i32, Source)> = None;
-        for (at, flowing) in self.waters() {
-            let reach = if flowing.is_some() { river } else { lake };
-            let depth = 10 * (reach + bend) - self.distance(p, at);
-            if best.is_none_or(|(d, _)| depth > d) {
-                best = Some((depth, Source::Band(flowing)));
+        // In tenths, so the nearest water wins even where whole columns tie.
+        let mut best: Option<(i32, Option<Dir>)> = None;
+        if !self.lakes.is_empty() {
+            let bend = ((Self::at(&self.meander, p) - noise::MAX / 2) * 30 / noise::MAX)
+                .clamp(-BEND, BEND);
+            let (lo, hi) = (16, 22);
+            let reach =
+                (lo + Self::at(&self.lake_width, p) * (hi - lo + 1) / (noise::MAX + 1)).min(hi);
+            for at in &self.lakes {
+                let depth = 10 * (reach + bend) - self.distance(p, *at);
+                if best.is_none_or(|(d, _)| depth > d) {
+                    best = Some((depth, None));
+                }
             }
         }
-        // A crossing's river: as deep as `p` lies beyond the nearest bank's reach, a bank
-        // reaching as far as a river's band would (`crossing.rs`).
-        if let Some(banks) = &self.banks {
-            let near = (banks.iter()).map(|at| self.distance(p, *at)).min();
-            let depth = near.map_or(10 * self.size.0, |d| d - 10 * (river + bend));
-            if best.is_none_or(|(d, _)| depth > d) {
-                best = Some((depth, Source::Through));
-            }
+        if let Some((depth, way)) = self.river(p)
+            && best.is_none_or(|(d, _)| depth > d)
+        {
+            best = Some((depth, Some(way)));
         }
-        best.map(|(d, source)| {
-            let flow = match source {
-                Source::Band(flowing) => flowing.map(|r| self.way(p, r)),
-                Source::Through => self.through,
-            };
-            (d.div_euclid(10), flow)
-        })
+        best.map(|(d, flow)| (d.div_euclid(10), flow))
     }
 
     /// Whether a band's water covers `p`.
@@ -253,22 +218,21 @@ impl Bands {
         self.depth(p).is_some_and(|(d, _)| d > 0)
     }
 
-    /// Whether `p` is water: a band's (its depth read in `depths`), or a lake's or a river's
-    /// square (deep in every cell).
+    /// Whether `p` is water: a band's (its depth read in `depths`), or a lake's square (deep in
+    /// every cell).
     fn wet(&self, depths: &Depths, p: Pos) -> bool {
         let inside = |at: Dir| self.gap(p, at) == (0, 0);
-        (self.waters()).any(|(at, _)| inside(at)) || depths.at(p).is_some_and(|(d, _)| d > 0)
+        self.lakes.iter().any(|at| inside(*at)) || depths.at(p).is_some_and(|(d, _)| d > 0)
     }
 
     /// Whether a band is deep water at `p` (up to one cell off the square; its depth and its
-    /// neighbours' read in `depths`): more than [`DEEP`]
-    /// columns in or beside a water square, with water all around it, so the shore stays wadeable however the banks
-    /// wander. A river's band is deep in the middle too, as the river's square beside it is: the
-    /// running water is its shore. A world function like [`Bands::depth`]: deep meets deep across
-    /// a chunk line, whichever square lies there.
+    /// neighbours' read in `depths`): more than [`DEEP`] columns in or beside a lake's square,
+    /// with water all around it, so the shore stays wadeable however the banks wander. A river's
+    /// band is deep in its middle, its margins wadeable. A world function like [`Bands::depth`]:
+    /// deep meets deep across a chunk line, whichever square lies there.
     pub fn deep(&self, depths: &Depths, p: Pos) -> bool {
-        // Beside a water square it is as deep as the square, however narrow the band.
-        let touches = (self.waters()).any(|(at, _)| self.distance(p, at) == 0);
+        // Beside a lake's square it is as deep as the square, however narrow the band.
+        let touches = self.lakes.iter().any(|at| self.distance(p, *at) == 0);
         depths.at(p).is_some_and(|(d, _)| d > DEEP || touches)
             && Dir::ALL.iter().all(|d| self.wet(depths, p.step(*d)))
     }
@@ -297,16 +261,18 @@ impl Depths {
     }
 }
 
-/// Rivers and lake shores along the sides and corners the overworld puts them on. Banks are kept
-/// clear.
+/// Rivers along their courses and lake shores along the sides and corners the overworld puts
+/// them on. Banks are kept clear. Returns the river's deep water: what parts the square into
+/// banks (`reach::banks`).
 ///
 /// A band is a course of the world ([`Bands`]): its bank wanders by a world field and its width
 /// by another, never by a draw of the square's stream, so it is the same in every attempt and
 /// runs on into the next square as one body of water.
-pub(super) fn sides(land: &mut Land, setting: &Setting) {
+pub(super) fn sides(land: &mut Land, setting: &Setting) -> Grid<bool> {
+    let mut divide = Grid::new(land.width(), land.height(), false);
     let bands = Bands::of(setting, (land.width(), land.height()));
     if bands.is_empty() {
-        return;
+        return divide;
     }
     let depths = Depths::of(&bands);
     for p in land.cells() {
@@ -315,7 +281,10 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) {
         };
         if depth > 0 {
             match way {
-                _ if bands.deep(&depths, p) => land.set(p, land.kit.deep_water),
+                _ if bands.deep(&depths, p) => {
+                    land.set(p, land.kit.deep_water);
+                    divide[p] = way.is_some();
+                }
                 Some(dir) => land.set_running(p, Flow::new(dir, RIVER_SPEED)),
                 None => land.set(p, land.kit.water),
             }
@@ -339,6 +308,7 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) {
         land.set(p, land.kit.deep_water);
         land.set_claim(p, Claim::Fixed);
     }
+    divide
 }
 
 /// The walkable cells reached (4-connected) from walkable ground that is not water and lies on
@@ -463,6 +433,9 @@ pub(super) fn point_on(land: &Land, rng: &mut Rng, side: Dir, margin: i32) -> Po
 /// How far a stream runs straight in from its port, square to the side.
 const STUB: i32 = 3;
 
+/// A placed level the streams keep round: its top-left cell and size (`placed.rs`).
+type KeepOut = Option<(Pos, (i32, i32))>;
+
 /// Lays the streams of the square: each stream port's stream (`ports`, its cells on the rim and
 /// a stub straight in) winding to a meeting place inside, as wide as at its port; a spring rises
 /// at the meeting place, and with `pond` (nowhere lower) the water stands there in a pond. All of
@@ -470,12 +443,14 @@ const STUB: i32 = 3;
 /// never blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream)
 /// only where a stream runs. Round a placed level (`keep_out`, its top-left cell and size,
 /// `placed.rs`) the meeting place is beside it, and each stream runs the cheapest way round it.
+/// In a river's square (`river`, #3433) each stream runs instead to the river's water nearest
+/// its stub, and joins it there.
 pub(super) fn streams(
     land: &mut Land,
     rng: &mut Rng,
     ports: &[Port],
     (spring, pond): (bool, bool),
-    keep_out: Option<(Pos, (i32, i32))>,
+    (keep_out, river): (KeepOut, bool),
 ) {
     let ports: Vec<Port> = (ports.iter().copied())
         .filter(|p| p.kind == PortKind::Stream)
@@ -487,6 +462,7 @@ pub(super) fn streams(
     let meet = Pos::new(rng.range(w / 4, 3 * w / 4), rng.range(h / 3, 2 * h / 3));
     let meet = keep_out.map_or(meet, |block| beside(meet, block));
     let shallow = land.kit.shallow_water;
+    let joins = river && (land.cells()).any(|p| land.is_water(p) && !land.on_edge(p));
     // The pond first: the streams run into it.
     if pond {
         let rx = rng.range(3, 5);
@@ -509,14 +485,28 @@ pub(super) fn streams(
             _ => (0, 1),
         };
         let from = inward(cells[0], STUB);
-        let run: Vec<Pos> = match keep_out {
-            None => {
+        // In a river's square, to the band's water nearest the stub (rows count double).
+        let water = (joins)
+            .then(|| {
+                (land.cells())
+                    .filter(|p| land.is_water(*p) && !land.on_edge(*p))
+                    .min_by_key(|p| ((p.x - from.x).pow(2) + 4 * (p.y - from.y).pow(2), p.y, p.x))
+            })
+            .flatten();
+        let run: Vec<Pos> = match (keep_out, water) {
+            (_, Some(to)) => {
+                let points = course(rng, from, to, 2, 6);
+                (points.windows(2))
+                    .flat_map(|pair| line4(pair[0], pair[1]))
+                    .collect()
+            }
+            (None, None) => {
                 let points = course(rng, from, meet, 2, 6);
                 (points.windows(2))
                     .flat_map(|pair| line4(pair[0], pair[1]))
                     .collect()
             }
-            Some(block) => round(land, (from, meet), block),
+            (Some(block), None) => round(land, (from, meet), block),
         };
         for p in run {
             for k in 0..port.width {
@@ -529,7 +519,9 @@ pub(super) fn streams(
             }
         }
     }
-    wet(land, meet, shallow, false);
+    if !joins {
+        wet(land, meet, shallow, false);
+    }
 }
 
 /// Whether `p` lies in `block` (its top-left cell and size) or within `by` cells of it.
@@ -602,17 +594,5 @@ mod tests {
         assert_eq!(cells.first(), Some(&Pos::new(2, 1)));
         assert_eq!(cells.last(), Some(&Pos::new(9, -6)));
         assert!(cells.windows(2).all(|w| w[0].dist2(w[1]) == 1));
-    }
-
-    #[test]
-    fn rivers_run_along_their_side_and_downstream() {
-        // A cell east of a river's square (it lies west of the cell), and one south of one.
-        assert_eq!(river_way((5, 0), Dir::S, (0, 1)), Dir::S);
-        assert_eq!(river_way((5, 0), Dir::SE, (1, 1)), Dir::S);
-        assert_eq!(river_way((0, 6), Dir::E, (1, 0)), Dir::E);
-        // Flowing straight at the cell: the river cells around it decide.
-        assert_eq!(river_way((0, 6), Dir::S, (1, 2)), Dir::E);
-        // Off a corner, it runs around the corner: across the way to the square.
-        assert_eq!(river_way((-6, 6), Dir::SE, (1, 1)), Dir::SE);
     }
 }

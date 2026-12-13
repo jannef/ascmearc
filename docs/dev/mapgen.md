@@ -83,8 +83,8 @@ values. When one fails, bump the version and put the new hashes in the test.
 **The fill and the rock chunk** (#3304, design `docs/design/continuous-world.md` §9.2, §10.1;
 `mapgen/fill.rs`, made through `mapgen::square_terrain` like a land square, so the worker makes
 them ahead and a stored one keeps its differences from them): the surface's squares with no
-local area (`Content::fill_at`: a lake or a river by its `landscape`, the mountains and the
-volcano by their `levels`). **The fill**: a lake's or a river's square (`local:x,y`) is
+local area (`Content::fill_at`: a lake by its `landscape`, the mountains and the
+volcano by their `levels`). **The fill**: a lake's square (`local:x,y`) is
 `deep_water` in every cell, outdoors; the land beside it lays the shore, its band along that side
 covering its rim; the band is a world function of the map and the seed, so deep meets deep across
 the edge, and across the edge between two land squares it spans (`local/water.rs`, #3343,
@@ -94,9 +94,10 @@ cliff and can dig into it), a dungeon's kind (no sky, the underground's fixed te
 ore veins grown as a floor's are (`vein::grow`) from interior rock, by `data/mining.toml`'s
 `[veins]` chance and count and the vein table at its square's danger (0 at the surface today),
 from its own stream `veins/rock:x,y,z`. Neither has creatures, loot, or a start, and neither can
-fail. U1 fills the depths with the same chunk. **Crossings and the pass** (#3350): a bridge's or
-a ford's square is land made by the local generator with the river running through it, its
-banks a world function like the bands (`local/crossing.rs`), and the pass is the rock chunk's
+fail. U1 fills the depths with the same chunk. **Rivers, crossings, and the pass** (#3350,
+#3433): a river's square (`Fill::River`), a bridge's, and a ford's are land made by the local
+generator with the river running through it as a band along its course, a world function like
+the lake's bands (`local/course.rs`, `local/water.rs`, `local/crossing.rs`), and the pass is the rock chunk's
 rock with a way cut through it (`fill.rs`, `local/pass.rs`); both in `docs/dev/overworld.md`
 "Chunks".
 

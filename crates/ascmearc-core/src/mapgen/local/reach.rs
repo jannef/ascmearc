@@ -213,7 +213,14 @@ fn grow(land: &Land, main: &mut Grid<bool>, from: &[Pos]) {
 /// through what is laid inside (water, ruins) when nothing else leads there, and a pocket that
 /// still has none (a lone walkable corner, the only rim cell with no cell inside beside it) is
 /// grown over, the corner too.
+#[cfg(test)]
 pub(super) fn join(land: &mut Land, start: Pos, last: bool) -> Option<()> {
+    join_banks(land, (start, &[]), last)
+}
+
+/// [`join`], the cells reachable from each of `banks` as well as from `start`: the banks a
+/// river's band parts the square into ([`banks`]), each joined in itself, none to another.
+pub(super) fn join_banks(land: &mut Land, (start, banks): (Pos, &[Pos]), last: bool) -> Option<()> {
     let (w, h) = (land.width(), land.height());
     let mut rounds = if last {
         usize::MAX
@@ -221,6 +228,7 @@ pub(super) fn join(land: &mut Land, start: Pos, last: bool) -> Option<()> {
         land.per_cells(200) as usize
     };
     let mut main = flood(w, h, start, |p| is_way(land, p));
+    grow(land, &mut main, banks);
     for cells in pockets(land, &main) {
         // Joined to the rest by a way cleared from an earlier pocket.
         if main[cells[0]] {
@@ -258,6 +266,80 @@ pub(super) fn join(land: &mut Land, start: Pos, last: bool) -> Option<()> {
         }
     }
     Some(())
+}
+
+/// The banks a river's band parts the square into (#3433), but the one `start` lies on: for each
+/// piece of the square the band's deep water (`divide`) leaves (4-connected) that has a walkable
+/// rim cell, its first one, row by row. The river is crossed by a bridge or a ford, or swum: a
+/// bank need not be joined to the other, only in itself, and it keeps its own ways out on the
+/// rim (`ports.rs`'s dry runs). A piece with no walkable rim cell (an islet) has none: the join
+/// reaches it from the rest.
+pub(super) fn banks(land: &Land, divide: &Grid<bool>, start: Pos) -> Vec<Pos> {
+    let size = (land.width(), land.height());
+    banks_in(size, divide, |p| is_way(land, p), start)
+}
+
+/// The banks of a made `level` (the start its own), the river's deep water read again from
+/// the square's `setting` as the generator lays it (`water::sides`), before any road fords it.
+#[cfg(test)]
+pub(super) fn banks_of(
+    level: &LevelTemplate,
+    content: &Content,
+    (setting, kit): (&super::Setting, super::Kit),
+) -> Vec<Pos> {
+    let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
+    let divide = super::water::sides(&mut land, setting);
+    let terrain = &level.terrain;
+    let size = (terrain.width(), terrain.height());
+    let def = |p: Pos| terrain.get(p).map(|t| content.terrain(*t));
+    let way = |p: Pos| def(p).is_some_and(|d| d.walkable || d.is_closed_door());
+    let start = level
+        .player_start
+        .unwrap_or(Pos::new(size.0 / 2, size.1 / 2));
+    banks_in(size, &divide, way, start)
+}
+
+/// [`banks`] over a `(w, h)` square whose ways `way` says.
+fn banks_in(
+    (w, h): (i32, i32),
+    divide: &Grid<bool>,
+    way: impl Fn(Pos) -> bool,
+    start: Pos,
+) -> Vec<Pos> {
+    if !divide.cells().contains(&true) {
+        return Vec::new();
+    }
+    let mut piece: Grid<Option<usize>> = Grid::new(w, h, None);
+    let mut count = 0;
+    let cells = || (0..h).flat_map(move |y| (0..w).map(move |x| Pos::new(x, y)));
+    let on_edge = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
+    for p in cells() {
+        if divide[p] || piece[p].is_some() {
+            continue;
+        }
+        let reached = flood(w, h, p, |q| !divide[q]);
+        for (q, r) in reached.iter() {
+            if *r {
+                piece[q] = Some(count);
+            }
+        }
+        count += 1;
+    }
+    let mut firsts: Vec<Option<Pos>> = vec![None; count];
+    for p in cells() {
+        if let Some(i) = piece[p]
+            && firsts[i].is_none()
+            && on_edge(p)
+            && way(p)
+        {
+            firsts[i] = Some(p);
+        }
+    }
+    let home = piece[start];
+    (firsts.into_iter().enumerate())
+        .filter(|(i, _)| Some(*i) != home)
+        .filter_map(|(_, p)| p)
+        .collect()
 }
 
 /// Closes a corner whose two rim neighbours are blocked, which nothing could join (a field
@@ -323,7 +405,11 @@ pub(super) enum Invalid {
 /// The last attempt's check (docs/design/continuous-world.md §8.6 "O8's terms"): only what a
 /// seamless world needs, the start walkable and every walkable cell reachable from it
 /// (4-connected, through walkable cells and closed doors); the rim is the world's by the rim rule (`land.rs`).
-pub(super) fn validate_joined(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
+pub(super) fn validate_joined(
+    level: &LevelTemplate,
+    content: &Content,
+    banks: &[Pos],
+) -> Result<(), Invalid> {
     let terrain = &level.terrain;
     let (w, h) = (terrain.width(), terrain.height());
     let walkable = |p: Pos| terrain.get(p).is_some_and(|t| content.terrain(*t).walkable);
@@ -337,7 +423,7 @@ pub(super) fn validate_joined(level: &LevelTemplate, content: &Content) -> Resul
         .player_start
         .filter(|p| walkable(*p))
         .ok_or(Invalid::NoStart)?;
-    let reached = flood(w, h, start, way);
+    let reached = flood_banks(w, h, (start, banks), way);
     match terrain.iter().find(|(p, _)| walkable(*p) && !reached[*p]) {
         Some((p, _)) => Err(Invalid::Unreachable(p)),
         None => Ok(()),
@@ -354,7 +440,7 @@ pub(super) fn validate(
     level: &LevelTemplate,
     content: &Content,
     kit: super::Kit,
-    ports: &[Port],
+    (ports, banks): (&[Port], &[Pos]),
 ) -> Result<(), Invalid> {
     let terrain = &level.terrain;
     let (w, h) = (terrain.width(), terrain.height());
@@ -369,7 +455,7 @@ pub(super) fn validate(
         .player_start
         .filter(|p| walkable(*p))
         .ok_or(Invalid::NoStart)?;
-    let reached = flood(w, h, start, way);
+    let reached = flood_banks(w, h, (start, banks), way);
     if let Some((p, _)) = terrain.iter().find(|(p, _)| walkable(*p) && !reached[*p]) {
         return Err(Invalid::Unreachable(p));
     }
@@ -409,6 +495,26 @@ pub(super) fn validate(
         validate_route(level, content, spawn).map_err(Invalid::BadPatrol)?;
     }
     Ok(())
+}
+
+/// The cells 4-connected through `way` to `start` or to any of `banks` ([`banks`]).
+fn flood_banks(
+    w: i32,
+    h: i32,
+    (start, banks): (Pos, &[Pos]),
+    way: impl Fn(Pos) -> bool,
+) -> Grid<bool> {
+    let mut reached = flood(w, h, start, &way);
+    for bank in banks {
+        if !reached[*bank] {
+            for (p, r) in flood(w, h, *bank, &way).iter() {
+                if *r {
+                    reached[p] = true;
+                }
+            }
+        }
+    }
+    reached
 }
 
 /// Where a player walking in from side `side` (any of the 8 directions; a corner allows either

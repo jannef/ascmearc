@@ -100,9 +100,12 @@ Every cell of the map is a square of land 120 by 120 cells, and the squares join
 walk off the side of one square and you are in the next, with no edge in between. The map marks
 every square you set foot in.
 
-- Rivers and lakes are deep water all the way across, a square of it. You can
-  [swim](terrain.md#deep-water) in, but 120 cells of deep water with nowhere to rest is probably death. A
-  bridge or a ford carries the road over.
+- A lake is deep water all the way across, a square of it. You can
+  [swim](terrain.md#deep-water) in, but 120 cells of deep water with nowhere to rest is probably death.
+- A river winds through its squares as a band of water 12 to 34 cells wide (half as many rows
+  where it runs east or west, since a cell is twice as tall as it is wide), with land on both
+  banks. Its middle is deep; a strip of running water along each bank can be waded. A bridge or a
+  ford carries the road over. Swimming across is shorter than a lake, but still a risk.
 - Mountains and the volcano are solid rock, a cliff where the land meets them. You can
   [dig](digging.md) into them; inside, you are under a roof, out of the sun and the weather.
 - The pass, Beorggeat, is a way cut through the rock from the road to the mountains' far side.
@@ -110,8 +113,8 @@ every square you set foot in.
 - It is made the first time you go there, and stays as you left it afterwards.
 - What it looks like follows the terrain of the cell and its neighbours: meadows, woods with
   clearings, [hills](#hills) rising in steps of crags, [farmland](#farmland) in fenced fields, [marsh](terrain.md#terrain-marsh) with pools and
-  [reeds](terrain.md#terrain-reeds). There are roads, riverbanks, or lake shores along the sides
-  where the overworld has them, [streams](#streams-and-springs) where water runs down to them,
+  [reeds](terrain.md#terrain-reeds). There are roads, rivers, or lake shores where the overworld
+  has them, [streams](#streams-and-springs) where water runs down to them,
   and now and then ponds, ruins, or [deer](creatures.md#creature-deer).
 - Areas side by side fit together. The woods, crags, and pools of all the areas are cut from one
   big map, so a tree line or a line of crags that reaches the edge of one area carries on into the
@@ -121,7 +124,7 @@ every square you set foot in.
 - Roads and paths meet across the edge. A road that leaves one area by its east side enters the
   next area's west side at the same place. Every side that borders another walkable cell has a
   gap of open ground two cells wide, and the next area has its gap at the same place. Neither
-  lies under a river or a lake. A road that runs off diagonally crosses at the corner, and the
+  lies under a river or a lake. Where a river crosses a side, each bank gets its own gap. A road that runs off diagonally crosses at the corner, and the
   corner is open in every area that meets there. A road that ends in an area runs on as a trail.
 - Towards mountains the ground rises into crags that close most of that side. The edge of the
   world cannot be crossed.

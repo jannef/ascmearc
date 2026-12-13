@@ -64,8 +64,10 @@ pub fn centred(square: (i32, i32), size: (i32, i32)) -> Pos {
 /// crossing, or the pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fill {
-    /// A lake or a river: deep water.
+    /// A lake: deep water.
     Water,
+    /// A river: land with the river through it as a band (`mapgen/local/course.rs`).
+    River,
     /// The mountains or the volcano: a rock chunk at surface level.
     Rock,
     /// A bridge or a ford: the river with the road across it, laid as this terrain over the
@@ -180,7 +182,9 @@ impl Content {
             return Some(super::local_area_id(at));
         }
         match self.fill_at(map, at)? {
-            Fill::Water | Fill::Crossing(_) | Fill::Pass(_) => Some(super::local_area_id(at)),
+            Fill::Water | Fill::River | Fill::Crossing(_) | Fill::Pass(_) => {
+                Some(super::local_area_id(at))
+            }
             Fill::Rock => Some(rock_id(c, 0)),
         }
     }
@@ -236,7 +240,8 @@ impl Content {
             return Some(Fill::Pass(ground));
         }
         match def.landscape {
-            Some(Landscape::River | Landscape::Lake) => Some(Fill::Water),
+            Some(Landscape::River) => Some(Fill::River),
+            Some(Landscape::Lake) => Some(Fill::Water),
             _ if def.levels.is_some() && !def.walkable => Some(Fill::Rock),
             _ => None,
         }

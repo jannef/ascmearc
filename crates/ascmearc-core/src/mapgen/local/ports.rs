@@ -180,7 +180,14 @@ pub(super) fn route_in(
 ) -> Vec<Port> {
     let (seed, size) = (setting.world.seed, setting.size);
     let bands = Bands::of(setting, size);
-    let walkable = |d: Dir| (area.neighbor(d)).is_some_and(|t| content.terrain(t).walkable);
+    // A river's square is land on the world (#3433): walked as any land square is.
+    let river = |d: Dir| {
+        world.is_some()
+            && content.fill_at(area.overworld, area.pos.step(d))
+                == Some(crate::content::Fill::River)
+    };
+    let walkable =
+        |d: Dir| (area.neighbor(d)).is_some_and(|t| content.terrain(t).walkable) || river(d);
     // Lanes: on the edges of the lane tree ([`Lanes`]), between a field cell and the
     // neighbour its lane leads on to.
     let tree = Lanes::of(content, area.overworld, seed);
@@ -209,12 +216,18 @@ pub(super) fn route_in(
             (side, under)
         })
         .collect();
-    let on = |side: Dir, kinds: &[(PortKind, i32)], end: End, taken: &[Port]| {
+    // Within: only among the offsets of this run of the side, if given.
+    let on_within = |side: Dir,
+                     kinds: &[(PortKind, i32)],
+                     end: End,
+                     taken: &[Port],
+                     within: Option<(i32, i32)>| {
         let Some((_, under)) = covered.iter().find(|(s, _)| *s == side) else {
             return Vec::new();
         };
         let key = edge_key(area.pos, side);
-        let covered = |o: i32| under.get(o as usize).copied().unwrap_or(true);
+        let outside = |o: i32| within.is_some_and(|(lo, hi)| o < lo || o >= hi);
+        let covered = |o: i32| under.get(o as usize).copied().unwrap_or(true) || outside(o);
         let taken: Vec<Port> = (taken.iter().copied()).filter(|p| p.side == side).collect();
         let (len, way) = (length(size, side), (covered, end));
         let road_at =
@@ -231,6 +244,9 @@ pub(super) fn route_in(
         let bridged = crossing(area.pos) || crossing(area.pos.step(side));
         let road_at = road_at.or_else(|| bridged.then(|| crossing_line(seed, area.pos, side, len)));
         place_at(seed, key, (side, len), kinds, (way, &taken), road_at)
+    };
+    let on = |side: Dir, kinds: &[(PortKind, i32)], end: End, taken: &[Port]| {
+        on_within(side, kinds, end, taken, None)
     };
     let way = [(PortKind::Way, PortKind::Way.width())];
     let mut ports = Vec::new();
@@ -253,6 +269,19 @@ pub(super) fn route_in(
         }
         let first = on(side, &kinds, None, &[]);
         ports.extend(first);
+        // A river's band across the side (#3433) parts it into dry runs, the banks: each run
+        // without a way across gets one, so both banks of the river keep a way to the square
+        // beside them.
+        if walkable(side) {
+            for run in dry_runs(&covered, side) {
+                let open = |p: &Port| p.kind != PortKind::Stream;
+                let inside = |p: &Port| p.side == side && p.at >= run.0 && p.at + p.width <= run.1;
+                if !ports.iter().any(|p| open(p) && inside(p)) {
+                    let more = on_within(side, &way, None, &ports, Some(run));
+                    ports.extend(more);
+                }
+            }
+        }
         if !walkable(side) {
             for (end, corner) in corners(side).into_iter().enumerate() {
                 if walkable(corner) {
@@ -274,6 +303,27 @@ pub(super) fn route_in(
     }
     ports.sort_by_key(|p| SIDES.iter().position(|s| *s == p.side));
     ports
+}
+
+/// The runs of side `side` no band covers (`covered`, per side), each as its first offset and
+/// the one past its last.
+fn dry_runs(covered: &[(Dir, Vec<bool>)], side: Dir) -> Vec<(i32, i32)> {
+    let Some((_, under)) = covered.iter().find(|(s, _)| *s == side) else {
+        return Vec::new();
+    };
+    let mut runs = Vec::new();
+    let mut start = None;
+    for (o, wet) in (under.iter().copied().chain([true])).enumerate() {
+        match (start, wet) {
+            (None, false) => start = Some(o as i32),
+            (Some(lo), true) => {
+                runs.push((lo, o as i32));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    runs
 }
 
 /// The lane tree of an overworld (docs/design/level-generators.md §7.3): every cell of a land

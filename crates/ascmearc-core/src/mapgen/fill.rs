@@ -2,9 +2,9 @@
 //! §10.1, §13 O14, O15; [`crate::content::Fill`]), made as a land square is, terrain alone, from the seed and
 //! the place:
 //!
-//! - **the fill**: a lake's or a river's square (`local:x,y`, under the square's own record) is
-//!   deep water in every cell, outdoors. The land beside it lays the shore: its band along that
-//!   side (`local/water.rs`) covers its rim, so the shore meets the water at the border;
+//! - **the fill**: a lake's square (`local:x,y`, under the square's own record) is deep water in
+//!   every cell, outdoors. The land beside it lays the shore: its band along that side
+//!   (`local/water.rs`) covers its rim, so the shore meets the water at the border;
 //! - **the rock chunk**: a mountain's or the volcano's square (`rock:x,y,z`, its record `rock`)
 //!   is solid rock (`void`) behind a rim of its face (`wall`), so the side the land sees is a
 //!   cliff to dig into, with ore veins in the rock (`vein.rs`'s growth) at the danger of its
@@ -15,8 +15,9 @@
 //!   under the open sky; the map's named place on its square (Beorggeat) lies on the cells of
 //!   its mouth (O17b, §9.6).
 //!
-//! None has creatures, loot, or a start; none ever fails. A crossing (a bridge, a ford) is
-//! made by the local generator, as land with the river through it (`local/crossing.rs`).
+//! None has creatures, loot, or a start; none ever fails. A river's square and a crossing (a
+//! bridge, a ford) are made by the local generator, as land with the river through it
+//! (`local/course.rs`, `local/crossing.rs`).
 
 use super::local::Fall;
 use super::{GenError, Palette, Terrain};
@@ -28,7 +29,7 @@ use crate::rng::Rng;
 
 /// The terrain of square `id` made `size` cells if it is a fill, a rock chunk, or the pass
 /// (module docs; the run's `fall` gives the pass the land's streams beside it): `None` for a
-/// land square or a crossing, which the local generator makes.
+/// land square, a river's, or a crossing, which the local generator makes.
 pub(super) fn make(
     content: &Content,
     (campaign, seed): (&str, u64),
@@ -52,11 +53,11 @@ pub(super) fn make(
             ground,
             (size, fall),
         )),
-        Fill::Rock | Fill::Crossing(_) => None,
+        Fill::Rock | Fill::River | Fill::Crossing(_) => None,
     }
 }
 
-/// A lake's or a river's square: deep water everywhere, under the open sky.
+/// A lake's square: deep water everywhere, under the open sky.
 fn water(
     content: &Content,
     (seed, id): (u64, &str),
