@@ -90,10 +90,9 @@ pub(super) fn counts(content: &Content) -> String {
                     0,
                     format!("{} eclipse of the sun by {}", kind_word(kind), name(moon)),
                 ),
-                SkyEvent::LunarEclipse { moon, kind } => (
-                    1,
-                    format!("{} eclipse of {}", kind_word(kind), name(moon)),
-                ),
+                SkyEvent::LunarEclipse { moon, kind } => {
+                    (1, format!("{} eclipse of {}", kind_word(kind), name(moon)))
+                }
                 SkyEvent::Conjunction { near, far, occults } => (
                     2,
                     match occults {
@@ -109,9 +108,7 @@ pub(super) fn counts(content: &Content) -> String {
     if tally.is_empty() {
         return "Nothing happens in the sky.\n".into();
     }
-    let mut out = format!(
-        "| Event | Days in {CENTURY} years |\n|---|---:|\n"
-    );
+    let mut out = format!("| Event | Days in {CENTURY} years |\n|---|---:|\n");
     for ((_, what), n) in tally {
         let _ = writeln!(out, "| {what} | {n} |");
     }
@@ -139,7 +136,7 @@ fn kind_word(kind: Eclipse) -> &'static str {
 /// `name` with its first letter in capitals ("the Moon" is "The Moon").
 pub(super) fn capital(name: &str) -> String {
     let mut chars = name.chars();
-    chars.next().map_or(String::new(), |c| {
-        c.to_uppercase().chain(chars).collect()
-    })
+    chars
+        .next()
+        .map_or(String::new(), |c| c.to_uppercase().chain(chars).collect())
 }

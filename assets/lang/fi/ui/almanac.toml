@@ -15,7 +15,7 @@ of = "b08634"
 text = "{day:bare}. {month:bare} {year:bare}"
 
 [sentence]
-of = "449ad6"
+of = "7dafc2"
 text = "{date:bare}, {air:bare}. Maailma odottaa."
 
 [sky_clear]

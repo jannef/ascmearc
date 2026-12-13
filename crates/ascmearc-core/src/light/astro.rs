@@ -146,7 +146,11 @@ pub(crate) fn moon(time: GameTime, sky: &SkyDef, def: &MoonDef) -> Place {
 /// world radii. The land is one radius up from the centre, so the moon stands a little lower,
 /// most of all near the horizon (its parallax).
 pub(crate) fn topocentric(place: Place, distance: f64) -> (Place, f64) {
-    let (east, north, up) = (place.east * distance, place.north * distance, place.up * distance - 1.0);
+    let (east, north, up) = (
+        place.east * distance,
+        place.north * distance,
+        place.up * distance - 1.0,
+    );
     let length = libm::sqrt(east * east + north * north + up * up);
     let unit = Place {
         east: east / length,

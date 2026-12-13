@@ -86,7 +86,13 @@ cover the sun wholly), its nodes round in 6,800 days (Earth's Moon's 18.6 years)
 a second moon, small (size 40, 0.22°: only annular eclipses of the sun) and dark (`color` none:
 no light, no shadows, no lighting cost, and `full_moon_up` skips a moon that gives no light), at
 32 radii with an 11-day cycle (its sidereal period from the Moon's by Kepler's law), tilted 3°,
-its nodes round in 1,200 days. The counts over a century are the wiki's generated table
+its nodes round in 1,200 days; its 11 days 3 hours (`period_hours`) moves its new and full moons
+through the hours, so its eclipses fall by day and by night. The rates seen from the land, days
+with each event in the century from 1444: the Moon's eclipse of the sun none (its lore timing:
+new at midnight, the sun down), its own eclipses 288 (123 total); Wrecca's eclipses of the sun
+146 (61 annular, 85 partial, about one and a half a year), its own 664 (550 total, the world's
+shadow wide at 32 radii); the moons meeting 77 (33 with Wrecca before the Moon); the great
+alignment 25 (one every four years). The counts over a century are the wiki's generated table
 (`xtask/src/wiki/sky_events.rs`); print any span with `ASCMEARC_FROM=1444 ASCMEARC_YEARS=10 cargo
 test --release -p ascmearc-core --lib print_sky_events -- --ignored --nocapture`. **What tells
 them** (`light/almanac.rs`, words `messages/sky.toml`): `almanac::now` for the pause menu (a

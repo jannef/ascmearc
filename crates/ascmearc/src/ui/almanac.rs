@@ -132,7 +132,7 @@ mod tests {
             almanac.heavens(200),
             [
                 "The Moon is waxing gibbous, below the horizon.",
-                "Wrecca is at its last quarter, above the horizon."
+                "Wrecca is a waxing crescent, below the horizon."
             ]
         );
     }
@@ -146,9 +146,7 @@ mod tests {
         let below = Almanac::of(&hub.perception()).lines(TemperatureUnit::Celsius, 200);
         assert_eq!(
             below,
-            [
-                "The 11th of Darkening, 1444, the air at 10 °C, the world waits."
-            ]
+            ["The 11th of Darkening, 1444, the air at 10 °C, the world waits."]
         );
         let fahrenheit = Almanac::of(&hub.perception()).lines(TemperatureUnit::Fahrenheit, 200);
         assert!(fahrenheit[0].contains("the air at 50 °F"), "{fahrenheit:?}");

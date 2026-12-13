@@ -364,7 +364,10 @@ pub fn retold(content: &Content, campaign: &str, character: &Character) -> Vec<M
         .and_then(|b| b.chapters_for(campaign).find(|c| c.sky))
         .map(|c| c.id.as_str());
     let at = sky_chapter.and_then(|id| lines.iter().position(|(t, _, _)| t.chapter == id));
-    if let (Some(at), Some(sky)) = (at, crate::light::almanac::at_birth(content, &character.born)) {
+    if let (Some(at), Some(sky)) = (
+        at,
+        crate::light::almanac::at_birth(content, &character.born),
+    ) {
         let (told, paragraph, _) = lines[at];
         lines.insert(at + 1, (told, paragraph, sky));
     }

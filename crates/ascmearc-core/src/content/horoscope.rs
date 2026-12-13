@@ -561,7 +561,10 @@ mod tests {
             ..Default::default()
         };
         let midnight = crate::time::GameTime::EPOCH;
-        assert!(full_moon_up(midnight, &sky(lit)), "the premise: full and up");
+        assert!(
+            full_moon_up(midnight, &sky(lit)),
+            "the premise: full and up"
+        );
         assert!(!full_moon_up(midnight, &sky(dark)));
     }
 

@@ -61,16 +61,20 @@ pub(super) fn moons(content: &Content) -> String {
             format!("{}% of the standard", moon.size)
         };
         let offset = u64::from(moon.phase_offset_days) * DAY;
-        let first = GameTime::from_seconds((moon.period() - offset % moon.period()) % moon.period());
+        let first =
+            GameTime::from_seconds((moon.period() - offset % moon.period()) % moon.period());
         let cycle = match moon.period_hours {
             0 => format!("{} days", moon.period_days),
             h => format!("{} days {h} hours", moon.period_days),
         };
+        let light = match Moon::brightest(moon).luma() {
+            0 => "none".to_string(),
+            luma => format!("about {}% of full light", percent_of_full(luma)),
+        };
         let _ = writeln!(
             out,
-            "| {} | {cycle} | {size} | about {}% of full light | {} |",
+            "| {} | {cycle} | {size} | {light} | {} |",
             super::sky_events::capital(&moon.name),
-            percent_of_full(Moon::brightest(moon).luma()),
             content.calendar().full_date(first)
         );
     }

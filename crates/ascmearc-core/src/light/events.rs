@@ -23,7 +23,7 @@
 use super::astro::{self, Place};
 use super::{Moon, Sun};
 use crate::content::SkyDef;
-use crate::time::{DAY, GameTime};
+use crate::time::GameTime;
 use serde::Serialize;
 
 /// How much of a body an eclipse covers, least first.
@@ -260,7 +260,11 @@ fn near(time: GameTime, sky: &SkyDef, slack: f64) -> bool {
     let moons: Vec<(Place, f64, f64)> = (sky.moons.iter())
         .map(|def| {
             let parallax = astro::deg(libm::asin(1.0 / def.distance));
-            (astro::moon(time, sky, def), def.diameter(sky) / 2.0, parallax)
+            (
+                astro::moon(time, sky, def),
+                def.diameter(sky) / 2.0,
+                parallax,
+            )
         })
         .collect();
     let eclipse = moons.iter().any(|&(place, radius, parallax)| {
@@ -268,9 +272,9 @@ fn near(time: GameTime, sky: &SkyDef, slack: f64) -> bool {
             || astro::separation(place, anti) < parallax + radius + slack
     });
     let meet = moons.iter().enumerate().any(|(i, a)| {
-        moons[i + 1..].iter().any(|b| {
-            astro::separation(a.0, b.0) < sky.conjunction + a.1 + b.1 + a.2 + b.2 + slack
-        })
+        moons[i + 1..]
+            .iter()
+            .any(|b| astro::separation(a.0, b.0) < sky.conjunction + a.1 + b.1 + a.2 + b.2 + slack)
     });
     let line = moons.len() >= 2
         && moons.iter().all(|m| {
@@ -285,7 +289,7 @@ mod tests {
     use super::*;
     use crate::content::{MoonDef, STANDARD_SIZE};
     use crate::light::Light;
-    use crate::time::YEAR;
+    use crate::time::{DAY, YEAR};
 
     /// A moon new at the epoch on a 30-day cycle, its node `node` degrees along the sun's path.
     fn moon(id: &str, size: u16, distance: f64, node: f64) -> MoonDef {
@@ -337,7 +341,10 @@ mod tests {
         let node = sun_at(POLE_MIDNIGHT, &probe);
         let far = 1e6;
         let big = sky(90.0, vec![moon("big", STANDARD_SIZE, far, node)]);
-        assert!(Sun::at(POLE_MIDNIGHT, &big).is_up(), "the premise: the sun is up");
+        assert!(
+            Sun::at(POLE_MIDNIGHT, &big).is_up(),
+            "the premise: the sun is up"
+        );
         assert_eq!(
             at(POLE_MIDNIGHT, &big),
             [SkyEvent::SolarEclipse {
@@ -395,7 +402,11 @@ mod tests {
             up: 1.0,
         };
         let (place, distance) = astro::topocentric(overhead, 60.0);
-        assert_eq!((place, distance), (overhead, 59.0), "overhead: one radius nearer");
+        assert_eq!(
+            (place, distance),
+            (overhead, 59.0),
+            "overhead: one radius nearer"
+        );
         let rising = Place {
             east: 1.0,
             north: 0.0,
@@ -431,7 +442,10 @@ mod tests {
                 kind: Eclipse::Total
             }]
         );
-        let off = sky(0.0, vec![full(moon("moon", STANDARD_SIZE, 60.0, node + 90.0))]);
+        let off = sky(
+            0.0,
+            vec![full(moon("moon", STANDARD_SIZE, 60.0, node + 90.0))],
+        );
         assert!(at(GameTime::EPOCH, &off).is_empty(), "5° from the shadow");
         let beyond = sky(0.0, vec![full(moon("moon", STANDARD_SIZE, 300.0, node))]);
         assert!(
@@ -524,8 +538,14 @@ mod tests {
         assert!((node(YEAR / 4) - -60.0).abs() < 1e-9, "a quarter turn west");
         assert!((node(YEAR) - 30.0).abs() < 1e-9, "once round in a year");
         let still = moon("m", STANDARD_SIZE, 60.0, 30.0);
-        let fixed = astro::deg(astro::node_longitude(GameTime::from_seconds(YEAR / 4), &still));
-        assert!((fixed - 30.0).abs() < 1e-9, "a node period of 0 stands still");
+        let fixed = astro::deg(astro::node_longitude(
+            GameTime::from_seconds(YEAR / 4),
+            &still,
+        ));
+        assert!(
+            (fixed - 30.0).abs() < 1e-9,
+            "a node period of 0 stands still"
+        );
     }
 
     /// The built-in sky's events, a line per day with any, and their counts: `ASCMEARC_FROM`
@@ -537,7 +557,10 @@ mod tests {
         let content = crate::test_support::builtin();
         let sky = content.sky();
         let var = |name: &str, default: u64| {
-            std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+            std::env::var(name)
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(default)
         };
         let (from, years) = (var("ASCMEARC_FROM", 1444), var("ASCMEARC_YEARS", 10));
         let mut counts: std::collections::BTreeMap<String, u32> = Default::default();
