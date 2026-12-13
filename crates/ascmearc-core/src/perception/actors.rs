@@ -79,7 +79,7 @@ pub(super) fn seen(
             dialogue: content.dialogue_of(a.creature, a.rare().npc.as_deref()),
             faction: a.faction(content),
             pos: a.pos,
-            health: a.health(content),
+            health: a.health(),
             shape: shape(a, content),
             unaware: false,
             ally: a.master() == Some(state.player),

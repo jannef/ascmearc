@@ -209,7 +209,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
             weapon_dice = weapon.damage,
         ),
     );
-    let hp = kobold.max_hp(&content);
+    let hp = kobold.max_hp();
     says(&block, &format!("kobold has {hp} hit points"));
     let sides = i32::try_from(die.sides()).expect("sides");
     let killing = (1..=sides).filter(|r| r + bonus >= hp).count() as i32;

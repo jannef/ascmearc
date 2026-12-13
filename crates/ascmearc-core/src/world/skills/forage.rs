@@ -163,7 +163,7 @@ impl World {
                 let [stack] = stacks;
                 let what = self.lore().phrase(&stack);
                 self.say(Msg::new(msg::skills::FORAGED).role("what", what));
-                self.state.inventory_mut().add(stack, &content);
+                self.edit_player().inventory.add(stack, &content);
                 self.forage_herbs(ground);
             }
             None => self.say(msg::skills::NOTHING_TO_EAT),
@@ -194,6 +194,6 @@ impl World {
         let [stack] = stacks;
         let what = self.lore().phrase(&stack);
         self.say(Msg::new(msg::skills::HERBS_BESIDES).role("what", what));
-        self.state.inventory_mut().add(stack, &content);
+        self.edit_player().inventory.add(stack, &content);
     }
 }

@@ -33,6 +33,7 @@ fn world(mana: u16) -> World {
 
 /// An unidentified magic ring, put at the end of the pack; its position.
 fn ring(w: &mut World) -> usize {
+    let content = w.content.clone();
     let id = w.content.object_id("silver_ring").expect("ring");
     let magic = Magic {
         rarity: Rarity::Magic,
@@ -48,9 +49,9 @@ fn ring(w: &mut World) -> usize {
         curse_known: false,
         unique: None,
     };
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(Stack::with_magic(id, 1, magic))
+        .push(Stack::with_magic(id, 1, magic), &content)
 }
 
 fn spell(w: &World) -> SpellId {
@@ -142,13 +143,16 @@ fn casting_identify_names_a_stack_and_spends_its_mana() {
 #[test]
 fn the_grimoire_of_identify_teaches_identify() {
     let mut w = world(100);
+    let content = w.content.clone();
     // Decipher script 200: `study` +22, so the check cannot fail.
     let decipher = w.content.skill_id("decipher_script").expect("skill");
-    w.player_mut().skills.add(decipher, 200);
+    w.edit_player().skills.add(decipher, 200);
     let id = spell(&w);
     assert!(!w.state.player().knows_spell(&w.content, id));
     let grimoire = w.content.object_id("grimoire_of_identify").expect("object");
-    w.player_mut().inventory.push(Stack::new(grimoire, 1));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(grimoire, 1), &content);
     let at = w.state.player().inventory.len() - 1;
     let studies = w.perception().studies();
     assert!(

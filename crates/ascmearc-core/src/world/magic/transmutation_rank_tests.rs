@@ -28,7 +28,7 @@ fn caster(presence: u8, value: u8) -> World {
     let mut w = start(Arc::new(Content::load(&files()).expect("content")), 7);
     let mut stats = PerStat::splat(14);
     stats[Stat::Presence] = presence;
-    w.player_mut().stats = Stats::new(stats, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(stats, PerStat::splat(40));
     for spell in SPELLS {
         let known = crate::skills::Trained::at(value);
         w.player_mut().spells.insert(sp(spell), known);

@@ -302,10 +302,7 @@ fn a_failed_check_at_the_floor_takes_nothing() {
 fn no_drain_goes_below_the_stat_damage() {
     let mut w = world_on(BESIDE, "stats = { willpower = 1 }\nhp = 1000", 1);
     let player = w.player_id();
-    w.player_mut()
-        .rare_mut()
-        .damage
-        .take(Stat::Dexterity, 6, 10);
+    w.edit_player().rare().damage.take(Stat::Dexterity, 6, 10);
     w.drain(player, sure(Stat::Dexterity), None, &mut Vec::new());
     w.drain(player, sure(Stat::Dexterity), None, &mut Vec::new());
     assert_eq!(w.state.player().stats.score(Stat::Dexterity), 7);
@@ -316,12 +313,12 @@ fn no_drain_goes_below_the_stat_damage() {
 fn a_toughness_drain_lowers_the_most_hit_points_and_what_is_left_to_them() {
     let mut w = world_on(BESIDE, "stats = { willpower = 1, toughness = 12 }", 1);
     let player = w.player_id();
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w.drain(player, sure(Stat::Toughness), None, &mut Vec::new());
     let me = w.state.player();
     assert_eq!(me.stats.score(Stat::Toughness), 7);
-    let now = me.max_hp(w.content());
+    let now = me.max_hp();
     assert!(now < max, "{now} < {max}");
     assert_eq!(me.hp, now, "cut down to the new most");
 }
@@ -402,11 +399,12 @@ fn the_pale_drinker_drains_strength_against_willpower() {
 /// Whether the player, Willpower 10 (no modifier) and holding `talents`, keeps their Strength
 /// against the pale drinker's touch (14) when the check's natural roll is rigged to `natural`.
 fn holds_with(talents: &[&str], natural: i32) -> bool {
+    let content = crate::test_support::builtin();
     let drain = drain_of(&BUILTIN, "pale_drinker");
     let mut w = World::new(BUILTIN.clone(), "showcase", Some(1)).expect("world");
     let player = w.player_id();
     let me = w.player_mut();
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     for id in talents {
         me.take_talent(&BUILTIN, id, None);
     }

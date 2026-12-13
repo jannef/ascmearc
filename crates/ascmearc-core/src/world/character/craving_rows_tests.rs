@@ -41,7 +41,7 @@ fn ratfolk_at(count: u32) -> World {
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
-    w.player_mut().rare_mut().satiation = Some(Satiation::new(n));
+    w.edit_player().rare().satiation = Some(Satiation::new(n));
 }
 
 fn hunger(w: &World) -> Hunger {
@@ -90,11 +90,13 @@ fn wear_ring(w: &mut World, affix: &str, value: i32) {
     };
     let ring = content.object_id("gold_ring").expect("a ring");
     let me = w.player_mut();
-    me.inventory.push(Stack::with_magic(ring, 1, magic));
+    me.edit(&content)
+        .inventory
+        .push(Stack::with_magic(ring, 1, magic), &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("a ring slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
 }
 
 /// A row as the test reads it: the count, the talent, the message, St/Dx/To, In, Pr, the pace.
@@ -329,7 +331,7 @@ fn a_humans_fainting_stays_at_its_chance() {
 /// the 10 minutes do not: the waiting is the subject).
 fn first_starving_tick(mut who: World) -> i32 {
     set_nutrition(&mut who, -1);
-    let full = who.state.player().max_hp(who.content());
+    let full = who.state.player().max_hp();
     who.player_mut().hp = full;
     for _ in 0..500 {
         if who.state.player().hp < full {
@@ -385,6 +387,7 @@ fn softened() -> World {
 #[test]
 fn at_a_hundred_the_softeners_are_stripped_for_good() {
     let mut w = softened();
+    let content = w.content.clone();
     for id in ["evergreen", "lean", "long_fast"] {
         assert!(holds(&w, id), "{id}");
     }
@@ -418,12 +421,14 @@ fn at_a_hundred_the_softeners_are_stripped_for_good() {
     assert_eq!(h.hunger_percent(), 90, "a human's ring works");
     cursed
         .player_mut()
+        .edit(&content)
         .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+        .set_stacks(Vec::new(), &content);
     cursed
         .player_mut()
+        .edit(&content)
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     wear_ring(&mut cursed, "of_hunger", 20);
     assert!(cursed.hunger_percent() > 154, "{}", cursed.hunger_percent());
     // Never picked again: Lean is refused, with the reason.

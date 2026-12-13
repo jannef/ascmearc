@@ -66,14 +66,15 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 fn world(kobold: bool, seed: u64) -> World {
     let scenario = if kobold { "test_watched" } else { "test_alone" };
     let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     set_skill(&mut w, "woodcraft", Some(1));
     w
 }
@@ -89,7 +90,8 @@ fn skill(w: &World, id: &str) -> SkillId {
 /// The player trained in skill `id` at `value` (`None`: untrained).
 fn set_skill(w: &mut World, id: &str, value: Option<u16>) {
     let id = skill(w, id);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((
@@ -101,12 +103,14 @@ fn set_skill(w: &mut World, id: &str, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// `stack` at the end of the pack; its position.
 fn carry(w: &mut World, stack: Stack) -> usize {
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     me.inventory.len() - 1
 }
 
@@ -136,11 +140,10 @@ fn arrowheads(w: &mut World, metal: &str, count: u32) -> usize {
 
 /// Object `id` ready in the missile weapon slot.
 fn ready(w: &mut World, id: &str) {
+    let content = w.content.clone();
     let item = give(w, id);
     let slot = w.content.slot_id("missile_weapon").expect("slot");
-    w.player_mut()
-        .inventory
-        .put_on(&[slot], item, &crate::test_support::CONTENT);
+    w.edit_player().inventory.put_on(&[slot], item, &content);
 }
 
 /// A knife in the pack, and `launcher` ready.
@@ -153,7 +156,7 @@ fn equipped(kobold: bool, seed: u64, launcher: &str) -> World {
 
 /// Every score `score`: a modifier far above (60) or below (1) any roll's reach.
 fn scores(w: &mut World, score: u8) {
-    w.player_mut().stats = Stats::new(PerStat::splat(score), PerStat::splat(score));
+    w.edit_player().stats = Stats::new(PerStat::splat(score), PerStat::splat(score));
 }
 
 fn count_of(w: &World, id: &str) -> u32 {
@@ -672,11 +675,12 @@ fn a_fletcher_adds_to_the_check() {
 fn wood_is_free_in_the_woods_and_a_billet_elsewhere() {
     // The generated forest area's glade: no shaft step, no billet, no "no wood to hand".
     let mut w = World::new(BUILTIN.clone(), "forest", Some(3)).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     give(&mut w, "knife");
     ready(&mut w, "short_bow");
     assert_eq!(row(&w, "arrows"), Some(None));
@@ -803,7 +807,7 @@ fn a_batch_joins_its_like_and_plain_arrows_stay_apart() {
     assert!(second[0].0 > first[0].0);
     let content = w.content.clone();
     let plain = Stack::new(object(&w, "arrow"), 5);
-    w.player_mut().inventory.add(plain, &content);
+    w.edit_player().inventory.add(plain, &content);
     assert_eq!(arrow_stacks(&w).len(), 2, "{:?}", pack(&w));
 }
 
@@ -859,7 +863,7 @@ fn a_fine_arrow_hits_better_than_a_plain_one() {
                 worked.improve(Aspect::ToHit);
             }
             assert!(worked.is_valid(def));
-            w.player_mut()
+            w.edit_player()
                 .inventory
                 .change(at, &content, |s| s.set_worked(worked));
         }
@@ -869,7 +873,7 @@ fn a_fine_arrow_hits_better_than_a_plain_one() {
         }
         let item = carry(&mut w, stack);
         let slot = content.slot_id("missiles").expect("slot");
-        w.player_mut().inventory.put_on(&[slot], item, &content);
+        w.edit_player().inventory.put_on(&[slot], item, &content);
         let p = w.state.player().ranged(&content).expect("a shot");
         (p.to_hit, p.bonus)
     };

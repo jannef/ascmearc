@@ -32,8 +32,8 @@ fn world_seeded(pack: &str, seed: u64, potential: u8) -> World {
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "elixir_hall", Some(seed)).expect("world");
-    w.player_mut().stats = Stats::new(PerStat::splat(11), PerStat::splat(potential));
-    let max = w.state.player().max_hp(&w.content);
+    w.edit_player().stats = Stats::new(PerStat::splat(11), PerStat::splat(potential));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }
@@ -112,18 +112,18 @@ fn the_potential_is_lifted_to_the_score_first_when_below() {
 #[test]
 fn hit_points_follow_a_toughness_elixir_and_mana_an_intelligence_one() {
     let mut w = world("[\"elixir_of_vigour\", \"elixir_of_wit\"]");
-    let (hp, max) = (w.state.player().hp, w.state.player().max_hp(&w.content));
+    let (hp, max) = (w.state.player().hp, w.state.player().max_hp());
     run(&mut w, "eat:a");
-    let grown = w.state.player().max_hp(&w.content) - max;
+    let grown = w.state.player().max_hp() - max;
     assert!(grown > 0, "Toughness 11 to 12 raises the modifier");
     assert_eq!(
         w.state.player().hp,
         hp + grown,
         "the new hit points come at once"
     );
-    let mana = w.state.player().max_mana(&w.content);
+    let mana = w.state.player().max_mana();
     run(&mut w, "eat:a");
-    assert!(w.state.player().max_mana(&w.content) > mana);
+    assert!(w.state.player().max_mana() > mana);
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn an_unknown_elixir_is_a_gold_potion_and_a_known_one_says_what_it_does_in_words
 fn an_elixir_at_the_top_of_the_scores_says_no_different() {
     let mut w = world("[\"elixir_of_might\"]");
     let top = *crate::stats::SCORES.end();
-    w.player_mut().stats = Stats::new(PerStat::splat(top), PerStat::splat(top));
+    w.edit_player().stats = Stats::new(PerStat::splat(top), PerStat::splat(top));
     run(&mut w, "eat:a");
     assert_eq!(stat(&w, Stat::Strength), (top, top));
     assert!(said(&w).iter().any(|m| m == "You feel no different."));

@@ -111,8 +111,8 @@ mod tests {
         let mut essence = Stack::one(content.object_id("essence_of_water").expect("essence"));
         essence.count = 2;
         let me = world.player_mut();
-        me.inventory.push(lengths);
-        me.inventory.push(essence);
+        me.edit(&content).inventory.push(lengths, &content);
+        me.edit(&content).inventory.push(essence, &content);
         let bytes = crate::save::encode(&world);
         let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
         let carried: Vec<String> = (loaded.state.player().inventory.iter().rev().take(2))

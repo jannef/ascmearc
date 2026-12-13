@@ -94,7 +94,7 @@ impl World {
         let content = &self.content;
         let me = self.state.player();
         let difficulty = parley.difficulty
-            + me.effective_stats(content).modifier(parley.stat)
+            + me.effective_stats().modifier(parley.stat)
             + me.skill_effect(content, Effect::TalkPast);
         let them = &self.state.actors[&id];
         let nerve = them.check_modifier(content, Stat::Willpower);

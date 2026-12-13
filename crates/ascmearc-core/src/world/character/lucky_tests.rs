@@ -29,8 +29,8 @@ fn born(element: &str, animal: &str, day: u32) -> World {
     });
     character.born.day = day;
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }
@@ -71,24 +71,31 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
     w.state.next_actor_id += 1;
     let creature = content.creature_id("kobold").expect("kobolds");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        effects: Default::default(),
-        stats: def.stats,
-        hp_base: 10,
         hp: 10,
         level: w.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            effects: Default::default(),
+            stats: def.stats,
+            hp_base: 10,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&w.content);
     w.state.actors.insert(id, actor);
     id
 }
@@ -183,7 +190,7 @@ fn the_phoenix_rises_once_ashen_and_then_dies() {
     assert!(w.death().is_none());
     assert!(w.state.progress.happened(RISEN));
     assert!(suffers(&w, player, "ashen"));
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     // The talent's `hp_percent = 33` of the maximum, rounded down (a third only by chance of
     // the numbers: a maximum of 15 rises with 4).
     assert_eq!(w.state.player().hp, (max * 33 / 100).max(1));
@@ -217,7 +224,7 @@ fn the_firebird_rises_whole() {
         "rose"
     );
     let me = w.state.player();
-    assert_eq!(me.hp, me.max_hp(w.content()), "whole");
+    assert_eq!(me.hp, me.max_hp(), "whole");
     assert!(me.effects.is_empty(), "nothing left: {:?}", me.effects);
     assert!(me.rare().diseases.is_empty());
     assert!(!suffers(&w, player, "ashen"));

@@ -392,7 +392,7 @@ fn forager(w: &mut World) {
         marks: 0,
     };
     skills.push((survival, trained));
-    me.skills = skills.into_iter().collect();
+    me.edit(&content).skills = skills.into_iter().collect();
     let campaign = w.state.campaign.clone();
     let level = w.state.current();
     let from = w.player_pos();
@@ -447,11 +447,12 @@ fn talking() -> Arc<Content> {
 /// `bluff` (`None`: untrained).
 fn talker(seed: u64, presence: u8, bluff: Option<u16>) -> World {
     let mut w = World::new(talking(), "world", Some(seed)).expect("world");
+    let content = w.content.clone();
     let skill = w.content().skill_id("bluff").expect("bluff");
     let p = w.player_mut();
     let mut scores = crate::stats::PerStat::splat(14);
     scores[crate::stats::Stat::Presence] = presence;
-    p.stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
+    p.edit(&content).stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
     let mut all: Vec<_> = p.skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = bluff {
         all.push((
@@ -462,7 +463,7 @@ fn talker(seed: u64, presence: u8, bluff: Option<u16>) -> World {
             },
         ));
     }
-    p.skills = all.into_iter().collect();
+    p.edit(&content).skills = all.into_iter().collect();
     w
 }
 
@@ -554,7 +555,7 @@ fn an_invisible_players_lantern_gives_them_away_to_no_party() {
     // keeps watch by ear alone (Willpower + Listen against the difficulty + stalk + rain).
     let invisible = w.content.status_id("invisible").expect("invisible");
     let def = w.content.status(invisible).clone();
-    w.player_mut().effects.add(invisible, &def, 50, None);
+    w.edit_player().effects.add(invisible, &def, 50, None);
     let lead = w.content.creature(kobold);
     let ears = lead.ears.expect("it hears")
         + (lead.skills).effect(&w.content, crate::skills::Effect::Listen);

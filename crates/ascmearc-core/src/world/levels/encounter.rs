@@ -407,7 +407,7 @@ impl World {
 
     /// The game seconds an energy price is to the player, at their speed.
     fn seconds_of(&self, price: i64) -> u64 {
-        let speed = u64::from(self.state.player().speed(&self.content).max(1));
+        let speed = u64::from(self.state.player().speed().max(1));
         u64::try_from(price).unwrap_or(0) / speed
     }
 

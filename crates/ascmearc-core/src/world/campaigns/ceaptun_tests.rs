@@ -445,6 +445,7 @@ fn a_cure_costs_her_price() {
 #[test]
 fn factor_wulfrun_identifies_what_the_player_carries_for_gold() {
     let mut w = town();
+    let content = w.content.clone();
     let wulfrun = who(&w, WULFRUN);
     let service = (w.topics(wulfrun).into_iter())
         .find(|t| t.id == "identify")
@@ -461,9 +462,9 @@ fn factor_wulfrun_identifies_what_the_player_carries_for_gold() {
     assert_eq!(gold(&w), 60);
     // An unidentified scroll: 100 gold, more than the player has.
     let scroll = CONTENT.object_id("scroll_of_fireball").expect("fireball");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::one(scroll));
+        .push(crate::object::Stack::one(scroll), &content);
     act(&mut w, "ask:E:identify");
     assert_eq!(texts(&w).last().unwrap(), "You cannot pay.");
     assert_eq!(w.unidentified().len(), 1);
@@ -485,18 +486,18 @@ fn metalcraft(world: &World) -> Option<u16> {
 /// The town with the player (untrained in Metalcraft) holding `n` gold coins, west of Eadric.
 fn at_the_smithy(n: u32) -> World {
     let mut w = town();
+    let content = w.content.clone();
     assert_eq!(metalcraft(&w), None, "Wulfstan never learnt it");
     let coin = CONTENT.object_id("gold_coin").expect("gold");
     let player = w.player_mut();
     player
+        .edit(&content)
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| {
-            v.retain(|stack| stack.object != coin)
-        });
+        .edit_stacks(&content, |v| v.retain(|stack| stack.object != coin));
     if n > 0 {
         let mut gold = crate::object::Stack::one(coin);
         gold.count = n;
-        player.inventory.push(gold);
+        player.edit(&content).inventory.push(gold, &content);
     }
     put_player(&mut w, EADRIC.step(Dir::W));
     w

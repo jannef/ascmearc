@@ -56,7 +56,7 @@ fn give(w: &mut World, talent: &str) {
 /// A twin of `w` without its talents.
 fn plain(w: &World) -> World {
     let mut twin = World::from_state(CONTENT.clone(), w.state().clone()).expect("restores");
-    twin.player_mut().rare_mut().talents = Default::default();
+    twin.edit_player().rare().talents = Default::default();
     twin
 }
 

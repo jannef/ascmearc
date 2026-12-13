@@ -55,12 +55,18 @@ fn object(id: &str) -> Stack {
 fn equip(w: &mut World, items: &[(&str, Stack)]) {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory
+    me.edit(&content)
+        .inventory
         .set_stacks(items.iter().map(|(_, s)| s.clone()).collect(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     for (i, (slot, _)) in items.iter().enumerate() {
-        me.inventory
-            .put_on(&[content.slot_id(slot).expect("the slot")], i, &content);
+        me.edit(&content).inventory.put_on(
+            &[content.slot_id(slot).expect("the slot")],
+            i,
+            &content,
+        );
     }
 }
 
@@ -178,7 +184,7 @@ fn snaffle_takes_whatever_is_left_once_the_coins_are_gone() {
     let mut w = snaffling();
     let foe = kobold(&w);
     // Only the apples left loose.
-    (w.state.actors.get_mut(&foe).expect("kobold").inventory).edit_stacks(&CONTENT, |v| {
+    (w.edit_actor(foe).expect("kobold").inventory).edit_stacks(&CONTENT, |v| {
         v.retain(|s| CONTENT.object(s.object).id != "gold_coin")
     });
     rig_pilfer(&mut w, |r| r.below(100) == 10);
@@ -189,14 +195,17 @@ fn snaffle_takes_whatever_is_left_once_the_coins_are_gone() {
 #[test]
 fn snaffle_takes_nothing_from_empty_pockets_and_says_nothing() {
     let mut w = snaffling();
+    let content = w.content.clone();
     let foe = kobold(&w);
     let kobold = w.state.actors.get_mut(&foe).expect("kobold");
     kobold
+        .edit(&content)
         .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+        .set_stacks(Vec::new(), &content);
     kobold
+        .edit(&content)
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     // A roll that would disarm and one that would take: nothing in hand, nothing loose.
     for roll in [0, 10] {
         rig_pilfer(&mut w, |r| r.below(100) == roll);
@@ -212,11 +221,12 @@ fn snaffle_takes_nothing_from_empty_pockets_and_says_nothing() {
 /// that will not die of the cut.
 fn in_the_fambles(weapon: &str) -> World {
     let mut w = world();
-    w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
+    let content = w.content.clone();
+    w.edit_player().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
     let foe = kobold(&w);
     let kobold = w.state.actors.get_mut(&foe).expect("kobold");
     kobold.hp = 10_000;
-    kobold.stats = Stats::new(PerStat::splat(3), PerStat::splat(40));
+    kobold.edit(&content).stats = Stats::new(PerStat::splat(3), PerStat::splat(40));
     equip(
         &mut w,
         &[("hands", unique("fambles")), ("main_hand", object(weapon))],
@@ -268,12 +278,13 @@ fn the_fambles_take_nothing_when_the_contest_is_lost() {
 #[test]
 fn a_killing_cut_in_the_fambles_takes_before_the_body_falls() {
     let mut w = world();
+    let content = w.content.clone();
     let foe = kobold(&w);
     let kobold = w.state.actors.get_mut(&foe).expect("kobold");
     kobold.hp = 1;
     // No hand could win this contest; the dead notice nothing.
-    kobold.stats = Stats::new(PerStat::splat(30), PerStat::splat(40));
-    w.player_mut().stats = Stats::new(PerStat::splat(3), PerStat::splat(40));
+    kobold.edit(&content).stats = Stats::new(PerStat::splat(30), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(3), PerStat::splat(40));
     equip(
         &mut w,
         &[

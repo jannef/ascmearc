@@ -96,11 +96,15 @@ fn blind_fury_bashes_an_ally() {
     let content = w.content().clone();
     let buckler = content.object_id("buckler").expect("a buckler");
     let me = w.player_mut();
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory.push(crate::object::Stack::new(buckler, 1));
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(buckler, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = crate::equipment::free_slot(&content, me.equipment(), buckler).expect("a hand");
-    me.inventory.put_on(
+    me.edit(&content).inventory.put_on(
         &crate::equipment::slots_taken(&content, buckler, slot),
         item,
         &content,
@@ -164,7 +168,7 @@ fn blind_fury_ends_with_the_rage() {
     let player = w.state.player;
     assert!(w.may_strike(player, deer), "raging, blind");
     let raging = w.content().status_id("raging").expect("raging");
-    w.player_mut().effects.remove(raging);
+    w.edit_player().effects.remove(raging);
     assert!(!w.may_strike(player, deer), "the rage over, it sees again");
 }
 
@@ -221,10 +225,11 @@ fn blind_fury_opportunist_strikes_an_ally_stepping_away() {
 #[test]
 fn blind_fury_point_blank_shoots_an_ally_stepping_up() {
     let mut w = kinbane(true);
+    let content = w.content.clone();
     let player = w.state.player;
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     super::weapon_ability_tests::give(&mut w, player, "short_bow");
     super::weapon_ability_tests::give(&mut w, player, "arrow");
     super::weapon_ability_tests::values(&mut w, player, &[("bows", 50)]);

@@ -36,7 +36,7 @@ fn hag_fear(w: &World) -> OnHit {
 }
 
 fn will(w: &mut World, id: ActorId, score: u8) {
-    w.state.actors.get_mut(&id).expect("there").stats =
+    w.edit_actor(id).expect("there").stats =
         Stats::new(PerStat::splat(score), PerStat::splat(score));
 }
 

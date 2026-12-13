@@ -476,18 +476,17 @@ fn rotten_food_kept_down_gives_nothing_when_the_check_is_made() {
 /// The dev dump (truth) names each food's stage; the player's pack, the same names whatever the
 /// age. The carried bread's age set past its keeping, not rested out.
 fn carrying_rotten_bread() -> World {
+    let content = crate::test_support::builtin();
     let (mut w, _) = carrying();
     let bread = object(&w, "bread");
     let made = GameTime::from_seconds(w.time().seconds() - KEEPS * 3600);
-    w.player_mut()
-        .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |pack| {
-            for stack in pack {
-                if stack.object == bread {
-                    stack.set_died(Some(made));
-                }
+    w.edit_player().inventory.edit_stacks(&content, |pack| {
+        for stack in pack {
+            if stack.object == bread {
+                stack.set_died(Some(made));
             }
-        });
+        }
+    });
     w.perceive(&mut Vec::new());
     w
 }
@@ -562,7 +561,7 @@ fn food_without_its_age_is_no_valid_save() {
     let content = content();
     let mut broken = larder(&content);
     let bread = object(&broken, "bread");
-    broken.player_mut().inventory.push(Stack::one(bread));
+    (broken.edit_player().inventory).push(Stack::one(bread), &content);
     assert!(crate::save::decode(&crate::save::encode(&broken), content.clone()).is_err());
 }
 /// Where Grimbold's General Store in the courtyard sells its dried meat.
@@ -613,9 +612,10 @@ fn rotten_food_taken_in_a_shop_is_owed_nothing() {
 
 /// [`in_the_store`] with the meat in the player's pack instead, rotten or not: its place there.
 fn carried_in_the_store(rotten: bool) -> (World, usize) {
+    let content = crate::test_support::builtin();
     let (mut w, meat) = in_the_store(rotten);
     w.state.current_mut().set_pile(MEAT_AT, Vec::new());
-    let at = w.player_mut().inventory.push(meat);
+    let at = w.edit_player().inventory.push(meat, &content);
     w.perceive(&mut Vec::new());
     (w, at)
 }

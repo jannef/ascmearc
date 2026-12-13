@@ -39,15 +39,10 @@ fn kobold(w: &mut World, dx: i32, dy: i32) -> ActorId {
 fn hex(w: &mut World, on: ActorId, id: &str, degrees: u16, by: Option<ActorId>, wear: u32) {
     let s = status(w, id);
     w.afflict(on, s, degrees, by, &mut Vec::new());
-    let effect = (w
-        .state
-        .actors
-        .get_mut(&on)
-        .expect("there")
-        .effects
-        .iter_mut())
-    .find(|e| e.status == s)
-    .expect("hexed");
+    let mut edit = w.edit_actor(on).expect("there");
+    let effect = (edit.effects.iter_mut())
+        .find(|e| e.status == s)
+        .expect("hexed");
     effect.wear = wear;
 }
 

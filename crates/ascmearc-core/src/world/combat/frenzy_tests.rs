@@ -92,7 +92,7 @@ fn every_end_of_the_rage_leaves_the_berserker_aggressive() {
     run(&mut w, "use:rage");
     let raging_id = w.content().status_id("raging").expect("raging");
     let effect = *w.state.player().effects.get(raging_id).expect("raging");
-    w.player_mut().effects.remove(raging_id);
+    w.edit_player().effects.remove(raging_id);
     let player = w.state.player;
     w.ended(player, &[effect], &mut Vec::new());
     assert_eq!(stance(&w), Aggressive);

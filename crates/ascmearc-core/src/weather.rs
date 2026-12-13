@@ -706,6 +706,7 @@ mod tests {
     #[test]
     #[ignore = "prints the weather for tuning by eye"]
     fn print_weather() {
+        let content = crate::test_support::builtin();
         let var = |name: &str| std::env::var(name).ok();
         let seed = var("ASCMEARC_SEED")
             .and_then(|s| crate::rng::parse_seed(&s).ok())
@@ -719,7 +720,6 @@ mod tests {
         let days: u64 = var("ASCMEARC_DAYS")
             .and_then(|s| s.parse().ok())
             .unwrap_or(30);
-        let content = crate::test_support::builtin();
         let from = GameTime::from_calendar(1, month, day, 0, 0).expect("a valid date");
         println!("seed {seed}; hours 0 to 23");
         for d in 0..days {

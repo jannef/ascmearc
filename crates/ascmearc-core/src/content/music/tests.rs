@@ -314,9 +314,9 @@ fn a_performers_cue_names_a_creature_an_instrument_and_a_loudness() {
 /// the unison form, the cost the pieces had before their sections had players.
 #[test]
 fn each_tier_of_the_shipped_pieces_costs_its_players() {
+    let content = crate::test_support::builtin();
     use ascmearc_music::Quality;
     use ascmearc_music::timed::tier;
-    let content = crate::test_support::builtin();
     let music = content.music();
     let read = |id: &str| {
         let piece = music.get(id).expect("loaded");

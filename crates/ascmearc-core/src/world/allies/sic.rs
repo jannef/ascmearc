@@ -72,7 +72,9 @@ impl World {
             self.spend_resource(player, cost.resource, cost.amount, events);
         }
         self.set_order(companion, Order::Hunt { at });
-        if let Some(data) = (self.state.actors.get_mut(&companion)).and_then(Actor::companion_mut) {
+        if let Some(a) = self.state.actors.get_mut(&companion)
+            && let Some(data) = a.edit(&self.content).companion()
+        {
             data.quarry = Some(quarry);
         }
         self.afflict(companion, sic.status, sic.blows, None, events);
@@ -102,8 +104,8 @@ impl World {
         let quarry = self.state.actors.get(&id)?.companion()?.quarry?;
         let found = self.senses(id, &|s, c, me, a| a.id == quarry && hostile(s, c, me, a))?;
         if self.perception.is_visible(found.1)
-            && let Some(ally) = (self.state.actors.get_mut(&id))
-                .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()))
+            && let Some(a) = self.state.actors.get_mut(&id)
+            && let Some(ally) = a.edit(&self.content).ally()
         {
             ally.order = Order::Hunt { at: found.1 };
         }
@@ -127,12 +129,12 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&attacker) else {
             return;
         };
-        let left = (actor.effects.get_mut(status)).map_or(0, |e| {
+        let left = (actor.edit(&self.content).effects.get_mut(status)).map_or(0, |e| {
             e.severity = e.severity.saturating_sub(1);
             e.severity
         });
         if left == 0 {
-            actor.effects.remove(status);
+            actor.edit(&self.content).effects.remove(status);
             events.push(Event::Status {
                 actor: attacker,
                 status,

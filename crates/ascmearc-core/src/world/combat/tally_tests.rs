@@ -15,13 +15,14 @@ use crate::world::*;
 /// hit points to spare), carrying nothing: the world and the goblins.
 fn arena() -> (World, ActorId, ActorId) {
     let mut w = class_world("berserker");
+    let content = w.content.clone();
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     let at = w.player_pos();
     let a = goblin(&mut w, Pos::new(at.x + 1, at.y));
     let b = goblin(&mut w, Pos::new(at.x - 1, at.y));
@@ -59,9 +60,9 @@ fn wield(w: &mut World, id: &str) {
     let hand = content.hand_slots().next().expect("a hand");
     let slots = crate::equipment::slots_taken(&content, stack.object, hand);
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     let item = me.inventory.len() - 1;
-    me.inventory.put_on(&slots, item, &content);
+    me.edit(&content).inventory.put_on(&slots, item, &content);
 }
 
 /// `foe` hurts the player by `damage` with a blow.
@@ -91,9 +92,10 @@ fn owed(w: &World) -> u32 {
 
 /// The player's description of their own `stack`, identified, in English.
 fn described(w: &mut World, item: usize) -> Vec<String> {
-    w.player_mut()
+    let content = w.content.clone();
+    w.edit_player()
         .inventory
-        .change(item, &crate::test_support::CONTENT, |s| s.identify());
+        .change(item, &content, |s| s.identify());
     let stack = w.state.player().inventory[item].clone();
     let content = w.content().clone();
     (w.perception().describe_item(&stack).into_iter())
@@ -203,10 +205,11 @@ fn wergild_says_what_it_is_owed_in_words_while_raging() {
 
 #[test]
 fn the_wrecend_bears_a_grudge_against_each_creature_that_struck() {
+    let content = crate::test_support::builtin();
     let (mut w, a, b) = arena();
     // Carried in the pack, not wielded: it counts all the same.
     let wrecend = unique(&w, "wrecend");
-    w.player_mut().inventory.push(wrecend);
+    w.edit_player().inventory.push(wrecend, &content);
     for _ in 0..3 {
         struck(&mut w, a, 1);
     }
@@ -215,9 +218,7 @@ fn the_wrecend_bears_a_grudge_against_each_creature_that_struck() {
     assert_eq!(grudges.get(&a).map(|g| g.hits), Some(3));
     assert_eq!(grudges.get(&b).map(|g| g.hits), Some(1));
     // Drawn, it deals 2 more a grudge to that one creature: 6 against a, 2 against b.
-    w.player_mut()
-        .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
     wield(&mut w, "wrecend");
     let player = w.state.player;
     let profile = w.state.player().melee(w.content());
@@ -244,13 +245,14 @@ fn the_wrecend_bears_a_grudge_against_each_creature_that_struck() {
 
 #[test]
 fn nothing_is_kept_without_the_weapon_and_saves_leave_it_out() {
+    let content = crate::test_support::builtin();
     let (mut w, a, _) = arena();
     run(&mut w, "use:rage");
     struck(&mut w, a, 3);
     assert!(w.state.player().rare().tallies.is_empty());
     // Kept, it is saved and comes back.
     let wrecend = unique(&w, "wrecend");
-    w.player_mut().inventory.push(wrecend);
+    w.edit_player().inventory.push(wrecend, &content);
     struck(&mut w, a, 3);
     let saved = serde_json::to_string(w.state.player()).expect("saves");
     let back: Actor = serde_json::from_str(&saved).expect("loads");

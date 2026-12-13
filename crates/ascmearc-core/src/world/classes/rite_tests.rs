@@ -35,7 +35,7 @@ fn devote(w: &mut World, faith: Option<&str>, lean: i32) {
     me.rare_mut().alignment = Some(Score::new(lean));
     me.take_talent(&content, "consecrate", None);
     me.take_talent(&content, "defile", None);
-    me.mana_base = 40;
+    me.edit(&content).mana_base = 40;
     me.mana = 40;
 }
 
@@ -254,10 +254,11 @@ fn learn(w: &mut World, id: &str) {
 #[test]
 fn a_wizard_who_learns_defile_can_cast_it() {
     let mut w = chapel("wizard", "{ terrain = \"altar\", faith = \"mynster\" }");
+    let content = w.content.clone();
     learn(&mut w, "defile");
     let me = w.player_mut();
     me.rare_mut().alignment = Some(Score::new(-1));
-    me.mana_base = 40;
+    me.edit(&content).mana_base = 40;
     me.mana = 40;
     run(&mut w, "use:defile");
     assert_eq!(altar(&w), Some(OLD));

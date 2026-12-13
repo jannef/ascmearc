@@ -127,7 +127,7 @@ impl World {
         let smite = me.talent_mods(content).faith.smite?;
         let mut profile = me.melee(content);
         if let Some(stat) = smite.aim {
-            profile.to_hit += me.effective_stats(content).modifier(stat);
+            profile.to_hit += me.effective_stats().modifier(stat);
         }
         let unholy = (self.state.actors.get(&target)).is_some_and(|a| content.unholy(a.creature));
         let Some(dice) = smite.dice(self.smite_mana(), unholy) else {

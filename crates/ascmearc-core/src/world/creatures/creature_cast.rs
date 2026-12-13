@@ -187,8 +187,7 @@ impl World {
         if self.is_undead(me) {
             return None;
         }
-        let hurt =
-            |a: &crate::world::Actor| a.hp * 2 < a.max_hp(&self.content) && !self.is_undead(a);
+        let hurt = |a: &crate::world::Actor| a.hp * 2 < a.max_hp() && !self.is_undead(a);
         if hurt(me) {
             return Some(id);
         }

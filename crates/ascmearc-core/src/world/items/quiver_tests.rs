@@ -46,11 +46,12 @@ fn the_last_shot_readies_the_next_stack_the_bow_shoots_for_no_time() {
 #[test]
 fn a_stack_of_what_was_used_up_comes_before_the_rest() {
     let mut w = armed(OPEN, "\"bow\", \"arrow\", \"flaming_arrow*2\"", false);
+    let content = w.content.clone();
     // Another stack of arrows, after the flaming ones: an anvil's work keeps it apart.
     let arrow = w.content().object_id("arrow").expect("arrow");
     let mut worked = Stack::new(arrow, 4);
     worked.set_worked(Worked::default());
-    w.player_mut().inventory.push(worked);
+    w.edit_player().inventory.push(worked, &content);
     run(&mut w, "fire:3,1");
     assert_eq!(quivered(&w), Some(("arrow".into(), 4)));
     assert!(last_message(&w).ends_with("in your quiver."));
@@ -118,8 +119,9 @@ fn quivered_is_worked(w: &World) -> bool {
 #[test]
 fn fine_arrows_picked_up_into_an_empty_quiver_are_readied_and_join_only_fine() {
     let mut w = world_with(OPEN, "\"arrow*2\"", false, "");
+    let content = w.content.clone();
     let fine = fine_arrows(&w, 3);
-    w.player_mut().inventory.push(fine);
+    w.edit_player().inventory.push(fine, &content);
     // The plain arrows come up beside the carried Fine ones, and are readied: grades stay apart.
     run(&mut w, "pickup");
     assert_eq!(w.state().player().inventory.len(), 2, "grades stay apart");
@@ -134,7 +136,7 @@ fn fine_arrows_picked_up_into_an_empty_quiver_are_readied_and_join_only_fine() {
     // Dropped and picked up into an empty quiver, Fine arrows are readied as they are.
     let mut w = world_with(OPEN, "\"dagger\"", false, "");
     let fine = fine_arrows(&w, 5);
-    w.player_mut().inventory.push(fine);
+    w.edit_player().inventory.push(fine, &content);
     run(&mut w, "drop:a pickup");
     assert_eq!(quivered(&w), Some(("arrow".into(), 5)));
     assert!(quivered_is_worked(&w));
@@ -143,8 +145,9 @@ fn fine_arrows_picked_up_into_an_empty_quiver_are_readied_and_join_only_fine() {
 #[test]
 fn the_refill_prefers_the_same_object_whatever_its_grade() {
     let mut w = armed(OPEN, "\"bow\", \"arrow\", \"flaming_arrow*2\"", false);
+    let content = w.content.clone();
     let fine = fine_arrows(&w, 4);
-    w.player_mut().inventory.push(fine);
+    w.edit_player().inventory.push(fine, &content);
     run(&mut w, "fire:3,1");
     assert_eq!(quivered(&w), Some(("arrow".into(), 4)));
     assert!(quivered_is_worked(&w));

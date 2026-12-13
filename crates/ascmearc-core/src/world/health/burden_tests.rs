@@ -344,9 +344,10 @@ fn as_character(scenario: &str, spec: &str) -> World {
 
 /// Actor `id` carries `kg` kilograms of ingots and nothing else.
 fn carry(w: &mut World, id: ActorId, kg: u32) {
+    let content = w.content.clone();
     let ingot = w.content().object_id("ingot").expect("ingot");
     let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.inventory.set_stacks(
+    actor.edit(&content).inventory.set_stacks(
         if kg == 0 {
             Vec::new()
         } else {
@@ -355,8 +356,9 @@ fn carry(w: &mut World, id: ActorId, kg: u32) {
         &crate::test_support::CONTENT,
     );
     actor
+        .edit(&content)
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
 }
 
 fn total(outs: &[Outcome]) -> u64 {
@@ -516,8 +518,9 @@ fn strained_actions_take_nine_seconds() {
 #[test]
 fn putting_on_body_armour_strained_takes_half_again() {
     let mut w = laden_at(31, (2, 1));
+    let content = w.content.clone();
     let mail = w.content().object_id("mail").expect("mail");
-    w.player_mut().inventory.push(Stack::one(mail));
+    w.edit_player().inventory.push(Stack::one(mail), &content);
     assert_eq!(burden(&w), Burden::Strained);
     assert_eq!(took(&mut w, "equip:body:b"), 27);
 }
@@ -592,6 +595,7 @@ fn the_overloaded_cannot_move_but_do_everything_else() {
 #[test]
 fn burden_caps_dexterity_in_defence_and_the_lower_cap_wins() {
     let mut w = world("yard");
+    let content = w.content.clone();
     let player = w.player_id();
     let dv = |w: &World| w.perception().own_defence();
     // Dexterity 18: +4 unburdened, then at most +3, +1, and 0.
@@ -608,10 +612,9 @@ fn burden_caps_dexterity_in_defence_and_the_lower_cap_wins() {
     for kg in [0, 7, 22, 37] {
         carry(&mut w, player, kg);
         let me = w.player_mut();
-        me.inventory.push(Stack::one(mail));
+        me.edit(&content).inventory.push(Stack::one(mail), &content);
         let item = me.inventory.len() - 1;
-        me.inventory
-            .put_on(&[body], item, &crate::test_support::CONTENT);
+        me.edit(&content).inventory.put_on(&[body], item, &content);
         seen.push((burden(&w), dv(&w)));
     }
     assert_eq!(

@@ -80,7 +80,8 @@ fn heal_skill(w: &World) -> SkillId {
 fn train(w: &mut World, value: u16) {
     let id = heal_skill(w);
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     all.push((
         id,
@@ -90,13 +91,13 @@ fn train(w: &mut World, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// What the player adds to a try: the Intelligence modifier and what Heal gives.
 fn modifier(w: &World) -> i32 {
     let me = w.state.player();
-    me.effective_stats(w.content()).modifier(Stat::Intelligence)
-        + me.skill_effect(w.content(), Effect::Heal)
+    me.effective_stats().modifier(Stat::Intelligence) + me.skill_effect(w.content(), Effect::Heal)
 }
 
 fn status(w: &World, id: &str) -> StatusId {

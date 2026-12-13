@@ -216,7 +216,7 @@ impl World {
             (false, false) => msg::levels::SWALLOW_WATER,
             (false, true) => msg::levels::GO_UNDER,
         });
-        let max = i64::from(self.state.player().max_hp(&content).max(1));
+        let max = i64::from(self.state.player().max_hp().max(1));
         let taken = ((max * i64::from(percent) + 99) / 100).max(1);
         let taken = i32::try_from(taken).unwrap_or(i32::MAX);
         if self.hurt(player, taken, Harm::Drowning, events) {
@@ -250,7 +250,10 @@ impl World {
                 .title_phrase(&self.state.player().inventory[at].single())
                 .owned_by(self.you());
             let content = self.content.clone();
-            self.player_mut().inventory.spend(at, 1, &content);
+            self.player_mut()
+                .edit(&content)
+                .inventory
+                .spend(at, 1, &content);
             self.say(Msg::new(msg::levels::SOAKED).role("what", what));
         }
     }

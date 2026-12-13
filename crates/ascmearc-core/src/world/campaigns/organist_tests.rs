@@ -214,11 +214,14 @@ fn the_organ_stops_while_the_organist_cannot_act() {
     for name in ["asleep", "stunned", "held", "webbed", "pinned"] {
         let status = content.status_id(name).expect("a status");
         let actor = world.state.actors.get_mut(&id).expect("organist");
-        actor.effects.add(status, content.status(status), 1, None);
+        actor
+            .edit(&content)
+            .effects
+            .add(status, content.status(status), 1, None);
         world.perceive(&mut Vec::new());
         assert_eq!(played(&world), [], "{name}");
         let actor = world.state.actors.get_mut(&id).expect("organist");
-        assert!(actor.effects.remove(status), "{name}");
+        assert!(actor.edit(&content).effects.remove(status), "{name}");
         world.perceive(&mut Vec::new());
         assert_eq!(played(&world).len(), 1, "free of {name}");
     }
@@ -226,6 +229,7 @@ fn the_organ_stops_while_the_organist_cannot_act() {
     let frightened = content.status_id("frightened").expect("a status");
     let actor = world.state.actors.get_mut(&id).expect("organist");
     actor
+        .edit(&content)
         .effects
         .add(frightened, content.status(frightened), 1, None);
     world.perceive(&mut Vec::new());

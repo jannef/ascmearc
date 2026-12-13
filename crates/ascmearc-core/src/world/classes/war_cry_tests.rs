@@ -26,34 +26,41 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
     w.state.next_actor_id += 1;
     let creature = content.creature_id(creature).expect("a creature type");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        inventory: Default::default(),
-        stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
         heard: Vec::new(),
-        hp_base: 50,
         hp: 50,
         level: w.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            inventory: Default::default(),
+            stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: 50,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&w.content);
     w.state.actors.insert(id, actor);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(w);
@@ -68,7 +75,7 @@ fn crier(strength: u8) -> World {
     w.state.actors.retain(|&id, _| id == player);
     let mut scores = PerStat::splat(14);
     scores[Stat::Strength] = strength;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
     run(&mut w, "use:rage");
     w
 }
@@ -171,7 +178,7 @@ fn sharp_eared(w: &mut World, id: ActorId) {
         value: 200,
         marks: 0,
     };
-    w.state.actors.get_mut(&id).expect("it").skills = [(listen, trained)].into_iter().collect();
+    w.edit_actor(id).expect("it").skills = [(listen, trained)].into_iter().collect();
 }
 
 #[test]
@@ -285,10 +292,12 @@ fn intimidate_hardens_the_check_and_each_cry_marks_it() {
     let content = w.content().clone();
     let intimidate = content.skill_id("intimidate").expect("intimidate");
     let value = |w: &mut World, v: u8| {
-        let skills = &mut w.player_mut().skills;
+        let mut edit = w.edit_player();
+        let skills = &mut edit.skills;
         let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
         all.push((intimidate, Trained { value: v, marks: 0 }));
         *skills = all.into_iter().collect();
+        drop(edit);
     };
     value(&mut w, 100);
     assert_eq!(

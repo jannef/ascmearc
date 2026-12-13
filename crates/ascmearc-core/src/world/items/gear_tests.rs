@@ -487,17 +487,16 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
 /// The den after its kobold, given a magic dagger, died by the player's hand.
 fn kill_in_the_den() -> World {
     let mut w = World::new(CONTENT.clone(), "den", None).expect("den");
+    let content = w.content.clone();
     let id = w.state.actor_at("den", Pos::new(2, 1)).expect("kobold").id;
     let mut rng = Rng::stream(1, "test");
     let dagger =
         crate::test_support::made(&CONTENT, &mut rng, object("dagger"), 1, 3, LootGrade::Magic);
     assert!(dagger.rarity() >= Rarity::Magic && !dagger.is_identified());
-    w.state
-        .actors
-        .get_mut(&id)
+    w.edit_actor(id)
         .expect("kobold")
         .inventory
-        .set_stacks(vec![dagger], &crate::test_support::CONTENT);
+        .set_stacks(vec![dagger], &content);
     let (player, time) = (w.state.player, w.state.time);
     w.dies(id, Some(player), None, time, &mut Vec::new());
     w
@@ -517,8 +516,8 @@ fn what_a_kill_drops_falls_unidentified() {
 
 #[test]
 fn an_armed_kobold_aims_by_its_spear_and_its_rank() {
-    // #1169: no flat to-hit; the spear's skill rank brings the blow to `L/4` (to `L/4 + 1`).
     let content = crate::test_support::builtin();
+    // #1169: no flat to-hit; the spear's skill rank brings the blow to `L/4` (to `L/4 + 1`).
     let arena = World::new(content.clone(), "arena", None).expect("arena");
     let kobold = content.creature_id("kobold").expect("kobold");
     let k = (arena.state.actors.values())
@@ -527,9 +526,7 @@ fn an_armed_kobold_aims_by_its_spear_and_its_rank() {
     assert!(k.weapon_item(&content).is_some(), "it wields its spear");
     let spears = content.weapon_skills().id("spears").expect("spears");
     assert!(k.weapon_skills.value(spears) >= 1, "a rank in spears");
-    let strength = k
-        .effective_stats(&content)
-        .modifier(crate::stats::Stat::Strength);
+    let strength = k.effective_stats().modifier(crate::stats::Stat::Strength);
     let aim = k.melee(&content).to_hit - strength;
     let level = content.creature(kobold).level;
     let mark = i32::from(level / 4);

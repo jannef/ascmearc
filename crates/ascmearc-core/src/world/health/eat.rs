@@ -247,7 +247,7 @@ impl World {
                 let player = self.player_mut();
                 let at = find(&player.inventory, i)?;
                 let one = player.inventory[at].single();
-                player.inventory.spend(at, 1, &content);
+                player.edit(&content).inventory.spend(at, 1, &content);
                 Some(one)
             }
             Meal::Floor(i) => {
@@ -297,7 +297,7 @@ impl World {
         self.corpse_skills(&on_eat);
         if let Some(heal) = on_eat.heal {
             let points = heal.roll(&mut rng);
-            let max = self.state.player().max_hp(&self.content);
+            let max = self.state.player().max_hp();
             let player = self.player_mut();
             if points > 0 && player.hp < max {
                 player.hp = player.hp.saturating_add(points).min(max);
@@ -342,7 +342,7 @@ impl World {
             let chance = TalentMods::scaled(u64::from(chance), more).min(100) as u32;
             if chance > 0
                 && draw!(self, "eat/widen/player").chance(chance)
-                && self.player_mut().stats.widen(stat, 1) > 0
+                && self.edit_player().stats.widen(stat, 1) > 0
             {
                 let more = stat.comparative();
                 self.say(Msg::new(msg::health::COULD_GROW_YET).role("more", more));
@@ -370,7 +370,7 @@ impl World {
                 continue;
             };
             let by = i32::from(after) - i32::from(before.unwrap_or(0));
-            self.player_mut().skills.add(id, by);
+            self.player_mut().edit(&content).skills.add(id, by);
             let key = data_line::skill_gift(name, before.is_none());
             self.say(crate::lang::data_line(Arg::said(key)));
         }
@@ -454,7 +454,7 @@ impl World {
         let mut rng = draw!(self, "eat/heals/player");
         for dice in matched {
             let points = dice.roll(&mut rng).max(0);
-            let max = self.state.player().max_hp(&self.content);
+            let max = self.state.player().max_hp();
             let me = self.player_mut();
             if points > 0 && me.hp < max {
                 me.hp = me.hp.saturating_add(points).min(max);
@@ -540,11 +540,7 @@ impl World {
             if nutrition.saturating_add(points) > most {
                 self.say(msg::health::EAT_YOUR_FILL);
             }
-            if let Some(fed) = self
-                .player_mut()
-                .rare_held_mut()
-                .and_then(|r| r.satiation.as_mut())
-            {
+            if let Some(fed) = self.edit_player().satiation() {
                 fed.feed(points, most);
             }
             return;
@@ -575,11 +571,7 @@ impl World {
             }
             self.say(msg::health::HARD_TIME_GETTING_DOWN);
         }
-        if let Some(fed) = self
-            .player_mut()
-            .rare_held_mut()
-            .and_then(|r| r.satiation.as_mut())
-        {
+        if let Some(fed) = self.edit_player().satiation() {
             fed.feed(points, max);
         }
     }
@@ -591,8 +583,8 @@ impl World {
         let Some(bloated) = self.content.hunger().map(|h| h.states.bloated) else {
             return false;
         };
-        let Some(fed) = (self.player_mut().rare_held_mut()).and_then(|r| r.satiation.as_mut())
-        else {
+        let mut edit = self.edit_player();
+        let Some(fed) = edit.satiation() else {
             return false;
         };
         let before = fed.nutrition;
@@ -607,11 +599,7 @@ impl World {
             return;
         };
         self.say(msg::health::VOMIT);
-        if let Some(fed) = self
-            .player_mut()
-            .rare_held_mut()
-            .and_then(|r| r.satiation.as_mut())
-        {
+        if let Some(fed) = self.edit_player().satiation() {
             fed.nutrition = fed.nutrition.min(leaves);
         }
         self.stat_deed(crate::content::StatDeed::Vomited);

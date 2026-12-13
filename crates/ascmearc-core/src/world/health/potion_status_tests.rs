@@ -52,7 +52,7 @@ fn severity(w: &World, status: &str) -> Option<u16> {
 }
 
 fn score(w: &World, stat: Stat) -> u8 {
-    w.state.player().effective_stats(&w.content).scores()[stat]
+    w.state.player().effective_stats().scores()[stat]
 }
 
 #[test]

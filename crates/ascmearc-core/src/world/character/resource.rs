@@ -57,7 +57,7 @@ impl Actor {
     fn data_resource_max(&self, content: &Content, resource: ResourceId, level: u8) -> u16 {
         let def = content.resource(resource);
         def.max_from.map_or(def.max, |from| {
-            let modifier = self.effective_stats(content).modifier(from.stat);
+            let modifier = self.effective_stats().modifier(from.stat);
             from.max(def.max, modifier, level)
         })
     }
@@ -367,6 +367,6 @@ pub(in crate::world) fn ended(
         return Vec::new();
     };
     let effect = actor.effects.get(status).copied();
-    actor.effects.remove(status);
+    actor.edit(content).effects.remove(status);
     effect.into_iter().collect()
 }

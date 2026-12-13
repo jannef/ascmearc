@@ -512,8 +512,8 @@ pub(crate) fn ungrade(world: &mut World) {
     let player = world.state().player;
     for actor in world.state_mut().actors.values_mut() {
         if actor.id != player {
-            actor.grade = 0;
-            actor.hp = actor.max_hp(&content);
+            actor.edit(&content).grade = 0;
+            actor.hp = actor.max_hp();
         }
     }
 }

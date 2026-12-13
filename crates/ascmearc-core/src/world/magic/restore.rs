@@ -87,7 +87,7 @@ impl World {
         if cleansing.mends
             && let Some(actor) = self.state.actors.get_mut(&player)
         {
-            actor.rare_mut().damage.mend_all();
+            actor.edit(&self.content).rare().damage.mend_all();
         }
         if cleansing.restores {
             self.restore_drained(player);

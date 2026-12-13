@@ -75,6 +75,7 @@ fn gold(w: &World) -> u32 {
 
 /// The player carries an unidentified iron ring of the Bear.
 fn carry_ring(w: &mut World) {
+    let content = w.content.clone();
     let ring = w.content().object_id("iron_ring").expect("ring");
     let magic = Magic {
         rarity: Rarity::Magic,
@@ -90,9 +91,9 @@ fn carry_ring(w: &mut World) {
         curse_known: false,
         unique: None,
     };
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::with_magic(ring, 1, magic));
+        .push(crate::object::Stack::with_magic(ring, 1, magic), &content);
 }
 
 /// Whether the player knows everything they carry.

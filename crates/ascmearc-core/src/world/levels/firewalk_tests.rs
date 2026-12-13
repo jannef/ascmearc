@@ -39,6 +39,7 @@ static CONTENT: LazyLock<Arc<Content>> =
 /// The forge, the player wearing Sindertread or not.
 fn world(shod: bool) -> World {
     let mut w = World::new(CONTENT.clone(), "smeltery", Some(1)).expect("world");
+    let content = w.content.clone();
     if shod {
         let boots = CONTENT
             .unique("sindertread")
@@ -47,12 +48,13 @@ fn world(shod: bool) -> World {
             .clone();
         let feet = CONTENT.slot_id("feet").expect("the feet");
         let me = w.player_mut();
-        me.inventory
-            .set_stacks(vec![boots], &crate::test_support::CONTENT);
-        me.inventory
-            .set_equipment(Default::default(), &crate::test_support::CONTENT);
-        me.inventory
-            .put_on(&[feet], 0, &crate::test_support::CONTENT);
+        me.edit(&content)
+            .inventory
+            .set_stacks(vec![boots], &content);
+        me.edit(&content)
+            .inventory
+            .set_equipment(Default::default(), &content);
+        me.edit(&content).inventory.put_on(&[feet], 0, &content);
     }
     w
 }

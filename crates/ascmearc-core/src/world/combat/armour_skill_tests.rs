@@ -31,7 +31,7 @@ fn alone() -> World {
     let mut w = world_with(content.clone(), "wizard");
     let me = w.player_mut();
     for (_, item) in me.equipment().items().collect::<Vec<_>>() {
-        me.inventory.take_off(item, &content);
+        me.edit(&content).inventory.take_off(item, &content);
     }
     w
 }
@@ -40,12 +40,14 @@ fn alone() -> World {
 fn wear(w: &mut World, slot: &str, object: &str) {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory
-        .push(Stack::new(content.object_id(object).expect(object), 1));
+    me.edit(&content).inventory.push(
+        Stack::new(content.object_id(object).expect(object), 1),
+        &content,
+    );
     let item = me.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
 }
 
 fn skill(w: &World, id: &str) -> WeaponSkillId {
@@ -189,7 +191,7 @@ fn a_spoken_spell_cast_in_a_jerkin_trains_no_armour() {
 /// `value`.
 fn dexterity_in(body: &str, armour: &str, value: u16) -> i32 {
     let (mut w, _) = bare();
-    w.player_mut().stats = Stats::new(PerStat::splat(20), PerStat::splat(20));
+    w.edit_player().stats = Stats::new(PerStat::splat(20), PerStat::splat(20));
     wear(&mut w, "body", body);
     let id = skill(&w, armour);
     w.player_mut().weapon_skills.set(

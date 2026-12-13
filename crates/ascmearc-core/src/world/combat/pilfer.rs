@@ -135,7 +135,7 @@ impl World {
             return;
         };
         let at = them.pos;
-        let stack = them.inventory.remove_one(item, &content);
+        let stack = them.edit(&content).inventory.remove_one(item, &content);
         let what = Phrase::id(format!("object:{}", content.object(stack.object).id));
         let floor = self.state.current_mut();
         let mut pile = floor.objects_at(at).to_vec();

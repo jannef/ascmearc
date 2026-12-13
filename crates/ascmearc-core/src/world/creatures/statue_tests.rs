@@ -276,7 +276,8 @@ fn treated(value: u16, made: bool) -> World {
     let mut w = world("stats = { intelligence = 18 }");
     let player = w.state.player;
     let heal: SkillId = w.content().skill_id("heal").expect("Heal");
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != heal).collect();
     all.push((
         heal,
@@ -286,6 +287,7 @@ fn treated(value: u16, made: bool) -> World {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
     run(&mut w, "afflict:stiffening*2");
     rig(&mut w, "heal/player", |rng| {
         crate::combat::roll_natural(rng) == natural(made)
@@ -330,7 +332,7 @@ fn stared_once(caught: bool, made: bool) -> World {
     let player = w.state.player;
     let kobold = kobold(&w);
     let basilisk = w.content().creature_id("basilisk").expect("basilisk");
-    w.state.actors.get_mut(&kobold).expect("kobold").creature = basilisk;
+    w.edit_actor(kobold).expect("kobold").creature = basilisk;
     w.perceive(&mut Vec::new());
     let gaze = w.content().creature(basilisk).gaze.clone().expect("a gaze");
     let chance = u32::from(gaze.chance_against(true));
@@ -373,7 +375,7 @@ fn breathed_once(made: bool) -> World {
     let player = w.state.player;
     let kobold = kobold(&w);
     let gorgon = w.content().creature_id("gorgon").expect("gorgon");
-    w.state.actors.get_mut(&kobold).expect("kobold").creature = gorgon;
+    w.edit_actor(kobold).expect("kobold").creature = gorgon;
     w.perceive(&mut Vec::new());
     rig_resist(&mut w, &[], made);
     let at = w.state.actors[&player].pos;

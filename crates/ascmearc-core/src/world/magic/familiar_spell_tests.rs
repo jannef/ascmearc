@@ -103,7 +103,7 @@ fn witch_of_presence(presence: u8) -> World {
     let mut w = witch();
     let mut stats = PerStat::splat(14);
     stats[Stat::Presence] = presence;
-    w.player_mut().stats = Stats::new(stats, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(stats, PerStat::splat(40));
     w
 }
 

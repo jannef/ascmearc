@@ -379,7 +379,7 @@ impl World {
         };
         let missile = stack.single();
         let ammo = stack.object;
-        me.inventory.spend(loose.item, 1, &content);
+        me.edit(&content).inventory.spend(loose.item, 1, &content);
         let def = content.object(ammo);
         // What is lit flies as another object (a burning arrow), its magic gone; anything else
         // keeps its magic as it flies and lands, and a durable one breaks

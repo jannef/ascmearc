@@ -26,14 +26,14 @@ fn world() -> World {
         "scenarios/wriggle.toml",
         "name = \"Wriggle\"\nstart_level = \"wriggle\"\n",
     );
-    let content = Content::load(&files).expect("test content is valid");
-    let mut w = World::new(Arc::new(content), "wriggle", Some(3)).expect("world");
+    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let mut w = World::new(content.clone(), "wriggle", Some(3)).expect("world");
     let me = w.player_mut();
-    me.hp_base = 500;
+    me.edit(&content).hp_base = 500;
     me.hp = 500;
     let mut scores = PerStat::splat(10);
     scores[Stat::Dexterity] = 14;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
     w
 }
 
@@ -43,7 +43,8 @@ fn skill(w: &World) -> SkillId {
 
 fn train(w: &mut World, value: u16) {
     let id = skill(w);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     all.push((
         id,
@@ -53,6 +54,7 @@ fn train(w: &mut World, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn marks(w: &World) -> u8 {
@@ -167,7 +169,7 @@ fn a_try_is_dexterity_and_escape_artist_against_the_tuning_and_the_creatures_ner
     let against = w.content().tuning().wriggle.difficulty + nerve;
     for (natural, past) in [(against, true), (against - 1, false)] {
         let mut w = world();
-        w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
+        w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
         train(&mut w, 1);
         let start = w.player_pos();
         wriggle_rolls(&mut w, natural);

@@ -90,7 +90,7 @@ fn nothing_worn_keeps_no_sum() {
 fn putting_on_sums_again() {
     let c = content();
     let mut i = dressed(&c);
-    let better = i.push(nimble(&c, "leather_gloves", 2));
+    let better = i.push(nimble(&c, "leather_gloves", 2), &c);
     i.take_off(0, &c);
     i.put_on(&[slot(&c, "hands")], better, &c);
     assert_eq!(dodge(&i), 4);
@@ -197,8 +197,71 @@ fn replacing_the_inventory_sums_the_new_one() {
 }
 
 /// The sum costs an actor one pointer: its stacks (24 bytes) and equipment (16) as before, and 8
-/// for the sum, `None` while nothing magic is worn.
+/// for the sum, `None` while nothing magic is worn; and 8 for the weight (#3400).
 #[test]
 fn the_sum_is_one_pointer() {
-    assert!(std::mem::size_of::<Inventory>() <= 48);
+    assert!(std::mem::size_of::<Inventory>() <= 56);
+}
+
+/// The kept weight is a fresh one's (#3400).
+fn weighed(i: &Inventory, c: &Content) -> bool {
+    i.carried() == object::weight_of(i.stacks(), c)
+}
+
+#[test]
+fn a_new_inventory_is_weighed() {
+    let c = content();
+    let i = dressed(&c);
+    assert!(i.carried() > 0);
+    assert!(weighed(&i, &c));
+}
+
+#[test]
+fn adding_to_a_stack_weighs_again() {
+    let c = content();
+    let mut i = dressed(&c);
+    let before = i.carried();
+    i.add(plain(&c, "apple", 1), &c);
+    assert_eq!(i.carried(), before + plain(&c, "apple", 1).weight(&c));
+    assert!(weighed(&i, &c));
+}
+
+#[test]
+fn pushing_weighs_again() {
+    let c = content();
+    let mut i = dressed(&c);
+    let before = i.carried();
+    i.push(plain(&c, "apple", 4), &c);
+    assert!(i.carried() > before);
+    assert!(weighed(&i, &c));
+}
+
+#[test]
+fn removing_weighs_again() {
+    let c = content();
+    let mut i = dressed(&c);
+    let before = i.carried();
+    i.remove(&Positions::of([1]), &c);
+    assert!(i.carried() < before);
+    assert!(weighed(&i, &c));
+}
+
+#[test]
+fn spending_part_of_a_stack_weighs_again() {
+    let c = content();
+    let mut i = dressed(&c);
+    let before = i.carried();
+    assert!(!i.spend(1, 1, &c), "one apple of two is left");
+    assert!(i.carried() < before);
+    assert!(weighed(&i, &c));
+}
+
+#[test]
+fn changing_a_stack_in_place_weighs_again() {
+    let c = content();
+    let mut i = dressed(&c);
+    let before = i.carried();
+    i.change(1, &c, |s| s.count += 3);
+    assert!(i.carried() > before);
+    assert!(weighed(&i, &c));
 }

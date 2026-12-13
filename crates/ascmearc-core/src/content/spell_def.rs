@@ -2021,9 +2021,9 @@ damage = "2d6"
 
     #[test]
     fn the_designs_first_spell_list_parses() {
+        let content = crate::test_support::builtin();
         let list = spells(FIRST_LIST).expect("every spell");
         assert_eq!(list.len(), 11);
-        let content = crate::test_support::builtin();
         let fireball = list.iter().find(|s| s.id == "fireball").expect("fireball");
         assert_eq!(
             fireball.tags(&content),

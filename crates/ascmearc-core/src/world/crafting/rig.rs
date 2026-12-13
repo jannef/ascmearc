@@ -467,7 +467,7 @@ impl World {
         let content = self.content.clone();
         let me = self.player_mut();
         if item < me.inventory.len() {
-            me.inventory.spend(item, count, &content);
+            me.edit(&content).inventory.spend(item, count, &content);
         }
     }
 }

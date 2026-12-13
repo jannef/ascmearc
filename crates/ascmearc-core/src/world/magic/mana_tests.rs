@@ -209,7 +209,7 @@ fn the_maximum_is_the_base_and_the_mental_stats() {
     let w = World::with_character(content.clone(), "hall", None, Some(&spec)).expect("world");
     let base = spec.race(&content).expect("race").mana;
     let me = w.state().player();
-    let mental = crate::mana::mental_modifier(&me.effective_stats(&content));
+    let mental = crate::mana::mental_modifier(&me.effective_stats());
     assert_eq!(me.mana_base, base);
     assert_eq!(w.perception().own_mana().1, (base + mental).max(0));
 }
@@ -244,7 +244,7 @@ fn creature_types_may_have_mana_and_others_save_none() {
         .find(|a| content.creature(a.creature).id == "adept");
     let adept = adept.expect("the adept");
     assert_eq!(
-        (adept.mana, adept.max_mana(&content)),
+        (adept.mana, adept.max_mana()),
         (10, 10),
         "7 and Willpower 16's +3"
     );
@@ -256,7 +256,7 @@ fn regained(w: &World, seconds: u64) -> i32 {
     let mut me = w.state().player().clone();
     me.mana = 10;
     me.mana_regen = 0;
-    super::mana::regain(&mut me, w.content(), seconds, 100);
+    super::mana::regain(&mut me, seconds, 100);
     me.mana - 10
 }
 
@@ -287,7 +287,7 @@ fn mana_never_comes_back_past_the_maximum_and_drops_its_progress_there() {
     let w = world();
     let mut me = w.state().player().clone();
     me.mana = 101;
-    super::mana::regain(&mut me, w.content(), 600, 100);
+    super::mana::regain(&mut me, 600, 100);
     assert_eq!((me.mana, me.mana_regen), (102, 0));
 }
 
@@ -402,9 +402,10 @@ fn a_disease_slows_mana_once_it_shows_and_not_while_it_incubates() {
 #[test]
 fn starving_stops_mana() {
     let mut w = world();
+    let content = w.content.clone();
     let player = w.player_id();
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.rare_mut().satiation = Some(crate::hunger::Satiation::new(-1));
+    me.edit(&content).rare().satiation = Some(crate::hunger::Satiation::new(-1));
     assert_eq!(
         w.perception().own_hunger(),
         Some(crate::hunger::Hunger::Starving)
@@ -416,6 +417,7 @@ fn starving_stops_mana() {
 #[test]
 fn a_mana_well_speeds_it_and_burden_and_stances_do_not() {
     let mut w = world();
+    let content = w.content.clone();
     let player = w.player_id();
     run(&mut w, "move:E*3");
     assert_eq!(w.mana_rate(player), 100, "outside the well");
@@ -428,7 +430,7 @@ fn a_mana_well_speeds_it_and_burden_and_stances_do_not() {
     ));
     let rock = w.content().object_id("chain_mail").expect("object");
     let me = w.state.actors.get_mut(&player).expect("player");
-    (me.inventory).edit_stacks(&crate::test_support::CONTENT, |v| {
+    (me.edit(&content).inventory).edit_stacks(&content, |v| {
         v.extend((0..5).map(|_| crate::object::Stack::one(rock)))
     });
     assert_ne!(
@@ -443,7 +445,7 @@ fn a_status_penalty_passes_and_the_mana_kept_stays() {
     let mut w = world();
     afflict(&mut w, "befuddled", 1);
     // Intelligence 10 for a minute: the maximum is 100, the 102 stay, and none comes back.
-    assert_eq!(w.state().player().max_mana(w.content()), 100);
+    assert_eq!(w.state().player().max_mana(), 100);
     assert_eq!(
         w.perception().own_mana(),
         (100, 100),
@@ -474,7 +476,7 @@ fn damage_to_the_mental_stats_cuts_mana_down() {
     w.disease_turn(player, fog, now, &mut Vec::new());
     let me = w.state().player();
     assert!(me.rare().damage.is_damaged(), "the check was lost");
-    assert_eq!(me.max_mana(w.content()), 100 - 5);
+    assert_eq!(me.max_mana(), 100 - 5);
     assert_eq!(mana(&w), 95, "cut down to the new maximum");
 }
 
@@ -605,15 +607,17 @@ fn magic(w: &World, object: &str, id: &str, value: i32) -> Stack {
 #[test]
 fn magic_items_raise_the_maximum_and_the_pace_and_taking_them_off_lowers_it() {
     let mut w = world();
+    let content = w.content.clone();
     let player = w.player_id();
     let ring = magic(&w, "gold_ring", "mystic", 5);
     let amulet = magic(&w, "jade_amulet", "of_clarity", 50);
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.extend([ring, amulet]));
+    me.edit(&content)
+        .inventory
+        .edit_stacks(&content, |v| v.extend([ring, amulet]));
     run(&mut w, "equip:left_ring:a equip:neck:b");
     let me = w.state().player();
-    assert_eq!(me.max_mana(w.content()), 107, "+5 to maximum mana");
+    assert_eq!(me.max_mana(), 107, "+5 to maximum mana");
     assert_eq!(me.mana, 102, "putting it on fills nothing");
     assert_eq!(w.mana_rate(player), 150, "half again as fast");
     // Full, then the ring comes off: down to the maximum without it.

@@ -248,7 +248,8 @@ pub use people::talk::{Conversation, Speech, Talk, TopicName, TopicView};
 pub(crate) use skills::forage::forage_ground;
 pub(crate) use skills::gather::{fungus_ways, unskilled};
 pub use turn::actor::{
-    Actor, ActorId, ActorKey, ActorKind, AttackSkills, Mind, Noticed, PLAYER_KEY, Patrol,
+    Actor, ActorId, ActorKey, ActorKind, AttackSkills, Derived, Edit, Inputs, Locked, Mind,
+    Noticed, PLAYER_KEY, Patrol, RareInputs,
 };
 pub(crate) use turn::actor_key::by_text as noticed_by_text;
 pub use turn::actor_rare::{Rare, RareMut};
@@ -652,16 +653,6 @@ impl WorldState {
         }
         Ok(())
     }
-
-    /// The player's inventory.
-    fn inventory_mut(&mut self) -> &mut Inventory {
-        let player = self.player;
-        &mut self
-            .actors
-            .get_mut(&player)
-            .expect("the player actor exists")
-            .inventory
-    }
 }
 
 /// A running game: state plus the content it refers to and the current perception.
@@ -919,7 +910,7 @@ impl World {
         if world.started_with_kit() {
             world.take_creation(&own)?;
             world.tell_background();
-            world.player_mut().mana = world.state.player().max_mana(&world.content);
+            world.player_mut().mana = world.state.player().max_mana();
             world.hold_everyones_pool();
             *world.perception = world.computed_perception();
             world
@@ -1088,7 +1079,6 @@ impl World {
             id: ActorId(0),
             key: ActorKey::PLAYER,
             kind: ActorKind::Player,
-            creature: player_creature,
             level: Ident::new(&start_id),
             pos: player_pos,
             patrol: None,
@@ -1097,18 +1087,11 @@ impl World {
             mind: Mind::default(),
             noticed: Default::default(),
             waited: false,
-            inventory: Inventory::new(pack.items, pack.equipment, &content),
-            stats,
             hp: 0,
-            hp_base,
             regen: 0,
             mana: 0,
-            mana_base,
             mana_regen: 0,
-            skills,
-            effects: Default::default(),
             weapon_skills,
-            grade: 0,
             // The scenario's spells, known from the start (a test world's fixture).
             spells: (def.spells.iter())
                 .map(|&s| (s, crate::skills::Trained::at(magic::spell_value::LEARNED)))
@@ -1116,15 +1099,12 @@ impl World {
             stance: CombatStance::Neutral,
             frozen_at: None,
             rare: crate::world::Rare {
-                underneath: None,
                 resources: Default::default(),
                 diseases: Default::default(),
-                damage: Default::default(),
                 drained: Default::default(),
                 faction_override: None,
                 summoner: None,
                 split_from: None,
-                ally: None,
                 risen: None,
                 alignment: content.alignment().map(|_| alignment),
                 alignment_override: None,
@@ -1141,21 +1121,35 @@ impl World {
                 truce: None,
                 shield: None,
                 streak: None,
-                satiation: content.hunger().map(|h| Satiation::new(h.start)),
                 free_blows: FreeBlows::default(),
-                talents: Default::default(),
                 boons: Vec::new(),
                 stat_marks: Default::default(),
+                inputs: Locked::new(RareInputs {
+                    satiation: content.hunger().map(|h| Satiation::new(h.start)),
+                    ..RareInputs::NONE
+                }),
             }
             .boxed(),
+            inputs: Locked::new(Inputs {
+                creature: player_creature,
+                inventory: Inventory::new(pack.items, pack.equipment, &content),
+                stats,
+                hp_base,
+                mana_base,
+                skills,
+                effects: Default::default(),
+                grade: 0,
+            }),
+            derived: Default::default(),
         };
+        player.rederive(&content);
         let slotted = player.slotted(&content);
         character::stars::grant(
             &content,
             state.character.as_ref(),
             &[],
             &Default::default(),
-            (slotted, &mut player.rare_mut().talents),
+            (slotted, &mut player.edit(&content).rare().talents),
         );
         // The class abilities of level 1.
         // A lineage's template is given after this (below), so the race chosen is the one its
@@ -1163,9 +1157,9 @@ impl World {
         let race = chosen.map_or("", |s| s.race.as_str());
         let given =
             classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
-        player.hp = player.max_hp(&content);
-        player.mana = player.max_mana(&content);
-        (player.inventory).change_each(&content, |_, s| {
+        player.hp = player.max_hp();
+        player.mana = player.max_mana();
+        (player.edit(&content).inventory).change_each(&content, |_, s| {
             crate::rot::made_at([s], &content, def.start)
         });
         state.actors.insert(ActorId(0), player);
@@ -1327,14 +1321,6 @@ impl World {
                 actor.id
             )));
         }
-        // What is derived and never saved, made afresh from what was read back: each level's
-        // room index and each actor's talent sum (both checked against the content above).
-        for level in state.levels.values_mut() {
-            level.index_rooms();
-        }
-        for actor in state.actors.values_mut() {
-            actor.resum_talents(&content);
-        }
         if let Some(actor) = state
             .actors
             .values()
@@ -1357,6 +1343,15 @@ impl World {
                 actor.id
             )));
         }
+        // What is derived and never saved, made afresh from what was read back, once it is
+        // known to fit the content: each level's room index and what is derived of each actor
+        // (`World::assemble` makes the actors' again, once the player's gifts are granted).
+        for level in state.levels.values_mut() {
+            level.index_rooms();
+        }
+        for actor in state.actors.values_mut() {
+            actor.rebuild(&content);
+        }
         // A named character is one actor a run, so no quest picks between two (#3254); an
         // encounter's voice is many actors'.
         if let Some((npc, ids)) = (state.actors.voices()).find(|(npc, _)| !content.is_voice(npc)) {
@@ -1376,7 +1371,7 @@ impl World {
                 state.character.as_ref(),
                 &boons,
                 &state.progress.stripped,
-                (slotted, &mut player.rare_mut().talents),
+                (slotted, &mut player.edit(&content).rare().talents),
             );
             player.rare_mut().boons = boons;
         }
@@ -1388,9 +1383,10 @@ impl World {
     }
 
     fn assemble(content: Arc<Content>, mut state: WorldState) -> Self {
-        // What each actor wears is summed once, as it is loaded (`inventory.rs`).
+        // What is derived of each actor is made once, as it is loaded: what it wears summed and
+        // weighed (`inventory.rs`), its talents summed, its numbers (`actor_derived.rs`).
         for actor in state.actors.values_mut() {
-            actor.inventory.sum(&content);
+            actor.rebuild(&content);
         }
         character::stat_training::schedule(&mut state, &content);
         // What the quests protect, never saved (`Quests::protected`).
@@ -1639,16 +1635,18 @@ impl World {
     }
 
     /// Checks what is kept derived against what it is derived from, made afresh (debug builds,
-    /// before each action): the current level's room index, and every actor's talent sum.
+    /// before and after each action): the current level's room index, and what is derived of
+    /// every actor (its worn sum and weight, its talent sum, its numbers:
+    /// [`Actor::derived_afresh`]).
     #[cfg(debug_assertions)]
     fn check_derived(&self) {
         assert!(
             self.state.current().rooms_indexed(),
             "the room index is stale"
         );
-        if let Some(actor) = (self.state.actors.values()).find(|a| !a.talents_summed(&self.content))
+        if let Some(actor) = (self.state.actors.values()).find(|a| !a.derived_afresh(&self.content))
         {
-            panic!("actor {}'s talent sum is stale", actor.id);
+            panic!("actor {}'s derived numbers are stale", actor.id);
         }
     }
 
@@ -1773,11 +1771,10 @@ impl World {
             self.state.quests.protected_is_fresh(&self.content),
             "the quests' protected objects are stale"
         );
-        // Every change to what an actor wears sums it again (`inventory.rs`).
-        debug_assert!(
-            (self.state.actors.values()).all(|a| a.inventory.summed(&self.content)),
-            "an actor's kept sum of what it wears is stale"
-        );
+        // Every change to what an actor is derived from makes it again (`inventory.rs`,
+        // `actor_derived.rs`).
+        #[cfg(debug_assertions)]
+        self.check_derived();
         Outcome {
             took_turn: self.state.turn != turn,
             elapsed: self.state.time.since(time),
@@ -1791,6 +1788,20 @@ impl World {
             .actors
             .get_mut(&player)
             .expect("the player actor exists")
+    }
+
+    /// The player's inputs to change ([`Actor::edit`]): what is derived of them is made again
+    /// as the change is done.
+    pub(crate) fn edit_player(&mut self) -> Edit<'_> {
+        let player = self.state.player;
+        (self.state.actors.get_mut(&player))
+            .expect("the player actor exists")
+            .edit(&self.content)
+    }
+
+    /// Actor `id`'s inputs to change ([`Actor::edit`]), if it exists.
+    pub(crate) fn edit_actor(&mut self, id: ActorId) -> Option<Edit<'_>> {
+        Some(self.state.actors.get_mut(&id)?.edit(&self.content))
     }
 
     /// Appends a system notice (for example "Game saved.") to the message log.

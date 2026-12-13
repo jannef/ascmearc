@@ -538,7 +538,7 @@ key's text, so draw labels, saves, and hashes hold the bytes a `String` gave. Th
 every actor leaves empty (a form, allies, factions and alignments set by a level, diseases and stat
 damage, resources, talents and boons, talk, the uniques' counters, ...) sit in one `Rare` block
 behind `Actor::rare` (`world/turn/actor_rare.rs`, #3271): `None` while all are empty, so a creature
-is 416 bytes, not 992 (computed: 360 for the rest, and the 56-byte `Mind`), and 376 with the bulk fields below packed. The mind (where it last
+is 416 bytes, not 992 (computed: 360 for the rest, and the 56-byte `Mind`), and 376 with the bulk fields below packed (424 with its derived numbers stored, #3400: "Derived numbers"). The mind (where it last
 saw a foe, a noise, its post) stays inline: a fight reads and writes it for every creature in it
 each turn, and behind the pointer it cost the delf benchmark about 1.5 % a turn (measured on Linux, #3341).
 `frozen_at` stays inline too: nearly every creature of a stored square holds one. The bulk fields
@@ -626,6 +626,32 @@ condition. What a body leaves of crafting stock is the drops by tag (`data/drops
 8–10 % damaged, Fine 10–15 %), kobold, goblin, orc, troll (scavengers: 45–55 % damaged); the
 rest the default (30 %, Fine 4 %, Marvellous 0.8 %, Masterwork 0.2 %). Tests:
 `gear/condition_tests.rs`.
+
+## Derived numbers
+
+An actor's speed, effective stats, and maximum hit points and mana (#3400,
+`world/turn/actor_derived.rs`) are plain fields (`Actor::derived`), read by `speed()`,
+`effective_stats()`, `max_hp()`, and `max_mana()`: the scheduler, every check, and every second
+of a rest read them, and each was worked out afresh on every read. What they are made from is
+locked: inline, `Inputs` (creature, inventory, stats, `hp_base`, `mana_base`, skills, effects,
+grade), and in the rare block `RareInputs` (form, stat damage, ally, satiation, talents). An
+actor derefs to its `Inputs` and its `Rare` to its `RareInputs`, so reads are plain field reads;
+writes go only through `Actor::edit(content)` (and `World::edit_player`, `World::edit_actor`),
+whose guard (`Edit`) gives `&mut` access to them (`rare()`, `rare_held()`, `ally()`, `kept()`,
+`companion()`, `satiation()`) and makes the numbers again as it drops. The talent methods
+(`take_talent`, `forget_talent`, `resum_talents`) and `Actors::set_ally` go through it too. A
+statement-long `actor.edit(&content).effects.add(...)` makes them once; several changes share one
+guard. A reader holding the guard cannot read the actor, so no rule reads a stale number.
+
+The numbers are never saved, hashed, or compared (`Derived`'s equality is always true); an actor
+made or read back is rebuilt (`Actor::rebuild`: its inventory summed and weighed, its talents
+summed, its numbers made), in `World::from_state` and `World::assemble`, and by anything that
+deserializes actors outside a world (`xtask`'s wiki and balance rigs). In debug builds
+`World::check_derived` (before each action) and `World::apply` (after it) check that every
+actor's numbers, worn sum, weight, and talent sum equal fresh ones (`Actor::derived_afresh`).
+Only `world/turn` may change a locked value without making the numbers again (`Locked::unlock`:
+a thaw's shift, which moves only moments). `is_whole` keeps its own sum (no grade, growth, or
+Concentration, as before) from the stored stats.
 
 ## Minds and eyes
 

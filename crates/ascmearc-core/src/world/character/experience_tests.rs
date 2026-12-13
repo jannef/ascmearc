@@ -269,11 +269,11 @@ fn levels_grow_the_hit_points_and_their_maximum() {
     let w = world_on(ROW);
     let (hp0, max0) = {
         let p = w.state().player();
-        (p.hp, p.max_hp(w.content()))
+        (p.hp, p.max_hp())
     };
     let w = one_pup_killed();
     let p = w.state().player();
-    assert_eq!(p.max_hp(w.content()), max0 + 2 * per_level(&w));
+    assert_eq!(p.max_hp(), max0 + 2 * per_level(&w));
     assert_eq!(
         p.hp,
         hp0 + 2 * per_level(&w),
@@ -415,17 +415,14 @@ fn several_levels_come_at_once_and_hit_points_grow_up_to_the_cap() {
     let mut w = world_on("#####\n#@..#\n#####\n");
     let (hp0, max0) = {
         let p = w.state().player();
-        (p.hp, p.max_hp(w.content()))
+        (p.hp, p.max_hp())
     };
     let step = per_level(&w);
     let rules = w.content().experience().clone();
     w.grant_xp(rules.threshold(4));
     assert_eq!(w.player_level(), 4, "levels 2, 3, and 4 at once");
     let p = w.state().player();
-    assert_eq!(
-        (p.max_hp(w.content()), p.hp),
-        (max0 + 3 * step, hp0 + 3 * step)
-    );
+    assert_eq!((p.max_hp(), p.hp), (max0 + 3 * step, hp0 + 3 * step));
     w.say_news();
     let log = said(&w);
     assert_eq!(
@@ -435,15 +432,15 @@ fn several_levels_come_at_once_and_hit_points_grow_up_to_the_cap() {
 
     // To level 49, and over the last growing level: level 50 grows, level 51 does not.
     w.state.experience = rules.threshold(49);
-    let max49 = w.state().player().max_hp(w.content());
+    let max49 = w.state().player().max_hp();
     w.grant_xp(rules.threshold(50) - rules.threshold(49));
     assert_eq!(w.player_level(), 50);
-    assert_eq!(w.state().player().max_hp(w.content()), max49 + step);
-    let max50 = w.state().player().max_hp(w.content());
+    assert_eq!(w.state().player().max_hp(), max49 + step);
+    let max50 = w.state().player().max_hp();
     w.grant_xp(rules.threshold(51) - rules.threshold(50));
     assert_eq!(w.player_level(), 51);
     assert_eq!(
-        w.state().player().max_hp(w.content()),
+        w.state().player().max_hp(),
         max50,
         "no more hit points past level 50"
     );
@@ -604,7 +601,7 @@ fn hit_points_and_mana_are_the_races_whatever_the_class() {
                 continue;
             };
             let scores = crate::stats::PerStat::splat(10);
-            w.player_mut().stats =
+            w.edit_player().stats =
                 crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
             let got = (
                 start.hp,

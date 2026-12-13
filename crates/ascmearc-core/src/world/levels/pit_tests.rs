@@ -62,6 +62,7 @@ fn standing(w: &World, id: &str) -> Vec<Pos> {
 
 /// The player, set on the staircase `dir` whole and hale (on `at` if given), takes it.
 fn take(w: &mut World, dir: StairsDir, at: Option<Pos>) {
+    let content = w.content.clone();
     let at = at.unwrap_or_else(|| {
         (w.state.current().record.stairs.iter())
             .find(|s| s.dir == dir)
@@ -77,8 +78,8 @@ fn take(w: &mut World, dir: StairsDir, at: Option<Pos>) {
     let me = w.state.actors.get_mut(&player).expect("player");
     me.pos = at;
     me.energy = me.energy.max(0);
-    me.hp = me.max_hp(&CONTENT);
-    me.effects = Default::default();
+    me.hp = me.max_hp();
+    me.edit(&content).effects = Default::default();
     let action = match dir {
         StairsDir::Down => Action::Descend,
         StairsDir::Up => Action::Ascend,

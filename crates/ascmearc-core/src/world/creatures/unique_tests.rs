@@ -65,11 +65,14 @@ fn wear(w: &mut World, id: ActorId, slot: &str, unique_id: &str) -> usize {
 fn wear_stack(w: &mut World, id: ActorId, slot: &str, stack: Stack) -> usize {
     let content = w.content().clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.inventory.push(stack);
+    actor.edit(&content).inventory.push(stack, &content);
     let item = actor.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor.inventory.put_on(&taken, item, &content);
+    actor
+        .edit(&content)
+        .inventory
+        .put_on(&taken, item, &content);
     item
 }
 
@@ -590,7 +593,8 @@ fn the_poison_is_the_powers_not_the_knifes() {
     let content = w.content().clone();
     let knife = content.object_id("stiletto").expect("a stiletto");
     let mut bare = w.state.actors[&player].clone();
-    bare.inventory
+    bare.edit(&content)
+        .inventory
         .change(item, &content, |s| *s = Stack::new(knife, 1));
     assert!(!bare.melee(&content).riders.contains(&its_poison(&w)));
 }
@@ -712,6 +716,7 @@ fn high_tobys_rider_takes_one_draw() {
 #[test]
 fn the_bedes_give_darkvision_while_worn_and_not_after() {
     let mut w = world();
+    let content = w.content.clone();
     let (player, foe) = (w.player_id(), foe(&w));
     assert_eq!(w.eyes().darkvision, 0, "normal eyes");
     let item = wear(&mut w, player, "neck", "unhalwed_bedes");
@@ -723,19 +728,16 @@ fn the_bedes_give_darkvision_while_worn_and_not_after() {
         (w.perception().actors().iter()).any(|a| a.id == foe)
     };
     assert!(seen(&mut w));
-    w.state
-        .actors
-        .get_mut(&player)
+    w.edit_actor(player)
         .expect("player")
         .inventory
-        .take_off(item, &crate::test_support::CONTENT);
+        .take_off(item, &content);
     assert_eq!(w.eyes().darkvision, 0, "and not after");
     assert!(!seen(&mut w));
     // The dev profile shows itself as it is.
     let neck = w.content().slot_id("neck").expect("neck");
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.inventory
-        .put_on(&[neck], item, &crate::test_support::CONTENT);
+    me.edit(&content).inventory.put_on(&[neck], item, &content);
     assert_eq!(w.eyes().darkvision, 5, "on again");
     run(&mut w, "vision:normal");
     assert_eq!(w.eyes().darkvision, 0, "the dev override wins");
@@ -759,9 +761,7 @@ fn the_turncoat_wards_off_fear() {
         Some(1),
         "fear takes the unarmoured"
     );
-    w.state
-        .actors
-        .get_mut(&player)
+    w.edit_actor(player)
         .expect("player")
         .effects
         .remove(frightened);
@@ -786,14 +786,15 @@ fn the_turncoat_wards_off_fear() {
 #[test]
 fn the_turncoat_wards_off_an_aura_of_fear_and_says_so() {
     let mut w = world();
+    let content = w.content.clone();
     let (player, foe) = (w.player_id(), foe(&w));
     let banshee = w.content().creature_id("banshee").expect("a banshee");
     let beside = w.state.actors[&player].pos.step(Dir::E);
     let them = w.state.actors.get_mut(&foe).expect("the rat");
-    them.creature = banshee;
+    them.edit(&content).creature = banshee;
     them.pos = beside;
     // A feeble will (-5) fails the aura's check but on a natural 20 or better.
-    w.player_mut().stats = crate::stats::Stats::new(
+    w.edit_player().stats = crate::stats::Stats::new(
         crate::stats::PerStat::splat(1),
         crate::stats::PerStat::splat(1),
     );
@@ -808,7 +809,7 @@ fn the_turncoat_wards_off_an_aura_of_fear_and_says_so() {
     for _ in 0..10 {
         w.aura_turn(foe, &mut Vec::new());
         assert_eq!(severity(&w, player, "frightened"), None, "warded");
-        (w.state.actors.get_mut(&foe).expect("there").effects).remove(cooldown);
+        (w.edit_actor(foe).expect("there").effects).remove(cooldown);
     }
     // A line said again runs together with the last in the log ("(×10)"): told each time the
     // check failed, at least once.
@@ -839,9 +840,7 @@ fn the_radiant_lights_the_dark_while_wielded_and_not_after() {
     assert!(seen(&mut w), "its light shows the rat");
     assert!(lit_here(&w), "a light on its bearer, unidentified too");
     // Carried and not wielded, it gives none.
-    w.state
-        .actors
-        .get_mut(&player)
+    w.edit_actor(player)
         .expect("player")
         .inventory
         .take_off(item, &content);

@@ -753,7 +753,7 @@ A creature walking straight at you from 6 cells in a lit room (100), you with \
         .collect();
     sneaky.sort_by_key(|(c, _)| (c.level, c.name.to_lowercase()));
     for (c, actor) in sneaky {
-        let passive = actor.effective_stats(content).modifier(Stat::Dexterity)
+        let passive = actor.effective_stats().modifier(Stat::Dexterity)
             + actor.skill_effect(content, Effect::Hide);
         let beacon = (c.light).map(|l| content.light(l).beacon.unwrap_or(n.beacon));
         let needed = |cells: i32| {

@@ -218,11 +218,11 @@ fn train(content: &Content, me: &mut Actor, skill: &str, value: u16) {
             marks: 0,
         },
     ));
-    me.skills = all.into_iter().collect();
+    me.edit(content).skills = all.into_iter().collect();
 }
 
 /// Dexterity `more` past its score, or with `None` `past` its potential (at most 40).
-fn dexterity(me: &mut Actor, more: Option<u8>, past: u8) {
+fn dexterity(content: &Content, me: &mut Actor, more: Option<u8>, past: u8) {
     let mut scores = me.stats.scores();
     let mut potentials = PerStat::splat(0);
     for s in Stat::ALL {
@@ -233,7 +233,7 @@ fn dexterity(me: &mut Actor, more: Option<u8>, past: u8) {
         None => potentials[Stat::Dexterity] + past,
     }
     .min(40);
-    me.stats = Stats::new(scores, potentials);
+    me.edit(content).stats = Stats::new(scores, potentials);
 }
 
 fn equip_kit(content: &Content, me: &mut Actor, kit: Kit) {
@@ -247,7 +247,7 @@ fn equip_kit(content: &Content, me: &mut Actor, kit: Kit) {
     match kit {
         Kit::L1 | Kit::Bare(_) => {}
         Kit::Mid => {
-            dexterity(me, Some(5), 0);
+            dexterity(content, me, Some(5), 0);
             wear(
                 content,
                 me,
@@ -256,7 +256,7 @@ fn equip_kit(content: &Content, me: &mut Actor, kit: Kit) {
             );
         }
         Kit::Late => {
-            dexterity(me, None, 4);
+            dexterity(content, me, None, 4);
             let lynx = [("of_the_lynx", 4)];
             wear(
                 content,
@@ -279,7 +279,7 @@ fn equip_kit(content: &Content, me: &mut Actor, kit: Kit) {
             );
         }
         Kit::Max => {
-            dexterity(me, None, 4);
+            dexterity(content, me, None, 4);
             let lynx = ("of_the_lynx", 7);
             let both = [lynx, ("of_stealth", 40)];
             wear(
@@ -372,7 +372,8 @@ fn stack(content: &Content, object: &str) -> Stack {
 fn wear(content: &Content, me: &mut Actor, slot: &str, stack: Stack) {
     let slot = content.slot_id(slot).expect("a slot");
     let slots = ascmearc_core::equipment::slots_taken(content, stack.object, slot);
-    let item = me.inventory.push(stack);
+    let mut me = me.edit(content);
+    let item = me.inventory.push(stack, content);
     me.inventory.put_on(&slots, item, content);
 }
 

@@ -273,7 +273,10 @@ impl World {
         }
         let name = self.salvage_name(&batch, taken);
         let content = self.content.clone();
-        self.player_mut().inventory.spend(item, taken, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .spend(item, taken, &content);
         let one = batch;
         self.say(Msg::new(msg::crafting::TAKE_APART).role("what", name));
         for line in caught.lines {
@@ -323,7 +326,7 @@ impl World {
             let what = stacks_arg(&saved, self.lore());
             self.say(Msg::new(msg::crafting::YOU_SAVE).role("what", what));
             for stack in saved {
-                self.state.inventory_mut().add(stack, &content);
+                self.edit_player().inventory.add(stack, &content);
             }
         }
         let mut practised: Vec<SkillId> = Vec::new();

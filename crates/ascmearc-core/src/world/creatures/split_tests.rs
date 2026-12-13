@@ -283,12 +283,7 @@ fn at_its_cap_the_wormlord_sheds_no_more() {
         .as_ref()
         .expect("a summon")
         .status;
-    w.state
-        .actors
-        .get_mut(&lord)
-        .expect("lord")
-        .effects
-        .remove(cooldown);
+    w.edit_actor(lord).expect("lord").effects.remove(cooldown);
     assert!(!w.summons_at(lord, w.player_pos()));
 }
 
@@ -346,9 +341,7 @@ fn at_its_cap_a_breeder_breeds_no_more() {
         .as_ref()
         .expect("a summon")
         .status;
-    w.state
-        .actors
-        .get_mut(&first)
+    w.edit_actor(first)
         .expect("breeder")
         .effects
         .remove(cooldown);

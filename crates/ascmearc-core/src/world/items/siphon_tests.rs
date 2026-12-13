@@ -59,14 +59,15 @@ fn world() -> World {
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    w.player_mut().mana_base = 10;
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    w.edit_player().mana_base = 10;
     w
 }
 
 /// Actor `who` wears a jade amulet, with the affix `affix` at its value if any (a plain one
 /// otherwise, so a twin weighs the same), put on at once.
 fn amulet(w: &mut World, who: ActorId, affix: Option<(&str, i32)>) {
+    let built = w.content.clone();
     let object = w.content().object_id("jade_amulet").expect("an amulet");
     let stack = match affix {
         Some((id, value)) => Stack::with_magic(
@@ -91,9 +92,9 @@ fn amulet(w: &mut World, who: ActorId, affix: Option<(&str, i32)>) {
     };
     let neck = w.content().slot_id("neck").expect("neck");
     let actor = w.state.actors.get_mut(&who).expect("an actor");
-    actor.inventory.push(stack);
+    actor.edit(&built).inventory.push(stack, &built);
     let at = actor.inventory.len() - 1;
-    actor.inventory.put_on(&[neck], at, &content());
+    actor.edit(&built).inventory.put_on(&[neck], at, &content());
 }
 
 /// A kobold with one hit point `dx` cells east of the player.
@@ -120,7 +121,7 @@ fn kill(w: &mut World, target: ActorId, dx: i32, action: &str) -> (i32, u16) {
     let stamina_id = w.content().resource_id("stamina").expect("stamina");
     let actions = parse_actions(action).expect("an action");
     put(w, target, dx);
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     let me = w.player_mut();
     (me.hp, me.mana, me.mana_regen) = (max, 0, 0);
     me.rare_mut().resources.set(stamina_id, 0);
@@ -232,7 +233,7 @@ fn never_past_the_maximum() {
     let player = w.player_id();
     amulet(&mut w, player, Some(("fixture_of_siphoning", 3)));
     let target = foe(&mut w, 1);
-    let max = w.state.player().max_mana(w.content());
+    let max = w.state.player().max_mana();
     assert!(max > 3, "room to show it: {max}");
     w.player_mut().mana = max - 1;
     w.siphon(player, (target, w.state.actors[&target].pos));
@@ -305,12 +306,17 @@ fn a_creatures_kill_siphons_its_own_mana() {
     // The kobold beside the player at 1 hit point, the run seed rigged so that its blow in the
     // next wait kills them.
     let mut w = world();
+    let content = w.content.clone();
     let kobold = foe(&mut w, 1);
     amulet(&mut w, kobold, Some(("fixture_of_siphoning", 3)));
     let me = w.state.actors.get_mut(&kobold).expect("the kobold");
-    (me.mana_base, me.hp, me.hp_base) = (10, 100, 100);
+    {
+        let mut edit = me.edit(&content);
+        (edit.mana_base, edit.hp_base) = (10, 100);
+    }
+    me.hp = 100;
     (me.mana, me.mana_regen) = (0, 0);
-    let max = w.state.actors[&kobold].max_mana(w.content());
+    let max = w.state.actors[&kobold].max_mana();
     assert!(max > 3, "room to show it: {max}");
     w.player_mut().hp = 1;
     crate::test_support::rig_trial(&mut w, |w| run(w, "wait"), |w, _| w.state.death.is_some());

@@ -224,8 +224,9 @@ fn the_climb_replays() {
 #[test]
 fn a_missile_out_of_a_window_is_lost_far_below_and_one_inside_lands() {
     let mut w = tower();
+    let content = w.content.clone();
     let dagger = w.content().object_id("dagger").expect("dagger");
-    (w.player_mut().inventory).push(crate::object::Stack::new(dagger, 2));
+    (w.edit_player().inventory).push(crate::object::Stack::new(dagger, 2), &content);
     let item = w.state.player().inventory.len() - 1;
     run(&mut w, "move:W move:W move:W move:W");
     assert_eq!(w.player_pos(), Pos::new(25, 7));

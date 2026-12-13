@@ -41,6 +41,7 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 /// A human warrior in the den, holding nothing, with `gifts`.
 fn world(gifts: &[&str]) -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w = World::start_run(
         CONTENT.clone(),
@@ -52,10 +53,9 @@ fn world(gifts: &[&str]) -> World {
     )
     .expect("world");
     let me = w.player_mut();
-    me.inventory.set_equipment(
-        equipment::Equipment::default(),
-        &crate::test_support::CONTENT,
-    );
+    me.edit(&content)
+        .inventory
+        .set_equipment(equipment::Equipment::default(), &content);
     for gift in gifts {
         w.apply(&Action::Profane((*gift).into()));
         assert!(w.state.player().rare().talents.has(gift), "{gift} held");
@@ -83,10 +83,13 @@ fn style(w: &World, id: &str) -> WeaponSkillId {
 
 /// Each `(slot, object)` carried and put in its slot by the player's own action.
 fn hold(w: &mut World, held: &[(&str, &str)]) {
+    let content = w.content.clone();
     for &(at, id) in held {
         let object = w.content.object_id(id).expect(id);
         let me = w.player_mut();
-        me.inventory.push(Stack::new(object, 1));
+        me.edit(&content)
+            .inventory
+            .push(Stack::new(object, 1), &content);
         let item = me.inventory.len() - 1;
         run(w, &format!("equip:{at}:{item}"));
         assert_eq!(
@@ -147,13 +150,16 @@ fn styles(w: &World) -> Vec<WeaponSkillId> {
 #[test]
 fn the_slots_are_nobodys_until_a_gift_opens_them() {
     let mut w = world(&[]);
+    let content = w.content.clone();
     let owned = |w: &World, id: &str| {
         let s = slot(w, id);
         (w.perception().own_slots().iter()).any(|&(o, _)| o == s)
     };
     assert!(!owned(&w, "third_hand") && !owned(&w, "tail"));
     let dagger = w.content.object_id("dagger").expect("dagger");
-    w.player_mut().inventory.push(Stack::new(dagger, 1));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(dagger, 1), &content);
     let turn = w.turn();
     run(&mut w, "equip:third_hand:0");
     assert_eq!(w.turn(), turn, "no such slot: refused");

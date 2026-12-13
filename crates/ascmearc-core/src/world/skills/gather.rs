@@ -149,7 +149,7 @@ impl World {
             let found = found(&stacks, &content);
             self.say(Msg::new(msg::skills::GATHERED).role("what", found));
             for stack in stacks {
-                self.state.inventory_mut().add(stack, &content);
+                self.edit_player().inventory.add(stack, &content);
             }
         }
         if self.state.current().terrain_at(fungus) == Some(rules.terrain) {

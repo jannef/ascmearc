@@ -84,24 +84,29 @@ impl World {
         };
         self.state.vision = new.vision.clone();
         let me = self.player_mut();
-        let before = me.max_hp(&content);
-        for stat in Stat::ALL {
-            me.stats.gift(stat, delta[stat]);
+        let before = me.max_hp();
+        {
+            let mut edit = me.edit(&content);
+            for stat in Stat::ALL {
+                edit.stats.gift(stat, delta[stat]);
+            }
+            edit.hp_base += hp;
         }
-        me.hp_base += hp;
         me.grow_mana_base(&content, mana);
         // Under a form the body stays the form's: only the self beneath it changes, and the
         // form's shift is now from the new table.
-        match me.rare_held_mut().and_then(|r| r.underneath.as_mut()) {
+        let mut edit = me.edit(&content);
+        match edit.rare_held().and_then(|r| r.underneath.as_mut()) {
             Some(under) => {
                 under.creature = own;
                 for stat in Stat::ALL {
                     under.shift[stat] -= delta[stat];
                 }
             }
-            None => me.creature = own,
+            None => edit.creature = own,
         }
-        let after = me.max_hp(&content);
+        drop(edit);
+        let after = me.max_hp();
         me.hp = kept_share(me.hp, before, after);
         self.say(Msg::new(msg::character::SPECIES_CHANGED).role("species", said));
         self.regrant();
@@ -165,7 +170,7 @@ impl World {
     /// The player's stacks at `chosen` fall to their cell, taken off first if worn.
     fn drop_stacks(&mut self, chosen: &Positions) {
         let content = self.content.clone();
-        let dropped = self.state.inventory_mut().remove(chosen, &content);
+        let dropped = self.edit_player().inventory.remove(chosen, &content);
         let here = self.player_pos();
         let level = self.state.current_mut();
         let mut pile = level.objects_at(here).to_vec();

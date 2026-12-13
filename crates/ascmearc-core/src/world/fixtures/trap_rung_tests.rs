@@ -51,7 +51,7 @@ fn losses(w: &mut World, id: &str, times: usize) -> Vec<i32> {
     let (player, here) = (w.player_id(), w.state.player().pos);
     let mut lost = Vec::new();
     for _ in 0..times {
-        let full = w.state.player().max_hp(&content);
+        let full = w.state.player().max_hp();
         w.player_mut().hp = full;
         let trap = crate::content::Trap::new(kind, content.trap(kind), false, None);
         w.state.current_mut().traps.insert(here, trap);
@@ -137,7 +137,7 @@ fn the_lowest_rung_never_kills_a_fresh_character() {
                 )
                 .expect("a run");
                 assert_eq!(w.player_level(), 1);
-                let full = w.state.player().max_hp(&content);
+                let full = w.state.player().max_hp();
                 fewest = fewest.min(full);
                 for id in &damaging {
                     let lost = losses(&mut w, id, 4);

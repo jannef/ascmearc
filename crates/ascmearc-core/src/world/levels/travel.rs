@@ -855,7 +855,6 @@ pub(in crate::world) fn make_creature(
         id: actor_id,
         key,
         kind: ActorKind::Creature,
-        creature: spawn.creature,
         level,
         pos: spawn.pos,
         patrol: Patrol::new(&spawn.route),
@@ -864,25 +863,30 @@ pub(in crate::world) fn make_creature(
         mind: Default::default(),
         noticed: Default::default(),
         waited: false,
-        inventory: crate::inventory::Inventory::new(carry, equipment, content),
-        stats: def.stats,
         hp: 0,
-        hp_base: def.base_hp,
         regen: 0,
         mana: 0,
-        mana_base: def.base_mana,
         mana_regen: 0,
-        skills: def.skills.clone(),
-        effects: Default::default(),
         weapon_skills,
-        grade,
         spells: Default::default(),
         stance: CombatStance::Neutral,
         frozen_at: None,
         // The rare fields a level gives (`world/turn/actor_rare.rs`), set below: none for
         // most creatures, which hold no block.
         rare: None,
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature: spawn.creature,
+            inventory: crate::inventory::Inventory::new(carry, equipment, content),
+            stats: def.stats,
+            hp_base: def.base_hp,
+            mana_base: def.base_mana,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            grade,
+        }),
+        derived: Default::default(),
     };
+    actor.rederive(content);
     let npc = spawn.npc.as_deref().map(Ident::new);
     if faction_override.is_some() || spawn.alignment.is_some() || npc.is_some() {
         let mut rare = actor.rare_mut();
@@ -890,15 +894,19 @@ pub(in crate::world) fn make_creature(
         rare.alignment_override = spawn.alignment;
         rare.npc = npc;
     }
-    actor.hp = actor.max_hp(content);
-    actor.mana = actor.max_mana(content);
+    actor.hp = actor.max_hp();
+    actor.mana = actor.max_mana();
     // A teeming den's sleeper (`den.rs`).
     if let Some(asleep) = content.sleep_status().filter(|_| spawn.asleep) {
-        actor.effects.add(asleep, content.status(asleep), 1, None);
+        actor
+            .edit(content)
+            .effects
+            .add(asleep, content.status(asleep), 1, None);
     }
     // The statuses its legend places it with (a test world's buffed and hexed kobolds).
     for &(status, degrees) in &spawn.status {
         actor
+            .edit(content)
             .effects
             .add(status, content.status(status), degrees, None);
     }
@@ -907,6 +915,7 @@ pub(in crate::world) fn make_creature(
     // A mimic is placed disguised as a chest (`mimic.rs`).
     if let Some(disguise) = content.disguise_status().filter(|_| def.mimic.is_some()) {
         actor
+            .edit(content)
             .effects
             .add(disguise, content.status(disguise), 1, None);
     }

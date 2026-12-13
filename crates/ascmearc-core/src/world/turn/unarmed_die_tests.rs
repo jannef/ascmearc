@@ -12,16 +12,17 @@ use crate::world::*;
 
 /// A human warrior with nothing in hand, no talents, and Unarmed at `value`.
 fn bare(value: u16) -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     me.weapon_skills = Default::default();
-    me.rare_mut().talents = Default::default();
+    me.edit(&content).rare().talents = Default::default();
     me.weapon_skills.set(
         unarmed(),
         Trained {

@@ -53,7 +53,7 @@ fn dummy(w: &World) -> ActorId {
 
 fn lost(w: &World, id: ActorId) -> i32 {
     let a = &w.state.actors[&id];
-    a.max_hp(&w.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn count(w: &World, object: &str) -> u32 {

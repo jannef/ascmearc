@@ -219,7 +219,7 @@ impl World {
             character.as_ref(),
             &boons,
             &stripped,
-            (slotted, &mut me.rare_mut().talents),
+            (slotted, &mut me.edit(&content).rare().talents),
         );
         me.rare_mut().boons = boons;
         self.state.progress.stripped = stripped;
@@ -239,21 +239,21 @@ impl World {
                 return;
             };
             if by > 0 {
-                let before = me.max_hp(&content);
-                me.stats.gift(stat, by);
-                me.hp += (me.max_hp(&content) - before).max(0);
+                let before = me.max_hp();
+                me.edit(&content).stats.gift(stat, by);
+                me.hp += (me.max_hp() - before).max(0);
             } else if by < 0 {
                 let points = u8::try_from(-by).unwrap_or(u8::MAX);
-                me.stats.lessen(stat, points, DRAIN_FLOOR);
+                me.edit(&content).stats.lessen(stat, points, DRAIN_FLOOR);
                 let score = me.stats.score(stat);
-                me.rare_mut().damage.take(stat, 0, score);
+                me.edit(&content).rare().damage.take(stat, 0, score);
             }
         }
         self.keep_hp_within_max(actor);
         let Some(me) = self.state.actors.get_mut(&actor) else {
             return;
         };
-        let max_mana = me.max_mana(&content);
+        let max_mana = me.max_mana();
         me.hp = me.hp.max(1);
         me.mana = me.mana.min(max_mana).max(0);
     }

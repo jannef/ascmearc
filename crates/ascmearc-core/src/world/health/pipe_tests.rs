@@ -79,13 +79,18 @@ fn smoker_in(content: &Arc<Content>, scenario: &str, race: &str, nutrition: i32)
         World::with_character(content.clone(), scenario, Some(5), Some(&spec)).expect("world");
     let content = w.content.clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory
-        .push(Stack::one(content.object_id("pipe").expect("pipe")));
-    me.inventory
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.push(
+        Stack::one(content.object_id("pipe").expect("pipe")),
+        &content,
+    );
+    me.edit(&content)
+        .inventory
         .put_on(&[content.slot_id("tool").expect("tool")], 0, &content);
-    me.rare_mut().satiation = Some(Satiation::new(nutrition));
+    me.edit(&content).rare().satiation = Some(Satiation::new(nutrition));
     w
 }
 
@@ -112,6 +117,7 @@ const LEAVES: i32 = 1440 + 360;
 fn a_pipe_wants_a_full_belly_and_a_halfling() {
     // Satiated, not Bloated: refused, no time.
     let mut w = smoker("den", "halfling", 5000);
+    let content = w.content.clone();
     let start = w.state.time;
     run(&mut w, "use_tool");
     assert_eq!(last(&w), "A pipe wants a full belly first.");
@@ -129,11 +135,10 @@ fn a_pipe_wants_a_full_belly_and_a_halfling() {
     let lantern = w.content.object_id("lantern").expect("lantern");
     let tool = w.content.slot_id("tool").expect("tool");
     let me = w.player_mut();
-    me.inventory.change(0, &crate::test_support::CONTENT, |s| {
-        *s = Stack::one(lantern)
-    });
-    me.inventory
-        .put_on(&[tool], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .change(0, &content, |s| *s = Stack::one(lantern));
+    me.edit(&content).inventory.put_on(&[tool], 0, &content);
     run(&mut w, "use_tool");
     assert_eq!(last(&w), "You light your lantern.");
 }

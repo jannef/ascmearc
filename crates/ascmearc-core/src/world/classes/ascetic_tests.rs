@@ -26,9 +26,10 @@ fn own(w: &World, active: ClassActive) -> Option<Option<Unavailable>> {
 /// An ascetic with nothing in hand at `level`.
 fn ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    w.player_mut()
+    let content = w.content.clone();
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     if level > 1 {
         reach(&mut w, level);
     }
@@ -579,10 +580,11 @@ fn short_of_stamina_a_hit_stands() {
 #[test]
 fn with_a_weapon_in_hand_a_hit_stands_and_the_stamina_is_kept() {
     let mut w = ascetic(40);
+    let content = w.content.clone();
     let dagger = w.content().object_id("dagger").expect("a dagger");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::one(dagger));
+        .push(crate::object::Stack::one(dagger), &content);
     let item = w.state.player().inventory.len() - 1;
     run(&mut w, &format!("equip:main_hand:{item}"));
     assert!(w.state.player().weapon_item(w.content()).is_some());

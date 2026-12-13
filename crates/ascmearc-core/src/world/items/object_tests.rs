@@ -387,7 +387,12 @@ fn objects_and_inventories_survive_a_save() {
     assert!(World::from_state(w.content().clone(), state).is_err());
     let mut state = w.state().clone();
     let player = state.player;
-    state.actors.get_mut(&player).unwrap().inventory.push(bogus);
+    // Weighing a stack the content lacks would panic: the pack is put in place unweighed.
+    let inputs = state.actors.get_mut(&player).unwrap().inputs_unmade();
+    let mut stacks = inputs.inventory.stacks().to_vec();
+    stacks.push(bogus);
+    let equipment = inputs.inventory.equipment().clone();
+    inputs.inventory = crate::inventory::Inventory::unsummed(stacks, equipment);
     assert!(World::from_state(w.content().clone(), state).is_err());
 }
 

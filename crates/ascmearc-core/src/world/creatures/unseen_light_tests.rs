@@ -65,9 +65,10 @@ fn afflict(w: &mut World, actor: ActorId, id: &str) {
 }
 
 fn cure(w: &mut World, actor: ActorId, id: &str) {
+    let content = w.content.clone();
     let status = status(w, id);
     let me = w.state.actors.get_mut(&actor).expect("the actor");
-    assert!(me.effects.remove(status), "{id} was on");
+    assert!(me.edit(&content).effects.remove(status), "{id} was on");
 }
 
 /// Whether a light source stands on `actor`'s cell (no other source in the room does).
@@ -131,11 +132,11 @@ fn glowing_gear_goes_dark_on_the_invisible() {
         .stack
         .clone();
     let me = w.state.actors.get_mut(&duergar).expect("the duergar");
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("main_hand").expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
     assert!(me.mods().light.is_some(), "it glows");
     goes_out_and_back(&mut w, duergar);
 }

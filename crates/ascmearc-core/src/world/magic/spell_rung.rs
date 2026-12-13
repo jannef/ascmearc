@@ -63,18 +63,12 @@ fn number_at(ladder: Option<&Ladder>, rung: usize, base: i32) -> i32 {
 impl Actor {
     /// The rung of `spell`'s roll ladder it casts at as `by` (module docs) with `mods`; 0 for a
     /// spell with no such ladder.
-    pub fn spell_rung(
-        &self,
-        content: &Content,
-        spell: &SpellData,
-        by: CastBy,
-        mods: &SpellMods,
-    ) -> usize {
+    pub fn spell_rung(&self, spell: &SpellData, by: CastBy, mods: &SpellMods) -> usize {
         let Some(ladder) = spell.grows.roll() else {
             return 0;
         };
         match by {
-            CastBy::Own => climb(ladder, &self.effective_stats(content), mods.rungs),
+            CastBy::Own => climb(ladder, &self.effective_stats(), mods.rungs),
             CastBy::Scroll(own) => rung_of(ladder, i32::from(own) + mods.scroll_rungs),
             CastBy::Wand(own) => rung_of(ladder, i32::from(own) + mods.wand_rungs),
         }
@@ -84,23 +78,17 @@ impl Actor {
     /// caster style it casts it in ([`Actor::spell_mods_in_style`]); `None` for a spell that
     /// rolls nothing.
     pub fn spell_roll(&self, content: &Content, spell: &SpellData, by: CastBy) -> Option<Roll> {
-        self.spell_roll_with(
-            content,
-            spell,
-            by,
-            &self.spell_mods_in_style_by(content, spell, by),
-        )
+        self.spell_roll_with(spell, by, &self.spell_mods_in_style_by(content, spell, by))
     }
 
     /// [`Actor::spell_roll`] with its `mods` already summed.
     pub(super) fn spell_roll_with(
         &self,
-        content: &Content,
         spell: &SpellData,
         by: CastBy,
         mods: &SpellMods,
     ) -> Option<Roll> {
-        let rung = self.spell_rung(content, spell, by, mods);
+        let rung = self.spell_rung(spell, by, mods);
         let roll = spell.roll_at(rung)?;
         Some(roll.grow(mods.sides).more(mods.dice).plus(mods.bonus))
     }
@@ -122,7 +110,7 @@ impl Actor {
         let Some(rules) = content.spell_rules() else {
             return Reach::default();
         };
-        let stats = self.effective_stats(content);
+        let stats = self.effective_stats();
         let grown = |base: Option<u8>, ladder: Option<&Ladder>, more: i32, most: u8| {
             let base = i32::from(base?);
             let rung = ladder.map_or(0, |l| climb(l, &stats, mods.reach_rungs));
@@ -161,19 +149,14 @@ impl Actor {
     /// docs): its base, the degrees ladder's value, then `degrees`; at least 1. `None` for a
     /// spell with neither.
     pub fn spell_degrees(&self, content: &Content, spell: &SpellData) -> Option<u16> {
-        self.spell_degrees_with(content, spell, &self.spell_mods_in_style(content, spell))
+        self.spell_degrees_with(spell, &self.spell_mods_in_style(content, spell))
     }
 
     /// [`Actor::spell_degrees`] with its `mods` already summed.
-    pub(super) fn spell_degrees_with(
-        &self,
-        content: &Content,
-        spell: &SpellData,
-        mods: &SpellMods,
-    ) -> Option<u16> {
+    pub(super) fn spell_degrees_with(&self, spell: &SpellData, mods: &SpellMods) -> Option<u16> {
         let base = spell.base_degrees()?;
         let ladder = spell.grows.degrees.as_ref();
-        let stats = self.effective_stats(content);
+        let stats = self.effective_stats();
         let rung = ladder.map_or(0, |l| climb(l, &stats, mods.degree_rungs));
         let degrees = number_at(ladder, rung, i32::from(base)) + mods.degrees;
         Some(u16::try_from(degrees.max(1)).unwrap_or(u16::MAX))
@@ -184,14 +167,14 @@ impl Actor {
     /// `spell_to_hit` (of the Magus), and its value's `to_hit` (`spell_value.rs`). A scroll's or
     /// a wand's aim is Dexterity's alone.
     pub fn spell_to_hit(&self, content: &Content, spell: &SpellData) -> i32 {
-        self.effective_stats(content).modifier(spell.aim)
+        self.effective_stats().modifier(spell.aim)
             + self.mods().get(ItemEffect::SpellToHit)
             + self.spell_mods(content, spell).to_hit
     }
 
     /// The to-hit of a scroll read or a wand used: Dexterity's modifier.
-    pub fn item_spell_to_hit(&self, content: &Content) -> i32 {
-        self.effective_stats(content).modifier(Stat::Dexterity)
+    pub fn item_spell_to_hit(&self) -> i32 {
+        self.effective_stats().modifier(Stat::Dexterity)
     }
 
     /// The natural roll from which an `attack` or `touch` `spell` of its own threatens a

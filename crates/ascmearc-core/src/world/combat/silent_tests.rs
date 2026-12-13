@@ -74,7 +74,7 @@ fn inside_the_player_cannot_speak_a_spell_read_or_throw_their_voice_and_sound_re
     w.player_mut()
         .spells
         .insert(spark, crate::skills::Trained::at(10));
-    w.player_mut().mana_base = 10;
+    w.edit_player().mana_base = 10;
     w.player_mut().mana = 10;
     // Outside nothing is refused by a status.
     run(&mut w, "use:spark:8,3");

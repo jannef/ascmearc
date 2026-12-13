@@ -21,24 +21,27 @@ fn bare() -> World {
 
 fn bare_in(content: Arc<Content>) -> World {
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
-    let mut w = World::with_character(content, "showcase", Some(1), Some(&spec)).expect("world");
+    let mut w =
+        World::with_character(content.clone(), "showcase", Some(1), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Equipment::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Equipment::default(), &content);
     w
 }
 
 /// Object `id` carried and put in slot `at` directly; its place in the pack.
 fn hold(w: &mut World, at: &str, id: &str) -> usize {
+    let content = w.content.clone();
     let object = w.content().object_id(id).expect(id);
     let slot = w.content().slot_id(at).expect(at);
     let me = w.player_mut();
-    me.inventory.push(Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(object, 1), &content);
     let item = me.inventory.len() - 1;
-    me.inventory
-        .put_on(&[slot], item, &crate::test_support::CONTENT);
+    me.edit(&content).inventory.put_on(&[slot], item, &content);
     item
 }
 
@@ -139,10 +142,13 @@ fn gift_given_in_form_settles_on_the_way_back() {
 #[test]
 fn stack_gained_in_form_joins_the_pack_after() {
     let mut w = bare();
+    let content = w.content.clone();
     let sword = hold(&mut w, "main_hand", "long_sword");
     shape(&mut w, "bear_form");
     let bread = w.content().object_id("bread").expect("bread");
-    w.player_mut().inventory.push(Stack::new(bread, 1));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(bread, 1), &content);
     unshape(&mut w, "bear_form");
     let me = w.state.player();
     let main = w.content().slot_id("main_hand").expect("a main hand");
@@ -208,15 +214,14 @@ fn gift_effect_needing_slots_dormant_in_form() {
 #[test]
 fn creature_dying_in_form_drops_what_it_carried() {
     let mut w = bare();
+    let content = w.content.clone();
     let kobold = kobold_at(&mut w, (1, 0), 10);
     let dagger = w.content().object_id("dagger").expect("daggers");
     let at = w.state.actors[&kobold].pos;
-    w.state
-        .actors
-        .get_mut(&kobold)
+    w.edit_actor(kobold)
         .expect("there")
         .inventory
-        .set_stacks(vec![Stack::new(dagger, 1)], &crate::test_support::CONTENT);
+        .set_stacks(vec![Stack::new(dagger, 1)], &content);
     let bear = w.content().status_id("bear_form").expect("a bear's form");
     w.afflict(kobold, bear, 1, None, &mut Vec::new());
     let player = w.state.player;

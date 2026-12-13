@@ -402,13 +402,13 @@ fn equipping_replays() {
 #[test]
 fn a_save_whose_equipment_does_not_fit_its_inventory_is_refused() {
     let mut w = world();
+    let content = w.content.clone();
     run(&mut w, DRESSING);
     let mut state = w.state().clone();
     let player = state.player;
     let head = w.content().slot_id("head").expect("slot");
     if let Some(p) = state.actors.get_mut(&player) {
-        p.inventory
-            .put_on(&[head], 4, &crate::test_support::CONTENT); // chain mail on the head
+        p.edit(&content).inventory.put_on(&[head], 4, &content); // chain mail on the head
     }
     assert!(matches!(
         World::from_state(w.content().clone(), state),
@@ -509,8 +509,8 @@ fn spawn_equipment_is_checked() {
 /// reads it as it was.
 #[test]
 fn a_loaded_world_sums_what_is_worn() {
-    let content = crate::test_support::builtin();
     let mut w = crate::test_support::world("arena");
+    let content = w.content.clone();
     let boots = content.object_id("leather_boots").expect("boots");
     let magic = crate::magic::Magic {
         rarity: crate::magic::Rarity::Magic,
@@ -529,10 +529,13 @@ fn a_loaded_world_sums_what_is_worn() {
     let feet = content.slot_id("feet").expect("feet");
     let me = w.player_mut();
     if let Some(old) = me.equipment().get(feet) {
-        me.inventory.take_off(old, &content);
+        me.edit(&content).inventory.take_off(old, &content);
     }
-    let at = me.inventory.push(Stack::with_magic(boots, 1, magic));
-    me.inventory.put_on(&[feet], at, &content);
+    let at = me
+        .edit(&content)
+        .inventory
+        .push(Stack::with_magic(boots, 1, magic), &content);
+    me.edit(&content).inventory.put_on(&[feet], at, &content);
     let before = w.state.player().mods().clone();
     assert_ne!(before, crate::magic::Mods::NONE, "the boots do something");
     let back = crate::save::decode(&crate::save::encode(&w), content).expect("loads");

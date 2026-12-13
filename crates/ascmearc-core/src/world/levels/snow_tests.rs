@@ -153,8 +153,8 @@ fn lay(w: &mut World, cm: u32) {
 /// The player trained in Balance at `value` (untrained with `None`).
 fn set_balance(w: &mut World, value: Option<u8>) {
     let id: SkillId = w.content().skill_id("balance").expect("balance");
-    let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut player = w.edit_player();
+    let skills = &mut player.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((id, Trained { value, marks: 0 }));

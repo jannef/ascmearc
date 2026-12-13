@@ -46,14 +46,14 @@ fn fixture(even: bool) -> World {
         "name = \"T\"\nstart_level = \"test_hearing\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_hearing", None).expect("world");
+    let mut w = World::new(content.clone(), "test_hearing", None).expect("world");
     if !even {
         return w;
     }
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
-        actor.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-        actor.skills = Default::default();
+        actor.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+        actor.edit(&content).skills = Default::default();
     }
     w
 }
@@ -75,18 +75,20 @@ fn put(w: &mut World, id: ActorId, at: Pos) {
 }
 
 fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
+    let content = w.content.clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
     let mut scores = PerStat::splat(AVERAGE);
     for s in Stat::ALL {
         scores[s] = actor.stats.score(s);
     }
     scores[stat] = value;
-    actor.stats = Stats::new(scores, scores);
+    actor.edit(&content).stats = Stats::new(scores, scores);
 }
 
 fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
     let skill = w.content.skill_id(skill).expect("skill");
-    let skills = &mut w.state.actors.get_mut(&id).expect("actor").skills;
+    let mut edit = w.edit_actor(id).expect("actor");
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
     all.push((
         skill,
@@ -96,6 +98,7 @@ fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// A step of `loudness` by `maker` at `at`, and the goblin it reached where it stands.
@@ -386,7 +389,7 @@ fn a_cell_where_an_unseen_character_stands_may_be_picked() {
     let g = goblin(&w);
     let invisible = w.content.status_id("invisible").expect("invisible");
     let def = w.content.status(invisible).clone();
-    w.player_mut().effects.add(invisible, &def, 50, None);
+    w.edit_player().effects.add(invisible, &def, 50, None);
     assert!(!w.sees_now(g, player), "the goblin does not see the player");
     let picks: std::collections::BTreeSet<Pos> = (0..3)
         .map(|i| picked(&mut w, Volume::Clear, i, 3))
@@ -477,11 +480,11 @@ fn bend() -> World {
         "name = \"T\"\nstart_level = \"test_bend\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_bend", None).expect("world");
+    let mut w = World::new(content.clone(), "test_bend", None).expect("world");
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
-        actor.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-        actor.skills = Default::default();
+        actor.edit(&content).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+        actor.edit(&content).skills = Default::default();
     }
     w
 }
