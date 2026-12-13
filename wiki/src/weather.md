@@ -120,13 +120,14 @@ When the weather changes while you are under the sky, the [message line](the-scr
 | Heavy snow | Snow | "The snow eases." |
 | Snow or heavy snow | Overcast | "The snow stops." |
 | Snow or heavy snow | Clear | "The snow stops and the sky clears." |
-| Rain | Snow | "The rain turns to snow." |
-| Snow | Rain | "The snow turns to rain." |
+| Rain or heavy rain | Snow or heavy snow | "The rain turns to snow." |
+| Snow or heavy snow | Rain or heavy rain | "The snow turns to rain." |
 
 Arriving under the sky says nothing; the pause menu tells the weather.
 
-Rain or snow starting, or growing heavier, wakes you: it stops a [rest](resting.md). Other news
-(clouds gathering or parting, the rain or snow easing, stopping, or turning to the other) is
+Rain or snow starting, or growing heavier, wakes you: it stops a [rest](resting.md). That
+counts rain turning to heavy snow, or snow to heavy rain, too. Other news (clouds gathering or
+parting, the rain or snow easing or stopping, or turning to the other as heavy as before) is
 written to the message line but does not stop a rest.
 
 ## What you see

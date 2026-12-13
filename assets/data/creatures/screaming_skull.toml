@@ -8,6 +8,7 @@ level = 37
 xp = 195
 rarity = "uncommon"
 name = "screaming skull"
+flies = true
 glyph = "z"
 fg = "#e0c0b0"
 speed = 1250

@@ -5,6 +5,7 @@ level = 1
 xp = 3
 rarity = "common"
 name = "cave bat"
+flies = true
 glyph = "b"
 fg = "#9a7ab8"
 speed = 2000

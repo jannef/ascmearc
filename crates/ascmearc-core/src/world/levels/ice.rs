@@ -523,7 +523,7 @@ impl World {
             self.quench(id, events);
         }
         // A footprint in the snow there (`snow.rs`).
-        self.mark_snow(at);
+        self.tread_snow(id, at);
         self.zone_tread(id, (from, at), events);
         // A web there may catch it (`web.rs`), a fire burns it (`fire.rs`).
         self.web_tread(id, at, events);

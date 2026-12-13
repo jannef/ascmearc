@@ -234,6 +234,10 @@ pub(super) struct CreatureSpec {
     /// Whether it is rooted: it never moves (docs/dev/creatures.md "Rooted").
     #[serde(default)]
     pub rooted: bool,
+    /// Whether it flies, floats, or drifts above the ground: its steps leave no mark in the snow
+    /// (`world/levels/snow.rs`).
+    #[serde(default)]
+    pub flies: bool,
     /// What its attacks cost, in energy; none: the attack's cost in `data/actions.toml`.
     pub attack_cost: Option<u32>,
     /// Light preset the creature carries.
@@ -458,6 +462,7 @@ impl Default for CreatureSpec {
             invisible: None,
             budge: Budge::default(),
             rooted: false,
+            flies: false,
             attack_cost: None,
             light: None,
             footsteps: 0,
@@ -878,6 +883,7 @@ impl CreatureSpec {
             invisible: r.invisible,
             budge: self.budge,
             rooted: self.rooted,
+            flies: self.flies,
             attack_cost: self.attack_cost,
             light: r.light,
             footsteps: self.footsteps,
@@ -1056,6 +1062,9 @@ pub struct CreatureDef {
     /// never steps, never gives way, is never driven, swapped, or teleported, and never follows
     /// on stairs; it still strikes, shoots, casts, and summons from where it stands.
     pub rooted: bool,
+    /// Gameplay: whether it flies, floats, or drifts above the ground: its steps leave no mark
+    /// in the snow (`world/levels/snow.rs`).
+    pub flies: bool,
     /// What its attacks (melee, shooting, or casting) cost in energy, if its type says
     /// ([`super::Content::action_cost`]); `None`: the cost of the attack in `data/actions.toml`.
     /// Rules only.
