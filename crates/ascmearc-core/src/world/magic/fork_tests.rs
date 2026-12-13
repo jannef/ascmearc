@@ -46,12 +46,13 @@ fn wizard_with(content: Arc<Content>, staff: bool) -> World {
     };
     let hands: Vec<_> = content.hand_slots().take(2).collect();
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(vec![stack], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&hands, 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![stack], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&hands, 0, &content);
     w
 }
 
@@ -60,7 +61,7 @@ fn wizard_with(content: Arc<Content>, staff: bool) -> World {
 /// strikes by the spell and the hit points each lost.
 fn cast(w: &mut World, who: &[(ActorId, (i32, i32))]) -> Vec<(Vec<Strike>, i32)> {
     let here = w.player_pos();
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w.player_mut().mana = 60;
     w.player_mut().weapon_skills = Default::default();

@@ -38,8 +38,8 @@ fn world(class: &str) -> World {
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }
@@ -88,33 +88,40 @@ fn beside(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
     world.state.next_actor_id += 1;
     let creature = content.creature_id(creature).expect("a creature type");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        inventory: Default::default(),
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            inventory: Default::default(),
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: hp,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&world.content);
     world.state.actors.insert(id, actor);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(world);
@@ -423,6 +430,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
 #[test]
 fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
     let w = world("thief");
+    let content = w.content.clone();
     let mut state = w.state().clone();
     let player = state.player;
     let me = state.actors.get_mut(&player).expect("the player");
@@ -431,7 +439,7 @@ fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
         id: "trapfinding".into(),
         choice: None,
     });
-    me.rare_mut().talents =
+    me.edit(&content).rare().talents =
         serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
     let refused = World::from_state(BUILTIN.clone(), state)
         .err()
@@ -455,7 +463,9 @@ fn struck_down(asleep: bool) -> World {
     if asleep {
         let sleep = content.sleep_status().expect("asleep");
         let them = w.state.actors.get_mut(&kobold).expect("kobold");
-        them.effects.add(sleep, content.status(sleep), 1, None);
+        them.edit(&content)
+            .effects
+            .add(sleep, content.status(sleep), 1, None);
     }
     let kills = |w: &mut World| run(w, "move:E");
     rig_trial(&mut w, kills, |w, _| !w.state.actors.contains_key(&kobold));

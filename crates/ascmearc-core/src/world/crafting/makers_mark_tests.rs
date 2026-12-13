@@ -49,14 +49,16 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// Maker's mark when `marks`.
 fn world(marks: bool) -> World {
     let mut w = World::new(FIXTURE.clone(), "test_mark", None).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     for id in ["metalcraft", "jewelcraft"] {
         let s: SkillId = w.content.skill_id(id).expect(id);
-        let skills = &mut w.player_mut().skills;
+        let mut edit = w.edit_player();
+        let skills = &mut edit.skills;
         let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
         all.push((
             s,
@@ -66,6 +68,7 @@ fn world(marks: bool) -> World {
             },
         ));
         *skills = all.into_iter().collect();
+        drop(edit);
     }
     if marks {
         w.player_takes("makers_mark", None);
@@ -75,9 +78,10 @@ fn world(marks: bool) -> World {
 
 /// `count` ingots of `metal` into the pack.
 fn ingots(w: &mut World, metal: &str, count: u32) {
+    let content = w.content.clone();
     let id = w.content.material_id(metal).expect(metal);
     let stack = crate::piece::make(&w.content, id, count).expect("ingots");
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 /// The last thing in the pack.
@@ -202,7 +206,7 @@ fn at_the_patron() -> World {
     }
     assert!(w.state.player().rare().talents.has("makers_mark"));
     let metalcraft = CONTENT.skill_id("metalcraft").expect("metalcraft");
-    w.player_mut().skills.add(metalcraft, 40);
+    w.edit_player().skills.add(metalcraft, 40);
     let id = w.state.player;
     w.state.actors.get_mut(&id).expect("player").pos = Pos::new(49, 23);
     w.perceive(&mut Vec::new());
@@ -235,7 +239,7 @@ fn the_patron_pays_half_again_for_a_marked_piece() {
     let worth = piece.value(&CONTENT);
     assert_eq!(worth, unmarked * 3 / 2, "the mark is worth half again");
     let content = w.content.clone();
-    w.state.inventory_mut().add(piece, &content);
+    w.edit_player().inventory.add(piece, &content);
     let coins = gold(&w);
     act(&mut w, "chat:E");
     assert!(w.state.patron.open.is_none(), "taken");

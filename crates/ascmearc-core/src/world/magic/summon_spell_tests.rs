@@ -218,7 +218,7 @@ fn at_the_global_cap_a_call_of_its_own_gives_way() {
 fn nothing_answers_a_call_on_the_overworld() {
     // The overworld has no creatures.
     let mut w = world_on("world");
-    let max = w.state.player().max_mana(w.content());
+    let max = w.state.player().max_mana();
     w.player_mut().mana = max;
     let time = w.time();
     run(&mut w, "use:zz_call_rats");

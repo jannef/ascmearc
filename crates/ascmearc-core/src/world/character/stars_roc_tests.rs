@@ -226,33 +226,40 @@ fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
     world.state.next_actor_id += 1;
     let creature = content.creature_id(creature).expect("a creature type");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        inventory: Default::default(),
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            inventory: Default::default(),
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: hp,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&world.content);
     world.state.actors.insert(id, actor);
     id
 }
@@ -265,7 +272,7 @@ fn ashen(w: &World) -> bool {
 #[test]
 fn the_phoenix_rises_from_its_ashes_once_in_a_life() {
     let mut w = born_under("phoenix", "fire");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(18));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(18));
     let player = w.state.player;
     let kobold = beside(&mut w, "kobold", 50);
     let mut events = Vec::new();
@@ -278,7 +285,7 @@ fn the_phoenix_rises_from_its_ashes_once_in_a_life() {
     ));
     assert!(w.state.death.is_none());
     assert!(ashen(&w));
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     assert_eq!(w.state.player().hp, (max * 33 / 100).max(1));
     assert!(w.state.progress.happened(RISEN));
     assert!(said(&w).contains(&"You burst into flame and rise from your ashes!".to_string()));
@@ -336,11 +343,11 @@ fn the_phoenix_still_starves_and_others_never_rise() {
 #[test]
 fn the_phoenix_is_frail() {
     let w = born_under("phoenix", "fire");
+    let content = w.content.clone();
     let mut whole = w.state.player().clone();
-    whole.rare_mut().talents = Default::default();
-    let content = w.content();
-    let full = whole.max_hp(content);
-    assert_eq!(w.state.player().max_hp(content), (full * 90 / 100).max(1));
+    whole.edit(&content).rare().talents = Default::default();
+    let full = whole.max_hp();
+    assert_eq!(w.state.player().max_hp(), (full * 90 / 100).max(1));
 }
 
 /// A dark room (no light at all) with the player in it.
@@ -410,7 +417,7 @@ fn hounds_nose_smells_blood_and_rot() {
         )));
         stack
     };
-    w.player_mut().inventory.set_stacks(Vec::new(), &content);
+    w.edit_player().inventory.set_stacks(Vec::new(), &content);
     let view = w.perception();
     assert_eq!(view.smell(&made(1)), Some(Freshness::Fresh));
     assert_eq!(view.smell(&made(3)), Some(Freshness::Turning));

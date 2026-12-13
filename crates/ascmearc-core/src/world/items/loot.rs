@@ -61,10 +61,11 @@ impl World {
         };
         let typed = self.learn_scroll(object);
         let content = self.content.clone();
-        let (charges, identified) = (self.player_mut().inventory).change(item, &content, |stack| {
-            let charges = stack.identify_charges(&content);
-            (charges, stack.identify())
-        });
+        let (charges, identified) =
+            (self.player_mut().edit(&content).inventory).change(item, &content, |stack| {
+                let charges = stack.identify_charges(&content);
+                (charges, stack.identify())
+            });
         if !identified && !typed && !charges {
             return Identified::Known;
         }
@@ -136,7 +137,7 @@ impl World {
     pub(in crate::world) fn keep_hp_within_max(&mut self, id: ActorId) {
         let content = self.content.clone();
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            let max = (actor.lasting_max_hp(&content)).max(actor.max_hp(&content));
+            let max = (actor.lasting_max_hp(&content)).max(actor.max_hp());
             if actor.hp > max {
                 actor.hp = max;
             }

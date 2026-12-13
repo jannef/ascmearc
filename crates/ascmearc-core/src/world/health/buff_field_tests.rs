@@ -46,7 +46,7 @@ static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(|| Arc::new(crate::backgr
 
 fn showcase(seed: u64) -> World {
     let mut w = World::new(BUILTIN.clone(), "showcase", Some(seed)).expect("world");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w
 }
 
@@ -144,7 +144,7 @@ fn the_cloaks_fire_does_not_burn_the_striker_when_the_riders_draw_falls_on_its_c
 fn one_immune_to_fire_is_neither_hurt_nor_burnt_by_the_cloak() {
     let (mut w, player, kobold) = cloaked(3, 1000);
     let id = w.content().creature_id("cinder_elemental").expect("one");
-    w.state.actors.get_mut(&kobold).expect("there").creature = id;
+    w.edit_actor(kobold).expect("there").creature = id;
     let burning = status(&w, "burning");
     for _ in 0..50 {
         w.barbed(kobold, player, AttackKind::Melee, &mut Vec::new());
@@ -243,7 +243,7 @@ fn the_water_borne_wade_free_and_after_it_pay_again() {
     assert_eq!(price(&w, "marsh"), dry);
     assert_eq!(price(&w, "bush"), price(&pond(1), "bush"), "water's alone");
     let s = status(&w, "water_borne");
-    w.player_mut().effects.remove(s);
+    w.edit_player().effects.remove(s);
     assert_eq!(price(&w, "water"), wet);
     // The talent asks through the same question.
     w.player_takes("undertow", None);
@@ -300,7 +300,7 @@ fn a_burst_of_heat_leaves_the_ice_under_the_water_borne() {
     assert!(w.state.current().ice_at(THIN).is_some_and(|i| i.um > 0));
     // When it wears off, the next burst melts it under them.
     let s = status(&w, "water_borne");
-    w.player_mut().effects.remove(s);
+    w.edit_player().effects.remove(s);
     let mut events = Vec::new();
     assert_eq!(w.shock(THIN, 0, crate::ice::Shock::Heat, &mut events), 1);
     assert!((events.iter()).any(|e| matches!(e, Event::FellThroughIce { .. })));
@@ -404,7 +404,7 @@ fn the_spells_cast_on_oneself_and_the_presence_lengthens_them() {
         w.player_mut()
             .spells
             .insert(sp(spell), crate::skills::Trained::at(10));
-        w.player_mut().mana_base = 100;
+        w.edit_player().mana_base = 100;
         w.player_mut().mana = 100;
         look(&mut w);
         w.apply(&Action::Cast(spell.into(), None));

@@ -1238,7 +1238,10 @@ impl World {
         spends.sort_by_key(|s| std::cmp::Reverse(s.at));
         for spend in spends {
             let gone = spend.gone(&content, made);
-            self.player_mut().inventory.spend(spend.at, gone, &content);
+            self.player_mut()
+                .edit(&content)
+                .inventory
+                .spend(spend.at, gone, &content);
         }
     }
 
@@ -1282,7 +1285,10 @@ impl World {
         }
         stack.identify();
         self.say(Msg::new(msg::crafting::YOU_MAKE).role("what", self.lore().phrase(&stack)));
-        self.player_mut().inventory.add(stack, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .add(stack, &content);
     }
 
     /// What came of a check made by `margin` on `resolved`: the item
@@ -1363,7 +1369,10 @@ impl World {
         made.identify();
         self.learn_scroll(made.object);
         let name = self.lore().phrase(&made);
-        self.player_mut().inventory.add(made, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .add(made, &content);
         let said = match grade {
             Grade::Masterwork => msg::crafting::MADE_MASTERWORK,
             Grade::Marvellous => msg::crafting::MADE_MARVELLOUS,
@@ -1398,7 +1407,10 @@ impl World {
         made.identify();
         self.learn_scroll(object);
         let name = self.lore().phrase(&made);
-        self.player_mut().inventory.add(made, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .add(made, &content);
         self.say(Msg::new(msg::crafting::LEFT_WITH).role("what", name));
     }
 }

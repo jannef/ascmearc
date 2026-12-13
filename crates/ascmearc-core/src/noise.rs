@@ -752,7 +752,7 @@ pub(crate) fn steady(
     };
     let cells = i32::from(at_source.saturating_sub(at_listener) / STEP_LOSS);
     let needed = rules.base + rules.distance(cells, false) + heard.loudness(i32::from(at_source));
-    let will = (listener.effective_stats(content)).modifier(crate::stats::Stat::Willpower);
+    let will = (listener.effective_stats()).modifier(crate::stats::Stat::Willpower);
     let margin = crate::check::margin(EVEN_ROLL, will + listen, needed);
     (margin >= 0).then(|| heard.stage(margin))
 }

@@ -55,7 +55,7 @@ fn world(seed: u64, level: &str) -> World {
             .spells
             .insert(sp(spell), crate::skills::Trained::at(10));
     }
-    w.player_mut().mana_base = 400;
+    w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     w.player_mut().weapon_skills = Default::default();
     w
@@ -71,11 +71,12 @@ fn see(w: &mut World) {
 
 /// A sturdy creature of `creature` at `at` that will take no turn while the test looks.
 fn stander(w: &mut World, at: Pos, creature: &str) -> ActorId {
+    let content = w.content.clone();
     let here = w.player_pos();
     let id = kobold_at(w, (at.x - here.x, at.y - here.y), 1000);
     let creature = w.content().creature_id(creature).expect("a creature");
     let actor = w.state.actors.get_mut(&id).expect("there");
-    actor.creature = creature;
+    actor.edit(&content).creature = creature;
     actor.energy = -1_000_000;
     actor.hp = 1000;
     id
@@ -123,7 +124,7 @@ fn a_leech_gives_back_half_of_what_it_took() {
 #[test]
 fn a_leech_gives_back_nothing_past_the_maximum() {
     let w = hall(0);
-    let most = w.state.player().max_hp(w.content());
+    let most = w.state.player().max_hp();
     let (_, back) = leeched(most - 1);
     assert_eq!(back, 1, "held at the maximum");
     let (_, back) = leeched(most);
@@ -233,6 +234,7 @@ fn a_blink_with_nowhere_to_go_is_refused_for_nothing() {
 #[test]
 fn a_thunderclap_needs_no_aim_and_strikes_and_stuns_all_in_it_the_caster_too() {
     let mut w = hall(2);
+    let content = w.content.clone();
     let def = w.content().spell(sp("thunderclap")).clone();
     assert!(!def.aimed());
     assert_eq!(def.base_range(), None);
@@ -246,7 +248,7 @@ fn a_thunderclap_needs_no_aim_and_strikes_and_stuns_all_in_it_the_caster_too() {
     let far = stander(&mut w, cell(5, 3), "kobold");
     // Hardy enough to live through their own thunder.
     let me = w.player_mut();
-    (me.hp_base, me.hp) = (1000, 1000);
+    (me.edit(&content).hp_base, me.hp) = (1000, 1000);
     let before = w.state.player().hp;
     see(&mut w);
     let stunned = status(&w, "stunned");
@@ -282,7 +284,7 @@ fn a_benison_heals_the_caster_and_allies_in_it_and_no_one_else() {
         .expect("the wolf");
     let foe = stander(&mut w, cell(3, 4), "kobold");
     w.state.actors.get_mut(&foe).expect("there").hp = 1;
-    let most = w.state.actors[&ally].max_hp(w.content());
+    let most = w.state.actors[&ally].max_hp();
     let wolf = w.state.actors.get_mut(&ally).expect("the wolf");
     wolf.hp = 1;
     wolf.pos = cell(3, 3);
@@ -307,7 +309,7 @@ fn a_benison_is_refused_when_no_one_is_hurt_and_an_ally_out_of_reach_gets_nothin
         .find(|a| a.rare().ally.as_ref().is_some_and(|x| x.master == player))
         .map(|a| a.id)
         .expect("the wolf");
-    let most = w.state.player().max_hp(w.content());
+    let most = w.state.player().max_hp();
     w.player_mut().hp = most;
     let wolf = w.state.actors.get_mut(&ally).expect("the wolf");
     wolf.hp = 1;
@@ -355,8 +357,7 @@ fn a_rebuke_burns_an_undead_ally_and_foe_and_the_living_not_at_all() {
 fn rebuke_takes_a_mindless_dead_whatever_its_will() {
     let mut w = hall(5);
     let bones = stander(&mut w, cell(9, 3), "skeleton");
-    w.state.actors.get_mut(&bones).expect("there").stats =
-        Stats::new(PerStat::splat(40), PerStat::splat(40));
+    w.edit_actor(bones).expect("there").stats = Stats::new(PerStat::splat(40), PerStat::splat(40));
     see(&mut w);
     w.apply(&Action::Cast("rebuke".into(), Some(cell(9, 3))));
     let frightened = status(&w, "frightened");
@@ -371,7 +372,7 @@ fn a_fear_spell_passes_the_mindless_by_and_a_firm_will_holds() {
     let bones = stander(&mut w, cell(9, 3), "skeleton");
     let steady = stander(&mut w, cell(9, 4), "kobold");
     let set_will = |w: &mut World, score: u8| {
-        w.state.actors.get_mut(&steady).expect("there").stats =
+        w.edit_actor(steady).expect("there").stats =
             Stats::new(PerStat::splat(score), PerStat::splat(score));
     };
     set_will(&mut w, 40);
@@ -501,11 +502,11 @@ fn a_cloudburst_needs_the_open_sky_rains_for_an_hour_and_puts_out_what_burns() {
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let mut w = World::start_run(content, "courtyard", Some(9), Some(&spec), None, true)
         .expect("the courtyard");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w.player_mut()
         .spells
         .insert(sp("cloudburst"), crate::skills::Trained::at(10));
-    w.player_mut().mana_base = 400;
+    w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     // Its herbs (`material.rs`).
     run(&mut w, "wish:glowcap:5");
@@ -557,7 +558,7 @@ fn sensing() -> (World, ActorId) {
 
 /// The player sensing the quick again, a turn waited.
 fn sense_again(w: &mut World) {
-    w.player_mut().effects = Default::default();
+    w.edit_player().effects = Default::default();
     let quick = status(w, "quick_sensed");
     let (mut events, player) = (Vec::new(), w.state.player);
     w.afflict(player, quick, 1, None, &mut events);
@@ -604,7 +605,7 @@ fn a_heartbeat_comes_at_a_rough_place_by_the_draw() {
 fn the_undead_give_no_heartbeat() {
     let (mut w, walled) = sensing();
     let undead = w.content().creature_id("zombie").expect("zombies");
-    w.state.actors.get_mut(&walled).expect("there").creature = undead;
+    w.edit_actor(walled).expect("there").creature = undead;
     run(&mut w, "wait");
     assert_eq!(beats(&w), Vec::<Pos>::new());
 }

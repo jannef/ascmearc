@@ -60,16 +60,18 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 fn world(kobold: bool, seed: u64) -> World {
     let scenario = if kobold { "test_watched" } else { "test_alone" };
     let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
     let jewel = jewelcraft(&w);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != jewel).collect();
     all.push((
         jewel,
@@ -79,6 +81,7 @@ fn world(kobold: bool, seed: u64) -> World {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
     w
 }
 
@@ -111,10 +114,11 @@ fn loose(w: &World, gem: &str, size: &str, cut: &str, count: u32) -> Stack {
 }
 
 fn give(w: &mut World, stack: impl FnOnce(&World) -> Stack) {
+    let content = w.content.clone();
     let stack = stack(w);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
+        .edit_stacks(&content, |v| v.insert(0, stack));
 }
 
 fn pack(w: &World) -> Vec<String> {
@@ -344,7 +348,7 @@ fn cut_large_ruby(margin: i32) -> World {
     let mut w = world(false, 0);
     let mut scores = PerStat::splat(10);
     scores[Stat::Dexterity] = 1;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(10));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(10));
     give(&mut w, |w| loose(w, "ruby", "large", "uncut", 1));
     rig_cut(&mut w, 0, margin);
     w.apply(&cut_action(0));

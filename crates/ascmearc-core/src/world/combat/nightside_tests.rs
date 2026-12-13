@@ -44,20 +44,20 @@ static CONTENT: LazyLock<Arc<Content>> =
 
 /// A drow in the hall, wearing the Sonneles (or not).
 fn world(worn: bool) -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "drow,female,thief".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "sunless", Some(5), Some(&spec)).expect("world");
     let neck = CONTENT.slot_id("neck").expect("a neck");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     if worn {
         let amulet: Stack = (CONTENT.unique("sonneles").expect("the Sonneles").stack).clone();
-        me.inventory.push(amulet);
-        me.inventory
-            .put_on(&[neck], 0, &crate::test_support::CONTENT);
+        me.edit(&content).inventory.push(amulet, &content);
+        me.edit(&content).inventory.put_on(&[neck], 0, &content);
     }
     w
 }

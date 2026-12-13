@@ -198,7 +198,7 @@ impl World {
                     && pilgrim
                     && !actor.rare().diseases.shows()
                 {
-                    actor.rare_mut().damage.mend_point();
+                    actor.edit(&self.content).rare().damage.mend_point();
                 }
             }
             ServiceKind::Decurse => self.decurse(),
@@ -221,7 +221,7 @@ impl World {
         let (Some(skill), Some(train)) = (self.service_skill(service), &service.train) else {
             return;
         };
-        self.player_mut().skills.add(skill, i32::from(train.value));
+        self.edit_player().skills.add(skill, i32::from(train.value));
         let name = self.content.skill_phrase(skill);
         let who = self.called_phrase(&self.state.actors[&teacher]);
         self.say(
@@ -247,7 +247,7 @@ impl World {
     /// back (a temple's mending).
     pub(crate) fn mend(&mut self, id: ActorId) {
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.rare_mut().damage.mend_all();
+            actor.edit(&self.content).rare().damage.mend_all();
         }
         self.restore_drained(id);
     }

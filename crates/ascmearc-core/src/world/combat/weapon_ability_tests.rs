@@ -228,10 +228,12 @@ pub(super) fn give(w: &mut World, id: ActorId, object: &str) {
     let content = w.content().clone();
     let me = w.state.actors.get_mut(&id).expect("the actor");
     let object = content.object_id(object).expect("an object");
-    me.inventory.push(crate::object::Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::new(object, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.inventory.put_on(
+    me.edit(&content).inventory.put_on(
         &equipment::slots_taken(&content, object, slot),
         item,
         &content,
@@ -444,17 +446,20 @@ fn sneak_status(
     (action, stunned, status, turns): (Action, bool, &str, i32),
 ) -> u16 {
     let mut w = world(map);
+    let content = w.content.clone();
     let (player, post) = (w.player_id(), at(&w, ahead.0, ahead.1));
     if matches!(action, Action::Fire(_)) {
         give(&mut w, player, "short_bow");
         let arrow = w.content().object_id("arrow").expect("arrow");
         let me = w.player_mut();
-        me.inventory.push(crate::object::Stack::new(arrow, 40));
+        me.edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(arrow, 40), &content);
         let item = me.inventory.len() - 1;
         let content = w.content().clone();
         let me = w.player_mut();
         let slot = equipment::free_slot(&content, me.equipment(), arrow).expect("the quiver");
-        me.inventory.put_on(
+        me.edit(&content).inventory.put_on(
             &equipment::slots_taken(&content, arrow, slot),
             item,
             &content,
@@ -688,6 +693,7 @@ fn point_blank_shoots_only_with_ammunition_ready() {
 #[test]
 fn hit_and_run_halves_the_next_action_once() {
     let mut w = world("########\n#@...p.#\n########\n");
+    let content = w.content.clone();
     let player = w.player_id();
     give(&mut w, player, "javelin");
     values(&mut w, player, &[("thrown", 10), ("skirmisher", 40)]);
@@ -702,7 +708,7 @@ fn hit_and_run_halves_the_next_action_once() {
         }
         // Fetch it back for another throw.
         let javelin = w.content().object_id("javelin").expect("javelin");
-        (w.player_mut().inventory).push(crate::object::Stack::new(javelin, 1));
+        (w.edit_player().inventory).push(crate::object::Stack::new(javelin, 1), &content);
     }
     assert!(light, "{:#?}", said(&w));
     assert_eq!(
@@ -889,9 +895,9 @@ fn freeze(w: &mut World) {
 /// status on them, takes `action` aimed at the kobold's cell, no creature acting; the spell
 /// blows of it: (attacker, target, strike).
 fn cast_at_kobold(w: &mut World, kobold: ActorId, action: &str) -> Vec<(ActorId, ActorId, Strike)> {
-    w.player_mut().hp_base = 10_000;
+    w.edit_player().hp_base = 10_000;
     w.player_mut().hp = 10_000;
-    w.player_mut().effects = Default::default();
+    w.edit_player().effects = Default::default();
     w.player_mut().mana = 40;
     w.state.actors.get_mut(&kobold).expect("kobold").hp = 10_000;
     freeze(w);
@@ -993,12 +999,13 @@ fn a_rank_short_a_blocked_spell_is_never_turned_back() {
 
 #[test]
 fn a_reflected_spell_the_casters_shield_blocks_is_never_reflected_again() {
+    let content = crate::test_support::builtin();
     let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
     let player = w.player_id();
     // The player blocks with a shield and the same rank.
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_shield");
     values(
@@ -1050,8 +1057,10 @@ fn touched(missed: Strike) -> usize {
     let (mut w, kobold) = reflector(spell_content(touch, true), "wizard", 100);
     let content = w.content().clone();
     let me = w.state.actors.get_mut(&kobold).expect("kobold");
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     give(&mut w, kobold, "wa_foil");
     give(&mut w, kobold, "wa_shield");
     let here = w.player_pos();
@@ -1083,7 +1092,7 @@ fn clever_caster() -> (World, ActorId) {
     let mut all = crate::stats::PerStat::splat(10);
     all[crate::stats::Stat::Intelligence] = 18;
     all[crate::stats::Stat::Willpower] = 14;
-    w.player_mut().stats = crate::stats::Stats::new(all, crate::stats::PerStat::splat(40));
+    w.edit_player().stats = crate::stats::Stats::new(all, crate::stats::PerStat::splat(40));
     (w, kobold)
 }
 
@@ -1158,7 +1167,9 @@ fn a_wands_bolt_is_turned_back() {
     let mut turned = 0;
     for _ in 0..3 {
         let me = w.player_mut();
-        me.inventory.push(crate::object::Stack::new(wand, 1));
+        me.edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(wand, 1), &content);
         let item = me.inventory.len() - 1;
         let equip = crate::action::parse_actions(&format!("equip:missile_weapon:{item}"));
         w.apply(&equip.expect("equip")[0]);

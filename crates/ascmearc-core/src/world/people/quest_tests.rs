@@ -1163,11 +1163,14 @@ fn the_gardener_opens_with_his_quests() {
 #[test]
 fn three_apples_handed_to_the_gardener_pay() {
     let mut w = showcase();
+    let content = w.content.clone();
     w.travel("courtyard", None).expect("courtyard");
     let toward = beside(&mut w, "gardener");
     take(&mut w, toward, "apples");
     let apple = w.content().object_id("apple").expect("apple");
-    w.state.inventory_mut().push(Stack::new(apple, 3));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(apple, 3), &content);
     ask(&mut w, toward, "quest-apples");
     assert_eq!(
         from(&w, "You give the gardener 3 apples.", 5),

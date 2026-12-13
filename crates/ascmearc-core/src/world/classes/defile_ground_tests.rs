@@ -84,7 +84,7 @@ fn priest_with(
     me.rare_mut().alignment = Some(Score::new(lean));
     me.take_talent(&content, "consecrate", None);
     me.take_talent(&content, "defile", None);
-    me.mana_base = 60;
+    me.edit(&content).mana_base = 60;
     me.mana = 60;
     w
 }

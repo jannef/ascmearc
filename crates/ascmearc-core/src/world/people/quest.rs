@@ -901,7 +901,7 @@ impl World {
             Goal::Deliver { object, .. } => {
                 let mut letter = Stack::one(object);
                 crate::rot::made_at([&mut letter], &content, self.state.time);
-                self.state.inventory_mut().add(letter.clone(), &content);
+                self.edit_player().inventory.add(letter.clone(), &content);
                 Some(letter)
             }
             _ => None,
@@ -1093,7 +1093,10 @@ impl World {
                 let seed = self.state.seed;
                 let rng = (self.state.levels_rng).get_or_insert_with(|| Rng::levels(seed));
                 let rolled = start.roll(rng);
-                self.player_mut().skills.add(taught.skill, rolled);
+                self.player_mut()
+                    .edit(content)
+                    .skills
+                    .add(taught.skill, rolled);
                 match taught.taught {
                     Some(_) => self.say(data_line::said(own(true))),
                     None => self.say(
@@ -1118,7 +1121,10 @@ impl World {
         let (mut left, mut emptied) = (count, Positions::default());
         for i in order {
             let take = player.inventory[i].count.min(left);
-            player.inventory.change(i, &content, |s| s.count -= take);
+            player
+                .edit(&content)
+                .inventory
+                .change(i, &content, |s| s.count -= take);
             left -= take;
             if player.inventory[i].count == 0 {
                 emptied.insert(i);
@@ -1127,7 +1133,7 @@ impl World {
                 break;
             }
         }
-        player.inventory.remove(&emptied, &content);
+        player.edit(&content).inventory.remove(&emptied, &content);
         vec![Stack::new(object, count - left)]
     }
 
@@ -1135,7 +1141,7 @@ impl World {
     fn give_player(&mut self, stacks: &[Stack]) {
         let content = self.content.clone();
         for stack in stacks {
-            self.state.inventory_mut().add(stack.clone(), &content);
+            self.edit_player().inventory.add(stack.clone(), &content);
         }
     }
 

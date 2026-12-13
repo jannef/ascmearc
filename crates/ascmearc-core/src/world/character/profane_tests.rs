@@ -71,14 +71,14 @@ fn the_kept_talent_sum_follows_a_gift_bestowed_and_rescinded() {
 fn rescinding_reverses_a_stat_gift_exactly() {
     let mut w = world("human,male,warrior");
     let (score, potential) = toughness(&w);
-    let max_hp = w.state.player().max_hp(&w.content);
+    let max_hp = w.state.player().max_hp();
     give(&mut w, "oak_hearted");
     assert_eq!(toughness(&w), (score + 2, potential + 2));
-    assert!(w.state.player().max_hp(&w.content) >= max_hp);
+    assert!(w.state.player().max_hp() >= max_hp);
     assert!(w.rescind(w.state.player, gift(&w, "oak_hearted")));
     assert!(!holds(&w, "oak_hearted"));
     assert_eq!(toughness(&w), (score, potential));
-    assert_eq!(w.state.player().max_hp(&w.content), max_hp);
+    assert_eq!(w.state.player().max_hp(), max_hp);
     assert!(w.state.player().hp <= max_hp);
     assert!(said(
         &w,
@@ -91,13 +91,16 @@ fn rescinding_reverses_a_stat_gift_exactly() {
 #[test]
 fn withered_falls_no_lower_than_the_drain_floor() {
     let mut w = world("human,male,warrior");
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.stats.lessen(Stat::Toughness, 40, DRAIN_FLOOR + 1);
+    me.edit(&content)
+        .stats
+        .lessen(Stat::Toughness, 40, DRAIN_FLOOR + 1);
     give(&mut w, "withered");
     assert!(holds(&w, "withered"));
     assert_eq!(toughness(&w).0, DRAIN_FLOOR);
     let me = w.state.player();
-    assert!(me.hp >= 1 && me.hp <= me.max_hp(&w.content));
+    assert!(me.hp >= 1 && me.hp <= me.max_hp());
 }
 
 #[test]

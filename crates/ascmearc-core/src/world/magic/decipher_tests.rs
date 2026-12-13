@@ -65,7 +65,8 @@ fn world(carry: &str, reader: Reader, seed: u64) -> World {
 fn train(w: &mut World, id: &str, value: Option<u16>) {
     let skill = w.content.skill_id(id).expect("a skill");
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = value {
         all.push((
@@ -77,6 +78,7 @@ fn train(w: &mut World, id: &str, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn carried(w: &World, object: &str) -> u32 {
@@ -194,7 +196,7 @@ fn a_refusal_comes_first_with_no_draw_and_no_mark() {
 /// [`world`] with a scroll of restoration by `reader`, a point of Strength damaged.
 fn hurt(reader: Reader) -> World {
     let mut w = world(RESTORATION, reader, 0);
-    w.player_mut().rare_mut().damage.take(Stat::Strength, 1, 10);
+    w.edit_player().rare().damage.take(Stat::Strength, 1, 10);
     w
 }
 

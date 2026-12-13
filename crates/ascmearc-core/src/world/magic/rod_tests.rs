@@ -68,10 +68,11 @@ fn creature(w: &World, id: &str) -> ActorId {
 
 /// Puts actor `id` at (x, y) with plenty of hit points.
 fn place(w: &mut World, id: ActorId, x: i32, y: i32) {
+    let content = w.content.clone();
     let actor = w.state.actors.get_mut(&id).expect("an actor");
     actor.pos = Pos::new(x, y);
     actor.hp = 1000;
-    actor.hp_base = 1000;
+    actor.edit(&content).hp_base = 1000;
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
 }
 
@@ -127,7 +128,7 @@ fn without_the_mana_a_rod_does_nothing_and_takes_no_time() {
 fn set_willpower(w: &mut World, willpower: u8) {
     let mut scores = PerStat::splat(14);
     scores[Stat::Willpower] = willpower;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
 }
 
 #[test]
@@ -163,7 +164,7 @@ fn reach_climbs_the_willpower_ladder_and_reads_no_level() {
     let digging = w
         .content
         .rod_effect(w.content.rod_effect_index("digging").expect("digging"));
-    assert_eq!(w.state.player().rod_reach(&w.content, digging), 5);
+    assert_eq!(w.state.player().rod_reach(digging), 5);
 }
 
 /// A plain creature of `id` at `level`, as a content file.
@@ -246,6 +247,7 @@ fn a_burst_out_of_reach_is_refused_and_costs_nothing() {
 #[test]
 fn a_rod_of_terror_frightens_and_a_rod_of_teleport_other_sends_away() {
     let mut w = world();
+    let content = w.content.clone();
     let rat = creature(&w, "rat");
     let ogre = creature(&w, "ogre");
     w.state.actors.remove(&ogre);
@@ -262,8 +264,8 @@ fn a_rod_of_terror_frightens_and_a_rod_of_teleport_other_sends_away() {
     assert!(!afraid(&w, rat), "no mind");
     let kobold = w.content.creature_id("kobold").expect("kobolds");
     let them = w.state.actors.get_mut(&rat).expect("there");
-    them.creature = kobold;
-    them.stats = Stats::new(PerStat::splat(1), PerStat::splat(1));
+    them.edit(&content).creature = kobold;
+    them.edit(&content).stats = Stats::new(PerStat::splat(1), PerStat::splat(1));
     for _ in 0..3 {
         if afraid(&w, rat) {
             break;
@@ -367,12 +369,13 @@ fn a_stack_of_mana_cuts_never_takes_a_rod_below_half() {
     };
     let ring = content.object_id("iron_ring").expect("a ring");
     let me = w.player_mut();
-    me.inventory
-        .push(crate::object::Stack::with_magic(ring, 1, magic));
+    me.edit(&content)
+        .inventory
+        .push(crate::object::Stack::with_magic(ring, 1, magic), &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id("left_ring").expect("the slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
     let least = (plain * (100 - crate::talent::MAX_MANA_CUT) + 50) / 100;
     assert_eq!(w.state.player().rod_cost(&content, &rod), least);
 }

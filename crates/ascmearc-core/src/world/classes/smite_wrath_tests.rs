@@ -31,7 +31,7 @@ fn wrath(w: &mut World, on: bool) {
     if on {
         w.afflict(player, status, 1, Some(player), &mut Vec::new());
     } else {
-        w.player_mut().effects.remove(status);
+        w.edit_player().effects.remove(status);
     }
 }
 

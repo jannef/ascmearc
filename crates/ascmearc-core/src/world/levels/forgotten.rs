@@ -199,7 +199,7 @@ impl World {
             self.cross_to(escort, &here, pos);
             if let Some(a) = self.state.actors.get_mut(&escort) {
                 a.mind = Mind::default();
-                if let Some(ally) = a.rare_held_mut().and_then(|r| r.ally.as_mut()) {
+                if let Some(ally) = a.edit(&self.content).ally() {
                     ally.retinue = retinue;
                     ally.order = Order::Follow;
                 }

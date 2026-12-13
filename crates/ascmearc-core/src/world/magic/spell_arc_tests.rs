@@ -64,7 +64,7 @@ fn hall(seed: u64) -> World {
     let mut w = World::from_state(content, state).expect("restores");
     crate::test_support::noticed(&mut w);
     // Below every rung of Chain lightning's ladders.
-    w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     for spell in [
         "spark",
         "chain_lightning",
@@ -100,7 +100,7 @@ fn kobold(w: &mut World, x: i32, y: i32) -> ActorId {
 
 /// `id` stands whole on `at` again.
 fn whole(w: &mut World, id: ActorId, at: Pos) {
-    let max = w.state.actors[&id].max_hp(&w.content);
+    let max = w.state.actors[&id].max_hp();
     let actor = w.state.actors.get_mut(&id).expect("there");
     actor.pos = at;
     actor.hp = max;
@@ -114,7 +114,7 @@ fn stand(w: &mut World, at: Pos) {
 /// The player, with mana and untrained, casts `spell` at `at`: everyone the spell struck at, in
 /// the order struck.
 fn cast(w: &mut World, spell: &str, at: Pos) -> Vec<ActorId> {
-    w.player_mut().mana_base = 400;
+    w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     w.player_mut().weapon_skills = Default::default();
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
@@ -134,7 +134,7 @@ fn cast(w: &mut World, spell: &str, at: Pos) -> Vec<ActorId> {
 /// The hit points `id` is short of.
 fn lost(w: &World, id: ActorId) -> i32 {
     let actor = &w.state.actors[&id];
-    actor.max_hp(&w.content) - actor.hp
+    actor.max_hp() - actor.hp
 }
 
 /// Electricity's percent chance of an arc, from its data.
@@ -327,7 +327,7 @@ fn chain_lightnings_jumps_grow_by_its_ladder_and_are_shown_as_reach() {
     let jumps = |w: &World| w.state.player().spell_reach(&w.content, &def).jumps;
     assert_eq!(jumps(&w), Some(3));
     for (score, n) in [(14, 4), (18, 5), (22, 6)] {
-        w.player_mut().stats = Stats::new(PerStat::splat(score), PerStat::splat(40));
+        w.edit_player().stats = Stats::new(PerStat::splat(score), PerStat::splat(40));
         assert_eq!(jumps(&w), Some(n));
     }
     let view = w.perception();
@@ -427,7 +427,7 @@ fn one_that_resisted_it_all_spreads_nothing() {
     let target = kobold(&mut w, 6, 3);
     kobold(&mut w, 6, 4);
     let immune = w.content().creature_id("lightning_elemental").expect("one");
-    w.state.actors.get_mut(&target).expect("there").creature = immune;
+    w.edit_actor(target).expect("there").creature = immune;
     assert_eq!(cast(&mut w, "zz_zap", cell(6, 3)), [target]);
 }
 

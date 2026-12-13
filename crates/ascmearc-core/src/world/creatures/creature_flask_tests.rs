@@ -157,16 +157,19 @@ fn carried(w: &World, id: ActorId, object: &str) -> u32 {
 /// Sets how many of `object` actor `id` carries to `count`, in one stack, and takes off what it
 /// wears.
 fn give(w: &mut World, id: ActorId, object: &str, count: u32) {
+    let content = w.content.clone();
     let object = w.content.object_id(object).expect("object");
     let me = w.state.actors.get_mut(&id).expect("there");
-    me.inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| {
-            v.retain(|s| s.object != object)
-        });
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .edit_stacks(&content, |v| v.retain(|s| s.object != object));
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     if count > 0 {
-        me.inventory.push(crate::object::Stack::new(object, count));
+        me.edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(object, count), &content);
     }
 }
 
@@ -226,6 +229,7 @@ fn a_firebomber_throws_then_not_again_until_its_cooldown_is_over() {
 #[test]
 fn with_its_flasks_spent_a_firebomber_clubs_and_its_leftovers_fall_where_it_dies() {
     let mut w = hall("#########\n#@.....g#\n#########\n");
+    let content = w.content.clone();
     let bomber = first_of(&w, "goblin_firebomber");
     give(&mut w, bomber, "flask_of_fire", 1);
     run(&mut w, "wait");
@@ -234,7 +238,7 @@ fn with_its_flasks_spent_a_firebomber_clubs_and_its_leftovers_fall_where_it_dies
     // None left: its cooldown over, it still throws nothing, and comes to club.
     let thrown = w.content.status_id("thrown").expect("the cooldown status");
     let me = w.state.actors.get_mut(&bomber).expect("there");
-    me.effects.remove(thrown);
+    me.edit(&content).effects.remove(thrown);
     let (player, at) = (w.state.player, w.player_pos());
     assert!(!w.hurls_at(bomber, player, at));
     let outs = run(&mut w, "wait*8");

@@ -42,22 +42,24 @@ fn world(difficulty: i32) -> World {
 
 /// The player trained in `skill` alone.
 fn trained_in(w: &mut World, skill: &str) {
+    let content = w.content.clone();
     let id = w.content.skill_id(skill).expect(skill);
     let me = w.player_mut();
-    me.skills = Default::default();
-    me.skills.add(id, 10);
+    me.edit(&content).skills = Default::default();
+    me.edit(&content).skills.add(id, 10);
 }
 
 /// The stack at `at` damaged, after `attempts` attempts at the anvil.
 fn damage(w: &mut World, at: usize, attempts: u8) {
+    let content = w.content.clone();
     let mut worked = Worked::default();
     for _ in 0..attempts {
         worked.attempted();
     }
     worked.damage(ItemHarm::Rust);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(at, &crate::test_support::CONTENT, |s| s.set_worked(worked));
+        .change(at, &content, |s| s.set_worked(worked));
 }
 
 fn worked(w: &World, at: usize) -> Worked {
@@ -86,7 +88,7 @@ fn its_action_text_round_trips() {
 fn without_it_a_mend_is_refused_with_no_time() {
     let mut w = world(-100);
     // Trained in no profession.
-    w.player_mut().skills = Default::default();
+    w.edit_player().skills = Default::default();
     damage(&mut w, 0, 0);
     let before = w.state.time;
     let out = run(&mut w, "use:make_do_and_mend:a");

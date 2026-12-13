@@ -104,16 +104,14 @@ impl World {
             return;
         };
         let target = floor.saturating_add(rules.leaves);
-        let Some(fed) = self
-            .player_mut()
-            .rare_held_mut()
-            .and_then(|r| r.satiation.as_mut())
-        else {
+        let mut edit = self.edit_player();
+        let Some(fed) = edit.satiation() else {
             return;
         };
         let above = u64::try_from(fed.nutrition.saturating_sub(target)).unwrap_or(0);
         let lost = above * share / whole.max(1);
         fed.nutrition -= i32::try_from(lost).unwrap_or(i32::MAX);
+        drop(edit);
         for _ in 0..lost / u64::from(rules.per) {
             if self.state.training.chance(rules.chance) {
                 let stat = Stat::ALL[self.state.training.index(Stat::ALL.len())];

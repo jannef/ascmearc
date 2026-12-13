@@ -71,9 +71,8 @@ fn warm() -> Stack {
 
 /// Puts `stack` in the player's pack; its position.
 fn carry(w: &mut World, stack: Stack) -> usize {
-    let pack = w.state.inventory_mut();
-    pack.push(stack);
-    pack.len() - 1
+    let content = w.content.clone();
+    w.edit_player().inventory.push(stack, &content)
 }
 
 fn beast(w: &World) -> &Actor {
@@ -188,10 +187,7 @@ fn the_refusals_take_no_time() {
     assert!(said(&w).contains(&"You carry no such thing.".to_string()));
     // In the retinue it stands on no cell of the level.
     let id = w.companion().expect("a companion");
-    let actor = w.state.actors.get_mut(&id).expect("the beast");
-    actor
-        .rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
+    (w.edit_actor(id).expect("the beast").ally())
         .expect("an ally")
         .retinue = true;
     let amulet = carry(&mut w, plain("jade_amulet"));
@@ -239,12 +235,10 @@ fn a_familiar_wears_a_collar_as_a_companion_does() {
         "a jade amulet"
     );
     // With her familiar away, the row is greyed, and the rules name it.
-    let actor = w.state.actors.get_mut(&id).expect("the familiar");
-    actor
-        .rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
+    (w.edit_actor(id).expect("the familiar").ally())
         .expect("an ally")
         .retinue = true;
+    let actor = w.state.actors.get_mut(&id).expect("the familiar");
     actor.pos = Pos::new(0, 0);
     *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
     let row = (w.perception().abilities().into_iter())
@@ -476,10 +470,7 @@ fn the_menu_and_the_dumps_show_it() {
         "look mode's gear sees it"
     );
     // Out of reach: listed, greyed out.
-    let actor = w.state.actors.get_mut(&id).expect("the beast");
-    actor
-        .rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
+    (w.edit_actor(id).expect("the beast").ally())
         .expect("an ally")
         .retinue = true;
     run(&mut w, "wait");

@@ -29,7 +29,7 @@
 use crate::content::{Content, Effect, RaceDef};
 use crate::lang::{Arg, MessageId, Msg};
 use crate::msg;
-use crate::object::{format_weight, weight_of};
+use crate::object::format_weight;
 use crate::stats::Stat;
 use crate::talent::TalentMods;
 use crate::world::Actor;
@@ -231,7 +231,7 @@ pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content, room: u32)
     };
     // Magic items that raise Strength or Toughness raise the limit; a status effect that lowers
     // either, or hunger sapping Strength (Weak), lowers it.
-    let stats = actor.effective_stats(content);
+    let stats = actor.effective_stats();
     let base = limit(
         stats.score(Stat::Strength),
         stats.score(Stat::Toughness),
@@ -241,7 +241,7 @@ pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content, room: u32)
     // to it.
     let talents = actor.talent_mods(content);
     let base = TalentMods::scaled(base, talents.movement.carry_percent);
-    let carried = weight_of(&actor.inventory, content);
+    let carried = actor.inventory.carried();
     let limit = with_carry(base, actor.mods().get(Effect::Carry));
     Load {
         carried,

@@ -90,11 +90,11 @@ fn berserker(
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
-    w.player_mut().stats = crate::stats::Stats::new(
+    w.edit_player().stats = crate::stats::Stats::new(
         crate::stats::PerStat::splat(14),
         crate::stats::PerStat::splat(40),
     );
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     if kinbane {
         w.player_takes("fury_hearted", None);
@@ -314,9 +314,13 @@ fn a_drive_tramples_and_ends_the_chain() {
     let boots = content.unique("leohtfot").expect("Lēohtfōt").stack.clone();
     let feet = content.slot_id("feet").expect("the feet");
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![boots], &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory.put_on(&[feet], 0, &content);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![boots], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[feet], 0, &content);
     me.rare_mut().gathered = Some(Gathered::Momentum(1));
     let (_, max, _) = w
         .state

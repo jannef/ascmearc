@@ -261,6 +261,7 @@ fn wash(w: &mut World) {
 
 #[test]
 fn blood_never_changes_what_happens() {
+    let content = crate::test_support::builtin();
     // The arena's brawl twice, once with its stains washed away after every action: every
     // roll, blow, death, message, and step is the same; only the stains differ. Everyone in it
     // bleeds from the start, so blood is spilt whatever the blows do. (Whether a creature has
@@ -271,7 +272,7 @@ fn blood_never_changes_what_happens() {
         let status = w.content().status_id("bleeding").expect("bleeding");
         let def = w.content().status(status).clone();
         for actor in w.state.actors.values_mut() {
-            actor.effects.add(status, &def, 1, None);
+            actor.edit(&content).effects.add(status, &def, 1, None);
         }
         w
     };
@@ -345,7 +346,7 @@ fn calm_volume(w: &World, rat: ActorId, damage: i32) -> u32 {
         missile: false,
         damage,
         hp: victim.hp,
-        max_hp: victim.max_hp(w.content()),
+        max_hp: victim.max_hp(),
         critical: false,
         size: w.content().size(size).blood,
         seed: 0,

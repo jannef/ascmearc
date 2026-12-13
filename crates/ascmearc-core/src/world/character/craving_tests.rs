@@ -44,7 +44,7 @@ pub(super) fn world_of(files: &ContentFiles, who: &str) -> World {
     let content = Arc::new(Content::load(files).expect("the fixtures load"));
     let spec: CharacterSpec = who.parse().expect("a character");
     let mut w = World::with_character(content, "pantry", Some(7), Some(&spec)).expect("world");
-    w.player_mut().stats = Stats::new(PerStat::splat(12), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(12), PerStat::splat(40));
     w.player_mut().rare_mut().alignment = Some(Score::new(0));
     w
 }
@@ -73,7 +73,7 @@ pub(super) fn eat(w: &mut World, creature: &str) {
     w.state
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
-    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
 }
 

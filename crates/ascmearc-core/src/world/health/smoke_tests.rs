@@ -21,9 +21,10 @@ fn hall(seed: u64) -> World {
 
 /// A kobold `(dx, dy)` from the player that stands and takes it.
 fn dummy(w: &mut World, offset: (i32, i32)) -> ActorId {
+    let content = w.content.clone();
     let id = kobold_at(w, offset, 10_000);
     let actor = w.state.actors.get_mut(&id).expect("there");
-    actor.stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
+    actor.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     id
 }
 
@@ -121,8 +122,9 @@ fn a_flare_stuns_those_with_eyes_and_passes_the_eyeless_by() {
     dummy(&mut w, (8, 0));
     let worm = dummy(&mut w, (9, 0));
     let content = w.content().clone();
-    (w.state.actors.get_mut(&worm).expect("there")).creature =
-        content.creature_id("grave_worm").expect("worms");
+    (w.state.actors.get_mut(&worm).expect("there"))
+        .edit(&content)
+        .creature = content.creature_id("grave_worm").expect("worms");
     cast(&mut w, "flare", cell(10, 1), None);
     // Stunned ends at its next action: the words say who it fell on.
     let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();

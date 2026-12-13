@@ -61,7 +61,7 @@ fn world() -> World {
     w.player_mut()
         .spells
         .insert(beguile, crate::skills::Trained::at(10));
-    w.player_mut().mana_base = 400;
+    w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     see(&mut w);
     w
@@ -156,9 +156,9 @@ fn the_kill_of_a_charmed_one_is_the_players() {
 fn the_charm_ends_and_it_is_hostile_where_it_stands() {
     let (mut w, near, _) = charmed();
     let now = w.state.time;
-    let ally = (w.state.actors.get_mut(&near))
-        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()));
-    ally.expect("an ally").until = Some(now);
+    (w.edit_actor(near).expect("there").ally())
+        .expect("an ally")
+        .until = Some(now);
     let pos = w.state.actors[&near].pos;
     run(&mut w, "order:stay wait");
     let kobold = &w.state.actors[&near];
@@ -182,9 +182,9 @@ fn what_it_summoned_while_charmed_goes_back_with_it() {
     called.rare_mut().summoner = Some(near);
     called.rare_mut().faction_override = mine;
     let now = w.state.time;
-    let ally = (w.state.actors.get_mut(&near))
-        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()));
-    ally.expect("an ally").until = Some(now);
+    (w.edit_actor(near).expect("there").ally())
+        .expect("an ally")
+        .until = Some(now);
     run(&mut w, "wait");
     assert_eq!(w.state.actors[&far].rare().faction_override, None);
     assert_eq!(w.stance(w.state.player, far), Stance::Hostile);
@@ -231,9 +231,7 @@ fn a_charm_keeps_a_faction_its_level_gave() {
         }
     );
     let now = w.state.time;
-    let a = w.state.actors.get_mut(&near).expect("there");
-    a.rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
+    (w.edit_actor(near).expect("there").ally())
         .expect("an ally")
         .until = Some(now);
     run(&mut w, "wait");
@@ -313,7 +311,7 @@ fn a_charm_plays_the_same_from_the_same_state() {
     a.player_mut()
         .spells
         .insert(beguile, crate::skills::Trained::at(10));
-    a.player_mut().mana_base = 400;
+    a.edit_player().mana_base = 400;
     a.player_mut().mana = 400;
     let mut b = World::from_state(a.content().clone(), a.state().clone()).expect("restores");
     for action in parse_actions(actions).expect("actions") {

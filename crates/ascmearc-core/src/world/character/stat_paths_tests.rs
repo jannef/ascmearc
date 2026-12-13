@@ -268,7 +268,7 @@ fn hauling_a_heavy_stack_trains_strength_once() {
 fn acting_while_hungry_trains_toughness_and_waiting_or_weakness_does_not() {
     let mut w = yard();
     let feed = |w: &mut World, n| {
-        w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
+        w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(n));
     };
     feed(&mut w, 1000);
     assert_eq!(w.player_hunger(), Some(crate::hunger::Hunger::Hungry));
@@ -313,10 +313,12 @@ fn a_weapon_ability_paid_in_stamina_trains_toughness() {
     let content = w.content().clone();
     let spear = content.object_id("spear").expect("a spear");
     let me = w.player_mut();
-    me.inventory.push(Stack::new(spear, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(spear, 1), &content);
     let item = me.inventory.len() - 1;
     let slot = crate::equipment::free_slot(&content, me.equipment(), spear).expect("a free slot");
-    me.inventory.put_on(
+    me.edit(&content).inventory.put_on(
         &crate::equipment::slots_taken(&content, spear, slot),
         item,
         &content,
@@ -329,7 +331,7 @@ fn a_weapon_ability_paid_in_stamina_trains_toughness() {
     w.grant_resource(player, stamina);
     // The kobold outlasts the first blow (a starter has few hit points, #1200).
     for actor in w.state.actors.values_mut().filter(|a| a.id != player) {
-        actor.hp_base += 20;
+        actor.edit(&content).hp_base += 20;
         actor.hp += 20;
     }
     run(&mut w, "move:E");
@@ -446,7 +448,7 @@ fn throwing_ones_voice_trains_presence() {
         value: 10,
         marks: 0,
     };
-    w.player_mut().skills = [(bluff, trained)].into_iter().collect();
+    w.edit_player().skills = [(bluff, trained)].into_iter().collect();
     let got = earned(&mut w, |w| run(w, "throw_voice:5,3"));
     assert_eq!(got[Stat::Presence], 1, "{:#?}", w.messages());
 }
@@ -459,7 +461,7 @@ fn a_deal_trains_presence_more_when_negotiation_bettered_it() {
         only(&[Stat::Presence], 1)
     );
     let negotiation = SURE.skill_id("negotiation").expect("negotiation");
-    w.player_mut().skills.add(negotiation, 40);
+    w.edit_player().skills.add(negotiation, 40);
     assert!(
         w.state()
             .player()

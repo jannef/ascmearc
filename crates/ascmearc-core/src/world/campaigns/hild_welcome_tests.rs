@@ -37,9 +37,10 @@ fn potions(w: &World) -> u32 {
 
 /// Brings Sister Hild the chalice and hands Grave goods in.
 fn hand_in_the_chalice(w: &mut World) {
+    let content = w.content.clone();
     let chalice = CONTENT.object_id("silver_chalice").expect("the chalice");
     let id = w.state.player;
-    (w.state.actors.get_mut(&id).expect("player").inventory).push(Stack::new(chalice, 1));
+    (w.edit_actor(id).expect("player").inventory).push(Stack::new(chalice, 1), &content);
     act(w, "ask:E:quest-grave_goods");
 }
 

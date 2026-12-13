@@ -34,9 +34,10 @@ fn zone_kind(w: &World, p: Pos) -> Option<ZoneKind> {
 
 /// A kobold `(dx, dy)` from the player, set to take it: it stands still, no hostile near.
 fn dummy(w: &mut World, offset: (i32, i32)) -> ActorId {
+    let content = w.content.clone();
     let id = kobold_at(w, offset, 10_000);
     let actor = w.state.actors.get_mut(&id).expect("there");
-    actor.stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
+    actor.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     id
 }
 
@@ -285,7 +286,7 @@ fn the_reek_poisons_per_turn_and_the_immune_walk_through() {
     let id = dummy(&mut w, (6, 0));
     let zombie = dummy(&mut w, (7, 0));
     let creature = w.content.creature_id("zombie").expect("a zombie");
-    w.state.actors.get_mut(&zombie).expect("there").creature = creature;
+    w.edit_actor(zombie).expect("there").creature = creature;
     run(&mut w, "zone:fouled@8,3,1");
     for _ in 0..6 {
         // Back they go, as they walk off to fight.
@@ -368,7 +369,7 @@ fn slips(dexterity: u8, natural: i32) -> bool {
     let mut w = hall(1);
     let mut scores = PerStat::splat(14);
     scores[Stat::Dexterity] = dexterity;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
     let here = w.player_pos();
     run(&mut w, &format!("zone:slick@{},{},0", here.x + 1, here.y));
     crate::test_support::rig(&mut w, "zone/trip/player", |rng| {
@@ -383,10 +384,11 @@ fn slips(dexterity: u8, natural: i32) -> bool {
 /// The natural roll that just makes slick's check at Dexterity `dexterity`.
 fn just_made_at(dexterity: u8) -> i32 {
     let w = hall(1);
+    let content = w.content.clone();
     let mut scores = PerStat::splat(14);
     scores[Stat::Dexterity] = dexterity;
     let mut me = w.state.player().clone();
-    me.stats = Stats::new(scores, PerStat::splat(40));
+    me.edit(&content).stats = Stats::new(scores, PerStat::splat(40));
     let modifier = me.check_modifier(&w.content, Stat::Dexterity);
     w.content.tuning().slick.difficulty - modifier
 }
@@ -451,10 +453,11 @@ fn hexes_of_mirk_and_slick_lay_their_zones() {
 #[test]
 fn a_scroll_lays_it_too_and_the_overworld_takes_none() {
     let mut w = hall(1);
+    let content = w.content.clone();
     let scroll = w.content.object_id("scroll_of_slick").expect("a scroll");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::new(scroll, 1));
+        .push(crate::object::Stack::new(scroll, 1), &content);
     let item = w.state.player().inventory.len() - 1;
     let at = cell(on_dry_floor(&mut w).x + 3, 3);
     let action: Action = format!("read:{item}:{},{}", at.x, at.y)

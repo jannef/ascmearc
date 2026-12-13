@@ -14,7 +14,8 @@ use crate::world::*;
 /// Actor `id`'s skill `skill` set to `value` (trained), its other skills as they are.
 fn train_of(w: &mut World, id: ActorId, skill: &str, value: Option<u16>) {
     let skill = w.content().skill_id(skill).expect("a skill");
-    let skills = &mut w.state.actors.get_mut(&id).expect("there").skills;
+    let mut edit = w.edit_actor(id).expect("there");
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
     if let Some(value) = value {
         all.push((
@@ -26,6 +27,7 @@ fn train_of(w: &mut World, id: ActorId, skill: &str, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// A `class` alone on the level with Bluff `bluff`, plenty of hit points to take blows with.
@@ -33,7 +35,7 @@ fn liar(class: &str, bluff: Option<u16>) -> World {
     let mut w = world(class);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
-    w.player_mut().hp_base = 500;
+    w.edit_player().hp_base = 500;
     w.player_mut().hp = 500;
     train_of(&mut w, player, "bluff", bluff);
     w
@@ -41,11 +43,12 @@ fn liar(class: &str, bluff: Option<u16>) -> World {
 
 /// A `creature` of every score `score` east of the player that never acts and is hard to kill.
 fn foe_beside(w: &mut World, creature: &str, score: u8) -> ActorId {
+    let content = w.content.clone();
     let at = w.player_pos().step(Dir::E);
     let id = foe_at(w, creature, at, score);
     let them = w.state.actors.get_mut(&id).expect("there");
     them.energy = -100_000;
-    (them.hp_base, them.hp) = (10_000, 10_000);
+    (them.edit(&content).hp_base, them.hp) = (10_000, 10_000);
     w.perceive(&mut Vec::new());
     id
 }
@@ -133,16 +136,22 @@ fn two_weapons_feint_once_an_action() {
     let dagger = content.object_id("dagger").expect("dagger");
     let slot = |s: &str| content.slot_id(s).expect(s);
     let me = w.player_mut();
-    me.inventory.set_stacks(
+    me.edit(&content).inventory.set_stacks(
         vec![
             crate::object::Stack::one(dagger),
             crate::object::Stack::one(dagger),
         ],
         &content,
     );
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory.put_on(&[slot("main_hand")], 0, &content);
-    me.inventory.put_on(&[slot("off_hand")], 1, &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .put_on(&[slot("main_hand")], 0, &content);
+    me.edit(&content)
+        .inventory
+        .put_on(&[slot("off_hand")], 1, &content);
     assert!(
         w.state.player().off_hand_blow(&content).is_some(),
         "two blows"
@@ -200,7 +209,7 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
         let mut made = 0;
         for seed in 0..120 {
             w.state.seed = seed;
-            w.state.actors.get_mut(&kobold).expect("there").effects = Default::default();
+            w.edit_actor(kobold).expect("there").effects = Default::default();
             let natural = next_natural(&w, player, kobold);
             w.feint_rider(player, kobold, &mut Vec::new());
             assert_eq!(

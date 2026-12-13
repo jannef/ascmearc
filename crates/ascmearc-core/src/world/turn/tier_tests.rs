@@ -13,19 +13,21 @@ use crate::world::*;
 
 /// A human warrior carrying nothing.
 fn world() -> World {
+    let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     w
 }
 
 /// The player carries one of `object`, made of `material` if given; its inventory position.
 fn carry(w: &mut World, object: &str, material: Option<&str>) -> usize {
+    let content = w.content.clone();
     let object = CONTENT.object_id(object).expect(object);
     let mut stack = Stack::one(object);
     if let Some(m) = material {
@@ -33,7 +35,7 @@ fn carry(w: &mut World, object: &str, material: Option<&str>) -> usize {
         stack = stack.with_parts(vec![ItemPart::material(&CONTENT, None, m)]);
     }
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     me.inventory.len() - 1
 }
 
@@ -108,12 +110,14 @@ fn a_thrown_dagger_costs_900() {
 #[test]
 fn a_heavy_crossbow_reloads_for_1500() {
     let mut w = world();
+    let content = w.content.clone();
     let crossbow = carry(&mut w, "heavy_crossbow", None);
     let object = w.state.player().inventory[crossbow].object;
     let me = w.player_mut();
     let slot = equipment::free_slot(&CONTENT, me.equipment(), object).expect("a free slot");
-    me.inventory
-        .put_on(&[slot], crossbow, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .put_on(&[slot], crossbow, &content);
     assert_eq!(
         w.reload_price(w.player_id(), AttackSkills::default()),
         1500 * 6

@@ -53,10 +53,12 @@ fn world(kobold: bool) -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_forge", None).expect("world");
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     w
 }
 
@@ -66,10 +68,11 @@ fn object(w: &World, id: &str) -> crate::content::ObjectId {
 
 /// One of `id` in the pack's first place.
 fn give(w: &mut World, id: &str) {
+    let content = w.content.clone();
     let stack = Stack::one(object(w, id));
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .edit_stacks(&crate::test_support::CONTENT, |v| v.insert(0, stack));
+        .edit_stacks(&content, |v| v.insert(0, stack));
 }
 
 #[test]
@@ -91,9 +94,8 @@ fn a_failed_attempt_never_harms_a_sword_of_proof() {
         curse_known: false,
         unique: None,
     };
-    (w.player_mut().inventory).edit_stacks(&crate::test_support::CONTENT, |v| {
-        v.insert(0, Stack::with_magic(id, 1, magic))
-    });
+    let c = w.content.clone();
+    (w.edit_player().inventory).edit_stacks(&c, |v| v.insert(0, Stack::with_magic(id, 1, magic)));
     attempt(&mut w, Came::Failed);
     assert!(said(&w, "The work goes wrong, but no harm is done."));
     let after = first(&w).worked().cloned().expect("worked");
@@ -107,9 +109,9 @@ fn a_failed_attempt_never_harms_adamantium_but_it_may_fail_to_improve() {
     let id = object(&w, "long_sword");
     let m = w.content.material_id("adamantium").expect("adamantium");
     let part = crate::item_parts::ItemPart::material(&w.content, None, m);
-    (w.player_mut().inventory).edit_stacks(&crate::test_support::CONTENT, |v| {
-        v.insert(0, Stack::one(id).with_parts(vec![part]))
-    });
+    let c = w.content.clone();
+    (w.edit_player().inventory)
+        .edit_stacks(&c, |v| v.insert(0, Stack::one(id).with_parts(vec![part])));
     attempt(&mut w, Came::Failed);
     assert!(said(&w, "The work goes wrong, but no harm is done."));
     let after = first(&w).worked().cloned().expect("worked");
@@ -140,9 +142,8 @@ fn magic_sword(w: &mut World) {
         curse_known: false,
         unique: None,
     };
-    (w.player_mut().inventory).edit_stacks(&crate::test_support::CONTENT, |v| {
-        v.insert(0, Stack::with_magic(id, 1, magic))
-    });
+    let c = w.content.clone();
+    (w.edit_player().inventory).edit_stacks(&c, |v| v.insert(0, Stack::with_magic(id, 1, magic)));
 }
 
 /// Why Metalcraft's Temper row cannot be made now (`None`: it can).
@@ -180,6 +181,7 @@ fn first(w: &World) -> &Stack {
 }
 
 fn set_worked(w: &mut World, improved: Vec<Aspect>, attempts: u8, damaged: bool) {
+    let content = w.content.clone();
     let worked = Worked {
         improved,
         attempts,
@@ -187,9 +189,9 @@ fn set_worked(w: &mut World, improved: Vec<Aspect>, attempts: u8, damaged: bool)
         by: None,
         marked: false,
     };
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(0, &crate::test_support::CONTENT, |s| s.set_worked(worked));
+        .change(0, &content, |s| s.set_worked(worked));
 }
 
 #[test]
@@ -220,8 +222,10 @@ fn the_untrained_cannot_temper_and_are_told_so_at_the_anvil() {
     w.apply(&Action::Move(Dir::NE));
     assert!(said(&w, "The anvil blocks your way."));
     assert_eq!(w.state.time, before);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     *skills = skills.iter().filter(|(s, _)| *s != metal).collect();
+    drop(edit);
     assert!(w.perception().recipes(metal).is_empty());
     assert!(!Ability::Profession(metal).had_by(w.state.player(), &w.content));
     give(&mut w, "long_sword");
@@ -268,8 +272,8 @@ fn ammunition_is_refused_at_the_anvil() {
             .worked(c.object(arrow))
             .expect("aspects"),
     );
-    w.player_mut().inventory.push(Stack::new(arrow, 12));
-    w.player_mut().inventory.push(fine);
+    w.edit_player().inventory.push(Stack::new(arrow, 12), &c);
+    w.edit_player().inventory.push(fine, &c);
     let before = w.state.time;
     let ammunition = crate::test_support::english_of(&c, &super::temper::AMMUNITION.into());
     for item in [0, 1] {
@@ -311,7 +315,7 @@ fn a_unique_is_never_worked() {
         s.set_magic(None);
         s
     };
-    w.player_mut().inventory.push(unique("widowmaker"));
+    w.edit_player().inventory.push(unique("widowmaker"), &c);
     let before = w.state.clone();
     w.apply(&Action::Temper { item: 0 });
     assert!(said(&w, "It is unique: no craft of yours will change it."));
@@ -611,7 +615,7 @@ fn the_numbers_follow_the_improvements() {
     assert_eq!(is.to_hit, was.to_hit + 1);
     assert_eq!(is.damage, was.damage.plus(1));
 
-    w.player_mut().inventory.set_stacks(Vec::new(), &c);
+    w.edit_player().inventory.set_stacks(Vec::new(), &c);
     give(&mut w, "chain_mail");
     let plain = Numbers::of(first(&w), &c).defence.expect("defence");
     set_worked(&mut w, vec![Aspect::Defence, Aspect::Protection], 2, false);
@@ -621,7 +625,7 @@ fn the_numbers_follow_the_improvements() {
     // What an actor wearing it stands behind.
     let slot = c.slot_id("body").expect("body");
     let bare = w.state.player().protection(&c, None).base;
-    w.player_mut().inventory.put_on(&[slot], 0, &c);
+    w.edit_player().inventory.put_on(&[slot], 0, &c);
     let worn = w.state.player().protection(&c, None).base;
     assert_eq!(worn - bare, plain.pv.expect("pv") + 1);
 }
@@ -642,7 +646,7 @@ fn the_attacks_read_the_dice_as_they_were_worked() {
     let c = w.content.clone();
     give(&mut w, "long_sword");
     let slot = c.slot_id("main_hand").expect("main hand");
-    w.player_mut().inventory.put_on(&[slot], 0, &c);
+    w.edit_player().inventory.put_on(&[slot], 0, &c);
     let before = w.state.player().melee(&c).damage;
     set_worked(&mut w, vec![Aspect::Die], 1, false);
     assert_eq!(w.state.player().melee(&c).damage, before.grow(2));
@@ -695,14 +699,15 @@ fn affixes_stay_through_damage_and_go_with_the_item() {
 #[test]
 fn the_name_shows_ahead_of_the_rest_whatever_is_identified() {
     let mut w = world(false);
+    let content = w.content.clone();
     magic_sword(&mut w);
     set_worked(&mut w, vec![Aspect::ToHit, Aspect::Damage], 2, false);
     let lore = w.lore();
     assert_eq!(lore.describe(first(&w)), "a Marvellous long sword (magic)");
     assert_eq!(lore.title(first(&w)), "Marvellous long sword");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(0, &crate::test_support::CONTENT, |s| s.identify());
+        .change(0, &content, |s| s.identify());
     let known = w.lore().describe(first(&w));
     assert!(known.starts_with("a Marvellous "), "{known}");
     let affix = first(&w).magic().expect("magic").rolled(&w.content)[0]
@@ -719,17 +724,16 @@ fn the_name_shows_ahead_of_the_rest_whatever_is_identified() {
 #[test]
 fn a_rare_item_keeps_its_name_first() {
     let mut w = world(false);
+    let content = w.content.clone();
     magic_sword(&mut w);
     let id = first(&w).object;
     let mut magic = first(&w).magic().expect("magic").clone();
     magic.rarity = Rarity::Rare;
     magic.name = Some("Grim Bite".into());
     magic.identified = true;
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .change(0, &crate::test_support::CONTENT, |s| {
-            *s = Stack::with_magic(id, 1, magic)
-        });
+        .change(0, &content, |s| *s = Stack::with_magic(id, 1, magic));
     set_worked(&mut w, vec![Aspect::ToHit], 1, false);
     assert_eq!(w.lore().describe(first(&w)), "Grim Bite, a Fine long sword");
 }
@@ -768,7 +772,7 @@ fn a_worked_item_is_like_no_other_and_one_of_a_stack_is_worked_apart() {
     let mut w = world(false);
     let c = w.content.clone();
     let dagger = object(&w, "dagger");
-    w.player_mut().inventory.push(Stack::new(dagger, 3));
+    w.edit_player().inventory.push(Stack::new(dagger, 3), &c);
     w.apply(&Action::Temper { item: 0 });
     let pack = &w.state.player().inventory;
     assert_eq!((pack.len(), pack[0].count, pack[1].count), (2, 2, 1));
@@ -840,7 +844,7 @@ fn temper_and_whittle_read_the_shared_craft_check_and_the_materials_work() {
     let points = |w: &World| {
         (w.state.player()).skill_effect_of(&w.content, metalcraft, crate::skills::Effect::Craft)
     };
-    w.player_mut().skills.add(metalcraft, 100);
+    w.edit_player().skills.add(metalcraft, 100);
     assert!(points(&w) > 0);
     let trained = w.temper_check(Craft::Temper, &steel).0;
     assert_eq!(trained, strength + points(&w));

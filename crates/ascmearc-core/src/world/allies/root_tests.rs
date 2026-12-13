@@ -15,12 +15,14 @@ fn world(wielded: bool) -> World {
     if wielded {
         let staff = content.unique("wyrtruma").expect("Wyrtruma").stack.clone();
         let me = w.player_mut();
-        me.inventory.push(staff);
+        me.edit(&content).inventory.push(staff, &content);
         let item = me.inventory.len() - 1;
-        me.inventory.set_equipment(Default::default(), &content);
+        me.edit(&content)
+            .inventory
+            .set_equipment(Default::default(), &content);
         let hand = content.slot_id("main_hand").expect("the main hand");
         let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, hand);
-        me.inventory.put_on(&taken, item, &content);
+        me.edit(&content).inventory.put_on(&taken, item, &content);
     }
     run(&mut w, "ally:rat:1:1m");
     assert!(rat(&w).is_some(), "called");
@@ -39,9 +41,7 @@ fn stay_off(w: &mut World, cells: i32) {
     let id = rat(w).expect("the rat").id;
     let actor = w.state.actors.get_mut(&id).expect("the rat");
     actor.pos = at;
-    actor
-        .rare_held_mut()
-        .and_then(|r| r.ally.as_mut())
+    (w.edit_actor(id).expect("the rat").ally())
         .expect("an ally")
         .order = Order::Stay { at };
 }

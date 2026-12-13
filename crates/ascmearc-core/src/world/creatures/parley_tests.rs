@@ -59,14 +59,16 @@ fn amulet() -> Stack {
 
 /// The player wears the Friþwebbe, and carries nothing else.
 fn wear(w: &mut World) {
+    let content = w.content.clone();
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&[neck], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![amulet()], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[neck], 0, &content);
 }
 
 /// The creature of type `id` at row `y`.
@@ -207,6 +209,7 @@ fn a_blow_a_spell_or_a_theft_of_the_players_side_breaks_it_for_good() {
     hold(&mut w);
     let ally = creature(&w, "rat", 1);
     w.state.actors.set_ally(
+        &w.content,
         ally,
         Some(Ally {
             master: player,
@@ -260,14 +263,16 @@ fn a_struck_creature_that_held_its_hand_turns_hostile_in_play() {
 #[test]
 fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
     let mut w = world(1);
+    let content = w.content.clone();
     let neck = CONTENT.slot_id("neck").expect("the neck");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&[neck], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![amulet()], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[neck], 0, &content);
     w.parley_put_on(0);
     let (near, away) = (creature(&w, "kobold", 1), creature(&w, "kobold", 3));
     assert_eq!(
@@ -278,12 +283,12 @@ fn those_already_after_the_wearer_as_it_is_put_on_never_check() {
     assert_eq!(truce(&w, away), None, "unaware: it will check");
     // The equip action does the same.
     let mut w = world(1);
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_stacks(vec![amulet()], &crate::test_support::CONTENT);
-    w.player_mut()
+        .set_stacks(vec![amulet()], &content);
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     run(&mut w, "equip:neck:a");
     assert_eq!(truce(&w, creature(&w, "kobold", 1)), Some(Truce::Refused));
 }

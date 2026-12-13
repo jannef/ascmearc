@@ -355,14 +355,21 @@ impl Actors {
         old
     }
 
-    /// Makes actor `id` the ally `ally` says (`None`: no one's); returns the ally it was.
-    pub fn set_ally(&mut self, id: ActorId, ally: Option<Ally>) -> Option<Ally> {
+    /// Makes actor `id` the ally `ally` says (`None`: no one's); returns the ally it was. What
+    /// is derived of it is made again with `content` (a kept beast's grade counts,
+    /// `actor_derived.rs`).
+    pub fn set_ally(
+        &mut self,
+        content: &crate::content::Content,
+        id: ActorId,
+        ally: Option<Ally>,
+    ) -> Option<Ally> {
         let actor = self.store.get_mut(id)?;
         match ally.is_some() {
             true => self.allied.insert(id),
             false => self.allied.remove(&id),
         };
-        std::mem::replace(&mut actor.rare_mut().ally, ally)
+        std::mem::replace(&mut actor.edit(content).rare().ally, ally)
     }
 
     /// Actor `id`, to change. Never its level, nor its position: [`Actors::set_level`] and

@@ -79,14 +79,14 @@ fn world(class: &str) -> World {
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w
 }
 
 /// The showcase's own player, its talents taken away: no pool until one is granted.
 fn plain_world() -> World {
     let mut w = World::new(content(), "showcase", Some(7)).expect("world");
-    w.player_mut().rare_mut().talents = Default::default();
+    w.edit_player().rare().talents = Default::default();
     w
 }
 
@@ -130,8 +130,9 @@ fn magic(w: &World, object: &str, id: &str, value: i32, identified: bool) -> Sta
 
 /// The player is handed `stack` and puts it on in `slot` (the equip action, taking its time).
 fn wear(w: &mut World, slot: &str, stack: Stack) {
+    let content = w.content.clone();
     let at = w.state.player().inventory.len();
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
     run(w, &format!("equip:{slot}:{at}"));
     let slot = w.content().slot_id(slot).expect("slot");
     assert!(w.state.player().equipment().get(slot).is_some(), "worn");
@@ -145,6 +146,7 @@ fn lunge(w: &World) -> u16 {
 #[test]
 fn tireless_raises_the_pool_and_putting_it_on_fills_nothing() {
     let mut w = world("warrior");
+    let built = w.content.clone();
     let (before, full) = (max(&w, "stamina"), held(&w, "stamina"));
     let ring = magic(&w, "iron_ring", "fixture_tireless", 3, true);
     wear(&mut w, "left_ring", ring);
@@ -153,9 +155,9 @@ fn tireless_raises_the_pool_and_putting_it_on_fills_nothing() {
     // Two pieces add.
     let mail = magic(&w, "chain_mail", "fixture_tireless", 2, true);
     let at = w.state.player().inventory.len();
-    w.player_mut().inventory.push(mail);
+    w.edit_player().inventory.push(mail, &built);
     let body = w.content().slot_id("body").expect("body");
-    w.player_mut().inventory.put_on(&[body], at, &content());
+    w.edit_player().inventory.put_on(&[body], at, &content());
     assert_eq!(max(&w, "stamina"), before + 5);
     // The perception and the dump show the larger pool.
     let header = dump::ascii(&w, &[]);
@@ -192,7 +194,7 @@ fn taking_it_off_lowers_what_is_held_at_once() {
     set(&mut w, "stamina", before + 3);
     let slot = w.content().slot_id("left_ring").expect("slot");
     let item = w.state.player().equipment().get(slot).expect("worn");
-    w.player_mut().inventory.take_off(item, &content());
+    w.edit_player().inventory.take_off(item, &content());
     let player = w.player_id();
     w.keep_resources_within_max(player);
     assert_eq!(held(&w, "stamina"), Some(before));
@@ -236,6 +238,7 @@ fn of_ease_cuts_every_active_down_to_one() {
 #[test]
 fn a_wearer_without_talents_gets_the_affixes_too() {
     let mut w = plain_world();
+    let built = w.content.clone();
     run(&mut w, "resource:stamina");
     let player = w.player_id();
     let stamina = pool(&w, "stamina");
@@ -253,9 +256,9 @@ fn a_wearer_without_talents_gets_the_affixes_too() {
         };
         let stack = magic(&w, object, id, value, true);
         let at = w.state.player().inventory.len();
-        w.player_mut().inventory.push(stack);
+        w.edit_player().inventory.push(stack, &built);
         let slot = w.content().slot_id(slot).expect("slot");
-        w.player_mut().inventory.put_on(&[slot], at, &content());
+        w.edit_player().inventory.put_on(&[slot], at, &content());
     }
     assert!(w.state.player().rare().talents.is_empty());
     assert_eq!(max(&w, "stamina"), before + 2);
@@ -289,7 +292,7 @@ fn of_fury_raises_a_berserkers_rage_and_does_nothing_for_a_wizard() {
     set(&mut w, "rage", before + 4);
     let slot = w.content().slot_id("left_ring").expect("slot");
     let item = w.state.player().equipment().get(slot).expect("worn");
-    w.player_mut().inventory.take_off(item, &content());
+    w.edit_player().inventory.take_off(item, &content());
     let player = w.player_id();
     w.keep_resources_within_max(player);
     assert_eq!(held(&w, "rage"), Some(before), "down with the ring off");
@@ -304,12 +307,13 @@ fn of_fury_raises_a_berserkers_rage_and_does_nothing_for_a_wizard() {
 #[test]
 fn a_creatures_gear_does_nothing_for_it() {
     let mut w = world("warrior");
+    let built = w.content.clone();
     let kobold = beside(&mut w, "kobold", 50);
     let ring = magic(&w, "iron_ring", "fixture_tireless", 5, true);
     let slot = w.content().slot_id("left_ring").expect("slot");
     let me = w.state.actors.get_mut(&kobold).expect("kobold");
-    me.inventory.push(ring);
-    me.inventory.put_on(&[slot], 0, &content());
+    me.edit(&built).inventory.push(ring, &built);
+    me.edit(&built).inventory.put_on(&[slot], 0, &content());
     run(&mut w, "wait*3");
     let me = w.state.actors.get(&kobold).expect("kobold");
     assert!(me.rare().resources.is_empty(), "creatures hold no pools");

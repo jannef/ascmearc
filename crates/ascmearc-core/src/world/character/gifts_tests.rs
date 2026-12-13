@@ -26,8 +26,8 @@ fn born(scenario: &str, sign: Option<(&str, &str)>) -> World {
     });
     character.born.day = 2;
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }
@@ -51,33 +51,40 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
     w.state.next_actor_id += 1;
     let creature = content.creature_id("kobold").expect("kobolds");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        inventory: Default::default(),
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: 10,
         hp: 10,
         level: w.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            inventory: Default::default(),
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: 10,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&w.content);
     w.state.actors.insert(id, actor);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(w);
@@ -235,7 +242,7 @@ fn thin_skin_bleeds_a_degree_more_from_a_big_hit() {
     let bleeding = |sign| {
         let mut w = born("showcase", sign);
         let player = w.state.player;
-        let max = w.state.player().max_hp(w.content());
+        let max = w.state.player().max_hp();
         let slashing = w.content().damage_type_id("slashing");
         let blow = Blow {
             strike: Strike::Hit { critical: false },

@@ -677,7 +677,6 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             id: rat,
             key: "rat".into(),
             kind: ActorKind::Creature,
-            creature,
             level: "search".into(),
             pos: Pos::new(4, 1),
             patrol: Patrol::new(&[Dir::E, Dir::E, Dir::W, Dir::W]),
@@ -692,31 +691,21 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             },
             noticed: Default::default(),
             waited: false,
-            inventory: Default::default(),
-            stats: Default::default(),
             hp: 10,
-            hp_base: 0,
             regen: 0,
             mana: 0,
-            mana_base: 0,
             mana_regen: 0,
-            skills: Default::default(),
-            effects: Default::default(),
             weapon_skills: Default::default(),
-            grade: 0,
             spells: Default::default(),
             stance: Default::default(),
             frozen_at: None,
             rare: crate::world::Rare {
-                underneath: None,
                 resources: Default::default(),
                 diseases: Default::default(),
-                damage: Default::default(),
                 drained: Default::default(),
                 faction_override: None,
                 summoner: None,
                 split_from: None,
-                ally: None,
                 risen: None,
                 alignment: None,
                 alignment_override: None,
@@ -731,15 +720,33 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
                 truce: None,
                 shield: None,
                 streak: None,
-                satiation: None,
                 free_blows: Default::default(),
-                talents: Default::default(),
                 boons: Vec::new(),
                 stat_marks: Default::default(),
+                inputs: crate::world::Locked::new(crate::world::RareInputs {
+                    underneath: None,
+                    damage: Default::default(),
+                    ally: None,
+                    satiation: None,
+                    talents: Default::default(),
+                }),
             }
             .boxed(),
+            inputs: crate::world::Locked::new(crate::world::Inputs {
+                creature,
+                inventory: Default::default(),
+                stats: Default::default(),
+                hp_base: 0,
+                mana_base: 0,
+                skills: Default::default(),
+                effects: Default::default(),
+                grade: 0,
+            }),
+            derived: Default::default(),
         },
     );
+    let content = w.content.clone();
+    (w.state.actors.get_mut(&rat).expect("the rat")).rebuild(&content);
     assert_ne!(player, rat);
     let mut path = Vec::new();
     for _ in 0..14 {
@@ -1105,7 +1112,7 @@ fn a_level_can_place_a_creature_among_the_peaceful_folk() {
     }
     assert_eq!(pos(&w, rat), Pos::new(7, 1), "it stays where it is");
     let me = &w.state().actors[&PLAYER];
-    assert_eq!(me.hp, me.max_hp(w.content()));
+    assert_eq!(me.hp, me.max_hp());
     // Bumping into the rat swaps places with it, never attacks it.
     run(&mut w, "move:E*5");
     assert_eq!(w.player_pos(), Pos::new(6, 1));

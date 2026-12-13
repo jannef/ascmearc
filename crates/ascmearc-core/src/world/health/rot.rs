@@ -54,7 +54,7 @@ impl World {
                     .role("count", i64::from(stack.count))
             })
             .collect();
-        actor.inventory.remove(&rotted, content);
+        actor.edit(content).inventory.remove(&rotted, content);
         if id == self.state.player {
             for text in told {
                 self.note(text);

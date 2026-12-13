@@ -32,20 +32,24 @@ fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
     w.state.next_actor_id += 1;
     let creature = w.content.creature_id("kobold").expect("kobolds");
     let def = w.content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: hp,
         hp,
         level: w.state.current_level.as_str().into(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: hp,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&w.content);
     w.state.actors.insert(id, actor);
     id
 }

@@ -219,12 +219,13 @@ fn out_on_the_overworld_a_way_in_not_marked_stays_unknown() {
 #[test]
 fn the_fen_minster_is_marked_as_sister_hild_sends_the_player() {
     let mut w = town();
+    let content = w.content.clone();
     beside(&mut w, HILD);
     // The chalice first: brought from the barrow and handed in.
     act(&mut w, "ask:E:quest-grave_goods");
     let chalice = CONTENT.object_id("silver_chalice").expect("the chalice");
     let id = w.state.player;
-    (w.state.actors.get_mut(&id).expect("player").inventory).push(Stack::new(chalice, 1));
+    (w.edit_actor(id).expect("player").inventory).push(Stack::new(chalice, 1), &content);
     act(&mut w, "ask:E:quest-grave_goods");
     assert_eq!(carried(&w, "silver_chalice"), 0);
     assert_eq!(carried(&w, "gold_coin"), 40);
@@ -250,11 +251,12 @@ fn the_fen_minster_is_marked_as_sister_hild_sends_the_player() {
 
 /// Hands Sister Hild the chalice for Grave goods (#1329).
 fn hand_in_the_chalice(w: &mut World) {
+    let content = w.content.clone();
     beside(w, HILD);
     act(w, "ask:E:quest-grave_goods");
     let chalice = CONTENT.object_id("silver_chalice").expect("the chalice");
     let id = w.state.player;
-    (w.state.actors.get_mut(&id).expect("player").inventory).push(Stack::new(chalice, 1));
+    (w.edit_actor(id).expect("player").inventory).push(Stack::new(chalice, 1), &content);
     act(w, "ask:E:quest-grave_goods");
 }
 
@@ -282,8 +284,8 @@ fn grave_goods_gives_a_trained_healer_a_hundred_marks() {
     let heal = CONTENT.skill_id("heal").expect("heal");
     let mut w = town();
     plain_marks(&mut w);
-    w.player_mut().skills.add(heal, 30);
-    w.player_mut().skills.mark(heal);
+    w.edit_player().skills.add(heal, 30);
+    w.edit_player().skills.mark(heal);
     hand_in_the_chalice(&mut w);
     // The hundred marks gather for Heal's next level-up roll; nothing rolls by itself (#3358).
     let trained = w.state.player().skills.get(heal).expect("heal");

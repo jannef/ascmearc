@@ -26,8 +26,9 @@ fn smite_of(w: &World) -> crate::talent::Smite {
 
 /// The player holds `mana`, with room for it.
 fn hold_mana(w: &mut World, mana: i32) {
+    let content = w.content.clone();
     let me = w.player_mut();
-    me.mana_base = me.mana_base.max(mana);
+    me.edit(&content).mana_base = me.mana_base.max(mana);
     me.mana = mana;
 }
 
@@ -45,7 +46,7 @@ fn the_smite_aims_with_presence() {
     let goblin = beside(&mut w, "goblin", 500);
     let plain = w.state.player().melee(&content);
     let smite = w.smite_profile(goblin).expect("a smite");
-    let presence = (w.state.player().effective_stats(&content)).modifier(Stat::Presence);
+    let presence = (w.state.player().effective_stats()).modifier(Stat::Presence);
     assert_eq!(smite.to_hit, plain.to_hit + presence, "Presence to hit");
 }
 
@@ -213,7 +214,7 @@ fn a_faithless_paladin_at_plus_1_smites() {
     let content = w.content().clone();
     let me = w.player_mut();
     let shield = me.shield_item(&content).expect("the paladin's shield");
-    me.inventory.take_off(shield, &content);
+    me.edit(&content).inventory.take_off(shield, &content);
     let kobold = beside(&mut w, "kobold", 5000);
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     let smite = (w.perception().abilities().into_iter())

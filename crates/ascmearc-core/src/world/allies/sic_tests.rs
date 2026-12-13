@@ -186,11 +186,9 @@ fn it_is_refused_with_no_time_and_no_stamina_spent() {
     set_stamina(&mut w, 10);
     // In the retinue it is not here.
     let id = pet(&w);
-    w.state
-        .actors
-        .get_mut(&id)
+    w.edit_actor(id)
         .unwrap()
-        .rare_mut()
+        .rare()
         .ally
         .as_mut()
         .unwrap()

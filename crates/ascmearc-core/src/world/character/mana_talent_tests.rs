@@ -15,7 +15,7 @@ fn world() -> World {
     let spec: CharacterSpec = "elf,female,wizard".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w
 }
 
@@ -74,14 +74,14 @@ fn deep_well_hands_out_mana_at_the_pick_and_as_levels_come() {
 #[test]
 fn deep_well_asks_intelligence_or_willpower_then_levels() {
     let mut w = world();
-    w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     at_level_with_a_pick(&mut w, 3);
     run(&mut w, "talent:deep_well");
     assert!(!w.state.player().rare().talents.holds("deep_well", None));
     // Willpower 12 alone will do.
     let mut stats = PerStat::splat(10);
     stats[Stat::Willpower] = 12;
-    w.player_mut().stats = Stats::new(stats, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(stats, PerStat::splat(40));
     run(&mut w, "talent:deep_well");
     assert!(w.state.player().rare().talents.holds("deep_well", None));
 }
@@ -91,7 +91,7 @@ fn clear_mind_and_meditation_quicken_the_pace() {
     let mut w = world();
     let id = w.state.player;
     // Without Concentration, whose percent adds to Clear mind's (`concentration_tests.rs`).
-    w.player_mut().skills = Default::default();
+    w.edit_player().skills = Default::default();
     let awake = w.mana_rate(id);
     w.resting = true;
     let resting = w.mana_rate(id);
@@ -128,7 +128,7 @@ fn frugal_caster_costs_a_fifth_less_never_below_one() {
 
     // Spending goes through it: the dev drain stands in for an ability's cost.
     let mut w = world();
-    let max = w.state.player().max_mana(w.content());
+    let max = w.state.player().max_mana();
     w.player_mut().mana = max;
     give(&mut w, "frugal_caster");
     run(&mut w, "drain:10");
@@ -200,7 +200,7 @@ fn blood_magic_trades_hit_points_for_mana() {
         (own.ability.source(), own.unavailable),
         (Source::Talent, None)
     );
-    let max = w.state.player().max_mana(w.content());
+    let max = w.state.player().max_mana();
     w.player_mut().hp = 20;
     w.player_mut().mana = max - 5;
     let turn = w.state.turn;

@@ -49,14 +49,14 @@ fn hall(race: &str) -> World {
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
+    w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     for spell in ["lightning_bolt", "ray_of_frost"] {
         let id = w.content.spell_id(spell).expect("a spell");
         w.player_mut()
             .spells
             .insert(id, crate::skills::Trained::at(10));
     }
-    w.player_mut().mana_base = 400;
+    w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     w
 }

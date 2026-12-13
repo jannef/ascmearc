@@ -59,8 +59,8 @@ fn take_with(world: &mut World, dir: StairsDir, before: impl FnOnce(&mut World))
     let me = world.state.actors.get_mut(&player).expect("player");
     me.pos = at;
     me.energy = me.energy.max(0);
-    me.hp = me.max_hp(&content);
-    me.effects = Default::default();
+    me.hp = me.max_hp();
+    me.edit(&content).effects = Default::default();
     before(world);
     let action = match dir {
         StairsDir::Down => Action::Descend,

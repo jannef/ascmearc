@@ -687,7 +687,7 @@ impl<'a> PerceptionView<'a> {
         let rod = self.content.object(stack.object).rod?;
         let effect = self.content.rod_effect(rod.effect);
         let cost = self.player.rod_cost(self.content, &rod);
-        Some((cost, self.player.rod_reach(self.content, effect)))
+        Some((cost, self.player.rod_reach(effect)))
     }
 
     /// The digging tool the player has ready, if any.
@@ -740,7 +740,7 @@ impl<'a> PerceptionView<'a> {
     /// Weak or worse. That is all the player
     /// knows of stats: never their potentials or modifiers, and nothing of a creature's.
     pub fn own_scores(&self) -> PerStat<u8> {
-        self.player.effective_stats(self.content).scores()
+        self.player.effective_stats().scores()
     }
 
     /// How hungry the player is: the state, never the nutrition counter;
@@ -1293,7 +1293,7 @@ impl<'a> PerceptionView<'a> {
     /// The player's hit points: what they have left (at most their maximum, never below 0) and
     /// their maximum.
     pub fn own_hp(&self) -> (i32, i32) {
-        let max = self.player.max_hp(self.content);
+        let max = self.player.max_hp();
         (self.player.hp.clamp(0, max), max)
     }
 
@@ -1306,7 +1306,7 @@ impl<'a> PerceptionView<'a> {
     /// The player's mana: what they have left (at most their maximum, never below 0) and their
     /// maximum. Never how fast it comes back.
     pub fn own_mana(&self) -> (i32, i32) {
-        let max = self.player.max_mana(self.content);
+        let max = self.player.max_mana();
         (self.player.mana.clamp(0, max), max)
     }
 

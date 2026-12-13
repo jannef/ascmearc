@@ -53,7 +53,8 @@ fn train(w: &mut World, value: Option<u16>) {
     let id = survival(w);
     let herbalism = w.content().skill_id("herbalism").expect("Herbalism");
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = (skills.iter())
         .filter(|(s, _)| *s != id && *s != herbalism)
         .collect();
@@ -67,6 +68,7 @@ fn train(w: &mut World, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn forage_in_menu(w: &World) -> Option<Option<Unavailable>> {
@@ -361,7 +363,7 @@ fn forage_replays_verify() {
 /// The player trained in Herbalism at `value` too.
 fn train_herbalism(w: &mut World, value: u16) {
     let id = w.content().skill_id("herbalism").expect("Herbalism");
-    w.player_mut().skills.add(id, value.into());
+    w.edit_player().skills.add(id, value.into());
 }
 
 fn herbs_found(w: &World) -> usize {

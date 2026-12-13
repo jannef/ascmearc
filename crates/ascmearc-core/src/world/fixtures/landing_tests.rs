@@ -127,10 +127,11 @@ fn a_teleport_trap_never_lands_walled_in() {
 #[test]
 fn a_potion_of_blinking_never_lands_walled_in() {
     let mut w = world();
+    let content = w.content.clone();
     let potion = w.content().object_id("potion_of_blinking").expect("potion");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_stacks(vec![Stack::one(potion)], &crate::test_support::CONTENT);
+        .set_stacks(vec![Stack::one(potion)], &content);
     let landings: BTreeSet<Pos> = (0..60u64)
         .map(|seed| {
             let mut w = w.clone();
@@ -146,16 +147,17 @@ fn a_potion_of_blinking_never_lands_walled_in() {
 #[test]
 fn the_blink_spell_beside_the_breach_never_lands_walled_in() {
     let mut w = world();
+    let content = w.content.clone();
     let blink = w.content().spell_id("blink").expect("blink");
     let me = w.player_mut();
     me.spells.insert(blink, crate::skills::Trained::at(10));
-    (me.mana_base, me.mana) = (400, 400);
+    (me.edit(&content).mana_base, me.mana) = (400, 400);
     me.pos = BESIDE;
     // A master of Spellcraft: the check, made before the spell goes off, never fizzles it
     // (#2819), so every seed blinks.
     let spellcraft = w.content().skill_id("spellcraft").expect("spellcraft");
     let me = w.player_mut();
-    me.skills.add(spellcraft, 999);
+    me.edit(&content).skills.add(spellcraft, 999);
     let landings: BTreeSet<Pos> = (0..40u64)
         .map(|seed| {
             let mut w = w.clone();

@@ -42,13 +42,13 @@ fn at(altar: &str, class: &str, faith: &str, piety: i32) -> World {
         ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_chapel", None).expect("world");
+    let mut w = World::new(content.clone(), "test_chapel", None).expect("world");
     let faith = id(&w, faith);
     let me = w.player_mut();
     me.rare_mut().faith = Some(faith);
     me.rare_mut().alignment = Some(Score::new(0));
-    me.hp_base = 1000;
-    let max = w.state.player().max_hp(&w.content);
+    me.edit(&content).hp_base = 1000;
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w.state.progress.piety.insert(faith, Piety::new(piety));
     w.state.progress.prayer = None;
@@ -94,7 +94,7 @@ fn pray(w: &mut World) -> u64 {
 /// No strain, and the player whole again: the next heretic prayer starts afresh.
 fn rested(w: &mut World) {
     w.state.progress.prayer = None;
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
 }
 
@@ -217,7 +217,7 @@ fn at_0_the_altars_church_takes_you_in_and_judges_your_deeds_from_then() {
     assert_eq!(piety(&w, "dark"), 10);
     assert_eq!(piety(&w, "mynster"), 0);
     // The new god answers as one's own, at its own altar at half price.
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max / 2;
     rested_strain(&mut w);
     pray(&mut w);

@@ -12,6 +12,7 @@ use crate::world::*;
 /// creature of type `friend` at `f` (of the caster's faction), each hostile by its type.
 fn world(map: &str, caster: &str, friend: &str) -> World {
     let mut w = fresh(map, caster, friend);
+    let content = w.content.clone();
     // Gear rolled with it (an amulet of mana, say) would change its pool.
     for a in w
         .state
@@ -19,10 +20,10 @@ fn world(map: &str, caster: &str, friend: &str) -> World {
         .values_mut()
         .filter(|a| a.id != w.state.player)
     {
-        a.inventory
-            .set_stacks(Vec::new(), &crate::test_support::CONTENT);
-        a.inventory
-            .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        a.edit(&content).inventory.set_stacks(Vec::new(), &content);
+        a.edit(&content)
+            .inventory
+            .set_equipment(Default::default(), &content);
     }
     w
 }
@@ -187,7 +188,7 @@ fn a_healer_mends_a_hurt_friend_beside_it() {
 ";
     let mut w = world(map, "kobold_shaman", "kobold");
     let kobold = of(&w, "kobold");
-    let max = w.state.actors[&kobold].max_hp(&w.content);
+    let max = w.state.actors[&kobold].max_hp();
     let k = w.state.actors.get_mut(&kobold).expect("there");
     k.hp = 1;
     // It stays beside the shaman.
@@ -322,17 +323,12 @@ fn a_silenced_caster_casts_only_its_silent_spells() {
     w.afflict(player, status(&w, "transfixed"), 2, None, &mut events);
     assert_eq!(w.creature_spell(nymph, player, at), None);
     let silenced = status(&w, "silenced");
-    w.state
-        .actors
-        .get_mut(&nymph)
-        .expect("nymph")
-        .effects
-        .remove(silenced);
+    w.edit_actor(nymph).expect("nymph").effects.remove(silenced);
     assert_eq!(w.creature_spell(nymph, player, at), Some((missile, player)));
     // Webbed, its arms are bound: neither goes, and it closes on no spell's reach.
     w.afflict(nymph, status(&w, "webbed"), 6, None, &mut events);
     let transfixed = status(&w, "transfixed");
-    w.player_mut().effects.remove(transfixed);
+    w.edit_player().effects.remove(transfixed);
     assert_eq!(w.creature_spell(nymph, player, at), None);
     assert_eq!(w.spell_reach_at(nymph, player), None);
 }
@@ -348,10 +344,13 @@ fn hands_full_a_caster_casts_no_gestured_spell() {
     let me = w.state.actors.get_mut(&shaman).expect("shaman");
     for id in ["long_sword", "small_shield"] {
         let object = content.object_id(id).expect(id);
-        let item = me.inventory.push(crate::object::Stack::new(object, 1));
+        let item = me
+            .edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(object, 1), &content);
         let slot = crate::equipment::free_slot(&content, me.equipment(), object).expect("a hand");
         let slots = crate::equipment::slots_taken(&content, object, slot);
-        me.inventory.put_on(&slots, item, &content);
+        me.edit(&content).inventory.put_on(&slots, item, &content);
     }
     assert_eq!(w.creature_spell(shaman, player, at), None);
 }

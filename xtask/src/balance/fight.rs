@@ -143,7 +143,7 @@ fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
         let me = actors.get_mut(&player).expect("the player");
         let worn: Vec<usize> = me.equipment().items().map(|(_, i)| i).collect();
         for i in worn {
-            me.inventory.take_off(i, &c);
+            me.edit(&c).inventory.take_off(i, &c);
         }
         me.weapon_skills.set(
             unarmed,

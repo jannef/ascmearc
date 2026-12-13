@@ -26,7 +26,7 @@ fn alone() -> World {
             a.pos = Pos::new(-100, -100);
         }
     }
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }

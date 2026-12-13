@@ -111,7 +111,7 @@ impl World {
                 until: None,
                 rooted: false,
             };
-            self.state.actors.set_ally(id, Some(ally));
+            self.state.actors.set_ally(&self.content, id, Some(ally));
         }
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.rare_mut().talk.met = true;
@@ -168,7 +168,7 @@ impl World {
     /// Escort `id` is home: no one's ally, its faction and stance as they were, its post where
     /// it stands.
     fn escort_released(&mut self, id: ActorId) {
-        let was = self.state.actors.set_ally(id, None);
+        let was = self.state.actors.set_ally(&self.content, id, None);
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
@@ -257,7 +257,7 @@ impl World {
         let at = actor.pos;
         let held = Positions::of((taken.iter()).filter_map(|&s| actor.equipment().get(s)));
         // Last first, as they come off.
-        let mut old = actor.inventory.remove(&held, &content);
+        let mut old = actor.edit(&content).inventory.remove(&held, &content);
         old.reverse();
         let what = self.lore().phrase(&gift);
         actor_put(self, escort, gift, &taken);
@@ -289,7 +289,8 @@ impl World {
 fn actor_put(world: &mut World, id: ActorId, gift: Stack, slots: &[SlotId]) {
     let content = world.content.clone();
     if let Some(actor) = world.state.actors.get_mut(&id) {
-        let on = actor.inventory.push(gift);
-        actor.inventory.put_on(slots, on, &content);
+        let mut edit = actor.edit(&content);
+        let on = edit.inventory.push(gift, &content);
+        edit.inventory.put_on(slots, on, &content);
     }
 }

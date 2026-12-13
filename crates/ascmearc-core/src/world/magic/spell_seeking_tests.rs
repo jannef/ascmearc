@@ -70,7 +70,7 @@ fn its_flight_is_drawn_from_the_caster_to_the_one_aimed_at() {
     let mut w = hall();
     kobold(&mut w, 2, 300);
     let (_, far) = kobold(&mut w, 5, 300);
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w.player_mut().mana = 400;
     let out = w.apply(&crate::action::Action::Cast(

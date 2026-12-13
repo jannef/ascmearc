@@ -300,12 +300,7 @@ fn innate_statuses_come_back_each_turn_and_never_show() {
         first_of(&w, "salamander").effects.get(cloaked).is_some(),
         "made with it"
     );
-    w.state
-        .actors
-        .get_mut(&id)
-        .expect("it")
-        .effects
-        .remove(cloaked);
+    w.edit_actor(id).expect("it").effects.remove(cloaked);
     w.apply(&Action::Wait);
     assert!(
         first_of(&w, "salamander").effects.get(cloaked).is_some(),

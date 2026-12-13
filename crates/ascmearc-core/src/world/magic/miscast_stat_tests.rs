@@ -137,7 +137,7 @@ fn stat_damage_of_two_is_all_mended_by_the_second_days_end() {
 fn stat_damage_never_takes_a_score_below_one_nor_the_last_hit_point() {
     let mut w = wizard();
     let toughness = w.state.player().stats.score(Stat::Toughness);
-    w.player_mut()
+    w.edit_player()
         .stats
         .gift(Stat::Toughness, 3 - i32::from(toughness));
     w.player_mut().hp = 1;

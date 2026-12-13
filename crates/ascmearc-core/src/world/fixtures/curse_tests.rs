@@ -338,7 +338,7 @@ fn priest(pervaded: bool) -> World {
     me.rare_mut().faith = Some(mynster);
     me.take_talent(&content, "consecrate", None);
     me.rare_mut().alignment = Some(Score::new(500));
-    me.mana_base = 40;
+    me.edit(&content).mana_base = 40;
     me.mana = 40;
     w
 }

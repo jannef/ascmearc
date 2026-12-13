@@ -38,10 +38,10 @@ fn files() -> ContentFiles {
 }
 
 fn world() -> World {
-    let content = Content::load(&files()).expect("test content is valid");
-    let mut w = World::new(Arc::new(content), "escape", Some(3)).expect("world");
+    let content = Arc::new(Content::load(&files()).expect("test content is valid"));
+    let mut w = World::new(content.clone(), "escape", Some(3)).expect("world");
     let me = w.player_mut();
-    me.hp_base = 500;
+    me.edit(&content).hp_base = 500;
     me.hp = 500;
     w
 }
@@ -57,7 +57,8 @@ fn skill(w: &World, id: &str) -> SkillId {
 /// The player trained in `id` at `value`, marks gone.
 fn train(w: &mut World, id: &str, value: u16) {
     let id = skill(w, id);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     all.push((
         id,
@@ -67,6 +68,7 @@ fn train(w: &mut World, id: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn marks(w: &World, id: &str) -> u8 {
@@ -78,13 +80,13 @@ fn strong_and_quick(w: &mut World, strength: u8, dexterity: u8) {
     let mut scores = PerStat::splat(10);
     scores[Stat::Strength] = strength;
     scores[Stat::Dexterity] = dexterity;
-    w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
+    w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
 }
 
 fn suffer(w: &mut World, id: &str, degrees: u16) {
     let status = status(w, id);
     let player = w.state.player;
-    w.player_mut().effects.remove(status);
+    w.edit_player().effects.remove(status);
     w.afflict(player, status, degrees, None, &mut Vec::new());
 }
 

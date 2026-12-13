@@ -319,7 +319,7 @@ fn a_hit_on_one_in_a_wall_harms_it() {
     let (player, haunt) = (w.state.player, first(&w, "haunt"));
     rig_blow(&mut w, (player, haunt), Rolled::Hit);
     w.apply(&Action::Move(Dir::E));
-    assert!(w.state.actors[&haunt].hp < w.state.actors[&haunt].max_hp(&w.content));
+    assert!(w.state.actors[&haunt].hp < w.state.actors[&haunt].max_hp());
 }
 
 #[test]

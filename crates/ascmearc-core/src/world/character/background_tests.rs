@@ -135,12 +135,8 @@ fn each_effect_lands_where_it_should() {
             moved(was.stats.potential(stat), by)
         );
     }
-    assert_eq!(
-        is.hp,
-        is.max_hp(after.content()),
-        "hit points to the new maximum"
-    );
-    assert_eq!(is.mana, is.max_mana(after.content()));
+    assert_eq!(is.hp, is.max_hp(), "hit points to the new maximum");
+    assert_eq!(is.mana, is.max_mana());
     assert_eq!(gold(&after), gold(&before) + 10);
     let heal = BUILTIN.skill_id("heal").expect("heal");
     let gained = is.skills.value(heal).unwrap_or(0) - was.skills.value(heal).unwrap_or(0);
@@ -511,9 +507,9 @@ fn a_story_talent_is_given_and_kept() {
     let boons: Vec<&str> = me.rare().boons.iter().map(|b| b.id.as_str()).collect();
     assert_eq!(boons, ["hardy"]);
     // What it hands out (Hardy's hit points at level 1), and the pool full.
-    let was = before.state().player().max_hp(&STORYLESS);
-    assert!(me.max_hp(&content) > was, "{} > {was}", me.max_hp(&content));
-    assert_eq!(me.hp, me.max_hp(&content));
+    let was = before.state().player().max_hp();
+    assert!(me.max_hp() > was, "{} > {was}", me.max_hp());
+    assert_eq!(me.hp, me.max_hp());
     assert!(talent_rows(&w).contains(&"Hardy (story)".to_string()));
     let own = w.perception().own_talents();
     let hardy = own.iter().find(|t| t.name == "Hardy").expect("held");
@@ -523,7 +519,7 @@ fn a_story_talent_is_given_and_kept() {
     assert_eq!(loaded.state(), w.state());
     let again = loaded.state().player();
     assert!(again.rare().talents.holds("hardy", None));
-    assert_eq!(again.max_hp(&content), me.max_hp(&content));
+    assert_eq!(again.max_hp(), me.max_hp());
     assert!(talent_rows(&loaded).contains(&"Hardy (story)".to_string()));
 }
 

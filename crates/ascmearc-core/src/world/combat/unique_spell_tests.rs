@@ -71,18 +71,17 @@ fn wear(w: &mut World, slot: &str, id: &str) -> usize {
     let content = w.content().clone();
     let stack = content.unique(id).expect(id).stack.clone();
     let me = w.player_mut();
-    me.inventory.push(stack);
+    me.edit(&content).inventory.push(stack, &content);
     let item = me.inventory.len() - 1;
     let slot = content.slot_id(slot).expect("slot");
     let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.inventory.put_on(&taken, item, &content);
+    me.edit(&content).inventory.put_on(&taken, item, &content);
     item
 }
 
 fn take_off(w: &mut World, item: usize) {
-    w.player_mut()
-        .inventory
-        .take_off(item, &crate::test_support::CONTENT);
+    let content = w.content.clone();
+    w.edit_player().inventory.take_off(item, &content);
 }
 
 const BLOCKED: Blow = Blow {
@@ -237,14 +236,16 @@ fn a_bash_casts_at_the_one_bashed_and_hits_harder() {
     let player = w.player_id();
     let content = w.content().clone();
     let plain = content.object_id("large_shield").expect("a large shield");
-    w.player_mut()
+    w.edit_player()
         .inventory
         .set_equipment(Default::default(), &content);
-    w.player_mut().inventory.push(Stack::new(plain, 1));
+    w.edit_player()
+        .inventory
+        .push(Stack::new(plain, 1), &content);
     let item = w.state.player().inventory.len() - 1;
     let slot = content.slot_id("off_hand").expect("slot");
     let taken = crate::equipment::slots_taken(&content, plain, slot);
-    w.player_mut().inventory.put_on(&taken, item, &content);
+    w.edit_player().inventory.put_on(&taken, item, &content);
     let bonus = |w: &World| w.state.player().bash(&content).expect("a bash").1.bonus;
     let base = bonus(&w);
     take_off(&mut w, item);

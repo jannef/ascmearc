@@ -49,8 +49,8 @@ fn born(animal: &str, element: &str) -> World {
     });
     character.born.day = 2;
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
 }
@@ -95,33 +95,40 @@ fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
     w.state.next_actor_id += 1;
     let creature = content.creature_id("kobold").expect("kobolds");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        inventory: Default::default(),
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: hp,
         hp,
         level: w.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            inventory: Default::default(),
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: hp,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&w.content);
     w.state.actors.insert(id, actor);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(w);
@@ -207,7 +214,7 @@ fn another_head_heals_while_starving_and_twice_as_fast_resting() {
     let fed = plain.healing_rate(id);
     assert_eq!(heads.healing_rate(id), fed);
     for w in [&mut plain, &mut heads] {
-        w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(-10));
+        w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(-10));
         assert_eq!(
             w.state.player().hunger(&BUILTIN),
             Some(crate::hunger::Hunger::Starving)
@@ -387,15 +394,19 @@ fn tentacles_strike_harder_with_the_off_hand() {
     let content = w.content().clone();
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
     for name in ["long_sword", "dagger"] {
         let object = content.object_id(name).expect(name);
-        me.inventory.push(crate::object::Stack::new(object, 1));
+        me.edit(&content)
+            .inventory
+            .push(crate::object::Stack::new(object, 1), &content);
         let item = me.inventory.len() - 1;
         let slot = equipment::free_slot(&content, me.equipment(), object).expect("a slot");
         let slots = equipment::slots_taken(&content, object, slot);
-        me.inventory.put_on(&slots, item, &content);
+        me.edit(&content).inventory.put_on(&slots, item, &content);
     }
     let (_, plain) = w
         .state

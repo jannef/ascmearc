@@ -368,9 +368,9 @@ impl World {
         match id {
             PrayerUse::Disease => me.rare().diseases.iter().any(|i| i.shown),
             PrayerUse::Poison => suffers(content.ids().poisoned),
-            PrayerUse::Wounds => suffers(content.ids().bleeding) || me.hp < me.max_hp(content),
+            PrayerUse::Wounds => suffers(content.ids().bleeding) || me.hp < me.max_hp(),
             PrayerUse::Release => rules.release.iter().any(|&s| me.effects.has(s)),
-            PrayerUse::Mana => me.mana < me.max_mana(content),
+            PrayerUse::Mana => me.mana < me.max_mana(),
             PrayerUse::Hunger => me.hunger(content).is_some_and(|h| h <= Hunger::Hungry),
             PrayerUse::Restoration => {
                 me.rare().damage.is_damaged()
@@ -413,7 +413,7 @@ impl World {
             }
             PrayerUse::Wounds => {
                 self.end_statuses(&[content.ids().bleeding], events);
-                let max = self.state.player().max_hp(&content);
+                let max = self.state.player().max_hp();
                 let me = self.player_mut();
                 me.hp = me.hp.max(max);
             }
@@ -425,7 +425,7 @@ impl World {
                 }
             }
             PrayerUse::Mana => {
-                let max = self.state.player().max_mana(&content);
+                let max = self.state.player().max_mana();
                 let me = self.player_mut();
                 me.mana = me.mana.max(max);
             }
@@ -439,11 +439,7 @@ impl World {
                 } else {
                     hunger.states.satiated
                 };
-                if let Some(satiation) = self
-                    .player_mut()
-                    .rare_held_mut()
-                    .and_then(|r| r.satiation.as_mut())
-                {
+                if let Some(satiation) = self.edit_player().satiation() {
                     satiation.nutrition = satiation.nutrition.max(to);
                 }
             }
@@ -465,13 +461,14 @@ impl World {
         statuses: &[Option<crate::content::StatusId>],
         events: &mut Vec<Event>,
     ) -> Vec<crate::status::Effect> {
+        let content = self.content.clone();
         let player = self.state.player;
         let me = self.player_mut();
         let ended: Vec<crate::status::Effect> = (statuses.iter().flatten())
             .filter_map(|&status| me.effects.get(status).copied())
             .collect();
         for e in &ended {
-            me.effects.remove(e.status);
+            me.edit(&content).effects.remove(e.status);
         }
         self.ended(player, &ended, events);
         ended

@@ -130,7 +130,7 @@ impl World {
         if !self.reborn_whole(events) {
             self.afflict(player, rise.status, 1, None, events);
             let me = self.player_mut();
-            let max = i64::from(me.max_hp(&content));
+            let max = i64::from(me.max_hp());
             me.hp = i32::try_from(max * i64::from(rise.hp_percent) / 100)
                 .unwrap_or(i32::MAX)
                 .max(1);

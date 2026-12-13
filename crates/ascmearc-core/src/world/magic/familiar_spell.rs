@@ -80,7 +80,7 @@ impl World {
         let rung = {
             let (by, player) = (cast.cast_by(), self.state.player());
             let mods = player.spell_mods_in_style_by(&content, cast.def, by);
-            player.spell_rung(&content, cast.def, by, &mods)
+            player.spell_rung(cast.def, by, &mods)
         };
         self.make_familiar((creature, tier, rung), at, returning, events);
         self.spell_landed(cast, player, true);

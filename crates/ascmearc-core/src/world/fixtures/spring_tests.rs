@@ -119,7 +119,7 @@ fn a_drink_takes_ten_seconds_and_a_broken_one_gives_nothing() {
 fn each_outcome_does_what_it_says() {
     // Refreshed: hit points back, never past the maximum.
     let mut w = world(false);
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = 1;
     befall(&mut w, "refreshed");
     let hp = w.state.player().hp;
@@ -129,7 +129,7 @@ fn each_outcome_does_what_it_says() {
     befall(&mut w, "refreshed");
     assert_eq!(w.state.player().hp, max, "never past the maximum");
     // Clear-headed: half the mana back.
-    let max = w.state.player().max_mana(&w.content);
+    let max = w.state.player().max_mana();
     assert!(max >= 2, "a priest has mana");
     w.player_mut().mana = 0;
     befall(&mut w, "clear_headed");

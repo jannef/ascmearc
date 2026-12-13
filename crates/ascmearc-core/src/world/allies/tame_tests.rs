@@ -56,7 +56,8 @@ fn handle(w: &World) -> SkillId {
 fn train(w: &mut World, value: Option<u16>) {
     let id = handle(w);
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((
@@ -68,6 +69,7 @@ fn train(w: &mut World, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn beast(w: &World) -> ActorId {
@@ -181,7 +183,7 @@ fn the_check_is_willpower_skill_food_and_the_rangers_bonus_against_the_beasts_le
         let rules = content.companions().expect("rules").tame;
         let me = w.state.player();
         let mods = me.talent_mods(&content);
-        let base = me.effective_stats(&content).modifier(Stat::Willpower)
+        let base = me.effective_stats().modifier(Stat::Willpower)
             + mods.vigour.check(Stat::Willpower)
             + me.skill_effect(&content, Effect::Tame);
         assert_eq!(me.skill_effect(&content, Effect::Tame), 10, "+10 at 100");

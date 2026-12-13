@@ -52,8 +52,8 @@ fn give_gold(world: &mut World, n: u32) {
     let coin = world.content().object_id("gold_coin").expect("gold");
     let content = world.content.clone();
     world
-        .state
-        .inventory_mut()
+        .edit_player()
+        .inventory
         .add(Stack::new(coin, n), &content);
 }
 

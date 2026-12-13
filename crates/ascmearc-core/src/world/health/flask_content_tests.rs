@@ -57,7 +57,7 @@ fn at(w: &World, p: Pos) -> ActorId {
 
 fn lost(w: &World, id: ActorId) -> i32 {
     let a = &w.state.actors[&id];
-    a.max_hp(&w.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn suffers(w: &World, id: ActorId, status: &str) -> Option<u16> {

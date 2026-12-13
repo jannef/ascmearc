@@ -128,7 +128,7 @@ fn a_drain_stat_outcome_drains_for_good_and_restoration_gives_it_back() {
     assert_eq!(w.state.player().stats.score(Stat::Strength), before);
     assert_eq!(w.state.player().rare().drained[Stat::Strength], 0);
     // At the drain's floor nothing is lost, and the `otherwise` line is said instead.
-    w.player_mut().stats.drain(Stat::Strength, 30, 0);
+    w.edit_player().stats.drain(Stat::Strength, 30, 0);
     let floor = w.state.player().stats.score(Stat::Strength);
     run(&mut w, "eat:a");
     assert_eq!(w.state.player().stats.score(Stat::Strength), floor);

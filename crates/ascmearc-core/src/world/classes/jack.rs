@@ -32,7 +32,7 @@ impl World {
                 let seed = self.state.seed;
                 let rng = (self.state.levels_rng).get_or_insert_with(|| Rng::levels(seed));
                 let rolled = dice.roll(rng);
-                self.player_mut().skills.add(id, rolled);
+                self.player_mut().edit(&content).skills.add(id, rolled);
                 taken += 1;
             }
         }

@@ -233,7 +233,7 @@ fn rows_of_one_material_join_one_stack_and_tags_can_be_switched_off() {
     assert_eq!(rows(&content, "zz_bones").len(), 3, "no kobold rows");
     let w = World::new(content.clone(), "arena", None).expect("world");
     let mut a = w.state().player().clone();
-    a.creature = content.creature_id("zz_bones").expect("bones");
+    a.edit(&content).creature = content.creature_id("zz_bones").expect("bones");
     a.id = ActorId(77);
     let drops = w.drops_of(&a);
     let told: Vec<(String, u32)> = (drops.iter())

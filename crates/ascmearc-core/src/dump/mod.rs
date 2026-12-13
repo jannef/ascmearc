@@ -290,6 +290,7 @@ mod tests {
 
     #[test]
     fn skills_show_the_players_trained_skills_only() {
+        let content = crate::test_support::builtin();
         let world = showcase();
         assert_eq!(
             layer_rows(&world, Layer::Skills),
@@ -314,7 +315,6 @@ mod tests {
         );
         assert!(!Layer::Skills.is_dev_only());
         // A creature's skills show only in the dev layer: the arena's shaman's.
-        let content = crate::test_support::builtin();
         let arena = World::new(content, "arena", None).expect("world");
         let actors = layer_rows(&arena, Layer::Actors);
         let shaman = actors.iter().find(|a| a.contains(" kobold_shaman at "));
@@ -349,6 +349,7 @@ mod tests {
 
     #[test]
     fn stats_show_the_players_scores_and_actors_show_everyones() {
+        let content = crate::test_support::builtin();
         let mut world = showcase();
         // Everyone starts faithless (#2810): the faith's rows come with one taken up.
         assert!(
@@ -378,7 +379,6 @@ mod tests {
             ]
         );
         // Other names the stat it raised.
-        let content = crate::test_support::builtin();
         let other = "gnome,other,bard".parse().expect("a character");
         let gnome = World::with_character(content.clone(), "showcase", Some(3), Some(&other))
             .expect("world");

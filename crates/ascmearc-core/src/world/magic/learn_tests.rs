@@ -58,9 +58,11 @@ pub(super) fn crumbling(map: &str, mana: u16, seed: Option<u64>, crumble: Option
 /// The player is trained in Decipher script, the skill of learning (#1270), at `value`.
 pub(super) fn set_decipher(w: &mut World, value: u16) {
     let decipher = decipher(w);
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let by = i32::from(value) - skills.value(decipher).map_or(0, i32::from);
     skills.add(decipher, by);
+    drop(edit);
 }
 
 fn decipher(w: &World) -> crate::skills::SkillId {
@@ -117,7 +119,7 @@ fn refusals_take_no_time_and_keep_the_grimoire() {
     assert_eq!(count(&w, "grimoire_of_frost"), 2, "kept");
     // No mana at all: no gift for magic.
     let mut w = identified(world_with(HALL, 0));
-    w.player_mut().mana_base = -100;
+    w.edit_player().mana_base = -100;
     refused(&mut w, "read:c", "You have no gift for magic.");
 }
 
@@ -143,7 +145,7 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
     let mut w = identified(world());
     set_decipher(&mut w, CERTAIN);
     assert_eq!(w.player_study_odds(sp("frost")).expect("odds").ways(), 144);
-    assert!(w.state.player().max_mana(&w.content) > 0);
+    assert!(w.state.player().max_mana() > 0);
     let hash = w.state_hash();
     let out = run(&mut w, "read:c").remove(0);
     assert_ne!(w.state_hash(), hash);
@@ -426,7 +428,7 @@ fn the_dumps_say_the_spells_known_and_the_study_points() {
     assert_eq!(value["spells"][0]["difficulty"], 11);
     assert!(value.get("studies").is_none());
     // Untrained: the dev layer says why.
-    w.player_mut().skills = crate::skills::Skills::default();
+    w.edit_player().skills = crate::skills::Skills::default();
     let dev = layer_rows(&w, progress);
     assert!(
         dev.iter()
@@ -477,15 +479,17 @@ fn wear_scholar(w: &mut World, value: i32) {
     let object = content.object_id("iron_ring").expect("object");
     let slot = content.slot_id("left_ring").expect("slot");
     let me = w.player_mut();
-    me.inventory.push(Stack::with_magic(object, 1, magic));
-    me.inventory
-        .put_on(&[slot], me.inventory.len() - 1, &content);
+    let mut edit = me.edit(&content);
+    let at = edit
+        .inventory
+        .push(Stack::with_magic(object, 1, magic), &content);
+    edit.inventory.put_on(&[slot], at, &content);
 }
 
 /// A reader trained in nothing, the grimoires and scrolls identified.
 fn untrained() -> World {
     let mut w = identified(world());
-    w.player_mut().skills = crate::skills::Skills::default();
+    w.edit_player().skills = crate::skills::Skills::default();
     w
 }
 
@@ -523,7 +527,7 @@ fn untrained_in_decipher_script_a_scroll_still_reads_by_the_check() {
 #[test]
 fn a_bonus_alone_opens_nothing_and_counts_for_the_trained() {
     let mut w = identified(world());
-    w.player_mut().skills = crate::skills::Skills::default();
+    w.edit_player().skills = crate::skills::Skills::default();
     wear_scholar(&mut w, 50);
     assert!(!w.state.player().can_study(&w.content));
     assert!(!run(&mut w, "read:c")[0].took_turn);
@@ -593,9 +597,12 @@ pub(super) fn kitted(class: &str) -> World {
 
 /// Gives the player one `object` and says where it is.
 pub(super) fn given(w: &mut World, object: &str) -> usize {
+    let content = w.content.clone();
     let object = w.content.object_id(object).expect("object");
     let me = w.player_mut();
-    me.inventory.push(Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(object, 1), &content);
     me.inventory.len() - 1
 }
 
@@ -622,7 +629,7 @@ fn level_one_casters_learn_cantrips_and_keep_their_granted_spells() {
     }
     // The class gives its spell whatever the Decipher script: taken away, it stays known and cast.
     let mut w = kitted("wizard");
-    w.player_mut().skills = crate::skills::Skills::default();
+    w.edit_player().skills = crate::skills::Skills::default();
     assert!(
         w.state
             .player()
@@ -672,7 +679,7 @@ fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() 
     let content = w.content.clone();
     let me = w.state.player();
     let missile = content.spell(sp("magic_missile"));
-    let bonus = me.effective_stats(&content).modifier(Stat::Intelligence)
+    let bonus = me.effective_stats().modifier(Stat::Intelligence)
         + me.skill_effect(&content, Effect::Study)
         + me.school_bonus(&content, missile.school);
     let odds = study_odds(me, &content, sp("magic_missile")).expect("odds");

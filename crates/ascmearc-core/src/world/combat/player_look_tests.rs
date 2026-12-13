@@ -56,10 +56,11 @@ fn content(ambient: u8, lurker: bool) -> Arc<Content> {
 /// The world of [`content`] (no lurker), every actor even (every score average, no skill).
 fn world(ambient: u8) -> World {
     let mut w = World::new(content(ambient, false), "test_look", Some(7)).expect("world");
+    let built = w.content.clone();
     ungrade(&mut w);
     for actor in w.state.actors.values_mut() {
-        actor.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-        actor.skills = Default::default();
+        actor.edit(&built).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+        actor.edit(&built).skills = Default::default();
     }
     w
 }
@@ -89,19 +90,21 @@ fn put(w: &mut World, id: ActorId, x: i32) {
 
 /// Sets actor `id`'s score in `stat`.
 fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
+    let content = w.content.clone();
     let actor = w.state.actors.get_mut(&id).expect("actor");
     let mut scores = PerStat::splat(AVERAGE);
     for s in Stat::ALL {
         scores[s] = actor.stats.score(s);
     }
     scores[stat] = value;
-    actor.stats = Stats::new(scores, scores);
+    actor.edit(&content).stats = Stats::new(scores, scores);
 }
 
 /// Trains actor `id` in `skill` to `value`.
 fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
     let skill = w.content.skill_id(skill).expect("skill");
-    let skills = &mut w.state.actors.get_mut(&id).expect("actor").skills;
+    let mut edit = w.edit_actor(id).expect("actor");
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
     all.push((
         skill,
@@ -111,6 +114,7 @@ fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
         },
     ));
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 /// What the player's roll must reach to notice `other` where it stands.
@@ -133,7 +137,7 @@ fn unnoticed(w: &mut World, other: ActorId, made: bool) {
     w.player_missed.1.clear();
     let needed = needed(w, other);
     let me = w.state.player();
-    let modifier = me.effective_stats(&w.content).modifier(Stat::Willpower)
+    let modifier = me.effective_stats().modifier(Stat::Willpower)
         + me.skill_effect(&w.content, crate::skills::Effect::Spot);
     let label = format!("notice/{PLAYER_KEY}/{}", w.state.actors.key(other));
     crate::test_support::rig(w, &label, |rng| check::check(rng, modifier, needed) == made);
@@ -317,12 +321,9 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
         scent: None,
         quarry: None,
     };
-    (w.state
-        .actors
-        .get_mut(&cat)
-        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut())))
-    .expect("an ally")
-    .source = AllySource::Familiar(data);
+    (w.edit_actor(cat).expect("cat").ally())
+        .expect("an ally")
+        .source = AllySource::Familiar(data);
     // A greater familiar's: its senses are hers.
     w.set_familiar_tier(2);
     w.state.actors.get_mut(&cat).expect("cat").pos = Pos::new(12, 1);

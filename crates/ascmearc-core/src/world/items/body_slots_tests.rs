@@ -69,9 +69,12 @@ fn said(w: &World, line: &str) -> bool {
 
 /// Object `id` carried, its inventory position.
 fn carry(w: &mut World, id: &str) -> usize {
+    let content = w.content.clone();
     let object = w.content.object_id(id).expect(id);
     let me = w.player_mut();
-    me.inventory.push(Stack::new(object, 1));
+    me.edit(&content)
+        .inventory
+        .push(Stack::new(object, 1), &content);
     me.inventory.len() - 1
 }
 
@@ -315,22 +318,25 @@ fn deep_eyed_gives_a_human_the_darkvision_eyes() {
 #[test]
 fn fell_minded_raises_maximum_mana_by_a_quarter() {
     let mut w = world("human,male,wizard");
-    let before = w.state.player().max_mana(&w.content);
+    let content = w.content.clone();
+    let before = w.state.player().max_mana();
     // The pool with the Intelligence the gift gives but not its quarter.
     let mut bare = w.state.player().clone();
-    bare.stats.gift(crate::stats::Stat::Intelligence, 3);
-    let pool = bare.max_mana(&w.content);
+    bare.edit(&content)
+        .stats
+        .gift(crate::stats::Stat::Intelligence, 3);
+    let pool = bare.max_mana();
     give(&mut w, "fell_minded");
     let me = w.state.player();
-    assert_eq!(me.max_mana(&w.content), pool * 125 / 100);
-    assert!(me.max_mana(&w.content) > pool, "{pool}");
+    assert_eq!(me.max_mana(), pool * 125 / 100);
+    assert!(me.max_mana() > pool, "{pool}");
     // Rescinded, mana is kept within the maximum.
-    w.player_mut().mana = w.state.player().max_mana(&w.content);
+    w.player_mut().mana = w.state.player().max_mana();
     assert!(w.rescind(
         w.state.player,
         w.content.talents().id("fell_minded").expect("gift")
     ));
     let me = w.state.player();
-    assert_eq!(me.max_mana(&w.content), before);
+    assert_eq!(me.max_mana(), before);
     assert!(me.mana <= before);
 }

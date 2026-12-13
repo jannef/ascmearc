@@ -88,7 +88,7 @@ impl World {
             difficulty: rules.difficulty + unbidden.difficulty,
         };
         if by == id
-            || !rules.big(damage, actor.max_hp(&content))
+            || !rules.big(damage, actor.max_hp())
             || class_cooldown(actor, &content, ClassActive::Rage).is_some()
         {
             return;

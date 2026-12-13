@@ -105,11 +105,12 @@ impl World {
         let kind = content.slot(slot).action;
         kinds.push(kind);
         said.push(put_on_line(kind, taken.len() > 1, what));
-        let worn = &mut self.player_mut().inventory;
+        let mut player = self.player_mut().edit(&content);
         for i in off {
-            worn.take_off(i, &content);
+            player.inventory.take_off(i, &content);
         }
-        worn.put_on(&taken, item, &content);
+        player.inventory.put_on(&taken, item, &content);
+        drop(player);
         for text in said {
             self.say(text);
         }
@@ -138,7 +139,10 @@ impl World {
         let player = self.state.player();
         let kind = self.first_action(item);
         let what = self.lore().phrase(&player.inventory[item]);
-        self.player_mut().inventory.take_off(item, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .take_off(item, &content);
         self.say(take_off_line(kind, what));
         self.price_for(&[kind])
     }
@@ -157,7 +161,10 @@ impl World {
             }
             let kind = self.first_action(item);
             let what = self.lore().phrase(&self.state.player().inventory[item]);
-            self.player_mut().inventory.take_off(item, &content);
+            self.player_mut()
+                .edit(&content)
+                .inventory
+                .take_off(item, &content);
             self.say(take_off_line(kind, what));
             kinds.push(kind);
         }

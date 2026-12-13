@@ -53,10 +53,12 @@ fn world(kobold: bool) -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_forge", None).expect("world");
     let me = w.player_mut();
-    me.hp_base = 1000;
+    me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     train(&mut w, 50);
     w
 }
@@ -78,14 +80,15 @@ fn train(w: &mut World, value: u16) {
             marks: 0,
         },
     ));
-    w.player_mut().skills = all.into_iter().collect();
+    w.edit_player().skills = all.into_iter().collect();
 }
 
 /// `count` ingots of `material` at the end of the pack.
 fn ingots(w: &mut World, material: &str, count: u32) {
+    let content = w.content.clone();
     let m = w.content.material_id(material).expect(material);
     let stack = crate::piece::make(&w.content, m, count).expect("ingots");
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 /// A loose `gem` of the plain size, cut `cut`, at the end of the pack.
@@ -97,7 +100,7 @@ fn gem(w: &mut World, gem: &str, cut: &str) {
     let m = content.material_id(gem).expect(gem);
     let part = crate::item_parts::ItemPart::gem(&content, None, m, cutting);
     let stack = Stack::one(gems.object).with_parts(vec![part]);
-    w.player_mut().inventory.push(stack);
+    w.edit_player().inventory.push(stack, &content);
 }
 
 fn recipe(w: &World, id: &str) -> RecipeId {
@@ -248,13 +251,14 @@ fn an_item_with_no_aspect_comes_out_plain_whatever_the_margin() {
 #[test]
 fn the_wizard_steps_offer_what_fits_and_the_plan_names_the_item() {
     let mut w = world(false);
+    let content = w.content.clone();
     ingots(&mut w, "steel", 1);
     ingots(&mut w, "mithril", 3);
     gem(&mut w, "ruby", "fair");
     gem(&mut w, "emerald", "uncut");
     let wood = w.content.material_id("hardwood").expect("hardwood");
     let billet = crate::piece::make(&w.content, wood, 5).expect("billets");
-    w.player_mut().inventory.push(billet);
+    w.edit_player().inventory.push(billet, &content);
     let view = w.perception();
     let steps = view.craft_steps(recipe(&w, "long_sword"));
     #[allow(clippy::type_complexity)]
@@ -437,10 +441,11 @@ fn an_interrupted_work_spends_only_time() {
 #[test]
 fn stock_used_up_leaves_what_is_worn_on() {
     let mut w = world(false);
+    let content = w.content.clone();
     ingots(&mut w, "steel", 2);
     gem(&mut w, "ruby", "fair");
     let dagger = w.content.object_id("dagger").expect("dagger");
-    w.player_mut().inventory.push(Stack::one(dagger));
+    w.edit_player().inventory.push(Stack::one(dagger), &content);
     apply(&mut w, "equip:main_hand:c");
     let main = w.content.slot_id("main_hand").expect("main hand");
     assert_eq!(w.state.player().equipment().get(main), Some(2));

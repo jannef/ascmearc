@@ -25,8 +25,10 @@ fn acid_resistance_halves_the_chance() {
 fn dressed(w: &mut World, pieces: &[(&str, &str, Option<&str>)]) -> Vec<usize> {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     let mut at = Vec::new();
     for &(object, slot, material) in pieces {
         let mut stack = Stack::one(content.object_id(object).expect(object));
@@ -35,9 +37,9 @@ fn dressed(w: &mut World, pieces: &[(&str, &str, Option<&str>)]) -> Vec<usize> {
             stack = stack.with_parts(vec![ItemPart::material(&content, None, m)]);
         }
         let item = w.state.player().inventory.len();
-        w.player_mut().inventory.push(stack);
+        w.edit_player().inventory.push(stack, &content);
         let slot = content.slot_id(slot).expect(slot);
-        w.player_mut().inventory.put_on(&[slot], item, &content);
+        w.edit_player().inventory.put_on(&[slot], item, &content);
         at.push(item);
     }
     at
@@ -333,14 +335,16 @@ fn leather_takes_no_rust_and_says_so_once_in_a_life() {
 fn wearing_uniques(w: &mut World) {
     let content = w.content().clone();
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     for (id, slot) in [("turncoat", "body"), ("widowmaker", "main_hand")] {
         let stack = content.unique(id).expect(id).stack.clone();
         let item = w.state.player().inventory.len();
-        w.player_mut().inventory.push(stack);
+        w.edit_player().inventory.push(stack, &content);
         let slot = content.slot_id(slot).expect(slot);
-        w.player_mut().inventory.put_on(&[slot], item, &content);
+        w.edit_player().inventory.put_on(&[slot], item, &content);
     }
 }
 
@@ -455,7 +459,7 @@ fn the_player_sees_the_trolls_wounds_close() {
     assert_eq!(before, Some(10));
     w.say_wounds_close(troll, before);
     assert_ne!(last(&w), "The troll's wounds close.", "nothing healed yet");
-    let max = w.state.actors[&troll].max_hp(w.content());
+    let max = w.state.actors[&troll].max_hp();
     w.state.actors.get_mut(&troll).expect("troll").hp = 10 + max / 10;
     w.say_wounds_close(troll, before);
     assert_eq!(last(&w), "The troll's wounds close.");

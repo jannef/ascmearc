@@ -149,7 +149,8 @@ fn skill(w: &World, id: &str) -> SkillId {
 fn set(w: &mut World, id: &str, value: Option<u16>) {
     let id = skill(w, id);
     let player = w.state.player;
-    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let mut edit = w.edit_actor(player).expect("player");
+    let skills = &mut edit.skills;
     let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
     if let Some(value) = value {
         all.push((
@@ -161,6 +162,7 @@ fn set(w: &mut World, id: &str, value: Option<u16>) {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
 }
 
 fn value(w: &World, id: &str) -> Option<u16> {
@@ -325,7 +327,7 @@ fn stealth_is_quiet_on_the_hearing_check_and_no_part_of_a_noise() {
     // A door: the hub's closed doors open with 60, Stealth or not.
     let mut hub = World::new(content(false), "showcase", None).expect("world");
     let player = hub.state.player;
-    hub.state.actors.get_mut(&player).expect("player").skills = Default::default();
+    hub.edit_actor(player).expect("player").skills = Default::default();
     let closed = (0..hub.state.current().height())
         .flat_map(|y| (0..hub.state.current().width()).map(move |x| Pos::new(x, y)))
         .find(|&p| {
@@ -358,23 +360,22 @@ fn listen_adds_to_the_hearing_check_with_the_ears() {
     let deer = content.creature_id("deer").expect("deer");
     assert_eq!(content.creature(deer).ears, Some(3));
     let mut actor = w.state.player().clone();
-    actor.creature = deer;
-    actor.skills = content.creature(deer).skills.clone();
+    actor.edit(&content).creature = deer;
+    actor.edit(&content).skills = content.creature(deer).skills.clone();
     assert_eq!(actor.listen(&content), Some(5));
 }
 
 #[test]
 fn balance_eases_the_burdens_slowdown() {
     let mut w = world("yard");
+    let content = w.content.clone();
     let player = w.state.player;
     let mail = w.content.object_id("chain_mail").expect("chain mail");
     // Two chain mail shirts: 22 kg on St 10 To 10, Burdened (over 15 kg).
-    w.state
-        .actors
-        .get_mut(&player)
+    w.edit_actor(player)
         .expect("player")
         .inventory
-        .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
+        .set_stacks(vec![Stack::one(mail); 2], &content);
     assert_eq!(w.load_of(player).burden(), Burden::Burdened);
     for (balance, price) in [
         (None, 7500),
@@ -390,24 +391,20 @@ fn balance_eases_the_burdens_slowdown() {
         );
     }
     // Strained (a third shirt and a fourth: 44 kg): ×1.5, and ×1.2 at balance 100.
-    w.state
-        .actors
-        .get_mut(&player)
+    w.edit_actor(player)
         .expect("player")
         .inventory
-        .set_stacks(vec![Stack::one(mail); 4], &crate::test_support::CONTENT);
+        .set_stacks(vec![Stack::one(mail); 4], &content);
     assert_eq!(w.load_of(player).burden(), Burden::Strained);
     set(&mut w, "balance", None);
     assert_eq!(w.price_of(player, ActionKind::Wait), 9000);
     set(&mut w, "balance", Some(100));
     assert_eq!(w.price_of(player, ActionKind::Wait), 7200);
     // Unburdened, balance changes nothing.
-    w.state
-        .actors
-        .get_mut(&player)
+    w.edit_actor(player)
         .expect("player")
         .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+        .set_stacks(Vec::new(), &content);
     assert_eq!(w.price_of(player, ActionKind::Wait), 6000);
 }
 
@@ -451,7 +448,7 @@ fn sneaking_within_earshot_trains_stealth_and_untrained_skills_never_train() {
     let mut w = eager("dark");
     set(&mut w, "stealth", Some(200));
     let nimble = crate::stats::PerStat::splat(20);
-    w.player_mut().stats = crate::stats::Stats::new(nimble, nimble);
+    w.edit_player().stats = crate::stats::Stats::new(nimble, nimble);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "stealth"), Some(1));
     assert_eq!(
@@ -657,26 +654,17 @@ fn a_dodged_attack_trains_dodging() {
 fn acting_under_a_load_trains_balance() {
     let mut w = eager("yard");
     set(&mut w, "balance", Some(0));
-    let player = w.state.player;
     let mail = w.content.object_id("chain_mail").expect("chain mail");
     let pack = vec![Stack::one(mail); 2];
-    w.state
-        .actors
-        .get_mut(&player)
-        .expect("player")
-        .inventory
-        .set_stacks(pack.clone(), &crate::test_support::CONTENT);
+    let c = w.content.clone();
+    (w.edit_player().inventory).set_stacks(pack.clone(), &c);
     w.apply(&Action::Wait);
     assert_eq!(marks(&w, "balance"), Some(0), "waiting trains nothing");
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "balance"), Some(1));
     // Unburdened, steps train nothing.
-    w.state
-        .actors
-        .get_mut(&player)
-        .expect("player")
-        .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    let c = w.content.clone();
+    (w.edit_player().inventory).set_stacks(Vec::new(), &c);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "balance"), Some(1));
     // A dwarf's Burdened costs nothing, so it trains nothing either.
@@ -684,13 +672,8 @@ fn acting_under_a_load_trains_balance() {
     let mut dwarf = World::with_character(content(true), "yard", None, Some(&spec)).expect("world");
     assert!(value(&dwarf, "balance").is_some(), "ascetics know balance");
     let player = dwarf.state.player;
-    dwarf
-        .state
-        .actors
-        .get_mut(&player)
-        .expect("player")
-        .inventory
-        .set_stacks(pack, &crate::test_support::CONTENT);
+    let c = dwarf.content.clone();
+    (dwarf.edit_actor(player).expect("player").inventory).set_stacks(pack, &c);
     assert_eq!(dwarf.load_of(player).burden(), Burden::Burdened);
     dwarf.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&dwarf, "balance"), Some(0));
@@ -798,14 +781,19 @@ fn a_state_naming_a_skill_the_content_lacks_is_refused() {
     let mut odd = w.state().clone();
     let player = odd.player;
     let unknown = SkillId(content.skills().len() as u8);
-    (odd.actors.get_mut(&player).expect("player").skills).add(unknown, 5);
+    (odd.actors
+        .get_mut(&player)
+        .expect("player")
+        .inputs_unmade()
+        .skills)
+        .add(unknown, 5);
     let err = World::from_state(content, odd).unwrap_err();
     assert!(err.to_string().contains("knows skills"), "{err}");
 }
 
 /// The player's speed (hidden in the game).
 fn speed(w: &World) -> u32 {
-    w.state.player().speed(&w.content)
+    w.state.player().speed()
 }
 
 #[test]
@@ -830,15 +818,13 @@ fn athletics_makes_the_player_quicker_by_its_curve() {
         .find(|(id, _)| **id != w.state.player)
         .map(|(_, a)| a.clone())
         .expect("the rat");
-    assert_eq!(
-        rat.speed(&w.content),
-        w.content.creature(rat.creature).speed
-    );
+    assert_eq!(rat.speed(), w.content.creature(rat.creature).speed);
 }
 
 #[test]
 fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
     let mut w = world("yard");
+    let content = w.content.clone();
     let player = w.state.player;
     set(&mut w, "athletics", Some(100));
     // Speed only: an action costs the same energy, gained quicker.
@@ -860,9 +846,9 @@ fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
     // The burden slows prices on its own, athletics or not.
     let mut w = world("yard");
     let mail = w.content.object_id("chain_mail").expect("chain mail");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
+        .set_stacks(vec![Stack::one(mail); 2], &content);
     assert_eq!(w.load_of(player).burden(), Burden::Burdened);
     for athletics in [None, Some(200)] {
         set(&mut w, "athletics", athletics);
@@ -919,14 +905,13 @@ fn burdened_acts_and_journeys_train_athletics() {
     plain_marks(&mut w);
     set(&mut w, "athletics", Some(0));
     let mail = w.content.object_id("chain_mail").expect("chain mail");
-    w.player_mut()
+    w.edit_player()
         .inventory
         .set_stacks(vec![Stack::one(mail); 2], &crate::test_support::CONTENT);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "athletics"), Some(1));
-    w.player_mut()
-        .inventory
-        .set_stacks(Vec::new(), &crate::test_support::CONTENT);
+    let c = w.content.clone();
+    (w.edit_player().inventory).set_stacks(Vec::new(), &c);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(
         marks(&w, "athletics"),

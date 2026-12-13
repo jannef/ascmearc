@@ -76,7 +76,7 @@ fn eat(w: &mut World, creature: &str) {
     w.state
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, now)]);
-    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(1000));
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
 }
 
@@ -193,7 +193,7 @@ fn set_spellcraft(w: &mut World, value: Option<u16>) {
     if let Some(v) = value {
         skills.add(id, i32::from(v));
     }
-    w.player_mut().skills = skills;
+    w.edit_player().skills = skills;
 }
 
 #[test]
@@ -234,7 +234,7 @@ fn master_ordgars_corpse_teaches_decipher_script_too() {
     for (other, trained) in w.state.player().skills.iter().filter(|(s, _)| *s != id) {
         skills.add(other, i32::from(trained.value));
     }
-    w.player_mut().skills = skills;
+    w.edit_player().skills = skills;
     eat(&mut w, "ordgar");
     assert_eq!(w.state.player().skills.value(id), Some(5));
     assert_eq!(told(&w, LEARN), [LEARN]);

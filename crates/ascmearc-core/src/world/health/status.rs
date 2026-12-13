@@ -47,7 +47,7 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Strike};
 use crate::content::Effect as ItemEffect;
 use crate::content::data_line;
-use crate::content::{Affliction, Content, DiseaseId, OnHit, StatusId};
+use crate::content::{Affliction, DiseaseId, OnHit, StatusId};
 use crate::hunger::Hunger;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -146,7 +146,10 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let added = actor.effects.add(status, def, severity, by);
+        let added = actor
+            .edit(&self.content)
+            .effects
+            .add(status, def, severity, by);
         // One given during the sufferer's own action is not eased by it (`weapon_ability.rs`),
         // nor does a sleep that comes over the player then end with it.
         if (def.per_action || def.sleeps) && self.acting == Some(id) {
@@ -188,7 +191,7 @@ impl World {
             return;
         };
         let by = actor.effects.get(status).and_then(|e| e.by);
-        actor.effects.remove(status);
+        actor.edit(&self.content).effects.remove(status);
         let hp = actor.hp.max(1);
         let when = self.state.time;
         self.hurt(
@@ -226,7 +229,7 @@ impl World {
             .filter_map(|&status| actor.effects.get(status).copied())
             .collect();
         for &status in &cured {
-            actor.effects.remove(status);
+            actor.edit(&content).effects.remove(status);
         }
         self.ended(id, &ended, events);
         for &disease in &healed {
@@ -348,7 +351,7 @@ impl World {
             return;
         };
         let critical = matches!(blow.strike, Strike::Hit { critical: true });
-        let big = combat::big_hit(blow.damage, victim.max_hp(&content));
+        let big = combat::big_hit(blow.damage, victim.max_hp());
         // Clotting: a big hit wounds no more, a critical a degree less;
         // Thin-skinned: a big hit that wounds, degrees more.
         let mods = victim.talent_mods(&content);
@@ -547,8 +550,8 @@ impl World {
                 && birthday.is_none_or(|b| b >= left)
                 && stat_check.is_none_or(|c| c > left)
             {
-                heal(actor, &content, left, rate);
-                mana::regain(actor, &content, left, mana_rate);
+                heal(actor, left, rate);
+                mana::regain(actor, left, mana_rate);
                 if !actor.rare().resources.is_empty() {
                     crate::resource::pass(&mut actor.rare_mut().resources, &content, &paces, left);
                 }
@@ -594,13 +597,13 @@ impl World {
                     .chain(e.until_eases_every(eases(e)))
                     .fold(step, u64::min);
             }
-            if let Some(need) = need(actor, &content)
+            if let Some(need) = need(actor)
                 && rate > 0
             {
                 let bank = u64::from(actor.regen);
                 step = step.min(need.saturating_sub(bank).div_ceil(u64::from(rate)).max(1));
             }
-            if let Some(next) = mana::until_regained(actor, &content, mana_rate) {
+            if let Some(next) = mana::until_regained(actor, mana_rate) {
                 step = step.min(next);
             }
             if let Some(next) =
@@ -609,8 +612,8 @@ impl World {
                 step = step.min(next);
             }
             passed += step;
-            heal(actor, &content, step, rate);
-            mana::regain(actor, &content, step, mana_rate);
+            heal(actor, step, rate);
+            mana::regain(actor, step, mana_rate);
             // A resource's point gained or lost; one that decays to 0 and
             // ends there ends now, and the status it brought with it (the rage's Raging).
             let mut gone = Vec::new();
@@ -637,7 +640,7 @@ impl World {
             };
             // Holy wrath's turns, each paid for below (`holy_wrath.rs`).
             let mut wrath_turns = 0;
-            for e in actor.effects.iter_mut() {
+            for e in actor.edit(&content).effects.iter_mut() {
                 let def = content.status(e.status);
                 let every = eases(e);
                 let (ticks, eased) = e.advance_every(def, every, step);
@@ -661,10 +664,10 @@ impl World {
             }
             mana::drain(actor, moment.drained);
             let unpaid = crate::world::classes::holy_wrath::upkeep(actor, &content, wrath_turns);
-            let mut spent = actor.effects.drop_spent();
+            let mut spent = actor.edit(&content).effects.drop_spent();
             spent.extend(gone);
             spent.extend(unpaid);
-            let due = disease::pass(actor, step);
+            let due = disease::pass(actor, &content, step);
             if moment.bled {
                 self.drip_blood(id);
             }
@@ -737,12 +740,12 @@ impl World {
 /// progress ([`crate::world::Actor::regen`]) grows by `rate` a second, and every
 /// [`combat::regen_seconds`] × 100 of it is a hit point. Nothing at full health (the progress is
 /// dropped) or dead.
-fn heal(actor: &mut crate::world::Actor, content: &Content, seconds: u64, rate: u32) {
-    let Some(need) = need(actor, content) else {
+fn heal(actor: &mut crate::world::Actor, seconds: u64, rate: u32) {
+    let Some(need) = need(actor) else {
         actor.regen = 0;
         return;
     };
-    let max = actor.max_hp(content);
+    let max = actor.max_hp();
     let banked = u64::from(actor.regen).saturating_add(seconds.saturating_mul(u64::from(rate)));
     let gained = i32::try_from(banked / need).unwrap_or(i32::MAX);
     actor.hp = actor.hp.saturating_add(gained).min(max);
@@ -755,8 +758,8 @@ fn heal(actor: &mut crate::world::Actor, content: &Content, seconds: u64, rate: 
 
 /// The progress `actor` needs for a hit point back ([`crate::world::Actor::regen`]); `None` when it
 /// heals no more: at full health, or dead.
-fn need(actor: &crate::world::Actor, content: &Content) -> Option<u64> {
-    let toughness = actor.effective_stats(content).score(Stat::Toughness);
-    (actor.hp > 0 && actor.hp < actor.max_hp(content))
+fn need(actor: &crate::world::Actor) -> Option<u64> {
+    let toughness = actor.effective_stats().score(Stat::Toughness);
+    (actor.hp > 0 && actor.hp < actor.max_hp())
         .then(|| u64::from(combat::regen_seconds(toughness)) * 100)
 }

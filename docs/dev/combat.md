@@ -49,7 +49,7 @@ creatures `base_hp`, `attack` (`NaturalAttack`; its `to_hit`, `threat`, and `cri
 player's instead, `Actor::hide(content, race)`, and a race's `resist` adds to the creature
 type's, `docs/dev/character-creation.md`); races and classes `hp`; a
 scenario without a character `hp`. Hit points live on `Actor` (`hp`, `hp_base`, `regen`;
-`max_hp(content)`, `health(content)`: the effective Toughness), saved and hashed. A creature's
+`max_hp()`, stored, `docs/dev/creatures.md` "Derived numbers"; `health()`: the effective Toughness), saved and hashed. A creature's
 grade (`grade.rs`) is read in the rules' own places only: `Actor::max_hp` and
 `lasting_max_hp` (`grade::hp`, ±25 %), `Actor::melee_with` after a companion's growth
 (`grade::sharpen`, ±1 to hit, ±2 damage, melee only), and `Actor::speed` (`grade::speed_percent`,

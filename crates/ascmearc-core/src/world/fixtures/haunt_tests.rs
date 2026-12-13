@@ -198,7 +198,7 @@ fn consecrate_lifts_the_haunting() {
     me.rare_mut().faith = Some(mynster);
     me.take_talent(&content, "consecrate", None);
     me.rare_mut().alignment = Some(crate::alignment::Score::new(500));
-    me.mana_base = 40;
+    me.edit(&content).mana_base = 40;
     me.mana = 40;
     stand(&mut w, INSIDE);
     run(&mut w, "use:consecrate");

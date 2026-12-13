@@ -93,7 +93,7 @@ const HIT: Strike = Strike::Hit { critical: false };
 /// A kobold in the open, its maximum hit points, and where it stands.
 fn target(w: &mut World) -> (ActorId, i32, Pos) {
     let id = kobold_at(w, (-3, 2), 30);
-    let most = w.state.actors[&id].max_hp(w.content());
+    let most = w.state.actors[&id].max_hp();
     (id, most, pos(w, id))
 }
 
@@ -160,12 +160,12 @@ fn a_burst_shoves_outward_and_its_caster_at_the_centre_stays() {
     let mut w = hall();
     let player = w.state.player;
     let here = w.player_pos();
-    w.player_mut().hp_base = 1000;
+    w.edit_player().hp_base = 1000;
     w.player_mut().hp = 1000;
     let east = kobold_at(&mut w, (5, 1), 300);
     let centre = kobold_at(&mut w, (4, 1), 300);
     let middle = pos(&w, centre);
-    let big = w.state.actors[&east].max_hp(w.content()) / 2;
+    let big = w.state.actors[&east].max_hp() / 2;
     let aimed = burst(&w, big, 0);
     let e = pos(&w, east);
     w.cast_burst(
@@ -185,7 +185,7 @@ fn a_burst_shoves_outward_and_its_caster_at_the_centre_stays() {
     let mut w = hall();
     let player = w.state.player;
     let here = w.player_pos();
-    w.player_mut().hp_base = 90;
+    w.edit_player().hp_base = 90;
     w.player_mut().hp = 90;
     let aimed = burst(&w, 60, 0);
     w.cast_burst(Caster::Actor(player), (here, here), &aimed, &mut Vec::new());
@@ -215,7 +215,7 @@ fn a_force_blast_breaks_shut_doors_locks_and_traps_and_all_and_a_chest_below_its
     assert!(w.state.current().locks.contains_key(&lock));
     assert!(w.state.current().traps.contains_key(&trap));
     cast(&mut w, "frost", cell(13, 4), None);
-    let hp = w.state.player().max_hp(w.content());
+    let hp = w.state.player().max_hp();
     for (x, y) in DOORS {
         assert_eq!(
             terrain(&w, cell(x, y)),
@@ -395,7 +395,7 @@ fn the_undead_are_immune_to_necrotic_and_the_dump_says_so() {
     let zombie = w.content().creature_id("zombie").expect("a zombie");
     let content = w.content().clone();
     let actor = w.state.actors.get_mut(&id).expect("there");
-    actor.creature = zombie;
+    actor.edit(&content).creature = zombie;
     actor.hp = 2;
     let necrotic = kind(&w, "necrotic");
     assert_eq!(w.resistances_of(id).get(necrotic), 100);
@@ -418,7 +418,7 @@ fn corroded_eats_two_more_points_and_is_spent() {
     let mut w = hall();
     let corroded = status(&w, "corroded");
     let player = w.state.player;
-    w.player_mut().hp_base = 100;
+    w.edit_player().hp_base = 100;
     w.player_mut().hp = 50;
     // Beside the same run without it, whatever a wait heals.
     let mut clean = World::from_state(w.content().clone(), w.state().clone()).expect("restores");

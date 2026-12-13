@@ -258,7 +258,7 @@ impl World {
     /// The player gets `back` hit points, never past their maximum (nor fewer than they have):
     /// a mundane heal (Vigour); a heal by magic is [`World::heal_by_magic`].
     pub(in crate::world) fn heal_player(&mut self, back: i32) {
-        let max = self.state.player().max_hp(&self.content);
+        let max = self.state.player().max_hp();
         let me = self.player_mut();
         me.hp = (me.hp + back).min(max).max(me.hp);
     }

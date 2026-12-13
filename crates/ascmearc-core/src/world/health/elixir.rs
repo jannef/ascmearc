@@ -46,16 +46,19 @@ impl World {
         let roll = u8::try_from(potential.roll(&mut draw!(self, "elixir/player")).max(0))
             .unwrap_or(u8::MAX);
         let me = self.player_mut();
-        let before = me.max_hp(&content);
-        let rose = (0..points).filter(|_| me.stats.train(stat)).count() > 0;
+        let before = me.max_hp();
+        let rose = (0..points)
+            .filter(|_| me.edit(&content).stats.train(stat))
+            .count()
+            > 0;
         // A trained rise leaves the potential; an elixir's lifts it to the score first.
         let below = me
             .stats
             .score(stat)
             .saturating_sub(me.stats.potential(stat));
-        me.stats.widen(stat, below);
-        let widened = me.stats.widen(stat, roll) >= 2;
-        let grown = me.max_hp(&content) - before;
+        me.edit(&content).stats.widen(stat, below);
+        let widened = me.edit(&content).stats.widen(stat, roll) >= 2;
+        let grown = me.max_hp() - before;
         if grown > 0 {
             me.hp += grown;
         }

@@ -91,6 +91,7 @@ impl World {
         };
         if item < actor.inventory.len() {
             actor
+                .edit(&self.content)
                 .inventory
                 .change(item, &self.content, |s| s.add_scar(scar));
         }

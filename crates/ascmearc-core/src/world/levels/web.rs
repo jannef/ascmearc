@@ -243,7 +243,8 @@ impl World {
         if let Some(id) = self.state.actor_at(&level, p).map(|a| a.id) {
             let effect = self.state.actors[&id].effects.get(rules.status).copied();
             if let Some(effect) = effect {
-                (self.state.actors.get_mut(&id)).map(|a| a.effects.remove(rules.status));
+                (self.state.actors.get_mut(&id))
+                    .map(|a| a.edit(&content).effects.remove(rules.status));
                 self.ended(id, &[effect], events);
             }
         }

@@ -45,14 +45,14 @@ fn world(seed: u64) -> World {
 fn put(w: &mut World, creature: &str, (dx, dy): (i32, i32), hp: i32) -> ActorId {
     let id = kobold_at(w, (dx, dy), hp);
     let kind = w.content().creature_id(creature).expect("a creature");
-    w.state.actors.get_mut(&id).expect("there").creature = kind;
+    w.edit_actor(id).expect("there").creature = kind;
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     id
 }
 
 /// The player, with mana, casts `spell` at `at` (none: about themselves).
 fn cast(w: &mut World, spell: &str, at: Option<Pos>) {
-    w.player_mut().mana_base = 400;
+    w.edit_player().mana_base = 400;
     w.player_mut().mana = 400;
     w.apply(&Action::Cast(spell.into(), at));
 }
@@ -131,7 +131,7 @@ fn benison_sears_the_undead_about_the_caster_and_heals_the_caster() {
     let mut w = world(3);
     let skeleton = put(&mut w, "skeleton", (1, 0), 1000);
     let far = put(&mut w, "skeleton", (5, 0), 1000);
-    let max = w.state.player().max_hp(w.content());
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max - 1;
     cast(&mut w, "benison", None);
     assert!(
@@ -174,7 +174,7 @@ fn a_creature_healer_never_heals_an_undead() {
     assert_eq!(w.creature_spell(shaman, player, here), Some((mend, friend)));
     // The friend an undead: left alone.
     let wight = w.content().creature_id("kobold_wight").expect("a wight");
-    w.state.actors.get_mut(&friend).expect("there").creature = wight;
+    w.edit_actor(friend).expect("there").creature = wight;
     assert_ne!(w.creature_spell(shaman, player, here), Some((mend, friend)));
 }
 

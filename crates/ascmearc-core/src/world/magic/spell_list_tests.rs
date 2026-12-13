@@ -47,6 +47,7 @@ fn count(w: &World, object: &str) -> u32 {
 
 /// The rat, put back two cells east of the player with plenty of hit points; its id.
 fn rat(w: &mut World) -> ActorId {
+    let content = w.content.clone();
     let here = w.player_pos();
     let player = w.state.player;
     let rat = (w.state.actors.values())
@@ -56,7 +57,7 @@ fn rat(w: &mut World) -> ActorId {
     let actor = w.state.actors.get_mut(&rat).expect("the rat");
     actor.pos = Pos::new(here.x + 2, here.y);
     actor.hp = 1000;
-    actor.hp_base = 1000;
+    actor.edit(&content).hp_base = 1000;
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     rat
 }

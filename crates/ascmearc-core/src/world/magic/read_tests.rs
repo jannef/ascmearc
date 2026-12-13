@@ -55,7 +55,7 @@ fn world(map: &str) -> World {
 
 fn lost(w: &World, id: ActorId) -> i32 {
     let a = &w.state.actors[&id];
-    a.max_hp(&w.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn at(w: &World, p: Pos) -> ActorId {
@@ -186,7 +186,9 @@ fn every_builtin_scroll_can_be_read() {
         };
         let mut w = base.clone();
         let item = w.state.player().inventory.len();
-        w.player_mut().inventory.push(Stack::new(object, 2));
+        w.edit_player()
+            .inventory
+            .push(Stack::new(object, 2), &content);
         let letter = |i: usize| crate::action::position_text(i);
         // Without a target: read at once (a spell on the reader), or refused with a reason.
         let bare = w.clone().apply(&Action::Read { item, target: None });
@@ -229,6 +231,7 @@ fn every_builtin_scroll_can_be_read() {
 fn the_scroll_of_restoration_mends_and_restores() {
     use crate::stats::Stat;
     let mut w = world("#####\n#@..#\n#####\n");
+    let content = w.content.clone();
     let id = w
         .content
         .object_id("scroll_of_restoration")
@@ -240,7 +243,7 @@ fn the_scroll_of_restoration_mends_and_restores() {
     ));
     assert_eq!(reading.spell(), None);
     let item = w.state.player().inventory.len();
-    w.player_mut().inventory.push(Stack::new(id, 2));
+    w.edit_player().inventory.push(Stack::new(id, 2), &content);
     let action = format!("read:{}", crate::action::position_text(item));
     let out = run(&mut w, &action);
     assert!(!out[0].took_turn, "nothing to restore");
@@ -256,8 +259,8 @@ fn the_scroll_of_restoration_mends_and_restores() {
     // Damaged Dexterity, drained Strength.
     let strength = w.state.player().stats.score(Stat::Strength);
     let me = w.player_mut();
-    me.rare_mut().damage.take(Stat::Dexterity, 3, 10);
-    let lost = me.stats.drain(Stat::Strength, 2, 3);
+    me.edit(&content).rare().damage.take(Stat::Dexterity, 3, 10);
+    let lost = me.edit(&content).stats.drain(Stat::Strength, 2, 3);
     me.rare_mut().drained[Stat::Strength] = lost;
     assert!(lost > 0);
     let out = run(&mut w, &action);
@@ -280,8 +283,9 @@ fn the_scroll_of_restoration_mends_and_restores() {
 /// A dark corridor, the player at its west end having read a scroll of light (e).
 fn read_light() -> World {
     let mut w = hall("##########\n#@.......#\n##########\n", 1000, 0);
+    let content = w.content.clone();
     let light = w.content.object_id("scroll_of_light").expect("scroll");
-    w.player_mut().inventory.push(Stack::one(light));
+    w.edit_player().inventory.push(Stack::one(light), &content);
     assert_eq!(seen(&w, 3), None, "dark beyond the reader's cell");
     let out = run(&mut w, "read:e");
     assert!(out[0].took_turn);
@@ -425,7 +429,7 @@ fn a_fireball_aimed_close_catches_its_reader_and_may_kill_them() {
     assert!(lost(&w, w.state.player) > 0, "it caught the reader");
     // A frail reader dies of it, and the scroll is what killed them.
     let mut w = world_with("########\n#@.....#\n########\n", 0);
-    let max = w.state.player().max_hp(&w.content);
+    let max = w.state.player().max_hp();
     w.player_mut().hp = 1;
     assert!(max > 1);
     run(&mut w, "read:a:2,1");
@@ -493,6 +497,7 @@ fn frost_freezes_water_and_bites() {
 #[test]
 fn refused_readings_take_no_time_and_keep_the_scroll() {
     let mut w = world("##########\n#@.......#\n##########\n");
+    let content = w.content.clone();
     // Fireballs known: identify has nothing to learn about them.
     let fire = w.content.object_id("scroll_of_fireball").expect("fireball");
     w.state.known_scrolls.insert(fire);
@@ -514,7 +519,7 @@ fn refused_readings_take_no_time_and_keep_the_scroll() {
     assert_eq!(count(&w, "scroll_of_identify"), 2);
     // A stack that is no scroll is not read.
     let apple = Stack::one(w.content.object_id("apple").expect("apple"));
-    w.player_mut().inventory.push(apple);
+    w.edit_player().inventory.push(apple, &content);
     run(&mut w, "read:e");
     assert_eq!(
         texts(&w).last().map(String::as_str),
@@ -525,6 +530,7 @@ fn refused_readings_take_no_time_and_keep_the_scroll() {
 #[test]
 fn the_scroll_of_identify_identifies_an_item_and_is_used_up() {
     let mut w = world("######\n#@...#\n######\n");
+    let content = w.content.clone();
     // Known by sight here (unknown scrolls: scroll_label_tests.rs).
     let identify = w.content.object_id("scroll_of_identify").expect("identify");
     w.state.known_scrolls.insert(identify);
@@ -547,7 +553,7 @@ fn the_scroll_of_identify_identifies_an_item_and_is_used_up() {
         Stack::with_magic(id, 1, magic)
     };
     let (first, second) = (ring(), ring());
-    w.player_mut().inventory.push(first);
+    w.edit_player().inventory.push(first, &content);
     let out = run(&mut w, "read:d:e");
     assert!(out[0].took_turn);
     assert!(w.state.player().inventory[4].is_identified());
@@ -562,7 +568,7 @@ fn the_scroll_of_identify_identifies_an_item_and_is_used_up() {
     assert!(!out[0].took_turn, "nothing left to learn");
     // The last scroll, read on a second ring (f): it is identified before the scroll goes, which
     // moves the ring up to e.
-    w.player_mut().inventory.push(second);
+    w.edit_player().inventory.push(second, &content);
     let out = run(&mut w, "read:d:f");
     assert!(out[0].took_turn);
     assert_eq!(count(&w, "scroll_of_identify"), 0);

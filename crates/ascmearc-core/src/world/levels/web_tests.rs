@@ -123,7 +123,7 @@ fn spiders_and_the_incorporeal_and_the_caught_are_never_caught() {
     spin(&mut w, at);
     assert!(w.catchable(id), "a kobold may be caught");
     let spider = w.content().creature_id("large_spider").expect("a spider");
-    w.state.actors.get_mut(&id).expect("there").creature = spider;
+    w.edit_actor(id).expect("there").creature = spider;
     assert!(!w.catchable(id), "a spider is at home in webs");
     let before = draws(&w);
     assert!(!w.web_catch(id, None, &mut Vec::new()));
@@ -133,11 +133,11 @@ fn spiders_and_the_incorporeal_and_the_caught_are_never_caught() {
         .map(|i| crate::content::CreatureId(i as u16))
         .find(|&c| w.content().incorporeal(c).is_some())
         .expect("an incorporeal creature");
-    w.state.actors.get_mut(&id).expect("there").creature = ghost;
+    w.edit_actor(id).expect("there").creature = ghost;
     assert!(!w.catchable(id), "nothing holds the incorporeal");
 
     let kobold_type = w.content().creature_id("kobold").expect("kobolds");
-    w.state.actors.get_mut(&id).expect("there").creature = kobold_type;
+    w.edit_actor(id).expect("there").creature = kobold_type;
     let webbed_status = status(&w, "webbed");
     w.afflict(id, webbed_status, 1, None, &mut Vec::new());
     assert!(!w.catchable(id), "one caught already is not caught again");

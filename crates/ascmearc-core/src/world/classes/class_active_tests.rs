@@ -32,8 +32,8 @@ pub(in crate::world) fn world(class: &str) -> World {
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
-    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp(w.content());
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     crate::test_support::profess(&mut w, "mynster");
     if class == "paladin" {
@@ -89,9 +89,10 @@ pub(in crate::world) fn reach(world: &mut World, level: u8) {
 /// skill, athletics, whose speed (#548) would quicken them, and these tests time actions at
 /// normal speed.
 pub(in crate::world) fn at_normal_speed(world: &mut World) {
+    let content = world.content.clone();
     let athletics = world.content().skill_id("athletics").expect("athletics");
     let player = world.player_mut();
-    player.skills = (player.skills.iter())
+    player.edit(&content).skills = (player.skills.iter())
         .filter(|(id, _)| *id != athletics)
         .collect();
 }
@@ -134,34 +135,41 @@ pub(in crate::world) fn beside_at(world: &mut World, creature: &str, hp: i32, di
     world.state.next_actor_id += 1;
     let creature = content.creature_id(creature).expect("a creature type");
     let def = content.creature(creature);
-    let actor = Actor {
+    let mut actor = Actor {
         id,
         key: format!("test/{}", id.0).into(),
-        creature,
         pos: at,
         patrol: None,
-        grade: 0,
-        inventory: Default::default(),
-        stats: def.stats,
-        skills: def.skills.clone(),
         weapon_skills: def.weapon_skills.clone(),
-        effects: Default::default(),
-        hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
         rare: crate::world::Rare {
             npc: None,
             faction_override: None,
             summoner: None,
-            ally: None,
             risen: None,
             alignment_override: None,
             faith: None,
+            inputs: crate::world::Locked::new(crate::world::RareInputs {
+                ally: None,
+                ..(*template.rare().inputs).clone()
+            }),
             ..template.rare().clone()
         }
         .boxed(),
+        inputs: crate::world::Locked::new(crate::world::Inputs {
+            creature,
+            grade: 0,
+            inventory: Default::default(),
+            stats: def.stats,
+            skills: def.skills.clone(),
+            effects: Default::default(),
+            hp_base: hp,
+            ..(*template.inputs).clone()
+        }),
         ..template
     };
+    actor.rebuild(&world.content);
     world.state.actors.insert(id, actor);
     // The player knows it is there (`notice.rs`).
     crate::test_support::known(world, id);
@@ -278,7 +286,7 @@ fn a_warrior_at_60_holds_no_class_talent_off_its_table() {
 
 /// The player's effective Strength.
 fn strength(w: &World) -> i32 {
-    i32::from((w.state.player().effective_stats(w.content())).score(Stat::Strength))
+    i32::from((w.state.player().effective_stats()).score(Stat::Strength))
 }
 
 /// A berserker at `level` who has just flown into a rage, and their Strength before it.
@@ -410,7 +418,7 @@ fn raging_ended_otherwise_takes_the_rage_with_it() {
     run(&mut w, "use:rage");
     let raging = status(&w, "raging");
     let effect = *w.state.player().effects.get(raging).expect("raging");
-    w.player_mut().effects.remove(raging);
+    w.edit_player().effects.remove(raging);
     let mut events = Vec::new();
     w.ended(player, &[effect], &mut events);
     assert_eq!(rage(&w), None, "no Raging, no rage");
@@ -454,6 +462,7 @@ fn soak_step_blow(w: &World) -> (i32, i64, i64) {
 /// measured calm and raging, against the same berserker without the three.
 #[test]
 fn the_rage_talents_count_while_raging_in_any_armour() {
+    let content = crate::test_support::builtin();
     for plate in [false, true] {
         let mut w = world("berserker");
         reach(&mut w, 40);
@@ -462,12 +471,12 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         }
         at_normal_speed(&mut w);
         // Strong enough that plate is no burden, raging or not.
-        w.player_mut().stats = Stats::new(PerStat::splat(25), PerStat::splat(40));
+        w.edit_player().stats = Stats::new(PerStat::splat(25), PerStat::splat(40));
         let body = w.content().slot_id("body").expect("body");
         if plate {
             let object = w.content().object_id("plate_armour").expect("plate");
             let at = w.state.player().inventory.len();
-            (w.player_mut().inventory).push(crate::object::Stack::new(object, 1));
+            (w.edit_player().inventory).push(crate::object::Stack::new(object, 1), &content);
             run(&mut w, &format!("equip:body:{at}"));
             assert!(w.state.player().equipment().get(body).is_some(), "in plate");
         } else {
@@ -711,12 +720,13 @@ fn without_purity_of_body_the_failed_check_gives_it() {
 /// An ascetic with nothing in hand (their kit's gloves or staff put away), at `level`.
 fn bare_ascetic(level: u8) -> World {
     let mut w = world("ascetic");
+    let content = w.content.clone();
     if level > 1 {
         reach(&mut w, level);
     }
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     w
 }
 

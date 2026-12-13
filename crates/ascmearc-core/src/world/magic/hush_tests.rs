@@ -43,11 +43,18 @@ fn world(worn: bool) -> World {
     let scroll = Stack::one(content.object_id("scroll_of_light").expect("a scroll"));
     let light = content.spell_id("light").expect("Light");
     let me = w.player_mut();
-    me.inventory.set_stacks(vec![swige, scroll], &content);
-    me.inventory.set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![swige, scroll], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
     if worn {
-        me.inventory
-            .put_on(&[content.slot_id("neck").expect("the neck")], 0, &content);
+        me.edit(&content).inventory.put_on(
+            &[content.slot_id("neck").expect("the neck")],
+            0,
+            &content,
+        );
     }
     me.spells.insert(light, crate::skills::Trained::at(10));
     me.mana = 300;
@@ -101,6 +108,7 @@ fn it_hushes_whoever_stands_within_two_cells() {
 
 #[test]
 fn worn_the_strain_passes_twice_as_fast() {
+    let content = crate::test_support::builtin();
     let rules = CONTENT.prayer().expect("the prayer's rules");
     let per_point = rules.decay;
     let strained = |worn: bool| {
@@ -141,9 +149,9 @@ fn worn_the_strain_passes_twice_as_fast() {
     });
     run(&mut w, "wait");
     assert_eq!(w.state.progress.prayer.expect("strain").pace, Some(200));
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     run(&mut w, "wait");
     assert_eq!(w.state.progress.prayer.expect("strain").pace, None);
 }

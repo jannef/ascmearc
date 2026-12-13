@@ -63,7 +63,7 @@ fn nutrition(w: &World) -> i32 {
 }
 
 fn set_nutrition(w: &mut World, n: i32) {
-    w.player_mut().rare_mut().satiation = Some(crate::hunger::Satiation::new(n));
+    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(n));
 }
 
 fn hunger(w: &World) -> Hunger {

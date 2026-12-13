@@ -77,6 +77,7 @@ fn every_keeper_leaves_a_corpse_that_keeps_and_lasts_for_ever() {
 #[test]
 fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
     let mut w = world();
+    let content = w.content.clone();
     let now = w.state.time;
     let died = GameTime::from_seconds(now.seconds() - 30 * DAY);
     let corpse = Stack::corpse(corpse_of(&w, "gnaegan"), died);
@@ -98,9 +99,9 @@ fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
     assert_eq!(pile, vec![corpse.clone()]);
     // In a pack: it never rots away, and no step of time ends at it.
     let player = w.state.player;
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_stacks(vec![corpse.clone()], &crate::test_support::CONTENT);
+        .set_stacks(vec![corpse.clone()], &content);
     let later = now + Duration::seconds(365 * DAY);
     w.rot_pack(player, later);
     assert_eq!(*w.state.player().inventory, vec![corpse.clone()]);
@@ -115,7 +116,7 @@ fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
     );
     // A trained eye judges it fresh whenever its check passes, never anything else.
     let appraise = w.content().skill_id("appraise").expect("appraise");
-    w.player_mut().skills.add(appraise, 50);
+    w.edit_player().skills.add(appraise, 50);
     let content = w.content().clone();
     let seed = w.state.seed;
     let told: Vec<Option<Stage>> = (0..200u64)

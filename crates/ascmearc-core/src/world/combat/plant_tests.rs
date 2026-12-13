@@ -52,14 +52,16 @@ fn eorthfaest() -> Stack {
 
 /// The player bears `stack` in their off hand, and carries nothing else.
 fn bear(w: &mut World, stack: Stack) {
+    let content = w.content.clone();
     let hand = (w.content().slot_id("off_hand")).expect("the off hand");
     let me = w.player_mut();
-    me.inventory
-        .set_stacks(vec![stack], &crate::test_support::CONTENT);
-    me.inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
-    me.inventory
-        .put_on(&[hand], 0, &crate::test_support::CONTENT);
+    me.edit(&content)
+        .inventory
+        .set_stacks(vec![stack], &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content).inventory.put_on(&[hand], 0, &content);
 }
 
 fn protection(w: &World) -> i32 {
@@ -124,11 +126,12 @@ fn a_step_loses_the_turns_in_place() {
 #[test]
 fn put_down_it_plants_nothing() {
     let mut w = world();
+    let content = w.content.clone();
     bear(&mut w, eorthfaest());
     run(&mut w, "wait*2");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_equipment(Default::default(), &crate::test_support::CONTENT);
+        .set_equipment(Default::default(), &content);
     run(&mut w, "wait");
     assert_eq!(turns(&w), None);
 }

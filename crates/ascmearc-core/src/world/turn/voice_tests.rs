@@ -110,7 +110,7 @@ fn world() -> World {
         value: 10,
         marks: 0,
     };
-    w.player_mut().skills = [(bluff, trained)].into_iter().collect();
+    w.edit_player().skills = [(bluff, trained)].into_iter().collect();
     w
 }
 
@@ -195,7 +195,8 @@ fn the_voice_goes_only_to_a_place_the_player_sees_within_reach() {
 fn trained(class: &str, value: Option<u16>) -> World {
     let mut w = crate::world::classes::class_active_tests::world(class);
     let bluff = w.content().skill_id("bluff").expect("bluff");
-    let skills = &mut w.player_mut().skills;
+    let mut edit = w.edit_player();
+    let skills = &mut edit.skills;
     let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != bluff).collect();
     if let Some(value) = value {
         all.push((
@@ -207,6 +208,7 @@ fn trained(class: &str, value: Option<u16>) -> World {
         ));
     }
     *skills = all.into_iter().collect();
+    drop(edit);
     w
 }
 

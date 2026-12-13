@@ -150,7 +150,8 @@ impl World {
             let stack = &self.state.player().inventory[at];
             let mut worked = stack.worked().cloned().unwrap_or_default();
             worked.repair();
-            (self.player_mut().inventory).change(at, &content, |s| s.set_worked(worked));
+            (self.player_mut().edit(&content).inventory)
+                .change(at, &content, |s| s.set_worked(worked));
             let what = self
                 .lore()
                 .phrase(&self.state.player().inventory[at].single());

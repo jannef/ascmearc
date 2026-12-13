@@ -77,7 +77,10 @@ impl World {
         };
         let taken = equipment::slots_taken(&content, stack.object, slot);
         let what = self.lore().phrase(stack);
-        self.player_mut().inventory.put_on(&taken, item, &content);
+        self.player_mut()
+            .edit(&content)
+            .inventory
+            .put_on(&taken, item, &content);
         self.say(Msg::new(msg::items::READY_IN_QUIVER).role("what", what));
         self.bind_if_cursed(item, false);
         true

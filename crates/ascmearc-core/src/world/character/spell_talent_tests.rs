@@ -71,6 +71,7 @@ fn school_focus_is_chosen_among_schools_and_elements() {
 #[test]
 fn arcane_training_reads_decipher_script_ten_points_deeper_for_the_trained_only() {
     let mut w = world_with(BUILTIN.clone(), "wizard");
+    let content = w.content.clone();
     assert!(
         w.state
             .player()
@@ -86,14 +87,14 @@ fn arcane_training_reads_decipher_script_ten_points_deeper_for_the_trained_only(
         .clone();
     for raw in [50, 90, 140] {
         let me = w.player_mut();
-        let by = raw - i32::from(me.skills.value(decipher).unwrap_or(0));
-        me.skills.add(decipher, by);
+        let by = raw - i32::from(me.edit(&content).skills.value(decipher).unwrap_or(0));
+        me.edit(&content).skills.add(decipher, by);
         // The curve reads 10 points more.
         let deeper = u16::try_from(raw + 10).expect("a value");
         assert_eq!(study(&w), curve.at(deeper), "Decipher script {raw} + 10");
     }
     // A bonus alone never trains the skill.
-    w.player_mut().skills = crate::skills::Skills::default();
+    w.edit_player().skills = crate::skills::Skills::default();
     assert!(!w.state.player().can_study(&w.content));
 }
 
@@ -119,7 +120,7 @@ const OPTIONAL: [(&str, Option<&str>); 2] =
 fn wizard() -> World {
     let mut w = world_with(BUILTIN.clone(), "wizard");
     reach(&mut w, 60);
-    w.player_mut().mana_base = 500;
+    w.edit_player().mana_base = 500;
     for spell in ["fireball", "magic_missile", "ray_of_frost"] {
         w.player_mut()
             .spells
@@ -255,6 +256,7 @@ fn a_scroll_read_with_scroll_adept_strikes_past_the_scrolls_own_rung() {
     // Read for real, its decipher check made (a natural 24) and its bolt's draw rigged past the
     // scroll's own 48: the kobold loses all of it.
     let mut w = world_with(BUILTIN.clone(), "wizard");
+    let content = w.content.clone();
     crate::world::magic::cast_tests::scores(&mut w, &[]);
     let def = BUILTIN.spell(sp("lightning_bolt"));
     let ten = (w
@@ -266,9 +268,9 @@ fn a_scroll_read_with_scroll_adept_strikes_past_the_scrolls_own_rung() {
     let scroll = BUILTIN
         .object_id("scroll_of_lightning")
         .expect("the scroll");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .push(crate::object::Stack::new(scroll, 1));
+        .push(crate::object::Stack::new(scroll, 1), &content);
     let item = w.state.player().inventory.len() - 1;
     let label = "spell/bolt/player";
     let past = |rng: &mut crate::rng::Rng| ten.roll(rng, 0) > 48;

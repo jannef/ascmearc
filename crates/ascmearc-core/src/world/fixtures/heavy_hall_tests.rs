@@ -50,14 +50,17 @@ fn load(w: &World) -> burden::Load {
 
 /// Rocks into the player's pack until they carry at least `percent` of their limit outside.
 fn carry(w: &mut World, percent: u64) {
+    let content = w.content.clone();
     let rock = w.content().object_id("rock").expect("rock");
     let limit = load(w).limit;
     let want = limit * percent / 100;
     let have = load(w).carried;
     let rocks = want.saturating_sub(have).div_ceil(800);
     let me = w.player_mut();
-    me.inventory
-        .push(Stack::new(rock, u32::try_from(rocks).expect("few")));
+    me.edit(&content).inventory.push(
+        Stack::new(rock, u32::try_from(rocks).expect("few")),
+        &content,
+    );
 }
 
 #[test]
@@ -128,10 +131,11 @@ fn no_step_in_where_the_load_would_be_too_much_but_always_out() {
 #[test]
 fn creatures_carry_less_inside_too() {
     let w = world();
+    let content = w.content.clone();
     let rat = w.content().creature_id("rat").expect("rat");
     let mut actor = w.state.player().clone();
     actor.kind = ActorKind::Creature;
-    actor.creature = rat;
+    actor.edit(&content).creature = rat;
     let state = &w.state;
     let outside = state.load_at(w.content(), &actor, OUTSIDE).limit;
     let inside = state.load_at(w.content(), &actor, INSIDE).limit;

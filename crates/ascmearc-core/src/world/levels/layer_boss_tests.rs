@@ -45,8 +45,8 @@ fn take(w: &mut World, dir: StairsDir) {
     let me = w.state.actors.get_mut(&player).expect("player");
     me.pos = at;
     me.energy = me.energy.max(0);
-    me.hp = me.max_hp(&content);
-    me.effects = Default::default();
+    me.hp = me.max_hp();
+    me.edit(&content).effects = Default::default();
     let action = match dir {
         StairsDir::Down => Action::Descend,
         StairsDir::Up => Action::Ascend,

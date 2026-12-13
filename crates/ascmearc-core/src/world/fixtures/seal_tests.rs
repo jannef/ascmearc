@@ -224,10 +224,11 @@ fn a_teleport_trap_holds_its_victim_where_it_stands() {
 #[test]
 fn a_potion_of_blinking_fails() {
     let mut w = barred();
+    let content = w.content.clone();
     let potion = w.content().object_id("potion_of_blinking").expect("potion");
-    w.player_mut()
+    w.edit_player()
         .inventory
-        .set_stacks(vec![Stack::one(potion)], &crate::test_support::CONTENT);
+        .set_stacks(vec![Stack::one(potion)], &content);
     let here = w.player_pos();
     run(&mut w, "eat:a");
     assert_eq!(w.player_pos(), here);
@@ -238,10 +239,11 @@ fn a_potion_of_blinking_fails() {
 #[test]
 fn the_blink_spell_is_refused_with_nothing_spent() {
     let mut w = barred();
+    let content = w.content.clone();
     let blink = w.content().spell_id("blink").expect("blink");
     let me = w.player_mut();
     me.spells.insert(blink, crate::skills::Trained::at(10));
-    (me.mana_base, me.mana) = (400, 400);
+    (me.edit(&content).mana_base, me.mana) = (400, 400);
     let (here, time) = (w.player_pos(), w.state.time);
     w.apply(&Action::Cast("blink".into(), None));
     assert_eq!(w.player_pos(), here);

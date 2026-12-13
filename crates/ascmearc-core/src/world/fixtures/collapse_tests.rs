@@ -79,12 +79,11 @@ fn world() -> World {
 /// Puts the player back on the top level at `at`, whole.
 fn back(w: &mut World, at: Pos) {
     w.state.current_level = "test_top".into();
-    let content = w.content.clone();
     let id = w.state.player;
     w.state.actors.set_level(id, "test_top");
     let player = w.player_mut();
     player.pos = at;
-    player.hp = player.max_hp(&content);
+    player.hp = player.max_hp();
 }
 
 /// The player steps onto `at` `times` times (put back after each fall); how many fell.
@@ -132,9 +131,10 @@ fn step_drawing(w: &mut World, at: Pos, drawn: u32) -> bool {
 
 /// The player made Burdened by plate armour in the pack.
 fn burden(w: &mut World) {
+    let content = w.content.clone();
     let plate = w.content().object_id("plate_armour").expect("plate armour");
     while w.load_of(w.state.player).penalty() < Burden::Burdened {
-        w.player_mut().inventory.push(Stack::one(plate));
+        w.edit_player().inventory.push(Stack::one(plate), &content);
     }
     assert_eq!(w.load_of(w.state.player).penalty(), Burden::Burdened);
 }
@@ -294,7 +294,7 @@ fn fall_with_dodging(roll: i32, dodging: i32) -> (i32, i32) {
     let seed = w.state.seed;
     let mut w = world();
     let skill = w.content().skill_id("dodging").expect("dodging");
-    w.player_mut().skills.add(skill, dodging);
+    w.edit_player().skills.add(skill, dodging);
     let cut = (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Fall);
     back(&mut w, CRACKED);
     w.player_mut().hp = 100;

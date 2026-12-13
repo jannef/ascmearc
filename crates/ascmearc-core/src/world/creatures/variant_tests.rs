@@ -527,13 +527,7 @@ fn variants_fight_with_their_material() {
     let bronze = player.melee(&content);
     // A steel long sword against a bronze one: -1 damage, the same to hit.
     let mut steel = w.clone();
-    let pack = &mut steel
-        .state
-        .actors
-        .get_mut(&steel.state.player)
-        .expect("player")
-        .inventory;
-    pack.change(0, &content, |s| {
+    (steel.edit_player().inventory).change(0, &content, |s| {
         *s = Stack::one(object(&content, "long_sword"))
     });
     let steel = steel.state.player().melee(&content);
@@ -806,10 +800,13 @@ fn adamantium_rolls_a_die_more_and_doubles_armour_and_shields() {
     // Wielded: the inventory's numbers and the attacks (the character screen's) roll 2d9.
     let mut w = crate::world::classes::class_active_tests::world("warrior");
     let me = w.player_mut();
-    me.inventory.set_stacks(Vec::new(), &content);
-    me.inventory.set_equipment(Default::default(), &content);
-    me.inventory
-        .push(made(&content, "long_sword", "adamantium"));
+    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
+    me.edit(&content)
+        .inventory
+        .set_equipment(Default::default(), &content);
+    me.edit(&content)
+        .inventory
+        .push(made(&content, "long_sword", "adamantium"), &content);
     for action in parse_actions("equip:main_hand:a").expect("actions") {
         w.apply(&action);
     }

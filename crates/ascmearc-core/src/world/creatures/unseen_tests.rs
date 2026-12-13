@@ -196,12 +196,9 @@ fn the_companions_nose_finds_the_unseen() {
         scent: None,
         quarry: None,
     };
-    (w.state
-        .actors
-        .get_mut(&hound)
-        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut())))
-    .expect("an ally")
-    .source = AllySource::Companion(snel);
+    (w.edit_actor(hound).expect("hound").ally())
+        .expect("an ally")
+        .source = AllySource::Companion(snel);
     put(&mut w, hound, Pos::new(1, 4));
     let nose = w.content().creature(w.state.actors[&hound].creature).nose;
     assert!(nose.is_some_and(|n| n >= 5), "a hound's nose");
@@ -342,12 +339,7 @@ fn a_fades_cooldown_lasts_its_cooldown() {
 fn with_its_cooldown_on_a_duergar_does_not_fade_again() {
     let (mut w, duergar) = faded();
     let invisible = status(&w, "invisible");
-    w.state
-        .actors
-        .get_mut(&duergar)
-        .expect("it")
-        .effects
-        .remove(invisible);
+    w.edit_actor(duergar).expect("it").effects.remove(invisible);
     run(&mut w, "wait");
     assert!(!has(&w, duergar, "invisible"));
 }
@@ -388,12 +380,10 @@ fn you_can_see_it_again_as_it_ends() {
     afflict(&mut w, duergar, "invisible");
     let spent = status(&w, "invisibility");
     let content = w.content.clone();
-    (w.state.actors.get_mut(&duergar).expect("it")).effects.add(
-        spent,
-        content.status(spent),
-        100,
-        None,
-    );
+    (w.state.actors.get_mut(&duergar).expect("it"))
+        .edit(&content)
+        .effects
+        .add(spent, content.status(spent), 100, None);
     run(&mut w, "wait");
     hold(&mut w, duergar);
     run(&mut w, "rest:3m");
@@ -447,7 +437,7 @@ fn the_dev_afflict_gives_the_player_invisibility() {
 fn room_with_type(id: &str, at: Pos) -> (World, ActorId) {
     let (mut w, them) = room_with('d', at, 255);
     let creature = w.content().creature_id(id).expect(id);
-    w.state.actors.get_mut(&them).expect("it").creature = creature;
+    w.edit_actor(them).expect("it").creature = creature;
     (w, them)
 }
 

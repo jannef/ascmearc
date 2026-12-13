@@ -82,7 +82,7 @@ fn world(map: &str) -> World {
 
 fn lost(w: &World, id: ActorId) -> i32 {
     let a = &w.state.actors[&id];
-    a.max_hp(&w.content) - a.hp
+    a.max_hp() - a.hp
 }
 
 fn at(w: &World, p: Pos) -> ActorId {
@@ -154,7 +154,7 @@ fn the_flasks_of_smoke_and_brilliance_and_the_vial_of_acid_throw_and_drink() {
         let object = content.object_id(id).expect(id);
         let flask = content.object(object).flask.as_ref().expect("a flask");
         assert_eq!(content.spell(flask.spell).id, spell);
-        w.player_mut().inventory.push(Stack::one(object));
+        w.edit_player().inventory.push(Stack::one(object), &content);
     }
     // Acid, 2d4 at rung 0, and it keeps eating.
     run(&mut w, "throw:f:7,1");

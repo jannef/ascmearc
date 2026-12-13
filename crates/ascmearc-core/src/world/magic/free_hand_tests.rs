@@ -27,15 +27,17 @@ fn hold(w: &mut World, objects: &[&str]) {
     let me = w.player_mut();
     for slot in content.hand_slots().collect::<Vec<_>>() {
         if let Some(item) = me.equipment().get(slot) {
-            me.inventory.take_off(item, &content);
+            me.edit(&content).inventory.take_off(item, &content);
         }
     }
     for id in objects {
         let object = content.object_id(id).expect(id);
-        me.inventory.push(Stack::new(object, 1));
+        me.edit(&content)
+            .inventory
+            .push(Stack::new(object, 1), &content);
         let item = me.inventory.len() - 1;
         let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free hand");
-        me.inventory.put_on(
+        me.edit(&content).inventory.put_on(
             &equipment::slots_taken(&content, object, slot),
             item,
             &content,

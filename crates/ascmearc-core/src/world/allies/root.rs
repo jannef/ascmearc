@@ -40,9 +40,9 @@ impl World {
             })
             .collect();
         for (id, until) in rooted {
-            let ally = (self.state.actors.get_mut(&id))
-                .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()));
-            if let Some(ally) = ally {
+            if let Some(a) = self.state.actors.get_mut(&id)
+                && let Some(ally) = a.edit(&self.content).ally()
+            {
                 ally.until = Some(until);
                 ally.rooted = true;
             }
