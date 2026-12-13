@@ -21,8 +21,9 @@ artist's check against its `escape` (`world/health/hold.rs`), it eases with time
 Unbinding, the prayer's release.
 
 `World::catchable` refuses, with no draw: a creature of an `at_home` tag (`spider`: the spiders
-and the duergar who ride them), an incorporeal one, one already Webbed, and one whose type is
-immune to the status. A burning web catches no one.
+and the duergar who ride them), an incorporeal one, a flyer (`flies`, docs/dev/creatures.md
+"Flying"), one already Webbed, and one whose type is immune to the status.
+A burning web catches no one.
 
 ## Laying
 

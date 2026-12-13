@@ -1,10 +1,12 @@
 //! Lanes: farmland's courses (docs/design/level-generators.md §6.5, §7.3). The map router gives a
-//! lane port on every edge between two cells of a land grown as fields, and between such a cell
-//! and a road or a location (`ports.rs`); each square lays its lane ports' rim cells and runs a
-//! lane, one cell of dirt road, from each a few cells straight in and on to its junction (the
-//! road's, else the middle) by the cheapest way, which in farmland keeps beside the field lines
-//! (`farm.rs`), so a lane runs along a hedge and crosses one only where it must. Laid `Fixed`
-//! with the other courses, before the rim is sealed; it draws nothing.
+//! lane port on each edge of the lane tree (`ports.rs`, `Lanes`): from each farmland cell to the
+//! one neighbour nearer a road or a location. Each square lays its lane ports' rim cells and runs
+//! a lane, one cell of dirt road, from each a few cells straight in and on to its junction (the
+//! road's, else the middle) by the cheapest way. In farmland that way keeps to the field lines
+//! (`farm.rs`): a cell inside a block costs more than any way round it beside the lines, so a lane
+//! goes in among the crops only as far as its port and its junction make it, runs along the
+//! hedges, and crosses a line square on, where it must. Laid `Fixed` with the other courses,
+//! before the rim is sealed; it draws nothing.
 
 use super::super::connect::cheapest_path;
 use super::farm::Blocks;
@@ -16,12 +18,19 @@ use crate::grid::Grid;
 /// How far a lane runs straight in from its port, square to the side.
 const STUB: i32 = 2;
 
-/// What a lane pays to enter a cell: beside a field line, inside a block, across a line, or
-/// along a course already laid (a stream, a road), which it keeps as it is.
+/// What a lane pays to enter a cell: beside a field line, across a line, along a course already
+/// laid (a stream, a road), which it keeps as it is, or inside a block, off the lines. INSIDE is
+/// more than every other cell of the largest square (120 × 120) and its turn together (14,400 ×
+/// 8), so a lane crosses as few cells inside blocks as it can, and only then is as short as it can
+/// be; a path through every cell of that square still costs less than `u32::MAX`. Where the land
+/// has no field lines, every cell not laid is PLAIN, dearer than ALONG.
 const BESIDE: u32 = 1;
-const INSIDE: u32 = 3;
 const ACROSS: u32 = 6;
 const ALONG: u32 = 2;
+const INSIDE: u32 = 1 << 17;
+const PLAIN: u32 = 3;
+/// What a lane pays to turn.
+const TURN: u32 = 2;
 
 /// Lays the lanes to the lane `ports`, joining them at `to`; along the field lines of `blocks`
 /// where the land has them.
@@ -53,7 +62,7 @@ pub(super) fn lay(land: &mut Land, ports: &[Port], blocks: Option<Blocks>, to: P
                 return land.is_walkable(p).then_some(ALONG);
             }
             Some(match blocks {
-                None => INSIDE,
+                None => PLAIN,
                 Some(_) if line(p) => ACROSS,
                 Some(_)
                     if [Dir::N, Dir::E, Dir::S, Dir::W]
@@ -65,7 +74,7 @@ pub(super) fn lay(land: &mut Land, ports: &[Port], blocks: Option<Blocks>, to: P
                 Some(_) => INSIDE,
             })
         };
-        if let Some(path) = cheapest_path(w, h, &starts, cost, |p| p == to, 2) {
+        if let Some(path) = cheapest_path(w, h, &starts, cost, |p| p == to, TURN) {
             lane.extend(path);
         }
         for p in lane {

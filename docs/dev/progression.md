@@ -105,7 +105,7 @@ wiki's effect text appends "while raging".
 | `max_hp_per_levels` | handed out, not read: `take_talent` adds its `hp_at(level)` to `hp_base` and `hp`, `level_up` each later level's growth, as levels' own hit points are (so `Actor::max_hp` needs no level) |
 | `healing_percent` | `World::healing_rate`, summed with the regeneration affixes |
 | `mana_regen_percent` | `World::mana_rate`, summed with the mana regeneration affixes (Tidal, Clear mind) |
-| `max_mana_percent` | `Actor::max_mana`, `lasting_max_mana`, `is_whole` (`Actor::mana_scaled`, never below 0; Fell-minded) |
+| `max_mana_percent` | `Actor::max_mana`, `lasting_max_mana` (`Actor::mana_scaled`, never below 0; Fell-minded) |
 | `max_mana_per_levels` | handed out, not read: `class::hand_out` adds its `mana_at(level)` to `mana_base` and `mana`, `level_up` each later level's growth (Deep well; past `mana_level` too) |
 | `mana_resting_percent` | `World::mana_rate`, on resting's pace (Meditation) |
 | `mana_cost_percent` | `World::spend_mana` through `Actor::mana_cost` (`MagicMods::mana_cost`: rounded to the nearest, at least 1; Frugal caster) |

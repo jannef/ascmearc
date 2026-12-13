@@ -21,7 +21,8 @@ fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
 /// The showcase's square at `(x, y)` as the world makes it (a river's square too, #3433).
 fn world_square(seed: u64, x: i32, y: i32) -> LevelTemplate {
     let id = local_area_id(Pos::new(x, y));
-    let made = crate::mapgen::square_terrain(&CONTENT, ("showcase", seed), &id, SIZE);
+    let fall = fall::Fall::of_world(&CONTENT, "showcase", seed).expect("an overworld");
+    let made = crate::mapgen::square_terrain(&CONTENT, ("showcase", seed), &id, SIZE, &fall);
     made.expect("generates").template().clone()
 }
 

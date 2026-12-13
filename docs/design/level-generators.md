@@ -678,8 +678,10 @@ the player reads.
 2. Each block's inside is decided by a hash of the block: its use (plough, stubble, crop,
    pasture, fallow, orchard), its boundary (`fence`, `drystone_wall`, hedge of `bush`), and
    one gate (the existing `gate_closed`).
-3. **Lanes** are courses (§7.3) toward neighbouring farmland, roads, and towns; every block's
-   gate opens on a lane or on a block that has one.
+3. **Lanes** are courses (§7.3): each farmland cell has one, on to the neighbour nearer the
+   nearest road or town, so the lanes branch out from the roads like a tree (#3301); inside a
+   square a lane keeps beside the field lines and enters a block only as far as it must. Every
+   block's gate opens on a lane or on a block that has one.
 4. A barn or a byre now and then (outdoor vaults marked for farmland).
 
 New terrain: `plough`, `stubble`, `crop` (three ground terrains), and nothing else: pasture
@@ -787,7 +789,7 @@ Which edges a course crosses is decided on the overworld, by one of two routers:
 
 | Router | Decides from | Courses |
 |---|---|---|
-| **map** | the hand-made overworld: this cell and that one are both road (or one is a location) | roads (as today, but the port replaces `junction ± 6`), lanes between farmland cells |
+| **map** | the hand-made overworld: this cell and that one are both road (or one is a location) | roads (as today, but the port replaces `junction ± 6`), lanes from each farmland cell on towards the nearest road or town |
 | **fall** | the drainage of the overworld (§7.4) | streams |
 
 And one course every edge between two walkable cells has: a **way**, a gap of open ground two

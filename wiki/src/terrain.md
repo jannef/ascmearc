@@ -83,8 +83,9 @@ splashes just as loudly.
 
 Shallow water comes in three shades. Beside dry ground it is pale. Further from the shore it is
 [knee-deep water](#terrain-knee-deep-water), a little darker, and beside deep water it is
-[thigh-deep water](#terrain-thigh-deep-water), darker again. Only the look differs: all three are
-waded alike, as slowly and as loudly, and [freeze](#ice) alike. A flooded room is pale along its walls
+[thigh-deep water](#terrain-thigh-deep-water), darker again. All three are waded alike, as slowly
+and as loudly, and [freeze](#ice) alike. Only [electricity](spell-types.md#water-carries-it) tells
+them apart: the deeper the water, the shorter the way it carries. A flooded room is pale along its walls
 and a shade darker in the middle.
 
 ### Deep water
@@ -134,7 +135,7 @@ Most creatures never go in. They walk around it, wait on the shore nearest you, 
 from there, and strike you if you swim beside them. Your allies wait ashore too, and none will swap
 places with you into the water. Creatures that swim (the table above lists them) are the
 exception: they chase you through the water, flee across it, and never fail their checks, and an
-ally that swims follows you in.
+ally that swims follows you in. Creatures that [fly](#flying) cross it as if it were dry ground.
 
 Deep water [freezes](temperature.md#water-freezes) too, but only in a hard frost and slowly: a lake
 takes days of it before its ice bears you. Fall through that ice and you are swimming.
@@ -183,6 +184,33 @@ it alight, so fire races down a webbed passage. Soon after, it burns away, and w
 free. While it burns, it hurts anyone in it, and a creature caught in it cannot easily step out,
 which is the point of setting it alight. A burning web catches no one new. Frost and wind put it
 out, and it is a plain web again. How long it all takes is in the fire page's table.
+
+## Flying
+
+Some [creatures](creatures.md) fly, float, or drift above the ground. Nothing that needs a foot
+on the ground or in the water touches them:
+
+- [Ice](temperature.md#walking-on-ice) never breaks under them, and they never
+  [fall in](temperature.md#falling-in), even when a blast shatters the ice below.
+- A [trap](traps.md) on the floor never goes off under them.
+- They cross [deep water](#deep-water) as if it were dry ground, and never swim. Swimming away
+  does not shake them off.
+- [Water](#water), marsh, rubble, and [snow](weather.md#snow-on-the-ground) never slow them. Every
+  step takes the time of a step on bare floor, and sounds the same over water as over stone
+  ([how loud](hearing.md#how-loud)).
+- [Webs](#webs) never catch them.
+- Lightning [running through water](spell-types.md#water-carries-it) never reaches them, and
+  one struck over the water sends nothing into it.
+- [Fire on the ground](fire.md#standing-in-fire) never burns them, so they do not go round it.
+  That goes for burning grass and webs and for [Balefire](magic.md#spell-balefire) alike.
+  [Slick](magic.md#spell-slick) ground never trips them, and rime on the ground never chills them.
+- They leave no [tracks in the snow](weather.md#tracks-and-melted-patches).
+
+The air is another matter. A foul cloud, smoke, and darkness reach them as they reach anyone, and
+so does fire that is cast, thrown, or breathed at them. A trapped door or chest still goes off if
+one of them opens it. Lava and open air stay closed to them.
+
+{{#include generated/fliers.md}}
 
 ## Plants and rock outdoors
 

@@ -488,7 +488,7 @@ impl World {
             && self
                 .until_birthday_turns(id, start)
                 .is_none_or(|b| b >= seconds)
-            && actor.is_whole(content);
+            && actor.is_whole();
         if quiet && let Some(actor) = self.state.actors.get_mut(&id) {
             actor.regen = 0;
             actor.mana_regen = 0;

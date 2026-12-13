@@ -19,6 +19,7 @@
 //! bridge, a ford) are made by the local generator, as land with the river through it
 //! (`local/course.rs`, `local/crossing.rs`).
 
+use super::local::Fall;
 use super::{GenError, Palette, Terrain};
 use crate::chunk::Chunk;
 use crate::content::{Content, Fill, LevelKind, LevelTemplate, TerrainId, parse_rock};
@@ -27,13 +28,13 @@ use crate::grid::Grid;
 use crate::rng::Rng;
 
 /// The terrain of square `id` made `size` cells if it is a fill, a rock chunk, or the pass
-/// (module docs): `None` for a land square, a river's, or a crossing, which the local generator
-/// makes.
+/// (module docs; the run's `fall` gives the pass the land's streams beside it): `None` for a
+/// land square, a river's, or a crossing, which the local generator makes.
 pub(super) fn make(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
-    size: (i32, i32),
+    (size, fall): ((i32, i32), &Fall),
 ) -> Option<Result<Terrain, GenError>> {
     if let Some((c, _)) = parse_rock(id) {
         return Some(rock(content, seed, (id, c), size));
@@ -45,7 +46,13 @@ pub(super) fn make(
     }
     match content.fill_at(map, pos)? {
         Fill::Water => Some(water(content, (seed, id), size)),
-        Fill::Pass(ground) => Some(pass(content, (campaign, seed), (id, pos), ground, size)),
+        Fill::Pass(ground) => Some(pass(
+            content,
+            (campaign, seed),
+            (id, pos),
+            ground,
+            (size, fall),
+        )),
         Fill::Rock | Fill::River | Fill::Crossing(_) => None,
     }
 }
@@ -89,10 +96,10 @@ fn pass(
     (campaign, seed): (&str, u64),
     (id, pos): (&str, Pos),
     ground: TerrainId,
-    size: (i32, i32),
+    (size, fall): ((i32, i32), &Fall),
 ) -> Result<Terrain, GenError> {
     let pal = Palette::resolve(content).map_err(GenError::Content)?;
-    let (cut, mouth) = super::local::pass_way(content, (campaign, seed), (id, pos), size);
+    let (cut, mouth) = super::local::pass_way(content, (campaign, seed), (id, pos), size, fall);
     let mut terrain = faced(&pal, size, |p| cut[p]);
     for (p, open) in cut.iter() {
         if *open {

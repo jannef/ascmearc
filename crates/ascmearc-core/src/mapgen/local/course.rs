@@ -15,7 +15,7 @@
 //!
 //! Where two rivers meet, the tributary's last cross-section runs down into the river's, so the
 //! two lines join at one node. It is all a pure function of the map, made again for every square
-//! as the fall is (`fall.rs`): a few hundred squares.
+//! (the fall is made once per run, `fall.rs`; a course is cheap, a few hundred squares).
 
 use crate::content::{Content, Fill, LevelTemplate};
 use crate::geom::{Dir, Pos};

@@ -94,13 +94,14 @@ use crate::wealth::{self, PurseSpec, Source};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub use contents::{Shape, Terrain, contents};
+pub(crate) use local::Fall;
 
 /// The generators' version: bumped by any change to what a generator makes from a seed and a
 /// place (docs/dev/mapgen.md "The generator's version"). A save records it and is refused by a
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 15;
+pub const MAPGEN_VERSION: u32 = 17;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -659,17 +660,19 @@ pub fn terrain(
 /// The terrain of the surface's square `id` made `size` cells (docs/design/continuous-world.md
 /// §3.1, §9.2; `world/levels/surface.rs`, [`Content::surface_square`]): a land square, the local
 /// area `local:x,y` as [`terrain`] makes it at [`local::SIZE`]; a lake's or a river's, the fill;
-/// a mountain's, the rock chunk `rock:x,y,z` (`fill.rs`).
-pub fn square_terrain(
+/// a mountain's, the rock chunk `rock:x,y,z` (`fill.rs`). Its streams are read from `fall`, the
+/// run's drainage of the campaign's overworld ([`Fall::of_world`]), made once for the run.
+pub(crate) fn square_terrain(
     content: &Content,
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
+    fall: &Fall,
 ) -> Result<Terrain, GenError> {
-    if let Some(made) = fill::make(content, at, id, size) {
+    if let Some(made) = fill::make(content, at, id, (size, fall)) {
         return made;
     }
-    local::make_square(content, at, id, size)
+    local::make_square(content, at, id, size, fall)
 }
 
 /// [`terrain`], counting into `effort` what it takes.

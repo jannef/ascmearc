@@ -7,8 +7,8 @@
 //!   the better of its Strength and Dexterity check modifiers + Escape artist + its size's row,
 //!   against the rules' `difficulty`; failed, it suffers the rules' status (Webbed), and breaks
 //!   free by that status's own rules (`world/health/hold.rs`). A creature of an `at_home` tag
-//!   (spiders), one already caught, and an incorporeal one are never caught; a burning web
-//!   catches no one.
+//!   (spiders), one already caught, an incorporeal one, and a flyer are never caught; a burning
+//!   web catches no one.
 //! - **Laying** ([`World::lay_web`], as a spider spins, `spin.rs`): only on plain open ground
 //!   ([`World::holds_web`]), never on the overworld. The ground it covers is kept
 //!   ([`Web::under`]) and comes back when it burns.
@@ -151,8 +151,8 @@ impl World {
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.has(rules.status))
     }
 
-    /// Whether a web could catch actor `id` at all: not of an `at_home` tag, not incorporeal,
-    /// and not caught already. A creature caster reads it before it casts Web.
+    /// Whether a web could catch actor `id` at all: not of an `at_home` tag, not incorporeal, not
+    /// flying, and not caught already. A creature caster reads it before it casts Web.
     pub(in crate::world) fn catchable(&self, id: ActorId) -> bool {
         let content = &self.content;
         let (Some(rules), Some(actor)) = (content.webs(), self.state.actors.get(&id)) else {
@@ -160,6 +160,8 @@ impl World {
         };
         !actor.effects.has(rules.status)
             && content.incorporeal(actor.creature).is_none()
+            // A web on the floor never reaches a flyer (`flight.rs`).
+            && !content.creature(actor.creature).flies
             && !(rules.at_home.iter()).any(|t| content.has_tag(actor.creature, t))
             && !content
                 .creature(actor.creature)

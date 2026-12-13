@@ -556,20 +556,9 @@ impl Actor {
         crate::grade::hp(max, self.graded())
     }
 
-    /// Whether it has all its hit points ([`Actor::max_hp`]) and mana ([`Actor::max_mana`]),
-    /// what it wears and its stats worked out once for both.
-    pub fn is_whole(&self, content: &Content) -> bool {
-        let mods = self.mods();
-        let stats = self.effective_stats();
-        let max_hp = combat::max_hp(
-            stats.score(Stat::Toughness),
-            self.hp_base + mods.get(ItemEffect::MaxHp),
-        );
-        let max_mana = self.mana_scaled(
-            content,
-            crate::mana::max_mana(&stats, self.mana_base + mods.get(ItemEffect::MaxMana)),
-        );
-        self.hp >= self.frail(content, max_hp) && self.mana >= max_mana
+    /// Whether it has all its hit points ([`Actor::max_hp`]) and mana ([`Actor::max_mana`]).
+    pub fn is_whole(&self) -> bool {
+        self.hp >= self.max_hp() && self.mana >= self.max_mana()
     }
 
     /// [`Actor::max_mana`] worked out afresh from its inputs and its effective `stats`

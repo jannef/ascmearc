@@ -234,8 +234,9 @@ pub(super) struct CreatureSpec {
     /// Whether it is rooted: it never moves (docs/dev/creatures.md "Rooted").
     #[serde(default)]
     pub rooted: bool,
-    /// Whether it flies, floats, or drifts above the ground: its steps leave no mark in the snow
-    /// (`world/levels/snow.rs`).
+    /// Whether it flies, floats, or drifts above the ground: no rule that needs a foot on the
+    /// ground or the water reaches it (ice, traps, deep water, webs, snow, fire on the ground;
+    /// `world/creatures/flight.rs`).
     #[serde(default)]
     pub flies: bool,
     /// What its attacks cost, in energy; none: the attack's cost in `data/actions.toml`.
@@ -1062,8 +1063,8 @@ pub struct CreatureDef {
     /// never steps, never gives way, is never driven, swapped, or teleported, and never follows
     /// on stairs; it still strikes, shoots, casts, and summons from where it stands.
     pub rooted: bool,
-    /// Gameplay: whether it flies, floats, or drifts above the ground: its steps leave no mark
-    /// in the snow (`world/levels/snow.rs`).
+    /// Gameplay: whether it flies, floats, or drifts above the ground: no rule that needs a foot
+    /// on the ground or the water reaches it (`world/creatures/flight.rs`).
     pub flies: bool,
     /// What its attacks (melee, shooting, or casting) cost in energy, if its type says
     /// ([`super::Content::action_cost`]); `None`: the cost of the attack in `data/actions.toml`.

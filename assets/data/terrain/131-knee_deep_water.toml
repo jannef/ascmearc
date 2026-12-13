@@ -1,6 +1,7 @@
-# Knee-deep water: shallow water a little further from the shore, a shade darker. Only its look
-# and name differ from shallow water: the generators grade their shallows by what lies around
-# them (`mapgen/shallows.rs`), and every rule treats the three depths alike.
+# Knee-deep water: shallow water a little further from the shore, a shade darker. Only its look,
+# its name, and how far electricity runs through it differ from shallow water: the generators
+# grade their shallows by what lies around them (`mapgen/shallows.rs`), and every other rule
+# treats the three depths alike.
 [[terrain]]
 id = "knee_deep_water"
 name = "knee-deep water"
@@ -15,6 +16,8 @@ move_cost = 150
 step_noise = 200
 anim = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
 freeze = { below = 0, plunge = 1, damage_type = "cold" }
+# Electricity crosses it a little dearer than the ankle-deep shallows.
+conducts = 10
 
 [[terrain.particles]]
 kind = "shallow_splash"

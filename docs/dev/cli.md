@@ -437,8 +437,8 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   lights), for captures and perf checks (`cargo xtask gen-vast` makes it).
 - `walk`: the Wildlands as one seamless world, `world:0` (`docs/dev/overworld.md` "The surface,
   loaded around the anchor"): on the road beside the Hall, the squares around the player made
-  as they walk: the land, the lakes and rivers as deep water, the bridge as the river with the
-  road over it, the mountains as rock.
+  as they walk: the land, the lakes as deep water, the rivers as a band through land, the bridge
+  as the river with the road over it, the mountains as rock.
 
 ### The run and the character
 

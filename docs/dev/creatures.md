@@ -393,6 +393,22 @@ arm. The example type is `stone_haunt` (placed by no level). Tests:
 `world/creatures/incorporeal_tests.rs`, `shoot_tests::a_shade_in_a_wall_is_shot_there_...`,
 `spawn_tests::an_incorporeal_creature_is_never_placed_inside_a_wall`.
 
+Flying (#3450, the owner: flyers "skip ice and traps, and any other features that kinda rely on
+being in contact with floor/water"): the data is a creature type's `flies`; the one question is
+`World::flies(id)` (`world/creatures/flight.rs`, whose module docs list every rule it reaches),
+asked inside each rule rather than at its callers, so the player's moves, a creature's steps, and
+a swap all go through it: `ice.rs` (`World::tread` is `Footing::Plain`; `World::shock` drops no
+one into the water; `after_tread` quenches no one), `trap.rs::step_onto_trap` (no floor trap goes
+off; an unstable room's warp still does), `swim.rs::opens_to` (deep water opens to its steps and
+paths), `schedule.rs::priced_step` (a plain step off the overworld, no snow), `noise.rs::plain_noise`
+(no terrain `step_noise`), `web.rs::catchable`, `zone.rs` (`zone_burns`, `zone_trips`, rime in
+`zone_fouls`), `fire.rs` (`fire_burns`, `fireproof`), `spell_arc.rs` (the water's conducting:
+never a wader, and starts no walk; tests in `spell_arc_tests.rs`), and `snow.rs::tread_snow`. Left alone: door
+and chest traps (sprung by hand), clouds (foul air, smoke, darkness), a spell's or a breath's
+fire, and the brink terrains (lava, open air, a river or lake on the map), which stay closed.
+`bone_wyvern` walks (the owner). Tests: `world/creatures/flight_tests.rs`, one rule each, on a
+fixture flyer and its walking twin.
+
 Danger levels and spawning (#326): the data is `content/danger.rs`
 (`DangerRule`, `Spawning`, `level_weight`, `weight` and `draw`, the field parsing shared by
 `data/dungeons.toml` and level files), reached through `Content::spawning(level id)` (a hand-made level's own, else
@@ -650,8 +666,7 @@ deserializes actors outside a world (`xtask`'s wiki and balance rigs). In debug 
 `World::check_derived` (before each action) and `World::apply` (after it) check that every
 actor's numbers, worn sum, weight, and talent sum equal fresh ones (`Actor::derived_afresh`).
 Only `world/turn` may change a locked value without making the numbers again (`Locked::unlock`:
-a thaw's shift, which moves only moments). `is_whole` keeps its own sum (no grade, growth, or
-Concentration, as before) from the stored stats.
+a thaw's shift, which moves only moments). `is_whole` reads the stored maxima (#3444).
 
 ## Minds and eyes
 

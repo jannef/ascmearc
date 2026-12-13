@@ -13,7 +13,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("weather-effects.md", weather_effects),
     ("snow-falls.md", snow_falls),
     ("snow-depths.md", snow_depths),
-    ("snow-fliers.md", snow_fliers),
+    ("fliers.md", fliers),
 ];
 
 /// Tenths of a millimetre (µm / 100) as the wiki writes them: `1.5 mm`, `6 mm`.
@@ -25,8 +25,9 @@ fn mm(um: u64) -> String {
     }
 }
 
-/// The creatures that fly and so leave no tracks in the snow (the creatures' `flies`), by name.
-pub(super) fn snow_fliers(content: &Content) -> String {
+/// The creatures that fly, and so touch neither the ground nor the water (the creatures'
+/// `flies`; the terrain page's "Flying"), by name.
+pub(super) fn fliers(content: &Content) -> String {
     let mut fliers: Vec<&str> = (content.creature_defs().iter())
         .filter(|c| c.flies)
         .map(|c| c.name.as_str())

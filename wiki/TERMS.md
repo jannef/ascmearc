@@ -125,6 +125,7 @@ above.
 | Terrain, walls, water, stairs, creatures following you on stairs | `terrain.md#walls`, `terrain.md#water`, `terrain.md#stairs` |
 | Deep water, swimming | `terrain.md#deep-water` |
 | Webs, getting caught | `terrain.md#webs` |
+| Flying, creatures that fly over water, ice, and traps | `terrain.md#flying` |
 | Breaking free of a web or a pin, the struggle | `held.md#webs-and-pins` |
 | Fire, burning grass and trees, burning webs, what burns, catch time, fire in the rain | `fire.md`, `fire.md#how-it-spreads` |
 | Spiders spinning webs | `creature-tricks.md#spinners` |
@@ -369,7 +370,8 @@ above.
 | Hindrance, armour that hinders casting, the armoured grip | `spellcasting.md#armour-and-gestures` |
 | Free hand, a spell's gesture and what you hold, a staff to cast with | `spellcasting.md#the-free-hand` |
 | Spell type, what a spell of a damage type does beyond its damage | `spell-types.md` |
-| Arc, conducting through water, what an electricity spell does | `spell-types.md` |
+| Arc, what an electricity spell does | `spell-types.md` |
+| Conducting through water, how far electricity runs in water | `spell-types.md#water-carries-it` |
 | Burning | `status-effects.md#burning` |
 | Corroded | `status-effects.md#corroded` |
 | How a spell resolves (attack, auto, area, touch) | `spellcasting.md#how-a-spell-finds-its-target` |
