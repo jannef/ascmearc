@@ -200,7 +200,6 @@ impl LevelState {
             ground: _,
             ground_memory: _,
             start: _,
-            exit: _,
             lights: _,
             altars: _,
             flow: _,

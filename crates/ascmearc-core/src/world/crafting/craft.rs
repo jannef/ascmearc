@@ -132,7 +132,7 @@ impl RecipeLack {
 pub(crate) fn recipe_rows(
     content: &Content,
     lore: Lore<'_>,
-    level: &LevelState,
+    (campaign, level): (&str, &LevelState),
     player: &Actor,
     race: Option<&RaceDef>,
     skill: SkillId,
@@ -145,8 +145,8 @@ pub(crate) fn recipe_rows(
         .map(|(id, recipe)| RecipeRow {
             id,
             name: recipe.name.clone(),
-            takes: takes(content, level, player, recipe),
-            unavailable: lack(content, lore, level, player, recipe),
+            takes: takes(content, (campaign, level), player, recipe),
+            unavailable: lack(content, lore, (campaign, level), player, recipe),
         })
         .collect()
 }
@@ -190,7 +190,7 @@ pub(crate) fn station_beside(
 pub(super) fn lack(
     content: &Content,
     lore: Lore<'_>,
-    level: &LevelState,
+    (campaign, level): (&str, &LevelState),
     player: &Actor,
     recipe: &RecipeDef,
 ) -> Option<RecipeLack> {
@@ -228,7 +228,8 @@ pub(super) fn lack(
         match &part.source {
             PartSource::Stock => {
                 let worked = worked_materials(content, recipe, result.object, part.part);
-                let free = super::fletch::part_free(content, level, player, recipe, part.part);
+                let free =
+                    super::fletch::part_free(content, (campaign, level), player, recipe, part.part);
                 if !free && !carries(&worked) {
                     return worked.first().map(|&m| RecipeLack::Stock(m));
                 }
@@ -373,7 +374,12 @@ pub(super) fn stack_material(
 /// What `recipe` takes, in words, listed with commas (`crafting.takes_listed`): what a built-in
 /// one works on, the parts' stock and sources (a stock part priced for the batch at its most;
 /// none for wood free here), the other inputs, the station, a knife, a launcher, then the time.
-fn takes(content: &Content, level: &LevelState, player: &Actor, recipe: &RecipeDef) -> Msg {
+fn takes(
+    content: &Content,
+    (campaign, level): (&str, &LevelState),
+    player: &Actor,
+    recipe: &RecipeDef,
+) -> Msg {
     let mut words: Vec<Msg> = Vec::new();
     match recipe.uses {
         Some(RecipeUse::Temper) => words.push(msg::crafting::TAKES_TEMPER.into()),
@@ -399,7 +405,13 @@ fn takes(content: &Content, level: &LevelState, player: &Actor, recipe: &RecipeD
         for part in &recipe.parts {
             match &part.source {
                 PartSource::Stock => {
-                    if super::fletch::part_free(content, level, player, recipe, part.part) {
+                    if super::fletch::part_free(
+                        content,
+                        (campaign, level),
+                        player,
+                        recipe,
+                        part.part,
+                    ) {
                         continue;
                     }
                     let worked = worked_materials(content, recipe, result.object, part.part);

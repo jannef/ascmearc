@@ -1,7 +1,7 @@
 //! The surface, `world:0` (`docs/design/continuous-world.md` §5.1, §8.3, §13 O10a and "Going
 //! live"): a world-sized level the size of its campaign's overworld map, a chunk to each square.
-//! Only the `walk` dev scenario plays it yet; the campaign keeps today's overworld until the walk
-//! goes live (O17b).
+//! Every run of a campaign with a map comes down onto it from the map (`walk_map.rs`, O17b); a
+//! scenario may start on it (`start_level = "world:0"`, the `walk` dev scenario).
 //!
 //! **Loading**: on arrival and each time the anchor moves (`world/turn/anchor.rs`), every unmade
 //! land square of the anchor's focus (its 3 × 3) is made at once ([`World::load_around`]). Those
@@ -98,21 +98,33 @@ pub(in crate::world) fn level_at(
 }
 
 impl World {
-    /// The run's start on the surface, the current level: anchored at the square of its map's
-    /// player start, the 5 × 5 around it made, and the player on that square's start. Refused
-    /// when that square is no land the walk makes.
-    pub(in crate::world) fn arrive_on_surface(&mut self) -> Result<(), WorldError> {
+    /// The run's start on the surface, the current level: at the scenario's `start_place`, the
+    /// first of its cells in the square that lays it (§9.6), else in the square of its map's
+    /// player start, at that square's start; anchored there, the 5 × 5 around it made. Refused
+    /// when that square has no such cell.
+    pub(in crate::world) fn arrive_on_surface(
+        &mut self,
+        place: Option<&str>,
+    ) -> Result<(), WorldError> {
         let campaign = self.state.campaign.clone();
-        let start = (self.content.overworld_of(&campaign)).and_then(|map| map.player_start);
-        let Some(at) = start.map(|p| Chunk::new(p.x, p.y)) else {
-            return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
+        let refused = || WorldError::NoPlayerStart(SURFACE.to_owned());
+        let at = match place {
+            Some(name) => self.content.walk_place(&campaign, name),
+            None => (self.content.overworld_of(&campaign))
+                .and_then(|map| map.player_start)
+                .map(|p| Chunk::new(p.x, p.y)),
         };
+        let at = at.ok_or_else(refused)?;
         self.state.current_mut().anchor = Some(at);
         self.ask_ahead(SURFACE, at);
         let starts = self.load_around(SURFACE);
-        let Some(&cell) = starts.get(&at) else {
-            return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
+        let cell = match place {
+            Some(name) => (self.state.current().places.iter())
+                .find(|(p, named)| Chunk::of(**p) == at && named.name == name)
+                .map(|(p, _)| *p),
+            None => starts.get(&at).copied(),
         };
+        let cell = cell.ok_or_else(refused)?;
         let me = self.state.player;
         self.state.actors.set_pos(me, cell);
         // What they see there, remembered, as a run's start is (`World::assemble`).

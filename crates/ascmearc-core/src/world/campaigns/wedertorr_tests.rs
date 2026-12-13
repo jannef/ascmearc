@@ -161,11 +161,13 @@ fn descended_on_the_cell() -> World {
 }
 
 #[test]
-fn revealed_descending_on_the_cell_arrives_on_the_downs_track() {
+fn revealed_descending_on_the_cell_comes_down_in_its_square() {
     let w = descended_on_the_cell();
+    let cell = tower_cell();
+    assert_eq!(w.perception().level_id(), crate::content::SURFACE);
     assert_eq!(
-        (w.perception().level_id(), w.player_pos()),
-        ("wedertorr", ARRIVAL)
+        crate::chunk::Chunk::of(w.player_pos()),
+        crate::chunk::Chunk::new(cell.x, cell.y)
     );
 }
 
@@ -197,8 +199,9 @@ fn the_first_trap_floor_is_named_as_the_towers_second() {
 
 #[test]
 fn up_anywhere_else_on_the_down_leaves_for_its_cell() {
-    let mut w = World::new(CONTENT.clone(), "wedertorr", None).expect("the down");
-    put_player(&mut w, ARRIVAL);
+    let mut w = descended_on_the_cell();
+    let arrival = crate::test_support::placed_cell(&w, "wedertorr", ARRIVAL);
+    put_player(&mut w, arrival);
     act(&mut w, "ascend");
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),

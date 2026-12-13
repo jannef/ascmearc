@@ -304,7 +304,7 @@ If you are trained in **[Survival](skills.md#skill-survival)** ([berserkers](cla
 eat.
 
 You can forage only in the wild: on the [overworld](overworld.md), on open land, in woods, on the hills, or in the
-marshes, or in the [local area](overworld.md#local-areas) of such a cell (an area forages like its cell on the [overworld](overworld.md#travel)). You
+marshes, or on the [land](overworld.md#local-areas) of such a cell (a square forages like its cell on the [overworld](overworld.md#travel)). You
 cannot forage on a road, in water or on ice, in a town, or in a [dungeon](dungeons.md). There the menu greys
 Forage out ("not usable here").
 

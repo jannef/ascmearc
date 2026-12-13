@@ -529,15 +529,11 @@ fn the_first_arrival_on_a_level_is_worth_its_item_level() {
 }
 
 #[test]
-fn the_overworld_and_its_local_areas_give_nothing() {
-    // A local area of the wildlands is never worth anything, even the first time.
+fn the_overworld_and_its_walk_give_nothing() {
+    // The wildlands' walk is never worth anything, even the first time.
     let mut w = World::new(BUILTIN.clone(), "world", None).expect("world");
     w.apply(&Action::Descend);
-    assert!(
-        w.state.current_level.starts_with("local:"),
-        "{}",
-        w.state.current_level
-    );
+    assert_eq!(w.state.current_level, crate::content::SURFACE);
     assert_eq!(w.player_xp(), 0);
     // Beside the Hall: the Hub below it is a hand-made level without a danger, worth nothing.
     let mut w = World::new(BUILTIN.clone(), "world", None).expect("world");

@@ -1,8 +1,8 @@
 # Wedertorr's clearing and ground floor (#1786; docs/design/wizard-tower.md §3; docs/dev/towers.md):
 # a hand-made outdoor level, the open top of a down on Hlāwdūn with Mistress Ælfswīð's tower
 # standing on it, entered from its hidden cell on the Ascmearc's overworld (W, at 42, 23; revealed
-# by Master Ordgar's quarrel), arriving on the track from the south (@). Like any outdoor area it
-# is left by walking off its edge (or with `<` when no enemy is about and not on the stair).
+# by Master Ordgar's quarrel), arriving on the track from the south (@). on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
+# at its cell when no enemy is about.
 #
 # The tower (W, 41×19 at (15, 4)–(55, 22): a wizard's tower is big, docs/dev/towers.md "A
 # tower's household") is dressed stone no pick or blast breaks, roofed, with unglazed windows

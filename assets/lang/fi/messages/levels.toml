@@ -122,7 +122,6 @@ thaw_dev = { text = "Kuumuus sulattaa jään kohdan {x:bare},{y:bare} ympärilt�
 # The encounter's dialog text for a party met again: `told`, how it was met, and `known`, the
 # line that remembers it, both as said.
 told_known = { text = "{told:bare} {known:bare}", of = "ea02e0" }
-too_close = { text = "Välimatka on liian pieni, jotta voisit livahtaa pois.", of = "991121" }
 wait_in_cover = { text = "Odotat suojassa.", of = "bd0f50" }
 wake_at_camp = { text = "Herätessäsi leirissäsi on {party:bare}.", of = "4a67c1" }
 wake_close_by = { text = "Heräät ääniin: leirisi lähellä on {party:bare}.", of = "8ba66c" }

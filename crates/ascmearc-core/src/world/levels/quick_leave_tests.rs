@@ -1,21 +1,20 @@
-//! The quick leave (#474): `<` off any stairs in an outdoor
-//! area with an overworld cell leaves it as walking off the edge does, unless a hostile creature
-//! is seen, or unseen within 10 cells (Chebyshev); refused, it takes no time and names nobody.
-//! The fixture is Cēaptūn (no stairs, peaceful townsfolk) with a kobold placed where each case
-//! needs it; dungeons, an outdoor level without an overworld cell, and the overworld are left as
-//! they were.
+//! The quick leave (#474): `<` off any stairs on the walk goes up to the map at the square under
+//! the player, unless a hostile creature is seen, or unseen within 10 cells (Chebyshev); refused,
+//! it takes no time and names nobody. The fixture is Cēaptūn's square of the walk (no stairs,
+//! peaceful townsfolk) with a kobold placed where each case needs it; dungeons, an outdoor level
+//! off the walk, and the overworld are left as they were.
 
 use crate::action::parse_actions;
-use crate::content::{LevelKind, Stance};
+use crate::content::{LevelKind, SURFACE, Stance};
 use crate::replay::Replay;
-use crate::test_support::{builtin as content, last_text as last};
+use crate::test_support::{builtin as content, last_text as last, stand_at};
 use crate::world::magic::caster_tests::kobold_at;
 use crate::world::*;
 
 /// What the player is told when the quick leave is refused.
 const QUICK_LEAVE_REFUSED: &str = "You cannot slip away with enemies about.";
 
-/// The town's square, where the dev scenario starts, and its cell on the overworld.
+/// The town's square on its map, where the dev scenario starts, and its cell on the overworld.
 const SQUARE: Pos = Pos::new(46, 17);
 const TOWN_CELL: Pos = Pos::new(18, 28);
 
@@ -24,9 +23,15 @@ fn reach(w: &World) -> i32 {
     w.content().tuning().quick_leave.reach
 }
 
+/// The Ascmearc's run come down from the map into Cēaptūn's square of the walk, the player
+/// stood on the town's square.
 fn town() -> World {
-    let mut w = World::new(content(), "ceaptun", None).expect("a run in Cēaptūn");
-    assert_eq!(w.player_pos(), SQUARE);
+    let mut w = World::new(content(), "ascmearc", None).expect("the Ascmearc");
+    stand_at(&mut w, TOWN_CELL);
+    assert_eq!(act(&mut w, "descend"), [true]);
+    let (_, origin) = crate::world::levels::surface::level_at(&w.state, &w.content, "ceaptun")
+        .expect("the town on the walk");
+    stand_at(&mut w, Pos::new(origin.x + SQUARE.x, origin.y + SQUARE.y));
     w.perceive(&mut Vec::new());
     w
 }
@@ -40,7 +45,7 @@ fn act(world: &mut World, actions: &str) -> Vec<bool> {
 fn refused(w: &mut World) {
     let before = w.state.time;
     assert_eq!(act(w, "ascend"), [false]);
-    assert_eq!(w.state.current_level, "ceaptun");
+    assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(w.state.time, before, "no time");
     assert_eq!(last(w), QUICK_LEAVE_REFUSED);
 }
@@ -60,7 +65,7 @@ fn the_town_is_left_at_once_when_no_enemy_is_about() {
     let here = w.player_pos();
     let player = w.state.player;
     let near = (w.state.actors.values())
-        .filter(|a| a.id != player && a.level == "ceaptun")
+        .filter(|a| a.id != player && a.level == SURFACE)
         .filter(|a| a.pos.chebyshev(here) <= reach(&w))
         .map(|a| a.id)
         .collect::<Vec<_>>();
@@ -112,27 +117,25 @@ fn stairs_under_the_player_are_taken_as_ever_and_other_levels_need_them() {
     // The showcase's courtyard is outdoors but no overworld cell leads into it: stairs only.
     let mut w = World::new(content(), "courtyard", None).expect("the courtyard");
     assert_eq!(w.state.current().record.kind, LevelKind::Outdoor);
-    assert!(w.state.current().exit.is_none());
     assert_eq!(act(&mut w, "ascend"), [false]);
     assert_eq!(last(&w), "You see no way up here.");
     // The overworld itself has nowhere further up.
     let mut w = World::new(content(), "ascmearc", None).expect("the Ascmearc");
     assert_eq!(act(&mut w, "ascend"), [false]);
     assert_eq!(last(&w), "You see no way up here.");
-    // A local area: left the quick way, to its cell.
+    // A local area a scenario starts in, off the walk: no way up either.
     let mut w = World::new(content(), "forest", None).expect("the forest");
-    let exit = w.state.current().exit.clone().expect("an edge exit");
-    assert_eq!(act(&mut w, "ascend"), [true]);
-    assert_eq!(w.state.current_level, exit.to);
-    assert_eq!(w.player_pos(), exit.pos);
+    assert_eq!(act(&mut w, "ascend"), [false]);
+    assert_eq!(last(&w), "You see no way up here.");
 }
 
 #[test]
 fn a_quick_leave_replays_exactly() {
     let content = content();
-    let mut w = World::new(content.clone(), "ceaptun", None).expect("a run in Cēaptūn");
+    let mut w = World::new(content.clone(), "ascmearc", None).expect("the Ascmearc");
     let mut replay = Replay::new(&w);
-    for action in parse_actions("move:E*2 ascend move:E descend ascend").expect("actions") {
+    let actions = "move:E*6 descend ascend move:E descend ascend";
+    for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }

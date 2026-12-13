@@ -12,8 +12,8 @@ proportion, and one that costs less is quicker: an action of cost 1400 takes 8.4
 {{#include generated/actions.md}}
 
 Every action takes the same time wherever you are, the [overworld](overworld.md#travel) included.
-Waiting there takes 6 seconds, and so do entering a place with `>` and walking off the edge of an
-[outdoor area](overworld.md#local-areas) back to the overworld. Only steps on the overworld are
+Waiting there takes 6 seconds, and so do entering a place with `>` and going back up from
+[the land](overworld.md#local-areas) to the overworld with `<`. Only steps on the overworld are
 different: each is a journey (below).
 
 Picking up or dropping takes one action, however many stacks you take. Putting on or taking off

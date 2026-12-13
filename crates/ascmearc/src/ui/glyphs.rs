@@ -252,7 +252,7 @@ mod tests {
 
     /// The forest's ranger at level 2 (Stalker's eye), and beside her two creatures that have not
     /// noticed her: a kobold, and an animated panoply in three colour bands.
-    const UNAWARE: &str = "xp:2000 levelup:auto summon:kobold@42,20 summon:animated_panoply@42,22";
+    const UNAWARE: &str = "xp:2000 levelup:auto summon:kobold@62,60 summon:animated_panoply@62,62";
 
     #[test]
     fn still_glyphs_sit_on_the_grid() {

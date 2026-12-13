@@ -1,8 +1,8 @@
 # Līctūn, "the corpse-yard" (#1258, #1682): Cēaptūn's churchyard, beside the road that runs south
 # from the town, four cells out (the Ascmearc's overworld, g, at 19, 32). A hand-made outdoor
 # level (sky, sun, weather), entered from that cell, arriving on the road outside the gate (@).
-# Like any outdoor area it is left by walking off its edge (or with `<` when no enemy is about),
-# back to its overworld cell. No danger: nothing comes, and
+# on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
+# at its cell when no enemy is about. No danger: nothing comes, and
 # nobody here but the sexton.
 #
 # A drystone wall round the yard, the lych-gate on the road; a yew in each corner. The path runs

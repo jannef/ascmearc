@@ -741,3 +741,20 @@ pub(crate) fn stored_crowd(
     }
     ids
 }
+
+/// Cell `p` of hand-made level `level`'s map where the level lies in `world`'s run: as a level of
+/// its own, or stamped centred in its square of the surface (`world/levels/surface.rs::level_at`).
+pub(crate) fn placed_cell(world: &World, level: &str, p: crate::geom::Pos) -> crate::geom::Pos {
+    if world.state().levels.contains_key(level) {
+        return p;
+    }
+    let content = world.content();
+    let c = (content.world_of(world.campaign()))
+        .and_then(|w| w.chunk_of(level))
+        .expect("placed on the surface");
+    let map = content.level(level).expect("a hand-made level");
+    let square = (crate::chunk::CHUNK, crate::chunk::CHUNK);
+    let at = crate::content::centred(square, (map.terrain.width(), map.terrain.height()));
+    let o = c.origin();
+    crate::geom::Pos::new(o.x + at.x + p.x, o.y + at.y + p.y)
+}

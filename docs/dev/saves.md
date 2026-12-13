@@ -204,9 +204,7 @@ terrain, creatures, lights, levels, objects, equipment slots, skills, weapon ski
 styles too), statuses, diseases, traps, or dungeon branches, invalidates development saves of
 the same version too (affixes are saved by id: adding them does not, removing one a save uses
 does); say so in the PR. A new field changes every save, as the format reads fields by their
-order. `WorldState::edge_exit` (#2698, the side and offset an outdoor area was last walked off,
-kept for one overworld step: docs/dev/overworld.md) is saved, since a save can fall between the
-leave and the step.
+order.
 
 **Permadeath**: when the player dies, `screens::on_death` deletes that character's files, and no
 other character's (`SaveStore::delete_character(&game.save_id)`: its save, summary, and snapshot)

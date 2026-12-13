@@ -222,7 +222,6 @@ impl LevelState {
             ground: Default::default(),
             ground_memory: Default::default(),
             start: Default::default(),
-            exit: Default::default(),
             lights: Default::default(),
             altars: Default::default(),
             flow: Default::default(),

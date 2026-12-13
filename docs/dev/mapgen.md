@@ -33,7 +33,7 @@ validation is regenerated from the next derived stream. A hand-made level has no
 load, so a test does it for every one the game ships (`world/fixtures/level_reach_tests.rs`,
 #2674): from its arrival (`landing.rs::arrival`), the teleport's flood (`walk_from`: walkable
 cells and every door) reaches each of its stairs, its start, its burial ground's way down, beside
-each hidden location, and, with an edge exit, its edge. A valid branch level then hides its
+each hidden location. A valid branch level then hides its
 branch's traps (`mapgen::hide_traps`, from the stream `traps/<level id>`, so the map is the same
 with or without them; on a plan with `no_teleport` it draws among the plan's traps without the
 teleport ones and drops any a vault laid, the level then `no_teleport` too, `world/fixtures/seal.rs`), then a few of its doors (`mapgen::hide_secrets`, secret doors, from the

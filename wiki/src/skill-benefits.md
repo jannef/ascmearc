@@ -33,8 +33,8 @@ The passive skills help you more the higher they are:
   Strength alone. It also shortens the climb out of a pit: half from 50, none from 100. And it lets you
   [wriggle past](npcs.md#getting-past) someone who will not make way. Every such check and climb, and half the wriggles,
   train it.
-- **[Survival](skills.md#skill-survival)** makes your journeys on the [overworld](overworld.md) quicker. It does nothing for your steps in a
-  local area or a dungeon. It also lets you forage in the wild, finding food more often the higher
+- **[Survival](skills.md#skill-survival)** makes your journeys on the [overworld](overworld.md) quicker. It does nothing for your steps on the
+  land or in a dungeon. It also lets you forage in the wild, finding food more often the higher
   it is (see [Foraging](skill-uses.md#foraging)).
 - **[Swim](skills.md#skill-swim)** makes you quicker through [water](terrain.md#water) and [marsh](terrain.md#terrain-marsh): of what wading adds to a step, 60 % is
   saved at 100 and all of it at 200. The [Swimmer](talents-exploring.md#talent-swimmer) talent saves all of it at once. When you

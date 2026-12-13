@@ -716,7 +716,7 @@ is saved. `WorldState::load_at` is the load as it would be on another cell:
 `World::can_step_to` (`world/levels/travel.rs`, the player's ordinary step) refuses a step onto a cell
 where the player would be Overloaded ("You carry too much to go in there.", or the usual line
 when they are Overloaded where they stand too), so a step in is refused rather than leaving them
-stuck, and a step out of a hall they overloaded themselves in is allowed. Edge exits, stairs, and
+stuck, and a step out of a hall they overloaded themselves in is allowed. Stairs and
 creatures keep the load where they stand (`can_move`, `ai.rs`).
 
 ## Halls of mirrors

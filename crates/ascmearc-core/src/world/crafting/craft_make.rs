@@ -559,7 +559,7 @@ pub(super) fn step_word(text: &'static str) -> Phrase {
 pub(crate) fn craft_steps(
     content: &Content,
     lore: Lore<'_>,
-    level: &LevelState,
+    (campaign, level): (&str, &LevelState),
     player: &Actor,
     recipe: RecipeId,
 ) -> Vec<CraftStep> {
@@ -570,7 +570,7 @@ pub(crate) fn craft_steps(
     if let Some(RecipeUse::Enchant(_)) = def.uses {
         return super::enchant::steps(content, lore, player, def, &[]);
     }
-    let free = |part| fletch::part_free(content, level, player, def, part);
+    let free = |part| fletch::part_free(content, (campaign, level), player, def, part);
     let Some(steps) = steps(content, def, free) else {
         return Vec::new();
     };
@@ -764,13 +764,13 @@ fn input_spend(at: usize, input: &RecipeInput, recipe: &RecipeDef, yield_percent
 fn resolve(
     content: &Content,
     lore: Lore<'_>,
-    level: &LevelState,
+    (campaign, level): (&str, &LevelState),
     player: &Actor,
     recipe: &RecipeDef,
     picks: &[Option<usize>],
 ) -> Result<Resolved, Msg> {
     let not_yet = || Msg::from(msg::crafting::CANNOT_MAKE_YET);
-    let free = |part| fletch::part_free(content, level, player, recipe, part);
+    let free = |part| fletch::part_free(content, (campaign, level), player, recipe, part);
     let steps = steps(content, recipe, free).ok_or_else(not_yet)?;
     let result = recipe.result.as_ref().ok_or_else(not_yet)?;
     let def = content.object(result.object);
@@ -1022,7 +1022,7 @@ fn made_phrase(content: &Content, lore: Lore<'_>, made: &Stack, batch: bool) -> 
 pub(crate) fn craft_plan(
     content: &Content,
     lore: Lore<'_>,
-    level: &LevelState,
+    (campaign, level): (&str, &LevelState),
     player: &Actor,
     recipe: RecipeId,
     picks: &[Option<usize>],
@@ -1034,7 +1034,7 @@ pub(crate) fn craft_plan(
     if let Some(RecipeUse::Enchant(_)) = def.uses {
         return super::enchant::plan(content, lore, player, def, picks);
     }
-    let resolved = resolve(content, lore, level, player, def, picks)?;
+    let resolved = resolve(content, lore, (campaign, level), player, def, picks)?;
     let pack = &player.inventory;
     // Stacks of one thing taken together (a brew's herbs from two stacks) are told as one; what
     // goes for each made, then the gem (the ornament, the last step), after them.
@@ -1113,7 +1113,15 @@ impl Job for Crafting {
         let def = w.content.recipe(self.recipe);
         let (level, me) = (w.state.current(), w.state.player());
         // Only work whose picks still hold has a stat.
-        resolve(&w.content, w.lore(), level, me, def, self.picks()).ok()?;
+        resolve(
+            &w.content,
+            w.lore(),
+            (&w.state.campaign, level),
+            me,
+            def,
+            self.picks(),
+        )
+        .ok()?;
         Some(profession_stat(&w.content, def))
     }
 
@@ -1136,7 +1144,13 @@ impl World {
         let def = content.recipe(id);
         let me = self.state.player();
         let level = self.state.current();
-        let refused = match lack(&content, self.lore(), level, me, def) {
+        let refused = match lack(
+            &content,
+            self.lore(),
+            (&self.state.campaign, level),
+            me,
+            def,
+        ) {
             Some(RecipeLack::Skill) => Some(msg::crafting::BEYOND_YOUR_SKILL.into()),
             Some(RecipeLack::Station(t)) => {
                 Some(Msg::new(msg::crafting::NO_STATION_HERE).role("station", terrain(&content, t)))
@@ -1153,7 +1167,14 @@ impl World {
             // The picks say what is missing.
             Some(RecipeLack::Stock(_) | RecipeLack::Input(_)) | None => None,
         };
-        let resolved = resolve(&content, self.lore(), level, me, def, picks);
+        let resolved = resolve(
+            &content,
+            self.lore(),
+            (&self.state.campaign, level),
+            me,
+            def,
+            picks,
+        );
         let resolved = match (refused, resolved) {
             (Some(text), _) | (None, Err(text)) => {
                 self.say(text);
@@ -1214,7 +1235,14 @@ impl World {
         let def = content.recipe(work.recipe);
         let level = self.state.current();
         let player = self.state.player();
-        let Ok(resolved) = resolve(&content, self.lore(), level, player, def, work.picks()) else {
+        let Ok(resolved) = resolve(
+            &content,
+            self.lore(),
+            (&self.state.campaign, level),
+            player,
+            def,
+            work.picks(),
+        ) else {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_WITH);
             return;
         };
@@ -1412,7 +1440,7 @@ pub(in crate::world) fn recipe_check_for_test(
 ) -> (i32, i32) {
     let content = w.content.clone();
     let def = content.recipe(content.recipes().id(recipe).expect("recipe"));
-    let level = w.state.current();
+    let level = (w.state.campaign.as_str(), w.state.current());
     let resolved =
         resolve(&content, w.lore(), level, w.state.player(), def, picks).expect("the picks hold");
     w.recipe_check(def, &resolved)
@@ -1430,7 +1458,7 @@ pub(in crate::world) fn make_out_for_test(
     let content = w.content.clone();
     let id = content.recipes().id(recipe).expect("recipe");
     let def = content.recipe(id);
-    let level = w.state.current();
+    let level = (w.state.campaign.as_str(), w.state.current());
     let resolved =
         resolve(&content, w.lore(), level, w.state.player(), def, picks).expect("the picks hold");
     match resolved.batch {

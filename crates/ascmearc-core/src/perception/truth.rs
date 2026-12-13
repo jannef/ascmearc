@@ -89,12 +89,20 @@ impl<'a> PerceptionView<'a> {
         ))
     }
 
+    /// The region the player is in: of the level's own, or on the walk and in a local area,
+    /// of the campaign's map at the square they are in (docs/design/continuous-world.md §9.5).
     pub fn region(&self) -> Option<&'a str> {
-        let (level, at) = match &self.level.exit {
-            Some(exit) => (exit.to.as_str(), exit.pos),
-            None => (self.level.record.id.as_str(), self.snapshot.viewer),
-        };
-        self.content.level(level)?.region_at(at)
+        let map = || self.content.overworld_of(self.campaign);
+        let id = self.level.record.id.as_str();
+        let viewer = self.snapshot.viewer;
+        if id == crate::content::SURFACE {
+            let c = crate::chunk::Chunk::of(viewer);
+            return map()?.region_at(Pos::new(c.x, c.y));
+        }
+        if let Some(cell) = crate::content::parse_local_area(id) {
+            return map()?.region_at(cell);
+        }
+        self.content.level(id)?.region_at(viewer)
     }
 
     /// The effect covering the whole level, which the player was told
@@ -951,8 +959,13 @@ impl<'a> PerceptionView<'a> {
             },
             // Foraging asks for the wild underfoot.
             Ability::Forage
-                if crate::world::forage_ground(self.content, self.level, self.player.pos)
-                    .is_none() =>
+                if crate::world::forage_ground(
+                    self.content,
+                    self.campaign,
+                    self.level,
+                    self.player.pos,
+                )
+                .is_none() =>
             {
                 Some(crate::ability::Unavailable::NotHere)
             }
@@ -1142,7 +1155,7 @@ impl<'a> PerceptionView<'a> {
         crate::world::recipe_rows(
             self.content,
             self.lore,
-            self.level,
+            (self.campaign, self.level),
             self.player,
             self.own_race(),
             skill,
@@ -1153,7 +1166,13 @@ impl<'a> PerceptionView<'a> {
     /// take (`world/crafting/craft_make.rs`): the forging wizard's steps. Empty for a recipe with none
     /// (or one not made yet).
     pub fn craft_steps(&self, recipe: crate::content::RecipeId) -> Vec<crate::world::CraftStep> {
-        crate::world::craft_steps(self.content, self.lore, self.level, self.player, recipe)
+        crate::world::craft_steps(
+            self.content,
+            self.lore,
+            (self.campaign, self.level),
+            self.player,
+            recipe,
+        )
     }
 
     /// [`Self::craft_steps`] as the picks made so far (in step order) narrow them: an
@@ -1166,7 +1185,7 @@ impl<'a> PerceptionView<'a> {
         crate::world::craft_steps_given(
             self.content,
             self.lore,
-            self.level,
+            (self.campaign, self.level),
             self.player,
             recipe,
             picks,
@@ -1183,7 +1202,7 @@ impl<'a> PerceptionView<'a> {
         crate::world::craft_plan(
             self.content,
             self.lore,
-            self.level,
+            (self.campaign, self.level),
             self.player,
             recipe,
             picks,

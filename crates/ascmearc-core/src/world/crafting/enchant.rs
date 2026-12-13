@@ -306,7 +306,7 @@ pub(super) fn steps(
 pub(crate) fn craft_steps_given(
     content: &Content,
     lore: Lore<'_>,
-    level: &LevelState,
+    (campaign, level): (&str, &LevelState),
     player: &Actor,
     recipe: RecipeId,
     picks: &[Option<usize>],
@@ -314,7 +314,7 @@ pub(crate) fn craft_steps_given(
     let def = content.recipe(recipe);
     match def.uses {
         Some(RecipeUse::Enchant(_)) => steps(content, lore, player, def, picks),
-        _ => crate::world::craft_steps(content, lore, level, player, recipe),
+        _ => crate::world::craft_steps(content, lore, (campaign, level), player, recipe),
     }
 }
 
