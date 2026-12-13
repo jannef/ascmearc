@@ -85,6 +85,10 @@ impl World {
         let Some(def) = content.hunger() else {
             return (0, None);
         };
+        // An actor that does not hunger has nothing to digest: no edit, so nothing made again.
+        if (self.state.actors.get(&id)).is_none_or(|a| a.rare().satiation.is_none()) {
+            return (0, None);
+        }
         let percent = self.hunger_percent();
         // Starving's damage, as hunger's harm falls on it (the ratfolk craving's doubled).
         let damage = (self.state.actors.get(&id)).map_or(def.starve.damage, |a| {
