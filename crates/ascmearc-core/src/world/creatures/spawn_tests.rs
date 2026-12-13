@@ -911,3 +911,94 @@ fn a_draw_not_dread_brings_another_kind() {
     let mut w = dread_haunt("", None, false);
     assert_ne!(comes(&mut w), "zz_shade");
 }
+
+/// `text` with the first `key = …` line after `anchor` set to `key = value`; `text` unchanged
+/// without `anchor`.
+fn set_after(text: &str, anchor: &str, key: &str, value: &str) -> String {
+    let Some(at) = text.find(anchor) else {
+        return text.to_string();
+    };
+    let line = format!("\n{key} =");
+    let start = at + text[at..].find(&line).unwrap_or_else(|| panic!("no {key}")) + 1;
+    let end = start + text[start..].find('\n').unwrap_or(text.len() - start);
+    format!("{}{key} = {value}{}", &text[..start], &text[end..])
+}
+
+/// Three fixture branches under a default `dread_one_in` of 97: `zz_plain` gives none of its
+/// own; `zz_own` gives 41, and its third floor 13; `zz_endless` gives 41 and a curve of one in 7
+/// from danger 300, its danger the floor's number.
+const DREAD_BRANCHES: &str = r#"
+[[dungeon]]
+id = "zz_plain"
+name = "Plain"
+depth = 2
+[dungeon.level]
+generator = { kind = "rooms" }
+size = [80, 21]
+danger = 1
+population = ["rat"]
+
+[[dungeon]]
+id = "zz_own"
+name = "Own"
+depth = 3
+[dungeon.level]
+generator = { kind = "rooms" }
+size = [80, 21]
+danger = 1
+population = ["rat"]
+dread_one_in = 41
+[[dungeon.levels]]
+from = 3
+dread_one_in = 13
+
+[[dungeon]]
+id = "zz_endless"
+name = "Endless"
+[dungeon.level]
+generator = { kind = "rooms" }
+size = [80, 21]
+danger = 1
+population = ["rat"]
+dread_one_in = 41
+[dungeon.endless]
+caves = 0
+dread = { steps = [[300, 7]] }
+"#;
+
+fn dread_branches() -> Arc<Content> {
+    let mut files = ContentFiles::builtin();
+    files.edit_table("dungeons", |t| {
+        set_after(t, "[defaults]", "dread_one_in", "97")
+    });
+    files.insert("data/dungeons/zz_dread.toml", DREAD_BRANCHES);
+    Arc::new(Content::load(&files).expect("content"))
+}
+
+fn dread_one_in(content: &Content, id: &str) -> u16 {
+    content.draw_odds_at(id).expect(id).dread_one_in
+}
+
+#[test]
+fn a_depths_dread_one_in_beats_its_branchs_which_beats_the_default() {
+    let content = dread_branches();
+    let at = |id: &str| dread_one_in(&content, id);
+    assert_eq!(
+        [at("zz_plain:1"), at("zz_own:2"), at("zz_own:3")],
+        [97, 41, 13]
+    );
+}
+
+#[test]
+fn an_endless_branch_reads_its_curve_at_the_floors_true_depth_past_the_rosters_top() {
+    let content = dread_branches();
+    let top = (content.dungeon("zz_endless").and_then(|d| d.endless))
+        .expect("endless")
+        .roster_depth;
+    assert!(
+        top < 300,
+        "the curve's step lies past the roster's top, {top}"
+    );
+    let at = |id: &str| dread_one_in(&content, id);
+    assert_eq!([at("zz_endless:299"), at("zz_endless:300")], [41, 7]);
+}

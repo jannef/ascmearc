@@ -212,21 +212,74 @@ impl Content {
 
 #[cfg(test)]
 mod tests {
+    use super::{HeardRules, NoticeRules};
     use crate::content::{Content, ContentFiles};
 
     const PATH: &str = "data/surprise.toml";
 
+    /// Fixture hearing numbers: 50 at the source adds nothing, every 7 quieter adds 1; heard
+    /// clear from a margin of 4, loud from 9.
+    const HEARD: HeardRules = HeardRules {
+        clear: 4,
+        loud: 9,
+        reference: 50,
+        per_loudness: 7,
+    };
+
+    /// Fixture noticing numbers: distance neutral at 5 cells, 3 a cell, between −6 and 9; the
+    /// dark gives 3, light takes 1 off per 20 over the threshold, at most 4.
+    const NOTICE: NoticeRules = NoticeRules {
+        enabled: true,
+        base: 0,
+        neutral: 5,
+        per_cell: 3,
+        least: -6,
+        most: 9,
+        dark: 3,
+        light_step: 20,
+        light_most: 4,
+        beacon: 0,
+        busy: 0,
+        busy_turns: 0,
+        still: 0,
+        memory_turns: 0,
+    };
+
     #[test]
-    fn the_loudness_term_and_the_stages_are_the_designs() {
-        use crate::noise::Volume;
-        let content = crate::test_support::builtin();
-        let heard = content.surprise().and_then(|r| r.heard).expect("hearing");
-        // A darkling's 15, a step's 60, a fighter in mail's 75, a goblin's 120.
-        assert_eq!([15, 60, 75, 120].map(|l| heard.loudness(l)), [4, 0, -2, -6]);
-        let (clear, loud) = (heard.clear, heard.loud);
-        let stages = [0, clear - 1, clear, loud - 1, loud, loud * 2].map(|m| heard.stage(m));
-        use Volume::{Clear, Faint, Loud};
+    fn the_loudness_term_is_a_step_per_per_loudness_from_the_reference_rounded_down() {
+        // Louder than the reference by 1 is −1, not 0: rounded down, not toward zero.
+        let terms = [50, 44, 43, 36, 51, 57, 58].map(|l| HEARD.loudness(l));
+        assert_eq!(terms, [0, 0, 1, 2, -1, -1, -2]);
+    }
+
+    #[test]
+    fn a_margin_is_heard_faint_then_clear_from_clear_then_loud_from_loud() {
+        use crate::noise::Volume::{Clear, Faint, Loud};
+        let stages = [0, 3, 4, 8, 9, 20].map(|m| HEARD.stage(m));
         assert_eq!(stages, [Faint, Faint, Clear, Clear, Loud, Loud]);
+    }
+
+    #[test]
+    fn the_distance_term_is_per_cell_from_neutral_between_least_and_most() {
+        let terms = [1, 4, 5, 7, 8, 20].map(|c| NOTICE.distance(c, false));
+        assert_eq!(terms, [-6, -3, 0, 6, 9, 9]);
+    }
+
+    #[test]
+    fn a_beacon_gets_no_distance_bonus() {
+        let terms = [1, 4, 5, 7, 20].map(|c| NOTICE.distance(c, true));
+        assert_eq!(terms, [-6, -3, 0, 0, 0]);
+    }
+
+    #[test]
+    fn the_light_term_is_dark_under_the_threshold_then_a_step_off_per_light_step() {
+        let terms = [49, 50, 69, 70, 129, 130, 500].map(|b| NOTICE.light(b, 50, false));
+        assert_eq!(terms, [3, 0, 0, -1, -3, -4, -4]);
+    }
+
+    #[test]
+    fn a_beacon_gets_no_dark_bonus_but_bright_light_still_counts() {
+        assert_eq!([49, 500].map(|b| NOTICE.light(b, 50, true)), [0, -4]);
     }
 
     #[test]
@@ -248,31 +301,5 @@ mod tests {
         files.remove(PATH);
         let content = Content::load(&files).expect("surprise is optional");
         assert!(content.surprise().is_none());
-    }
-
-    #[test]
-    fn the_distance_and_light_terms_are_the_designs() {
-        let content = crate::test_support::builtin();
-        let n = content.surprise().and_then(|r| r.notice).expect("noticing");
-        let by_cells: Vec<i32> = [1, 2, 3, 4, 6, 9].map(|c| n.distance(c, false)).to_vec();
-        assert_eq!(by_cells, [-4, -2, 0, 2, 6, 6]);
-        let beacon: Vec<i32> = [1, 2, 3, 4, 6, 9].map(|c| n.distance(c, true)).to_vec();
-        assert_eq!(
-            beacon,
-            [-4, -2, 0, 0, 0, 0],
-            "a beacon gets no distance bonus"
-        );
-        let normal: Vec<i32> = [30, 50, 79, 100, 193, 240]
-            .map(|b| n.light(b, 40, false))
-            .to_vec();
-        assert_eq!(normal, [2, 0, -1, -3, -7, -10]);
-        assert_eq!(n.light(30, 40, true), 0, "a beacon gets no dark bonus");
-        assert_eq!(n.light(400, 40, true), -10, "at most −10");
-        let low: Vec<i32> = [10, 30, 50, 100].map(|b| n.light(b, 12, false)).to_vec();
-        assert_eq!(
-            low,
-            [2, 0, -1, -4],
-            "low-light eyes find everything brighter"
-        );
     }
 }

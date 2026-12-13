@@ -1,10 +1,10 @@
-//! Material drops (#1341): every tag's rows apply in path order, then a
-//! creature's own; bodiless rows reach the skeleton and the elementals, a spirit leaves nothing;
-//! a small body rolls at half; the roll has its own stream, so loot and gems never move; rows of
-//! one material join one stack; the loader refuses what would drop nothing or the wrong thing;
-//! the newly tagged beasts count as beasts; the arena's dead litter stock.
+//! Material drops (#1341): on fixture tags and creatures of the tests' own (#3443), every tag's
+//! rows apply in path order, then a creature's own; a creature without a corpse takes only
+//! bodiless rows; each chance is scaled by its size's `drops`; the roll has its own stream, so
+//! loot and gems never move; rows of one material join one stack; the loader refuses what would
+//! drop nothing or the wrong thing; the arena's dead litter stock.
 
-use crate::content::{ContentFiles, CreatureId, Drop, DropGoods, PER_MILLE};
+use crate::content::{ContentFiles, CreatureId, Drop, DropFrom, DropGoods, PER_MILLE};
 use crate::object::Stack;
 use crate::test_support::builtin;
 use crate::world::*;
@@ -19,6 +19,237 @@ fn material(content: &Content, row: &Drop) -> String {
         DropGoods::Material(m) => content.material(m).id.clone(),
         DropGoods::Object(o) => content.object(o).id.clone(),
     }
+}
+
+/// Fixture sizes: `zz_whole` rolls at the chance written, `zz_third` at 30 percent, `zz_sliver`
+/// at 4, `zz_vast` at 500.
+const SIZES: &str = r#"
+[[size]]
+id = "zz_whole"
+name = "Whole"
+carry = 100
+drops = 100
+
+[[size]]
+id = "zz_third"
+name = "Third"
+carry = 100
+drops = 30
+
+[[size]]
+id = "zz_sliver"
+name = "Sliver"
+carry = 100
+drops = 4
+
+[[size]]
+id = "zz_vast"
+name = "Vast"
+carry = 100
+drops = 500
+"#;
+
+/// A fixture creature `id` of `size` carrying `tags`, with `extra` lines (its own rows, `corpse`,
+/// `drops_from_tags`).
+fn creature(id: &str, size: &str, tags: &str, extra: &str) -> String {
+    format!(
+        "[[creature]]\nid = \"{id}\"\nlevel = 1\nname = \"{id}\"\nglyph = \"z\"\n\
+         fg = \"#ddddcc\"\nfaction = \"vermin\"\ntags = [{tags}]\nweight = 2000\n\
+         stray = false\nsize = \"{size}\"\n{extra}\n"
+    )
+}
+
+/// An own row of `material`, `count`, `chance` percent.
+fn own(material: &str, count: &str, chance: u32) -> String {
+    format!(
+        "[[creature.drops]]\nmaterial = \"{material}\"\ncount = \"{count}\"\nchance = {chance}\n"
+    )
+}
+
+/// The built-in content (no hunger rules) with the fixture sizes, the tag files `tags` (`(tag, text)`, each at
+/// `data/drops/<tag>.toml`), and the creatures `creatures` (one file, if any).
+fn fixture(tags: &[(&str, String)], creatures: &[String]) -> Arc<Content> {
+    let mut files = ContentFiles::builtin();
+    // Without the hunger rules, which would want a corpse's numbers for every fixture size.
+    files.remove("data/hunger.toml");
+    files.edit_table("sizes", |t| format!("{t}{SIZES}"));
+    for (tag, text) in tags {
+        files.insert(&format!("data/drops/{tag}.toml"), text);
+    }
+    if !creatures.is_empty() {
+        files.insert("data/creatures/zz_drops.toml", &creatures.concat());
+    }
+    Arc::new(Content::load(&files).expect("fixture content"))
+}
+
+/// Each resolved row of `id` as `(where from, chance per mille)`.
+fn summary(content: &Content, id: &str) -> Vec<(DropFrom, u16)> {
+    (rows(content, id).iter())
+        .map(|r| (r.from.clone(), r.chance))
+        .collect()
+}
+
+fn tag(t: &str) -> DropFrom {
+    DropFrom::Tag(t.into())
+}
+
+/// Two tag files, `zz_early` (one row at 30 %) and `zz_late` (one at 20 %), neither bodiless.
+fn early_and_late() -> Vec<(&'static str, String)> {
+    vec![
+        ("zz_early", row("material = \"flint\"", "1", 30)),
+        ("zz_late", row("material = \"bone\"", "1", 20)),
+    ]
+}
+
+#[test]
+fn tag_rows_come_in_the_files_path_order_then_the_creatures_own() {
+    // The creature names its tags late first: the files' path order decides, not the list's.
+    let content = fixture(
+        &early_and_late(),
+        &[creature(
+            "zz_tagged",
+            "zz_whole",
+            "\"zz_late\", \"zz_early\"",
+            &own("leather", "1", 10),
+        )],
+    );
+    assert_eq!(
+        summary(&content, "zz_tagged"),
+        [
+            (tag("zz_early"), 300),
+            (tag("zz_late"), 200),
+            (DropFrom::Own, 100)
+        ]
+    );
+}
+
+#[test]
+fn drops_from_tags_false_keeps_only_the_creatures_own_rows() {
+    let extra = format!("drops_from_tags = false\n{}", own("leather", "1", 10));
+    let content = fixture(
+        &early_and_late(),
+        &[creature(
+            "zz_untagged",
+            "zz_whole",
+            "\"zz_early\", \"zz_late\"",
+            &extra,
+        )],
+    );
+    assert_eq!(summary(&content, "zz_untagged"), [(DropFrom::Own, 100)]);
+}
+
+#[test]
+fn an_animated_type_takes_no_tag_rows() {
+    // A bodiless file of a tag every animated type carries, so neither the corpse nor the file
+    // keeps its rows out: only being animated does.
+    let builtin = builtin();
+    let animated = (builtin.creature_defs().iter())
+        .find(|c| c.animated.is_some())
+        .expect("an animated type");
+    let carried = animated.tags[0].clone();
+    let file = format!("bodiless = true\n{}", row("material = \"flint\"", "1", 30));
+    let content = fixture(&[(carried.as_str(), file)], &[]);
+    let loaded = (content.tag_drops().iter())
+        .find(|t| t.tag == carried)
+        .expect("the fixture file");
+    assert_eq!(loaded.rows.len(), 1);
+    for def in content
+        .creature_defs()
+        .iter()
+        .filter(|c| c.animated.is_some())
+    {
+        assert!(
+            !def.drops.iter().any(|r| r.from == tag(&carried)),
+            "{}",
+            def.id
+        );
+    }
+}
+
+#[test]
+fn a_creature_without_a_corpse_takes_only_bodiless_files_rows() {
+    let mut tags = early_and_late();
+    let ghostly = format!("bodiless = true\n{}", row("material = \"flint\"", "1", 40));
+    tags.push(("zz_ghostly", ghostly));
+    let content = fixture(
+        &tags,
+        &[creature(
+            "zz_spirit",
+            "zz_whole",
+            "\"zz_early\", \"zz_ghostly\", \"zz_late\"",
+            "corpse = false",
+        )],
+    );
+    assert_eq!(summary(&content, "zz_spirit"), [(tag("zz_ghostly"), 400)]);
+}
+
+#[test]
+fn a_creature_without_a_corpse_and_no_bodiless_file_drops_nothing() {
+    let content = fixture(
+        &early_and_late(),
+        &[creature(
+            "zz_wisp",
+            "zz_whole",
+            "\"zz_early\", \"zz_late\"",
+            "corpse = false",
+        )],
+    );
+    assert_eq!(summary(&content, "zz_wisp"), []);
+}
+
+#[test]
+fn each_chance_is_scaled_by_the_sizes_drops_percent() {
+    // 30 % and 20 % at 30 percent: 90 and 60 per mille; its own 10 % at 30: 30.
+    let content = fixture(
+        &early_and_late(),
+        &[creature(
+            "zz_small",
+            "zz_third",
+            "\"zz_early\", \"zz_late\"",
+            &own("leather", "1", 10),
+        )],
+    );
+    assert_eq!(
+        summary(&content, "zz_small"),
+        [
+            (tag("zz_early"), 90),
+            (tag("zz_late"), 60),
+            (DropFrom::Own, 30)
+        ]
+    );
+}
+
+#[test]
+fn a_scaled_chance_stops_at_a_thousand_per_mille() {
+    // 30 % at 500 percent is 1500 per mille: 1000; 10 % is 500.
+    let content = fixture(
+        &early_and_late()[..1],
+        &[creature(
+            "zz_huge",
+            "zz_vast",
+            "\"zz_early\"",
+            &own("leather", "1", 10),
+        )],
+    );
+    assert_eq!(
+        summary(&content, "zz_huge"),
+        [(tag("zz_early"), 1000), (DropFrom::Own, 500)]
+    );
+}
+
+#[test]
+fn a_row_scaled_to_nothing_is_dropped() {
+    // 30 % at 4 percent: 12 per mille; 2 % at 4 percent: 20 × 4 / 100, 0, so gone.
+    let content = fixture(
+        &early_and_late()[..1],
+        &[creature(
+            "zz_tiny",
+            "zz_sliver",
+            "\"zz_early\"",
+            &own("leather", "1", 2),
+        )],
+    );
+    assert_eq!(summary(&content, "zz_tiny"), [(tag("zz_early"), 12)]);
 }
 
 #[test]
