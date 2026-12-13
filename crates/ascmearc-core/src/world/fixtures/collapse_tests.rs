@@ -299,7 +299,7 @@ fn fall_with_dodging(roll: i32, dodging: i32) -> (i32, i32) {
     let cut = (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Fall);
     back(&mut w, CRACKED);
     w.player_mut().hp = 100;
-    w.state.seed = seed;
+    w.reseed(seed);
     assert!(w.collapse_step(CRACKED, &mut Vec::new()), "the same draws");
     (100 - w.state.player().hp, cut)
 }

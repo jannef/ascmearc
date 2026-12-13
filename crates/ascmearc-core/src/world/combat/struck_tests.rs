@@ -69,7 +69,7 @@ static CONTENT: LazyLock<Arc<Content>> =
 
 fn world(seed: u64) -> World {
     let mut w = World::new(CONTENT.clone(), "hall", Some(1)).expect("world");
-    w.state.seed = seed;
+    w.reseed(seed);
     w
 }
 

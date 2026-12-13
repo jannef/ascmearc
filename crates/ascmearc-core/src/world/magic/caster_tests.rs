@@ -174,7 +174,7 @@ fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
         for seed in 0..12 {
             let mut w = world(class);
             w.player_takes(spell, None);
-            w.state.seed = seed;
+            w.reseed(seed);
             let id = w.content().spell_id(spell).expect("the spell");
             assert!(w.state.player().knows_spell(w.content(), id), "{class}");
             let mine = kobold_at(&mut w, (1, 0), 100);

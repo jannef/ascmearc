@@ -197,7 +197,7 @@ fn polymorph_never_draws_a_lineage() {
     // the drinker becomes a race.
     for seed in 0..32 {
         let mut w = world("human,male,warrior");
-        w.state_mut().seed = seed;
+        w.reseed(seed);
         carry(&mut w, "potion_of_polymorph");
         run(&mut w, "eat:a");
         let new = race(&w);

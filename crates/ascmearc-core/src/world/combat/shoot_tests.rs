@@ -562,7 +562,7 @@ fn a_miss_the_wall_turned_is_put_down_to_it() {
     let base = armed(SHADE_IN_A_WALL, "\"bow\", \"arrow*40\"", false);
     let by_the_wall = |seed: u64| {
         let mut w = base.clone();
-        w.state.seed = seed;
+        w.reseed(seed);
         let out = w.apply(&Action::Fire(Pos::new(5, 1)));
         out.events.iter().any(|e| {
             matches!(e, Event::Attacked { strike: Some(Strike::Missed { by }), .. }
@@ -573,7 +573,7 @@ fn a_miss_the_wall_turned_is_put_down_to_it() {
         .find(|&s| by_the_wall(s))
         .expect("a miss by the wall");
     let mut w = base.clone();
-    w.state.seed = seed;
+    w.reseed(seed);
     at_the_shade(&mut w);
     assert_eq!(
         last_message(&w),

@@ -184,7 +184,7 @@ fn harmed_by_all(w: &World) -> Vec<Harmed> {
         .flat_map(|n| harms.map(|h| (n, h)))
         .map(|(n, harm)| {
             let mut v = w.clone();
-            v.state.seed = n;
+            v.reseed(n);
             let rng = draws(&v);
             let protected = v.item_protected(&v.state.player().inventory[0]);
             let came = v.harm_item(0, harm);

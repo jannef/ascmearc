@@ -56,7 +56,7 @@ fn strikes(
     (0..SHOTS)
         .map(|seed| {
             let mut w = w.clone();
-            w.state.seed = seed;
+            w.reseed(seed);
             // The comparison is across setups: every creature draws by the one key.
             let player = w.state.player;
             for actor in w.state.actors.values_mut() {

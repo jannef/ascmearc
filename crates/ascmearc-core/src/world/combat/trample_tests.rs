@@ -156,7 +156,7 @@ fn rig(w: &mut World, hits: &[ActorId], steps: &[bool]) {
                 })
         })
         .expect("a seed rigs the blows and the steps");
-    state.seed = seed;
+    w.reseed(seed);
 }
 
 /// A line of three foes east of the player.
@@ -379,7 +379,7 @@ fn the_chain_is_the_same_on_replay() {
     let chain = || {
         let mut w = raging(LINE, &["cleave", "great_cleave"]);
         let foes = [at(&w, 2, 2), at(&w, 3, 2), at(&w, 4, 2)];
-        w.state_mut().seed = 3217;
+        w.reseed(3217);
         w.apply(&Action::Move(Dir::E));
         let fallen: Vec<bool> = foes.iter().map(|&f| alive(&w, f)).collect();
         (w.player_pos(), fallen)
@@ -401,7 +401,7 @@ fn a_teleport_mid_chain_ends_it() {
     for seed in 0..2_000u64 {
         let mut w = base.clone();
         w.state.current_mut().traps.insert(Pos::new(2, 1), trap);
-        w.state_mut().seed = seed;
+        w.reseed(seed);
         w.apply(&Action::Move(Dir::E));
         let here = w.player_pos();
         if alive(&w, first) || here.chebyshev(Pos::new(12, 1)) != 1 {

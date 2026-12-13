@@ -67,7 +67,7 @@ fn a_broken_breach_opens_the_room_to_landings() {
     let landings: BTreeSet<Pos> = (0..60u64)
         .map(|seed| {
             let mut w = w.clone();
-            w.state.seed = seed;
+            w.reseed(seed);
             let (player, here) = (w.state.player, w.player_pos());
             w.teleport(player, here, &mut Vec::new());
             w.player_pos()
@@ -89,7 +89,7 @@ fn a_teleport_of_the_player_or_a_creature_never_lands_walled_in() {
         let landings: BTreeSet<Pos> = (0..60u64)
             .map(|seed| {
                 let mut w = w.clone();
-                w.state.seed = seed;
+                w.reseed(seed);
                 let here = w.state.actors[&victim].pos;
                 w.teleport(victim, here, &mut Vec::new());
                 let there = w.state.actors[&victim].pos;
@@ -113,7 +113,7 @@ fn a_teleport_trap_never_lands_walled_in() {
     let landings: BTreeSet<Pos> = (0..60u64)
         .map(|seed| {
             let mut w = w.clone();
-            w.state.seed = seed;
+            w.reseed(seed);
             let at = w.player_pos().step(Dir::E);
             (w.state.current_mut().traps).insert(at, Trap::new(kind, def, false, None));
             w.apply(&Action::Move(Dir::E));
@@ -135,7 +135,7 @@ fn a_potion_of_blinking_never_lands_walled_in() {
     let landings: BTreeSet<Pos> = (0..60u64)
         .map(|seed| {
             let mut w = w.clone();
-            w.state.seed = seed;
+            w.reseed(seed);
             crate::test_support::run(&mut w, "eat:a");
             assert!(said_text(&w, "In a blink, you are elsewhere."));
             w.player_pos()
@@ -161,7 +161,7 @@ fn the_blink_spell_beside_the_breach_never_lands_walled_in() {
     let landings: BTreeSet<Pos> = (0..40u64)
         .map(|seed| {
             let mut w = w.clone();
-            w.state.seed = seed;
+            w.reseed(seed);
             *w.perception = w.computed_perception();
             w.apply(&Action::Cast("blink".into(), None));
             assert_ne!(w.player_pos(), BESIDE, "blinked");

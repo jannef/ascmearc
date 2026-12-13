@@ -190,7 +190,7 @@ fn fail(w: &mut World, action: &Action, line: &str) -> bool {
     let saved = w.state.clone();
     (0..300).any(|n| {
         w.state = saved.clone();
-        w.state.seed = n;
+        w.reseed(n);
         w.apply(action);
         said(w, line)
     })
