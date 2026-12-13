@@ -381,3 +381,34 @@ fn the_towns_trade_talk_is_heard_in_its_outskirts() {
     let economy = d.economy.clone().expect("trade talk");
     assert_eq!(w.economy_lines(&d), economy.hard.as_slice());
 }
+
+#[test]
+fn a_rite_in_the_outskirts_asks_first() {
+    let mut w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    stand_at(&mut w, middle(OUTSKIRTS[0]));
+    let defile = crate::ability::Ability::Spell(w.content.spell_id("defile").expect("Defile"));
+    assert!(w.perception().rite_turns_town(defile));
+}
+
+#[test]
+fn an_outskirts_chunk_stored_comes_back_alike_without_the_cache() {
+    let c = OUTSKIRTS[0];
+    let mut w = ascmearc_at(world("ascmearc"), c);
+    let cells = |w: &World| -> Vec<crate::content::TerrainId> {
+        let level = w.state.current();
+        (0..CHUNK)
+            .flat_map(|y| (0..CHUNK).map(move |x| cell(c, x, y)))
+            .map(|p| *level.terrain.get(p).expect("loaded"))
+            .collect()
+    };
+    let before = cells(&w);
+    go(&mut w, Chunk::new(c.x + 6, c.y));
+    assert_eq!(w.state.current().residency(c), Residency::Stored);
+    // Its base is made again as it comes back, as a saved run loaded again makes it.
+    w.drop_chunk_cache();
+    go(&mut w, c);
+    assert!(
+        cells(&w) == before,
+        "the outskirts' chunk came back changed"
+    );
+}

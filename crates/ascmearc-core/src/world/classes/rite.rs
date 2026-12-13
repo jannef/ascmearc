@@ -139,7 +139,8 @@ impl PerceptionView<'_> {
             _ => return false,
         };
         let (content, level, here) = (self.content, self.level, self.player.pos);
-        if content.town_at(&level.record.id).is_none() {
+        // The record where the player stands: on the walk the town's chunk or its outskirts.
+        if content.town_at(&level.record_at(here).id).is_none() {
             return false;
         }
         if rite == Rite::Consecrate && super::consecrate::lifts_ground(level, content, here) {
