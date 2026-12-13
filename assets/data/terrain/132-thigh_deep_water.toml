@@ -1,6 +1,7 @@
-# Thigh-deep water: the shallows beside deep water, a shade darker again. Only its look
-# and name differ from shallow water: the generators grade their shallows by what lies around
-# them (`mapgen/shallows.rs`), and every rule treats the three depths alike.
+# Thigh-deep water: the shallows beside deep water, a shade darker again. Only its look,
+# its name, and how far electricity runs through it differ from shallow water: the generators
+# grade their shallows by what lies around them (`mapgen/shallows.rs`), and every other rule
+# treats the three depths alike.
 [[terrain]]
 id = "thigh_deep_water"
 name = "thigh-deep water"
@@ -15,6 +16,8 @@ move_cost = 150
 step_noise = 200
 anim = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
 freeze = { below = 0, plunge = 1, damage_type = "cold" }
+# Electricity crosses it dearer again, as a pool.
+conducts = 12
 
 [[terrain.particles]]
 kind = "shallow_splash"

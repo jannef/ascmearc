@@ -56,8 +56,8 @@
 #     bounds    { fence, wall, hedge }: each a weight, what stands on a block's lines (a drystone
 #               wall; a hedge of bushes). The rim on a side towards another land is a hedge.
 #               Every part of a block a square holds has a gate (`gate_closed`) opening on a lane
-#               or on a block that has its way out; lanes run from the lane ports (between
-#               farmland cells, and to a road or a town) to the middle
+#               or on a block that has its way out; lanes run from the lane ports (from each
+#               farmland cell on towards the nearest road or town) to the middle, beside the lines
 #   levels      { canopy, age, height, wetness }: the land's level of each world field, 0 to
 #               1000. A world field is noise over the whole world (one unbroken field, so a tree
 #               line or a crag line runs from one square into the next); where it rises above the

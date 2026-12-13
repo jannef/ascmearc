@@ -174,8 +174,10 @@ and a reached cell, the first such block by its place in the world first, the ce
 the block, until every part is reached; so every gate opens on a lane or on a block that has its
 way out, and a block across an edge has a gate on each side; `farm_tests.rs`), `lanes.rs`
 (**lanes**, design §7.3: each lane port's rim cell and two cells straight in, then the cheapest
-way to the road's junction, else the middle, in farmland cheapest beside a field line, dear across
-one, laid as one cell of `dirt_road`, `Fixed`, with the other courses before the rim is sealed;
+way to the road's junction, else the middle; in farmland a cell inside a block, off a field line and
+not beside one, costs more than every other cell of the square together, so a lane enters the
+blocks only as far as its port and its junction make it, runs beside the lines, and crosses one
+square on, #3301; laid as one cell of `dirt_road`, `Fixed`, with the other courses before the rim is sealed;
 streams and roads it meets stay as they are; it draws nothing), `steading.rs` (**the steading**,
 #2706, design §6.6: a lone farm, a location whose way in is its own square. Its terrain,
 `steading`, has stairs down, a `local` ground, and the `road` landscape, so its square is made as
@@ -222,8 +224,11 @@ walkable cell joined to it, so `generate` never gives a square up (`GenError::Ex
 the four straight sides, a place along it and a width, a pure function of the seed, the edge's
 two cells, the kind, and the river and lake bands over the edge's ends, `water::Bands`, which
 each square asks of its own rim and its neighbour's; the **map** router gives a road port where
-the cell's `Setting::roads` has that side, a **lane** port, one cell, on every side between two
-cells of a land grown as `fields` and between such a cell and a road or a location (`lanes.rs`),
+the cell's `Setting::roads` has that side, a **lane** port, one cell, on each edge of the **lane
+tree** (`ports::Lanes`, #3301: from each cell of a land grown as `fields` that a road or a location
+reaches through such cells, to the straight neighbour one step nearer the nearest one, among
+several by an `rng::lattice` hash of the cell; so a farmland square has one lane on towards the
+road and one from each square that leads through it, `lanes.rs`),
 and a **way**, two cells of open ground, by **which
 sides keep a way out** (#2700, design §7.5), in order: every side whose neighbour is walkable;
 every other side one of whose corner neighbours is walkable, at that corner's end (in the quarter

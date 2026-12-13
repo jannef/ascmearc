@@ -19,6 +19,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("spell-components.md", components),
     ("spell-ranks.md", ranks),
     ("spell-types.md", types),
+    ("spell-conducting.md", conducting),
     ("spell-ruin.md", ruin),
     ("class-spells.md", class_spells),
     ("spell-armour.md", armour),
@@ -52,6 +53,45 @@ pub(super) fn shapes(content: &Content) -> String {
     out
 }
 
+/// How far water carries electricity (`conducts` of a type and of the water terrains): the reach,
+/// then each water's cost a cell, how many cells of it in a row it crosses, and what it leaves of
+/// the harm one cell away.
+pub(super) fn conducting(content: &Content) -> String {
+    let Some(rules) = content.spell_rules() else {
+        return String::new();
+    };
+    let Some(reach) = rules.types.values().find_map(|r| r.conducts) else {
+        return String::new();
+    };
+    let reach = u32::from(reach);
+    let mut waters: Vec<(u32, &str, &str)> = (content.terrain_defs().iter())
+        .filter_map(|t| {
+            t.conducts
+                .map(|c| (u32::from(c), t.id.as_str(), t.name.as_str()))
+        })
+        .collect();
+    waters.sort();
+    let mut out = format!(
+        "The current can spend **{reach}** in all. Each cell of water it enters costs it the \
+         amount below, and it stops before the cost reaches {reach}. The harm falls off evenly \
+         with what it spent: all of it where it struck, none at {reach}. So a creature whose way \
+         through the water cost 30 takes {} % of the harm, rounded down.\n\n\
+         | Water | Cost a cell | Cells in a row it crosses | Harm one cell away |\n\
+         |---|:---:|:---:|:---:|\n",
+        reach.saturating_sub(30) * 100 / reach
+    );
+    for (cost, id, name) in waters {
+        let _ = writeln!(
+            out,
+            "| {} | {cost} | {} | {} % |",
+            link(Term::Terrain, id, &capital(name)),
+            (reach - 1) / cost,
+            reach.saturating_sub(cost) * 100 / reach
+        );
+    }
+    out
+}
+
 /// What every spell of a damage type does beyond its damage (`[types]` in `data/spells.toml`), by
 /// the type's name.
 pub(super) fn types(content: &Content) -> String {
@@ -76,8 +116,12 @@ pub(super) fn types(content: &Content) -> String {
             if let Some(chance) = rule.arc {
                 harmed.push(format!("arcs to one beside it, {chance} % of the time"));
             }
-            if rule.conducts {
-                harmed.push("strikes everyone in its body of water".into());
+            if rule.conducts.is_some() {
+                harmed.push(
+                    "strikes everyone in the water around it, less the farther it runs \
+                     ([how far](#water-carries-it))"
+                        .into(),
+                );
             }
             if rule.corrodes {
                 harmed.push(
