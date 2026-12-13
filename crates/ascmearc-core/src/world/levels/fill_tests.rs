@@ -55,7 +55,7 @@ fn under(w: &World, p: Pos) -> Option<crate::content::TerrainId> {
 fn generated(w: &World, c: Chunk) -> crate::grid::Grid<crate::content::TerrainId> {
     let id = crate::content::local_area_id(Pos::new(c.x, c.y));
     let at = (w.state.campaign.as_str(), w.state.seed);
-    let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK));
+    let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), fall(w));
     made.expect("a land square").template().terrain.clone()
 }
 
@@ -213,4 +213,9 @@ fn mountain_and_lake_squares_are_made_stored_and_loaded_back_alike_with_the_cach
         }
         assert_eq!(with.state_hash(), without.state_hash(), "after move {n}");
     }
+}
+
+/// The run's fall, what its squares are made with.
+fn fall(w: &World) -> &crate::mapgen::Fall {
+    w.fall.as_deref().expect("the run's fall")
 }

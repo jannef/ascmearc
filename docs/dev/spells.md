@@ -1158,7 +1158,8 @@ What every spell of a damage type does beyond its damage (the design:
     bonus (the owner). The cast's own blows, all at the roll, conduct first and together, one walk
     from all their cells (#3448's review: a wader beside a line's second victim takes it from that
     one, not by its dearer way to the first); one an arc struck conducts alone, at what it took. `Spread::carried` keeps each spread strike's harm, so an arc jumps at what
-    the one it leaves took. A `retinue` never stands anywhere. Fire breath shares
+    the one it leaves took. A flyer (`World::flies`, docs/dev/creatures.md "Flying") is never a
+    wader and, struck, starts no walk. A `retinue` never stands anywhere. Fire breath shares
     `cast_bolt` and a mishap `cast_burst`, but only `cast_damage` calls this, and the turned-back
     flight runs after it, so a reflected spell spreads nothing. The event drawn is the first
     flight only: an arc is told by `Event::Attacked`, as the owner's Q4 and the design's

@@ -279,7 +279,7 @@ fn texts_fill_their_slots() {
     let told = retell(&CONTENT, "ascmearc", &c);
     assert_eq!(told.len(), 1, "one paragraph: {told:?}");
     assert!(
-        told[0].ends_with("which your family counted a mercy."),
+        told[0].contains("which your family counted a mercy."),
         "{told:?}"
     );
     c.story = story(&[
@@ -305,7 +305,7 @@ fn texts_fill_their_slots() {
     };
     let told = retold(&CONTENT, "ascmearc", &c);
     assert!(
-        in_fi(&told[0]).ends_with("minkä sisarkunta katsoi armoksi."),
+        in_fi(&told[0]).contains("minkä sisarkunta katsoi armoksi."),
         "{}",
         in_fi(&told[0])
     );
@@ -576,7 +576,8 @@ fn the_samples_read_as_written() {
         // Common: nine common lines, three of them plain.
         &[
             "Your parents were plain folk who worked, ate, slept, and did not talk about it. You \
-             were born without sign or omen, which your family counted a mercy.",
+             were born without fuss or trouble, which your family counted a mercy. On the day \
+             you were born the Moon was new and Wrecca was full.",
             "You were a strong child, broad for your age, and carried what the others could not. \
              At fourteen you stood in the levy with a borrowed spear, and found you had a taste \
              for it.",
@@ -592,7 +593,8 @@ fn the_samples_read_as_written() {
         &[
             "Your parents were plain folk who worked, ate, slept, and did not talk about it. You \
              came feet first, late, and bawling, and have been hard to hurt and slow to charm \
-             ever since.",
+             ever since. On the day you were born the Moon was a waning crescent and Wrecca was \
+             waning gibbous.",
             "You were as stubborn as a mule and twice as hard to lead. You were set to dig as \
              soon as you could hold a pick, and learned to feel a bad tunnel before it fell.",
             "The fever came the year you were grown, and took your family. You nursed the rest of \
@@ -610,7 +612,9 @@ fn the_samples_read_as_written() {
         &[
             "You were a foundling, left at the minster door in a basket of rushes; the sisters \
              raised you, and never let you forget it. You came feet first, late, and bawling, and \
-             have been hard to hurt and slow to charm ever since.",
+             have been hard to hurt and slow to charm ever since. On the day you were born the \
+             Moon was waning gibbous and Wrecca was full. Wrecca went dark and red in the \
+             world's shadow.",
             "The bigger children had you for sport, and you learned to run before you learned to \
              fight. You ran with the market children, and your fingers grew light before your \
              conscience grew heavy.",

@@ -13,19 +13,19 @@
 //! it does.
 //!
 //! The **map** router decides which edges a course crosses from the hand-made overworld: a road
-//! port where both cells are road (or one a location), and a way, two cells of open ground, on
-//! every edge between two walkable cells, and towards a walkable corner neighbour, so every square
-//! keeps a way out ([`route`]). The **fall** router (`fall.rs`) decides the streams:
+//! port where both cells are road (or one a location, or the pass beside a road on a side), and
+//! a way, two cells of open ground, on every edge between two walkable cells, and towards a
+//! walkable corner neighbour, so every square keeps a way out ([`route`]). The **fall** router (`fall.rs`) decides the streams:
 //! a stream port, one to three cells of shallow water, on every edge a stream crosses on its way
 //! down, also towards a mountain it comes out of and a river or lake it runs into. A lane port
-//! crosses every edge between two cells of a land grown as fields (farmland), and between such a
-//! cell and a road or a location (`lanes.rs`).
+//! crosses each edge of the lane tree ([`Lanes`]): from each cell of a land grown as fields
+//! (farmland) to the one straight neighbour nearer the nearest road or location (`lanes.rs`).
 
 use super::Setting;
 use super::fall::Streams;
 use super::land::{Claim, Land};
 use super::water::Bands;
-use crate::content::{Content, LandKind, Landscape, LocalArea};
+use crate::content::{Content, LandKind, Landscape, LevelTemplate, LocalArea};
 use crate::geom::{Dir, Pos};
 
 /// What crosses an edge at a port.
@@ -33,8 +33,8 @@ use crate::geom::{Dir, Pos};
 pub enum PortKind {
     /// A road, two cells wide.
     Road,
-    /// A lane, one cell of dirt road, between two cells of a land grown as fields (farmland) and
-    /// from one to a road or a location (`lanes.rs`).
+    /// A lane, one cell of dirt road, from a cell of a land grown as fields (farmland) on towards
+    /// the nearest road or location ([`Lanes`], `lanes.rs`).
     Lane,
     /// A way: two cells of open ground, on every edge between two walkable cells.
     Way,
@@ -181,20 +181,12 @@ pub(super) fn route_in(
     let (seed, size) = (setting.world.seed, setting.size);
     let bands = Bands::of(setting, size);
     let walkable = |d: Dir| (area.neighbor(d)).is_some_and(|t| content.terrain(t).walkable);
-    // Lanes: from a land grown as fields to another such cell, a road, or a location; from a
-    // road to such a land.
-    let fields = |l: Option<Landscape>| {
-        l.and_then(|l| content.lands().get(l))
-            .is_some_and(|d| matches!(d.kind, LandKind::Fields(_)))
-    };
+    // Lanes: on the edges of the lane tree ([`Lanes`]), between a field cell and the
+    // neighbour its lane leads on to.
+    let tree = Lanes::of(content, area.overworld, seed);
     let lane = |d: Dir| {
-        let Some(def) = area.neighbor(d).map(|t| content.terrain(t)) else {
-            return false;
-        };
-        let mine = Some(area.landscape);
-        let road = |l: Option<Landscape>| l == Some(Landscape::Road);
-        (fields(mine) && (fields(def.landscape) || road(def.landscape) || def.stairs.is_some()))
-            || (road(mine) && fields(def.landscape))
+        let across = area.pos.step(d);
+        tree.toward(area.pos) == Some(across) || tree.toward(across) == Some(area.pos)
     };
     // The bands over each side, this square's and its neighbour's on the facing rim.
     let covered: Vec<(Dir, Vec<bool>)> = (SIDES.iter())
@@ -282,6 +274,70 @@ pub(super) fn route_in(
     }
     ports.sort_by_key(|p| SIDES.iter().position(|s| *s == p.side));
     ports
+}
+
+/// The lane tree of an overworld (docs/design/level-generators.md §7.3): every cell of a land
+/// grown as fields (farmland) that a road or a location reaches through such cells sends one lane
+/// on, to the straight neighbour one step nearer the nearest road or location, so each square's
+/// lanes lead to the road and no field cell has more than it needs. A pure function of the map
+/// and the seed: both squares of an edge read the same tree.
+pub(super) struct Lanes {
+    seed: u64,
+    /// Steps from each cell to the nearest road or location through field cells (0 on one;
+    /// `None` where none is reached, and off the fields).
+    steps: crate::grid::Grid<Option<u32>>,
+}
+
+impl Lanes {
+    /// The lane tree of `overworld` for `seed`.
+    pub(super) fn of(content: &Content, overworld: &LevelTemplate, seed: u64) -> Self {
+        let map = &overworld.terrain;
+        let fields = |p: Pos| {
+            (map.get(p).and_then(|t| content.terrain(*t).landscape))
+                .and_then(|l| content.lands().get(l))
+                .is_some_and(|d| matches!(d.kind, LandKind::Fields(_)))
+        };
+        let root = |p: Pos| {
+            map.get(p).is_some_and(|t| {
+                let def = content.terrain(*t);
+                def.landscape == Some(Landscape::Road) || def.stairs.is_some()
+            })
+        };
+        let mut steps = crate::grid::Grid::new(map.width(), map.height(), None);
+        let mut ring: Vec<Pos> = map.iter().map(|(p, _)| p).filter(|p| root(*p)).collect();
+        for p in &ring {
+            steps[*p] = Some(0);
+        }
+        let mut n = 0;
+        while !ring.is_empty() {
+            n += 1;
+            let mut next = Vec::new();
+            for p in ring {
+                for q in SIDES.map(|d| p.step(d)) {
+                    if fields(q) && !root(q) && steps.get(q) == Some(&None) {
+                        steps[q] = Some(n);
+                        next.push(q);
+                    }
+                }
+            }
+            ring = next;
+        }
+        Self { seed, steps }
+    }
+
+    /// Where the lane of overworld cell `pos` leads: its straight neighbour one step nearer a road
+    /// or a location (among several, one by a hash of the cell); `None` for a cell that is not a
+    /// field cell a road reaches, or is a road or location itself.
+    pub(super) fn toward(&self, pos: Pos) -> Option<Pos> {
+        let n = self.steps.get(pos).copied().flatten().filter(|n| *n > 0)?;
+        let nearer: Vec<Pos> = (SIDES.map(|d| pos.step(d)).into_iter())
+            .filter(|q| self.steps.get(*q).copied().flatten() == Some(n - 1))
+            .collect();
+        let h = crate::rng::lattice(self.seed, "lane_toward", 0, (pos.x, pos.y));
+        nearer
+            .get((h % nearer.len().max(1) as u64) as usize)
+            .copied()
+    }
 }
 
 /// Places `kinds` (each with its width, in [`PortKind::ALL`]'s order) on side `side`, `len`

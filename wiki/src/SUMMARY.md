@@ -188,5 +188,6 @@
 - [Vision types](vision.md)
 - [Hearing](hearing.md)
 - [Sun, moon, and sky](sun.md)
+- [The sky's events](sky-events.md)
 - [Weather](weather.md)
 - [Temperature and ice](temperature.md)

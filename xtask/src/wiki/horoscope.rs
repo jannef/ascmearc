@@ -205,7 +205,7 @@ pub(super) fn flavour(content: &Content) -> String {
     let example = (content.moons().first())
         .map(|m| {
             format!(
-                ": {} hours each way for the {}, a cycle of {} days",
+                ": {} hours each way for {}, a cycle of {} days",
                 m.period_days * 24 / parts,
                 m.name,
                 m.period_days

@@ -1,13 +1,14 @@
-//! The pause menu's line on the world (#1679): the date, the moon, the weather, and the
-//! temperature as one short sentence ending ", the world waits." in place of the status bar's
-//! old segments. Drawn from what the player perceives only: the weather only under the open sky,
-//! where they know it. The words are `assets/lang/en/ui/almanac.toml`'s.
+//! The pause menu's line on the world (#1679): the date, the weather, and the temperature as one
+//! short sentence ending ", the world waits." in place of the status bar's old segments, and
+//! under it the sky as the almanac tells it (#3381): each moon's phase and whether it is up, and
+//! any event of the sky under way (`ascmearc_core::light::almanac`). Drawn from what the player
+//! perceives only: the weather only under the open sky, where they know it; the sky from the
+//! clock, as an almanac knows it. The words are `assets/lang/en/ui/almanac.toml`'s and
+//! `messages/sky.toml`'s.
 
-use super::text::{UiText, almanac as T, ui, ui_with};
+use super::text::{UiText, almanac as T, ui, ui_msg, ui_with};
 use crate::settings::TemperatureUnit;
-use ascmearc_core::content::MoonDef;
-use ascmearc_core::lang::{Arg, MessageId, Msg};
-use ascmearc_core::light::MoonPhase;
+use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::temperature::Temperature;
 use ascmearc_core::time::GameTime;
@@ -18,11 +19,11 @@ use ascmearc_core::weather::Weather;
 pub struct Almanac {
     /// `The 11th of Darkening, 1444`.
     date: String,
-    /// `, under a waxing gibbous moon`; `None` without moons.
-    moon: Option<String>,
     /// The weather and whether it snows; `None` where the player does not know the weather.
     sky: Option<(Weather, bool)>,
     temperature: Temperature,
+    /// The heavens: a line per moon, then a line per event under way; empty without moons.
+    heavens: Vec<String>,
 }
 
 impl Almanac {
@@ -30,37 +31,34 @@ impl Almanac {
         let time = view.time();
         Self {
             date: date(time),
-            moon: moon(view.content().moons(), time),
             sky: view.weather().map(|w| (w, view.snows())),
             temperature: view.temperature(),
+            heavens: (ascmearc_core::light::almanac::now(view.content(), time).into_iter())
+                .map(ui_msg)
+                .collect(),
         }
     }
 
-    /// The sentence in lines of at most `width` characters, at most two: the moon gives way,
-    /// then the weather, before a third line would be needed.
+    /// The sentence in lines of at most `width` characters, at most two: the weather gives way
+    /// before a third line would be needed.
     pub fn lines(&self, unit: TemperatureUnit, width: i32) -> Vec<String> {
-        let mut moon = self.moon.as_deref();
-        let mut sky = self.sky;
-        loop {
-            let lines = super::menu::wrap(&self.sentence(moon, sky, unit), width);
-            if lines.len() <= 2 {
-                return lines;
-            }
-            if moon.take().is_none() && sky.take().is_none() {
-                return lines;
-            }
+        let lines = super::menu::wrap(&self.sentence(self.sky, unit), width);
+        if lines.len() <= 2 {
+            return lines;
         }
+        super::menu::wrap(&self.sentence(None, unit), width)
     }
 
-    /// `The 11th of Darkening, 1444, under a waxing gibbous moon, clear skies at -2 °C, the
-    /// world waits.`; out of the weather, `the air at 10 °C`. One sentence (`sentence`), its
-    /// moon clause empty when it gives way.
-    fn sentence(
-        &self,
-        moon: Option<&str>,
-        sky: Option<(Weather, bool)>,
-        unit: TemperatureUnit,
-    ) -> String {
+    /// The heavens' lines, each wrapped to `width` characters.
+    pub fn heavens(&self, width: i32) -> Vec<String> {
+        (self.heavens.iter())
+            .flat_map(|line| super::menu::wrap(line, width))
+            .collect()
+    }
+
+    /// `The 11th of Darkening, 1444, clear skies at -2 °C, the world waits.`; out of the weather,
+    /// `the air at 10 °C`.
+    fn sentence(&self, sky: Option<(Weather, bool)>, unit: TemperatureUnit) -> String {
         let degrees = Arg::text(unit.show(self.temperature));
         let air = match sky {
             Some(weather) => {
@@ -71,7 +69,6 @@ impl Almanac {
         };
         let args = [
             ("date", Arg::text(self.date.as_str())),
-            ("moon", Arg::text(moon.unwrap_or_default())),
             ("air", Arg::text(air)),
         ];
         ui_with(T::SENTENCE, &args)
@@ -88,41 +85,6 @@ fn date(time: GameTime) -> String {
         ("year", Arg::Number(time.year() as i64)),
     ];
     ui_with(T::DATE, &args)
-}
-
-/// `, under a waxing gibbous moon`; with several moons, each by name (`, under Moon full and
-/// Ilse new`, joined by the language); `None` without moons.
-fn moon(moons: &[MoonDef], time: GameTime) -> Option<String> {
-    let phase = |m: &MoonDef| Arg::text(ui(words(MoonPhase::of(m.phase_at(time)))));
-    match moons {
-        [] => None,
-        [moon] => Some(ui_with(T::MOON, &[("phase", phase(moon))])),
-        _ => {
-            let each = (moons.iter())
-                .map(|m| {
-                    (Msg::new(MessageId::new(T::MOON_NAMED.id)))
-                        .role("name", Arg::text(m.name.as_str()))
-                        .role("phase", phase(m))
-                        .into()
-                })
-                .collect();
-            Some(ui_with(T::MOONS, &[("moons", Arg::List(each))]))
-        }
-    }
-}
-
-/// A phase in words, as it stands before "moon".
-fn words(phase: MoonPhase) -> UiText {
-    match phase {
-        MoonPhase::New => T::PHASE_NEW,
-        MoonPhase::WaxingCrescent => T::PHASE_WAXING_CRESCENT,
-        MoonPhase::FirstQuarter => T::PHASE_FIRST_QUARTER,
-        MoonPhase::WaxingGibbous => T::PHASE_WAXING_GIBBOUS,
-        MoonPhase::Full => T::PHASE_FULL,
-        MoonPhase::WaningGibbous => T::PHASE_WANING_GIBBOUS,
-        MoonPhase::LastQuarter => T::PHASE_LAST_QUARTER,
-        MoonPhase::WaningCrescent => T::PHASE_WANING_CRESCENT,
-    }
 }
 
 /// The weather as the sentence says it, and whether it snows: snow, not rain.
@@ -161,30 +123,6 @@ mod tests {
     }
 
     #[test]
-    fn the_moon_is_named_by_its_phase() {
-        let content = ascmearc_assets::content().expect("builtin content");
-        let at = |day| GameTime::from_calendar(1, 4, day, 0, 0).expect("valid");
-        let moons = content.moons();
-        assert_eq!(moon(moons, at(1)).as_deref(), Some(", under a new moon"));
-        assert_eq!(moon(moons, at(16)).as_deref(), Some(", under a full moon"));
-        assert_eq!(
-            moon(moons, at(27)).as_deref(),
-            Some(", under a waning crescent moon")
-        );
-        assert_eq!(moon(&[], at(1)), None);
-        let ilse = MoonDef {
-            name: "Ilse".into(),
-            period_days: 7,
-            ..moons[0].clone()
-        };
-        let two = [moons[0].clone(), ilse];
-        assert_eq!(
-            moon(&two, at(16)).as_deref(),
-            Some(", under Moon full and Ilse new")
-        );
-    }
-
-    #[test]
     fn tells_the_weather_only_under_the_open_sky() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         // Underground: no weather, the air's temperature.
@@ -193,10 +131,7 @@ mod tests {
         let below = Almanac::of(&hub.perception()).lines(TemperatureUnit::Celsius, 200);
         assert_eq!(
             below,
-            [
-                "The 11th of Darkening, 1444, under a waxing gibbous moon, the air at 10 °C, \
-              the world waits."
-            ]
+            ["The 11th of Darkening, 1444, the air at 10 °C, the world waits."]
         );
         let fahrenheit = Almanac::of(&hub.perception()).lines(TemperatureUnit::Fahrenheit, 200);
         assert!(fahrenheit[0].contains("the air at 50 °F"), "{fahrenheit:?}");
@@ -205,7 +140,7 @@ mod tests {
         let mut yard = World::new(content, "courtyard", None).expect("starts");
         yard.apply(&Action::SetWeather(Weather::HeavyRain));
         let line = Almanac::of(&yard.perception()).lines(TemperatureUnit::Celsius, 200);
-        assert!(line[0].contains("moon, heavy snow at "), "{line:?}");
+        assert!(line[0].contains("1444, heavy snow at "), "{line:?}");
         assert!(line[0].ends_with(", the world waits."), "{line:?}");
     }
 
@@ -216,25 +151,18 @@ mod tests {
         let mut yard = World::new(content, "winter", None).expect("starts");
         yard.apply(&Action::SetWeather(Weather::Rain));
         let line = Almanac::of(&yard.perception()).lines(TemperatureUnit::Celsius, 200);
-        assert!(line[0].contains("moon, snow at -"), "{line:?}");
+        assert!(line[0].contains(", snow at -"), "{line:?}");
     }
 
     #[test]
-    fn fits_two_lines_giving_up_the_moon_then_the_weather() {
+    fn fits_two_lines_giving_up_the_weather() {
         let almanac = Almanac {
             date: "The 23rd of Deepwinter, 1444".into(),
-            moon: Some(", under a waxing crescent moon".into()),
             sky: Some((Weather::HeavyRain, false)),
             temperature: Temperature::degrees(-12),
+            heavens: Vec::new(),
         };
         let unit = TemperatureUnit::Celsius;
-        assert_eq!(
-            almanac.lines(unit, 54),
-            [
-                "The 23rd of Deepwinter, 1444, under a waxing crescent",
-                "moon, heavy rain at -12 °C, the world waits.",
-            ]
-        );
         assert_eq!(
             almanac.lines(unit, 40),
             [

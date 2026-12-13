@@ -26,8 +26,10 @@
 //! land's `springs` per thousand (mountains the file's `[mountains]`). A stream runs from its
 //! spring down, cell to cell, to the water; its width on an edge is the number of springs above
 //! it, one to three cells. A swamp cell ends a stream (it spreads into the fen). It is all a pure
-//! function of the seed and the overworld, made again for every square (7,200 cells), so both
-//! squares of an edge read the same stream there.
+//! function of the seed and the overworld, so both squares of an edge read the same stream
+//! there. A run of the world makes it once, as the world is made or loaded (`World`'s, not
+//! state; `world/levels/surface.rs`), and hands it to whatever makes its squares (#3415); a
+//! local area of the map makes its own.
 
 use crate::content::{Content, Landscape, LevelTemplate};
 use crate::geom::{Dir, Pos};
@@ -72,6 +74,7 @@ impl Streams {
 }
 
 /// The overworld's drainage for one run.
+#[derive(Debug, PartialEq)]
 pub(crate) struct Fall {
     ground: Grid<Ground>,
     /// Each cell's elevation: water 0, land above, mountains highest; none where it carries no
@@ -92,6 +95,13 @@ pub(crate) struct Fall {
 const SIDES: [Dir; 4] = [Dir::N, Dir::E, Dir::S, Dir::W];
 
 impl Fall {
+    /// The drainage of campaign `campaign`'s overworld for the run with `seed`: what the world's
+    /// squares are made with ([`crate::mapgen::square_terrain`]). `None` for a campaign with no
+    /// overworld.
+    pub fn of_world(content: &Content, campaign: &str, seed: u64) -> Option<Self> {
+        Some(Self::of(content, content.overworld_of(campaign)?, seed))
+    }
+
     /// The drainage of `overworld` for the run with `seed`.
     pub fn of(content: &Content, overworld: &LevelTemplate, seed: u64) -> Self {
         let terrain = &overworld.terrain;

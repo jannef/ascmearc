@@ -1,5 +1,6 @@
 //! Character creation's reveal: right after the race, *Born under the
-//! stars* says when the character was born, under which sign, what the animal and the element
+//! stars* says when the character was born, how the moons stood that day and what the sky did
+//! (#3381, `ascmearc_core::light::almanac::at_birth`), under which sign, what the animal and the element
 //! are like, a lucky day's legend if the day is one, the sign's gifts and flaw in words, and the
 //! sign's stat adjustments as written in data. Nothing is chosen on it: the stars decide, from
 //! the race alone (the birth does not depend on the gender or the class), so going back and
@@ -56,6 +57,9 @@ pub struct SignScreen {
     /// "You were born on 3 Seedtide 1419, in the year of the Metal Manticore. You are 25 years
     /// old."; or why there is no sign to show.
     born: String,
+    /// The sky on the birth day, told after `born`: each moon's phase and the day's events; empty
+    /// without moons.
+    sky: String,
     /// The animal's and the element's lines of legend.
     legend: String,
     /// A lucky day's line; `None` for nearly everyone.
@@ -70,6 +74,7 @@ impl SignScreen {
     pub fn new(content: &Content, draft: &Draft) -> Self {
         let empty = |why: String| Self {
             born: why,
+            sky: String::new(),
             legend: String::new(),
             lucky: None,
             gifts: Vec::new(),
@@ -83,13 +88,18 @@ impl SignScreen {
             Err(why) => return empty(why),
         };
         let c = start.character;
+        let sky = (ascmearc_core::light::almanac::at_birth(content, &c.born))
+            .map_or(String::new(), |m| crate::ui::text::ui_msg_in(content, m));
         let parts = (content.horoscope())
             .zip(c.sign.as_ref())
             .and_then(|(h, s)| h.parts(s));
         let date = ("date", c.born.arg());
         let age = ("age", Arg::Number(c.age_on(draft.start()).into()));
         let Some((animal, element)) = parts else {
-            return empty(ui_with(T::BORN, &[date, age]));
+            return Self {
+                sky,
+                ..empty(ui_with(T::BORN, &[date, age]))
+            };
         };
         let sign = (
             "sign",
@@ -155,6 +165,7 @@ impl SignScreen {
         );
         Self {
             born,
+            sky,
             legend,
             lucky: lucky.map(|l| {
                 crate::ui::text::data_line(ascmearc_core::content::data_line::lucky_description(l))
@@ -185,7 +196,11 @@ impl SignScreen {
             }
             lines.extend(wrap(text, width).into_iter().map(|l| (l, look, 0)));
         };
-        paragraph(&self.born, Look::Plain, &mut lines);
+        let born = match self.sky.is_empty() {
+            true => self.born.clone(),
+            false => format!("{} {}", self.born, self.sky),
+        };
+        paragraph(&born, Look::Plain, &mut lines);
         paragraph(&self.legend, Look::Dim, &mut lines);
         if let Some(lucky) = &self.lucky {
             paragraph(lucky, Look::Lucky, &mut lines);

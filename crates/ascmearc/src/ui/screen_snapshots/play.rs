@@ -103,14 +103,15 @@ fn looking_at_a_seal_gate() {
 }
 
 /// #3377: look mode on the courtyard a month into the snow (the `winter` scenario's Frostmere
-/// dawn, then a month on) names how deep the snow lies on the grass.
+/// dawn, then a month and six hours on: midday, as the moons' orbits (#3381) leave that dawn
+/// dark) names how deep the snow lies on the grass.
 #[test]
 fn looking_at_snow() {
     let case = Case {
         name: "look-snow",
         scenario: "winter",
         run: true,
-        actions: "skip:720h",
+        actions: "skip:726h",
         keys: Some("l Up"),
         ..BASE
     };

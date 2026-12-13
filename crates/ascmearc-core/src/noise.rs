@@ -2,7 +2,7 @@
 //!
 //! **Noise**: actions make noise. A step makes the walker's `footsteps` (creature data) scaled by
 //! the `step_noise` percent of the terrain stepped onto (water splashes, grass is soft; a talent may
-//! sound it as another, Cold-blooded's quiet wading) and by its
+//! sound it as another, Cold-blooded's quiet wading; a flyer's is the same over any) and by its
 //! burden (×1.25 Burdened, ×1.5 Strained; a heavy load is noisy), less what a
 //! stealth affix takes off; opening or
 //! closing a door makes the door's `toggle_noise` (terrain data); an attack
@@ -475,7 +475,9 @@ pub fn plain_noise(
                     .find(|(from, _)| *from == t)
                     .map_or(t, |&(_, like)| like)
             };
-            let percent = (level.terrain.get(to)).map_or(100, |t| {
+            // A flyer sounds the same over every terrain (`world/creatures/flight.rs`).
+            let flies = content.creature(actor.creature).flies;
+            let percent = (level.terrain.get(to)).filter(|_| !flies).map_or(100, |t| {
                 u32::from(content.terrain(sounds_as(*t)).step_noise)
             });
             let load = burden.footsteps();

@@ -1,0 +1,29 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
+ Aika hyppää eteenpäin: 110 tuntia (dev).
+
+
+                     ┌────────────────────────────────────────────────────────┐
+                     │                                                        │
+                     │                       T A U K O                        │
+                     │                       ═════════                        │
+                     │     15. hämäräkuuta 1444, lämpötila 10 °C. Maailma     │
+                     │                        odottaa.                        │
+                     │                                                        │
+                     │           Kuu on täysi, taivaanrannan yllä.            │
+                     │          Wrecca on täysi, taivaanrannan yllä.          │
+                     │  Wrecca lepää pimeänä ja punaisena maailman varjossa.  │
+                     │                                                        │
+                     │ > Jatka                                                │
+                     │   Asetukset                                            │
+                     │   Näppäimet                                            │
+                     │   Tallenna ja palaa valikkoon                          │
+                     │   Lopeta                                               │
+                     │                                                        │
+                     │                                                        │
+                     │                                                        │
+                     │ ↑↓ valitse   Enter hyväksy   Esc jatka                 │
+                     └────────────────────────────────────────────────────────┘

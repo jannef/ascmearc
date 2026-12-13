@@ -65,9 +65,9 @@ const OVERSHOOT: usize = 8;
 
 impl World {
     /// Actor `victim` has just stepped onto `at`: a trap there goes off ([`World::spring_trap`]),
-    /// unless it is on a door or a chest, which only opening or kicking it sets off. Returns the
-    /// energy a pit's climb costs on top of the step. Last, an unstable room may move the stepper
-    /// ([`World::warp_step`]).
+    /// unless it is on a door or a chest, which only opening or kicking it sets off, or the
+    /// stepper flies over it (`flight.rs`). Returns the energy a pit's climb costs on top of the
+    /// step. Last, an unstable room may move the stepper ([`World::warp_step`]).
     pub(in crate::world) fn step_onto_trap(
         &mut self,
         at: Pos,
@@ -76,9 +76,10 @@ impl World {
     ) -> i64 {
         let level = self.state.current();
         let fixture = level.is_door(&self.content, at) || level.is_shut_chest(&self.content, at);
-        // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), before Light step's
-        // draws.
-        let climb = if fixture || self.treads_safely(at, victim) || self.steps_lightly(at, victim) {
+        // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), and a flyer's, that
+        // never touch it (`flight.rs`), before Light step's draws.
+        let spared = fixture || self.flies(victim) || self.treads_safely(at, victim);
+        let climb = if spared || self.steps_lightly(at, victim) {
             0
         } else {
             // A creature knows nothing of traps; the player knows those they have found.

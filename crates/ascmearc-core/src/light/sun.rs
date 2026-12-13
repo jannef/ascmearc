@@ -334,6 +334,7 @@ mod tests {
             tilt: 23.44,
             midsummer: 5 * 30 + 20,
             moons: Vec::new(),
+            ..SkyDef::default()
         }
     }
 

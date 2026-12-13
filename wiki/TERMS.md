@@ -97,6 +97,11 @@ above.
 | A halfling's pipe, smoking it, making and enchanting one | `pipe.md`, `pipe.md#smoking-it`, `pipe.md#making-one`, `pipe.md#enchanting-it` |
 | Sunlight, sky light | `sun.md#sky-light` |
 | Moonlight, the moon's phases | `sun.md#moonlight`, `sun.md#phases` |
+| The moons (the Moon, Wrecca), their orbits, nodes | `sky-events.md#the-moons` |
+| Eclipse of the sun, total, annular, partial | `sky-events.md#eclipses-of-the-sun` |
+| Eclipse of a moon, the world's shadow | `sky-events.md#eclipses-of-a-moon` |
+| Moons meeting, passing before | `sky-events.md#moons-meeting` |
+| The great alignment | `sky-events.md#the-great-alignment` |
 | Line of sight, field of view | `sight.md#line-of-sight` |
 | Memory, remembered cells | `sight.md#memory` |
 | Vision type (Normal, Low-light, Darkvision, UV sight), light-blind | `vision.md#the-four-types` |
@@ -125,6 +130,7 @@ above.
 | Terrain, walls, water, stairs, creatures following you on stairs | `terrain.md#walls`, `terrain.md#water`, `terrain.md#stairs` |
 | Deep water, swimming | `terrain.md#deep-water` |
 | Webs, getting caught | `terrain.md#webs` |
+| Flying, creatures that fly over water, ice, and traps | `terrain.md#flying` |
 | Breaking free of a web or a pin, the struggle | `held.md#webs-and-pins` |
 | Fire, burning grass and trees, burning webs, what burns, catch time, fire in the rain | `fire.md`, `fire.md#how-it-spreads` |
 | Spiders spinning webs | `creature-tricks.md#spinners` |

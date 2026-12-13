@@ -82,6 +82,10 @@ The [pause menu](the-screen.md#menus) tells the phase; see [Time and the calenda
 
 {{#include generated/moons.md}}
 
+A second, small moon, **Wrecca**, crosses the sky too, but it gives no light: everything on this
+page is the Moon's. Wrecca's phases, the eclipses, and the moons' other meetings are on [The
+sky's events](sky-events.md#the-moons).
+
 ### The moon's path
 
 The moon crosses the sky east to south to west, as the sun does. It stands its phase ahead of the

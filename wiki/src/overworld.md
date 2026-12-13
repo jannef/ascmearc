@@ -276,9 +276,12 @@ them. Someone owns this.
   the very edge of an area. It opens onto a lane, or onto a field whose own gate leads on to one, so you can
   always walk from the lanes to every field. A field cut by the edge of an area has a gate on each
   side of it.
-- **Lanes** run between the fields, one cell wide, along the hedges where they can. A lane crosses
-  every side between two farmland cells, and from farmland to a road or a town, and the lanes meet
-  in the middle of the area (or at the road, if one passes).
+- **Lanes** run between the fields, one cell wide. Each farmland area has one lane that leads on
+  towards the nearest road or town, by the shortest way over the farmland. The lanes of the areas
+  further out join it, so the lanes branch out from the roads like a tree. In an area, the lanes meet
+  in the middle (or at the road, if one passes).
+- **A lane keeps to the field edges.** It runs beside the hedges, fences, and walls, turns at right
+  angles, and goes into a field only as far as it has to. It crosses a field's edge straight on.
 - Now and then a field holds a barn or a byre instead of ruins. There are no deer.
 
 How often a field has each use and each boundary:

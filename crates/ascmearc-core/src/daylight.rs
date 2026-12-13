@@ -154,6 +154,7 @@ mod tests {
             tilt: 23.44,
             midsummer: 170,
             moons: Vec::new(),
+            ..SkyDef::default()
         };
         let at = |h, m| GameTime::from_calendar(1, 3, 21, h, m).expect("valid time");
         for (h, m) in [

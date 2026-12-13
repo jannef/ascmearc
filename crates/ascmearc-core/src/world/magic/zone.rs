@@ -6,15 +6,16 @@
 //! - **fire** (Balefire): a creature that starts its turn on it ([`World::zone_turn_start`], from
 //!   `creature_turn` and `run_turn`) or steps onto it ([`World::zone_tread`], from `after_tread`)
 //!   takes its harm, one number rolled as it is laid, through `spell_hurts`, then the fire type's
-//!   rule. Each cell sheds a fire's light (`LightCache::sources`); ice under it melts as it is
-//!   laid; a cold spell's `douses` puts it out cell by cell ([`LevelState::clear_zone_cells`]).
+//!   rule. A flyer (`world/creatures/flight.rs`) keeps above it, as above rime and slick. Each
+//!   cell sheds a fire's light (`LightCache::sources`); ice under it melts as it is laid; a cold
+//!   spell's `douses` puts it out cell by cell ([`LevelState::clear_zone_cells`]).
 //! - **fouled** (Reek): a creature that starts its turn in it suffers the poison type's rule, no
 //!   harm (the poison-immune nothing, `afflict`). It does not block sight.
 //! - **rime** (Hagolscūr's hail, `world/combat/hail.rs`): ice on the ground; a creature that
 //!   starts its turn on it suffers the cold type's rule (Sluggish), no harm, as in a cloud.
 //! - **slick** (Slick): a step onto it or off it is a Dexterity check against
 //!   the `[slick]` difficulty of `data/rules/tuning.toml`; failed, Staggered, the step already
-//!   spent. Nothing incorporeal slips.
+//!   spent. Nothing incorporeal slips, and nothing that flies.
 //! - **dark** (Mirk): no light reaches its cells and a source on them sheds none
 //!   ([`LevelState::shade`]), so eyes that need light see nothing there, the player's and a
 //!   creature's alike (`perception/lighting.rs`, `sight.rs`, one shade for both).
@@ -423,8 +424,9 @@ impl World {
     /// Fire at `at` burns actor `id` as a spell of its caster's: Evasion, resistance, the blow
     /// said, its kill the caster's, then the fire type's rule on one it harmed.
     fn zone_burns(&mut self, id: ActorId, at: Pos, zone: ZoneOf, events: &mut Vec<Event>) {
-        // Fire on the ground never burns a firewalker (`firewalk.rs`).
-        if self.walks_fire(id) {
+        // Fire on the ground never burns a firewalker (`firewalk.rs`), nor a flyer above it
+        // (`flight.rs`).
+        if self.walks_fire(id) || self.flies(id) {
             return;
         }
         let content = self.content.clone();
@@ -464,6 +466,10 @@ impl World {
     /// takes nothing of; rime chills it by the cold type's (`of`: the zone's kind). A creature
     /// the player's zone reaches turns on them, as their spells do.
     fn zone_fouls(&mut self, id: ActorId, of: ZoneKind, zone: ZoneOf, events: &mut Vec<Event>) {
+        // Rime is ice on the ground, below a flyer (`flight.rs`).
+        if of == ZoneKind::Rime && self.flies(id) {
+            return;
+        }
         let kind = (self.content).damage_type_id(of.damage_type().unwrap_or_default());
         if zone.by == self.state.player && id != zone.by {
             self.provoke(id);
@@ -472,7 +478,7 @@ impl World {
     }
 
     /// A step on slick ground: actor `id` makes its check, or slips, Staggered. Nothing
-    /// incorporeal presses on the ground.
+    /// incorporeal presses on the ground, and a flyer keeps off it (`flight.rs`).
     fn zone_trips(&mut self, id: ActorId, zone: ZoneOf, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let Some(actor) = self.state.actors.get(&id) else {
@@ -481,7 +487,7 @@ impl World {
         let Some(staggered) = content.ids().staggered else {
             return;
         };
-        if content.incorporeal(actor.creature).is_some() {
+        if content.incorporeal(actor.creature).is_some() || content.creature(actor.creature).flies {
             return;
         }
         let modifier = actor.check_modifier(&content, Stat::Dexterity);

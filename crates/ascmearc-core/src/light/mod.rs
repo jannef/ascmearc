@@ -20,11 +20,13 @@
 //! bit of it, a sanctuary adds a glow; perception and creature sight apply that to each part of a
 //! cell's light alike ([`Light::percent`]).
 
+pub mod almanac;
 mod area;
 pub mod astro;
 mod cache;
 #[cfg(test)]
 mod chunk_tests;
+pub mod events;
 mod moon;
 mod sun;
 

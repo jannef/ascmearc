@@ -23,7 +23,8 @@ const PASS: (&str, Pos) = ("ascmearc", Pos::new(12, 28));
 /// The terrain square `cell` of `campaign`'s surface is made with for `seed`.
 fn made(campaign: &str, seed: u64, cell: Pos) -> Grid<TerrainId> {
     let id = local_area_id(cell);
-    let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE);
+    let fall = fall::Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
+    let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE, &fall);
     let made = made.unwrap_or_else(|e| panic!("{campaign} {id} seed {seed}: {e}"));
     made.template().terrain.clone()
 }
@@ -308,6 +309,55 @@ fn the_pass_is_a_way_cut_through_rock_from_the_west_rim_to_the_east_port() {
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
+/// A road that ends at a pass runs into its cut (#3452): for every pass of every campaign's map,
+/// each road square beside it on a straight side lays a road port on that edge, its road reaches
+/// the rim there, and the pass is open at the port's cells, so walking the road leads straight
+/// into the pass.
+#[test]
+fn a_road_beside_a_pass_runs_into_its_cut() {
+    let (mut faults, mut roads_met) = (Vec::new(), 0);
+    let map_road = |campaign: &str, p: Pos| {
+        let map = CONTENT.overworld_of(campaign).expect("a map");
+        (map.terrain.get(p)).is_some_and(|t| {
+            let def = CONTENT.terrain(*t);
+            def.landscape == Some(crate::content::Landscape::Road) && def.local.is_some()
+        })
+    };
+    let passes = crossings_and_passes().into_iter();
+    for (campaign, cell, _) in passes.filter(|(_, _, f)| matches!(f, Fill::Pass(_))) {
+        let pass = made(&campaign, 1, cell);
+        for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
+            let across = cell.step(side);
+            if !map_road(&campaign, across) {
+                continue;
+            }
+            roads_met += 1;
+            let roads: Vec<Port> = (facing(&campaign, 1, cell, side).into_iter())
+                .filter(|p| p.kind == PortKind::Road)
+                .collect();
+            let [port] = roads[..] else {
+                faults.push(format!("{cell} {side:?}: road ports {roads:?}"));
+                continue;
+            };
+            let land = made(&campaign, 1, across);
+            let (dx, dy) = side.delta();
+            for p in port.cells(SQUARE) {
+                let q = Pos::new(p.x + dx, p.y + dy);
+                let q = Pos::new(q.x.rem_euclid(SQUARE.0), q.y.rem_euclid(SQUARE.1));
+                if id(land[q]) != "dirt_road" || !CONTENT.terrain(pass[p]).walkable {
+                    faults.push(format!(
+                        "{cell} {side:?} port cell {p}: {} against the road's {}",
+                        id(pass[p]),
+                        id(land[q])
+                    ));
+                }
+            }
+        }
+    }
+    assert!(roads_met > 0, "no road beside a pass");
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
 /// Every crossing (a bridge, a ford) and every pass of every campaign's map, as the campaign
 /// and the square, west to east and north to south.
 fn crossings_and_passes() -> Vec<(String, Pos, Fill)> {
@@ -472,7 +522,9 @@ fn a_made_ford_passes_the_port_check_of_a_first_attempt() {
     for seed in SEEDS {
         for cell in cells {
             let id = local_area_id(cell);
-            let made = crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE);
+            let fall = fall::Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
+            let made =
+                crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE, &fall);
             let made = made.unwrap_or_else(|e| panic!("{id} seed {seed}: {e}"));
             let ports = routed(campaign, seed, cell);
             let area = world_area(&CONTENT, campaign, cell).expect("a crossing");

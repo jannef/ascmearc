@@ -292,13 +292,18 @@ mod tests {
     /// The built-in moon's numbers (pinned here so the tests pin the math, not the content).
     fn moon() -> MoonDef {
         MoonDef {
+            id: "moon".into(),
             name: "Moon".into(),
             color: Light::new(48, 28, 66, 0),
             sky: Light::new(11, 7, 15, 0),
             size: STANDARD_SIZE,
             period_days: 30,
+            period_hours: 0,
             phase_offset_days: 0,
             inclination: MOON_INCLINATION,
+            node_longitude: 0.0,
+            node_period_days: 0,
+            distance: crate::content::MOON_DISTANCE,
         }
     }
 
@@ -309,6 +314,7 @@ mod tests {
             tilt: 23.44,
             midsummer: 5 * 30 + 20,
             moons,
+            ..SkyDef::default()
         }
     }
 
