@@ -17,4 +17,6 @@ anim = { kind = "wave", speed = 0.15, amount = 0.06 }
 # -10 °C before its ice holds a person, a mild night nothing. The fall through its ice is into
 # water over one's head: it hurts as still water's does, and the Swim check follows.
 freeze = { below = -3, rate = 20, plunge = "1d3", damage_type = "cold" }
+# Electricity spreads through deep water in every direction and fades fast: the dearest cell.
+conducts = 24
 stains = false

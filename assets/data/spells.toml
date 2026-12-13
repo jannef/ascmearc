@@ -92,8 +92,11 @@ grip_at = 10    # the hindrance (before any ease) from which spells are cast in 
 #            only, on that cell only (it never spreads)
 #   arc = { chance = 25 }   a ray, bolt, touch, or line strike that harms a creature jumps to the
 #            nearest beside it not yet struck, at the same roll, in percent, one draw a creature
-#   conducts = true         everyone standing in the body of water of a creature it harmed is
-#            struck at the same roll
+#   conducts = { reach = 60 }   water carries it from a creature it harmed: out through the water
+#            connected to that creature's cell (diagonals too), each cell costing its terrain's
+#            `conducts` (terrain/README.toml), as far as the cost stays below `reach`; everyone
+#            there not yet struck is struck at the roll times (reach - cost) / reach, rounded
+#            down (none at 0). One struck through the water carries it no further, but may arc
 #   shove = true            a blow of at least a third of the target's maximum hit points, or a
 #                           critical, knocks it a cell away from the cast's origin
 #   shatter = true          a burst's `blast` shatters ice thinner than a tenth of a mm per point
@@ -115,4 +118,4 @@ force = { words = "shoves on a big hit", shove = true, shatter = true, doors = t
 poison = { words = "poisons", rider = { status = "poisoned", severity = 1 } }
 necrotic = { words = "bites the wounded", bite = { below_percent = 50, percent = 150 }, immune_tags = ["undead"] }
 acid = { words = "keeps eating", rider = { status = "corroded", severity = 1 }, corrodes = true }
-electricity = { words = "may arc, conducts", arc = { chance = 25 }, conducts = true, flash = "lightning_flash" }
+electricity = { words = "may arc, conducts", arc = { chance = 25 }, conducts = { reach = 60 }, flash = "lightning_flash" }

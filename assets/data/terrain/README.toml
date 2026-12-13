@@ -66,6 +66,9 @@
 # that looks like it in mm (the next one's takes over from its thickness; each its own): it lies on
 # water, which it thaws back into, so levels lay it with `ice = MM` on a water cell, never by
 # itself. Both are walkable and transparent, without a light, and neither doors nor stairs.
+# Electricity (gameplay): `conducts` (above 0) is what a cell of water costs electricity
+# crossing it (spells.toml `[types]` `conducts`, its `reach`); terrain without it, ice and dry
+# ground, carries none.
 # Fire (gameplay; rules/fire.toml, docs/dev/fire.md): terrain that burns has a `burn` table:
 # `burns` (how long it burns, in seconds of game time, above 0), `catch` (how long it must stand
 # beside fire, without a break, before it catches, in seconds, by the weather over its cell:
