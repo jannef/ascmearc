@@ -14,10 +14,11 @@
 //! Derived each turn with the snapshot from ground truth here only, so presentation reads the
 //! marks and nothing else (`ui/sensed.rs`, the dump's view layer).
 
-use super::{Disguise, Seeing, Sight, Viewing};
+use super::{Disguise, Sight, Viewing};
 use crate::content::{Content, Power, Rarity, TerrainId};
 use crate::fov::radius2;
 use crate::geom::Pos;
+use crate::grid::Window;
 use crate::object::Stack;
 use crate::world::{Actor, ActorKind};
 use serde::Serialize;
@@ -56,14 +57,14 @@ fn glints(stack: &Stack) -> bool {
 }
 
 /// The marks the player senses this turn, in position order (the module docs).
-pub(super) fn sensed(v: &Viewing, seeing: &Seeing, disguises: &[Disguise]) -> Vec<Sensed> {
+pub(super) fn sensed(v: &Viewing, sight: &Window<Sight>, disguises: &[Disguise]) -> Vec<Sensed> {
     let (state, content, level, viewer) = (v.state, v.content, v.level, v.viewer);
     let Some(radius) = radius(state.player(), content) else {
         return Vec::new();
     };
     let reach = radius2(i32::from(radius));
     let hidden =
-        |p: Pos| p.dist2(viewer) <= reach && seeing.sight.get(p).is_none_or(|s| *s != Sight::Seen);
+        |p: Pos| p.dist2(viewer) <= reach && sight.get(p).is_none_or(|s| *s != Sight::Seen);
     let mut marks: BTreeMap<Pos, Sensed> = BTreeMap::new();
     let mut mark = |p: Pos, chest: Option<TerrainId>, magic: bool| {
         let at = marks.entry(p).or_insert(Sensed {

@@ -7,6 +7,7 @@ id = "raven"
 level = 1
 xp = 15
 name = "raven"
+flies = true
 glyph = "B"
 fg = "#4a4a5a"
 speed = 1300

@@ -111,8 +111,8 @@ impl World {
                 from,
                 to,
             });
-            // Its footprints in the snow (`world/levels/snow.rs`).
-            self.mark_snow(to);
+            // Its footprints in the snow, unless it flies (`world/levels/snow.rs`).
+            self.tread_snow(id, to);
             from = to;
         }
         self.move_actor(id, last);
