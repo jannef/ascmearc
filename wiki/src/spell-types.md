@@ -53,7 +53,9 @@ pass it past its reach. It may still arc, at the harm it took. Every electricity
 whatever its shape.
 
 [Ice](temperature.md#water-freezes) is not water. It carries nothing, and a frozen band splits a
-pond in two. Each creature only ever takes one hit from a cast. Aiming shows you none of this.
+pond in two. A creature that [flies](terrain.md#flying) is above the water: the current never
+reaches it, and striking it over the water sends nothing on. Each creature only ever takes one hit
+from a cast. Aiming shows you none of this.
 
 **Chain lightning** takes its first jumps for certain: three at first, and up to six as your
 [Willpower](stats.md#stat-willpower) grows. Any of its jumps reaches two cells instead of one, as

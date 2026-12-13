@@ -49,6 +49,12 @@ fn files() -> ContentFiles {
         "scenarios/hall.toml",
         "name = \"Hall\"\nstart_level = \"hall\"\n",
     );
+    // A fixture flyer (`world/creatures/flight.rs`), whole after any zap.
+    files.insert(
+        "data/creatures/zz_kite.toml",
+        "[[creature]]\nid = \"zz_kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
+         weight = 500\nbase_hp = 500\nfaction = \"peaceful\"\nflies = true\n",
+    );
     files.insert(
         "data/spells/zz_zap.toml",
         &zap("zz_zap", "shape = \"bolt\""),
@@ -160,6 +166,28 @@ fn kobold(w: &mut World, x: i32, y: i32) -> ActorId {
     let here = w.player_pos();
     let id = kobold_at(w, (x - here.x, y - here.y), 500);
     whole(w, id, cell(x, y));
+    id
+}
+
+/// A fixture flyer (`zz_kite`) on level cell (`x`, `y`).
+fn kite(w: &mut World, x: i32, y: i32) -> ActorId {
+    let content = w.content.clone();
+    let spawn = crate::content::CreatureSpawn {
+        creature: content.creature_id("zz_kite").expect("the fixture flyer"),
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: cell(x, y),
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: false,
+        status: Vec::new(),
+    };
+    let level = w.state.current_level.clone();
+    let id = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
+    *w.perception = w.computed_perception();
     id
 }
 
@@ -449,6 +477,26 @@ fn a_caster_on_the_shore_is_not_struck() {
     assert!(!cast(&mut w, "zz_zap", cell(8, 2)).contains(&me));
     assert_eq!(lost(&w, target), 8);
     assert_eq!(lost(&w, me), 0);
+}
+
+#[test]
+fn the_water_never_strikes_a_flyer_over_it() {
+    let mut w = hall(1);
+    let target = kobold(&mut w, 8, 2);
+    let wader = kobold(&mut w, 8, 4);
+    let flyer = kite(&mut w, 10, 4);
+    let struck = cast(&mut w, "zz_zap", cell(8, 2));
+    assert_eq!(struck, [target, wader]);
+    assert_eq!(lost(&w, flyer), 0);
+}
+
+#[test]
+fn a_flyer_struck_over_the_water_starts_nothing_in_it() {
+    let mut w = hall(1);
+    let flyer = kite(&mut w, 8, 2);
+    let wader = kobold(&mut w, 8, 4);
+    assert_eq!(cast(&mut w, "zz_zap", cell(8, 2)), [flyer]);
+    assert_eq!(lost(&w, wader), 0);
 }
 
 #[test]

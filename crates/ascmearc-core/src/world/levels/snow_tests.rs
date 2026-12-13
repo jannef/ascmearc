@@ -97,6 +97,12 @@ fn files() -> ContentFiles {
     let month =
         "[[month]]\ntemperature = -10\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n";
     let mut files = ContentFiles::builtin();
+    // A fixture flyer (`world/creatures/flight.rs`).
+    files.insert(
+        "data/creatures/kite.toml",
+        "[[creature]]\nid = \"kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
+         weight = 500\nfaction = \"peaceful\"\nflies = true\n",
+    );
     files.insert(
         "data/weather.toml",
         &format!("swing = 0\n{}{SNOWY}", month.repeat(12)),
@@ -272,6 +278,17 @@ fn a_step_costs_its_bands_percent_more() {
         let price = w.step_price_at(player, GRASS, false);
         assert_eq!(price, crate::content::percent_of(plain, step), "{cm} cm");
     }
+}
+
+#[test]
+fn a_flyers_step_costs_nothing_more_in_the_snow() {
+    let mut w = field();
+    let kite = creature_at(&mut w, Pos::new(6, 2), |d| d.id == "kite");
+    lay(&mut w, 0);
+    let bare = w.step_price_at(kite, GRASS, false);
+    lay(&mut w, 35);
+    assert!(w.snow_step(GRASS) > 0, "deep enough to slow a walker");
+    assert_eq!(w.step_price_at(kite, GRASS, false), bare);
 }
 
 #[test]
