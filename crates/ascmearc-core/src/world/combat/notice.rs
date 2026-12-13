@@ -237,7 +237,7 @@ impl World {
     /// refreshed if noticed or not hostile (noticed with no check), else checked for (once a
     /// turn for each), and each noticed by the check marks
     /// Spot's `sight` use. Returns whether the set now holds other actors than before, so the
-    /// snapshot, which leaves out the unnoticed, must be computed again.
+    /// snapshot, which leaves out the unnoticed, must see its actors again.
     pub(in crate::world) fn player_looks(&mut self) -> bool {
         let Some(rules) = rules(&self.content) else {
             return false;

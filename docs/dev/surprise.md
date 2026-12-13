@@ -85,8 +85,10 @@ Keep it current with the code, as CLAUDE.md says.
   `World::player_missed`, not saved, holds the turn and those missed, so a no-time action's
   perception makes no second check; `from_state` rebuilds it, `player_missed_as_saved`: the
   reached hostiles the set lacks, so a reload is no second check); each noticed by the check marks Spot (`Use::Sight`).
-  When the set's keys changed, the snapshot is computed again (it leaves out the unnoticed,
-  `unseen.rs::unseen_by_player`). `World::begin` makes the first look; `from_state` makes none
+  When the set's keys changed, the snapshot's actor steps are made again (it leaves out the
+  unnoticed, `unseen.rs::unseen_by_player`): `Perception::see_actors_again` redoes the creatures
+  seen, the sounds, Sense, and the allies over the first pass's cells and light, which the set
+  does not change (`World::look_round`). `World::begin` makes the first look; `from_state` makes none
   (a loaded save's snapshot reads the saved set and draws nothing). An encounter's party is put
   in the player's set (`encounter_area.rs`: the player knows they are there).
 - `world/combat/ambush.rs`, the sneak attack: `World::sneaks(attacker, target, unaware,
