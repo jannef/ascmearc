@@ -19,6 +19,8 @@
 //! - **Fire on the ground** (burning terrain) never burns it, and it neither goes round fire nor
 //!   steps out of it (`fire.rs`, [`World::fireproof`]).
 //! - **Snow** keeps no mark of it (`snow.rs`).
+//! - **A drive** (a knockback, a shove, a spell's push) carries it over ice, a trap, or deep
+//!   water, none of which stops it short (`World::stops_at`, `weapon_active.rs`).
 //! - **Electricity in water** never reaches it, and one struck over the water starts nothing
 //!   in it (`world/magic/spell_arc.rs`).
 //!

@@ -100,7 +100,7 @@ impl World {
         };
         let load = self.state.load_at(&self.content, me, to).penalty();
         if self.chain.taken >= trample.steps
-            || self.stops_at(to, |trap| trap.known).is_some()
+            || self.stops_at(player, to, |trap| trap.known).is_some()
             || self.stands_fast(player)
             || !load.can_move()
             || self.owing_exit(from, to).is_some()
