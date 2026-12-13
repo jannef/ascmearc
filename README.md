@@ -24,11 +24,21 @@ smokes over it all.
 
 - **A way out.** Bring the ring back over the pass and the run ends in victory; kill the duke
   first for the greater one. Leave without it and the errand has failed. Either way your story
-  ends with an epilogue told for how you left, and the churchyard of Līctūn keeps a grave for
-  every character who died on the way.
-- **A living world.** The overworld has day and night, waxing and waning moons, weather, and
-  seasons. Its wilds are made as you walk them: streams rise in the hills and run downhill to the
-  rivers and lakes, and parties of creatures roam the roads.
+  ends with an epilogue told for how you left. Winners get bronze statues in Cēaptūn, the best
+  of them on its square, and the churchyard of Līctūn keeps a grave for every character who died
+  on the way.
+- **One land, end to end.** The Ascmearc is one unbroken land you can walk on foot, from the
+  pass onward, with no edge to cross between one stretch and the next: roads and farm lanes,
+  rivers winding through the land with a bridge or a ford to cross by, and streams that rise in
+  the hills and run downhill to the rivers and lakes. Or step back to the map, where a step
+  crosses a whole stretch of land and takes a little longer than walking it. Parties of
+  creatures roam the roads.
+- **A living world.** Day and night, weather, and seasons. The sun and two moons rise and set as
+  real ones do, with an eclipse now and then. In winter the snow falls and lies, every step
+  leaves a footprint in it, and lakes freeze over, deep water too, given a hard enough frost.
+- **Fire, ice, and lightning.** Fire spreads through dry grass, thin ice can break under you,
+  and lightning runs through water into everyone in it. Winged creatures fly over all of it,
+  traps included.
 - **Dungeons, each built its own way.** A barrow's passages and the caves under the hill, the
   drowned minster's floors laid out round a central room, a mine dug along its lodes, caves
   hidden behind thin walls, and the dukes' castle, climbing floor by floor to its roof in the
@@ -36,11 +46,11 @@ smokes over it all.
   secret doors, seal gates that only a stone of their sign opens, special rooms, and bosses.
 - **Your character.** Thirteen races, each with its own eyes, and fifteen classes for what you
   did before you set out, from berserker and wizard to witch, thief, and craftsperson. Your
-  birth sign, your background story, and the talents you pick make every character different.
-  They are not balanced, on purpose.
+  birth sign and the sky you were born under, your background story, and the talents you pick
+  make every character different. They are not balanced, on purpose.
 - **Grow by doing.** Experience levels, skills and weapon skills that improve with use,
-  fighting styles, and spells to learn and deepen. Anyone can learn to sing with Music or to tame
-  a beast for a companion with Handle animal.
+  fighting styles, and spells that grow, like any skill, as you cast and study them. Anyone can
+  learn to sing with Music or to tame a beast for a companion with Handle animal.
 - **Things to make.** Forge swords at an anvil, brew potions, cut and set gems, fletch arrows,
   and enchant your gear with magic crystals.
 - **People to meet.** Towns with shops, inns, temples, and a guild; folk to talk to, quests to
@@ -59,10 +69,10 @@ smokes over it all.
 |---|---|
 | ![The roof of Heretogaburg in heavy rain: grey flagstones streaked with rain, the dead standing about, the stair tower lit by a lantern below](docs/screenshots/heretogaburg-roof.png) | ![A wizard casts Burning hands into the grass in the morning and walks away; the fire spreads into a ring of flame glyphs with a glowing edge around a dark burnt-out middle](docs/screenshots/fire-grass.gif) |
 | The roof of Heretogaburg, in the rain that never stops there. | A wizard's Burning hands sets the grass alight, and the fire spreads. |
-| ![Cēaptūn's market square at seven in the evening: torches and braziers light the square, the lanes beyond fade into the dark](docs/screenshots/ceaptun-night.png) | ![The fire drake breathes fire across its lava hall](docs/screenshots/fire-drake.png) |
-| Cēaptūn's square at dusk. | The fire drake breathes. |
-| ![Ælfhām, the fey hall under the mound, in its pale light](docs/screenshots/aelfham.png) | ![A knot of skeletons meets you on the road at night](docs/screenshots/overworld-encounter.png) |
-| Ælfhām, the hidden fey hall. | Night on the road: fight, or give them the slip? |
+| ![Cēaptūn's market square at seven in the evening: braziers light the square and its rows of bare pedestals, the two roads crossing on it fade into the dark](docs/screenshots/ceaptun-night.png) | ![The fire drake breathes fire across its lava hall](docs/screenshots/fire-drake.png) |
+| Cēaptūn's square at dusk, its pedestals waiting for the winners' statues. | The fire drake breathes. |
+| ![Ælfhām, the fey hall under the mound, in its pale light](docs/screenshots/aelfham.png) | ![The fields outside Cēaptūn at midday in winter: fenced fields and a lane under the snow, the land running on past the edge of the picture](docs/screenshots/snow-fields.png) |
+| Ælfhām, the hidden fey hall. | The fields outside Cēaptūn under the winter snow. |
 
 ![The character sheet of Brakka, a dwarf warrior](docs/screenshots/character-sheet.png)
 
@@ -116,7 +126,7 @@ Feature work changes the wiki, the spec, and the developer notes, not this file.
 To play a locked release from source, install it with `cargo install` (a tag picks the version):
 
 ```sh
-cargo install --git https://github.com/jannef/ascmearc --tag v0.28.0 --locked ascmearc
+cargo install --git https://github.com/jannef/ascmearc --tag v0.29.0 --locked ascmearc
 ```
 
 - `--locked` uses the release's `Cargo.lock`. Add `ascmearc-cli` after `ascmearc` for the
