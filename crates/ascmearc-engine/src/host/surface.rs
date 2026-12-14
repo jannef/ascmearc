@@ -42,7 +42,7 @@ impl Graphics {
         // the surface's own format if it is, or else an sRGB view of it (a canvas's formats
         // are never sRGB themselves).
         let formats = &capabilities.formats;
-        let surface_format = (formats.iter().find(|format| format.is_srgb()))
+        let surface_format = (formats.iter().find(|format| format.has_srgb_suffix()))
             .or(formats.first())
             .copied()
             .ok_or("the surface has no format the adapter can draw")?;

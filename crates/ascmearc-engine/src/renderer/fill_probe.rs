@@ -277,6 +277,7 @@ impl FillProbe {
                 format,
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             texture.create_view(&wgpu::TextureViewDescriptor::default())
         };
@@ -522,6 +523,7 @@ mod tests {
                 format: OFFSCREEN_FORMAT,
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let destroying = Instant::now();
             texture.destroy();

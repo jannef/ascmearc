@@ -69,7 +69,7 @@ fontdue = "0.9"
 # `cargo xtask clip`'s GIFs; the palette is xtask's own, so no quantizer.
 gif = { version = "0.14", default-features = false, features = ["std"] }
 # The client's vectors; no feature of its own beyond `std`.
-glam = "0.33"
+glam = "0.34"
 image = { version = "0.25", default-features = false, features = ["png"] }
 insta = "1.49"
 # The synthesiser's only dependency: pure-Rust maths, the same bits on every platform. No

@@ -59,6 +59,11 @@ older. The tests, in a copy of the workspace with the manifest change above: all
 tests pass on 1.88 (synth's and music's golden hashes included); `proptest` 1.12, a
 dev-dependency of all five, needs 1.88, so `ascmearc-fi`'s tests need more than its library.
 
+**Updating `Cargo.lock`**: the resolver (`resolver = "3"`) prefers the versions that build on
+the lowest `rust-version` in the workspace, the libraries' 1.85, so a plain `cargo update` holds
+back or downgrades what only the game uses (`wgpu`, `image`, ...). Update with
+`CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=allow cargo update`, then run `cargo xtask msrv`.
+
 What keeps the numbers honest:
 
 - clippy's `incompatible_msrv` (in clippy's `all` group, so CI's `-D warnings`) refuses a standard

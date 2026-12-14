@@ -87,7 +87,7 @@ fn drive(
         // and the finished frames' uploads and commands are freed. An error is a lost device,
         // which the loop's next turn sees.
         let submitted = gpu.queue.submit([]);
-        if let Some(before) = previous.replace(submitted) {
+        if let Some(before) = submitted.and_then(|index| previous.replace(index)) {
             let _ = gpu.device.poll(wgpu::PollType::Wait {
                 submission_index: Some(before),
                 timeout: None,

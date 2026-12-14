@@ -67,7 +67,8 @@ rtrb = { version = "0.4.1", optional = true }
 cpal = { version = "0.18.2", optional = true }
 # An exact version: the renderer's pictures are the goldens, so an upgrade is a deliberate task
 # (docs/dev/client.md, "The engine's renderer"). The backends are named; no WebGL.
-wgpu = { version = "=30.0.1", default-features = false, features = [
+wgpu = { version = "=31.0.1", default-features = false, features = [
+  "std",
   "wgsl",
   "dx12",
   "metal",
@@ -117,7 +118,7 @@ signal-hook = { version = "0.4", default-features = false, optional = true }
 
 # The web host (`host::web`). wgpu draws with WebGPU alone (no WebGL).
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-wgpu = { version = "=30.0.1", default-features = false, features = ["webgpu"], optional = true }
+wgpu = { version = "=31.0.1", default-features = false, features = ["std", "webgpu"], optional = true }
 # A panic's message in the browser's console, and the log lines there (`host::log`).
 console_error_panic_hook = { version = "0.1.7", optional = true }
 tracing-wasm = { version = "0.2.1", optional = true }
@@ -139,7 +140,7 @@ web-time = { version = "1", optional = true }
 # dev-dependency's features only to the builds that compile them.
 ascmearc-engine = { path = ".", features = ["audio-output", "host", "renderer"] }
 # The shaders are parsed and validated in `cargo test`, with no GPU: the naga that wgpu builds.
-naga = { version = "=30.0.1", features = ["wgsl-in"] }
+naga = { version = "=31.0.1", features = ["wgsl-in"] }
 # tests/audio_no_alloc.rs and tests/audio_output.rs: the mixer's callback allocates and frees
 # nothing, also on a fake device driven by the real set-up thread.
 assert_no_alloc.workspace = true
@@ -150,7 +151,7 @@ assert_no_alloc.workspace = true
 proptest.workspace = true
 # `host/headless.rs`'s test of a long run counts the device's buffers: wgpu's counters, which
 # without the feature read zero.
-wgpu = { version = "=30.0.1", default-features = false, features = ["counters"] }
+wgpu = { version = "=31.0.1", default-features = false, features = ["counters"] }
 
 [[example]]
 name = "web-host"
