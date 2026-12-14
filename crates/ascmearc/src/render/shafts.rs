@@ -23,7 +23,7 @@
 //! ([`Shafts::air`], `ui/air_glow.rs`). Behind the `glow` switch, and not at the lowest graphics
 //! quality.
 
-use super::lighting::sky_source;
+use super::lighting::{light_vec, sky_source};
 use ascmearc_core::Pos;
 use ascmearc_core::content::Shaft;
 use ascmearc_core::light::Light;
@@ -157,11 +157,6 @@ impl Shafts {
         }
         (self.beams.get((y as u32 * self.size.x + x as u32) as usize)).map_or(Vec4::ZERO, |&b| b)
     }
-}
-
-fn light_vec(light: Light) -> Vec4 {
-    let [r, g, b, uv]: [u16; 4] = light.into();
-    Vec4::new(r.into(), g.into(), b.into(), uv.into()) / 255.0
 }
 
 #[cfg(test)]

@@ -683,7 +683,7 @@ fn cell_index(origin: IVec2, size: UVec2, p: IVec2) -> Option<usize> {
 }
 
 /// Gameplay light as red, green, blue, UV with 1.0 = fully lit.
-fn light_vec(light: Light) -> Vec4 {
+pub(crate) fn light_vec(light: Light) -> Vec4 {
     let [r, g, b, uv]: [u16; 4] = light.into();
     Vec4::new(r.into(), g.into(), b.into(), uv.into()) / 255.0
 }
