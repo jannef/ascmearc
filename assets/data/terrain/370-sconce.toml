@@ -5,6 +5,7 @@
 id = "sconce"
 name = "torch stand"
 glyph = "¡"
+shine = 0.5
 fg = "#ffb860"
 ground = "floor"
 walkable = false

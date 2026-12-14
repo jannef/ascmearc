@@ -9,6 +9,7 @@ rarity = "common"
 name = "drowned"
 plural = "drowned"
 glyph = "z"
+shine = 0.4
 fg = "#6a8a9a"
 speed = 800
 faction = "undead"

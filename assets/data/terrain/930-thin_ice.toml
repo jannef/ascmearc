@@ -10,6 +10,7 @@ name = "thin ice"
 # No snow lies on thin ice, so it shows and its danger reads.
 snow = 0
 glyph = "⁄"
+shine = 0.75
 variants = "⁄  ∖   ·  ⁄    ∖  "
 fg = "#6c86a2"
 bg = "#0e2135"

@@ -11,6 +11,7 @@
 [[material]]
 id = "adamantium"
 name = "adamantium"
+shine = 0.9
 resists = { acid = 100, rust = 100, fire = 100 }
 proof = true
 group = "metal"

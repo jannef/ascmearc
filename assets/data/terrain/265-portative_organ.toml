@@ -6,6 +6,7 @@ name = "portative organ"
 description = "A small organ of tin pipes on an oak chest, a bellows at its back and a row of worn keys in front."
 walkable = false
 glyph = "♫"
+shine = 0.5
 fg = "#c8a060"
 ground = "plank_floor"
 

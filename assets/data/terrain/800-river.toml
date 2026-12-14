@@ -2,6 +2,7 @@
 id = "river"
 name = "river"
 glyph = "~"
+shine = 0.45
 fg = "#4f94e6"
 bg = "#081a32"
 walkable = false

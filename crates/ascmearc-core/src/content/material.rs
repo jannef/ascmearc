@@ -108,6 +108,11 @@ pub struct MaterialDef {
     /// a spell's ruin, and never found damaged in a creature's gear (adamantium; default false).
     #[serde(default)]
     pub proof: bool,
+    /// Presentation-only: how shiny it is, 0 (matte: cloth, fur, earth, the default) to 1
+    /// (polished metal, gems): the painted highlights on the glyph of an item of it
+    /// (`data/highlights.toml`, docs/dev/rendering.md "Painted highlights"; #3419).
+    #[serde(default)]
+    pub shine: f32,
 }
 
 /// A kind of item damage (`world/combat/item_damage.rs`): what leaves an item
@@ -286,7 +291,7 @@ impl MaterialDef {
     /// weight divides by its base material's, [`crate::variant::weight`]); a `rarity` or `gear`
     /// only with a `group` (only grouped materials are drawn for another item's); and a gem
     /// with no `group` (a part's material is never a gem: gems are set, [`super::gem`]); a
-    /// `binding` of −2 to +2.
+    /// `binding` of −2 to +2; a `shine` of 0 to 1.
     pub(super) fn check(&self) -> Result<(), String> {
         if self.weight == 0 {
             return Err(format!(
@@ -302,6 +307,12 @@ impl MaterialDef {
                     self.id
                 ));
             }
+        }
+        if !(0.0..=1.0).contains(&self.shine) {
+            return Err(format!(
+                "material `{}`: `shine` is 0 to 1, not {}",
+                self.id, self.shine
+            ));
         }
         if !(-2..=2).contains(&self.binding) {
             return Err(format!(

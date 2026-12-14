@@ -66,6 +66,7 @@ pub(crate) mod graveyard_screen;
 #[cfg(test)]
 mod grimoire_tests;
 mod ground_tint;
+mod highlights;
 mod info_tabs;
 mod level_up_screen;
 mod look;
@@ -138,7 +139,7 @@ use crate::input::{Bindings, InputMode, KeyCommand};
 use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, Shiny};
 use crate::render::occlusion;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
@@ -487,6 +488,7 @@ fn draw_map(
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
     grid.free_terrain.clear();
+    grid.shiny.clear();
     // A burning cell by the fire's clock: what it was, burning, or what it left.
     let shown = |p: Pos| match view.cell(p) {
         CellView::Visible(t) => CellView::Visible(shown_terrain(&key.fire, p).unwrap_or(t)),
@@ -514,8 +516,8 @@ fn draw_map(
                 }
                 pile => pile,
             };
-            let top = shown_top(pile, p, &key.left)
-                .map(|s| (content.object(s.object).glyph, view.lore().fg(s)));
+            let top_stack = shown_top(pile, p, &key.left);
+            let top = top_stack.map(|s| (content.object(s.object).glyph, view.lore().fg(s)));
             // A chest takes its band's colour, and keeps its glyph over a known trap.
             let chest = view.chest_at(p);
             let band = chest.and_then(|c| content.chests().bands.get(c.band));
@@ -598,6 +600,7 @@ fn draw_map(
                     Cell { ch, fg, bg }
                 }
             };
+            let (shown_ch, shown_fg) = (cell.ch, cell.fg);
             grid.console.put(sx, sy, cell);
             // Shape light lights an object's glyph (an item, a trap, a chest, a feature on its
             // ground), never a surface's (walls, floors, water), whose tiles would each be lit
@@ -638,21 +641,44 @@ fn draw_map(
                     None => {}
                 }
             }
+            // Where painted highlights may go: a visible glyph drawn still, with a shine (an
+            // object's by its main material, else its terrain's; a known trap's none). A glyph
+            // the grid animates moves under them, so it takes none (`highlights.rs`).
+            if let CellView::Visible(t) = seen {
+                let shine = match (trap, top_stack) {
+                    (Some(_), _) => 0.0,
+                    (None, Some(stack)) => highlights::stack_shine(content, stack),
+                    (None, None) => content.terrain(t).shine,
+                };
+                let still = top.is_some() || trap.is_some() || anims.terrain(t).is_none();
+                if shine > 0.0 && still {
+                    grid.shiny.push(Shiny {
+                        pos: p,
+                        ch: shown_ch,
+                        fg: shown_fg,
+                        shine,
+                    });
+                }
+            }
         }
     }
+    let mut cleared = Vec::new();
     for &p in covered {
         let standing = view.actors().iter().any(|a| a.pos == p);
         if standing || (view.objects(p).is_empty() && view.trap(p).is_none()) {
             let at = grid.to_console(p);
             grid.console.clear_glyph(at.x, at.y);
+            cleared.push(p);
         }
     }
     for &p in &key.path {
         if view.objects(p).is_empty() && view.trap(p).is_none() {
             let at = grid.to_console(p);
             grid.console.clear_glyph(at.x, at.y);
+            cleared.push(p);
         }
     }
+    grid.shiny.retain(|s| !cleared.contains(&s.pos));
 }
 
 /// The terrain `fire` (`MapKey::fire`, sorted) draws the cell at `p` as, if any.

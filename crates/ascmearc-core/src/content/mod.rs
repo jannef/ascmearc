@@ -108,6 +108,7 @@ mod guild;
 #[cfg(test)]
 mod hellegeat_tests;
 mod herbs;
+mod highlights;
 mod horoscope;
 mod hunger;
 mod intimidate;
@@ -414,6 +415,7 @@ pub use generator::{
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};
+pub use highlights::{Highlights, MOST_SPOTS, Paint};
 pub use horoscope::{
     FULL_MOON_WITHIN, Flavour, Horoscope, Lucky, Season, Sign, SignActive, SignPart,
 };
@@ -986,6 +988,8 @@ pub struct Content {
     view_sway: ViewSway,
     /// Shape light (`data/shape_light.toml`): presentation only.
     shape_light: ShapeLight,
+    /// The painted highlights (`data/highlights.toml`): presentation only.
+    highlights: Highlights,
     /// How fire on the ground is drawn (`data/fire_look.toml`): presentation only.
     fire_look: Option<FireLook>,
     hunger: Option<HungerDef>,
@@ -1403,6 +1407,10 @@ impl Content {
         let path = "data/shape_light.toml";
         if let Some(text) = files.get_optional(path) {
             content.shape_light = shape_light::parse(path, text)?;
+        }
+        let path = "data/highlights.toml";
+        if let Some(text) = files.get_optional(path) {
+            content.highlights = highlights::parse(path, text)?;
         }
         let path = "data/fire_look.toml";
         if let Some(text) = files.get_optional(path) {

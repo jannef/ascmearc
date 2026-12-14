@@ -2,6 +2,7 @@
 [[material]]
 id = "amber"
 name = "amber"
+shine = 0.65
 resists = { acid = 80, rust = 100, fire = 10 }
 precious = true
 group = "resin"

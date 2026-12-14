@@ -8,6 +8,7 @@ stone = true
 grave = true
 walkable = false
 glyph = "∩"
+shine = 0.2
 variants = "∩∩∩∩∩†∩∩∩∩∩∩†∩"
 fg = "#aaa69c"
 ground = "grass"

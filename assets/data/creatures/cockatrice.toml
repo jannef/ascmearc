@@ -12,6 +12,7 @@ name = "cockatrice"
 leavings = ["statue"]
 first_sight = "A cockatrice. Do not let it peck you."
 glyph = "c"
+shine = 0.2
 fg = "#d8c040"
 speed = 1400
 faction = "vermin"

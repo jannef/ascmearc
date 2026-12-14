@@ -6,6 +6,7 @@ xp = 8
 rarity = "common"
 name = "cave beetle"
 glyph = "a"
+shine = 0.5
 fg = "#6a9aa8"
 speed = 1200
 faction = "wildlife"

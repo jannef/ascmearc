@@ -7,6 +7,7 @@ name = "adamant wall"
 description = "Dark, close-grained stone without a seam or a crack. No tool has ever marked it."
 stone = true
 glyph = "#"
+shine = 0.9
 fg = "#7d8894"
 bg = "#1d2126"
 walkable = false

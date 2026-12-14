@@ -9,6 +9,7 @@ xp = 260
 rarity = "rare"
 name = "bone dragon"
 glyph = "D"
+shine = 0.3
 fg = "#f0ece0"
 speed = 1050
 faction = "undead"

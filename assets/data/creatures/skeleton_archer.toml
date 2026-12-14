@@ -8,6 +8,7 @@ xp = 30
 rarity = "uncommon"
 name = "skeleton archer"
 glyph = "z"
+shine = 0.25
 fg = "#b0a888"
 faction = "undead"
 tags = ["undead", "skeleton", "archer"]

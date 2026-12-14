@@ -8,6 +8,7 @@ level = 1
 xp = 15
 name = "toad"
 glyph = "R"
+shine = 0.45
 fg = "#7a6a3a"
 speed = 900
 faction = "wildlife"

@@ -1,6 +1,7 @@
 [[material]]
 id = "hardwood"
 name = "hardwood"
+shine = 0.2
 resists = { acid = 70, rust = 100, fire = 20 }
 group = "wood"
 color = "#6e4524"

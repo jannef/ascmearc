@@ -8,6 +8,7 @@ xp = 70
 rarity = "uncommon"
 name = "fire salamander"
 glyph = "S"
+shine = 0.4
 fg = "#ff8a30"
 speed = 1100
 faction = "fire"

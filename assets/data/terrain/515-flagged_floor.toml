@@ -6,6 +6,7 @@ id = "flagged_floor"
 name = "flagged floor"
 stone = true
 glyph = "."
+shine = 0.15
 fg = "#8a8478"
 bg = "#1c1a18"
 roofed = true

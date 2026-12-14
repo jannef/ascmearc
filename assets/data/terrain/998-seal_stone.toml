@@ -8,6 +8,7 @@ description = "A waist-high block of smooth stone, a sign cut deep into its face
 announce = true
 stone = true
 glyph = "◉"
+shine = 0.3
 fg = "#c8c0b0"
 ground = "floor"
 walkable = false

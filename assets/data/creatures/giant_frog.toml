@@ -7,6 +7,7 @@ xp = 30
 rarity = "common"
 name = "giant frog"
 glyph = "R"
+shine = 0.5
 fg = "#5a9a3a"
 speed = 1250
 faction = "marsh"

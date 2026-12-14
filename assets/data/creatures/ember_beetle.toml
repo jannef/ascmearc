@@ -9,6 +9,7 @@ rarity = "common"
 name = "ember beetle"
 leavings = ["acid_pit"]
 glyph = "a"
+shine = 0.5
 fg = "#e0602a"
 faction = "fire"
 tags = ["fire-thing", "breathing"]

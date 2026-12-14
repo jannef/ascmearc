@@ -2,6 +2,7 @@
 [[material]]
 id = "bendalloy"
 name = "bendalloy"
+shine = 0.6
 resists = { acid = 40, rust = 90, fire = 10 }
 group = "metal"
 color = "#c9a0c8"

@@ -11,6 +11,7 @@ dread = true
 name = "hydra"
 first_sight = "A hydra. Every head bites, and killing it is not the end of them."
 glyph = "H"
+shine = 0.4
 fg = "#4a8a5a"
 speed = 700
 faction = "marsh"

@@ -10,6 +10,7 @@ rarity = "rare"
 loot = 20
 name = "death knight"
 glyph = "Z"
+shine = 0.6
 fg = "#884040"
 speed = 1100
 faction = "undead"

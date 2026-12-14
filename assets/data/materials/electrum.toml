@@ -2,6 +2,7 @@
 [[material]]
 id = "electrum"
 name = "electrum"
+shine = 0.9
 resists = { acid = 90, rust = 100, fire = 80 }
 group = "metal"
 color = "#e6d690"

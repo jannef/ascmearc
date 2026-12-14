@@ -4,6 +4,7 @@ name = "swamp"
 # Snow falls into the wet: none lies on it.
 snow = 0
 glyph = "≈"
+shine = 0.25
 fg = "#7a9a52"
 bg = "#0b1209"
 walk_percent = 115
