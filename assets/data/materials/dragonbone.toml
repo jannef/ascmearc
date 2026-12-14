@@ -3,6 +3,7 @@
 [[material]]
 id = "dragonbone"
 name = "dragonbone"
+shine = 0.3
 resists = { acid = 85, rust = 100, fire = 95 }
 group = "bone"
 color = "#d8d2b8"

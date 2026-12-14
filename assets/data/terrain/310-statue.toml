@@ -8,5 +8,6 @@ announce = true
 stone = true
 walkable = false
 glyph = "Ω"
+shine = 0.25
 fg = "#b8b0a0"
 ground = "floor"

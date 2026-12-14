@@ -266,17 +266,20 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `spell_glow::emit`) takes, when `Game` changes, `PerceptionView::altar_glows` (the altars in
    sight with a record, each with `Content::altar_glow`: its church's light, else its kind's),
    and each frame pushes a `GlowInstance` per altar with `own` set, in the light's hue at full
-   brightness (`tint`, linear) at the strength `ALTAR_HALO` (0.7 of a spell glow's). An own halo
-   has no glints. Its halo reaches farther than a spell glow's
+   brightness (`tint`, linear) at the strength `ALTAR_HALO` (0.4 of a spell glow's: at 0.7 an old
+   altar's pale grey about the thin gold `_` read as a hard grey slab in a dark room, #3476). An
+   own halo has no glints. Its halo reaches farther than a spell glow's
    (`OWN_HALO_REACH` in `glow.wgsl`: the atlas's blur to the power 0.6, since `_` is a thin glyph
    and its plain halo hardly shows) and lies at half strength over the glyph's own ink
    (`OWN_HALO_CORE` 0.5: the layer lies over the map grid's glyph rather than under a free one;
    cut out whole, the 2× atlas outline and the 1× map glyph part by a pixel and leave a dark
    seam), and only over what the player sees (`show_at`). A **spent** altar, an altar
    **without a record** (a prop: the water garden's, so the `water-garden` golden keeps its
-   look), and a **remembered** one have no halo (out of sight the glow is not seen; nothing fades
-   in or out). It does not pulse: the terrain's `pulse` stays the glyph's own. Not behind a
-   switch: it is information, like the spell glow's halo. Tests: `altar_halo.rs` (the hue),
+   look), a **remembered** one, and one **under another glyph** (a creature on it, something
+   lying on it: the lighting's `OCCUPIED`, `altar_halo.rs::shown`; #3476: the halo of a `_` no
+   one sees was a smear about the other glyph) have no halo (out of sight the glow is not seen;
+   nothing fades in or out). It does not pulse: the terrain's `pulse` stays the glyph's own. Not behind a
+   switch: it is information, like the spell glow's halo. Tests: `altar_halo.rs` (the hue; none under another glyph),
    `world/classes/consecrate_tests.rs` (`altar_glows` before and after Consecrate, none for a
    spent or record-less altar).
 
@@ -908,6 +911,43 @@ missiles, and the spell effects' glyphs take none. With a scene's tilt 0, nothin
 computed: the console and the free glyphs draw exactly as without it. Tests:
 `renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall lit on its
 faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, a free glyph between cells), `renderer/lit_glyph_tests.rs` (a free glyph lit at its point, at home, darkened, glowing, banded, by dynamic light's sources), `ui/title_scene.rs` (the shaped dabs the same under another light).
+
+**Painted highlights** (#3419; `assets/data/highlights.toml`, `content/highlights.rs`,
+`render/highlights.rs`, `ui/highlights.rs`): a few bright spots on the ink of a lit shiny
+glyph, where its strokes would catch the light, placed the way a miniature painter places the
+highlights of non-metallic metal, and sliding round the glyph as the light moves. Not stroke
+shading (too thin to see, the owner, 2026-12-12) and not a whole-cell flash: small round spots
+(`●` shrunk, at least `smallest` cell heights so they read) on the free-glyph layer, over the grid's
+glyphs and the creatures. **How shiny**: `shine`, 0 to 1, a moddable number in data: an item's
+main part's material's (`data/materials/`), a terrain's, a creature type's, or for a creature
+the armour it is seen wearing (head, body, hands, feet, off hand; the player's own known to the
+player) when that is more; 0 (cloth, fur, earth, the default) has none. **How shine paints**
+(`Highlights::paint`): a Blinn-Phong exponent from `[exponent] matte` at `least` to `polished`
+at 1, geometric between; a spot's diameter `size · √(matte / n)` (a lobe's width goes as
+1/√n); its brightness from `[bright] matte` to `polished`; one spot at `least` to `most` at 1;
+from `bloom_from` (polished metal, gems) a glint: the spot blooms (`bloom`) over a faint halo
+`halo` times its size at `halo_alpha`, which reads even on pale ink (a steel blade's). So a shinier thing has smaller,
+brighter, sharper, and more spots; a dull one one broad dim spot. **Where**: the glyph's ink
+(supersampled) blurred by `round` into a height, its slope a normal at most `steepest`
+degrees off upright; a spot where `(n · h)^n` is highest, `h` the half vector between the
+light and the eye (straight down), the next ones at least `apart` away and `keep` of the first.
+The light at a cell is the snapshot's: each point light lighting it from its place
+`light_height` cells up, and the sun or a moon along its shadows, each weighed by its light
+there (`directions`, per turn); the cell's base light (a room's or a cave's even light) comes
+from no way, so a spot is only as bright as the sources' share of the cell's light, and a
+field in even light stays matte. Cached by glyph, light direction (16 azimuths, 6 elevations), and shine (20 steps).
+**What takes them**: a visible cell's glyph the grid draws still (`MapGrid::shiny`, written by
+`draw_map`: the top object, else the terrain; never a known trap, remembered cells, the ground
+below a tower's air, or terrain the grid animates, as water with glyph animation on, whose ink
+moves under them), and a seen creature not bobbing by its animation. Each spot is lit by its
+cell's light (`GlyphLight::Lit`, floor 0), so it flickers with the torches and is gone in the
+dark and below `least_light`; its colour is the thing's own plus the highlight (white with
+`tint` of the thing's colour, times the brightness), so never darker than the ink under it. At most `budget` a
+frame, nearest the player first. Made every frame and pushed only when they differ
+(`FreeGlyphs::renew`). **Switches**: an effect, behind `glow` (so off with reduced effects);
+graphics quality Low: none, Medium: one spot a glyph, Max: all. Perception only: the snapshot's
+light, cells, creatures, and gear. Tests: `render/highlights.rs` (the spots face the light, a
+matte thing has none), `content/highlights.rs` (the shine's mapping).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and

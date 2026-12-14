@@ -2,6 +2,7 @@
 [[material]]
 id = "leather"
 name = "leather"
+shine = 0.2
 resists = { acid = 30, rust = 100, fire = 30 }
 group = "hide"
 color = "#8b5a2b"

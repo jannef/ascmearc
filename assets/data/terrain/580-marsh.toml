@@ -5,6 +5,7 @@ name = "marsh"
 # Snow falls into the wet: none lies on it.
 snow = 0
 glyph = '"'
+shine = 0.25
 fg = "#628e6a"
 bg = "#17271b"
 tint = 0.1

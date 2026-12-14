@@ -4,6 +4,7 @@
 [[material]]
 id = "sinew"
 name = "sinew"
+shine = 0.1
 resists = { acid = 20, rust = 100, fire = 0 }
 group = "sinew"
 color = "#c8b088"

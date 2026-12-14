@@ -8,6 +8,7 @@ xp = 120
 rarity = "uncommon"
 name = "grave knight"
 glyph = "Z"
+shine = 0.55
 fg = "#a8a8b8"
 faction = "undead"
 tags = ["undead"]

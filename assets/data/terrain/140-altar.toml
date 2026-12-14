@@ -4,6 +4,7 @@ name = "altar"
 announce = true
 stone = true
 glyph = "_"
+shine = 0.3
 fg = "#e0c060"
 ground = "floor"
 light = "altar_glow"

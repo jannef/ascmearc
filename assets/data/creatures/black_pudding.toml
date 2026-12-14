@@ -13,6 +13,7 @@ name = "black pudding"
 leavings = ["acid_pit"]
 first_sight = "A black pudding. A blade only makes more of it."
 glyph = "P"
+shine = 0.6
 fg = "#4a4a5a"
 speed = 700
 faction = "vermin"

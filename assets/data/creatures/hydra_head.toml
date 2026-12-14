@@ -7,6 +7,7 @@ level = 4
 xp = 30
 name = "hydra head"
 glyph = "s"
+shine = 0.4
 fg = "#4a8a5a"
 speed = 800
 faction = "marsh"

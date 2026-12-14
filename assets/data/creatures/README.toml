@@ -12,7 +12,10 @@
 # sizes.toml, default "medium": how much it can carry, 1.5 kg × (2 × Strength + Toughness) scaled
 # by the size's carry, before it is burdened; the player's comes from their
 # race when the run has a character), light (a preset in
-# lights.toml the creature carries), anim, and the presentation-only effects glow and
+# lights.toml the creature carries), anim, the presentation-only shine (how shiny its body is, 0
+# matte, the default: fur, skin, cloth, to 1; scales, chitin, a slime's wet hide, an animated
+# metal thing: the painted highlights of ../highlights.toml; armour it is seen wearing shines as
+# its material when that is more), and the presentation-only effects glow and
 # [[creature.particles]] (placements of a particle kind, see terrain/ and particles/; they move
 # with the creature; `on = "attack"` bursts
 # at the target of each attack the player sees, e.g. a spell's sparkle).

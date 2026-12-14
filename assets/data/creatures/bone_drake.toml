@@ -8,6 +8,7 @@ xp = 145
 rarity = "uncommon"
 name = "bone drake"
 glyph = "D"
+shine = 0.3
 fg = "#d0d8e0"
 faction = "undead"
 tags = ["undead", "skeleton"]

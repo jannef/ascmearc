@@ -8,6 +8,7 @@
 [[material]]
 id = "mithril"
 name = "mithril"
+shine = 1.0
 resists = { acid = 95, rust = 100, fire = 95 }
 group = "metal"
 color = "#c8d8e8"

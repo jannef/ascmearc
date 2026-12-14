@@ -6,6 +6,7 @@
 id = "wall_sconce"
 name = "wall torch"
 glyph = "¡"
+shine = 0.5
 fg = "#ffb860"
 ground = "floor"
 walkable = false

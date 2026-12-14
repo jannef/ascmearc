@@ -7,6 +7,7 @@ description = "An old stone basin, worn smooth, where clear water wells up from 
 stone = true
 walkable = false
 glyph = "{"
+shine = 0.5
 fg = "#7ab8e0"
 bg = "#0a1a30"
 anim = { kind = "wave", speed = 0.1, amount = 0.03, glint = 0.3 }

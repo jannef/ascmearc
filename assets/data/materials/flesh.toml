@@ -2,5 +2,6 @@
 [[material]]
 id = "flesh"
 name = "flesh"
+shine = 0.1
 resists = { acid = 0, rust = 100, fire = 0 }
 color = "#b06848"

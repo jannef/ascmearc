@@ -10,5 +10,6 @@ stone = true
 grave = true
 walkable = false
 glyph = "♙"
+shine = 0.3
 fg = "#c8964a"
 ground = "flagstones"

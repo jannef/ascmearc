@@ -7,6 +7,7 @@ xp = 15
 rarity = "common"
 name = "grave worm"
 glyph = "w"
+shine = 0.4
 fg = "#c8a8a0"
 speed = 800
 faction = "vermin"

@@ -2,6 +2,7 @@
 [[material]]
 id = "silk"
 name = "silk"
+shine = 0.2
 resists = { acid = 0, rust = 100, fire = 0 }
 group = "cloth"
 color = "#f2e6f0"

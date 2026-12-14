@@ -2,6 +2,7 @@
 [[material]]
 id = "silver"
 name = "silver"
+shine = 0.95
 resists = { acid = 85, rust = 100, fire = 80 }
 precious = true
 group = "metal"

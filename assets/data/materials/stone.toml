@@ -2,6 +2,7 @@
 [[material]]
 id = "stone"
 name = "stone"
+shine = 0.2
 resists = { acid = 70, rust = 100, fire = 100 }
 group = "stone"
 color = "#8c8a84"

@@ -1,6 +1,7 @@
 [[material]]
 id = "chitin"
 name = "chitin"
+shine = 0.45
 resists = { acid = 50, rust = 100, fire = 40 }
 group = "bone"
 color = "#4b5a3a"

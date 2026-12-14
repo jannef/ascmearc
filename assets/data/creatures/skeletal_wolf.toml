@@ -9,6 +9,7 @@ rarity = "common"
 name = "skeletal wolf"
 plural = "skeletal wolves"
 glyph = "C"
+shine = 0.25
 fg = "#d8d4c0"
 speed = 1200
 faction = "undead"

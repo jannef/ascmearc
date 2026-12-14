@@ -1,6 +1,7 @@
 [[material]]
 id = "iron"
 name = "iron"
+shine = 0.6
 resists = { acid = 10, rust = 0, fire = 90 }
 group = "metal"
 color = "#7a7d80"

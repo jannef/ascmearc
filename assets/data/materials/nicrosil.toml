@@ -2,6 +2,7 @@
 [[material]]
 id = "nicrosil"
 name = "nicrosil"
+shine = 0.85
 resists = { acid = 90, rust = 95, fire = 90 }
 group = "metal"
 color = "#9fa8a3"

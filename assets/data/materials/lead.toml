@@ -3,6 +3,7 @@
 [[material]]
 id = "lead"
 name = "lead"
+shine = 0.35
 resists = { acid = 20, rust = 100, fire = 20 }
 color = "#7c8088"
 weight = 144

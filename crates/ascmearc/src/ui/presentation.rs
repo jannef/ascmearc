@@ -169,6 +169,8 @@ struct Memory {
     /// The glyphs of the creatures and the terrain on the free-glyph layer, of the sensed
     /// marks, and of the line of fire, as last pushed (`FreeGlyphs::renew`).
     creatures: Own,
+    /// The painted highlights on shiny glyphs (`highlights.rs`).
+    highlights: super::highlights::Memory,
     sensed: Own,
     path: Own,
     /// Fire on the ground by its own clock, and its burn mask (`Frame::burn` in a run).
@@ -230,6 +232,7 @@ impl MapPresentation {
             for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
                 own.forget();
             }
+            m.highlights.forget();
             self.light.invalidate();
             self.free.sky = Default::default();
             self.free.release();
@@ -249,6 +252,7 @@ impl MapPresentation {
     pub(crate) fn leave_run(&mut self) {
         self.grid.console.clear();
         self.grid.free_terrain.clear();
+        self.grid.shiny.clear();
         self.grid.clip = Rect::default();
         self.motion = Motion::default();
         self.dying = Dying::default();
@@ -262,6 +266,7 @@ impl MapPresentation {
         for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
             own.forget();
         }
+        m.highlights.forget();
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -529,6 +534,17 @@ impl MapPresentation {
             effects,
             settings,
             creatures,
+        );
+        // Painted highlights over the grid's shiny glyphs and the creatures.
+        super::highlights::emit(
+            game,
+            grid,
+            &self.motion,
+            visual.seconds,
+            effects,
+            settings,
+            (font, atlas),
+            (&mut m.highlights, &mut *free),
         );
         missiles::emit(
             game,

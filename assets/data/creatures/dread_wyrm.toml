@@ -8,6 +8,7 @@ xp = 320
 rarity = "very_rare"
 name = "dread wyrm"
 glyph = "D"
+shine = 0.5
 fg = "#f0ecd8"
 speed = 1100
 faction = "undead"

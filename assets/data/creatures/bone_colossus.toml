@@ -9,6 +9,7 @@ xp = 210
 rarity = "uncommon"
 name = "bone colossus"
 glyph = "Z"
+shine = 0.25
 fg = "#e0dcc8"
 faction = "undead"
 tags = ["undead", "skeleton"]

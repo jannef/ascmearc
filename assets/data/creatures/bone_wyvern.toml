@@ -8,6 +8,7 @@ xp = 100
 rarity = "uncommon"
 name = "bone wyvern"
 glyph = "D"
+shine = 0.3
 fg = "#e0dcc0"
 speed = 1200
 faction = "undead"

@@ -2,6 +2,7 @@
 [[material]]
 id = "bone"
 name = "bone"
+shine = 0.25
 resists = { acid = 50, rust = 100, fire = 40 }
 group = "bone"
 color = "#e3dac9"
