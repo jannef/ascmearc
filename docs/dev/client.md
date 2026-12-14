@@ -519,8 +519,8 @@ no surface: `renderer/gpu.rs` has the device with no window (`Gpu::headless`) an
 a texture read back as RGBA bytes; the window and its surface are the host's ("The engine's
 host").
 
-- **wgpu is pinned exactly** (`=30.0.1`, with `wgsl`, `dx12`, `metal`, `vulkan`, and
-  `fragile-send-sync-non-atomic-wasm`; on wasm32 `webgpu` alone): its pictures are the goldens,
+- **wgpu is pinned exactly** (`=31.0.1`, with `std`, `wgsl`, `dx12`, `metal`, `vulkan`, and
+  `fragile-send-sync-non-atomic-wasm`; on wasm32 `std` and `webgpu`): its pictures are the goldens,
   so an upgrade is a deliberate task. `naga`, a dev-dependency, is the same version, for the
   shader tests.
 - **A host's three calls**: `Renderer::new(gpu, format)` compiles the shaders and builds every
