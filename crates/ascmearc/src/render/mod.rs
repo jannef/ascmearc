@@ -23,6 +23,7 @@ pub mod glyph_glow;
 pub mod grid;
 pub mod light_sources;
 pub mod lighting;
+pub mod occlusion;
 pub mod particle_budget;
 pub mod particles;
 pub mod post;
@@ -134,6 +135,8 @@ pub(crate) struct Rendering {
     /// (`Settings::creature_shadows`), made with the effects.
     pub light_mode: LightMode,
     pub creature_shadows: bool,
+    /// Whether open cells beside solid terrain are shadowed (`Settings::corner_shadows`).
+    pub corner_shadows: bool,
     /// What the layout last laid out for: glyph animation and the palette, and the content.
     animated: Option<(bool, Palette)>,
     content: Seen,
@@ -162,6 +165,7 @@ impl Rendering {
             effects: settings.effective_effects(args.reduced_effects),
             light_mode: settings.light_mode(args.reduced_effects),
             creature_shadows: settings.creature_shadows(args.reduced_effects),
+            corner_shadows: settings.corner_shadows(args.reduced_effects),
             animated: None,
             content: Seen::default(),
             settings: Seen::default(),
@@ -181,6 +185,7 @@ impl Rendering {
         self.effects = settings.effective_effects(reduced);
         self.light_mode = settings.light_mode(reduced);
         self.creature_shadows = settings.creature_shadows(reduced);
+        self.corner_shadows = settings.corner_shadows(reduced);
     }
 
     /// Fits `console` to the surface; rebuilds the atlas when the font size or display scale

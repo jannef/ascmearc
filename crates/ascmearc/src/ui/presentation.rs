@@ -62,9 +62,11 @@ pub(crate) struct Shared<'a> {
     pub font: &'a Font,
     pub visual: &'a VisualTime,
     pub effects: &'a Effects,
-    /// How the map reads its light, and whether creatures cast shadows.
+    /// How the map reads its light, whether creatures cast shadows, and whether open cells
+    /// beside solid terrain are shadowed.
     pub light_mode: LightMode,
     pub creature_shadows: bool,
+    pub corner_shadows: bool,
 }
 
 impl<'a> Shared<'a> {
@@ -79,6 +81,7 @@ impl<'a> Shared<'a> {
             effects: &rendering.effects,
             light_mode: rendering.light_mode,
             creature_shadows: rendering.creature_shadows,
+            corner_shadows: rendering.corner_shadows,
         }
     }
 }
@@ -136,11 +139,12 @@ pub(crate) struct MapPresentation {
 struct Memory {
     /// Who drew on the map's layers last ([`MapPresentation::take`]).
     owner: Option<Layers>,
-    /// The console's layout, the animation table, and the effect switches as the steps last
-    /// saw them: one look a frame, for the steps that ask whether one changed.
+    /// The console's layout, the animation table, and the effect switches (with the corner
+    /// shadows) as the steps last saw them: one look a frame, for the steps that ask whether one
+    /// changed.
     layout: Option<u32>,
     anims: Seen,
-    switches: Option<Effects>,
+    switches: Option<(Effects, bool)>,
     motion: Seen,
     bursts: Seen,
     dying: Seen,
@@ -380,13 +384,15 @@ impl MapPresentation {
             effects,
             light_mode,
             creature_shadows,
+            corner_shadows,
         } = shared;
         self.take(Layers::Run);
         let m = &mut self.memory;
         // What changed since the steps last ran, of what has no reader but them.
         let layout_changed = m.layout.replace(layout.generation) != Some(layout.generation);
         let anims_changed = m.anims.changed(anims.revision());
-        let effects_changed = m.switches.replace(*effects) != Some(*effects);
+        let switches = (*effects, corner_shadows);
+        let effects_changed = m.switches.replace(switches) != Some(switches);
 
         let motion = &mut self.motion;
         motion::track(
@@ -421,7 +427,7 @@ impl MapPresentation {
             visual,
             anims,
             overlays,
-            effects,
+            (effects, corner_shadows),
             m.fire.shown(),
             &mut self.grid,
             &mut m.drawn,
