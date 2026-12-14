@@ -32,6 +32,28 @@ level is the world position, so a cell keeps its colours across frames, saves, a
 remembered cells are varied first and dimmed as any. Glyph animation (water's swell and glints)
 runs on the varied colours. Not an effect: no switch turns it off, as `variants` glyphs.
 
+**Shadowed corners** (#3418; `render/occlusion.rs`, ambient occlusion on the cell grid): an
+open cell beside solid terrain (not walkable and not transparent: walls, closed doors, trees,
+boulders) is drawn a little darker, more in a corner than along a straight wall, so a room has
+depth without a glyph changing. Per cell, from which of its eight neighbours are solid as the
+player knows them (`PerceptionView::cell`, seen or remembered, the fire's shown terrain; an
+unknown cell is open, so the shading never tells of a wall unseen): each of the cell's four
+corners is shut in by the two sides and the diagonal that meet there (0 to 3; both sides make
+3 whatever the diagonal), and the cell keeps `1 − DEPTH · Σ/12` of its colour, `DEPTH` 0.3: a
+straight wall's side keeps 90 %, a room's inner corner about 82 %, a one-wide corridor 80 %, a
+dead end 75 %. `draw_map` scales the cell's background by it, and its glyph only when it is a
+bare surface (no item, trap, chest, or feature: what lies there reads as well in a corner); the
+colours are scaled before the light, so the shader lights them as any, a remembered cell is
+dimmed after, and the unlit and remembered look stays apart. The mask is a plain field of the
+grid (`MapGrid::occlusion`), made with the grid's cells plus a one-cell margin whenever the map
+is drawn again (when the view, the layout, or the switches changed), never per frame. Never on
+the overworld, where a cell is a journey. Cell-sized steps, not a gradient inside the cell: the
+console's cells carry no more than their colours, and a cell is the scale the effect must read
+at. Graphics quality: on at Medium and Max, off at Low (flat light, the game's light and no
+more); off with reduced effects (`Settings::corner_shadows`); it has no switch of its own. Tests:
+`render/occlusion.rs` (a corner darker than a wall's side, open floor and solid cells untouched,
+two sides shut a corner, the margin, off).
+
 **Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
 *feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its
 own and is drawn, glyph and `fg`, over the background of the plain ground its cell stands on.

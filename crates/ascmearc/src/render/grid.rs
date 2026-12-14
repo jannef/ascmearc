@@ -5,6 +5,7 @@
 //! viewport is fully covered and its edges never show gaps.
 
 use super::console::Console;
+use super::occlusion::Occlusion;
 use crate::render::Rect;
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
@@ -29,6 +30,8 @@ pub struct MapGrid {
     /// The visible cells whose glyph is drawn still on the grid with a shine above 0, as the map
     /// was last drawn: where painted highlights may go (`ui/highlights.rs`).
     pub shiny: Vec<Shiny>,
+    /// The shadowed corners of the cells drawn (`occlusion.rs`), made when the grid is.
+    pub occlusion: Occlusion,
 }
 
 /// A shiny glyph on the map grid ([`MapGrid::shiny`]).
