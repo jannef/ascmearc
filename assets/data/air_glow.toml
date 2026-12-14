@@ -26,7 +26,8 @@
 #             data/weather.toml [snow]), 0 to 1
 #   [[terrain]]  the air over terrains: `density` on their own cells (0 to 1), thinning evenly
 #             with the distance over `reach` cells past them (0 to 3, default 0) to none one cell beyond; seen
-#             cells only. A terrain is named once.
+#             cells only, and only where air goes: round walls and shut doors by its shortest
+#             way, never through them. A terrain is named once.
 #
 # Subtle by design: felt as a lit haze about a light, never a fog bank.
 color = "#cfd4dc"

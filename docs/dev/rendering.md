@@ -1068,11 +1068,15 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   fouled, fire; a cell beside a cloud `soften` of it, so its edge steps down), the falling snow's
   under the open sky (`[snow]` by weather, while `PerceptionView::snows`; the rain rule's `sky`
   bit, `particle_mask::masks`), and the air of a terrain on it or within its `reach`
-  (`[[terrain]]`: a fire's smoke over burning terrain, a brazier's, a dusty floor's dust),
-  thinning evenly with the distance to none one cell past the reach; 0 on cells out of sight.
+  (`[[terrain]]`: a fire's smoke over burning terrain, a brazier's, a dusty floor's dust; a
+  burning cell's terrain by the fire's clock, as the map draws it), thinning evenly with the
+  distance to none one cell past the reach; that air goes only through the cells in sight that
+  are not solid (walkable or see-through), by its shortest way (a step 1 straight, √2 diagonal,
+  never between two solid cells that meet at a corner), so a wall stops it and holds none
+  (#3480); 0 on cells out of sight.
   The **light it takes** (`air_glow::weight`): the share of the cell's steady light
-  (`PerceptionView::light`, the brightest channel) that the point lights give (the snapshot's
-  sources with a place, no flash), times a smooth step from none in the dark to whole at `full`
+  (`PerceptionView::light` less any spell's flash, the brightest channel) that the point lights
+  give (the snapshot's sources with a place, no flash), times a smooth step from none in the dark to whole at `full`
   of their light; so the sun, the moons, and the ambient light no air, a lamp by day lights
   little, and a cell no lamp reaches holds no glow (nor the readability floor's grey veil).
   `draw_map` then leans a visible cell's glyph and background toward the air's `color` by `most`
