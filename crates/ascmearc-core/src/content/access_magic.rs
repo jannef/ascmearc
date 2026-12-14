@@ -2,7 +2,7 @@
 //! enchanting, rods, and spell effects.
 
 use super::{
-    Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook,
+    AirGlow, Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook,
     FramePace, Highlights, Miscast, MiscastRules, Mishap, RodEffect, ShapeLight, SpellData,
     SpellGlow, SpellId, SpellRules, SpellType, StatusId, StudyRules, TitleScene, ViewSway,
 };
@@ -145,6 +145,12 @@ impl Content {
     /// Presentation only.
     pub fn highlights(&self) -> &Highlights {
         &self.highlights
+    }
+
+    /// What the air holds and how it glows in the light (`data/air_glow.toml`; nothing without
+    /// the file). Presentation only.
+    pub fn air_glow(&self) -> &AirGlow {
+        &self.air_glow
     }
 
     /// How fire on the ground is drawn finer than a cell (`data/fire_look.toml`; whole cells
