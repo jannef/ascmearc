@@ -200,7 +200,8 @@ pub struct EffectSwitches {
     /// new effect of that kind reads it too. Off (and with reduced effects), each shows where it
     /// ends, still, or not at all. The settings file's comment and `docs/dev/settings.md` point here.
     pub motion: bool,
-    /// Bloom and glyph glow, and the embers a fire spell leaves (`ui/embers.rs`).
+    /// Bloom and glyph glow, the embers a fire spell leaves (`ui/embers.rs`), and the air
+    /// glowing about a light in smoke, dust, or falling snow (`ui/air_glow.rs`).
     pub glow: bool,
     /// Heat haze, and the depth blur of a tower window's view of the ground.
     pub distortion: bool,

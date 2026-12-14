@@ -1,0 +1,60 @@
+# Air that glows (#3420; docs/dev/rendering.md "Air that glows"): a light lights the air around
+# it where the air holds smoke, dust, or falling snow. A lamp in falling snow gets a soft ball of
+# lit air, a fire's smoke glows over it, a torch lights a cloud of smoke. Only cells in sight,
+# only what the player perceives, and only the point lights' light (lamps, torches, fires, a
+# carried light): the sun, the moons, and the ambient light no air, so a bright day or a moonlit
+# night shows nothing of it. Presentation only: no rule reads it, so it is not in the content
+# fingerprint. Behind the `glow` effect switch (off with reduced effects), and not drawn at the
+# lowest graphics quality. Without the file the air holds nothing.
+#
+# A cell's colours lean toward `color` as light is added (never darker) by
+#   most × density × weight
+# and the map's light then lights the cell as any, so the glow takes the light's hue, flicker,
+# and shadows. `weight` is the share of the cell's light the point lights give, eased in from
+# none in the dark to whole at `full` of their light.
+#
+#   color     the air's own colour; the light's hue tints it
+#   most      how far the thickest air (density 1) leans a cell at most, 0 to 1
+#   full      the point lights' light (the brightest channel, 1 = fully lit) at which the air
+#             glows whole; less light, less glow, eased (a smooth step). Above 1 the glow
+#             gathers about the light: a ball of lit air, not a lit room
+#   soften    the share of a zone's air a cell in sight beside it takes, 0 to 1 (default 0): a
+#             cloud's edge steps down instead of ending sharp
+#   [zone]    the air's density on a zone's cells, by kind (fire, fouled, rime, slick, dark,
+#             smoke), 0 to 1; a kind not named holds none
+#   [snow]    the air's density under the open sky while a weather falls as snow (rain, heavy:
+#             data/weather.toml [snow]), 0 to 1
+#   [[terrain]]  the air over terrains: `density` on their own cells (0 to 1), thinning evenly
+#             with the distance over `reach` cells past them (0 to 3, default 0) to none one cell beyond; seen
+#             cells only. A terrain is named once.
+#
+# Subtle by design: felt as a lit haze about a light, never a fog bank.
+color = "#cfd4dc"
+most = 0.12
+full = 1.5
+soften = 0.5
+
+[zone]
+smoke = 1.0
+fouled = 0.4
+fire = 0.4
+
+[snow]
+rain = 0.5
+heavy = 0.8
+
+# A fire's smoke, over it and round it.
+[[terrain]]
+terrain = ["burning_grass", "burning_bush", "burning_tree", "burning_wood", "burning_web", "burning_doorway"]
+density = 0.5
+reach = 3
+
+[[terrain]]
+terrain = ["brazier"]
+density = 0.4
+reach = 1
+
+# The dust over a dusty floor.
+[[terrain]]
+terrain = ["dusty_floor"]
+density = 0.4

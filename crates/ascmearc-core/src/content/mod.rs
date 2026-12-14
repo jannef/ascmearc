@@ -13,6 +13,7 @@ mod access_world;
 mod action;
 mod affix;
 mod affix_value;
+mod air_glow;
 mod alignment;
 mod ally;
 mod altar;
@@ -319,6 +320,7 @@ pub use affix::{
     AffixDef, AffixKind, Affixes, Effect, Group, ItemKind, MAX_HINDRANCE, MAX_ITEM_LEVEL,
     MAX_SPEED, Rarity, Tier,
 };
+pub use air_glow::{AirGlow, TerrainAir};
 pub use alignment::{AlignmentRules, BandDef, ByAlignment, Shifts};
 pub use ally::AllyRules;
 pub use altar::{
@@ -986,6 +988,9 @@ pub struct Content {
     view_sway: ViewSway,
     /// Shape light (`data/shape_light.toml`): presentation only.
     shape_light: ShapeLight,
+    /// What the air holds and how it glows in the light (`data/air_glow.toml`): presentation
+    /// only.
+    air_glow: AirGlow,
     /// How fire on the ground is drawn (`data/fire_look.toml`): presentation only.
     fire_look: Option<FireLook>,
     hunger: Option<HungerDef>,
@@ -1403,6 +1408,11 @@ impl Content {
         let path = "data/shape_light.toml";
         if let Some(text) = files.get_optional(path) {
             content.shape_light = shape_light::parse(path, text)?;
+        }
+        // The air names terrains.
+        let path = "data/air_glow.toml";
+        if let Some(text) = files.get_optional(path) {
+            content.air_glow = air_glow::parse(path, text, &content)?;
         }
         let path = "data/fire_look.toml";
         if let Some(text) = files.get_optional(path) {

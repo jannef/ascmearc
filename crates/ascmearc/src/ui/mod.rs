@@ -24,6 +24,7 @@
 
 mod abilities_screen;
 mod afterimage;
+mod air_glow;
 mod almanac;
 mod altar_halo;
 mod blood;
@@ -369,6 +370,9 @@ struct MapKey {
     /// Burning cells drawn other than as the game has them now, by the fire's own clock
     /// (`fire_burn.rs`): sorted, with the terrain each is drawn as.
     fire: Vec<(Pos, TerrainId)>,
+    /// Whether the air glows in the light (`air_glow.rs`): the `glow` switch, above the lowest
+    /// graphics quality.
+    air: bool,
 }
 
 /// Places the map grid under the camera and redraws it when the view changed, or the layout,
@@ -387,6 +391,7 @@ fn draw_map_layer(
     overlays: &Tracked<DevOverlays>,
     effects: &Effects,
     fire: &[(Pos, TerrainId)],
+    air: bool,
     grid: &mut MapGrid,
     drawn: &mut Option<MapKey>,
     others_changed: (bool, bool, bool),
@@ -422,6 +427,7 @@ fn draw_map_layer(
         dying: dying.cells(visual.seconds),
         path: target::path_cells(&view, **mode),
         fire: fire.to_vec(),
+        air,
     };
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
@@ -469,7 +475,8 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
 /// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
-/// unless `show_blood` is off.
+/// unless `show_blood` is off. Over it all, on cells in sight, the air glows where it holds smoke,
+/// dust, or falling snow and a light falls in it, when `key.air` says so ([`air_glow`]).
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -483,6 +490,8 @@ fn draw_map(
     let (ox, oy) = (grid.level_origin.x, grid.level_origin.y);
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
+    let size = glam::UVec2::new(grid.console.cols(), grid.console.rows());
+    let air = (key.air).then(|| air_glow::of_view(view, grid.level_origin, size));
     grid.free_terrain.clear();
     for sy in 0..grid.console.rows() as i32 {
         for sx in 0..grid.console.cols() as i32 {
@@ -568,6 +577,8 @@ fn draw_map(
                 }
                 CellView::Visible(t) => {
                     let (ch, fg, bg) = glyph(t);
+                    // The air over the cell, lit by the lights in it (`air_glow.rs`).
+                    let (fg, bg) = air.as_ref().map_or((fg, bg), |a| a.lit((fg, bg), p));
                     Cell { ch, fg, bg }
                 }
             };
@@ -1778,6 +1789,7 @@ mod tests {
             dying: Vec::new(),
             path: Vec::new(),
             fire: Vec::new(),
+            air: false,
         };
         draw_map(&mut grid, &view, &anims, &key, true);
 
@@ -1863,6 +1875,7 @@ mod tests {
             dying: Vec::new(),
             path: Vec::new(),
             fire: Vec::new(),
+            air: false,
         };
         let running = MapKey {
             left: vec![(pile, dagger)],
@@ -1929,6 +1942,7 @@ mod tests {
             dying: Vec::new(),
             path: Vec::new(),
             fire: Vec::new(),
+            air: false,
         };
         let mut grid = MapGrid::default();
         grid.console.resize(9, 3);

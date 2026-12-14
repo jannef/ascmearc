@@ -423,6 +423,8 @@ impl MapPresentation {
             overlays,
             effects,
             m.fire.shown(),
+            // The air glows with `glow`, above the lowest quality's flat light.
+            effects.glow && light_mode != LightMode::Flat,
             &mut self.grid,
             &mut m.drawn,
             (layout_changed, anims_changed, effects_changed),

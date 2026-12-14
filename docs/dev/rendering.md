@@ -998,6 +998,32 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   (`docs/dev/client.md` "The LOS mask"), which also lets them over the cells a running spell
   effect or a burning missile was seen over in the dark (`lighting::MARKED`, from the
   particles' marks).
+- **Air that glows** (#3420; `ui/air_glow.rs`, numbers in `data/air_glow.toml`,
+  `content/air_glow.rs`; the `glow` switch, and not at the lowest graphics quality): a light
+  lights the air around it where the air holds smoke, dust, or falling snow, at cell scale, not
+  bloom. Two pieces. The **air mask** (`air_glow::density`, made when the map is drawn, from
+  perception only): each cell in sight gets the densest of its zone's air (`[zone]`: smoke,
+  fouled, fire; a cell beside a cloud `soften` of it, so its edge steps down), the falling snow's
+  under the open sky (`[snow]` by weather, while `PerceptionView::snows`; the rain rule's `sky`
+  bit, `particle_mask::masks`), and the air of a terrain on it or within its `reach`
+  (`[[terrain]]`: a fire's smoke over burning terrain, a brazier's, a dusty floor's dust),
+  thinning evenly with the distance to none one cell past the reach; 0 on cells out of sight.
+  The **light it takes** (`air_glow::weight`): the share of the cell's steady light
+  (`PerceptionView::light`, the brightest channel) that the point lights give (the snapshot's
+  sources with a place, no flash), times a smooth step from none in the dark to whole at `full`
+  of their light; so the sun, the moons, and the ambient light no air, a lamp by day lights
+  little, and a cell no lamp reaches holds no glow (nor the readability floor's grey veil).
+  `draw_map` then leans a visible cell's glyph and background toward the air's `color` by `most`
+  × density × weight, last, as light adds (a screen in linear light: a dark colour lifts most,
+  nothing darkens), and the map shader lights the cell as any: the glow takes the light's hue,
+  its flicker, its easing, its falloff, and in dynamic light its shadows, per pixel, at no cost
+  on the GPU (`Glow::lit`). Smoke hides the cells inside it (`docs/dev/spells.md` "Zones"), so a
+  cloud glows only on the cells the player sees: in it, the ones beside them. Remembered cells
+  and free glyphs (creatures) take none. Tiers: Max and Medium the same (no GPU cost); Low none
+  (flat light: the game's light and no more); reduced effects none. Tests: `ui/air_glow.rs`
+  (the mask, the weight, the lean), `content/air_glow.rs` (the file's checks). A light shaft
+  (#3421) would be the same mask with its own light: a density on the cells a beam crosses,
+  times that beam's light.
 - **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
   special room the player knows (`PerceptionView::room`), an effect's `haze` (percent of the full
   haze: a hot room's) goes into the cells' haze byte, under the `distortion` switch, and its
