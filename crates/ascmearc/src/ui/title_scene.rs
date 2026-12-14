@@ -421,6 +421,7 @@ mod tests {
             effects: &effects,
             light_mode: Default::default(),
             creature_shadows: false,
+            corner_shadows: false,
         };
         let (mut grid, mut light) = (MapGrid::default(), VisualLight::default());
         let (mut free, mut particles) = (FreeGlyphs::default(), Layer::default());
