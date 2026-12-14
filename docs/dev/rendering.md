@@ -266,17 +266,20 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `spell_glow::emit`) takes, when `Game` changes, `PerceptionView::altar_glows` (the altars in
    sight with a record, each with `Content::altar_glow`: its church's light, else its kind's),
    and each frame pushes a `GlowInstance` per altar with `own` set, in the light's hue at full
-   brightness (`tint`, linear) at the strength `ALTAR_HALO` (0.7 of a spell glow's). An own halo
-   has no glints. Its halo reaches farther than a spell glow's
+   brightness (`tint`, linear) at the strength `ALTAR_HALO` (0.4 of a spell glow's: at 0.7 an old
+   altar's pale grey about the thin gold `_` read as a hard grey slab in a dark room, #3476). An
+   own halo has no glints. Its halo reaches farther than a spell glow's
    (`OWN_HALO_REACH` in `glow.wgsl`: the atlas's blur to the power 0.6, since `_` is a thin glyph
    and its plain halo hardly shows) and lies at half strength over the glyph's own ink
    (`OWN_HALO_CORE` 0.5: the layer lies over the map grid's glyph rather than under a free one;
    cut out whole, the 2× atlas outline and the 1× map glyph part by a pixel and leave a dark
    seam), and only over what the player sees (`show_at`). A **spent** altar, an altar
    **without a record** (a prop: the water garden's, so the `water-garden` golden keeps its
-   look), and a **remembered** one have no halo (out of sight the glow is not seen; nothing fades
-   in or out). It does not pulse: the terrain's `pulse` stays the glyph's own. Not behind a
-   switch: it is information, like the spell glow's halo. Tests: `altar_halo.rs` (the hue),
+   look), a **remembered** one, and one **under another glyph** (a creature on it, something
+   lying on it: the lighting's `OCCUPIED`, `altar_halo.rs::shown`; #3476: the halo of a `_` no
+   one sees was a smear about the other glyph) have no halo (out of sight the glow is not seen;
+   nothing fades in or out). It does not pulse: the terrain's `pulse` stays the glyph's own. Not behind a
+   switch: it is information, like the spell glow's halo. Tests: `altar_halo.rs` (the hue; none under another glyph),
    `world/classes/consecrate_tests.rs` (`altar_glows` before and after Consecrate, none for a
    spent or record-less altar).
 
