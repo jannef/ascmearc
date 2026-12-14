@@ -7,6 +7,7 @@ xp = 15
 rarity = "uncommon"
 name = "stone mote"
 glyph = "e"
+shine = 0.2
 fg = "#9a8a70"
 speed = 1000
 faction = "elemental"

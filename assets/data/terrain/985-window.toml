@@ -6,6 +6,7 @@ id = "window"
 name = "window"
 description = "An unglazed opening in the wall, wide enough to lean out of."
 glyph = "="
+shine = 0.8
 fg = "#d8d4c8"
 bg = "#2c2a26"
 walkable = false

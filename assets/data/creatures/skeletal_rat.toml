@@ -8,6 +8,7 @@ xp = 15
 rarity = "common"
 name = "skeletal rat"
 glyph = "r"
+shine = 0.25
 fg = "#e0dcc8"
 speed = 1200
 faction = "undead"

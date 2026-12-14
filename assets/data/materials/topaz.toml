@@ -1,6 +1,7 @@
 [[material]]
 id = "topaz"
 name = "topaz"
+shine = 0.9
 resists = { acid = 100, rust = 100, fire = 100 }
 precious = true
 gem = { color = "#f0a830", value = 120, rarity = 10, plural = "topazes" }

@@ -4,6 +4,7 @@
 id = "ice"
 name = "ice"
 glyph = "·"
+shine = 0.8
 variants = "·  ·   "
 fg = "#aec4da"
 bg = "#2a3e53"

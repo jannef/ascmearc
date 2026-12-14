@@ -9,6 +9,7 @@ name = "knee-deep water"
 snow = 0
 stone = true
 glyph = "~"
+shine = 0.4
 fg = "#6894c2"
 bg = "#0c1620"
 tint = 0.06

@@ -8,6 +8,7 @@ rarity = "common"
 name = "barrow spider"
 leavings = ["web"]
 glyph = "s"
+shine = 0.35
 fg = "#8a8a9a"
 speed = 1250
 faction = "vermin"

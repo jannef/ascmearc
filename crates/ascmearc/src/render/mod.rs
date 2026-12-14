@@ -21,6 +21,7 @@ pub mod free_glyph;
 pub mod glow;
 pub mod glyph_glow;
 pub mod grid;
+pub mod highlights;
 pub mod light_sources;
 pub mod lighting;
 pub mod particle_budget;

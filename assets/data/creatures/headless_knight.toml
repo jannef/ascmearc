@@ -9,6 +9,7 @@ xp = 155
 rarity = "uncommon"
 name = "headless knight"
 glyph = "Z"
+shine = 0.55
 fg = "#40485a"
 speed = 1250
 faction = "undead"

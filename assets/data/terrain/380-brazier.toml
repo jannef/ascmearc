@@ -2,6 +2,7 @@
 id = "brazier"
 name = "brazier"
 glyph = "Ω"
+shine = 0.5
 fg = "#ffa040"
 ground = "floor"
 walkable = false

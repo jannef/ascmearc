@@ -2,6 +2,7 @@
 [[material]]
 id = "chromium"
 name = "chromium"
+shine = 1.0
 resists = { acid = 90, rust = 95, fire = 85 }
 group = "metal"
 color = "#e2e8ef"

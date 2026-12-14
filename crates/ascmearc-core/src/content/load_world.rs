@@ -102,6 +102,12 @@ impl Content {
                     ),
                 ));
             }
+            if !(0.0..=1.0).contains(&spec.shine) {
+                return Err(err(format!(
+                    "terrain `{}`: `shine` must be between 0 and 1",
+                    spec.id
+                )));
+            }
             let particles = check_effects(
                 file,
                 "terrain",
@@ -121,6 +127,7 @@ impl Content {
                 glyph: spec.glyph,
                 variants: spec.variants.chars().collect(),
                 tint: spec.tint,
+                shine: spec.shine,
                 fg: spec.fg,
                 bg: spec.bg.unwrap_or_default(),
                 ground: resolve(file, &spec.ground)?,

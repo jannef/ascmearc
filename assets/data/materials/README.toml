@@ -85,6 +85,10 @@
 #             come of the high-binding materials more often (#1436): their `rarity` grows by
 #             `per_level` from their own `level` (mithril 20, adamantium 30, dragonbone and
 #             dragonscale 16: where the first dragon is; the item level 40 design §7)
+#   shine     presentation-only: how shiny it is, 0 (matte, the default: cloth, wool, fur,
+#             paper) to 1 (polished metal, cut gems): the painted highlights on the glyph of an
+#             item whose main part is of it (../highlights.toml; docs/dev/rendering.md "Painted
+#             highlights")
 #   gem      makes it a gem (precious, with no group): an inline
 #             table of
 #               color   "#rrggbb": a loose gem's glyph, and a ring set with it

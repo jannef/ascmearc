@@ -11,6 +11,7 @@ dread = true
 name = "rust monster"
 first_sight = "A rust monster. Its feelers twitch toward your iron."
 glyph = "R"
+shine = 0.35
 fg = "#b7410e"
 speed = 1400
 faction = "vermin"

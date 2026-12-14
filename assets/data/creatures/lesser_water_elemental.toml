@@ -8,6 +8,7 @@ xp = 45
 rarity = "common"
 name = "lesser water elemental"
 glyph = "E"
+shine = 0.6
 fg = "#3a7ac8"
 faction = "elemental"
 tags = ["elemental", "water"]

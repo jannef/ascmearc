@@ -8,6 +8,7 @@ id = "seal_gate"
 name = "seal gate"
 description = "A grille of black iron bars set deep in the stone above and below. It has no lock, no hinge, and no handle."
 glyph = "║"
+shine = 0.4
 fg = "#8c8c94"
 ground = "floor"
 walkable = false

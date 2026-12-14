@@ -66,6 +66,9 @@ pub(super) struct TerrainSpec {
     /// [`MAX_TINT`] (#3147).
     #[serde(default)]
     pub tint: f32,
+    /// Presentation-only: how shiny its glyph is, 0 (matte, the default) to 1 (#3419).
+    #[serde(default)]
+    pub shine: f32,
     pub fg: Rgb,
     /// Its background; default black. A feature (`ground`) has none of its own.
     #[serde(default)]
@@ -356,6 +359,10 @@ pub struct TerrainDef {
     /// Presentation-only: how far the map varies its colours from cell to cell, by a hash of
     /// the cell's position (`ui/ground_tint.rs` in the client); 0 never.
     pub tint: f32,
+    /// Presentation-only: how shiny its glyph is, 0 (matte) to 1 (ice, wet stone): the painted
+    /// highlights on it (`ui/highlights.rs` in the client, docs/dev/rendering.md "Painted
+    /// highlights"; #3419).
+    pub shine: f32,
     pub fg: Rgb,
     /// Its background. A feature's (`ground`) is its default ground's: the map draws a feature
     /// over the ground its cell knows ([`crate::perception::PerceptionView::bg`]).

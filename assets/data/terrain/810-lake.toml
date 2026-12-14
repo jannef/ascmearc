@@ -2,6 +2,7 @@
 id = "lake"
 name = "deep water"
 glyph = "~"
+shine = 0.45
 fg = "#3a74c8"
 bg = "#061226"
 walkable = false

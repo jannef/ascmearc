@@ -9,6 +9,7 @@ rarity = "common"
 name = "bog body"
 plural = "bog bodies"
 glyph = "z"
+shine = 0.35
 fg = "#8a6a40"
 speed = 800
 faction = "undead"

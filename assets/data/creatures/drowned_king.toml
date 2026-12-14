@@ -8,6 +8,7 @@ xp = 265
 rarity = "rare"
 name = "drowned king"
 glyph = "Z"
+shine = 0.4
 fg = "#3a8a70"
 speed = 800
 faction = "undead"

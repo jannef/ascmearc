@@ -5,6 +5,7 @@ name = "glowing fungus"
 announce = true
 noun = "mass"
 glyph = '"'
+shine = 0.3
 fg = "#70e8a8"
 ground = "floor"
 light = "fungus"

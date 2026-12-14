@@ -6,6 +6,7 @@ name = "running water"
 # Snow falls into the water: none lies on it.
 snow = 0
 glyph = "~"
+shine = 0.45
 fg = "#62a2e6"
 bg = "#0b1e36"
 tint = 0.05

@@ -11,6 +11,7 @@ stone = true
 statue = true
 walkable = false
 glyph = "Ω"
+shine = 0.25
 fg = "#8a8a84"
 ground = "floor"
 hardness = 1500

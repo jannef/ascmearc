@@ -7,6 +7,7 @@ id = "chest"
 name = "chest"
 chest = "shut"
 glyph = "⊟"
+shine = 0.3
 fg = "#9a7a48"
 ground = "floor"
 walkable = false

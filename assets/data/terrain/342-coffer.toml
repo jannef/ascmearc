@@ -6,5 +6,6 @@ name = "coffer"
 description = "An iron-bound coffer, its lock heavy and its key nowhere to be seen."
 walkable = false
 glyph = "▣"
+shine = 0.4
 fg = "#8a7a60"
 ground = "plank_floor"

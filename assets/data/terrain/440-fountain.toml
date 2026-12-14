@@ -3,6 +3,7 @@ id = "fountain"
 name = "fountain"
 stone = true
 glyph = "{"
+shine = 0.5
 fg = "#8fd0ff"
 bg = "#0a1a30"
 walkable = false

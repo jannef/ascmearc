@@ -12,6 +12,7 @@ stray = false
 grades = false
 name = "iron gate"
 glyph = "0"
+shine = 0.6
 fg = "#9a9aa8"
 faction = "gates"
 tags = ["summoner", "fiend", "gate"]

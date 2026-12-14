@@ -11,6 +11,7 @@ name = "basilisk"
 leavings = ["statue"]
 first_sight = "A basilisk. Do not meet its eyes."
 glyph = "R"
+shine = 0.4
 fg = "#7a9a3a"
 speed = 600
 faction = "vermin"

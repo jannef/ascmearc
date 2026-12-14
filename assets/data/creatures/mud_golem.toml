@@ -7,6 +7,7 @@ xp = 50
 rarity = "uncommon"
 name = "mud golem"
 glyph = "X"
+shine = 0.3
 fg = "#7a6448"
 speed = 800
 faction = "marsh"

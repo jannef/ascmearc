@@ -8,6 +8,7 @@ xp = 25
 rarity = "common"
 name = "skeleton"
 glyph = "z"
+shine = 0.25
 fg = "#e8e4d0"
 faction = "undead"
 tags = ["undead", "skeleton"]

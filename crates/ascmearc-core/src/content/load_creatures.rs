@@ -55,6 +55,9 @@ impl Content {
             if spec.speed == 0 {
                 return Err(err(format!("creature `{}`: speed 0", spec.id)));
             }
+            if !(0.0..=1.0).contains(&spec.shine) {
+                return Err(err(format!("creature `{}`: `shine` is 0 to 1", spec.id)));
+            }
             let light = self.resolve_light(path, spec.light.as_deref())?;
             spec.particles = check_effects(
                 path,

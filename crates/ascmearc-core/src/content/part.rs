@@ -431,6 +431,7 @@ mod tests {
             binding: 0,
             resists: None,
             proof: false,
+            shine: 0.0,
         }
     }
 

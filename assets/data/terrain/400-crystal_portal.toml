@@ -7,6 +7,7 @@ name = "crystal portal"
 description = "A ring of crystal hangs in the rock, humming; the stone inside it is not quite here."
 stone = true
 glyph = ">"
+shine = 0.9
 fg = "#d8c0ff"
 bg = "#1a1030"
 stairs = "down"

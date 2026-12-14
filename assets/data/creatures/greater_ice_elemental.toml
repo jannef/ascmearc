@@ -8,6 +8,7 @@ rarity = "rare"
 loot = 1
 name = "greater ice elemental"
 glyph = "E"
+shine = 0.8
 fg = "#40c8e0"
 speed = 900
 faction = "elemental"

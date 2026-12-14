@@ -8,6 +8,7 @@ xp = 45
 rarity = "common"
 name = "skeleton warrior"
 glyph = "z"
+shine = 0.25
 fg = "#c0c8d0"
 faction = "undead"
 tags = ["undead", "skeleton"]

@@ -9,6 +9,7 @@ xp = 20
 name = "large spider"
 leavings = ["web"]
 glyph = "s"
+shine = 0.35
 fg = "#7a7a9a"
 speed = 1100
 faction = "wildlife"

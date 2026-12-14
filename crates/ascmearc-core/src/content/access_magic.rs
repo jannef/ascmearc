@@ -3,8 +3,8 @@
 
 use super::{
     Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook,
-    FramePace, Miscast, MiscastRules, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId,
-    SpellRules, SpellType, StatusId, StudyRules, TitleScene, ViewSway,
+    FramePace, Highlights, Miscast, MiscastRules, Mishap, RodEffect, ShapeLight, SpellData,
+    SpellGlow, SpellId, SpellRules, SpellType, StatusId, StudyRules, TitleScene, ViewSway,
 };
 
 impl Content {
@@ -139,6 +139,12 @@ impl Content {
     /// at all without the file). Presentation only.
     pub fn shape_light(&self) -> &ShapeLight {
         &self.shape_light
+    }
+
+    /// How shine becomes painted highlights (`data/highlights.toml`; none without the file).
+    /// Presentation only.
+    pub fn highlights(&self) -> &Highlights {
+        &self.highlights
     }
 
     /// How fire on the ground is drawn finer than a cell (`data/fire_look.toml`; whole cells

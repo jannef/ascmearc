@@ -7,6 +7,7 @@ xp = 30
 rarity = "common"
 name = "giant leech"
 glyph = "w"
+shine = 0.55
 fg = "#7a2a38"
 speed = 800
 faction = "marsh"

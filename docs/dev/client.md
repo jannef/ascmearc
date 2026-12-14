@@ -433,7 +433,8 @@ counted by the screens that open on the frame's action (`screens::converse`,
 `MapPresentation` is one field of the client, `Client::map`, with everything that shows a
 run on the map: the map grid, the motion, the missiles, the spell effects, the bursts, the
 sound markers, the screen tints, the visual light with the transient and
-spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 23 steps (the last `--morph`'s demo) are
+spell lights, the free glyphs, the glows, and the glowing glyphs' atlas. Its 24 steps (the last `--morph`'s demo; the painted highlights, `ui/highlights.rs`, right
+after the creatures' glyphs) are
 plain functions of their modules; `MapPresentation::present` calls
 them in a fixed order, only while there is a run. What a step remembers is a
 field of `presentation::Memory`. The map's steps borrow the client's fields

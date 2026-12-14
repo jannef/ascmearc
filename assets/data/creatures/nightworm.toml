@@ -11,6 +11,7 @@ dread = true
 name = "nightworm"
 first_sight = "A nightworm. The deep has sent up its worst."
 glyph = "w"
+shine = 0.4
 fg = "#383c50"
 speed = 700
 faction = "undead"

@@ -2,6 +2,7 @@
 [[material]]
 id = "glass"
 name = "glass"
+shine = 0.9
 resists = { acid = 95, rust = 100, fire = 70 }
 group = "glass"
 color = "#a8d8e0"
