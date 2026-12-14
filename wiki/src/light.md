@@ -84,11 +84,16 @@ Some effects look like light but never change what you can see:
 - **Creature shadows.** [Creatures](creatures.md), you included, cast soft shadows. They are only
   drawn: a creature cannot hide in another creature's shadow, and nobody sees you any less for
   standing in one.
+- **Shadowed corners.** Floor beside a wall, a closed [door](doors.md), or a tree is drawn a
+  little darker, and a corner more, so a room has depth. Nothing there is any darker for the rules: you see,
+  and are seen, as well in a corner as anywhere in the same light.
 - **Glow and particles.** Sparks over a [brazier](terrain.md#terrain-brazier) or the glow of a [rune](terrain.md#terrain-uv-rune) are decoration.
 - **Falling rain.** The drops are decoration; the clouds that dim the light are not (see
   [Weather](weather.md)).
 
-Each of these except creature shadows has its own switch in the [settings](settings.md), and
-[reduced effects](settings.md) turns them all off. Creature shadows are always drawn.
+Each of these except creature shadows and shadowed corners has its own switch in the
+[settings](settings.md), and [reduced effects](settings.md) turns them all off. Creature shadows
+and shadowed corners have no switch of their own: reduced effects and the Low [graphics
+quality](settings.md) leave them out.
 
 See also: [Sight and memory](sight.md), [Vision types](vision.md), and [Your lantern](lantern.md).

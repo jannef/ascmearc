@@ -139,13 +139,14 @@ use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
 use crate::render::grid::MapGrid;
+use crate::render::occlusion;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::ability::Ability;
 use ascmearc_core::burden::Burden;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, ObjectId, TerrainId, data_line};
+use ascmearc_core::content::{Content, LevelKind, ObjectId, TerrainId, data_line};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
 use ascmearc_core::object::Stack;
@@ -385,7 +386,7 @@ fn draw_map_layer(
     visual: &VisualTime,
     anims: &AnimTable,
     overlays: &Tracked<DevOverlays>,
-    effects: &Effects,
+    (effects, corner_shadows): (&Effects, bool),
     fire: &[(Pos, TerrainId)],
     grid: &mut MapGrid,
     drawn: &mut Option<MapKey>,
@@ -432,7 +433,7 @@ fn draw_map_layer(
     // One margin cell right and below, so a sub-cell offset never shows a gap.
     grid.console.resize(area.w as u32 + 1, area.h as u32 + 1);
     grid.console.clear();
-    draw_map(grid, &view, anims, &key, effects.blood);
+    draw_map(grid, &view, anims, &key, effects.blood, corner_shadows);
     if effects.glow || effects.distortion {
         effects::draw_cell_fx(grid, &view, &key.arriving, &key.fire);
     }
@@ -469,13 +470,15 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
 /// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
-/// unless `show_blood` is off.
+/// unless `show_blood` is off. Last, an open cell beside solid terrain is shadowed
+/// ([`occlusion`], with `corner_shadows`; never on the overworld, where a cell is a journey).
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
     anims: &AnimTable,
     key: &MapKey,
     show_blood: bool,
+    corner_shadows: bool,
 ) {
     let covered = &key.covered;
     let content = view.content();
@@ -484,14 +487,27 @@ fn draw_map(
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
     grid.free_terrain.clear();
+    // A burning cell by the fire's clock: what it was, burning, or what it left.
+    let shown = |p: Pos| match view.cell(p) {
+        CellView::Visible(t) => CellView::Visible(shown_terrain(&key.fire, p).unwrap_or(t)),
+        seen => seen,
+    };
+    let (cols, rows) = (grid.console.cols() as usize, grid.console.rows() as usize);
+    let shadows = corner_shadows && view.level_kind() != LevelKind::Overworld;
+    grid.occlusion.update(cols, rows, shadows, |sx, sy| {
+        let p = Pos::new(ox + sx, oy + sy);
+        match shown(p) {
+            CellView::Visible(t) | CellView::Remembered(t) => {
+                let def = content.terrain(t);
+                !def.walkable && !def.transparent
+            }
+            CellView::Unknown => false,
+        }
+    });
     for sy in 0..grid.console.rows() as i32 {
         for sx in 0..grid.console.cols() as i32 {
             let p = Pos::new(ox + sx, oy + sy);
-            // A burning cell by the fire's clock: what it was, burning, or what it left.
-            let seen = match view.cell(p) {
-                CellView::Visible(t) => CellView::Visible(shown_terrain(&key.fire, p).unwrap_or(t)),
-                seen => seen,
-            };
+            let seen = shown(p);
             let pile = match view.objects(p) {
                 [top, rest @ ..] if top.count == 1 && key.arriving.contains(&(p, top.object)) => {
                     rest
@@ -547,7 +563,18 @@ fn draw_map(
                     Some(stain) => blood::stained((fg, bg), stain, view.time(), wall, over),
                     None => (fg, bg),
                 };
-                (ch, fg, zone.map_or(bg, |kind| zone_tint::tinted(bg, kind)))
+                let bg = zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
+                // The corner's shadow over the ground (`occlusion.rs`), and over the glyph of a
+                // bare surface only: what lies or stands there (an item, a trap, a chest, a
+                // feature, a lamp) keeps its colour, so it reads as well in a corner.
+                let keep = grid.occlusion.keep(sx, sy);
+                let surface = !over && chest.is_none() && def.ground.is_none();
+                let fg = if surface {
+                    occlusion::shaded(fg, keep)
+                } else {
+                    fg
+                };
+                (ch, fg, occlusion::shaded(bg, keep))
             };
             // Over the air, the ground below in its place: lit as the air cell is, blurred by
             // its depth (`Console::set_blur`).
@@ -1779,7 +1806,7 @@ mod tests {
             path: Vec::new(),
             fire: Vec::new(),
         };
-        draw_map(&mut grid, &view, &anims, &key, true);
+        draw_map(&mut grid, &view, &anims, &key, true, false);
 
         let at = |x: i32, y: i32| (y * 7 + x) as usize;
         let cell = |x, y| grid.console.cells()[at(x, y)];
@@ -1797,7 +1824,7 @@ mod tests {
         let altar = content.terrain_id("altar").expect("altar exists");
         world.apply(&Action::Open(Dir::E));
         let view = world.perception();
-        draw_map(&mut grid, &view, &anims, &key, true);
+        draw_map(&mut grid, &view, &anims, &key, true, false);
         assert_eq!(grid.free_terrain, vec![(Pos::new(5, 1), altar)]);
         assert_eq!(grid.console.cells()[at(5, 1)].map(|c| c.ch), Some(' '));
     }
@@ -1874,16 +1901,84 @@ mod tests {
         let ch =
             |grid: &MapGrid, p: Pos| grid.console.cells()[(p.y * 7 + p.x) as usize].unwrap().ch;
 
-        draw_map(&mut grid, &view, &anims, &running, true);
+        draw_map(&mut grid, &view, &anims, &running, true, false);
         assert_eq!(ch(&grid, pile), ' ', "the pile held back, no floor glyph");
         assert_eq!(ch(&grid, bare), ' ', "a fade on bare floor");
         assert_eq!(ch(&grid, stairs_at), stairs.glyph, "the stairs stay");
         let other = Pos::new(4, 1);
         assert_eq!(ch(&grid, other), floor.glyph_at(other));
 
-        draw_map(&mut grid, &view, &anims, &done, true);
+        draw_map(&mut grid, &view, &anims, &done, true, false);
         assert_eq!(ch(&grid, pile), content.object(dagger).glyph);
         assert_eq!(ch(&grid, bare), floor.glyph_at(bare));
+    }
+
+    /// With corner shadows on, a bare floor cell beside the wall is drawn darker, glyph and
+    /// background; a dagger lying in the corner keeps its colour over a darker floor; the
+    /// room's middle, out of reach of every wall, is drawn as without them.
+    #[test]
+    fn corner_shadows_darken_the_floor_beside_walls_but_not_what_lies_there() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/room.toml",
+            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#.....#\n#..@..#\n#.....#\n#######\n'''\n\
+             [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+             \".\" = { terrain = \"floor\" }\n\
+             [[pile]]\nat = [1, 1]\nobjects = [\"dagger\"]\n",
+        );
+        files.insert(
+            "scenarios/room.toml",
+            "name = \"R\"\nstart_level = \"room\"\n",
+        );
+        let content = Content::load(&files).expect("test content loads");
+        let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
+        let view = world.perception();
+        let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
+        let key = MapKey {
+            level_origin: IVec2::ZERO,
+            area: Rect2 {
+                x: 0,
+                y: 0,
+                w: 7,
+                h: 5,
+            },
+            covered: Vec::new(),
+            arriving: Vec::new(),
+            left: Vec::new(),
+            dying: Vec::new(),
+            path: Vec::new(),
+            fire: Vec::new(),
+        };
+        let drawn = |shadows: bool| {
+            let mut grid = MapGrid::default();
+            grid.console.resize(7, 5);
+            draw_map(&mut grid, &view, &anims, &key, true, shadows);
+            grid.console.cells().to_vec()
+        };
+        let (plain, shaded) = (drawn(false), drawn(true));
+        let at = |cells: &[Option<Cell>], x: usize, y: usize| cells[y * 7 + x].unwrap();
+        let darker = |a: Rgb, b: Rgb| b.r <= a.r && b.g <= a.g && b.b <= a.b && a != b;
+        // A floor cell along the top wall.
+        let (p, s) = (at(&plain, 2, 1), at(&shaded, 2, 1));
+        assert!(
+            darker(p.fg, s.fg),
+            "the floor's glyph: {:?} -> {:?}",
+            p.fg,
+            s.fg
+        );
+        assert!(
+            darker(p.bg, s.bg),
+            "the floor's background: {:?} -> {:?}",
+            p.bg,
+            s.bg
+        );
+        // The dagger in the corner: its glyph as it is, the floor under it darker.
+        let (p, s) = (at(&plain, 1, 1), at(&shaded, 1, 1));
+        assert_eq!(s.fg, p.fg, "what lies there keeps its colour");
+        assert!(darker(p.bg, s.bg), "the corner's floor");
+        // Walls, and the middle no wall touches.
+        assert_eq!(at(&shaded, 0, 0), at(&plain, 0, 0));
+        assert_eq!(at(&shaded, 2, 2), at(&plain, 2, 2));
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and
@@ -1933,7 +2028,7 @@ mod tests {
         let mut grid = MapGrid::default();
         grid.console.resize(9, 3);
         let view = world.perception();
-        draw_map(&mut grid, &view, &anims, &key, true);
+        draw_map(&mut grid, &view, &anims, &key, true, false);
         let content = view.content();
         let stairs = content.terrain(content.terrain_id("stairs_down").unwrap());
         let dagger = content.object(content.object_id("dagger").unwrap());
@@ -1955,7 +2050,7 @@ mod tests {
             covered: vec![Pos::new(1, 1), Pos::new(2, 1), view.viewer()],
             ..key
         };
-        draw_map(&mut grid, &view, &anims, &key, true);
+        draw_map(&mut grid, &view, &anims, &key, true, false);
         let at = |x: usize| grid.console.cells()[9 + x].unwrap();
         assert_eq!((at(1).ch, at(1).fg), (stairs.glyph, dagger.fg));
         assert_eq!(at(2).ch, ' ', "bare terrain gives way");

@@ -392,12 +392,13 @@ field of the state it belongs to.
 field of the client with what the rendering keeps beside the consoles and the map's layers:
 where the console sits (`ConsoleLayout`), the glyph atlas (`GlyphAtlas`) and its font, the
 animation table (`AnimTable`), the visual clock (`VisualTime`), and the effect switches
-(`Effects`). Its three steps are methods: `Rendering::begin_frame` advances the clock and
+(`Effects`) with what the settings make beside them (the light mode, the creature shadows, and
+the corner shadows). Its three steps are methods: `Rendering::begin_frame` advances the clock and
 makes the switches what the settings ask for; `Rendering::layout` fits the UI console to the
 surface and builds the atlas and the table; `Rendering::compose` packs both consoles, the
 atlas, and the table for the frame. What the layout and the packing remember (what was last
 laid out for, the settings and the table last packed) are its private fields. Everything else
-reads it by reference: the map's steps through `presentation::Shared` (those six with the UI
+reads it by reference: the map's steps through `presentation::Shared` (those with the UI
 console), the UI's draw the layout's number.
 
 **The client's own small types.** Vectors are `glam`'s (`Vec2`, `UVec2`, `IVec2`,
