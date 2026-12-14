@@ -496,7 +496,7 @@ fn draw_map(
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
     let size = glam::UVec2::new(grid.console.cols(), grid.console.rows());
-    let air = (key.air).then(|| air_glow::of_view(view, grid.level_origin, size));
+    let air = (key.air).then(|| air_glow::of_view(view, &key.fire, grid.level_origin, size));
     grid.free_terrain.clear();
     grid.shiny.clear();
     // A burning cell by the fire's clock: what it was, burning, or what it left.

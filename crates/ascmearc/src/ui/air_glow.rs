@@ -33,24 +33,40 @@ pub(super) struct Known {
     pub zone: Option<ZoneKind>,
     /// Under the open sky (the rain rule, `particle_mask::masks`).
     pub sky: bool,
+    /// Whether air passes it: not solid (walkable or see-through), so a wall or a shut door
+    /// stops a terrain's air.
+    pub open: bool,
 }
 
 /// The glow of the `size` cells from `origin` as the player sees them: the air mask of what
-/// they perceive ([`density`]), lit by the snapshot's steady light (a spell's flash lights no
-/// air: it would last a turn).
-pub(super) fn of_view(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> Glow {
+/// they perceive ([`density`]; a burning cell's terrain by the fire's clock, `fire`, as the map
+/// draws it), lit by the snapshot's steady light (a spell's flash lights no air: it would last
+/// a turn, and it counts in neither the point lights' light nor the whole).
+pub(super) fn of_view(
+    view: &PerceptionView<'_>,
+    fire: &[(Pos, TerrainId)],
+    origin: IVec2,
+    size: UVec2,
+) -> Glow {
     let content = view.content();
     let def = content.air_glow();
     let snow = match view.weather() {
         Some(weather) if view.snows() => def.snow(weather),
         _ => 0.0,
     };
-    let cell = |p: Pos| view.cell(p);
-    let known = |p: Pos| match view.cell(p) {
+    let cell = |p: Pos| match view.cell(p) {
+        CellView::Visible(t) => CellView::Visible(super::shown_terrain(fire, p).unwrap_or(t)),
+        seen => seen,
+    };
+    let known = |p: Pos| match cell(p) {
         CellView::Visible(terrain) => Some(Known {
             terrain,
             zone: view.zone_at(p),
             sky: particle_mask::masks(content, &cell, p).contains(MaskSet::SKY),
+            open: {
+                let def = content.terrain(terrain);
+                def.walkable || def.transparent
+            },
         }),
         _ => None,
     };
@@ -58,21 +74,24 @@ pub(super) fn of_view(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> 
     if density.iter().all(|&d| d <= 0.0) {
         return Glow::default();
     }
-    // The point lights' light on each cell, by channel.
+    // The point lights' light on each cell, and a flash's, by channel.
     let index = |p: Pos| {
         let (x, y) = (p.x - origin.x, p.y - origin.y);
         ((0..size.x as i32).contains(&x) && (0..size.y as i32).contains(&y))
             .then(|| (y as u32 * size.x + x as u32) as usize)
     };
     let mut points = vec![[0u32; 3]; density.len()];
+    let mut flashes = vec![[0u32; 3]; density.len()];
     for source in view.light_sources() {
-        if source.pos().is_none() || source.is_flash() {
-            continue;
-        }
+        let sums = match source.pos() {
+            None => continue,
+            Some(_) if source.is_flash() => &mut flashes,
+            Some(_) => &mut points,
+        };
         for &(p, light) in &source.contributions {
             if let Some(i) = index(p) {
                 let [r, g, b, _]: [u16; 4] = light.into();
-                for (sum, c) in points[i].iter_mut().zip([r, g, b]) {
+                for (sum, c) in sums[i].iter_mut().zip([r, g, b]) {
                     *sum += u32::from(c);
                 }
             }
@@ -80,8 +99,13 @@ pub(super) fn of_view(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> 
     }
     let brightest = |c: [u32; 3]| c.into_iter().max().unwrap_or(0) as f32 / 255.0;
     Glow::new(def, origin, size, &density, |p| {
-        let point = index(p).map_or(0.0, |i| brightest(points[i]));
-        let total = (view.light(p)).map_or(0.0, |l| brightest(l.rgb.map(u32::from)));
+        let i = index(p);
+        let point = i.map_or(0.0, |i| brightest(points[i]));
+        let flash = i.map_or([0; 3], |i| flashes[i]);
+        let total = view.light(p).map_or(0.0, |l| {
+            let rgb = l.rgb.map(u32::from);
+            brightest(std::array::from_fn(|c| rgb[c].saturating_sub(flash[c])))
+        });
         (point, total)
     })
 }
@@ -120,17 +144,22 @@ pub(super) fn density(
                 continue;
             };
             let r = i32::from(air.reach);
+            let side = 2 * r + 1;
+            // Whether air passes each cell of the square about it, asked once each.
+            let open: Vec<bool> = (0..side * side)
+                .map(|i| {
+                    let (dx, dy) = (i % side - r, i / side - r);
+                    known(Pos::new(p.x + dx, p.y + dy)).is_some_and(|k| k.open)
+                })
+                .collect();
+            let far = spread(r, |dx, dy| open[((dy + r) * side + dx + r) as usize]);
             for dy in -r..=r {
                 for dx in -r..=r {
                     let (qx, qy) = (x + dx, y + dy);
                     if !((0..w).contains(&qx) && (0..h).contains(&qy)) {
                         continue;
                     }
-                    let q = Pos::new(origin.x + qx, origin.y + qy);
-                    if (dx, dy) != (0, 0) && known(q).is_none() {
-                        continue;
-                    }
-                    let far = ((dx * dx + dy * dy) as f32).sqrt();
+                    let far = far[((dy + r) * side + dx + r) as usize];
                     let d = air.density * (1.0 - far / (r as f32 + 1.0)).max(0.0);
                     let at = &mut out[(qy * w + qx) as usize];
                     *at = at.max(d);
@@ -145,6 +174,52 @@ pub(super) fn density(
         *d = d.max(cloud);
     }
     out
+}
+
+/// How far a terrain's air goes to each cell within `r` of it, the `2r + 1` square about it,
+/// row-major: the shortest way through cells air passes (`open`, by the offset from the
+/// terrain; out of sight counts as shut), a step 1 straight and √2 diagonal, never between two
+/// shut cells that meet at a corner. Infinite where it cannot go within `r` (#3480: a fire's
+/// smoke stops at a wall instead of landing on the cells behind it).
+fn spread(r: i32, open: impl Fn(i32, i32) -> bool) -> Vec<f32> {
+    let side = 2 * r + 1;
+    let index = |dx: i32, dy: i32| ((dy + r) * side + dx + r) as usize;
+    let inside = |dx: i32, dy: i32| dx.abs() <= r && dy.abs() <= r;
+    let mut far = vec![f32::INFINITY; (side * side) as usize];
+    far[index(0, 0)] = 0.0;
+    // Few cells (at most 7 × 7): relax until nothing shortens.
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for dy in -r..=r {
+            for dx in -r..=r {
+                let here = far[index(dx, dy)];
+                if !here.is_finite() {
+                    continue;
+                }
+                for (sx, sy) in (-1..=1).flat_map(|sy| (-1..=1).map(move |sx| (sx, sy))) {
+                    let (nx, ny) = (dx + sx, dy + sy);
+                    if (sx, sy) == (0, 0) || !inside(nx, ny) || !open(nx, ny) {
+                        continue;
+                    }
+                    if sx != 0 && sy != 0 && !open(dx + sx, dy) && !open(dx, dy + sy) {
+                        continue;
+                    }
+                    let step = if sx != 0 && sy != 0 {
+                        std::f32::consts::SQRT_2
+                    } else {
+                        1.0
+                    };
+                    let next = here + step;
+                    if next < far[index(nx, ny)] && next < r as f32 + 1.0 {
+                        far[index(nx, ny)] = next;
+                        changed = true;
+                    }
+                }
+            }
+        }
+    }
+    far
 }
 
 /// `d` (`w` × `h`, row-major) with each cell in sight (`seen`) taking at least `soften` of its
@@ -301,6 +376,7 @@ mod tests {
             terrain: FLOOR,
             zone: None,
             sky: p.x < 2,
+            open: true,
         }
     }
 
@@ -338,6 +414,39 @@ mod tests {
         let known = |p: Pos| known(p).filter(|_| p != Pos::new(0, 0));
         let d = density(&air(), IVec2::ZERO, UVec2::new(4, 2), 0.0, known);
         assert_eq!(d[0], 0.0);
+    }
+
+    #[test]
+    fn a_terrains_air_goes_only_where_air_can_and_not_round_a_wall_past_its_reach() {
+        // A fire at (0, 0), a wall at (1, 0) and (1, 1) with a gap below it at (1, 2).
+        let wall = |p: Pos| p.x == 1 && p.y < 2;
+        let known = |p: Pos| {
+            Some(Known {
+                terrain: if p == Pos::new(0, 0) { FIRE } else { FLOOR },
+                open: !wall(p),
+                ..floor(p)
+            })
+        };
+        let d = density(&air(), IVec2::ZERO, UVec2::new(4, 3), 0.0, known);
+        let at = |x: usize, y: usize| d[y * 4 + x];
+        assert_eq!(at(1, 0), 0.0, "the wall itself holds none");
+        assert_eq!(at(1, 1), 0.0, "the wall itself holds none");
+        assert_eq!(at(2, 0), 0.0, "behind the wall, round it past the reach");
+        assert_eq!(at(2, 1), 0.0, "behind the wall, round it past the reach");
+        // Round the wall's end: by the way the air goes (1, then a diagonal), not straight.
+        let round = 0.6 * (1.0 - (1.0 + 2f32.sqrt()) / 3.0);
+        assert!((at(1, 2) - round).abs() < 1e-6, "{}", at(1, 2));
+        // Never squeezed between two walls that meet at a corner.
+        let shut = |p: Pos| p == Pos::new(1, 0) || p == Pos::new(0, 1);
+        let known = |p: Pos| {
+            Some(Known {
+                terrain: if p == Pos::new(0, 0) { FIRE } else { FLOOR },
+                open: !shut(p),
+                ..floor(p)
+            })
+        };
+        let d = density(&air(), IVec2::ZERO, UVec2::new(3, 3), 0.0, known);
+        assert_eq!(d[3 + 1], 0.0, "the cell between them: {d:?}");
     }
 
     #[test]
