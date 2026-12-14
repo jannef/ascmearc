@@ -398,6 +398,12 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   (#2693); its gate shuts the Crown cell on the Depths' sixth floor (`gen --level depths:6` prints
   where). `move:E move:E` strikes the stone, and `travel:depths:6` finds the gate open.
 - `courtyard`: in the sunlit courtyard at 08:30 (just after a Darkening sunrise).
+- `ruined_chapel`: in the meadow south of a ruined chapel on a spring morning at 08:00
+  (#3421): its windows, west doorway, and the gap in its roof let in the light shafts
+  (docs/dev/rendering.md "Light shafts"). A beam needs the sky beyond its opening seen or
+  remembered: `weather:clear move:E*30 move:N*7 move:S*7 move:W*30 move:N*6 move:E*17 move:S*2`
+  walks round its south and east sides and in by the doorway; `skip:14h` first shows it by
+  night.
 - `winter`: the courtyard on a Frostmere dawn, about −11 °C: the breath in the cold
   (`data/particles/breath.toml`) of the player and of the gardener and bard when near.
 - `world`: on the overworld beside the Hall.

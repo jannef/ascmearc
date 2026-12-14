@@ -3,9 +3,10 @@
 # lit air, a fire's smoke glows over it, a torch lights a cloud of smoke. Only cells in sight,
 # only what the player perceives, and only the point lights' light (lamps, torches, fires, a
 # carried light): the sun, the moons, and the ambient light no air, so a bright day or a moonlit
-# night shows nothing of it. Presentation only: no rule reads it, so it is not in the content
-# fingerprint. Behind the `glow` effect switch (off with reduced effects), and not drawn at the
-# lowest graphics quality. Without the file the air holds nothing.
+# night shows nothing of it, but for the dust in a light shaft ([shaft]). Presentation
+# only: no rule reads it, so it is not in the content fingerprint. Behind the `glow` effect
+# switch (off with reduced effects), and not drawn at the lowest graphics quality. Without the
+# file the air holds nothing.
 #
 # A cell's colours lean toward `color` as light is added (never darker) by
 #   most × density × weight
@@ -27,6 +28,14 @@
 #   [[terrain]]  the air over terrains: `density` on their own cells (0 to 1), thinning evenly
 #             with the distance over `reach` cells past them (0 to 3, default 0) to none one cell beyond; seen
 #             cells only. A terrain is named once.
+#   [shaft]   light shafts (#3421; crates/ascmearc/src/render/shafts.rs): the sun or a moon
+#             through a window, a doorway, or a gap in a roof into a roofed room. A beam lies
+#             on the roofed cells in sight whose way toward the sky, along the line the
+#             shadows fall, comes out under the open sky on a sunlit (moonlit) cell, as far as
+#             the shadow of a cell `height` tall (1 to 4) falls: long at dawn and dusk, short at
+#             noon. It brings `light` (0 to 1) of the sky's light there, thinning evenly to none
+#             past its end, and its dust leans a cell toward `color` by up to `air` (0 to 1) in
+#             full light, less in a dimmer one and along the beam. No table, no shafts.
 #
 # Subtle by design: felt as a lit haze about a light, never a fog bank.
 color = "#cfd4dc"
@@ -58,3 +67,9 @@ reach = 1
 [[terrain]]
 terrain = ["dusty_floor"]
 density = 0.4
+
+# The sun or a moon through windows, doorways, and gaps in a roof.
+[shaft]
+light = 0.3
+height = 3
+air = 0.2

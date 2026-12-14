@@ -92,12 +92,18 @@ Some effects look like light but never change what you can see:
   [Weather](weather.md)).
 - **Lit air.** Near a lamp, a torch, or a fire, air thick with [smoke](spell-rules.md#zones),
   [dust](terrain.md#terrain-dusty-floor), or [falling snow](weather.md#snow) glows a little in
-  its light. Sunlight and moonlight light no air. It is drawn on the cells you see and hides
-  nothing. It goes with the Bloom and glow switch.
+  its light. Sunlight and moonlight light no air, except in a light shaft. It is drawn on the
+  cells you see and hides nothing. It goes with the Bloom and glow switch.
+- **Light shafts.** Under a roof, the sun by day or a moon by night shines in through a window,
+  an open doorway, or a hole in the roof as a beam of light with dust in it. The beam falls the
+  way the shadows do, away from the sun: long when the sun is low, short at noon. A window on the
+  shady side lets none in. Only for show: the floor under a roof is as dark for the rules as
+  before, so you see a beam only where a lamp or your own light lets you see the floor. It goes
+  with the Bloom and glow switch.
 
 Each of these except creature shadows and shadowed corners has its own switch in the
 [settings](settings.md), and [reduced effects](settings.md) turns them all off. Creature shadows
 and shadowed corners have no switch of their own: reduced effects and the Low [graphics
-quality](settings.md) leave them out. Low leaves out lit air too.
+quality](settings.md) leave them out. Low leaves out lit air and light shafts too.
 
 See also: [Sight and memory](sight.md), [Vision types](vision.md), and [Your lantern](lantern.md).

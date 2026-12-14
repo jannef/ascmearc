@@ -32,6 +32,7 @@ pub mod rect;
 pub mod rising_light;
 pub mod rng;
 pub mod sdf;
+pub(crate) mod shafts;
 pub mod spells;
 pub mod title;
 pub mod water;

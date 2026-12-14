@@ -52,6 +52,7 @@ use super::VisualTime;
 use super::grid::MapGrid;
 use super::light_sources::{CREATURE_HEIGHT, Collected, Collector, KEEP, REACH, share_byte};
 use super::rising_light::{EASE_SECONDS, Easing};
+use super::shafts::Shafts;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
     self, CloudShadows, CreatureShadows, Flicker, LightEase, LightMode, LightParams, PointLight,
@@ -260,6 +261,9 @@ pub struct Setup<'a> {
     pub clouds: Option<CloudShadows>,
     /// Noticed creatures shade the light behind them (never with reduced effects).
     pub shadows: bool,
+    /// The sun and the moons shine in through windows, doorways, and gaps in a roof
+    /// ([`super::shafts`]; the `glow` effect, above the lowest quality).
+    pub shafts: bool,
 }
 
 impl Setup<'_> {
@@ -271,6 +275,7 @@ impl Setup<'_> {
         ease: None,
         clouds: None,
         shadows: false,
+        shafts: false,
     };
 }
 
@@ -314,6 +319,24 @@ pub struct VisualLight {
     dirty: (bool, bool),
     /// Light that grows, eased in ([`super::rising_light`]).
     easing: Easing,
+}
+
+/// The sky's light on the map: the sun's, or by night the brighter moon's (the one that lights
+/// the most).
+pub(crate) fn sky_source<'a>(view: &PerceptionView<'a>) -> Option<&'a SeenLight> {
+    let total = |s: &SeenLight| -> u64 {
+        (s.contributions.iter())
+            .map(|&(_, l)| {
+                <[u16; 4]>::from(l)
+                    .iter()
+                    .map(|&c| u64::from(c))
+                    .sum::<u64>()
+            })
+            .sum()
+    };
+    (view.light_sources().iter())
+        .filter(|s| s.pos().is_none())
+        .max_by_key(|s| (matches!(s.emitter, Emitter::Sun(_)), total(s)))
 }
 
 /// Red, green, and blue with the UV channel folded in ([`UV_TINT`]).
@@ -387,19 +410,7 @@ impl VisualLight {
         }
 
         // The sky's light apart: the sun's, or by night the brighter moon's.
-        let total = |s: &SeenLight| -> u64 {
-            (s.contributions.iter())
-                .map(|&(_, l)| {
-                    <[u16; 4]>::from(l)
-                        .iter()
-                        .map(|&c| u64::from(c))
-                        .sum::<u64>()
-                })
-                .sum()
-        };
-        let sky_source = (view.light_sources().iter())
-            .filter(|s| s.pos().is_none())
-            .max_by_key(|s| (matches!(s.emitter, Emitter::Sun(_)), total(s)));
+        let sky_source = sky_source(view);
         let mut sky = vec![Vec4::ZERO; n];
         let mut points = Collector::new(size, content.light_slots());
         let mut slots = Vec::new();
@@ -443,6 +454,15 @@ impl VisualLight {
                     None if is_sky => sky[i] += light,
                     None => base[i] += light,
                 }
+            }
+        }
+        // The sun or a moon through windows, doorways, and gaps in a roof: the sky's, and steady.
+        if setup.shafts {
+            let shafts = Shafts::of_view(view, origin, size);
+            for i in (0..n).filter(|&i| flags[i] & LIT != 0) {
+                let beam = shafts.light(at(i));
+                sky[i] += beam;
+                steady[i] += beam;
             }
         }
         // What the point lights leave to the cells after all ([`Collector::finish`]).

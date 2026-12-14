@@ -706,7 +706,8 @@ with each cell's **reach** (a bit a light, where the game lets it reach the cell
 (the perceived contributions over the falloff at the cell's centre, so the GPU's steady sum there
 is the game's light: `the_packed_light_is_the_perceived_light`), the **sky's light** apart (the
 sun's, or by night the brighter moon's), and, where
-light rose, the share it **eases** in from. It is sent in `Frame::light` when it changed (the
+light rose, the share it **eases** in from. The sky's layer also takes the light shafts'
+light (below, "Light shafts"). It is sent in `Frame::light` when it changed (the
 flags alone when only the LOS mask's marks did), about once a turn.
 **Per frame** the client sends `Frame::light_params` (`VisualLight::params`): the table with
 each light's fade (a spell's flash by its visual fade, a source held back until its missile
@@ -1083,9 +1084,39 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   cloud glows only on the cells the player sees: in it, the ones beside them. Remembered cells
   and free glyphs (creatures) take none. Tiers: Max and Medium the same (no GPU cost); Low none
   (flat light: the game's light and no more); reduced effects none. Tests: `ui/air_glow.rs`
-  (the mask, the weight, the lean), `content/air_glow.rs` (the file's checks). A light shaft
-  (#3421) would be the same mask with its own light: a density on the cells a beam crosses,
-  times that beam's light.
+  (the mask, the weight, the lean), `content/air_glow.rs` (the file's checks). A light shaft's
+  dust leans its cells the same way (below).
+- **Light shafts** (#3421; `render/shafts.rs`, numbers in `[shaft]` of `data/air_glow.toml`;
+  the `glow` switch, and not at the lowest graphics quality): the sun by day, the brighter moon
+  by night (the sky's light, `lighting::sky_source`, as the packed sky layer takes it), falling
+  into a roofed room through a window, an open doorway, or a gap in a roof. The game's light
+  keeps the sun and the moons off every roofed cell (`ascmearc_core::light::sun`), so this is
+  the look of the light that comes in all the same. **Where a beam lies** (`shafts::beam`): a
+  roofed, see-through cell in sight takes one when the way from it toward the sky, along the
+  line its shadow falls (`Emitter::shadow_steps` for a cell `height` tall, so the beam turns and
+  stretches with the sun, #3394: long at dawn and dusk, short at noon), crosses only roofed
+  cells light passes (floor, a window) and at most one cell the player does not know in a row (a
+  window or a doorway too dark to see) before it comes out under the open sky on a cell the sky
+  lights: in sight, its sky contribution (none in the shade, so a tree or a wall outside keeps
+  the beam out); only remembered, the sky's brightest light now. The beam is that light thinned
+  evenly with the steps, to none one step past the shadow's end; a window away from the sky
+  lets none in. **What it does**: `light` of it is added to the cell's packed sky light
+  (`VisualLight::pack`, with `Setup::shafts`), so the GPU lights the beam as the sun lights the
+  land: cloud shadows dim it, a creature in it casts its shadow, it eases in, and it counts as
+  steady light, so the field light rises and the motes in the light (`data/particles/motes.toml`)
+  drift in a bright beam; and its dust leans the cell toward the air's `color` by `air` times the
+  share of the cell's light the beam brings (its brightest channel over that plus the game's
+  light there: `Shafts::air`, `Glow::or_more`, the thicker of the air's own glow and the beam's),
+  which the map then lights by the cell's light, beam included: a column of lit air that stands
+  out more in a dim room than in a lit one. A moonbeam brings a tenth of a lamp's light or less,
+  so beside lamps it hardly shows. Only on cells in sight: a roofed cell no lamp lights is not seen in the game, so a beam
+  shows where the room's own light or the player's makes its floor seen (making the beam itself
+  game light would be a rule of `light::sun`, not this). A feature (an open door, a column, a
+  table) is under the roof its ground is under (`PerceptionView::ground`). Tiers: Max and Medium the same (a march of at most the shadow's
+  steps a roofed cell in sight, once a turn for the light and once for the map; no GPU cost);
+  Low none; reduced effects none. Tests: `render/shafts.rs` (where a beam lies),
+  `ui/air_glow.rs` (the dust's lean), `content/air_glow.rs` (the file's checks). Scene: the
+  `ruined_chapel` scenario.
 - **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
   special room the player knows (`PerceptionView::room`), an effect's `haze` (percent of the full
   haze: a hot room's) goes into the cells' haze byte, under the `distortion` switch, and its

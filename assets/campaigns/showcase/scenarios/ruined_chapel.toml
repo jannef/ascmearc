@@ -1,0 +1,8 @@
+name = "Ruined chapel"
+description = "A ruined chapel in a meadow on a spring morning: the low sun falls in through its windows and the gap in its roof."
+start_level = "ruined_chapel"
+seed = 1
+character = { race = "human", gender = "female", class = "priest", name = "Aldgyth" }
+# A spring morning: the sun low in the east-south-east.
+start_date = [1444, 4, 10]
+start_time = "08:00"

@@ -5,8 +5,14 @@
 //! glows"). Without the file the air holds nothing. Presentation only: no rule reads it, so it is
 //! not in the content fingerprint.
 //!
+//! The same file says what a light shaft takes (`[shaft]`, #3421): the sun's or a moon's light
+//! through a window, a doorway, or a gap in a roof into a roofed room
+//! (`crates/ascmearc/src/render/shafts.rs`).
+//!
 //! Load-time checks: every zone kind, weather, and terrain exists and is named once; every
-//! density, `most`, and `soften` is 0 to 1, `full` above 0, and a terrain's `reach` at most [`MOST_REACH`].
+//! density, `most`, `soften`, and the shaft's `light` and `air` is 0 to 1, `full` above 0, a
+//! terrain's `reach` at most [`MOST_REACH`], and the shaft's `height` 1 to
+//! [`MOST_SHAFT_HEIGHT`].
 
 use super::{Content, ContentError, TerrainId, ZoneKind};
 use crate::color::Rgb;
@@ -16,6 +22,9 @@ use std::collections::BTreeMap;
 
 /// The farthest a terrain's air reaches past its own cell, in cells.
 pub const MOST_REACH: u8 = 3;
+
+/// The highest a shaft's opening stands, in cells.
+pub const MOST_SHAFT_HEIGHT: u8 = 4;
 
 /// The air's numbers: its colour, how much it takes at most, and what fills it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -37,6 +46,22 @@ pub struct AirGlow {
     pub snow: Vec<(Weather, f32)>,
     /// The air over terrains: their own cells, and `reach` cells past them, thinning.
     pub terrain: Vec<TerrainAir>,
+    /// The light shafts: none without `[shaft]`.
+    pub shaft: Option<Shaft>,
+}
+
+/// A light shaft: the sun's or a moon's light through an opening into a roofed room.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Shaft {
+    /// The share of the sky's light on the opening that the beam brings in beside it, 0 to 1;
+    /// it thins evenly to none past the beam's end.
+    pub light: f32,
+    /// How high the openings stand, in cells: a beam runs as far as the shadow of a cell this
+    /// tall falls.
+    pub height: u8,
+    /// How far the dust in a beam leans a cell toward [`AirGlow::color`] at the opening in full
+    /// light, 0 to 1; less in a dimmer light, and thinning with the beam.
+    pub air: f32,
 }
 
 /// The air over some terrains (a dusty floor, fire's smoke).
@@ -90,6 +115,15 @@ struct File {
     snow: BTreeMap<String, f32>,
     #[serde(default)]
     terrain: Vec<TerrainRow>,
+    shaft: Option<ShaftRow>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShaftRow {
+    light: f32,
+    height: u8,
+    air: f32,
 }
 
 #[derive(Deserialize)]
@@ -155,6 +189,21 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<AirGlow
             reach: row.reach,
         });
     }
+    let shaft = match file.shaft {
+        Some(row) => {
+            if !(1..=MOST_SHAFT_HEIGHT).contains(&row.height) {
+                return Err(err(format!(
+                    "[shaft]: `height` is 1 to {MOST_SHAFT_HEIGHT}"
+                )));
+            }
+            Some(Shaft {
+                light: share("[shaft] `light`", row.light).map_err(err)?,
+                height: row.height,
+                air: share("[shaft] `air`", row.air).map_err(err)?,
+            })
+        }
+        None => None,
+    };
     Ok(AirGlow {
         color: file.color,
         most,
@@ -163,6 +212,7 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<AirGlow
         zones,
         snow,
         terrain,
+        shaft,
     })
 }
 
@@ -173,7 +223,7 @@ mod tests {
 
     const AIR: &str = "color = \"#c0c4cc\"\nmost = 0.3\nfull = 0.5\n\n[zone]\nsmoke = 1\n\n\
                        [snow]\nrain = 0.3\nheavy = 0.6\n\n[[terrain]]\nterrain = [\"brazier\"]\n\
-                       density = 0.4\nreach = 1\n";
+                       density = 0.4\nreach = 1\n\n[shaft]\nlight = 0.3\nheight = 2\nair = 0.2\n";
 
     #[test]
     fn reads_the_air_of_zones_snow_and_terrain() {
@@ -186,6 +236,10 @@ mod tests {
         let brazier = c.terrain_id("brazier").unwrap();
         assert_eq!(air.terrain(brazier).map(|t| t.reach), Some(1));
         assert_eq!(air.reach(), 1);
+        let shaft = air.shaft.expect("a shaft");
+        assert_eq!((shaft.light, shaft.height, shaft.air), (0.3, 2, 0.2));
+        let without = AIR.split("[shaft]").next().unwrap();
+        assert_eq!(parse("air_glow.toml", without, &c).unwrap().shaft, None);
     }
 
     #[test]
@@ -202,6 +256,10 @@ mod tests {
             AIR.replace("smoke = 1", "smoke = -0.1"),
             AIR.replace("reach = 1", "reach = 9"),
             AIR.replace("reach = 1", "reach = 1\nspread = 2"),
+            AIR.replace("light = 0.3", "light = 1.2"),
+            AIR.replace("height = 2", "height = 0"),
+            AIR.replace("height = 2", "height = 5"),
+            AIR.replace("air = 0.2", "air = 2"),
         ] {
             assert!(parse("air_glow.toml", &bad, &c).is_err(), "{bad}");
         }

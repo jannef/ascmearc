@@ -20,6 +20,7 @@
 //! (flat light: the game's light and no more).
 
 use super::particle_mask;
+use crate::render::shafts::Shafts;
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{AirGlow, MaskSet, TerrainId, ZoneKind};
@@ -55,7 +56,9 @@ pub(super) fn of_view(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> 
         _ => None,
     };
     let density = density(def, origin, size, snow, known);
-    if density.iter().all(|&d| d <= 0.0) {
+    // The dust a light shaft shows (`render/shafts.rs`).
+    let shafts = Shafts::of_view(view, origin, size);
+    if density.iter().all(|&d| d <= 0.0) && shafts.is_empty() {
         return Glow::default();
     }
     // The point lights' light on each cell, by channel.
@@ -79,11 +82,12 @@ pub(super) fn of_view(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> 
         }
     }
     let brightest = |c: [u32; 3]| c.into_iter().max().unwrap_or(0) as f32 / 255.0;
+    let total = |p: Pos| (view.light(p)).map_or(0.0, |l| brightest(l.rgb.map(u32::from)));
     Glow::new(def, origin, size, &density, |p| {
         let point = index(p).map_or(0.0, |i| brightest(points[i]));
-        let total = (view.light(p)).map_or(0.0, |l| brightest(l.rgb.map(u32::from)));
-        (point, total)
+        (point, total(p))
     })
+    .or_more(|p| shafts.air(p, total(p)))
 }
 
 /// The density of the air on each of the `size` cells from `origin`, row-major, 0 to 1: where
@@ -224,6 +228,20 @@ impl Glow {
         }
     }
 
+    /// The glow, with each cell leaning at least `more` of its way toward the air's colour
+    /// (a light shaft's dust).
+    pub(super) fn or_more(mut self, more: impl Fn(Pos) -> f32) -> Self {
+        let w = self.size.x.max(1);
+        for (i, a) in self.amount.iter_mut().enumerate() {
+            let i = i as u32;
+            *a = a.max(more(Pos::new(
+                self.origin.x + (i % w) as i32,
+                self.origin.y + (i / w) as i32,
+            )));
+        }
+        self
+    }
+
     /// How far the cell at `p` leans toward the air's colour (0 off the grid).
     pub(super) fn at(&self, p: Pos) -> f32 {
         let (x, y) = (p.x - self.origin.x, p.y - self.origin.y);
@@ -293,6 +311,7 @@ mod tests {
                 density: 0.6,
                 reach: 2,
             }],
+            shaft: None,
         }
     }
 
@@ -396,5 +415,21 @@ mod tests {
         assert!(bg.g - 12 > fg.r - 200);
         let white = (Rgb::new(255, 255, 255), Rgb::new(255, 255, 255));
         assert_eq!(glow.lit(white, Pos::new(1, 0)), white);
+    }
+
+    #[test]
+    fn a_shafts_dust_leans_a_cell_as_far_as_the_thicker_of_the_two() {
+        let def = air();
+        let glow = Glow::new(
+            &def,
+            IVec2::ZERO,
+            UVec2::new(3, 1),
+            &[1.0, 1.0, 0.0],
+            |_| (1.0, 1.0),
+        )
+        .or_more(|p| if p.x == 0 { 0.1 } else { 0.9 });
+        // The lamp's air (`most` 0.5) leans the first cell more than the beam's dust; the beam's
+        // the second and the third, which hold no air of their own.
+        assert_eq!([0, 1, 2].map(|x| glow.at(Pos::new(x, 0))), [0.5, 0.9, 0.9]);
     }
 }

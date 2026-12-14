@@ -455,6 +455,8 @@ impl MapPresentation {
             ease: (effects.motion && !flat).then_some(visual),
             clouds: clouds::shadows(&view, effects).filter(|_| !flat),
             shadows: creature_shadows,
+            // Light shafts with the glowing air, above the lowest quality.
+            shafts: effects.glow && !flat,
         };
         let moment = Moment {
             transients: &self.transients,

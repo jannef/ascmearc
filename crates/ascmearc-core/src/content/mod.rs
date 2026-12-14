@@ -321,7 +321,7 @@ pub use affix::{
     AffixDef, AffixKind, Affixes, Effect, Group, ItemKind, MAX_HINDRANCE, MAX_ITEM_LEVEL,
     MAX_SPEED, Rarity, Tier,
 };
-pub use air_glow::{AirGlow, TerrainAir};
+pub use air_glow::{AirGlow, Shaft, TerrainAir};
 pub use alignment::{AlignmentRules, BandDef, ByAlignment, Shifts};
 pub use ally::AllyRules;
 pub use altar::{
