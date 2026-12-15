@@ -205,6 +205,133 @@ fn keypad(c: char) -> Code {
     }
 }
 
+/// The key at the start of `bytes` in the kitty protocol, read by the host itself: every key an
+/// escape code, with the alternate keys and the associated text, which crossterm 0.29 does not
+/// read. A key whose text differs from it is the character typed, with no Alt (Option+2 for `@`
+/// on a Finnish Mac); otherwise it is the key with its modifiers (Alt+h). Returns the key (`None`
+/// for bytes that are no key) and how many bytes it took; `None` while it is not whole.
+pub fn kitty(bytes: &[u8]) -> Option<(Option<KeyEvent>, usize)> {
+    let Some(rest) = bytes.strip_prefix(b"\x1b[") else {
+        // Text sent as text (a paste, an input method).
+        let valid = match std::str::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(err) if err.valid_up_to() > 0 => {
+                std::str::from_utf8(&bytes[..err.valid_up_to()]).ok()?
+            }
+            Err(err) => return err.error_len().map(|len| (None, len)),
+        };
+        let c = valid.chars().next()?;
+        let key = (!c.is_control()).then(|| KeyEvent::new(Term::Char(c), KeyModifiers::NONE));
+        return Some((key, c.len_utf8()));
+    };
+    let end = rest.iter().position(|byte| (0x40..=0x7e).contains(byte))?;
+    let (params, last) = (&rest[..end], rest[end]);
+    let taken = end + 3;
+    // A reply to a question (`CSI ? ...`) is no key.
+    if !params
+        .iter()
+        .all(|&byte| byte.is_ascii_digit() || byte == b';' || byte == b':')
+    {
+        return Some((None, taken));
+    }
+    let fields: Vec<Vec<u32>> = (params.split(|&byte| byte == b';'))
+        .map(|field| {
+            (field.split(|&byte| byte == b':'))
+                .map(|n| {
+                    std::str::from_utf8(n)
+                        .ok()
+                        .and_then(|n| n.parse().ok())
+                        .unwrap_or(0)
+                })
+                .collect()
+        })
+        .collect();
+    let field = |at: usize, part: usize| fields.get(at).and_then(|f| f.get(part)).copied();
+    let (number, mask) = (
+        field(0, 0).unwrap_or(0),
+        field(1, 0).unwrap_or(1).saturating_sub(1),
+    );
+    let mut mods = KeyModifiers::NONE;
+    for (bit, modifier) in [
+        (1, KeyModifiers::SHIFT),
+        (2, KeyModifiers::ALT),
+        (4, KeyModifiers::CONTROL),
+    ] {
+        mods.set(modifier, mask & bit != 0);
+    }
+    let kind = match field(1, 1) {
+        Some(2) => KeyEventKind::Repeat,
+        Some(3) => KeyEventKind::Release,
+        _ => KeyEventKind::Press,
+    };
+    const PAD: &str = "0123456789./*-+\r=,";
+    const PAD_NAMED: [Term; 10] = [
+        Term::Left,
+        Term::Right,
+        Term::Up,
+        Term::Down,
+        Term::PageUp,
+        Term::PageDown,
+        Term::Home,
+        Term::End,
+        Term::Insert,
+        Term::Delete,
+    ];
+    let pad = (57399..=57427).contains(&number);
+    let code = match (last, number) {
+        (b'u', 57414) => Term::Enter,
+        (b'u', 57399..=57416) => Term::Char(PAD.as_bytes()[(number - 57399) as usize].into()),
+        (b'u', 57417..=57426) => PAD_NAMED[(number - 57417) as usize],
+        (b'u', 57427) | (b'E', _) => Term::KeypadBegin,
+        (b'u', 27) => Term::Esc,
+        (b'u', 13) => Term::Enter,
+        (b'u', 9) => Term::Tab,
+        (b'u', 127) => Term::Backspace,
+        (b'u', _) => {
+            let text: Vec<char> = (fields.get(2).into_iter().flatten())
+                .filter_map(|&c| char::from_u32(c))
+                .collect();
+            let base = char::from_u32(number).filter(|_| number < 57344);
+            let shifted = field(0, 1).filter(|&c| c != 0 && mods.contains(KeyModifiers::SHIFT));
+            match text[..] {
+                [typed] if Some(typed) != base => {
+                    mods.remove(KeyModifiers::ALT);
+                    Term::Char(typed)
+                }
+                // The protocol's own keys past these (a modifier alone, media keys) are no key.
+                _ => match shifted.and_then(char::from_u32).or(base) {
+                    Some(c) => Term::Char(c),
+                    None => return Some((None, taken)),
+                },
+            }
+        }
+        (b'~', 2) => Term::Insert,
+        (b'~', 3) => Term::Delete,
+        (b'~', 5) => Term::PageUp,
+        (b'~', 6) => Term::PageDown,
+        (b'~', 7) | (b'H', _) => Term::Home,
+        (b'~', 8) | (b'F', _) => Term::End,
+        (b'~', 11..=15) => Term::F(number as u8 - 10),
+        (b'~', 17..=21) => Term::F(number as u8 - 11),
+        (b'~', 23..=24) => Term::F(number as u8 - 12),
+        (b'A', _) => Term::Up,
+        (b'B', _) => Term::Down,
+        (b'C', _) => Term::Right,
+        (b'D', _) => Term::Left,
+        (b'P', _) => Term::F(1),
+        (b'Q', _) => Term::F(2),
+        (b'S', _) => Term::F(4),
+        _ => return Some((None, taken)),
+    };
+    let state = if pad {
+        KeyEventState::KEYPAD
+    } else {
+        KeyEventState::NONE
+    };
+    let key = KeyEvent::new_with_kind_and_state(code, mods, kind, state);
+    Some((Some(key), taken))
+}
+
 fn function(n: u8) -> Option<Code> {
     const KEYS: [Code; 12] = [
         Code::F1,
@@ -342,5 +469,74 @@ mod tests {
         );
         assert_eq!(frame(&mut keys).len(), 2);
         assert!(!keys.pending());
+    }
+    /// The seam's keys a frame sends for the kitty protocol's bytes, every key read.
+    fn kitty_frames(mut bytes: &[u8]) -> Vec<Vec<(Code, ButtonState, Option<String>)>> {
+        let mut keys = Keys::default();
+        while let Some((key, taken)) = kitty(bytes) {
+            keys.push(&key.expect("a key"));
+            bytes = &bytes[taken..];
+        }
+        assert!(bytes.is_empty(), "{bytes:?} left");
+        (0..2)
+            .map(|_| frame(&mut keys))
+            .filter(|keys| !keys.is_empty())
+            .collect()
+    }
+
+    /// Option+2 on a Finnish Mac in Ghostty: the key `2` with Alt, and `@` as its associated
+    /// text. It is the character it types, `@`, with no Alt.
+    #[test]
+    fn a_kitty_key_whose_text_differs_from_it_is_its_text() {
+        let pressed = kitty_frames(b"\x1b[50;3;64u");
+        assert_eq!(pressed[0], [(Code::Digit2, Pressed, Some("@".into()))]);
+    }
+
+    /// Alt+h (run) carries no text, or its own: the key with its modifier.
+    #[test]
+    fn a_kitty_key_with_no_other_text_is_the_key_with_its_modifiers() {
+        for bytes in [&b"\x1b[104;3u"[..], b"\x1b[104;3;104u"] {
+            assert_eq!(
+                kitty_frames(bytes)[0],
+                [(Code::AltLeft, Pressed, None), (Code::KeyH, Pressed, None)]
+            );
+        }
+    }
+
+    /// KP_8 with Num Lock on, with its text, and KP_Up and KP_Begin with it off, in a kitty
+    /// protocol read of our own: the numpad's keys, never the text.
+    #[test]
+    fn the_numpad_read_from_the_kitty_protocol_is_the_numpad() {
+        for (bytes, code) in [
+            (&b"\x1b[57407;129;56u"[..], Code::Numpad8),
+            (b"\x1b[57419u", Code::Numpad8),
+            (b"\x1b[57427u", Code::Numpad5),
+        ] {
+            assert_eq!(kitty_frames(bytes)[0].last().unwrap().0, code);
+        }
+    }
+
+    /// The other keys of the protocol with every key an escape code: a shifted letter by its
+    /// alternate key, Enter, an arrow, and PageDown.
+    #[test]
+    fn the_kitty_protocols_other_keys_are_read() {
+        let pressed = [&b"\x1b[109:77;2u"[..], b"\x1b[13u", b"\x1b[A", b"\x1b[6~"]
+            .map(|bytes| kitty_frames(bytes)[0].last().unwrap().clone());
+        assert_eq!(
+            pressed,
+            [
+                (Code::KeyM, Pressed, Some("M".into())),
+                (Code::Enter, Pressed, None),
+                (Code::ArrowUp, Pressed, None),
+                (Code::PageDown, Pressed, None),
+            ]
+        );
+    }
+
+    /// A key cut off between two reads waits for the rest; a reply that is no key is skipped.
+    #[test]
+    fn a_kitty_key_not_yet_whole_waits_and_a_reply_is_skipped() {
+        assert_eq!(kitty(b"\x1b[50;3;6"), None);
+        assert_eq!(kitty(b"\x1b[?13u"), Some((None, 6)));
     }
 }

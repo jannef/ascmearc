@@ -14,9 +14,9 @@ mod screen;
 mod signals;
 
 use ascmearc_engine::frontend::{Frame, InputEvent};
-use crossterm::event::{self, Event, KeyboardEnhancementFlags};
+use crossterm::event::{self, Event, KeyEvent, KeyboardEnhancementFlags};
 use crossterm::{cursor, execute, terminal};
-use std::io;
+use std::io::{self, Read};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -58,11 +58,13 @@ fn enter() -> io::Result<()> {
     execute!(out, terminal::EnterAlternateScreen, cursor::Hide)?;
     // The kitty protocol tells the numpad apart, where the terminal speaks it. Every key as an
     // escape code: Ghostty sends a numpad digit as a plain digit otherwise. The alternate keys
-    // carry a shifted key's character ('A', not Shift and 'a').
+    // carry a shifted key's character ('A', not Shift and 'a'), and the associated text (16,
+    // which crossterm names not) the character a key typed (`@` for Option+2 on a Finnish Mac).
     if terminal::supports_keyboard_enhancement().unwrap_or(false) {
         let flags = KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES
             | KeyboardEnhancementFlags::REPORT_ALL_KEYS_AS_ESCAPE_CODES
             | KeyboardEnhancementFlags::REPORT_ALTERNATE_KEYS;
+        let flags = KeyboardEnhancementFlags::from_bits_retain(flags.bits() | 16);
         execute!(out, event::PushKeyboardEnhancementFlags(flags))?;
         KITTY.store(true, Ordering::SeqCst);
     }
@@ -100,17 +102,18 @@ fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame, ascii: bool) 
             false => wait.min(MAX_WAIT).saturating_sub(last.elapsed()),
         };
         let mut next = terminal_events.recv_timeout(timeout);
-        while let Ok(event) = next {
-            match event {
-                Event::Key(key) => keys.push(&key),
-                Event::Resize(columns, rows) => {
-                    size = (columns, rows);
-                    execute!(out, terminal::Clear(terminal::ClearType::All))?;
-                    screen.forget();
-                }
-                _ => {}
-            }
+        while let Ok(key) = next {
+            keys.push(&key);
             next = terminal_events.recv_timeout(Duration::ZERO);
+        }
+        // Measured each turn of the loop: the kitty protocol's reader sees no resize, and a
+        // terminal that hung up has no size, but must still be saved.
+        if let Ok(measured) = terminal::size()
+            && measured != size
+        {
+            size = measured;
+            execute!(out, terminal::Clear(terminal::ClearType::All))?;
+            screen.forget();
         }
         lost |= matches!(next, Err(RecvTimeoutError::Disconnected));
         if closing.is_none() {
@@ -148,14 +151,41 @@ fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame, ascii: bool) 
     Ok(closing.unwrap_or(0))
 }
 
-/// The terminal's events, read on a thread of their own: crossterm's read spins without end on
-/// a terminal that hung up (a closed window, a dropped SSH), and the loop must still see the
-/// signal and save. The channel closes when reading fails.
-fn read_events() -> Receiver<Event> {
+/// The terminal's keys, read on a thread of their own: crossterm's read spins without end on a
+/// terminal that hung up (a closed window, a dropped SSH), and the loop must still see the
+/// signal and save. With the kitty protocol the host reads the bytes itself (`keys::kitty`), for
+/// the associated text crossterm 0.29 does not read. The channel closes when reading fails.
+fn read_events() -> Receiver<KeyEvent> {
     let (send, events) = mpsc::channel();
+    let kitty = KITTY.load(Ordering::SeqCst);
     std::thread::spawn(move || {
-        while let Ok(event) = event::read() {
-            if send.send(event).is_err() {
+        let (mut stdin, mut bytes, mut read) = (io::stdin(), Vec::new(), [0; 1024]);
+        loop {
+            let key = if kitty {
+                match keys::kitty(&bytes) {
+                    Some((key, taken)) => {
+                        bytes.drain(..taken);
+                        key
+                    }
+                    None => match stdin.read(&mut read) {
+                        Err(err) if err.kind() == io::ErrorKind::Interrupted => None,
+                        Ok(0) | Err(_) => break,
+                        Ok(count) => {
+                            bytes.extend_from_slice(&read[..count]);
+                            None
+                        }
+                    },
+                }
+            } else {
+                match event::read() {
+                    Ok(Event::Key(key)) => Some(key),
+                    Ok(_) => None,
+                    Err(_) => break,
+                }
+            };
+            if let Some(key) = key
+                && send.send(key).is_err()
+            {
                 break;
             }
         }
