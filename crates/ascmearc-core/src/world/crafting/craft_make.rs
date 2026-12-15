@@ -559,7 +559,7 @@ pub(super) fn step_word(text: &'static str) -> Phrase {
 pub(crate) fn craft_steps(
     content: &Content,
     lore: Lore<'_>,
-    (campaign, level): (&str, &LevelState),
+    (run, level): ((&str, u64), &LevelState),
     player: &Actor,
     recipe: RecipeId,
 ) -> Vec<CraftStep> {
@@ -570,7 +570,7 @@ pub(crate) fn craft_steps(
     if let Some(RecipeUse::Enchant(_)) = def.uses {
         return super::enchant::steps(content, lore, player, def, &[]);
     }
-    let free = |part| fletch::part_free(content, (campaign, level), player, def, part);
+    let free = |part| fletch::part_free(content, (run, level), player, def, part);
     let Some(steps) = steps(content, def, free) else {
         return Vec::new();
     };
@@ -764,13 +764,13 @@ fn input_spend(at: usize, input: &RecipeInput, recipe: &RecipeDef, yield_percent
 fn resolve(
     content: &Content,
     lore: Lore<'_>,
-    (campaign, level): (&str, &LevelState),
+    (run, level): ((&str, u64), &LevelState),
     player: &Actor,
     recipe: &RecipeDef,
     picks: &[Option<usize>],
 ) -> Result<Resolved, Msg> {
     let not_yet = || Msg::from(msg::crafting::CANNOT_MAKE_YET);
-    let free = |part| fletch::part_free(content, (campaign, level), player, recipe, part);
+    let free = |part| fletch::part_free(content, (run, level), player, recipe, part);
     let steps = steps(content, recipe, free).ok_or_else(not_yet)?;
     let result = recipe.result.as_ref().ok_or_else(not_yet)?;
     let def = content.object(result.object);
@@ -1022,7 +1022,7 @@ fn made_phrase(content: &Content, lore: Lore<'_>, made: &Stack, batch: bool) -> 
 pub(crate) fn craft_plan(
     content: &Content,
     lore: Lore<'_>,
-    (campaign, level): (&str, &LevelState),
+    (run, level): ((&str, u64), &LevelState),
     player: &Actor,
     recipe: RecipeId,
     picks: &[Option<usize>],
@@ -1034,7 +1034,7 @@ pub(crate) fn craft_plan(
     if let Some(RecipeUse::Enchant(_)) = def.uses {
         return super::enchant::plan(content, lore, player, def, picks);
     }
-    let resolved = resolve(content, lore, (campaign, level), player, def, picks)?;
+    let resolved = resolve(content, lore, (run, level), player, def, picks)?;
     let pack = &player.inventory;
     // Stacks of one thing taken together (a brew's herbs from two stacks) are told as one; what
     // goes for each made, then the gem (the ornament, the last step), after them.
@@ -1116,7 +1116,7 @@ impl Job for Crafting {
         resolve(
             &w.content,
             w.lore(),
-            (&w.state.campaign, level),
+            ((&w.state.campaign, w.state.seed), level),
             me,
             def,
             self.picks(),
@@ -1147,7 +1147,7 @@ impl World {
         let refused = match lack(
             &content,
             self.lore(),
-            (&self.state.campaign, level),
+            ((&self.state.campaign, self.state.seed), level),
             me,
             def,
         ) {
@@ -1170,7 +1170,7 @@ impl World {
         let resolved = resolve(
             &content,
             self.lore(),
-            (&self.state.campaign, level),
+            ((&self.state.campaign, self.state.seed), level),
             me,
             def,
             picks,
@@ -1238,7 +1238,7 @@ impl World {
         let Ok(resolved) = resolve(
             &content,
             self.lore(),
-            (&self.state.campaign, level),
+            ((&self.state.campaign, self.state.seed), level),
             player,
             def,
             work.picks(),
@@ -1452,7 +1452,7 @@ pub(in crate::world) fn recipe_check_for_test(
 ) -> (i32, i32) {
     let content = w.content.clone();
     let def = content.recipe(content.recipes().id(recipe).expect("recipe"));
-    let level = (w.state.campaign.as_str(), w.state.current());
+    let level = ((w.state.campaign.as_str(), w.state.seed), w.state.current());
     let resolved =
         resolve(&content, w.lore(), level, w.state.player(), def, picks).expect("the picks hold");
     w.recipe_check(def, &resolved)
@@ -1470,7 +1470,7 @@ pub(in crate::world) fn make_out_for_test(
     let content = w.content.clone();
     let id = content.recipes().id(recipe).expect("recipe");
     let def = content.recipe(id);
-    let level = (w.state.campaign.as_str(), w.state.current());
+    let level = ((w.state.campaign.as_str(), w.state.seed), w.state.current());
     let resolved =
         resolve(&content, w.lore(), level, w.state.player(), def, picks).expect("the picks hold");
     match resolved.batch {

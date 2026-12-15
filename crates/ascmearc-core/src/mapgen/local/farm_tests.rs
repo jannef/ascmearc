@@ -391,8 +391,8 @@ fn a_lane_enters_as_few_cells_inside_the_blocks_as_it_must() {
 
 /// Every farmland square of the Ascmearc and every steading beside farmland, as the world's square
 /// (`mapgen::square_terrain`), for each seed: from its roads and lanes,
-/// through the gates and doors and never over a field line's hedge, fence, or wall (nor the rim's
-/// hedge), every walkable cell off the rim is reached (a rim cell may be a sliver of a block that
+/// through the gates and doors and never over a field line's hedge, fence, or wall (on the
+/// square's farmland, `borders.rs`), every walkable cell off the rim is reached (a rim cell may be a sliver of a block that
 /// opens on the next square): every block keeps a gate on a way to the road, and the steading's
 /// yard, roads, and lanes are one.
 #[test]
@@ -428,11 +428,25 @@ fn every_block_of_every_farmland_square_is_reached_from_the_lanes() {
                     .clone();
             let (w, h) = (t.width(), t.height());
             let at = |p: Pos| (cell.x * w + p.x, cell.y * h + p.y);
-            // A field line's boundary, or the hedge on the rim towards another land.
+            // The square's farmland: its cells a border gives another land are none (#3503).
+            let around = super::borders::Around::of(&CONTENT, overworld, cell);
+            let world = super::noise::World {
+                seed,
+                origin: Pos::new(cell.x * w, cell.y * h),
+            };
+            let lands = super::borders::lands(&CONTENT, &around, world, (w, h), (w, h));
+            let farmland = |p: Pos| {
+                matches!(
+                    lands[p],
+                    Some(super::borders::Made::Land(Landscape::Farmland, _))
+                )
+            };
             let rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
+            // A field line's boundary, on the square's farmland.
             let bound = |p: Pos| {
                 fields
-                    && (blocks.on_line(at(p)) || rim(p))
+                    && farmland(p)
+                    && blocks.on_line(at(p))
                     && t.get(p).is_some_and(|t| bounds.contains(t))
             };
             let way = |p: Pos| {

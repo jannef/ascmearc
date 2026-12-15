@@ -89,7 +89,7 @@ fn food_count(w: &World) -> u32 {
 fn ground(w: &World) -> Option<Landscape> {
     forage_ground(
         w.content(),
-        &w.state.campaign,
+        (&w.state.campaign, w.state.seed),
         w.state.current(),
         w.player_pos(),
     )
@@ -150,7 +150,8 @@ fn foraging_is_for_the_wild_only() {
     let mut seen = (false, false);
     for (p, t) in level.terrain.iter() {
         let landscape = content.terrain(*t).landscape;
-        let found = forage_ground(&content, &w.state.campaign, level, p).map(|g| g.landscape);
+        let found = forage_ground(&content, (&w.state.campaign, w.state.seed), level, p)
+            .map(|g| g.landscape);
         match landscape {
             Some(l) if content.forage().expect("rules").ground(l).is_some() => {
                 assert_eq!(found, Some(l), "{p:?}");
@@ -171,7 +172,15 @@ fn foraging_is_for_the_wild_only() {
         .find(|(_, t)| content.terrain(**t).freeze.is_some())
         .map(|(p, _)| p);
     if let Some(p) = water {
-        assert!(forage_ground(&content, &w.state.campaign, w.state.current(), p).is_none());
+        assert!(
+            forage_ground(
+                &content,
+                (&w.state.campaign, w.state.seed),
+                w.state.current(),
+                p
+            )
+            .is_none()
+        );
     }
 }
 
@@ -194,7 +203,7 @@ fn forage_ends(w: &World) -> u64 {
 fn food_chance(w: &World) -> u32 {
     let ground = forage_ground(
         w.content(),
-        &w.state.campaign,
+        (&w.state.campaign, w.state.seed),
         w.state.current(),
         w.player_pos(),
     )
@@ -288,7 +297,7 @@ fn a_find_is_one_of_the_grounds_finds_by_its_count() {
     w.apply(&Action::Forage);
     let ground = forage_ground(
         w.content(),
-        &w.state.campaign,
+        (&w.state.campaign, w.state.seed),
         w.state.current(),
         w.player_pos(),
     )
@@ -306,7 +315,7 @@ fn food_found_is_fresh() {
     w.apply(&Action::Forage);
     let ground = forage_ground(
         w.content(),
-        &w.state.campaign,
+        (&w.state.campaign, w.state.seed),
         w.state.current(),
         w.player_pos(),
     )

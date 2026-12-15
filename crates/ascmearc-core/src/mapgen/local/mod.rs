@@ -46,6 +46,7 @@
 //! per 80 × 40 cells, so a square of another size has as many per cell. Integer-only; no
 //! hash-map iteration.
 
+mod borders;
 mod course;
 mod cover;
 mod crossing;
@@ -69,6 +70,7 @@ mod terraces;
 mod water;
 mod woods;
 
+pub(crate) use borders::land_at;
 pub(crate) use fall::Fall;
 pub(crate) use kit::Kit;
 pub(super) use pass::way as pass_way;
@@ -114,6 +116,9 @@ pub(super) struct Setting {
     pub river: bool,
     /// The neighbours (sides and corners) that are a lake's square, deep water in every cell.
     pub lakes: Vec<Dir>,
+    /// What the square and the eight around it are made as, for the borders between lands
+    /// (`borders.rs`).
+    pub around: borders::Around,
     /// The field levels of the neighboring cells' land (a road cell's: the land it is made as;
     /// a cell with no land of its own, the mountains: its terrain's `levels`).
     pub neighbors: Vec<(Dir, FieldLevels)>,
@@ -209,6 +214,7 @@ impl Setting {
             course: Vec::new(),
             river: matches!(content.fill_at(area.overworld, area.pos), Some(Fill::River)),
             lakes: Vec::new(),
+            around: borders::Around::of(content, area.overworld, area.pos),
             neighbors: Vec::new(),
             crossings: crossings(content, area.overworld, area.pos),
             world: World {

@@ -507,7 +507,7 @@ fn smelt_is_not_listed_for_the_untrained() {
     let rows = super::craft::recipe_rows(
         &w.content,
         w.lore(),
-        (&w.state.campaign, w.state.current()),
+        ((&w.state.campaign, w.state.seed), w.state.current()),
         w.state.player(),
         None,
         w.content.recipe(smelt).skill,

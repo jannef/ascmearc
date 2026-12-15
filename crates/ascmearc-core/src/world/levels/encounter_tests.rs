@@ -399,8 +399,13 @@ fn forager(w: &mut World) {
     let wild = (level.terrain.iter())
         .map(|(p, _)| p)
         .filter(|&p| {
-            crate::world::skills::forage::forage_ground(&content, &w.state.campaign, level, p)
-                .is_some()
+            crate::world::skills::forage::forage_ground(
+                &content,
+                (&w.state.campaign, w.state.seed),
+                level,
+                p,
+            )
+            .is_some()
         })
         .filter(|&p| content.local_area(&campaign, &local_area_id(p)).is_some())
         .min_by_key(|&p| (p.chebyshev(from), p))

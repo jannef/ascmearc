@@ -1,5 +1,6 @@
 //! The lands of the overworld's local areas (`data/lands.toml`): per land, how often a spring
-//! rises in its squares, and the chances of a pond and of ruins; open country's bands (the
+//! rises in its squares, and the chances of a pond and of ruins; how far it gives in at a border
+//! with another land; open country's bands (the
 //! plains and the grassland, `generator = { kind = "open", ... }`); the terraces' numbers (the
 //! hills, `generator = { kind = "terraces", ... }`); what grows in a swamp; and what farmland's
 //! fields are used for and fenced with (`generator = { kind = "fields", ... }`).
@@ -11,6 +12,7 @@ use std::fmt::Write as _;
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("overworld-lands.md", lands),
+    ("overworld-borders.md", borders),
     ("overworld-open.md", open_country),
     ("overworld-terraces.md", terraces),
     ("overworld-swamp.md", swamp),
@@ -59,6 +61,20 @@ pub(super) fn lands(content: &Content) -> String {
         mountains.rise,
         per_mille(mountains.springs),
     );
+    out
+}
+
+/// A row per land: how far it gives in to another land where their areas meet, in cells across
+/// (`give`); then the mountains, whose rock is never entered.
+pub(super) fn borders(content: &Content) -> String {
+    let mut out = String::from("| Land | Gives, cells across |\n|---|---:|\n");
+    for (landscape, _, name) in LANDS {
+        if let Some(land) = content.lands().get(landscape) {
+            let _ = writeln!(out, "| {name} | {} |", land.give);
+        }
+    }
+    let mountains = content.lands().mountains();
+    let _ = writeln!(out, "| Mountains and the volcano | {} |", mountains.give);
     out
 }
 

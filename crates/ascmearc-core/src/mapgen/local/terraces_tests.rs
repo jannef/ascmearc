@@ -32,6 +32,7 @@ fn setting(world: World) -> Setting {
         course: Vec::new(),
         river: false,
         lakes: Vec::new(),
+        around: Default::default(),
         neighbors: Vec::new(),
         crossings: Vec::new(),
         world,
@@ -60,8 +61,8 @@ fn grown(seed: u64, (cx, cy): (i32, i32)) -> (Land<'static>, Shelves, Fields) {
     let setting = setting(world);
     let mut land = Land::new(&CONTENT, kit, world, setting.ground, SIZE);
     let fields = Fields::new(&land, &setting);
-    terraces::grow(&mut land, &fields, &setting, levels());
-    let shelves = Shelves::of(&land, &setting, levels());
+    terraces::grow(&mut land, &fields, levels());
+    let shelves = Shelves::of(&land, levels());
     (land, shelves, fields)
 }
 

@@ -121,13 +121,26 @@ stands in the square, gets breaks, ramps of rocky ground across it from one shel
 another, at least one per `terraces::BREAK_EVERY` (30) cells of its length inside the rim, each
 the thinnest in its run of the line (the fewest crag cells, at most four, crossed by steps
 across the rows and columns; ties by a hash), cut two cells or more from the rim and
-kept `Clear` with the cells they lead to, so `reach::join` reaches every shelf; the terraces fade
-near a side towards another land, a cell terraced only where `fields::own_share`, the land's own
-share of the blended levels (a neighbour of the same levels counted as its own), is over
-`terraces::FADE`, so a crag line ends before such a border; no fixtures, so no `place::blocking`:
+kept `Clear` with the cells they lead to, so `reach::join` reaches every shelf; towards another
+land a crag line ends where the hills' cells do, in the border's band (`borders.rs`); no fixtures, so no `place::blocking`:
 crags, boulders, pines, and stones are `Free` terrain the join may clear; `terraces_tests.rs`),
-`cover.rs`
-(what every kind shares on the fields: pools and crags before the kind, the common woods clumped
+`borders.rs` (**land borders**, #3503: where squares of two lands meet, they interleave across a
+band; `borders::lands` is a cell's land from the seed, the map, and its place alone, the one
+answer the generator and forage and fletching read, `land_at`; the band of a column's border is
+decided with the squares of the cell's row, a row's with those of its column, a cell both would
+take going to the one it lies further past the border of (a square across a corner takes none); each land's `give` in `lands.toml` (columns, a row
+counting two): the softer land's give is the band's width, each square entered as far as its
+land's share of the two gives, its place across the band the world field of `[borders]`'
+`octaves` (spread about its middle by `spread` percent, folded back where it overshoots) plus a hash of the cell up to `jitter` points scaled by the harder's give over the
+softer's, so like lands mix cell by cell and a much harder one keeps a ragged edge; the mountains
+are never entered, their rock, the `wall`, reaching as far as `[mountains]`' `give` into the land
+beside them, the mountain's foot (#3451); water, the pass, and the map's rim take no part, a road's,
+river's, location's, or crossing's square counting as the land it is made as; `borders_tests.rs`:
+no border lies on a square line for more than 12 cells in a row, and the softer land's square is
+entered deeper than the harder's at every edge), `cover.rs`
+(what every kind shares on the fields: `grow` grows the square's own land and, on a copy each,
+every other land a border brings in, each cell taken from its land's growth, a mountain's rock
+on open ground; pools and crags before the kind, the common woods clumped
 by a fine world field with a hashed jitter, `plant_woods_where`, scattered trees, bushes, and
 boulders inside the rim only, and the shores' reeds after), `woods.rs` (the
 `woods` kind, forest and dense forest, #2701, design §6.1: clearings where the canopy is under the
@@ -167,8 +180,8 @@ two squares is one block; a block owns the line along its north and its west; ea
 `tree` every third column of every other row, none beside a line) and boundary (`fence`,
 `drystone_wall`, a hedge of `bush`) by a hash of the block, weighted by `uses` and `bounds`; a
 ploughed, stubbled, or cropped block cut into strips of `farm::STRIP` rows, each one of the three
-by a hash of the block and the strip; the rim on a side towards another land (a neighbour whose
-levels are not farmland's) a hedge; all of it a field pass, so it writes the rim. **Gates**, the
+by a hash of the block and the strip; towards another land the blocks end raggedly in the
+border's band (`borders.rs`); all of it a field pass, so it writes the rim. **Gates**, the
 square's own and never on the rim: from the lanes and roads (else the start), each part of a block
 the square holds that the ways do not reach yet gets one `gate_closed` in a line cell between it
 and a reached cell, the first such block by its place in the world first, the cell by a hash of

@@ -87,6 +87,14 @@
 #   4.5 times: a pond's 25% is one pond and a 12% chance of a second)
 #   glade       [least, most] half-width in columns of the glade kept clear around the middle
 #               (the arrival when the player did not come from a side), one draw
+#   give        how far, in columns, the land gives in to another at a border between their
+#               squares (`mapgen/local/borders.rs`): where two lands meet they interleave
+#               across a band, not along the square line. The softer land (the larger give)
+#               sets the band's width; the band lies on both sides of the line, each land
+#               entered as far as its share of the two gives, so the harder holds its ground.
+#               The harder the other land against the softer, the more the band is a mix of
+#               single cells (`[borders]`' jitter); a much harder land keeps a ragged edge.
+#               A row counts as two columns. From 0 to 60
 #
 # And one table that is not a land: `[mountains]`, for the overworld cells that are neither
 # walkable nor water (mountains, the volcano). They have no local area, but streams rise in them
@@ -95,6 +103,20 @@
 #   elevation   the elevation of a cell at the foot of a range (beside land or water), above
 #               every land's highest
 #   rise        how much higher each cell further into the range stands, 1 or more
+#   give        how far, in columns, the rock reaches into the land beside a range, shaped by
+#               the border's noise (the foot of the range); a range's square is rock in every
+#               cell and is never entered
+#
+# And `[borders]`, the noise every border between two lands is shaped by
+# (`mapgen/local/borders.rs`):
+#   octaves     [[step, weight], ...]: a world field of these octaves (lattice steps in rows,
+#               weights; a column step twice the row step), from 0 to 1000; a cell's place in
+#               the band is the field there, so the border wanders as the field does
+#   spread      percent the field is spread about its middle (500) before it is read, folded
+#               back into 0 to 1000 where it overshoots: a field's values crowd its middle, so
+#               spread they wander across the whole band
+#   jitter      the most a hash of the cell moves that place, in the field's points, where the
+#               two lands give alike; scaled down by the harder's give over the softer's
 
 [plains]
 generator = { kind = "open", water = 140, hollow = 380, crest = 560, flowers = 780, boulders = 6 }
@@ -105,6 +127,7 @@ elevation = [200, 260]
 ruins = 15
 deer = [0, 1]
 glade = [4, 6]
+give = 48
 
 [grassland]
 generator = { kind = "open", water = 190, hollow = 440, crest = 660, flowers = 700, boulders = 3 }
@@ -115,6 +138,7 @@ elevation = [220, 280]
 ruins = 15
 deer = [1, 2]
 glade = [4, 6]
+give = 48
 
 [forest]
 generator = { kind = "woods", clearings = 6, loops = 2 }
@@ -126,6 +150,7 @@ ruins = 15
 deer = [0, 2]
 beast = { creature = "boar", count = [0, 1] }
 glade = [7, 10]
+give = 60
 
 [dense_forest]
 generator = { kind = "woods", clearings = 2, loops = 1 }
@@ -137,6 +162,7 @@ ruins = 10
 deer = [0, 1]
 beast = { creature = "lynx", count = [0, 1] }
 glade = [6, 8]
+give = 60
 
 [hills]
 generator = { kind = "terraces", shelves = [380, 500, 620], scree = 150, pines = 120, stones = 1 }
@@ -148,6 +174,7 @@ ruins = 30
 deer = [0, 0]
 beast = { creature = "badger", count = [0, 1] }
 glade = [4, 6]
+give = 40
 
 [swamp]
 generator = { kind = "fen", deep = 140, shore = 60, reeds = 450, hummock = 250, trees = 600, dead_trees = 40 }
@@ -158,6 +185,7 @@ elevation = [100, 140]
 ruins = 10
 deer = [0, 0]
 glade = [4, 6]
+give = 48
 
 
 [farmland]
@@ -170,8 +198,15 @@ elevation = [210, 270]
 ruins = 35
 deer = [0, 0]
 glade = [2, 3]
+give = 12
 
 [mountains]
 springs = 40
 elevation = 600
 rise = 50
+give = 24
+
+[borders]
+octaves = [[12, 3], [4, 1]]
+spread = 200
+jitter = 300
