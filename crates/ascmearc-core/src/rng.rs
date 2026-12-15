@@ -455,10 +455,18 @@ impl Lattice {
 
     /// The hash of the world point `(x, y)`.
     pub fn at(self, (x, y): (i32, i32)) -> u64 {
-        let mut key = Key(self.0);
-        key.bytes(&x.to_le_bytes());
-        key.bytes(&y.to_le_bytes());
-        let mut z = key.0;
+        self.column(x).row(y)
+    }
+
+    /// The column `x` hashed on: [`Lattice::row`] of it is the hash of the point `(x, y)`, so a
+    /// column's bytes are hashed once for all its points.
+    pub fn column(self, x: i32) -> Self {
+        Self(fnv1a_fold(self.0, &x.to_le_bytes()))
+    }
+
+    /// The hash of the point in row `y` of the column this is ([`Lattice::column`]).
+    pub fn row(self, y: i32) -> u64 {
+        let mut z = fnv1a_fold(self.0, &y.to_le_bytes());
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         z ^ (z >> 31)
