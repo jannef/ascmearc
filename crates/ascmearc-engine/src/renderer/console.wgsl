@@ -528,7 +528,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
                 let up = vec2(0.0, params.cell_size.y * 0.08 * f32(k));
                 above = max(above, coverage_at(index, glyph_local - up, hazed, blur));
             }
-            fg = mix(fg, white, (1.0 - above) * 0.8 * min(cm / 5.0, 1.0) * lies);
+            fg = mix(fg, white, (1.0 - above) * 0.5 * min(cm / 5.0, 1.0) * lies);
         } else if snow.g != SNOW_KEEP {
             // The ground's glyph pales toward the snow's shade as the snow rises to bury it,
             // down to a faint trace.
