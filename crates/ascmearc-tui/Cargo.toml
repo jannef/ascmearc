@@ -11,9 +11,10 @@ repository.workspace = true
 
 [dependencies]
 ascmearc.workspace = true
-# The seam alone: no `host` feature, which is winit's window and wgpu (docs/dev/client.md, "The
-# terminal host").
-ascmearc-engine.workspace = true
+# The seam and the sound's devices: no `host` feature, which is winit's window and wgpu
+# (docs/dev/client.md, "The terminal host"). On Linux cpal needs ALSA's headers
+# (`libasound2-dev`).
+ascmearc-engine = { workspace = true, features = ["audio-device"] }
 # The client's CPU shading, for the map's flat light (host/light.rs).
 ascmearc-shade.workspace = true
 glam.workspace = true

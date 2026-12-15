@@ -9,6 +9,7 @@
 mod host;
 
 use ascmearc::Args;
+use ascmearc_engine::sound::Sound;
 use clap::Parser;
 use std::process::ExitCode;
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
@@ -60,7 +61,9 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let mut client = prepared.start(&args);
-    match host::run(|input, dt| client.frame(input, dt), ascii) {
+    // The sound of the machine the game runs on: over SSH none reaches the player, by design.
+    let sound = Sound::start(client.sound(), || client.streams());
+    match host::run(|input, dt| client.frame(input, dt), sound, ascii) {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
             tracing::error!("{err}");

@@ -491,8 +491,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   (`Settings::effective_effects(force)`). With `--freeze-time`, particle bursts from the last
   turn's events (a `--replay`'s last step) show a fixed moment of their life; fades complete
   instantly.
-- `--no-audio`: a launch without sound, whatever the settings say: the client gives the host no
-  maker, so no audio device is opened and no set-up thread started (`crates/ascmearc/src/audio/`;
+- `--no-audio`: a launch without sound, whatever the settings say (the window's and the
+  terminal's): the client gives the host no maker and no stream makers, so no audio device is
+  opened, no sound set rendered, and no set-up thread started (`crates/ascmearc/src/audio/`;
   docs/dev/audio.md "In the game"). A capture, a clip, and the headless host have no sound
   either way.
 - `--lighting basic|dynamic`: light the map this way for this launch, as if chosen in the
@@ -623,7 +624,8 @@ release build. It takes the game's flags (the same `Args`: `--scenario`, `--lang
 `--portable`, `--save-dir`, ...) and the same saves and settings; the capture and window flags
 mean nothing to it. Its own flag, `--ascii`, draws only ASCII characters (each of the game's
 others as the nearest ASCII one, `host/chars.rs`), for a terminal or font that lacks them. It
-needs a terminal with 24-bit colour. Quit from the menu, or close the terminal: SIGTERM and
+needs a terminal with 24-bit colour. It sounds as the window does on the machine it runs on,
+never over SSH; `--no-audio` opens no device. Quit from the menu, or close the terminal: SIGTERM and
 SIGHUP save the run as the window's close button does (exit code 128 + the signal).
 
 It opens no window, so an agent may run it, in a pseudo-terminal (Python's `pty` with the
