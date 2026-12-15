@@ -517,12 +517,15 @@ fn draw_map(
         let at = |i: u32| (i % size[0], i / size[0]);
         let cells = (0..size[0] * size[1]).map(at).map(|(x, y)| {
             let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
+            let solid = |t| {
+                let def = content.terrain(t);
+                !def.walkable && !def.transparent
+            };
+            // A wall not seen beside the floor seen shades it too (`near_solid`).
             let solid = match shown(p) {
-                CellView::Visible(t) | CellView::Remembered(t) => {
-                    let def = content.terrain(t);
-                    !def.walkable && !def.transparent
-                }
-                CellView::Unknown => false,
+                CellView::Visible(t) => solid(t),
+                CellView::Remembered(t) => solid(t) || view.near_solid(p),
+                CellView::Unknown => view.near_solid(p),
             };
             u8::from(solid)
         });

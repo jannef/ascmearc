@@ -317,7 +317,11 @@ impl Rendering {
             shape_tilt: tilt,
             shape_face_band: shape.face_band,
             shape_face_fall: shape.face_fall,
-            occlusion: if grid.solid.is_some() { OCCLUSION } else { 0.0 },
+            occlusion: if grid.solid.is_some() {
+                std::env::var("FAO2_AO").ok().and_then(|v| v.parse().ok()).unwrap_or(OCCLUSION)
+            } else {
+                0.0
+            },
             ..params(
                 &grid.console,
                 grid.origin,
