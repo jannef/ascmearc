@@ -90,7 +90,7 @@ steps on (`settings_screen.rs::step_quality`, `graphics_quality::next`), a fixed
 others (no `KeyCommand`); the Particles row is a switch like the other effects. At Low the map
 is drawn in **flat light** (`Settings::light_mode`, `frontend::LightMode::Flat`; #2544): the
 game's light per cell as it is, with no flicker, cloud shadows, creature shadows, easing, shape
-light, glowing air, or lights of the client's own, and the map without shadowed corners
+light, fog, or lights of the client's own, and the map without shadowed corners
 (`Settings::corner_shadows`, docs/dev/rendering.md "Shadowed corners") (docs/dev/rendering.md "Dynamic light", flat light).
 `Settings::quality_source` says where it came from: `Unchosen` (the file has no
 `graphics_quality`: the first launch), `Player` (the settings row, never changed by the game),

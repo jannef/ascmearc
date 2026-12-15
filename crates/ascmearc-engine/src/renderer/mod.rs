@@ -497,7 +497,7 @@ impl Renderer {
         if let Some(solid) = frame.solid.take()
             && self.solid.take(gpu, &solid)
         {
-            (self.map.group, self.ui.group) = (None, None);
+            (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
         }
         self.map_cell = frame.map.params.cell_size;
 
@@ -672,6 +672,8 @@ impl Renderer {
                 (4, view(&self.sky)),
                 (5, view(&self.sdf)),
                 (6, self.glyph_looks.buffer.as_entire_binding()),
+                (17, view(&self.solid.field)),
+                (18, view(&self.solid.cells)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)

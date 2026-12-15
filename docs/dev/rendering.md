@@ -46,10 +46,12 @@ so a room has depth without a glyph changing.
   "The perception snapshot"), so seen floor shades by a wall the player has not seen; any other
   unknown cell is open. Nothing is drawn on an unseen cell.
 - **The solid field** (the engine's, `renderer/solid.rs`, `solid.wgsl`): from the mask, one
-  draw before the scene's pass, only when the mask or the cell size changed: 8 × 8 texels a cell,
-  each the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths about it,
-  exact over each cell's box (two error functions), so 0.5 at a straight wall's face, 0.75 in an
-  inner corner, 0.25 at an outer one. Anything that wants to know how shut in a point of the map
+  draw before the scene's pass, only when the mask or the cell size changed: 8 × 8 texels a cell
+  (`Rg8Unorm`), red the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths
+  about it, exact over each cell's box (two error functions), so 0.5 at a straight wall's face,
+  0.75 in an inner corner, 0.25 at an outer one; green the air's density there ("Air that
+  glows", below). The mask carries a second byte a cell for it (`Solid::air`), so it is sent
+  when corner shadows or the fog is on. Anything that wants to know how shut in a point of the map
   is can read it (contact shadows under creatures, mist pooling along walls, snow drifting into
   corners, particles kept off the walls).
 - **The shade** (`console.wgsl`'s `occlusion_at`, `lighting.wgsl`'s `light_kept`): an open
@@ -1114,36 +1116,49 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   (`docs/dev/client.md` "The LOS mask"), which also lets them over the cells a running spell
   effect or a burning missile was seen over in the dark (`lighting::MARKED`, from the
   particles' marks).
-- **Air that glows** (#3420; `ui/air_glow.rs`, numbers in `data/air_glow.toml`,
-  `content/air_glow.rs`; the `glow` switch, and not at the lowest graphics quality): a light
-  lights the air around it where the air holds smoke, dust, or falling snow, at cell scale, not
-  bloom. Two pieces. The **air mask** (`air_glow::density`, made when the map is drawn, from
-  perception only): each cell in sight gets the densest of its zone's air (`[zone]`: smoke,
-  fouled, fire; a cell beside a cloud `soften` of it, so its edge steps down), the falling snow's
-  under the open sky (`[snow]` by weather, while `PerceptionView::snows`; the rain rule's `sky`
-  bit, `particle_mask::masks`), and the air of a terrain on it or within its `reach`
-  (`[[terrain]]`: a fire's smoke over burning terrain, a brazier's, a dusty floor's dust; a
-  burning cell's terrain by the fire's clock, as the map draws it), thinning evenly with the
-  distance to none one cell past the reach; that air goes only through the cells in sight that
-  are not solid (walkable or see-through), by its shortest way (a step 1 straight, √2 diagonal,
-  never between two solid cells that meet at a corner), so a wall stops it and holds none
-  (#3480); 0 on cells out of sight.
-  The **light it takes** (`air_glow::weight`): the share of the cell's steady light
-  (`PerceptionView::light` less any spell's flash, the brightest channel) that the point lights
-  give (the snapshot's sources with a place, no flash), times a smooth step from none in the dark to whole at `full`
-  of their light; so the sun, the moons, and the ambient light no air, a lamp by day lights
-  little, and a cell no lamp reaches holds no glow (nor the readability floor's grey veil).
-  `draw_map` then leans a visible cell's glyph and background toward the air's `color` by `most`
-  × density × weight, last, as light adds (a screen in linear light: a dark colour lifts most,
-  nothing darkens), and the map shader lights the cell as any: the glow takes the light's hue,
-  its flicker, its easing, its falloff, and in dynamic light its shadows, per pixel, at no cost
-  on the GPU (`Glow::lit`). Smoke hides the cells inside it (`docs/dev/spells.md` "Zones"), so a
-  cloud glows only on the cells the player sees: in it, the ones beside them. Remembered cells
-  and free glyphs (creatures) take none. Tiers: Max and Medium the same (no GPU cost); Low none
-  (flat light: the game's light and no more); reduced effects none. Tests: `ui/air_glow.rs`
-  (the mask, the weight, the lean), `content/air_glow.rs` (the file's checks). A light shaft
-  (#3421) would be the same mask with its own light: a density on the cells a beam crosses,
-  times that beam's light.
+- **Air that glows** (#3420; a fog, per pixel on the GPU; `ui/air_glow.rs` the density, numbers
+  in `data/air_glow.toml`, `content/air_glow.rs`; the `glow` switch, and not at the lowest graphics
+  quality, nor on the overworld, where a cell is a journey): where the air holds smoke, gas, dust,
+  or falling snow, it dims what lies in it and glows with the point lights' light that reaches it.
+  - **The input** (`air_glow::of_view`, made when the map is drawn, from perception only): a
+    byte a cell over the solid mask's cells (the grid and `SOLID_MARGIN`), sent with the solid
+    cells (`Solid::air`, `MapGrid::air`; empty, and the fog off, while the air is clear
+    everywhere). Each cell in sight gets the densest of its zone's air (`[zone]`: smoke, fouled,
+    fire), the falling snow's under the open sky (`[snow]` by weather, while
+    `PerceptionView::snows`; the rain rule's `sky` bit, `particle_mask::masks`), and the air of a
+    terrain on it or within its `reach` (`[[terrain]]`: a fire's smoke over burning terrain, a
+    brazier's, a dusty floor's dust; a burning cell's terrain by the fire's clock, as the map
+    draws it), thinning evenly with the distance to none one cell past the reach; that air goes
+    only through the cells in sight that are not solid (walkable or see-through), by its shortest
+    way (a step 1 straight, √2 diagonal, never between two solid cells that meet at a corner), so
+    a wall stops it and holds none (#3480); 0 on cells out of sight.
+  - **Soft across cells** (the solid field's green, `solid.wgsl`): the cells' air under a
+    Gaussian of `AIR_SPREAD` (0.45) cell widths, over the open cells only and divided by their
+    weight, so a cloud's edge fades over about a cell, the air keeps its density up to a wall's
+    face, and a cell two away counts only when the cell between is open: none passes a wall.
+  - **The fog** (`console.wgsl`'s `air_at`, `through_air`): on a lit open pixel in air of density
+    `d`, the colour (the ground and the glyph alike, after the light) becomes `colour ·
+    e^(−dim·d) + color · p / (1 + max p) · glow · d`, `p` the point lights' light reaching the
+    pixel (`lighting.wgsl`'s `sources_at`, in basic light too: their colour, flicker, falloff,
+    fade, and 2D shadows; a spell's flash lights the air while it fades), eased toward its most
+    by its brightest channel so the air on a fire's own cell glows without burning white. The
+    sun, the moons, and the ambient light no air, so a lit day stays clear (only dimmed in
+    falling snow). A solid cell and a cell out of sight take none. The free glyphs (creatures,
+    objects, flagged `GLYPH_LIT`) take the same, read once at the glyph's point in the vertex
+    shader (`free_glyph.wgsl`'s `glyph_air`), the whole glyph at once.
+  - **Perception**: smoke hides the cells inside it (`docs/dev/spells.md` "Zones"), so a cloud
+    fogs only the cells the player sees: in it, the ones beside them; from outside, the cloud's
+    cells keep the zone's tint alone. Purely visual: core sight and smoke's sight-blocking are
+    the rules'.
+  - **Switches and tiers**: Max and Medium the same; Low none (flat light); reduced effects
+    none. The look's numbers (`dim`, `glow`, `color`) are `ConsoleParams::air_*` and
+    `FreeGlyphParams::air_*`.
+  - **Tests**: `ui/air_glow.rs` (the density), `ui::tests::the_fog_sends_the_air_on_the_cells_in_sight`,
+    `content/air_glow.rs` (the file's checks), `renderer/solid_tests.rs`
+    (`the_air_is_soft_across_cells_keeps_to_a_walls_face_and_stops_there`; GPU),
+    `renderer/lit_glyph_tests.rs` (`air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it`; GPU).
+  - A light shaft (#3421) would be the same density with its own light: the air on the cells a
+    beam crosses, times that beam's light.
 - **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
   special room the player knows (`PerceptionView::room`), an effect's `haze` (percent of the full
   haze: a hot room's) goes into the cells' haze byte, under the `distortion` switch, and its

@@ -371,7 +371,7 @@ struct MapKey {
     /// Burning cells drawn other than as the game has them now, by the fire's own clock
     /// (`fire_burn.rs`): sorted, with the terrain each is drawn as.
     fire: Vec<(Pos, TerrainId)>,
-    /// Whether the light's effects are drawn: the air glowing in it (`air_glow.rs`) and the
+    /// Whether the light's effects are drawn: the fog (`air_glow.rs`) and the
     /// painted highlights on shiny things (their shine, [`Console::set_shine`]): the `glow`
     /// switch, above the lowest graphics quality.
     light_fx: bool,
@@ -2020,6 +2020,67 @@ mod tests {
         );
         assert_eq!(at(3, 0), 0, "a wall three cells off");
         assert_eq!((at(3, 4), at(1, 3)), (0, 0), "the floor, a dagger on it");
+    }
+
+    /// With the light's effects on, the air on the cells in sight goes to the shader's fog with
+    /// the solid cells (sent for it even with corner shadows off, which then stay off): a dusty
+    /// floor's density as a byte, a wall none. With the effects off nothing is sent; with clear
+    /// air everywhere no air and no fog.
+    #[test]
+    fn the_fog_sends_the_air_on_the_cells_in_sight() {
+        let sent = |dusty: &str, light_fx: bool| {
+            let mut files = ascmearc_assets::files();
+            let level = format!(
+                "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#{dusty}@..#\n#######\n'''\n\
+                 [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+                 \".\" = {{ terrain = \"floor\" }}\n\
+                 \"d\" = {{ terrain = \"dusty_floor\" }}\n"
+            );
+            files.insert("levels/room.toml", level.leak());
+            files.insert(
+                "scenarios/room.toml",
+                "name = \"R\"\nstart_level = \"room\"\n",
+            );
+            let content = Content::load(&files).expect("test content loads");
+            let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
+            let view = world.perception();
+            let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
+            let key = MapKey {
+                level_origin: IVec2::ZERO,
+                area: Rect2 {
+                    x: 0,
+                    y: 0,
+                    w: 7,
+                    h: 3,
+                },
+                covered: Vec::new(),
+                arriving: Vec::new(),
+                left: Vec::new(),
+                dying: Vec::new(),
+                path: Vec::new(),
+                fire: Vec::new(),
+                light_fx,
+            };
+            let mut grid = MapGrid::default();
+            grid.console.resize(7, 3);
+            draw_map(&mut grid, &view, &anims, &key, true, false);
+            let dust = view.content().terrain_id("dusty_floor").unwrap();
+            let air = view.content().air_glow().terrain(dust).map(|t| t.density);
+            (grid, air.expect("a dusty floor holds air"))
+        };
+        assert_eq!(sent("dd", false).0.solid, None, "the effects off");
+        let (grid, density) = sent("dd", true);
+        assert!(!grid.shadows, "corner shadows stay off");
+        assert!(grid.air.is_some(), "the fog is on");
+        let solid = grid.solid.expect("the cells, for the air");
+        let margin = crate::frontend::SOLID_MARGIN;
+        let at = |x: u32, y: u32| ((y + margin) * solid.size[0] + x + margin) as usize;
+        assert_eq!(solid.cells[at(0, 1)], 1, "a wall, which stops the air");
+        assert_eq!(solid.air[at(0, 1)], 0, "a wall holds none");
+        assert_eq!(solid.air[at(1, 1)], (density * 255.0).round() as u8);
+        let (clear, _) = sent("..", true);
+        assert!(clear.solid.expect("the cells").air.is_empty());
+        assert_eq!(clear.air, None, "clear air: no fog");
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and

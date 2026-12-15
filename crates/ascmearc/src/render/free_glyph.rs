@@ -476,7 +476,7 @@ pub(crate) struct Sent {
 /// differ, and the host writes them whole: nothing compares them (#2536). The glyphs cross
 /// again when the atlas was rebuilt too, whatever its cell size: they name its slots (#2237).
 /// `grid` is where the map's light lies (its console's cells, the light's
-/// margin about them), `lean` shape light's lean, for the shaped glyphs, and `keep` the share
+/// margin about them, and the air on them), `lean` shape light's lean, for the shaped glyphs, and `keep` the share
 /// of light the darkened view keeps ([`VisualLight::keep`]), for the lit ones. A step of
 /// `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
@@ -501,6 +501,9 @@ pub(crate) fn compose(
         grid_cell: grid.cell.max(Vec2::ONE).to_array(),
         shape_lean: lean,
         keep,
+        air_dim: grid.air.map_or(0.0, |([dim, _], _)| dim),
+        air_glow: grid.air.map_or(0.0, |([_, glow], _)| glow),
+        air_color: grid.air.map_or([0.0; 3], |(_, color)| color),
     };
     let sky = (resend || sent.sky.0 != free.sky.size || sent.sky.1 != free.sky.open).then(|| {
         sent.sky.0 = free.sky.size;

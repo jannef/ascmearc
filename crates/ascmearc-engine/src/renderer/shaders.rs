@@ -340,6 +340,7 @@ mod tests {
         assert_eq!(shader_const(SOLID, "SOLID_TEXELS"), texels);
         let margin = crate::frontend::SOLID_MARGIN as f32;
         assert_eq!(shader_const(CONSOLE, "SOLID_MARGIN"), margin);
+        assert_eq!(shader_const(FREE_GLYPH, "SOLID_MARGIN"), margin);
     }
 
     /// The members of the struct `name` in a module, each its name and offset, and the struct's

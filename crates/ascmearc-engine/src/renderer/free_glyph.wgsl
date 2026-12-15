@@ -75,6 +75,11 @@ struct FreeGlyphParams {
     // The share of light and of the readability floor kept while spell effects or slow eyes
     // darken the view (`IN_LIGHT`, `IS_LIGHT`).
     keep: f32,
+    // The map's air (`console.wgsl`'s `through_air`): how it dims and how it glows, and its
+    // colour (linear); 0 for both off.
+    air_dim: f32,
+    air_glow: f32,
+    air_color: vec4<f32>,
 }
 
 // Glyph flag: whole-pixel position at scale 1, so read the 1:1 atlas.
@@ -149,6 +154,13 @@ struct Look {
 }
 
 @group(1) @binding(6) var<storage, read> looks: array<Look>;
+
+// The solid field and the solid cells (`solid.rs`): the air a lit glyph stands in.
+@group(1) @binding(17) var solid_field: texture_2d<f32>;
+@group(1) @binding(18) var solid_cells: texture_2d<u32>;
+// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
+// `frontend/layers.rs`).
+const SOLID_MARGIN: f32 = 2.0;
 
 struct Instance {
     // The unturned quad's top-left and bottom-right corners, in framebuffer pixels.
@@ -310,6 +322,25 @@ fn glyph_light(glyph: Instance) -> CellLight {
     return light_at(vec2<i32>(floor(home)), fract(home));
 }
 
+// The air at `at` (in console cells, fractional), read once: its density (`w`, none on a solid
+// cell) and the glow it adds (`rgb`: the point lights' light there, eased as the console's,
+// times `air_glow` and the density).
+fn glyph_air(at: vec2<f32>) -> vec4<f32> {
+    let p = at + SOLID_MARGIN;
+    let size = vec2<f32>(textureDimensions(solid_cells));
+    if textureLoad(solid_cells, vec2<i32>(floor(p)), 0).r != 0u {
+        return vec4(0.0);
+    }
+    let air = textureSampleLevel(solid_field, smooth_sampler, p / size, 0.0).g;
+    if air <= 0.0 {
+        return vec4(0.0);
+    }
+    let cell = vec2<i32>(floor(at));
+    let points = sources_at(cell + vec2(MARGIN), fract(at));
+    let scattered = points / (1.0 + max(points.r, max(points.g, points.b)));
+    return vec4(scattered * (params.air_glow * air), air);
+}
+
 // The glyph's colour and its three bands' (`colours`, unlit: the instance's, or as its look
 // made them) as the light makes them (`IN_LIGHT`, `IS_LIGHT`, `GLOWS`); as they are without
 // those flags. The client's `FreeGlyph::resolved`.
@@ -327,6 +358,16 @@ fn lit_colours(glyph: Instance, flags: u32, colours: array<vec3<f32>, 4>) -> arr
                 c[i] = shade(c[i], light, lowest);
             } else {
                 c[i] = c[i] * keep;
+            }
+        }
+        // Seen through the air on its cell, the whole glyph at once, as the ground under it
+        // (`console.wgsl`'s `through_air`).
+        if light.lit && (params.air_dim > 0.0 || params.air_glow > 0.0) {
+            let air = glyph_air(glyph.light.xy);
+            if air.w > 0.0 {
+                for (var i = 0; i < 4; i++) {
+                    c[i] = c[i] * exp(-params.air_dim * air.w) + params.air_color.rgb * air.rgb;
+                }
             }
         }
     }

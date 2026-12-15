@@ -300,7 +300,10 @@ pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
         .vec2("grid_cell", p.grid_cell)
         .f32("shape_lean", p.shape_lean)
         .f32("keep", p.keep)
-        .end(8)
+        .f32("air_dim", p.air_dim)
+        .f32("air_glow", p.air_glow)
+        .vec4("air_color", rgb(p.air_color))
+        .end(16)
 }
 
 /// `GlowParams` in `glow.wgsl`; `top` is the renderer's own (1: the pass over the free glyphs).
@@ -714,7 +717,7 @@ mod tests {
             ..ConsoleParams::default()
         };
         let bytes = console(&p);
-        assert_eq!(bytes.len(), 112);
+        assert_eq!(bytes.len(), 144);
         assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
         assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
     }

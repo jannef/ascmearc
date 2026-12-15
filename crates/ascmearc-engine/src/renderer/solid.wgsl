@@ -8,8 +8,8 @@
 // of a cell.
 // Its green is the air's density there (#3420): the cells' air under a wider Gaussian of
 // `AIR_SPREAD` cell widths, over the open cells only and divided by their share, so the air is
-// soft across cells, keeps its density up to a wall's face, and never passes into or through
-// the solid.
+// soft across cells, keeps its density up to a wall's face, and never passes into the solid;
+// nor through it: a cell two away counts only when the cell between is open.
 // `SOLID_TEXELS` texels a cell each way; the console reads it filtered (`console.wgsl`'s
 // `occlusion_at`).
 
@@ -65,7 +65,11 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             let texel = textureLoad(solid_cells, cell, 0);
             if texel.r != 0u {
                 share += box_share(cell, at, sides);
-            } else {
+                continue;
+            }
+            // The cell half way there (the home cell for a neighbour): a wall stops the air.
+            let between = home + vec2<i32>(round(vec2(f32(dx), f32(dy)) * 0.5));
+            if textureLoad(solid_cells, between, 0).r == 0u {
                 let w = box_share(cell, at, air_sides);
                 open += w;
                 air += w * f32(texel.g) / 255.0;
