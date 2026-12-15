@@ -347,6 +347,9 @@ anything else.
   slot ("Build slots"); an agent that builds nothing may use a worktree of its own,
   `<SCRATCHPAD>/<SLUG>-wt`, removed before its report. The integrator's SCRATCHPAD is shared:
   prefix your files with `<SLUG>-` and never touch another agent's.
+- **Never use `git stash`** in a slot or a worktree: the stash is shared by every worktree of a
+  repository, so two agents pop each other's diffs (2026-12-15). Commit work in progress to your
+  own branch, or copy the files to your scratchpad.
 - **GitHub calls only on the Mac** (`gh`, `git push`, `pr-assets`, `gh run download`). Never copy
   a token to another machine.
 - **The machines are shared** with other agents: keep load tests and benchmarks short (seconds to
