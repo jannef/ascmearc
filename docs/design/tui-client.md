@@ -1,6 +1,6 @@
 # The terminal client: a fourth host on the engine's seam
 
-**Draft** for #3384. The game played in a terminal: the same client crate and core, the same
+**Approved** by the owner (2026-12-15) for #3384. The game played in a terminal: the same client crate and core, the same
 saves and settings, drawn as character cells with 24-bit colour. A first-class local client
 (the owner, 2026-12-12), kept ready for the server (#3385) but not shaped by it. It is also a
 test of the seam (`docs/dev/client.md` "The shape"): whatever a terminal cannot read from
@@ -72,7 +72,7 @@ wgpu); new are `mio` (MIT) and `signal-hook-mio` (MIT OR Apache-2.0), both on `d
 allow list, and `cargo deny --all-features check` checks them in CI. Why these features: `events`
 is the key and resize reader (it is what needs `mio`); raw mode, the alternate screen,
 cursor moves, colours, and synchronized output are in the base crate. Left out: `bracketed-paste`
-(no paste in the game), `derive-more`, and `windows` (§9 Q2). No widget library (no ratatui):
+(no paste in the game), `derive-more`, and `windows` (§9, 2). No widget library (no ratatui):
 the client draws its own cells. `unicode-width` (MIT OR Apache-2.0, already in the lock) tells
 which characters are one column wide.
 
@@ -95,6 +95,9 @@ slot → character table it made from the atlas), then composes a grid the size 
    share; steady. Free lights (missiles, spells) are not in a cell's reach and are dropped.
    `shade` is colour × light with the readability floor and the cell's saturation; clamped to
    1, then sRGB. A few lines in `host/light.rs`.
+   **One shading, not two** (the owner): if this turns out to be the same math as the
+   client's own CPU `shade` (`crates/ascmearc/src/render/lighting.rs`), it is not duplicated and
+   not put in the engine's seam: it moves into a small shared crate both depend on.
 2. **Free glyphs** (§1's rule) over it, in list order: a `GLYPH_LIT` glyph shaded at its light
    point with its own floor (`GlyphInstance::shade`), as `FreeGlyph::resolved` does; its alpha
    blended over the cell's background.
@@ -166,7 +169,7 @@ the crate's own `signal-hook` handler for SIGHUP.
 
 **Rebinding.** Nothing changes in the rules: the host only translates keys; play commands stay
 rebindable in Controls, menus and screens keep their fixed keys. The one gap is diagonal
-movement without the kitty protocol (§9 Q1).
+movement without the kitty protocol, closed by new default diagonals (§9, 1).
 
 **Leaving the terminal as it was**: raw mode, the alternate screen, a hidden cursor, and the
 keyboard flags are undone on `Frame::quit`, on a panic (a hook that restores, then the default
@@ -187,13 +190,13 @@ scene's burn, warp and sway, heat haze, depth blur, ambient occlusion, fog, shin
 shape light, flicker, cloud and creature shadows, eased light, eye adaptation; glyph animation
 (waves, flow, cycles, shimmer, bobs, breath); sub-cell motion (slides snap to cells); the
 title's painted landscape dabs; the ally underline mark and other sub-cell marks. Pointer input
-(the game has none). Windows (§9 Q2).
+(the game has none). Windows (§9, 2).
 
 ## 8. Slices
 
 | # | PR | Holds |
 |---|---|---|
-| 1 | `ascmearc-tui`: the host and the UI | crate, crossterm, raw mode and restore, loop, size handshake, keys, glyph recognition from the atlas, the UI console only, diff output; title, menus, character creation playable; `docs/dev/client.md` "The terminal host", `docs/dev/cli.md` |
+| 1 | `ascmearc-tui`: the host and the UI | crate, crossterm, raw mode and restore, loop, size handshake, keys (with Home/PageUp/End/PageDown as default diagonals, §9), glyph recognition from the atlas, the UI console only, diff output; title, menus, character creation playable; `docs/dev/client.md` "The terminal host", `docs/dev/cli.md` |
 | 2 | the map | map console with the flat shading, free glyphs snapped, tints, frosts, the fallback table and `--ascii` |
 | 3 | sound | `audio::Output` forwarding |
 
@@ -203,14 +206,15 @@ slot to a space), and the diff are pure functions with unit tests; no terminal i
 dev-tui` alias (`.cargo/config.toml`, with the test world) is added with slice 1. Each slice is
 checked by hand in a terminal on Mac and Linux and noted in its PR.
 
-## 9. Questions for the owner
+## 9. The owner's decisions (2026-12-15)
 
-1. **Diagonals in a plain terminal.** The default diagonals are the numpad (ADOM); without the
-   kitty protocol a terminal sends the numpad as digits (NumLock on) or as Home, PageUp, End,
-   PageDown (NumLock off). (a) **Recommended:** add Home/PageUp/End/PageDown as default
-   diagonals for every client (unbound in play today; NetHack's NumLock-off numpad; menus keep
-   their own fixed keys). (b) Leave the defaults; players of plain terminals bind diagonals in
-   Controls. (c) A separate TUI key set, which the rebinding model does not have.
-2. **Windows.** crossterm needs its `windows` feature (`crossterm_winapi`, `winapi`, MIT/Apache)
-   there. **Recommended:** macOS and Linux first; Windows as a later PR with that feature on its
-   target only.
+1. **Diagonals in a plain terminal.** Without the kitty protocol a terminal sends the numpad as
+   digits (NumLock on) or as Home, PageUp, End, PageDown (NumLock off). Home/PageUp/End/PageDown
+   become default diagonals for every client (unbound in play today; NetHack's NumLock-off
+   numpad); the numpad stays a default too, and menus keep their own fixed keys.
+2. **Windows later.** macOS and Linux first; Windows as a later PR with crossterm's `windows`
+   feature (`crossterm_winapi`, `winapi`, MIT/Apache) on its target only.
+3. **Text in the terminal's own font**; the game's font serves only to recognise atlas slots
+   (§4).
+4. **Shared code**: the terminal's shading shares the client's CPU `shade` through a small
+   shared crate if the math is the same, never through the engine's seam (§4).
