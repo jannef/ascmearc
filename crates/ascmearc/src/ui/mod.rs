@@ -631,7 +631,9 @@ fn draw_map(
                 // Char and blood show on the snow: on the snow's colour, which the shader then
                 // leaves alone.
                 let mut snowed = snow::bytes(snow, hides);
-                if let Some(def) = snow_def.filter(|_| snow > 0 && (char.is_some() || stain.is_some())) {
+                if let Some(def) =
+                    snow_def.filter(|_| snow > 0 && (char.is_some() || stain.is_some()))
+                {
                     (bg, snowed[0]) = (def.color, 0);
                 }
                 let (fg, bg) = match char {

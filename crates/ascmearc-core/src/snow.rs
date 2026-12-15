@@ -230,6 +230,9 @@ mod tests {
             melt: 3000,
             buries: 3,
             color: crate::color::Rgb::new(232, 238, 244),
+            shade: crate::color::Rgb::new(208, 216, 230),
+            glyph: '·',
+            glyph_fg: crate::color::Rgb::new(138, 156, 180),
             band: Vec::new(),
         }
     }

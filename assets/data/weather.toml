@@ -237,7 +237,7 @@ settle = 1
 melt = 3000
 buries = 3
 color = "#eef3f8"
-shade = "#b4c4dc"
+shade = "#d0d8e6"
 glyph = "·"
 glyph_fg = "#8a9cb4"
 
