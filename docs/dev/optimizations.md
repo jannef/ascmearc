@@ -51,6 +51,44 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### Square generation's per-cell loops written for the auto-vectoriser (branch `perf-square-vectorise`), 2026-12-15
+
+- **What was tried:** the hot per-cell loops of `mapgen::square_terrain` rewritten so the
+  compiler can vectorise them (flat slices, `zip`, no gather, no per-element bounds checks;
+  safe Rust, no intrinsics), output bit-identical. (1) `noise::Octave::add`: each lattice row
+  eased across once, a row of cells one pass over two such rows (one lerp a cell, not three).
+  (2) Hoists in the same loops: a lattice hash split at its column (`Lattice::column`/`row`),
+  `World::hashes` for a per-cell rule's hash over a whole square (the clumps' and the borders'
+  jitter), and `Fields::new`'s shares once per column and per row.
+- **What vectorised** (x86_64, the default SSE2 target, read in the disassembly): only
+  `Octave::add`'s row pass (4 × i32 a step, the multiplies as `pmuludq` pairs) and the
+  clumps' plus jitter add. Not: easing the lattice rows (a gather), the octaves' sum `/ total`
+  (integer division), the lattice hashing (64-bit multiplies have no SSE2/AVX2 instruction),
+  `Fields`' blend (i64 division), `borders::lands` (branches). The web build enables no
+  `simd128`, so nothing there is SIMD.
+- **Measured (On Linux, release, `square_terrain` over the 884 squares (11..42, 14..43) of the
+  Ascmearc, seed 1, one thread, the drainage made once; wall time under the measurement lock,
+  binaries alternated; callgrind Ir one run):**
+
+  | Case | main | (1) alone | (1) + (2) | how measured |
+  |---|---|---|---|---|
+  | wall, median of 5 (spread) | 9,068 ms (9,050–9,082) | 8,561 ms (8,549–8,578) | 7,878 ms (7,864–7,891) | measured |
+  | instructions | 122.29 G | 113.77 G (−7.0 %) | 108.65 G (−11.2 %) | measured |
+
+  The vectoriser's share, isolated: the same code built with `-C no-vectorize-loops` (another
+  session, same harness and lock; clean runs only, one run disturbed by a rising load dropped):
+  main 9,073 ms (9,069–9,084) against 9,076 ms (9,068–9,082) without loop vectorisation, so
+  main's loops gained nothing from it (3 runs each); (1) alone 8,568 ms (8,559–8,612, 5 runs)
+  against 8,710 ms (8,697–8,724, 4 runs) without.
+- **Result:** the branch is 13 % faster, but **the vectoriser's own part is small**: about 1.6 %
+  of main's time ((1) with and without loop vectorisation, 142 ms of 9,070). Of the 13 %, (1)'s
+  fewer lerps as scalar code give about 4 %, the SIMD about 1.6 %, and (2)'s hoists about 7.5 %
+  (computed from the medians): fewer operations, which pay the same as scalar code (on the web
+  too, not measured). Writing further loops "for the vectoriser" is not worth it here: the
+  remaining per-cell costs are 64-bit hashing, integer division, and branchy floods and Dijkstra,
+  none of which SSE2/AVX2 vectorises. The PR stays a draft for review; if it merges, this entry
+  records that the SIMD was not the gain.
+
 ### The painted highlights inside the console's fragment shader (#3419, PR #3496), 2026-12-15
 
 - **Kept:** the map's highlights as a draw of their own, an instance for each shiny cell, the
