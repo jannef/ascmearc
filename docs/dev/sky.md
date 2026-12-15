@@ -173,8 +173,9 @@ with its mark, a remembered one today's pack on its remembered terrain); seen bl
 buried (`snow::buries`: the water fallen since `Stain::spilled` at the `fresh` density times the
 share, deeper than `buries`) is left out of the snapshot. `World::weather_news` compares
 (weather, snows) as it compares the weather. The client draws `[[rain.snow]]` and
-`[[heavy_rain.snow]]` instead of the rain's particles while it snows (`ui/rain.rs`), tints a cell
-toward `[snow] color` by its band's `cover` before the char and the blood (`ui/snow.rs`), and
+`[[heavy_rain.snow]]` instead of the rain's particles while it snows (`ui/rain.rs`), sends each
+cell's snow to the map shader, which draws it over the ground (`ui/snow.rs`; docs/dev/rendering.md
+"Snow on the ground"), and
 look mode reads the band's `snow:<band>` adjective (`content/data_word.rs`). Tune the look with
 captures of the `winter` scenario (the courtyard in Frostmere) after `skip:` into Thawmonth, and
 `weather:rain` there for the flakes. The wiki's snow tables come from `[snow]`
