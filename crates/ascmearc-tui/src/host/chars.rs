@@ -156,8 +156,7 @@ mod tests {
 
     #[test]
     fn ascii_draws_the_nearest_ascii_and_a_question_mark_for_the_rest() {
-        assert_eq!(shown('·', true), '.');
-        assert_eq!(shown('→', true), '>');
+        assert!(FALLBACK.iter().all(|&(from, to)| shown(from, true) == to));
         assert_eq!(shown('#', true), '#');
         assert_eq!(shown('☃', true), '?');
     }
