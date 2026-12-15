@@ -96,6 +96,7 @@ above.
 | Your lantern, its hood | `lantern.md`, `lantern.md#the-hood` |
 | A halfling's pipe, smoking it, making and enchanting one | `pipe.md`, `pipe.md#smoking-it`, `pipe.md#making-one`, `pipe.md#enchanting-it` |
 | Sunlight, sky light | `sun.md#sky-light` |
+| Daylight indoors, light through a door or window | `sun.md#daylight-indoors` |
 | Moonlight, the moon's phases | `sun.md#moonlight`, `sun.md#phases` |
 | The moons (the Moon, Wrecca), their orbits, nodes | `sky-events.md#the-moons` |
 | Eclipse of the sun, total, annular, partial | `sky-events.md#eclipses-of-the-sun` |
