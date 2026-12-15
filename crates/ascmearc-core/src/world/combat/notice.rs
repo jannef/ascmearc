@@ -232,11 +232,11 @@ pub(in crate::world) fn forget(state: &mut WorldState, content: &Content, id: Ac
 }
 
 impl World {
-    /// The player's look (module docs), from `perceive` once the snapshot is computed: their
-    /// lapsed entries go, then each actor their own eyes reach (`Perception::reached`) is
-    /// refreshed if noticed or not hostile (noticed with no check), else checked for (once a
-    /// turn for each), and each noticed by the check marks
-    /// Spot's `sight` use. Returns whether the set now holds other actors than before, so the
+    /// The player's look (module docs), from `perceive` once the snapshot is computed (their
+    /// lapsed entries went before it, `World::look_round`): each actor their own eyes reach
+    /// (`Perception::reached`) is refreshed if noticed or not hostile (noticed with no check),
+    /// else checked for (once a turn for each), and each noticed by the check marks Spot's
+    /// `sight` use. Returns whether the set now holds other actors than before, so the
     /// snapshot, which leaves out the unnoticed, must see its actors again.
     pub(in crate::world) fn player_looks(&mut self) -> bool {
         let Some(rules) = rules(&self.content) else {
@@ -244,7 +244,6 @@ impl World {
         };
         let player = self.state.player;
         let before: Vec<ActorKey> = self.state.player().noticed.keys().copied().collect();
-        forget(&mut self.state, &self.content, player);
         let (turn, eye) = (self.state.turn, self.state.eyes(&self.content));
         if self.player_missed.0 != turn {
             self.player_missed = (turn, Vec::new());
