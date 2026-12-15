@@ -267,6 +267,7 @@ fn in_air(mut frame: Frame) -> Frame {
         size,
         cells: vec![0; cells],
         air: vec![255; cells],
+        ..Default::default()
     });
     let air = (1.0, 1.0, [1.0; 3]);
     let m = &mut frame.map.params;
