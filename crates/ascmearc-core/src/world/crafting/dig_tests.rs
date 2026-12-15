@@ -510,7 +510,7 @@ fn digging_survives_saves_and_replays() {
     assert_eq!(loaded.state(), half.state());
     // A replay of a run that digs verifies.
     // A dwarf, trained in Mining from the start (a replay starts from the scenario alone).
-    let dwarf = "character = { race = \"dwarf\", gender = \"male\", class = \"craftsperson\" }";
+    let dwarf = "character = { race = \"dwarf\", class = \"craftsperson\" }";
     let content = content_of(CELLAR, LIT, dwarf);
     let mut recorded = World::new(content.clone(), "cellar", None).expect("world");
     let mut replay = Replay::new(&recorded);

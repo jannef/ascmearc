@@ -670,7 +670,7 @@ fn acting_under_a_load_trains_balance() {
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "balance"), Some(1));
     // A dwarf's Burdened costs nothing, so it trains nothing either.
-    let spec: CharacterSpec = "dwarf,male,ascetic".parse().expect("a character");
+    let spec: CharacterSpec = "dwarf,ascetic".parse().expect("a character");
     let mut dwarf = World::with_character(content(true), "yard", None, Some(&spec)).expect("world");
     assert!(value(&dwarf, "balance").is_some(), "ascetics know balance");
     let player = dwarf.state.player;
@@ -745,7 +745,7 @@ fn a_scenarios_player_knows_no_skills() {
 /// A halfling thief who knows her race's and class's skills, in the dark room near the pacing
 /// rat that cannot see her, after steps it fails to hear; and the replay of them.
 fn sneaking_thief() -> (World, Replay) {
-    let spec: CharacterSpec = "halfling,female,thief".parse().expect("a character");
+    let spec: CharacterSpec = "halfling,thief".parse().expect("a character");
     let mut a = World::with_character(content(true), "dark", None, Some(&spec)).expect("world");
     let mut replay = Replay::new(&a);
     let actions = "move:E*3 move:S move:E*2 wait move:W move:E move:W";

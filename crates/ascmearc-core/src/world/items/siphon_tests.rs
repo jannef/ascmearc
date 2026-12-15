@@ -45,7 +45,7 @@ fn content() -> Arc<Content> {
 /// under no sign, every score 14, with mana enough to show what a kill brings.
 fn world() -> World {
     let content = content();
-    let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
+    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let w = World::start_run(
         content.clone(),

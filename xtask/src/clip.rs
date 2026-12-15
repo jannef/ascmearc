@@ -750,14 +750,14 @@ mod tests {
             "a.gif",
             "--",
             "--character",
-            "dwarf,female,warrior",
+            "dwarf,warrior",
         ]))
         .unwrap();
         assert_eq!(o.scenario.as_deref(), Some("arena"));
         assert_eq!((o.fps, o.from, o.to), (20, 0.0, 1.5));
         assert_eq!(o.crop, Some([0, 10, 320, 180]));
         assert_eq!(o.out, PathBuf::from("a.gif"));
-        assert_eq!(o.game, strings(&["--character", "dwarf,female,warrior"]));
+        assert_eq!(o.game, strings(&["--character", "dwarf,warrior"]));
         assert!(parse(&strings(&["--from", "2", "--to", "1"])).is_err());
         assert!(parse(&strings(&["--fps", "60"])).is_err());
         assert!(parse(&strings(&["--replay", "r.json", "--actions", "wait"])).is_err());
@@ -769,7 +769,7 @@ mod tests {
             "--keys",
             "Esc",
             "--character",
-            "human,female,druid",
+            "human,druid",
             "--seed=7",
             "--name",
             "Ana",
@@ -782,7 +782,7 @@ mod tests {
             replay_flags(&game),
             strings(&[
                 "--character",
-                "human,female,druid",
+                "human,druid",
                 "--seed=7",
                 "--name",
                 "Ana",

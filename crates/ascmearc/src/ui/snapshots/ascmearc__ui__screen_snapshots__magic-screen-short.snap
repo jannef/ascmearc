@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
 ┌─ Magic ──────────────────────────────────────────────────────────────────────┐
-│ Mana 208/208                                                                 │
+│ Mana 174/174                                                                 │
 │ Spells                                                                       │
 │   Mend                 10  ────  1d4 healed, 3 mana, aimed                   │
 │   Blessing             10  ────  4 mana                                      │

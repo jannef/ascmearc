@@ -14,11 +14,11 @@ use crate::world::*;
 const FREE_LEVELS: [u8; 5] = [10, 20, 30, 40, 50];
 
 fn dwarf() -> World {
-    world_of(&files(), "dwarf,male,warrior")
+    world_of(&files(), "dwarf,warrior")
 }
 
 fn human() -> World {
-    world_of(&files(), "human,male,warrior")
+    world_of(&files(), "human,warrior")
 }
 
 fn creature(w: &World, id: &str) -> crate::content::CreatureId {
@@ -40,7 +40,7 @@ fn free_levels(w: &World) -> Vec<u8> {
 
 #[test]
 fn a_dwarf_swears_a_free_foe_at_creation() {
-    let spec: crate::character::CharacterSpec = "dwarf,male,warrior".parse().expect("a spec");
+    let spec: crate::character::CharacterSpec = "dwarf,warrior".parse().expect("a spec");
     let w = World::start_run(
         crate::test_support::CONTENT.clone(),
         "showcase",
@@ -77,7 +77,7 @@ fn a_dwarf_swears_a_free_foe_at_creation() {
     let content = w.content().clone();
     assert_eq!(creation_free(&content, spec), 1);
     assert_eq!(
-        creation_free(&content, &"human,male,warrior".parse().expect("a spec")),
+        creation_free(&content, &"human,warrior".parse().expect("a spec")),
         0
     );
 }

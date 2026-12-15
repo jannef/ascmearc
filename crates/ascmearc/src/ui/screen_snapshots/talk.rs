@@ -39,7 +39,7 @@ cases! {
     dialogue_temple_dark: Case {
         name: "dialogue-temple-dark",
         scenario: "ceaptun",
-        character: Some("drow,male,warrior"),
+        character: Some("drow,warrior"),
         actions: "goto:26,24 chat:SE",
         screen: Some("dialogue"),
         ..BASE
@@ -48,7 +48,7 @@ cases! {
     dialogue_temple_spark: Case {
         name: "dialogue-temple-spark",
         scenario: "ceaptun",
-        character: Some("dwarf,male,warrior"),
+        character: Some("dwarf,warrior"),
         actions: "goto:26,24 chat:SE",
         screen: Some("dialogue"),
         ..BASE
@@ -93,7 +93,7 @@ cases! {
     servant_stipend: Case {
         name: "servant-stipend",
         scenario: "ceaptun",
-        character: Some("human,male,aristocrat"),
+        character: Some("human,aristocrat"),
         actions: "xp:3334 levelup:auto move:NE*7 move:E*2 open:N move:N*2 move:NW*4 chat:W chat:W",
         screen: Some("messages"),
         ..BASE
@@ -103,7 +103,7 @@ cases! {
     partner_invest: Case {
         name: "partner-invest",
         scenario: "ceaptun",
-        character: Some("human,male,merchant"),
+        character: Some("human,merchant"),
         actions: "goto:71,26 chat:E ask:E:invest_100 skip:24h*30 chat:E",
         screen: Some("dialogue"),
         ..BASE
@@ -113,7 +113,7 @@ cases! {
     patron_commission: Case {
         name: "patron-commission",
         scenario: "ceaptun",
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some("smith,wright,healthy,lean,wortcunner"),
         actions: "xp:40000 levelup:auto move:NE*7 move:E*2 open:N move:N*2 move:E*4 chat:E chat:E",
         screen: Some("messages"),
@@ -165,7 +165,7 @@ cases! {
         name: "quest-log-motive-charged",
         scenario: "ascmearc",
         seed: Some(1),
-        character: Some("human,female,priest"),
+        character: Some("human,priest"),
         run: true,
         screen: Some("quests"),
         ..BASE
@@ -174,7 +174,7 @@ cases! {
         name: "quest-log-motive-debt",
         scenario: "ascmearc",
         seed: Some(1),
-        character: Some("human,male,thief"),
+        character: Some("human,thief"),
         run: true,
         screen: Some("quests"),
         ..BASE

@@ -28,8 +28,8 @@ Half-elves are not in the tables: they are humans with a template (see
 
 {{#include generated/races.md}}
 
-The changes are added to the average score of 10, together with your gender's, your
-[class](classes.md)'s, and your [birth sign's](horoscope.md#what-a-sign-does). Most are plain
+The changes are added to the average score of 10, together with your
+[class](classes.md)'s and your [birth sign's](horoscope.md#what-a-sign-does). Most are plain
 numbers. A few are dice, rolled when you start: `1d2+1` is one or two, plus one (see
 [How your stats add up](character.md#how-your-stats-add-up)). Your starting age is picked at random
 within the race's range.

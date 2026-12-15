@@ -5,5 +5,5 @@ name = "Fennmynster"
 description = "Straight into Fennmynster, the drowned minster in the fen: eight levels of flooded cellars and crypts."
 start_level = "fennmynster:1"
 seed = 1
-character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
+character = { race = "human", class = "thief", name = "Eadgyth" }
 wield = ["lantern"]

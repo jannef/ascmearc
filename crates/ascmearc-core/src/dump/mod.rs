@@ -7,7 +7,6 @@
 use crate::ability::Aim;
 use crate::action::{letter, position_text};
 use crate::blood::{self, Stain};
-use crate::character::Gender;
 use crate::content::{Content, GiftKind, GiftTier, SpecialRoom, WeaponSkillId};
 use crate::equipment;
 use crate::geom::Pos;
@@ -276,20 +275,19 @@ mod tests {
         // The player's character, and their own scores by stat id; nothing else about stats.
         assert_eq!(
             value["character"],
-            json!({ "name": "Tamsin", "race": "human", "gender": "female", "class": "thief",
-                    "raised": "dexterity", "age": 34,
+            json!({ "name": "Tamsin", "race": "human", "class": "thief", "age": 34,
                     "born": { "year": 1410, "month": 5, "day": 29 },
                     "sign": { "animal": "basilisk", "element": "water" } })
         );
         assert_eq!(
             value["stats"],
-            json!({ "strength": 10, "dexterity": 13, "toughness": 10, "intelligence": 12,
+            json!({ "strength": 10, "dexterity": 13, "toughness": 10, "intelligence": 11,
                     "willpower": 12, "presence": 9 })
         );
         // Their own trained skills by skill id, with their values: no marks, nothing untrained.
         assert_eq!(
             value["skills"],
-            json!({ "bluff": 11, "detect_traps": 14, "disable_device": 14, "dodging": 27, "escape_artist": 9, "listen": 10, "negotiation": 9, "open_lock": 16, "search": 10, "spot": 17, "steal": 12, "stealth": 16 })
+            json!({ "bluff": 11, "detect_traps": 17, "disable_device": 22, "dodging": 29, "escape_artist": 6, "listen": 7, "negotiation": 8, "open_lock": 17, "search": 6, "spot": 20, "steal": 12, "stealth": 15 })
         );
         assert!(json(&world, &[], false).get("state").is_none());
     }
@@ -302,17 +300,17 @@ mod tests {
             layer_rows(&world, Layer::Skills),
             [
                 "Bluff 11",
-                "Detect traps 14",
-                "Disable device 14",
-                "Dodging 27",
-                "Escape artist 9",
-                "Listen 10",
-                "Negotiation 9",
-                "Open lock 16",
-                "Search 10",
-                "Spot 17",
+                "Detect traps 17",
+                "Disable device 22",
+                "Dodging 29",
+                "Escape artist 6",
+                "Listen 7",
+                "Negotiation 8",
+                "Open lock 17",
+                "Search 6",
+                "Spot 20",
                 "Steal 12",
-                "Stealth 16",
+                "Stealth 15",
             ]
         );
         assert_eq!(
@@ -355,7 +353,6 @@ mod tests {
 
     #[test]
     fn stats_show_the_players_scores_and_actors_show_everyones() {
-        let content = crate::test_support::builtin();
         let mut world = showcase();
         // Everyone starts faithless (#2810): the faith's rows come with one taken up.
         assert!(
@@ -368,7 +365,6 @@ mod tests {
             [
                 "Name Tamsin",
                 "Race Human",
-                "Gender Female",
                 "Class Thief",
                 "Age 34",
                 "Born 29 Greenleaf 1410",
@@ -376,7 +372,7 @@ mod tests {
                 "Strength 10",
                 "Dexterity 13",
                 "Toughness 10",
-                "Intelligence 12",
+                "Intelligence 11",
                 "Willpower 12",
                 "Presence 9",
                 "Alignment Callous",
@@ -384,21 +380,11 @@ mod tests {
                 "Standing heard"
             ]
         );
-        // Other names the stat it raised.
-        let other = "gnome,other,bard".parse().expect("a character");
-        let gnome = World::with_character(content.clone(), "showcase", Some(3), Some(&other))
-            .expect("world");
-        let raised = content.english_word(crate::character::other_stat(3).name(), "Bare");
-        assert!(
-            layer_rows(&gnome, Layer::Stats).contains(&format!("Gender Other ({raised} +1)")),
-            "{:?}",
-            layer_rows(&gnome, Layer::Stats)
-        );
         let actors = layer_rows(&world, Layer::Actors);
         // Every actor's stats, then its trained skills with their marks and the ladder's die.
         assert!(
             actors[0].contains(
-                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills bluff 11 (0 1d2), detect_traps 14 (0 1d2), disable_device 14 (0 1d2), dodging 27 (0 1d2), escape_artist 9 (0 1d2), listen 10 (0 1d2), negotiation 9 (0 1d2), open_lock 16 (0 1d2), search 10 (0 1d2), spot 17 (0 1d2), steal 12 (0 1d2), stealth 16 (0 1d2); \
+                "stats St 10/24 Dx 13/26 To 10/26 In 11/24 Wi 12/26 Pr 9/24; skills bluff 11 (0 1d2), detect_traps 17 (0 1d2), disable_device 22 (0 1d2), dodging 29 (0 1d2), escape_artist 6 (0 1d2), listen 7 (0 1d2), negotiation 8 (0 1d2), open_lock 17 (0 1d2), search 6 (0 1d2), spot 20 (0 1d2), steal 12 (0 1d2), stealth 15 (0 1d2); \
                  nutrition 3600 (not_hungry)"
             ),
             "{}",

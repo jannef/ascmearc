@@ -13,7 +13,7 @@ effects B5 (#707). Keep it current with the code, as CLAUDE.md says.
 | `content/background.rs` | The data: `Background { tiers, points, chapters }`, `Chapter` (with `ChapterWhen`, a chapter's own condition), `Line` (`StoryLine` outside), `When`, `Effect` (`StoryEffect`), `Marks`, `Tier` (`StoryTier`), `Tiers::of(roll, percent)`, `slots_of`; `Content::load_background` (after the kits: races, classes, skills, weapon skills, talents, objects, slots, the horoscope, and the campaigns are known) and every check. Tests: `content/background_tests.rs`. |
 | `background.rs` | The roll, pure: `Witness` (what conditions read) and `Witness::fits`, `tell(content, seed, &witness) -> Story { told, effects }`, `Rolled` (an effect with its dice rolled), `Told { chapter, line }` (saved), `retold` and `lines` (the story again from the content, each line a line of data, `story:<scope>.<chapter>.<line>`, with its slot words as `story_word:` lexicon ids, so it is told in the language shown; `docs/dev/localization.md` "Lines of data", #2062), `retell` (the same in English, the dumps' and tests'), `missing` (log lines for ids the content lost). Tests: `background_tests.rs`. |
 | `world/character/background.rs` | `World::tell_background` (from `start_run`), `apply_story` (one arm per effect kind), `story_gold`, `story_item`. Tests: `world/character/background_tests.rs`. |
-| `rng.rs` | `Rng::background(seed, spec, chapter)`: `background/<race>,<gender>,<class>/<chapter>`; `Rng::epilogue(seed, spec, chapter)`: `epilogue/<race>,<gender>,<class>/<chapter>`. |
+| `rng.rs` | `Rng::background(seed, spec, chapter)`: `background/<race>,<class>/<chapter>`; `Rng::epilogue(seed, spec, chapter)`: `epilogue/<race>,<class>/<chapter>`. |
 | `dump/story.rs`, `dump/json.rs` | The `story` layer, JSON `story` and `character.story`, the `actors` layer's `story …`. |
 | `crates/ascmearc/src/ui/chargen_screen.rs` | The summary's dim line under the kit, `FATE`: "Fate will have its say when you set out." (only with content that tells stories). |
 
@@ -279,7 +279,7 @@ adds `story parents/plain_folk birth/hard_winter …` to the player's line.
 `content/background_tests.rs`: the built-in set (every effect kind and tier, the forced lines),
 `texts_hide_the_numbers` (no stat's name, no digit or sign, none of seed, rare, tier, talent,
 bonus, rolled, generated), every refusal. `background_tests.rs`: the tier odds over 20 000 seeds
-(every shared chapter's stream, within a tenth), no score below 1 over every race, gender, and
+(every shared chapter's stream, within a tenth), no score below 1 over every race and
 class on a thousand stories, the fall to the plain line, the heritage talents' forcing, slots,
 defaults, pronouns, a missing line, each condition, determinism. `world/character/background_tests.rs`:
 each effect lands (fixture chapters of one forced line), gold down to none, the story after the

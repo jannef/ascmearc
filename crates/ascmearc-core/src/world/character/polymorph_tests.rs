@@ -8,7 +8,7 @@ use crate::stats::Stat;
 use crate::test_support::{builtin, run};
 use crate::world::*;
 
-/// A character of `spec` (`race,gender,class`) in the showcase, carrying and wearing nothing.
+/// A character of `spec` (`race,class`) in the showcase, carrying and wearing nothing.
 fn world(spec: &str) -> World {
     let content = crate::test_support::builtin();
     let spec: CharacterSpec = spec.parse().expect("a character");
@@ -66,7 +66,7 @@ fn adjustment(w: &World, race: &str, stat: Stat) -> i32 {
 
 #[test]
 fn three_armed_dwarf_turned_goblin_keeps_third_hand() {
-    let mut w = world("dwarf,male,warrior");
+    let mut w = world("dwarf,warrior");
     w.apply(&Action::Profane("extra_arm".into()));
     let dagger = carry(&mut w, "dagger");
     run(&mut w, &format!("equip:third_hand:{dagger}"));
@@ -79,7 +79,7 @@ fn three_armed_dwarf_turned_goblin_keeps_third_hand() {
 
 #[test]
 fn race_change_replaces_the_table() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     // Dwarves are tougher than humans: the change moves the score by the tables' difference.
     let (from, to) = (
         adjustment(&w, "human", Stat::Toughness),
@@ -94,7 +94,7 @@ fn race_change_replaces_the_table() {
 
 #[test]
 fn race_change_regrants_racial_talents() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let content = w.content().clone();
     let (human, dwarf) = (
         &content.race("human").expect("humans").talents,
@@ -109,7 +109,7 @@ fn race_change_regrants_racial_talents() {
 
 #[test]
 fn species_change_drops_what_has_no_slot() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let mail = carry(&mut w, "chain_mail");
     run(&mut w, &format!("equip:body:{mail}"));
     assert!(
@@ -125,7 +125,7 @@ fn species_change_drops_what_has_no_slot() {
 
 #[test]
 fn species_change_drops_heaviest_over_limit() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     // A rat cannot carry a boulder: only it falls, not the stacks before and after it.
     for id in ["dagger", "boulder", "apple"] {
         carry(&mut w, id);
@@ -140,7 +140,7 @@ fn species_change_drops_heaviest_over_limit() {
 
 #[test]
 fn rat_keeps_level_and_skills() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     w.add_xp(2000);
     let (level, skills) = (w.player_level(), w.state.player().skills.clone());
     assert!(level > 1);
@@ -153,7 +153,7 @@ fn rat_keeps_level_and_skills() {
 
 #[test]
 fn fallen_rat_is_named_by_type() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let rat = rat(&w);
     w.change_species(Species::Type(rat));
     let content = w.content().clone();
@@ -168,7 +168,7 @@ fn fallen_rat_is_named_by_type() {
 
 #[test]
 fn polymorph_potion_turns_the_drinker_into_another_race() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     carry(&mut w, "potion_of_polymorph");
     run(&mut w, "eat:a");
     assert_ne!(race(&w), "human");
@@ -176,7 +176,7 @@ fn polymorph_potion_turns_the_drinker_into_another_race() {
 
 #[test]
 fn polymorph_trap_turns_its_victim_into_another_race() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let kind = w.content().trap_id("polymorph").expect("the trap");
     let (player, here) = (w.state.player, w.player_pos());
     let trap = Trap {
@@ -196,7 +196,7 @@ fn polymorph_never_draws_a_lineage() {
     // A lineage (the half-elf) is a race and a template, no race of its own: whatever the draw,
     // the drinker becomes a race.
     for seed in 0..32 {
-        let mut w = world("human,male,warrior");
+        let mut w = world("human,warrior");
         w.reseed(seed);
         carry(&mut w, "potion_of_polymorph");
         run(&mut w, "eat:a");
@@ -208,7 +208,7 @@ fn polymorph_never_draws_a_lineage() {
 
 #[test]
 fn half_elf_changed_keeps_the_template() {
-    let mut w = world("half_elf,female,bard");
+    let mut w = world("half_elf,bard");
     w.change_species(Species::Race("dwarf"));
     let me = w.state.player();
     assert!(
@@ -220,7 +220,7 @@ fn half_elf_changed_keeps_the_template() {
 /// one raced row a level (#3113).
 #[test]
 fn a_polymorphed_wizard_gains_no_other_races_spell() {
-    let mut w = world("human,male,wizard");
+    let mut w = world("human,wizard");
     let wizard = w.content().class("wizard").expect("wizard").clone();
     w.change_species(Species::Race("dwarf"));
     w.grant_class(w.player_level(), false);

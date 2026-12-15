@@ -151,7 +151,7 @@ fn exactly_the_footpads_the_duergar_and_the_cultists_are_talked_past() {
 
 #[test]
 fn a_bard_may_talk_past_footpads_on_the_road() {
-    let spec: crate::character::CharacterSpec = "human,male,bard".parse().expect("a bard");
+    let spec: crate::character::CharacterSpec = "human,bard".parse().expect("a bard");
     let mut w = World::with_character(CONTENT.clone(), "ascmearc", None, Some(&spec)).expect("w");
     let mut replay = Replay::new(&w);
     for action in parse_actions(&format!(
@@ -216,7 +216,7 @@ fn a_forced_encounter_of_each_outcome_replays_exactly() {
 /// for every member to close and strike once while the player has not noticed them. The
 /// members, each with whether it is an archer.
 fn ambushed() -> (World, Vec<(ActorId, bool)>) {
-    let spec: crate::character::CharacterSpec = "human,male,warrior".parse().expect("a warrior");
+    let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a warrior");
     let mut w =
         World::with_character(CONTENT.clone(), "ascmearc", Some(0), Some(&spec)).expect("a run");
     put_player(&mut w, ROAD);

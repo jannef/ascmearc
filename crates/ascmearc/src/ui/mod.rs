@@ -1414,7 +1414,7 @@ mod tests {
                 "name = \"Glare\"\nstart_level = \"glare\"\n",
             );
             let content = Arc::new(Content::load(&files).expect("valid"));
-            let spec = format!("{race},male,warrior").parse().expect("spec");
+            let spec = format!("{race},warrior").parse().expect("spec");
             World::with_character(content, "glare", None, Some(&spec)).expect("world")
         };
         let texts = |w: &World| -> Vec<String> {

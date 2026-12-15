@@ -1,137 +1,85 @@
-# Names for new characters: the Name step's Random draws one for
-# the chosen race and gender, from the run seed, and so does a run told no name for a character
-# that is not its scenario's own (scenarios name their own character).
+# Names for new characters: the Name step's Random draws one for the chosen race, from the run
+# seed, and so does a run told no name for a character that is not its scenario's own (scenarios
+# name their own character).
 #
-# One table per race id (races.toml), each with a `male` and a `female` list; a character of the
-# gender "other" draws from both. A name is 1 to 20 characters, without spaces around it. Names
-# are flavour: changing them never changes a run's rolls (they draw from their own stream,
-# `character/name/<race>,<gender>/<draw>`), only which name Random gives.
+# One list per race id (races.toml). A name is 1 to 20 characters, without spaces around it.
+# Names are flavour: changing them never changes a run's rolls (they draw from their own stream,
+# `character/name/<race>/<draw>`), only which name Random gives.
 
-[elf]
-male = [
+elf = [
   "Aerendil", "Caelith", "Elorin", "Faendal", "Ilvaron", "Lathiel", "Miravel", "Nimdorel",
-  "Saelith", "Thalanor", "Valerion", "Ythariel",
-]
-female = [
-  "Aelwen", "Celwyn", "Elanwe", "Faelith", "Ilmara", "Lirwen", "Merenwe", "Nimeth", "Sirielle",
-  "Tathren", "Vaelin", "Yselle",
+  "Saelith", "Thalanor", "Valerion", "Ythariel", "Aelwen", "Celwyn", "Elanwe", "Faelith", "Ilmara",
+  "Lirwen", "Merenwe", "Nimeth", "Sirielle", "Tathren", "Vaelin", "Yselle",
 ]
 
-[half_elf]
-male = [
-  "Arlen", "Cador", "Davin", "Eamon", "Halvard", "Jorin", "Kestrel", "Lorcan", "Marten",
-  "Rhodri", "Tavish", "Wendel",
-]
-female = [
-  "Aurel", "Briallen", "Caelia", "Delphine", "Elowen", "Iseult", "Jessamine", "Lisette",
-  "Maelle", "Niamh", "Rosalind", "Seren",
+half_elf = [
+  "Arlen", "Cador", "Davin", "Eamon", "Halvard", "Jorin", "Kestrel", "Lorcan", "Marten", "Rhodri",
+  "Tavish", "Wendel", "Aurel", "Briallen", "Caelia", "Delphine", "Elowen", "Iseult", "Jessamine",
+  "Lisette", "Maelle", "Niamh", "Rosalind", "Seren",
 ]
 
-[human]
-male = [
+human = [
   "Aldric", "Bram", "Cedric", "Dorian", "Edwin", "Garrick", "Hal", "Jarek", "Leofric", "Osric",
-  "Roderick", "Tobin",
-]
-female = [
-  "Adela", "Brienne", "Cerys", "Edda", "Gwendolyn", "Isolde", "Maren", "Odile", "Rowena",
-  "Sabine", "Tamsin", "Ysolde",
+  "Roderick", "Tobin", "Adela", "Brienne", "Cerys", "Edda", "Gwendolyn", "Isolde", "Maren",
+  "Odile", "Rowena", "Sabine", "Tamsin", "Ysolde",
 ]
 
-[dwarf]
-male = [
+dwarf = [
   "Balgrim", "Borin", "Dorvak", "Durgan", "Grimbald", "Haldor", "Korgrim", "Morvek", "Nargul",
-  "Orrin", "Thrain", "Ulfgar",
-]
-female = [
-  "Astrid", "Brakka", "Dagny", "Durna", "Gerda", "Halla", "Hilde", "Ingra", "Morna", "Ragna",
-  "Sigrun", "Thora",
+  "Orrin", "Thrain", "Ulfgar", "Astrid", "Brakka", "Dagny", "Durna", "Gerda", "Halla", "Hilde",
+  "Ingra", "Morna", "Ragna", "Sigrun", "Thora",
 ]
 
-[halfling]
-male = [
-  "Bartlebee", "Corwin", "Dobbin", "Fennick", "Hob", "Jasper", "Merrin", "Nib", "Pip",
-  "Rollo", "Tam", "Wilmot",
-]
-female = [
-  "Amaryllis", "Bell", "Clover", "Daisy", "Fern", "Hazel", "Lobelia", "Marigold", "Myrtle",
-  "Poppy", "Rosie", "Tansy",
+halfling = [
+  "Bartlebee", "Corwin", "Dobbin", "Fennick", "Hob", "Jasper", "Merrin", "Nib", "Pip", "Rollo",
+  "Tam", "Wilmot", "Amaryllis", "Bell", "Clover", "Daisy", "Fern", "Hazel", "Lobelia", "Marigold",
+  "Myrtle", "Poppy", "Rosie", "Tansy",
 ]
 
-[gnome]
-male = [
+gnome = [
   "Bimble", "Dabbet", "Fizzwick", "Gribbly", "Jinx", "Nackle", "Orbin", "Pockle", "Quillon",
-  "Tinkwell", "Wobbet", "Zeppo",
-]
-female = [
-  "Bixie", "Dimsy", "Fennely", "Gimmet", "Lillith", "Mabble", "Nissa", "Posy", "Quibble",
-  "Tibbet", "Wrenna", "Zinnia",
+  "Tinkwell", "Wobbet", "Zeppo", "Bixie", "Dimsy", "Fennely", "Gimmet", "Lillith", "Mabble",
+  "Nissa", "Posy", "Quibble", "Tibbet", "Wrenna", "Zinnia",
 ]
 
-[half_orc]
-male = [
+half_orc = [
   "Bruug", "Drogath", "Garmok", "Grashnak", "Hrothgar", "Korrag", "Mogrul", "Narzug", "Rukh",
-  "Skarn", "Thrak", "Urzog",
-]
-female = [
-  "Agra", "Bolga", "Durza", "Gharra", "Korra", "Murgha", "Nazra", "Orsha", "Rasha", "Shagra",
-  "Ugra", "Zorka",
+  "Skarn", "Thrak", "Urzog", "Agra", "Bolga", "Durza", "Gharra", "Korra", "Murgha", "Nazra",
+  "Orsha", "Rasha", "Shagra", "Ugra", "Zorka",
 ]
 
-[goblin]
-male = [
+goblin = [
   "Bogwart", "Fizzik", "Gnash", "Grak", "Krell", "Nibbik", "Ruknob", "Skrit", "Skulk", "Snikkit",
-  "Wort", "Zogg",
-]
-female = [
-  "Bogga", "Grizzla", "Gubba", "Krinna", "Mogga", "Nettik", "Rikka", "Skrella", "Snagga",
-  "Tizzle", "Vixxa", "Zibba",
+  "Wort", "Zogg", "Bogga", "Grizzla", "Gubba", "Krinna", "Mogga", "Nettik", "Rikka", "Skrella",
+  "Snagga", "Tizzle", "Vixxa", "Zibba",
 ]
 
-[drow]
-male = [
+drow = [
   "Azrith", "Dhuvren", "Ilzaren", "Jhaelor", "Malvhir", "Nalvyr", "Quorzyn", "Ryzvan", "Szelkar",
-  "Tazrin", "Velzar", "Vhelmar",
-]
-female = [
-  "Dhessira", "Ilzyra", "Jhalyss", "Malzhae", "Nhilra", "Quaevra", "Shyntra", "Szyrra",
-  "Talvrys", "Velraena", "Vhaessa", "Zhaelis",
+  "Tazrin", "Velzar", "Vhelmar", "Dhessira", "Ilzyra", "Jhalyss", "Malzhae", "Nhilra", "Quaevra",
+  "Shyntra", "Szyrra", "Talvrys", "Velraena", "Vhaessa", "Zhaelis",
 ]
 
-[kobold]
-male = [
+kobold = [
   "Drekk", "Gribbit", "Kip", "Mekk", "Rizz", "Skib", "Snik", "Tazz", "Tikk", "Vik", "Yip", "Zub",
-]
-female = [
   "Drissa", "Kebbi", "Lizza", "Mibbi", "Pikka", "Rissa", "Sibbi", "Snippa", "Tikka", "Vekki",
   "Yikka", "Zekka",
 ]
 
-[lizardfolk]
-male = [
+lizardfolk = [
   "Hessith", "Issak", "Kassith", "Kethrass", "Ossuk", "Rassuk", "Sshar", "Sskorr", "Thssk",
-  "Tuuskar", "Vresh", "Zhurr",
-]
-female = [
-  "Asshi", "Hissra", "Ithissa", "Kessra", "Nessith", "Rhessi", "Sessa", "Sirrah", "Thessa",
-  "Ussara", "Vessika", "Zassith",
+  "Tuuskar", "Vresh", "Zhurr", "Asshi", "Hissra", "Ithissa", "Kessra", "Nessith", "Rhessi",
+  "Sessa", "Sirrah", "Thessa", "Ussara", "Vessika", "Zassith",
 ]
 
-[duergar]
-male = [
+duergar = [
   "Bardek", "Drekmar", "Durgath", "Gorvin", "Grimnar", "Holgrak", "Krundar", "Murgrim", "Orlag",
-  "Skorvald", "Thrask", "Vorgrum",
-]
-female = [
-  "Baldra", "Dregga", "Durna", "Grimhilde", "Gunnra", "Hulda", "Krella", "Morgra", "Orna",
-  "Skara", "Thrasa", "Vorga",
+  "Skorvald", "Thrask", "Vorgrum", "Baldra", "Dregga", "Durna", "Grimhilde", "Gunnra", "Hulda",
+  "Krella", "Morgra", "Orna", "Skara", "Thrasa", "Vorga",
 ]
 
-[ratfolk]
-male = [
+ratfolk = [
   "Crumb", "Gnaw", "Nibs", "Patch", "Rind", "Rook", "Scabble", "Skitter", "Sniff", "Squeak",
-  "Tatter", "Whisk",
-]
-female = [
-  "Bramble", "Crumble", "Mira", "Nibbla", "Pip", "Rue", "Scritch", "Sniffa", "Sorrel", "Tansy",
-  "Twitch", "Whiska",
+  "Tatter", "Whisk", "Bramble", "Crumble", "Mira", "Nibbla", "Pip", "Rue", "Scritch", "Sniffa",
+  "Sorrel", "Tansy", "Twitch", "Whiska",
 ]

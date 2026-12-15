@@ -54,6 +54,7 @@ bucket = { word = "sanko/1*G", forms = { material = "puinen" } }
 buckler = { word = "nyrkki|kilpi/7*E", forms = { material = "rautainen" } }
 burning_arrow = { word = "palava/10 nuoli/26", forms = { material = "puinen" } }
 burning_torch = { word = "palava/10 soihtu/1*F", forms = { material = "puinen" } }
+butler_corpse = { word = "hovimestarin ruumis/41", forms = { material = "lihainen" } }
 cambion_corpse = { word = "kambionin ruumis/41", forms = { material = "lihainen" } }
 candle = "vaha|kynttilä/12"
 candlestick = { word = "kynttilän|jalka/9*D", forms = { material = "messinkinen" } }
@@ -61,7 +62,6 @@ cat_corpse = { word = "kissan raato/1*F", forms = { material = "lihainen" } }
 cave_lizard_corpse = { word = "luolaliskon raato/1*F", forms = { material = "lihainen" } }
 chain_mail = { word = "rengas|paita/9*F", forms = { material = "rautainen" } }
 chair = { word = "tuoli/5", forms = { material = "puinen" } }
-chambermaid_corpse = { word = "kamarineidon ruumis/41", forms = { material = "lihainen" } }
 charnel_heap_corpse = { word = "ruumiskasan raato/1*F", forms = { material = "lihainen" } }
 charred_dead_corpse = { word = "hiiltyneen vainajan raato/1*F", forms = { material = "lihainen" } }
 chicken_corpse = { word = "kanan raato/1*F", forms = { material = "lihainen" } }
@@ -638,7 +638,6 @@ scroll_of_web = { word = "seitin käärö/1", forms = { material = "paperinen" }
 grimoire_of_web = { word = "seitin loitsu|kirja/9", forms = { material = "paperinen" } }
 sea_hag_corpse = { word = "merisyöjättären ruumis/41", forms = { material = "lihainen" } }
 sealed_letter = { word = "sinetöity/1*F kirje/48", forms = { material = "paperinen" } }
-servant_corpse = { word = "palvelijan ruumis/41", forms = { material = "lihainen" } }
 sexton_corpse = { word = "suntion ruumis/41", forms = { material = "lihainen" } }
 sheep_corpse = { word = "lampaan raato/1*F", forms = { material = "lihainen" } }
 shift = { word = "alus|paita/9*F", forms = { material = "kankainen" } }
@@ -662,7 +661,6 @@ soft_boots = { word = "pehmeä/15 saapas/41*B", plural_only = true, forms = { ma
 soul_fetter = { word = "sielun|kahle/48", forms = { material = "kivinen" } }
 spear = { word = "keihäs/41", forms = { material = "rautainen" } }
 sprite_corpse = { word = "keijun ruumis/41", forms = { material = "lihainen" } }
-squire_corpse = { word = "aseenkantajan ruumis/41", forms = { material = "lihainen" } }
 staneoten_corpse = { word = "Heittäjä Stānēotenin ruumis/41", forms = { material = "lihainen" } }
 stiletto = { word = "stiletti/5*C", forms = { material = "teräksinen" } }
 stinking_flask = { word = "löyhkä|pullo/1", forms = { material = "lasinen" } }

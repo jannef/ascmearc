@@ -17,7 +17,7 @@ use crate::world::*;
 /// A human bard in `scenario` (seed 7), with their kit, born under no sign, every score 14.
 fn bard_in(scenario: &str) -> World {
     let content = builtin();
-    let spec: CharacterSpec = "human,male,bard".parse().expect("a character");
+    let spec: CharacterSpec = "human,bard".parse().expect("a character");
     // Creation picks that no test here reads (a bard's one more, a human's Versatile one more).
     let picks = ["keen_ears", "lean", "healthy", "tunneler"];
     let spec = spec.with_talents(picks.iter().map(|p| p.to_string()).collect());
@@ -177,7 +177,7 @@ fn a_song_marks_music() {
 #[test]
 fn a_song_replays() {
     let content = builtin();
-    let spec: CharacterSpec = "human,female,bard".parse().expect("a character");
+    let spec: CharacterSpec = "human,bard".parse().expect("a character");
     let mut w =
         World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);

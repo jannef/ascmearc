@@ -59,7 +59,7 @@ fn give_gold(world: &mut World, n: u32) {
 
 /// A merchant beside Wulfrun with 2000 gold more.
 fn at_the_desk() -> World {
-    let mut w = run("human,female,merchant");
+    let mut w = run("human,merchant");
     give_gold(&mut w, 2000);
     put_player(&mut w, BESIDE);
     w
@@ -85,7 +85,7 @@ fn done(world: &mut World, quests: &[&str]) {
 
 #[test]
 fn a_non_merchant_is_not_offered_the_invest_step_by_wulfrun() {
-    let mut w = run("human,male,warrior");
+    let mut w = run("human,warrior");
     give_gold(&mut w, 100);
     put_player(&mut w, BESIDE);
     assert_eq!(topic_ids(&w), Vec::<String>::new());
@@ -93,7 +93,7 @@ fn a_non_merchant_is_not_offered_the_invest_step_by_wulfrun() {
 
 #[test]
 fn a_non_merchant_asking_to_invest_puts_nothing_in() {
-    let mut w = run("human,male,warrior");
+    let mut w = run("human,warrior");
     give_gold(&mut w, 100);
     put_player(&mut w, BESIDE);
     act(&mut w, "ask:E:invest_100");
@@ -102,7 +102,7 @@ fn a_non_merchant_asking_to_invest_puts_nothing_in() {
 
 #[test]
 fn a_merchant_is_offered_the_invest_step_by_wulfrun() {
-    let mut w = run("human,male,merchant");
+    let mut w = run("human,merchant");
     give_gold(&mut w, 100);
     put_player(&mut w, BESIDE);
     assert!(topic_ids(&w).contains(&"invest_100".to_string()));
@@ -293,7 +293,7 @@ fn withdrawing_all_leaves_only_the_hundredths() {
 
 #[test]
 fn a_run_with_a_stake_replays() {
-    let mut w = run("human,male,merchant");
+    let mut w = run("human,merchant");
     let mut replay = Replay::new(&w);
     // Put beside the partner's desk, a stake, a month, and the stake taken out again.
     let steps = format!(
@@ -314,7 +314,7 @@ fn a_run_with_a_stake_replays() {
 
 #[test]
 fn a_run_that_never_invests_saves_no_stake() {
-    let w = run("human,male,merchant");
+    let w = run("human,merchant");
     assert!(w.state.fund.is_empty());
     assert_eq!(w.state.fund, Fund::default());
 }

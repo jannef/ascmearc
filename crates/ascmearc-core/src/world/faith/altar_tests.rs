@@ -46,7 +46,7 @@ fn at_seeded(altar: &str, class: &str, faith: Option<&str>, seed: Option<u64>) -
         "scenarios/test_chapel.toml",
         &format!(
             "name = \"T\"\nstart_level = \"test_chapel\"\n\
-             character = {{ race = \"human\", gender = \"female\", class = \"{class}\" }}\n"
+             character = {{ race = \"human\", class = \"{class}\" }}\n"
         ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));

@@ -12,7 +12,7 @@ use crate::piety::{Deed, Piety};
 use crate::test_support::{CONTENT as BUILTIN, run, said};
 use crate::world::*;
 
-/// A Neutral `who` (`race,gender,class`) in the showcase.
+/// A Neutral `who` (`race,class`) in the showcase.
 fn world_of(who: &str) -> World {
     let spec: CharacterSpec = who.parse().expect("a character");
     let mut w =
@@ -59,7 +59,7 @@ fn standing(w: &World, id: &str) -> Standing {
 
 /// A warrior of faith `id`, whose score rests at 0.
 fn warrior_of(id: &str) -> World {
-    let mut w = world_of("human,male,warrior");
+    let mut w = world_of("human,warrior");
     profess(&mut w, id);
     w
 }
@@ -72,11 +72,7 @@ fn creature(w: &World, id: &str) -> crate::content::CreatureId {
 fn no_class_starts_with_a_vow() {
     // #2810 removed the class `piety` (the priest's 20, the paladin's 40): every score starts at
     // 0, nothing written, the priest's and the paladin's too.
-    for who in [
-        "human,female,priest",
-        "human,male,paladin",
-        "human,male,warrior",
-    ] {
+    for who in ["human,priest", "human,paladin", "human,warrior"] {
         let w = world_of(who);
         assert!(w.state.progress.piety.is_empty(), "{who}: nothing written");
         assert_eq!(standing(&w, "mynster"), Standing::Heard, "{who}");
@@ -222,7 +218,7 @@ fn the_hooks_count_their_deeds() {
 fn the_dawn_moves_no_score() {
     // The owner, 2026-11-29: no drift back toward the start, either way, for any god, whatever
     // the alignment.
-    let mut w = world_of("human,female,priest");
+    let mut w = world_of("human,priest");
     set(&mut w, "mynster", 300);
     set(&mut w, "dark", -5);
     w.player_mut().rare_mut().alignment = Some(Score::new(-800));
@@ -236,7 +232,7 @@ fn the_dawn_moves_no_score() {
     w.greet_dawn();
     assert_eq!(score(&w, "howl"), Some(-150));
     // The daily check itself, at its dawns: the same.
-    let mut w = world_of("human,female,priest");
+    let mut w = world_of("human,priest");
     set(&mut w, "mynster", -40);
     let id = w.player_id();
     for _ in 0..3 {
@@ -248,7 +244,7 @@ fn the_dawn_moves_no_score() {
 
 #[test]
 fn the_dev_action_sets_the_own_faiths_score() {
-    let mut w = world_of("human,female,priest");
+    let mut w = world_of("human,priest");
     run(&mut w, "piety:2000");
     assert_eq!(score(&w, "mynster"), Some(2000));
     assert_eq!(standing(&w, "mynster"), Standing::Exalted);
@@ -260,7 +256,7 @@ fn the_dev_action_sets_the_own_faiths_score() {
     run(&mut w, "piety:-60");
     assert_eq!(score(&w, "mynster"), Some(-60));
     // Without a faith, refused.
-    let mut w = world_of("human,male,warrior");
+    let mut w = world_of("human,warrior");
     w.player_mut().rare_mut().faith = None;
     let before = w.state.progress.piety.clone();
     run(&mut w, "piety:400");
@@ -337,7 +333,7 @@ fn prayer_hears_by_the_standing() {
 
 #[test]
 fn piety_writes_nothing_of_the_craving() {
-    let mut w = world_of("ratfolk,female,thief");
+    let mut w = world_of("ratfolk,thief");
     assert_eq!(w.state.player().rare().faith, Some(faith(&w, "never_full")));
     let laws = serde_json::to_string(&w.state.progress.laws).unwrap();
     let talents = w.state.player().rare().talents.clone();
@@ -371,7 +367,7 @@ fn piety_writes_nothing_of_the_craving() {
 
 #[test]
 fn piety_saves_and_loads() {
-    let mut w = world_of("human,female,priest");
+    let mut w = world_of("human,priest");
     set(&mut w, "dark", -6);
     w.player_did(Deed::Consecrated);
     let json = serde_json::to_string(w.state()).expect("serializes");
@@ -418,7 +414,7 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
     let w = warrior_of("frogs");
     assert_eq!(w.perception().own_standing(), None);
     // The stats layer says the word, never the score; the dev layer the score.
-    let mut w = world_of("human,female,priest");
+    let mut w = world_of("human,priest");
     let stats = crate::dump::layer_rows(&w, crate::dump::Layer::Stats);
     assert!(stats.iter().any(|r| r == "Standing heard"), "{stats:?}");
     set(&mut w, "dark", -6);
@@ -432,7 +428,7 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
 /// A paladin of the Mynster after `deed`, and the same paladin without Anointed: their scores,
 /// and Anointed's percent.
 fn anointed_after(deed: Deed) -> (i32, i32, i32) {
-    let mut w = world_of("human,male,paladin");
+    let mut w = world_of("human,paladin");
     profess(&mut w, "mynster");
     let percent = i32::from(w.state.player().talent_mods(w.content()).faith.piety_gain);
     let mut plain = w.clone();

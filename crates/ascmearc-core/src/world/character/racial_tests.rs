@@ -70,7 +70,7 @@ fn every_racial_talent_asks_for_its_race_and_only_that_race_is_offered_it() {
     let racial = |race: &str| {
         let book = CONTENT.talents();
         let tree = book.tree_id("racial").expect("the racial tree");
-        let mut w = world(&format!("{race},male,warrior"));
+        let mut w = world(&format!("{race},warrior"));
         // Enough of everything that only the race decides.
         w.edit_player().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
         let mut ids: Vec<String> = (offered(&w).into_iter())
@@ -97,7 +97,7 @@ fn every_racial_talent_asks_for_its_race_and_only_that_race_is_offered_it() {
 #[test]
 fn half_elves_may_take_the_elves_talents_but_humans_and_drow_may_not() {
     let take = |race: &str| {
-        let mut w = world(&format!("{race},male,ranger"));
+        let mut w = world(&format!("{race},ranger"));
         w.edit_player().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
         let bows = CONTENT.weapon_skills().id("bows").expect("bows");
         w.player_mut().weapon_skills.raise(bows, 30);
@@ -119,18 +119,18 @@ fn half_elves_may_take_the_elves_talents_but_humans_and_drow_may_not() {
 
 #[test]
 fn humans_are_granted_versatile_and_pick_one_more_at_creation_and_at_level_30() {
-    let human = kitted("human,male,warrior");
+    let human = kitted("human,warrior");
     let book = human.content().talents();
     assert!(human.state.player().rare().talents.has("versatile"));
     let own = human.perception().own_talents();
     let versatile = own.iter().find(|t| t.name == "Versatile").expect("held");
     assert!(versatile.granted && versatile.race && !versatile.class);
     assert_eq!(picked(&human), 3, "two and Versatile's");
-    let bard = kitted("human,other,bard");
+    let bard = kitted("human,bard");
     assert_eq!(picked(&bard), 4, "the bard's and Versatile's");
-    assert_eq!(creation_count(&CONTENT, &spec("human,other,bard")), 4);
-    assert_eq!(creation_count(&CONTENT, &spec("elf,other,bard")), 3);
-    let dwarf = kitted("dwarf,male,warrior");
+    assert_eq!(creation_count(&CONTENT, &spec("human,bard")), 4);
+    assert_eq!(creation_count(&CONTENT, &spec("elf,bard")), 3);
+    let dwarf = kitted("dwarf,warrior");
     assert_eq!(picked(&dwarf), 3, "two and Old grudges' Sworn foe");
     assert!(!dwarf.state.player().rare().talents.has("versatile"));
     let versatile = book.id("versatile").expect("versatile");
@@ -143,10 +143,10 @@ fn humans_are_granted_versatile_and_pick_one_more_at_creation_and_at_level_30() 
             .find(|d| d.level == 30)
             .map_or(0, |d| d.talents)
     };
-    assert_eq!(at_30(kitted("human,male,warrior")), 2);
-    assert_eq!(at_30(kitted("dwarf,male,warrior")), 1);
+    assert_eq!(at_30(kitted("human,warrior")), 2);
+    assert_eq!(at_30(kitted("dwarf,warrior")), 1);
     // Level 29 brings nothing more.
-    let mut w = kitted("human,male,warrior");
+    let mut w = kitted("human,warrior");
     w.state.progress.due.clear();
     w.level_up(28, 29);
     assert!(w.state.progress.due.iter().all(|d| d.talents == 0));
@@ -154,7 +154,7 @@ fn humans_are_granted_versatile_and_pick_one_more_at_creation_and_at_level_30() 
 
 #[test]
 fn versatile_is_granted_again_on_a_restore_and_saves_keep_it() {
-    let w = kitted("human,female,thief");
+    let w = kitted("human,thief");
     let json = serde_json::to_string(&w.state).expect("serializes");
     let restored = World::from_state(CONTENT.clone(), serde_json::from_str(&json).expect("loads"))
         .expect("restores");
@@ -164,7 +164,7 @@ fn versatile_is_granted_again_on_a_restore_and_saves_keep_it() {
 
 #[test]
 fn elven_accuracy_threatens_more_with_bows_and_ageless_slows_hunger_and_disease() {
-    let mut w = world("elf,male,ranger");
+    let mut w = world("elf,ranger");
     give(&mut w, "elven_accuracy");
     let m = mods(&w);
     assert_eq!(
@@ -193,14 +193,14 @@ fn elven_accuracy_threatens_more_with_bows_and_ageless_slows_hunger_and_disease(
     };
     let (left, every) = interval(&mut w);
     assert_eq!(left, Some(u32::try_from(every * 2).expect("fits")));
-    let mut plain = world("elf,male,ranger");
+    let mut plain = world("elf,ranger");
     let (left, every) = interval(&mut plain);
     assert_eq!(left, Some(u32::try_from(every).expect("fits")));
 }
 
 #[test]
 fn half_elves_bargain_better() {
-    let mut w = world("half_elf,female,bard");
+    let mut w = world("half_elf,bard");
     give(&mut w, "diplomat");
     let m = mods(&w);
     assert_eq!(
@@ -211,7 +211,7 @@ fn half_elves_bargain_better() {
 
 #[test]
 fn stone_sense_finds_what_is_hidden_in_stone_and_digs_faster() {
-    let mut w = world("dwarf,male,warrior");
+    let mut w = world("dwarf,warrior");
     let level = w.state.current();
     let stone = |content: &Content, stone: bool| {
         (level.terrain.iter())
@@ -228,7 +228,7 @@ fn stone_sense_finds_what_is_hidden_in_stone_and_digs_faster() {
 
 #[test]
 fn dwarven_resilience_eases_poison_and_disease() {
-    let mut w = world("dwarf,male,warrior");
+    let mut w = world("dwarf,warrior");
     give(&mut w, "dwarven_resilience");
     let poisoned = w.content().status_id("poisoned").expect("poisoned");
     let m = mods(&w);
@@ -240,7 +240,7 @@ fn dwarven_resilience_eases_poison_and_disease() {
 
 #[test]
 fn halflings_are_lucky_slingers_and_hard_for_the_big_to_hit() {
-    let mut w = world("halfling,male,thief");
+    let mut w = world("halfling,thief");
     give(&mut w, "lucky");
     give(&mut w, "slinger");
     let m = mods(&w);
@@ -285,7 +285,7 @@ fn halflings_are_lucky_slingers_and_hard_for_the_big_to_hit() {
     if let Some(small) = creature(&w, false) {
         assert_eq!(dodge(&w, small), 0);
     }
-    let mut human = world("human,male,thief");
+    let mut human = world("human,thief");
     give(&mut human, "small_target");
     let player = human.state.player;
     let any = (human.state.actors.keys())
@@ -306,7 +306,7 @@ fn halflings_are_lucky_slingers_and_hard_for_the_big_to_hit() {
 
 #[test]
 fn gnomes_tinker_with_traps_and_know_their_gems() {
-    let mut w = world("gnome,female,wizard");
+    let mut w = world("gnome,wizard");
     give(&mut w, "tinkerer");
     give(&mut w, "gem_lore");
     let m = mods(&w);
@@ -316,7 +316,7 @@ fn gnomes_tinker_with_traps_and_know_their_gems() {
 
 #[test]
 fn half_orcs_hit_harder_when_badly_hurt_and_have_a_thicker_hide() {
-    let mut w = world("half_orc,male,berserker");
+    let mut w = world("half_orc,berserker");
     let content = w.content().clone();
     let bonus = |w: &World| w.state.player().melee(&content).bonus;
     let max = w.state.player().max_hp();
@@ -361,7 +361,7 @@ fn a_replay_that_takes_a_racial_talent_verifies() {
         CONTENT.clone(),
         "showcase",
         Some(7),
-        Some(&spec("halfling,male,thief")),
+        Some(&spec("halfling,thief")),
     )
     .expect("world");
     let mut replay = crate::replay::Replay::new(&w);
@@ -385,6 +385,6 @@ fn a_replay_that_takes_a_racial_talent_verifies() {
 /// whose use rigging is (#3125).
 #[test]
 fn kobolds_may_rig() {
-    let w = world("kobold,female,warrior");
+    let w = world("kobold,warrior");
     assert!(!w.perception().rigs().is_empty());
 }

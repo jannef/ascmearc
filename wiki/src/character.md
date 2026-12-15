@@ -5,19 +5,18 @@ decide who you are, one step at a time, before you set out into [the Ascmearc](a
 
 1. **Race**: your people. Your race shapes your [stats](stats.md), gives you your
    [eyes](vision.md#the-four-types), and sets how old you can be (see [Races](races.md)).
-2. **Gender**: a small push to one [stat](stats.md) (below).
-3. **Class**: what you did before the adventure. It shapes your [stats](stats.md) again and
+2. **Class**: what you did before the adventure. It shapes your [stats](stats.md) again and
    trains you in a handful of [skills](skills.md) (see [Classes](classes.md)).
-4. **Talents**: pick two [talents](talents.md) from those your character may take. A bard or a
+3. **Talents**: pick two [talents](talents.md) from those your character may take. A bard or a
    human picks three, a human bard four. A letter or `Enter` marks one, **Random** lets chance
    pick, and **Done** goes on.
-5. **Name**: type your character's name, up to 20 characters (below).
-6. **Summary**: everything you chose, and what follows from it. It shows your name, race,
-   gender, class, and talents; your age, birthday, and [birth sign](horoscope.md#what-a-sign-does);
+4. **Name**: type your character's name, up to 20 characters (below).
+5. **Summary**: everything you chose, and what follows from it. It shows your name, race,
+   class, and talents; your age, birthday, and [birth sign](horoscope.md#what-a-sign-does);
    the [stats](stats.md) you start with, and beside them the [skills](skills.md) you are trained
    in; your [starting kit](starting-kit.md) item by item; the [alignment](alignment.md) you start
    in; your [vision](vision.md#the-four-types); and where you start.
-   **Start the run** begins it. **Name**, **Race**, **Gender**, **Class**, and **Talents** take
+   **Start the run** begins it. **Name**, **Race**, **Class**, and **Talents** take
    you back to that step.
 
 You do not choose a faith: you start with none (see [Your faith](#your-faith)).
@@ -33,20 +32,13 @@ for another pick. On the Talents step, Random always gives the same picks for th
 
 On the name step every key types its letter (`j` and `k` too), as long as the game's font can draw
 it. `Backspace` erases and `Enter` accepts. `Tab` puts in one of your people's names, picked at
-random by race and gender; press it again for another.
+random from your race's names; press it again for another.
 
 A name cannot be empty. If you accept an empty field, you get the random name it shows, dimmed.
 These keys are fixed (see [Text fields](controls-menus.md#text-fields)).
 
 Your name appears on the character screen, the summary, the death screen, and the list of saved
 characters (see [Saving](saving.md)). It changes nothing else.
-
-## Gender
-
-{{#include generated/genders.md}}
-
-For **other**, fate chooses the [stat](stats.md). Character creation does not tell you which, and
-the summary shows only your final scores. Once the run has begun, the character screen names it.
 
 ## Age, birthday, and sign
 
@@ -58,7 +50,7 @@ from the [horoscope](horoscope.md), such as the Fire Manticore. Your sign change
 ## How your stats add up
 
 Each of your six [stats](stats.md) starts at 10, the average. Then the changes are added in
-order: your race's, your gender's, your class's, and your sign's animal's and element's. Nothing
+order: your race's, your class's, and your sign's animal's and element's. Nothing
 goes below 1.
 
 Some changes are **dice**, rolled when you start:
@@ -120,7 +112,7 @@ pray only at your own faith's altars.
 
 The character screen (`@`) shows:
 
-- your [race](races.md), gender, and [class](classes.md), your age, birthday, and
+- your [race](races.md) and [class](classes.md), your age, birthday, and
   [sign](horoscope.md);
 - your [stats](stats.md), with your attacks beside them: what you hit with, your bonus to hit,
   your [damage](combat.md#damage), and a [missile](ranged.md#getting-ready)'s range (see
@@ -141,7 +133,7 @@ The character screen (`@`) shows:
 and class start you with, and in each [fighting style](fighting-styles.md), which your class
 starts you with.
 
-Your race, gender, class, and sign never change once a run has started. Your faith changes
+Your race, class, and sign never change once a run has started. Your faith changes
 only if you turn heretic. You do get a year older on every birthday.
 
 See also: [Classes](classes.md), [Stats](stats.md), and [What's in the game](features.md).

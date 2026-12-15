@@ -14,9 +14,9 @@ expression: shown
             │ > a - Cut           a loose gem, about 30 minutes                        │
             │   b - Set           an item and a cut gem, about 20 minutes              │
             │ Rings                                                                    │
-            │   c - Gold ring     beyond your skill                                    │
+            │   c - Gold ring     no metal to hand                                     │
             │   d - Iron ring     no metal to hand                                     │
-            │   e - Silver ring   beyond your skill                                    │
+            │   e - Silver ring   no metal to hand                                     │
             │ Amulets                                                                  │
             │   f - Amber amulet  no resin to hand                                     │
             │   g - Gold amulet   beyond your skill                                    │

@@ -93,9 +93,9 @@ god you have pleased stays pleased until you do what it hates.
 > at 0, and the Light is glad of them from 250: 250 points away. Each consecration of an unholy
 > place is worth 10 to the Mynster, so 25 consecrations bring them there.
 
-> **Example: a warrior who sins.** A warrior of the Mynster starts at 0. She eats the flesh of
-> a thinking creature, which the Mynster counts -12, and she is Unheard. Waiting does not help.
-> Two consecrations, worth 10 each, bring her to 8, and she is Heard again.
+> **Example: a warrior who sins.** A warrior of the Mynster starts at 0. They eat the flesh of
+> a thinking creature, which the Mynster counts -12, and they are Unheard. Waiting does not help.
+> Two consecrations, worth 10 each, bring them to 8, and they are Heard again.
 
 ## Worship
 
@@ -120,9 +120,9 @@ at a time.
 A goblin of the Big Ones worships at the Big Ones' own crude altars. Anywhere else, a
 prayer with nothing to answer is still refused, and a silent god still says nothing.
 
-> **Example: a warrior who worships.** A warrior of the Mynster starts at 0. She eats the flesh
-> of a thinking creature, which the Mynster counts -12, and she is Unheard. Each morning she
-> worships at a hallowed altar, for 10 each time. After two days she stands at 8, and she is
+> **Example: a warrior who worships.** A warrior of the Mynster starts at 0. They eat the flesh
+> of a thinking creature, which the Mynster counts -12, and they are Unheard. Each morning they
+> worship at a hallowed altar, for 10 each time. After two days they stand at 8, and they are
 > Heard again.
 
 ## Anointed
@@ -134,8 +134,8 @@ still stops at its cap. A loss is never made bigger, and the [price](prayer.md#t
 prayer is the same.
 
 > **Example: a paladin of the Mynster.** A paladin of the Mynster starts at 0. A consecration,
-> worth 10 to the Mynster, brings her 12. Her worship brings 12 a day instead of 10. Offerings
-> worth 100 gold, which buy 10 piety, bring her 12. A deed worth 3, such as making peace, still
+> worth 10 to the Mynster, brings them 12. Their worship brings 12 a day instead of 10. Offerings
+> worth 100 gold, which buy 10 piety, bring them 12. A deed worth 3, such as making peace, still
 > brings 3.
 
 ## What piety does not touch

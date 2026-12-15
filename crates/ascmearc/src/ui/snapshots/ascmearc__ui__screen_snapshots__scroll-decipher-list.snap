@@ -12,12 +12,12 @@ expression: shown
 
 
 
-
            ┌─ Decipher ─────────────────────────────────────────────────────────────────┐
            │                                                                            │
            │ Scrolls                                                                    │
-           │ > a - ? 2 scrolls labelled ROIX                                     100 g  │
-           │   b - ? 2 scrolls labelled ALFOO                                    100 g  │
+           │ > a - ? 2 scrolls labelled BARWOK                                   100 g  │
+           │   b - ? 2 scrolls labelled ROIX                                     100 g  │
+           │   c - ? 2 scrolls labelled ALFOO                                    100 g  │
            │                                                                            │
-           │ a-b or Enter decipher   Esc cancel                                         │
+           │ a-c or Enter decipher   Esc cancel                                         │
            └────────────────────────────────────────────────────────────────────────────┘

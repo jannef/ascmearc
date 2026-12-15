@@ -5,7 +5,7 @@
 //!
 //! ```json
 //! { "game_version": "0.1.0", "scenario": "showcase", "seed": 1,
-//!   "character": { "race": "dwarf", "gender": "female", "class": "warrior" },
+//!   "character": { "race": "dwarf", "class": "warrior" },
 //!   "name": "Brakka",
 //!   "steps": [ { "action": "move:N", "hash": "0123456789abcdef" } ] }
 //! ```
@@ -323,7 +323,6 @@ mod tests {
             serde_json::from_str(&recorded("wait").to_json()).expect("json");
         assert_eq!(json["scenario"], "showcase");
         assert_eq!(json["character"]["race"], "human");
-        assert_eq!(json["character"]["gender"], "female");
         assert_eq!(json["character"]["class"], "thief");
         assert_eq!(json["steps"][0]["action"], "wait");
         assert_eq!(json["steps"][0]["hash"].as_str().map(str::len), Some(16));
@@ -333,7 +332,7 @@ mod tests {
     fn a_replay_of_a_half_elf_records_the_half_elf() {
         // A lineage's character is its race by the time the run starts (a human holding the
         // half-elf template): the replay must name the lineage chosen, or it replays a human.
-        let half_elf: CharacterSpec = "half_elf,female,bard".parse().expect("a character");
+        let half_elf: CharacterSpec = "half_elf,bard".parse().expect("a character");
         let world =
             World::with_character(content(), "showcase", Some(9), Some(&half_elf)).expect("world");
         assert_eq!(Replay::new(&world).character.as_ref(), Some(&half_elf));
@@ -341,7 +340,7 @@ mod tests {
 
     #[test]
     fn replays_record_and_reproduce_the_character() {
-        let dwarf: CharacterSpec = "dwarf,other,ascetic".parse().expect("a character");
+        let dwarf: CharacterSpec = "dwarf,ascetic".parse().expect("a character");
         let mut world =
             World::with_character(content(), "showcase", Some(9), Some(&dwarf)).expect("world");
         let mut replay = Replay::new(&world);
@@ -364,7 +363,7 @@ mod tests {
         ));
         // An unknown race is an error, not a silent fallback.
         let mut unknown = parsed;
-        unknown.character = Some("orc,male,ascetic".parse().expect("a character"));
+        unknown.character = Some("orc,ascetic".parse().expect("a character"));
         assert!(matches!(
             unknown.run(content()),
             Err(ReplayError::World(WorldError::Character(_)))
@@ -385,7 +384,7 @@ mod tests {
         let world = replay.run(content()).expect("starts");
         assert_eq!(
             world.character().map(|c| c.spec.to_string()).as_deref(),
-            Some("human,female,thief")
+            Some("human,thief")
         );
         // And it is written back without one.
         assert!(!replay.to_json().contains("character"));
@@ -396,7 +395,7 @@ mod tests {
 
     #[test]
     fn replays_record_and_reproduce_the_name() {
-        let dwarf: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let dwarf: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         let mut world = World::with_character_named(
             content(),
             "showcase",
@@ -431,10 +430,7 @@ mod tests {
         let (world, _) = unnamed.play(content()).expect("starts");
         let name = world.character().map(|c| c.name.clone()).expect("a name");
         assert!(
-            content()
-                .names()
-                .offered("dwarf", crate::character::Gender::Female)
-                .contains(&name.as_str()),
+            content().names().offered("dwarf").contains(&name.as_str()),
             "{name}"
         );
         // A name that is not one is an error.

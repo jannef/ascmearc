@@ -65,7 +65,7 @@ fn year(content: &Arc<Content>, seed: u64, all_done: bool) -> Option<f64> {
         content.clone(),
         "ceaptun",
         Some(seed),
-        Some(&"human,male,merchant".parse().ok()?),
+        Some(&"human,merchant".parse().ok()?),
         None,
         true,
     )
@@ -107,7 +107,7 @@ fn held(w: &World) -> usize {
 /// The share of an aristocrat's level-ups from 2 to 60 that put a find by, with Landed noble if
 /// `landed`.
 fn finds(content: &Arc<Content>, seed: u64, landed: bool) -> Option<f64> {
-    let mut spec: CharacterSpec = "human,male,aristocrat".parse().ok()?;
+    let mut spec: CharacterSpec = "human,aristocrat".parse().ok()?;
     if landed {
         spec = with_landed_noble(content, spec)?;
     }

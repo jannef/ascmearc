@@ -59,7 +59,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 #[test]
 fn template_refused_without_needs() {
-    let mut w = start("human,male,warrior");
+    let mut w = start("human,warrior");
     // A giant rat's body is no thinking people's: the half-elf template needs one.
     let rat = summon(&mut w, "rat");
     assert!(!w.bestow(rat, "half_elf", None));
@@ -68,7 +68,7 @@ fn template_refused_without_needs() {
 
 #[test]
 fn template_on_a_kobold() {
-    let mut w = start("human,male,warrior");
+    let mut w = start("human,warrior");
     let kobold = summon(&mut w, "kobold");
     let before = w.state.actors[&kobold].stats.score(Stat::Dexterity);
     assert!(w.bestow(kobold, "half_elf", None));
@@ -88,7 +88,7 @@ fn template_on_a_kobold() {
 
 #[test]
 fn half_elf_is_a_human_with_the_template() {
-    let w = start("half_elf,female,bard");
+    let w = start("half_elf,bard");
     let player = w.state.player;
     assert_eq!(
         w.state.character.as_ref().expect("a character").spec.race,
@@ -99,7 +99,7 @@ fn half_elf_is_a_human_with_the_template() {
 
 #[test]
 fn half_elf_template_survives_a_change_of_race() {
-    let mut w = start("half_elf,female,bard");
+    let mut w = start("half_elf,bard");
     if let Some(c) = w.state.character.as_mut() {
         c.spec.race = "dwarf".into();
     }
@@ -110,7 +110,7 @@ fn half_elf_template_survives_a_change_of_race() {
 
 #[test]
 fn diplomat_needs_half_elf_lineage() {
-    let w = start("half_elf,female,bard");
+    let w = start("half_elf,bard");
     let diplomat = w.content.talents().id("diplomat").expect("diplomat");
     let def = w.content.talents().get(diplomat);
     let who = Candidate::player(&w.content, w.state.player(), w.character(), 1);
@@ -128,7 +128,7 @@ fn diplomat_needs_half_elf_lineage() {
 
 #[test]
 fn template_pulls_alignment_once() {
-    let mut w = start_with(FIXTURE.clone(), "human,male,warrior");
+    let mut w = start_with(FIXTURE.clone(), "human,warrior");
     let player = w.state.player;
     let before = w.state.player().rare().alignment.expect("a score");
     assert!(w.bestow(player, "stained", None));
@@ -140,7 +140,7 @@ fn template_pulls_alignment_once() {
 
 #[test]
 fn template_refused_while_one_held_excludes_it() {
-    let mut w = start_with(FIXTURE.clone(), "human,male,warrior");
+    let mut w = start_with(FIXTURE.clone(), "human,warrior");
     let player = w.state.player;
     assert!(w.bestow(player, "stained", None));
     assert!(!w.bestow(player, "gilded", None));
@@ -150,7 +150,7 @@ fn template_refused_while_one_held_excludes_it() {
 /// half-elf's Spot, which the warrior's class does not train).
 #[test]
 fn a_skill_a_template_trains_rolls_as_a_races() {
-    let w = start("half_elf,male,warrior");
+    let w = start("half_elf,warrior");
     let spot = w.content.skill_id("spot").expect("the skill");
     let roll = w.perception().skill_roll(spot).expect("trained");
     assert_eq!(roll.bonus, Some(crate::world::RollBonus::Race));
@@ -160,7 +160,7 @@ fn a_skill_a_template_trains_rolls_as_a_races() {
 /// familiar's celestial darkvision).
 #[test]
 fn a_creature_sees_with_its_templates_eyes() {
-    let mut w = start_with(FIXTURE.clone(), "human,male,warrior");
+    let mut w = start_with(FIXTURE.clone(), "human,warrior");
     // A hare sees by little light, never in the dark.
     let hare = summon(&mut w, "hare");
     let kind = w.content.creature(w.state.actors[&hare].creature);

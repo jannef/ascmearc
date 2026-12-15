@@ -146,7 +146,7 @@ fn the_pick_sets_the_base_and_says_its_line() {
 
 #[test]
 fn the_rows_come_half_again_as_far_counted_from_the_pick() {
-    let mut w = surrendered("human,female,thief", 100);
+    let mut w = surrendered("human,thief", 100);
     // Ten since the pick (110 in all) is no row for them.
     eat_to(&mut w, 100, 10);
     assert!(!holds(&w, "craving_nourished"));
@@ -177,7 +177,7 @@ fn the_rows_come_half_again_as_far_counted_from_the_pick() {
 
 #[test]
 fn each_row_is_the_deed_it_is_for_a_ratfolk() {
-    let mut w = surrendered("human,female,thief", 100);
+    let mut w = surrendered("human,thief", 100);
     eat_to(&mut w, 100, 15);
     assert_eq!(alignment(&w), -100, "the first row from 0: −100 in full");
     eat_to(&mut w, 100, 38);
@@ -188,7 +188,7 @@ fn each_row_is_the_deed_it_is_for_a_ratfolk() {
 
 #[test]
 fn a_halfling_gluttons_at_two_and_a_half_times_a_humans_pace() {
-    let mut w = surrendered("halfling,female,thief", 100);
+    let mut w = surrendered("halfling,thief", 100);
     assert_eq!(w.hunger_percent(), 125, "a halfling's own");
     eat_to(&mut w, 100, 15);
     assert_eq!(w.hunger_percent(), 137, "125 × 1.1, rounded down");

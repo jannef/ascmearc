@@ -364,7 +364,7 @@ refusals of faiths and races; no faiths, no race may name one; `a_gift_names_a_g
 Howl's Rage on taking it up, its favoured stage, an elf taken in), `world/character/character_tests.rs`
 (`a_class_with_a_faith_starts_professing_it`), `character.rs`
 (`a_start_carries_no_faith`;
-`specs_parse_and_print_as_race_gender_class`: a fourth word refused), `ui/chargen_screen.rs`
+`specs_parse_and_print_as_race_class`: a third word refused), `ui/chargen_screen.rs`
 (`goblins_and_lizardfolk_are_offered_the_priest`), the dump
 test `stats_show_the_players_scores_and_actors_show_everyones`. Altars: `content/altar_tests.rs`
 (the kinds, faces, and weights load, the altar table (every faith alike by default, a fixed

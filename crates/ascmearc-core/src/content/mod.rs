@@ -363,7 +363,7 @@ pub use danger::{Count, DangerRule, PlayerScale, Spawning};
 pub use death_scene::DeathScene;
 pub use decipher::DecipherRules;
 pub use dialogue::{
-    AfterLines, Dialogue, DialogueId, EconomyLines, GenderWords, Mutter, PartnerWords, PatronWords,
+    AfterLines, Dialogue, DialogueId, EconomyLines, Mutter, PartnerWords, PatronWords,
     ServantWords, Service, ServiceKind, ServiceTraining, Speaker, Topic,
 };
 pub use dialogue_line::{DIALOGUE_FORMS, DialogueLine};
@@ -456,7 +456,7 @@ pub use mods::{ModStamp, describe as describe_mods, is_text_path, merges_by_id};
 pub(crate) use mods::{pride_month, test_mod};
 pub use monster_pool::{MonsterPool, VaultMonsters};
 pub use music::{MusicLimits, MusicPiece, Pieces};
-pub use names::{NameLists, Names};
+pub use names::Names;
 pub use oath::{OathBand, OathRules, TREE as OATH_TREE};
 pub use object::{MAX_VALUE, ObjectDef, ObjectId, counted, weapon_noun, weapon_noun_phrase};
 pub use offer::TradeOffer;

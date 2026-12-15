@@ -433,7 +433,7 @@ The epilogue is that, told a second time at the end:
 - **Lines** are as the opening story's, but **no `effects` and no `tier`** (the run is over;
   the loader refuses them in an epilogue chapter); weights only.
 - **Told** by `background::tell` over the epilogue's chapters, from `Rng::epilogue(seed, spec,
-  chapter)` (`epilogue/<race>,<gender>,<class>/<chapter>`), when `Action::Depart` ends the run;
+  chapter)` (`epilogue/<race>,<class>/<chapter>`), when `Action::Depart` ends the run;
   saved on `World::ending` as `told`, so the dump and the replay see it.
 - **Its words and tags start from the opening story**: the opening story's slot words
   (`{home}`, `{guardian}`, `{trade}`) and the tags its lines set (`orphan`, `foretold`,

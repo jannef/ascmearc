@@ -8,7 +8,7 @@ you need for your first hour; the other pages tell you everything else.
 ## Make a character
 
 Choose **New run** on the main menu. You pick your [race](races.md), your
-[gender](character.md#gender), your [class](classes.md), two [talents](talents.md) (or let
+[class](classes.md), two [talents](talents.md) (or let
 **Random** pick them), and a name (see [Your character](character.md)). Any race will do for a
 first run. Your class matters more.
 

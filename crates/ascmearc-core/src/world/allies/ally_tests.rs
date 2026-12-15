@@ -398,10 +398,10 @@ fn the_pet_classes_take_an_allys_kill_in_full_and_everyone_else_half() {
     // The share (design ranger-companion.md §9): the ranger's and the druid's 100 (their Wild
     // kinship, a talent since #2793), everyone else's `[xp] ally_percent`, 50.
     for (character, share) in [
-        ("human,female,druid", 100),
-        ("human,female,ranger", 100),
-        ("human,female,commoner", 50),
-        ("human,female,wizard", 50),
+        ("human,druid", 100),
+        ("human,ranger", 100),
+        ("human,commoner", 50),
+        ("human,wizard", 50),
     ] {
         assert_eq!(built_in_as(character).ally_share(), share, "{character}");
     }
@@ -431,7 +431,7 @@ fn shares_of(character: &str) -> (i64, i64, u32) {
 
 #[test]
 fn a_druid_is_paid_a_wolfs_kill_in_full() {
-    let (own, ally, tally) = shares_of("human,female,druid");
+    let (own, ally, tally) = shares_of("human,druid");
     assert!(own > 0);
     assert_eq!((ally, tally), (own, 1));
 }
@@ -440,7 +440,7 @@ fn a_druid_is_paid_a_wolfs_kill_in_full() {
 fn a_commoner_is_paid_half_a_wolfs_kill_and_tallies_it_in_full() {
     // The kill's worth (the first-kill bonus too) at the share, rounded down, then what the
     // talents add to experience (`grant_xp`), as for the player's own kill at the full worth.
-    let w = built_in_as("human,female,commoner");
+    let w = built_in_as("human,commoner");
     let content = w.content().clone();
     let kobold = content.creature(first_of(&w, "kobold").expect("a kobold").creature);
     let rules = content.experience();
@@ -452,7 +452,7 @@ fn a_commoner_is_paid_half_a_wolfs_kill_and_tallies_it_in_full() {
             .expect("fits")
     };
     assert_eq!(w.ally_share(), 50);
-    let (own, ally, tally) = shares_of("human,female,commoner");
+    let (own, ally, tally) = shares_of("human,commoner");
     assert_eq!(own, paid(worth));
     assert_eq!(ally, paid(worth * 50 / 100));
     assert_eq!(tally, 1);
@@ -706,7 +706,7 @@ fn beast_bond_is_read_through_the_master_with_the_shipped_talent() {
 /// stream's next even draw (Handle animal's) rigged to `wins`.
 fn druid_with_a_rat(wins: bool) -> World {
     let content = builtin();
-    let spec: crate::character::CharacterSpec = "human,male,druid".parse().expect("a druid");
+    let spec: crate::character::CharacterSpec = "human,druid".parse().expect("a druid");
     let mut w =
         World::start_run(content, "showcase", Some(3), Some(&spec), None, false).expect("world");
     plain_marks(&mut w);
@@ -753,7 +753,6 @@ fn on_the_road_with(allies: &str) -> World {
     let content = builtin();
     let spec = crate::character::CharacterSpec {
         race: "human".into(),
-        gender: crate::character::Gender::Male,
         class: "commoner".into(),
         talents: Vec::new(),
     };

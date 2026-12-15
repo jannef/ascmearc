@@ -6,7 +6,7 @@
 //! - **how it is gained**: Animal companion (the ranger's level 1, `TalentMods::companion`)
 //!   brings one as the run begins ([`World::bring_companion`]): a beast drawn from the
 //!   character's race's list in `data/companions.toml`, or at `rare_per_mille` from the rares,
-//!   on the stream `companion/<race>,<gender>,<class>` (two draws); its name on
+//!   on the stream `companion/<race>,<class>` (two draws); its name on
 //!   `companion/name/<actor id>` (one draw). Nothing else moves. A run restored makes none;
 //!   with a companion already, none; the design's Tame (C2) is the other way to one;
 //! - **growth** ([`CompanionData::grade`]): its level is its master's ([`World::grow_companion`]
@@ -118,7 +118,7 @@ impl World {
 
     /// Actor `actor` as the player calls it in a line, as a phrase (`called`'s words): a kept
     /// beast or a shop's keeper by its name, a named person by it, a servant as the player's
-    /// ("your squire"), anyone else by its creature type ("the gardener").
+    /// ("your butler"), anyone else by its creature type ("the gardener").
     pub(in crate::world) fn called_phrase(&self, actor: &Actor) -> Phrase {
         if let Some(data) = actor.kept() {
             return Phrase::literal(&data.name);

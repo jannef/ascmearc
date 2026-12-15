@@ -49,7 +49,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
     files.insert(
         "scenarios/test_enchant.toml",
         "name = \"T\"\nstart_level = \"test_enchant\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"commoner\" }\n",
+         character = { race = \"human\", class = \"commoner\" }\n",
     );
     Arc::new(Content::load(&files).expect("fixture content is valid"))
 });
@@ -768,7 +768,7 @@ fn quick_hands_halves_the_hour() {
 #[test]
 fn an_enchanting_replays() {
     // A wizard, trained in Enchanting from birth here: the untrained make nothing (#1387).
-    let wizard: crate::character::CharacterSpec = "human,female,wizard".parse().expect("spec");
+    let wizard: crate::character::CharacterSpec = "human,wizard".parse().expect("spec");
     let mut w = World::with_character(FIXTURE.clone(), "test_enchant", Some(8), Some(&wizard))
         .expect("world");
     assert!(w.state.player().skills.get(enchanting(&w)).is_some());

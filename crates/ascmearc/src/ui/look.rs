@@ -734,7 +734,7 @@ mod tests {
     #[test]
     fn a_companion_is_seen_wearing_its_collar() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec = "human,male,ranger".parse().expect("a character");
+        let spec = "human,ranger".parse().expect("a character");
         let mut w = World::start_run(content, "showcase", None, Some(&spec), None, true)
             .expect("a ranger's run");
         // A bone amulet, the darkness chamber's (#2931: wished for, not fetched), with the hound
@@ -944,7 +944,7 @@ mod tests {
             "name = \"L\"\nstart_level = \"look_lore\"\n",
         );
         let content = Arc::new(Content::load(&files).expect("content"));
-        let spec = "human,male,wizard".parse().expect("a character");
+        let spec = "human,wizard".parse().expect("a character");
         let w = World::start_run(content, "look_lore", None, Some(&spec), None, true)
             .expect("a wizard's run");
         let view = w.perception();
@@ -1656,7 +1656,7 @@ map = '''
             "name = \"Hall\"\nstart_level = \"hall\"\n",
         );
         let content = Arc::new(Content::load(&files).expect("content"));
-        let spec = "dwarf,male,warrior".parse::<ascmearc_core::character::CharacterSpec>();
+        let spec = "dwarf,warrior".parse::<ascmearc_core::character::CharacterSpec>();
         let mut said = Vec::new();
         let talents = ["sworn_foe:kobold", "healthy", "lean"]
             .map(String::from)
@@ -1729,7 +1729,7 @@ map = '''
             "name = \"Hall\"\nstart_level = \"hall\"\n",
         );
         let content = Arc::new(Content::load(&files).expect("content"));
-        let spec = "dwarf,male,ranger"
+        let spec = "dwarf,ranger"
             .parse::<ascmearc_core::character::CharacterSpec>()
             .expect("a character")
             .with_talents(

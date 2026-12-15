@@ -65,7 +65,7 @@ fn tower() -> &'static crate::content::Tower {
 
 /// A human warrior with her kit, in Holtwīc.
 fn warrior() -> World {
-    let spec: CharacterSpec = "human,female,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     World::start_run(CONTENT.clone(), "holtwic", None, Some(&spec), None, true).expect("a run")
 }
 

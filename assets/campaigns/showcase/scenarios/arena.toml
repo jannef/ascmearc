@@ -2,5 +2,5 @@ name = "Arena"
 description = "The place to fight: a kobold war band and a pack of giant rats fight in a torch-lit pit while the wildlife looks on. Watch unseen from the dark corner; come close, and they turn on you too."
 start_level = "arena"
 seed = 1
-character = { race = "halfling", gender = "male", class = "thief", name = "Pip" }
+character = { race = "halfling", class = "thief", name = "Pip" }
 wield = ["lantern"]

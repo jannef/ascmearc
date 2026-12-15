@@ -223,7 +223,7 @@ fn epilogue(w: &World) -> Vec<String> {
 fn leaving_tells_the_epilogue() {
     // A pinned sample per outcome: a loss on the cart road, and Stonebiter's victory. A pool
     // edit that moves a line fails here: read the new epilogue before pinning it.
-    let mut w = kitted_quarry("dwarf,male,warrior", 3);
+    let mut w = kitted_quarry("dwarf,warrior", 0);
     put_player(&mut w, ROAD);
     w.apply(&Action::Depart);
     let ids: Vec<String> = w
@@ -244,7 +244,7 @@ fn leaving_tells_the_epilogue() {
         ]
     );
     assert_eq!(w.perception().epilogue().len(), 2, "two paragraphs");
-    let mut w = kitted_quarry("dwarf,male,warrior", 3);
+    let mut w = kitted_quarry("dwarf,warrior", 0);
     run(&mut w, "move:W pickup move:W move:W move:W move:W");
     w.apply(&Action::Depart);
     assert_eq!(w.ending().map(|e| e.id.as_str()), Some("stonebiters_road"));
@@ -283,7 +283,7 @@ fn leaving_tells_the_epilogue() {
 
 #[test]
 fn a_replay_and_a_save_keep_the_epilogue() {
-    let mut w = kitted_quarry("human,female,thief", 9);
+    let mut w = kitted_quarry("human,thief", 9);
     let mut replay = crate::replay::Replay::new(&w);
     for action in crate::action::parse_actions("move:W pickup move:W move:W move:W move:W depart")
         .expect("actions")

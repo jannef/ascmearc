@@ -55,7 +55,7 @@ fn content() -> Arc<Content> {
 
 /// The witch in the hall, knowing Beguile, with mana to spare.
 fn world() -> World {
-    let spec = "human,female,witch".parse().expect("a character");
+    let spec = "human,witch".parse().expect("a character");
     let mut w = World::with_character(content(), "hall", Some(7), Some(&spec)).expect("world");
     let beguile = w.content().spell_id("beguile").expect("the spell");
     w.player_mut()
@@ -305,7 +305,7 @@ fn a_save_keeps_the_charm() {
 #[test]
 fn a_charm_plays_the_same_from_the_same_state() {
     let actions = "use:beguile:5,1 wait*3 move:E wait*60 descend";
-    let spec = "human,female,witch".parse().expect("a character");
+    let spec = "human,witch".parse().expect("a character");
     let mut a = World::with_character(content(), "hall", Some(7), Some(&spec)).expect("world");
     let beguile = a.content().spell_id("beguile").expect("the spell");
     a.player_mut()

@@ -177,9 +177,8 @@ impl<'a> PerceptionView<'a> {
         order
     }
 
-    /// Who the player is: their race, gender, and class, the
-    /// stat their gender raised, their birth date, and their birth sign; `None` when the
-    /// scenario gave no character.
+    /// Who the player is: their race and class, their birth date, and their birth sign; `None`
+    /// when the scenario gave no character.
     pub fn character(&self) -> Option<&'a Character> {
         self.character
     }

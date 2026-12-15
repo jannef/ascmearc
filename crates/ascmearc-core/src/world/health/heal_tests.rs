@@ -45,8 +45,7 @@ fn files(eager: bool) -> ContentFiles {
         ),
         (
             "priest",
-            "start_level = \"room\"\ncharacter = { race = \"human\", gender = \
-             \"female\", class = \"priest\" }\n",
+            "start_level = \"room\"\ncharacter = { race = \"human\", class = \"priest\" }\n",
         ),
     ] {
         files.insert(

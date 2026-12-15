@@ -31,7 +31,7 @@ fn eater() -> World {
         "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let spec: crate::character::CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a character");
     World::start_run(content, "pantry", Some(7), Some(&spec), None, true).expect("world")
 }
 

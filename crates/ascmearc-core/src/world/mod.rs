@@ -351,9 +351,8 @@ pub struct WorldState {
     /// betters (`world/turn/eyes.rs`).
     #[serde(default)]
     pub(crate) vision_dev: bool,
-    /// The player's character: race, gender, and class, the stat
-    /// the gender raised, birth date, and birth sign; none when the scenario gives the player's
-    /// eyes and stats itself.
+    /// The player's character: race and class, birth date, and birth sign; none when the
+    /// scenario gives the player's eyes and stats itself.
     #[serde(default)]
     pub(crate) character: Option<Character>,
     /// Whether the run started with the character's starting kit (a character the player chose);
@@ -894,7 +893,7 @@ impl World {
         kit: bool,
     ) -> Result<Self, WorldError> {
         // The scenario's own character's named picks (`character = { .., talents = [..] }`): for
-        // a run as that character (none given, or the same race, gender, and class naming no
+        // a run as that character (none given, or the same race and class naming no
         // picks of its own, as a replay records it).
         let own = (content.scenario(scenario))
             .filter(|s| match (character, &s.character) {

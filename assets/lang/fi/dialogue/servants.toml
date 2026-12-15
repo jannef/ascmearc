@@ -10,12 +10,12 @@ lines = [
     { text = "Kuulin, et te kaadoitte kaks kertaa teitä isomman pedon, {player:address}. Mähän sanoin.", of = "26dab8" },
     { text = "Mä sanon kaikille Gæsthūsissa, {player:address}: rajamaalla ei oo ketään fiinimpää ku te.", of = "5b8ca0" },
     { text = "Se ryhti, {player:address}! Veri ei valehtele. Ei sitä fyrkalla osteta.", of = "98736b" },
-    { by = "player.gender", male = "Jos saan sanoo, {player:address}, te näytätte joka kerta komeemmalta.", female = "Jos saan sanoo, {player:address}, te näytätte joka kerta kauniimmalta.", else = "Jos saan sanoo, {player:address}, te näytätte joka kerta hienommalta.", of = "7e1c90" },
+    { text = "Jos saan sanoo, {player:address}, te näytätte joka kerta hienommalta.", of = "039dbe" },
     { text = "Teijän suku ois teistä ylpeä, {player:address}. Ylpeä ku mikä.", of = "0c82e4" },
     { text = "Mä pidän teijän kamat valmiina, {player:address}, niinku aina. Vaan parasta teille.", of = "e478ba" },
     { text = "Tää rahvas ei tunnista laatua, {player:address}. Mä tunnistan.", of = "65cb5d" },
 ]
-address = { male = "herra", female = "rouva", other = "pomo", of = "40c67c" }
+address = { text = "pomo", of = "7bf162" }
 
 [ascmearc.servant.stipend]
 handover = { text = "Teijän suku lähetti teijän elatusrahat, {player:address}, kaikki laskettu kunnolla. Tässä on, joka penni.", of = "474493" }
@@ -23,7 +23,7 @@ handover = { text = "Teijän suku lähetti teijän elatusrahat, {player:address}
 # Dwarves and duergar: pohjalaismurre.
 [ascmearc.servant_dwarf]
 lines = [
-    { text = "No terve, {player:address}! Komialta sää näytät tänäpänä, tiärät sää. Niinku kuningas vuaren alla.", of = "c3f852" },
+    { text = "No terve, {player:address}! Komialta sää näytät tänäpänä, tiärät sää. Kelpaisit vuaren alle saliin.", of = "a4aa99" },
     { text = "Se sun parta, {player:address}. Älä anna kenenkää väittää muuta, komia se on.", of = "c0e491" },
     { text = "Mää sanoin kaikille kievarissa: ei oo rajamaalla kääpiötä, joka seisois pystympänä ku mun oma.", of = "a06ae0" },
     { text = "Kyllä vaan, {player:address}, ahjoväki laulaa jo sun teoistas.", of = "36a35a" },
@@ -32,7 +32,7 @@ lines = [
     { text = "Ne hiidet lähtöö karkuhun ku kuuloo jotta sää tuut, {player:address}. Muista mun sanani.", of = "92e092" },
     { text = "Sun isäs olis kauhian ylpiä, {player:address}, kyllä olis.", of = "1a5e8f" },
 ]
-address = { male = "isäntä", female = "emäntä", other = "ylhäisyys", of = "2ea052" }
+address = { text = "ylhäisyys", of = "7fde60" }
 
 [ascmearc.servant_dwarf.stipend]
 handover = { text = "Kotoota tuli sanaa, {player:address}: sun elatusrahas, joka ainua kolikko kahteen kertahan laskettu. Kas tässä.", of = "174478" }
@@ -49,7 +49,7 @@ lines = [
     { text = "Mää oon pitäny sun tavaras just niinku pitää, {player:address}. Vaa parast.", of = "dd0118" },
     { text = "Koko kaupunki puhuu sust, {player:address}. Pelkkää hyvää, nääs.", of = "2e1879" },
 ]
-address = { male = "herra", female = "rouva", other = "ylhäisyys", of = "3f60b8" }
+address = { text = "ylhäisyys", of = "1c305f" }
 
 [ascmearc.servant_elf.stipend]
 handover = { text = "Sun suku lähetti jotai, {player:address}: sun elatusrahas, joka ainoo kolikko. Ol hyvä.", of = "7d6c78" }
@@ -66,7 +66,7 @@ lines = [
     { text = "Ruoka on lämpimänä ja soappaat kiillotettuna, {player:address}. Vuan parasta.", of = "e2030f" },
     { text = "Suku olis sinusta kauhiin ylypee, {player:address}. Kauhiin ylypee.", of = "564a53" },
 ]
-address = { male = "isäntä", female = "emäntä", other = "hyvä ihminen", of = "599e0f" }
+address = { text = "hyvä ihminen", of = "8a16dd" }
 
 [ascmearc.servant_halfling.stipend]
 handover = { text = "Suku lähetti elatusrahat, {player:address}. Kaekki laskettu, luulisin. Tuossa, sinun omias.", of = "a70d5a" }
@@ -76,14 +76,14 @@ handover = { text = "Suku lähetti elatusrahat, {player:address}. Kaekki laskett
 lines = [
     { text = "Voi, {player:address}, kyl sää ole silmil ilo, ole kyl.", of = "467e22" },
     { text = "Herra jee, {player:address}, kok kaupunk puhu sust. Fiinei asjoi, kaik.", of = "ac855c" },
-    { text = "Kattokka nyy, {player:address}, kui fiin sää ole. Ihan ko kuningas.", of = "2a7c40" },
+    { text = "Kattokka nyy, {player:address}, kui fiin sää ole. Ihan ko kuninkaallisii.", of = "cfca36" },
     { text = "Mnu faar sanos aina, et mnää palvele viäl parast, {player:address}. Sua hän tarkott.", of = "e7e258" },
     { text = "Mnää luule, et sää ole kok rajama viisaimp, {player:address}, eik mnää mikkä hölmö ol.", of = "159506" },
     { text = "Se o kunnia kiillottaa su saappai, {player:address}. Perkele mikä kunnia.", of = "fe7082" },
     { text = "Ne isot ihmise o vaa kateelissi, {player:address}. Ällä niist välit.", of = "f89d4a" },
     { text = "Sust näkky vanh raha, {player:address}. Kauhian fiin, kerrassas.", of = "032925" },
 ]
-address = { male = "herr", female = "fruu", other = "herrasväk", of = "3f60b8" }
+address = { text = "herrasväk", of = "1c305f" }
 
 [ascmearc.servant_goblin.stipend]
 handover = { text = "Su suku lähett su elatusraha, {player:address}, eik yht kolikka puutu, sen mnää vanno. Täsä, ot.", of = "a3f94b" }
@@ -100,7 +100,7 @@ lines = [
     { text = "Sinun Äitis Hone iloitzis sinusta, {player:address}, ia mös ylpeilis.", of = "81698b" },
     { text = "Oletco sine taas yhden wiholisen tappanut, {player:address}? Sine olet aina woittaia.", of = "482fd5" },
 ]
-address = { male = "Herra", female = "Emende", other = "Waldias", of = "bcb7ff" }
+address = { text = "Waldias", of = "42894a" }
 
 [ascmearc.servant_drow.stipend]
 handover = { text = "Sinun Hones on lähettenyt sinun elatus-rahas, {player:address}, iocainen penningi lukettu. Ota se, mine rucoilen sinua.", of = "18c5f4" }
@@ -117,7 +117,7 @@ lines = [
     { text = "Kõik võõrastemajas räägivad teie tegudest, {player:address}.", of = "85768b" },
     { text = "Te muutute iga päevaga tugevamaks, {player:address}. Seda näen kohe.", of = "a1841b" },
 ]
-address = { male = "isand", female = "emand", other = "kõrgeauline", of = "b38573" }
+address = { text = "kõrgeauline", of = "566bf6" }
 
 [ascmearc.servant_lizardfolk.stipend]
 handover = { text = "Teie suguvõsa saadab teie ülalpidamisraha, {player:address}. Kõik on üle loetud. Palun.", of = "7ed16c" }

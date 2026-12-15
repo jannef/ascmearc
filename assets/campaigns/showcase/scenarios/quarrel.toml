@@ -3,4 +3,4 @@ description = "The wizards' quarrel's machinery on three small levels: the schol
 start_level = "quarrel_hall"
 seed = 1
 # A warrior: no Spellcraft, so the ally's lesson teaches it.
-character = { race = "human", gender = "female", class = "warrior", name = "Hild" }
+character = { race = "human", class = "warrior", name = "Hild" }

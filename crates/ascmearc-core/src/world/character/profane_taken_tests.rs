@@ -10,7 +10,7 @@ use crate::world::{Cause, World};
 
 fn world() -> World {
     let content = builtin();
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     World::start_run(content, "showcase", Some(1), Some(&spec), None, true).expect("world")
 }
 

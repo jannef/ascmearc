@@ -159,7 +159,7 @@ mod tests {
     #[test]
     fn a_letter_picks_its_rig_and_a_lacking_one_stays() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec: CharacterSpec = "kobold,female,craftsperson".parse().expect("a character");
+        let spec: CharacterSpec = "kobold,craftsperson".parse().expect("a character");
         let world = World::with_character(content, "showcase", None, Some(&spec)).expect("world");
         let mut screen = RigScreen::new(Some(&world.perception()));
         screen.fit(100, 60);

@@ -1285,7 +1285,7 @@ mod tests {
     /// A druid in the arena's dark corner, the game as the client tracks it.
     fn druid() -> Tracked<Game> {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
-        let spec = "human,female,druid".parse().expect("a druid");
+        let spec = "human,druid".parse().expect("a druid");
         let world =
             World::start_run(content, "arena", Some(1), Some(&spec), None, true).expect("a run");
         Tracked::new(Game::from_world(world, "druid".into()))

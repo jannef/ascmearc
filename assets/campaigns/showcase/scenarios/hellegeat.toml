@@ -6,5 +6,5 @@ name = "Hellegeat"
 description = "Straight into a Pit of Hellegeat, the fiends' own dungeon that a miscast tears open."
 start_level = "hellegeat@1:1"
 seed = 1
-character = { race = "human", gender = "male", class = "warrior", name = "Aldric" }
+character = { race = "human", class = "warrior", name = "Aldric" }
 wield = ["lantern"]

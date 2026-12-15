@@ -10,7 +10,7 @@ lines = [
     { text = "Gæsthūsin pöytä on mielestäni varsin siedettävä.", of = "130035" },
     { text = "Hyvä työ ei ole koskaan halpaa, eikä halpa työ ole koskaan hyvää.", of = "485e6e" },
 ]
-address = { male = "hyvä herra", female = "hyvä rouva", other = "hyvä ystävä", of = "4c94ab" }
+address = { text = "hyvä ystävä", of = "93f278" }
 
 [ascmearc.patron.patron]
 offer = { text = "Ah, {player:address}. Toivoisin teiltä työtä: {work:name}, laadultaan vähintään Hieno. Ottakaa nämä tarveaineet, älkääkä pitäkö minua odottamassa liian kauan.", of = "13e400" }
@@ -26,7 +26,7 @@ lines = [
     { text = "Gæsthūsissa tehrähän hyvää muhennosta, kyllä.", of = "362fd6" },
     { text = "Hyvä tyä ei oo koskaan halapaa, eikä halapa tyä hyvää.", of = "f544a0" },
 ]
-address = { male = "poika", female = "tyttö", other = "ystävä", of = "94d1dd" }
+address = { text = "ystävä", of = "ff7285" }
 
 [ascmearc.patron_dwarf.patron]
 offer = { text = "No niin, {player:address}. Mää tartten tämän: {work:name}, Hieno tai parempi, muista. Tässä on aineet siihen.", of = "99fa54" }
@@ -42,7 +42,7 @@ lines = [
     { text = "Gæsthūsis on ihan kelpo safka, kyl.", of = "c30609" },
     { text = "Hyvä työ ei oo halpaa, eik halpa työ oo hyvää.", of = "dd3e0b" },
 ]
-address = { male = "kulta", female = "kulta", other = "kulta", of = "76ae0a" }
+address = { text = "kulta", of = "b7638c" }
 
 [ascmearc.patron_elf.patron]
 offer = { text = "Terve, {player:address}. Mää haluun tän: {work:name}, Hieno tai parempi. Täsä on aineet siihe, nääs.", of = "a8df9d" }
@@ -58,7 +58,7 @@ lines = [
     { text = "Gæsthūsissa on ruoka hyvvee, sanovat. Ja minäkii sanon.", of = "731eed" },
     { text = "Hyvä työ ei oo koskaan halapoo, eikä halapa työ hyvvee.", of = "ab9500" },
 ]
-address = { male = "poeka", female = "tyttö", other = "hyvä ihminen", of = "83c94e" }
+address = { text = "hyvä ihminen", of = "31c996" }
 
 [ascmearc.patron_halfling.patron]
 offer = { text = "No terve, {player:address}. Minä tarttisin semmosen: {work:name}, Hieno tae parempi. Tässä ois aenekset siihen, jos kelepoo.", of = "bd2842" }
@@ -74,7 +74,7 @@ lines = [
     { text = "Gæsthūsis o fiin pöyt, kyl o.", of = "c42cdf" },
     { text = "Hyvä työ ei ol ikä halp, eik halp työ ol hyvä.", of = "8cba79" },
 ]
-address = { male = "poik", female = "flikk", other = "kamrat", of = "150c98" }
+address = { text = "kamrat", of = "4b8a17" }
 
 [ascmearc.patron_goblin.patron]
 offer = { text = "No, {player:address}. Mnää haluis tämmöse: {work:name}, Hieno tai parem. Täsä o aineks siihe.", of = "6ef6e6" }
@@ -90,7 +90,7 @@ lines = [
     { text = "Gæsthūs pite hyue pöyte.", of = "fa9d79" },
     { text = "Hyue töö ei ole coscan halpa, eike halpa töö hyue.", of = "fd0a0b" },
 ]
-address = { male = "Herra", female = "Emende", other = "Ystewe", of = "fb6ae5" }
+address = { text = "Ystewe", of = "2f7195" }
 
 [ascmearc.patron_drow.patron]
 offer = { text = "Terue tultuas, {player:address}. Mine tahtoisin teme: {work:name}, Hieno taicka parambi. Tesse ombi aineet site warten.", of = "4ab367" }
@@ -106,7 +106,7 @@ lines = [
     { text = "Gæsthūsis on päris korralik köök.", of = "ddbff7" },
     { text = "Hea töö pole kunagi odav ja odav töö pole kunagi hea.", of = "8690bd" },
 ]
-address = { male = "härra", female = "proua", other = "sõber", of = "4171fc" }
+address = { text = "sõber", of = "9f40f8" }
 
 [ascmearc.patron_lizardfolk.patron]
 offer = { text = "Tere päevast, {player:address}. Ma soovin seda: {work:name}, Hieno või parem. Siin on selleks materjal.", of = "d54c07" }

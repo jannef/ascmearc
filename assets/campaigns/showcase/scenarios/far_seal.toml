@@ -9,5 +9,5 @@ name = "Far seal"
 description = "The Frost Grotto, beside a stone that opens a cell behind a seal gate in the Depths."
 start_level = "frost_grotto"
 seed = 1
-character = { race = "human", gender = "female", class = "warrior", name = "Æthelflæd" }
+character = { race = "human", class = "warrior", name = "Æthelflæd" }
 wield = ["lantern"]

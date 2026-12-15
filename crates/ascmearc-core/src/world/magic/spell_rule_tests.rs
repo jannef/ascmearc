@@ -498,7 +498,7 @@ fn a_cloudburst_needs_the_open_sky_rains_for_an_hour_and_puts_out_what_burns() {
     assert!(w.state.weather_override.is_none());
 
     let content = Arc::new(super::caster_tests::quiet());
-    let spec: crate::character::CharacterSpec = "human,female,wizard".parse().expect("a character");
+    let spec: crate::character::CharacterSpec = "human,wizard".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let mut w = World::start_run(content, "courtyard", Some(9), Some(&spec), None, true)
         .expect("the courtyard");

@@ -518,7 +518,7 @@ fn every_try_at_talking_past_marks_bluff() {
 #[test]
 fn talking_past_replays_exactly() {
     let content = talking();
-    let spec: crate::character::CharacterSpec = "human,male,bard".parse().expect("a bard");
+    let spec: crate::character::CharacterSpec = "human,bard".parse().expect("a bard");
     for seed in 0..6 {
         let mut w =
             World::with_character(content.clone(), "world", Some(seed), Some(&spec)).expect("w");

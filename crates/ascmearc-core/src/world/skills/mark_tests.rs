@@ -16,7 +16,7 @@ use crate::world::*;
 /// A kitted human ranger in the showcase's lit, open hall (seed 7), their companion beside them,
 /// Survival at `survival`; holding Fēolaga when `bow`.
 fn ranger(survival: u16, bow: bool) -> World {
-    let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
+    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "healthy".into()]);
     let mut w = World::start_run(
         BUILTIN.clone(),

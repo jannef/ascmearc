@@ -99,7 +99,7 @@
 #                 master); added to the class's (at most 255)
 #   kit           a few racial items for the starting kit, after
 #                 the class's: lines as in classes/README.toml's `kit` (a string is carried; `wield`,
-#                 `wear`, `trained`, `gender`, `magic`, and `"a|b"` work the same, `trained`
+#                 `wear`, `trained`, `magic`, and `"a|b"` work the same, `trained`
 #                 asking what the class trained). Every race without darkvision has a lantern
 #                 ready (`{ wield = "lantern" }`: the Tool slot, unlit).
 #                 Every race dresses its folk with `fill` lines (worn only where the class's kit
@@ -114,8 +114,7 @@
 #                 one of them in, faithless or turned heretic
 #
 # A new character's score in each stat is 10 (the average), plus the race's adjustment, plus the
-# gender's (male: strength +1; female: dexterity +1; other: +1 to a stat picked from the run
-# seed), plus the class's (classes/), plus their birth sign's animal and element
+# class's (classes/), plus their birth sign's animal and element
 # (horoscope.toml), kept within 1 to 40. Its potential in each stat is `base_potential` plus the
 # race's potential adjustment, within 1 to 40 and never below the starting score. Dice are rolled
 # from the run seed and the choices, so the same seed and choices make the same character.

@@ -39,7 +39,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
     files.insert(
         "scenarios/test_waste.toml",
         "name = \"T\"\nstart_level = \"test_waste\"\n\
-         character = { race = \"dwarf\", gender = \"female\", class = \"craftsperson\" }\n",
+         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
     );
     Arc::new(Content::load(&files).expect("fixture content is valid"))
 });
@@ -97,7 +97,7 @@ fn pieces(w: &World, id: &str, percent: u8) -> u32 {
 
 #[test]
 fn the_craftsperson_takes_waste_not_at_level_six() {
-    let spec: CharacterSpec = "human,male,craftsperson".parse().expect("a character");
+    let spec: CharacterSpec = "human,craftsperson".parse().expect("a character");
     let content = builtin();
     let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");

@@ -1,7 +1,7 @@
 //! The craftsperson re-enabled (#1419; the craftsperson design §4, §5, §7.1, §7.2): offered at
 //! creation, its two trades as bonus picks first, and a scenario's own character's named picks.
 
-use crate::character::{CharacterSpec, Gender};
+use crate::character::CharacterSpec;
 use crate::content::TalentId;
 use crate::world::pick_text;
 use crate::world::*;
@@ -55,9 +55,9 @@ fn picks(list: &[&str]) -> Vec<String> {
 
 #[test]
 fn the_craftsperson_is_offered_and_picks_two_trades_first() {
-    let offered = CONTENT.classes_offered("human", Gender::Male);
+    let offered = CONTENT.classes_offered("human");
     assert!(offered.iter().any(|c| c.id == "craftsperson"));
-    let d = draft("human,male,craftsperson");
+    let d = draft("human,craftsperson");
     // Two trades, then everyone's two and Versatile's one.
     let (left, offers) = d.creation_offers(&[]).expect("offers");
     assert_eq!((left, d.creation_bonus_left(&[])), (5, 2));
@@ -82,12 +82,12 @@ fn the_craftsperson_is_offered_and_picks_two_trades_first() {
         .collect();
     assert_eq!(trees[..2], ["crafts", "crafts"], "{random:?}");
     // No other class has the bonus picks.
-    assert_eq!(draft("human,male,warrior").creation_bonus_left(&[]), 0);
+    assert_eq!(draft("human,warrior").creation_bonus_left(&[]), 0);
 }
 
 #[test]
 fn a_bonus_pick_takes_only_a_trade_and_the_run_records_every_pick() {
-    let world = start("dwarf,female,craftsperson", &["wright", "gemcutter"], 2);
+    let world = start("dwarf,craftsperson", &["wright", "gemcutter"], 2);
     let talents = &world.state().player().rare().talents;
     for t in ["wright", "gemcutter"] {
         assert!(talents.has(t), "{t}");
@@ -106,7 +106,7 @@ fn a_bonus_pick_takes_only_a_trade_and_the_run_records_every_pick() {
     );
     assert_eq!(world.due(), None);
     // A dwarf is born to Metalcraft: Smith is closed to them.
-    let spec: CharacterSpec = "dwarf,female,craftsperson".parse().expect("a character");
+    let spec: CharacterSpec = "dwarf,craftsperson".parse().expect("a character");
     let smith = spec.with_talents(picks(&["smith", "gemcutter"]));
     let e = World::start_run(
         CONTENT.clone(),

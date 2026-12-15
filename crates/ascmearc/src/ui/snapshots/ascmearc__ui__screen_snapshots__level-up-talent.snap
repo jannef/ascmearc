@@ -6,7 +6,7 @@ expression: shown
  Your athlet│                                                                          │
             │ Vigour                                                                   │
             │ > a  Deep lungs                  Your stamina holds a good deal more.    │
-            │   b  Hardy                       Tougher than most: more hit points, an… │
+            │   b  Healthy                     Your hit points come back a quarter fa… │
             │ Might                                                                    │
             │   c  Brawn                       Your blows up close hit harder: 1 more… │
             │   d  Mighty kick                 Your kicks land like hammers: they hur… │
@@ -21,24 +21,23 @@ expression: shown
             │ Guard                                                                    │
             │   k  Stalwart                    Standing on the defensive costs your b… │
             │ Shadow                                                                   │
-            │   l  Lamplighter                 You tend your lantern well: it burns b… │
-            │   m  Shadow-wise                 You know how to keep to the shadows: e… │
-            │   n  Sharp-eyed                  Little escapes your eye: you notice th… │
+            │   l  Keen ears                   You hear fainter sounds.                │
+            │   m  Lamplighter                 You tend your lantern well: it burns b… │
+            │   n  Night eyes                  Your eyes grow used to the dark: you s… │
+            │   o  Shadow-wise                 You know how to keep to the shadows: e… │
+            │   p  Sharp-eyed                  Little escapes your eye: you notice th… │
             │ Wayfarer                                                                 │
-            │   o  Pious                       You keep the old observances: a temple… │
-            │   p  Swimmer                     Water does not slow you: you wade as q… │
+            │   q  Beast-friend                Animals leave you be, rats and deer al… │
+            │   r  Pious                       You keep the old observances: a temple… │
+            │   s  Swimmer                     Water does not slow you: you wade as q… │
             │ Scholar                                                                  │
-            │   q  Clear mind                  A mind at peace gathers its strength q… │
-            │   r  Deep well                   Your power runs deep: more mana, and m… │
-            │   s  Skill focus                 You have a knack for one trade you kno… │
-            │ Spellcraft                                                               │
-            │   t  Keen mind                   One school of magic, or one element, a… │
-            │   u  Quick study                 Spells come easily to you: you learn t… │
-            │   v  School focus                You have made one school of magic, or … │
+            │   t  Clear mind                  A mind at peace gathers its strength q… │
+            │   u  Deep well                   Your power runs deep: more mana, and m… │
+            │   v  Skill focus                 You have a knack for one trade you kno… │
             │                                                                          │
             │ Your stamina holds a good deal more.                                     │
             │                                                                          │
             │                                                                          │
             │                                                                          │
             │ a-v or Enter choose   > < page                                           │
- The Hub  HP└──────────────────────────────────────────────────────────────────────────┘ ? controls
+            └──────────────────────────────────────────────────────────────────────────┘

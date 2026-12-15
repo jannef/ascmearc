@@ -465,7 +465,7 @@ fn at(w: &World, text: &str) -> usize {
 
 #[test]
 fn gnaegans_meal_gives_its_signature_then_a_lesser_draw_then_the_deed() {
-    let mut w = eater("pantry", "human,male,warrior", 0);
+    let mut w = eater("pantry", "human,warrior", 0);
     eat(&mut w, "gnaegan", 0);
     let held = gifts(&w);
     assert_eq!(held.len(), 2, "{held:?}");
@@ -500,7 +500,7 @@ fn gnaegans_meal_gives_its_signature_then_a_lesser_draw_then_the_deed() {
 
 #[test]
 fn an_interrupted_profane_meal_does_nothing() {
-    let mut w = eater("lair", "human,male,warrior", 0);
+    let mut w = eater("lair", "human,warrior", 0);
     eat(&mut w, "gnaegan", 0);
     assert!(said(&w, "A giant rat comes into view; you stop eating."));
     assert!(gifts(&w).is_empty());
@@ -539,7 +539,7 @@ fn tier_of(w: &World, t: crate::content::TalentId) -> crate::content::GiftTier {
 #[test]
 fn a_draw_falls_back_up_then_down_and_an_empty_table_gives_nothing() {
     use crate::content::GiftTier;
-    let mut w = eater("pantry", "human,male,warrior", 0);
+    let mut w = eater("pantry", "human,warrior", 0);
     // The lesser tier emptied: a lesser roll draws a greater gift (up first).
     give_all(&mut w, GiftTier::Lesser);
     let t = w.draw_gift(&rolls(GiftTier::Lesser)).expect("a gift");
@@ -549,7 +549,7 @@ fn a_draw_falls_back_up_then_down_and_an_empty_table_gives_nothing() {
     let t = w.draw_gift(&rolls(GiftTier::Lesser)).expect("a gift");
     assert_eq!(tier_of(&w, t), GiftTier::Dire);
     // Every tier emptied: nothing.
-    let mut w = eater("pantry", "human,male,warrior", 0);
+    let mut w = eater("pantry", "human,warrior", 0);
     for tier in [GiftTier::Dire, GiftTier::Greater, GiftTier::Lesser] {
         give_all(&mut w, tier);
     }
@@ -566,7 +566,7 @@ fn a_draw_falls_back_up_then_down_and_an_empty_table_gives_nothing() {
 #[test]
 fn a_dire_roll_falls_to_the_greater_before_the_lesser() {
     use crate::content::GiftTier;
-    let mut w = eater("pantry", "human,male,warrior", 0);
+    let mut w = eater("pantry", "human,warrior", 0);
     give_all(&mut w, GiftTier::Dire);
     let t = w.draw_gift(&rolls(GiftTier::Dire)).expect("a gift");
     assert_eq!(tier_of(&w, t), GiftTier::Greater);
@@ -575,11 +575,11 @@ fn a_dire_roll_falls_to_the_greater_before_the_lesser() {
 #[test]
 fn the_profane_deed_counts_in_full_against_the_lean_and_less_with_it() {
     // A saint: against their lean, in full.
-    let mut w = eater("pantry", "human,male,warrior", 1000);
+    let mut w = eater("pantry", "human,warrior", 1000);
     eat(&mut w, "gnaegan", 0);
     assert_eq!(score(&w), 700);
     // The evil: with their lean, by the share of the way left (300 × 500 ⁄ 1000).
-    let mut w = eater("pantry", "human,male,warrior", -500);
+    let mut w = eater("pantry", "human,warrior", -500);
     eat(&mut w, "gnaegan", 0);
     assert_eq!(score(&w), -650);
 }

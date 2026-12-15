@@ -47,16 +47,16 @@ your pool a little: +1 mana at 25, +5 at 100, +8 at 200. It never adds more than
 your pool would be without it, so a pool under 5 gains nothing. Untrained, it gives nothing, even
 when an item raises it (see [Skills](skills.md) for the table by value).
 
-> **Example: an elf wizard's mana.** Tathren, a level 1 elf
-> wizard, has Intelligence 15 (+2), Willpower 12 (+1), and Presence 10 (+0)
+> **Example: an elf wizard's mana.** Ilmara, a level 1 elf
+> wizard, has Intelligence 16 (+3), Willpower 13 (+1), and Presence 10 (+0)
 > ([modifiers](stats.md#modifiers)).
 >
-> - **Her maximum:** 9 (elf) + 2 + 1 + 0 = **12 mana**: two casts of
+> - **Their maximum:** 9 (elf) + 3 + 1 + 0 = **13 mana**: two casts of
 >   [Burning hands](magic.md#spell-burning-hands) at 6 mana each.
-> - **Each level:** half the elf's 9, plus the best of her Intelligence, Willpower, and Presence
->   modifiers: 4 + 2 = **6 more**.
-> - **Coming back:** with Willpower 12, a point every 360 − 12 × 12 = 216 seconds (3 minutes and
->   36 seconds) at the usual pace, so an empty pool fills in about an hour.
+> - **Each level:** half the elf's 9, plus the best of their Intelligence, Willpower, and Presence
+>   modifiers: 4 + 3 = **7 more**.
+> - **Coming back:** with Willpower 13, a point every 360 − 12 × 13 = 204 seconds (3 minutes and
+>   24 seconds) at the usual pace, so an empty pool fills in about an hour.
 
 ## How fast it comes back
 

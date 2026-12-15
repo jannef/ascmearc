@@ -22,7 +22,7 @@ fn content(eager: bool) -> Arc<Content> {
 
 /// A warrior in the showcase, a year and more into the calendar so old food can be made.
 fn world(eager: bool) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(content(eager), "showcase", Some(7), Some(&spec)).expect("world");
     w.state.time = GameTime::from_seconds(400 * 24 * 3600);

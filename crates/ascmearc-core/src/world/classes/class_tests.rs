@@ -16,7 +16,7 @@ use crate::world::*;
 
 /// A human of `class` in the showcase.
 fn world(class: &str) -> World {
-    let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
+    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world")
 }
 

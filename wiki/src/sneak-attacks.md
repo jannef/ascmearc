@@ -39,13 +39,13 @@ What it does:
 
 {{#include generated/surprise-rules.md}}
 
-> **Example: a dagger sneak critical.** A thief's dagger blow does 1d4+2. She falls on a
+> **Example: a dagger sneak critical.** A thief's dagger blow does 1d4+2. They fall on a
 > sleeping goblin that wears Protection 4, and the blow is a confirmed critical.
 >
 > - **The rolls:** the dagger's ×2 critical times the ×2 sneak attack: the damage is rolled four
 >   times and added, 4d4+8, **12 to 24**.
 > - **Protection:** the goblin's armour takes 2 to 4 off, once: **8 to 22**.
-> - The same critical on a goblin that saw her coming is 2d4+4, 6 to 12, less 2 to 4: 2 to 10.
+> - The same critical on a goblin that saw them coming is 2d4+4, 6 to 12, less 2 to 4: 2 to 10.
 
 ## Growing the multiplier
 
@@ -165,11 +165,11 @@ The thief has Dexterity 12; Stealth 17 is a level-1 thief's. A thief's
 {{#include generated/lurk-ambush.md}}
 
 > **Example: an ambush from waiting.** A thief with Dexterity 12 and Stealth 17 waits with Lurk
-> in the dark, and a goblin (Willpower 8, a −1 modifier) walks straight up to her. At 2 cells,
-> its last look before it steps beside her, her passive is +1 for Dexterity, +12 for Stealth,
+> in the dark, and a goblin (Willpower 8, a −1 modifier) walks straight up to them. At 2 cells,
+> its last look before it steps beside them, their passive is +1 for Dexterity, +12 for Stealth,
 > −2 for the distance, +2 for the dark, +2 for stillness, and +4 for Lurk: +19. The goblin must
 > roll 4 + 19 + 1 = 24 or more on 2d12: 1 of the 144 rolls. From 3 to 5 cells it cannot notice
-> her at all. So it arrives beside her unnoticed **99.3%** of the time, and takes her blow, a
+> them at all. So it arrives beside them unnoticed **99.3%** of the time, and takes their blow, a
 > sneak attack.
 
 ## The skills

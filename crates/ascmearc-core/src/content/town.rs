@@ -4,7 +4,7 @@
 //! The town's goodwill is derived from the quest records, never saved.
 //!
 //! A town may keep class helpers (`[[town.servant]]`, #1405, #1407; `world/classes/stipend.rs`): each a
-//! creature of the type named for the player's gender, speaking the npc dialogue named for their
+//! creature of the type it names, speaking the npc dialogue named for the player's
 //! race (`speech`, `default` for the races not named), placed on cell `at` of level `level` as it
 //! is made, only in a run whose character holds the class ability `talent`: an aristocrat's own
 //! servant (Stipend; `[dialogue.stipend]` words), a craftsperson's patron (Patron,
@@ -66,8 +66,8 @@ pub struct TownServant {
     pub level: String,
     /// Its cell there.
     pub at: [i32; 2],
-    /// Its creature type by the player's gender (`squire`, `chambermaid`, `servant`).
-    pub creature: super::GenderWords,
+    /// Its creature type (`butler`, `patron`).
+    pub creature: String,
     /// Its npc dialogue by the player's race id; `default` for every race not named.
     pub speech: std::collections::BTreeMap<String, String>,
 }
@@ -111,7 +111,7 @@ struct TownFile {
     town: Vec<TownDef>,
 }
 
-/// Parses the towns table (`table`: its files in order). A helper's creature types
+/// Parses the towns table (`table`: its files in order). A helper's creature type
 /// must be known, its `speech` must have a `default`, and each npc it names must have a dialogue
 /// with the words its talent's effect reads: `[dialogue.stipend]` for Stipend's,
 /// `[dialogue.patron]` for Patron's.
@@ -168,11 +168,8 @@ fn check_servant(servant: &TownServant, content: &Content) -> Result<(), String>
     let patron = effects
         .iter()
         .any(|e| matches!(e, TalentEffect::Fortune(FortuneEffect::Patron)));
-    let kinds = &servant.creature;
-    for id in [&kinds.male, &kinds.female, &kinds.other] {
-        if content.creature_id(id).is_none() {
-            return Err(format!("unknown creature `{id}`"));
-        }
+    if content.creature_id(&servant.creature).is_none() {
+        return Err(format!("unknown creature `{}`", servant.creature));
     }
     if !servant.speech.contains_key("default") {
         return Err("`speech` needs a `default`".into());

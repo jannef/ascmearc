@@ -41,7 +41,7 @@ fn world(map: &str) -> World {
     files.insert(
         "scenarios/test_work.toml",
         "name = \"T\"\nstart_level = \"test_work\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"witch\" }\n",
+         character = { race = \"human\", class = \"witch\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_work", Some(3)).expect("world");

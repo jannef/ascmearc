@@ -118,7 +118,7 @@ cases! {
         name: "pass-exit-dialog-charged",
         scenario: "ascmearc",
         seed: Some(1),
-        character: Some("human,female,priest"),
+        character: Some("human,priest"),
         actions: "descend goto:1441,3437",
         keys: Some("Left"),
         ..BASE
@@ -127,7 +127,7 @@ cases! {
         name: "pass-exit-dialog-debt",
         scenario: "ascmearc",
         seed: Some(1),
-        character: Some("human,male,thief"),
+        character: Some("human,thief"),
         actions: "descend goto:1441,3437",
         keys: Some("Left"),
         ..BASE

@@ -386,9 +386,9 @@ fn limits_follow_strength_toughness_and_size() {
     assert_eq!(load.thresholds().map(|(_, g)| g), [15_000, 30_000, 45_000]);
     assert!(!load.ignores_burdened);
     for (spec, limit, ignores) in [
-        ("human,female,commoner", 45_000, false),
-        ("dwarf,female,commoner", 66_000, true),
-        ("halfling,female,commoner", 31_500, false),
+        ("human,commoner", 45_000, false),
+        ("dwarf,commoner", 66_000, true),
+        ("halfling,commoner", 31_500, false),
     ] {
         let w = as_character("yard", spec);
         let load = w.perception().own_load();
@@ -668,11 +668,11 @@ fn steps_under_a_load_are_louder() {
 
 #[test]
 fn dwarves_shrug_off_burdened_but_not_strained() {
-    let mut w = as_character("yard", "dwarf,female,commoner");
+    let mut w = as_character("yard", "dwarf,commoner");
     let player = w.player_id();
-    // St 14 To 16: burdened over 22 kg, strained over 44 kg. Dexterity 18: +4.
+    // St 14 To 16: burdened over 22 kg, strained over 44 kg. Dexterity 17: +3.
     let dv = |w: &World| w.perception().own_defence();
-    assert_eq!(dv(&w), 14);
+    assert_eq!(dv(&w), 13);
     carry(&mut w, player, 30);
     let load = w.perception().own_load();
     assert_eq!(
@@ -680,13 +680,13 @@ fn dwarves_shrug_off_burdened_but_not_strained() {
         (Burden::Burdened, Burden::Unburdened)
     );
     assert_eq!(took(&mut w, "wait move:E move:W"), 18, "not slowed");
-    assert_eq!(dv(&w), 14, "Dexterity not capped");
+    assert_eq!(dv(&w), 13, "Dexterity not capped");
     carry(&mut w, player, 50);
     assert_eq!(burden(&w), Burden::Strained);
     assert_eq!(took(&mut w, "wait move:E"), 18, "slowed like anyone");
     assert_eq!(dv(&w), 11);
     // Their steps: as quiet as ever while burdened, louder strained.
-    let mut w = as_character("hall", "dwarf,female,commoner");
+    let mut w = as_character("hall", "dwarf,commoner");
     let mut loudness = Vec::new();
     for kg in [30, 50] {
         carry(&mut w, player, kg);
@@ -702,7 +702,7 @@ fn dwarves_shrug_off_burdened_but_not_strained() {
     }
     assert_eq!(loudness, [40, 70]);
     // Anyone else is slowed burdened.
-    let mut w = as_character("yard", "human,female,commoner");
+    let mut w = as_character("yard", "human,commoner");
     carry(&mut w, player, 20);
     assert_eq!(took(&mut w, "wait*2"), 15);
 }
