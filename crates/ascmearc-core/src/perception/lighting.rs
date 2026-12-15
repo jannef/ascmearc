@@ -2,6 +2,10 @@
 //! docs): base light (ambient, sky, a room's glow) and every source's light on the cells in line
 //! of sight ([`light`]), then on the wall faces the player sees ([`Lighting::light_faces`]), and
 //! what of each source they see ([`Lighting::sources`]). Light does not bounce (#3373).
+//!
+//! A hostile the player has not noticed lights nothing they perceive (spec/04-perception.md;
+//! `world::unnoticed_by_player`): its lights go into [`Lighting::unnoticed`] alone, by which their
+//! look still finds whom to look at (`seeing.rs`), and never into the light or the sources seen.
 
 use super::seeing::{Los, Seeing};
 use super::{Emitter, SeenLight, Sight, Viewing};
@@ -9,8 +13,10 @@ use crate::daylight;
 use crate::geom::{Dir, Pos};
 use crate::grid::Window;
 use crate::light::{
-    Area, Light, LightCache, SUN_KEY, Sunlight, falloff, lit_in_sight, moon_key, wall_faces,
+    Area, Light, LightCache, SUN_KEY, Sunlight, carried_by, falloff, lit_in_sight, moon_key,
+    wall_faces,
 };
+use crate::world;
 
 #[cfg(test)]
 #[path = "faces_tests.rs"]
@@ -24,6 +30,10 @@ pub(super) struct Lighting {
     pub(super) base: Window<Light>,
     /// Perceived light; meaningful on visible cells only.
     pub(super) light: Window<Light>,
+    /// The light the unnoticed carry on the cells in line of sight, perceived but not perceived
+    /// as light (the module docs): what the player's look sees by beside [`Lighting::light`].
+    /// `None` when none of theirs reaches a cell in view.
+    pub(super) unnoticed: Option<Window<Light>>,
     indirect: Indirect,
     /// The sun's and the moons' light, by source key.
     beams: Vec<(u64, Emitter, Sunlight)>,
@@ -66,7 +76,28 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     let is_opaque = |p: Pos| v.is_opaque(p);
     // Sources that can light a cell in view (wall faces are within a cell of view).
     let reach = los.light_reach(v.viewer) + 1;
-    let near = lights.near(state, content, v.viewer, reach);
+    let mut near = lights.near(state, content, v.viewer, reach);
+    // The lights the unnoticed carry, set apart (the module docs).
+    let here = state.actors.loaded(level);
+    let hiding: Vec<_> = (state.actors.of(&here))
+        .filter(|a| world::unnoticed_by_player(state, content, a))
+        .map(|a| a.id)
+        .collect();
+    let carried_unnoticed = |key: u64| hiding.iter().any(|&id| carried_by(key, id));
+    let (lo, hi) = los.bounds;
+    let mut unnoticed: Option<Window<Light>> = None;
+    for (_, mask) in near.extract_if(.., |(s, _)| carried_unnoticed(s.key)) {
+        let cells = lit_in_sight(
+            &mask.cells,
+            |q| los.lit(q),
+            |q, l| v.shade(q, eye.perceive(l)),
+        );
+        let window =
+            unnoticed.get_or_insert_with(|| Window::new(width, height, lo, hi, Light::DARK));
+        for (q, l) in cells {
+            window[q] = window[q].saturating_add(l);
+        }
+    }
     // The sun's and the moons' light is needed on everything in sight and the wall faces beside it.
     let area = Area::around(los.lit_cells().iter().copied(), 1, width, height);
 
@@ -110,7 +141,6 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     // The ambient light of the place the viewer is in (`docs/design/continuous-world.md` §3.2).
     let ambient = eye.perceive(level.record_at(v.viewer).ambient.saturating_add(night));
     let indirect = Indirect { glow };
-    let (lo, hi) = los.bounds;
     let mut base = Window::new(width, height, lo, hi, Light::DARK);
     for &p in los.lit_cells() {
         base[p] = v.shade(p, ambient.saturating_add(indirect.at(v, p)));
@@ -151,6 +181,7 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
         ambient,
         base,
         light,
+        unnoticed,
         indirect,
         beams,
         lit,

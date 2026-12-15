@@ -8,6 +8,7 @@ use super::notice;
 use crate::action::parse_actions;
 use crate::check;
 use crate::content::{ContentFiles, NoticeRules, Stance};
+use crate::perception::{PerceivedLight, SeenLight};
 use crate::replay::Replay;
 use crate::skills::{Trained, Use};
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
@@ -567,15 +568,66 @@ fn the_second_pass_keeps_the_players_allies() {
     assert!(shown(&w, k) && shown(&w, ally));
 }
 
+/// What the player perceives of [`HALL`]: the light on each cell, and the light sources seen.
+fn perceived(w: &World) -> (Vec<Option<PerceivedLight>>, Vec<SeenLight>) {
+    let view = w.perception();
+    let cells = (0..14).flat_map(|x| (0..4).map(move |y| Pos::new(x, y)));
+    let light = cells.map(|p| view.light(p)).collect();
+    (light, view.light_sources().to_vec())
+}
+
 #[test]
-fn the_second_pass_shows_the_light_carrier_noticed_by_its_own_light() {
-    // In the dark, the kobold's own torch lights its cell: the light and its source are seen
-    // while it is unnoticed, and stand when it is noticed.
+fn an_unnoticed_light_carrier_lights_nothing_the_player_perceives() {
+    // In the dark, the kobold's torch: unnoticed, the player perceives what they would without it
+    // (spec/04-perception.md: the stealth-hidden take no part in rendering).
+    let (mut lit, mut dark) = (world_in(0, HALL, true), world_in(0, HALL, false));
+    for w in [&mut lit, &mut dark] {
+        let k = kobold(w);
+        put(w, k, 7);
+        w.player_mut().noticed.clear();
+        w.look_again();
+    }
+    assert_eq!(perceived(&lit), perceived(&dark));
+}
+
+#[test]
+fn a_noticed_light_carrier_lights_what_the_player_perceives() {
+    let mut w = world_in(0, HALL, true);
+    let k = kobold(&w);
+    put(&mut w, k, 7);
+    crate::test_support::known(&mut w, k);
+    w.look_again();
+    assert!(w.perception.in_sight(Pos::new(7, 1)));
+    assert!(!w.perception().light_sources().is_empty());
+}
+
+#[test]
+fn an_unnoticed_light_carrier_is_looked_at_by_its_own_light() {
+    // Its torch still lights it for the rules: the player's look reaches it in the dark, though
+    // they missed it and perceive none of its light.
+    let mut w = world_in(0, HALL, true);
+    let k = kobold(&w);
+    put(&mut w, k, 7);
+    lurker(&mut w, k);
+    unnoticed(&mut w, k, false);
+    w.look_round();
+    assert!(w.perception.reached().contains(&k));
+    assert!(!shown(&w, k) && w.perception().light_sources().is_empty());
+}
+
+#[test]
+fn the_look_shows_the_light_carrier_noticed_by_its_own_light_at_once() {
+    // In the dark, the kobold's own torch lights it for the player's look; noticed, it and its
+    // light are seen that turn, as a full computation sees them.
     let mut w = world_in(0, HALL, true);
     let k = kobold(&w);
     put(&mut w, k, 7);
     unnoticed(&mut w, k, true);
-    let first = second_pass_is_the_full_snapshot(&mut w);
-    assert!(first.in_sight(Pos::new(7, 1)) && !first.shows(k));
+    w.look_round();
     assert!(shown(&w, k) && !w.perception().light_sources().is_empty());
+    let full = w.computed_perception();
+    assert!(
+        *w.perception == full,
+        "the look's snapshot differs from a full computation"
+    );
 }

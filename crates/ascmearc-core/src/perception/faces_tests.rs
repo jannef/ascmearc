@@ -62,7 +62,7 @@ fn check(world: &World) -> usize {
     let mut lights = LightCache::default();
     let los = line_of_sight(&v);
     let mut lighting = light(&v, &los, &mut lights);
-    let seeing = Seeing::see(&v, &los, &lighting.light, &mut lights);
+    let seeing = Seeing::see(&v, &los, &lighting.light, None, &mut lights);
     let expected = walked(&v, &los, &seeing, &lighting);
     lighting.light_faces(&v, &los, &seeing);
     let found: Vec<Vec<(Pos, Light)>> = (lighting.lit.iter()).map(|s| s.faces.clone()).collect();
