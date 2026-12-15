@@ -5,8 +5,8 @@
 id = "plank_floor"
 name = "plank floor"
 glyph = "."
-fg = "#b48c5c"
-bg = "#2c1e10"
+fg = "#c19868"
+bg = "#362819"
 roofed = true
 height = 2
 # Boards creak.

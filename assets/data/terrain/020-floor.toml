@@ -3,5 +3,5 @@ id = "floor"
 name = "stone floor"
 stone = true
 glyph = "."
-fg = "#6a6a72"
-bg = "#0d0d10"
+fg = "#76767e"
+bg = "#161619"
