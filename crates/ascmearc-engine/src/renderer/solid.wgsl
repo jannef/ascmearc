@@ -19,7 +19,7 @@ struct SolidParams {
 // The field's texels a cell, each way (`SOLID_TEXELS` in `solid.rs`).
 const SOLID_TEXELS: f32 = 8.0;
 // The Gaussian's sigma, in cell widths.
-const SPREAD: f32 = 0.45;
+const SPREAD: f32 = 0.6;
 
 // The standard normal's distribution function (a tanh fit, within 2e-4).
 fn normal_below(x: f32) -> f32 {
