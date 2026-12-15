@@ -47,6 +47,16 @@ but never through the wall.
 Shadows come from the same rule. A pillar or a wall casts a shadow behind it, away from the light,
 and the cells there get none of that light.
 
+### A dropped torch
+
+When a creature that carries a torch in hand dies, the torch falls with it, still burning: on the
+cell where it died, or on an open cell beside it, at random. It burns on the floor for a while,
+then goes out, and nothing of it is left. You cannot pick it up while it burns. On the floor it
+gives less light than it did in the creature's hand: compare the Fallen torch with the carried
+torch in the table above. These creatures drop their torch:
+
+{{#include generated/fallen-torches.md}}
+
 ## Your light gives you away
 
 Light also decides whether a [creature](creatures.md) [notices](skill-uses.md#being-noticed) you.

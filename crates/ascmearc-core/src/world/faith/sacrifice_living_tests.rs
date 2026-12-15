@@ -118,28 +118,29 @@ fn a_corpse_counts_by_its_creatures_level_and_a_faiths_zero_cancels_its_sides() 
 #[test]
 fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
     // The Howl takes any living creature at 150 percent.
+    // A goblin: a kobold drops its torch burning as it dies, perhaps on the altar (`torch.rs`).
     let mut w = at(&own("howl"), "howl", 0);
     let content = w.content.clone();
     hurt_player(&mut w);
-    let kobold = ally_on_the_altar(&mut w, "kobold");
+    let goblin = ally_on_the_altar(&mut w, "goblin");
     let gold_id = w.content.object_id("gold_coin").unwrap();
-    w.edit_actor(kobold)
+    w.edit_actor(goblin)
         .unwrap()
         .inventory
         .set_stacks(vec![Stack::new(gold_id, 7)], &content);
     pray(&mut w);
-    assert!(!alive(&w, kobold), "slain");
-    assert!(said_text(&w, "You slay the kobold on the altar."));
+    assert!(!alive(&w, goblin), "slain");
+    assert!(said_text(&w, "You slay the goblin on the altar."));
     let level = i32::from(
         w.content
-            .creature(w.content.creature_id("kobold").unwrap())
+            .creature(w.content.creature_id("goblin").unwrap())
             .level,
     );
     let living = rules(&w).living as i32;
     assert_eq!(living, 30, "from the file");
     assert_eq!(piety(&w), living * level * 150 / 100 / 10);
     // By the player's hand: the kill counts as theirs.
-    assert!(w.state.progress.discovered.kills.contains("kobold"));
+    assert!(w.state.progress.discovered.kills.contains("goblin"));
     // No corpse; what it carried lies on the altar, no part of this offering.
     assert_eq!(on_altar(&w), ["gold_coin"]);
     let me = w.state.player();
