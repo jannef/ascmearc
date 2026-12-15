@@ -500,7 +500,7 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
 }
 
 /// Bytes of one [`GlyphInstance`] in the free glyphs' instance buffer.
-pub(super) const GLYPH_INSTANCE: usize = 152;
+pub(super) const GLYPH_INSTANCE: usize = 156;
 
 /// Bytes of one [`GlyphLook`] in the free glyphs' looks table.
 pub(super) const GLYPH_LOOK: usize = 112;
@@ -533,7 +533,7 @@ fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
 }
 
 /// The free glyphs, one instance each: the corners, the turn, the colour, the glyph, the three
-/// bands, the morph, the shape light's tilt and the shine, the curve, the light's point and
+/// bands, the morph, the shape light's tilt, the shine, and the facets, the curve, the light's point and
 /// home, and the floor and gain (`pipelines.rs::GLYPH_ATTRIBUTES`).
 pub(super) fn glyph_instances(glyphs: &[GlyphInstance]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(glyphs.len() * GLYPH_INSTANCE);
@@ -576,6 +576,7 @@ fn glyph_instance(g: &GlyphInstance) -> [u8; GLYPH_INSTANCE] {
         f(g.tilt[0]),
         f(g.tilt[1]),
         f(g.tilt[2]),
+        f(g.tilt[3]),
         g.curve[0],
         g.curve[1],
         g.curve[2],
@@ -650,10 +651,10 @@ mod tests {
             glyph: [11, 12, 13, 14],
             bands: [[15.0, 16.0, 17.0], [18.0, 19.0, 20.0], [21.0, 22.0, 23.0]],
             morph: [24, 25],
-            tilt: [26.0, 27.0, 28.0],
-            curve: [29, 30, 31, 32],
-            light: [33.0, 34.0, 35.0, 36.0],
-            shade: [37.0, 38.0],
+            tilt: [26.0, 27.0, 28.0, 29.0],
+            curve: [30, 31, 32, 33],
+            light: [34.0, 35.0, 36.0, 37.0],
+            shade: [38.0, 39.0],
         };
         let bytes = glyph_instances(&[instance]);
         let word = |at: usize| u32::from_ne_bytes(bytes[at..at + 4].try_into().unwrap());

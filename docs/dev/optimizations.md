@@ -51,6 +51,34 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### The painted highlights inside the console's fragment shader (#3419, PR #3496), 2026-12-15
+
+- **Kept:** the map's highlights as a draw of their own, an instance for each shiny cell, the
+  spots found in its vertex stage (`console.wgsl`'s `sheen_vertex`; docs/dev/rendering.md
+  "Painted highlights"). The console's own shader has nothing of them.
+- **Rejected forms**, all inside the console's fragment shader, which covers every pixel of
+  the map: (a) the spots searched per pixel of a shiny cell's ink; (b) the spots found once a
+  cell by a pass of its own into a texture the fragment shader read; (c) as (b), with the
+  shiny cells marked in a byte the shader already loads, so a matte cell read nothing more.
+  Each slowed **every** frame by about the same, however few cells shone, and (b) and (c)
+  gained little over (a): the cost was not the search but the highlight code being in that
+  shader at all. With the branch made dead (`if false`) the time was main's again.
+- **Measured (on Linux, the real GPU, offscreen at 2560 × 1440 and scale 1, ms a frame as
+  `bench-frames` measures them, best of 3, under the measurement lock; main `72ac47410`, which
+  still drew #3477's CPU spots):**
+
+  | Scene | main | (a) per pixel | (a) dead | (b) pass | (c) marked | kept |
+  |---|---|---|---|---|---|---|
+  | hub: a gem, a sword, gold | 0.304 | 0.403 | 0.320 | 0.386 | 0.408 | 0.325 |
+  | hub: four gems, mail | 0.324 | 0.416 | 0.335 | 0.404 | 0.417 | 0.325 |
+  | the Frost Grotto's ice | 0.304 | 0.398 | 0.306 | 0.373 | 0.394 | 0.323 |
+
+  Runs of one binary differ by about 0.02 ms. On Mac (the same scenes, measured) the forms
+  cost 0.07 to 0.1 ms over main's 0.93, and the kept one 0.02 to 0.03.
+- **Rejected because** a look only a few cells have must not cost every pixel: 0.08 to 0.1 ms
+  is a quarter of this frame. A shader that covers the screen takes no branch that is
+  seldom taken; what few cells need is its own draw over them.
+
 ### The sun's march over the cells read, with the heights still copied to an array (#3492), 2026-12-15
 
 - **Kept (PR for #3492):** `Sunlight::compute` marches only the cells in line of sight and the

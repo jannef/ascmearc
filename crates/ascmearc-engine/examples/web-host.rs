@@ -94,7 +94,7 @@ mod page {
                         fg: vec![0; 16],
                         bg: colors.concat(),
                         anims: vec![0; 16],
-                        surface: vec![0; 16],
+                        shiny: Vec::new(),
                     }),
                 },
                 quit,

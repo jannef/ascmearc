@@ -2,11 +2,12 @@
 //! second of four wall cells of four pixels, lit flat cell by cell (each wall takes its own
 //! light) and brighter to the left, so the light falls on the bar from its left.
 
-use super::tests::{LightGrid, TestLight};
+use super::tests::{LightGrid, LightSources, TestLight};
 use super::tests::{frame, linear};
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_LIT, GLYPH_SHAPED, GlyphInstance, TILTED_ALPHA,
+    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_LIT, GLYPH_SHAPED, GlyphInstance, PointLight,
+    TILTED_ALPHA,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -64,7 +65,7 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
         fg: BLACK.repeat(4),
         bg: BLACK.repeat(4),
         anims: vec![0; 16],
-        surface: vec![0; 16],
+        shiny: Vec::new(),
     };
     if inked {
         cells.glyphs[4] = 1;
@@ -232,30 +233,75 @@ fn in_even_light_shape_light_changes_nothing() {
     assert_eq!(even(TILT), even(0.0));
 }
 
-/// The painted highlights (`sheen_spots`): a grey bar lit from its left is brighter for its shine,
-/// its column toward the light the more; a matte one is drawn as it is.
+/// Even light on every cell, and one point light that reaches them all, `x` light cells from
+/// the grid's left edge on the bar's row: the light the painted highlights face.
+fn lit_from(x: f32) -> TestLight {
+    TestLight::Sources(LightSources {
+        grid: grid([0.5; 6]),
+        reach: [1u32.to_ne_bytes(), [128; 4]].concat().repeat(18),
+        lights: vec![PointLight {
+            at: [x, 1.5],
+            reach2: 100.0,
+            rgb: [0.5; 3],
+            ..PointLight::default()
+        }],
+    })
+}
+
+/// The bar in its cell, grey, of `shine` and `facets`, with a light at `x` (`lit_from`).
+fn shiny(gpu: &Gpu, x: f32, shine: u8, facets: u8) -> Vec<[u8; 4]> {
+    let mut frame = map(true, true, 0.0);
+    lit_from(x).put(&mut frame);
+    frame.map.params.sdf_cell = [4.0; 2];
+    frame.map.params.sdf_scale = 1.0;
+    let cells = frame.map.cells.as_mut().unwrap();
+    cells.fg[4..7].fill(96);
+    if shine > 0 {
+        cells.shiny = vec![[1, 0, shine.into(), facets.into()]];
+    }
+    drawn(gpu, &frame)
+}
+
+/// The painted highlights face the light itself (`sheen_way`), whatever the light around the
+/// cell is like: in even light a shiny bar's column toward a light on its left gains, toward
+/// one on its right the other; a matte bar is drawn as it is.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
-fn a_shiny_glyph_takes_a_highlight_toward_the_light() {
+fn a_highlight_faces_the_light_where_it_stands() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let shiny = |shine: u8| {
-        let mut frame = map(true, true, 0.0);
-        frame.map.params.sdf_cell = [4.0; 2];
-        frame.map.params.sdf_scale = 1.0;
-        let cells = frame.map.cells.as_mut().unwrap();
-        cells.fg[4..7].fill(96);
-        cells.surface[4] = shine;
-        bar_red(&drawn(&gpu, &frame))
-    };
-    let [near, far] = shiny(255);
-    let [plain_near, plain_far] = shiny(0);
-    assert_eq!(plain_near, plain_far, "a matte bar is drawn as it is");
+    let [plain_left, plain_right] = bar_red(&shiny(&gpu, 0.5, 0, 1));
+    assert_eq!(plain_left, plain_right, "a matte bar is drawn as it is");
+    let [left, right] = bar_red(&shiny(&gpu, 0.5, 255, 1));
     assert!(
-        near - plain_near > far - plain_far && far >= plain_far,
-        "{near} {far} {plain_near}"
+        left > plain_left && left > right,
+        "from the left: {left} {right}"
     );
+    let [left, right] = bar_red(&shiny(&gpu, 5.5, 255, 1));
+    assert!(
+        right > plain_right && right > left,
+        "from the right: {left} {right}"
+    );
+}
+
+/// A thing's facets are its highlight points: down the four pixels of the bar's lit side a
+/// smooth bar has one bright stretch, its one point's, and a faceted bar several apart.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn more_facets_take_more_points() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let points = |facets: u8| {
+        let picture = shiny(&gpu, 0.5, 255, facets);
+        let bright: Vec<bool> = (0..4).map(|y| picture[16 * y + 5][0] > 200).collect();
+        (0..4)
+            .filter(|&y| bright[y] && (y == 0 || !bright[y - 1]))
+            .count()
+    };
+    assert_eq!(points(1), 1);
+    assert!(points(6) > 1);
 }
 
 /// A free glyph's highlights face the light on the screen, however the glyph is turned: the
@@ -268,13 +314,14 @@ fn a_turned_free_glyph_takes_its_highlight_toward_the_light() {
     };
     let turned = |shine: f32| {
         let mut free = map(false, true, TILT);
+        lit_from(0.5).put(&mut free);
         let glyph = GlyphInstance {
             min: [4.0, 0.0],
             max: [8.0, 4.0],
             turn: [-1.0, 0.0],
             color: [0.1, 0.1, 0.1, 1.0],
             glyph: [1, GLYPH_CRISP | GLYPH_SHAPED | GLYPH_LIT, 0, 0],
-            tilt: [TILT, std::f32::consts::PI, shine],
+            tilt: [TILT, std::f32::consts::PI, shine, 1.0],
             light: [1.5, 0.5, 1.5, 0.5],
             ..GlyphInstance::default()
         };
@@ -300,7 +347,7 @@ fn free_bar(gpu: &Gpu, x: f32, color: [f32; 3]) -> Vec<[u8; 4]> {
         turn: [1.0, 0.0],
         color: [color[0], color[1], color[2], 1.0],
         glyph: [1, GLYPH_CRISP | GLYPH_SHAPED, 0, 0],
-        tilt: [TILT, 0.0, 0.0],
+        tilt: [TILT, 0.0, 0.0, 0.0],
         ..GlyphInstance::default()
     };
     free.glyphs.instances = Some(vec![glyph]);

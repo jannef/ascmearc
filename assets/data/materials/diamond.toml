@@ -2,6 +2,7 @@
 id = "diamond"
 name = "diamond"
 shine = 1.0
+facets = 6
 resists = { acid = 100, rust = 100, fire = 100 }
 precious = true
 gem = { color = "#e8f4ff", value = 400, rarity = 2 }

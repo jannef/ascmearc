@@ -113,6 +113,16 @@ pub struct MaterialDef {
     /// (docs/dev/rendering.md "Painted highlights"; #3419).
     #[serde(default)]
     pub shine: f32,
+    /// Presentation-only: how many separate surfaces of it catch the light, each a highlight of
+    /// its own: 1 (smooth, the default: one gleam) or more (scales, mail, a cut gem: a scatter
+    /// of points).
+    #[serde(default = "smooth")]
+    pub facets: u8,
+}
+
+/// The default `facets`, a material's, a terrain's, and a creature's: one smooth surface.
+pub(super) fn smooth() -> u8 {
+    1
 }
 
 /// A kind of item damage (`world/combat/item_damage.rs`): what leaves an item
@@ -291,7 +301,7 @@ impl MaterialDef {
     /// weight divides by its base material's, [`crate::variant::weight`]); a `rarity` or `gear`
     /// only with a `group` (only grouped materials are drawn for another item's); and a gem
     /// with no `group` (a part's material is never a gem: gems are set, [`super::gem`]); a
-    /// `binding` of −2 to +2; a `shine` of 0 to 1.
+    /// `binding` of −2 to +2; a `shine` of 0 to 1; `facets` of at least 1.
     pub(super) fn check(&self) -> Result<(), String> {
         if self.weight == 0 {
             return Err(format!(
@@ -313,6 +323,9 @@ impl MaterialDef {
                 "material `{}`: `shine` is 0 to 1, not {}",
                 self.id, self.shine
             ));
+        }
+        if self.facets == 0 {
+            return Err(format!("material `{}`: `facets` is at least 1", self.id));
         }
         if !(-2..=2).contains(&self.binding) {
             return Err(format!(

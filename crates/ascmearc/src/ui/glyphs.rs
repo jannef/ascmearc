@@ -83,7 +83,7 @@ pub(super) fn emit(
         let shine = if light_fx && emitters.binary_search(&p).is_err() {
             shine::of_terrain(content, terrain)
         } else {
-            0.0
+            shine::MATTE
         };
         own.push(glow(g, def.glow, effects).shaped(tilt).shiny(shine));
     }
@@ -154,7 +154,7 @@ pub(super) fn emit(
         let shine = if light_fx {
             shine::of_actor(&view, actor, &emitters)
         } else {
-            0.0
+            shine::MATTE
         };
         own.push(glow(
             g.shaped(tilt).shiny(shine).lit(at, home, ACTOR_FLOOR),

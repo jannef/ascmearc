@@ -912,49 +912,82 @@ computed: the console and the free glyphs draw exactly as without it. Tests:
 `renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall lit on its
 faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, a free glyph between cells), `renderer/lit_glyph_tests.rs` (a free glyph lit at its point, at home, darkened, glowing, banded, by dynamic light's sources), `ui/title_scene.rs` (the shaped dabs the same under another light).
 
-**Painted highlights** (#3419; `shape.wgsl`'s `sheen_spots`, `ui/shine.rs`): a few small bright
-points on the ink of a lit shiny glyph where it catches the light, placed the way a miniature
-painter places the highlights of non-metallic metal (the edges facing the light, most at their
-ends, corners, and bends), sliding round the glyph as the light moves. Drawn on the GPU, by the
-console for the map's glyphs and by the free glyphs for a shaped glyph in the light (the
-creatures, the features that outgrow their cell). **The input** is a raw fact, the thing's
-shine: for a map cell the console's fifth per-cell texture (`Cells::surface`, `Rgba8Unorm`: red
-the shine, the other three bytes kept for other raw facts of a cell), written by `draw_map`
-(`Console::set_shine`) for the visible cells only (the top object's, its main part's material's
-`shine`; a known trap's none; else the terrain's); for a free glyph the third part of its
-instance's `tilt` (`FreeGlyph::shiny`: a creature's, its type's, an animated thing's material's,
-or the shiniest armour it is seen wearing, the player's own known to the player; a feature's,
-its terrain's; a dying glyph's none). Whatever gives off light has none, by one rule
-(`shine::emitters`, `of_terrain`, `of_actor`): what stands on a seen point light's cell (a
-sconce, a lit lantern, a creature carrying a light) and a glowing terrain or creature. `shine`
-is a moddable number in data, 0 (cloth, fur, earth, the default) to 1 (polished metal, gems), on
-materials, terrain, and creatures. **Where**: the light's way at the cell is shape light's sides
-(`light_sides` toward the brighter neighbours, `sheen_way`; none in even light, so a room or a
-cave lit evenly stays matte, and in dynamic light the point lights are not in it, as for shape
-light). Each of 4 × 8 places in the cell with ink near it (the atlas's distance field) is moved
-onto the ink's edge and scores by how squarely the edge faces that way, by how convex the ink is
-there (the edge's own line, a little way along it each way, leaves the ink at an end, a corner,
-or a bend's outer side and stays on it along a straight run: `SHEEN_CORNER`), and by a broad
-lobe toward the light's side of the cell (the cell read as a rounded boss, Blinn-Phong). The
-best place takes a spot, and up to two more local bests scoring at least `keep` as well: a curve
-facing the light gleams along it in a few points, a straight stroke's light gathers at its ends
-and corners. A free glyph finds its spots once, in its vertex shader (the way turned into its
-own frame, so a turned glyph is lit from the right side); the console per pixel. A spot is a
-soft disc added to the ink (white, a little of the ink's hue), times the cell's light, so it
-flickers with the torches and is gone in the dark. **How shine paints**: a spot is always a
-small point (radius 0.13 to 0.1 cell widths); a shinier thing's are brighter by the shine's
-square (0.15 to 3 times the light; the ink kept within 1, so a floor of shiny ice blooms nothing
-and does not darken the view by bloom's exposure), so a middling shine is dimmer, not broader,
-and more (`keep` 1 to 0.6), after Phong 1975 and Blinn 1977 (a sharper lobe is narrower and
-brighter; Walter et al. 2007). From shine 0.9 (`SHEEN_STAR_FROM`: cut gems, gold, silver) a map
-object's brightest spot takes a small four-pointed star, thin arms along the cell's axes fading
-within a few pixels, over its background too. The numbers are `SHEEN_*` in `shape.wgsl`. None on
-a flowing glyph (its ink runs through its cell) or a morph. **Switches**: an effect, with `glow`
-above the lowest graphics quality (`light_fx` in `MapPresentation::present`, as the air's glow),
-so off with reduced effects: without it every shine is 0. Perception only: the snapshot's
-cells, items, creatures, gear, and light. Tests: `renderer/shape_tests.rs` (a shiny bar lit from
-one side brighter toward it, a matte one as it is; a turned free glyph lit on the side toward
-the light).
+**Painted highlights** (#3419; `shape.wgsl`'s `sheen_way`, `sheen_spots`, `sheen_spot`;
+`ui/shine.rs`): a few small bright points on the ink of a lit shiny glyph where it catches the
+light, placed the way a miniature painter places the highlights of non-metallic metal, sliding
+round the glyph as the light moves. Drawn on the GPU: for the map's glyphs by a draw of their
+own over the console's, a quad for each shiny cell (`console.wgsl`'s `sheen_vertex`), and by
+the free glyphs for a shaped glyph in the light (the creatures, the features that outgrow their
+cell); the CPU sends raw facts only.
+
+- **The inputs** are the thing's `shine`, 0 (cloth, fur, earth, the default) to 1 (polished
+  metal, gems), and its `facets`, how many separate surfaces of it catch the light (1, the
+  default, smooth; a few for ice and knapped stone; many for scales, mail, and cut gems): two
+  moddable numbers in data, on materials, terrain, and creatures. The map's are a list of its
+  shiny cells (`Cells::shiny`: each its column, row, shine, and facets; a matte cell is not in
+  it), made from what `draw_map` wrote for the visible cells (`Console::set_shine`): the top
+  object's (its main part's material's), a known trap's none, else the terrain's; `clear_glyph`
+  takes them away with the
+  glyph. For a free glyph they are the third and fourth parts of its instance's `tilt`
+  (`FreeGlyph::shiny`): a creature's own type's (an animated thing's material's; never what it
+  wears), a feature's terrain's, a dying glyph's none. Whatever gives off light has none, by
+  one rule (`shine::emitters`, `of_terrain`, `of_actor`): what stands on a seen point light's
+  cell (a sconce, a lit lantern, a creature carrying a light) and a glowing terrain or creature.
+- **The light** (`sheen_way`) is the light table's (the snapshot's point lights, already on the
+  GPU for the map's light): of the lights that light the thing's cell (the cell's reach bits; a
+  free light where its way past the walls is clear), the strongest there by colour and falloff,
+  and the highlights face where it stands. One light, never a sum (two lights across a thing
+  would cancel) and never the brightness around the cell (which flips beside a light and in a
+  creature's shadow: the first shader version's fault). Its flicker is left out, so two lights
+  alike do not trade places from frame to frame. How much it gives (its share of full light,
+  full from 0.3) scales the highlights, so they fade out toward a light's reach. The sun, the
+  moons, and a level's even light come from no point, so they paint none.
+- **The places** (`sheen_spots`). Each of 4 × 8 places in the cell with ink near it (the atlas's
+  distance field) is moved onto the ink's edge and scores by how squarely the edge faces the
+  light, by what the edge is there (the edge's own line, a little way along it each way, leaves
+  the ink alike both ways on a bend, more or one way only at an end or a corner, and not at all
+  on a straight run, which counts for a tenth), and by a broad lobe toward the light's side of
+  the cell (the cell read as a rounded boss, Blinn-Phong). A thing takes as many spots as it has
+  facets (at most 6), the best place first, each next one the best left a set distance from
+  those taken. **Smooth** (1): one spot; on a bend it is a gleam, long along the edge and
+  clipped to the ink, so it follows the curve (the gold `$`); at an end or a corner a small
+  round point (a `Z`'s); never a smear along a straight stroke. **Faceted**: each place faces
+  its own way (the boss's turned by the place's hash) and the edge counts for less, so the
+  spots scatter over the lit side, smaller the more facets there are, and which places catch
+  changes as the light moves; never a sparkle in time.
+- **How shine paints**: a spot is always small (radius 0.13 to 0.1 cell widths, less for a
+  faceted thing); a shinier thing's are brighter by the shine's square (0.15 to 3 times the
+  light; the ink kept within 1, so a floor of shiny ice blooms nothing and does not darken the
+  view by bloom's exposure), so a middling shine is dimmer, not broader (after Phong 1975 and
+  Blinn 1977: a sharper lobe is narrower and brighter; Walter et al. 2007). Each spot after the
+  brightest is three quarters as bright and a little smaller. A spot is added to the ink
+  (white, a little of the ink's hue), times the cell's light, so it flickers with the torches
+  and is gone in the dark.
+- **Stars**: above shine 0.8 a map object's spots each take a small four-pointed star, thin
+  arms along the cell's axes over the background too, faint on polished steel and full from
+  0.95 (gold, silver, cut gems); each later spot's is shorter, so a cut gem shows several of
+  different sizes, the brightest facet's the largest. On objects only (marked for shape
+  light), never terrain or creatures.
+- **Where it runs**: the spots are found once a glyph, in a vertex stage, never per pixel. The
+  map's highlights are a draw of their own right over the console's: an instance for each
+  shiny cell, whose vertex stage finds the cell's spots and gives the quad no area when the
+  cell is out of sight, unlit, or caught by no point light; its fragment stage only adds the
+  spots up over the glyph's ink (and the stars over the background), drawn over what the
+  console drew, all of it where a spot is bright and none where there is none. So the console's
+  own shader has nothing of highlights in it and a matte cell costs nothing: a first version
+  inside the console's fragment shader slowed every pixel of the map, shiny or not (measured,
+  `docs/dev/optimizations.md`). None in flat light (the lowest quality), nor on an animated
+  glyph (it moves or changes in its cell) or one blurred by depth. A free glyph finds its
+  spots in its own vertex shader (the light's way turned into the glyph's own frame, so a
+  turned glyph is lit from the right side); none on a morph. The numbers are `SHEEN_*` in
+  `shape.wgsl`.
+- **Switches**: an effect, with `glow` above the lowest graphics quality (`light_fx` in
+  `MapPresentation::present`, as the air's glow), so off with reduced effects: without it every
+  shine is 0. Perception only: the snapshot's cells, items, creatures, and light sources.
+- **Tests**: `renderer/shape_tests.rs` (in even light a shiny bar gains on the side toward a
+  light on its left, and on the other toward one on its right; a faceted bar takes more points
+  than a smooth one; a turned free glyph is lit on the side toward the light), `ui/shine.rs`
+  (a light's own cell is matte).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and

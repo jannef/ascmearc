@@ -61,7 +61,7 @@ fn scene(light: TestLight, glyph: GlyphInstance) -> Frame {
         fg: BLACK.repeat(4),
         bg: BLACK.repeat(4),
         anims: vec![0; 16],
-        surface: vec![0; 16],
+        shiny: Vec::new(),
     });
     light.put(&mut frame);
     let g = &mut frame.glyphs.params;

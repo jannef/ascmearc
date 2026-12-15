@@ -2,6 +2,7 @@
 id = "heliodor"
 name = "heliodor"
 shine = 0.9
+facets = 6
 resists = { acid = 100, rust = 100, fire = 100 }
 precious = true
 gem = { color = "#e8d44d", value = 110, rarity = 10 }

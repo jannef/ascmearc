@@ -3,6 +3,7 @@
 id = "flint"
 name = "flint"
 shine = 0.4
+facets = 3
 resists = { acid = 80, rust = 100, fire = 100 }
 group = "stone"
 color = "#5b5650"

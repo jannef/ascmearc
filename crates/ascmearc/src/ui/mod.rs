@@ -623,8 +623,8 @@ fn draw_map(
                 && let CellView::Visible(t) = seen
             {
                 let shine = match (trap, top_stack) {
-                    _ if emitters.binary_search(&p).is_ok() => 0.0,
-                    (Some(_), _) => 0.0,
+                    _ if emitters.binary_search(&p).is_ok() => shine::MATTE,
+                    (Some(_), _) => shine::MATTE,
                     (None, Some(stack)) => shine::of_stack(content, stack),
                     (None, None) => shine::of_terrain(content, t),
                 };

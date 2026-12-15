@@ -32,7 +32,7 @@ pub(super) fn console() -> Console {
         fg: [RED, BLACK, BLACK, BLACK].concat(),
         bg: [BLACK, GREEN, BLACK, BLACK].concat(),
         anims: vec![0; 16],
-        surface: vec![0; 16],
+        shiny: Vec::new(),
     };
     cells.glyphs[0] = 1;
     Console {
@@ -224,7 +224,7 @@ fn a_shaped_tint_is_its_reference_on_every_pixel() {
             fg: BLACK.repeat(count),
             bg: WHITE.repeat(count),
             anims: vec![0; count * 4],
-            surface: vec![0; count * 4],
+            shiny: Vec::new(),
         }),
     };
     let tint = Tint {
@@ -512,7 +512,7 @@ pub(super) fn painted(size: [u32; 2], bg: impl Fn(u32, u32) -> [u8; 4]) -> Frame
                 .flat_map(|(x, y)| bg(x * 2, y * 2))
                 .collect(),
             anims: vec![0; count * 4],
-            surface: vec![0; count * 4],
+            shiny: Vec::new(),
         }),
     };
     frame.glyphs.params.clip_max = clip;
@@ -916,7 +916,7 @@ fn open_row(light: TestLight) -> Frame {
         fg: BLACK.repeat(4),
         bg: WHITE.repeat(4),
         anims: vec![0; 16],
-        surface: vec![0; 16],
+        shiny: Vec::new(),
     });
     light.put(&mut frame);
     frame
@@ -1144,7 +1144,7 @@ fn wider() -> Frame {
         fg: [RED, BLACK, RED, BLACK, BLACK, RED].concat(),
         bg: [BLACK, GREEN, BLACK, BLACK, BLACK, BLACK].concat(),
         anims: vec![0; 24],
-        surface: vec![0; 24],
+        shiny: Vec::new(),
     });
     light([3, 2], 0.5).put(&mut wider);
     wider.glyphs.params.clip_max = [6.0, 4.0];
@@ -1243,7 +1243,7 @@ fn the_exposure_measures_the_mean_of_the_whole_screen() {
                 fg: BLACK.repeat(count),
                 bg: WHITE.repeat(count),
                 anims: vec![0; count * 4],
-                surface: vec![0; count * 4],
+                shiny: Vec::new(),
             }),
         };
         white.glyphs.params.clip_max = clip;

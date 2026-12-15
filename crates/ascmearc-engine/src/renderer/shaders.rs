@@ -176,7 +176,8 @@ mod tests {
         for (name, source) in modules() {
             let module = compile(name, &source);
             let wanted: &[&str] = match name {
-                "console" | "tint" | "frost" => &["fullscreen", "fragment"],
+                "console" => &["fullscreen", "fragment", "sheen_vertex", "sheen_fragment"],
+                "tint" | "frost" => &["fullscreen", "fragment"],
                 "bloom" => &[
                     "fullscreen",
                     "bright",

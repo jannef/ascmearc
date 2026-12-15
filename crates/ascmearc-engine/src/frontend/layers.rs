@@ -40,7 +40,7 @@ pub struct Atlas {
     pub smooth: Bitmap,
     /// The slots' signed distance field, read with linear filtering by the free glyphs that
     /// morph ([`GLYPH_MORPH`](super::GLYPH_MORPH)) and by the painted highlights
-    /// ([`Cells::surface`]): the same slots, as many a row, each
+    /// ([`Cells::shiny`]): the same slots, as many a row, each
     /// [`FreeGlyphParams::sdf_cell`](super::FreeGlyphParams::sdf_cell) texels. A byte `b` is
     /// the distance from the texel to the edge of its slot's ink, `(`[`SDF_EDGE`]` - b / 255)
     /// × `[`SDF_RANGE`] slot widths: positive outside the ink, clamped at both ends. A host
@@ -63,7 +63,7 @@ pub struct Console {
     pub cells: Option<Cells>,
 }
 
-/// A console's cells as five textures of four bytes a cell, row-major.
+/// A console's cells as four textures of four bytes a cell, row-major, and its shiny cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cells {
     /// Columns and rows, each at least 1 (an empty console is one transparent cell).
@@ -78,11 +78,12 @@ pub struct Cells {
     /// `Rgba8Uint`: the animation table entry plus one (0 is still), the phase, the glow, the
     /// heat haze.
     pub anims: Vec<u8>,
-    /// `Rgba8Unorm`: what the thing drawn in the cell is like, raw facts the shaders paint
-    /// from: red its shine, 0 matte to 255 polished (the painted highlights, `shape.wgsl`'s
-    /// `sheen_spots`; a free glyph's comes with it, [`GlyphInstance::tilt`](super::GlyphInstance::tilt));
-    /// green, blue, and alpha unused (0).
-    pub surface: Vec<u8>,
+    /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
+    /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it
+    /// catch the light apart (1, or 0, smooth). The painted highlights are drawn a quad for
+    /// each (`console.wgsl`'s `sheen_vertex`; a free glyph's shine comes with it,
+    /// [`GlyphInstance::tilt`](super::GlyphInstance::tilt)); a cell not named costs nothing.
+    pub shiny: Vec<[u16; 4]>,
 }
 
 /// The console shader's parameters (its uniform; a host lays them out as its shader wants).

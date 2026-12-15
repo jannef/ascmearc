@@ -69,6 +69,9 @@ pub(super) struct TerrainSpec {
     /// Presentation-only: how shiny its glyph is, 0 (matte, the default) to 1 (#3419).
     #[serde(default)]
     pub shine: f32,
+    /// Presentation-only: how many surfaces of it catch the light apart; default 1 (#3419).
+    #[serde(default = "super::material::smooth")]
+    pub facets: u8,
     pub fg: Rgb,
     /// Its background; default black. A feature (`ground`) has none of its own.
     #[serde(default)]
@@ -362,6 +365,9 @@ pub struct TerrainDef {
     /// Presentation-only: how shiny its glyph is, 0 (matte) to 1 (ice, wet stone): the painted
     /// highlights on it (docs/dev/rendering.md "Painted highlights"; #3419).
     pub shine: f32,
+    /// Presentation-only: how many separate surfaces of it catch the light, each a highlight
+    /// of its own: 1 smooth, more for crystal or broken ice.
+    pub facets: u8,
     pub fg: Rgb,
     /// Its background. A feature's (`ground`) is its default ground's: the map draws a feature
     /// over the ground its cell knows ([`crate::perception::PerceptionView::bg`]).

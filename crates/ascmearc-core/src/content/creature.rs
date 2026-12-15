@@ -422,6 +422,8 @@ pub(super) struct CreatureSpec {
     pub glow: f32,
     #[serde(default)]
     pub shine: f32,
+    #[serde(default = "super::material::smooth")]
+    pub facets: u8,
     #[serde(default)]
     pub particles: Vec<Placement>,
     /// What makes a generated type an animated one (`content/animated.rs`); never written.
@@ -532,6 +534,7 @@ impl Default for CreatureSpec {
             anim: None,
             glow: 0.0,
             shine: 0.0,
+            facets: 1,
             particles: Vec::new(),
             animated: None,
             mimic: None,
@@ -966,6 +969,7 @@ impl CreatureSpec {
             anim: self.anim,
             glow: self.glow,
             shine: self.shine,
+            facets: self.facets,
             particles: self.particles,
             campaign: None,
         }
@@ -1285,9 +1289,11 @@ pub struct CreatureDef {
     /// Presentation-only: how much the glyph glows (bloom), 0 to 1.
     pub glow: f32,
     /// Presentation-only: how shiny its body is (scales, chitin, a wet skin), 0 (fur, cloth,
-    /// the default) to 1: the painted highlights on its glyph (#3419); what it is seen to wear
-    /// may make it shinier (`ui/shine.rs` in the client).
+    /// the default) to 1: the painted highlights on its glyph (#3419).
     pub shine: f32,
+    /// Presentation-only: how many separate surfaces of its body catch the light, each a
+    /// highlight of its own: 1 smooth, more for scales or mail.
+    pub facets: u8,
     /// Presentation-only: its particle placements (`data/particles/`).
     pub particles: Vec<Placement>,
     /// The campaign whose own type it is (`campaigns/<id>/data/creatures/`); `None`

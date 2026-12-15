@@ -88,6 +88,9 @@
 #   shine     presentation-only: how shiny it is, 0 (matte, the default: cloth, wool, fur,
 #             paper) to 1 (polished metal, cut gems): the painted highlights on the glyph of an
 #             item whose main part is of it (docs/dev/rendering.md "Painted highlights")
+#   facets    presentation-only: how many separate surfaces of it catch the light, each a
+#             highlight point of its own: 1 (the default) smooth, one gleam along a curve; a
+#             few for knapped stone; many for scales and cut gems, a scatter of small points
 #   gem      makes it a gem (precious, with no group): an inline
 #             table of
 #               color   "#rrggbb": a loose gem's glyph, and a ring set with it

@@ -8,6 +8,7 @@ description = "A ring of crystal hangs in the rock, humming; the stone inside it
 stone = true
 glyph = ">"
 shine = 0.9
+facets = 6
 fg = "#d8c0ff"
 bg = "#1a1030"
 stairs = "down"

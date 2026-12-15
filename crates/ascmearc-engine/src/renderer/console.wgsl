@@ -14,8 +14,8 @@
 // mirror `render/anim.rs` and `render/water.rs`.
 //
 // Per-cell textures: `glyphs` (atlas slot, low and high byte; then the cell's flow, `flow_byte` in
-// water.rs, and its depth blur, `Console::set_blur`), `fg_colors`, `bg_colors`, `anims` (animation table entry plus one, phase, glow,
-// haze), and `surface` (the thing's shine).
+// water.rs, and its depth blur, `Console::set_blur`), `fg_colors`, `bg_colors`, and `anims` (animation table entry plus one, phase, glow,
+// haze).
 //
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze
 // distorts glyphs over hot cells by shifting where their coverage is read. Both come from per-cell
@@ -34,11 +34,6 @@
 // it tilts only toward the sides its neighbour is open. Either way a wall row is lit along its
 // open face as one; never a floor's, whose glyphs make one surface lit apart. Off (0) on the UI
 // console.
-//
-// Painted highlights (`shape.wgsl`'s `sheen_spots`) brighten the ink of a shiny thing in sight where
-// its strokes face the light, by its cell's shine (`surface`) and the way shape light's sides
-// say the light comes from; none on a flowing glyph, whose ink runs through its cell. A very
-// shiny object (`SHEEN_STAR_FROM`: gold, gems) also takes a small star glint at its brightest.
 
 
 struct ConsoleParams {
@@ -126,9 +121,9 @@ const GLINT_GAIN: f32 = 0.5;
 @group(1) @binding(7) var smooth_sampler: sampler;
 @group(1) @binding(8) var<uniform> anim_table: GridAnimTable;
 // Bindings 9, 10, 12, and 13 are the light's (`lighting.wgsl`); 14 and 15 the burn's.
-// The atlas's distance field: the smooth atlas's slots, `sdf_cell` texels each.
+// The atlas's distance field (the smooth atlas's slots, `sdf_cell` texels each): the painted
+// highlights' (`sheen_vertex`), which the console's own draw reads nothing of.
 @group(1) @binding(16) var sdf: texture_2d<f32>;
-@group(1) @binding(17) var surface: texture_2d<f32>;
 
 fn slot_of(index: u32) -> vec2<u32> {
     return vec2<u32>(index % params.atlas_columns, index / params.atlas_columns);
@@ -341,9 +336,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
     var coverage = 0.0;
     var glint_strength = 0.0;
-    // Where the glyph's ink is, for shape light's tilt and the highlights (the wave moves it).
+    // Where the glyph's ink is, for shape light's tilt (the wave moves it).
     var shape_local = glyph_local;
-    var flowing = false;
     if a.r == 0u {
         coverage = coverage_at(index, glyph_local, hazed, blur);
     } else {
@@ -359,7 +353,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             shape_local = glyph_local - offset;
         } else if anim.kind == KIND_FLOW {
             coverage = flow_coverage(index, glyph_local, anim, g.b);
-            flowing = true;
         } else {
             if anim.kind == KIND_SHIMMER {
                 fg = mix(fg, anim.color.rgb, shimmer_mix(t, anim.speed, phase));
@@ -440,31 +433,104 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let across = (shape_local - half) / half;
         fg = shape_lit(fg, shape_gain(sides, across, params.shape_tilt));
     }
-    // The painted highlights, over it all; on a very shiny object (`fg` marked), a star glint
-    // round the brightest, over the background too.
-    let shine = textureLoad(surface, cell, 0).r;
-    let starred = shine >= SHEEN_STAR_FROM && fg_texel.a < TILTED_ALPHA;
-    var glint = 0.0;
-    var glint_light = vec3(0.0);
-    if shine > 0.0 && seen && light.lit && (coverage > 0.0 || starred) && !flowing {
-        let way = sheen_way(light_sides(cell, params.shape_lean, false));
-        let slot = vec2<f32>(slot_of(index));
-        let spots = sheen_spots(
-            sdf,
-            smooth_sampler,
-            slot,
-            params.sdf_cell,
-            params.sdf_scale,
-            params.cell_size,
-            way,
-            shine,
-        );
-        glint_light = min(light.rgb, vec3(1.0)) * light.gain;
-        fg = sheen_lit(fg, glint_light, sheen_at(spots, shape_local));
-        if starred {
-            glint = sheen_star(spots[0], shape_local, params.cell_size);
-        }
+    return compose(fg, coverage, bg);
+}
+
+// --- Painted highlights --------------------------------------------------------------
+
+// The map's painted highlights (`shape.wgsl`), a draw of their own over the console's: a quad
+// an instance for every cell whose thing shines (`Cells::shiny`: its column, row, shine, and
+// facets), which the vertex stage gives no area unless the cell is in sight and lit and a
+// point light catches it. So a matte cell costs nothing, and the console's own shader knows
+// nothing of highlights. The
+// vertex stage finds a cell's highlights once (`sheen_spots`, lit from the strongest light
+// there, `sheen_way`); the fragment stage paints them over the glyph's ink (`sheen_spot`), and
+// on a very shiny object (`TILTED_ALPHA`; `SHEEN_STAR_FROM`: steel faintly, gold, gems) their
+// star glints over the background too. None on an animated glyph (it moves or changes in its
+// cell) nor on one blurred by depth.
+struct SheenOutput {
+    @builtin(position) position: vec4<f32>,
+    // The pixel's place in the cell.
+    @location(0) local: vec2<f32>,
+    @location(1) @interpolate(flat) glyph: u32,
+    // The ink as the light makes it, and how much of a star its spots take (0: none).
+    @location(2) @interpolate(flat) ink: vec4<f32>,
+    // The light on the cell times the spots' strength, and their radius.
+    @location(3) @interpolate(flat) light: vec4<f32>,
+    // The brightest's gleam (`Sheen::along`), and how many spots there are.
+    @location(4) @interpolate(flat) gleam: vec3<f32>,
+    // The spots, two each.
+    @location(5) @interpolate(flat) spot0: vec4<f32>,
+    @location(6) @interpolate(flat) spot1: vec4<f32>,
+    @location(7) @interpolate(flat) spot2: vec4<f32>,
+}
+
+@vertex
+fn sheen_vertex(@builtin(vertex_index) index: u32, @location(0) shiny: vec4<u32>) -> SheenOutput {
+    var out: SheenOutput;
+    out.position = vec4(0.0, 0.0, 0.0, 1.0);
+    let cell = vec2<i32>(shiny.xy);
+    let shine = f32(shiny.z) / 255.0;
+    let g = textureLoad(glyphs, cell, 0);
+    if g.a != 0u || textureLoad(anims, cell, 0).r != 0u || !in_sight(light_flags, cell) {
+        return out;
     }
-    let drawn = compose(fg, coverage, bg);
-    return vec4(sheen_lit(drawn.rgb, glint_light, glint), max(drawn.a, min(glint, 1.0)));
+    let light = light_at(cell, vec2(0.5));
+    out.glyph = g.r | (g.g << 8u);
+    let sheen = sheen_spots(
+        sdf,
+        smooth_sampler,
+        vec2<f32>(slot_of(out.glyph)),
+        params.sdf_cell,
+        params.sdf_scale,
+        params.cell_size,
+        sheen_way(vec2<f32>(cell) + 0.5),
+        shine,
+        max(f32(shiny.w), 1.0),
+    );
+    if !light.lit || sheen.count == 0 {
+        return out;
+    }
+    // The quad's corner, as a strip: top left, top right, bottom left, bottom right.
+    let corner = vec2(f32(index & 1u), f32(index >> 1u));
+    out.local = corner * params.cell_size;
+    out.position = clip_from_pixels(params.origin + (vec2<f32>(cell) + corner) * params.cell_size);
+    let fg = textureLoad(fg_colors, cell, 0);
+    let star = select(0.0, smoothstep(SHEEN_STAR_FROM.x, SHEEN_STAR_FROM.y, shine), fg.a < TILTED_ALPHA);
+    out.ink = vec4(min(shade(fg.rgb, light, TERRAIN_FLOOR * (1.0 - params.dim)), vec3(1.0)), star);
+    out.light = vec4(min(light.rgb, vec3(1.0)) * light.gain * sheen.bright, sheen.size);
+    out.gleam = vec3(sheen.along, f32(sheen.count));
+    out.spot0 = vec4(sheen.spots[0], sheen.spots[1]);
+    out.spot1 = vec4(sheen.spots[2], sheen.spots[3]);
+    out.spot2 = vec4(sheen.spots[4], sheen.spots[5]);
+    return out;
+}
+
+// The ink's colour with its highlights over what the console drew: all of it where a spot is
+// bright, none where there is none, so the console's own pixel shows between them.
+@fragment
+fn sheen_fragment(in: SheenOutput) -> @location(0) vec4<f32> {
+    let frag = in.position.xy;
+    if any(frag < params.clip_min) || any(frag >= params.clip_max) {
+        return vec4(0.0);
+    }
+    let spots = array(in.spot0.xy, in.spot0.zw, in.spot1.xy, in.spot1.zw, in.spot2.xy, in.spot2.zw);
+    var amount = vec2(0.0);
+    var rank = 1.0;
+    var size = in.light.w;
+    var along = in.gleam.xy;
+    for (var k = 0; k < i32(in.gleam.z); k++) {
+        amount = max(amount, sheen_spot(in.local - spots[k], rank, size, along));
+        rank *= SHEEN_NEXT.x;
+        size *= SHEEN_NEXT.y;
+        along = vec2(0.0);
+    }
+    let coverage = coverage_crisp(in.glyph, vec2<i32>(floor(in.local)));
+    // The ink with its highlight, and over it the star, as bright as a highlight gets.
+    let lit = coverage * min(amount.x * SHEEN_OVER, 1.0);
+    let star = min(amount.y * in.ink.a, 1.0);
+    let over = star + lit * (1.0 - star);
+    let color = sheen_lit(in.ink.rgb, in.light.rgb, 1.0) * star
+        + sheen_lit(in.ink.rgb, in.light.rgb, amount.x) * lit * (1.0 - star);
+    return vec4(color / max(over, 1e-6), over);
 }
