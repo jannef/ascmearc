@@ -126,6 +126,8 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("shape_tilt", p.shape_tilt)
         .f32("shape_face_band", p.shape_face_band)
         .f32("shape_face_fall", p.shape_face_fall)
+        .vec2("sdf_cell", p.sdf_cell)
+        .f32("sdf_scale", p.sdf_scale)
         .end(8)
 }
 
@@ -701,7 +703,7 @@ mod tests {
             ..ConsoleParams::default()
         };
         let bytes = console(&p);
-        assert_eq!(bytes.len(), 96);
+        assert_eq!(bytes.len(), 112);
         assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
         assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
     }

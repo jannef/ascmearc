@@ -64,6 +64,7 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
         fg: BLACK.repeat(4),
         bg: BLACK.repeat(4),
         anims: vec![0; 16],
+        surface: vec![0; 16],
     };
     if inked {
         cells.glyphs[4] = 1;
@@ -229,6 +230,32 @@ fn in_even_light_shape_light_changes_nothing() {
         drawn(&gpu, &frame)
     };
     assert_eq!(even(TILT), even(0.0));
+}
+
+/// The painted highlights (`sheen`): a grey bar lit from its left is brighter for its shine,
+/// its column toward the light the more; a matte one is drawn as it is.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_shiny_glyph_takes_a_highlight_toward_the_light() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let shiny = |shine: u8| {
+        let mut frame = map(true, true, 0.0);
+        frame.map.params.sdf_cell = [4.0; 2];
+        frame.map.params.sdf_scale = 1.0;
+        let cells = frame.map.cells.as_mut().unwrap();
+        cells.fg[4..7].fill(96);
+        cells.surface[4] = shine;
+        bar_red(&drawn(&gpu, &frame))
+    };
+    let [near, far] = shiny(255);
+    let [plain_near, plain_far] = shiny(0);
+    assert_eq!(plain_near, plain_far, "a matte bar is drawn as it is");
+    assert!(
+        near - plain_near > far - plain_far && far >= plain_far,
+        "{near} {far} {plain_near}"
+    );
 }
 
 /// The bar as a free glyph (over empty cells) with its cell's top-left corner `x` pixels from

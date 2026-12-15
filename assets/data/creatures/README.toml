@@ -14,7 +14,7 @@
 # race when the run has a character), light (a preset in
 # lights.toml the creature carries), anim, the presentation-only shine (how shiny its body is, 0
 # matte, the default: fur, skin, cloth, to 1; scales, chitin, a slime's wet hide, an animated
-# metal thing: the painted highlights of ../highlights.toml; armour it is seen wearing shines as
+# metal thing: the painted highlights, docs/dev/rendering.md; armour it is seen wearing shines as
 # its material when that is more), and the presentation-only effects glow and
 # [[creature.particles]] (placements of a particle kind, see terrain/ and particles/; they move
 # with the creature; `on = "attack"` bursts

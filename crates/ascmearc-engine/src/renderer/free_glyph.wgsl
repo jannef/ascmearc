@@ -19,7 +19,9 @@
 // glyphs take it in the console: the vertex shader reads its sides from the map's light at the
 // centre of its rectangle at rest, before its curve moves it (`light_sides_at`, between cells
 // bilinear), and its tilt and turn come with it; the fragment shader turns the pixel's place
-// into the screen's directions, where the sides are.
+// into the screen's directions, where the sides are. A shaped glyph in the light also takes the
+// painted highlights (`sheen`) by the shine the map console's `surface` has at its home cell
+// (a creature's own there), read in the vertex shader with its light.
 //
 // A glyph flagged `IN_LIGHT` is lit by the map's light as the console lights a map glyph
 // (`light_at`, `shade`), in the vertex shader: at the point the instance names, or where that
@@ -128,6 +130,8 @@ const SEAM: f32 = 0.35;
 @group(1) @binding(4) var sky: texture_2d<f32>;
 // The atlas's distance field: the smooth atlas's slots, `sdf_cell` texels each.
 @group(1) @binding(5) var sdf: texture_2d<f32>;
+// The map console's surface (`console.wgsl`): red the shine of what is in each cell.
+@group(1) @binding(7) var surface: texture_2d<f32>;
 
 // A glyph's look (the seam's `GlyphLook`): each field read only under its flag.
 struct Look {
@@ -184,6 +188,8 @@ struct VertexOutput {
     @location(6) @interpolate(flat) morph: vec2<u32>,
     @location(7) @interpolate(flat) sides: vec4<f32>,
     @location(8) @interpolate(flat) tilt: vec2<f32>,
+    // The painted highlights: the light on the glyph, and its shine (0: none).
+    @location(9) @interpolate(flat) sheen: vec4<f32>,
 };
 
 @vertex
@@ -260,7 +266,28 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
         out.sides = light_sides_at(place, params.shape_lean);
     }
     out.tilt = glyph.tilt;
+    out.sheen = vec4(0.0);
+    let home = vec2<i32>(floor(glyph.light.zw));
+    if (flags & (SHAPED | IN_LIGHT)) == (SHAPED | IN_LIGHT)
+        && all(home >= vec2(0)) && all(home < vec2<i32>(textureDimensions(surface))) {
+        let shine = textureLoad(surface, home, 0).r;
+        if shine > 0.0 {
+            let light = glyph_light(glyph);
+            out.sheen = vec4(min(light.rgb, vec3(1.0)) * light.gain, select(0.0, shine, light.lit));
+        }
+    }
     return out;
+}
+
+// The light an `IN_LIGHT` glyph takes: where it is, or at its home where that is not lit.
+fn glyph_light(glyph: Instance) -> CellLight {
+    let at = glyph.light.xy;
+    let light = light_at(vec2<i32>(floor(at)), fract(at));
+    if light.lit {
+        return light;
+    }
+    let home = glyph.light.zw;
+    return light_at(vec2<i32>(floor(home)), fract(home));
 }
 
 // The glyph's colour and its three bands' (`colours`, unlit: the instance's, or as its look
@@ -272,12 +299,7 @@ fn lit_colours(glyph: Instance, flags: u32, colours: array<vec3<f32>, 4>) -> arr
     if (flags & (IN_LIGHT | IS_LIGHT)) != 0u {
         var light = CellLight(vec3(0.0), 1.0, 1.0, false);
         if (flags & IN_LIGHT) != 0u {
-            let at = glyph.light.xy;
-            light = light_at(vec2<i32>(floor(at)), fract(at));
-            if !light.lit {
-                let home = glyph.light.zw;
-                light = light_at(vec2<i32>(floor(home)), fract(home));
-            }
+            light = glyph_light(glyph);
         }
         let lowest = glyph.shade.x * keep;
         for (var i = 0; i < 4; i++) {
@@ -417,6 +439,21 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let s = sin(in.tilt.y);
         let across = vec2(c * own.x - s * own.y, s * own.x + c * own.y);
         color = shape_lit(color, shape_gain(in.sides, across, in.tilt.x));
+    }
+    if in.sheen.w > 0.0 && coverage > 0.0 && (in.glyph.y & MORPH) == 0u {
+        let slot = vec2<f32>(f32(in.glyph.x % params.atlas_columns), f32(in.glyph.x / params.atlas_columns));
+        let amount = sheen(
+            sdf,
+            smooth_sampler,
+            slot,
+            params.sdf_cell,
+            params.sdf_scale,
+            params.cell_size,
+            in.local,
+            sheen_way(in.sides),
+            in.sheen.w,
+        );
+        color = sheen_lit(color, in.sheen.rgb, amount);
     }
     return vec4(color, in.color.a * coverage);
 }

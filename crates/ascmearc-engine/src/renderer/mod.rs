@@ -85,7 +85,7 @@ use store::{Growing, Rows, Texels, Uniform};
 use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
-/// A console: its parameters and its four per-cell textures. Its light is the map's
+/// A console: its parameters and its five per-cell textures. Its light is the map's
 /// ([`Compose`]), or none at all on the UI ([`Renderer::unlit`]).
 #[derive(Debug)]
 struct ConsoleLayer {
@@ -94,6 +94,7 @@ struct ConsoleLayer {
     fg: Texels,
     bg: Texels,
     anims: Texels,
+    surface: Texels,
     /// The burn mask's parameters and field (the map's: the UI's stays off).
     burn: Uniform,
     burn_field: Texels,
@@ -110,6 +111,7 @@ impl ConsoleLayer {
             fg: Texels::new(device, "console fg", TextureFormat::Rgba8UnormSrgb),
             bg: Texels::new(device, "console bg", TextureFormat::Rgba8UnormSrgb),
             anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
+            surface: Texels::new(device, "console surface", TextureFormat::Rgba8Unorm),
             burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
             burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
             group: None,
@@ -461,9 +463,12 @@ impl Renderer {
                     layer.fg.set(gpu, cells.size, &cells.fg),
                     layer.bg.set(gpu, cells.size, &cells.bg),
                     layer.anims.set(gpu, cells.size, &cells.anims),
+                    layer.surface.set(gpu, cells.size, &cells.surface),
                 ];
                 if made.contains(&true) {
                     layer.group = None;
+                    // The free glyphs read the map's surface at their homes.
+                    self.glyph_group = None;
                 }
             }
         }
@@ -632,6 +637,8 @@ impl Renderer {
                     (8, self.anim_table.binding()),
                     (14, layer.burn.binding()),
                     (15, view(&layer.burn_field)),
+                    (16, view(&self.sdf)),
+                    (17, view(&layer.surface)),
                 ];
                 entries.extend(lit.bindings());
                 group_at(device, &self.pipelines.console_layout, &entries)
@@ -646,6 +653,7 @@ impl Renderer {
                 (4, view(&self.sky)),
                 (5, view(&self.sdf)),
                 (6, self.glyph_looks.buffer.as_entire_binding()),
+                (7, view(&self.map.surface)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)

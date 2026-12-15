@@ -8,7 +8,6 @@ use super::console::Console;
 use super::occlusion::Occlusion;
 use crate::render::Rect;
 use ascmearc_core::Pos;
-use ascmearc_core::color::Rgb;
 use ascmearc_core::content::TerrainId;
 use glam::{IVec2, Vec2};
 
@@ -27,22 +26,8 @@ pub struct MapGrid {
     pub clip: Rect,
     /// Visible terrain drawn on the free-glyph layer instead of the grid (it outgrows its cell).
     pub free_terrain: Vec<(Pos, TerrainId)>,
-    /// The visible cells whose glyph is drawn still on the grid with a shine above 0, as the map
-    /// was last drawn: where painted highlights may go (`ui/highlights.rs`).
-    pub shiny: Vec<Shiny>,
     /// The shadowed corners of the cells drawn (`occlusion.rs`), made when the grid is.
     pub occlusion: Occlusion,
-}
-
-/// A shiny glyph on the map grid ([`MapGrid::shiny`]).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Shiny {
-    pub pos: Pos,
-    pub ch: char,
-    /// Its colour, unlit.
-    pub fg: Rgb,
-    /// Its shine, 0 to 1 (its material's or its terrain's).
-    pub shine: f32,
 }
 
 impl MapGrid {

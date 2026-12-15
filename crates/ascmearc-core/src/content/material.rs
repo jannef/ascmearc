@@ -110,7 +110,7 @@ pub struct MaterialDef {
     pub proof: bool,
     /// Presentation-only: how shiny it is, 0 (matte: cloth, fur, earth, the default) to 1
     /// (polished metal, gems): the painted highlights on the glyph of an item of it
-    /// (`data/highlights.toml`, docs/dev/rendering.md "Painted highlights"; #3419).
+    /// (docs/dev/rendering.md "Painted highlights"; #3419).
     #[serde(default)]
     pub shine: f32,
 }

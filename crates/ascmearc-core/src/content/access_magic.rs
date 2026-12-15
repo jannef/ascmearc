@@ -3,8 +3,8 @@
 
 use super::{
     AirGlow, Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook,
-    FramePace, Highlights, Miscast, MiscastRules, Mishap, RodEffect, ShapeLight, SpellData,
-    SpellGlow, SpellId, SpellRules, SpellType, StatusId, StudyRules, TitleScene, ViewSway,
+    FramePace, Miscast, MiscastRules, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId,
+    SpellRules, SpellType, StatusId, StudyRules, TitleScene, ViewSway,
 };
 
 impl Content {
@@ -139,12 +139,6 @@ impl Content {
     /// at all without the file). Presentation only.
     pub fn shape_light(&self) -> &ShapeLight {
         &self.shape_light
-    }
-
-    /// How shine becomes painted highlights (`data/highlights.toml`; none without the file).
-    /// Presentation only.
-    pub fn highlights(&self) -> &Highlights {
-        &self.highlights
     }
 
     /// What the air holds and how it glows in the light (`data/air_glow.toml`; nothing without

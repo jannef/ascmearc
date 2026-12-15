@@ -1282,7 +1282,7 @@ pub struct CreatureDef {
     pub glow: f32,
     /// Presentation-only: how shiny its body is (scales, chitin, a wet skin), 0 (fur, cloth,
     /// the default) to 1: the painted highlights on its glyph (#3419); what it is seen to wear
-    /// may make it shinier (`ui/highlights.rs` in the client).
+    /// may make it shinier (`ui/shine.rs` in the client).
     pub shine: f32,
     /// Presentation-only: its particle placements (`data/particles/`).
     pub particles: Vec<Placement>,

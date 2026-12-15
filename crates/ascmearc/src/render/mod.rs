@@ -21,7 +21,6 @@ pub mod free_glyph;
 pub mod glow;
 pub mod glyph_glow;
 pub mod grid;
-pub mod highlights;
 pub mod light_sources;
 pub mod lighting;
 pub mod occlusion;
@@ -271,7 +270,7 @@ impl Rendering {
         }
         let (layout, effects, time) = (self.layout, self.effects, self.visual.seconds);
         let atlas = &mut self.atlas;
-        let columns = atlas.columns;
+        let (columns, sdf_cell, sdf_scale) = (atlas.columns, atlas.sdf_cell, atlas.sdf_scale);
         let params = |console: &Console, origin: Vec2, clip: Rect, glow: bool, haze: bool| {
             frontend::ConsoleParams {
                 origin: origin.to_array(),
@@ -300,6 +299,8 @@ impl Rendering {
                 shape_tilt: 0.0,
                 shape_face_band: 0.0,
                 shape_face_fall: 0.0,
+                sdf_cell: sdf_cell.as_vec2().to_array(),
+                sdf_scale,
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
@@ -349,7 +350,7 @@ pub(crate) struct Layers {
     pub ui: frontend::Console,
 }
 
-/// A console's cells as the four per-cell textures of the console shader; with `glass`, its
+/// A console's cells as the five per-cell textures of the console shader; with `glass`, its
 /// glass cells ([`Console::is_glass`]) with a clear background.
 fn pack_cells(
     console: &Console,
@@ -365,6 +366,7 @@ fn pack_cells(
         Vec::with_capacity(n * 4),
         Vec::with_capacity(n * 4),
     );
+    let mut surface: Vec<u8> = console.shine().iter().flat_map(|&s| [s, 0, 0, 0]).collect();
     for (i, ((((cell, anim), fx), blur), tilted)) in (console.cells().iter())
         .zip(console.anims())
         .zip(console.fx())
@@ -401,7 +403,7 @@ fn pack_cells(
     // An empty console still needs one (transparent) texel.
     let size = [console.cols().max(1), console.rows().max(1)];
     let bytes = (size[0] * size[1] * 4) as usize;
-    for data in [&mut glyphs, &mut fg, &mut bg, &mut anims] {
+    for data in [&mut glyphs, &mut fg, &mut bg, &mut anims, &mut surface] {
         data.resize(bytes, 0);
     }
     frontend::Cells {
@@ -410,5 +412,6 @@ fn pack_cells(
         fg,
         bg,
         anims,
+        surface,
     }
 }

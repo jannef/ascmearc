@@ -109,7 +109,6 @@ mod guild;
 #[cfg(test)]
 mod hellegeat_tests;
 mod herbs;
-mod highlights;
 mod horoscope;
 mod hunger;
 mod intimidate;
@@ -417,7 +416,6 @@ pub use generator::{
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};
-pub use highlights::{Highlights, MOST_SPOTS, Paint};
 pub use horoscope::{
     FULL_MOON_WITHIN, Flavour, Horoscope, Lucky, Season, Sign, SignActive, SignPart,
 };
@@ -990,8 +988,6 @@ pub struct Content {
     view_sway: ViewSway,
     /// Shape light (`data/shape_light.toml`): presentation only.
     shape_light: ShapeLight,
-    /// The painted highlights (`data/highlights.toml`): presentation only.
-    highlights: Highlights,
     /// What the air holds and how it glows in the light (`data/air_glow.toml`): presentation
     /// only.
     air_glow: AirGlow,
@@ -1412,10 +1408,6 @@ impl Content {
         let path = "data/shape_light.toml";
         if let Some(text) = files.get_optional(path) {
             content.shape_light = shape_light::parse(path, text)?;
-        }
-        let path = "data/highlights.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.highlights = highlights::parse(path, text)?;
         }
         // The air names terrains.
         let path = "data/air_glow.toml";

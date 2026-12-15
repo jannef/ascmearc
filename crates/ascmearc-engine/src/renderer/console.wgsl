@@ -1,5 +1,5 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, `sight.wgsl` (the LOS mask), `shape.wgsl`, `burn.wgsl` (the map's burn mask:
+// `lighting.wgsl`, `sight.wgsl` (the LOS mask), `sdf.wgsl`, `shape.wgsl`, `burn.wgsl` (the map's burn mask:
 // the death scene's, and fire on the ground's), and `anim.wgsl` (the curves it shares with the
 // free glyphs: `PI`, `TAU`, `wave_offset`) are joined before it.
 //
@@ -14,8 +14,8 @@
 // mirror `render/anim.rs` and `render/water.rs`.
 //
 // Per-cell textures: `glyphs` (atlas slot, low and high byte; then the cell's flow, `flow_byte` in
-// water.rs, and its depth blur, `Console::set_blur`), `fg_colors`, `bg_colors`, and `anims` (animation table entry plus one, phase, glow,
-// haze).
+// water.rs, and its depth blur, `Console::set_blur`), `fg_colors`, `bg_colors`, `anims` (animation table entry plus one, phase, glow,
+// haze), and `surface` (the thing's shine).
 //
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze
 // distorts glyphs over hot cells by shifting where their coverage is read. Both come from per-cell
@@ -34,6 +34,10 @@
 // it tilts only toward the sides its neighbour is open. Either way a wall row is lit along its
 // open face as one; never a floor's, whose glyphs make one surface lit apart. Off (0) on the UI
 // console.
+//
+// Painted highlights (`shape.wgsl`'s `sheen`) brighten the ink of a shiny thing in sight where
+// its strokes face the light, by its cell's shine (`surface`) and the way shape light's sides
+// say the light comes from; none on a flowing glyph, whose ink runs through its cell.
 
 
 struct ConsoleParams {
@@ -71,6 +75,9 @@ struct ConsoleParams {
     // cells over which it then falls off to none.
     shape_face_band: f32,
     shape_face_fall: f32,
+    // A slot of the atlas's distance field in texels, and its texels a pixel of a cell.
+    sdf_cell: vec2<f32>,
+    sdf_scale: f32,
 }
 
 // A cell whose foreground alpha is below this is an object, lit by shape light: the client
@@ -118,6 +125,9 @@ const GLINT_GAIN: f32 = 0.5;
 @group(1) @binding(7) var smooth_sampler: sampler;
 @group(1) @binding(8) var<uniform> anim_table: GridAnimTable;
 // Bindings 9, 10, 12, and 13 are the light's (`lighting.wgsl`); 14 and 15 the burn's.
+// The atlas's distance field: the smooth atlas's slots, `sdf_cell` texels each.
+@group(1) @binding(16) var sdf: texture_2d<f32>;
+@group(1) @binding(17) var surface: texture_2d<f32>;
 
 fn slot_of(index: u32) -> vec2<u32> {
     return vec2<u32>(index % params.atlas_columns, index / params.atlas_columns);
@@ -330,8 +340,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
     var coverage = 0.0;
     var glint_strength = 0.0;
-    // Where the glyph's ink is, for shape light's tilt (the wave moves it).
+    // Where the glyph's ink is, for shape light's tilt and the highlights (the wave moves it).
     var shape_local = glyph_local;
+    var flowing = false;
     if a.r == 0u {
         coverage = coverage_at(index, glyph_local, hazed, blur);
     } else {
@@ -347,6 +358,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             shape_local = glyph_local - offset;
         } else if anim.kind == KIND_FLOW {
             coverage = flow_coverage(index, glyph_local, anim, g.b);
+            flowing = true;
         } else {
             if anim.kind == KIND_SHIMMER {
                 fg = mix(fg, anim.color.rgb, shimmer_mix(t, anim.speed, phase));
@@ -426,6 +438,24 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let half = 0.5 * params.cell_size;
         let across = (shape_local - half) / half;
         fg = shape_lit(fg, shape_gain(sides, across, params.shape_tilt));
+    }
+    // The painted highlights, over it all.
+    let shine = textureLoad(surface, cell, 0).r;
+    if shine > 0.0 && seen && light.lit && coverage > 0.0 && !flowing {
+        let way = sheen_way(light_sides(cell, params.shape_lean, false));
+        let slot = vec2<f32>(slot_of(index));
+        let amount = sheen(
+            sdf,
+            smooth_sampler,
+            slot,
+            params.sdf_cell,
+            params.sdf_scale,
+            params.cell_size,
+            shape_local,
+            way,
+            shine,
+        );
+        fg = sheen_lit(fg, min(light.rgb, vec3(1.0)) * light.gain, amount);
     }
     return compose(fg, coverage, bg);
 }

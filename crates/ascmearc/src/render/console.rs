@@ -91,6 +91,8 @@ pub struct Console {
     blur: Vec<u8>,
     /// Per cell, whether its glyph is an object that shape light lights ([`Console::tilt`]).
     tilted: Vec<bool>,
+    /// Per cell, how shiny what is drawn there is, 0 to 255 ([`Console::set_shine`]).
+    shine: Vec<u8>,
     /// The panels drawn since the last clear, `(x, y, w, h)` with their frame, in order: a line
     /// printed inside the last one that holds it must stop before its right frame.
     panels: Vec<(i32, i32, i32, i32)>,
@@ -138,6 +140,11 @@ impl Console {
         &self.tilted
     }
 
+    /// Per cell, its shine ([`Console::set_shine`]), parallel to [`Console::cells`].
+    pub fn shine(&self) -> &[u8] {
+        &self.shine
+    }
+
     pub fn resize(&mut self, cols: u32, rows: u32) {
         if (cols, rows) != (self.cols, self.rows) {
             self.cols = cols;
@@ -147,6 +154,7 @@ impl Console {
             self.fx = vec![CellFx::NONE; (cols * rows) as usize];
             self.blur = vec![0; (cols * rows) as usize];
             self.tilted = vec![false; (cols * rows) as usize];
+            self.shine = vec![0; (cols * rows) as usize];
             self.dirty = true;
         }
     }
@@ -158,6 +166,7 @@ impl Console {
         self.fx.fill(CellFx::NONE);
         self.blur.fill(0);
         self.tilted.fill(false);
+        self.shine.fill(0);
         self.panels.clear();
         self.glass.clear();
         self.overflows.clear();
@@ -252,6 +261,7 @@ impl Console {
             self.fx[i] = CellFx::NONE;
             self.blur[i] = 0;
             self.tilted[i] = false;
+            self.shine[i] = 0;
             self.dirty = true;
         }
     }
@@ -296,6 +306,19 @@ impl Console {
             && !self.tilted[i]
         {
             self.tilted[i] = true;
+            self.dirty = true;
+        }
+    }
+
+    /// How shiny the thing in the cell at `(x, y)` is, `shine` 0 (matte, as a new cell is) to 1:
+    /// the console shader paints highlights on its glyph, and a free glyph whose home is the
+    /// cell on its own (a creature's; docs/dev/rendering.md "Painted highlights").
+    pub fn set_shine(&mut self, x: i32, y: i32, shine: f32) {
+        let byte = (shine.clamp(0.0, 1.0) * 255.0).round() as u8;
+        if let Some(i) = self.index(x, y)
+            && self.shine[i] != byte
+        {
+            self.shine[i] = byte;
             self.dirty = true;
         }
     }

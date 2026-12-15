@@ -211,10 +211,10 @@ const fn sampler(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
 /// screen by it).
 pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 
-/// `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
+/// `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, four per-cell
 /// textures, the smooth atlas and its sampler, the animation table, the light, its flags, the
-/// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
-/// read per pixel.
+/// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field; the
+/// atlas's distance field and the fifth per-cell texture, the surface. All read per pixel.
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, F),
     texels(1, F),
@@ -232,12 +232,14 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(13, F),
     uniform(14, F),
     texels(15, F),
+    filtered(16, F),
+    texels(17, F),
 ];
 
 /// `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the atlas's
-/// distance field, the glyphs' looks (read by the vertex stage); `lighting.wgsl`: the map's
-/// light, its flags, the point sources, and their reach (a glyph's light and shape light, read
-/// by the vertex stage).
+/// distance field, the glyphs' looks and the map console's surface (read by the vertex stage);
+/// `lighting.wgsl`: the map's light, its flags, the point sources, and their reach (a glyph's
+/// light and shape light, read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -246,6 +248,7 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(4, F),
     filtered(5, F),
     rows(6, V),
+    texels(7, V),
     texels(9, V),
     uints(10, V),
     texels(11, V),
