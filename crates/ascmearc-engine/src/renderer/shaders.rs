@@ -15,6 +15,8 @@ const LIGHT_TABLE: &str = include_str!("light_table.wgsl");
 const LIGHTING: &str = include_str!("lighting.wgsl");
 /// The compose pass: the lights' modulation and the map's light, made on the GPU.
 const COMPOSE_LIGHT: &str = include_str!("compose_light.wgsl");
+/// The solid field, made from the map's solid cells.
+const SOLID: &str = include_str!("solid.wgsl");
 /// The LOS mask, applied by the console, the glow, and bloom's screen pass.
 const SIGHT: &str = include_str!("sight.wgsl");
 /// The atlas's distance field, read by the free glyphs (morphs).
@@ -94,6 +96,11 @@ pub(super) fn free_glyph() -> String {
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.
 pub(super) fn compose_light() -> String {
     join(&[FRAME, FULLSCREEN, LIGHT_TABLE, COMPOSE_LIGHT])
+}
+
+/// The solid field's pass: `fullscreen` and `field`.
+pub(super) fn solid() -> String {
+    join(&[FRAME, FULLSCREEN, SOLID])
 }
 
 /// The glow: `vertex` and `fragment`.

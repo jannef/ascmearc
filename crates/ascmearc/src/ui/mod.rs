@@ -141,7 +141,6 @@ use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
 use crate::render::grid::MapGrid;
-use crate::render::occlusion;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
 use ascmearc_core::Pos;
@@ -512,16 +511,29 @@ fn draw_map(
     };
     let (cols, rows) = (grid.console.cols() as usize, grid.console.rows() as usize);
     let shadows = corner_shadows && view.level_kind() != LevelKind::Overworld;
-    grid.occlusion.update(cols, rows, shadows, |sx, sy| {
-        let p = Pos::new(ox + sx, oy + sy);
-        match shown(p) {
-            CellView::Visible(t) | CellView::Remembered(t) => {
-                let def = content.terrain(t);
-                !def.walkable && !def.transparent
-            }
-            CellView::Unknown => false,
+    let solid = shadows.then(|| {
+        let margin = crate::frontend::SOLID_MARGIN as i32;
+        let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
+        let at = |i: u32| (i % size[0], i / size[0]);
+        let cells = (0..size[0] * size[1]).map(at).map(|(x, y)| {
+            let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
+            let solid = match shown(p) {
+                CellView::Visible(t) | CellView::Remembered(t) => {
+                    let def = content.terrain(t);
+                    !def.walkable && !def.transparent
+                }
+                CellView::Unknown => false,
+            };
+            u8::from(solid)
+        });
+        crate::frontend::Solid {
+            size,
+            cells: cells.collect(),
         }
     });
+    if grid.solid != solid {
+        (grid.solid, grid.solid_changed) = (solid, true);
+    }
     for sy in 0..grid.console.rows() as i32 {
         for sx in 0..grid.console.cols() as i32 {
             let p = Pos::new(ox + sx, oy + sy);
@@ -582,17 +594,7 @@ fn draw_map(
                     None => (fg, bg),
                 };
                 let bg = zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
-                // The corner's shadow over the ground (`occlusion.rs`), and over the glyph of a
-                // bare surface only: what lies or stands there (an item, a trap, a chest, a
-                // feature, a lamp) keeps its colour, so it reads as well in a corner.
-                let keep = grid.occlusion.keep(sx, sy);
-                let surface = !over && chest.is_none() && def.ground.is_none();
-                let fg = if surface {
-                    occlusion::shaded(fg, keep)
-                } else {
-                    fg
-                };
-                (ch, fg, occlusion::shaded(bg, keep))
+                (ch, fg, bg)
             };
             // Over the air, the ground below in its place: lit as the air cell is, blurred by
             // its depth (`Console::set_blur`).

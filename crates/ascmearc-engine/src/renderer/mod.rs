@@ -59,6 +59,7 @@ mod shaders;
 mod shape_tests;
 #[cfg(test)]
 mod sight_tests;
+mod solid;
 mod store;
 #[cfg(test)]
 pub(crate) mod test_gpu;
@@ -81,6 +82,7 @@ use frost::Frosts;
 use particles::ParticleLayer;
 use pipelines::Pipelines;
 use screen::Screen;
+use solid::SolidField;
 use store::{Growing, Rows, Texels, Uniform};
 use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
@@ -139,6 +141,8 @@ pub struct Renderer {
     ui: ConsoleLayer,
     /// The map's light, made on the GPU from the game's (`compose.rs`).
     compose: Compose,
+    /// The map's solid cells and the solid field made from them (`solid.rs`).
+    solid: SolidField,
     /// The UI's light: none, one unlit texel each (the light, the flags, the reach).
     unlit: [Texels; 3],
     glyph_params: Uniform,
@@ -174,6 +178,8 @@ pub struct Renderer {
     post: Post,
     time: f32,
     cell_height: f32,
+    /// The map's cell size, which the solid field is made for.
+    map_cell: [f32; 2],
     /// The visual time of the last frame drawn, for the exposure's step: `None` before
     /// the first, after a frame drawn without bloom, and when bloom's targets were made anew.
     drawn: Option<f32>,
@@ -385,6 +391,7 @@ impl Renderer {
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
             compose: Compose::new(device),
+            solid: SolidField::new(device),
             unlit: [
                 Texels::new(device, "no light", pipelines::LIGHT_FORMAT),
                 Texels::new(device, "no light flags", TextureFormat::Rgba8Uint),
@@ -410,6 +417,7 @@ impl Renderer {
             post: Post::default(),
             time: 0.0,
             cell_height: 0.0,
+            map_cell: [1.0; 2],
             drawn: None,
             bloom: None,
             exposure_watch: ExposureWatch::new(gpu),
@@ -483,6 +491,13 @@ impl Renderer {
             // The UI's console binds the table too, though it reads none of it.
             self.ui.group = None;
         }
+
+        if let Some(solid) = frame.solid.take()
+            && self.solid.take(gpu, &solid)
+        {
+            (self.map.group, self.ui.group) = (None, None);
+        }
+        self.map_cell = frame.map.params.cell_size;
 
         (self.sight_params).write(gpu, &bytes::sight(&frame.map.params));
 
@@ -639,6 +654,8 @@ impl Renderer {
                     (14, layer.burn.binding()),
                     (15, view(&layer.burn_field)),
                     (16, view(&self.sdf)),
+                    (17, view(&self.solid.field)),
+                    (18, view(&self.solid.cells)),
                 ];
                 entries.extend(lit.bindings());
                 group_at(device, &self.pipelines.console_layout, &entries)
@@ -768,6 +785,7 @@ impl Renderer {
             (self.gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         let (gpu, frame) = (&self.gpu, &self.frame_group);
         (self.compose).run(gpu, &self.pipelines, &mut encoder, frame, self.time);
+        (self.solid).run(gpu, &self.pipelines, &mut encoder, frame, self.map_cell);
         {
             let hdr = screen.is_some();
             let scene = match (bloom, warped, screen) {

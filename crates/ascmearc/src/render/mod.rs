@@ -23,7 +23,6 @@ pub mod glyph_glow;
 pub mod grid;
 pub mod light_sources;
 pub mod lighting;
-pub mod occlusion;
 pub mod particle_budget;
 pub mod particles;
 pub mod post;
@@ -99,6 +98,11 @@ const HAZE_CELLS: f32 = 0.07;
 /// Depth blur radius per storey, in cell widths (`ConsoleParams::blur_px`): storey 6, the
 /// highest tower floor, blurs a glyph by about a third of a cell.
 const BLUR_CELLS: f32 = 0.06;
+
+/// The shadowed corners' depth (`ConsoleParams::occlusion`): the share of its colour an open
+/// pixel shut in all round would lose. Beside a straight wall, half shut in, it loses half that,
+/// fading out within about a cell; in a room's corner three quarters.
+const OCCLUSION: f32 = 0.5;
 
 /// The surface the host draws on, as it last said (`InputEvent::Resized`): its size in
 /// physical pixels and the display's scale factor.
@@ -301,6 +305,7 @@ impl Rendering {
                 shape_face_fall: 0.0,
                 sdf_cell: sdf_cell.as_vec2().to_array(),
                 sdf_scale,
+                occlusion: 0.0,
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
@@ -312,6 +317,7 @@ impl Rendering {
             shape_tilt: tilt,
             shape_face_band: shape.face_band,
             shape_face_fall: shape.face_fall,
+            occlusion: if grid.solid.is_some() { OCCLUSION } else { 0.0 },
             ..params(
                 &grid.console,
                 grid.origin,
@@ -336,6 +342,9 @@ impl Rendering {
                 params: ui,
                 cells: ui_cells,
             },
+            solid: (std::mem::take(&mut grid.solid_changed) || resend)
+                .then(|| grid.solid.clone())
+                .flatten(),
         }
     }
 }
@@ -348,6 +357,8 @@ pub(crate) struct Layers {
     pub anims: Option<Box<frontend::GridAnims>>,
     pub map: frontend::Console,
     pub ui: frontend::Console,
+    /// The map's solid cells, when they changed ([`MapGrid::solid`]).
+    pub solid: Option<frontend::Solid>,
 }
 
 /// A console's cells as the four per-cell textures of the console shader and its shiny cells; with `glass`, its
