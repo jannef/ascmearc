@@ -4,3 +4,5 @@ xtask = "run --package xtask --"
 # docs/dev/campaign.md, "The test world in release builds").
 dev = "run --package ascmearc-app --features showcase --"
 dev-cli = "run --package ascmearc-cli --features showcase --"
+# The game in a terminal (docs/dev/cli.md, "The terminal client").
+dev-tui = "run --package ascmearc-tui --features showcase --"

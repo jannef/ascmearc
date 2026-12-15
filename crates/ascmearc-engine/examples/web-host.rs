@@ -78,7 +78,12 @@ mod page {
             let mut colors = COLORS;
             colors.rotate_right(self.turned % 4);
             Frame {
-                atlas: all.then_some(Atlas { crisp, smooth, sdf }),
+                atlas: all.then_some(Atlas {
+                    crisp,
+                    smooth,
+                    sdf,
+                    chars: Vec::new(),
+                }),
                 ui: Console {
                     params: ConsoleParams {
                         cell_size: [width / 2.0, height / 2.0],

@@ -50,6 +50,7 @@ fn scene(light: TestLight, glyph: GlyphInstance) -> Frame {
         crisp: ink.clone(),
         smooth: ink.clone(),
         sdf: ink,
+        chars: Vec::new(),
     });
     let p = &mut frame.map.params;
     p.cell_size = [4.0; 2];

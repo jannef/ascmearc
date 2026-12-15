@@ -15,7 +15,7 @@
 use crate::frontend;
 use crate::render::{Rect, font_file, sdf};
 use glam::{UVec2, Vec2};
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 /// JuliaMono: whole, or cut down in the web build (the `font-subset` feature, #1719); [`Font::of`]
@@ -111,7 +111,9 @@ pub struct AtlasBitmap {
     pub columns: u32,
     pub size: UVec2,
     pub pixels: Vec<u8>,
-    pub index: BTreeMap<char, u16>,
+    pub index: HashMap<char, u16>,
+    /// The character of each slot, in slot order ([`frontend::Atlas::chars`]).
+    pub chars: Vec<char>,
 }
 
 impl AtlasBitmap {
@@ -128,8 +130,8 @@ impl AtlasBitmap {
 #[derive(Debug, Default)]
 pub struct GlyphAtlas {
     /// The bitmaps of a newly built atlas (the 1:1 one and the [`SUPERSAMPLE`]× one with the
-    /// same slot layout), until the frame takes them to the host.
-    fresh: Option<[frontend::Bitmap; 2]>,
+    /// same slot layout) and its slots' characters, until the frame takes them to the host.
+    fresh: Option<([frontend::Bitmap; 2], Vec<char>)>,
     /// Cell size in physical pixels.
     pub cell: UVec2,
     /// Slots per atlas row (the same in both atlases).
@@ -143,7 +145,7 @@ pub struct GlyphAtlas {
     /// ([`sdf::shrink`]): as many slots a row as the atlases have.
     pub sdf_cell: UVec2,
     pub sdf_scale: f32,
-    index: BTreeMap<char, u16>,
+    index: HashMap<char, u16>,
     fallback: u16,
     /// How many times the atlas has been built ([`GlyphAtlas::rebuild`]): what names a slot
     /// keeps the number it last read, and reads the slots again when it differs (#2237).
@@ -153,14 +155,15 @@ pub struct GlyphAtlas {
 impl GlyphAtlas {
     /// Rasterizes `chars` at `px` physical pixels into both atlases.
     pub fn new(font: &fontdue::Font, px: f32, chars: &[char]) -> Self {
-        let crisp = rasterize(font, px, chars, 1);
+        let mut crisp = rasterize(font, px, chars, 1);
+        let slots = std::mem::take(&mut crisp.chars);
         let smooth = rasterize(font, px, chars, SUPERSAMPLE);
         let fallback = crisp.index.get(&'?').copied().unwrap_or(0);
-        let (cell, columns, index) = (crisp.cell, crisp.columns, crisp.index.clone());
+        let (cell, columns, index) = (crisp.cell, crisp.columns, std::mem::take(&mut crisp.index));
         let shrink = sdf::shrink(smooth.cell);
         let sdf_cell = (smooth.cell + shrink - 1) / shrink;
         Self {
-            fresh: Some([crisp.into_bitmap(), smooth.into_bitmap()]),
+            fresh: Some(([crisp.into_bitmap(), smooth.into_bitmap()], slots)),
             cell,
             columns,
             px,
@@ -202,7 +205,7 @@ impl GlyphAtlas {
     /// has. The distance field is made here, from the supersampled bitmap, so an atlas no
     /// frame takes (a test's) is not measured.
     pub fn take_bitmaps(&mut self) -> Option<frontend::Atlas> {
-        let [crisp, smooth] = self.fresh.take()?;
+        let ([crisp, smooth], chars) = self.fresh.take()?;
         let cell = self.cell * SUPERSAMPLE;
         let field = sdf::field(&smooth.pixels, smooth.size.into(), cell, sdf::shrink(cell));
         debug_assert_eq!(field.cell, self.sdf_cell);
@@ -210,7 +213,12 @@ impl GlyphAtlas {
             size: field.size.to_array(),
             pixels: field.pixels,
         };
-        Some(frontend::Atlas { crisp, smooth, sdf })
+        Some(frontend::Atlas {
+            crisp,
+            smooth,
+            sdf,
+            chars,
+        })
     }
 }
 
@@ -300,7 +308,7 @@ pub fn rasterize(font: &fontdue::Font, px: f32, chars: &[char], supersample: u32
     let rows = (chars.len() as u32).div_ceil(columns).max(1);
     let size = UVec2::new(columns * cell_w, rows * cell_h);
     let mut pixels = vec![0u8; (size.x * size.y) as usize];
-    let mut index = BTreeMap::new();
+    let mut index = HashMap::new();
 
     for (i, &c) in chars.iter().enumerate() {
         let slot = i as u32;
@@ -329,6 +337,7 @@ pub fn rasterize(font: &fontdue::Font, px: f32, chars: &[char], supersample: u32
         size,
         pixels,
         index,
+        chars,
     }
 }
 
@@ -403,6 +412,18 @@ mod tests {
             assert!(mid('@') > mid('k'), "at {px}");
         }
         assert_eq!(ink_box(&font.0, 18.0, ' '), None);
+    }
+
+    /// The frame's atlas names each slot's character (`frontend::Atlas::chars`): a host that
+    /// draws characters, the terminal's, draws a cell as `chars[slot]`.
+    #[test]
+    fn the_atlas_names_each_slots_character() {
+        let font = Font::load().unwrap();
+        let mut atlas = GlyphAtlas::new(&font.0, 18.0, &glyph_set(['≈']));
+        let sent = atlas.take_bitmaps().unwrap();
+        for c in [' ', '@', '#', 'A', '≈', '─'] {
+            assert_eq!(sent.chars[usize::from(atlas.glyph(c))], c);
+        }
     }
 
     #[test]

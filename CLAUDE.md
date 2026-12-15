@@ -71,6 +71,7 @@ crates/ascmearc-engine the engine: the seam the client and a host share (std-onl
 crates/ascmearc-worklet the web's audio module, `audio.wasm`: the engine's mixer and the synth for the page's worker and AudioWorklet (docs/dev/client.md "The web's output")
 crates/ascmearc        the client, a library on the engine's seam alone (input, UI, effects, saves, what to draw): no window, no GPU
 crates/ascmearc-app    the game: the client on the engine's host (window or canvas, wgpu, the sound device), its binary `ascmearc`
+crates/ascmearc-tui    the game in a terminal: the client on a host of character cells (crossterm), no window, no GPU (docs/dev/client.md "The terminal host")
 crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
 assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...), the icon's numbers

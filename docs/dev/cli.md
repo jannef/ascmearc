@@ -1,7 +1,7 @@
 # Command-line reference
 
 Developer notes for the development interface (moved from CLAUDE.md, #1505): every flag of the
-game (`ascmearc`), the headless dev tool (`ascmearc-cli`), the `cargo xtask` commands in detail,
+game (`ascmearc`), the terminal client (`ascmearc-tui`), the headless dev tool (`ascmearc-cli`), the `cargo xtask` commands in detail,
 the replay format, the dump layers, and the action text syntax. What the interface must do is
 `spec/13-development.md`; CLAUDE.md keeps the one-line command table and
 points here. Keep it current with the code, as CLAUDE.md says: a new flag, `--screen` name,
@@ -614,6 +614,20 @@ logs are, over Settings), `controls`, and `dialog` (the quit dialog).
   language of the settings or `--lang`.
 - `--save-dir DIR` keeps saves in DIR instead of the platform data dir (`DIR/saves/<id>.sav`, one
   per character; with `--capture` or `--replay` only read).
+
+## The terminal client: `ascmearc-tui`
+
+The game in a terminal (`docs/dev/client.md` "The terminal host"): `cargo dev-tui ARGS` is
+`cargo run -p ascmearc-tui --features showcase -- ARGS`, a plain `cargo run -p ascmearc-tui` the
+release build. It takes the game's flags (the same `Args`: `--scenario`, `--lang`,
+`--portable`, `--save-dir`, ...) and the same saves and settings; the capture and window flags
+mean nothing to it. It needs a terminal with 24-bit colour; it draws the menus, character
+creation, and the screens (the map comes in a later slice). Quit from the menu, or close the
+terminal: SIGTERM and SIGHUP save the run as the window's close button does.
+
+It opens no window, so an agent may run it, in a pseudo-terminal (Python's `pty` with the
+window size set by `TIOCSWINSZ`, answering the terminal's `ESC[c` and `ESC[6n` queries), with
+`--portable DIR` so that it writes nothing of the owner's.
 
 ## The headless dev loop: `ascmearc-cli`
 

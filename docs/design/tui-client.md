@@ -1,6 +1,8 @@
 # The terminal client: a fourth host on the engine's seam
 
-**Approved** by the owner (2026-12-15) for #3384. The game played in a terminal: the same client crate and core, the same
+**Approved** by the owner (2026-12-15) for #3384; amended the same day (the owner, on #3384): the
+atlas names its slots' characters, so the terminal recognises no glyph (§4), and the host builds
+on the seam alone, with no engine `host` module (§2). The game played in a terminal: the same client crate and core, the same
 saves and settings, drawn as character cells with 24-bit colour. A first-class local client
 (the owner, 2026-12-12), kept ready for the server (#3385) but not shaped by it. It is also a
 test of the seam (`docs/dev/client.md` "The shape"): whatever a terminal cannot read from
@@ -13,8 +15,8 @@ Read from `crates/ascmearc-engine/src/frontend/` on `main` (`frame.rs`, `layers.
 
 | `Frame` field | What it is | In a terminal |
 |---|---|---|
-| `ui`, `map` (`Console`, `Cells`) | per cell: atlas **slot** (`glyphs`), sRGB fg and bg with alpha, anim entry, shiny cells; `ConsoleParams` in pixels (origin, cell size, clip, `dim`) | **kept**: the core of the picture. A cell names a slot, not a character: the host recognises each slot's character itself (§4) |
-| `atlas` | three bitmaps (crisp, supersampled, SDF); "the frame says nothing of fonts or characters" | `crisp` only: each slot's 1:1 bitmap, which the host fingerprints to find its character (§4) |
+| `ui`, `map` (`Console`, `Cells`) | per cell: atlas **slot** (`glyphs`), sRGB fg and bg with alpha, anim entry, shiny cells; `ConsoleParams` in pixels (origin, cell size, clip, `dim`) | **kept**: the core of the picture. A cell names a slot; the atlas names the slot's character (§4) |
+| `atlas` | three bitmaps (crisp, supersampled, SDF) and `chars`, each slot's character | `chars` only (§4) |
 | `light`, `light_params` | per cell: flags (`LIT`, saturation), base light (`Rgba32Float`), reach bits and shares; the table of point lights; `LightMode` | **kept**: the terminal shades each cell itself from these, flat (§4); the GPU composes it today (`renderer/compose_light.wgsl`) |
 | `glyphs` (`FreeGlyphs`) | quads in framebuffer pixels: **creatures**, missiles, pulsing terrain, the title's paint dabs; slot, linear colour, bands, curve, look, morph, `GLYPH_LIT` point | **snapped**: a glyph of at least ¾ of a cell's height lands on the map cell under its centre, at rest (no curve, look, turn, morph past half: the nearer glyph); smaller ones (dabs, marks) dropped |
 | `anims` (`GridAnims`) | the console shader's animation table | dropped: cells drawn as at rest |
@@ -28,11 +30,11 @@ Read from `crates/ascmearc-engine/src/frontend/` on `main` (`frame.rs`, `layers.
 | `quit`, `wait` | end the loop; how long to rest | **kept** |
 | `capture`, `measure_fill`, `multisampling` | GPU or PNG requests | ignored (never asked: §5) |
 
-**GPU-only today** (a terminal cannot use as it crosses): the atlas slots as the only name of a
-glyph (the slot → character table is the client's, `render/atlas.rs::GlyphAtlas`); the composed
-light (a pass on the GPU); every effect layer; exposure and eye adaptation
-(`renderer/exposure.rs`). Both of the first two are worked around inside the terminal host
-(§4), so the seam stays as it is. Everything else is plain data a CPU reads, some with a CPU
+**GPU-only** (a terminal cannot use as it crosses): the composed light (a pass on the GPU);
+every effect layer; exposure and eye adaptation (`renderer/exposure.rs`). The light is worked
+around inside the terminal host (§4). The atlas once named its glyphs by slot alone; it now
+carries each slot's character (`Atlas::chars`, the owner's amendment), which the GPU hosts
+ignore. Everything else is plain data a CPU reads, some with a CPU
 reference in the frontend already (`PointLight::falloff`, `Tint::opacity`).
 
 **Input** (`frontend::InputEvent`): `Key(KeyInput)` carries a physical `KeyCode`, a logical
@@ -47,13 +49,17 @@ numpad as digits; modifiers come with each key, not as held keys; `Resized` is i
 cell the host does not know; the engine's log writes to stderr, which is the screen;
 `host::sound::Sound` is private to the engine's host.
 
-## 2. Seam changes: none
+## 2. Seam changes: the atlas's characters
 
-The seam stays exactly as it is (the owner). The terminal is a renderer of its own: it reads
-the same `Frame` the GPU renderer reads and makes its own picture from it, simply (§4). It needs
-no engine change either: it uses `ascmearc_engine::audio::Output` (public) and
-`host::{pump, interrupt}` (public; the client crate already pulls the engine's `host` feature,
-so they cost nothing more).
+One field (the owner's amendment): `frontend::Atlas::chars`, one character a slot, filled by the
+loop that rasterizes the atlas (`crates/ascmearc/src/render/atlas.rs::rasterize`) and sent with
+the bitmaps. Otherwise the terminal is a renderer of its own: it reads the same `Frame` the GPU
+renderer reads and makes its own picture from it, simply (§4). It builds on the seam alone:
+the engine's `host` feature is winit and wgpu, and since the crate split (#3531) the client
+crate no longer pulls it, so the terminal keeps its own small loop (the frame's `wait` as the
+poll's timeout, `dt` capped as `pump::MAX_DT` is) and its own signal flags (`signal-hook`) in
+place of `host::{pump, interrupt}`. The sound (§6) takes the engine's `audio-device` feature,
+which has no window in it.
 
 ## 3. The crate
 
@@ -61,10 +67,10 @@ so they cost nothing more).
 
 - `src/main.rs`: the game's side, as `crates/ascmearc/src/desktop.rs` is: `Args::from_env`,
   `ascmearc::prepare`, `Prepared::start` → `Client`. It alone names `ascmearc`.
-- `src/host/`: the terminal host. It names only `ascmearc_engine::frontend`, the engine's
-  `audio`, `pump`, `interrupt`, crossterm, and for the glyphs `ascmearc_assets::FONT` and
-  `fontdue` (the rasteriser the client uses, already in the tree), never the client: so the host
-  is a real test of the seam (a source test as in `frontend/mod.rs` keeps it so).
+- `src/host/`: the terminal host. It names only `ascmearc_engine::frontend` (and the engine's
+  `audio` from slice 3), crossterm, and `signal-hook`, never the client, the engine's `host`,
+  or its renderer: so the host is a real test of the seam (a source test keeps it so, and
+  `cargo tree -p ascmearc-tui` has no winit or wgpu).
 
 **Terminal library: crossterm 0.29, MIT**, `default-features = false, features = ["events"]`.
 The integrator's count: 18 crates on Linux, 16 already in `Cargo.lock` (through winit and
@@ -82,7 +88,7 @@ is run when it lands.
 ## 4. Output, per cell
 
 Each frame the host keeps what the frame carries "only when it changed" (cells, light, the
-slot → character table it made from the atlas), then composes a grid the size of the terminal, back to front:
+atlas's characters), then composes a grid the size of the terminal, back to front:
 
 1. **Map console**: cell `(c, r)` at terminal column `round((origin.x + c·cell.x) / cell.x)`
    (so the camera's sub-cell slide snaps), inside `clip`. Colour: fg and bg from sRGB to
@@ -104,30 +110,13 @@ slot → character table it made from the atlas), then composes a grid the size 
 3. **Tints and frosts** over the map cells.
 4. **UI console**: a cell with alpha 255 replaces what is under it; alpha 0 shows it.
 
-**Characters: recognised from the atlas** (`host/glyphs.rs`). The atlas crosses with every
-slot's `crisp` bitmap (slot size and slots per row in `ConsoleParams`: `cell_size`,
-`atlas_columns`). Only when a new atlas arrives:
-
-1. The host loads the game's font (`ascmearc_assets::FONT`, with `fontdue`) once, and renders
-   every character in its character map into a **fingerprint**: the glyph's coverage in a cell
-   box, downscaled to a fixed small grid (8×16) and thresholded to bits. Done once a run, not
-   per atlas: the fingerprint is independent of the font size.
-2. It fingerprints each atlas slot the same way.
-3. Each slot takes the character whose fingerprint is closest (fewest differing bits; ties go to
-   the lower code point, so `O` over `Ο`). A slot with no match within a threshold (a quarter
-   of the bits) takes its fallback.
-
-Some 1500 characters against some 1500 slots is about 2 million 128-bit comparisons, a few ms,
-once an atlas. A character `unicode-width` does not call one column wide, and every character
-when `--ascii` is given, goes through the **fallback table**: a `const` table in the crate of
-the game's non-ASCII glyphs to ASCII, `?` for the rest. By default the terminal's font is
+**Characters: named by the atlas.** A cell's character is `atlas.chars[slot]`: the client
+fills `chars` in the same loop that draws each slot, so the two cannot disagree, and the host
+loads no font and matches no bitmap. A slot past the end (none, before the first atlas) is a
+space. A character `unicode-width` does not call one column wide, and every character when
+`--ascii` is given, goes through the **fallback table** (slice 2): a `const` table in the crate
+of the game's non-ASCII glyphs to ASCII, `?` for the rest. By default the terminal's font is
 trusted.
-
-Known limits: **look-alikes** (Latin `O`, Greek `Ο`, Cyrillic `О`; `l`, `I`, `|`) may map to one
-another, which is harmless when the terminal's font draws them alike, but can pick a character
-other than the game meant; a **new special symbol** added to the content outside the bundled
-font (a mod's, drawn from the whole font: `render/atlas.rs::source`) has no candidate and falls
-back; a slot drawn from another font than the host's has no exact match.
 
 **Redraw only what changed.** The host keeps the last grid it wrote (character, fg, bg) and
 writes, inside one synchronized update (`BeginSynchronizedUpdate`), only the changed cells: a
@@ -143,8 +132,8 @@ cell of 8×16; each frame it reads the UI console's `cell_size` and `grid_size` 
 `ConsoleParams`, and if the grid is not the terminal's, sends `Resized` again with the real
 cell. That converges in one frame and follows a font-size change; no seam change.
 
-**Pacing**: `pump::Pump` as the window host uses it; `crossterm::event::poll` with the frame's
-`wait` as the timeout. No `Gpu` event is sent (so no quality detection writes the shared
+**Pacing**: the host's own loop (§2): `crossterm::event::poll` with the frame's `wait` (at most
+100 ms, so a signal's flag is read) as the timeout, a frame at once when a key comes. No `Gpu` event is sent (so no quality detection writes the shared
 settings file) and no `FillMeasured` is ever asked. The TUI starts the client with
 `reduced_effects` on: nothing it would draw is lost, and the client stops packing particles,
 glows, and dabs and paces at `still`.
@@ -156,16 +145,16 @@ glows, and dabs and paces at `still`.
 | a character `c` | `Key::Character(c)`, text `c`, the `KeyCode` of `c` on a US layout (`k` → `KeyK`, `.` → `Period`) |
 | arrows, Enter, Esc, Tab, Backspace, F1-F12, Home, End, PageUp, PageDown, Delete | the named `Key` and `KeyCode` |
 | keypad keys (kitty keyboard protocol only) | `Numpad0`-`Numpad9`, `NumpadDecimal`, `NumpadEnter`, ... |
-| Ctrl, Alt, Shift with a key | `ControlLeft`/`AltLeft`/`ShiftLeft` pressed with it; released, with the key, at the start of the next frame (the client reads modifiers held at the end of a frame). A frame carries keys of one modifier set; a key with another waits a frame |
+| Ctrl, Alt, Shift with a key | `ControlLeft`/`AltLeft`/`ShiftLeft` pressed with it; released, with the key, at the start of the next frame (the client reads modifiers held at the end of a frame). A frame carries one key; the next waits a frame |
 | no release (plain terminals) | the release made with the next frame; a repeat (`kind: Repeat`, kitty) is `repeat: true` |
-| a release (kitty protocol) | sent as is |
+| a release | dropped: the host asks only for the kitty protocol's disambiguation, which reports none |
 | resize | §5 "Size" |
 
 The kitty protocol (`PushKeyboardEnhancementFlags`) is asked for when
 `supports_keyboard_enhancement` says yes (kitty, WezTerm, foot, Ghostty, recent iTerm2) and
 popped on exit. Ctrl+C in raw mode is a key, as in the window. SIGTERM and SIGHUP (a closed
-terminal, a dropped SSH) become `CloseRequested`, so the run is saved: `interrupt` for SIGTERM,
-the crate's own `signal-hook` handler for SIGHUP.
+terminal, a dropped SSH) become `CloseRequested`, so the run is saved, and so does SIGINT from outside: the crate's own
+`signal-hook` flags (`host/signals.rs`); the exit code is the shells' 128 + the signal.
 
 **Rebinding.** Nothing changes in the rules: the host only translates keys; play commands stay
 rebindable in Controls, menus and screens keep their fixed keys. The one gap is diagonal
@@ -196,13 +185,12 @@ title's painted landscape dabs; the ally underline mark and other sub-cell marks
 
 | # | PR | Holds |
 |---|---|---|
-| 1 | `ascmearc-tui`: the host and the UI | crate, crossterm, raw mode and restore, loop, size handshake, keys (with Home/PageUp/End/PageDown as default diagonals, §9), glyph recognition from the atlas, the UI console only, diff output; title, menus, character creation playable; `docs/dev/client.md` "The terminal host", `docs/dev/cli.md` |
+| 1 | `ascmearc-tui`: the host and the UI | crate, crossterm, raw mode and restore, loop, size handshake, keys (with Home/PageUp/End/PageDown as default diagonals, §9), the atlas's characters (§2), the UI console only, diff output; title, menus, character creation playable; `docs/dev/client.md` "The terminal host", `docs/dev/cli.md` |
 | 2 | the map | map console with the flat shading, free glyphs snapped, tints, frosts, the fallback table and `--ascii` |
 | 3 | sound | `audio::Output` forwarding |
 
-Tests: the key table, the size handshake, the composition order, the shading, the glyph
-recognition (the font's own glyphs rasterized at a few sizes map back to themselves; a blank
-slot to a space), and the diff are pure functions with unit tests; no terminal in CI. A `cargo
+Tests: the key table, the size handshake, the composition order, the shading, the atlas's
+characters (each slot's is the one drawn in it), and the diff are pure functions with unit tests; no terminal in CI. A `cargo
 dev-tui` alias (`.cargo/config.toml`, with the test world) is added with slice 1. Each slice is
 checked by hand in a terminal on Mac and Linux and noted in its PR.
 
@@ -214,7 +202,7 @@ checked by hand in a terminal on Mac and Linux and noted in its PR.
    numpad); the numpad stays a default too, and menus keep their own fixed keys.
 2. **Windows later.** macOS and Linux first; Windows as a later PR with crossterm's `windows`
    feature (`crossterm_winapi`, `winapi`, MIT/Apache) on its target only.
-3. **Text in the terminal's own font**; the game's font serves only to recognise atlas slots
-   (§4).
+3. **Text in the terminal's own font**; the atlas names each slot's character, so the game's
+   font has no part in the terminal (§4; amended the same day: no glyph recognition).
 4. **Shared code**: the terminal's shading shares the client's CPU `shade` through a small
    shared crate if the math is the same, never through the engine's seam (§4).
