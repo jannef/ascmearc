@@ -394,7 +394,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     // Ambient occlusion: the share of the ambient light (and of the readability floor) kept
     // toward the walls and into the corners; a point light's own light is not shut out.
-    let kept = select(1.0, 1.0 - params.occlusion * occlusion_at(px), params.occlusion > 0.0);
+    // Off (0, the UI's), its textures are not read at all.
+    var kept = 1.0;
+    if params.occlusion > 0.0 {
+        kept = 1.0 - params.occlusion * occlusion_at(px);
+    }
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
     var light = light_kept(cell, local / params.cell_size, kept);
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
