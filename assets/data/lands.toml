@@ -94,7 +94,7 @@
 #               entered as far as its share of the two gives, so the harder holds its ground.
 #               The harder the other land against the softer, the more the band is a mix of
 #               single cells (`[borders]`' jitter); a much harder land keeps a ragged edge.
-#               A row counts as two columns. From 0 to 60
+#               No square is entered past its middle. From 0 to 120
 #
 # And one table that is not a land: `[mountains]`, for the overworld cells that are neither
 # walkable nor water (mountains, the volcano). They have no local area, but streams rise in them
@@ -127,7 +127,7 @@ elevation = [200, 260]
 ruins = 15
 deer = [0, 1]
 glade = [4, 6]
-give = 48
+give = 64
 
 [grassland]
 generator = { kind = "open", water = 190, hollow = 440, crest = 660, flowers = 700, boulders = 3 }
@@ -138,7 +138,7 @@ elevation = [220, 280]
 ruins = 15
 deer = [1, 2]
 glade = [4, 6]
-give = 48
+give = 64
 
 [forest]
 generator = { kind = "woods", clearings = 6, loops = 2 }
@@ -150,7 +150,7 @@ ruins = 15
 deer = [0, 2]
 beast = { creature = "boar", count = [0, 1] }
 glade = [7, 10]
-give = 60
+give = 80
 
 [dense_forest]
 generator = { kind = "woods", clearings = 2, loops = 1 }
@@ -162,7 +162,7 @@ ruins = 10
 deer = [0, 1]
 beast = { creature = "lynx", count = [0, 1] }
 glade = [6, 8]
-give = 60
+give = 80
 
 [hills]
 generator = { kind = "terraces", shelves = [380, 500, 620], scree = 150, pines = 120, stones = 1 }
@@ -174,7 +174,7 @@ ruins = 30
 deer = [0, 0]
 beast = { creature = "badger", count = [0, 1] }
 glade = [4, 6]
-give = 40
+give = 56
 
 [swamp]
 generator = { kind = "fen", deep = 140, shore = 60, reeds = 450, hummock = 250, trees = 600, dead_trees = 40 }
@@ -185,7 +185,7 @@ elevation = [100, 140]
 ruins = 10
 deer = [0, 0]
 glade = [4, 6]
-give = 48
+give = 64
 
 
 [farmland]
@@ -198,7 +198,7 @@ elevation = [210, 270]
 ruins = 35
 deer = [0, 0]
 glade = [2, 3]
-give = 12
+give = 24
 
 [mountains]
 springs = 40
@@ -207,6 +207,6 @@ rise = 50
 give = 24
 
 [borders]
-octaves = [[12, 3], [4, 1]]
+octaves = [[60, 3], [20, 1]]
 spread = 200
 jitter = 300

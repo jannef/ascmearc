@@ -129,9 +129,9 @@ every square you set foot in.
   ground by its share, so the harder one holds its ground. Lands that give alike mix cell by cell;
   against a much harder land the edge is crisper. Forest scatters far into the grass, farmland
   ends raggedly by its hedges, and the rock of the mountains reaches a little way into the land
-  at their foot (the table's last row), but no land ever reaches into the mountains. Across a border that
-  runs east and west, the band is half as many rows. Roads, rivers, and lake shores keep their
-  shapes through it.
+  at their foot (the table's last row), but no land ever reaches into the mountains. The border
+  wanders in long, slow curves, a good way into an area, so a land's outline from above does
+  not run along the areas' edges. Roads, rivers, and lake shores keep their shapes through it.
 - Roads and paths meet across the edge. A road that leaves one area by its east side enters the
   next area's west side at the same place. Every side that borders another walkable cell has a
   gap of open ground two cells wide, and the next area has its gap at the same place. Neither

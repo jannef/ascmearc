@@ -1,6 +1,6 @@
 //! **Land borders** (#3503): where the squares of two lands meet, the lands interleave across a
 //! band, never along the square line. Each land's `give` (`data/lands.toml`) is how far it gives
-//! in to another, in columns (a row counts as two): the softer land (the larger give) sets the
+//! in to another, in cells: the softer land (the larger give) sets the
 //! band's width, and the band lies on both sides of the line, each square entered as far as its
 //! land's share of the two gives, so the harder land holds its ground. A cell's place in the band
 //! is a world field (`[borders]`' octaves, spread about its middle) with a hash of the cell on
@@ -114,7 +114,7 @@ pub(super) fn lands(
                     _ => around.at(0, side),
                 };
                 let hash = world.hash(["border_jx", "border_jy"][axis], p, 1001);
-                let place = (side, (2 * t + 1) * (axis as i32 + 1));
+                let place = (side, 2 * t + 1, n / 2 - 2);
                 if let Some(past) = beyond(lands, (own, other), place, (fields[axis][p], hash)) {
                     taken[axis] = (side, past);
                 }
@@ -129,13 +129,14 @@ pub(super) fn lands(
     made
 }
 
-/// How far past the border (in half columns, 1 or more) a cell of square `own` lies if the square
-/// `other` beyond its side `side` (-1: west or north) takes it, lying `u` half columns from the
-/// line, its field `field` and hash `hash` (0 to 1000); `None` if it does not.
+/// How far past the border (in half cells, 1 or more) a cell of square `own` lies if the square
+/// `other` beyond its side `side` (-1: west or north) takes it, lying `u` half cells from the
+/// line, neither square entered past `most` cells (short of its middle, where the next border
+/// begins), its field `field` and hash `hash` (0 to 1000); `None` if it does not.
 fn beyond(
     lands: &Lands,
     (own, other): (Option<Made>, Option<Made>),
-    (side, u): (i32, i32),
+    (side, u, most): (i32, i32, i32),
     (field, hash): (i32, i32),
 ) -> Option<i32> {
     let (Some(own), Some(other)) = (own, other) else {
@@ -153,20 +154,21 @@ fn beyond(
         (_, Made::Rock) => gb,
         _ => ga.max(gb),
     };
-    // How far `b` reaches into `a`: the rest of the band is `a`'s reach into `b`.
+    // How far `b` reaches into `a`, and `a` into `b`: each its share of the band.
     let into_a = match (a, b) {
         (Made::Rock, _) => 0,
         (_, Made::Rock) => width,
         _ => width * ga / (ga + gb).max(1),
     };
+    let (into_a, into_b) = (into_a.min(most), (width - into_a).min(most));
     let borders = lands.borders();
     let jitter = borders.jitter * ga.min(gb) / ga.max(gb).max(1);
     // Spread about the middle and folded back where it overshoots, so it never rests at an end.
     let n = 500 + (field - 500) * borders.spread / 100 + (hash - 500) * jitter / 500;
     let n = 1000 - (n.rem_euclid(2000) - 1000).abs();
-    // In half columns from the line, `b`'s side positive: the cell, and the border.
+    // In half cells from the line, `b`'s side positive: the cell, and the border.
     let at = if side < 0 { u } else { -u };
-    let border = 2 * width * n / 1000 - 2 * into_a;
+    let border = 2 * (into_a + into_b) * n / 1000 - 2 * into_a;
     let past = if side > 0 {
         at - border
     } else {

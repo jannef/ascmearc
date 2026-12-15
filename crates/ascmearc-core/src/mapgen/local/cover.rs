@@ -215,6 +215,16 @@ pub(super) fn grow(
             };
         }
     }
+    // Deep water a land grew beside another's ground is still water there.
+    let deep = land.kit.deep_water;
+    let dry = |q: Pos| land.in_bounds(q) && !land.is_water(q);
+    let shallow: Vec<Pos> = (land.cells())
+        .filter(|p| open(*p) && land.get(*p) == Some(deep))
+        .filter(|p| Dir::ALL.iter().any(|d| dry(p.step(*d))))
+        .collect();
+    for p in shallow {
+        land.set_by_field(p, land.kit.water);
+    }
     // Farmland's gates, once every land's cells are in (`farm.rs`).
     let content = land.content;
     let kind_at = |p: Pos| match lands[p] {

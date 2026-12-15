@@ -128,9 +128,10 @@ crags, boulders, pines, and stones are `Free` terrain the join may clear; `terra
 band; `borders::lands` is a cell's land from the seed, the map, and its place alone, the one
 answer the generator and forage and fletching read, `land_at`; the band of a column's border is
 decided with the squares of the cell's row, a row's with those of its column, a cell both would
-take going to the one it lies further past the border of (a square across a corner takes none); each land's `give` in `lands.toml` (columns, a row
-counting two): the softer land's give is the band's width, each square entered as far as its
-land's share of the two gives, its place across the band the world field of `[borders]`'
+take going to the one it lies further past the border of (a square across a corner takes none); each land's `give` in `lands.toml` (cells): the softer
+land's give is the band's width, each square entered as far as its land's share of the two
+gives (never past its middle), the border's place a low-frequency world field spanning a square
+or two, so a land's outline meanders across square lines, its place across the band the world field of `[borders]`'
 `octaves` (spread about its middle by `spread` percent, folded back where it overshoots) plus a hash of the cell up to `jitter` points scaled by the harder's give over the
 softer's, so like lands mix cell by cell and a much harder one keeps a ragged edge; the mountains
 are never entered, their rock, the `wall`, reaching as far as `[mountains]`' `give` into the land

@@ -33,8 +33,9 @@ const MOUNTAINS: Mountains = Mountains {
     give: 24,
 };
 
-/// The most a land gives in to another, in columns: half a square.
-const MOST_GIVE: i32 = 60;
+/// The most a land gives in to another, in columns: a square (no square is entered past its
+/// middle).
+const MOST_GIVE: i32 = 120;
 
 /// The landscapes that are not land: they get no table.
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
@@ -254,7 +255,7 @@ pub struct Borders {
 impl Default for Borders {
     fn default() -> Self {
         Self {
-            octaves: vec![(12, 3), (4, 1)],
+            octaves: vec![(60, 3), (20, 1)],
             spread: 200,
             jitter: 300,
         }
@@ -347,14 +348,14 @@ impl Default for Lands {
                 [760, 675, 880, 1000],
                 (25, 8, 15),
                 (200, 260),
-                ((0, 1), (4, 6), 48),
+                ((0, 1), (4, 6), 64),
             ),
             land(
                 open(190, 440, 660, 700, 3),
                 [680, 715, 920, 1000],
                 (45, 12, 15),
                 (220, 280),
-                ((1, 2), (4, 6), 48),
+                ((1, 2), (4, 6), 64),
             ),
             LandDef {
                 beast: beast("boar"),
@@ -366,7 +367,7 @@ impl Default for Lands {
                     [405, 590, 900, 1000],
                     (25, 15, 15),
                     (260, 330),
-                    ((0, 2), (7, 10), 60),
+                    ((0, 2), (7, 10), 80),
                 )
             },
             LandDef {
@@ -379,7 +380,7 @@ impl Default for Lands {
                     [320, 445, 900, 1000],
                     (15, 15, 10),
                     (300, 370),
-                    ((0, 1), (6, 8), 60),
+                    ((0, 1), (6, 8), 80),
                 )
             },
             LandDef {
@@ -389,7 +390,7 @@ impl Default for Lands {
                     [770, 410, 880, 1000],
                     (15, 30, 30),
                     (380, 480),
-                    ((0, 0), (4, 6), 48),
+                    ((0, 0), (4, 6), 64),
                 )
             },
             land(
@@ -404,7 +405,7 @@ impl Default for Lands {
                 [740, 1000, 1000, 605],
                 (0, 0, 10),
                 (100, 140),
-                ((0, 0), (4, 6), 40),
+                ((0, 0), (4, 6), 56),
             ),
             land(
                 LandKind::Fields(FieldBlocks {
@@ -426,7 +427,7 @@ impl Default for Lands {
                 [880, 600, 1000, 1000],
                 (10, 8, 35),
                 (210, 270),
-                ((0, 0), (2, 3), 12),
+                ((0, 0), (2, 3), 24),
             ),
         ];
         Self {
@@ -756,8 +757,8 @@ mod tests {
                 "`[mountains]`: unknown field `wells`",
             ),
             (
-                text.replacen("give = 12", "give = 61", 1),
-                "`farmland.give`: 61 is not from 0 to 60",
+                text.replacen("give = 24", "give = 121", 1),
+                "`farmland.give`: 121 is not from 0 to 120",
             ),
             (
                 text.replacen("jitter = 300", "jitter = -1", 1),
