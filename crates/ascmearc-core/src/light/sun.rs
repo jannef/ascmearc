@@ -201,16 +201,17 @@ pub(crate) struct Sunlight {
 
 impl Sunlight {
     /// Where the `light` of a body in the sky whose shadow per unit of height is `shadow` (the
-    /// sun's or a moon's; `[0, 0]` while it is down) falls within `area`: on every cell `exposed`
-    /// (not roofed) that no taller cell shades. `height` gives a cell's height (0 off the level)
-    /// and `tallest` bounds it, which bounds how far shadows reach.
+    /// sun's or a moon's; `[0, 0]` while it is down) falls within `area`: on every cell `open`
+    /// (row-major over `area`: exposed, not roofed, and read; the rest stay dark) that no taller
+    /// cell shades. `height` gives a cell's height (0 off the level) and `tallest` bounds it,
+    /// which bounds how far shadows reach.
     pub fn compute(
         shadow: [i16; 2],
         light: Light,
         area: Area,
+        open: &[bool],
         tallest: u8,
         height: impl Fn(Pos) -> u8,
-        exposed: impl Fn(Pos) -> bool,
         is_opaque: impl Fn(Pos) -> bool,
     ) -> Self {
         let up = !light.is_dark();
@@ -219,33 +220,23 @@ impl Sunlight {
         let reach: Vec<usize> = (0..=tallest)
             .map(|h| ShadowSteps::new(shadow, h).len())
             .collect();
-        // Heights around the area, out to the longest shadow, so the march reads an array.
-        let margin = steps.last().map_or(0, |&(dx, dy)| dx.abs().max(dy.abs()));
-        let around = Area {
-            min: Pos::new(area.min.x - margin, area.min.y - margin),
-            max: Pos::new(area.max.x + margin, area.max.y + margin),
-        };
-        let heights: Vec<u8> = (0..around.len()).map(|i| height(around.pos(i))).collect();
-        let height_at = |p: Pos| around.index(p).map_or(0, |i| heights[i]);
-
         // Whether the sun reaches `p`: marching toward the sun, the cell `k + 1` steps away
         // shades `p` if it is taller and `p` lies within its shadow.
         let sunny = |p: Pos| {
-            if !exposed(p) {
-                return false;
-            }
-            let own = height_at(p);
+            let own = height(p);
             let taller = usize::from(tallest.saturating_sub(own));
             let shaded = steps[..reach[taller]]
                 .iter()
                 .enumerate()
                 .any(|(k, &(dx, dy))| {
-                    let h = height_at(Pos::new(p.x - dx, p.y - dy));
+                    let h = height(Pos::new(p.x - dx, p.y - dy));
                     h > own && k < reach[usize::from(h - own).min(taller)]
                 });
             !shaded
         };
-        let lit: Vec<bool> = (0..area.len()).map(|i| up && sunny(area.pos(i))).collect();
+        let lit: Vec<bool> = (0..area.len())
+            .map(|i| up && open[i] && sunny(area.pos(i)))
+            .collect();
         let cells = lit
             .iter()
             .enumerate()
@@ -260,8 +251,8 @@ impl Sunlight {
         }
     }
 
-    /// The light at `p` (opaque cells included); dark in shade, under a roof, or outside the
-    /// area.
+    /// The light at `p` (opaque cells included); dark in shade, under a roof, outside the area,
+    /// or on a cell `compute` was not given as `open` (read only the cells it was).
     pub fn at(&self, p: Pos) -> Light {
         match self.area.index(p) {
             Some(i) if self.lit[i] => self.light,
@@ -570,10 +561,14 @@ mod tests {
             min: Pos::new(0, 0),
             max: Pos::new(width - 1, height - 1),
         };
+        let open: Vec<bool> = (area.cells())
+            .map(|p| cell(p).is_some_and(|c| c != b'r'))
+            .collect();
         Sunlight::compute(
             sun.shadow,
             sun.light,
             area,
+            &open,
             3,
             |p| match cell(p) {
                 Some(b'#') => 1,
@@ -581,7 +576,6 @@ mod tests {
                 Some(b'O') => 3,
                 _ => 0,
             },
-            |p| cell(p).is_some_and(|c| c != b'r'),
             |p| cell(p).is_none_or(|c| b"#TO".contains(&c)),
         )
     }
