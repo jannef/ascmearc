@@ -1,6 +1,6 @@
 # Body mass: height, build, and hunger by body and activity
 
-Design for #3547. Written against `origin/main` at a73352977. A draft: merging it approves it.
+Design for #3547. Written against `origin/main` at a73352977. Approved by the owner, 2026-12-15.
 
 The owner (2026-12-15): replace the races' hand-set `hunger` percentages
 (`assets/data/races.toml`) with the body. Every character rolls a height from their race; mass
@@ -159,7 +159,7 @@ human burns 0.1 × 3.15 = 0.315 points an action.
   2,161 / 0.315 = **6,860 actions** (target about 7,000).
 
 `start`, `max`, the states, and every food stay as they are. Other races on the same mix: half-orc
-6,100 actions to Hungry, dwarf 7,020, elf 7,700, halfling 12,950 (6,470 with §7's recommended
+6,100 actions to Hungry, dwarf 7,020, elf 7,700, halfling 12,950 (6,470 with §7's
 Second breakfast), kobold and gnome 14,840.
 
 ## 6. What mass drives
@@ -175,7 +175,7 @@ Every reader of a creature's weight or size in core today, and the decision:
 | Size (`sizes.toml`: carry, blood, drops; `World::size_of` for banes, the small races' dodge, webs, bleeding) | small or medium | **Keep**: size stays the race's class of body |
 | Collapsing floors (`world/fixtures/collapse.rs`) | Burdened doubles the chance | **Keep** |
 | Holds and bonds (`world/health/hold.rs`) | a Strength check | **Keep** |
-| Knockback (`world/combat/knockback.rs`) | no weight | **Keep** (open question 4) |
+| Knockback (`world/combat/knockback.rs`) | no weight | **Keep** (Decided 4) |
 | Swimming and drowning (`world/levels/swim.rs`) | burden and worn weight | **Keep**: the body floats; gear sinks it |
 | Corpses (`hunger.toml` `[corpses]`) | weigh their creature's `weight`, feed by size | **Keep**: the player leaves no corpse; creatures keep their fixed `weight` |
 
@@ -196,7 +196,7 @@ Creatures are unchanged: one fixed `weight` per type, no height, no hunger.
 - **Second breakfast** (`talents/second_breakfast.toml`): its three effects stay. With race
   percentages gone a halfling rests at 53 % of a human instead of 125 %, and its Bloated training
   (a mark chance every 10 points digested) falls from about 9 marks a stat a day to 3.8. Options:
-  - **A (recommended)**: the talent adds `hunger_percent +100` (an effect that exists). A halfling
+  - **A (decided)**: the talent adds `hunger_percent +100` (an effect that exists). A halfling
     then burns 106 % of a human: a big appetite in a small body, as today, and about 7.6 marks a
     day. The description stays true.
   - **B**: nothing added; `bloated_training` every 4 points keeps about 9 marks a day. Halflings
@@ -255,13 +255,12 @@ text (12 `move`, 5 blows, 2 `wait`, 1 stroke) until Hungry. Rows:
 The formula's pieces (the ¾ power, bulk's bounds, an activity's extra, load) are unit tests on
 rigged values in core, not the probe.
 
-## Open questions
+## Decided
 
-1. **Small races eat about half** of a human (ratfolk, goblin, halfling, gnome, kobold: 46–56 %;
-   today 80–125 %). Is that the intended outcome of "hunger follows the body"? Recommended: yes.
-2. **Second breakfast**: option A (`hunger_percent +100`, a halfling eats like a human) or B
-   (cheap to feed, `bloated_training` every 4). Recommended: A.
-3. **Lizardfolk** come out hungriest of all (116 %, today 90): no exception for cold blood, as
-   the owner asked for no race percentages? Recommended: no exception.
-4. **Mass in knockback and holds**: leave both to Strength and size for now? Recommended: yes;
-   a later issue if play asks for it.
+The owner approved the recommended defaults (2026-12-15, "go with defaults on body mass"):
+
+1. **Small races eat about half** of a human (ratfolk, goblin, halfling, gnome, kobold: 46–56 %):
+   yes, that is what "hunger follows the body" means.
+2. **Second breakfast**: option A, the talent adds `hunger_percent +100`.
+3. **Lizardfolk**: no exception for cold blood (116 %).
+4. **Knockback and holds** stay on Strength and size; a later issue if play asks for mass there.
