@@ -92,21 +92,21 @@ impl Fields {
 }
 
 /// A cell's shares along one axis: `(own, west or north, east or south)` ([`shares`]).
-type Shares = (i64, i64, i64);
+type Shares = (i32, i32, i32);
 
 /// The [`shares`] of the cell `i` of `n` along one axis.
 fn shares_at(i: i32, n: i32) -> Shares {
-    shares(i64::from(i) * 1000 / i64::from(n - 1).max(1))
+    shares(i * 1000 / (n - 1).max(1))
 }
 
 /// How far the levels at a cell `t` permille of the way across a square (0 and 1000: its two
 /// sides) are drawn towards each side's neighbour: `(own, west or north, east or south)`, the
 /// three adding to 1000. The neighbour's share is half at the side and nothing a third of the
 /// way in, so both squares of an edge read their facing rims with the same levels.
-fn shares(t: i64) -> Shares {
+fn shares(t: i32) -> Shares {
     // As a neighbour weighing `f` (0 a third of the way in, 1 at the side) beside the square's
     // own 1: `f / (1 + f)`.
-    let near = |d: i64| {
+    let near = |d: i32| {
         let f = (d - 667).max(0) * 1000 / 333;
         f * 1000 / (1000 + f)
     };
@@ -122,8 +122,11 @@ fn shares(t: i64) -> Shares {
 /// neighbours there each weigh a quarter, and the four squares meeting at that corner read it
 /// alike. A neighbour with no levels (water, the map's rim) drops out, for every square around it
 /// alike.
+///
+/// In `i32`: the weights add to at most 1000 × 1000 (the shares of each axis add to 1000), so
+/// with every level 0 to 1000 (checked at load) a sum is at most 10⁹.
 fn blend(setting: &Setting, own: FieldLevels, (across, down): (Shares, Shares)) -> FieldLevels {
-    let field = |l: FieldLevels| [l.canopy, l.age, l.height, l.wetness].map(i64::from);
+    let field = |l: FieldLevels| [l.canopy, l.age, l.height, l.wetness];
     let share = |(own, before, after): Shares, d: i32| match d {
         -1 => before,
         1 => after,
@@ -139,7 +142,16 @@ fn blend(setting: &Setting, own: FieldLevels, (across, down): (Shares, Shares)) 
         }
         weight += wt;
     }
-    let [canopy, age, height, wetness] = total.map(|t| (t / weight.max(1)) as i32);
+    // `t / weight` for the four sums, by one reciprocal: with `m = ⌈2⁵⁴ / w⌉ = (2⁵⁴ + e) / w`,
+    // `0 ≤ e < w`, and `0 ≤ t ≤ 1000 w`, `t m / 2⁵⁴ = t / w + t e / (w 2⁵⁴)`, and `t e < 1000 w²
+    // < 2⁵⁴` for `w` up to 4 million, so the floor is `t / w`'s; `t m < 1000 · 2⁵⁴ + 1000 w`
+    // fits a `u64`. Where every neighbour has levels the weight is 10⁶ and `m` a constant.
+    let recip = |w: u64| (1_u64 << 54).div_ceil(w);
+    let m = match weight {
+        1_000_000 => recip(1_000_000),
+        w => recip(w.max(1) as u64),
+    };
+    let [canopy, age, height, wetness] = total.map(|t| ((t as u64 * m) >> 54) as i32);
     FieldLevels {
         canopy,
         age,
@@ -217,6 +229,59 @@ mod tests {
         // Rising towards the plains' level (thinning out).
         let row: Vec<i32> = (40..80).map(|x| at(x, 20)).collect();
         assert!(row.windows(2).all(|w| w[1] >= w[0]), "{row:?}");
+    }
+
+    /// The blend in `i32` with one reciprocal a cell gives what the plain `i64` sum and four
+    /// divisions gave, for every cell of a square and every set of neighbours, levels at the
+    /// bounds (0 and 1000; every level at 1000 makes the largest sum).
+    #[test]
+    fn the_blend_equals_the_exact_i64_division() {
+        fn exact(setting: &Setting, own: FieldLevels, (w, h): (i32, i32), p: Pos) -> [i64; 4] {
+            let share = |i: i32, n: i32, d: i32| {
+                let (own, before, after) = shares_at(i, n);
+                i64::from(match d {
+                    -1 => before,
+                    1 => after,
+                    _ => own,
+                })
+            };
+            let field = |l: FieldLevels| [l.canopy, l.age, l.height, l.wetness].map(i64::from);
+            let mut weight = share(p.x, w, 0) * share(p.y, h, 0);
+            let mut total = field(own).map(|l| l * weight);
+            for &(dir, levels) in &setting.neighbors {
+                let (dx, dy) = dir.delta();
+                let wt = share(p.x, w, dx) * share(p.y, h, dy);
+                for (t, l) in total.iter_mut().zip(field(levels)) {
+                    *t += wt * l;
+                }
+                weight += wt;
+            }
+            total.map(|t| t / weight)
+        }
+        let at = |canopy, age, height, wetness| FieldLevels {
+            canopy,
+            age,
+            height,
+            wetness,
+        };
+        let mut setting = setting(&[]);
+        for own in [at(1000, 1000, 1000, 1000), at(0, 1000, 1, 999)] {
+            let around = [own, at(0, 1000, 999, 1), at(1000, 0, 1, 999)];
+            for mask in 0..256 {
+                setting.neighbors = (Dir::ALL.iter().enumerate())
+                    .filter(|(i, _)| mask & (1 << i) != 0)
+                    .map(|(i, &d)| (d, around[i % 3]))
+                    .collect();
+                for (w, h) in [(80, 40), (7, 5)] {
+                    for (x, y) in (0..w).flat_map(|x| (0..h).map(move |y| (x, y))) {
+                        let p = Pos::new(x, y);
+                        let l = levels_at(&setting, own, (w, h), p);
+                        let got = [l.canopy, l.age, l.height, l.wetness].map(i64::from);
+                        assert_eq!(got, exact(&setting, own, (w, h), p), "{mask} {p:?}");
+                    }
+                }
+            }
+        }
     }
 
     /// The corner rule: the four squares meeting at a corner, each of another land, read their
