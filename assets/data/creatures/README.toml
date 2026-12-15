@@ -16,8 +16,9 @@
 # where it dies: on its cell or an open one beside it, burning there as a burning arrow does,
 # world/combat/torch.rs), anim, the presentation-only shine (how shiny its body is, 0
 # matte, the default: fur, skin, cloth, to 1; scales, chitin, a slime's wet hide, an animated
-# metal thing: the painted highlights of ../highlights.toml; armour it is seen wearing shines as
-# its material when that is more), and the presentation-only effects glow and
+# metal thing: the painted highlights, docs/dev/rendering.md) and facets (how many separate
+# surfaces of its body catch the light, each a highlight point of its own: 1, the default,
+# smooth; many for mail or scales; an animated thing takes both from its material), and the presentation-only effects glow and
 # [[creature.particles]] (placements of a particle kind, see terrain/ and particles/; they move
 # with the creature; `on = "attack"` bursts
 # at the target of each attack the player sees, e.g. a spell's sparkle).

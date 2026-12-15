@@ -108,6 +108,12 @@ impl Content {
                     spec.id
                 )));
             }
+            if spec.facets == 0 {
+                return Err(err(format!(
+                    "terrain `{}`: `facets` is at least 1",
+                    spec.id
+                )));
+            }
             let particles = check_effects(
                 file,
                 "terrain",
@@ -128,6 +134,7 @@ impl Content {
                 variants: spec.variants.chars().collect(),
                 tint: spec.tint,
                 shine: spec.shine,
+                facets: spec.facets,
                 fg: spec.fg,
                 bg: spec.bg.unwrap_or_default(),
                 ground: resolve(file, &spec.ground)?,

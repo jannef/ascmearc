@@ -3,6 +3,7 @@
 id = "obsidian"
 name = "obsidian"
 shine = 0.85
+facets = 3
 resists = { acid = 90, rust = 100, fire = 90 }
 group = "stone"
 color = "#2a2433"

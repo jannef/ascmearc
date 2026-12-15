@@ -19,7 +19,11 @@
 // glyphs take it in the console: the vertex shader reads its sides from the map's light at the
 // centre of its rectangle at rest, before its curve moves it (`light_sides_at`, between cells
 // bilinear), and its tilt and turn come with it; the fragment shader turns the pixel's place
-// into the screen's directions, where the sides are.
+// into the screen's directions, where the sides are. A shaped glyph in the light with a shine
+// (its tilt's third part, and its facets the fourth: a creature's, a feature's) also takes the
+// painted highlights: the vertex shader finds them once for the glyph (`sheen_spots`, lit from
+// the strongest light at its place, `sheen_way`, turned into the glyph's own frame) with its
+// light, and the fragment shader paints them (`sheen_spot`).
 //
 // A glyph flagged `IN_LIGHT` is lit by the map's light as the console lights a map glyph
 // (`light_at`, `shade`), in the vertex shader: at the point the instance names, or where that
@@ -163,8 +167,9 @@ struct Instance {
     @location(7) band3: vec3<f32>,
     // A morph's second atlas slot and its blend (f32 bits).
     @location(8) morph: vec2<u32>,
-    // Shape light: the tilt and the turn (`shape_gain`).
-    @location(9) tilt: vec2<f32>,
+    // Shape light: the tilt and the turn (`shape_gain`); and the shine and the facets (the
+    // highlights).
+    @location(9) tilt: vec4<f32>,
     // The curve: its kind, and its rate, amount, and phase (f32 bits).
     @location(10) curve: vec4<u32>,
     // `IN_LIGHT`: the point whose light it takes, then its home, in map console cells.
@@ -183,7 +188,14 @@ struct VertexOutput {
     @location(5) @interpolate(flat) band3: vec3<f32>,
     @location(6) @interpolate(flat) morph: vec2<u32>,
     @location(7) @interpolate(flat) sides: vec4<f32>,
-    @location(8) @interpolate(flat) tilt: vec2<f32>,
+    // Shape light's tilt and turn, and the highlights' gleam (`Sheen::along`).
+    @location(8) @interpolate(flat) tilt: vec4<f32>,
+    // The painted highlights (`sheen_spots`): the light on the glyph times their strength, and
+    // their radius (0: none); and their spots, two each.
+    @location(9) @interpolate(flat) sheen: vec4<f32>,
+    @location(10) @interpolate(flat) spot0: vec4<f32>,
+    @location(11) @interpolate(flat) spot1: vec4<f32>,
+    @location(12) @interpolate(flat) spot2: vec4<f32>,
 };
 
 @vertex
@@ -254,13 +266,48 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     // Shape light's sides (left, right, up, down, the screen's) at the glyph's centre at
     // rest: read once a corner, the same for all six.
     out.sides = vec4(0.0);
+    out.tilt = vec4(glyph.tilt.xy, 0.0, 0.0);
+    out.sheen = vec4(0.0);
     if (flags & SHAPED) != 0u {
         let rest = (glyph.min + glyph.max) * 0.5;
         let place = (rest - params.grid_origin) / max(params.grid_cell, vec2(1e-6));
         out.sides = light_sides_at(place, params.shape_lean);
+        if (flags & (IN_LIGHT | MORPH)) == IN_LIGHT && glyph.tilt.z > 0.0 {
+            let light = glyph_light(glyph);
+            // The light's way, turned into the glyph's own frame.
+            let w = sheen_way(place);
+            let way = vec3(c * w.x + s * w.y, -s * w.x + c * w.y, select(0.0, w.z, light.lit));
+            let slot = vec2(f32(out.glyph.x % params.atlas_columns), f32(out.glyph.x / params.atlas_columns));
+            let sheen = sheen_spots(
+                sdf,
+                smooth_sampler,
+                slot,
+                params.sdf_cell,
+                params.sdf_scale,
+                params.cell_size,
+                way,
+                glyph.tilt.z,
+                max(glyph.tilt.w, 1.0),
+            );
+            out.tilt = vec4(glyph.tilt.xy, sheen.along);
+            out.sheen = vec4(min(light.rgb, vec3(1.0)) * light.gain * sheen.bright, sheen.size);
+            out.spot0 = vec4(sheen.spots[0], sheen.spots[1]);
+            out.spot1 = vec4(sheen.spots[2], sheen.spots[3]);
+            out.spot2 = vec4(sheen.spots[4], sheen.spots[5]);
+        }
     }
-    out.tilt = glyph.tilt;
     return out;
+}
+
+// The light an `IN_LIGHT` glyph takes: where it is, or at its home where that is not lit.
+fn glyph_light(glyph: Instance) -> CellLight {
+    let at = glyph.light.xy;
+    let light = light_at(vec2<i32>(floor(at)), fract(at));
+    if light.lit {
+        return light;
+    }
+    let home = glyph.light.zw;
+    return light_at(vec2<i32>(floor(home)), fract(home));
 }
 
 // The glyph's colour and its three bands' (`colours`, unlit: the instance's, or as its look
@@ -272,12 +319,7 @@ fn lit_colours(glyph: Instance, flags: u32, colours: array<vec3<f32>, 4>) -> arr
     if (flags & (IN_LIGHT | IS_LIGHT)) != 0u {
         var light = CellLight(vec3(0.0), 1.0, 1.0, false);
         if (flags & IN_LIGHT) != 0u {
-            let at = glyph.light.xy;
-            light = light_at(vec2<i32>(floor(at)), fract(at));
-            if !light.lit {
-                let home = glyph.light.zw;
-                light = light_at(vec2<i32>(floor(home)), fract(home));
-            }
+            light = glyph_light(glyph);
         }
         let lowest = glyph.shade.x * keep;
         for (var i = 0; i < 4; i++) {
@@ -417,6 +459,20 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let s = sin(in.tilt.y);
         let across = vec2(c * own.x - s * own.y, s * own.x + c * own.y);
         color = shape_lit(color, shape_gain(in.sides, across, in.tilt.x));
+    }
+    if in.sheen.w > 0.0 && coverage > 0.0 {
+        let spots = array(in.spot0.xy, in.spot0.zw, in.spot1.xy, in.spot1.zw, in.spot2.xy, in.spot2.zw);
+        var amount = vec2(0.0);
+        var rank = 1.0;
+        var size = in.sheen.w;
+        var along = in.tilt.zw;
+        for (var k = 0; k < SHEEN_SPOTS; k++) {
+            amount = max(amount, sheen_spot(in.local - spots[k], rank, size, along));
+            rank *= SHEEN_NEXT.x;
+            size *= SHEEN_NEXT.y;
+            along = vec2(0.0);
+        }
+        color = sheen_lit(color, in.sheen.rgb, amount.x);
     }
     return vec4(color, in.color.a * coverage);
 }

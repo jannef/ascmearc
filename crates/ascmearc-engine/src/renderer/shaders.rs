@@ -58,6 +58,7 @@ pub(super) fn console() -> String {
             LIGHT_TABLE,
             LIGHTING,
             SIGHT,
+            SDF,
             SHAPE,
             &burn,
             ANIM,
@@ -70,6 +71,7 @@ pub(super) fn console() -> String {
         LIGHT_TABLE,
         LIGHTING,
         SIGHT,
+        SDF,
         SHAPE,
         BURN,
         ANIM,
@@ -174,7 +176,8 @@ mod tests {
         for (name, source) in modules() {
             let module = compile(name, &source);
             let wanted: &[&str] = match name {
-                "console" | "tint" | "frost" => &["fullscreen", "fragment"],
+                "console" => &["fullscreen", "fragment", "sheen_vertex", "sheen_fragment"],
+                "tint" | "frost" => &["fullscreen", "fragment"],
                 "bloom" => &[
                     "fullscreen",
                     "bright",

@@ -4,6 +4,7 @@ id = "crystal"
 name = "light crystal"
 glyph = "♦"
 shine = 0.9
+facets = 6
 fg = "#f4f0ff"
 ground = "floor"
 walkable = false

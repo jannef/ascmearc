@@ -67,7 +67,6 @@ pub(crate) mod graveyard_screen;
 #[cfg(test)]
 mod grimoire_tests;
 mod ground_tint;
-mod highlights;
 mod info_tabs;
 mod level_up_screen;
 mod look;
@@ -105,6 +104,7 @@ mod settings_screen;
 pub(crate) use settings_screen::master_row;
 pub(crate) use title_scene::frame_rate as title_frame_rate;
 mod settle;
+mod shine;
 mod sign_screen;
 mod skills_screen;
 mod slow_eyes;
@@ -140,7 +140,7 @@ use crate::input::{Bindings, InputMode, KeyCommand};
 use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
-use crate::render::grid::{MapGrid, Shiny};
+use crate::render::grid::MapGrid;
 use crate::render::occlusion;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
@@ -372,9 +372,10 @@ struct MapKey {
     /// Burning cells drawn other than as the game has them now, by the fire's own clock
     /// (`fire_burn.rs`): sorted, with the terrain each is drawn as.
     fire: Vec<(Pos, TerrainId)>,
-    /// Whether the air glows in the light (`air_glow.rs`): the `glow` switch, above the lowest
-    /// graphics quality.
-    air: bool,
+    /// Whether the light's effects are drawn: the air glowing in it (`air_glow.rs`) and the
+    /// painted highlights on shiny things (their shine, [`Console::set_shine`]): the `glow`
+    /// switch, above the lowest graphics quality.
+    light_fx: bool,
 }
 
 /// Places the map grid under the camera and redraws it when the view changed, or the layout,
@@ -393,7 +394,7 @@ fn draw_map_layer(
     overlays: &Tracked<DevOverlays>,
     (effects, corner_shadows): (&Effects, bool),
     fire: &[(Pos, TerrainId)],
-    air: bool,
+    light_fx: bool,
     grid: &mut MapGrid,
     drawn: &mut Option<MapKey>,
     others_changed: (bool, bool, bool),
@@ -429,7 +430,7 @@ fn draw_map_layer(
         dying: dying.cells(visual.seconds),
         path: target::path_cells(&view, **mode),
         fire: fire.to_vec(),
-        air,
+        light_fx,
     };
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
@@ -480,7 +481,8 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// unless `show_blood` is off. Then an open cell beside solid terrain is shadowed ([`occlusion`],
 /// with `corner_shadows`; never on the overworld, where a cell is a journey). Over it all, on cells
 /// in sight, the air glows where it holds smoke, dust, or falling snow and a light falls in it,
-/// when `key.air` says so ([`air_glow`]).
+/// when `key.light_fx` says so ([`air_glow`]); so, too, a visible thing's shine is written, the
+/// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -496,9 +498,13 @@ fn draw_map(
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
     let size = glam::UVec2::new(grid.console.cols(), grid.console.rows());
-    let air = (key.air).then(|| air_glow::of_view(view, &key.fire, grid.level_origin, size));
+    let air = (key.light_fx).then(|| air_glow::of_view(view, &key.fire, grid.level_origin, size));
     grid.free_terrain.clear();
-    grid.shiny.clear();
+    let emitters = if key.light_fx {
+        shine::emitters(view)
+    } else {
+        Vec::new()
+    };
     // A burning cell by the fire's clock: what it was, burning, or what it left.
     let shown = |p: Pos| match view.cell(p) {
         CellView::Visible(t) => CellView::Visible(shown_terrain(&key.fire, p).unwrap_or(t)),
@@ -612,8 +618,18 @@ fn draw_map(
                     Cell { ch, fg, bg }
                 }
             };
-            let (shown_ch, shown_fg) = (cell.ch, cell.fg);
             grid.console.put(sx, sy, cell);
+            if key.light_fx
+                && let CellView::Visible(t) = seen
+            {
+                let shine = match (trap, top_stack) {
+                    _ if emitters.binary_search(&p).is_ok() => shine::MATTE,
+                    (Some(_), _) => shine::MATTE,
+                    (None, Some(stack)) => shine::of_stack(content, stack),
+                    (None, None) => shine::of_terrain(content, t),
+                };
+                grid.console.set_shine(sx, sy, shine);
+            }
             // Shape light lights an object's glyph (an item, a trap, a chest, a feature on its
             // ground), never a surface's (walls, floors, water), whose tiles would each be lit
             // apart (`Console::tilt`).
@@ -653,44 +669,21 @@ fn draw_map(
                     None => {}
                 }
             }
-            // Where painted highlights may go: a visible glyph drawn still, with a shine (an
-            // object's by its main material, else its terrain's; a known trap's none). A glyph
-            // the grid animates moves under them, so it takes none (`highlights.rs`).
-            if let CellView::Visible(t) = seen {
-                let shine = match (trap, top_stack) {
-                    (Some(_), _) => 0.0,
-                    (None, Some(stack)) => highlights::stack_shine(content, stack),
-                    (None, None) => content.terrain(t).shine,
-                };
-                let still = top.is_some() || trap.is_some() || anims.terrain(t).is_none();
-                if shine > 0.0 && still {
-                    grid.shiny.push(Shiny {
-                        pos: p,
-                        ch: shown_ch,
-                        fg: shown_fg,
-                        shine,
-                    });
-                }
-            }
         }
     }
-    let mut cleared = Vec::new();
     for &p in covered {
         let standing = view.actors().iter().any(|a| a.pos == p);
         if standing || (view.objects(p).is_empty() && view.trap(p).is_none()) {
             let at = grid.to_console(p);
             grid.console.clear_glyph(at.x, at.y);
-            cleared.push(p);
         }
     }
     for &p in &key.path {
         if view.objects(p).is_empty() && view.trap(p).is_none() {
             let at = grid.to_console(p);
             grid.console.clear_glyph(at.x, at.y);
-            cleared.push(p);
         }
     }
-    grid.shiny.retain(|s| !cleared.contains(&s.pos));
 }
 
 /// The terrain `fire` (`MapKey::fire`, sorted) draws the cell at `p` as, if any.
@@ -1843,7 +1836,7 @@ mod tests {
             dying: Vec::new(),
             path: Vec::new(),
             fire: Vec::new(),
-            air: false,
+            light_fx: false,
         };
         draw_map(&mut grid, &view, &anims, &key, true, false);
 
@@ -1929,7 +1922,7 @@ mod tests {
             dying: Vec::new(),
             path: Vec::new(),
             fire: Vec::new(),
-            air: false,
+            light_fx: false,
         };
         let running = MapKey {
             left: vec![(pile, dagger)],
@@ -1988,7 +1981,7 @@ mod tests {
             dying: Vec::new(),
             path: Vec::new(),
             fire: Vec::new(),
-            air: false,
+            light_fx: false,
         };
         let drawn = |shadows: bool| {
             let mut grid = MapGrid::default();
@@ -2065,7 +2058,7 @@ mod tests {
             dying: Vec::new(),
             path: Vec::new(),
             fire: Vec::new(),
-            air: false,
+            light_fx: false,
         };
         let mut grid = MapGrid::default();
         grid.console.resize(9, 3);

@@ -432,6 +432,7 @@ mod tests {
             resists: None,
             proof: false,
             shine: 0.0,
+            facets: 1,
         }
     }
 

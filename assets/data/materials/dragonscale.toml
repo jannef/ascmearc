@@ -4,6 +4,7 @@
 id = "dragonscale"
 name = "dragonscale"
 shine = 0.6
+facets = 6
 resists = { acid = 100, rust = 100, fire = 100 }
 group = "hide"
 color = "#3fa36b"

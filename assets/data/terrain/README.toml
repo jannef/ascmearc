@@ -41,7 +41,9 @@
 # anim (presentation-only, §4.3), tint (presentation-only: how far the map varies its colours from
 # cell to cell, by its position, 0 to 0.2; default 0; docs/dev/rendering.md "Ground tint"), shine
 # (presentation-only: how shiny its glyph is, 0 matte, the default, to 1: ice, wet stone, water,
-# polished metal; the painted highlights of ../highlights.toml), flames (presentation-only: a burst effect of ../effects.toml whose
+# polished metal; the painted highlights, docs/dev/rendering.md), facets (presentation-only: how many
+# separate surfaces of it catch the light, each a highlight point of its own; default 1, smooth;
+# a few for ice, many for crystal), flames (presentation-only: a burst effect of ../effects.toml whose
 # flames burn on every cell of it in sight, over its glyph, while it is this terrain: the burning
 # web's Blaze; `ui/flames.rs`).
 # Noise (gameplay): step_noise (how loud steps onto it are, in percent of the

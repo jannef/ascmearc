@@ -85,7 +85,7 @@ use store::{Growing, Rows, Texels, Uniform};
 use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
-/// A console: its parameters and its four per-cell textures. Its light is the map's
+/// A console: its parameters, its four per-cell textures, and its shiny cells. Its light is the map's
 /// ([`Compose`]), or none at all on the UI ([`Renderer::unlit`]).
 #[derive(Debug)]
 struct ConsoleLayer {
@@ -94,6 +94,8 @@ struct ConsoleLayer {
     fg: Texels,
     bg: Texels,
     anims: Texels,
+    /// The shiny cells ([`Cells::shiny`]), an instance each of the painted highlights' draw.
+    shiny: Growing,
     /// The burn mask's parameters and field (the map's: the UI's stays off).
     burn: Uniform,
     burn_field: Texels,
@@ -110,6 +112,7 @@ impl ConsoleLayer {
             fg: Texels::new(device, "console fg", TextureFormat::Rgba8UnormSrgb),
             bg: Texels::new(device, "console bg", TextureFormat::Rgba8UnormSrgb),
             anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
+            shiny: Growing::new("shiny cells", wgpu::BufferUsages::VERTEX),
             burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
             burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
             group: None,
@@ -462,6 +465,9 @@ impl Renderer {
                     layer.bg.set(gpu, cells.size, &cells.bg),
                     layer.anims.set(gpu, cells.size, &cells.anims),
                 ];
+                let words = cells.shiny.as_flattened().iter();
+                let shiny: Vec<u8> = words.flat_map(|w| w.to_ne_bytes()).collect();
+                layer.shiny.set(gpu, &shiny);
                 if made.contains(&true) {
                     layer.group = None;
                 }
@@ -632,6 +638,7 @@ impl Renderer {
                     (8, self.anim_table.binding()),
                     (14, layer.burn.binding()),
                     (15, view(&layer.burn_field)),
+                    (16, view(&self.sdf)),
                 ];
                 entries.extend(lit.bindings());
                 group_at(device, &self.pipelines.console_layout, &entries)
@@ -795,6 +802,17 @@ impl Renderer {
                 LightMode::Flat => (&p.console_flat, &p.glyphs, &p.particles),
             };
             cover(&mut pass, map_console.get(hdr), map);
+            // The map's painted highlights over it, a quad a shiny cell; flat light has none.
+            let sheens = match self.compose.mode {
+                LightMode::Dynamic => Some(&p.sheens_dynamic),
+                LightMode::Basic => Some(&p.sheens),
+                LightMode::Flat => None,
+            };
+            if let (Some(sheens), Some(shiny)) = (sheens, self.map.shiny.slice()) {
+                pass.set_pipeline(sheens.get(hdr));
+                pass.set_vertex_buffer(0, shiny);
+                pass.draw(0..4, 0..(self.map.shiny.len() / 8) as u32);
+            }
             quads(&mut pass, glow, &glows[0], glow_quads, indices);
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.

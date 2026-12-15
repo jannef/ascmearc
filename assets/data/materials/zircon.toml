@@ -2,6 +2,7 @@
 id = "zircon"
 name = "zircon"
 shine = 0.9
+facets = 6
 resists = { acid = 100, rust = 100, fire = 100 }
 precious = true
 gem = { color = "#5fc7d9", value = 70, rarity = 20 }

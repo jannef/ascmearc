@@ -2,6 +2,7 @@
 id = "emerald"
 name = "emerald"
 shine = 0.95
+facets = 6
 resists = { acid = 100, rust = 100, fire = 100 }
 precious = true
 gem = { color = "#2ea05a", value = 300, rarity = 5 }

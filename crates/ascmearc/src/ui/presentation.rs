@@ -169,8 +169,6 @@ struct Memory {
     /// The glyphs of the creatures and the terrain on the free-glyph layer, of the sensed
     /// marks, and of the line of fire, as last pushed (`FreeGlyphs::renew`).
     creatures: Own,
-    /// The painted highlights on shiny glyphs (`highlights.rs`).
-    highlights: super::highlights::Memory,
     sensed: Own,
     path: Own,
     /// Fire on the ground by its own clock, and its burn mask (`Frame::burn` in a run).
@@ -232,7 +230,6 @@ impl MapPresentation {
             for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
                 own.forget();
             }
-            m.highlights.forget();
             self.light.invalidate();
             self.free.sky = Default::default();
             self.free.release();
@@ -252,7 +249,6 @@ impl MapPresentation {
     pub(crate) fn leave_run(&mut self) {
         self.grid.console.clear();
         self.grid.free_terrain.clear();
-        self.grid.shiny.clear();
         self.grid.clip = Rect::default();
         self.motion = Motion::default();
         self.dying = Dying::default();
@@ -266,7 +262,6 @@ impl MapPresentation {
         for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
             own.forget();
         }
-        m.highlights.forget();
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -398,6 +393,9 @@ impl MapPresentation {
         let anims_changed = m.anims.changed(anims.revision());
         let switches = (*effects, corner_shadows);
         let effects_changed = m.switches.replace(switches) != Some(switches);
+        // The light's effects (the air's glow, the highlights) with `glow`, above the lowest
+        // quality's flat light.
+        let light_fx = effects.glow && light_mode != LightMode::Flat;
 
         let motion = &mut self.motion;
         motion::track(
@@ -434,8 +432,7 @@ impl MapPresentation {
             overlays,
             (effects, corner_shadows),
             m.fire.shown(),
-            // The air glows with `glow`, above the lowest quality's flat light.
-            effects.glow && light_mode != LightMode::Flat,
+            light_fx,
             &mut self.grid,
             &mut m.drawn,
             (layout_changed, anims_changed, effects_changed),
@@ -531,20 +528,9 @@ impl MapPresentation {
             grid,
             &self.motion,
             visual,
-            effects,
+            (effects, light_fx),
             settings,
             creatures,
-        );
-        // Painted highlights over the grid's shiny glyphs and the creatures.
-        super::highlights::emit(
-            game,
-            grid,
-            &self.motion,
-            visual.seconds,
-            effects,
-            settings,
-            (font, atlas),
-            (&mut m.highlights, &mut *free),
         );
         missiles::emit(
             game,

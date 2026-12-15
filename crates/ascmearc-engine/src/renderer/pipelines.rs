@@ -26,11 +26,11 @@ use wgpu::{
 
 /// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`): the
 /// corners, the turn, the colour, the glyph, the three bands, the morph, the shape light's tilt,
-/// the curve, the light's point and home, and the floor and gain, as
+/// the shine, and the facets, the curve, the light's point and home, and the floor and gain, as
 /// `bytes.rs::glyph_instances` writes them.
 pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 13] = wgpu::vertex_attr_array![
     0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Uint32x4,
-    5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x2, 10 => Uint32x4,
+    5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x4, 10 => Uint32x4,
     11 => Float32x4, 12 => Float32x2,
 ];
 
@@ -64,6 +64,10 @@ pub(super) struct Scenes {
     pub console_dynamic: Scene,
     /// The map's console with flat light (the lowest graphics quality).
     pub console_flat: Scene,
+    /// The map's painted highlights, a quad a shiny cell over its console (`console.wgsl`'s
+    /// `sheen_vertex`), and with dynamic light; flat light has none.
+    pub sheens: Scene,
+    pub sheens_dynamic: Scene,
     pub glyphs: Scene,
     /// The free glyphs with dynamic light.
     pub glyphs_dynamic: Scene,
@@ -211,40 +215,43 @@ const fn sampler(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
 /// screen by it).
 pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 
-/// `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, the four per-cell
+/// `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, four per-cell
 /// textures, the smooth atlas and its sampler, the animation table, the light, its flags, the
 /// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
-/// read per pixel.
+/// read per pixel by the console's draw; the painted highlights' vertex stage reads some of
+/// them too, and alone the last, the atlas's distance field.
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
-    uniform(0, F),
+    uniform(0, VF),
     texels(1, F),
-    uints(2, F),
-    texels(3, F),
+    uints(2, VF),
+    texels(3, VF),
     texels(4, F),
-    uints(5, F),
+    uints(5, VF),
     filtered(6, F),
-    sampler(7, F),
+    sampler(7, VF),
     uniform(8, F),
-    texels(9, F),
-    uints(10, F),
-    texels(11, F),
-    rows(12, F),
-    uints(13, F),
+    texels(9, VF),
+    uints(10, VF),
+    texels(11, VF),
+    rows(12, VF),
+    uints(13, VF),
     uniform(14, F),
     texels(15, F),
+    filtered(16, V),
 ];
 
 /// `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the atlas's
-/// distance field, the glyphs' looks (read by the vertex stage); `lighting.wgsl`: the map's
-/// light, its flags, the point sources, and their reach (a glyph's light and shape light, read
-/// by the vertex stage).
+/// distance field (the vertex stage finds the highlights' spots from it), the glyphs' looks (read
+/// by the vertex stage);
+/// `lighting.wgsl`: the map's light, its flags, the point sources, and their reach (a glyph's
+/// light and shape light, read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
     filtered(2, F),
-    sampler(3, F),
+    sampler(3, VF),
     texels(4, F),
-    filtered(5, F),
+    filtered(5, VF),
     rows(6, V),
     texels(9, V),
     uints(10, V),
@@ -398,6 +405,7 @@ const LIST: wgpu::PrimitiveTopology = wgpu::PrimitiveTopology::TriangleList;
 /// The entry points of a layer that covers the screen, and of one of quads.
 const SCREEN: [&str; 2] = ["fullscreen", "fragment"];
 const QUADS: [&str; 2] = ["vertex", "fragment"];
+const SHEEN: [&str; 2] = ["sheen_vertex", "sheen_fragment"];
 
 /// The scene's shaders, compiled once.
 #[derive(Debug)]
@@ -475,6 +483,9 @@ impl Scenes {
         let (each_vertex, each_instance) =
             (wgpu::VertexStepMode::Vertex, wgpu::VertexStepMode::Instance);
         let glyph_vertices = vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES);
+        // A shiny cell an instance (`Cells::shiny`): the shader makes its quad.
+        let shiny_attributes = wgpu::vertex_attr_array![0 => Uint16x4];
+        let shiny = vertices(8, each_instance, &shiny_attributes);
 
         let SceneModules {
             console: console_module,
@@ -505,6 +516,16 @@ impl Scenes {
                 &[],
                 LIST,
                 &[("FLAT_LIGHT", 1.0)],
+            ),
+            sheens: scene("highlights", console, console_module, SHEEN, &shiny, strip),
+            sheens_dynamic: scene_with(
+                "highlights, dynamic light",
+                console,
+                console_module,
+                SHEEN,
+                &shiny,
+                strip,
+                dynamic,
             ),
             // A glyph an instance: the shader makes its quad's six corners.
             glyphs: scene(

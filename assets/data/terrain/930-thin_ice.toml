@@ -11,6 +11,7 @@ name = "thin ice"
 snow = 0
 glyph = "⁄"
 shine = 0.75
+facets = 3
 variants = "⁄  ∖   ·  ⁄    ∖  "
 fg = "#6c86a2"
 bg = "#0e2135"

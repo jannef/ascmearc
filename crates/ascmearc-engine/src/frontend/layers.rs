@@ -39,11 +39,12 @@ pub struct Atlas {
     /// by glyphs that move within their cell, slide, or scale.
     pub smooth: Bitmap,
     /// The slots' signed distance field, read with linear filtering by the free glyphs that
-    /// morph ([`GLYPH_MORPH`](super::GLYPH_MORPH)): the same slots, as many a row, each
+    /// morph ([`GLYPH_MORPH`](super::GLYPH_MORPH)) and by the painted highlights
+    /// ([`Cells::shiny`]): the same slots, as many a row, each
     /// [`FreeGlyphParams::sdf_cell`](super::FreeGlyphParams::sdf_cell) texels. A byte `b` is
     /// the distance from the texel to the edge of its slot's ink, `(`[`SDF_EDGE`]` - b / 255)
     /// × `[`SDF_RANGE`] slot widths: positive outside the ink, clamped at both ends. A host
-    /// starts with one texel, and a client that morphs nothing may send one.
+    /// starts with one texel, and a client that morphs and paints nothing may send one.
     pub sdf: Bitmap,
 }
 
@@ -62,7 +63,7 @@ pub struct Console {
     pub cells: Option<Cells>,
 }
 
-/// A console's cells as four textures of four bytes a cell, row-major.
+/// A console's cells as four textures of four bytes a cell, row-major, and its shiny cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cells {
     /// Columns and rows, each at least 1 (an empty console is one transparent cell).
@@ -77,6 +78,12 @@ pub struct Cells {
     /// `Rgba8Uint`: the animation table entry plus one (0 is still), the phase, the glow, the
     /// heat haze.
     pub anims: Vec<u8>,
+    /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
+    /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it
+    /// catch the light apart (1, or 0, smooth). The painted highlights are drawn a quad for
+    /// each (`console.wgsl`'s `sheen_vertex`; a free glyph's shine comes with it,
+    /// [`GlyphInstance::tilt`](super::GlyphInstance::tilt)); a cell not named costs nothing.
+    pub shiny: Vec<[u16; 4]>,
 }
 
 /// The console shader's parameters (its uniform; a host lays them out as its shader wants).
@@ -121,6 +128,11 @@ pub struct ConsoleParams {
     /// off to none (together at most 1). Read only with `shape_tilt` above 0.
     pub shape_face_band: f32,
     pub shape_face_fall: f32,
+    /// A slot of the atlas's distance field in texels, and its texels a pixel of a cell
+    /// ([`FreeGlyphParams::sdf_cell`](super::FreeGlyphParams::sdf_cell)): where the painted
+    /// highlights read the ink's slope.
+    pub sdf_cell: [f32; 2],
+    pub sdf_scale: f32,
 }
 
 /// The map console's burn mask (#2400, #2421): the console burnt away pixel by pixel, in pieces
