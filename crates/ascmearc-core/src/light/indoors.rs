@@ -22,7 +22,7 @@ const NONE: u8 = u8::MAX;
 /// The sky's light on the roofed cells of an area this turn (module docs).
 pub(crate) struct SkyView {
     area: Area,
-    /// Row-major over `area`: steps from the open sky ([`NONE`] beyond the reach).
+    /// Row-major over `area`: steps from the open sky ([`NONE`] under it and beyond the reach).
     steps: Vec<u8>,
     /// The light at each step, the first (0) open ground's.
     light: Vec<Light>,
@@ -48,10 +48,17 @@ impl SkyView {
         let margin = i32::from(reach) + 1;
         let area = Area::around(read.iter().copied(), margin, level.width(), level.height())?;
         let mut steps = vec![NONE; area.len()];
+        // The first step in: the roofed cells that let light through beside open ground in the
+        // area. Only they start the flood, not every open cell (most of an outdoor view).
         let mut next = VecDeque::new();
         for (i, p) in area.cells().enumerate() {
-            if open(p) {
-                steps[i] = 0;
+            let beside_open = || {
+                (Dir::ALL.map(|d| p.step(d)))
+                    .into_iter()
+                    .any(|q| area.index(q).is_some() && open(q))
+            };
+            if passes(p) && beside_open() {
+                steps[i] = 1;
                 next.push_back((i, p));
             }
         }
