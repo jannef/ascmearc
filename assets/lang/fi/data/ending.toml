@@ -20,18 +20,18 @@ mending = { text = "Lähdetkö ja annat rajamaan parantua? Olet voittanut, etkä
 
 [the_ring_in_exile]
 title = { text = "Sormus maanpaossa", of = "efd4e2" }
-ask = { text = "Lähdetkö herttuan sormus mukanasi, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "e9bc67" }
+ask = { text = "Lähdetkö herttuan sormus mukanasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "b36f86" }
 record = { text = "Lähti Ascmearcista herttuan sormus mukanaan, viimeinen herttua yhä sen takana.", of = "a0772c" }
 
 [the_ring_in_exile.motives]
-hired = { text = "Lähdetkö perimään palkkiosi, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "38f434" }
-debt = { text = "Lähdetkö maksamaan velkasi, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "6117df" }
-charged = { text = "Vietkö sormuksen kotiin, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "499b4e" }
-claimant = { text = "Lähdetkö ja viet perintösi mukanasi, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "d028b5" }
-prize = { text = "Lähdetkö ja viet palkinnon mukanasi, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "e0d9fe" }
-study = { text = "Lähdetkö ja viet sormuksen tutkittavaksesi, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "e9de69" }
-trial = { text = "Lähdetkö koettelemuksesi läpäisseenä, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "edc90b" }
-mending = { text = "Lähdetkö ja annat rajamaan parantua, vaikka herttua yhä elää? Olet voittanut, etkä palaa enää.", of = "394285" }
+hired = { text = "Lähdetkö perimään palkkiosi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "b99c75" }
+debt = { text = "Lähdetkö maksamaan velkasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "4c1b00" }
+charged = { text = "Vietkö sormuksen kotiin, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "2f729c" }
+claimant = { text = "Lähdetkö ja viet perintösi mukanasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "a20d2f" }
+prize = { text = "Lähdetkö ja viet palkinnon mukanasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "691a29" }
+study = { text = "Lähdetkö ja viet sormuksen tutkittavaksesi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "87e2bc" }
+trial = { text = "Lähdetkö koettelemuksesi läpäisseenä, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "fd74d5" }
+mending = { text = "Lähdetkö ja annat rajamaan parantua, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "2ec6b4" }
 
 [the_road_home]
 title = { text = "Tie kotiin", of = "8b3576" }

@@ -215,7 +215,7 @@ pub fn tell_epilogue(
 }
 
 /// The tags the lines of `told`, a story told in `campaign`, set, in the story's order.
-pub fn told_tags<'c>(
+fn told_tags<'c>(
     content: &'c Content,
     campaign: &'c str,
     told: &'c [Told],

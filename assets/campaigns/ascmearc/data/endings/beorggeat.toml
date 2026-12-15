@@ -38,18 +38,18 @@ at = "Beorggeat"
 carries = "unique:ducal_ring"
 lives = ["last_duke"]
 title = "The ring in exile"
-ask = "Leave with the ducal ring while the duke still lives? You have won, and you will not return."
+ask = "Leave with the ducal ring while the duke still keeps his hall? You have won, and you will not return."
 record = "Left the Ascmearc with the ducal ring, the last duke still behind it."
 
 [ending.motives]
-hired = "Leave and collect your pay, though the duke still lives? You have won, and you will not return."
-debt = "Leave and settle your debt, though the duke still lives? You have won, and you will not return."
-charged = "Take the ring home, though the duke still lives? You have won, and you will not return."
-claimant = "Leave with your birthright, though the duke still lives? You have won, and you will not return."
-prize = "Leave with the prize, though the duke still lives? You have won, and you will not return."
-study = "Leave with the ring to study, though the duke still lives? You have won, and you will not return."
-trial = "Leave with your trial passed, though the duke still lives? You have won, and you will not return."
-mending = "Leave, and let the march heal, though the duke still lives? You have won, and you will not return."
+hired = "Leave and collect your pay, though the duke still keeps his hall? You have won, and you will not return."
+debt = "Leave and settle your debt, though the duke still keeps his hall? You have won, and you will not return."
+charged = "Take the ring home, though the duke still keeps his hall? You have won, and you will not return."
+claimant = "Leave with your birthright, though the duke still keeps his hall? You have won, and you will not return."
+prize = "Leave with the prize, though the duke still keeps his hall? You have won, and you will not return."
+study = "Leave with the ring to study, though the duke still keeps his hall? You have won, and you will not return."
+trial = "Leave with your trial passed, though the duke still keeps his hall? You have won, and you will not return."
+mending = "Leave, and let the march heal, though the duke still keeps his hall? You have won, and you will not return."
 
 # With the ring and the duke slain, at any hand.
 [[ending]]
