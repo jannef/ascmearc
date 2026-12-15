@@ -35,7 +35,15 @@ mod tests {
         assert_eq!(bytes(15, Some(3), false), [8, 127], "half way buried");
         assert_eq!(bytes(30, Some(3), false), [15, 254], "buried at 3 cm");
         assert_eq!(bytes(300, Some(3), false)[1], 254, "never past it");
-        assert_eq!(bytes(300, None, false), [150, 0], "a fence stands out of 30 cm");
-        assert_eq!(bytes(300, Some(3), true)[1], KEEP, "a gate is left as it is");
+        assert_eq!(
+            bytes(300, None, false),
+            [150, 0],
+            "a fence stands out of 30 cm"
+        );
+        assert_eq!(
+            bytes(300, Some(3), true)[1],
+            KEEP,
+            "a gate is left as it is"
+        );
     }
 }
