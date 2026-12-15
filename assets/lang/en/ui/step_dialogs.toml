@@ -29,10 +29,9 @@ text = "Really dive into the deep water?"
 text = "Deep water"
 
 # Leaving the campaign by an ending (`<` on its place; the dialog is titled by the place's name
-# and asks the ending's own `ask`): the option that leaves, `place` the level's name ("the
-# Ascmearc"), and the one that stays.
+# and asks the ending's own `ask`): the option that leaves, and the one that stays.
 [depart_leave]
-text = "Leave {place:the}"
+text = "Leave"
 
 [depart_stay]
 text = "Stay"

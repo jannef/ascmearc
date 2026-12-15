@@ -1,0 +1,17 @@
+# The way on out of the land at the pass's far end (mapgen/fill.rs): the pass's ground going on
+# over the mountains, out of sight (sight stops at it, so the way seems to lead off the edge) and
+# never walked. A step onto it from Beorggeat asks whether to leave (docs/dev/campaign.md
+# "Endings").
+[[terrain]]
+id = "way_out"
+name = "way out"
+description = "The pass goes on over the mountains, out of the march."
+stone = true
+glyph = "."
+fg = "#a89e8a"
+bg = "#2b2822"
+walkable = false
+transparent = false
+height = 0
+snow = 100
+brink = true

@@ -11,6 +11,8 @@ speed = 900
 weight = 25000
 size = "small"
 light = "torch"
+# It drops its torch where it dies, burning for a while.
+torch = "burning_torch"
 faction = "kobolds"
 tags = ["kobold", "sapient", "breathing"]
 # Its grades: the lesser and the greater.

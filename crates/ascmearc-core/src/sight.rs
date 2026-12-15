@@ -241,11 +241,12 @@ pub(crate) fn light_but(
             bodies.push((moon.shadow, moon.light));
         }
     }
+    let open = [exposed(p)];
     let beams: Vec<Sunlight> = (bodies.into_iter())
         .map(|(shadow, light)| {
             let height = |q: Pos| terrain(q).map_or(0, |t| t.height);
             let tallest = content.tallest_terrain();
-            Sunlight::compute(shadow, light, area, tallest, height, exposed, is_opaque)
+            Sunlight::compute(shadow, light, area, &open, tallest, height, is_opaque)
         })
         .collect();
     let glow = sky.as_ref().map_or(Light::DARK, |s| eye.perceive(s.glow()));

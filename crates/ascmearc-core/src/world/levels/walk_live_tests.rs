@@ -77,13 +77,16 @@ fn depart_at_the_pass_west_end_offers_beorggeats_endings() {
     assert_eq!(act(&mut w, "descend"), [true]);
     assert_eq!(w.state.current_level, SURFACE);
     let pass = Chunk::new(p.x, p.y);
-    // The pass's west end: its way's cells on the square's west rim.
+    // The pass's west end: its way's cells beside the square's west rim, where it goes on out
+    // of the land as the way out (the rim's cells across, never walked).
     let o = pass.origin();
+    let out = w.content.terrain_id("way_out").expect("the way out");
     let mouth: Vec<Pos> = (o.y..o.y + CHUNK)
-        .map(|y| Pos::new(o.x, y))
-        .filter(|&q| walkable(&w, q))
+        .map(|y| Pos::new(o.x + 1, y))
+        .filter(|&q| w.state.current().terrain.get(q.step(Dir::W)) == Some(&out))
         .collect();
-    assert!(!mouth.is_empty(), "the pass opens on its west rim");
+    assert!(!mouth.is_empty(), "the pass goes out on its west rim");
+    assert!(mouth.iter().all(|&q| walkable(&w, q)));
     for q in mouth {
         stand_at(&mut w, q);
         let met: Vec<String> = (w.ending_here().iter()).map(|e| e.id.clone()).collect();

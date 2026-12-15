@@ -61,14 +61,23 @@ impl World {
     /// docs).
     fn knock_landings(&self) -> Vec<Pos> {
         let me = self.player_pos();
+        (self.open_around(me).into_iter())
+            .filter(|&p| p != me)
+            .filter(|&p| (self.state.actor_at(&self.state.current_level, p)).is_none())
+            .collect()
+    }
+
+    /// Cell `at` of the current level and the cells beside it that a thing may fall on, in row
+    /// order: walkable, no closed door, no deep water (`swim`). A knocked-away weapon's
+    /// landings, and a fallen torch's (`torch.rs`).
+    pub(super) fn open_around(&self, at: Pos) -> Vec<Pos> {
         let level = self.state.current();
         let content = &self.content;
         (-1..=1)
-            .flat_map(|dy| (-1..=1).map(move |dx| Pos::new(me.x + dx, me.y + dy)))
-            .filter(|&p| p != me && level.is_walkable(content, p))
+            .flat_map(|dy| (-1..=1).map(move |dx| Pos::new(at.x + dx, at.y + dy)))
+            .filter(|&p| level.is_walkable(content, p))
             .filter(|&p| !level.is_closed_door(content, p))
             .filter(|&p| (level.terrain_at(p)).is_some_and(|t| !content.terrain(t).swim))
-            .filter(|&p| (self.state.actor_at(&self.state.current_level, p)).is_none())
             .collect()
     }
 

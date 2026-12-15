@@ -1,0 +1,19 @@
+# A creature's torch fallen where it died (a kobold's: creatures/README.toml `torch`): it burns on
+# the floor for a minute and a half, lighting less than it did carried, then it has burned away.
+[[object]]
+id = "burning_torch"
+name = "burning torch"
+glyph = "/"
+fg = "#ffb060"
+class = "tools"
+materials = ["wood"]
+weight = 400
+value = 0
+stackable = true
+light = "fallen_torch"
+burns = 90
+glow = 0.35
+
+# Sparks off its flame, as when it was carried.
+[[object.particles]]
+kind = "torch_sparks"

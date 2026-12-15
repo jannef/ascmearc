@@ -53,6 +53,16 @@ stability.intensity = { amount = 0.1, speed = 1.0 }
 stability.hue = { degrees = 8, speed = 0.4 }
 stability.dips = { depth = 0.12, every = 7, length = 0.8 }
 
+# A creature's torch fallen where it died (objects/burning_torch.toml): lying on the floor it
+# lights about two thirds of the reach and half the brightness it did carried, and gutters more.
+[[light]]
+id = "fallen_torch"
+color = [150, 90, 45, 0]
+radius = 4
+stability.intensity = { amount = 0.12, speed = 1.2 }
+stability.hue = { degrees = 9, speed = 0.45 }
+stability.dips = { depth = 0.15, every = 5, length = 0.8 }
+
 # Wall torches in sconces.
 [[light]]
 id = "sconce"
