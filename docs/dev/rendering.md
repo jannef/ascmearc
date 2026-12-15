@@ -100,6 +100,24 @@ just below it, so what stands on the floor sits on it.
 - **Tests**: `renderer/solid_tests.rs` (the shade under a thing and a cell off, a creature's
   where its glyph is; GPU), `ui::tests::drop_shadows_send_what_stands_on_the_floor_in_sight`.
 
+**Wall edges** (#3523; per pixel in the shader, from the solid cells): a wall has a clear edge
+where it meets the floor, so the corner shadows beside it read as depth: inside the wall's own
+cell, along its sides toward open cells in sight, a thin dark contact line on the cell's edge
+and a lighter rim just within it.
+
+- **The input**: the corner shadows' solid cells and the LOS mask; nothing of its own.
+- **The edge** (`console.wgsl`'s `edge_at`): a solid pixel's distance to the nearest of the
+  eight neighbours open and in sight, by its box (an outer corner rounds, an inner one meets),
+  in cell widths; the line a Gaussian of `EDGE_WIDTH` (0.07) on the edge, `EDGE_LINE` (−0.7),
+  and the rim one `EDGE_INSET` (0.16) in, `EDGE_RIM` (+1.0). A solid cell with no solid
+  neighbour on a side (a lone tree, a pillar) takes none: the edge belongs to a wall's run.
+- **The shade**: after the light, a lit wall's ground keeps `1 + edge` of its colour (its ink
+  keeps its own), so a dark wall stays dark. A wall's side toward cells not in sight, and
+  remembered cells, take none.
+- **Switches**: those of the corner shadows.
+- **Tests**: `renderer/solid_tests.rs` (dark on a wall's edge, lighter just within, as it was in
+  its middle; none round a lone solid cell; GPU).
+
 **Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
 *feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its
 own and is drawn, glyph and `fg`, over the background of the plain ground its cell stands on.

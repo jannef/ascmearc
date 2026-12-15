@@ -521,11 +521,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
                 fg *= shadow;
             }
         }
-        // The walls' edges, on the lit colour, so the dark stays dark.
+        // The walls' edges, on the lit ground (the ink keeps its colour), so the dark stays dark.
         if params.occlusion > 0.0 {
-            let edge = 1.0 + edge_at(px, cell);
-            fg *= edge;
-            bg = vec4(bg.rgb * edge, bg.a);
+            bg = vec4(bg.rgb * (1.0 + edge_at(px, cell)), bg.a);
         }
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
