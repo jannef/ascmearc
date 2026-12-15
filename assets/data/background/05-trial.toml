@@ -68,7 +68,7 @@ tags = ["heartsore"]
 id = "the_debt"
 tier = "common"
 weight = 2
-text = "{Guardian} died owing, and you worked the debt off a shilling at a time, and learned what every shilling was worth."
+text = "{Guardian} died owing, and you worked the debt off a shilling at a time, and learned what every coin was worth."
 when = { not_tags = ["wealthy"] }
 effects = [{ gold = -15 }, { skill = { negotiation = "1d4" } }]
 tags = ["indebted", "orphan"]

@@ -36,7 +36,7 @@ effects = [{ gold = -10 }, { stat = { toughness = 1 } }]
 id = "the_drovers"
 tier = "common"
 weight = 2
-text = "You came up the drove road with the black cattle and the men who drove them, who paid you in dried beef and in songs you should not repeat."
+text = "You came up the drove road with the black cattle and the men who herded them, who paid you in dried beef and in songs you should not repeat."
 effects = [{ item = "dried_meat*2" }]
 
 [[line]]

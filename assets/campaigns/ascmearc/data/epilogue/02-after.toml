@@ -26,7 +26,7 @@ when = { ending = ["over_beorggeat"], band = { max = "evil" } }
 [[line]]
 id = "a_great_many_drinks"
 weight = 3
-text = "You came down into the lowlands with the ring of the dukes of Ascmearc, and found that a great many people wanted to buy you a drink, and a few wanted to buy the ring. You let them do the first."
+text = "You came down into the lowlands with the ring of the dukes of Ascmearc, and found that a great many people wanted to buy you a drink, and a few wanted to buy it. You let them do the first."
 when = { ending = ["over_beorggeat"] }
 
 [[line]]
@@ -44,7 +44,7 @@ when = { ending = ["the_ring_in_exile"], band = { max = "callous" } }
 [[line]]
 id = "where_the_oath_was_sworn"
 weight = 6
-text = "Your order hung the ring where the duke's oaths had been sworn, and his servants came for it there, and found the order waiting. They sent you east before the fighting, and you never learned how it ended."
+text = "Your order hung the ring where the duke's oaths had been sworn, and his servants came for it there, and found the brothers waiting. They sent you east before the fighting, and you never learned how it ended."
 when = { ending = ["the_ring_in_exile"], class = ["paladin"] }
 
 [[line]]

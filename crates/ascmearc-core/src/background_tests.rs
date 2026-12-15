@@ -582,7 +582,7 @@ fn the_samples_read_as_written() {
              At fourteen you stood in the levy with a borrowed spear, and found you had a taste \
              for it.",
             "Your family died owing, and you worked the debt off a shilling at a time, and \
-             learned what every shilling was worth. Fortune never found your door; whatever you \
+             learned what every coin was worth. Fortune never found your door; whatever you \
              have, you got yourself.",
             "You grew too big for home, and home said so. You came over the Grægweall with the \
              last cart before the snow, and paid for the ride with work. You owed money to the \

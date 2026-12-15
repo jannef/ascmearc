@@ -55,7 +55,7 @@ house_games = { text = "Opit talon pelit nuorena: kenelle kumartaa, ketä vahtia
 long_childhood = { text = "Lapsuutesi kesti kauemmin kuin useimpien elämä, ja vietit hyvän osan siitä ruohossa maaten, oppien asioiden nimiä.", of = "7b0cad" }
 the_scraps = { text = "Opit syömään nopeasti ja nukkumaan kevyesti, koska tähteet menivät sille, joka oli hereillä.", of = "4026f6" }
 the_counting = { text = "Opit laskemaan ennen kuin osasit kävellä, malmin painosta äitisi käsissä.", of = "28013d" }
-the_tutor = { text = "{guardian:Nom} maksoi opettajan opettamaan sinulle kirjaimia ja laskuja, ja opit kumpaakin melkoisesti enemmän kuin opettaja.", of = "bb5adf" }
+the_tutor = { text = "{guardian:Nom} palkkasi opettajan perehdyttämään sinut kirjaimiin ja laskuihin, ja omaksuit kumpaakin melkoisesti enemmän kuin hän.", of = "e80e4c" }
 the_climber = { text = "Kiipesit kaikkeen, mihin {home:gen} ympäristössä saattoi kiivetä, putosit useimmista ja opit lopulta laskeutumaan.", of = "faf6d8" }
 wolf_in_the_yard = { text = "Talvisusi tuli pihaan, kun olit kuusivuotias, ja kohtasit sen kepin kanssa, kunnes aikuiset tulivat. Tarina kasvoi; niin kasvoit sinäkin.", of = "d6adab" }
 the_shepherds_stars = { text = "Vanha paimen vei sinut kukkulalle kirkkaina öinä, ja lopulta osasit lukea taivaalta kellonajan, sään ja tien kotiin.", of = "f0125e" }
@@ -92,12 +92,12 @@ the_master = { text = "Aikansa paras taistelija majaili kauden {guardian:gen} lu
 [data.trial]
 quiet_years = { text = "Mikään suuri suru ei löytänyt sinua, ja pidät sitä onnena, kuten kuuluukin.", of = "8993cf" }
 the_fever = { text = "Kuume tuli sinä vuonna, kun olit aikuistunut, ja vei {guardian:gen}. Hoidit muita sairaita, eikä se vienyt sinua.", of = "6aa04a" }
-the_fire = { text = "Talo paloi eräänä kuivana syksynä kaikkineen. Menit tuhkaan pelastamaan, mitä pelastettavissa oli, ja tulit ulos isoäitisi sormus kädessäsi.", of = "9f5074" }
+the_fire = { text = "Talo paloi eräänä kuivana syksynä kaikkineen. Menit tuhkaan pelastamaan, mitä vielä oli jäljellä, ja tulit ulos isoäitisi sormus kädessäsi.", of = "9f5074" }
 the_flood = { text = "Joki nousi eräänä keväänä ja vei alakaupungin ja sen mukana talon, jossa kasvoit; pääsit vedestä hengissä, mukanasi pelko, jonka olet sittemmin voittanut.", of = "340323" }
 the_feud = { text = "Suvullasi oli verikosto, niin kuin suvuilla on, ja kylkiluidesi poikki kulkee arpi siltä yöltä, jona se ratkaistiin.", of = "3b819f" }
 the_war = { text = "Herran sota vei sinut kahdeksi vuodeksi ja antoi takaisin vanhempana, ontuvana kosteilla säillä ja heräävänä jokaiseen ääneen.", of = "dce07d" }
 promise_broken = { text = "Sinut luvattiin kerran, ja lupaus rikottiin, etkä ole antanut toista.", of = "91ed41" }
-the_debt = { text = "{guardian:Nom} kuoli velkaisena, ja maksoit velan pois killinki kerrallaan ja opit, minkä arvoinen jokainen killinki oli.", of = "87bd86" }
+the_debt = { text = "{guardian:Nom} kuoli velkaisena, ja maksoit velan pois killinki kerrallaan ja opit, minkä arvoinen jokainen kolikko oli.", of = "db554d" }
 the_hungry_year = { text = "Tuli nälkävuosi, kun sato petti, ja opit löytämään ruokaa sieltä, missä sitä ei ollut, ja olemaan antamatta sitä pois.", of = "168dff" }
 the_mill = { text = "Menetit vasemman kätesi kaksi sormea myllynpyörälle ja opit pärjäämään ilman niitä.", of = "add7d0" }
 the_cave_in = { text = "Katto sortui alakaivoksissa, ja makasit kolme päivää pimeässä ystävän vierellä, joka ei jäänyt eloon, kunnes sinut kaivettiin esiin.", of = "f82c51" }
@@ -142,7 +142,7 @@ the_panther = { text = "Miehen mittainen musta kissa tuli kukkuloilta kovana tal
 
 [data.leaving]
 plain_leaving = { text = "Lähdit, niin kuin nuoret lähtevät, koska jääminen oli ainoa asia, jota et kestänyt.", of = "38c7d0" }
-nothing_held_you = { text = "Mikään ei pidättänyt sinua, eikä ollut ketään, jolle hyvästellä, joten et hyvästellyt.", of = "62e416" }
+nothing_held_you = { text = "Mikään ei pidättänyt sinua, eikä ollut ketään, jolle hyvästellä, joten lähdit hiljaa.", of = "62e416" }
 third_child = { text = "Olit kolmas lapsi talossa, joka pystyi ruokkimaan kaksi, ja lähdit, jotta muut voisivat jäädä.", of = "0ea56d" }
 for_the_stories = { text = "Lähdit, koska kaikki tarinat olivat jossain muualla.", of = "dc72cc" }
 the_quarrel = { text = "Lähdit riideltyäsi {guardian:gen} kanssa, eikä kumpikaan teistä ole vielä antanut sitä anteeksi.", of = "68bd34" }
@@ -162,17 +162,17 @@ the_last_cart = { text = "Tulit Grægweallin yli viimeisillä kärryillä ennen 
 alone_on_foot = { text = "Tulit solan yli yksin ja jalan, ja lumi ajoi sinua takaa päivän jäljessä.", of = "b27cd9" }
 the_pedlar = { text = "Kävelit ylös kulkukauppiaan kanssa, joka puhui koko matkan ja myi sinulle huipulla veitsen kaksinkertaiseen hintaan. \"Sä tarviit tota siellä, minne sä meet\", hän sanoi, ja oli oikeassa.", of = "749f59" }
 lost_to_the_snow = { text = "Lumi yllätti sinut ylätiellä ja vei reppusi; tulit Beorggeatin toista puolta alas pelkissä vaatteissasi ja uudella kunnioituksella säätä kohtaan.", of = "14c130" }
-the_drovers = { text = "Tulit ylös karjatietä mustan karjan ja sen ajajien kanssa, jotka maksoivat sinulle kuivalihalla ja lauluilla, joita sinun ei pitäisi toistaa.", of = "78d61b" }
+the_drovers = { text = "Tulit ylös ajotietä mustan karjan ja sen paimenten kanssa, jotka maksoivat sinulle kuivalihalla ja lauluilla, joita sinun ei pitäisi toistaa.", of = "2c8e9e" }
 the_fire_that_should_not_burn = { text = "Solan huipulla vanha nainen istui nuotion ääressä, jonka ei olisi pitänyt palaa siinä tuulessa, ja sanoi, että tuhkan rajamaa tekisi sinusta tai tuhoaisi sinut. Hän antoi sinulle leipää matkaa varten.", of = "b908ea" }
 fyrbeorg_lit = { text = "Fyrbeorg valaisi koko taivaan sinä yönä, jona tulit yli, ja kävelit sen valossa alas rajamaahan, ja olet siitä asti tuntenut, että se etsi sinua.", of = "8fee69" }
 
 [ascmearc.errand]
 the_nameless_buyer = { text = "Vuorten takainen ostaja, joka ei suostunut kertomaan nimeään, maksoi sinulle puolet etukäteen Ascmearcin kuolleiden herttuoiden sormuksesta; heistä viimeisen sanottiin pitävän sitä yhä hallussaan jossakin rajamaan kaakossa.", of = "972f92" }
 the_wrong_people = { text = "Olit velkaa vääränlaisille ihmisille vuorten takana, ja he sanoivat ottavansa rahan sijaan Ascmearcin viimeisen herttuan sormuksen, jos saisit sen haettua.", of = "83b520" }
-the_broken_oath = { text = "Veljeskuntasi lähetti sinut hakemaan viimeisen herttuan sormusta, sillä hän oli rikkonut valat, jotka vannoi veljeskunnan alttarilla; sormuksen piti palata ja riippua siellä, missä valat vannottiin, varoituksena jokaiselle herralle, joka polvistuu sinne hänen jälkeensä.", of = "17a6e1" }
+the_broken_oath = { text = "Veljeskuntasi lähetti sinut hakemaan viimeisen herttuan sormusta, sillä hän oli rikkonut valat, jotka vannoi sen alttarilla; sormuksen piti palata ja riippua siellä, missä valat vannottiin, varoituksena jokaiselle herralle, joka polvistuu sinne hänen jälkeensä.", of = "17a6e1" }
 the_one_prize = { text = "Jokainen tuntemasi kätkijä sanoi saman: Ascmearcissa oli vain yksi kiipeämisen arvoinen asia, ja se oli herttuoiden sormus, yhä heistä viimeisen hallussa.", of = "c074db" }
-the_seal_of_the_march = { text = "Olit lukenut kirjasta, jota kukaan ei ollut avannut sataan vuoteen, että herttuoiden sormus oli rajamaan sinetti ja että suvun valat pitivät aikanaan suljettuna sen, mitä rajamaan alla on. Halusit nähdä sormuksen omin silmin.", of = "704dea" }
-the_sacred_order = { text = "Vanhimpasi olivat kuulleet, että rajamaan pyhä järjestys oli murtunut ja että jokin nousi halkeamista; he lähettivät sinut tuomaan viimeisen herttuan sormuksen, jotta joku saisi viimein tietää, mitä hän oli vannonut ja kenelle.", of = "df8873" }
+the_seal_of_the_march = { text = "Olit lukenut kirjasta, jota kukaan ei ollut avannut sataan vuoteen, että herttuoiden sormus oli rajamaan sinetti ja että suvun valat pitivät aikanaan suljettuna kaiken, mikä sen alla lepää. Halusit nähdä sormuksen omin silmin.", of = "704dea" }
+the_sacred_order = { text = "Vanhimpasi olivat kuulleet, että rajamaan pyhä järjestys oli murtunut ja että jokin nousi halkeamista; he lähettivät sinut tuomaan viimeisen herttuan sormuksen, jotta joku saisi vihdoin tietää, mitä hän oli vannonut ja kenelle.", of = "ef6067" }
 the_old_debts = { text = "Kumppanisi olivat ostaneet herttuakunnan vanhat velat lähes ilmaiseksi, ja sormus oli ainoa asia, joka oli enää perimisen arvoinen; sinut lähetettiin perimään se.", of = "57f13a" }
 grandmothers_claim = { text = "Isoäitisi sanoi aina, että suvussa oli herttuan verta jostakin Ascmearcin huoneen kanssa solmitusta liitosta, jota kukaan muu ei muistanut; kun hän kuoli, lähdit hakemaan sormusta, joka hänen mukaansa kuului sinulle.", of = "87cf67" }
 the_company_that_never_formed = { text = "Eräs palkkasoturien kapteeni kokosi joukkoa lähteäkseen rajamaahan viimeisen herttuan sormuksen perään; joukkoa ei koskaan syntynyt, mutta sinä lähdit silti.", of = "749a68" }
@@ -183,4 +183,4 @@ no_living_hand = { text = "Eräs kultaseppä vuorten takana näytti sinulle piir
 carried_without_wanting = { text = "Opettajasi sanoi, että asian hallitsee vasta, kun voi pitää kädessään sitä, mitä eniten haluaa, haluamatta sitä; lähdit sen yhden asian perään, jota kohti jokainen ahne käsi rajamaassa kurottaa.", of = "ed8051" }
 the_first_thread = { text = "Olit kuullut, että viimeisen herttuan rikokset pitivät koko rajamaata sairaana ja että hänen sormuksensa oli ensimmäinen lanka, josta vetää. Jonkun piti vetää siitä.", of = "2aea83" }
 no_heir = { text = "Olit kuullut, että Ascmearcin viimeinen herttua piti yhä hallussaan sukunsa sormusta ja ettei hänellä ollut perillistä, jolle jättää se. Se tuntui tuhlaukselta.", of = "e5ce7f" }
-the_man_in_the_good_coat = { text = "Hyvään takkiin pukeutunut mies, joka sanoi olevansa Ascmearcin herttuoiden oikea perillinen ja pystyvänsä todistamaan sen, maksoi sinulle siitä, että toisit hänelle heidän sormuksensa, jotta todistaminen kävisi helpommin.", of = "15d09e" }
+the_man_in_the_good_coat = { text = "Hyvään takkiin pukeutunut mies, joka sanoi olevansa Ascmearcin herttuoiden oikea perillinen ja pystyvänsä todistamaan sen, maksoi sinulle siitä, että toisit hänelle heidän sormuksensa, jotta vaade kävisi helpommin läpi.", of = "9873fb" }

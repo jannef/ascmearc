@@ -54,7 +54,7 @@ tags = ["study"]
 id = "the_sacred_order"
 tier = "common"
 weight = 6
-text = "Word had come to your elders that the sacred order of the march was broken and something was rising through the cracks; they sent you to bring back the last duke's ring, so that someone might learn at last what he had sworn and to whom."
+text = "Word had come to your elders that the sacred order of the march was broken and something was rising through the cracks; they sent you to bring back the last duke's ring, so that someone might learn at length what he had sworn and to whom."
 when = { class = ["priest"] }
 tags = ["charged"]
 
@@ -142,5 +142,5 @@ tags = ["prize"]
 id = "the_man_in_the_good_coat"
 tier = "common"
 weight = 3
-text = "A man in a good coat, who said he was the true heir of the dukes of Ascmearc and could prove it, paid you to bring him their ring, so that the proving might go easier."
+text = "A man in a good coat, who said he was the true heir of the dukes of Ascmearc and could prove it, paid you to bring him their ring, so that his claim might go easier."
 tags = ["pretender", "hired"]
