@@ -309,6 +309,39 @@ mod tests {
         assert_eq!(table.len(), bytes::LIGHT_TABLE_HEAD + bytes::LIGHT_ROW);
     }
 
+    /// The solid field's pass (`solid.wgsl`) reads exactly its layout's bindings, and its
+    /// parameters are packed as the shader lays them out.
+    #[test]
+    fn the_solid_field_pass_reads_its_layout_and_its_params_are_packed_as_laid_out() {
+        use super::super::pipelines::SOLID_ENTRIES;
+        let source = solid();
+        let (module, info) = compile_with_info("solid", &source);
+        assert_eq!(entry_points(&module), ["fullscreen", "field"]);
+        let uses = info.get_entry_point(1);
+        let read: Vec<u32> = (module.global_variables.iter())
+            .filter(|(handle, _)| !uses[*handle].is_empty())
+            .filter_map(|(_, global)| global.binding.as_ref())
+            .filter(|at| at.group == 1)
+            .map(|at| at.binding)
+            .collect();
+        let laid: Vec<u32> = SOLID_ENTRIES.iter().map(|e| e.binding).collect();
+        assert_eq!(read, laid);
+        let packed = bytes::solid([0.0; 2]);
+        let (members, span) = layout(&module, "SolidParams");
+        let fields: Vec<_> = (packed.fields.iter())
+            .map(|(name, at)| (name.to_string(), *at))
+            .collect();
+        assert_eq!((fields, packed.len()), (members, span));
+    }
+
+    #[test]
+    fn the_solid_constants_are_the_shaders() {
+        let texels = super::super::solid::SOLID_TEXELS as f32;
+        assert_eq!(shader_const(SOLID, "SOLID_TEXELS"), texels);
+        let margin = crate::frontend::SOLID_MARGIN as f32;
+        assert_eq!(shader_const(CONSOLE, "SOLID_MARGIN"), margin);
+    }
+
     /// The members of the struct `name` in a module, each its name and offset, and the struct's
     /// size in bytes, as the shader lays it out.
     fn layout(module: &naga::Module, name: &str) -> (Vec<(String, usize)>, usize) {

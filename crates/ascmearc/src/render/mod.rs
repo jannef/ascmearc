@@ -99,10 +99,10 @@ const HAZE_CELLS: f32 = 0.07;
 /// highest tower floor, blurs a glyph by about a third of a cell.
 const BLUR_CELLS: f32 = 0.06;
 
-/// The shadowed corners' depth (`ConsoleParams::occlusion`): the share of its colour an open
-/// pixel shut in all round would lose. Beside a straight wall, half shut in, it loses half that,
-/// fading out within about a cell; in a room's corner three quarters.
-const OCCLUSION: f32 = 0.5;
+/// The shadowed corners' depth (`ConsoleParams::occlusion`): the share of the ambient light an
+/// open pixel shut in all round would lose. Right at a straight wall, half shut in, it loses
+/// half that; in a room's inner corner three quarters; a third of a cell out, little.
+const OCCLUSION: f32 = 0.9;
 
 /// The surface the host draws on, as it last said (`InputEvent::Resized`): its size in
 /// physical pixels and the display's scale factor.
@@ -317,11 +317,7 @@ impl Rendering {
             shape_tilt: tilt,
             shape_face_band: shape.face_band,
             shape_face_fall: shape.face_fall,
-            occlusion: if grid.solid.is_some() {
-                std::env::var("FAO2_AO").ok().and_then(|v| v.parse().ok()).unwrap_or(OCCLUSION)
-            } else {
-                0.0
-            },
+            occlusion: if grid.solid.is_some() { OCCLUSION } else { 0.0 },
             ..params(
                 &grid.console,
                 grid.origin,

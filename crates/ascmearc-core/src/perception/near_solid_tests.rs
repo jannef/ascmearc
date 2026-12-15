@@ -16,13 +16,22 @@ const LEVEL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
 fn solid_cells_not_seen_within_two_of_seen_floor_are_in_the_snapshot() {
     let mut files = ContentFiles::builtin();
     files.insert("levels/hall.toml", LEVEL);
-    files.insert("scenarios/hall.toml", "name = \"H\"\nstart_level = \"hall\"\n");
+    files.insert(
+        "scenarios/hall.toml",
+        "name = \"H\"\nstart_level = \"hall\"\n",
+    );
     let content = Arc::new(Content::load(&files).expect("test content loads"));
     let world = World::new(content, "hall", Some(1)).expect("world");
     let view = world.perception();
     let near = |x, y| view.near_solid(Pos::new(x, y));
-    assert!(!near(2, 2), "a wall seen is drawn as seen, not in the field");
+    assert!(
+        !near(2, 2),
+        "a wall seen is drawn as seen, not in the field"
+    );
     assert!(near(2, 1), "a wall not seen, two cells from the floor");
-    assert!(!near(2, 0), "three cells from the floor: too far to shade it");
+    assert!(
+        !near(2, 0),
+        "three cells from the floor: too far to shade it"
+    );
     assert!(!near(2, 3), "open floor is not solid");
 }

@@ -133,8 +133,6 @@ const GLINT_GAIN: f32 = 0.5;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
-// How steeply the shade falls from the wall: the solid field's share to this power.
-const OCCLUSION_CURVE: f32 = 1.0;
 
 // Ambient occlusion at pixel `px` of the grid: how shut in by solid cells it is, 0 to 1, read
 // between the solid field's texels; none on a solid cell itself.
@@ -144,8 +142,7 @@ fn occlusion_at(px: vec2<f32>) -> f32 {
         return 0.0;
     }
     let size = vec2<f32>(textureDimensions(solid_cells));
-    let share = textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
-    return pow(share, OCCLUSION_CURVE);
+    return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
 }
 
 fn slot_of(index: u32) -> vec2<u32> {
@@ -395,8 +392,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // Seen from far up, the glyph is also washed toward its background.
         fg = mix(fg, bg.rgb, min(f32(g.a), BLUR_MAX) * BLUR_PULL);
     }
+    // Ambient occlusion: the share of the ambient light (and of the readability floor) kept
+    // toward the walls and into the corners; a point light's own light is not shut out.
+    let kept = select(1.0, 1.0 - params.occlusion * occlusion_at(px), params.occlusion > 0.0);
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
-    var light = light_at(cell, local / params.cell_size);
+    var light = light_kept(cell, local / params.cell_size, kept);
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
     // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its
@@ -416,16 +416,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             }
         }
     }
-    // Ambient occlusion: the ground darker toward the walls and into the corners, before the
-    // light; an object's glyph keeps its colour, so it reads as well in a corner.
-    if params.occlusion > 0.0 {
-        let kept = 1.0 - params.occlusion * occlusion_at(px);
-        bg = vec4(bg.rgb * kept, bg.a);
-        if fg_texel.a >= TILTED_ALPHA {
-            fg *= kept;
-        }
-    }
-    let keep = 1.0 - params.dim;
+    let keep = (1.0 - params.dim) * kept;
     if light.lit {
         let floor = TERRAIN_FLOOR * keep;
         fg = shade(fg, light, floor);

@@ -1951,18 +1951,19 @@ mod tests {
         assert_eq!(ch(&grid, bare), floor.glyph_at(bare));
     }
 
-    /// With corner shadows on, a bare floor cell beside the wall is drawn darker, glyph and
-    /// background; a dagger lying in the corner keeps its colour over a darker floor; the
-    /// room's middle, out of reach of every wall, is drawn as without them.
+    /// With corner shadows on, the map's solid cells go to the shader with a margin of
+    /// `SOLID_MARGIN` cells: the walls seen, and the wall not seen behind them that lies within
+    /// two cells of the floor seen (`near_solid`); the floor and what lies on it are open, and a
+    /// wall further off is not sent. Off, nothing is sent.
     #[test]
-    fn corner_shadows_darken_the_floor_beside_walls_but_not_what_lies_there() {
+    fn corner_shadows_send_the_solid_cells_the_player_perceives() {
         let mut files = ascmearc_assets::files();
         files.insert(
             "levels/room.toml",
-            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#.....#\n#..@..#\n#.....#\n#######\n'''\n\
+            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#######\n#######\n#.....#\n#..@..#\n#######\n'''\n\
              [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
              \".\" = { terrain = \"floor\" }\n\
-             [[pile]]\nat = [1, 1]\nobjects = [\"dagger\"]\n",
+             [[pile]]\nat = [1, 3]\nobjects = [\"dagger\"]\n",
         );
         files.insert(
             "scenarios/room.toml",
@@ -1978,7 +1979,7 @@ mod tests {
                 x: 0,
                 y: 0,
                 w: 7,
-                h: 5,
+                h: 6,
             },
             covered: Vec::new(),
             arriving: Vec::new(),
@@ -1988,36 +1989,25 @@ mod tests {
             fire: Vec::new(),
             light_fx: false,
         };
-        let drawn = |shadows: bool| {
+        let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
-            grid.console.resize(7, 5);
+            grid.console.resize(7, 6);
             draw_map(&mut grid, &view, &anims, &key, true, shadows);
-            grid.console.cells().to_vec()
+            grid.solid
         };
-        let (plain, shaded) = (drawn(false), drawn(true));
-        let at = |cells: &[Option<Cell>], x: usize, y: usize| cells[y * 7 + x].unwrap();
-        let darker = |a: Rgb, b: Rgb| b.r <= a.r && b.g <= a.g && b.b <= a.b && a != b;
-        // A floor cell along the top wall.
-        let (p, s) = (at(&plain, 2, 1), at(&shaded, 2, 1));
-        assert!(
-            darker(p.fg, s.fg),
-            "the floor's glyph: {:?} -> {:?}",
-            p.fg,
-            s.fg
+        assert_eq!(sent(false), None);
+        let solid = sent(true).expect("the solid cells");
+        let margin = crate::frontend::SOLID_MARGIN;
+        assert_eq!(solid.size, [7 + 2 * margin, 6 + 2 * margin]);
+        let at = |x: u32, y: u32| solid.cells[((y + margin) * solid.size[0] + x + margin) as usize];
+        assert_eq!(at(3, 2), 1, "a wall seen");
+        assert_eq!(
+            at(3, 1),
+            1,
+            "a wall not seen, two cells from the floor seen"
         );
-        assert!(
-            darker(p.bg, s.bg),
-            "the floor's background: {:?} -> {:?}",
-            p.bg,
-            s.bg
-        );
-        // The dagger in the corner: its glyph as it is, the floor under it darker.
-        let (p, s) = (at(&plain, 1, 1), at(&shaded, 1, 1));
-        assert_eq!(s.fg, p.fg, "what lies there keeps its colour");
-        assert!(darker(p.bg, s.bg), "the corner's floor");
-        // Walls, and the middle no wall touches.
-        assert_eq!(at(&shaded, 0, 0), at(&plain, 0, 0));
-        assert_eq!(at(&shaded, 2, 2), at(&plain, 2, 2));
+        assert_eq!(at(3, 0), 0, "a wall three cells off");
+        assert_eq!((at(3, 4), at(1, 3)), (0, 0), "the floor, a dagger on it");
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and

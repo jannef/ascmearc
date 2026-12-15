@@ -60,6 +60,8 @@ mod shape_tests;
 #[cfg(test)]
 mod sight_tests;
 mod solid;
+#[cfg(test)]
+mod solid_tests;
 mod store;
 #[cfg(test)]
 pub(crate) mod test_gpu;
