@@ -933,13 +933,18 @@ Built so far, slice 1:
 - **Size**: the host tells the client a surface of the terminal's columns and rows in the
   client's own cell (`ConsoleParams::cell_size`, a guessed 8×16 until the first frame says it),
   so the UI console is the terminal's grid from the second frame on (`host/mod.rs::surface`).
-- **Its own loop** (the engine's `pump` is in the `host` feature): crossterm's poll with the
-  frame's `wait` (at most 100 ms) as the timeout, `dt` capped at 0.25 s as the engine's hosts
-  do.
+- **Its own loop** (the engine's `pump` is in the `host` feature): the terminal's events come
+  from a reader thread (crossterm's read spins without end on a terminal that hung up, which
+  would keep the loop from seeing SIGHUP), waited on with the frame's `wait` (at most 100 ms) as
+  the timeout; `dt` capped at 0.25 s as the engine's hosts do.
 - **Keys** (`host/keys.rs`): one key a frame, with its modifiers pressed before it and all let
   go at the next frame (the client reads the modifiers held at a frame's end); characters by
   their US key; the numpad told apart only with the kitty protocol, asked for where the terminal
-  supports it. A plain terminal's numpad sends Home, PageUp, End, and PageDown with Num Lock
+  supports it, with every key as an escape code (Ghostty sends a numpad digit as a plain digit
+  otherwise) and the alternate keys (a shifted key's character); with Num Lock off the numpad
+  is still the numpad's keys (`Numpad7` with Home's meaning, as in a window). The cost: a
+  character typed with a modifier (Option+2 for `@` on a Finnish Mac) comes as the key and the
+  modifier, since crossterm reads no associated text. A plain terminal's numpad sends Home, PageUp, End, and PageDown with Num Lock
   off: those are default diagonals for every client (`settings/bindings.rs`).
 - **Output** (`host/screen.rs`): only the cells that changed since the last frame, in one
   synchronized update, a cursor move per run and a colour code only when it changes; a resize

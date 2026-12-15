@@ -15,6 +15,7 @@ use crossterm::event::{self, Event, KeyboardEnhancementFlags};
 use crossterm::{cursor, execute, terminal};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 /// The cell the client is told of before its first frame says its own.
@@ -26,6 +27,9 @@ const MAX_DT: f32 = 0.25;
 
 /// The longest the loop waits for a key: a signal's flag, which wakes no wait, is read within it.
 const MAX_WAIT: Duration = Duration::from_millis(100);
+
+/// The exit code when the terminal can no longer be read: SIGHUP's (128 + 1), a hangup's.
+const LOST: u8 = 129;
 
 /// Whether the keyboard's kitty flags were pushed, to pop them on the way out.
 static KITTY: AtomicBool = AtomicBool::new(false);
@@ -48,9 +52,13 @@ fn enter() -> io::Result<()> {
     terminal::enable_raw_mode()?;
     let mut out = io::stdout();
     execute!(out, terminal::EnterAlternateScreen, cursor::Hide)?;
-    // The kitty protocol tells the numpad apart, where the terminal speaks it.
+    // The kitty protocol tells the numpad apart, where the terminal speaks it. Every key as an
+    // escape code: Ghostty sends a numpad digit as a plain digit otherwise. The alternate keys
+    // carry a shifted key's character ('A', not Shift and 'a').
     if terminal::supports_keyboard_enhancement().unwrap_or(false) {
-        let flags = KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES;
+        let flags = KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES
+            | KeyboardEnhancementFlags::REPORT_ALL_KEYS_AS_ESCAPE_CODES
+            | KeyboardEnhancementFlags::REPORT_ALTERNATE_KEYS;
         execute!(out, event::PushKeyboardEnhancementFlags(flags))?;
         KITTY.store(true, Ordering::SeqCst);
     }
@@ -80,26 +88,30 @@ fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame) -> io::Result
     let (mut ui, mut chars) = (Cells::default(), Vec::new());
     let (mut input, mut closing) = (Vec::new(), None);
     let (mut wait, mut last) = (Duration::ZERO, Instant::now());
+    let terminal_events = read_events();
+    let mut lost = false;
     loop {
         let timeout = match keys.pending() {
             true => Duration::ZERO,
             false => wait.min(MAX_WAIT).saturating_sub(last.elapsed()),
         };
-        if event::poll(timeout)? {
-            while event::poll(Duration::ZERO)? {
-                match event::read()? {
-                    Event::Key(key) => keys.push(&key),
-                    Event::Resize(columns, rows) => {
-                        size = (columns, rows);
-                        execute!(out, terminal::Clear(terminal::ClearType::All))?;
-                        screen.forget();
-                    }
-                    _ => {}
+        let mut next = terminal_events.recv_timeout(timeout);
+        while let Ok(event) = next {
+            match event {
+                Event::Key(key) => keys.push(&key),
+                Event::Resize(columns, rows) => {
+                    size = (columns, rows);
+                    execute!(out, terminal::Clear(terminal::ClearType::All))?;
+                    screen.forget();
                 }
+                _ => {}
             }
+            next = terminal_events.recv_timeout(Duration::ZERO);
         }
+        lost |= matches!(next, Err(RecvTimeoutError::Disconnected));
         if closing.is_none() {
-            closing = signals.raised();
+            // The terminal gone with no signal said is a hangup, SIGHUP's exit code.
+            closing = signals.raised().or(lost.then_some(LOST));
             if closing.is_some() {
                 input.push(InputEvent::CloseRequested);
             }
@@ -135,6 +147,21 @@ fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame) -> io::Result
         screen.draw(&grid, size.0, &mut out)?;
     }
     Ok(closing.unwrap_or(0))
+}
+
+/// The terminal's events, read on a thread of their own: crossterm's read spins without end on
+/// a terminal that hung up (a closed window, a dropped SSH), and the loop must still see the
+/// signal and save. The channel closes when reading fails.
+fn read_events() -> Receiver<Event> {
+    let (send, events) = mpsc::channel();
+    std::thread::spawn(move || {
+        while let Ok(event) = event::read() {
+            if send.send(event).is_err() {
+                break;
+            }
+        }
+    });
+    events
 }
 
 /// The surface the client is told of: the terminal's cells in the client's cell's pixels, so

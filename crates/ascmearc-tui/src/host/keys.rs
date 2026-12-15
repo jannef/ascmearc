@@ -69,40 +69,43 @@ fn presses(event: &KeyEvent) -> Option<Vec<KeyInput>> {
     .map(|(_, key_code, logical_key)| press(key_code, logical_key, None))
     .collect();
     let plain = !mods.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
+    let pad = event.state.contains(KeyEventState::KEYPAD);
     let mut key = match event.code {
         Term::Char(' ') => press(Code::Space, Key::Space, Some(" ")),
         Term::Char(c) => {
             let text = c.to_string();
-            let code = if event.state.contains(KeyEventState::KEYPAD) {
-                keypad(c)
-            } else {
-                us_layout(c)
-            };
+            let code = if pad { keypad(c) } else { us_layout(c) };
             press(code, Key::Character(text.clone()), plain.then_some(&*text))
         }
-        Term::Enter if event.state.contains(KeyEventState::KEYPAD) => {
-            press(Code::NumpadEnter, Key::Enter, None)
-        }
+        Term::Enter if pad => press(Code::NumpadEnter, Key::Enter, None),
         Term::Enter => press(Code::Enter, Key::Enter, None),
         Term::Esc => press(Code::Escape, Key::Escape, None),
         Term::Tab | Term::BackTab => press(Code::Tab, Key::Tab, None),
         Term::Backspace => press(Code::Backspace, Key::Backspace, None),
-        Term::Delete => press(Code::Delete, Key::Delete, None),
-        Term::Insert => press(Code::Insert, Key::Insert, None),
-        Term::Home => press(Code::Home, Key::Home, None),
-        Term::End => press(Code::End, Key::End, None),
-        Term::PageUp => press(Code::PageUp, Key::PageUp, None),
-        Term::PageDown => press(Code::PageDown, Key::PageDown, None),
-        Term::Up => press(Code::ArrowUp, Key::ArrowUp, None),
-        Term::Down => press(Code::ArrowDown, Key::ArrowDown, None),
-        Term::Left => press(Code::ArrowLeft, Key::ArrowLeft, None),
-        Term::Right => press(Code::ArrowRight, Key::ArrowRight, None),
+        // The numpad with Num Lock off, where the kitty protocol tells it apart, is the numpad's
+        // key with the named key's meaning, as a window has it.
+        Term::Delete => nav(pad, Code::NumpadDecimal, Code::Delete, Key::Delete),
+        Term::Insert => nav(pad, Code::Numpad0, Code::Insert, Key::Insert),
+        Term::Home => nav(pad, Code::Numpad7, Code::Home, Key::Home),
+        Term::End => nav(pad, Code::Numpad1, Code::End, Key::End),
+        Term::PageUp => nav(pad, Code::Numpad9, Code::PageUp, Key::PageUp),
+        Term::PageDown => nav(pad, Code::Numpad3, Code::PageDown, Key::PageDown),
+        Term::Up => nav(pad, Code::Numpad8, Code::ArrowUp, Key::ArrowUp),
+        Term::Down => nav(pad, Code::Numpad2, Code::ArrowDown, Key::ArrowDown),
+        Term::Left => nav(pad, Code::Numpad4, Code::ArrowLeft, Key::ArrowLeft),
+        Term::Right => nav(pad, Code::Numpad6, Code::ArrowRight, Key::ArrowRight),
+        Term::KeypadBegin => press(Code::Numpad5, Key::Clear, None),
         Term::F(n) => press(function(n)?, Key::Unidentified, None),
         _ => return None,
     };
     key.repeat = event.kind == KeyEventKind::Repeat;
     keys.push(key);
     Some(keys)
+}
+
+/// A named key, or with `pad` the numpad's key that stands for it.
+fn nav(pad: bool, numpad: Code, key_code: Code, logical_key: Key) -> KeyInput {
+    press(if pad { numpad } else { key_code }, logical_key, None)
 }
 
 fn press(key_code: Code, logical_key: Key, text: Option<&str>) -> KeyInput {
@@ -291,6 +294,39 @@ mod tests {
         keys.push(&event(Term::Char('7'), KeyModifiers::NONE));
         assert_eq!(frame(&mut keys)[0].0, Code::Numpad7);
         assert_eq!(frame(&mut keys)[1].0, Code::Digit7);
+    }
+
+    /// The kitty protocol's numpad (Ghostty sends it only when every key is reported as an
+    /// escape code): `ESC [ 57407 ; 129 u` is KP_8 with Num Lock on, `ESC [ 57419 u` KP_Up and
+    /// `ESC [ 57427 u` KP_Begin with it off; crossterm reads them as these events.
+    #[test]
+    fn the_kitty_numpad_is_the_numpad_with_num_lock_on_or_off() {
+        let mut keys = Keys::default();
+        for (code, state) in [
+            (
+                Term::Char('8'),
+                KeyEventState::KEYPAD | KeyEventState::NUM_LOCK,
+            ),
+            (Term::Up, KeyEventState::KEYPAD),
+            (Term::Home, KeyEventState::KEYPAD),
+            (Term::KeypadBegin, KeyEventState::KEYPAD),
+            (Term::Home, KeyEventState::NONE),
+        ] {
+            let mut key = event(code, KeyModifiers::NONE);
+            key.state = state;
+            keys.push(&key);
+        }
+        let pressed: Vec<Code> = (0..5).map(|_| frame(&mut keys).last().unwrap().0).collect();
+        assert_eq!(
+            pressed,
+            [
+                Code::Numpad8,
+                Code::Numpad8,
+                Code::Numpad7,
+                Code::Numpad5,
+                Code::Home
+            ]
+        );
     }
 
     #[test]

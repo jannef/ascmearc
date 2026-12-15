@@ -147,7 +147,7 @@ glows, and dabs and paces at `still`.
 | keypad keys (kitty keyboard protocol only) | `Numpad0`-`Numpad9`, `NumpadDecimal`, `NumpadEnter`, ... |
 | Ctrl, Alt, Shift with a key | `ControlLeft`/`AltLeft`/`ShiftLeft` pressed with it; released, with the key, at the start of the next frame (the client reads modifiers held at the end of a frame). A frame carries one key; the next waits a frame |
 | no release (plain terminals) | the release made with the next frame; a repeat (`kind: Repeat`, kitty) is `repeat: true` |
-| a release | dropped: the host asks only for the kitty protocol's disambiguation, which reports none |
+| a release | dropped: the host asks for no event types, so the kitty protocol reports none |
 | resize | §5 "Size" |
 
 The kitty protocol (`PushKeyboardEnhancementFlags`) is asked for when
