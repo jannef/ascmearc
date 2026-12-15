@@ -99,7 +99,8 @@ here, in its group.
 
 ## The world
 
-- [mapgen.md](mapgen.md): random streams, dungeon branches, generators, vaults
+- [mapgen.md](mapgen.md): random streams, dungeon branches, generators, vaults; the generators step
+  by step as GIFs in [mapgen-gifs/](mapgen-gifs/README.md)
 - [special-rooms.md](special-rooms.md): room effects and their draw
 - [overworld.md](overworld.md): the overworld, locations, local areas
 - [encounters.md](encounters.md): overworld encounters
