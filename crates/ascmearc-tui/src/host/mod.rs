@@ -38,15 +38,21 @@ const LOST: u8 = 129;
 /// Whether the keyboard's kitty flags were pushed, to pop them on the way out.
 static KITTY: AtomicBool = AtomicBool::new(false);
 
+/// The terminal's stderr, put aside while the alternate screen is up.
+#[cfg(unix)]
+static STDERR: std::sync::Mutex<Option<std::os::fd::OwnedFd>> = std::sync::Mutex::new(None);
+
 /// Runs the client, one `frame` call a frame, in the terminal until a frame says quit, and
 /// returns the process's exit code: 0, or a signal's that asked the client to close. The
 /// terminal is left as it was found: on quit, on an error, and on a panic. With `ascii`, only
 /// ASCII characters are drawn. The `sound`'s news join each frame's input, and each frame's
-/// sound goes to it; a terminal has no focus to lose.
+/// sound goes to it; a terminal has no focus to lose. Meanwhile stderr goes to `errors` (or
+/// nowhere), so that nothing written to it lands on the picture.
 pub fn run(
     mut frame: impl FnMut(&[InputEvent], f32) -> Frame,
     mut sound: Sound,
     ascii: bool,
+    errors: Option<std::fs::File>,
 ) -> io::Result<u8> {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -62,13 +68,27 @@ pub fn run(
         sound.frame(&shown);
         shown
     };
-    let result = enter().and_then(|()| run_entered(sounding, ascii));
+    let result = enter(errors).and_then(|()| run_entered(sounding, ascii));
     restore();
     sound.stop();
     result
 }
 
-fn enter() -> io::Result<()> {
+fn enter(errors: Option<std::fs::File>) -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        let errors = match errors {
+            Some(file) => file,
+            None => std::fs::OpenOptions::new().write(true).open("/dev/null")?,
+        };
+        let terminal = rustix::io::dup(io::stderr())?;
+        rustix::stdio::dup2_stderr(&errors)?;
+        *STDERR
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(terminal);
+    }
+    #[cfg(not(unix))]
+    let _ = errors;
     terminal::enable_raw_mode()?;
     let mut out = io::stdout();
     execute!(out, terminal::EnterAlternateScreen, cursor::Hide)?;
@@ -100,6 +120,14 @@ fn restore() {
         terminal::LeaveAlternateScreen
     );
     let _ = terminal::disable_raw_mode();
+    #[cfg(unix)]
+    if let Some(terminal) = (STDERR
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()))
+    .take()
+    {
+        let _ = rustix::stdio::dup2_stderr(&terminal);
+    }
 }
 
 fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame, ascii: bool) -> io::Result<u8> {
@@ -259,6 +287,106 @@ mod tests {
             .collect();
         files.sort();
         assert_eq!(files, FILES.map(|(file, _)| file));
+    }
+
+    /// What is written to stderr while the host runs, read through a pseudo-terminal: the
+    /// test binary runs `child` in one, and the tests read what reached the terminal.
+    #[cfg(unix)]
+    mod stderr {
+        use ascmearc_engine::frontend::{Frame, InputEvent};
+        use ascmearc_engine::sound::Sound;
+        use std::io::{Read, Write};
+
+        /// The child's mode, `quit` or `panic`, and where its log goes.
+        const CHILD: &str = "ASCMEARC_TUI_STDERR_CHILD";
+        const LOG: &str = "ASCMEARC_TUI_STDERR_LOG";
+        /// The alternate screen left.
+        const LEFT: &str = "\x1b[?1049l";
+
+        /// Runs the host for one frame that writes to stderr (and panics in `panic` mode),
+        /// then writes to stderr again; does nothing outside a test's pseudo-terminal.
+        #[test]
+        fn child() {
+            let Ok(mode) = std::env::var(CHILD) else {
+                return;
+            };
+            let log = std::fs::File::create(std::env::var(LOG).unwrap()).unwrap();
+            let frame = |_: &[InputEvent], _| {
+                let _ = std::io::stderr().write_all(b"HIDDEN\n");
+                assert_ne!(mode, "panic", "BOOM");
+                Frame {
+                    quit: true,
+                    ..Frame::default()
+                }
+            };
+            super::super::run(frame, Sound::default(), true, Some(log)).unwrap();
+            let _ = std::io::stderr().write_all(b"SHOWN\n");
+        }
+
+        /// Runs `child` in `mode` in a pseudo-terminal, and returns what reached the terminal
+        /// and the log.
+        fn run(mode: &str) -> (String, String) {
+            use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
+            let master = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).unwrap();
+            grantpt(&master).unwrap();
+            unlockpt(&master).unwrap();
+            let name = ptsname(&master, Vec::new()).unwrap();
+            let slave = (std::fs::OpenOptions::new().read(true).write(true))
+                .open(name.to_str().unwrap())
+                .unwrap();
+            let log = std::env::temp_dir().join(format!(
+                "ascmearc-tui-stderr-{mode}-{}.log",
+                std::process::id()
+            ));
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "host::tests::stderr::child", "--nocapture"])
+                .env(CHILD, mode)
+                .env(LOG, &log)
+                .stdin(slave.try_clone().unwrap())
+                .stdout(slave.try_clone().unwrap())
+                .stderr(slave)
+                .spawn()
+                .unwrap();
+            let mut master = std::fs::File::from(master);
+            let (mut seen, mut read, mut answered) = (Vec::new(), [0; 4096], false);
+            // Until the child's end closes the terminal (EIO on Linux, 0 on macOS).
+            while let Ok(count @ 1..) = master.read(&mut read) {
+                seen.extend_from_slice(&read[..count]);
+                // crossterm's query for the kitty protocol, answered "none" at once.
+                if !answered && seen.windows(3).any(|w| w == b"\x1b[c") {
+                    answered = true;
+                    master.write_all(b"\x1b[?62c").unwrap();
+                }
+            }
+            child.wait().unwrap();
+            let logged = std::fs::read_to_string(&log).unwrap_or_default();
+            let _ = std::fs::remove_file(&log);
+            (String::from_utf8_lossy(&seen).into_owned(), logged)
+        }
+
+        /// Written while the alternate screen is up, stderr reaches the log, not the terminal.
+        #[test]
+        fn stderr_goes_to_the_log_while_running() {
+            let (terminal, log) = run("quit");
+            assert!(!terminal.contains("HIDDEN"), "{terminal:?}");
+            assert!(log.contains("HIDDEN"), "{log:?}");
+        }
+
+        /// After quit, stderr is the terminal's again.
+        #[test]
+        fn stderr_is_the_terminals_after_quit() {
+            let (terminal, _) = run("quit");
+            let after = terminal.rsplit(LEFT).next().unwrap();
+            assert!(after.contains("SHOWN"), "{terminal:?}");
+        }
+
+        /// A panic's message reaches the terminal, after the alternate screen is left.
+        #[test]
+        fn a_panics_message_is_shown_after_restore() {
+            let (terminal, _) = run("panic");
+            let after = terminal.rsplit(LEFT).next().unwrap();
+            assert!(after.contains("BOOM"), "{terminal:?}");
+        }
     }
 
     /// The size handshake: told of the client's own cell, the surface is the terminal's grid in

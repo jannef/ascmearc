@@ -31,6 +31,12 @@ unicode-width = "0.2"
 # SIGTERM and SIGHUP (a closed terminal, a dropped SSH) ask the client to close.
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.4", default-features = false }
+# Stderr put aside while the alternate screen is up (host/mod.rs): crossterm's own rustix.
+rustix = { version = "1.1", default-features = false, features = ["std", "stdio"] }
+
+# The pseudo-terminal of the tests of what reaches stderr (host/mod.rs).
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1.1", features = ["pty"] }
 
 [features]
 # The test world, as the game's (`cargo dev-tui`; docs/dev/campaign.md).
