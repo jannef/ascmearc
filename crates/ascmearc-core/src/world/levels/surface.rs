@@ -29,7 +29,8 @@
 //! level's square is the level, stamped centred with the land round it, under the level's own
 //! record, its burial and statues laid and its waiting people (a town's servant, an escort, what
 //! a forgotten floor dropped) placed as a level's are when it is made (§9.3, §9.4, the design's
-//! O16; `mapgen/local/placed.rs`, [`level_at`]). A town's outskirts (its houses in the squares
+//! O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its
+//! own in the run (a dev scenario that starts on it). A town's outskirts (its houses in the squares
 //! beside its own, `docs/design/ceaptun-chunks.md` §3.3) are made as land with the houses sited
 //! in them, under the town's id and name. A crossing is the river with the road across it,
 //! the pass rock with a way cut through it (§9.2, O15), each named as the map names its square.
@@ -275,10 +276,11 @@ impl World {
         let template = self.as_now(&id, |visit| {
             crate::mapgen::contents(&content, terrain, visit)
         });
-        // A hand-made level's square is the level, the land made round it (`placed.rs`).
+        // A hand-made level's square is the level, the land made round it (`placed.rs`); its land
+        // alone while the level is one of its own in the run, its people there (module docs).
         let holds = content.placed_at(&self.state.campaign, c);
         let level = match holds {
-            Some(Placed::Level(level, map)) => Some((
+            Some(Placed::Level(level, map)) if !self.state.levels.contains_key(level) => Some((
                 level,
                 centred((CHUNK, CHUNK), (map.terrain.width(), map.terrain.height())),
                 map,
