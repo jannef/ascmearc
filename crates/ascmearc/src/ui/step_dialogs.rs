@@ -49,8 +49,7 @@ pub(crate) fn depart_dialog(view: &PerceptionView<'_>) -> Option<Dialog> {
     let content = view.content();
     let code = super::text::language_code();
     let title = ascmearc_core::messages::arg_in(content, &code, &row.place.clone().into(), "Bare");
-    let level = ascmearc_core::content::place_word::level(&row.level);
-    let leave = ui_with(T::DEPART_LEAVE, &[("place", level.into())]);
+    let leave = ui(T::DEPART_LEAVE);
     let ask = super::text::data_line(row.line("ask"));
     let stay = ui(T::DEPART_STAY);
     Some(Dialog::yes_no(title, ask, leave, Action::Depart, stay))

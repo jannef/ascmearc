@@ -11,15 +11,14 @@ expression: shown
 
 
 
+
                              ┌─ Beorggeat ────────────────────────────┐
                              │                                        │
-                             │   Leave the Ascmearc over Beorggeat    │
-                             │  without the ducal ring? Your errand   │
-                             │ fails, and your road in the march ends │
-                             │                 here.                  │
+                             │ Leave without the ducal ring? You have │
+                             │    failed, and you will not return.    │
                              │                                        │
-                             │         Leave the Ascmearc  (y)        │
-                             │       > Stay  (n, Esc)                 │
+                             │              Leave  (y)                │
+                             │            > Stay  (n, Esc)            │
                              │                                        │
                              │ ↑/↓ choose  Enter select               │
                              └────────────────────────────────────────┘

@@ -532,7 +532,7 @@ Woodcraft's screen (#1387), greyed "no knife", "no bow ready", or "no wood to ha
 `PerceptionView::departure` offers a row asks the one dialog first
 (`step_dialogs::depart_dialog`, `Dialog::yes_no`): titled by the place's name (the row's
 `EndingDef::place`, a `place:` word in the language shown), the row's `ask` as its text (a line of
-data, `ending:<id>.ask`), and the options "Leave the Ascmearc" (`y`; the level's name, sends
+data, `ending:<id>.ask`), and the options "Leave" (`y`; sends
 `Action::Depart`) and "Stay" (`n`, Esc; selected first; not `required`). Elsewhere `<` climbs.
 A step (a move or a run's first step) from such a cell onto ground seen to be no way to walk
 asks the same dialog first (`step_dialogs::going_out_dialog`, last in `step_dialog`'s chain): out

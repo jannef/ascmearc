@@ -11,14 +11,14 @@ expression: shown
 
 
 
-                             ┌─ The cart road ────────────────────────┐
-                             │                                        │
-                             │ Leave the quarry by the cart road with │
-                             │ Stonebiter? Your road in the showcase  │
-                             │               ends here.               │
-                             │                                        │
-                             │          Leave the Quarry  (y)         │
-                             │        > Stay  (n, Esc)                │
-                             │                                        │
-                             │ ↑/↓ choose  Enter select               │
-                             └────────────────────────────────────────┘
+
+                            ┌─ The cart road ─────────────────────────┐
+                            │                                         │
+                            │ Leave by the cart road with Stonebiter? │
+                            │ You have won, and you will not return.  │
+                            │                                         │
+                            │              Leave  (y)                 │
+                            │            > Stay  (n, Esc)             │
+                            │                                         │
+                            │ ↑/↓ choose  Enter select                │
+                            └─────────────────────────────────────────┘
