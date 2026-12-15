@@ -359,7 +359,8 @@ place; the field reference is `assets/data/endings.toml`, which holds no entry),
 `ContentFiles::table("endings")` into `Content::endings` (`EndingDef`; `Content::ending(id)`).
 A row has an `id`, a `rank`, an `outcome` (`victory`, `loss`), its place (`level`, a hand-made
 level of the campaign, and `at`, a legend's `name` there, resolved to `EndingDef::pos`), its
-words (`title`, `ask`, `record`, optional `coda`; each a line of data `ending:<id>.<field>`,
+words (`title`, `ask`, `record`, optional `coda`, and `motives`, the `ask` by the run's motive,
+`docs/dev/quests.md` "The errand"; each a line of data `ending:<id>.<field>`,
 English as written, a translation's in `assets/lang/<code>/data/ending.toml`; the place's name
 is `EndingDef::place`, its `place:` word), and its conditions: `carries` (a `unique:ID`
 in the pack or worn), `slain` and `lives` (unique creature types in `Quests::slain`, or not).

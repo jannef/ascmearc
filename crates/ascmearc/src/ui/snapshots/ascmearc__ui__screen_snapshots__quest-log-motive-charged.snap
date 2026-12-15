@@ -1,0 +1,24 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to the Ascmearc. Press ? for controls.
+ The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the south-east the l
+
+
+
+
+
+
+
+┌─ Quests ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Active                                                                                          │
+│ > Why you came                                                                                  │
+│                                                                                                 │
+│ The last duke keeps the ducal ring of Ascmearc, and you were sent to bring it back. Find it and │
+│ carry it out over Beorggeat. The duke's seat stands in the south-east of the march.             │
+│ You have not found the ring.                                                                    │
+│                                                                                                 │
+│ ↑↓ choose   q or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

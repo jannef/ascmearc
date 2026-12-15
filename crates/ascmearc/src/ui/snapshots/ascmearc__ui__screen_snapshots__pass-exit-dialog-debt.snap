@@ -1,0 +1,24 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the south-east the l
+ You explore the mountain pass.
+
+
+
+
+
+
+
+                            ┌─ Beorggeat ──────────────────────────────┐
+                            │                                          │
+                            │  Leave without the ring that would pay   │
+                            │ your debt? You have failed, and you will │
+                            │               not return.                │
+                            │                                          │
+                            │               Leave  (y)                 │
+                            │             > Stay  (n, Esc)             │
+                            │                                          │
+                            │ ↑/↓ choose  Enter select                 │
+                            └──────────────────────────────────────────┘

@@ -6,3 +6,12 @@ objective = { text = "Etsi Ascmearcin herttuan sormus, jota viimeinen herttua pi
 where = { text = "Herttuan linna seisoo rajamaan kaakkoiskulmassa.", of = "31c26f" }
 seeking = { text = "Et ole löytänyt sormusta.", of = "aceb60" }
 bearing = { text = "Kannat sormusta. Beorggeat on avoinna lännessä.", of = "f3f54f" }
+
+[ascmearc.motives]
+hired = { text = "Viimeinen herttua pitää hallussaan Ascmearcin herttuan sormusta, ja sinulle on maksettu sen hakemisesta. Etsi se ja vie se pois Beorggeatin yli.", of = "d7d063" }
+debt = { text = "Viimeinen herttua pitää hallussaan Ascmearcin herttuan sormusta, ja sillä maksat velkasi. Etsi se ja vie se pois Beorggeatin yli.", of = "351dc4" }
+charged = { text = "Viimeinen herttua pitää hallussaan Ascmearcin herttuan sormusta, ja sinut lähetettiin tuomaan se takaisin. Etsi se ja vie se pois Beorggeatin yli.", of = "ab79cb" }
+claimant = { text = "Viimeinen herttua pitää hallussaan Ascmearcin herttuan sormusta, mutta se kuuluu oikeutetusti sinulle. Etsi se ja vie se pois Beorggeatin yli.", of = "409110" }
+prize = { text = "Viimeinen herttua pitää hallussaan Ascmearcin herttuan sormusta, rajamaan ainoaa todellista saalista. Etsi se ja vie se pois Beorggeatin yli.", of = "f23fc8" }
+curious = { text = "Viimeinen herttua pitää hallussaan Ascmearcin herttuan sormusta, ja haluat nähdä sen omin silmin. Etsi se ja vie se pois Beorggeatin yli.", of = "cba669" }
+mending = { text = "Viimeinen herttua pitää hallussaan Ascmearcin herttuan sormusta, ja rajamaa sairastaa niin kauan kuin se on hänellä. Etsi se ja vie se pois Beorggeatin yli.", of = "ffdcee" }

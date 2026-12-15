@@ -253,7 +253,7 @@ mod tests {
         let mut screen = QuestScreen::new(Some(&world.perception()));
         // The showcase's errand first (#2714), with no giver's words.
         let shown = drawn(&screen, 80, 30);
-        assert!(shown.contains("> Your errand"), "{shown}");
+        assert!(shown.contains("> Why you came"), "{shown}");
         assert!(shown.contains("You have not found Stonebiter."), "{shown}");
         assert!(!shown.contains("The old hermit:"), "{shown}");
         screen.handle(&Press::nav(Nav::Down), &Bindings::default());

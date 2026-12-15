@@ -159,6 +159,26 @@ cases! {
         screen: Some("quests"),
         ..BASE
     },
+    // The Ascmearc's errand in the words of why the character came (#3500): a priest sent by
+    // her elders (seed 1), a thief in debt (seed 1).
+    quest_log_motive_charged: Case {
+        name: "quest-log-motive-charged",
+        scenario: "ascmearc",
+        seed: Some(1),
+        character: Some("human,female,priest"),
+        run: true,
+        screen: Some("quests"),
+        ..BASE
+    },
+    quest_log_motive_debt: Case {
+        name: "quest-log-motive-debt",
+        scenario: "ascmearc",
+        seed: Some(1),
+        character: Some("human,male,thief"),
+        run: true,
+        screen: Some("quests"),
+        ..BASE
+    },
     message_history: Case {
         name: "message-history",
         actions: concat!(hermit!(), " chat:SE ask:SE:quest-rats"),

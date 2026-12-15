@@ -307,8 +307,13 @@ The map below shows them all anyway. A few places lead "nowhere yet": `>` there 
 
 ## Leaving the march
 
-You came for the **ducal ring of Ascmearc**. The [quest log](quests.md) lists this errand first,
-and says whether you carry the ring yet.
+You came for the **ducal ring of Ascmearc**. The [quest log](quests.md) lists it first, as "Why
+you came", and says whether you carry the ring yet.
+
+Why you want it is the last part of your [story](background.md): someone paid you for it, it
+will pay a debt, you were sent for it, it is yours by right, it is the one prize worth having,
+you want to see it for yourself, or the march is sick while the duke keeps it. The quest log and
+the question asked when you leave both speak of that reason.
 
 The ring is kept by **the last duke**, the last of his line. He broke his oaths and failed to keep
 the old order of the realm, and evil now leaks up from deep under the march. He is undead, and he
@@ -327,7 +332,7 @@ what you carry:
 
   Either way, the town casts a bronze statue of you for
   [Cēaptūn's square](#cēaptūn).
-- **Without the ring**: a loss. Your character lives on, but the errand has failed. The town
+- **Without the ring**: a loss. Your character lives on, but came for nothing. The town
   raises a statue of them in [Līctūn's mausoleum](lictun.md#the-mausoleum).
 
 Your story then ends with an [epilogue](background.md#the-epilogue), told for how you left.
