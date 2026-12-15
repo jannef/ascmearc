@@ -550,11 +550,29 @@ fn draw_map(
         } else {
             Vec::new()
         };
+        // The snow on the floor drifts against the walls (`snow::share`), with the corner
+        // shadows.
+        let snow = match snow_def.filter(|_| grid.shadows) {
+            Some(def) => (0..size[0] * size[1])
+                .map(at)
+                .map(|(x, y)| {
+                    let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
+                    (snow::share(view.snow(p), def) * 255.0).round() as u8
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+        let snow = if snow.iter().any(|&s| s != 0) {
+            snow
+        } else {
+            Vec::new()
+        };
         crate::frontend::Solid {
             size,
             cells: cells.collect(),
             air,
             stands,
+            snow,
             creatures: grid
                 .solid
                 .as_ref()
@@ -567,6 +585,12 @@ fn draw_map(
         let c = crate::render::particles::linear(air.color);
         ([air.dim, air.glow], [c.red, c.green, c.blue])
     });
+    grid.snow = (snow_def.zip(solid.as_ref()))
+        .filter(|(_, s)| !s.snow.is_empty())
+        .map(|(def, _)| {
+            let c = crate::render::particles::linear(def.color);
+            [c.red, c.green, c.blue]
+        });
     if grid.solid != solid {
         (grid.solid, grid.solid_changed) = (solid, true);
     }

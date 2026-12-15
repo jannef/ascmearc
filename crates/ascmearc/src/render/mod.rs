@@ -109,6 +109,10 @@ const OCCLUSION: f32 = 0.9;
 /// fifth of a cell.
 const DROP: f32 = 0.5;
 
+/// Snow drifting into corners (`ConsoleParams::drift`, #3521): the share of what a cell's snow
+/// cover leaves bare that its drift covers right at a wall's face and in a corner.
+const DRIFT: f32 = 0.9;
+
 /// The surface the host draws on, as it last said (`InputEvent::Resized`): its size in
 /// physical pixels and the display's scale factor.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -312,6 +316,8 @@ impl Rendering {
                 sdf_scale,
                 occlusion: 0.0,
                 drop: 0.0,
+                drift: 0.0,
+                snow_color: [0.0; 3],
                 air_dim: 0.0,
                 air_glow: 0.0,
                 air_color: [0.0; 3],
@@ -328,6 +334,8 @@ impl Rendering {
             shape_face_fall: shape.face_fall,
             occlusion: if grid.shadows { OCCLUSION } else { 0.0 },
             drop: if grid.shadows { DROP } else { 0.0 },
+            drift: grid.snow.map_or(0.0, |_| DRIFT),
+            snow_color: grid.snow.unwrap_or_default(),
             air_dim: grid.air.map_or(0.0, |([dim, _], _)| dim),
             air_glow: grid.air.map_or(0.0, |([_, glow], _)| glow),
             air_color: grid.air.map_or([0.0; 3], |(_, color)| color),

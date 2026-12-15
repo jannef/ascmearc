@@ -47,8 +47,9 @@ impl SolidField {
         let byte = |v: &[u8], i| v.get(i).copied().unwrap_or(0);
         let cells: Vec<u8> = (solid.cells.iter().enumerate())
             .flat_map(|(i, &s)| {
-                let stands = [&solid.air, &solid.stands, &solid.creatures].map(|v| byte(v, i));
-                [s, stands[0], stands[1], stands[2]]
+                // Blue: whether a thing stands there in its lowest bit, the snow above it.
+                let blue = byte(&solid.stands, i).min(1) | byte(&solid.snow, i) & !1;
+                [s, byte(&solid.air, i), blue, byte(&solid.creatures, i)]
             })
             .collect();
         let made = self.cells.set(gpu, solid.size, &cells);

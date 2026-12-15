@@ -152,6 +152,11 @@ pub struct ConsoleParams {
     /// stands on a cell loses, read from the solid field ([`Solid::stands`],
     /// [`Solid::creatures`]); 0 (the UI's) turns it off.
     pub drop: f32,
+    /// Snow drifting into corners (#3521), read from the solid field and [`Solid::snow`]: on a
+    /// cell with snow, the share of the way the ground right at a wall's face goes toward
+    /// `snow_color` (linear) past the cover it has; 0 (the UI's) turns it off.
+    pub drift: f32,
+    pub snow_color: [f32; 3],
 }
 
 /// The map console's solid cells and air, as the client knows them (#3418, #3420): over the map
@@ -175,6 +180,10 @@ pub struct Solid {
     /// ([`creature_byte`]); empty for none. It casts a drop shadow there, so the shadow slides
     /// with the glyph.
     pub creatures: Vec<u8>,
+    /// A byte a cell, how much of an open cell's ground the snow on it covers as the player
+    /// sees it (#3521; 255 all of it, the snow's colour), or empty for none: it drifts deeper
+    /// against the walls and into the corners there. Its lowest bit is dropped.
+    pub snow: Vec<u8>,
 }
 
 /// [`Solid::creatures`]' byte for a creature drawn `offset` cells from its cell's middle (each

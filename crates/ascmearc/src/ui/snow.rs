@@ -16,12 +16,19 @@ use ascmearc_core::content::SnowDef;
 /// A cell's glyph and background colours (`fg`, `bg`) under `mm` of snow by `def`; with an
 /// `object` on top, only the background takes it.
 pub fn covered((fg, bg): (Rgb, Rgb), mm: u32, def: &SnowDef, object: bool) -> (Rgb, Rgb) {
-    let Some(band) = def.band(mm) else {
+    let w = share(mm, def);
+    if w == 0.0 {
         return (fg, bg);
-    };
-    let w = f32::from(band.cover.min(100)) / 100.0;
+    }
     let fg = if object { fg } else { lerp(fg, def.color, w) };
     (fg, lerp(bg, def.color, w))
+}
+
+/// How much of a cell's ground `mm` of snow by `def` covers, 0 to 1: its depth band's `cover`.
+/// The shader drifts it against the walls (`ConsoleParams::drift`).
+pub fn share(mm: u32, def: &SnowDef) -> f32 {
+    def.band(mm)
+        .map_or(0.0, |band| f32::from(band.cover.min(100)) / 100.0)
 }
 
 fn lerp(a: Rgb, b: Rgb, t: f32) -> Rgb {

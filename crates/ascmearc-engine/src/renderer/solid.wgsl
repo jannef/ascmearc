@@ -16,6 +16,8 @@
 // under it and just beside, as the solid does, but from a box the middle `DROP_SIZE` of the
 // cell's sides, set `DROP_SHIFT` down, under a narrower Gaussian of `DROP_SPREAD`: the most
 // under the thing, fading within a fifth of a cell past its own.
+// Its alpha is the solid's share again under a wider Gaussian of `DRIFT_SPREAD` (#3521): how
+// far snow blown along the ground drifts out from a wall and fills a corner.
 // `SOLID_TEXELS` texels a cell each way; the console reads it filtered (`console.wgsl`'s
 // `occlusion_at`).
 
@@ -32,6 +34,7 @@ const SOLID_TEXELS: f32 = 8.0;
 // The Gaussians' sigmas, in cell widths: the solid's, and the air's.
 const SPREAD: f32 = 0.3;
 const AIR_SPREAD: f32 = 0.45;
+const DRIFT_SPREAD: f32 = 0.6;
 // The drop shadow's box (a share of the cell's sides), how far it is set down (in cells), and
 // its Gaussian's sigma (in cell widths).
 const DROP_SIZE: f32 = 0.7;
@@ -90,12 +93,14 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
     let sides = aspect / SPREAD;
     let air_sides = aspect / AIR_SPREAD;
     let drop_sides = aspect / DROP_SPREAD;
-    let reach = vec2<i32>(ceil(3.0 / air_sides));
+    let drift_sides = aspect / DRIFT_SPREAD;
+    let reach = vec2<i32>(ceil(3.0 / min(air_sides, drift_sides)));
     let home = vec2<i32>(floor(at));
     var share = 0.0;
     var open = 0.0;
     var air = 0.0;
     var drop = 0.0;
+    var drift = 0.0;
     for (var dy = -reach.y; dy <= reach.y; dy++) {
         for (var dx = -reach.x; dx <= reach.x; dx++) {
             let cell = home + vec2(dx, dy);
@@ -105,9 +110,10 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             let texel = textureLoad(solid_cells, cell, 0);
             if texel.r != 0u {
                 share += box_share(cell, at, sides);
+                drift += box_share(cell, at, drift_sides);
                 continue;
             }
-            if texel.b != 0u {
+            if (texel.b & 1u) != 0u {
                 drop += drop_share(cell, vec2(0.0), at, drop_sides);
             }
             if texel.a != 0u {
@@ -123,5 +129,5 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             }
         }
     }
-    return vec4(share, select(0.0, air / open, open > 0.0), min(drop, 1.0), 1.0);
+    return vec4(share, select(0.0, air / open, open > 0.0), min(drop, 1.0), drift);
 }

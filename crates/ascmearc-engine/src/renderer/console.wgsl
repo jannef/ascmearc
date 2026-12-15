@@ -83,7 +83,11 @@ struct ConsoleParams {
     // Drop shadows (`drop_at`): the share of its lit colour the floor right under what stands
     // on a cell loses; 0 off.
     drop: f32,
+    // Snow drifting into corners (`drift_at`): how far toward `snow_color` (linear) past its
+    // cover the snowy ground right at a wall's face goes; 0 off.
+    drift: f32,
     air_color: vec4<f32>,
+    snow_color: vec4<f32>,
 }
 
 // A cell whose foreground alpha is below this is an object, lit by shape light: the client
@@ -167,7 +171,43 @@ fn drop_at(px: vec2<f32>) -> f32 {
 // Whether a thing stands on cell `cell` of the grid (`Solid::stands`): its own ink is not in its
 // drop shadow. A creature is drawn as a free glyph, over the grid and out of it.
 fn stands_on(cell: vec2<i32>) -> bool {
-    return textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0).b != 0u;
+    return (textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0).b & 1u) != 0u;
+}
+
+// Snow drifted against the walls at pixel `px` of cell `cell` (#3521): on a cell with snow, how
+// much of what its cover leaves bare the drift covers, 0 to 1. Snow blown along the ground
+// settles where it meets a wall and fills the inner corners, so it lies deepest where the solid
+// field's wide share (its alpha: a half at a wall's face, three quarters in a corner) is high,
+// and thins out to the cell's own cover about half a cell from a wall (`DRIFT_FROM` to
+// `DRIFT_FULL` of it), further in a corner. A dusting drifts thinly, half as much; from a cover
+// of a half up, fully. The drift's edge wanders along the wall (`drift_wander`), as drifts do.
+const DRIFT_FROM: f32 = 0.08;
+const DRIFT_FULL: f32 = 0.45;
+fn drift_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
+    let cover = f32(textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0).b & 254u) / 254.0;
+    if cover <= 0.0 {
+        return 0.0;
+    }
+    let at = px / params.cell_size + SOLID_MARGIN;
+    let size = vec2<f32>(textureDimensions(solid_cells));
+    let reach = textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).a;
+    let wander = drift_wander(px / params.cell_size + vec2<f32>(params.level_origin));
+    let depth = smoothstep(DRIFT_FROM, DRIFT_FULL, reach * (0.8 + 0.4 * wander));
+    return params.drift * depth * min(2.0 * cover, 1.0);
+}
+
+// Value noise over the level, 0 to 1, in pieces about two thirds of a cell across: where a
+// drift reaches a little further out from the wall and where a little less.
+fn drift_wander(p: vec2<f32>) -> f32 {
+    let q = p * 1.5;
+    let i = vec2<i32>(floor(q));
+    let f = q - floor(q);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = hash_phase(cell_hash(i));
+    let b = hash_phase(cell_hash(i + vec2(1, 0)));
+    let c = hash_phase(cell_hash(i + vec2(0, 1)));
+    let d = hash_phase(cell_hash(i + vec2(1, 1)));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
 // The air's density at pixel `px` of the grid (#3420): smoke, gas, dust, falling snow, 0 to 1,
@@ -445,7 +485,19 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Off (0, the UI's), its textures are not read at all.
     var kept = 1.0;
     if params.occlusion > 0.0 {
-        kept = 1.0 - params.occlusion * occlusion_at(px);
+        let occlusion = occlusion_at(px);
+        // Snow drifted against the walls (`drift_at`): the ground goes whiter there, under the
+        // cover's own colour (an object's ink keeps its colour), and the drift filling the
+        // corner leaves less of it shut in.
+        var drift = 0.0;
+        if params.drift > 0.0 && occlusion > 0.0 {
+            drift = drift_at(px, cell);
+            bg = vec4(mix(bg.rgb, params.snow_color.rgb, drift), bg.a);
+            if !stands_on(cell) {
+                fg = mix(fg, params.snow_color.rgb, drift);
+            }
+        }
+        kept = 1.0 - params.occlusion * occlusion * (1.0 - 0.5 * drift);
     }
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
     var light = light_kept(cell, local / params.cell_size, kept);
