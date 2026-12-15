@@ -355,7 +355,8 @@ impl Settings {
         !(force_reduced || self.reduced_effects) && self.graphics_quality != GraphicsQuality::Low
     }
 
-    /// Whether open cells beside solid terrain are drawn shadowed (`render/occlusion.rs`):
+    /// Whether open cells beside solid terrain are drawn shadowed (docs/dev/rendering.md
+    /// "Shadowed corners"):
     /// never with reduced effects (`force_reduced` as above), nor at the lowest graphics
     /// quality, which draws the game's light and no more.
     pub fn corner_shadows(&self, force_reduced: bool) -> bool {

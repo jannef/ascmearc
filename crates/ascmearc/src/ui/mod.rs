@@ -477,8 +477,8 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
 /// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
-/// unless `show_blood` is off. Then an open cell beside solid terrain is shadowed ([`occlusion`],
-/// with `corner_shadows`; never on the overworld, where a cell is a journey). Over it all, on cells
+/// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
+/// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey). Over it all, on cells
 /// in sight, the air glows where it holds smoke, dust, or falling snow and a light falls in it,
 /// when `key.light_fx` says so ([`air_glow`]); so, too, a visible thing's shine is written, the
 /// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
