@@ -951,15 +951,19 @@ Built so far, slices 1 and 2 (the sound is slice 3):
 - **Its own loop** (the engine's `pump` is in the `host` feature): the terminal's events come
   from a reader thread (crossterm's read spins without end on a terminal that hung up, which
   would keep the loop from seeing SIGHUP), waited on with the frame's `wait` (at most 100 ms) as
-  the timeout; `dt` capped at 0.25 s as the engine's hosts do.
+  the timeout; the terminal's size is measured each turn of the loop (the kitty reader below
+  sees no resize); `dt` capped at 0.25 s as the engine's hosts do.
 - **Keys** (`host/keys.rs`): one key a frame, with its modifiers pressed before it and all let
   go at the next frame (the client reads the modifiers held at a frame's end); characters by
   their US key; the numpad told apart only with the kitty protocol, asked for where the terminal
   supports it, with every key as an escape code (Ghostty sends a numpad digit as a plain digit
-  otherwise) and the alternate keys (a shifted key's character); with Num Lock off the numpad
-  is still the numpad's keys (`Numpad7` with Home's meaning, as in a window). The cost: a
-  character typed with a modifier (Option+2 for `@` on a Finnish Mac) comes as the key and the
-  modifier, since crossterm reads no associated text. A plain terminal's numpad sends Home, PageUp, End, and PageDown with Num Lock
+  otherwise), the alternate keys (a shifted key's character), and the associated text; with
+  Num Lock off the numpad is still the numpad's keys (`Numpad7` with Home's meaning, as in a
+  window). crossterm 0.29 reads no associated text, so with the kitty protocol the reader thread
+  reads the bytes itself (`host/keys.rs::kitty`): a key whose text differs from it is the
+  character typed, with no Alt (Option+2 is `@` on a Finnish Mac, AltGr+7 `{` on a PC); any
+  other is the key with its modifiers (Alt+Num8 runs). Without the protocol crossterm reads the
+  keys. A plain terminal's numpad sends Home, PageUp, End, and PageDown with Num Lock
   off: those are default diagonals for every client (`settings/bindings.rs`).
 - **Output** (`host/screen.rs`): only the cells that changed since the last frame, in one
   synchronized update, a cursor move per run and a colour code only when it changes; a resize
