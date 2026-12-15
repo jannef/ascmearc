@@ -65,12 +65,13 @@ impl Octave {
 
     /// Adds `weight` times the octave's value at each cell of the `width`×`height` map whose
     /// top-left cell lies at `origin` (in the coordinates the lattice was made in) to `sums`, row
-    /// by row. A cell's lattice column and easing across depend only on its column, and its
-    /// lattice row and easing down only on its row, so each is worked out once per column and
-    /// once per row; the value is the same lerps of the same four lattice values as one cell's
-    /// alone.
+    /// by row. A cell's value is its two lattice rows, each eased across to its column, eased
+    /// down between them: every lattice row is eased across once for every column (`across`),
+    /// so a row of cells is one straight pass over two rows of `across`, the same lerps of the
+    /// same four lattice values as one cell's alone.
     fn add(&self, sums: &mut [i32], origin: Pos, (width, height): (i32, i32), weight: i32) {
         let (sx, sy) = (2 * self.step, self.step);
+        let w = width.max(0) as usize;
         let columns: Vec<(usize, i32)> = (0..width)
             .map(|x| {
                 let x = origin.x + x;
@@ -78,15 +79,16 @@ impl Octave {
                 (gx as usize, ease(x.rem_euclid(sx), sx))
             })
             .collect();
-        let cols = self.cols as usize;
-        for (y, row) in (0..height).zip(sums.chunks_exact_mut(width.max(1) as usize)) {
+        let mut across = Vec::with_capacity(self.values.len() / self.cols as usize * w);
+        for lattice in self.values.chunks_exact(self.cols as usize) {
+            across.extend((columns.iter()).map(|&(gx, ex)| lerp(lattice[gx], lattice[gx + 1], ex)));
+        }
+        for (y, row) in (0..height).zip(sums.chunks_exact_mut(w.max(1))) {
             let y = origin.y + y;
             let gy = (y.div_euclid(sy) - self.base.1) as usize;
             let ey = ease(y.rem_euclid(sy), sy);
-            let (upper, lower) = (&self.values[gy * cols..], &self.values[(gy + 1) * cols..]);
-            for (sum, &(gx, ex)) in row.iter_mut().zip(&columns) {
-                let top = lerp(upper[gx], upper[gx + 1], ex);
-                let bottom = lerp(lower[gx], lower[gx + 1], ex);
+            let (upper, lower) = (&across[gy * w..][..w], &across[(gy + 1) * w..][..w]);
+            for ((sum, &top), &bottom) in row.iter_mut().zip(upper).zip(lower) {
                 *sum += lerp(top, bottom, ey) * weight;
             }
         }
