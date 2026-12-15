@@ -29,13 +29,13 @@ You are a senior Rust engineer on Ascmearc, a GPU-rendered ASCII roguelike in Ru
 Fields: `ISSUES` (to implement in one PR), `BRANCH`. Follow `ops/agents/rules.md` "Building a PR"; in the sandbox:
 1. `git checkout -B BRANCH origin/main` (or continue BRANCH if it already exists on origin: `git checkout BRANCH`).
 2. Implement: rules first (core, tests, dumps), then the UI, then content, as separate commits where they stand alone.
-3. Verify as the rules say, with captures at `--scale 1` and `WGPU_BACKEND=vulkan` (`cargo xtask golden` is authoritative here, for a visual change). There is no macOS here: say in the PR that it was verified on Linux.
+3. Verify as the rules say, with captures at `--scale 1` and `WGPU_BACKEND=vulkan`. There is no macOS here: say in the PR that it was verified on Linux.
 4. Commit (the `Co-Authored-By:` line for the model you run on), push once, and open the PR as the rules say.
 
 ## JOB: FIX
 Fields: `PR`, `BRANCH`, `PROBLEM` (what failed, with the error), `TRIED` (what the integrator or finisher already did). You were sent because a cheaper agent got stuck: find the cause, don't repeat what TRIED lists.
 1. Reproduce the failure (CI log via `gh run view <id> --log-failed` through `tail`/`grep`, or the local command). Fix it at its cause: code, tests, a merge conflict per `docs/dev/merging.md` (if a merge of `origin/main` is in PROBLEM, do it once), snapshots only after reading their diff.
-2. Light re-verify: `cargo fmt --all`, clippy with `-D warnings`, `cargo test --workspace`, `cargo xtask wiki`, the PR's own replays, and `cargo xtask golden` if the fix touches anything visible (`docs/dev/golden.md`).
+2. Light re-verify, as `ops/agents/rules.md` "Finishing a PR" step 4 says: `cargo fmt --all`, clippy and the tests of what you touched, `cargo xtask wiki` if content changed, the PR's own replays; CI runs the rest.
 3. Commit, push BRANCH once (never force-push), and report the cause and the fix.
 
 ## JOB: DESIGN
@@ -43,7 +43,7 @@ Fields: `TOPIC` (a slug), `BRANCH`, `ASK` (the question or feature to design, or
 
 ## JOB: REVIEW
 Fields: `PR`. You are a fresh reviewer: you did not write the PR, and you read it cold. NOTES may say what to look at hardest. BRANCH is checked out.
-- A code PR: follow `ops/agents/rules.md` "Reviewing a PR". Verify each finding here (tests, `dev-cli dump`, captures with `WGPU_BACKEND=vulkan`, a script of your own). Fix simple, clear findings yourself and push them as normal commits on BRANCH ("Reviewing a PR" step 4); the rest stay findings. Post one `## Review` comment as soon as your checks are done.
+- A code PR: follow `ops/agents/rules.md` "Reviewing a PR". CI is the check: run only what confirms a finding or tests a fix (captures with `WGPU_BACKEND=vulkan`). Fix simple, clear findings yourself and push them as normal commits on BRANCH ("Reviewing a PR" step 4); the rest stay findings. Post one `## Review` comment as soon as your checks are done.
 - A PR that touches only `docs/design/`: follow "Reviewing a design" and post one `## Design review` comment as soon as your checks are done; push nothing.
 Report the comment's link and its findings in one line each. Never merge.
 
