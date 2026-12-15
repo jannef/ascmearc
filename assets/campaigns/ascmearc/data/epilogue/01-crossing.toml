@@ -34,7 +34,7 @@ when = { ending = ["the_ring_in_exile"] }
 [[line]]
 id = "dead_at_last"
 weight = 4
-text = "You crossed Beorggeat with the ring of a dead line, and its last lord dead at last behind you."
+text = "You crossed Beorggeat with the ring of a fallen line, and its last lord rests at last behind you."
 when = { ending = ["over_beorggeat"] }
 
 [[line]]
