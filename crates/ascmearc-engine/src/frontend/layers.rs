@@ -137,17 +137,28 @@ pub struct ConsoleParams {
     /// solid cells all round loses, read from the solid field ([`Solid`]); 0 (the UI's) turns
     /// it off.
     pub occlusion: f32,
+    /// The map's air (#3420), read from the air field ([`Solid::air`]): how much of what lies
+    /// in air of density 1 is dimmed (`1 − e^(−air_dim)` of it), and how much of the point
+    /// lights' light reaching it such air gives back in `air_color` (linear). 0 for both (the
+    /// UI's) turns it off.
+    pub air_dim: f32,
+    pub air_glow: f32,
+    pub air_color: [f32; 3],
 }
 
-/// The map console's solid cells, as the client knows them (#3418): a byte a cell, not 0 where
-/// the cell is solid, over the map console's grid and [`SOLID_MARGIN`] cells on each side, so
-/// `size` is the grid's plus twice the margin each way. Sent when it changed; the renderer makes
-/// the solid field from it on the GPU (`renderer/solid.rs`): how much of the solid lies about
-/// each point of the map, which the console's ambient occlusion reads.
+/// The map console's solid cells and air, as the client knows them (#3418, #3420): over the map
+/// console's grid and [`SOLID_MARGIN`] cells on each side, so `size` is the grid's plus twice
+/// the margin each way. Sent when it changed; the renderer makes the solid field from it on the
+/// GPU (`renderer/solid.rs`): how much of the solid lies about each point of the map, which the
+/// console's ambient occlusion reads, and how thick the air is there, soft across cells and
+/// stopped by the solid, which the console's fog reads.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Solid {
     pub size: [u32; 2],
+    /// A byte a cell, not 0 where the cell is solid.
     pub cells: Vec<u8>,
+    /// A byte a cell, the air's density on it (255 the thickest), or empty for clear air.
+    pub air: Vec<u8>,
 }
 
 /// The cells [`Solid`] reaches past the map console's grid on each side: a solid cell further

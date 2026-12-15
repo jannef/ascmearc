@@ -129,7 +129,10 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .vec2("sdf_cell", p.sdf_cell)
         .f32("sdf_scale", p.sdf_scale)
         .f32("occlusion", p.occlusion)
-        .end(8)
+        .f32("air_dim", p.air_dim)
+        .f32("air_glow", p.air_glow)
+        .vec4("air_color", rgb(p.air_color))
+        .end(16)
 }
 
 /// `SolidParams` in `solid.wgsl`.

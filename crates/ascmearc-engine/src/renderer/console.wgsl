@@ -76,6 +76,11 @@ struct ConsoleParams {
     sdf_scale: f32,
     // Ambient occlusion: the share of its colour an open pixel shut in all round loses; 0 off.
     occlusion: f32,
+    // The air (`air_at`): how much air of density 1 dims what lies in it (by e^-air_dim), and
+    // how much of the point lights' light it gives back, in `air_color` (linear); 0 off.
+    air_dim: f32,
+    air_glow: f32,
+    air_color: vec4<f32>,
 }
 
 // A cell whose foreground alpha is below this is an object, lit by shape light: the client
@@ -143,6 +148,29 @@ fn occlusion_at(px: vec2<f32>) -> f32 {
     }
     let size = vec2<f32>(textureDimensions(solid_cells));
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
+}
+
+// The air's density at pixel `px` of the grid (#3420): smoke, gas, dust, falling snow, 0 to 1,
+// read between the solid field's texels (soft across cells, stopped by the solid); none on a
+// solid cell.
+fn air_at(px: vec2<f32>) -> f32 {
+    let at = px / params.cell_size + SOLID_MARGIN;
+    if textureLoad(solid_cells, vec2<i32>(floor(at)), 0).r != 0u {
+        return 0.0;
+    }
+    let size = vec2<f32>(textureDimensions(solid_cells));
+    return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).g;
+}
+
+// A lit colour seen through `air` of the air (#3420), top-down: what lies in it dimmed by the
+// air's transmittance, and the air's own glow added over it, the point lights' light reaching
+// the pixel (`sources_at`: their colour, flicker, falloff, and shadows; never the sun's, the
+// moons', or the ambient, so a lit day stays clear) scattered back by it, eased toward its
+// most by its brightest channel (`p / (1 + max p)`, the hue kept) so the air on a fire or a
+// lamp's own cell glows without burning white.
+fn through_air(color: vec3<f32>, air: f32, points: vec3<f32>) -> vec3<f32> {
+    let scattered = points / (1.0 + max(points.r, max(points.g, points.b)));
+    return color * exp(-params.air_dim * air) + params.air_color.rgb * scattered * (params.air_glow * air);
 }
 
 fn slot_of(index: u32) -> vec2<u32> {
@@ -428,6 +456,16 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
         fg += glint_strength * GLINT_GAIN * min(light.rgb, vec3(1.0)) * light.gain;
+        // The air over the cell: smoke, dust, falling snow (`through_air`); off, the field is
+        // not read.
+        if params.air_dim > 0.0 || params.air_glow > 0.0 {
+            let air = air_at(px);
+            if air > 0.0 {
+                let points = sources_at(cell + vec2(MARGIN), local / params.cell_size);
+                fg = through_air(fg, air, points);
+                bg = vec4(through_air(bg.rgb, air, points), bg.a);
+            }
+        }
     } else {
         // Remembered terrain darkens with the rest of the view.
         fg *= keep;

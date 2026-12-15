@@ -6,6 +6,10 @@
 // functions (the Gaussian over a box is exact, not sampled), so the field is smooth everywhere,
 // a half beside a straight wall, three quarters in a room's corner, and fades out within a third
 // of a cell.
+// Its green is the air's density there (#3420): the cells' air under a wider Gaussian of
+// `AIR_SPREAD` cell widths, over the open cells only and divided by their share, so the air is
+// soft across cells, keeps its density up to a wall's face, and never passes into or through
+// the solid.
 // `SOLID_TEXELS` texels a cell each way; the console reads it filtered (`console.wgsl`'s
 // `occlusion_at`).
 
@@ -19,8 +23,9 @@ struct SolidParams {
 
 // The field's texels a cell, each way (`SOLID_TEXELS` in `solid.rs`).
 const SOLID_TEXELS: f32 = 8.0;
-// The Gaussian's sigma, in cell widths.
+// The Gaussians' sigmas, in cell widths: the solid's, and the air's.
 const SPREAD: f32 = 0.3;
+const AIR_SPREAD: f32 = 0.45;
 
 // The standard normal's distribution function (a tanh fit, within 2e-4), held within four
 // sigmas, past which it is 0 or 1 anyway: a tanh far out overflows to NaN on some GPUs.
@@ -29,27 +34,43 @@ fn normal_below(x: f32) -> f32 {
     return 0.5 + 0.5 * tanh(0.7978846 * (z + 0.044715 * z * z * z));
 }
 
+// A cell's share of a Gaussian whose cell sides are `sides` sigmas, about `at` (in cells).
+fn box_share(cell: vec2<i32>, at: vec2<f32>, sides: vec2<f32>) -> f32 {
+    let low = (vec2<f32>(cell) - at) * sides;
+    let high = low + sides;
+    return (normal_below(high.x) - normal_below(low.x))
+        * (normal_below(high.y) - normal_below(low.y));
+}
+
 @fragment
 fn field(in: VertexOutput) -> @location(0) vec4<f32> {
     let size = vec2<i32>(textureDimensions(solid_cells));
     // The texel's centre, in cells of the mask.
     let at = in.position.xy / SOLID_TEXELS;
     // A cell's sides in sigmas, and the cells within three of them.
-    let sides = vec2(1.0, solid.cell_size.y / solid.cell_size.x) / SPREAD;
-    let reach = vec2<i32>(ceil(3.0 / sides));
+    let aspect = vec2(1.0, solid.cell_size.y / solid.cell_size.x);
+    let sides = aspect / SPREAD;
+    let air_sides = aspect / AIR_SPREAD;
+    let reach = vec2<i32>(ceil(3.0 / air_sides));
     let home = vec2<i32>(floor(at));
     var share = 0.0;
+    var open = 0.0;
+    var air = 0.0;
     for (var dy = -reach.y; dy <= reach.y; dy++) {
         for (var dx = -reach.x; dx <= reach.x; dx++) {
             let cell = home + vec2(dx, dy);
-            if any(cell < vec2(0)) || any(cell >= size) || textureLoad(solid_cells, cell, 0).r == 0u {
+            if any(cell < vec2(0)) || any(cell >= size) {
                 continue;
             }
-            let low = (vec2<f32>(cell) - at) * sides;
-            let high = low + sides;
-            share += (normal_below(high.x) - normal_below(low.x))
-                * (normal_below(high.y) - normal_below(low.y));
+            let texel = textureLoad(solid_cells, cell, 0);
+            if texel.r != 0u {
+                share += box_share(cell, at, sides);
+            } else {
+                let w = box_share(cell, at, air_sides);
+                open += w;
+                air += w * f32(texel.g) / 255.0;
+            }
         }
     }
-    return vec4(share, 0.0, 0.0, 1.0);
+    return vec4(share, select(0.0, air / open, open > 0.0), 0.0, 1.0);
 }

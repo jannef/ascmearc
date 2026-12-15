@@ -478,10 +478,11 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
 /// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
 /// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
-/// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey). Over it all, on cells
-/// in sight, the air glows where it holds smoke, dust, or falling snow and a light falls in it,
-/// when `key.light_fx` says so ([`air_glow`]); so, too, a visible thing's shine is written, the
-/// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
+/// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey), and with them
+/// the air on the cells in sight, where it holds smoke, dust, or falling snow, for the shader's
+/// fog, when `key.light_fx` says so ([`air_glow`], [`MapGrid::air`]; not on the overworld
+/// either); so, too, a visible thing's shine is written, the top object's, a known trap's none,
+/// the terrain's ([`shine`]), for the painted highlights.
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -496,8 +497,6 @@ fn draw_map(
     let (ox, oy) = (grid.level_origin.x, grid.level_origin.y);
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
-    let size = glam::UVec2::new(grid.console.cols(), grid.console.rows());
-    let air = (key.light_fx).then(|| air_glow::of_view(view, &key.fire, grid.level_origin, size));
     grid.free_terrain.clear();
     let emitters = if key.light_fx {
         shine::emitters(view)
@@ -510,8 +509,10 @@ fn draw_map(
         seen => seen,
     };
     let (cols, rows) = (grid.console.cols() as usize, grid.console.rows() as usize);
-    let shadows = corner_shadows && view.level_kind() != LevelKind::Overworld;
-    let solid = shadows.then(|| {
+    let overworld = view.level_kind() == LevelKind::Overworld;
+    grid.shadows = corner_shadows && !overworld;
+    let fog = key.light_fx && !overworld;
+    let solid = (grid.shadows || fog).then(|| {
         let margin = crate::frontend::SOLID_MARGIN as i32;
         let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
         let at = |i: u32| (i % size[0], i / size[0]);
@@ -529,10 +530,23 @@ fn draw_map(
             };
             u8::from(solid)
         });
+        let air = if fog {
+            let at = grid.level_origin - glam::IVec2::splat(margin);
+            air_glow::of_view(view, &key.fire, at, glam::UVec2::from(size))
+        } else {
+            Vec::new()
+        };
         crate::frontend::Solid {
             size,
             cells: cells.collect(),
+            air,
         }
+    });
+    let air = content.air_glow();
+    let hazy = solid.as_ref().is_some_and(|s| !s.air.is_empty());
+    grid.air = hazy.then(|| {
+        let c = crate::render::particles::linear(air.color);
+        ([air.dim, air.glow], [c.red, c.green, c.blue])
     });
     if grid.solid != solid {
         (grid.solid, grid.solid_changed) = (solid, true);
@@ -618,8 +632,6 @@ fn draw_map(
                 }
                 CellView::Visible(t) => {
                     let (ch, fg, bg) = glyph(t);
-                    // The air over the cell, lit by the lights in it (`air_glow.rs`).
-                    let (fg, bg) = air.as_ref().map_or((fg, bg), |a| a.lit((fg, bg), p));
                     Cell { ch, fg, bg }
                 }
             };

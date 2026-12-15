@@ -1,12 +1,14 @@
-//! Lights glow in the air (`assets/data/air_glow.toml`, #3420): how thick the air is with smoke,
-//! dust, or falling snow on a cell, and what such air takes of the light that falls in it.
+//! The air on the map (`assets/data/air_glow.toml`, #3420): how thick the air is with smoke,
+//! dust, or falling snow on a cell, how much such air dims what lies in it, and how much of the
+//! light that falls in it it glows with.
 //!
-//! The client draws it (`crates/ascmearc/src/ui/air_glow.rs`, docs/dev/rendering.md "Air that
-//! glows"). Without the file the air holds nothing. Presentation only: no rule reads it, so it is
+//! The client sends the density, the GPU draws the fog (`crates/ascmearc/src/ui/air_glow.rs`,
+//! docs/dev/rendering.md "Air that glows"). Without the file the air holds nothing. Presentation only: no rule reads it, so it is
 //! not in the content fingerprint.
 //!
 //! Load-time checks: every zone kind, weather, and terrain exists and is named once; every
-//! density, `most`, and `soften` is 0 to 1, `full` above 0, and a terrain's `reach` at most [`MOST_REACH`].
+//! density is 0 to 1, `dim` and `glow` finite and not below 0, and a terrain's `reach` at most
+//! [`MOST_REACH`].
 
 use super::{Content, ContentError, TerrainId, ZoneKind};
 use crate::color::Rgb;
@@ -17,20 +19,15 @@ use std::collections::BTreeMap;
 /// The farthest a terrain's air reaches past its own cell, in cells.
 pub const MOST_REACH: u8 = 3;
 
-/// The air's numbers: its colour, how much it takes at most, and what fills it.
+/// The air's numbers: its colour, how it dims and glows, and what fills it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AirGlow {
     /// The colour the air scatters the light in (the light's own hue tints it).
     pub color: Rgb,
-    /// How far a cell of the thickest air (density 1) in full light leans toward [`Self::color`],
-    /// 0 to 1.
-    pub most: f32,
-    /// The point lights' light (the brightest channel, 1 = fully lit) at which a cell's air
-    /// glows whole; dimmer light makes it glow less, to none in the dark.
-    pub full: f32,
-    /// The share of a zone's air a cell in sight beside it takes, 0 to 1: a cloud's edge steps
-    /// down instead of ending sharp.
-    pub soften: f32,
+    /// How much the thickest air (density 1) dims what lies in it: `e^(−dim)` of it shows.
+    pub dim: f32,
+    /// How much of the point lights' light the thickest air gives back.
+    pub glow: f32,
     /// The density of the air on a zone's cells, by kind (none where absent).
     pub zones: Vec<(ZoneKind, f32)>,
     /// The density of the air under the open sky while a weather falls as snow, by weather.
@@ -80,10 +77,8 @@ impl AirGlow {
 #[serde(deny_unknown_fields)]
 struct File {
     color: Rgb,
-    most: f32,
-    full: f32,
-    #[serde(default)]
-    soften: f32,
+    dim: f32,
+    glow: f32,
     #[serde(default)]
     zone: BTreeMap<String, f32>,
     #[serde(default)]
@@ -113,10 +108,10 @@ fn share(what: &str, x: f32) -> Result<f32, String> {
 pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<AirGlow, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    let most = share("`most`", file.most).map_err(err)?;
-    let soften = share("`soften`", file.soften).map_err(err)?;
-    if !(file.full.is_finite() && file.full > 0.0) {
-        return Err(err("`full` is above 0".into()));
+    for (name, x) in [("dim", file.dim), ("glow", file.glow)] {
+        if !(x.is_finite() && x >= 0.0) {
+            return Err(err(format!("`{name}` is a number not below 0")));
+        }
     }
     let mut zones = Vec::new();
     for (name, d) in &file.zone {
@@ -157,9 +152,8 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<AirGlow
     }
     Ok(AirGlow {
         color: file.color,
-        most,
-        full: file.full,
-        soften,
+        dim: file.dim,
+        glow: file.glow,
         zones,
         snow,
         terrain,
@@ -171,7 +165,7 @@ mod tests {
     use super::*;
     use crate::test_support::builtin as content;
 
-    const AIR: &str = "color = \"#c0c4cc\"\nmost = 0.3\nfull = 0.5\n\n[zone]\nsmoke = 1\n\n\
+    const AIR: &str = "color = \"#c0c4cc\"\ndim = 0.3\nglow = 0.5\n\n[zone]\nsmoke = 1\n\n\
                        [snow]\nrain = 0.3\nheavy = 0.6\n\n[[terrain]]\nterrain = [\"brazier\"]\n\
                        density = 0.4\nreach = 1\n";
 
@@ -196,9 +190,8 @@ mod tests {
             AIR.replace("heavy = 0.6", "hail = 0.6"),
             AIR.replace("[\"brazier\"]", "[\"brazier\", \"brazier\"]"),
             AIR.replace("[\"brazier\"]", "[\"lamp_post\"]"),
-            AIR.replace("most = 0.3", "most = 1.5"),
-            AIR.replace("most = 0.3", "most = 0.3\nsoften = 2"),
-            AIR.replace("full = 0.5", "full = 0"),
+            AIR.replace("dim = 0.3", "dim = -1"),
+            AIR.replace("glow = 0.5", "glow = -0.5"),
             AIR.replace("smoke = 1", "smoke = -0.1"),
             AIR.replace("reach = 1", "reach = 9"),
             AIR.replace("reach = 1", "reach = 1\nspread = 2"),
