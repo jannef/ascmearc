@@ -1036,22 +1036,19 @@ mod tests {
             [Stack::one(id("lantern"))]
         );
         // A chosen character in the showcase starts with the kit: there is no pack on top.
-        let thief: CharacterSpec = "human,thief".parse().expect("a character");
+        // Its picks are named: a Random pick may hand down gold or gems on top (`heirloom.rs`).
+        let mut thief: CharacterSpec = "human,thief".parse().expect("a character");
+        thief.talents = ["sworn_foe:beast", "sworn_foe:construct", "sworn_foe:dragon"]
+            .map(String::from)
+            .to_vec();
         let kitted = World::start_run(content, "showcase", None, Some(&thief), None, true)
             .expect("showcase");
         let kit = start(&CONTENT, "human,thief", 1).kit;
-        // The kit's stacks lead the pack (the food now knows when it was made); the background
-        // story's gifts may follow, or join a stack (its gold).
+        // (The same stacks; the food now knows when it was made.)
         let goods = |stacks: &[Stack]| -> Vec<(crate::content::ObjectId, u32)> {
             stacks.iter().map(|s| (s.object, s.count)).collect()
         };
-        let (held, kit_goods) = (goods(&kitted.state().player().inventory), goods(&kit.items));
-        for (at, &(object, count)) in kit_goods.iter().enumerate() {
-            assert!(
-                held[at].0 == object && held[at].1 >= count,
-                "{held:?} {kit_goods:?}"
-            );
-        }
+        assert_eq!(goods(&kitted.state().player().inventory), goods(&kit.items));
         assert_eq!(*kitted.state().player().equipment(), kit.equipment);
     }
 

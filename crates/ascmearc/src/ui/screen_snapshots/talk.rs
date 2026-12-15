@@ -88,8 +88,8 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // An aristocrat's squire at the Gæsthūs (#1405): the stipend of a few levels handed over,
-    // then a flattering one-liner, in the message history.
+    // An aristocrat's butler at the Gæsthūs (#1405, #3546): the stipend of a few levels handed
+    // over, then a flattering one-liner, in the message history.
     servant_stipend: Case {
         name: "servant-stipend",
         scenario: "ceaptun",
