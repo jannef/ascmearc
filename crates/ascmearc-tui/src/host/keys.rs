@@ -211,6 +211,10 @@ fn keypad(c: char) -> Code {
 /// on a Finnish Mac); otherwise it is the key with its modifiers (Alt+h). Returns the key (`None`
 /// for bytes that are no key) and how many bytes it took; `None` while it is not whole.
 pub fn kitty(bytes: &[u8]) -> Option<(Option<KeyEvent>, usize)> {
+    // With every key an escape code a lone escape is the start of a key cut off by a read.
+    if bytes == b"\x1b" {
+        return None;
+    }
     let Some(rest) = bytes.strip_prefix(b"\x1b[") else {
         // Text sent as text (a paste, an input method).
         let valid = match std::str::from_utf8(bytes) {
@@ -282,7 +286,7 @@ pub fn kitty(bytes: &[u8]) -> Option<(Option<KeyEvent>, usize)> {
         (b'u', 57414) => Term::Enter,
         (b'u', 57399..=57416) => Term::Char(PAD.as_bytes()[(number - 57399) as usize].into()),
         (b'u', 57417..=57426) => PAD_NAMED[(number - 57417) as usize],
-        (b'u', 57427) | (b'E', _) => Term::KeypadBegin,
+        (b'u' | b'~', 57427) | (b'E', _) => Term::KeypadBegin,
         (b'u', 27) => Term::Esc,
         (b'u', 13) => Term::Enter,
         (b'u', 9) => Term::Tab,
@@ -294,7 +298,7 @@ pub fn kitty(bytes: &[u8]) -> Option<(Option<KeyEvent>, usize)> {
             let base = char::from_u32(number).filter(|_| number < 57344);
             let shifted = field(0, 1).filter(|&c| c != 0 && mods.contains(KeyModifiers::SHIFT));
             match text[..] {
-                [typed] if Some(typed) != base => {
+                [typed] if Some(typed) != shifted.and_then(char::from_u32).or(base) => {
                     mods.remove(KeyModifiers::ALT);
                     Term::Char(typed)
                 }
@@ -511,6 +515,7 @@ mod tests {
             (&b"\x1b[57407;129;56u"[..], Code::Numpad8),
             (b"\x1b[57419u", Code::Numpad8),
             (b"\x1b[57427u", Code::Numpad5),
+            (b"\x1b[57427~", Code::Numpad5),
         ] {
             assert_eq!(kitty_frames(bytes)[0].last().unwrap().0, code);
         }
@@ -538,5 +543,51 @@ mod tests {
     fn a_kitty_key_not_yet_whole_waits_and_a_reply_is_skipped() {
         assert_eq!(kitty(b"\x1b[50;3;6"), None);
         assert_eq!(kitty(b"\x1b[?13u"), Some((None, 6)));
+    }
+
+    /// An escape cut off from the rest of its key between two reads waits for it: with every
+    /// key an escape code, a lone escape is no key, and its rest must not be typed as text.
+    #[test]
+    fn a_kitty_escape_alone_waits_for_its_key() {
+        assert_eq!(kitty(b"\x1b"), None);
+    }
+
+    /// Alt with a shifted letter carrying its own text keeps its Alt.
+    #[test]
+    fn a_kitty_shifted_key_with_its_own_text_keeps_its_alt() {
+        let pressed = kitty_frames(b"\x1b[104:72;4;72u");
+        assert!(pressed[0].contains(&(Code::AltLeft, Pressed, None)));
+    }
+
+    /// Random bytes never panic the reader, and every key read takes at least a byte.
+    #[test]
+    fn kitty_never_panics_on_random_bytes() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        const PIECES: [&[u8]; 8] = [b"\x1b[", b";", b":", b"u", b"~", b"5739", b"\xc3", b"?"];
+        for _ in 0..20_000 {
+            let len = (next() % 24) as usize;
+            let mut bytes: Vec<u8> = Vec::new();
+            for _ in 0..len {
+                match next() % 3 {
+                    0 => bytes.push(next() as u8),
+                    1 => bytes.extend_from_slice(PIECES[(next() % 8) as usize]),
+                    _ => bytes.extend_from_slice((next() % 100_000).to_string().as_bytes()),
+                }
+            }
+            let mut rest = &bytes[..];
+            while let Some((key, taken)) = kitty(rest) {
+                assert!(taken > 0 && taken <= rest.len(), "{bytes:?}");
+                if let Some(key) = key {
+                    Keys::default().push(&key);
+                }
+                rest = &rest[taken..];
+            }
+        }
     }
 }
