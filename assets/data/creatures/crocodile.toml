@@ -8,6 +8,7 @@ rarity = "uncommon"
 name = "crocodile"
 glyph = "R"
 shine = 0.35
+facets = 5
 fg = "#6a7a3a"
 faction = "marsh"
 tags = ["marsh-thing", "breathing"]

@@ -8,6 +8,7 @@ rarity = "uncommon"
 name = "water mote"
 glyph = "e"
 shine = 0.6
+facets = 2
 fg = "#4a8ad0"
 speed = 1300
 faction = "elemental"

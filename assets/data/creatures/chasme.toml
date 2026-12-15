@@ -11,6 +11,7 @@ name = "chasme"
 flies = true
 first_sight = "A chasme. Its droning would lull you to sleep."
 glyph = "u"
+shine = 0.45
 fg = "#606a80"
 speed = 1400
 faction = "demon"

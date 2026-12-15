@@ -9,6 +9,7 @@ rarity = "uncommon"
 name = "ice troll"
 glyph = "T"
 shine = 0.5
+facets = 3
 fg = "#a0c8e0"
 speed = 950
 faction = "troll"

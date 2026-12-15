@@ -9,6 +9,7 @@ xp = 345
 rarity = "very_rare"
 name = "charnel titan"
 glyph = "Z"
+shine = 0.25
 fg = "#c8c0a0"
 speed = 1100
 faction = "undead"

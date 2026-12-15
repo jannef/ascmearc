@@ -9,6 +9,7 @@ loot = 1
 name = "greater water elemental"
 glyph = "E"
 shine = 0.6
+facets = 2
 fg = "#3a5ae8"
 faction = "elemental"
 tags = ["elemental", "water"]

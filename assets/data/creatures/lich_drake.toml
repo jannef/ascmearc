@@ -10,6 +10,7 @@ rarity = "very_rare"
 loot = 100
 name = "lich-drake"
 glyph = "D"
+shine = 0.25
 fg = "#80e0c8"
 speed = 1100
 faction = "undead"

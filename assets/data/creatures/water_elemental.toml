@@ -8,6 +8,7 @@ rarity = "uncommon"
 name = "water elemental"
 glyph = "E"
 shine = 0.6
+facets = 2
 fg = "#2a6ad8"
 faction = "elemental"
 tags = ["elemental", "water"]

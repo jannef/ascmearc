@@ -17,6 +17,7 @@ loot = 100
 unique = true
 name = "Āttorcoppe the Spinner"
 glyph = "S"
+shine = 0.45
 fg = "#b070d0"
 speed = 1300
 faction = "layer_keepers"

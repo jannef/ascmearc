@@ -9,7 +9,6 @@ xp = 80
 rarity = "uncommon"
 name = "magma crawler"
 glyph = "w"
-shine = 0.3
 fg = "#ff5a1a"
 speed = 800
 faction = "fire"
