@@ -530,7 +530,9 @@ pub use shape_light::ShapeLight;
 pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef};
-pub use sky::{MOON_DISTANCE, MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef};
+pub use sky::{
+    IndoorLight, MOON_DISTANCE, MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef,
+};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
 pub use somatic::Somatic;

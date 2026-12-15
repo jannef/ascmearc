@@ -20,7 +20,7 @@ use crate::content::{Content, LevelKind, VisionProfile};
 use crate::daylight;
 use crate::fov::compute_fov;
 use crate::geom::Pos;
-use crate::light::{Area, Light, LightCache, Sunlight};
+use crate::light::{Area, Light, LightCache, SkyView, Sunlight};
 use crate::world::{ActorId, WorldState};
 
 /// The cells in line of sight from one cell within a radius (symmetric shadowcasting).
@@ -261,10 +261,12 @@ pub(crate) fn light_but(
     let ambient = eye.perceive(here.ambient.saturating_add(night));
 
     let indirect = eye.perceive(level.room_glow(content, p));
-    let indirect = if !glow.is_dark() && exposed(p) {
-        indirect.saturating_add(glow)
-    } else {
-        indirect
+    let indirect = match &sky {
+        _ if exposed(p) => indirect.saturating_add(glow),
+        Some(sky) => (SkyView::of(level, content, sky, area)).map_or(indirect, |indoors| {
+            indirect.saturating_add(eye.perceive(indoors.at(p)))
+        }),
+        None => indirect,
     };
 
     // In the order the player's perception adds them: base light, the sources, the sun and the
