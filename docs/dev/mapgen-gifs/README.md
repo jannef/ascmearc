@@ -112,4 +112,4 @@ Left out: a lake's square (`mapgen/fill.rs`, deep water in every cell, no proces
 To regenerate them: the branch `mapgen-gifs-instrumentation`, local on the owner's Mac (never
 pushed), holds the instrumented generators and the renderer; rebase it onto `main`, then run
 `GIFREC_DIR=/tmp/frames cargo test -p ascmearc-core --lib gifrec_ -- --nocapture` and
-`python3 ops/mapgen-gifs/make.py /tmp/frames docs/dev/mapgen-gifs` (its `ops/mapgen-gifs/README.md`).
+`python3 ops/mapgen-gifs/make.py /tmp/frames docs/dev/mapgen-gifs` (both `ops/` paths are on that branch only; its `ops/mapgen-gifs/README.md` has the details).
