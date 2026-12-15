@@ -9,6 +9,7 @@
 mod host;
 
 use ascmearc::Args;
+use clap::Parser;
 use std::process::ExitCode;
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
 // `unused_dependencies` lint knows it is meant.
@@ -31,8 +32,22 @@ fn install_log(file: Option<std::fs::File>) {
     }
 }
 
+/// The game's command line, and the terminal's own flag.
+#[derive(Parser)]
+#[command(name = "ascmearc-tui", version, about = "Ascmearc in a terminal")]
+struct Cli {
+    #[command(flatten)]
+    game: Args,
+    /// Draws only ASCII characters, for a terminal or a font without the game's others.
+    #[arg(long)]
+    ascii: bool,
+}
+
 fn main() -> ExitCode {
-    let mut args = Args::from_env();
+    let Cli {
+        game: mut args,
+        ascii,
+    } = Cli::parse();
     if let Some(result) = ascmearc::file_command(&args) {
         return result.map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
     }
@@ -45,7 +60,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let mut client = prepared.start(&args);
-    match host::run(|input, dt| client.frame(input, dt)) {
+    match host::run(|input, dt| client.frame(input, dt), ascii) {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
             tracing::error!("{err}");

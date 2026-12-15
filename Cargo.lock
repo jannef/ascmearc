@@ -187,6 +187,7 @@ dependencies = [
  "ascmearc-icon",
  "ascmearc-music",
  "ascmearc-sfx",
+ "ascmearc-shade",
  "ascmearc-synth",
  "clap",
  "directories",
@@ -358,6 +359,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-shade"
+version = "0.29.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
 name = "ascmearc-synth"
 version = "0.29.0"
 dependencies = [
@@ -376,10 +384,14 @@ version = "0.29.0"
 dependencies = [
  "ascmearc",
  "ascmearc-engine",
+ "ascmearc-shade",
+ "clap",
  "crossterm",
+ "glam",
  "signal-hook 0.4.6",
  "tracing",
  "tracing-subscriber",
+ "unicode-width",
  "workspace-hack",
 ]
 

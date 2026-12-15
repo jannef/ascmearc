@@ -11,8 +11,9 @@ use super::death_scene::Cover;
 use crate::frontend::{BURN_TINTS, Burn, BurnField, BurnParams};
 use crate::render::Effects;
 use crate::render::death::Sheet;
-use crate::render::lighting::{CellLight, MARGIN, shade};
+use crate::render::lighting::MARGIN;
 use ascmearc_core::content::DeathScene;
+use ascmearc_shade::{CellLight, shade};
 use glam::{IVec2, Vec3};
 
 /// The light's grid (its first cell's corner, its size) and the wash's moment.

@@ -28,7 +28,7 @@ use crate::game::Game;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Morph};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR};
+use crate::render::lighting::ACTOR_FLOOR;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
@@ -36,6 +36,7 @@ use ascmearc_core::content::{ObjectId, ShapeLight};
 use ascmearc_core::perception::CellView;
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Event, Pos};
+use ascmearc_shade::TERRAIN_FLOOR;
 use glam::Vec2;
 
 /// How long a dead creature's glyph takes to become its corpse, in seconds of visual time.

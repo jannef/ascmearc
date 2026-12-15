@@ -186,7 +186,7 @@ title's painted landscape dabs; the ally underline mark and other sub-cell marks
 | # | PR | Holds |
 |---|---|---|
 | 1 | `ascmearc-tui`: the host and the UI | crate, crossterm, raw mode and restore, loop, size handshake, keys (with Home/PageUp/End/PageDown as default diagonals, §9), the atlas's characters (§2), the UI console only, diff output; title, menus, character creation playable; `docs/dev/client.md` "The terminal host", `docs/dev/cli.md` |
-| 2 | the map | map console with the flat shading, free glyphs snapped, tints, frosts, the fallback table and `--ascii` |
+| 2 | the map | map console with the flat shading, free glyphs snapped, tints, frosts, the fallback table and `--ascii`. **Built**: the shading was the same math as the client's, so `shade` moved into `crates/ascmearc-shade`, which both use |
 | 3 | sound | `audio::Output` forwarding |
 
 Tests: the key table, the size handshake, the composition order, the shading, the atlas's

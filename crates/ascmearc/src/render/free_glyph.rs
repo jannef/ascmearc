@@ -33,7 +33,7 @@
 use super::anim::{self, Curve, MAX_CYCLE_FRAMES};
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
-use super::lighting::{self, VisualLight};
+use super::lighting::VisualLight;
 use super::post::{GLOW_GAIN, emissive, in_range};
 use crate::frontend::{
     self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_BREATH, GLYPH_CRISP, GLYPH_CYCLE, GLYPH_GLOW,
@@ -236,7 +236,7 @@ impl FreeGlyph {
                     {
                         Some(cell) => {
                             let rgb = Vec3::new(c.red, c.green, c.blue);
-                            let rgb = lighting::shade(rgb, cell, floor * keep);
+                            let rgb = ascmearc_shade::shade(rgb, cell, floor * keep);
                             LinearRgba::new(rgb.x, rgb.y, rgb.z, c.alpha)
                         }
                         None => darkened(c, keep),
@@ -1157,7 +1157,12 @@ mod tests {
         let view = world.perception();
         let mut light = VisualLight::default();
         let size = UVec2::new(view.width() as u32, view.height() as u32);
-        light.pack(&view, glam::IVec2::ZERO, size, lighting::Setup::PLAIN);
+        light.pack(
+            &view,
+            glam::IVec2::ZERO,
+            size,
+            crate::render::lighting::Setup::PLAIN,
+        );
 
         let color = LinearRgba::new(0.5, 0.5, 0.5, 0.8);
         let band = LinearRgba::rgb(0.2, 0.4, 0.1);
