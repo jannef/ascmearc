@@ -175,7 +175,7 @@ fn lines_table(content: &Content, chapter: Option<&Chapter>) -> String {
     // The commonest first, then by weight (heaviest first), then by id.
     lines.sort_by(|a, b| (a.tier, b.weight, &a.id).cmp(&(b.tier, a.weight, &b.id)));
     let mut out = String::from(
-        "| Line | Kind | Weight | When | Text | Effects | Tags |\n|---|---|---:|---|---|---|---|\n",
+        "| Kind | Weight | When | Text | Effects | Tags |\n|---|---:|---|---|---|---|\n",
     );
     for line in lines {
         let mut kind = capital_tier(line.tier).to_string();
@@ -190,8 +190,7 @@ fn lines_table(content: &Content, chapter: Option<&Chapter>) -> String {
         );
         let _ = writeln!(
             out,
-            "| `{}` | {kind} | {} | {} | {} | {} | {} |",
-            line.id,
+            "| {kind} | {} | {} | {} | {} | {} |",
             line.weight,
             when_text(content, line, chapter.epilogue),
             table_text(&line.text),
@@ -224,7 +223,12 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
         .map(|id| content.class(id).map_or(id.clone(), |c| c.name.clone()))
         .collect();
     if !classes.is_empty() {
-        parts.push(format!("a {}", or_list(&classes)));
+        let an = classes[0].starts_with(['A', 'E', 'I', 'O', 'U']);
+        parts.push(format!(
+            "{} {}",
+            if an { "an" } else { "a" },
+            or_list(&classes)
+        ));
     }
     let genders: Vec<String> = w.gender.iter().map(|g| word(g.name(), "bare")).collect();
     if !genders.is_empty() {
