@@ -393,6 +393,9 @@ impl MapPresentation {
         let anims_changed = m.anims.changed(anims.revision());
         let switches = (*effects, corner_shadows);
         let effects_changed = m.switches.replace(switches) != Some(switches);
+        // The light's effects (the air's glow, the highlights) with `glow`, above the lowest
+        // quality's flat light.
+        let light_fx = effects.glow && light_mode != LightMode::Flat;
 
         let motion = &mut self.motion;
         motion::track(
@@ -429,9 +432,7 @@ impl MapPresentation {
             overlays,
             (effects, corner_shadows),
             m.fire.shown(),
-            // The light's effects (the air's glow, the highlights) with `glow`, above the lowest
-            // quality's flat light.
-            effects.glow && light_mode != LightMode::Flat,
+            light_fx,
             &mut self.grid,
             &mut m.drawn,
             (layout_changed, anims_changed, effects_changed),
@@ -527,7 +528,7 @@ impl MapPresentation {
             grid,
             &self.motion,
             visual,
-            effects,
+            (effects, light_fx),
             settings,
             creatures,
         );

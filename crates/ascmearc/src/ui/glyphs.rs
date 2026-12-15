@@ -22,6 +22,7 @@
 
 use super::flinch::paled;
 use super::motion::Motion;
+use super::shine;
 use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::anim::{self, Curve, MAX_CYCLE_FRAMES};
@@ -42,12 +43,18 @@ pub(super) fn emit(
     grid: &MapGrid,
     motion: &Motion,
     visual: &VisualTime,
-    effects: &Effects,
+    (effects, light_fx): (&Effects, bool),
     settings: &Tracked<Settings>,
     (own, free): (&mut Own, &mut FreeGlyphs),
 ) {
     let view = game.world.perception();
     let content = view.content();
+    // How shiny each thing is, for the painted highlights (`shine.rs`), with the light's effects.
+    let emitters = if light_fx {
+        shine::emitters(&view)
+    } else {
+        Vec::new()
+    };
     let time = visual.seconds;
     let palette = |c: Rgb| settings.palette.apply(c, Role::Fg);
     // Shape light (#2293): the creatures and the terrain here lit by their shapes as the map
@@ -73,7 +80,12 @@ pub(super) fn emit(
         let g = g.lit(at, at, TERRAIN_FLOOR);
         // Only a feature is one object in its cell: a surface's glyphs take no tilt.
         let tilt = if def.ground.is_some() { tilt } else { 0.0 };
-        own.push(glow(g, def.glow, effects).shaped(tilt));
+        let shine = if light_fx && emitters.binary_search(&p).is_err() {
+            shine::of_terrain(content, terrain)
+        } else {
+            0.0
+        };
+        own.push(glow(g, def.glow, effects).shaped(tilt).shiny(shine));
     }
     for actor in view.actors() {
         let def = content.creature(actor.creature);
@@ -139,8 +151,13 @@ pub(super) fn emit(
         let moves = look.breath.is_some() || look.sway || look.change.is_some();
         g.look = moves.then_some(look);
         // Each band is lit and glows as the glyph does, its look too: they share its light.
+        let shine = if light_fx {
+            shine::of_actor(&view, actor, &emitters)
+        } else {
+            0.0
+        };
         own.push(glow(
-            g.shaped(tilt).lit(at, home, ACTOR_FLOOR),
+            g.shaped(tilt).shiny(shine).lit(at, home, ACTOR_FLOOR),
             def.glow,
             effects,
         ));
@@ -310,7 +327,7 @@ mod tests {
             grid,
             &motion,
             &visual,
-            effects,
+            (effects, false),
             &settings,
             (&mut own, &mut free),
         );
@@ -506,7 +523,7 @@ mod tests {
             &grid,
             &Motion::default(),
             &visual,
-            &effects,
+            (&effects, false),
             &settings,
             (&mut Own::default(), &mut free),
         );

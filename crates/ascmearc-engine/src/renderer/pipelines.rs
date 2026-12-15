@@ -25,12 +25,12 @@ use wgpu::{
 };
 
 /// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`): the
-/// corners, the turn, the colour, the glyph, the three bands, the morph, the shape light's tilt,
-/// the curve, the light's point and home, and the floor and gain, as
+/// corners, the turn, the colour, the glyph, the three bands, the morph, the shape light's tilt and
+/// the shine, the curve, the light's point and home, and the floor and gain, as
 /// `bytes.rs::glyph_instances` writes them.
 pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 13] = wgpu::vertex_attr_array![
     0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Uint32x4,
-    5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x2, 10 => Uint32x4,
+    5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x3, 10 => Uint32x4,
     11 => Float32x4, 12 => Float32x2,
 ];
 
@@ -237,18 +237,18 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
 ];
 
 /// `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the atlas's
-/// distance field, the glyphs' looks and the map console's surface (read by the vertex stage);
+/// distance field (the vertex stage finds the highlights' spots from it), the glyphs' looks (read
+/// by the vertex stage);
 /// `lighting.wgsl`: the map's light, its flags, the point sources, and their reach (a glyph's
 /// light and shape light, read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
     filtered(2, F),
-    sampler(3, F),
+    sampler(3, VF),
     texels(4, F),
-    filtered(5, F),
+    filtered(5, VF),
     rows(6, V),
-    texels(7, V),
     texels(9, V),
     uints(10, V),
     texels(11, V),

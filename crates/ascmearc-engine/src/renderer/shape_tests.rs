@@ -6,7 +6,7 @@ use super::tests::{LightGrid, TestLight};
 use super::tests::{frame, linear};
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphInstance, TILTED_ALPHA,
+    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_LIT, GLYPH_SHAPED, GlyphInstance, TILTED_ALPHA,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -232,7 +232,7 @@ fn in_even_light_shape_light_changes_nothing() {
     assert_eq!(even(TILT), even(0.0));
 }
 
-/// The painted highlights (`sheen`): a grey bar lit from its left is brighter for its shine,
+/// The painted highlights (`sheen_spots`): a grey bar lit from its left is brighter for its shine,
 /// its column toward the light the more; a matte one is drawn as it is.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
@@ -258,6 +258,38 @@ fn a_shiny_glyph_takes_a_highlight_toward_the_light() {
     );
 }
 
+/// A free glyph's highlights face the light on the screen, however the glyph is turned: the
+/// bar turned half round, shiny, gains more on its column toward the light (left).
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_turned_free_glyph_takes_its_highlight_toward_the_light() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let turned = |shine: f32| {
+        let mut free = map(false, true, TILT);
+        let glyph = GlyphInstance {
+            min: [4.0, 0.0],
+            max: [8.0, 4.0],
+            turn: [-1.0, 0.0],
+            color: [0.1, 0.1, 0.1, 1.0],
+            glyph: [1, GLYPH_CRISP | GLYPH_SHAPED | GLYPH_LIT, 0, 0],
+            tilt: [TILT, std::f32::consts::PI, shine],
+            light: [1.5, 0.5, 1.5, 0.5],
+            ..GlyphInstance::default()
+        };
+        free.glyphs.instances = Some(vec![glyph]);
+        free.glyphs.split = u32::MAX;
+        bar_red(&drawn(&gpu, &free))
+    };
+    let [near, far] = turned(1.0);
+    let [plain_near, plain_far] = turned(0.0);
+    assert!(
+        near - plain_near > far - plain_far,
+        "{near} {far} {plain_near} {plain_far}"
+    );
+}
+
 /// The bar as a free glyph (over empty cells) with its cell's top-left corner `x` pixels from
 /// the left, in the colour `color` (linear), shaped at `TILT`.
 fn free_bar(gpu: &Gpu, x: f32, color: [f32; 3]) -> Vec<[u8; 4]> {
@@ -268,7 +300,7 @@ fn free_bar(gpu: &Gpu, x: f32, color: [f32; 3]) -> Vec<[u8; 4]> {
         turn: [1.0, 0.0],
         color: [color[0], color[1], color[2], 1.0],
         glyph: [1, GLYPH_CRISP | GLYPH_SHAPED, 0, 0],
-        tilt: [TILT, 0.0],
+        tilt: [TILT, 0.0, 0.0],
         ..GlyphInstance::default()
     };
     free.glyphs.instances = Some(vec![glyph]);

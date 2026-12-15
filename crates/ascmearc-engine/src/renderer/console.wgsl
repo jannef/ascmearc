@@ -35,9 +35,10 @@
 // open face as one; never a floor's, whose glyphs make one surface lit apart. Off (0) on the UI
 // console.
 //
-// Painted highlights (`shape.wgsl`'s `sheen`) brighten the ink of a shiny thing in sight where
+// Painted highlights (`shape.wgsl`'s `sheen_spots`) brighten the ink of a shiny thing in sight where
 // its strokes face the light, by its cell's shine (`surface`) and the way shape light's sides
-// say the light comes from; none on a flowing glyph, whose ink runs through its cell.
+// say the light comes from; none on a flowing glyph, whose ink runs through its cell. A very
+// shiny object (`SHEEN_STAR_FROM`: gold, gems) also takes a small star glint at its brightest.
 
 
 struct ConsoleParams {
@@ -439,23 +440,31 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let across = (shape_local - half) / half;
         fg = shape_lit(fg, shape_gain(sides, across, params.shape_tilt));
     }
-    // The painted highlights, over it all.
+    // The painted highlights, over it all; on a very shiny object (`fg` marked), a star glint
+    // round the brightest, over the background too.
     let shine = textureLoad(surface, cell, 0).r;
-    if shine > 0.0 && seen && light.lit && coverage > 0.0 && !flowing {
+    let starred = shine >= SHEEN_STAR_FROM && fg_texel.a < TILTED_ALPHA;
+    var glint = 0.0;
+    var glint_light = vec3(0.0);
+    if shine > 0.0 && seen && light.lit && (coverage > 0.0 || starred) && !flowing {
         let way = sheen_way(light_sides(cell, params.shape_lean, false));
         let slot = vec2<f32>(slot_of(index));
-        let amount = sheen(
+        let spots = sheen_spots(
             sdf,
             smooth_sampler,
             slot,
             params.sdf_cell,
             params.sdf_scale,
             params.cell_size,
-            shape_local,
             way,
             shine,
         );
-        fg = sheen_lit(fg, min(light.rgb, vec3(1.0)) * light.gain, amount);
+        glint_light = min(light.rgb, vec3(1.0)) * light.gain;
+        fg = sheen_lit(fg, glint_light, sheen_at(spots, shape_local));
+        if starred {
+            glint = sheen_star(spots[0], shape_local, params.cell_size);
+        }
     }
-    return compose(fg, coverage, bg);
+    let drawn = compose(fg, coverage, bg);
+    return vec4(sheen_lit(drawn.rgb, glint_light, glint), max(drawn.a, min(glint, 1.0)));
 }

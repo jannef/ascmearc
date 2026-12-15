@@ -467,8 +467,6 @@ impl Renderer {
                 ];
                 if made.contains(&true) {
                     layer.group = None;
-                    // The free glyphs read the map's surface at their homes.
-                    self.glyph_group = None;
                 }
             }
         }
@@ -653,7 +651,6 @@ impl Renderer {
                 (4, view(&self.sky)),
                 (5, view(&self.sdf)),
                 (6, self.glyph_looks.buffer.as_entire_binding()),
-                (7, view(&self.map.surface)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)

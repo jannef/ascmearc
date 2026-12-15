@@ -68,6 +68,9 @@ pub struct FreeGlyph {
     /// Its shape light's tilt, its scene's (`data/shape_light.toml`): above 0, lit by its
     /// shape, the host reading the sides from the map's light at its centre; 0, not.
     pub shape_tilt: f32,
+    /// How shiny the thing is, 0 (none) to 1, when it is shaped and lit: the painted highlights
+    /// the host finds on it (docs/dev/rendering.md "Painted highlights").
+    pub shine: f32,
     /// How it moves or grows in place, if it does (a creature's `wave`, an altar's `pulse`):
     /// the shader animates it from the frame's visual time, so the glyph stays the same from
     /// frame to frame while it only animates. On a curve the glyph is cell-sized at `pos`:
@@ -199,6 +202,7 @@ impl FreeGlyph {
             under_sky: false,
             morph: None,
             shape_tilt: 0.0,
+            shine: 0.0,
             curve: None,
             light: GlyphLight::None,
             glow: None,
@@ -259,6 +263,11 @@ impl FreeGlyph {
             shape_tilt: tilt.max(0.0),
             ..self
         }
+    }
+
+    /// The glyph as shiny as `shine` ([`FreeGlyph::shine`]).
+    pub fn shiny(self, shine: f32) -> Self {
+        Self { shine, ..self }
     }
 
     /// The glyph as its curve and its look have it at `time` (cells of `cell` pixels), on no
@@ -580,9 +589,9 @@ fn glyph_instances(
             let gain = g.glow.map_or(0.0, |glow| 1.0 + glow.max(0.0) * GLOW_GAIN);
             // The sides are the screen's; the turn lets the shader find them in the glyph.
             let tilt = if g.shape_tilt > 0.0 {
-                [g.shape_tilt, g.turn]
+                [g.shape_tilt, g.turn, g.shine]
             } else {
-                [0.0; 2]
+                [0.0; 3]
             };
             // The band count, and above it the look's row.
             let mut count = u32::from(b.count.min(4));
@@ -1196,7 +1205,7 @@ mod tests {
             |_| 3,
         );
         assert_eq!(v[0].glyph[1] & GLYPH_SHAPED, GLYPH_SHAPED);
-        assert_eq!(v[0].tilt, [0.3, 0.5]);
+        assert_eq!(v[0].tilt, [0.3, 0.5, 0.0]);
         assert_eq!(
             v[1],
             glyph_instances(&[plain], (Vec2::new(10.0, 20.0), Vec2::ZERO), |_| 3)[0]

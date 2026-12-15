@@ -19,9 +19,10 @@
 // glyphs take it in the console: the vertex shader reads its sides from the map's light at the
 // centre of its rectangle at rest, before its curve moves it (`light_sides_at`, between cells
 // bilinear), and its tilt and turn come with it; the fragment shader turns the pixel's place
-// into the screen's directions, where the sides are. A shaped glyph in the light also takes the
-// painted highlights (`sheen`) by the shine the map console's `surface` has at its home cell
-// (a creature's own there), read in the vertex shader with its light.
+// into the screen's directions, where the sides are. A shaped glyph in the light with a shine
+// (its tilt's third part: a creature's, a feature's) also takes the painted highlights: the
+// vertex shader finds their spots once for the glyph (`sheen_spots`, the light's way turned
+// into the glyph's own frame) and its light, and the fragment shader paints them (`sheen_at`).
 //
 // A glyph flagged `IN_LIGHT` is lit by the map's light as the console lights a map glyph
 // (`light_at`, `shade`), in the vertex shader: at the point the instance names, or where that
@@ -130,8 +131,6 @@ const SEAM: f32 = 0.35;
 @group(1) @binding(4) var sky: texture_2d<f32>;
 // The atlas's distance field: the smooth atlas's slots, `sdf_cell` texels each.
 @group(1) @binding(5) var sdf: texture_2d<f32>;
-// The map console's surface (`console.wgsl`): red the shine of what is in each cell.
-@group(1) @binding(7) var surface: texture_2d<f32>;
 
 // A glyph's look (the seam's `GlyphLook`): each field read only under its flag.
 struct Look {
@@ -167,8 +166,8 @@ struct Instance {
     @location(7) band3: vec3<f32>,
     // A morph's second atlas slot and its blend (f32 bits).
     @location(8) morph: vec2<u32>,
-    // Shape light: the tilt and the turn (`shape_gain`).
-    @location(9) tilt: vec2<f32>,
+    // Shape light: the tilt and the turn (`shape_gain`); and the shine (the highlights).
+    @location(9) tilt: vec3<f32>,
     // The curve: its kind, and its rate, amount, and phase (f32 bits).
     @location(10) curve: vec4<u32>,
     // `IN_LIGHT`: the point whose light it takes, then its home, in map console cells.
@@ -188,8 +187,11 @@ struct VertexOutput {
     @location(6) @interpolate(flat) morph: vec2<u32>,
     @location(7) @interpolate(flat) sides: vec4<f32>,
     @location(8) @interpolate(flat) tilt: vec2<f32>,
-    // The painted highlights: the light on the glyph, and its shine (0: none).
+    // The painted highlights: the light on the glyph, and their spots (`sheen_spots`).
     @location(9) @interpolate(flat) sheen: vec4<f32>,
+    @location(10) @interpolate(flat) spot0: vec4<f32>,
+    @location(11) @interpolate(flat) spot1: vec4<f32>,
+    @location(12) @interpolate(flat) spot2: vec4<f32>,
 };
 
 @vertex
@@ -265,17 +267,33 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
         let place = (rest - params.grid_origin) / max(params.grid_cell, vec2(1e-6));
         out.sides = light_sides_at(place, params.shape_lean);
     }
-    out.tilt = glyph.tilt;
+    out.tilt = glyph.tilt.xy;
+    var spots = array<vec4<f32>, 3>();
     out.sheen = vec4(0.0);
-    let home = vec2<i32>(floor(glyph.light.zw));
-    if (flags & (SHAPED | IN_LIGHT)) == (SHAPED | IN_LIGHT)
-        && all(home >= vec2(0)) && all(home < vec2<i32>(textureDimensions(surface))) {
-        let shine = textureLoad(surface, home, 0).r;
-        if shine > 0.0 {
-            let light = glyph_light(glyph);
-            out.sheen = vec4(min(light.rgb, vec3(1.0)) * light.gain, select(0.0, shine, light.lit));
+    let lit_shape = SHAPED | IN_LIGHT;
+    if (flags & (lit_shape | MORPH)) == lit_shape && glyph.tilt.z > 0.0 {
+        let light = glyph_light(glyph);
+        if light.lit {
+            out.sheen = vec4(min(light.rgb, vec3(1.0)) * light.gain, 0.0);
+            // The light's way, turned into the glyph's own frame.
+            let w = sheen_way(out.sides);
+            let way = vec2(c * w.x + s * w.y, -s * w.x + c * w.y);
+            let slot = vec2(f32(out.glyph.x % params.atlas_columns), f32(out.glyph.x / params.atlas_columns));
+            spots = sheen_spots(
+                sdf,
+                smooth_sampler,
+                slot,
+                params.sdf_cell,
+                params.sdf_scale,
+                params.cell_size,
+                way,
+                glyph.tilt.z,
+            );
         }
     }
+    out.spot0 = spots[0];
+    out.spot1 = spots[1];
+    out.spot2 = spots[2];
     return out;
 }
 
@@ -440,19 +458,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let across = vec2(c * own.x - s * own.y, s * own.x + c * own.y);
         color = shape_lit(color, shape_gain(in.sides, across, in.tilt.x));
     }
-    if in.sheen.w > 0.0 && coverage > 0.0 && (in.glyph.y & MORPH) == 0u {
-        let slot = vec2<f32>(f32(in.glyph.x % params.atlas_columns), f32(in.glyph.x / params.atlas_columns));
-        let amount = sheen(
-            sdf,
-            smooth_sampler,
-            slot,
-            params.sdf_cell,
-            params.sdf_scale,
-            params.cell_size,
-            in.local,
-            sheen_way(in.sides),
-            in.sheen.w,
-        );
+    if in.spot0.z > 0.0 && coverage > 0.0 {
+        let amount = sheen_at(array(in.spot0, in.spot1, in.spot2), in.local);
         color = sheen_lit(color, in.sheen.rgb, amount);
     }
     return vec4(color, in.color.a * coverage);

@@ -482,8 +482,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// with `corner_shadows`; never on the overworld, where a cell is a journey). Over it all, on cells
 /// in sight, the air glows where it holds smoke, dust, or falling snow and a light falls in it,
 /// when `key.light_fx` says so ([`air_glow`]); so, too, a visible thing's shine is written, the
-/// top object's, a known trap's none, the terrain's, and a creature's in the cell it stands in
-/// ([`shine`]), for the painted highlights.
+/// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -501,6 +500,11 @@ fn draw_map(
     let size = glam::UVec2::new(grid.console.cols(), grid.console.rows());
     let air = (key.light_fx).then(|| air_glow::of_view(view, &key.fire, grid.level_origin, size));
     grid.free_terrain.clear();
+    let emitters = if key.light_fx {
+        shine::emitters(view)
+    } else {
+        Vec::new()
+    };
     // A burning cell by the fire's clock: what it was, burning, or what it left.
     let shown = |p: Pos| match view.cell(p) {
         CellView::Visible(t) => CellView::Visible(shown_terrain(&key.fire, p).unwrap_or(t)),
@@ -619,9 +623,10 @@ fn draw_map(
                 && let CellView::Visible(t) = seen
             {
                 let shine = match (trap, top_stack) {
+                    _ if emitters.binary_search(&p).is_ok() => 0.0,
                     (Some(_), _) => 0.0,
                     (None, Some(stack)) => shine::of_stack(content, stack),
-                    (None, None) => content.terrain(t).shine,
+                    (None, None) => shine::of_terrain(content, t),
                 };
                 grid.console.set_shine(sx, sy, shine);
             }
@@ -667,14 +672,10 @@ fn draw_map(
         }
     }
     for &p in covered {
-        let standing = view.actors().iter().find(|a| a.pos == p);
-        if standing.is_some() || (view.objects(p).is_empty() && view.trap(p).is_none()) {
+        let standing = view.actors().iter().any(|a| a.pos == p);
+        if standing || (view.objects(p).is_empty() && view.trap(p).is_none()) {
             let at = grid.to_console(p);
             grid.console.clear_glyph(at.x, at.y);
-            if let Some(actor) = standing.filter(|_| key.light_fx) {
-                grid.console
-                    .set_shine(at.x, at.y, shine::of_actor(view, actor));
-            }
         }
     }
     for &p in &key.path {

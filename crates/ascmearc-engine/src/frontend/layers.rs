@@ -80,8 +80,8 @@ pub struct Cells {
     pub anims: Vec<u8>,
     /// `Rgba8Unorm`: what the thing drawn in the cell is like, raw facts the shaders paint
     /// from: red its shine, 0 matte to 255 polished (the painted highlights, `shape.wgsl`'s
-    /// `sheen`; on the map console, a creature's cell has the creature's, which its free glyph
-    /// reads at its home); green, blue, and alpha unused (0).
+    /// `sheen_spots`; a free glyph's comes with it, [`GlyphInstance::tilt`](super::GlyphInstance::tilt));
+    /// green, blue, and alpha unused (0).
     pub surface: Vec<u8>,
 }
 
