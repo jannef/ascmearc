@@ -3,8 +3,8 @@
 //! nothing of the client, the engine's window host, or its renderer (the test below keeps it
 //! so): whatever it cannot read from a frame is a place where the seam assumes a GPU.
 //!
-//! The design's slices 1 and 2: the UI console and the map (`compose.rs`); the sound (slice 3)
-//! comes later.
+//! The design's slices: the UI console and the map (`compose.rs`), and the sound, the engine's
+//! (`ascmearc_engine::sound`, as the window's) on the machine the game runs on.
 
 mod chars;
 mod compose;
@@ -14,6 +14,7 @@ mod screen;
 mod signals;
 
 use ascmearc_engine::frontend::{Frame, InputEvent};
+use ascmearc_engine::sound::Sound;
 use crossterm::event::{self, Event, KeyEvent, KeyboardEnhancementFlags};
 use crossterm::{cursor, execute, terminal};
 use std::io::{self, Read};
@@ -40,15 +41,30 @@ static KITTY: AtomicBool = AtomicBool::new(false);
 /// Runs the client, one `frame` call a frame, in the terminal until a frame says quit, and
 /// returns the process's exit code: 0, or a signal's that asked the client to close. The
 /// terminal is left as it was found: on quit, on an error, and on a panic. With `ascii`, only
-/// ASCII characters are drawn.
-pub fn run(frame: impl FnMut(&[InputEvent], f32) -> Frame, ascii: bool) -> io::Result<u8> {
+/// ASCII characters are drawn. The `sound`'s news join each frame's input, and each frame's
+/// sound goes to it; a terminal has no focus to lose.
+pub fn run(
+    mut frame: impl FnMut(&[InputEvent], f32) -> Frame,
+    mut sound: Sound,
+    ascii: bool,
+) -> io::Result<u8> {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         restore();
         previous(info);
     }));
-    let result = enter().and_then(|()| run_entered(frame, ascii));
+    let mut heard = Vec::new();
+    let sounding = |input: &[InputEvent], dt| {
+        heard.clear();
+        heard.extend_from_slice(input);
+        sound.news(|event| heard.push(event));
+        let shown = frame(&heard, dt);
+        sound.frame(&shown);
+        shown
+    };
+    let result = enter().and_then(|()| run_entered(sounding, ascii));
     restore();
+    sound.stop();
     result
 }
 

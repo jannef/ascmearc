@@ -921,9 +921,9 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
 `crates/ascmearc-tui` (#3384; the design and its slices: `docs/design/tui-client.md`) runs the
 client in a terminal with crossterm. `src/main.rs` is the game's side, as `desktop.rs` is
 the window's (`Args`, `locate`, the log into the log file only, `prepare`, `Prepared::start`,
-with `reduced_effects` on); `src/host/` names only the seam, crossterm, and `signal-hook`, never
-the client, the engine's `host`, or its renderer (a source test in `host/mod.rs` keeps it so).
-Built so far, slices 1 and 2 (the sound is slice 3):
+with `reduced_effects` on); `src/host/` names only the seam, the engine's `sound`, crossterm,
+and `signal-hook`, never the client, the engine's `host`, or its renderer (a source test in
+`host/mod.rs` keeps it so). Built: slices 1 to 3.
 
 - **Characters by slot**: the atlas carries each slot's character (`frontend::Atlas::chars`,
   filled by `render/atlas.rs::rasterize`'s loop); a cell is `chars[slot]`. No font is loaded
@@ -973,6 +973,12 @@ Built so far, slices 1 and 2 (the sound is slice 3):
   SIGHUP (a closed terminal, a dropped SSH), and SIGINT from outside are `CloseRequested`, so
   the run is saved; the exit code is 128 + the signal (`host/signals.rs`). Ctrl+C in raw mode
   is a key.
+- **Sound**: the window host's (`crates/ascmearc-engine/src/sound.rs`, "The desktop's
+  output"), with the engine's `audio-device` feature and never `host`: `main.rs` starts it with
+  the client's maker and stream makers (none with `--no-audio`), and `host::run` puts its news
+  into each frame's input and forwards each frame's sound, never hushed for focus. No device is
+  silence and log lines, never a stop. **No sound over SSH, by design** (the owner,
+  2026-12-15): a terminal carries no audio, so the game sounds on the machine it runs on.
 
 ## The engine's mixer
 
@@ -1165,10 +1171,10 @@ all.
   closed"), `News::Stopped` `InputEvent::AudioStopped` ("A panic" below), and a log line goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
   thread one wake at the most; one that has not answered (a system call that hangs) is left
   behind.
-- **The window host** (`host/sound.rs`): with `audio-device`, `host::App::sound` (default
-  `None`) is asked once for a maker, and then `host::App::streams` (default none) for the
-  stream makers; given a maker, the host starts an `Output` on
-  `audio::device::Cpal`. Each tick the news go into the next frame's input
+- **The window host** (the engine's `sound.rs`, shared with the terminal host): with
+  `audio-device`, `host::App::sound` (default `None`) is asked once for a maker, and then
+  `host::App::streams` (default none) for the stream makers; given a maker, the host starts an
+  `Output` on `audio::device::Cpal`. Each tick the news go into the next frame's input
   (`Pump::event`), `Frame::audio` is forwarded with whether the window has the keyboard (the
   hush of `mute_unfocused`), and the teardown stops it. The headless host ignores
   `Frame::audio`; the web host forwards it to the page's sound ("The web's output") but for its stream
