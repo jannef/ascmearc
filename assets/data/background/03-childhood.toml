@@ -111,7 +111,7 @@ effects = [{ skill = { appraise = "2d4" } }]
 id = "the_tutor"
 tier = "uncommon"
 weight = 2
-text = "{Guardian} paid a tutor to teach you letters and sums, and you learned rather more of both than the tutor did."
+text = "{Guardian} paid a tutor to school you in letters and sums, and you learned rather more of both than your teacher did."
 when = { tags = ["wealthy"] }
 effects = [{ stat = { intelligence = 1 } }, { skill = { decipher_script = "1d4" } }]
 tags = ["lettered"]

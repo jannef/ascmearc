@@ -13,13 +13,13 @@ dead_at_last = { text = "Ylitit Beorggeatin sammuneen suvun sormus mukanasi, ja 
 the_ash_stayed = { text = "Menit Beorggeatin yli sormus nyörissä kaulallasi, ja ensimmäistä kertaa sen jälkeen, kun tulit alas rajamaahan, tuhka ei seurannut sinua.", of = "f50615" }
 
 [ascmearc.after]
-a_better_duke = { text = "Vuorten takaiset kaupungit kuulivat, mitä olit tehnyt, ja aikanaan niiden neuvosto lähetti sormuksen takaisin sinulle kruunun kera. Olit Ascmearcin ensimmäinen herttua miesmuistiin, ja aioit olla parempi.", of = "5e7e8f" }
+a_better_duke = { text = "Vuorten takaiset kaupungit kuulivat, mitä olit tehnyt, ja aikanaan niiden neuvosto lähetti sormuksen sinulle kruunun kera. Olit Ascmearcin ensimmäinen herttua miesmuistiin, ja aioit olla parempi.", of = "5e7e8f" }
 sold_and_stolen_back = { text = "Myit sormuksen sille, joka oli maksanut siitä, ja varastit sen sitten takaisin, koska herttuakunta on arvokkaampi kuin kukkaro.", of = "4ed908" }
 a_duke_again = { text = "Palasit keväällä vuorten yli palkattujen miekkojen ja sormus sormessasi, ja Ascmearcilla oli taas herttua. Ei se siitä paremmaksi tullut.", of = "b775d2" }
-a_great_many_drinks = { text = "Tulit alas alangoille Ascmearcin herttuoiden sormus mukanasi ja huomasit, että hyvin moni halusi tarjota sinulle juoman ja muutama ostaa sormuksen. Annoit heidän tehdä ensimmäisen.", of = "b7980c" }
-never_two_nights = { text = "Herttuan palvelijat löysivät jälkesi ennen kevättä. Et ole sen jälkeen nukkunut kahta yötä saman katon alla etkä koskaan tule nukkumaan; mutta sormus on sinun, ja niin on tiekin.", of = "ad6b2c" }
+a_great_many_drinks = { text = "Tulit alas alangoille Ascmearcin herttuoiden sormus mukanasi ja huomasit, että hyvin moni halusi tarjota sinulle juoman ja muutama ostaa sen. Annoit heidän tehdä ensimmäisen.", of = "524e0d" }
+never_two_nights = { text = "Herttuan palvelijat löysivät jälkesi ennen kevättä. Et ole sen jälkeen nukkunut kahta yötä saman katon alla etkä koskaan voi; mutta sormus on sinun, ja niin on tiekin.", of = "ad6b2c" }
 not_in_your_room = { text = "Herttuan palvelijat tulivat lopulta hakemaan sinua alankojen majatalosta eräänä sateisena yönä. Et ollut huoneessasi. Et ole koskaan.", of = "6fe44e" }
-where_the_oath_was_sworn = { text = "Veljeskuntasi ripusti sormuksen sinne, missä herttuan valat oli vannottu, ja hänen palvelijansa tulivat hakemaan sitä sieltä ja löysivät veljeskunnan odottamassa. Sinut lähetettiin itään ennen taistelua, etkä koskaan saanut tietää, miten se päättyi.", of = "6de89c" }
+where_the_oath_was_sworn = { text = "Veljeskuntasi ripusti sormuksen sinne, missä herttuan valat oli vannottu, ja hänen palvelijansa tulivat hakemaan sitä sieltä ja löysivät ritarit odottamassa. Sinut lähetettiin itään ennen taistelua, etkä koskaan saanut tietää, miten se päättyi.", of = "87233e" }
 few_believed = { text = "Kerroit alankojen kaupungeissa käyneesi Ascmearcissa. Harva uskoi sinua, etkä paljon välittänyt: olit jäänyt henkiin, mikä on enemmän kuin moni sinne mennyt voi sanoa.", of = "773954" }
 would_anyone_go_back = { text = "Palasit kotiin köyhempänä kuin lähdit, ja joinakin öinä ajattelit rajamaata tuhkansa alla ja Cēaptūnin väkeä ja mietit, menisikö kukaan koskaan takaisin heidän vuokseen.", of = "8f7d1c" }
 the_first_honest_thing = { text = "Kerroit kätkijöille käyneesi Ascmearcissa ja palanneesi tyhjin käsin. He nauroivat. Se oli ensimmäinen rehellinen asia, jonka olit heille koskaan kertonut.", of = "073092" }
