@@ -133,6 +133,8 @@ const GLINT_GAIN: f32 = 0.5;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
+// How steeply the shade falls from the wall: the solid field's share to this power.
+const OCCLUSION_CURVE: f32 = 1.0;
 
 // Ambient occlusion at pixel `px` of the grid: how shut in by solid cells it is, 0 to 1, read
 // between the solid field's texels; none on a solid cell itself.
@@ -142,7 +144,8 @@ fn occlusion_at(px: vec2<f32>) -> f32 {
         return 0.0;
     }
     let size = vec2<f32>(textureDimensions(solid_cells));
-    return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
+    let share = textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
+    return pow(share, OCCLUSION_CURVE);
 }
 
 fn slot_of(index: u32) -> vec2<u32> {
