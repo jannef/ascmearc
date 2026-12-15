@@ -139,11 +139,16 @@ every square you set foot in.
   corner is open in every area that meets there. A road that ends in an area runs on as a trail.
 - Towards mountains the ground rises into crags that close most of that side. The edge of the
   world cannot be crossed.
-- **Forests grow by age.** Old wood has big [trees](terrain.md#terrain-tree) four or five steps
-  apart on bare floor, with bluebells. Younger wood has trees three steps apart and a
-  [bush](terrain.md#terrain-bush) on about one cell in five. The youngest wood is a thicket:
-  bushes on seven cells in ten, slow to push through, and a pine every six steps or so. Where the
-  trees open up there is a clearing, grassy in the middle.
+- **Forests grow by age.** Old wood has big trees four or five steps apart on bare floor, with
+  bluebells. Younger wood has trees three steps apart and a [bush](terrain.md#terrain-bush) on
+  about one cell in five. The youngest wood is a thicket: bushes on seven cells in ten, slow to
+  push through, and a tree every six steps or so. Where the trees open up there is a clearing,
+  grassy in the middle.
+- **Most forest trees are [pines](terrain.md#terrain-pine).** Leafy
+  [trees](terrain.md#terrain-tree) grow along the edge of the woods and round the clearings, and
+  among the pines: in a forest, four trees in ten of the young thickets and one in ten of the
+  older wood; in a dense forest, three in ten and one in twenty. Leafy trees lose their leaves in winter, and then you can
+  [see through them](weather.md); pines block your sight all year.
 - **Trails run through the woods.** They link the places animals go: the clearing in the middle,
   each gap at the edge, the bank of each pond and stream, and the largest clearings (up to 6 in a
   forest area, 2 in a dense forest). Each trail is one cell wide, takes the easy way round

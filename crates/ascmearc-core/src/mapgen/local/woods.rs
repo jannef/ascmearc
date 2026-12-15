@@ -4,9 +4,11 @@
 //!
 //! 1. **Clearings and stands**, from the world fields (`fields.rs`): where the canopy lies under
 //!    the land's level there is a clearing, grassy away from the woods' edge. The age picks the
-//!    stand: **old** (big leafy trees four or five cells apart, bare floor, bluebells), **middle**
+//!    stand: **old** (big trees four or five cells apart, bare floor, bluebells), **middle**
 //!    (trees two or three apart, bushes), **young** (a thicket of bushes packed close, a few
-//!    pines). Ground cover and bushes are field passes (world fields and hashes of the cell's
+//!    trees). The woods are conifers, the clear majority (#3543): leafy trees grow at the woods'
+//!    edge, a clearing's too, and by a hash of the place the land's `young` percent of a young
+//!    stand's trees (birch springs up first) and its `leafy` percent of the rest. Ground cover and bushes are field passes (world fields and hashes of the cell's
 //!    world coordinates), so they reach the rim; so do the rim's trees, one by a hash of the cell
 //!    against the stand's density.
 //! 2. **Trees inside the rim** by spacing, `cover::scatter`'s rule (no two nearer than the gap,
@@ -44,6 +46,9 @@ const MIDDLE: i32 = 150;
 
 /// Below this the old stand's trees stand five apart, above it four.
 const ANCIENT: i32 = 250;
+
+/// The woods' edge, where leafy trees grow: this deep (in canopy) into the woods.
+const EDGE: i32 = 15;
 
 /// Grass in a clearing this far (in canopy) from the woods.
 const GRASSY: i32 = 30;
@@ -87,18 +92,25 @@ pub(super) fn gap(fields: &Fields, p: Pos) -> i32 {
     }
 }
 
-/// The tree a stand grows: pines where it is young, leafy trees elsewhere.
-fn tree(land: &Land, fields: &Fields, p: Pos) -> TerrainId {
-    match Stand::at(fields, p) {
-        Stand::Young => land.kit.pine,
-        _ => land.kit.tree,
+/// The tree that grows at `p` (the module docs): leafy at the woods' edge and, by its place,
+/// `woods.young` percent of the trees in a young stand and `woods.leafy` percent of the rest; a
+/// pine elsewhere.
+fn tree(land: &Land, fields: &Fields, woods: &Woods, p: Pos) -> TerrainId {
+    let share = match Stand::at(fields, p) {
+        Stand::Young => woods.young,
+        _ => woods.leafy,
+    };
+    let leafy = land.world.hash("leafy_tree", p, 100) < share as i32;
+    match fields.depth(p) < EDGE || leafy {
+        true => land.kit.tree,
+        false => land.kit.pine,
     }
 }
 
 /// Grows the woods (the module's steps), the trails ending at the way `ports`.
 pub(super) fn grow(land: &mut Land, fields: &Fields, woods: &Woods, ports: &[Port], rng: &mut Rng) {
-    cover(land, fields);
-    plant(land, fields, rng);
+    cover(land, fields, woods);
+    plant(land, fields, woods, rng);
     let n = rng.range(1, 3);
     scatter(land, rng, n, 10, land.kit.boulder);
     let attractors = attractors(land, fields, woods, ports);
@@ -107,7 +119,7 @@ pub(super) fn grow(land: &mut Land, fields: &Fields, woods: &Woods, ports: &[Por
 
 /// The field passes: grass in the clearings, flowers in the grass, bluebells on the old stand's
 /// floor, bushes by the stand (and the odd one at the woods' edge), and the rim's trees.
-pub(super) fn cover(land: &mut Land, fields: &Fields) {
+pub(super) fn cover(land: &mut Land, fields: &Fields, woods: &Woods) {
     let k = land.kit;
     let (w, h) = (land.width(), land.height());
     let world = land.world;
@@ -133,7 +145,7 @@ pub(super) fn cover(land: &mut Land, fields: &Fields) {
         // A rim tree by its hash against the stand's density (about as many as the spacing
         // leaves inside: 1393 / gap² per thousand cells, rows counting double).
         if rim && field_open(land, p) && world.hash("rim_tree", p, 1000) < 1393 / (g * g) {
-            land.set_by_field(p, tree(land, fields, p));
+            land.set_by_field(p, tree(land, fields, woods, p));
             continue;
         }
         let bushes = match stand {
@@ -157,7 +169,7 @@ fn is_tree(land: &Land, p: Pos) -> bool {
 
 /// Trees inside the rim by spacing: the woods' open cells in a shuffled order, a tree on each
 /// that has no tree within its stand's gap (rows counting double), the rim's trees counted.
-pub(super) fn plant(land: &mut Land, fields: &Fields, rng: &mut Rng) {
+pub(super) fn plant(land: &mut Land, fields: &Fields, woods: &Woods, rng: &mut Rng) {
     let mut cells: Vec<Pos> = land
         .cells()
         .filter(|p| !land.on_edge(*p) && fields.depth(*p) > 0)
@@ -175,7 +187,7 @@ pub(super) fn plant(land: &mut Land, fields: &Fields, rng: &mut Rng) {
             })
         });
         if !near {
-            land.set(p, tree(land, fields, p));
+            land.set(p, tree(land, fields, woods, p));
         }
     }
 }

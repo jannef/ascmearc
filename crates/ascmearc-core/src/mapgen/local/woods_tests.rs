@@ -91,8 +91,8 @@ fn trails_join_every_attractor_on_dry_footing() {
         for cell in SQUARES {
             let (mut land, fields, woods, ports) = laid(seed, cell);
             let rng = &mut Rng::map(seed, "trails", 0);
-            woods::cover(&mut land, &fields);
-            woods::plant(&mut land, &fields, rng);
+            woods::cover(&mut land, &fields, &woods);
+            woods::plant(&mut land, &fields, &woods, rng);
             let attractors = woods::attractors(&land, &fields, &woods, &ports);
             assert!(attractors.len() > 2, "{cell:?} seed {seed}: {attractors:?}");
             woods::trails(&mut land, &fields, &attractors, woods.loops);
@@ -114,13 +114,41 @@ fn the_rim_is_what_the_fields_and_courses_give() {
     for seed in 1..=3 {
         for cell in SQUARES {
             let (mut land, fields, woods, ports) = laid(seed, cell);
-            woods::cover(&mut land, &fields);
+            woods::cover(&mut land, &fields, &woods);
             let before = rim(&land);
             let rng = &mut Rng::map(seed, "rim", 0);
             woods::grow(&mut land, &fields, &woods, &ports, rng);
             let start = reach::start(&land).expect("a start");
             reach::join(&mut land, start, false).expect("joined");
             assert_eq!(rim(&land), before, "{cell:?} seed {seed}");
+        }
+    }
+}
+
+/// The woods are conifers but where a leafy tree grows (#3543): the woods' edge, and by the
+/// place's hash the land's `young` percent in a young stand and its `leafy` percent elsewhere.
+#[test]
+fn pines_stand_deep_in_the_old_woods_and_leafy_trees_where_the_rule_puts_them() {
+    for seed in 1..=3 {
+        for cell in SQUARES {
+            let (mut land, fields, woods, ports) = laid(seed, cell);
+            let rng = &mut Rng::map(seed, "kinds", 0);
+            woods::grow(&mut land, &fields, &woods, &ports, rng);
+            let k = land.kit;
+            for p in land.cells() {
+                let Some(t) = land.get(p).filter(|t| *t == k.tree || *t == k.pine) else {
+                    continue;
+                };
+                let share = if fields.young(p) {
+                    woods.young
+                } else {
+                    woods.leafy
+                };
+                let hashed = land.world.hash("leafy_tree", p, 100) < share as i32;
+                let leafy = fields.depth(p) < 15 || hashed;
+                let want = if leafy { k.tree } else { k.pine };
+                assert_eq!(t, want, "{cell:?} seed {seed}: {p}");
+            }
         }
     }
 }
