@@ -37,7 +37,7 @@ fn laid(seed: u64, cell: (i32, i32)) -> (Land<'static>, Fields, Woods, Vec<Port>
         (streams.spring, streams.pond),
         (None, false),
     );
-    road::lay(&mut land, courses, &setting.roads, &ports);
+    road::lay(&mut land, &setting.roads, &ports);
     road::open_corners(&mut land, &setting.crossings);
     ports::lay(&mut land, &ports);
     land.seal_rim();

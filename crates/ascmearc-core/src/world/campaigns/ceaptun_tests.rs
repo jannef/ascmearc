@@ -643,6 +643,17 @@ fn the_town_at_the_start() {
     });
 }
 
+/// The dev scenario's town is a level of its own (#3505): coming down onto the walk beside it
+/// makes its square without placing its people a second time.
+#[test]
+fn the_dev_town_left_and_the_walk_beside_it_come_down_onto_keep_one_of_each_person() {
+    let mut w = town();
+    act(&mut w, "ascend move:E descend");
+    assert_eq!(w.state.current_level, crate::content::SURFACE);
+    let twice: Vec<_> = w.state.actors.voices().map(|(npc, _)| npc).collect();
+    assert!(twice.is_empty(), "named twice: {twice:?}");
+}
+
 #[test]
 fn a_run_in_the_town_replays_exactly() {
     let mut w = town();

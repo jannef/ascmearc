@@ -182,18 +182,16 @@ fn lines_table(
     // The commonest first, then by weight (heaviest first), then by id.
     lines.sort_by(|a, b| (a.tier, b.weight, &a.id).cmp(&(b.tier, a.weight, &b.id)));
     let last = if reason.is_some() { "Reason" } else { "Tags" };
-    let mut out = format!(
-        "| Line | Kind | Weight | When | Text | Effects | {last} |\n|---|---|---:|---|---|---|---|\n"
-    );
+    let mut out = format!("| Kind | When | Text | Effects | {last} |\n|---|---|---|---|---|\n");
     for line in lines {
-        let mut kind = capital_tier(line.tier).to_string();
+        let mut kind = format!("{}, weight {}", capital_tier(line.tier), line.weight);
         if line.only {
             kind.push_str(", always told when it fits");
         }
         let mut tags: Vec<String> = (line.tags.iter())
             .map(|t| match reason {
                 Some(words) => words(t).unwrap_or(t).to_string(),
-                None => format!("`{t}`"),
+                None => tag_word(t),
             })
             .collect();
         tags.extend(
@@ -203,9 +201,7 @@ fn lines_table(
         );
         let _ = writeln!(
             out,
-            "| `{}` | {kind} | {} | {} | {} | {} | {} |",
-            line.id,
-            line.weight,
+            "| {kind} | {} | {} | {} | {} |",
             when_text(content, line, chapter.epilogue),
             table_text(&line.text),
             effects_text(content, line),
@@ -213,6 +209,11 @@ fn lines_table(
         );
     }
     out
+}
+
+/// A story tag in plain words, set apart in italics: `fire_marked` is *fire marked*.
+fn tag_word(tag: &str) -> String {
+    format!("*{}*", tag.replace('_', " "))
 }
 
 fn dash(s: String) -> String {
@@ -237,7 +238,12 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
         .map(|id| content.class(id).map_or(id.clone(), |c| c.name.clone()))
         .collect();
     if !classes.is_empty() {
-        parts.push(format!("a {}", or_list(&classes)));
+        let an = classes[0].starts_with(['A', 'E', 'I', 'O', 'U']);
+        parts.push(format!(
+            "{} {}",
+            if an { "an" } else { "a" },
+            or_list(&classes)
+        ));
     }
     let genders: Vec<String> = w.gender.iter().map(|g| word(g.name(), "bare")).collect();
     if !genders.is_empty() {
@@ -295,11 +301,11 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
         ));
     }
     if !w.tags.is_empty() {
-        let tags: Vec<String> = w.tags.iter().map(|t| format!("`{t}`")).collect();
+        let tags: Vec<String> = w.tags.iter().map(|t| tag_word(t)).collect();
         parts.push(format!("after {}", tags.join(" and ")));
     }
     if !w.not_tags.is_empty() {
-        let tags: Vec<String> = w.not_tags.iter().map(|t| format!("`{t}`")).collect();
+        let tags: Vec<String> = w.not_tags.iter().map(|t| tag_word(t)).collect();
         parts.push(format!("never after {}", or_list(&tags)));
     }
     if let Some(age) = w.age {
