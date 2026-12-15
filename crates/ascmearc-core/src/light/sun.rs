@@ -251,8 +251,8 @@ impl Sunlight {
         }
     }
 
-    /// The light at `p` (opaque cells included); dark in shade, under a roof, or outside the
-    /// area.
+    /// The light at `p` (opaque cells included); dark in shade, under a roof, outside the area,
+    /// or on a cell `compute` was not given as `open` (read only the cells it was).
     pub fn at(&self, p: Pos) -> Light {
         match self.area.index(p) {
             Some(i) if self.lit[i] => self.light,

@@ -217,9 +217,16 @@ impl Lighting {
                     let preset = v.content.light(preset);
                     falloff(preset.color, preset.radius.max(0), w.dist2(pos))
                 }
-                Emitter::Sun(_) | Emitter::Moon(_) => (beams.iter())
-                    .find(|(k, _, _)| *k == key)
-                    .map_or(Light::DARK, |(_, _, beam)| beam.at(w)),
+                Emitter::Sun(_) | Emitter::Moon(_) => {
+                    // The sky's light is marched only in line of sight and the ring beside it.
+                    debug_assert!(
+                        los.lit(w) || Dir::ALL.iter().any(|&d| los.lit(w.step(d))),
+                        "a sun or moon read at {w:?}, outside line of sight and its ring"
+                    );
+                    (beams.iter())
+                        .find(|(k, _, _)| *k == key)
+                        .map_or(Light::DARK, |(_, _, beam)| beam.at(w))
+                }
             };
             v.shade(w, v.eye.perceive(light))
         };
