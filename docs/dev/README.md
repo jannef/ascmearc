@@ -27,7 +27,7 @@ here, in its group.
 - [screens.md](screens.md): the screen stack, prompts, dialogs, the abilities menu
 - [rendering.md](rendering.md): the console shader, lighting, particles, glow, post effects
 - [balance.md](balance.md): the balance probes, `cargo xtask balance`: statistics over many seeds against expected ranges, a local report off CI
-- [optimizations.md](optimizations.md): performance changes tried and rejected, with their numbers and why
+- [optimizations.md](optimizations.md): performance changes applied and rejected, with their numbers and why
 - [sky.md](sky.md): the sun, the moons, weather and clouds
 
 ## Time and senses
