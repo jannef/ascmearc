@@ -321,6 +321,7 @@ mod tests {
             conjunction: 1.0,
             alignment: 2.0,
             moons,
+            ..SkyDef::default()
         }
     }
 

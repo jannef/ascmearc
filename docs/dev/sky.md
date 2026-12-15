@@ -18,7 +18,7 @@ degree and 1/256 cells before any rule reads them, and tests pin a few values' e
 and no stored day length: day, twilight, and night are the height alone.
 
 **Sunlight** (`light/sun.rs`): a level gets the sun and sky iff `LevelKind::is_sky_exposed()`
-(outdoor and the overworld; add new sky kinds there, nowhere else); terrain `roofed` never does.
+(outdoor and the overworld; add new sky kinds there, nowhere else); terrain `roofed` never does (but for the light that comes in, below).
 `Sun::at(time, content.sky())` computes the sun of the moment: `elevation` (tenths of a degree),
 `shadow` (cot h along the azimuth, capped at `MAX_SHADOW`), `light` (up from the moment its rim
 clears the horizon, `astro::SUNRISE` −0.833°, `SUN_COLORS` by height) and `sky` (`SKY_COLORS`,
@@ -33,7 +33,16 @@ creature shadows both use it). `Sunlight::compute` marches each cell in line of 
 toward the sun, reading heights as it goes (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is
 a `SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
 `Emitter::Point { pos, preset }`; use `SeenLight::pos()`/`preset()`), last in `light_sources()`;
-sky light goes into base light. `PerceptionView::sun()` gives the sun and sky of the moment on a
+sky light goes into base light. **Light indoors** (#3483; `light/indoors.rs`, `SkyView`):
+a roofed transparent cell `n` steps (eight-way, through roofed transparent cells only) from the
+nearest unroofed transparent cell gets `Sky::open_ground()` (glow + sun + shining moons) times
+`keep`% per step, up to `reach` steps (`[indoors]` in `sky.toml`, `content::IndoorLight`; 0 without
+it, so fixtures get none), into base light like the glow. It is **not stored**: `SkyView::of`
+floods the cells read plus `reach` around them from the terrain of the moment, once a turn for the
+player's light area (`perception/lighting.rs`) and per roofed cell for a creature's look
+(`sight::light_but`), so it can never go stale through a door, a dig, or a chunk load; a cell's
+value depends only on the cells within `reach` of it, so both paths agree (`check_invariants`).
+`PerceptionView::sun()` gives the sun and sky of the moment on a
 sky-exposed level (`is_up`, `is_night`, `elevation`), e.g. for day/night rules. The showcase
 courtyard (`levels/courtyard.toml`, scenario `courtyard`) is up the hub stairs nook's `<`.
 

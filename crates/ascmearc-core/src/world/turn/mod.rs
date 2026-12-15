@@ -41,6 +41,7 @@ cfg_if! {
         mod freeze_tests;
         mod hearing_check_tests;
         mod hearing_tests;
+        mod indoor_light_tests;
         pub(in crate::world) mod light_tests;
         mod memory_tests;
         mod moon_tests;

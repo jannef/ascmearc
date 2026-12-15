@@ -43,7 +43,7 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 
 ## Sky and weather
 
-- Under the open sky, a sun follows the time of day, and moons follow their phases and paths. Tall terrain casts shadows: long at dawn and dusk, short at noon. Roofed cells get no sky.
+- Under the open sky, a sun follows the time of day, and moons follow their phases and paths. Tall terrain casts shadows: long at dawn and dusk, short at noon. Roofed cells get no sky of their own; the light of open ground comes a few steps in through open doors, windows, and gaps in a roof, less at each step, stopped by walls and shut doors.
 - Weather is one sky over all outdoor levels. It is a pure function of the run and the time, so skipping time needs no history. Clouds dim and flatten the light. Rain shortens overworld sight.
 - The player knows the weather only under the open sky. Rain starting or growing heavier stops a rest; other weather news is told without stopping it.
 - In the cold, rain falls as snow (`docs/design/snow.md`). Snow lies under the open sky as one cover, the same everywhere, growing and settling as it falls and melting in the warmth; a cell holds its terrain's share of it, none indoors or underground. Deeper snow makes steps dearer, as rough ground. Steps, fire, heat, and digging leave marks that hold only the snow fallen since, and snow fallen on blood hides it; the marks change only what is seen. The player sees the snow on the cells they see, and today's on the ones they remember.

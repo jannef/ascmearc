@@ -20,7 +20,8 @@
 //! and dusk, short at noon. The shadow covers the cells an integer line from the caster passes
 //! through ([`Sun::shadow_steps`]); a cell is in shade if, marching from it toward the sun, a
 //! cell taller than itself is within that cell's shadow ([`Sunlight`]). Moons cast their shadows
-//! the same way. Roofed terrain never receives sun, moon, or sky.
+//! the same way. Roofed terrain never receives sun, moon, or sky itself; what comes in from
+//! outside is [`super::SkyView`]'s.
 //!
 //! The sun's place is floating point with `libm` ([`super::astro`]); it is rounded to tenths of
 //! a degree and 1/[`SHADOW_ONE`] cells here, and everything after is integer math, so the sun is

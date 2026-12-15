@@ -5,7 +5,8 @@
 [Outdoor areas](overworld.md#local-areas) and the [overworld](overworld.md) lie under the open sky.
 They are lit by the sun and the sky by day, and by the moon at night. [Dungeons](dungeons.md) never
 are. Terrain with a roof, such as the floor under a [gazebo](terrain.md#terrain-gazebo-floor), never
-gets sun, moon, or sky light, even on an outdoor level.
+gets sun, moon, or sky light of its own, even on an outdoor level. Only the light that comes in
+from outside reaches it (see [Daylight indoors](#daylight-indoors)).
 
 Everything on this page is for a clear sky. Clouds dim the sun, the sky, and the moon, and soften
 their shadows; see [Weather](weather.md).
@@ -50,6 +51,23 @@ After sunset the sky glows on in a violet **twilight** that fades as the sun sin
 the sun is 12 degrees below the horizon. In winter that takes about an hour and a half, near the
 equinoxes a little less. Around midsummer the sun never sinks that far: the night stays a dim
 twilight from dusk to dawn, the **white nights**.
+
+## Daylight indoors
+
+A house by day is not dark inside. Light from outside comes in through an open door, a window, or
+a gap in the roof, and lights the rooms near it. Each step farther in gets less of it, and past a
+few steps none arrives. Walls stop it, and so does a closed door: shut the door and the room goes
+dark.
+
+The light that comes in is the light of open ground in full sun: the [sun](#the-suns-path), the
+[sky light](#sky-light), and the [moonlight](#moonlight) together. So a room is bright by its door at
+noon, dim in the evening, and dark at night unless the moon is out. Each step can go to any of the
+eight cells around, so the light turns corners, losing more at every turn.
+
+{{#include generated/indoors.md}}
+
+Like any light, it decides what can be [seen](light.md#what-light-is): by day you, and anything
+watching, can see into a room near its open door without a lantern.
 
 ## Shadows
 

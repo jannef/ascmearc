@@ -14,7 +14,8 @@ A cell's light is the sum of:
 
 - the level's **ambient** light (zero in most [dungeons](dungeons.md), so they are dark),
 - **[sunlight](sun.md#the-suns-path), [moonlight](sun.md#moonlight), and [sky light](sun.md#sky-light)** under the open sky, dimmed by [clouds](weather.md#clouds-and-light) (see
-  [Sun, moon, and sky](sun.md) and [Weather](weather.md)),
+  [Sun, moon, and sky](sun.md) and [Weather](weather.md)), and the part of it that comes in
+  under a roof through doors and windows ([daylight indoors](sun.md#daylight-indoors)),
 - every **light source** that reaches the cell.
 
 Light does not bounce: a cell just past a light's reach is dark, however bright the floor beside

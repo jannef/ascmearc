@@ -47,6 +47,25 @@ pub struct SkyDef {
     pub alignment: f64,
     /// In file order.
     pub moons: Vec<MoonDef>,
+    /// How the sky's light reaches into roofed rooms (none without the file).
+    pub indoors: IndoorLight,
+}
+
+/// Daylight and moonlight indoors (#3483; `[indoors]` in `data/sky.toml`): a roofed cell that
+/// lets light through gets the light of open ground, less a share for each step from the open
+/// sky (through cells that let light through), up to `reach` steps ([`crate::light::SkyView`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IndoorLight {
+    /// The percent of the light kept at each step, 0 to 100.
+    pub keep: u16,
+    /// The most steps it goes in, 0 to [`IndoorLight::MAX_REACH`]; 0: none.
+    pub reach: u8,
+}
+
+impl IndoorLight {
+    /// The farthest the light may be set to go in, which bounds the cells it is found over.
+    pub const MAX_REACH: u8 = 16;
 }
 
 /// One moon of the sky.
@@ -150,6 +169,8 @@ struct SkyFile {
     alignment: f64,
     #[serde(default)]
     moon: Vec<MoonDef>,
+    #[serde(default)]
+    indoors: IndoorLight,
 }
 
 fn first_day() -> [u32; 2] {
@@ -249,6 +270,13 @@ pub(super) fn parse(file: &str, text: &str) -> Result<SkyDef, ContentError> {
             moon.name
         )));
     }
+    let indoors = parsed.indoors;
+    if indoors.keep > 100 || indoors.reach > IndoorLight::MAX_REACH {
+        return Err(err(format!(
+            "`indoors`: `keep` is from 0 to 100 percent and `reach` from 0 to {} steps",
+            IndoorLight::MAX_REACH
+        )));
+    }
     Ok(SkyDef {
         latitude: parsed.latitude,
         tilt: parsed.tilt,
@@ -258,6 +286,7 @@ pub(super) fn parse(file: &str, text: &str) -> Result<SkyDef, ContentError> {
         conjunction: parsed.conjunction,
         alignment: parsed.alignment,
         moons: parsed.moon,
+        indoors,
     })
 }
 

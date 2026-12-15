@@ -1,4 +1,4 @@
-//! The sun's day through the year, and the moons.
+//! The sun's day through the year, the sky's light indoors, and the moons.
 
 use super::sight::percent_of_full;
 use ascmearc_core::content::Content;
@@ -7,8 +7,11 @@ use ascmearc_core::time::{DAY, GameTime, MINUTE};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
-pub(super) const TABLES: &[(&str, super::Table)] =
-    &[("daylight.md", daylight), ("moons.md", moons)];
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("daylight.md", daylight),
+    ("indoors.md", indoors),
+    ("moons.md", moons),
+];
 
 /// The sun on the 21st of each month: when it rises and sets, how long it is up, and how high
 /// it stands at noon.
@@ -42,6 +45,21 @@ pub(super) fn daylight(content: &Content) -> String {
             "| {day} | {rise} | {set} | {up} | {:.1}° |",
             f64::from(height) / 10.0
         );
+    }
+    out
+}
+
+/// How much of the light outside reaches each step into a roofed room (`[indoors]`).
+pub(super) fn indoors(content: &Content) -> String {
+    let rule = content.sky().indoors;
+    if rule.reach == 0 {
+        return "No light from outside comes in under a roof.\n".into();
+    }
+    let mut out = String::from("| Steps in | Light from outside |\n|---:|---:|\n");
+    let mut kept = 100u32;
+    for step in 1..=rule.reach {
+        kept = kept * u32::from(rule.keep) / 100;
+        let _ = writeln!(out, "| {step} | {kept}% |");
     }
     out
 }

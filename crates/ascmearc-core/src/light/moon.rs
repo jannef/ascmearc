@@ -275,6 +275,13 @@ impl Sky {
         (self.moons.iter()).fold(self.sun.sky, |acc, m| acc.saturating_add(m.sky))
     }
 
+    /// The light on open ground that nothing shades: the sky's, the sun's, and every moon's.
+    pub fn open_ground(&self) -> Light {
+        (self.moons.iter()).fold(self.glow().saturating_add(self.sun.light), |acc, m| {
+            acc.saturating_add(m.light)
+        })
+    }
+
     /// The moons' light on open ground: direct and sky light of every moon together.
     pub fn moonlight(&self) -> Light {
         (self.moons.iter()).fold(Light::DARK, |acc, m| {

@@ -13,8 +13,8 @@ use crate::daylight;
 use crate::geom::{Dir, Pos};
 use crate::grid::Window;
 use crate::light::{
-    Area, Light, LightCache, SUN_KEY, Sunlight, carried_by, falloff, lit_in_sight, moon_key,
-    wall_faces,
+    Area, Light, LightCache, SUN_KEY, SkyView, Sunlight, carried_by, falloff, lit_in_sight,
+    moon_key, wall_faces,
 };
 use crate::world;
 
@@ -54,13 +54,17 @@ struct Lit {
 struct Indirect {
     /// The sky's light, perceived; dark off the open sky.
     glow: Light,
+    /// The sky's light under a roof, where it comes in.
+    indoors: Option<SkyView>,
 }
 
 impl Indirect {
     fn at(&self, v: &Viewing, p: Pos) -> Light {
         let room = v.eye.perceive(v.level.room_glow(v.content, p));
-        if !self.glow.is_dark() && v.exposed(p) {
+        if v.exposed(p) {
             room.saturating_add(self.glow)
+        } else if let Some(indoors) = &self.indoors {
+            room.saturating_add(v.eye.perceive(indoors.at(p)))
         } else {
             room
         }
@@ -153,7 +157,9 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     };
     // The ambient light of the place the viewer is in (`docs/design/continuous-world.md` §3.2).
     let ambient = eye.perceive(level.record_at(v.viewer).ambient.saturating_add(night));
-    let indirect = Indirect { glow };
+    let indoors =
+        (v.sky.as_ref()).and_then(|sky| SkyView::of(level, content, sky, los.lit_cells()));
+    let indirect = Indirect { glow, indoors };
     let mut base = Window::new(width, height, lo, hi, Light::DARK);
     for &p in los.lit_cells() {
         base[p] = v.shade(p, ambient.saturating_add(indirect.at(v, p)));
