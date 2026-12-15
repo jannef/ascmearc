@@ -1,13 +1,17 @@
 //! Vision profiles and light presets, named as the player sees them.
 
 use super::order;
-use super::util::{article, capital, yes};
+use super::util::{article, capital, exact_time_words, yes};
 use ascmearc_core::content::{AffixKind, Content, LightId, Power, TalentEffect};
 use ascmearc_core::talent::SensesEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
-pub(super) const TABLES: &[(&str, super::Table)] = &[("vision.md", vision), ("lights.md", lights)];
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("vision.md", vision),
+    ("lights.md", lights),
+    ("fallen-torches.md", fallen_torches),
+];
 
 pub(super) fn vision(content: &Content) -> String {
     let mut out = String::from(
@@ -57,6 +61,30 @@ pub(super) fn lights(content: &Content) -> String {
             l.color.rgb[2],
             l.color.uv,
             l.color.luma(),
+        );
+    }
+    out
+}
+
+/// The creatures whose torch falls burning where they die: how long it burns on the floor, and
+/// its light there.
+pub(super) fn fallen_torches(content: &Content) -> String {
+    let mut out = String::from(
+        "| Creature | Burns on the floor for | Reaches | Brightness |\n\
+         |---|---|---:|---:|\n",
+    );
+    for (_, c) in order::creatures(content) {
+        let Some(burning) = c.gear.torch.and_then(|t| content.object(t).burning) else {
+            continue;
+        };
+        let light = content.light(burning.light);
+        let _ = writeln!(
+            out,
+            "| {} | {} | {} cells | {} |",
+            capital(&c.name),
+            exact_time_words(burning.lasts),
+            light.radius,
+            light.color.luma(),
         );
     }
     out

@@ -412,6 +412,8 @@ pub(super) struct CreatureSpec {
     pub weapon_skills: BTreeMap<String, u16>,
     /// The weapon its kind favours: it carries one by a high chance.
     pub racial_weapon: Option<String>,
+    /// The burning object its torch falls as where it dies (`world/combat/torch.rs`).
+    pub torch: Option<String>,
     /// What it may spawn with, line by line.
     #[serde(default)]
     pub gear: Vec<GearLineSpec>,
@@ -525,6 +527,7 @@ impl Default for CreatureSpec {
             grade_words: None,
             weapon_skills: BTreeMap::new(),
             racial_weapon: None,
+            torch: None,
             gear: Vec::new(),
             anim: None,
             glow: 0.0,
@@ -957,6 +960,7 @@ impl CreatureSpec {
             gear: Gear::default(),
             gear_spec: GearSpec {
                 racial_weapon: self.racial_weapon,
+                torch: self.torch,
                 lines: self.gear,
             },
             anim: self.anim,

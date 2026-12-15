@@ -1558,6 +1558,8 @@ impl World {
             // In a cursed room the dead rise (`curse.rs`).
             lines.extend(self.curse_corpse(&actor, by_player));
         }
+        // Its torch falls burning (`torch.rs`).
+        self.drop_torch(&actor);
         // A dead shopkeeper's goods are free to take.
         self.keeper_died(id, &actor.level);
         // A dead escort fails its quest (`escort.rs`).

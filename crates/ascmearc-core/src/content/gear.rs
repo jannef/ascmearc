@@ -47,6 +47,7 @@ pub struct GearLine {
 #[derive(Clone, Debug, Default)]
 pub struct GearSpec {
     pub racial_weapon: Option<String>,
+    pub torch: Option<String>,
     pub lines: Vec<GearLineSpec>,
 }
 
@@ -55,6 +56,8 @@ pub struct GearSpec {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Gear {
     pub racial_weapon: Option<ObjectId>,
+    /// The burning object its torch falls as where it dies (`world/combat/torch.rs`).
+    pub torch: Option<ObjectId>,
     pub lines: Vec<GearLine>,
 }
 
@@ -118,8 +121,17 @@ pub(super) fn resolve(spec: &GearSpec, content: &Content) -> Result<Gear, String
             magic: line.magic,
         });
     }
+    let torch = match &spec.torch {
+        None => None,
+        Some(name) => Some(
+            (content.object_id(name))
+                .filter(|&id| content.object(id).burning.is_some())
+                .ok_or_else(|| format!("torch: `{name}` is no object that burns"))?,
+        ),
+    };
     Ok(Gear {
         racial_weapon,
+        torch,
         lines,
     })
 }
