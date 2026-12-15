@@ -977,7 +977,8 @@ cell); the CPU sends raw facts only.
   own shader has nothing of highlights in it and a matte cell costs nothing: a first version
   inside the console's fragment shader slowed every pixel of the map, shiny or not (measured,
   `docs/dev/optimizations.md`). None in flat light (the lowest quality), nor on an animated
-  glyph (it moves or changes in its cell) or one blurred by depth. A free glyph finds its
+  glyph (it moves or changes in its cell) or one blurred by depth; where the map burns
+  (`burn.wgsl`) they fade with its ink and are gone where it has burnt away. A free glyph finds its
   spots in its own vertex shader (the light's way turned into the glyph's own frame, so a
   turned glyph is lit from the right side); none on a morph. The numbers are `SHEEN_*` in
   `shape.wgsl`.
@@ -986,7 +987,8 @@ cell); the CPU sends raw facts only.
   shine is 0. Perception only: the snapshot's cells, items, creatures, and light sources.
 - **Tests**: `renderer/shape_tests.rs` (in even light a shiny bar gains on the side toward a
   light on its left, and on the other toward one on its right; a faceted bar takes more points
-  than a smooth one; a turned free glyph is lit on the side toward the light), `ui/shine.rs`
+  than a smooth one; a turned free glyph is lit on the side toward the light; a burnt-away
+  cell takes none), `ui/shine.rs`
   (a light's own cell is matte).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,

@@ -447,7 +447,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 // there, `sheen_way`); the fragment stage paints them over the glyph's ink (`sheen_spot`), and
 // on a very shiny object (`TILTED_ALPHA`; `SHEEN_STAR_FROM`: steel faintly, gold, gems) their
 // star glints over the background too. None on an animated glyph (it moves or changes in its
-// cell) nor on one blurred by depth.
+// cell) nor on one blurred by depth, and none where the map has burnt away (`burn.wgsl`).
 struct SheenOutput {
     @builtin(position) position: vec4<f32>,
     // The pixel's place in the cell.
@@ -514,6 +514,12 @@ fn sheen_fragment(in: SheenOutput) -> @location(0) vec4<f32> {
     if any(frag < params.clip_min) || any(frag >= params.clip_max) {
         return vec4(0.0);
     }
+    // Where the map burns (`burn.wgsl`), the highlights go with its ink: none where it has
+    // burnt away, less as it chars or catches.
+    let burning = burn_stage(frag);
+    if burning.mode == BURN_SHOW {
+        return vec4(0.0);
+    }
     let spots = array(in.spot0.xy, in.spot0.zw, in.spot1.xy, in.spot1.zw, in.spot2.xy, in.spot2.zw);
     var amount = vec2(0.0);
     var rank = 1.0;
@@ -527,8 +533,8 @@ fn sheen_fragment(in: SheenOutput) -> @location(0) vec4<f32> {
     }
     let coverage = coverage_crisp(in.glyph, vec2<i32>(floor(in.local)));
     // The ink with its highlight, and over it the star, as bright as a highlight gets.
-    let lit = coverage * min(amount.x * SHEEN_OVER, 1.0);
-    let star = min(amount.y * in.ink.a, 1.0);
+    let lit = coverage * burning.ink * min(amount.x * SHEEN_OVER, 1.0);
+    let star = min(amount.y * in.ink.a, 1.0) * burning.ink;
     let over = star + lit * (1.0 - star);
     let color = sheen_lit(in.ink.rgb, in.light.rgb, 1.0) * star
         + sheen_lit(in.ink.rgb, in.light.rgb, amount.x) * lit * (1.0 - star);
