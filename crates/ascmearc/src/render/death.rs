@@ -16,11 +16,12 @@
 use super::console::Cell;
 use super::free_glyph::FreeGlyph;
 use super::grid::MapGrid;
-use super::lighting::{CellLight, TERRAIN_FLOOR, VisualLight, exposure};
+use super::lighting::VisualLight;
 use super::title::Easel;
 use super::title::noise::{folds, hash, smooth, unit};
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{DeathScene, TitleBrush};
+use ascmearc_shade::{CellLight, TERRAIN_FLOOR, exposure};
 use dabs::Dab;
 use glam::{IVec2, Vec2, Vec3};
 

@@ -3,14 +3,17 @@
 //! nothing of the client, the engine's window host, or its renderer (the test below keeps it
 //! so): whatever it cannot read from a frame is a place where the seam assumes a GPU.
 //!
-//! The design's slice 1: the UI console only, so the menus and character creation; the map
-//! (slice 2) and the sound (slice 3) come later.
+//! The design's slices 1 and 2: the UI console and the map (`compose.rs`); the sound (slice 3)
+//! comes later.
 
+mod chars;
+mod compose;
 mod keys;
+mod light;
 mod screen;
 mod signals;
 
-use ascmearc_engine::frontend::{Cells, Frame, InputEvent};
+use ascmearc_engine::frontend::{Frame, InputEvent};
 use crossterm::event::{self, Event, KeyboardEnhancementFlags};
 use crossterm::{cursor, execute, terminal};
 use std::io;
@@ -36,14 +39,15 @@ static KITTY: AtomicBool = AtomicBool::new(false);
 
 /// Runs the client, one `frame` call a frame, in the terminal until a frame says quit, and
 /// returns the process's exit code: 0, or a signal's that asked the client to close. The
-/// terminal is left as it was found: on quit, on an error, and on a panic.
-pub fn run(frame: impl FnMut(&[InputEvent], f32) -> Frame) -> io::Result<u8> {
+/// terminal is left as it was found: on quit, on an error, and on a panic. With `ascii`, only
+/// ASCII characters are drawn.
+pub fn run(frame: impl FnMut(&[InputEvent], f32) -> Frame, ascii: bool) -> io::Result<u8> {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         restore();
         previous(info);
     }));
-    let result = enter().and_then(|()| run_entered(frame));
+    let result = enter().and_then(|()| run_entered(frame, ascii));
     restore();
     result
 }
@@ -80,12 +84,12 @@ fn restore() {
     let _ = terminal::disable_raw_mode();
 }
 
-fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame) -> io::Result<u8> {
+fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame, ascii: bool) -> io::Result<u8> {
     let signals = signals::Signals::install();
     let mut out = io::BufWriter::new(io::stdout());
     let (mut keys, mut screen) = (keys::Keys::default(), screen::Screen::default());
     let (mut size, mut cell, mut told) = (terminal::size()?, GUESSED_CELL, None);
-    let (mut ui, mut chars) = (Cells::default(), Vec::new());
+    let mut picture = compose::Picture::default();
     let (mut input, mut closing) = (Vec::new(), None);
     let (mut wait, mut last) = (Duration::ZERO, Instant::now());
     let terminal_events = read_events();
@@ -129,12 +133,6 @@ fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame) -> io::Result
         let shown = frame(&input, (now - last).as_secs_f32().min(MAX_DT));
         (last, wait) = (now, shown.wait);
         input.clear();
-        if let Some(atlas) = shown.atlas {
-            chars = atlas.chars;
-        }
-        if let Some(cells) = shown.ui.cells {
-            ui = cells;
-        }
         // The client's own cell, once it says it: the size it is told next is in it.
         let said = shown.ui.params.cell_size.map(|side| side as u32);
         if !said.contains(&0) {
@@ -143,7 +141,8 @@ fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame) -> io::Result
         if shown.quit {
             break;
         }
-        let grid = screen::compose(&ui, &chars, [size.0, size.1]);
+        picture.take(shown);
+        let grid = picture.compose([size.0, size.1], ascii);
         screen.draw(&grid, size.0, &mut out)?;
     }
     Ok(closing.unwrap_or(0))
@@ -172,8 +171,11 @@ fn surface((columns, rows): (u16, u16), cell: [u32; 2]) -> [u32; 2] {
 
 #[cfg(test)]
 mod tests {
-    const FILES: [(&str, &str); 4] = [
+    const FILES: [(&str, &str); 7] = [
+        ("chars.rs", include_str!("chars.rs")),
+        ("compose.rs", include_str!("compose.rs")),
         ("keys.rs", include_str!("keys.rs")),
+        ("light.rs", include_str!("light.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("screen.rs", include_str!("screen.rs")),
         ("signals.rs", include_str!("signals.rs")),

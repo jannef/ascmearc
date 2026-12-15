@@ -1,7 +1,6 @@
-//! The terminal's picture (docs/design/tui-client.md §4): a grid of cells composed from the
-//! frame's consoles, of which only the cells that changed since the last are written.
+//! The terminal's screen (docs/design/tui-client.md §4): of the grid of cells composed
+//! (`compose.rs`), only the cells that changed since the last are written.
 
-use ascmearc_engine::frontend::Cells;
 use crossterm::style::{Color, Print, SetBackgroundColor, SetForegroundColor};
 use crossterm::{QueueableCommand, cursor::MoveTo, terminal};
 use std::io::{self, Write};
@@ -12,40 +11,6 @@ pub struct Cell {
     pub ch: char,
     pub fg: [u8; 3],
     pub bg: [u8; 3],
-}
-
-const BLANK: Cell = Cell {
-    ch: ' ',
-    fg: [0; 3],
-    bg: [0; 3],
-};
-
-/// The UI console as `size` terminal cells (columns, rows), each slot's character from
-/// `chars`: a cell's colours over black by their alpha, a transparent glyph a space. A cell
-/// outside the console is blank.
-pub fn compose(ui: &Cells, chars: &[char], size: [u16; 2]) -> Vec<Cell> {
-    let [cols, rows] = size.map(usize::from);
-    let mut grid = vec![BLANK; cols * rows];
-    let [w, h] = ui.size.map(|side| side as usize);
-    for row in 0..rows.min(h) {
-        for col in 0..cols.min(w) {
-            let i = (row * w + col) * 4;
-            let over_black = |rgba: &[u8]| {
-                [0, 1, 2].map(|c| (u16::from(rgba[c]) * u16::from(rgba[3]) / 255) as u8)
-            };
-            let slot = usize::from(u16::from_le_bytes([ui.glyphs[i], ui.glyphs[i + 1]]));
-            let fg = &ui.fg[i..i + 4];
-            grid[row * cols + col] = Cell {
-                ch: match fg[3] {
-                    0 => ' ',
-                    _ => chars.get(slot).copied().unwrap_or(' '),
-                },
-                fg: over_black(fg),
-                bg: over_black(&ui.bg[i..i + 4]),
-            };
-        }
-    }
-    grid
 }
 
 /// What the terminal shows: the cells last written, and the colours last set.
@@ -100,6 +65,12 @@ impl Screen {
 mod tests {
     use super::*;
 
+    const BLANK: Cell = Cell {
+        ch: ' ',
+        fg: [0; 3],
+        bg: [0; 3],
+    };
+
     fn cell(ch: char) -> Cell {
         Cell { ch, ..BLANK }
     }
@@ -127,28 +98,5 @@ mod tests {
         );
         screen.forget();
         assert_eq!(drawn(&mut screen, &grid).matches('a').count(), 5);
-    }
-
-    #[test]
-    fn a_ui_cell_shows_its_slots_character_over_black() {
-        let ui = Cells {
-            size: [2, 1],
-            glyphs: vec![1, 0, 0, 0, 1, 0, 0, 0],
-            fg: vec![200, 100, 50, 255, 200, 100, 50, 0],
-            bg: vec![0, 0, 0, 0, 255, 255, 255, 255],
-            ..Cells::default()
-        };
-        let grid = compose(&ui, &['x', 'A'], [3, 1]);
-        let a = Cell {
-            ch: 'A',
-            fg: [200, 100, 50],
-            bg: [0; 3],
-        };
-        let hidden = Cell {
-            ch: ' ',
-            fg: [0; 3],
-            bg: [255; 3],
-        };
-        assert_eq!(grid, [a, hidden, BLANK]);
     }
 }

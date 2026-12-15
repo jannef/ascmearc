@@ -621,9 +621,10 @@ The game in a terminal (`docs/dev/client.md` "The terminal host"): `cargo dev-tu
 `cargo run -p ascmearc-tui --features showcase -- ARGS`, a plain `cargo run -p ascmearc-tui` the
 release build. It takes the game's flags (the same `Args`: `--scenario`, `--lang`,
 `--portable`, `--save-dir`, ...) and the same saves and settings; the capture and window flags
-mean nothing to it. It needs a terminal with 24-bit colour; it draws the menus, character
-creation, and the screens (the map comes in a later slice). Quit from the menu, or close the
-terminal: SIGTERM and SIGHUP save the run as the window's close button does.
+mean nothing to it. Its own flag, `--ascii`, draws only ASCII characters (each of the game's
+others as the nearest ASCII one, `host/chars.rs`), for a terminal or font that lacks them. It
+needs a terminal with 24-bit colour. Quit from the menu, or close the terminal: SIGTERM and
+SIGHUP save the run as the window's close button does (exit code 128 + the signal).
 
 It opens no window, so an agent may run it, in a pseudo-terminal (Python's `pty` with the
 window size set by `TIOCSWINSZ`, answering the terminal's `ESC[c` and `ESC[6n` queries), with

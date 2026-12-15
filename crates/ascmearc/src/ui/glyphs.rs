@@ -29,13 +29,14 @@ use crate::render::anim::{self, Curve, MAX_CYCLE_FRAMES};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{Bands, Change, FreeGlyph, FreeGlyphs, Look, Own};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR};
+use crate::render::lighting::ACTOR_FLOOR;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::GlyphAnim;
 use ascmearc_core::world::ActorId;
+use ascmearc_shade::TERRAIN_FLOOR;
 use glam::Vec2;
 
 pub(super) fn emit(

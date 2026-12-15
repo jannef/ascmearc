@@ -872,7 +872,7 @@ terrain, the UI console's 1×1 textures) are drawn as they are. Free glyphs are 
 functions in `free_glyph.wgsl`'s vertex shader (`GLYPH_LIT`, `docs/dev/client.md` "The quad
 layers"; #2544), so a creature's glyph is pushed the same while the torches flicker; the death
 scene's sheet lights them on the CPU (`FreeGlyph::resolved`: `VisualLight::sample`, the
-snapshot's steady light without what the GPU adds, and `lighting::shade`, which mirrors the
+snapshot's steady light without what the GPU adds, and `shade` (`crates/ascmearc-shade`), which mirrors the
 shader's shading — change both together). The title's wash and the death scene's light
 (`VisualLight::show`) are the base light of a light with no table.
 Constants copied between Rust and a `.wgsl` file (the grid animation kinds and table size, the

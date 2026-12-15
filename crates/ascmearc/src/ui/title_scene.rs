@@ -27,13 +27,14 @@ use crate::render::color::LinearRgba;
 use crate::render::console::Cell;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{CellLight, MARGIN, VisualLight};
+use crate::render::lighting::{MARGIN, VisualLight};
 use crate::render::particles::{Layer, Placer, Row, key};
 use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{FramePace, GraphicsQuality, MaskSet, ParticleKindId, TitleScene};
+use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3};
 
 /// How many of a particle kind's cells lie across a span: its motion is measured in them.

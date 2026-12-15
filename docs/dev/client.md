@@ -923,13 +923,28 @@ client in a terminal with crossterm. `src/main.rs` is the game's side, as `deskt
 the window's (`Args`, `locate`, the log into the log file only, `prepare`, `Prepared::start`,
 with `reduced_effects` on); `src/host/` names only the seam, crossterm, and `signal-hook`, never
 the client, the engine's `host`, or its renderer (a source test in `host/mod.rs` keeps it so).
-Built so far, slice 1:
+Built so far, slices 1 and 2 (the sound is slice 3):
 
 - **Characters by slot**: the atlas carries each slot's character (`frontend::Atlas::chars`,
-  filled by `render/atlas.rs::rasterize`'s loop); a cell is `chars[slot]`, colours over black.
-  No font is loaded and no bitmap read. The GPU hosts ignore `chars`.
-- **The UI console only** (title, menus, character creation, the screens and the status line);
-  the map, the free glyphs, the tints, and the sound are later slices.
+  filled by `render/atlas.rs::rasterize`'s loop); a cell is `chars[slot]`. No font is loaded
+  and no bitmap read. The GPU hosts ignore `chars`. One the terminal would not draw a column
+  wide, and under `--ascii` every one past ASCII, goes through the fallback table
+  (`host/chars.rs`: the game's characters to the nearest ASCII, `?` for the rest).
+- **The picture** (`host/compose.rs`), back to front, as the frame's layers lie: the map
+  console, each cell on the terminal cell nearest to it (the camera's slide snaps), inside its
+  clip; the free glyphs at least ¾ of a cell high (creatures, missiles, pulsing terrain; the
+  dabs and marks dropped) on the cell under their centre, at rest (a morph past half is its
+  second glyph), over the cell's background by their alpha; the tints and the frosts' tints
+  (no blur) at each cell's centre; the UI console over all, its background over what is under
+  it by its alpha. Every GPU effect is dropped: glow, particles, bloom, the burn, the warp,
+  occlusion, the air, the highlights, glyph animation.
+- **Flat light** (`host/light.rs`): a lit cell's light is its base and sky light times the
+  spells' darkening and slow eyes, plus each table light its reach names at the cell's centre
+  (colour × fade × the darkening unless bright × eyes × falloff × the cell's share); steady,
+  with no flicker, clouds, shadows, ease, or free lights. The colour under it is the client's
+  own CPU shading, `shade` in `crates/ascmearc-shade` (a crate of its own both use, never the
+  seam), with the terrain floor less the dimming; a cell not lit (remembered) is darkened with
+  the view. A lit free glyph is shaded at its light point with its own floor.
 - **Size**: the host tells the client a surface of the terminal's columns and rows in the
   client's own cell (`ConsoleParams::cell_size`, a guessed 8×16 until the first frame says it),
   so the UI console is the terminal's grid from the second frame on (`host/mod.rs::surface`).
