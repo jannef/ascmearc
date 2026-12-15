@@ -40,7 +40,7 @@ fn world() -> World {
     files.insert(
         "scenarios/test_altar.toml",
         "name = \"T\"\nstart_level = \"test_altar\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"warrior\" }\n",
+         character = { race = \"human\", class = \"warrior\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     World::new(content, "test_altar", None).expect("world")

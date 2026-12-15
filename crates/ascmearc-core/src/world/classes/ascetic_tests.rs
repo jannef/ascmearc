@@ -190,7 +190,7 @@ fn roundhouse_reaches_the_diagonals() {
 #[test]
 fn roundhouse_replays() {
     let content = builtin();
-    let spec: CharacterSpec = "human,male,ascetic".parse().expect("a character");
+    let spec: CharacterSpec = "human,ascetic".parse().expect("a character");
     let mut w =
         World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);
@@ -287,7 +287,7 @@ fn step_of_the_wind_takes_no_time_and_halves_the_next_action_once() {
 #[test]
 fn step_of_the_wind_replays() {
     let content = builtin();
-    let spec: CharacterSpec = "human,male,ascetic".parse().expect("a character");
+    let spec: CharacterSpec = "human,ascetic".parse().expect("a character");
     let mut w =
         World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);
@@ -435,7 +435,7 @@ fn stillness_names_only_statuses_the_content_has() {
 #[test]
 fn stillness_replays() {
     let content = builtin();
-    let spec: CharacterSpec = "human,male,ascetic".parse().expect("a character");
+    let spec: CharacterSpec = "human,ascetic".parse().expect("a character");
     let mut w =
         World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);
@@ -667,7 +667,7 @@ const BELOW_IT: Pos = Pos::new(16, 3);
 /// A bare-handed ascetic past level 40 in the trap hall, from run seed `seed`, put below the
 /// proving row's arrow trap and stepping on and off it: the world and its replay.
 fn catch_run(seed: u64) -> (World, Replay) {
-    let spec: CharacterSpec = "human,male,ascetic".parse().expect("a character");
+    let spec: CharacterSpec = "human,ascetic".parse().expect("a character");
     let mut w =
         World::start_run(builtin(), "traps", Some(seed), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);

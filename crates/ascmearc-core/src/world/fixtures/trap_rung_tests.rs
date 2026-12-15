@@ -124,7 +124,7 @@ fn the_lowest_rung_never_kills_a_fresh_character() {
     for race in &content.races().list {
         for class in content.classes() {
             for seed in 0..3u64 {
-                let spec: CharacterSpec = format!("{},male,{}", race.id, class.id)
+                let spec: CharacterSpec = format!("{},{}", race.id, class.id)
                     .parse()
                     .expect("a character");
                 let mut w = World::start_run(

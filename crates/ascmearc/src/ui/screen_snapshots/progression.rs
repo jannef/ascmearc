@@ -8,7 +8,7 @@ cases! {
     // itself), their talent pick, and the Talents page.
     level_up_rolls: Case {
         name: "level-up-rolls",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "xp:461",
         size: (100, 40),
         ..BASE
@@ -16,7 +16,7 @@ cases! {
     // A skill past the soft cap rises by half its roll: `(dice)/2`.
     level_up_rolls_halved: Case {
         name: "level-up-rolls-halved",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "xp:200000 levelup:auto xp:400000",
         size: (80, 25),
         ..BASE
@@ -25,7 +25,7 @@ cases! {
     // the weapon skills listed after the skills (#2841).
     level_up_rolls_weapon_divided: Case {
         name: "level-up-rolls-weapon-divided",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "weapon:long_blades:75 xp:461",
         size: (80, 40),
         ..BASE
@@ -34,14 +34,14 @@ cases! {
     // value, meter, and dice (#3359).
     level_up_rolls_spells: Case {
         name: "level-up-rolls-spells",
-        character: Some("human,female,wizard"),
+        character: Some("human,wizard"),
         actions: "xp:461",
         size: (100, 50),
         ..BASE
     },
     level_up_talent: Case {
         name: "level-up-talent",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "xp:461 advance:athletics*6",
         size: (100, 40),
         ..BASE
@@ -50,7 +50,7 @@ cases! {
     // before the level's other picks, Sworn foe alone listed.
     level_up_free: Case {
         name: "level-up-free",
-        character: Some("dwarf,male,warrior"),
+        character: Some("dwarf,warrior"),
         actions: "xp:20000 levelup:auto xp:8000 advance:athletics*2",
         size: (100, 40),
         ..BASE
@@ -59,7 +59,7 @@ cases! {
     // there from the oath on.
     character_screen_oath: Case {
         name: "character-screen-oath",
-        character: Some("dwarf,male,warrior"),
+        character: Some("dwarf,warrior"),
         talents: Some("sworn_foe:kobold,slayers_oath:kobold,hardy"),
         run: true,
         screen: Some("character"),
@@ -68,7 +68,7 @@ cases! {
     },
     level_up_choice: Case {
         name: "level-up-choice",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "xp:461 advance:athletics*6",
         // Skill focus's letter on the talent list.
         keys: Some("s"),
@@ -77,7 +77,7 @@ cases! {
     },
     talents_screen: Case {
         name: "talents-screen",
-        character: Some("dwarf,male,warrior"),
+        character: Some("dwarf,warrior"),
         run: true,
         screen: Some("talents"),
         size: (100, 40),
@@ -87,7 +87,7 @@ cases! {
     // bane (a flaw).
     talents_screen_profane: Case {
         name: "talents-screen-profane",
-        character: Some("dwarf,male,warrior"),
+        character: Some("dwarf,warrior"),
         actions: "gift:oak_hearted gift:hungering",
         screen: Some("talents"),
         size: (100, 40),
@@ -96,7 +96,7 @@ cases! {
     // A half-elf (#3036): a human holding the Half-elf template, "(template)".
     talents_screen_half_elf: Case {
         name: "talents-screen-half-elf",
-        character: Some("half_elf,female,bard"),
+        character: Some("half_elf,bard"),
         run: true,
         screen: Some("talents"),
         size: (100, 40),
@@ -106,7 +106,7 @@ cases! {
     // training among the class abilities (#400).
     talents_screen_spellcraft: Case {
         name: "talents-screen-spellcraft",
-        character: Some("human,male,wizard"),
+        character: Some("human,wizard"),
         actions: "xp:587 talent:school_focus:evocation advance:spellcraft*10",
         screen: Some("talents"),
         size: (100, 40),
@@ -125,7 +125,7 @@ cases! {
         name: "talents-screen-story",
         scenario: "ascmearc",
         seed: Some(107),
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         run: true,
         screen: Some("talents"),
         size: (100, 40),
@@ -143,7 +143,7 @@ cases! {
     },
     story_page: Case {
         name: "story-page",
-        character: Some("dwarf,female,warrior"),
+        character: Some("dwarf,warrior"),
         run: true,
         screen: Some("character"),
         keys: Some("8"),
@@ -162,7 +162,7 @@ cases! {
     abilities_menu_sign: Case {
         name: "abilities-menu-sign",
         seed: Some(12),
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "afflict:bleeding*2 afflict:poisoned*3 use:horns_grace",
         screen: Some("abilities"),
         ..BASE
@@ -171,7 +171,7 @@ cases! {
     abilities_menu_blaze: Case {
         name: "abilities-menu-blaze",
         seed: Some(15),
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "use:blaze",
         screen: Some("abilities"),
         ..BASE
@@ -181,7 +181,7 @@ cases! {
     abilities_menu_fire_breath: Case {
         name: "abilities-menu-fire-breath",
         seed: Some(2),
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "xp:200000 talent:fire_breath advance:athletics*66 talent:hardy talent:healthy \
                   talent:unbowed talent:brawn talent:mighty_kick talent:breaker \
                   use:fire_breath:11,15",
@@ -194,7 +194,7 @@ cases! {
         name: "abilities-menu-hounds-bay",
         scenario: "arena",
         seed: Some(21),
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         actions: "xp:200000 talent:hounds_bay levelup:auto use:hounds_bay",
         screen: Some("abilities"),
         ..BASE
@@ -203,7 +203,7 @@ cases! {
     abilities_menu_blood_magic: Case {
         name: "abilities-menu-blood-magic",
         seed: Some(4),
-        character: Some("elf,female,wizard"),
+        character: Some("elf,wizard"),
         actions: "xp:133334 talent:blood_magic levelup:auto drain:20 use:blood_magic",
         screen: Some("abilities"),
         ..BASE
@@ -240,7 +240,7 @@ fn level_up_rolls_marks() {
     let content = Arc::new(Content::load(&files).expect("content"));
     let case = Case {
         name: "level-up-rolls-marks",
-        character: Some("human,female,thief"),
+        character: Some("human,thief"),
         actions: "search:10 xp:461",
         size: (80, 25),
         ..BASE

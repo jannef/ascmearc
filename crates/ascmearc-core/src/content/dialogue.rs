@@ -21,7 +21,7 @@
 //! `better`): one-liners that join its `lines` while it is in a town (`content/town.rs`, its
 //! `levels`), the `better` ones while anything raises the town's restocking beyond the player's
 //! level (its `[town.restock]`: a quest done, the player's stake; `world/people/restock.rs`),
-//! the `hard` ones while nothing does (#1735). An optional `address` (`{ male, female, other }`) is
+//! the `hard` ones while nothing does (#1735). An optional `address` (a word) is
 //! how it addresses the player, which any of its lines may say as `{player:address}`, and an
 //! optional `register` names the register it speaks in where its race's is not it (`posh` for
 //! the better-off, `cornish` for the deep gnomes; design §9.3). An optional `faith` names the
@@ -55,7 +55,7 @@ struct DialogueSpec {
     name: Option<String>,
     register: Option<String>,
     faith: Option<String>,
-    address: Option<GenderWords>,
+    address: Option<String>,
     greet: Option<DialogueLine>,
     #[serde(default)]
     greet_evil: Vec<DialogueLine>,
@@ -237,7 +237,7 @@ pub struct Mutter {
 
 /// A family servant's words (`[dialogue.stipend]`, #1405; `world/classes/stipend.rs`): the dialogue of
 /// an aristocrat's own servant, who hands over the stipend when chatted with; how they address
-/// their master is the dialogue's `address` ("m'lord", "m'lady").
+/// their master is the dialogue's `address` ("guv'nor").
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServantWords {
@@ -268,7 +268,7 @@ pub struct PartnerWords {
 /// A patron's words (`[dialogue.patron]`, #1421; `world/crafting/patron.rs`): the dialogue of a
 /// craftsperson's patron, who commissions graded work. `work` is the thing asked for
 /// (`{work:a}`, "a long sword") and `gold` what is paid (`{gold:name}`); how the patron addresses
-/// the player is the dialogue's `address` ("sir", "madam").
+/// the player is the dialogue's `address` ("my dear").
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PatronWords {
@@ -284,27 +284,6 @@ pub struct PatronWords {
     pub idle: DialogueLine,
 }
 
-/// A word for each gender.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct GenderWords {
-    pub male: String,
-    pub female: String,
-    pub other: String,
-}
-
-impl GenderWords {
-    /// The word for `gender`.
-    pub fn of(&self, gender: crate::character::Gender) -> &str {
-        use crate::character::Gender;
-        match gender {
-            Gender::Male => &self.male,
-            Gender::Female => &self.female,
-            Gender::Other => &self.other,
-        }
-    }
-}
-
 /// What a creature says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dialogue {
@@ -317,8 +296,8 @@ pub struct Dialogue {
     /// The church it serves (a temple's speaker, `faith = "mynster"`): it also scorns a player
     /// whose faith's face is the other one (`world/faith/temple.rs`).
     pub faith: Option<super::FaithId>,
-    /// How it addresses the player, by gender: `{player:address}` in its lines.
-    pub address: Option<GenderWords>,
+    /// How it addresses the player: `{player:address}` in its lines.
+    pub address: Option<String>,
     /// Said the first time the player chats with it, instead of a line.
     pub greet: Option<DialogueLine>,
     /// What a good speaker says to an Evil or Wicked character instead of its greeting and

@@ -615,7 +615,7 @@ mod tests {
     /// A human warrior of the showcase brought to level 3 (skill rolls and a talent due).
     fn levelled() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec = "human,male,warrior".parse().expect("a character");
+        let spec = "human,warrior".parse().expect("a character");
         let mut world =
             World::start_run(content, "showcase", Some(1), Some(&spec), None, true).expect("world");
         for action in parse_actions("xp:691").expect("actions") {

@@ -161,7 +161,7 @@ fn probe(row: Row, kit: Kit) -> Probe {
 /// One approach: `Some(1.0)` if the thief stood beside the watcher unnoticed, `Some(0.0)` if
 /// noticed, `None` if they never got there (the watcher died or left).
 fn approach(content: &Arc<Content>, row: Row, kit: Kit, seed: u64) -> Option<f64> {
-    let mut w = rig::start(content, row.room, seed, "human,male,thief");
+    let mut w = rig::start(content, row.room, seed, "human,thief");
     let player = w.player_id();
     rig::act(
         &mut w,

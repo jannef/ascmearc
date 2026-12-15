@@ -460,8 +460,8 @@ fn showcase_as(character: &str) -> World {
 fn race_factors_scale_the_thresholds() {
     // The race's factor alone (#2807: a class has none): an elf wizard needs 140 % of the XP, a
     // half-orc commoner 90 %: level 2 at 179 and at 115.
-    let mut wizard = showcase_as("elf,male,wizard");
-    let mut commoner = showcase_as("half_orc,female,commoner");
+    let mut wizard = showcase_as("elf,wizard");
+    let mut commoner = showcase_as("half_orc,commoner");
     assert_eq!(wizard.perception().own_experience().next, Some(179));
     assert_eq!(commoner.perception().own_experience().next, Some(115));
     for w in [&mut wizard, &mut commoner] {
@@ -590,7 +590,7 @@ fn hit_points_and_mana_are_the_races_whatever_the_class() {
     for race in &content.races().list {
         let mut seen = std::collections::BTreeMap::new();
         for class in content.classes() {
-            let text = format!("{},female,{}", race.id, class.id);
+            let text = format!("{},{}", race.id, class.id);
             let spec: CharacterSpec = text.parse().expect("a character");
             let Ok(start) = spec.start(&content, 7, date) else {
                 continue; // a pair character creation does not offer

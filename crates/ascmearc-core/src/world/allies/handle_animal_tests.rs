@@ -33,7 +33,7 @@ fn commoner_with_a_beast() -> World {
     files.insert(
         "scenarios/hall.toml",
         "name = \"Hall\"\nstart_level = \"hall\"\n\
-         character = { race = \"human\", gender = \"male\", class = \"commoner\" }\n",
+         character = { race = \"human\", class = \"commoner\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "hall", Some(7)).expect("world");
@@ -204,7 +204,7 @@ fn an_allys_kill_pays_in_full_by_a_talent_not_a_class() {
 
 #[test]
 fn the_rangers_bond_stacks_on_the_shared_talents() {
-    let spec: crate::character::CharacterSpec = "human,male,ranger".parse().expect("a ranger");
+    let spec: crate::character::CharacterSpec = "human,ranger".parse().expect("a ranger");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "healthy".into()]);
     let mut w =
         World::start_run(builtin(), "showcase", Some(7), Some(&spec), None, true).expect("world");

@@ -19,7 +19,7 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 /// A run in Cēaptūn as a human of `class`, west of Leofric.
 fn town(class: &str) -> World {
-    let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
+    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     let mut w = World::start_run(CONTENT.clone(), "ceaptun", Some(5), Some(&spec), None, true)
         .expect("a run in Cēaptūn");
     let id = w.state.player;

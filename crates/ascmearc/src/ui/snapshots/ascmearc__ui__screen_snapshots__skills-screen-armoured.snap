@@ -3,26 +3,25 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You are burdened.
- You take off a hardened leather jerkin. You put on a chain mail shirt.
+ An iron helm does not go there.
+
 
 
       ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
       │ Skills                                                                                          │
-      │ > Abjuration          9  ────                                                                   │
-      │   Concentration      20  ────                                                                   │
-      │   Conjuration         6  ────                                                                   │
-      │   Decipher script    19  ────                                                                   │
-      │   Handle animal       8  ────                                                                   │
-      │   Heal               12  ────                                                                   │
-      │   Intimidate         17  ────                                                                   │
-      │   Knowledge           2  ────                                                                   │
-      │   Open lock           4  ────                                                                   │
-      │   Spellcraft         12  ────                                                                   │
-      │   Spot                5  ────                                                                   │
+      │ > Abjuration         20  ────                                                                   │
+      │   Concentration      10  ────                                                                   │
+      │   Conjuration         7  ────                                                                   │
+      │   Decipher script    11  ────                                                                   │
+      │   Handle animal      11  ────                                                                   │
+      │   Heal                9  ────                                                                   │
+      │   Intimidate         19  ────                                                                   │
+      │   Spellcraft          7  ────                                                                   │
+      │   Swim                3  ────                                                                   │
       │                                                                                                 │
       │ Weapons                                                                                         │
-      │   Long blades        20  ────                                                                   │
+      │   Long blades        20  ━───                                                                   │
       │   Shield bashing     10  ────                                                                   │
       │                                                                                                 │
       │ Armour                                                                                          │

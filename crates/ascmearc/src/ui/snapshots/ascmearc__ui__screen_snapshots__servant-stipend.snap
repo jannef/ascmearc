@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your squire says: "I tells everyone at the Gæsthūs, m'lord: there's none finer in the march than
+ Your butler says: "I tells everyone at the Gæsthūs, guv'nor: there's none finer in the march than
  you."
 
 
@@ -17,13 +17,13 @@ expression: shown
 │ Your athletics improves. (×12)                                                                   │
 │ You learn Deep lungs.                                                                            │
 │ You open the door.                                                                               │
-│ Your squire says: "Yer family's sent yer stipend on, m'lord, all counted proper. 'Ere it is,     │
+│ Your butler says: "Yer family's sent yer stipend on, guv'nor, all counted proper. 'Ere it is,    │
 │   every penny."                                                                                  │
 │ You receive 786 gold coins, a chain mail shirt (magic), a scroll labelled ELKLAA, and a scroll   │
 │   labelled ABPRA.                                                                                │
 │ You are burdened.                                                                                │
-│ Your squire says: "I tells everyone at the Gæsthūs, m'lord: there's none finer in the march than │
-│   you."                                                                                          │
+│ Your butler says: "I tells everyone at the Gæsthūs, guv'nor: there's none finer in the march     │
+│   than you."                                                                                     │
 │                                                                                                  │
 │ v or Esc close                                                                                   │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

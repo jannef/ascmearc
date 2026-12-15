@@ -12,7 +12,7 @@ use crate::world::*;
 
 /// A human warrior in the showcase (seed 7), every hit point there.
 fn world() -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world")
 }
 

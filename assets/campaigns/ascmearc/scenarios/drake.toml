@@ -5,4 +5,4 @@ name = "Drake"
 description = "The fire drake in a hall of lava, eleven cells away: it breathes fire whenever it can, and fights with claws and bite between."
 start_level = "drakes_lair"
 seed = 1
-character = { race = "human", gender = "male", class = "warrior", name = "Wulfric" }
+character = { race = "human", class = "warrior", name = "Wulfric" }

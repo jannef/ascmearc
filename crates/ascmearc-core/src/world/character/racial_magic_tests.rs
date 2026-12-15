@@ -40,10 +40,10 @@ fn abilities(w: &World) -> Vec<(Ability, Option<Unavailable>)> {
 #[test]
 fn a_new_gnome_knows_glamour_and_a_new_drow_fume_whatever_their_class() {
     for class in ["warrior", "wizard"] {
-        let gnome = kitted(&format!("gnome,female,{class}"));
+        let gnome = kitted(&format!("gnome,{class}"));
         assert!(knows(&gnome, "glamour"), "a gnome {class}");
         assert!(!knows(&gnome, "fume"));
-        let drow = kitted(&format!("drow,male,{class}"));
+        let drow = kitted(&format!("drow,{class}"));
         assert!(knows(&drow, "fume"), "a drow {class}");
         assert!(!knows(&drow, "glamour"));
         let listed = |w: &World, s: &str| {
@@ -54,18 +54,18 @@ fn a_new_gnome_knows_glamour_and_a_new_drow_fume_whatever_their_class() {
         assert!(listed(&gnome, "glamour") && listed(&drow, "fume"));
     }
     // Others know neither.
-    let human = kitted("human,female,warrior");
+    let human = kitted("human,warrior");
     assert!(!knows(&human, "glamour") && !knows(&human, "fume"));
 }
 
 #[test]
 fn a_racial_spell_is_cast_and_paid_as_any_and_known_at_value_ten() {
-    let mut w = kitted("gnome,male,wizard");
+    let mut w = kitted("gnome,wizard");
     let me = w.state.player();
     let known = me.spell_value(w.content(), sp("glamour"));
     assert_eq!(known, Some(crate::skills::Trained::at(10)));
     // Fume is the drow's at its full price: no discount.
-    let drow = kitted("drow,male,wizard");
+    let drow = kitted("drow,wizard");
     let fume = drow.content().spell(sp("fume"));
     let cost = drow.state.player().spell_cost(drow.content(), fume);
     let price = (drow.content().spell_rules()).map(|r| r.mana(fume, 0));

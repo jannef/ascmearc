@@ -43,7 +43,7 @@ fn world(kobold: bool) -> World {
     files.insert(
         "scenarios/test_forge.toml",
         "name = \"T\"\nstart_level = \"test_forge\"\n\
-         character = { race = \"dwarf\", gender = \"female\", class = \"craftsperson\" }\n",
+         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
     );
     files.insert(
         "data/recipes/metalcraft/ring.toml",

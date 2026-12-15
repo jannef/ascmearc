@@ -156,7 +156,7 @@ fn the_frenzy_hits_harder_and_more_often_and_guards_worse_than_the_aggressive() 
 #[test]
 fn rage_is_all_a_replay_needs() {
     let content = builtin();
-    let spec: crate::character::CharacterSpec = "human,male,berserker".parse().expect("spec");
+    let spec: crate::character::CharacterSpec = "human,berserker".parse().expect("spec");
     let mut w =
         World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
     let mut replay = crate::replay::Replay::new(&w);

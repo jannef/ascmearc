@@ -390,7 +390,7 @@ fn learned_spells_survive_saves_and_replays() {
     let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
     // Replays: recorded and played back to the same state, by a character trained by their class.
-    let wizard: CharacterSpec = "human,female,wizard".parse().expect("a character");
+    let wizard: CharacterSpec = "human,wizard".parse().expect("a character");
     let mut w = World::with_character(content.clone(), "hall", None, Some(&wizard)).expect("world");
     let mut replay = Replay::new(&w);
     for action in parse_actions("identify read:b wait read:c").expect("actions") {
@@ -629,7 +629,7 @@ fn learning_a_spell_from_a_grimoire_pays_five_experience_a_point_of_difficulty_o
 fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() {
     // The design's starting wizard (spell difficulty §9, A): Decipher script 17, and Arcane
     // training's 10 on it. A dwarf's, whose first spell is Burning hands (#3113).
-    let spec: CharacterSpec = "dwarf,male,wizard".parse().expect("a character");
+    let spec: CharacterSpec = "dwarf,wizard".parse().expect("a character");
     let mut w = super::caster_tests::world_of(builtin(), &spec);
     set_decipher(&mut w, 17);
     let content = w.content.clone();

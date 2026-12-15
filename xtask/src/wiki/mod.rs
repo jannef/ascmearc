@@ -983,7 +983,6 @@ mod tests {
         assert!(examples.contains("| Half-orc, St 16 To 14 | 69 kg | 23 kg | 46 kg | 69 kg |"));
         assert!(text("stats.md").contains("| Strength | `St` |\n| Dexterity | `Dx` |"));
         assert!(text("stats.md").contains("| Presence | `Pr` |"));
-        assert!(text("genders.md").contains("| Female | Dexterity +1 |"));
         // Skills: what each does and trains on, what the passive ones give by value, who trains
         // them as dice, and the provisional increase curve.
         let skills = text("skills.md");

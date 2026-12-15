@@ -48,7 +48,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
             &format!("scenarios/{name}.toml"),
             &format!(
                 "name = \"T\"\nstart_level = \"{name}\"\n\
-                 character = {{ race = \"human\", gender = \"female\", class = \"commoner\" }}\n"
+                 character = {{ race = \"human\", class = \"commoner\" }}\n"
             ),
         );
     }

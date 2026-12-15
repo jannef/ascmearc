@@ -3,7 +3,7 @@
 # the craftsperson's own race, speaking in that race's register (docs/dev/npcs.md "Speech by race
 # and station"; a patron is a person of means, so a human one speaks posh).
 # data/towns/ceaptun.toml names the npc for each race. Each has one-liners, said before
-# `waiting`; `address`, how the patron addresses the player by gender (`{player:address}` in any
+# `waiting`; `address`, how the patron addresses the player (`{player:address}` in any
 # of its lines); and `[dialogue.patron]`, said when spoken to: `offer` as a commission is given
 # (`{work:a}` the thing asked for; the stock handed over with it is told after the line),
 # `waiting` while one is open and nothing carried will do (`{work:a}`), `plain` when only a plain
@@ -20,7 +20,7 @@ lines = [
     "The Gæsthūs keeps a tolerable table, I find.",
     "Good work is never cheap, and cheap work is never good.",
 ]
-address = { male = "sir", female = "madam", other = "my dear" }
+address = "my dear"
 [dialogue.patron]
 offer = "Ah, {player:address}. I want {work:a}, Fine or better. Do take this stock for it, and do not keep me waiting too long."
 waiting = "The stock I gave you was for {work:a}, {player:address}. I can wait; I would rather not."
@@ -36,7 +36,7 @@ lines = [
     "The Gæsthūs does a canny stew, like.",
     "Good work's never cheap, an' cheap work's never good, man.",
 ]
-address = { male = "marra", female = "pet", other = "hinny" }
+address = "hinny"
 [dialogue.patron]
 offer = "Now then, {player:address}. Aa want {work:a}, Fine or better, mind. Here's the stock for it."
 waiting = "Aa gave ye that stock for {work:a}, {player:address}. Divvent dawdle, like."
@@ -52,7 +52,7 @@ lines = [
     "The Gæsthūs does a decent bit of grub, ar.",
     "Good work ain't cheap, and cheap work ain't good.",
 ]
-address = { male = "bab", female = "bab", other = "bab" }
+address = "bab"
 [dialogue.patron]
 offer = "Alroight, {player:address}? I want {work:a}, Fine or better. Here's the stock for it, loike."
 waiting = "That stock was for {work:a}, {player:address}. I'm not in a hurry, but I ain't patient neither."
@@ -68,7 +68,7 @@ lines = [
     "The scran in the Gæsthūs is boss, la.",
     "Good work's never cheap, and cheap work's never good.",
 ]
-address = { male = "lad", female = "queen", other = "la" }
+address = "la"
 [dialogue.patron]
 offer = "Alright, {player:address}? I want {work:a}, Fine or better. Here's the stock for it, la."
 waiting = "That stock was for {work:a}, {player:address}. Get grafting, eh."
@@ -84,7 +84,7 @@ lines = [
     "Dey keep a grand table at de Gæsthūs, sure.",
     "Good work's never cheap, an' cheap work's never good.",
 ]
-address = { male = "boyo", female = "missus", other = "pet" }
+address = "pet"
 [dialogue.patron]
 offer = "Ah, {player:address}. I'm after {work:a}, Fine or better, so. Here's the stock for it."
 waiting = "Dat stock was for {work:a}, {player:address}. I'm waitin' on it, so I am."
@@ -100,7 +100,7 @@ lines = [
     "The Gæsthūs kepeth a goodly table.",
     "Good werk is nevere chepe, ne chepe werk good.",
 ]
-address = { male = "sire", female = "dame", other = "frend" }
+address = "frend"
 [dialogue.patron]
 offer = "Wel met, {player:address}. I wolde have {work:a}, Fine or bettre. Here is the stuff therfore."
 waiting = "That stuff was for {work:a}, {player:address}. I abyde, but nat for evere."
@@ -116,7 +116,7 @@ lines = [
     "De Gæsthūs heeft een behoorlijke keuken.",
     "Goed werk is nooit goedkoop, en goedkoop werk nooit goed.",
 ]
-address = { male = "meneer", female = "mevrouw", other = "vriend" }
+address = "vriend"
 [dialogue.patron]
 offer = "Goedendag, {player:address}. Ik wil {work:a}, Fine of beter. Hier is de voorraad ervoor."
 waiting = "Die voorraad was voor {work:a}, {player:address}. Ik wacht, maar niet eeuwig."

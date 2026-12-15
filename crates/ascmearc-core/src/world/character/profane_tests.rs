@@ -39,7 +39,7 @@ fn toughness(w: &World) -> (u8, u8) {
 
 #[test]
 fn a_gift_is_bestowed_with_its_lines_and_held_as_a_boon() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     give(&mut w, "thick_blooded");
     assert!(holds(&w, "thick_blooded"));
     assert!(said(&w, "Your blood runs slow and dark."));
@@ -58,7 +58,7 @@ fn a_gift_is_bestowed_with_its_lines_and_held_as_a_boon() {
 
 #[test]
 fn the_kept_talent_sum_follows_a_gift_bestowed_and_rescinded() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     // The sum is read (and kept) before the gift, so a stale one would show here.
     assert!(!w.state.player().talent_mods(&w.content).vigour.clotting);
     give(&mut w, "thick_blooded");
@@ -69,7 +69,7 @@ fn the_kept_talent_sum_follows_a_gift_bestowed_and_rescinded() {
 
 #[test]
 fn rescinding_reverses_a_stat_gift_exactly() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let (score, potential) = toughness(&w);
     let max_hp = w.state.player().max_hp();
     give(&mut w, "oak_hearted");
@@ -90,7 +90,7 @@ fn rescinding_reverses_a_stat_gift_exactly() {
 
 #[test]
 fn withered_falls_no_lower_than_the_drain_floor() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let content = w.content.clone();
     let me = w.player_mut();
     me.edit(&content)
@@ -105,7 +105,7 @@ fn withered_falls_no_lower_than_the_drain_floor() {
 
 #[test]
 fn a_replacing_gift_takes_the_lesser_away() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     give(&mut w, "hungering");
     give(&mut w, "wyrms_hunger");
     assert!(!holds(&w, "hungering"));
@@ -122,7 +122,7 @@ fn a_replacing_gift_takes_the_lesser_away() {
 
     // A replacing gift taken first leaves the lesser open: only `excludes` and gifts once had
     // bar a gift from the pool (§7.3), so it is held beside the greater.
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     give(&mut w, "wyrms_hunger");
     give(&mut w, "hungering");
     assert!(holds(&w, "hungering") && holds(&w, "wyrms_hunger"));
@@ -130,7 +130,7 @@ fn a_replacing_gift_takes_the_lesser_away() {
 
 #[test]
 fn a_gift_undone_is_never_drawn_nor_bestowed_again() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     give(&mut w, "oak_hearted");
     give(&mut w, "withered");
     assert!(!holds(&w, "oak_hearted"));
@@ -159,7 +159,7 @@ fn a_gift_undone_is_never_drawn_nor_bestowed_again() {
 
 #[test]
 fn a_gift_rescinded_is_never_given_again_and_the_record_is_saved() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     give(&mut w, "thick_blooded");
     assert!(w.rescind(w.state.player, gift(&w, "thick_blooded")));
     let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
@@ -180,7 +180,7 @@ fn a_gift_rescinded_is_never_given_again_and_the_record_is_saved() {
 
 #[test]
 fn an_undoer_takes_the_boon_it_opposes_and_nothing_more() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let start = toughness(&w);
     give(&mut w, "oak_hearted");
     give(&mut w, "withered");
@@ -201,7 +201,7 @@ fn an_undoer_takes_the_boon_it_opposes_and_nothing_more() {
 
 #[test]
 fn excluded_gifts_are_out_of_the_pool_both_ways() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let (open, all) = w.gift_pool(GiftTier::Lesser);
     assert_eq!(open, all);
     give(&mut w, "thick_blooded");
@@ -216,7 +216,7 @@ fn excluded_gifts_are_out_of_the_pool_both_ways() {
     give(&mut w, "paper_skinned");
     assert!(!holds(&w, "paper_skinned"));
 
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     give(&mut w, "paper_skinned");
     let thick = content
         .profane()
@@ -229,7 +229,7 @@ fn excluded_gifts_are_out_of_the_pool_both_ways() {
 /// talent the player holds is out of the pool.
 #[test]
 fn a_gift_excluding_a_held_talent_is_not_drawn() {
-    let w = world("human,male,berserker");
+    let w = world("human,berserker");
     let mut files = crate::content::ContentFiles::builtin();
     files.insert(
         "data/profane/test_calm.toml",
@@ -250,7 +250,7 @@ fn a_gift_excluding_a_held_talent_is_not_drawn() {
 /// is drawn for one who rages.
 #[test]
 fn fury_hearted_is_drawn_for_one_who_rages() {
-    let w = world("human,male,berserker");
+    let w = world("human,berserker");
     let content = w.content.clone();
     let fury = (content.profane())
         .gift(gift(&w, "fury_hearted"))
@@ -261,20 +261,20 @@ fn fury_hearted_is_drawn_for_one_who_rages() {
 
 #[test]
 fn a_gift_is_never_drawn_for_a_race_it_is_barred_to() {
-    let w = world("ratfolk,male,warrior");
+    let w = world("ratfolk,warrior");
     let content = w.content.clone();
     let midden = content
         .profane()
         .gift(gift(&w, "midden_gut"))
         .expect("a gift");
     assert!(!w.may_take_gift(midden));
-    let w = world("human,male,warrior");
+    let w = world("human,warrior");
     assert!(w.may_take_gift(midden));
 }
 
 #[test]
 fn a_save_restores_the_gifts() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     give(&mut w, "oak_hearted");
     give(&mut w, "paper_skinned");
     let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
@@ -285,7 +285,7 @@ fn a_save_restores_the_gifts() {
 
 #[test]
 fn the_progress_dump_counts_the_gifts_and_the_pools() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     give(&mut w, "oak_hearted");
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Progress).join("\n");
     assert!(

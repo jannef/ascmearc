@@ -2,9 +2,9 @@
 //! when a run starts. The data is [`crate::content::Kit`]: the class's kit, then the race's, then
 //! the birth sign's animal's and element's (a hook for the horoscope; none give anything yet).
 //!
-//! [`roll`] makes a character's kit from the stream `character/kit/<race>,<gender>,<class>`
+//! [`roll`] makes a character's kit from the stream `character/kit/<race>,<class>`
 //! (its own, so no other roll of character creation moves), going through the kits' lines in
-//! that order and drawing only for a line that applies (its `trained` and `gender` hold): one
+//! that order and drawing only for a line that applies (its `trained` holds): one
 //! draw to pick among its alternatives when it has several, then, for a `magic` line, the loot
 //! draws that make it ([`loot::make`] at item level [`ITEM_LEVEL`]). Each item goes into the pack
 //! (a stackable one joins a stack of the same), and a `wield` or `wear` line's item into the first
@@ -117,7 +117,7 @@ pub fn roll(
     let kits = kits_of(content, character);
     let lines = || (kits.iter()).flat_map(|k| k.items());
     for line in lines().filter(|l| !l.fill) {
-        if line.applies(spec.gender, trained) {
+        if line.applies(trained) {
             give(content, &mut pack, &mut rng, line, trained, bare);
         }
     }
@@ -134,7 +134,7 @@ pub fn roll(
     }
     // Last what fills the slots still free.
     for line in lines().filter(|l| l.fill) {
-        if line.applies(spec.gender, trained) {
+        if line.applies(trained) {
             give(content, &mut pack, &mut rng, line, trained, bare);
         }
     }
@@ -256,7 +256,7 @@ pub fn starting_pack(content: &Content, scenario: &ScenarioDef, kit: Option<&Pac
 mod tests {
     use super::*;
     use crate::burden::{self, Burden};
-    use crate::character::{CharacterSpec, Gender, Start};
+    use crate::character::{CharacterSpec, Start};
     use crate::content::{ClassDef, ContentFiles, KitItem, Rarity, TalentEffect};
     use crate::replay::Replay;
     use crate::stats::{AVERAGE, SCORES, Stat};
@@ -299,7 +299,7 @@ mod tests {
         let at = (class.style_choice.iter())
             .position(|set| set.iter().any(|&(id, _)| id == style(picked)))
             .expect("a set of the style");
-        crate::test_support::rig_seed("character/styles/human,female,thief", |r| {
+        crate::test_support::rig_seed("character/styles/human,thief", |r| {
             crate::weapon_skills::roll_values(&class.styles, r, &mut Vec::new());
             r.index(n) == at
         })
@@ -308,7 +308,7 @@ mod tests {
     /// A thief who picked Twin blades wields two daggers, and no stiletto.
     #[test]
     fn a_twin_blades_thief_wields_two_daggers() {
-        let held = held(&start(&CONTENT, "human,female,thief", thief_picking("twin_blades")).kit);
+        let held = held(&start(&CONTENT, "human,thief", thief_picking("twin_blades")).kit);
         assert_eq!(held[0], ("dagger".into(), Some("main_hand".into())));
         assert_eq!(held[1], ("dagger".into(), Some("off_hand".into())));
         assert!(!held.iter().any(|(o, _)| o == "stiletto"), "{held:?}");
@@ -317,7 +317,7 @@ mod tests {
     /// A thief who picked Duelist keeps a stiletto beside one dagger.
     #[test]
     fn a_duelist_thief_keeps_a_stiletto() {
-        let held = held(&start(&CONTENT, "human,female,thief", thief_picking("duelist")).kit);
+        let held = held(&start(&CONTENT, "human,thief", thief_picking("duelist")).kit);
         assert_eq!(held[0], ("dagger".into(), Some("main_hand".into())));
         assert_eq!(held[1], ("stiletto".into(), None));
         assert_eq!(held.iter().filter(|(o, _)| o == "dagger").count(), 1);
@@ -333,7 +333,7 @@ mod tests {
         let at = (class.weapon_skill_choice.iter())
             .position(|set| set.iter().any(|&(id, _)| id == skill))
             .expect("a set of the skill");
-        crate::test_support::rig_seed("character/weapon-skills/human,male,berserker", |r| {
+        crate::test_support::rig_seed("character/weapon-skills/human,berserker", |r| {
             crate::weapon_skills::roll_values(&race.weapon_skills, r, &mut Vec::new());
             crate::weapon_skills::roll_values(&class.weapon_skills, r, &mut Vec::new());
             r.index(n) == at
@@ -343,7 +343,7 @@ mod tests {
     /// A berserker who picked axes wields a great axe in the main hand.
     #[test]
     fn a_berserker_who_picked_axes_wields_a_great_axe() {
-        let s = start(&CONTENT, "human,male,berserker", berserker_picking("axes"));
+        let s = start(&CONTENT, "human,berserker", berserker_picking("axes"));
         assert_eq!(
             held(&s.kit)[0],
             ("great_axe".into(), Some("main_hand".into()))
@@ -355,7 +355,7 @@ mod tests {
     fn a_berserker_who_picked_great_blades_wields_a_great_sword() {
         let s = start(
             &CONTENT,
-            "human,male,berserker",
+            "human,berserker",
             berserker_picking("great_blades"),
         );
         assert_eq!(
@@ -368,7 +368,7 @@ mod tests {
     #[test]
     fn a_berserkers_great_weapon_takes_both_hands() {
         for skill in ["axes", "great_blades"] {
-            let s = start(&CONTENT, "human,male,berserker", berserker_picking(skill));
+            let s = start(&CONTENT, "human,berserker", berserker_picking(skill));
             assert_eq!(s.kit.equipment.slots_of(0).len(), 2, "{skill}");
         }
     }
@@ -377,7 +377,7 @@ mod tests {
     /// wizard's attack scroll.
     #[test]
     fn a_kit_line_picks_its_alternative_by_one_even_draw() {
-        let s = start(&CONTENT, "gnome,other,wizard", 1);
+        let s = start(&CONTENT, "gnome,wizard", 1);
         let lines = lines(&CONTENT, &s);
         let line = (lines.iter())
             .find(|l| !l.prefer_trained && l.one_of.len() > 1)
@@ -399,7 +399,7 @@ mod tests {
             "scroll_of_lightning",
         ];
         for seed in 0..10 {
-            let pack = start(&CONTENT, "gnome,other,wizard", seed).kit;
+            let pack = start(&CONTENT, "gnome,wizard", seed).kit;
             // A grimoire counts as its scroll (`with_grimoires`).
             let found = (pack.items.iter())
                 .filter(|s| spells.contains(&CONTENT.object(as_scroll(s.object)).id.as_str()))
@@ -411,8 +411,8 @@ mod tests {
     /// The same seed and choices, the same kit.
     #[test]
     fn the_same_seed_and_choices_give_the_same_kit() {
-        let a = start(&CONTENT, "dwarf,male,aristocrat", 4);
-        assert_eq!(a.kit, start(&CONTENT, "dwarf,male,aristocrat", 4).kit);
+        let a = start(&CONTENT, "dwarf,aristocrat", 4);
+        assert_eq!(a.kit, start(&CONTENT, "dwarf,aristocrat", 4).kit);
     }
 
     /// `text` without its `kit` lines (one line or a block up to its closing `]`) and its
@@ -448,22 +448,20 @@ mod tests {
         assert!(plain.classes().iter().all(|c| c.kit.is_empty()));
         for race in &CONTENT.races().list {
             for class in CONTENT.classes() {
-                for gender in Gender::ALL {
-                    let character = format!("{},{},{}", race.id, gender.id(), class.id);
-                    for seed in 0..3 {
-                        let with = start(&CONTENT, &character, seed);
-                        let without = start(&plain, &character, seed);
-                        assert!(without.kit.items.is_empty());
-                        assert!(!with.kit.items.is_empty(), "{character}");
-                        assert_eq!(
-                            Start {
-                                kit: Pack::default(),
-                                ..with
-                            },
-                            without,
-                            "{character} {seed}"
-                        );
-                    }
+                let character = format!("{},{}", race.id, class.id);
+                for seed in 0..3 {
+                    let with = start(&CONTENT, &character, seed);
+                    let without = start(&plain, &character, seed);
+                    assert!(without.kit.items.is_empty());
+                    assert!(!with.kit.items.is_empty(), "{character}");
+                    assert_eq!(
+                        Start {
+                            kit: Pack::default(),
+                            ..with
+                        },
+                        without,
+                        "{character} {seed}"
+                    );
                 }
             }
         }
@@ -504,32 +502,30 @@ mod tests {
         // a dwarven paladin): then it is carried. Otherwise it is worn or wielded.
         for race in &CONTENT.races().list {
             for class in CONTENT.classes() {
-                for gender in Gender::ALL {
-                    let character = format!("{},{},{}", race.id, gender.id(), class.id);
-                    let s = start(&CONTENT, &character, 1);
-                    for trained in trained_sets(class) {
-                        let pack = roll(&CONTENT, &s.character, &trained, 1);
-                        let objects = |carry: bool| -> Vec<_> {
-                            (lines(&CONTENT, &s).into_iter())
-                                .filter(|l| (l.keep == Keep::Carry) == carry)
-                                .filter(|l| l.applies(gender, &trained))
-                                .flat_map(|l| l.one_of.iter().flatten().map(|s| s.object))
-                                .collect()
-                        };
-                        // (Only what no line carries: a half-orc craftsperson wields a hand axe
-                        // and carries the race's.)
-                        let (kept, carried) = (objects(false), objects(true));
-                        for (i, stack) in pack.items.iter().enumerate() {
-                            let only_kept =
-                                kept.contains(&stack.object) && !carried.contains(&stack.object);
-                            if only_kept && !pack.equipment.holds(i) {
-                                let free =
-                                    equipment::free_slot(&CONTENT, &pack.equipment, stack.object);
-                                assert_eq!(free, None, "{character}: {pack:?}");
-                            }
+                let character = format!("{},{}", race.id, class.id);
+                let s = start(&CONTENT, &character, 1);
+                for trained in trained_sets(class) {
+                    let pack = roll(&CONTENT, &s.character, &trained, 1);
+                    let objects = |carry: bool| -> Vec<_> {
+                        (lines(&CONTENT, &s).into_iter())
+                            .filter(|l| (l.keep == Keep::Carry) == carry)
+                            .filter(|l| l.applies(&trained))
+                            .flat_map(|l| l.one_of.iter().flatten().map(|s| s.object))
+                            .collect()
+                    };
+                    // (Only what no line carries: a half-orc craftsperson wields a hand axe
+                    // and carries the race's.)
+                    let (kept, carried) = (objects(false), objects(true));
+                    for (i, stack) in pack.items.iter().enumerate() {
+                        let only_kept =
+                            kept.contains(&stack.object) && !carried.contains(&stack.object);
+                        if only_kept && !pack.equipment.holds(i) {
+                            let free =
+                                equipment::free_slot(&CONTENT, &pack.equipment, stack.object);
+                            assert_eq!(free, None, "{character}: {pack:?}");
                         }
-                        assert!(!pack.equipment.is_empty(), "{character}");
                     }
+                    assert!(!pack.equipment.is_empty(), "{character}");
                 }
             }
         }
@@ -537,22 +533,20 @@ mod tests {
 
     #[test]
     fn every_kit_dresses_the_body_and_the_feet_but_a_bare_races() {
-        // Every race, class, gender, and pick, over a few seeds: something worn on the body, and
+        // Every race, class, and pick, over a few seeds: something worn on the body, and
         // on the feet unless the race goes barefoot (the halflings), when nothing is.
         let slot = |id: &str| CONTENT.slot_id(id).expect("a slot");
         let (body, feet) = (slot("body"), slot("feet"));
         for race in &CONTENT.races().list {
             for class in CONTENT.classes() {
-                for gender in Gender::ALL {
-                    let character = format!("{},{},{}", race.id, gender.id(), class.id);
-                    for seed in 0..6 {
-                        let s = start(&CONTENT, &character, seed);
-                        for trained in trained_sets(class) {
-                            let pack = roll(&CONTENT, &s.character, &trained, seed);
-                            assert!(pack.equipment.get(body).is_some(), "{character}: {pack:?}");
-                            let shod = pack.equipment.get(feet).is_some();
-                            assert_eq!(shod, race.bare.is_empty(), "{character}: {pack:?}");
-                        }
+                let character = format!("{},{}", race.id, class.id);
+                for seed in 0..6 {
+                    let s = start(&CONTENT, &character, seed);
+                    for trained in trained_sets(class) {
+                        let pack = roll(&CONTENT, &s.character, &trained, seed);
+                        assert!(pack.equipment.get(body).is_some(), "{character}: {pack:?}");
+                        let shod = pack.equipment.get(feet).is_some();
+                        assert_eq!(shod, race.bare.is_empty(), "{character}: {pack:?}");
                     }
                 }
             }
@@ -579,7 +573,7 @@ mod tests {
         for race in &CONTENT.races().list {
             let fills: Vec<&KitItem> = race.kit.items().iter().filter(|l| l.fill).collect();
             assert!(!fills.is_empty(), "{}", race.id);
-            let character = format!("{},female,commoner", race.id);
+            let character = format!("{},commoner", race.id);
             for seed in 0..4 {
                 // The kit as made: a lineage's (the half-elf's) is rolled before its character
                 // becomes its race's.
@@ -596,12 +590,11 @@ mod tests {
     }
 
     /// The lowest score in `stat` a character could start with: every die at its least, the
-    /// worst birth sign for it, the gender's +1 only where it is sure.
+    /// worst birth sign for it.
     fn least_score(character: &Start, content: &Content, stat: Stat) -> u8 {
         let spec = &character.character.spec;
         let (race, class) = (spec.race(content).unwrap(), spec.class(content).unwrap());
         let mut by = race.stats[stat].min() + class.stats[stat].min();
-        by += i32::from(spec.gender == Gender::Male && stat == Stat::Strength);
         if let Some(h) = content.horoscope() {
             by += (h.animals.iter())
                 .map(|a| a.stats[stat].min())
@@ -616,7 +609,7 @@ mod tests {
     }
 
     /// An ordinary character's score in `stat`: every die of their race and class at its mean,
-    /// no birth sign, no gender.
+    /// no birth sign.
     fn ordinary_score(character: &Start, content: &Content, stat: Stat) -> u8 {
         let spec = &character.character.spec;
         let (race, class) = (spec.race(content).unwrap(), spec.class(content).unwrap());
@@ -712,7 +705,7 @@ mod tests {
 
     #[test]
     fn nobody_starts_strained_and_only_wealth_or_armour_burdens() {
-        // Every race, gender, and class, with the heaviest kit their class's picks allow and the
+        // Every race and class, with the heaviest kit their class's picks allow and the
         // heaviest pack a scenario adds on top: the weakest such character is never Strained,
         // and an ordinary one starts Unburdened, but for the jokes' wealth and the armour of a
         // small warrior or paladin (#695: a player may toss what is too heavy).
@@ -743,66 +736,64 @@ mod tests {
             for class in CONTENT.classes() {
                 let may_burden = jokes.contains(&class.id.as_str())
                     || ((size.id == "small" || frail) && martial.contains(&class.id.as_str()));
-                for gender in Gender::ALL {
-                    let character = format!("{},{},{}", race.id, gender.id(), class.id);
-                    let s = start(&CONTENT, &character, 1);
-                    let limit = |score: fn(&Start, &Content, Stat) -> u8| {
-                        let st = score(&s, &CONTENT, Stat::Strength);
-                        burden::limit(st, score(&s, &CONTENT, Stat::Toughness), size.carry)
+                let character = format!("{},{}", race.id, class.id);
+                let s = start(&CONTENT, &character, 1);
+                let limit = |score: fn(&Start, &Content, Stat) -> u8| {
+                    let st = score(&s, &CONTENT, Stat::Strength);
+                    burden::limit(st, score(&s, &CONTENT, Stat::Toughness), size.carry)
+                };
+                let (weakest, ordinary) = (limit(least_score), limit(ordinary_score));
+                for trained in trained_sets(class) {
+                    // A fill line counts unless another line takes its slot for sure, and
+                    // nothing for a bare slot does.
+                    let applying: Vec<&KitItem> = (lines(&CONTENT, &s).into_iter())
+                        .filter(|l| l.applies(&trained))
+                        .filter(|l| slot_of(l).is_none_or(|s| !race.bare.contains(&s)))
+                        .collect();
+                    let taken: Vec<SlotId> = (applying.iter())
+                        .filter(|l| !l.fill)
+                        .filter_map(|l| slot_of(l))
+                        .collect();
+                    let kit: u64 = (applying.iter())
+                        .filter(|l| !l.fill || slot_of(l).is_none_or(|s| !taken.contains(&s)))
+                        .map(|l| heaviest(l))
+                        .sum::<u64>()
+                        + random_scrolls(class);
+                    // The heritage talents' gold, gems, and heirloom on top, and the
+                    // heaviest line of a background story (but for the jokes: their
+                    // wealth and a weapon by fate may strain the weakest of them).
+                    let told = if jokes.contains(&class.id.as_str()) {
+                        0
+                    } else {
+                        story
                     };
-                    let (weakest, ordinary) = (limit(least_score), limit(ordinary_score));
-                    for trained in trained_sets(class) {
-                        // A fill line counts unless another line takes its slot for sure, and
-                        // nothing for a bare slot does.
-                        let applying: Vec<&KitItem> = (lines(&CONTENT, &s).into_iter())
-                            .filter(|l| l.applies(gender, &trained))
-                            .filter(|l| slot_of(l).is_none_or(|s| !race.bare.contains(&s)))
-                            .collect();
-                        let taken: Vec<SlotId> = (applying.iter())
-                            .filter(|l| !l.fill)
-                            .filter_map(|l| slot_of(l))
-                            .collect();
-                        let kit: u64 = (applying.iter())
-                            .filter(|l| !l.fill || slot_of(l).is_none_or(|s| !taken.contains(&s)))
-                            .map(|l| heaviest(l))
-                            .sum::<u64>()
-                            + random_scrolls(class);
-                        // The heritage talents' gold, gems, and heirloom on top, and the
-                        // heaviest line of a background story (but for the jokes: their
-                        // wealth and a weapon by fate may strain the weakest of them).
-                        let told = if jokes.contains(&class.id.as_str()) {
-                            0
-                        } else {
-                            story
+                    let heirs = heritage(&race.id, coins(&s.kit.items) + carried_gold) + told;
+                    let load = |limit, carried| {
+                        let load = burden::Load {
+                            carried,
+                            limit,
+                            ignores_burdened: race.ignores_burdened,
+                            stout: false,
                         };
-                        let heirs = heritage(&race.id, coins(&s.kit.items) + carried_gold) + told;
-                        let load = |limit, carried| {
-                            let load = burden::Load {
-                                carried,
-                                limit,
-                                ignores_burdened: race.ignores_burdened,
-                                stout: false,
-                            };
-                            load.penalty()
-                        };
-                        // Without the heritage nobody is ever Strained, but Family wealth's 450
-                        // coins (4.5 kg) and Father's sword, a player's own pick, may Strain the
-                        // weakest of the small peoples; they never Overload anyone.
-                        assert!(
-                            load(weakest, kit + carry + told) < Burden::Strained,
-                            "{character}: {kit} g + {told} g + {carry} g of {weakest}"
+                        load.penalty()
+                    };
+                    // Without the heritage nobody is ever Strained, but Family wealth's 450
+                    // coins (4.5 kg) and Father's sword, a player's own pick, may Strain the
+                    // weakest of the small peoples; they never Overload anyone.
+                    assert!(
+                        load(weakest, kit + carry + told) < Burden::Strained,
+                        "{character}: {kit} g + {told} g + {carry} g of {weakest}"
+                    );
+                    assert!(
+                        load(weakest, kit + carry + heirs) < Burden::Overloaded,
+                        "{character}: {kit} g + {heirs} g + {carry} g of {weakest}"
+                    );
+                    if !may_burden {
+                        assert_eq!(
+                            load(ordinary, kit + carry),
+                            Burden::Unburdened,
+                            "{character}: {kit} g + {carry} g of {ordinary}"
                         );
-                        assert!(
-                            load(weakest, kit + carry + heirs) < Burden::Overloaded,
-                            "{character}: {kit} g + {heirs} g + {carry} g of {weakest}"
-                        );
-                        if !may_burden {
-                            assert_eq!(
-                                load(ordinary, kit + carry),
-                                Burden::Unburdened,
-                                "{character}: {kit} g + {carry} g of {ordinary}"
-                            );
-                        }
                     }
                 }
             }
@@ -813,7 +804,7 @@ mod tests {
     fn heirlooms() -> Vec<Stack> {
         (0..10)
             .map(|seed| {
-                let pack = start(&CONTENT, "human,female,aristocrat", seed).kit;
+                let pack = start(&CONTENT, "human,aristocrat", seed).kit;
                 (pack
                     .items
                     .iter()
@@ -890,7 +881,7 @@ mod tests {
                 None => (0, 0, Vec::new()),
             };
             for seed in 0..10 {
-                let s = start(&CONTENT, &format!("human,female,{}", class.id), seed);
+                let s = start(&CONTENT, &format!("human,{}", class.id), seed);
                 let scrolls: u32 = (s.kit.items.iter())
                     .filter(|st| readable(st.object))
                     .map(|st| st.count)
@@ -933,7 +924,7 @@ mod tests {
         // kit's lines, the random scrolls, a story's things) is known by type and named so.
         for class in CONTENT.classes() {
             for seed in 0..4 {
-                let spec: CharacterSpec = (format!("elf,male,{}", class.id)).parse().expect("spec");
+                let spec: CharacterSpec = (format!("elf,{}", class.id)).parse().expect("spec");
                 let world = World::start_run(
                     CONTENT.clone(),
                     "world",
@@ -1002,12 +993,12 @@ mod tests {
             &format!("{world}carry = [\"ration*3\", \"dried_meat*2\"]\n"),
         );
         let content = Arc::new(Content::load(&files).expect("valid"));
-        let ranger: CharacterSpec = "human,male,ranger".parse().expect("a character");
+        let ranger: CharacterSpec = "human,ranger".parse().expect("a character");
         let world = World::start_run(content.clone(), "packed", None, Some(&ranger), None, true)
             .expect("world");
         assert!(world.started_with_kit());
         let player = world.state().player();
-        let s = start(&CONTENT, "human,male,ranger", 1);
+        let s = start(&CONTENT, "human,ranger", 1);
         // The ranger's kit, first, then the world's rations; its dried meat joins the kit's.
         assert_eq!(*player.equipment(), s.kit.equipment);
         let count = |name: &str| {
@@ -1045,10 +1036,14 @@ mod tests {
             [Stack::one(id("lantern"))]
         );
         // A chosen character in the showcase starts with the kit: there is no pack on top.
-        let thief: CharacterSpec = "human,female,thief".parse().expect("a character");
+        // Its picks are named: a Random pick may hand down gold or gems on top (`heirloom.rs`).
+        let mut thief: CharacterSpec = "human,thief".parse().expect("a character");
+        thief.talents = ["sworn_foe:beast", "sworn_foe:construct", "sworn_foe:dragon"]
+            .map(String::from)
+            .to_vec();
         let kitted = World::start_run(content, "showcase", None, Some(&thief), None, true)
             .expect("showcase");
-        let kit = start(&CONTENT, "human,female,thief", 1).kit;
+        let kit = start(&CONTENT, "human,thief", 1).kit;
         // (The same stacks; the food now knows when it was made.)
         let goods = |stacks: &[Stack]| -> Vec<(crate::content::ObjectId, u32)> {
             stacks.iter().map(|s| (s.object, s.count)).collect()
@@ -1058,13 +1053,8 @@ mod tests {
     }
 
     #[test]
-    fn genders_and_birth_signs_may_give_more() {
+    fn birth_signs_may_give_more() {
         let mut files = ContentFiles::builtin();
-        let races = include_str!("../../../assets/data/races.toml").replace(
-            "    \"gold_coin*5\",\n",
-            "    { carry = \"candle\", gender = \"female\" },\n",
-        );
-        files.insert("data/races.toml", &races);
         let signs = include_str!("../../../assets/data/horoscope.toml").replace(
             "\n[[element]]\n",
             "\n[[element]]\nkit = [{ wear = \"iron_ring\" }]\n",
@@ -1075,21 +1065,17 @@ mod tests {
             (pack.items.iter()).position(|s| content.object(s.object).id == name)
         };
         for seed in 0..5 {
-            let woman = start(&content, "human,female,warrior", seed).kit;
-            let man = start(&content, "human,male,warrior", seed).kit;
-            assert!(has(&woman, "candle").is_some() && has(&man, "candle").is_none());
+            let pack = start(&content, "human,warrior", seed).kit;
             // Every element gives a ring, worn, after the class's and the race's things.
-            for pack in [&woman, &man] {
-                let ring = has(pack, "iron_ring").expect("the sign's ring");
-                assert!(pack.equipment.holds(ring));
-                assert!(ring > has(pack, "bread").expect("the race's bread"));
-            }
+            let ring = has(&pack, "iron_ring").expect("the sign's ring");
+            assert!(pack.equipment.holds(ring));
+            assert!(ring > has(&pack, "bread").expect("the race's bread"));
         }
     }
 
     /// A dwarf thief's run on the world with its kit, a few actions in.
     fn kit_run() -> (World, Replay) {
-        let spec: CharacterSpec = "dwarf,female,thief".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,thief".parse().expect("a character");
         let mut world =
             World::start_run(CONTENT.clone(), "world", Some(7), Some(&spec), None, true)
                 .expect("world");
@@ -1121,7 +1107,7 @@ mod tests {
     /// A dwarf starts with the pick-axe readied in the Tool slot.
     #[test]
     fn a_dwarf_starts_with_the_pick_axe_in_the_tool_slot() {
-        let spec: CharacterSpec = "dwarf,female,thief".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,thief".parse().expect("a character");
         let world = World::start_run(CONTENT.clone(), "world", Some(7), Some(&spec), None, true)
             .expect("world");
         let player = world.state().player();

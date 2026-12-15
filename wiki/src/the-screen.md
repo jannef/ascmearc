@@ -70,7 +70,7 @@ opens. The up and down keys scroll it a line at a time, and `<` and `>` (or `Pag
 
 `@` shows who you are:
 
-- your name, [race](races.md), [gender](character.md#gender), and [class](classes.md);
+- your name, [race](races.md), and [class](classes.md);
 - your [age, birthday](character.md#age-birthday-and-sign), and [birth sign](horoscope.md);
 - your [stats](stats.md); one lowered by a status effect or a disease is shown lowered, in red;
 - your [hit points](hit-points.md#hit-points) and [Defence](combat.md#defence) (`Dv`; see

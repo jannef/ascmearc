@@ -21,7 +21,7 @@ pub(super) fn hall(carry: &str, class: &str) -> Arc<Content> {
         "scenarios/hall.toml",
         &format!(
             "name = \"Hall\"\nstart_level = \"hall\"\ncarry = {carry}\n\
-             character = {{ race = \"human\", gender = \"female\", class = \"{class}\", name = \"Ada\" }}\n"
+             character = {{ race = \"human\", class = \"{class}\", name = \"Ada\" }}\n"
         ),
     );
     Arc::new(Content::load(&files).expect("test content is valid"))

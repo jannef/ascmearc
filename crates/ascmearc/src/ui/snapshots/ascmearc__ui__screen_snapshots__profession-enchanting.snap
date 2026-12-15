@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
@@ -16,7 +16,7 @@ expression: "render(case, content.clone())"
             │ > a - Ennoble       beyond your skill                                    │
             │   b - Imbue         beyond your skill                                    │
             │   c - Kindle        nothing to enchant                                   │
-            │   d - Quicken       it holds all it can                                  │
+            │   d - Quicken       beyond your skill                                    │
             │   e - Recast        beyond your skill                                    │
             │   f - Unbind        a magic item, about 30 minutes                       │
             │                                                                          │

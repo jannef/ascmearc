@@ -2,7 +2,7 @@ name = "Depths"
 description = "Straight into the generated dungeon branch: eight levels of rooms and caverns."
 start_level = "depths:1"
 seed = 1
-character = { race = "human", gender = "male", class = "warrior", name = "Aldric" }
+character = { race = "human", class = "warrior", name = "Aldric" }
 wield = ["lantern"]
 # No pack of its own: a character chosen in character creation brings food in their starting
 # kit (data/classes/, data/races.toml), and more on top would burden the smallest. Launched

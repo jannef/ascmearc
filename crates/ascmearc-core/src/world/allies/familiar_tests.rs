@@ -81,7 +81,7 @@ fn hall(seed: u64) -> World {
         HALL.clone(),
         "famil_hall",
         Some(seed),
-        Some(&spec("human,female,witch")),
+        Some(&spec("human,witch")),
     )
     .expect("world");
     w.give_familiar();
@@ -128,7 +128,7 @@ fn a_familiars_name_is_one_of_the_names() {
 fn a_familiar_comes_named_whole_and_shown_in_the_dumps() {
     let content = &*BUILTIN;
     let rules = content.familiars().unwrap();
-    let w = kitted("human,female,witch", 7);
+    let w = kitted("human,witch", 7);
     let (beast, data) = familiar_of(&w);
     let kind = content.creature(beast.creature);
     assert!(rules.names.contains(&data.name), "{}", data.name);
@@ -175,7 +175,7 @@ fn a_familiar_comes_named_whole_and_shown_in_the_dumps() {
 #[test]
 fn a_witch_begins_with_no_familiar() {
     let picks = vec!["deep_lungs".into(), "lean".into(), "healthy".into()];
-    let witch = spec("human,female,witch").with_talents(picks);
+    let witch = spec("human,witch").with_talents(picks);
     let w = World::start_run(
         BUILTIN.clone(),
         "ascmearc",
@@ -344,7 +344,7 @@ fn the_familiar_goes_for_what_she_hexed_before_what_is_nearer() {
 #[test]
 fn the_familiar_grows_with_its_witch() {
     let content = &*BUILTIN;
-    let mut w = kitted("human,female,witch", 7);
+    let mut w = kitted("human,witch", 7);
     run(&mut w, "xp:2000 levelup:auto");
     assert_eq!(w.player_level(), 4);
     let (beast, data) = familiar_of(&w);
@@ -407,7 +407,7 @@ fn a_witch_may_keep_a_familiar_and_a_companion_at_once() {
 
 #[test]
 fn a_save_round_trip_keeps_the_familiar() {
-    let mut w = kitted("human,female,witch", 3);
+    let mut w = kitted("human,witch", 3);
     run(&mut w, "wait*3 xp:1000 levelup:auto wait");
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");

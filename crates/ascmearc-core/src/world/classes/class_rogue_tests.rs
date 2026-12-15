@@ -19,7 +19,7 @@ use crate::world::*;
 /// A human of `class` in the showcase (seed 7), with their kit, born under no sign, every score
 /// 14.
 fn world(class: &str) -> World {
-    let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
+    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     // Creation picks that no test here reads (a human's Versatile adds one).
     let mut picks = vec!["keen_ears".into(), "lean".into(), "healthy".into()];
     if class == "bard" {
@@ -654,7 +654,7 @@ fn a_restored_bard_past_50_is_given_both_and_a_skill_added_later_is_taken_up() {
 
 #[test]
 fn the_new_actives_replay_and_parse() {
-    let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
+    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
         "showcase",

@@ -297,7 +297,7 @@ fn a_class_spell_is_deepened_like_any_other_and_kept_in_the_map() {
 /// An elf wizard (her race counts marks whole) with mana to spend, Magic missile learned at
 /// value 10.
 fn elf_wizard() -> World {
-    let spec: CharacterSpec = "elf,female,wizard".parse().expect("a character");
+    let spec: CharacterSpec = "elf,wizard".parse().expect("a character");
     let content = kitted("wizard").content().clone();
     let mut w = super::caster_tests::world_of(content, &spec);
     w.player_mut()
@@ -540,7 +540,7 @@ fn values_are_saved_hashed_and_replayed() {
         "name = \"Hall\"\nstart_level = \"hall\"\ncarry = [\"grimoire_of_ray_of_frost*2\"]\n",
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let wizard: CharacterSpec = "human,female,wizard".parse().expect("a character");
+    let wizard: CharacterSpec = "human,wizard".parse().expect("a character");
     let mut w = World::with_character(content.clone(), "hall", None, Some(&wizard)).expect("world");
     let mut replay = Replay::new(&w);
     for action in crate::action::parse_actions("read:a wait read:a").expect("actions") {

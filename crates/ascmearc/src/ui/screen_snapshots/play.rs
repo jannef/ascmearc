@@ -29,7 +29,7 @@ fn looking_with_knowledge() {
         let case = Case {
             name,
             scenario: "look_lore",
-            character: Some("human,male,wizard"),
+            character: Some("human,wizard"),
             run: true,
             keys: Some(keys),
             ..BASE
@@ -340,7 +340,7 @@ fn walking_into_an_anvil_as_text() {
     let content = Arc::new(ascmearc_assets::content().expect("content"));
     for (name, character) in [
         ("anvil-opens-metalcraft", None),
-        ("anvil-untrained", Some("human,male,thief")),
+        ("anvil-untrained", Some("human,thief")),
     ] {
         let case = Case {
             name,
@@ -385,7 +385,7 @@ fn with_zephyr(weapons: Option<&str>) -> Arc<Content> {
 fn the_status_bar_in_a_martial_stance() {
     let case = Case {
         name: "status-bar-martial-stance",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         talents: Some("zephyr_stance,keen_ears,lean"),
         actions: "stance:zephyr",
         status_bar: true,
@@ -400,7 +400,7 @@ fn the_status_bar_in_a_martial_stance() {
 fn the_stance_menu_greys_a_stance_with_its_reason() {
     let case = Case {
         name: "stance-menu",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         talents: Some("zephyr_stance,keen_ears,lean"),
         run: true,
         screen: Some("stances"),
@@ -416,7 +416,7 @@ fn diving_into_deep_water_as_text() {
     let case = Case {
         name: "deep-water-dialog",
         scenario: "quarry",
-        character: Some("lizardfolk,female,warrior"),
+        character: Some("lizardfolk,warrior"),
         actions: "goto:35,9",
         keys: Some("Right"),
         ..BASE
@@ -604,7 +604,7 @@ fn encounters_as_text() {
     let case = Case {
         name: "encounter-talk-past",
         scenario: "world",
-        character: Some("human,male,bard"),
+        character: Some("human,bard"),
         actions: "meet:talkers:met",
         keys: Some(""),
         ..BASE
@@ -661,7 +661,7 @@ fn a_long_craft_amid_chatter_asks_for_no_more() {
     let case = Case {
         name: "long-craft-amid-chatter",
         scenario: "chatter",
-        character: Some("human,female,witch"),
+        character: Some("human,witch"),
         actions: "pickup craft:potion_of_healing",
         ..BASE
     };

@@ -70,7 +70,7 @@ cases! {
     // A ranger in the showcase's hall, no wilderness: Forage greyed out, "not usable here".
     abilities_menu_forage_not_here: Case {
         name: "abilities-menu-forage-not-here",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         run: true,
         screen: Some("abilities"),
         ..BASE
@@ -80,7 +80,7 @@ cases! {
     abilities_menu_fletch: Case {
         name: "abilities-menu-fletch",
         scenario: "forest",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         run: true,
         actions: "craft:arrows:-",
         screen: Some("abilities"),
@@ -92,7 +92,7 @@ cases! {
     craft_pick_arrows_head: Case {
         name: "craft-pick-arrows-head",
         scenario: "forest",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         run: true,
         screen: Some("abilities"),
         keys: Some("f p"),
@@ -101,7 +101,7 @@ cases! {
     // A ranger's Whittle list (#1028): the wooden weapons carried (the bow), not the knife.
     whittle_list: Case {
         name: "whittle-list",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         run: true,
         screen: Some("whittle"),
         ..BASE
@@ -109,7 +109,7 @@ cases! {
     // A ranger's Salvage list (#1333): what a craft works, carried, less what is worn or wielded.
     salvage_list: Case {
         name: "salvage-list",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         run: true,
         screen: Some("salvage"),
         ..BASE
@@ -120,7 +120,7 @@ cases! {
     profession_jewelcraft: Case {
         name: "profession-jewelcraft",
         seed: Some(8),
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some(GEMCUTTER),
         actions: GEM_CLOSET,
         screen: Some("profession"),
@@ -129,7 +129,7 @@ cases! {
     cut_list: Case {
         name: "cut-list",
         seed: Some(8),
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some(GEMCUTTER),
         actions: GEM_CLOSET,
         screen: Some("cut"),
@@ -142,7 +142,7 @@ cases! {
     cut_list_after: Case {
         name: "cut-list-after",
         seed: Some(8),
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some(GEMCUTTER),
         actions: "goto:17,18 pickup craft:cut:n craft:cut:m",
         screen: Some("cut"),
@@ -153,7 +153,7 @@ cases! {
     set_pick_item: Case {
         name: "set-pick-item",
         seed: Some(8),
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some(GEMCUTTER),
         actions: SET_READY,
         screen: Some("profession"),
@@ -164,7 +164,7 @@ cases! {
     set_pick_gem: Case {
         name: "set-pick-gem",
         seed: Some(8),
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some(GEMCUTTER),
         actions: SET_READY,
         screen: Some("profession"),
@@ -175,7 +175,7 @@ cases! {
     set_pick_dialog: Case {
         name: "set-pick-dialog",
         seed: Some(8),
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some(GEMCUTTER),
         actions: SET_READY,
         screen: Some("profession"),
@@ -189,7 +189,7 @@ cases! {
     profession_enchanting: Case {
         name: "profession-enchanting",
         seed: Some(96),
-        character: Some("human,female,wizard"),
+        character: Some("human,wizard"),
         talents: Some(ENCHANTER),
         run: true,
         screen: Some("profession"),
@@ -199,7 +199,7 @@ cases! {
     enchant_pick_item: Case {
         name: "enchant-pick-item",
         seed: Some(96),
-        character: Some("human,female,wizard"),
+        character: Some("human,wizard"),
         talents: Some(ENCHANTER),
         run: true,
         screen: Some("profession"),
@@ -210,7 +210,7 @@ cases! {
     enchant_dialog: Case {
         name: "enchant-dialog",
         seed: Some(96),
-        character: Some("human,female,wizard"),
+        character: Some("human,wizard"),
         talents: Some(ENCHANTER),
         run: true,
         screen: Some("profession"),
@@ -222,7 +222,7 @@ cases! {
     // takes (#1334). Only the trained have the row (#1387).
     profession_woodcraft_no_knife: Case {
         name: "profession-woodcraft-no-knife",
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some("wright,smith,healthy,lean,skill_focus:negotiation"),
         actions: "drop:b",
         screen: Some("abilities"),
@@ -233,7 +233,7 @@ cases! {
     // not (`f`: Woodcraft…, after the stare, Bede, Decipher, Tame, and Forage).
     profession_woodcraft_no_launcher: Case {
         name: "profession-woodcraft-no-launcher",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         actions: "remove:missile_weapon",
         run: true,
         screen: Some("abilities"),
@@ -244,7 +244,7 @@ cases! {
     // Temper under "Work", greyed "no anvil beside you".
     profession_metalcraft_no_anvil: Case {
         name: "profession-metalcraft-no-anvil",
-        character: Some("human,male,craftsperson"),
+        character: Some("human,craftsperson"),
         talents: Some("smith,wright,healthy,lean,skill_focus:negotiation"),
         run: true,
         screen: Some("profession"),
@@ -320,7 +320,7 @@ cases! {
     // your skill", those short of herbs "not enough".
     profession_alchemy_herbs: Case {
         name: "profession-alchemy-herbs",
-        character: Some("human,female,witch"),
+        character: Some("human,witch"),
         actions: "wish:moonwort:2 wish:glowcap:2",
         screen: Some("profession"),
         ..BASE
@@ -328,7 +328,7 @@ cases! {
     // A brew chooses nothing: its row asks at once in the one dialog, the potion named truly.
     brew_dialog: Case {
         name: "brew-dialog",
-        character: Some("human,female,witch"),
+        character: Some("human,witch"),
         actions: "wish:moonwort:2 wish:glowcap:2",
         screen: Some("profession"),
         keys: Some("> b"),

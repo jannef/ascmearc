@@ -3,7 +3,7 @@
 //! ([`TextField`]) of [`MAX_NAME`] characters, with Random on top. Held keys type and erase
 //! again, but never accept.
 //!
-//! Random fills the field with one of the race's names for the gender, drawn from the run seed
+//! Random fills the field with one of the race's names, drawn from the run seed
 //! (`character::random_name`); an empty field shows, dimmed, the name accepting it gives: the
 //! first draw. Like every screen it is a plain state machine, testable without a window.
 
@@ -221,7 +221,7 @@ mod tests {
         let d = draft(&content);
         let mut s = NameScreen::new(&content, &d);
         let spec = d.spec(&content).expect("a character");
-        let offered = content.names().offered(&spec.race, spec.gender);
+        let offered = content.names().offered(&spec.race);
         assert!(offered.contains(&s.placeholder()));
         let mut shown = s.placeholder().to_string();
         for _ in 0..10 {
@@ -282,7 +282,7 @@ mod tests {
         let content = content();
         let mut s = NameScreen::new(&content, &draft(&content));
         let text = drawn(&s);
-        assert!(text.contains("Choose your name (5 of 5)"), "{text}");
+        assert!(text.contains("Choose your name (4 of 4)"), "{text}");
         assert!(
             text.contains("What is the name of the human thief?"),
             "{text}"

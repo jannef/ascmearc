@@ -7,25 +7,24 @@ expression: shown
 
           ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
           │                                                                                                 │
-          │ Garrick                                                                                         │
+          │ Hal                                                                                             │
           │                                                                                                 │
           │ Race    Human                                                                                   │
-          │ Gender  Male                                                                                    │
           │ Class   Berserker                                                                               │
           │ Age 34 · born 29 Greenleaf 1410 · year of the Water Basilisk                                    │
           │ Stars   Unblinking, Transfixing stare, Trusted by none, Always a way, Tidal                     │
           │                                                                                                 │
-          │ St  Strength      17   Main hand  great axe                                                     │
-          │ Dx  Dexterity     11              +6 to hit, 1d12+9 slashing                                    │
+          │ St  Strength      14   Main hand  great axe                                                     │
+          │ Dx  Dexterity     11              +5 to hit, 1d12+9 slashing                                    │
           │ To  Toughness     15                                                                            │
           │ In  Intelligence   9                                                                            │
           │ Wi  Willpower     14                                                                            │
-          │ Pr  Presence       7                                                                            │
+          │ Pr  Presence       9                                                                            │
           │                                                                                                 │
           │ Lv  Level         1                                                                             │
           │ XP  Experience    0 / 128                                                                       │
           │     Talents       10                                                                            │
-          │ HP  Hit points    18/20   MP  Mana       4/4                                                    │
+          │ HP  Hit points    18/20   MP  Mana       5/5                                                    │
           │ Dv  Defence        4      Pv  Protection  1                                                     │
           │     Stance        Frenzy                                                                        │
           │     Rage          11/20                                                                         │
@@ -39,10 +38,11 @@ expression: shown
           │     Resistant to  cold                                                                          │
           │                                                                                                 │
           │ Weight 80 kg (you 70 kg, carrying 10 kg)                                                        │
-          │ Burdened over 24.5 kg, strained over 49 kg, overloaded over 73.5 kg                             │
+          │ Burdened over 21.5 kg, strained over 43 kg, overloaded over 64.5 kg                             │
           │                                                                                                 │
           │ @ or Esc close   A skills                                                                       │
           └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
 
 
- The Hub  HP 18/20  MP 4/4  Rage 11  Sta 11/12  Raging  Lv 1  Frenzy  08:00                                  ? controls
+
+ The Hub  HP 18/20  MP 5/5  Rage 11  Sta 11/12  Raging  Lv 1  Frenzy  08:00                                  ? controls

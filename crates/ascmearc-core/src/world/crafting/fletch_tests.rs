@@ -53,7 +53,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
             &format!("scenarios/{name}.toml"),
             &format!(
                 "name = \"T\"\nstart_level = \"{name}\"\n\
-                 character = {{ race = \"human\", gender = \"female\", class = \"commoner\" }}\n"
+                 character = {{ race = \"human\", class = \"commoner\" }}\n"
             ),
         );
     }
@@ -596,7 +596,7 @@ fn flaming_arrows_take_an_arrow_each_and_a_flask_of_oil() {
 
 /// A level-one ranger with their kit, in `scenario`.
 fn ranger(scenario: &str, seed: u64) -> World {
-    let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
+    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "healthy".into()]);
     World::start_run(
         BUILTIN.clone(),

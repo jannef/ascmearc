@@ -104,9 +104,8 @@ fn the_classes_that_cast_start_on_the_ladder_and_warriors_do_not() {
     let content = Arc::new(super::caster_tests::quiet());
     // A character of `class` with their creation picks drawn at random.
     let start = |class: &str| {
-        let spec: crate::character::CharacterSpec = format!("human,female,{class}")
-            .parse()
-            .expect("a character");
+        let spec: crate::character::CharacterSpec =
+            format!("human,{class}").parse().expect("a character");
         World::start_run(
             content.clone(),
             "showcase",

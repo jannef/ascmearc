@@ -73,15 +73,14 @@ fn heirloom_weapon(race: &str) -> String {
 
 #[test]
 fn the_heritage_talents_are_only_for_creation() {
-    let world =
-        start("human,male,warrior", &["family_wealth", "fathers_sword"], 1).expect("starts");
+    let world = start("human,warrior", &["family_wealth", "fathers_sword"], 1).expect("starts");
     let talents = &world.state().player().rare().talents;
     assert!(talents.has("family_wealth") && talents.has("fathers_sword"));
     // Father's sword needs Family wealth.
-    let err = start("human,male,warrior", &["fathers_sword"], 1).expect_err("needs Family wealth");
+    let err = start("human,warrior", &["fathers_sword"], 1).expect_err("needs Family wealth");
     assert!(err.to_string().contains("Family wealth"), "{err}");
     // A level's pick never offers them, and refuses them in words.
-    let mut world = start("human,male,warrior", &[], 1).expect("starts");
+    let mut world = start("human,warrior", &[], 1).expect("starts");
     for action in crate::action::parse_actions("xp:2431").expect("actions") {
         world.apply(&action);
     }
@@ -110,10 +109,7 @@ fn the_heritage_talents_are_only_for_creation() {
 fn family_wealth_brings_gold_and_a_few_gems() {
     // A warrior's 25 gold, ten times over; an ascetic's 5, at least 180 more (an aristocrat's
     // is their class's: `the_aristocrat_is_born_to_family_wealth`).
-    for (character, before, after) in [
-        ("human,male,warrior", 25, 250),
-        ("human,male,ascetic", 5, 185),
-    ] {
+    for (character, before, after) in [("human,warrior", 25, 250), ("human,ascetic", 5, 185)] {
         let plain = start(character, &[], 4).expect("starts");
         let rich = start(character, &["family_wealth"], 4).expect("starts");
         assert_eq!(gold(&plain), before, "{character}");
@@ -129,12 +125,12 @@ fn family_wealth_brings_gold_and_a_few_gems() {
 fn the_aristocrat_is_born_to_family_wealth() {
     // Their class gives it at level 1 (#1404), handed down as the run begins: the kit's 255 gold
     // and at most 450 more, two or three gems beside the kit's one, kitted or not.
-    let world = start("human,male,aristocrat", &[], 4).expect("starts");
+    let world = start("human,aristocrat", &[], 4).expect("starts");
     assert!(world.state().player().rare().talents.has("family_wealth"));
     assert_eq!(gold(&world), 705);
     assert!((3..=4).contains(&gems(&world)), "{}", gems(&world));
     // Never their pick (it is theirs), but Father's sword is open to their first.
-    let spec: CharacterSpec = "human,male,aristocrat".parse().expect("a character");
+    let spec: CharacterSpec = "human,aristocrat".parse().expect("a character");
     let draft = World::draft(CONTENT.clone(), "showcase", Some(4), &spec).expect("a draft");
     let (_, offers) = draft.creation_offers(&[]).expect("offers");
     let book = CONTENT.talents();
@@ -142,9 +138,9 @@ fn the_aristocrat_is_born_to_family_wealth() {
     assert!(!offered("family_wealth") && offered("fathers_sword"));
     // Landed noble (#1405) is offered beside it.
     assert!(offered("landed_noble"));
-    let err = start("human,male,aristocrat", &["family_wealth"], 4).expect_err("held");
+    let err = start("human,aristocrat", &["family_wealth"], 4).expect_err("held");
     assert!(err.to_string().contains("Family wealth"), "{err}");
-    let world = start("human,male,aristocrat", &["fathers_sword"], 4).expect("starts");
+    let world = start("human,aristocrat", &["fathers_sword"], 4).expect("starts");
     let player = world.state().player();
     assert!(player.rare().talents.has("fathers_sword"));
     let sword = CONTENT
@@ -152,7 +148,7 @@ fn the_aristocrat_is_born_to_family_wealth() {
         .expect("a weapon");
     assert!((player.inventory.iter()).any(|s| s.object == sword && s.magic().is_some()));
     // The same character and seed inherit the same.
-    let again = start("human,male,aristocrat", &["fathers_sword"], 4).expect("starts");
+    let again = start("human,aristocrat", &["fathers_sword"], 4).expect("starts");
     assert_eq!(again.state_hash(), world.state_hash());
 }
 
@@ -160,7 +156,7 @@ fn the_aristocrat_is_born_to_family_wealth() {
 fn fathers_sword_is_the_races_weapon_magic_and_known() {
     for race in &CONTENT.races().list {
         for seed in 0..4 {
-            let character = format!("{},female,thief", race.id);
+            let character = format!("{},thief", race.id);
             let world = start(&character, &["family_wealth", "fathers_sword"], seed);
             let world = world.unwrap_or_else(|e| panic!("{character}: {e}"));
             let player = world.state().player();
@@ -193,8 +189,8 @@ fn fathers_sword_is_the_races_weapon_magic_and_known() {
 
 #[test]
 fn the_heritage_moves_no_other_roll() {
-    let plain = start("elf,female,ranger", &[], 9).expect("starts");
-    let rich = start("elf,female,ranger", &["family_wealth", "fathers_sword"], 9).expect("starts");
+    let plain = start("elf,ranger", &[], 9).expect("starts");
+    let rich = start("elf,ranger", &["family_wealth", "fathers_sword"], 9).expect("starts");
     let coin = CONTENT.object_id(GOLD).expect("gold");
     let kit = |w: &World| -> Vec<crate::object::Stack> {
         (w.state().player().inventory.iter())
@@ -213,7 +209,7 @@ fn the_heritage_moves_no_other_roll() {
         rich.character().map(|c| (c.sign.clone(), c.born))
     );
     // The same seed and character inherit the same.
-    let again = start("elf,female,ranger", &["family_wealth", "fathers_sword"], 9).expect("starts");
+    let again = start("elf,ranger", &["family_wealth", "fathers_sword"], 9).expect("starts");
     assert_eq!(
         again.state().player().inventory,
         rich.state().player().inventory

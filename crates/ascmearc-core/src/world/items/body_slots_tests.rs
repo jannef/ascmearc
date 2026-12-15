@@ -35,7 +35,7 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     Arc::new(Content::load(&files).expect("test content is valid"))
 });
 
-/// A run in the den as `character` (`human,male,warrior`).
+/// A run in the den as `character` (`human,warrior`).
 fn world(character: &str) -> World {
     let spec: CharacterSpec = character.parse().expect("a character");
     World::start_run(
@@ -90,7 +90,7 @@ fn on_floor(w: &World, id: &str) -> bool {
 
 #[test]
 fn horned_drops_the_helm_and_refuses_another_with_no_time() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let helm = carry(&mut w, "iron_helm");
     run(&mut w, &format!("equip:head:{helm}"));
     assert_eq!(
@@ -136,7 +136,7 @@ fn horned_drops_the_helm_and_refuses_another_with_no_time() {
 
 #[test]
 fn many_fingered_opens_a_ring_slot_and_its_ring_falls_when_it_goes() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let ring = carry(&mut w, "silver_ring");
     let extra = slot(&w, "extra_ring_1");
     let owned = |w: &World| (w.perception().own_slots().iter()).any(|&(s, _)| s == extra);
@@ -163,7 +163,7 @@ fn many_fingered_opens_a_ring_slot_and_its_ring_falls_when_it_goes() {
 
 #[test]
 fn an_aristocrat_keeps_the_ring_when_many_fingered_goes() {
-    let mut w = world("human,female,aristocrat");
+    let mut w = world("human,aristocrat");
     let ring = carry(&mut w, "silver_ring");
     let extra = slot(&w, "extra_ring_1");
     give(&mut w, "many_fingered");
@@ -181,7 +181,7 @@ fn an_aristocrat_keeps_the_ring_when_many_fingered_goes() {
 
 /// A human warrior who wore leather gloves and then grew claws.
 fn clawed() -> World {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let gloves = carry(&mut w, "leather_gloves");
     run(&mut w, &format!("equip:hands:{gloves}"));
     give(&mut w, "clawed");
@@ -268,7 +268,7 @@ fn creature(w: &World, id: &str) -> ActorId {
 
 #[test]
 fn rat_kings_court_calms_vermin_until_one_of_the_type_is_struck() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let (player, rat, kobold) = (w.player_id(), creature(&w, "rat"), creature(&w, "kobold"));
     assert_eq!(w.stance(player, rat), Stance::Hostile);
     give(&mut w, "rat_kings_court");
@@ -289,7 +289,7 @@ fn rat_kings_court_calms_vermin_until_one_of_the_type_is_struck() {
 
 #[test]
 fn deep_eyed_gives_a_human_the_darkvision_eyes() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     assert_eq!(w.eyes().id, "normal");
     give(&mut w, "barrow_eyed");
     let darkvision = |w: &World| w.eyes().darkvision;
@@ -317,7 +317,7 @@ fn deep_eyed_gives_a_human_the_darkvision_eyes() {
 
 #[test]
 fn fell_minded_raises_maximum_mana_by_a_quarter() {
-    let mut w = world("human,male,wizard");
+    let mut w = world("human,wizard");
     let content = w.content.clone();
     let before = w.state.player().max_mana();
     // The pool with the Intelligence the gift gives but not its quarter.

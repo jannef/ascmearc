@@ -39,7 +39,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
     files.insert(
         "scenarios/test_mark.toml",
         "name = \"T\"\nstart_level = \"test_mark\"\n\
-         character = { race = \"dwarf\", gender = \"female\", class = \"craftsperson\", \
+         character = { race = \"dwarf\", class = \"craftsperson\", \
          name = \"Brakka\" }\n",
     );
     Arc::new(Content::load(&files).expect("fixture content is valid"))
@@ -95,7 +95,7 @@ fn marked(stack: &Stack) -> bool {
 
 #[test]
 fn the_craftsperson_takes_makers_mark_at_level_sixty() {
-    let spec: CharacterSpec = "human,male,craftsperson".parse().expect("a character");
+    let spec: CharacterSpec = "human,craftsperson".parse().expect("a character");
     let content = CONTENT.clone();
     let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
@@ -195,7 +195,7 @@ fn the_mark_is_saved_and_survives_damage_and_repair() {
 
 /// A level-60 craftsperson in Cēaptūn beside their patron, Metalcraft at 40 at least.
 fn at_the_patron() -> World {
-    let spec: CharacterSpec = "human,male,craftsperson".parse().expect("a character");
+    let spec: CharacterSpec = "human,craftsperson".parse().expect("a character");
     let mut w = World::start_run(CONTENT.clone(), "ceaptun", None, Some(&spec), None, true)
         .expect("a run in Cēaptūn");
     let factor = Factor::of(&CONTENT, w.state.character.as_ref().map(|c| &c.spec));

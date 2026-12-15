@@ -4,28 +4,27 @@ expression: shown
 ---
 
 
+
         ┌─ Your character ─────────────────────────────────────────────────────────────────┐
         │                                                                                  │
         │ > Start the run                                                                  │
-        │   Name      Corwin                                                               │
+        │   Name      Myrtle                                                               │
         │   Race      Halfling                                                             │
         │   Sign      Earth Kraken                                                         │
-        │   Gender    Male                                                                 │
         │   Class     Aristocrat                                                           │
-        │   Talents   Hardy, Far shot                                                      │
+        │   Talents   Deep well, Light step                                                │
         │                                                                                  │
         │   Age 41 · born 2 Harvestide 1403 · year of the Earth Kraken                     │
         │                                                                                  │
-        │   St  Strength       9    Bluff        7   Listen      10                        │
-        │   Dx  Dexterity     12    Enchanting   4   Music        5                        │
-        │   To  Toughness     11    Herbalism    3   Spellcraft   7                        │
-        │   In  Intelligence  11    Intimidate   9   Stealth     10                        │
-        │   Wi  Willpower     12    Knowledge   17                                         │
-        │   Pr  Presence      14                                                           │
+        │   St  Strength       8    Bluff            10   Knowledge        17              │
+        │   Dx  Dexterity     12    Decipher script   9   Listen            7              │
+        │   To  Toughness     11    Handle animal     5   Spellcraft        9              │
+        │   In  Intelligence  11    Herbalism         3   Stealth           8              │
+        │   Wi  Willpower     12    Intimidate        9                                    │
+        │   Pr  Presence      12                                                           │
         │                                                                                  │
-        │   Kit       a rapier (wielded),                                                  │
-        │             a gold and smokestone ring (magic) (on left hand),                   │
-        │             a fur cloak (being worn), a gown (being worn), a sapphire,           │
+        │   Kit       a rapier (wielded), a gold and garnet ring (magic) (on left hand),   │
+        │             a fur cloak (being worn), a houppelande (being worn), a sapphire,    │
         │             250 gold coins, 2 apples, a sling (readied),                         │
         │             10 sling stones (quivered), a lantern (in use), a long-stemmed pipe  │
         │             Fate will have its say when you set out.                             │

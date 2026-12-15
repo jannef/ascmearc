@@ -53,7 +53,7 @@ beast from the first turn: New run, `--character`, the showcase's Osric (`world`
 character, `allies.toml`, `companions.toml`, a list for the race, or with a companion already;
 nothing on `from_state` (a saved run has its own, or lost it).
 
-1. **The draw** (`companion::draw`, pure): the stream `companion/<race>,<gender>,<class>`
+1. **The draw** (`companion::draw`, pure): the stream `companion/<race>,<class>`
    (`Rng::stream`; `CharacterSpec`'s `Display`, never the picks), two draws and nothing else:
    `below(1000) < [start] rare_per_mille` (50) picks the **rare list** (`[start] rare`, shared by
    every race), else the **race's list** (`[start.by_race] <race>`); then `below(len)` picks the

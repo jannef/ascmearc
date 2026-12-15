@@ -45,7 +45,7 @@ fn a_new_character_holds_it_full() {
     // A wizard (no talent of theirs grants or spends stamina), with their kit and creation
     // picks, which raise this one's Toughness.
     let content = world("wizard").content.clone();
-    let spec: CharacterSpec = "human,male,wizard".parse().expect("a character");
+    let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     let w = World::start_run(content, "showcase", None, Some(&spec), None, true).expect("world");
     let shown = (w.perception().own_resources().into_iter()).find(|r| r.resource == stamina(&w));
     assert_eq!(

@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (construct).
+ You learn Clotting.
  Your thoughts run keen and clear.
 
             ┌─ Abilities ──────────────────────────────────────────────────────────────┐
@@ -14,18 +14,17 @@ expression: shown
             │   c  Glamour VS        8 mana                                            │
             │ Skills                                                                   │
             │   d  Decipher          no unknown scroll                                 │
-            │   e  Heal              nothing to treat                                  │
-            │   f  Jewelcraft…                                                         │
-            │   g  Scribe            a scroll of a spell you know                      │
-            │   h  Salvage           on something you carry                            │
-            │   i  Make do and mend  nothing to mend                                   │
+            │   e  Jewelcraft…                                                         │
+            │   f  Scribe            a scroll of a spell you know                      │
+            │   g  Salvage           on something you carry                            │
+            │   h  Make do and mend  nothing to mend                                   │
             │ Weapon skills                                                            │
-            │   j  Shield bash       you hold no shield                                │
+            │   i  Shield bash       you hold no shield                                │
             │                                                                          │
             │ A crackle of lightning from your fingers toward a place you aim at: it   │
             │ strikes the first creature in its way. Range 5.                          │
             │                                                                          │
             │                                                                          │
             │                                                                          │
-            │ a-j or Enter use   Esc close                                             │
+            │ a-i or Enter use   Esc close                                             │
             └──────────────────────────────────────────────────────────────────────────┘

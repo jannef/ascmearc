@@ -41,7 +41,7 @@ fn picked(world: &World) -> Vec<String> {
 
 #[test]
 fn a_chosen_character_takes_its_random_picks_and_records_them() {
-    let world = start("dwarf,female,warrior", &[], 3).expect("starts");
+    let world = start("dwarf,warrior", &[], 3).expect("starts");
     let named = &world.character().expect("a character").spec.talents;
     // The two everyone picks and Old grudges' free Sworn foe.
     assert_eq!(named.len(), 3, "{named:?}");
@@ -52,30 +52,25 @@ fn a_chosen_character_takes_its_random_picks_and_records_them() {
         "nothing is said"
     );
     // The same seed and character pick the same; the draft's Random row says what they are.
-    let again = start("dwarf,female,warrior", &[], 3).expect("starts");
+    let again = start("dwarf,warrior", &[], 3).expect("starts");
     assert_eq!(picked(&again), *named);
-    let draft = World::draft(
-        CONTENT.clone(),
-        "showcase",
-        Some(3),
-        &spec("dwarf,female,warrior"),
-    )
-    .expect("a draft");
+    let draft = World::draft(CONTENT.clone(), "showcase", Some(3), &spec("dwarf,warrior"))
+        .expect("a draft");
     assert_eq!(draft.random_creation(), *named);
     // Another seed may pick otherwise, but always two of the talents they may take.
     for seed in 0..20 {
-        let world = start("elf,male,wizard", &[], seed).expect("starts");
+        let world = start("elf,wizard", &[], seed).expect("starts");
         assert_eq!(picked(&world).len(), 2, "seed {seed}");
     }
 }
 
 #[test]
 fn the_bard_picks_one_more_and_the_scenarios_own_character_none() {
-    let bard = start("elf,other,bard", &[], 1).expect("starts");
+    let bard = start("elf,bard", &[], 1).expect("starts");
     assert_eq!(picked(&bard).len(), 3);
-    assert_eq!(creation_count(bard.content(), &spec("elf,other,bard")), 3);
+    assert_eq!(creation_count(bard.content(), &spec("elf,bard")), 3);
     // A human bard four: Versatile adds one more (racial_tests.rs).
-    assert_eq!(creation_count(bard.content(), &spec("human,other,bard")), 4);
+    assert_eq!(creation_count(bard.content(), &spec("human,bard")), 4);
     // A dev launch on the scenario's own character, without the kit, takes none.
     let plain = World::new(CONTENT.clone(), "showcase", None).expect("starts");
     assert!(picked(&plain).is_empty());
@@ -93,32 +88,24 @@ fn the_bard_picks_one_more_and_the_scenarios_own_character_none() {
 fn named_picks_are_taken_in_order_and_checked() {
     // A dwarf's free Sworn foe (Old grudges) is one of the picks named.
     const FOE: &str = "sworn_foe:kobold";
-    let world = start("dwarf,male,warrior", &[FOE, "healthy", "keen_ears"], 1).expect("starts");
+    let world = start("dwarf,warrior", &[FOE, "healthy", "keen_ears"], 1).expect("starts");
     assert_eq!(picked(&world), [FOE, "healthy", "keen_ears"]);
     // A chain within the picks: Fast healer needs Healthy (and Toughness 13, a dwarf's).
-    let chain = start("dwarf,male,warrior", &[FOE, "healthy", "fast_healer"], 1).expect("a chain");
+    let chain = start("dwarf,warrior", &[FOE, "healthy", "fast_healer"], 1).expect("a chain");
     assert_eq!(picked(&chain), [FOE, "healthy", "fast_healer"]);
-    let Err(WorldError::Character(why)) = start("dwarf,male,warrior", &[FOE, "fast_healer"], 1)
-    else {
+    let Err(WorldError::Character(why)) = start("dwarf,warrior", &[FOE, "fast_healer"], 1) else {
         panic!("Fast healer without Healthy is refused");
     };
     assert!(why.contains("fast_healer"), "{why}");
-    let Err(WorldError::Character(why)) = start("dwarf,male,warrior", &[FOE, "healthy"], 1) else {
+    let Err(WorldError::Character(why)) = start("dwarf,warrior", &[FOE, "healthy"], 1) else {
         panic!("too few");
     };
     assert!(why.contains("1 more"), "{why}");
-    assert!(
-        start(
-            "dwarf,male,warrior",
-            &[FOE, "healthy", "lean", "keen_ears"],
-            1
-        )
-        .is_err()
-    );
-    assert!(start("dwarf,male,warrior", &[FOE, "healthy", "nonsense"], 1).is_err());
+    assert!(start("dwarf,warrior", &[FOE, "healthy", "lean", "keen_ears"], 1).is_err());
+    assert!(start("dwarf,warrior", &[FOE, "healthy", "nonsense"], 1).is_err());
     // A choice is written after a colon.
     let focus = start(
-        "dwarf,male,warrior",
+        "dwarf,warrior",
         &["weapon_focus:long_blades", "lean", FOE],
         1,
     );
@@ -130,13 +117,8 @@ fn named_picks_are_taken_in_order_and_checked() {
 
 #[test]
 fn a_draft_offers_what_the_next_pick_may_be() {
-    let draft = World::draft(
-        CONTENT.clone(),
-        "showcase",
-        Some(1),
-        &spec("dwarf,male,warrior"),
-    )
-    .expect("a draft");
+    let draft = World::draft(CONTENT.clone(), "showcase", Some(1), &spec("dwarf,warrior"))
+        .expect("a draft");
     let book = draft.content().talents();
     let id = |name: &str| book.id(name).expect("a talent");
     // Old grudges' free Sworn foe first, alone.
@@ -167,7 +149,7 @@ fn a_draft_offers_what_the_next_pick_may_be() {
 
 #[test]
 fn replays_and_saves_carry_the_picks() {
-    let world = start("halfling,female,thief", &[], 5).expect("starts");
+    let world = start("halfling,thief", &[], 5).expect("starts");
     let replay = Replay::new(&world);
     let text = replay.to_json();
     assert!(text.contains("\"talents\""), "{text}");
@@ -184,7 +166,7 @@ fn a_wizard_starts_with_the_spell_of_its_race() {
     let wizard = content.class("wizard").expect("wizard");
     assert!(!wizard.raced.is_empty(), "the wizard has raced rows");
     for race in &content.races().list {
-        let world = start(&format!("{},male,wizard", race.id), &[], 5).expect("starts");
+        let world = start(&format!("{},wizard", race.id), &[], 5).expect("starts");
         let player = world.state().player();
         for (talent, races) in &wizard.raced {
             let mine = races.contains(&race.id);

@@ -671,8 +671,8 @@ fn the_epilogue_samples_read_as_written() {
     let samples: [Sample; 3] = [
         // A loss, told to a pretender's agent.
         (
-            "human,male,commoner",
-            8,
+            "human,commoner",
+            10,
             false,
             false,
             "the_road_home",
@@ -688,8 +688,8 @@ fn the_epilogue_samples_read_as_written() {
         ),
         // The exile, told to a callous orphan.
         (
-            "halfling,female,thief",
-            5,
+            "halfling,thief",
+            2,
             true,
             false,
             "the_ring_in_exile",
@@ -704,8 +704,8 @@ fn the_epilogue_samples_read_as_written() {
         ),
         // The duke slain, told to a good paladin who served the pretender.
         (
-            "human,female,paladin",
-            9,
+            "human,paladin",
+            29,
             true,
             true,
             "over_beorggeat",

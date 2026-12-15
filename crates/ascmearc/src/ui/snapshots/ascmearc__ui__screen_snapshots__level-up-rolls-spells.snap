@@ -17,13 +17,13 @@ expression: shown
             ┌─ Level 2 · Skill rolls 4 ────────────────────────────────────────────────┐
             │                                                                          │
             │ Skills                                                                   │
-            │ > a  Concentration     14  ────  1d3                                     │
-            │   b  Decipher script   28  ────  1d3                                     │
-            │   c  Evocation         38  ────  1d2+1                                   │
-            │   d  Heal               4  ────  1d2                                     │
-            │   e  Knowledge         15  ────  1d3                                     │
-            │   f  Mining             2  ────  1d2                                     │
-            │   g  Spellcraft        14  ────  1d3                                     │
+            │ > a  Concentration     17  ────  1d3                                     │
+            │   b  Decipher script   24  ────  1d3                                     │
+            │   c  Enchanting         6  ────  1d2                                     │
+            │   d  Evocation         32  ────  1d2+1                                   │
+            │   e  Heal               3  ────  1d2                                     │
+            │   f  Knowledge         20  ────  1d3                                     │
+            │   g  Spellcraft        18  ────  1d3                                     │
             │ Weapons                                                                  │
             │   h  Staves            10  ────  1d2+1                                   │
             │ Fighting styles                                                          │

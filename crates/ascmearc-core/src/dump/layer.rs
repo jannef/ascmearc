@@ -46,7 +46,7 @@ pub enum Layer {
     /// Not a map: the player's equipment, one slot a line (`c Body: a leather jerkin`, `-` when
     /// empty).
     Equipment,
-    /// Not a map: the player's character (`Race Dwarf`, `Gender Female`, `Class Warrior`), if
+    /// Not a map: the player's character (`Race Dwarf`, `Class Warrior`), if
     /// any, then their own scores, one stat a line (`Strength 12`, lowered while a status effect
     /// or stat damage lowers it), then their alignment band (`Alignment Kind`, never the score) and their faith (`Faith the Mynster`) and where they stand with it (`Standing heard`), then their status effects by name (`Effects Bleeding,
     /// Diseased`), and the diseases they know they have (`Diseases filth fever`) if any; never

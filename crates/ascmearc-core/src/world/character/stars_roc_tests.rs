@@ -17,7 +17,7 @@ use crate::world::*;
 /// A human warrior in `scenario` born under the `element` `animal` (`None`: under no sign), the
 /// run restored with that birth, so the gifts are granted as a load grants them.
 fn born_in(content: Arc<Content>, scenario: &str, sign: Option<(&str, &str)>) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w = World::with_character(content.clone(), scenario, Some(7), Some(&spec)).expect("world");
     let mut state = w.state().clone();
     let character = state.character.as_mut().expect("a character");

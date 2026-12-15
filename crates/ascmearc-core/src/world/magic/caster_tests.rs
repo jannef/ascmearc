@@ -35,9 +35,7 @@ fn world(class: &str) -> World {
 
 /// [`world`] with `content`.
 pub(in crate::world) fn world_with(content: Arc<Content>, class: &str) -> World {
-    let spec: CharacterSpec = format!("human,female,{class}")
-        .parse()
-        .expect("a character");
+    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     // Creation picks that no test here reads (a human's three: Versatile adds one).
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     world_of(content, &spec)
@@ -677,7 +675,7 @@ const PRIESTS: &str = "use:blessing wait*3 xp:800 levelup:auto drain:1 use:bless
 
 /// A priest's run after [`PRIESTS`], and its replay.
 fn priest_casting() -> (World, Replay) {
-    let spec: CharacterSpec = "human,female,priest".parse().expect("a character");
+    let spec: CharacterSpec = "human,priest".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
         "showcase",

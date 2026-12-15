@@ -165,7 +165,7 @@ fn a_replay_of_a_smite_verifies() {
     // A paladin of the showcase from the start, as a replay records it: a smite at nobody
     // (refused, free), waits, and Lay on hands for the mana held.
     let content = builtin();
-    let spec: crate::character::CharacterSpec = "human,male,paladin".parse().expect("spec");
+    let spec: crate::character::CharacterSpec = "human,paladin".parse().expect("spec");
     let mut w = World::start_run(
         content.clone(),
         "showcase",

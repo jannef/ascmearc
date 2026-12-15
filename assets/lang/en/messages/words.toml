@@ -1,9 +1,9 @@
 # The fixed words core picks from a few (#1996): a stat's name, abbreviation, and comparative, a
 # burden's and a hunger's name, how hurt a creature looks, a span of time, a resistance, an item's
-# rarity, what a status keeps one from doing, a gender, an alignment band, the weather, a compass
+# rarity, what a status keeps one from doing, an alignment band, the weather, a compass
 # direction, the abilities menu's sources, and the chance of a study. Core passes
 # them as message ids (`Stat::name`, `Burden::name`, `Hunger::name`, `Health::word`,
-# `Duration::spoken`, `ResistanceWord::word`, `Rarity::word`, `ActionKind::doing`, `Gender::name`,
+# `Duration::spoken`, `ResistanceWord::word`, `Rarity::word`, `ActionKind::doing`,
 # `Band::name`, `Weather::name`, `Dir::compass_word`, `Source::name`, `StudyRules::words`), nested in the line or the screen entry
 # that says them (`docs/dev/localization.md` "Nested messages"). A word is lower case, as it stands
 # in a sentence; a label asks `Bare` for its capital ("Strength", "Not hungry"). Ids alphabetical
@@ -85,9 +85,6 @@ doing_wait = "wait"
 doing_wear = "change what you wear"
 doing_whittle = "whittle"
 doing_wield = "change what you hold"
-gender_female = "female"
-gender_male = "male"
-gender_other = "other"
 health_badly_wounded = "badly wounded"
 health_lightly_wounded = "lightly wounded"
 health_nearly_dead = "nearly dead"

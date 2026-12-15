@@ -4,5 +4,5 @@ start_level = "shrine"
 seed = 1
 # A priestess come to see what still listens, faithless as everyone starts (#2810): her first
 # prayer at a named altar takes up its faith.
-character = { race = "human", gender = "female", class = "priest", name = "Aldgyth" }
+character = { race = "human", class = "priest", name = "Aldgyth" }
 wield = ["lantern"]

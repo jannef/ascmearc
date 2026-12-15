@@ -245,10 +245,6 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
             or_list(&classes)
         ));
     }
-    let genders: Vec<String> = w.gender.iter().map(|g| word(g.name(), "bare")).collect();
-    if !genders.is_empty() {
-        parts.push(or_list(&genders));
-    }
     if let Some(h) = content.horoscope() {
         let animals: Vec<String> = (w.animal.iter())
             .filter_map(|id| h.animals.iter().find(|a| &a.id == id))

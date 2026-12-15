@@ -29,7 +29,7 @@ fn world() -> World {
 }
 
 fn world_with(content: Arc<Content>) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     // Born under no sign, so the talents held are the ones picked (a sign's gifts are talents
@@ -472,7 +472,7 @@ fn talents_survive_saves_and_replays_and_runs_without_them_hash_as_before() {
     let play = || {
         // Born under the sign the seed gives (a replay restarts the character from its spec),
         // with whatever gifts it grants before the pick.
-        let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "human,warrior".parse().expect("a character");
         let mut w = World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec))
             .expect("world");
         let mut replay = Replay::new(&w);

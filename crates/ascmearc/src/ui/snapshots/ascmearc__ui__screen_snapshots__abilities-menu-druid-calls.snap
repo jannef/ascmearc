@@ -3,31 +3,31 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Wished for: 6 glowcaps (dev).
- The glo┌─ Abilities ────────────────────────────────────────────────────────── Page 1/2 ─┐
-        │                                                                                 │
-        │ Birth sign                                                                      │
-        │   a  Transfixing stare       at a place you see                                 │
-        │ Faith                                                                           │
-        │   b  Pray                    you have no god yet                                │
-        │ Spells                                                                          │
-        │   c  Spark VS                2d4 electricity, may arc, conducts, 4 mana, aimed  │
-        │   d  Willow's sway VS        4 mana                                             │
-        │   e  Bear shape VS           4 mana                                             │
-        │   f  Water walking VS        5 mana                                             │
-        │   g  Bramble VS              19 mana, aimed                                     │
-        │ > h  Call of the wild VSM    1 called, 5 mana                                   │
-        │   i  Rime VS                 6d6 cold, numbs, 14 mana, aimed                    │
-        │   j  Call lightning VS       6d6 electricity, may arc, conducts, 20 mana, aimed │
-        │   k  Gale VS                 20 mana, aimed                                     │
-        │   l  Cloudburst VSM          20 mana                                            │
-        │   m  Call of the forest VSM  1 called, 20 mana                                  │
-        │ Skills                                                                          │
-        │   n  Alchemy…                                                                   │
-        │                                                                                 │
-        │ Call the wild to your side: a wolf comes out of the dark to fight beside you    │
-        │ for a few minutes. Uses up herbs, 1 a cast (you carry enough for 8).            │
-        │                                                                                 │
-        │                                                                                 │
-        │                                                                                 │
-        │ a-n or Enter use   > < page   Esc close                                         │
-        └─────────────────────────────────────────────────────────────────────────────────┘
+ The spe┌─ Abilities ─────────────────────────────────────────────────────────── Page 1/2 ─┐
+        │                                                                                  │
+        │ Birth sign                                                                       │
+        │   a  Transfixing stare       at a place you see                                  │
+        │ Faith                                                                            │
+        │   b  Pray                    you have no god yet                                 │
+        │ Spells                                                                           │
+        │   c  Spark VS                2d4 electricity, may arc, conducts, 4 mana, aimed   │
+        │   d  Willow's sway VS        4 mana                                              │
+        │   e  Bear shape VS           4 mana                                              │
+        │   f  Water walking VS        5 mana                                              │
+        │   g  Bramble VS              19 mana, aimed                                      │
+        │ > h  Call of the wild VSM    1 called, 5 mana                                    │
+        │   i  Rime VS                 8d6 cold, numbs, 14 mana, aimed                     │
+        │   j  Call lightning VS       10d6 electricity, may arc, conducts, 20 mana, aimed │
+        │   k  Gale VS                 20 mana, aimed                                      │
+        │   l  Cloudburst VSM          20 mana                                             │
+        │   m  Call of the forest VSM  1 called, 20 mana                                   │
+        │ Skills                                                                           │
+        │   n  Decipher                no unknown scroll                                   │
+        │                                                                                  │
+        │ Call the wild to your side: a wolf comes out of the dark to fight beside you for │
+        │ a few minutes. Uses up herbs, 1 a cast (you carry enough for 9).                 │
+        │                                                                                  │
+        │                                                                                  │
+        │                                                                                  │
+        │ a-n or Enter use   > < page   Esc close                                          │
+        └──────────────────────────────────────────────────────────────────────────────────┘

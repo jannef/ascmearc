@@ -38,7 +38,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   replay of them from `--scenario` first (`ascmearc-cli replay --create`); `--replay` takes one
   made already. `--crop` cuts a rectangle of the window's pixels, then `--width` scales it
   (keeping the aspect). Anything after `--` goes to the game as it is (`-- --character
-  dwarf,female,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
+  dwarf,warrior`; `-- --keys "Esc s" --keys-after-frames 1` acts in the clip's second
   frame; `cargo xtask clip -- --screen main` is the title scene behind the main menu); with
   `--actions`, the flags among them that shape the run (`--seed`, `--character`, `--name`,
   `--talents`, `--mod`, `--content-dir`) go to `replay --create` too, so the replay starts that
@@ -404,7 +404,7 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `forest`: in the glade of a generated forest area of the overworld at 08:30.
 - `arena`: in the dark corner of the arena where kobolds and giant rats fight.
 - `quarry`: in the quarry beside a pick-axe (its pit holds a pool of deep water to swim in, with
-  `--character lizardfolk,female,warrior`).
+  `--character lizardfolk,warrior`).
 - `traps`: in the trap hall.
 - `tower_climb`: in the meadow before the test tower's door: its ground floor, two generated trap
   floors above (`kind = "tower"`, `docs/dev/mapgen.md` "Towers"), and its top.
@@ -444,13 +444,13 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 
 - `--seed S`: default the scenario's seed; a number, or a word hashed with FNV-1a, e.g. `--seed
   ascmearc`.
-- `--character RACE,GENDER,CLASS` (e.g. `dwarf,female,warrior`;
+- `--character RACE,CLASS` (e.g. `dwarf,warrior`;
   default: the scenario's character): like `--seed` it shapes the run other flags start
   (`--scenario`, `--new`, `--record`, `--capture`, and `cargo dev-cli dump` and `replay --create`)
-  and alone does not skip the menu; a class closed to the race and gender, `drow,male,priest`, is
+  and alone does not skip the menu; a class closed to the race, `drow,paladin`, is
   refused, while a class hidden from New run (none is now) is taken;
   `assets/data/classes/README.toml`. The character's faith is always their people's
-  (`docs/dev/faith.md`), and a class it fails is refused (`goblin,male,priest`).
+  (`docs/dev/faith.md`), and a class it fails is refused (`goblin,priest`).
 - `--name NAME`: the character's name, up to 20 characters; default: the scenario's for its own
   character, else one of the race's names picked from the seed; like `--character`. A run
   started with `--character` or `--name` (or from New run) has a chosen character and starts with
@@ -527,7 +527,7 @@ On the main menu:
   repository's).
 - Character creation over New run and the steps before them, each on its preselection (the
   first scenario's character, the Ascmearc's, an empty name): `race`, `sign` (the birth sign's
-  reveal), `gender`, `class`, `chargen-talents` (the creation picks), `name`, and
+  reveal), `class`, `chargen-talents` (the creation picks), `name`, and
   `summary`.
 
 Over a run (e.g. after a `--replay` that walks onto a pile):
@@ -652,7 +652,7 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | How long generation takes | `... sweep --time [--seeds 3] [--areas 300] [--area-size 120x120]` (build with `--release` for the targets' numbers) |
 | What a loot source finds | `... loot --level 12 [--source chest] [--rolls 1000] [--seed 1] [--talents treasure_hunter]` |
 
-- `dump` and `replay --create` take `--character dwarf,female,warrior` (starts as that
+- `dump` and `replay --create` take `--character dwarf,warrior` (starts as that
   character), `--name Brakka` (names them), `--talents sworn_foe:goblin,healthy,lean` (picks their creation
   talents; a dwarf names their free Sworn foe among them), and `--fallen Brakka:dwarf:stone,Tamsin:elf:bard` (gives the run the graveyard's
   dead, the most recent first, `NAME:RACE[:CLASS][:stone]`, `:stone` the petrified: statues are
@@ -714,7 +714,7 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 
 JSON `{game_version, scenario, seed, character, name, kit, mods, steps:[{action, hash}]}`:
 
-- `character` = `{race, gender, class, talents}`, `talents` the creation picks (left out while
+- `character` = `{race, class, talents}`, `talents` the creation picks (left out while
   none), left out for a run without one; a replay without it starts as the scenario's, so old
   replays load.
 - `name` the character's name; a replay without it gives the run's default name.
@@ -772,7 +772,7 @@ world-sized level stays 360 rows of at most 360 cells.
   over 45 kg), total weight 74.2 kg`.
 - `equipment`: the player's slots by letter, `c Body: a leather jerkin (b)`, `-` when empty,
   `- (horns)` when a talent bars the slot (a profane gift; docs/dev/equipment.md).
-- `stats`: the player's name, race, gender, and class (`Name Brakka`, `Race Dwarf`, `Class
+- `stats`: the player's name, race, and class (`Name Brakka`, `Race Dwarf`, `Class
   Bard`), age, birth date, and sign with a lucky day's title (`Age 27`, `Born 3
   Seedtide 1417`, `Sign Wood Salamander, the Racer`), then their own scores as the rules read
   them (`Strength 12`), then their alignment band, `Alignment Kind` (never the score), then the
@@ -952,7 +952,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   `kind`, `name`, `to_hit`, `damage` (the text), `range`).
 - `talents` (in the order taken: `id`, `name`, `choice`, `class`, `granted`, `flaw`, and
   `profane`, a profane gift's kind, `boon`, `mixed`, or `bane`, left out otherwise).
-- `character`: `name`, `race`, `gender`, `class`, `raised`, `age`, `born` (`{year, month,
+- `character`: `name`, `race`, `class`, `age`, `born` (`{year, month,
   day}`), `sign` (`{animal, element}`), and `lucky`, a lucky day's title, only for one born on it;
   or null.
 - `due`: the level-up choices due: `level`, `talents`, `rolls`, `bonus`, or null.

@@ -12,11 +12,12 @@ expression: shown
 │     Stone hide  (birth sign)                                                                    │
 │     Stonewise  (birth sign)                                                                     │
 │   Vigour                                                                                        │
-│     Hardy                                                                                       │
 │     Clotting                                                                                    │
 │   Weaponcraft                                                                                   │
 │     Charge  (class)                                                                             │
-│     Sworn foe (ogre)                                                                            │
+│     Sworn foe (goblin)                                                                          │
+│   Spellcraft                                                                                    │
+│     School focus (divination)                                                                   │
 │   Racial                                                                                        │
 │     Old grudges  (race)                                                                         │
 │   Class abilities                                                                               │
@@ -34,7 +35,6 @@ expression: shown
 │     Family wealth                                                                               │
 │         Needs: to be a new character                                                            │
 │     Father's sword                                                                              │
-│         Needs: Family wealth, to be a new character                                             │
 │                                                                                               ↓ │
 │ A weapon in each hand hampers you less, and with sword and shield your free bash comes more     │
 │ often.                                                                                          │

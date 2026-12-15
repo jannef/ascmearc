@@ -34,7 +34,7 @@ The chapters, in order:
 
 Each sentence fits the character it is told of. A line may ask for any of these:
 
-- a [race](races.md), a [class](classes.md), or a gender;
+- a [race](races.md) or a [class](classes.md);
 - a birth animal or element, or a [lucky day](horoscope.md#lucky-days);
 - your starting [alignment](alignment.md);
 - the [talents](talents.md) and [skills](skills.md) you start with;

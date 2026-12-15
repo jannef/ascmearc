@@ -34,7 +34,7 @@ fn world_with(beast: &str, faction: Option<&str>, class: &str, carry: &str) -> W
         "scenarios/nook.toml",
         &format!(
             "name = \"Nook\"\nstart_level = \"nook\"\n\
-             character = {{ race = \"human\", gender = \"male\", class = \"{class}\" }}\n\
+             character = {{ race = \"human\", class = \"{class}\" }}\n\
              carry = [{carry}]\n"
         ),
     );
@@ -195,7 +195,7 @@ fn the_check_is_willpower_skill_food_and_the_rangers_bonus_against_the_beasts_le
     }
     // The ranger's Animal companion adds its 2.
     let content = builtin();
-    let spec: crate::character::CharacterSpec = "human,male,ranger".parse().expect("a ranger");
+    let spec: crate::character::CharacterSpec = "human,ranger".parse().expect("a ranger");
     let w = World::start_run(
         content.clone(),
         "ascmearc",

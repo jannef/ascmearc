@@ -1,7 +1,7 @@
 //! Scenarios (`assets/campaigns/<id>/scenarios/*.toml`): a named starting setup for a run.
 
 use super::ContentError;
-use crate::character::{CharacterSpec, Gender, check_name};
+use crate::character::{CharacterSpec, check_name};
 use crate::stats::{Stat, Stats};
 use crate::time::{GameTime, HOUR, MINUTE, parse_time_of_day};
 use serde::Deserialize;
@@ -114,13 +114,12 @@ pub struct ScenarioDef {
     pub spells: Vec<super::SpellId>,
 }
 
-/// A scenario's `character` table: a race, a gender, and a class, as a [`CharacterSpec`] is
+/// A scenario's `character` table: a race and a class, as a [`CharacterSpec`] is
 /// written, and the character's name.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CharacterTable {
     race: String,
-    gender: Gender,
     class: String,
     #[serde(default)]
     name: Option<String>,
@@ -159,7 +158,7 @@ impl ScenarioDef {
         })?;
         def.player_stats = Stats::from_data(&def.stats, &def.potential).map_err(err)?;
         if let Some(table) = def.character_table.take() {
-            def.character = Some(CharacterSpec::new(table.race, table.gender, table.class));
+            def.character = Some(CharacterSpec::new(table.race, table.class));
             def.character_talents = table.talents;
             def.character_name = match &table.name {
                 Some(name) => Some(check_name(name).map_err(err)?.to_string()),
@@ -276,11 +275,11 @@ mod tests {
             parse("vision = \"low_light\"").unwrap().vision(),
             "low_light"
         );
-        let character = "character = { race = \"dwarf\", gender = \"other\", class = \"ascetic\" }";
+        let character = "character = { race = \"dwarf\", class = \"ascetic\" }";
         let def = parse(character).unwrap();
         assert_eq!(
             def.character.map(|c| c.to_string()).as_deref(),
-            Some("dwarf,other,ascetic")
+            Some("dwarf,ascetic")
         );
         assert_eq!(
             parse("hp = 7").unwrap().hp,
@@ -306,10 +305,11 @@ mod tests {
                 err.message
             );
         }
-        let err = parse("character = { race = \"dwarf\", gender = \"x\", class = \"ascetic\" }")
+        // No gender is chosen (#3546): a scenario that names one is refused.
+        let err = parse("character = { race = \"dwarf\", gender = \"male\", class = \"ascetic\" }")
             .unwrap_err();
         assert!(
-            err.message.contains("unknown variant `x`"),
+            err.message.contains("unknown field `gender`"),
             "{}",
             err.message
         );
@@ -324,28 +324,24 @@ mod tests {
                 &format!("name = \"S\"\nstart_level = \"hub\"\ncharacter = {character}\n"),
             )
         };
-        let def = parse("{ race = \"dwarf\", gender = \"male\", class = \"ascetic\" }").unwrap();
+        let def = parse("{ race = \"dwarf\", class = \"ascetic\" }").unwrap();
         assert_eq!(def.character_name, None);
-        let named =
-            "{ race = \"dwarf\", gender = \"male\", class = \"ascetic\", name = \" Brakka \" }";
+        let named = "{ race = \"dwarf\", class = \"ascetic\", name = \" Brakka \" }";
         let def = parse(named).unwrap();
         assert_eq!(def.character_name.as_deref(), Some("Brakka"));
         assert_eq!(
             def.character.map(|c| c.to_string()).as_deref(),
-            Some("dwarf,male,ascetic")
+            Some("dwarf,ascetic")
         );
         for (bad, why) in [
             ("\"\"", "cannot be empty"),
             ("\"Brakka of the Deep Halls\"", "longer than 20"),
         ] {
-            let text = format!(
-                "{{ race = \"dwarf\", gender = \"male\", class = \"ascetic\", name = {bad} }}"
-            );
+            let text = format!("{{ race = \"dwarf\", class = \"ascetic\", name = {bad} }}");
             let err = parse(&text).unwrap_err();
             assert!(err.message.contains(why), "{bad}: {}", err.message);
         }
-        let err = parse("{ race = \"dwarf\", gender = \"male\", class = \"ascetic\", age = 3 }")
-            .unwrap_err();
+        let err = parse("{ race = \"dwarf\", class = \"ascetic\", age = 3 }").unwrap_err();
         assert!(
             err.message.contains("unknown field `age`"),
             "{}",

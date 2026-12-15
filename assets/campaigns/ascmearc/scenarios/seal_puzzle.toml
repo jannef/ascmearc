@@ -7,5 +7,5 @@ name = "Seal puzzle"
 description = "Grundlēas's fifth floor: seal gates on the way down, each opened by a stone of its sign."
 start_level = "grundleas:5"
 seed = 1
-character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
+character = { race = "human", class = "thief", name = "Eadgyth" }
 wield = ["lantern"]

@@ -45,7 +45,7 @@ cases! {
     aristocrat_equipment: Case {
         name: "aristocrat-equipment",
         scenario: "world",
-        character: Some("human,female,aristocrat"),
+        character: Some("human,aristocrat"),
         run: true,
         screen: Some("equipment"),
         ..BASE
@@ -85,7 +85,7 @@ cases! {
     // wielded, and a bear's body has no slots for any of it.
     equipment_bear_shaped: Case {
         name: "equipment-bear-shaped",
-        character: Some("human,male,druid"),
+        character: Some("human,druid"),
         kit: true,
         actions: "use:bear_shape",
         screen: Some("equipment"),
@@ -164,7 +164,7 @@ cases! {
     eat_screen_smell: Case {
         name: "eat-screen-smell",
         seed: Some(21),
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         run: true,
         screen: Some("eat"),
         ..BASE
@@ -174,7 +174,7 @@ cases! {
     eat_screen_judged: Case {
         name: "eat-screen-judged",
         seed: Some(1),
-        character: Some("human,male,merchant"),
+        character: Some("human,merchant"),
         run: true,
         screen: Some("eat"),
         ..BASE

@@ -412,7 +412,7 @@ fn a_kill_builds_fifty() {
 
 #[test]
 fn a_class_active_that_costs_a_resource_is_unavailable_without_it_and_spends_it() {
-    let spec: CharacterSpec = "human,male,berserker".parse().expect("spec");
+    let spec: CharacterSpec = "human,berserker".parse().expect("spec");
     let mut w = World::with_character(content(true), "hall", None, Some(&spec)).expect("world");
     let rage = Ability::Class(ClassActive::Rage);
     let poise = id(&w, "poise");

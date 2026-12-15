@@ -277,7 +277,7 @@ makes the beast** once the level is laid and the player stands on it, after `tak
 before `tell_background` (so the story knows it: §8), beside the ranger's `bring_companion`:
 `World::bring_familiar()`:
 
-1. **The draw**, on the stream `familiar/<race>,<gender>,<class>` (`Rng::stream`; one
+1. **The draw**, on the stream `familiar/<race>,<class>` (`Rng::stream`; one
    `below(kinds.len())` draw; nothing else moves).
 2. **The actor**: `make_ally(kind, free_cell_near(player), Familiar(CompanionData { name, grade:
    the player's level }), None)`: the player's faction, no gear, following. On the overworld
@@ -414,7 +414,7 @@ holders (`Ability::Class`'s `had_by`).
 
 | | |
 |---|---|
-| **Streams** | the starting kind on `familiar/<race>,<gender>,<class>` (one draw); the name on `companion/name/<actor id>` (one); a calling's kind on the **gameplay** stream (one, at the ritual's end); the story's chapter on its own stream as every chapter's (skipped entirely for a witness without a kept beast: the ranger design §5.2). The touch, the harrying, and growth draw nothing |
+| **Streams** | the starting kind on `familiar/<race>,<class>` (one draw); the name on `companion/name/<actor id>` (one); a calling's kind on the **gameplay** stream (one, at the ritual's end); the story's chapter on its own stream as every chapter's (skipped entirely for a witness without a kept beast: the ranger design §5.2). The touch, the harrying, and growth draw nothing |
 | **Saved** | `AllySource::Familiar(CompanionData)` inside `Actor::ally`; the collar in the familiar's `equipment`; nothing on `WorldState` (`World::familiar()` is derived from the actors). A calling in progress is one action through `keep_at`: nothing is in flight between actions. Saves are pinned to the version: the new creature types and the new variant invalidate development saves, said in the PR; **no former ids, no shims** |
 | **Hashes** | a run without a witch hashes as before (the touch and the harrying run only for a `Familiar` ally; `kept()` is true for no existing actor). Every **witch** run gains an actor at the start and a story chapter: no shipped scenario, replay, dump snapshot, or golden has a witch (`assets/campaigns/` names none), so none changes; `caster_tests`' witch table (`levelup:auto` to 60) gains the familiar's presence and is re-pinned |
 | **Replays** | `use:call_familiar` (the existing `UseClass` arm); the orders, Give, and Heal are the core's and the ranger's |

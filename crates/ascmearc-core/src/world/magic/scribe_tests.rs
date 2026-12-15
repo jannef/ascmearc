@@ -287,7 +287,7 @@ fn the_dumps_and_the_scribe_list_say_it() {
 fn writing_saves_and_replays() {
     // A level-1 wizard in the hall with its pack (two blanks) writes the spells its class gives.
     let content = world().content.clone();
-    let spec: crate::character::CharacterSpec = "human,female,wizard".parse().expect("spec");
+    let spec: crate::character::CharacterSpec = "human,wizard".parse().expect("spec");
     let mut w = World::with_character(content.clone(), "hall", None, Some(&spec)).expect("world");
     let mut replay = Replay::new(&w);
     let actions = "scribe:ray_of_frost wait scribe:burning_hands";

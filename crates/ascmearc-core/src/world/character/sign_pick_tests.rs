@@ -38,7 +38,7 @@ const PICKS: [(&str, Option<&str>, Option<&str>); 14] = [
 /// day, every score 14 and every hit point there; the run restored, so the gifts are granted
 /// as a load grants them.
 fn born(animal: &str, element: &str) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let mut state = w.state().clone();

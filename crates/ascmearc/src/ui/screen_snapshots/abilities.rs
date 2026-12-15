@@ -16,7 +16,7 @@ cases! {
     // stamina; Lunge greyed, a long sword being no spear.
     abilities_menu_weapon_actives: Case {
         name: "abilities-menu-weapon-actives",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         kit: true,
         actions: "weapon:long_blades:90 weapon:sword_and_board:90 weapon:spears:90",
         screen: Some("abilities"),
@@ -25,7 +25,7 @@ cases! {
     // Two shield walls later: the pool spent, the rows greyed short of breath.
     abilities_menu_weapon_actives_short: Case {
         name: "abilities-menu-weapon-actives-short",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         kit: true,
         actions: "weapon:long_blades:90 weapon:sword_and_board:90 weapon:spears:90 \
                   use:shield_wall use:shield_wall",
@@ -36,7 +36,7 @@ cases! {
     // out as raging; Lunge and Shield rush, which strike, only for want of a foe.
     abilities_menu_raging: Case {
         name: "abilities-menu-raging",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         kit: true,
         actions: "weapon:spears:90 weapon:sword_and_board:90 wish:spear equip:main_hand:j \
                   resource:rage",
@@ -47,7 +47,7 @@ cases! {
     // being unable to cast.
     abilities_menu_bear_shaped: Case {
         name: "abilities-menu-bear-shaped",
-        character: Some("human,male,druid"),
+        character: Some("human,druid"),
         kit: true,
         actions: "use:bear_shape",
         screen: Some("abilities"),
@@ -57,7 +57,7 @@ cases! {
     // asking for a cell.
     abilities_menu_charge: Case {
         name: "abilities-menu-charge",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         kit: true,
         actions: "wait",
         screen: Some("abilities"),
@@ -67,7 +67,7 @@ cases! {
     abilities_menu_charge_free: Case {
         name: "abilities-menu-charge-free",
         scenario: "quarry",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         kit: true,
         actions: "move:S move:S move:S move:S move:E move:E move:E pickup equip:feet:j",
         screen: Some("abilities"),
@@ -77,18 +77,18 @@ cases! {
     // War cry under Talents, Rage under Class, War cry greyed while no rage is held.
     abilities_menu_war_cry: Case {
         name: "abilities-menu-war-cry",
-        character: Some("human,male,berserker"),
+        character: Some("human,berserker"),
         kit: true,
         actions: "xp:235345 talent:war_cry advance:athletics*72 talent:petrifying_gaze \
                   talent:undertow talent:clotting talent:deep_lungs talent:fever_proof \
-                  talent:hardy talent:healthy",
+                  talent:hardy talent:healthy levelup:auto",
         screen: Some("abilities"),
         ..BASE
     },
     // A warrior made Kinbane (#3000): Rage, which only the gift gives, under Profane.
     abilities_menu_fury_hearted: Case {
         name: "abilities-menu-fury-hearted",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         kit: true,
         actions: "gift:fury_hearted",
         screen: Some("abilities"),
@@ -98,15 +98,14 @@ cases! {
     // page), asking for a cell.
     abilities_menu_sic: Case {
         name: "abilities-menu-sic",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         kit: true,
-        actions: "xp:60000000 advance:swim*177 talent:petrifying_gaze talent:undertow \
-                  talent:hardy talent:healthy talent:unbowed talent:brawn talent:mighty_kick \
-                  talent:light_step talent:opportunist talent:early_mastery talent:far_shot \
-                  talent:lean talent:sworn_foe:beast talent:sworn_foe:construct \
-                  talent:sworn_foe:dragon talent:sworn_foe:drow talent:sworn_foe:duergar \
-                  talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
-                  talent:sworn_foe:giant",
+        actions: "xp:60000000 advance:swim*177 talent:petrifying_gaze talent:undertow talent:hardy \
+                  talent:healthy talent:unbowed talent:brawn talent:mighty_kick talent:light_step \
+                  talent:opportunist talent:early_mastery talent:far_shot talent:lean \
+                  talent:sworn_foe:beast talent:sworn_foe:construct talent:sworn_foe:dragon \
+                  talent:sworn_foe:drow talent:sworn_foe:duergar talent:sworn_foe:elemental \
+                  talent:sworn_foe:fey talent:sworn_foe:fiend talent:sworn_foe:giant levelup:auto",
         screen: Some("abilities"),
         keys: Some(">"),
         ..BASE
@@ -115,7 +114,7 @@ cases! {
     // asking for something carried.
     abilities_menu_merchants_eye: Case {
         name: "abilities-menu-merchants-eye",
-        character: Some("human,male,merchant"),
+        character: Some("human,merchant"),
         kit: true,
         actions: "xp:40000 advance:appraise*33 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:healthy",
@@ -126,7 +125,7 @@ cases! {
     // price and its time in words; no blank scroll carried, which the line above says.
     scribe_list: Case {
         name: "scribe-list",
-        character: Some("human,female,wizard"),
+        character: Some("human,wizard"),
         actions: "xp:105209 advance:evocation*68 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:healthy talent:mighty_kick talent:opportunist",
         screen: Some("scribe"),
@@ -135,7 +134,7 @@ cases! {
     // Knowing no spell (a warrior), nothing to write.
     scribe_list_none: Case {
         name: "scribe-list-none",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         run: true,
         screen: Some("scribe"),
         ..BASE
@@ -145,7 +144,7 @@ cases! {
     // what is lacking.
     rig_list: Case {
         name: "rig-list",
-        character: Some("kobold,female,craftsperson"),
+        character: Some("kobold,craftsperson"),
         run: true,
         screen: Some("rig"),
         ..BASE
@@ -154,7 +153,7 @@ cases! {
     // a direction, paid in stamina.
     abilities_menu_stunning_strike: Case {
         name: "abilities-menu-stunning-strike",
-        character: Some("human,male,ascetic"),
+        character: Some("human,ascetic"),
         kit: true,
         actions: "xp:53334 advance:athletics*36 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:mighty_kick",
@@ -165,7 +164,7 @@ cases! {
     // end.
     abilities_menu_stillness: Case {
         name: "abilities-menu-stillness",
-        character: Some("human,male,ascetic"),
+        character: Some("human,ascetic"),
         kit: true,
         actions: "xp:2000000 advance:athletics*177 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:mighty_kick talent:stone_stance talent:dodge \
@@ -173,7 +172,7 @@ cases! {
                   talent:early_mastery talent:far_shot talent:serpent_stance \
                   talent:sworn_foe:beast talent:sworn_foe:construct talent:sworn_foe:dragon \
                   talent:sworn_foe:drow talent:sworn_foe:duergar talent:sworn_foe:elemental \
-                  talent:sworn_foe:fey talent:sworn_foe:fiend",
+                  talent:sworn_foe:fey talent:sworn_foe:fiend levelup:auto",
         screen: Some("abilities"),
         ..BASE
     },
@@ -181,11 +180,11 @@ cases! {
     // description below.
     abilities_menu_roundhouse: Case {
         name: "abilities-menu-roundhouse",
-        character: Some("human,male,ascetic"),
+        character: Some("human,ascetic"),
         kit: true,
         actions: "xp:200000 advance:athletics*66 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:mighty_kick talent:stone_stance talent:dodge \
-                  talent:inner_calm",
+                  talent:inner_calm levelup:auto",
         screen: Some("abilities"),
         keys: Some("Down"),
         ..BASE
@@ -194,7 +193,7 @@ cases! {
     // (#2179), greyed with why ("you have no god yet"), chosen, its description below (#2204).
     abilities_priest_1: Case {
         name: "abilities-priest-1",
-        character: Some("human,male,priest"),
+        character: Some("human,priest"),
         kit: true,
         run: true,
         screen: Some("abilities"),
@@ -206,7 +205,7 @@ cases! {
     // and Defile, are both among the spells (#3120): the side is asked as one is cast.
     abilities_priest_60: Case {
         name: "abilities-priest-60",
-        character: Some("human,male,priest"),
+        character: Some("human,priest"),
         kit: true,
         // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
         actions: "profess:mynster xp:20000000 advance:abjuration*177 talent:petrifying_gaze \
@@ -215,7 +214,8 @@ cases! {
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:drow \
                   talent:sworn_foe:duergar talent:sworn_foe:elemental talent:sworn_foe:fey \
                   talent:sworn_foe:fiend talent:sworn_foe:giant talent:sworn_foe:goblin \
-                  talent:sworn_foe:hag talent:sworn_foe:hobgoblin talent:sworn_foe:kobold",
+                  talent:sworn_foe:hag talent:sworn_foe:hobgoblin talent:sworn_foe:kobold \
+                  levelup:auto",
         screen: Some("abilities"),
         keys: Some("Down"),
         ..BASE
@@ -225,7 +225,7 @@ cases! {
     // her alignment leans to only (#3120).
     abilities_priest_dark_60: Case {
         name: "abilities-priest-dark-60",
-        character: Some("drow,female,priest"),
+        character: Some("drow,priest"),
         kit: true,
         actions: "profess:weaver xp:20000000 advance:abjuration*118 talent:deep_lungs \
                   talent:healthy talent:brawn talent:mighty_kick talent:dodge talent:light_step \
@@ -233,7 +233,7 @@ cases! {
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:drow \
                   talent:sworn_foe:duergar talent:sworn_foe:elemental talent:sworn_foe:fey \
                   talent:sworn_foe:fiend talent:sworn_foe:giant talent:sworn_foe:goblin \
-                  talent:sworn_foe:hag",
+                  talent:sworn_foe:hag levelup:auto",
         screen: Some("abilities"),
         keys: Some("Down Down Down Down Down Down"),
         ..BASE
@@ -263,7 +263,7 @@ cases! {
     abilities_menu_pray_exalted_tired: Case {
         name: "abilities-menu-pray-exalted-tired",
         scenario: "shrine",
-        character: Some("human,male,priest"),
+        character: Some("human,priest"),
         kit: true,
         actions: "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
                   piety:2000 move:W*9 move:N open:N move:N*3",
@@ -301,7 +301,7 @@ cases! {
     // then its list, what fits a neck only.
     abilities_menu_give: Case {
         name: "abilities-menu-give",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         actions: "wish:bone_amulet",
         screen: Some("abilities"),
         // Tall enough for Give, the Allies group's last, on the first page.
@@ -310,7 +310,7 @@ cases! {
     },
     give_list: Case {
         name: "give-list",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         actions: "wish:bone_amulet",
         screen: Some("give"),
         ..BASE
@@ -328,7 +328,7 @@ cases! {
     // use up (#2825): the kit's 3 glowcaps and 6 wished.
     abilities_menu_druid_calls: Case {
         name: "abilities-menu-druid-calls",
-        character: Some("human,female,druid"),
+        character: Some("human,druid"),
         actions: "xp:666667 levelup:auto wish:glowcap:6 use:call_of_the_wild",
         screen: Some("abilities"),
         // On Call of the wild: what it uses up, and the casts the pack holds it for.
@@ -339,11 +339,12 @@ cases! {
     // §9, §12): the spells that use up herbs tagged M and greyed out, "too few herbs".
     abilities_menu_no_herbs: Case {
         name: "abilities-menu-no-herbs",
-        character: Some("human,female,druid"),
+        character: Some("human,druid"),
         actions: "xp:666667 advance:alchemy*111 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:healthy talent:poison_lore talent:unbowed \
                   talent:mighty_kick talent:light_step talent:opportunist talent:early_mastery \
-                  talent:far_shot talent:sworn_foe:beast talent:sworn_foe:construct drop:g",
+                  talent:far_shot talent:sworn_foe:beast talent:sworn_foe:construct \
+                  levelup:auto drop:g",
         screen: Some("abilities"),
         ..BASE
     },
@@ -351,7 +352,7 @@ cases! {
     // elsewhere, the owner, #1327).
     abilities_menu_door: Case {
         name: "abilities-menu-door",
-        character: Some("human,female,ranger"),
+        character: Some("human,ranger"),
         actions: "move:N*3",
         screen: Some("abilities"),
         ..BASE
@@ -374,7 +375,7 @@ cases! {
     // refused and greyed out with none left, as Consecrate and the spells are.
     abilities_menu_class: Case {
         name: "abilities-menu-class",
-        character: Some("human,male,paladin"),
+        character: Some("human,paladin"),
         // Seed 12: a Unicorn-born paladin (#272: Good, and a Birth sign gift in the menu).
         seed: Some(12),
         // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless), and
@@ -388,10 +389,10 @@ cases! {
     // and Steal from the class's skills.
     abilities_menu_thief: Case {
         name: "abilities-menu-thief",
-        character: Some("human,female,thief"),
+        character: Some("human,thief"),
         kit: true,
         actions: "xp:66667 advance:dodging*42 talent:petrifying_gaze talent:undertow \
-                  talent:deep_lungs talent:healthy talent:mighty_kick",
+                  talent:deep_lungs talent:healthy talent:mighty_kick levelup:auto",
         screen: Some("abilities"),
         ..BASE
     },
@@ -400,7 +401,7 @@ cases! {
     // cost more than is left greyed out with what is left ("3 mana: you have 2").
     abilities_menu_spells: Case {
         name: "abilities-menu-spells",
-        character: Some("human,female,priest"),
+        character: Some("human,priest"),
         actions: "xp:66667 levelup:auto use:blessing drain:76",
         screen: Some("abilities"),
         ..BASE
@@ -410,11 +411,11 @@ cases! {
     // description line.
     abilities_menu_spells_grown: Case {
         name: "abilities-menu-spells-grown",
-        character: Some("gnome,male,wizard"),
+        character: Some("gnome,wizard"),
         actions: "xp:508878 advance:evocation*93 talent:dragon_hoard talent:deep_lungs \
                   talent:hardy talent:unbowed talent:mighty_kick talent:opportunist \
                   talent:early_mastery talent:far_shot talent:sworn_foe:beast \
-                  talent:sworn_foe:construct afflict:keen",
+                  talent:sworn_foe:construct levelup:auto afflict:keen",
         screen: Some("abilities"),
         ..BASE
     },
@@ -423,9 +424,10 @@ cases! {
     // cast; the row of a spoken one chosen says why.
     abilities_menu_silenced: Case {
         name: "abilities-menu-silenced",
-        character: Some("human,female,witch"),
+        character: Some("human,witch"),
         actions: "xp:66667 advance:alchemy*42 talent:petrifying_gaze talent:undertow \
-                  talent:deep_lungs talent:healthy talent:poison_lore afflict:silenced",
+                  talent:deep_lungs talent:healthy talent:poison_lore \
+                  levelup:auto afflict:silenced",
         screen: Some("abilities"),
         ..BASE
     },
@@ -434,7 +436,7 @@ cases! {
     // greyed out ("your hands are full"), and Blessing, words alone, still goes.
     abilities_menu_hands_full: Case {
         name: "abilities-menu-hands-full",
-        character: Some("human,female,priest"),
+        character: Some("human,priest"),
         actions: "xp:2000 advance:abjuration*9 talent:deep_lungs equip:off_hand:b",
         screen: Some("abilities"),
         ..BASE
@@ -445,28 +447,30 @@ cases! {
     // (`abilities-menu-bard-songs`).
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
-        character: Some("human,female,bard"),
+        character: Some("human,bard"),
         actions: "xp:1300000 advance:knowledge*150 talent:petrifying_gaze talent:undertow \
                   talent:healthy talent:mighty_kick talent:light_step talent:opportunist \
                   talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
                   talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
-                  talent:sworn_foe:giant talent:sworn_foe:goblin talent:sworn_foe:hag drain:206",
+                  talent:sworn_foe:giant talent:sworn_foe:goblin talent:sworn_foe:hag \
+                  levelup:auto drain:206",
         screen: Some("abilities"),
         ..BASE
     },
-    // The same bard with her Music raised past 50, on the second page (#2792): the songs under
+    // The same bard with their Music raised past 50, on the second page (#2792): the songs under
     // Skills in Music's place, Inspire greyed out for inspiration (a song costs one thing, #870),
     // the Lullaby for mana (#873).
     abilities_menu_bard_songs: Case {
         name: "abilities-menu-bard-songs",
-        character: Some("human,female,bard"),
+        character: Some("human,bard"),
         actions: "xp:1300000 advance:music*60 advance:knowledge*90 talent:petrifying_gaze \
                   talent:undertow talent:healthy talent:mighty_kick talent:light_step \
                   talent:opportunist talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
                   talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
-                  talent:sworn_foe:giant talent:sworn_foe:goblin talent:sworn_foe:hag drain:206",
+                  talent:sworn_foe:giant talent:sworn_foe:goblin talent:sworn_foe:hag \
+                  levelup:auto drain:206",
         screen: Some("abilities"),
         keys: Some(">"),
         ..BASE
@@ -475,15 +479,15 @@ cases! {
     // listed usable (the rules refuse it with no hex of hers in sight), beside her hexes in Spells.
     abilities_menu_witch: Case {
         name: "abilities-menu-witch",
-        character: Some("human,female,witch"),
-        actions: "xp:13334 talent:cackle advance:alchemy*21 talent:undertow",
+        character: Some("human,witch"),
+        actions: "xp:13334 talent:cackle advance:alchemy*21 talent:undertow levelup:auto",
         screen: Some("abilities"),
         ..BASE
     },
     // A priest bleeding and poisoned (#549): Heal in the Skills group, used on yourself.
     abilities_menu_heal: Case {
         name: "abilities-menu-heal",
-        character: Some("human,female,priest"),
+        character: Some("human,priest"),
         actions: "afflict:bleeding*2 afflict:poisoned*2",
         screen: Some("abilities"),
         ..BASE
@@ -491,7 +495,7 @@ cases! {
     // The same priest choosing Heal: with two things to treat, the dialog asks which.
     heal_dialog: Case {
         name: "heal-dialog",
-        character: Some("human,female,priest"),
+        character: Some("human,priest"),
         actions: "afflict:bleeding*2 afflict:poisoned*2",
         keys: Some("a e"),
         ..BASE
@@ -524,7 +528,7 @@ fn giving_with_two_kept_beasts_beside() {
     files.insert(
         "scenarios/nook.toml",
         "name = \"Nook\"\nstart_level = \"nook\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"witch\" }\n\
+         character = { race = \"human\", class = \"witch\" }\n\
          carry = [\"jade_amulet*3\", \"dried_meat*3\"]\n",
     );
     let content = Arc::new(Content::load(&files).expect("content"));

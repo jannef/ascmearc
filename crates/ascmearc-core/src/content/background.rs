@@ -25,7 +25,6 @@ use super::ending::EndingOutcome;
 use super::kit::{self, KitLineSpec};
 use super::{Content, ContentError, CreatureId, KitItem, WeaponSkillId, campaign};
 use crate::alignment::Requirement;
-use crate::character::Gender;
 use crate::dice::Dice;
 use crate::magic::LootGrade;
 use crate::skills::SkillId;
@@ -154,7 +153,7 @@ struct SettingsFile {
 /// The word slots a line's `set` may fill and a later text may use.
 pub const SET_SLOTS: [&str; 3] = ["guardian", "home", "trade"];
 
-/// Every slot a text may use: the name, the gender's pronouns, and [`SET_SLOTS`]; each also
+/// Every slot a text may use: the name, the pronouns, and [`SET_SLOTS`]; each also
 /// capitalised for a sentence start (`{They}`).
 pub const SLOTS: [&str; 7] = ["name", "they", "them", "their", "guardian", "home", "trade"];
 
@@ -205,7 +204,6 @@ impl AgeRange {
 struct WhenSpec {
     race: Vec<String>,
     class: Vec<String>,
-    gender: Vec<Gender>,
     animal: Vec<String>,
     element: Vec<String>,
     lucky: Option<bool>,
@@ -284,7 +282,6 @@ pub struct ChapterWhen {
 pub struct When {
     pub race: Vec<String>,
     pub class: Vec<String>,
-    pub gender: Vec<Gender>,
     pub animal: Vec<String>,
     pub element: Vec<String>,
     /// Born on a lucky day (`true`), or not (`false`).
@@ -874,7 +871,6 @@ impl Content {
         Ok(When {
             race: spec.race,
             class: spec.class,
-            gender: spec.gender,
             animal: spec.animal,
             element: spec.element,
             lucky: spec.lucky,

@@ -32,7 +32,7 @@ static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 });
 
 fn world_with(content: Arc<Content>) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     World::with_character(content, "showcase", Some(7), Some(&spec)).expect("world")
 }
 

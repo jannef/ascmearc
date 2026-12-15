@@ -36,7 +36,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
     files.insert(
         "scenarios/test_mastery.toml",
         "name = \"T\"\nstart_level = \"test_mastery\"\n\
-         character = { race = \"dwarf\", gender = \"female\", class = \"craftsperson\" }\n",
+         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
     );
     Arc::new(Content::load(&files).expect("fixture content is valid"))
 });

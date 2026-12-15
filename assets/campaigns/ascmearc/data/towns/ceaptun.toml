@@ -25,18 +25,17 @@ quests = { fire_deep = 200, gnome_letter = 100 }
 invest = { share = 100 }
 
 # Class helpers (`[[town.servant]]`, world/classes/stipend.rs), each in the run of a character with the
-# class ability `talent` only: the creature type for the player's gender (`creature`), of their
-# own race and speaking its register (`speech`: npc dialogues by race id, `default` for every
-# race not named), placed on cell `at` of level `level` as the town is first made.
+# class ability `talent` only: the creature type `creature`, of their own race and speaking its
+# register (`speech`: npc dialogues by race id, `default` for every race not named), placed on
+# cell `at` of level `level` as the town is first made.
 #
-# An aristocrat's own servant (#1405), for the Stipend: a squire for a man, a chambermaid for a
-# woman, a servant for anyone else (data/dialogue/servants.toml). They lodge at the Gæsthūs, by
-# its west wall, and hand over the family's stipend when spoken to.
+# An aristocrat's own butler (#1405, #3546), for the Stipend (data/dialogue/servants.toml). They
+# lodge at the Gæsthūs, by its west wall, and hand over the family's stipend when spoken to.
 [[town.servant]]
 talent = "stipend"
 level = "ceaptun"
 at = [50, 4]
-creature = { male = "squire", female = "chambermaid", other = "servant" }
+creature = "butler"
 speech = { default = "servant", dwarf = "servant_dwarf", duergar = "servant_dwarf", elf = "servant_elf", halfling = "servant_halfling", gnome = "servant_halfling", goblin = "servant_goblin", kobold = "servant_goblin", ratfolk = "servant_goblin", drow = "servant_drow", lizardfolk = "servant_lizardfolk" }
 
 # A craftsperson's patron (#1421; world/crafting/patron.rs), for Patron (data/dialogue/patrons.toml): a
@@ -47,5 +46,5 @@ speech = { default = "servant", dwarf = "servant_dwarf", duergar = "servant_dwar
 talent = "patron"
 level = "ceaptun"
 at = [60, 8]
-creature = { male = "patron", female = "patron", other = "patron" }
+creature = "patron"
 speech = { default = "patron", dwarf = "patron_dwarf", duergar = "patron_dwarf", elf = "patron_elf", halfling = "patron_halfling", gnome = "patron_halfling", goblin = "patron_goblin", kobold = "patron_goblin", ratfolk = "patron_goblin", drow = "patron_drow", lizardfolk = "patron_lizardfolk" }

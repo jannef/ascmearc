@@ -3,9 +3,9 @@
 //! (#3381, `ascmearc_core::light::almanac::at_birth`), under which sign, what the animal and the element
 //! are like, a lucky day's legend if the day is one, the sign's gifts and flaw in words, and the
 //! sign's stat adjustments as written in data. Nothing is chosen on it: the stars decide, from
-//! the race alone (the birth does not depend on the gender or the class), so going back and
-//! choosing the same race shows the same stars. Enter goes on to the gender, Esc back to the
-//! race; the summary's Sign row returns here.
+//! the race alone (the birth does not depend on the class), so going back and choosing the same
+//! race shows the same stars. Enter goes on to the class, Esc back to the race; the summary's
+//! Sign row returns here.
 //!
 //! It never says a number the game hides, the word "seed", or that lucky days exist to anyone
 //! not born on one. Like every screen it is a plain state machine, testable without a window.
@@ -178,7 +178,7 @@ impl SignScreen {
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
         match press.nav {
             Nav::Back => ScreenAction::Close,
-            Nav::Enter => ScreenAction::Open(ScreenName::Gender),
+            Nav::Enter => ScreenAction::Open(ScreenName::Class),
             _ => ScreenAction::Stay,
         }
     }
@@ -346,12 +346,11 @@ mod tests {
         assert!(!shown.to_lowercase().contains("seed"), "{shown}");
     }
 
-    /// Gender and class never move the stars.
+    /// The class never moves the stars.
     #[test]
-    fn gender_and_class_never_move_the_stars() {
+    fn the_class_never_moves_the_stars() {
         let d = draft(PLAIN_HUMAN, "human");
         let mut other = d.clone();
-        other.chosen.set(Step::Gender, "other");
         other.chosen.set(Step::Class, "wizard");
         let born = |d: &Draft| SignScreen::new(&CONTENT, d).born;
         assert_eq!(born(&other), born(&d));
@@ -391,11 +390,11 @@ mod tests {
     }
 
     #[test]
-    fn enter_goes_on_to_the_gender() {
+    fn enter_goes_on_to_the_class() {
         let mut screen = salamander();
         assert_eq!(
             screen.handle(&Press::nav(Nav::Enter)),
-            ScreenAction::Open(ScreenName::Gender)
+            ScreenAction::Open(ScreenName::Class)
         );
     }
 

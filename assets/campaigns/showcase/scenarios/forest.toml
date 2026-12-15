@@ -2,7 +2,7 @@ name = "Forest"
 description = "A glade deep in the Thornwood at dawn: a square of the overworld made on its own, where the trees cast long shadows."
 start_level = "local:25,20"
 seed = 1
-character = { race = "human", gender = "female", class = "ranger", name = "Maren" }
+character = { race = "human", class = "ranger", name = "Maren" }
 wield = ["lantern"]
 # Early, just after sunrise (about 08:05 in Darkening, data/sky.toml), while the shadows are
 # long (the turn benchmark walks here then).

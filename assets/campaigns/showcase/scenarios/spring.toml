@@ -3,5 +3,5 @@ description = "A healing spring in a cave room: stand beside its basin and choos
 start_level = "spring"
 seed = 1
 # A priest come to drink at the spring.
-character = { race = "human", gender = "male", class = "priest", name = "Wulfric" }
+character = { race = "human", class = "priest", name = "Wulfric" }
 wield = ["lantern"]

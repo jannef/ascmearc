@@ -61,7 +61,7 @@ fn change(
     set: impl Fn(&mut World),
     attack: impl Fn(&World) -> (i32, i32),
 ) -> (i32, i32) {
-    let mut w = world("elf,male,warrior");
+    let mut w = world("elf,warrior");
     set(&mut w);
     let before = attack(&w);
     w.player_takes(way, None);
@@ -143,7 +143,7 @@ fn the_duel_way_gains_in_the_duelist_style_and_costs_every_other_style() {
 
 #[test]
 fn the_far_casting_way_gains_as_a_sniper_and_costs_a_touch_or_an_armoured_cast() {
-    let w = world("elf,male,wizard");
+    let w = world("elf,wizard");
     let content = w.content().clone();
     let table = content.weapon_skills();
     let style = |id: &str| AttackSkills {
@@ -179,7 +179,7 @@ fn the_far_casting_way_gains_as_a_sniper_and_costs_a_touch_or_an_armoured_cast()
 #[test]
 fn elves_and_half_elves_may_take_the_ways_and_humans_may_not() {
     let take = |race: &str| {
-        let mut w = world(&format!("{race},male,warrior"));
+        let mut w = world(&format!("{race},warrior"));
         let table = w.content().weapon_skills();
         let raise: Vec<_> = ["bows", "long_blades", "duelist", "sniper"]
             .iter()

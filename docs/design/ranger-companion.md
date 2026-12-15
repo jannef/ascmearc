@@ -180,7 +180,7 @@ effects `[{ kind = "companion" }, { kind = "tame", bonus = 2 }]`, systems `allie
 the player stands on it, after `take_creation` and **before `tell_background`** (so the story
 knows it, §5.2): `World::bring_companion()`:
 
-1. **The draw**, on the stream `companion/<race>,<gender>,<class>` (`Rng::stream`; two draws,
+1. **The draw**, on the stream `companion/<race>,<class>` (`Rng::stream`; two draws,
    nothing else moves): `below(1000)` against `[start] rare_per_mille` (50: the owner's "like 5%")
    picks the **rare list** (`[start] rare`, shared by every race) or the **race's list**
    (`[start.by_race] <race>`); then `below(list.len())` picks the beast.
@@ -622,7 +622,7 @@ one. `data/background.toml`'s `[points]` needs nothing (the lines have no effect
 
 ## 13. Determinism, saves, replays
 
-- **Streams**: the starting beast on `companion/<race>,<gender>,<class>` (two draws, `below(1000)`
+- **Streams**: the starting beast on `companion/<race>,<class>` (two draws, `below(1000)`
   and `below(n)`); the name on `companion/name/<actor id>` (one draw); the companion chapter on
   its own `background/<spec>/companion` stream (the tier and the line, as every chapter; skipped
   entirely for a witness without a companion); the tame check on the gameplay stream (two draws,

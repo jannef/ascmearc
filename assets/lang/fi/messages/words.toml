@@ -86,9 +86,6 @@ doing_wait = { text = "odottaa", of = "2e4c29" }
 doing_wear = { text = "vaihtaa sitä, mitä pidät yllä", of = "813e67" }
 doing_whittle = { text = "vuolla", of = "bf7f67" }
 doing_wield = { text = "vaihtaa sitä, mitä pidät kädessä", of = "d1fed3" }
-gender_female = { text = "nainen", of = "8ef20b" }
-gender_male = { text = "mies", of = "9d9f31" }
-gender_other = { text = "muu", of = "7d8d3d" }
 health_badly_wounded = { text = "pahasti haavoittunut", of = "8190a6" }
 health_lightly_wounded = { text = "lievästi haavoittunut", of = "a3d472" }
 health_nearly_dead = { text = "henkihieverissä", of = "2b47c4" }

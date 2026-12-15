@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn a_letter_writes_its_spell() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec: CharacterSpec = "human,female,wizard".parse().expect("a character");
+        let spec: CharacterSpec = "human,wizard".parse().expect("a character");
         let mut world =
             World::with_character(content, "showcase", None, Some(&spec)).expect("world");
         for action in ascmearc_core::action::parse_actions("xp:200000 levelup:auto").unwrap() {

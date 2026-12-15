@@ -1,12 +1,10 @@
-//! Character creation: stats, genders, races, classes, and the
+//! Character creation: stats, races, classes, and the
 //! horoscope, with adjustments as written in data.
 
 use super::talents::talent_link;
-use super::util::word;
 use super::util::{Term, anchored, damage_link, link, signed, table_text};
 use super::util::{stat_abbrev, stat_name};
 use super::weapon_skills;
-use ascmearc_core::character::Gender;
 use ascmearc_core::content::Content;
 use ascmearc_core::content::TalentEffect;
 use ascmearc_core::dice::Dice;
@@ -23,7 +21,6 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("stat-uses.md", stat_uses),
     ("potentials.md", potentials),
     ("race-growth.md", growth),
-    ("genders.md", genders),
     ("races.md", races),
     ("race-traits.md", race_traits),
     ("classes.md", classes),
@@ -273,20 +270,6 @@ fn per_stat_factors(percents: &PerStat<u16>) -> String {
     format!("{}; else ×1", groups.join("; "))
 }
 
-/// What each gender raises.
-pub(super) fn genders(_content: &Content) -> String {
-    let mut out = String::from("| Gender | Starting stats |\n|---|---|\n");
-    for gender in Gender::ALL {
-        let raises = match gender {
-            Gender::Male => format!("{} +1", stat_name(Stat::Strength)),
-            Gender::Female => format!("{} +1", stat_name(Stat::Dexterity)),
-            Gender::Other => "+1 to one stat, chosen by fate".to_string(),
-        };
-        let _ = writeln!(out, "| {} | {raises} |", word(gender.name(), "Bare"));
-    }
-    out
-}
-
 /// A stat adjustment in a table, as written in data: `+2`, `0`, `1d3+1`, and with a minus sign
 /// (not a hyphen) `−1`, `−1d2`. Rules, not modifiers.
 pub(super) fn adjustment(v: Dice) -> String {
@@ -480,7 +463,7 @@ pub(super) fn classes(content: &Content) -> String {
 }
 
 /// Which classes each race may take (#1279): per race, by name, the
-/// classes closed to it (`races_not`) and those open only with some genders (`only`); then the
+/// classes closed to it (`races_not`); then the
 /// classes New run never offers (`hidden`).
 pub(super) fn class_limits(content: &Content) -> String {
     let mut races: Vec<_> = content.races().list.iter().collect();
@@ -491,11 +474,6 @@ pub(super) fn class_limits(content: &Content) -> String {
         for c in content.classes().iter().filter(|c| !c.hidden) {
             if c.races_not.contains(&r.id) {
                 closed.push(c.name.clone());
-            } else if let Some(only) = c.only.iter().find(|o| o.race == r.id) {
-                let genders: Vec<String> = (only.genders.iter())
-                    .map(|g| word(g.name(), "bare"))
-                    .collect();
-                closed.push(format!("{} (unless {})", c.name, genders.join(" or ")));
             }
         }
         closed.sort();

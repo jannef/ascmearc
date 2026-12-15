@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn a_caster_sees_mana_styles_and_spells_in_order() {
-        let world = world("showcase", "human,female,witch", LEVELLED);
+        let world = world("showcase", "human,witch", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 120, 50);
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));
@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn a_warrior_sees_no_spells() {
-        let world = world("showcase", "human,male,warrior", "");
+        let world = world("showcase", "human,warrior", "");
         let screen = MagicScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 120, 50);
         find(&text, &ui(T::NO_SPELLS));
@@ -331,9 +331,9 @@ mod tests {
     #[test]
     fn at_80_columns_the_names_give_way_to_a_long_detail() {
         // #1910: a long detail was cut after a 24-column name column at 80 columns.
-        let world = world("showcase", "human,female,witch", LEVELLED);
+        let world = world("showcase", "human,witch", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
-        let burst = "6d6 necrotic, bites the wounded, 16 mana, aimed";
+        let burst = "6d7 necrotic, bites the wounded, 16 mana, aimed";
         let wide = drawn(&screen, 120, 50);
         let row = find(&wide, "Charnel burst");
         assert!(
@@ -348,21 +348,21 @@ mod tests {
     #[test]
     fn a_detail_too_long_for_its_row_goes_on_under_itself() {
         // #3144: a detail with no room left after the narrowest names was cut with `…`.
-        let world = world("showcase", "human,female,witch", LEVELLED);
+        let world = world("showcase", "human,witch", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 60, 50);
         let at = (text.iter().position(|l| l.contains("Charnel burst"))).expect("Charnel burst");
         let (row, more) = (&text[at], &text[at + 1]);
         let column =
             |line: &str, needle: &str| line.find(needle).map(|i| line[..i].chars().count());
-        assert!(row.contains("6d6 necrotic,") && !row.contains('…'), "{row}");
+        assert!(row.contains("6d7 necrotic,") && !row.contains('…'), "{row}");
         assert!(more.contains("16 mana, aimed"), "{more}");
-        assert_eq!(column(row, "6d6"), column(more, "wounded"), "{row}\n{more}");
+        assert_eq!(column(row, "6d7"), column(more, "wounded"), "{row}\n{more}");
     }
 
     #[test]
     fn a_page_too_long_scrolls_and_closes_on_esc_or_enter() {
-        let world = world("showcase", "human,female,witch", LEVELLED);
+        let world = world("showcase", "human,witch", LEVELLED);
         let mut screen = MagicScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 80, 8);
         let has = |text: &[String], needle: &str| text.iter().any(|l| l.contains(needle));
