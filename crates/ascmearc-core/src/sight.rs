@@ -263,7 +263,7 @@ pub(crate) fn light_but(
     let indirect = eye.perceive(level.room_glow(content, p));
     let indirect = match &sky {
         _ if exposed(p) => indirect.saturating_add(glow),
-        Some(sky) => (SkyView::of(level, content, sky, area)).map_or(indirect, |indoors| {
+        Some(sky) => (SkyView::of(level, content, sky, &[p])).map_or(indirect, |indoors| {
             indirect.saturating_add(eye.perceive(indoors.at(p)))
         }),
         None => indirect,

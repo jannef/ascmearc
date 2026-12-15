@@ -158,7 +158,7 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     // The ambient light of the place the viewer is in (`docs/design/continuous-world.md` §3.2).
     let ambient = eye.perceive(level.record_at(v.viewer).ambient.saturating_add(night));
     let indoors =
-        (v.sky.as_ref().zip(area)).and_then(|(sky, area)| SkyView::of(level, content, sky, area));
+        (v.sky.as_ref()).and_then(|sky| SkyView::of(level, content, sky, los.lit_cells()));
     let indirect = Indirect { glow, indoors };
     let mut base = Window::new(width, height, lo, hi, Light::DARK);
     for &p in los.lit_cells() {

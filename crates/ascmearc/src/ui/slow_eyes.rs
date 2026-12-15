@@ -255,9 +255,10 @@ mod tests {
         assert_eq!(eyes.adapt.map(|a| a.start), Some(0.2));
     }
 
-    /// Steps from Wedertorr's track at 10:00 on midsummer's day into its tower's unlit ground floor and back
-    /// out, each turn shown at the visual time `at` gives it; the factor at `when` seconds after
-    /// each turn.
+    /// Steps from Wedertorr's track at 10:00 on midsummer's day to its tower's door, then into
+    /// the middle of its unlit south hall, beyond the daylight that comes in through the door and
+    /// the windows (#3483), and back out to the doorway, each turn shown at the visual time `at`
+    /// gives it; the factor at `when` seconds after each turn.
     fn into_the_tower_and_out(effects: &Effects, frozen: bool, when: f32) -> Vec<f32> {
         use ascmearc_core::World;
         use std::sync::Arc;
@@ -273,10 +274,14 @@ mod tests {
         let (mut eyes, mut watch) = (SlowEyes::default(), Seen::default());
         let at = |seconds: f32| VisualTime { seconds, frozen };
         track(&game, &at(0.0), effects, &mut eyes, &mut watch);
-        let path = "move:N ".repeat(7) + "move:N move:S move:S";
+        // A jump (`goto`, no time) shows on the turn waited after it.
+        let mut path = vec!["move:N"; 6];
+        path.extend(["goto:35,16 wait", "move:W", "move:E", "goto:35,22 wait"]);
         let mut factors = Vec::new();
-        for (turn, action) in path.split_whitespace().enumerate() {
-            game.apply(&action.parse().expect("an action"));
+        for (turn, actions) in path.into_iter().enumerate() {
+            for action in actions.split_whitespace() {
+                game.apply(&action.parse().expect("an action"));
+            }
             let shown = 10.0 * (turn + 1) as f32;
             if frozen {
                 track(&game, &at(when), effects, &mut eyes, &mut watch);
@@ -293,7 +298,7 @@ mod tests {
     fn stepping_into_the_dark_darkens_the_view_and_back_out_brightens_it() {
         let at_once = into_the_tower_and_out(&Effects::ALL_ON, false, 0.0);
         // Six steps in daylight (a door opened on the way), then into the dark at full strength,
-        // one step on in the dark (nothing new), then back out into the light.
+        // two steps on in the dark (nothing new), then back out into the light.
         let dark = linear(-DARK);
         let bright = linear(BRIGHT);
         assert_eq!(at_once[..6], [1.0; 6], "{at_once:?}");
