@@ -244,7 +244,7 @@ fn only_winners_stand_on_the_pedestals() {
         "Wynn",
         (
             "the_ring_in_exile",
-            "Left the Ascmearc with the ducal ring, the last duke still behind it.",
+            "Left the Ascmearc, where the last duke still holds his court, with the ducal ring.",
         ),
     );
     let w = town(vec![exile]);

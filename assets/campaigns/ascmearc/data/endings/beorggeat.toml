@@ -39,7 +39,7 @@ carries = "unique:ducal_ring"
 lives = ["last_duke"]
 title = "The ring in exile"
 ask = "Leave with the ducal ring while the duke still keeps his hall? You have won, and you will not return."
-record = "Left the Ascmearc with the ducal ring, the last duke still behind it."
+record = "Left the Ascmearc, where the last duke still holds his court, with the ducal ring."
 
 [ending.motives]
 hired = "Leave and collect your pay, though the duke still keeps his hall? You have won, and you will not return."

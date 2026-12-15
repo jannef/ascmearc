@@ -48,19 +48,31 @@ fn needs(content: &Content, e: &EndingDef) -> String {
         let name = content.unique(id).map_or(id.as_str(), |u| u.name.as_str());
         parts.push(format!("carrying {name}"));
     }
-    let names = |ids: &[String]| -> String {
+    // Each creature in words, with what is said of it slain or alive: an undead one is laid to
+    // rest, never slain, and is never alive (the owner, #3514; the one such today is the last
+    // duke, bound to his hall).
+    let words = |ids: &[String], slain: bool| -> String {
         (ids.iter())
             .map(|id| {
-                (content.creature_id(id)).map_or(id.clone(), |c| content.creature(c).name.clone())
+                let creature = content.creature_id(id).map(|c| content.creature(c));
+                let name = creature.map_or(id.as_str(), |c| c.name.as_str());
+                let undead = creature.is_some_and(|c| c.tags.iter().any(|t| t == "undead"));
+                let state = match (undead, slain) {
+                    (true, true) => "laid to rest",
+                    (true, false) => "still in his hall",
+                    (false, true) => "slain",
+                    (false, false) => "still alive",
+                };
+                format!("{name} {state}")
             })
             .collect::<Vec<_>>()
             .join(", ")
     };
     if !e.slain.is_empty() {
-        parts.push(format!("{} slain", names(&e.slain)));
+        parts.push(words(&e.slain, true));
     }
     if !e.lives.is_empty() {
-        parts.push(format!("{} still alive", names(&e.lives)));
+        parts.push(words(&e.lives, false));
     }
     match parts.is_empty() {
         true => "nothing: always met".to_string(),

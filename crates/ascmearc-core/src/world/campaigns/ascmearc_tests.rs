@@ -705,8 +705,8 @@ fn the_epilogue_samples_read_as_written() {
             true,
             "over_beorggeat",
             [
-                "You crossed Beorggeat with the ring of a dead line, and its last lord dead at last \
-                 behind you.",
+                "You crossed Beorggeat with the ring of a fallen line, and its last lord rests at \
+                 last behind you.",
                 "The towns beyond the mountains heard what you had done, and in time their \
                  council sent the ring back to you with a crown. You were the first duke of \
                  Ascmearc in living memory, and you meant to be a better one.",
