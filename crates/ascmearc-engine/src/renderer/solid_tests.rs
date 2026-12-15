@@ -1,5 +1,5 @@
-//! The solid field (`solid.wgsl`, #3418) on a real device: the share of the solid about each
-//! texel, read back from its target.
+//! The solid field (`solid.wgsl`, #3418, #3420) on a real device: the share of the solid about
+//! each texel and the air there, read back from its target.
 
 use super::solid::SOLID_TEXELS;
 use super::test_gpu::shared;
@@ -14,6 +14,18 @@ fn field(
     rows: u32,
     solid: impl Fn(u32, u32) -> bool,
 ) -> Option<impl Fn(u32, u32) -> f32> {
+    let field = made(cols, rows, solid, |_, _| 0)?;
+    Some(move |x, y| field(x, y)[0])
+}
+
+/// The field made from a mask `cols` cells wide, solid where `solid(x, y)` and holding `air(x,
+/// y)` of air, for cells of 10 × 20 pixels: a texel's share and air, by its texel column and row.
+fn made(
+    cols: u32,
+    rows: u32,
+    solid: impl Fn(u32, u32) -> bool,
+    air: impl Fn(u32, u32) -> u8,
+) -> Option<impl Fn(u32, u32) -> [f32; 2]> {
     let gpu = shared()?;
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
     let mut frame = frame();
@@ -21,13 +33,17 @@ fn field(
     let cells = (0..rows).flat_map(|y| (0..cols).map(move |x| (x, y)));
     frame.solid = Some(Solid {
         size: [cols, rows],
-        cells: cells.map(|(x, y)| u8::from(solid(x, y))).collect(),
+        cells: cells.clone().map(|(x, y)| u8::from(solid(x, y))).collect(),
+        air: cells.map(|(x, y)| air(x, y)).collect(),
     });
     renderer.take(&mut frame);
     drawn(&gpu, &mut renderer, [4, 4]);
     let texels = renderer.solid.field.read(&gpu);
     let width = cols * SOLID_TEXELS;
-    Some(move |x: u32, y: u32| f32::from(texels[(y * width + x) as usize]) / 255.0)
+    Some(move |x: u32, y: u32| {
+        let at = 2 * (y * width + x) as usize;
+        [texels[at], texels[at + 1]].map(|t| f32::from(t) / 255.0)
+    })
 }
 
 /// The middle texel of cell (x, y)'s first texel column.
@@ -64,4 +80,43 @@ fn a_corner_shuts_in_more_than_a_straight_wall() {
     let (x, y) = left_edge(3, 4);
     let side = share(x, y);
     assert!(corner > side + 0.15, "corner {corner}, side {side}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn the_air_is_soft_across_cells_keeps_to_a_walls_face_and_stops_there() {
+    // Thick air on columns 1 to 3, a wall on column 4, open floor on either side.
+    let cloud = |x: u32, _| if (1..4).contains(&x) { 255 } else { 0 };
+    let Some(field) = made(9, 5, |x, _| x == 4, cloud) else {
+        return;
+    };
+    let air = |(x, y): (u32, u32)| field(x, y)[1];
+    // Soft across the cloud's open edge: about half there, falling off across it.
+    let (x, y) = left_edge(1, 2);
+    let edge = air((x, y));
+    assert!((0.3..0.7).contains(&edge), "at the cloud's edge: {edge}");
+    assert!(
+        air((x + 2, y)) > edge && edge > air((x - 2, y)),
+        "it falls off"
+    );
+    // At the wall's face it keeps its density, and behind the wall there is none.
+    let (x, y) = left_edge(4, 2);
+    assert!(air((x - 1, y)) > 0.95, "at the face: {}", air((x - 1, y)));
+    let behind = air(left_edge(5, 2));
+    assert!(behind < 1.0 / 255.0, "behind the wall: {behind}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn the_air_never_slips_between_two_walls_that_meet_at_a_corner() {
+    // A diagonal wall (x + y == 4), thick air beyond it, clear air before it: the two sides
+    // touch only at the walls' corners.
+    let wall = |x: u32, y: u32| x + y == 4;
+    let Some(field) = made(8, 8, wall, |x, y| if x + y > 4 { 255 } else { 0 }) else {
+        return;
+    };
+    // The texels of cell (2, 1) next to its corner with the air's cell (3, 2).
+    let last = SOLID_TEXELS - 1;
+    let near = field(2 * SOLID_TEXELS + last, SOLID_TEXELS + last)[1];
+    assert!(near < 2.0 / 255.0, "at the corner, before the wall: {near}");
 }

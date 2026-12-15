@@ -255,3 +255,63 @@ fn a_look_is_lit_as_the_glyph_is() {
     // Lit, not as the look has it.
     assert!(drawn[0] < 0.75, "{drawn:?}");
 }
+
+/// `frame` with thick air (density 1) on every cell, dimming by `e^-1`, glowing whole in
+/// white: the solid cells the console and the free glyphs read it from (`solid.rs`).
+fn in_air(mut frame: Frame) -> Frame {
+    let margin = crate::frontend::SOLID_MARGIN;
+    let size = [4 + 2 * margin, 1 + 2 * margin];
+    let cells = (size[0] * size[1]) as usize;
+    frame.solid = Some(crate::frontend::Solid {
+        size,
+        cells: vec![0; cells],
+        air: vec![255; cells],
+    });
+    let air = (1.0, 1.0, [1.0; 3]);
+    let m = &mut frame.map.params;
+    (m.air_dim, m.air_glow, m.air_color) = air;
+    let g = &mut frame.glyphs.params;
+    (g.air_dim, g.air_glow, g.air_color) = air;
+    frame
+}
+
+/// Air dims what lies in it, a free glyph whole as the map's ground beside it, and glows with
+/// no light but the point lights': the grid's light (the ambient, the sky) lights none of it.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let light = || TestLight::Grid(grid([Some(0.5); 4]));
+    let ground = |frame: &mut Frame| {
+        if let Some(cells) = frame.map.cells.as_mut() {
+            cells.bg[..4].copy_from_slice(&[255; 4]);
+        }
+    };
+    let mut clear = scene(light(), white(GLYPH_LIT, IN_SECOND, [0.2, 0.0]));
+    ground(&mut clear);
+    let mut hazy = in_air(clear.clone());
+    ground(&mut hazy);
+    let read = |frame: &Frame| {
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        renderer.take(&mut frame.clone());
+        let target = Offscreen::new(&gpu, SIZE);
+        renderer.draw(target.view(), SIZE);
+        let pixels = target.read(&gpu).unwrap();
+        let pixels = pixels.as_chunks::<4>().0;
+        // The ground of the first cell, and the glyph in the second.
+        [linear(pixels[16 + 1][0]), linear(pixels[16 + 5][0])]
+    };
+    let ([ground, glyph], [ground_air, glyph_air]) = (read(&clear), read(&hazy));
+    assert!(ground > 0.2 && glyph > 0.2, "lit: {ground}, {glyph}");
+    let kept = (-1.0f32).exp();
+    assert!(
+        (ground_air - ground * kept).abs() < 0.01,
+        "{ground} → {ground_air}"
+    );
+    assert!(
+        (glyph_air - glyph * kept).abs() < 0.01,
+        "{glyph} → {glyph_air}"
+    );
+}

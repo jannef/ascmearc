@@ -25,11 +25,16 @@ pub struct MapGrid {
     pub clip: Rect,
     /// Visible terrain drawn on the free-glyph layer instead of the grid (it outgrows its cell).
     pub free_terrain: Vec<(Pos, TerrainId)>,
-    /// The solid cells of the grid and a margin as the player knows them, for the shader's
-    /// shadowed corners (`ui::draw_map`); `None` with them off.
+    /// The solid cells of the grid and a margin as the player knows them, and the air on them,
+    /// for the shader's shadowed corners and fog (`ui::draw_map`); `None` with both off.
     pub solid: Option<crate::frontend::Solid>,
     /// [`MapGrid::solid`] changed since it was last packed for the host.
     pub solid_changed: bool,
+    /// Whether the shadowed corners are on: the solid cells are sent for the air too.
+    pub shadows: bool,
+    /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
+    /// its linear colour), with the air on the cells in [`MapGrid::solid`]; `None` with it off.
+    pub air: Option<([f32; 2], [f32; 3])>,
 }
 
 impl MapGrid {

@@ -221,6 +221,12 @@ pub struct FreeGlyphParams {
     /// darken the view, for the glyphs flagged [`GLYPH_LIT`] or [`GLYPH_LIGHT`]; 1 when they
     /// do not.
     pub keep: f32,
+    /// The map's air (`ConsoleParams::air_dim`, `air_glow`, `air_color`): a glyph flagged
+    /// `GLYPH_LIT` is seen through the air on its cell as the map's ground is; 0 for both turns
+    /// it off.
+    pub air_dim: f32,
+    pub air_glow: f32,
+    pub air_color: [f32; 3],
 }
 
 /// The glow layer, drawn twice from the same quads: under the free glyphs (the halos) and over

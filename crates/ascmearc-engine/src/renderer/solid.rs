@@ -1,9 +1,9 @@
 //! The solid field (#3418, `solid.wgsl`): how much of the solid lies about each point of the
-//! map, made on the GPU from the map's solid cells ([`Solid`]), which the client sends when they
-//! change. One draw of one triangle before the scene's pass, and only on a frame the cells or the
+//! map, and how thick the air is there (#3420), made on the GPU from the map's solid cells and
+//! their air ([`Solid`]), which the client sends when they change. One draw of one triangle before the scene's pass, and only on a frame the cells or the
 //! cell's shape changed: a still scene, or one whose cells only scroll their light, costs
-//! nothing. The console's ambient occlusion reads it (`console.wgsl`'s `occlusion_at`), and the
-//! cells themselves, so a solid cell shades none of itself.
+//! nothing. The console's ambient occlusion and fog read it (`console.wgsl`'s `occlusion_at`,
+//! `air_at`), and the cells themselves, so a solid cell shades none of itself and holds no air.
 
 use super::bytes;
 use super::gpu::Gpu;
@@ -15,7 +15,8 @@ use wgpu::{BindGroup, TextureFormat};
 /// The field's texels a cell, each way (`SOLID_TEXELS` in `solid.wgsl`).
 pub(super) const SOLID_TEXELS: u32 = 8;
 
-/// The map's solid cells, and the field made from them.
+/// The map's solid cells with their air (a byte each, `Rg8Uint`), and the field made from
+/// them.
 #[derive(Debug)]
 pub(super) struct SolidField {
     pub cells: Texels,
@@ -30,7 +31,7 @@ pub(super) struct SolidField {
 impl SolidField {
     pub(super) fn new(device: &wgpu::Device) -> Self {
         Self {
-            cells: Texels::new(device, "solid cells", TextureFormat::R8Uint),
+            cells: Texels::new(device, "solid cells", TextureFormat::Rg8Uint),
             field: Texels::target(device, "solid field", SOLID_FORMAT),
             params: Uniform::new(device, "solid field", &bytes::solid([1.0; 2])),
             stale: false,
@@ -38,10 +39,15 @@ impl SolidField {
         }
     }
 
-    /// Takes the map's solid cells. True when a texture the console binds was made anew.
+    /// Takes the map's solid cells and air. True when a texture the console binds was made
+    /// anew.
     #[must_use]
     pub(super) fn take(&mut self, gpu: &Gpu, solid: &Solid) -> bool {
-        let made = self.cells.set(gpu, solid.size, &solid.cells);
+        let air = |i| solid.air.get(i).copied().unwrap_or(0);
+        let cells: Vec<u8> = (solid.cells.iter().enumerate())
+            .flat_map(|(i, &s)| [s, air(i)])
+            .collect();
+        let made = self.cells.set(gpu, solid.size, &cells);
         let field = solid.size.map(|side| side * SOLID_TEXELS);
         let made = made | self.field.resize(&gpu.device, field);
         if made {

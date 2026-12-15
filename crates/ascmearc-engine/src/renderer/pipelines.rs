@@ -124,8 +124,9 @@ pub(super) struct Pipelines {
 /// The map's light, one texel a cell: the compose pass's target, full floats (light is far
 /// above 1 by a spell, and the cells' steps must not show).
 pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
-/// The solid field (`solid.rs`): a share from 0 to 1, read filtered.
-pub(super) const SOLID_FORMAT: TextureFormat = TextureFormat::R8Unorm;
+/// The solid field (`solid.rs`): the solid's share (red) and the air's density (green), each 0
+/// to 1, read filtered.
+pub(super) const SOLID_FORMAT: TextureFormat = TextureFormat::Rg8Unorm;
 /// The lights' modulation, one texel a light.
 pub(super) const MODS_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
@@ -255,7 +256,8 @@ pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints
 /// distance field (the vertex stage finds the highlights' spots from it), the glyphs' looks (read
 /// by the vertex stage);
 /// `lighting.wgsl`: the map's light, its flags, the point sources, and their reach (a glyph's
-/// light and shape light, read by the vertex stage).
+/// light and shape light, read by the vertex stage); the solid field and the solid cells
+/// (`solid.rs`), the air a glyph stands in (read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -269,6 +271,8 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(11, V),
     rows(12, V),
     uints(13, V),
+    filtered(17, V),
+    uints(18, V),
 ];
 
 /// `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas and its

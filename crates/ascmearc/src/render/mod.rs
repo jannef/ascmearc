@@ -306,6 +306,9 @@ impl Rendering {
                 sdf_cell: sdf_cell.as_vec2().to_array(),
                 sdf_scale,
                 occlusion: 0.0,
+                air_dim: 0.0,
+                air_glow: 0.0,
+                air_color: [0.0; 3],
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
@@ -317,7 +320,10 @@ impl Rendering {
             shape_tilt: tilt,
             shape_face_band: shape.face_band,
             shape_face_fall: shape.face_fall,
-            occlusion: if grid.solid.is_some() { OCCLUSION } else { 0.0 },
+            occlusion: if grid.shadows { OCCLUSION } else { 0.0 },
+            air_dim: grid.air.map_or(0.0, |([dim, _], _)| dim),
+            air_glow: grid.air.map_or(0.0, |([_, glow], _)| glow),
+            air_color: grid.air.map_or([0.0; 3], |(_, color)| color),
             ..params(
                 &grid.console,
                 grid.origin,

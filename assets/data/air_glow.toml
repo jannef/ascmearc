@@ -1,25 +1,19 @@
-# Air that glows (#3420; docs/dev/rendering.md "Air that glows"): a light lights the air around
-# it where the air holds smoke, dust, or falling snow. A lamp in falling snow gets a soft ball of
-# lit air, a fire's smoke glows over it, a torch lights a cloud of smoke. Only cells in sight,
-# only what the player perceives, and only the point lights' light (lamps, torches, fires, a
-# carried light): the sun, the moons, and the ambient light no air, so a bright day or a moonlit
-# night shows nothing of it. Presentation only: no rule reads it, so it is not in the content
-# fingerprint. Behind the `glow` effect switch (off with reduced effects), and not drawn at the
-# lowest graphics quality. Without the file the air holds nothing.
+# The air on the map (#3420; docs/dev/rendering.md "Air that glows"): a fog where the air holds
+# smoke, dust, or falling snow. It dims what lies in it, and glows with the light of the lamps,
+# torches, fires, and carried lights that reaches it: a lamp in falling snow gets a soft ball of
+# lit air, a fire's smoke glows over it, a torch lights a cloud of smoke. The sun, the moons, and
+# the ambient light no air, so a bright day stays clear. Only cells in sight, only what the
+# player perceives; walls stop it. Drawn per pixel on the GPU from each cell's density.
+# Presentation only: no rule reads it, so it is not in the content fingerprint. Behind the
+# `glow` effect switch (off with reduced effects), not at the lowest graphics quality, and never
+# on the overworld. Without the file the air holds nothing.
 #
-# A cell's colours lean toward `color` as light is added (never darker) by
-#   most × density × weight
-# and the map's light then lights the cell as any, so the glow takes the light's hue, flicker,
-# and shadows. `weight` is the share of the cell's light the point lights give, eased in from
-# none in the dark to whole at `full` of their light.
+# A pixel in air of density d (soft between cells) shows
+#   what lies there × e^(−dim × d)  +  color × the point lights' light there × glow × d
 #
 #   color     the air's own colour; the light's hue tints it
-#   most      how far the thickest air (density 1) leans a cell at most, 0 to 1
-#   full      the point lights' light (the brightest channel, 1 = fully lit) at which the air
-#             glows whole; less light, less glow, eased (a smooth step). Above 1 the glow
-#             gathers about the light: a ball of lit air, not a lit room
-#   soften    the share of a zone's air a cell in sight beside it takes, 0 to 1 (default 0): a
-#             cloud's edge steps down instead of ending sharp
+#   dim       how much the air dims what lies in it, 0 or more: e^(−dim) of it shows at density 1
+#   glow      how much of the point lights' light reaching it the thickest air gives back
 #   [zone]    the air's density on a zone's cells, by kind (fire, fouled, rime, slick, dark,
 #             smoke), 0 to 1; a kind not named holds none
 #   [snow]    the air's density under the open sky while a weather falls as snow (rain, heavy:
@@ -29,11 +23,10 @@
 #             cells only, and only where air goes: round walls and shut doors by its shortest
 #             way, never through them. A terrain is named once.
 #
-# Subtle by design: felt as a lit haze about a light, never a fog bank.
+# Subtle by design: felt as a haze, lit about a light, never a fog bank.
 color = "#cfd4dc"
-most = 0.12
-full = 1.5
-soften = 0.5
+dim = 0.4
+glow = 0.4
 
 [zone]
 smoke = 1.0

@@ -371,7 +371,7 @@ struct MapKey {
     /// Burning cells drawn other than as the game has them now, by the fire's own clock
     /// (`fire_burn.rs`): sorted, with the terrain each is drawn as.
     fire: Vec<(Pos, TerrainId)>,
-    /// Whether the light's effects are drawn: the air glowing in it (`air_glow.rs`) and the
+    /// Whether the light's effects are drawn: the fog (`air_glow.rs`) and the
     /// painted highlights on shiny things (their shine, [`Console::set_shine`]): the `glow`
     /// switch, above the lowest graphics quality.
     light_fx: bool,
@@ -478,10 +478,11 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
 /// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
 /// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
-/// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey). Over it all, on cells
-/// in sight, the air glows where it holds smoke, dust, or falling snow and a light falls in it,
-/// when `key.light_fx` says so ([`air_glow`]); so, too, a visible thing's shine is written, the
-/// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
+/// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey), and with them
+/// the air on the cells in sight, where it holds smoke, dust, or falling snow, for the shader's
+/// fog, when `key.light_fx` says so ([`air_glow`], [`MapGrid::air`]; not on the overworld
+/// either); so, too, a visible thing's shine is written, the top object's, a known trap's none,
+/// the terrain's ([`shine`]), for the painted highlights.
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -496,8 +497,6 @@ fn draw_map(
     let (ox, oy) = (grid.level_origin.x, grid.level_origin.y);
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
-    let size = glam::UVec2::new(grid.console.cols(), grid.console.rows());
-    let air = (key.light_fx).then(|| air_glow::of_view(view, &key.fire, grid.level_origin, size));
     grid.free_terrain.clear();
     let emitters = if key.light_fx {
         shine::emitters(view)
@@ -510,8 +509,10 @@ fn draw_map(
         seen => seen,
     };
     let (cols, rows) = (grid.console.cols() as usize, grid.console.rows() as usize);
-    let shadows = corner_shadows && view.level_kind() != LevelKind::Overworld;
-    let solid = shadows.then(|| {
+    let overworld = view.level_kind() == LevelKind::Overworld;
+    grid.shadows = corner_shadows && !overworld;
+    let fog = key.light_fx && !overworld;
+    let solid = (grid.shadows || fog).then(|| {
         let margin = crate::frontend::SOLID_MARGIN as i32;
         let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
         let at = |i: u32| (i % size[0], i / size[0]);
@@ -529,10 +530,23 @@ fn draw_map(
             };
             u8::from(solid)
         });
+        let air = if fog {
+            let at = grid.level_origin - glam::IVec2::splat(margin);
+            air_glow::of_view(view, &key.fire, at, glam::UVec2::from(size))
+        } else {
+            Vec::new()
+        };
         crate::frontend::Solid {
             size,
             cells: cells.collect(),
+            air,
         }
+    });
+    let air = content.air_glow();
+    let hazy = solid.as_ref().is_some_and(|s| !s.air.is_empty());
+    grid.air = hazy.then(|| {
+        let c = crate::render::particles::linear(air.color);
+        ([air.dim, air.glow], [c.red, c.green, c.blue])
     });
     if grid.solid != solid {
         (grid.solid, grid.solid_changed) = (solid, true);
@@ -618,8 +632,6 @@ fn draw_map(
                 }
                 CellView::Visible(t) => {
                     let (ch, fg, bg) = glyph(t);
-                    // The air over the cell, lit by the lights in it (`air_glow.rs`).
-                    let (fg, bg) = air.as_ref().map_or((fg, bg), |a| a.lit((fg, bg), p));
                     Cell { ch, fg, bg }
                 }
             };
@@ -2008,6 +2020,67 @@ mod tests {
         );
         assert_eq!(at(3, 0), 0, "a wall three cells off");
         assert_eq!((at(3, 4), at(1, 3)), (0, 0), "the floor, a dagger on it");
+    }
+
+    /// With the light's effects on, the air on the cells in sight goes to the shader's fog with
+    /// the solid cells (sent for it even with corner shadows off, which then stay off): a dusty
+    /// floor's density as a byte, a wall none. With the effects off nothing is sent; with clear
+    /// air everywhere no air and no fog.
+    #[test]
+    fn the_fog_sends_the_air_on_the_cells_in_sight() {
+        let sent = |dusty: &str, light_fx: bool| {
+            let mut files = ascmearc_assets::files();
+            let level = format!(
+                "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#{dusty}@..#\n#######\n'''\n\
+                 [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+                 \".\" = {{ terrain = \"floor\" }}\n\
+                 \"d\" = {{ terrain = \"dusty_floor\" }}\n"
+            );
+            files.insert("levels/room.toml", level.leak());
+            files.insert(
+                "scenarios/room.toml",
+                "name = \"R\"\nstart_level = \"room\"\n",
+            );
+            let content = Content::load(&files).expect("test content loads");
+            let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
+            let view = world.perception();
+            let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
+            let key = MapKey {
+                level_origin: IVec2::ZERO,
+                area: Rect2 {
+                    x: 0,
+                    y: 0,
+                    w: 7,
+                    h: 3,
+                },
+                covered: Vec::new(),
+                arriving: Vec::new(),
+                left: Vec::new(),
+                dying: Vec::new(),
+                path: Vec::new(),
+                fire: Vec::new(),
+                light_fx,
+            };
+            let mut grid = MapGrid::default();
+            grid.console.resize(7, 3);
+            draw_map(&mut grid, &view, &anims, &key, true, false);
+            let dust = view.content().terrain_id("dusty_floor").unwrap();
+            let air = view.content().air_glow().terrain(dust).map(|t| t.density);
+            (grid, air.expect("a dusty floor holds air"))
+        };
+        assert_eq!(sent("dd", false).0.solid, None, "the effects off");
+        let (grid, density) = sent("dd", true);
+        assert!(!grid.shadows, "corner shadows stay off");
+        assert!(grid.air.is_some(), "the fog is on");
+        let solid = grid.solid.expect("the cells, for the air");
+        let margin = crate::frontend::SOLID_MARGIN;
+        let at = |x: u32, y: u32| ((y + margin) * solid.size[0] + x + margin) as usize;
+        assert_eq!(solid.cells[at(0, 1)], 1, "a wall, which stops the air");
+        assert_eq!(solid.air[at(0, 1)], 0, "a wall holds none");
+        assert_eq!(solid.air[at(1, 1)], (density * 255.0).round() as u8);
+        let (clear, _) = sent("..", true);
+        assert!(clear.solid.expect("the cells").air.is_empty());
+        assert_eq!(clear.air, None, "clear air: no fog");
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and
