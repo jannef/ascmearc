@@ -38,12 +38,15 @@ fn walk() -> World {
 }
 
 /// The player stood in the middle of chunk `c` and the anchor's rule applied: the anchor
-/// moves there (no time passes), then its ring is made.
+/// moves there (no time passes), then its ring is made, and the player looks round there, as a
+/// run loaded does (`World::assemble`), so a run saved after it loads as it is.
 fn go(w: &mut World, c: Chunk) {
     stand_at(w, cell(c, 60, 60));
     w.refocus();
     assert_eq!(anchor(w), c);
     settle(w);
+    *w.perception = w.computed_perception();
+    w.perception.remember_in(&mut w.state, &w.content);
 }
 
 /// Three squares east of the start's: far enough that the start's square is stored there.

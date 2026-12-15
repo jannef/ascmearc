@@ -8,3 +8,15 @@ objective = "Find the ducal ring of Ascmearc, which the last duke keeps, and car
 where = "The duke's seat stands in the south-east of the march."
 seeking = "You have not found the ring."
 bearing = "You carry the ring. Beorggeat lies open to the west."
+
+# The objective in the words of the story's motive (data/background/09-errand.toml), in place of
+# `objective`.
+[errand.motives]
+hired = "Take the ducal ring out over Beorggeat to the one who paid for it."
+debt = "Take the ducal ring out over Beorggeat and pay what you owe."
+charged = "Bring the ducal ring home over Beorggeat, as you were sent to."
+claimant = "Claim your family's ring from the last duke and carry it out over Beorggeat."
+prize = "Win the ducal ring from the last duke and carry it out over Beorggeat."
+study = "Take the ducal ring out over Beorggeat and learn what it binds."
+trial = "Carry the ducal ring out over Beorggeat without coming to want it."
+mending = "Take the ducal ring from the last duke so the march can heal."

@@ -14,8 +14,8 @@
 //!   straight in; a road on a side with none, and a diagonal one, runs from its stub (or the
 //!   cell inside the corner) round the level to the nearest road end, two cells wide; a **track
 //!   end** is joined, one cell wide, to the nearest way or lane port. Each path is the cheapest
-//!   way round what is laid ([`cheapest_path`]), never `road::wind`, so a road keeps to the
-//!   margin of land the level leaves ([`MARGIN`]).
+//!   way round what is laid ([`cheapest_path`]), never `road::lay`'s straight lines, so a road
+//!   keeps to the margin of land the level leaves ([`MARGIN`]).
 //!
 //! A level is stamped only in a square it fits with [`MARGIN`] cells of land on every side.
 

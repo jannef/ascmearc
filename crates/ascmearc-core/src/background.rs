@@ -206,17 +206,24 @@ pub fn tell_epilogue(
     let Some(background) = content.background() else {
         return Vec::new();
     };
-    let tags: BTreeSet<String> = (opening.iter())
-        .filter_map(|t| {
-            background
-                .chapter(witness.campaign, &t.chapter)?
-                .line(&t.line)
-        })
-        .flat_map(|l| l.tags.iter().cloned())
+    let tags = told_tags(content, witness.campaign, opening)
+        .map(str::to_string)
         .collect();
     let chapters = background.epilogue_for(witness.campaign);
     let stream = |chapter: &str| Rng::epilogue(seed, &witness.character.spec, chapter);
     draw(content, chapters, stream, witness, tags).told
+}
+
+/// The tags the lines of `told`, a story told in `campaign`, set, in the story's order.
+fn told_tags<'c>(
+    content: &'c Content,
+    campaign: &'c str,
+    told: &'c [Told],
+) -> impl Iterator<Item = &'c str> {
+    let background = content.background();
+    (told.iter())
+        .filter_map(move |t| background?.chapter(campaign, &t.chapter)?.line(&t.line))
+        .flat_map(|l| l.tags.iter().map(String::as_str))
 }
 
 /// Draws a line from each of `chapters` that fits the witness (see the module docs), each

@@ -733,6 +733,9 @@ pub(super) fn add_all(content: &mut Content) -> Result<(), ContentError> {
                 add(ending(&def.id, field), text);
             }
         }
+        for (motive, text) in &def.motives {
+            add(ending(&def.id, &format!("motives.{motive}")), text);
+        }
     }
     describe_lines(content, &mut add);
     shown_lines(content, &mut add);
@@ -936,6 +939,9 @@ fn people_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     for def in content.errands() {
         for (field, text) in super::ERRAND_TEXTS.iter().zip(&def.texts) {
             add(errand(&def.campaign, field), text);
+        }
+        for (motive, text) in &def.motives {
+            add(errand(&def.campaign, &format!("motives.{motive}")), text);
         }
     }
     for level in content.levels.values() {

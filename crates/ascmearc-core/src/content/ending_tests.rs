@@ -120,3 +120,10 @@ fn ids_shapes_texts_and_campaigns_are_checked() {
     let err = load_at("data/endings/loose.toml", &row("x", 1, "")).expect_err("refused");
     assert!(err.contains("an ending is a campaign's"), "{err}");
 }
+
+#[test]
+fn an_endings_motives_are_its_errands() {
+    // The showcase's errand words its objective by no motive, so no row there may.
+    let text = row("motived", 1, "[ending.motives]\nhired = \"H?\"");
+    fails(&text, "`motives.hired`: the errand has no such motive");
+}

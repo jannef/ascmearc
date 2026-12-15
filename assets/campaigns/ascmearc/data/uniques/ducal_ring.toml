@@ -17,4 +17,4 @@ affixes = ["of_the_lion=7", "of_the_sage=6", "hardened=3", "guarding=3"]
 level = 40
 resist = { necrotic = 50 }
 power = { ward = "stiffening", message = "The stone finds no hold on you.", phrase = "No stone takes its wearer." }
-lore = "Its face is the dukes' seal, cut backwards for the wax: a tower over the ash. Inside the band the oath they swore on it is worn smooth, all but the last word: KEEP."
+lore = "Its face is the dukes' seal, cut backwards for the wax: a tower over the ash. Inside the band the oath they swore on it is worn smooth, all but the last word: KEEP. When the ting meets at the Cyrestānas to take a king, the bearer of this ring stands nearest and speaks first."

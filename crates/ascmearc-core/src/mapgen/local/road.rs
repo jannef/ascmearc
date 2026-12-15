@@ -1,69 +1,43 @@
-//! The road through a local area of a road cell: from a junction near the middle out to every
-//! road port (`ports.rs`: the place where the road crosses that side, which the square across
-//! computes alike) and to the corner of every diagonal neighbouring road or location, two cells
-//! wide, in gentle bends. Where it crosses water it becomes a bridge. A diagonal road crosses at
-//! the corner's three rim cells and nowhere else on the rim, and every square meeting at that
-//! corner opens them alike ([`open_corners`]).
+//! The road through a local area of a road cell: from a junction out to every road port
+//! (`ports.rs`: the place where the road crosses that side, the middle of it where no water
+//! lies, which the square across computes alike) and to the corner of every diagonal
+//! neighbouring road or location, two cells wide, in straight lines (#3489). Where it crosses
+//! water it becomes a bridge. A diagonal road crosses at the corner's three rim cells and nowhere
+//! else on the rim, and every square meeting at that corner opens them alike ([`open_corners`]).
 
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
-use super::water::{course, line};
+use super::water::line;
 use crate::geom::{Dir, Pos};
-use crate::rng::Rng;
 
 /// How far the road runs straight in from its port, square to the side.
 const STUB: i32 = 3;
 
 /// Lays the road to the road `ports` and towards the diagonal `ways` (directions on the
-/// overworld). Returns its junction.
-pub(super) fn lay(land: &mut Land, rng: &mut Rng, ways: &[Dir], ports: &[Port]) -> Option<Pos> {
-    lay_to(land, rng, ways, ports, None)
+/// overworld), straight (#3489): each port's stub and each diagonal way's corner ([`stubs`]),
+/// then one straight line from each inner end to the junction. Returns its junction.
+pub(super) fn lay(land: &mut Land, ways: &[Dir], ports: &[Port]) -> Option<Pos> {
+    lay_to(land, ways, ports, None)
 }
 
-/// [`lay`], its junction `at` if given (a location's entrance, `placed.rs`), else drawn near the
-/// middle.
+/// [`lay`], its junction `at` if given (a location's entrance), else the middle of the line
+/// between the road's two ends (a road through the square runs on in one line), else the
+/// middle of the square. Over water the road is a bridge, as a crossing's is (`crossing.rs`).
 pub(super) fn lay_to(
     land: &mut Land,
-    rng: &mut Rng,
     ways: &[Dir],
     ports: &[Port],
     at: Option<Pos>,
 ) -> Option<Pos> {
-    let corners: Vec<Dir> = (ways.iter().copied())
-        .filter(|d| d.delta().0 != 0 && d.delta().1 != 0)
-        .collect();
-    let ports: Vec<Port> = (ports.iter().copied())
-        .filter(|p| p.kind == PortKind::Road)
-        .collect();
-    if corners.is_empty() && ports.is_empty() {
-        return None;
-    }
-    let (w, h) = (land.width(), land.height());
-    let c = land.center();
-    let junction = at.unwrap_or_else(|| Pos::new(c.x + rng.range(-4, 4), c.y + rng.range(-2, 2)));
-    for port in ports {
-        let cells = port.cells((w, h));
-        let (ix, iy) = port.side.opposite().delta();
-        let inward = |p: Pos, k: i32| Pos::new(p.x + ix * k, p.y + iy * k);
-        let inner = inward(cells[0], STUB);
-        // The bends stay off the rim: the rim has the road only at its port.
-        wind(land, rng, junction, inner, false);
-        for k in 0..=STUB {
-            for &p in &cells {
-                pave(land, inward(p, k), true);
-            }
-        }
-    }
-    // A diagonal road keeps crossing at the corner: it winds to the cell inside the corner, and
-    // the corner's three rim cells are road (the corner rule, [`open_corners`]).
-    for way in corners {
-        let (dx, dy) = way.delta();
-        let x = if dx < 0 { 1 } else { w - 2 };
-        let y = if dy < 0 { 1 } else { h - 2 };
-        wind(land, rng, junction, Pos::new(x, y), false);
-        for p in corner_cells((w, h), way) {
-            pave(land, p, true);
-        }
+    let ends = stubs(land, ways, ports);
+    let junction = match (at, &ends[..]) {
+        (_, []) => return None,
+        (Some(at), _) => at,
+        (None, [a, b]) => Pos::new((a.x + b.x) / 2, (a.y + b.y) / 2),
+        (None, _) => land.center(),
+    };
+    for end in ends {
+        segment(land, end, junction, false);
     }
     Some(junction)
 }
@@ -145,36 +119,6 @@ pub(super) fn dead_end(ways: &[Dir], ports: &[Port]) -> Option<Dir> {
         Dir::from_delta(-dx, 0)
     } else {
         Some(only.opposite())
-    }
-}
-
-/// A crossing's road (a bridge, a ford: `crossing.rs`), built straight, never wandering: each
-/// road port's stub runs straight in ([`stubs`]); two ends (the ports on either bank) are joined
-/// by one straight line, in one row when the ports lie on the crossing's line (`ports.rs`), and
-/// more ends each run straight to the middle. Draws nothing. Returns its junction.
-pub(super) fn straight(land: &mut Land, ways: &[Dir], ports: &[Port]) -> Option<Pos> {
-    let ends = stubs(land, ways, ports);
-    match ends[..] {
-        [] => None,
-        [a, b] => {
-            segment(land, a, b, false);
-            Some(Pos::new((a.x + b.x) / 2, (a.y + b.y) / 2))
-        }
-        _ => {
-            let middle = land.center();
-            for end in ends {
-                segment(land, end, middle, false);
-            }
-            Some(middle)
-        }
-    }
-}
-
-/// A road from `from` to `to` in gentle bends, two cells wide; on the rim only if `rim`.
-fn wind(land: &mut Land, rng: &mut Rng, from: Pos, to: Pos, rim: bool) {
-    let points = course(rng, from, to, 1, 5);
-    for pair in points.windows(2) {
-        segment(land, pair[0], pair[1], rim);
     }
 }
 

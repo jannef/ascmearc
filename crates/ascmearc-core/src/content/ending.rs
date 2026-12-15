@@ -4,7 +4,8 @@
 //!
 //! A row ([`EndingDef`]) has an `id`, a `rank` (the best row met is offered), an `outcome`
 //! (`victory` or `loss`), its place (`level` and `at`, a legend's `name` there, exactly one),
-//! its words (`title`, `ask`, `record`, and an optional `coda`), and its conditions, all read from
+//! its words (`title`, `ask`, `record`, an optional `coda`, and `motives`, the `ask` by the run's
+//! motive), and its conditions, all read from
 //! what the run already keeps: `carries` (a unique item, `unique:ID`, in the player's pack or
 //! worn), `slain` and `lives` (unique creature types slain at any hand, or not yet,
 //! [`crate::world::Quests::slain`]). A row with no condition is always met, and at every place
@@ -61,6 +62,8 @@ pub struct EndingDef {
     pub title: String,
     /// What the player is asked before leaving.
     pub ask: String,
+    /// `ask` by motive (`errand.rs`): a story tag, and what is asked for it.
+    pub motives: BTreeMap<String, String>,
     /// A line after the epilogue, if any.
     pub coda: Option<String>,
     /// What the record of the run says of it.
@@ -86,6 +89,15 @@ impl EndingDef {
     pub fn line(&self, field: &str) -> String {
         super::data_line::ending(&self.id, field)
     }
+
+    /// The line of data of what the player is asked before leaving, in the words of the run's
+    /// `motive` (`PerceptionView::motive`) where it has some: `ending:<id>.motives.<tag>`.
+    pub fn ask(&self, motive: Option<&str>) -> String {
+        match motive.filter(|m| self.motives.contains_key(*m)) {
+            Some(m) => self.line(&format!("motives.{m}")),
+            None => self.line("ask"),
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -108,6 +120,8 @@ struct EndingSpec {
     at: String,
     title: String,
     ask: String,
+    #[serde(default)]
+    motives: BTreeMap<String, String>,
     #[serde(default)]
     coda: Option<String>,
     record: String,
@@ -163,6 +177,20 @@ pub(super) fn parse<'a>(
                 resolve(spec, campaign, content).map_err(|m| err(format!("ending `{id}`: {m}")))?;
             files.insert((def.level.clone(), def.pos), file);
             endings.push(def);
+        }
+    }
+    // An ending words its `ask` only by its campaign's errand's motives.
+    for e in &endings {
+        let errand = errands.iter().find(|r| r.campaign == e.campaign);
+        let has = |m: &str| errand.is_some_and(|r| r.motives.contains_key(m));
+        if let Some(m) = e.motives.keys().find(|m| !has(m)) {
+            return Err(ContentError::new(
+                seen[&e.id],
+                format!(
+                    "ending `{}`: `motives.{m}`: the errand has no such motive",
+                    e.id
+                ),
+            ));
         }
     }
     // At every place the lowest-ranked rows have no condition: leaving there always ends the run.
@@ -244,6 +272,7 @@ fn resolve(
     {
         return Err(format!("`{field}` is empty"));
     }
+    super::errand::check_motives(&spec.motives)?;
     Ok(EndingDef {
         id: spec.id,
         campaign: campaign.to_string(),
@@ -255,6 +284,7 @@ fn resolve(
         place: super::place_word::of_place(place),
         title: spec.title,
         ask: spec.ask,
+        motives: spec.motives,
         coda: spec.coda,
         record: spec.record,
         carries,

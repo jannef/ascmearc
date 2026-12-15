@@ -631,3 +631,38 @@ fn the_look_shows_the_light_carrier_noticed_by_its_own_light_at_once() {
         "the look's snapshot differs from a full computation"
     );
 }
+
+/// In the dark, the kobold with its torch, a lurker the player's next check misses, at the turn
+/// its entry in their set lapses (`notice::forget`): noticed before, now to be forgotten.
+fn forgotten_light_carrier() -> (World, ActorId) {
+    let mut w = world_in(0, HALL, true);
+    let k = kobold(&w);
+    put(&mut w, k, 7);
+    lurker(&mut w, k);
+    let memory = rules(&w).memory_turns;
+    w.state.turn = memory + 1;
+    unnoticed(&mut w, k, false);
+    let key = w.state.actors[&k].key;
+    w.player_mut().noticed.insert(key, 0);
+    (w, k)
+}
+
+#[test]
+fn a_forgotten_light_carriers_light_goes_the_turn_it_is_forgotten() {
+    let (mut w, k) = forgotten_light_carrier();
+    w.look_round();
+    let key = w.state.actors[&k].key;
+    assert!(!w.state.player().noticed.contains_key(&key));
+    assert!(w.perception().light_sources().is_empty());
+}
+
+#[test]
+fn a_reload_of_the_turn_a_light_carrier_is_forgotten_perceives_the_same() {
+    let (mut w, _) = forgotten_light_carrier();
+    w.look_round();
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    assert!(
+        *loaded.perception == *w.perception,
+        "the reloaded snapshot differs from the live one"
+    );
+}

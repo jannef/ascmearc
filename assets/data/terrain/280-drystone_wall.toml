@@ -1,5 +1,5 @@
 # A drystone wall (#1258, Līctūn's): fieldstone laid without mortar, about waist high. Like a
-# fence it stops a step, never sight or sound.
+# fence it stops a step, never sight or sound; unlike one it casts a short shadow (#3504).
 [[terrain]]
 id = "drystone_wall"
 name = "drystone wall"
@@ -9,3 +9,4 @@ walkable = false
 glyph = "#"
 fg = "#9a958a"
 bg = "#22401a"
+height = 1

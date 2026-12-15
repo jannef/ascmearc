@@ -243,15 +243,20 @@ crosses, also towards the mountain it comes out of or the river or lake it runs 
 towards a mountain it would run into: water runs downhill); kinds
 placed in the order road, lane, way, stream, each by an `rng::lattice` hash of the seed and the edge
 among the offsets no band covers (a stream's among all of them: it runs into a band), 3 cells
-from the side's ends and 4 from the ports before it, a road in the middle half where it can
-(on the surface, in line with a placed level's road end: "Location squares and placed levels"
-below);
-ways laid by `ports::lay`, `Fixed`, before the rim is sealed; `road.rs` winds from its junction
-to a point three cells in from each road port, then straight out to the port, paving no other
-rim cell, while a diagonal road winds to the cell inside the corner and paves the corner and the
-rim cell beside it on each side, and `road::open_corners` lays open ground on those three cells
+from the side's ends and 4 from the ports before it, a road not by a hash but at the offset
+nearest the middle of the side (`ports::middle`; on the surface, in line with a placed level's
+road end: "Location squares and placed levels" below), so a road the map draws straight runs on
+in one line from square to square and moves off it only where a band lies over the middle (#3489);
+ways laid by `ports::lay`, `Fixed`, before the rim is sealed; `road.rs` runs straight out from
+each road port three cells (its stub), paving no other rim cell, and from the cell inside the
+corner of a diagonal road, paving the corner and the rim cell beside it on each side, then
+one straight line from each of those inner ends to the junction: the middle of the line
+between them when there are two (a road through the square stays one line), else the middle
+of the square (a location's entrance in its square), never a bend of its own (#3489); and `road::open_corners` lays open ground on those three cells
 in every other square meeting at a corner a diagonal road crosses (`Setting::crossings`, from
-the four cells around the corner); a road with one way out runs on from its junction as a trail;
+the four cells around the corner); a road runs diagonally only where neither cell beside both
+ends is a road, a bridge, or a location (`turned`: the arms of a crossroads, and a road and a
+location beside it, join through that cell, never by a diagonal round it, #3489); a road with one way out runs on from its junction as a trail;
 `reach::validate` checks every port's rim cells are what it says, road or the square's bridge
 (a crossing's own surface, a ford's shallows), the area's
 ground, or shallow water (a band's water where a stream runs into one, deep water where it runs
@@ -684,10 +689,9 @@ land of most of its neighbours, its roads coming in from the ports both squares 
 compute alike), with the river running through it as through a river's square
 (`mapgen/local/crossing.rs`). The road crosses the band laid as the map terrain's
 `crossing` (`bridge`; a ford's `shallow_water`, which the depths regrade, wadeable), and it is
-built straight (`road::straight`: each port's stub, then one straight line from bank to bank,
-never the road's bends). A road port on an edge with a crossing on either side lies on the
-crossing's line, wet or dry (`ports::crossing_line`: a hash of the seed and the square row, or
-column, alone), so every edge along a bridge or a ford puts its road at the same place and the
+built straight as every road is (`road::lay`: each port's stub, then one straight line from bank to bank).
+A road port on an edge with a crossing on either side lies in the middle of the side, wet or dry
+(`ports::middle`), so every edge along a bridge or a ford puts its road at the same place and the
 crossing runs in one row (or column) from the land's port on one bank to the other's. **The pass** (a map terrain with a `cut`, Beorggeat's `mountain_pass`,
 `Fill::Pass`) is made under `local:x,y` by `mapgen/fill.rs`: the rock chunk's rock and veins with
 a way of the `cut` ground (`rocky_ground`) cut three cells wide from every port the land beside
@@ -726,7 +730,7 @@ of most of its neighbours, its roads coming in) or, hidden, as the land it shows
   `ports::route_in`) and runs straight in; a road on a side with no road end, and a diagonal
   one, runs from its stub (or the cell inside the corner) round the level to the nearest road
   end, two cells wide, and a track end is joined one cell wide to the nearest way or lane port,
-  each by `connect::cheapest_path` round what is laid (never `road::wind`), so the roads keep to
+  each by `connect::cheapest_path` round what is laid (never `road::lay`), so the roads keep to
   the 8 cells of land the level leaves. Each per-level step a level takes as it is made runs as
   the square is committed, at its stamped cells: its statues named and its burial laid (in the
   square made apart, `graveyard::name_statues_on`, `graves::bury_on`), then the town's class

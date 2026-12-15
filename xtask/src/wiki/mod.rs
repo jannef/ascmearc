@@ -457,7 +457,7 @@ mod tests {
         for chapter in b.chapters_for("ascmearc") {
             let table = text(&chapter.id);
             for line in &chapter.lines {
-                assert!(table.contains(&format!("| `{}` |", line.id)), "{}", line.id);
+                assert!(table.contains(&util::table_text(&line.text)), "{}", line.id);
             }
         }
         // The epilogue's chapters too.
@@ -467,7 +467,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("{file}"))
                 .1;
             for line in &chapter.lines {
-                assert!(table.contains(&format!("| `{}` |", line.id)), "{}", line.id);
+                assert!(table.contains(&util::table_text(&line.text)), "{}", line.id);
             }
         }
         // Per kind, only the chapters that hold a sentence of it (#2773): the errand's are all

@@ -152,6 +152,7 @@ fn chapter(content: &Content, id: &str) -> String {
     lines_table(
         content,
         content.background().and_then(|b| b.chapter(CAMPAIGN, id)),
+        None,
     )
 }
 
@@ -163,26 +164,36 @@ fn epilogue(content: &Content, id: &str) -> String {
         content
             .background()
             .and_then(|b| b.epilogue_chapter(CAMPAIGN, id)),
+        None,
     )
 }
 
-/// Every line of `chapter`, commonest first.
-fn lines_table(content: &Content, chapter: Option<&Chapter>) -> String {
+/// Every line of `chapter`, commonest first. With `reason`, the last column is "Reason" and each
+/// tag is the player's words for it from `reason` (a tag it has none for in its own words).
+fn lines_table(
+    content: &Content,
+    chapter: Option<&Chapter>,
+    reason: Option<fn(&str) -> Option<&'static str>>,
+) -> String {
     let Some(chapter) = chapter else {
         return "This chapter has no lines.\n".into();
     };
     let mut lines: Vec<&StoryLine> = chapter.lines.iter().collect();
     // The commonest first, then by weight (heaviest first), then by id.
     lines.sort_by(|a, b| (a.tier, b.weight, &a.id).cmp(&(b.tier, a.weight, &b.id)));
-    let mut out = String::from(
-        "| Line | Kind | Weight | When | Text | Effects | Tags |\n|---|---|---:|---|---|---|---|\n",
-    );
+    let last = if reason.is_some() { "Reason" } else { "Tags" };
+    let mut out = format!("| Kind | When | Text | Effects | {last} |\n|---|---|---|---|---|\n");
     for line in lines {
-        let mut kind = capital_tier(line.tier).to_string();
+        let mut kind = format!("{}, weight {}", capital_tier(line.tier), line.weight);
         if line.only {
             kind.push_str(", always told when it fits");
         }
-        let mut tags: Vec<String> = line.tags.iter().map(|t| format!("`{t}`")).collect();
+        let mut tags: Vec<String> = (line.tags.iter())
+            .map(|t| match reason {
+                Some(words) => words(t).unwrap_or(t).to_string(),
+                None => tag_word(t),
+            })
+            .collect();
         tags.extend(
             line.set
                 .iter()
@@ -190,9 +201,7 @@ fn lines_table(content: &Content, chapter: Option<&Chapter>) -> String {
         );
         let _ = writeln!(
             out,
-            "| `{}` | {kind} | {} | {} | {} | {} | {} |",
-            line.id,
-            line.weight,
+            "| {kind} | {} | {} | {} | {} |",
             when_text(content, line, chapter.epilogue),
             table_text(&line.text),
             effects_text(content, line),
@@ -200,6 +209,11 @@ fn lines_table(content: &Content, chapter: Option<&Chapter>) -> String {
         );
     }
     out
+}
+
+/// A story tag in plain words, set apart in italics: `fire_marked` is *fire marked*.
+fn tag_word(tag: &str) -> String {
+    format!("*{}*", tag.replace('_', " "))
 }
 
 fn dash(s: String) -> String {
@@ -224,7 +238,12 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
         .map(|id| content.class(id).map_or(id.clone(), |c| c.name.clone()))
         .collect();
     if !classes.is_empty() {
-        parts.push(format!("a {}", or_list(&classes)));
+        let an = classes[0].starts_with(['A', 'E', 'I', 'O', 'U']);
+        parts.push(format!(
+            "{} {}",
+            if an { "an" } else { "a" },
+            or_list(&classes)
+        ));
     }
     let genders: Vec<String> = w.gender.iter().map(|g| word(g.name(), "bare")).collect();
     if !genders.is_empty() {
@@ -282,11 +301,11 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
         ));
     }
     if !w.tags.is_empty() {
-        let tags: Vec<String> = w.tags.iter().map(|t| format!("`{t}`")).collect();
+        let tags: Vec<String> = w.tags.iter().map(|t| tag_word(t)).collect();
         parts.push(format!("after {}", tags.join(" and ")));
     }
     if !w.not_tags.is_empty() {
-        let tags: Vec<String> = w.not_tags.iter().map(|t| format!("`{t}`")).collect();
+        let tags: Vec<String> = w.not_tags.iter().map(|t| tag_word(t)).collect();
         parts.push(format!("never after {}", or_list(&tags)));
     }
     if let Some(age) = w.age {
@@ -451,7 +470,31 @@ pub(super) fn road(content: &Content) -> String {
 }
 
 pub(super) fn errand(content: &Content) -> String {
-    chapter(content, "errand")
+    lines_table(
+        content,
+        content
+            .background()
+            .and_then(|b| b.chapter(CAMPAIGN, "errand")),
+        Some(reason),
+    )
+}
+
+/// Why you came, in a player's words: the reason (motive) a line of the chapter sets, which the
+/// quest log and the question at Beorggeat are worded by, and the pretender's agent the epilogue
+/// remembers.
+fn reason(tag: &str) -> Option<&'static str> {
+    Some(match tag {
+        "hired" => "paid for it",
+        "debt" => "to pay a debt",
+        "charged" => "sent for it",
+        "claimant" => "yours by right",
+        "prize" => "the prize itself",
+        "study" => "to study it",
+        "trial" => "to test yourself",
+        "mending" => "to heal the march",
+        "pretender" => "a pretender's agent",
+        _ => return None,
+    })
 }
 
 pub(super) fn companion(content: &Content) -> String {
