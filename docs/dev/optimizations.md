@@ -1,15 +1,13 @@
-# Optimizations tried and rejected
+# Optimizations
 
-A log of performance changes that were built or designed, measured, and not merged, with the
-numbers and the reason. Read it before proposing a performance change: if the idea is here,
-say what is different this time. The rules a performance PR follows are in
-`ops/agents/rules.md` "Performance PRs".
+A log of performance changes, both applied and rejected, with the numbers and the reason. Read it
+before proposing a performance change: if the idea is here, say what is different this time. The
+rules a performance PR follows are in `ops/agents/rules.md` "Performance PRs".
 
-**Adding an entry:** whoever closes a performance PR or issue as not worth it (the integrator, or
-the reviewer who recommends it) adds one entry here in the same or the next docs PR: what was
-tried, where it was measured, the numbers, and why it was rejected. Newest first. Keep the closed
-branch on GitHub so the code can be found again. An experiment that was merged after all goes
-under "Applied", with the lesson its numbers taught.
+**Adding an entry:** whoever merges a performance PR, or closes one or an issue as not worth it
+(the integrator, or the reviewer who recommends it), adds one entry under "Applied" or "Rejected"
+in the same or the next docs PR: what was tried, where it was measured, the numbers, and why it was
+kept or rejected. Newest first. Keep a closed branch on GitHub so the code can be found again.
 
 ## Measurement lessons
 
