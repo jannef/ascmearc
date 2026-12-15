@@ -20,6 +20,20 @@ use std::sync::{Arc, LazyLock};
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =
     LazyLock::new(|| Arc::new(Content::builtin().expect("built-in content")));
 
+/// Gives the Ascmearc `spans` (its `campaign.toml`'s `[[weather_override]]`s, in place of its
+/// own) and a fixture scenario of it, `later`, starting in Cēaptūn at noon on Frostmere 1, 1450:
+/// a run of `ascmearc` starts in 1444, one of `later` in 1450.
+pub(crate) fn weather_overrides(files: &mut crate::content::ContentFiles, spans: &str) {
+    let campaign =
+        format!("id = \"ascmearc\"\nname = \"The Ascmearc\"\nstart = \"ascmearc\"\n{spans}");
+    files.insert("campaigns/ascmearc/campaign.toml", &campaign);
+    files.insert(
+        "campaigns/ascmearc/scenarios/later.toml",
+        "name = \"Later\"\nstart_level = \"ceaptun\"\nstart_date = [1450, 1, 1]\n\
+         start_time = \"12:00\"\n",
+    );
+}
+
 /// The shared built-in content ([`CONTENT`]).
 pub(crate) fn builtin() -> Arc<Content> {
     CONTENT.clone()

@@ -188,9 +188,9 @@ fn the_pack_after_a_skip_is_the_pack_ticked_tick_by_tick() {
     let to = from + MONTH / TICK;
     let (mut ticked, mut skipped) = (IceCurves::default(), IceCurves::default());
     for k in from..=to {
-        ticked.snow_to(&content, 1, k);
+        ticked.snow_to(content.climate(), 1, k);
     }
-    skipped.snow_to(&content, 1, to);
+    skipped.snow_to(content.climate(), 1, to);
     let (a, b) = (
         ticked.cover().expect("cover"),
         skipped.cover().expect("cover"),
@@ -209,8 +209,8 @@ fn the_pack_starts_bare_at_the_seasons_start() {
     let start = season_start(2 * YEAR, content.climate()) / TICK;
     let mut curves = IceCurves::default();
     // Brought into the next season, it starts over from bare ground.
-    curves.snow_to(&content, 1, start - 1);
-    curves.snow_to(&content, 1, start);
+    curves.snow_to(content.climate(), 1, start - 1);
+    curves.snow_to(content.climate(), 1, start);
     let cover = curves.cover().expect("cover");
     assert_eq!((cover.pack, cover.total), (Pack::default(), 0));
 }
@@ -221,7 +221,7 @@ fn the_tally_is_the_snow_fallen_since_a_moment() {
     let to = (YEAR + 13 * MONTH) / TICK;
     let start = season_start(to * TICK, content.climate()) / TICK;
     let mut curves = IceCurves::default();
-    curves.snow_to(&content, 1, to);
+    curves.snow_to(content.climate(), 1, to);
     let cover = curves.cover().expect("cover");
     assert!(cover.total > 0);
     for back in [0, HOUR / 3, 5 * HOUR, 10 * DAY] {
@@ -237,7 +237,7 @@ fn the_tally_is_the_snow_fallen_since_a_moment() {
     assert_eq!(cover.fallen_since(before), cover.total);
     // In a summer's hour no snow fell.
     let summer = start + 2 * DAY / TICK;
-    curves.snow_to(&content, 1, summer);
+    curves.snow_to(content.climate(), 1, summer);
     let cover = curves.cover().expect("cover");
     assert_eq!(cover.fallen_since(GameTime::from_seconds(summer * TICK)), 0);
 }
@@ -598,4 +598,35 @@ fn look_mode_names_the_band_a_step_is_priced_by_at_its_edge() {
     let rules = w.snow_at(FOREST) / 1000;
     assert_eq!(rules, edge / 1000, "the rules reach the edge");
     assert_eq!(w.perception().snow(FOREST), rules);
+}
+
+/// A campaign's span snows on a climate that never does (always 5 °C and clear): two days of
+/// heavy snow under a cap of −5 °C lie whole, none melting, and once the span is over the warmth
+/// melts them all within two days.
+#[test]
+fn a_spans_snow_lies_through_it_and_melts_after() {
+    let month = "[[month]]\ntemperature = 5\nclear = 100\novercast = 0\nrain = 0\nheavy_rain = 0\n";
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "data/weather.toml",
+        &format!("swing = 0\n{}{SNOWY}", month.repeat(12)),
+    );
+    crate::test_support::weather_overrides(
+        &mut files,
+        "[[weather_override]]\nfrom = \"Darkening 9\"\nuntil = \"Darkening 11\"\n\
+         year = \"start\"\nsky = \"heavy_rain\"\nair = { max = -5 }\n",
+    );
+    let content = Content::load(&files).expect("content");
+    let climate = content.climate_for("ascmearc");
+    let def = climate.snow().expect("snow");
+    let mut curves = IceCurves::default();
+    let mut water = |day: u32| {
+        let at = GameTime::from_calendar(1444, 11, day, 0, 0).expect("a date");
+        curves.snow_to(climate, 1, at.seconds() / TICK);
+        curves.cover().expect("cover").pack.water
+    };
+    assert_eq!(water(9), 0, "bare before it");
+    let heavy = falls(crate::weather::Weather::HeavyRain, def);
+    assert_eq!(water(11), heavy * (2 * DAY / TICK) as u32);
+    assert_eq!(water(13), 0, "melted after it");
 }

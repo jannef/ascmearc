@@ -35,7 +35,7 @@ pub(in crate::world) fn bring_cover(
     if curves.snow_tick() == Some(k) {
         return false;
     }
-    curves.snow_to(content, state.seed, k);
+    curves.snow_to(state.climate(content), state.seed, k);
     true
 }
 

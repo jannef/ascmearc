@@ -26,7 +26,9 @@ content error), `name` (New run's heading), `description`, `start` (the scenario
 starts, one of the campaign's own), `kind`, `campaign` (default) or `test`, and
 `lost_and_found` (optional, `{ level, at }`: the named place `at` of hand-made level `level` where
 what a quest still needs turns up once a forgotten floor drops it, `world/levels/forgotten.rs`,
-#2667; the Ascmearc's is the altar step in Cēaptūn's Mynster; without one, at the player's feet).
+#2667; the Ascmearc's is the altar step in Cēaptūn's Mynster; without one, at the player's feet),
+and `weather_override` (optional, spans of the calendar that set the sky or the open air in its
+runs: docs/dev/sky.md "Weather overrides"; the Ascmearc's early snow of the first winter).
 
 ## Loading (`content/campaign.rs`, `content/files.rs`, `content/mod.rs`)
 

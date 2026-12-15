@@ -488,7 +488,7 @@ impl World {
         let now = crate::weather::conditions(
             self.state.seed,
             self.state.time,
-            self.content.climate(),
+            self.state.climate(&self.content),
             over,
         );
         let start =

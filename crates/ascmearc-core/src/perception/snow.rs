@@ -35,7 +35,12 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
     v.sky.as_ref()?;
     let (state, content) = (v.state, v.content);
     let over = state.weather_over(content, &state.here().id);
-    let snows = weather::snows(state.seed, state.time, content.climate(), over.as_ref());
+    let snows = weather::snows(
+        state.seed,
+        state.time,
+        state.climate(content),
+        over.as_ref(),
+    );
     let marks = &v.level.snow_marks;
     let seen = |p: &Pos| seeing.sight.get(*p) == Some(&Sight::Seen);
     // Whichever is fewer, the marks or the cells in view, is walked.

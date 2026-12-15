@@ -547,7 +547,12 @@ impl WorldState {
 
     /// The weather at this moment under the override `over`, if any.
     fn weather(&self, content: &Content, over: Option<&weather::Override>) -> weather::Conditions {
-        weather::conditions(self.seed, self.time, content.climate(), over)
+        weather::conditions(self.seed, self.time, self.climate(content), over)
+    }
+
+    /// The run's climate: the shared one with its campaign's spans ([`Content::climate_for`]).
+    pub(crate) fn climate<'c>(&self, content: &'c Content) -> &'c crate::content::Climate {
+        content.climate_for(&self.scenario)
     }
 
     /// Stores the clear sky and the climate's weather of the moment ([`WorldState::heavens`]):

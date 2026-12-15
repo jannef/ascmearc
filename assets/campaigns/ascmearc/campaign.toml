@@ -11,3 +11,32 @@ start = "ascmearc"
 # (world/levels/forgotten.rs, #2667; the owner: "make everything lost this way magically appear
 # in sister Hild's temple in a pile"): the step before the Mynster's altar in Cēaptūn.
 lost_and_found = { level = "ceaptun", at = "the altar step" }
+
+# The early snow of the first winter (the owner, #3542): the march's lore has winter come early
+# ("Snow on Beorggeat already"), and a run starts on Darkening 11 at 08:00. Each
+# `[[weather_override]]` sets the sky and/or caps or floors the open air from `from` until
+# `until` (calendar dates with an optional hh:mm, `until` exclusive) in `year` ("start": the
+# run's first year; a number; omitted: every year); outside them the climate holds
+# (docs/dev/sky.md "Weather overrides").
+#
+# A light frost from Darkening 9 until the 15th: shallow and still water skins over, lakes and
+# streams stay open.
+[[weather_override]]
+from = "Darkening 9"
+until = "Darkening 15"
+year = "start"
+air = { max = -1 }
+
+# The first snow, in the two days before the run: a day and a half of heavy snow, then light snow
+# through the night, ending the hour before the run's first morning.
+[[weather_override]]
+from = "Darkening 9 06:00"
+until = "Darkening 10 18:00"
+year = "start"
+sky = "heavy_rain"
+
+[[weather_override]]
+from = "Darkening 10 18:00"
+until = "Darkening 11 07:00"
+year = "start"
+sky = "rain"
