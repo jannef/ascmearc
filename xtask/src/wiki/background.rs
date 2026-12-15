@@ -152,6 +152,7 @@ fn chapter(content: &Content, id: &str) -> String {
     lines_table(
         content,
         content.background().and_then(|b| b.chapter(CAMPAIGN, id)),
+        None,
     )
 }
 
@@ -163,26 +164,38 @@ fn epilogue(content: &Content, id: &str) -> String {
         content
             .background()
             .and_then(|b| b.epilogue_chapter(CAMPAIGN, id)),
+        None,
     )
 }
 
-/// Every line of `chapter`, commonest first.
-fn lines_table(content: &Content, chapter: Option<&Chapter>) -> String {
+/// Every line of `chapter`, commonest first. With `reason`, the last column is "Reason" and each
+/// tag is the player's words for it from `reason` (a tag it has none for in its own words).
+fn lines_table(
+    content: &Content,
+    chapter: Option<&Chapter>,
+    reason: Option<fn(&str) -> Option<&'static str>>,
+) -> String {
     let Some(chapter) = chapter else {
         return "This chapter has no lines.\n".into();
     };
     let mut lines: Vec<&StoryLine> = chapter.lines.iter().collect();
     // The commonest first, then by weight (heaviest first), then by id.
     lines.sort_by(|a, b| (a.tier, b.weight, &a.id).cmp(&(b.tier, a.weight, &b.id)));
-    let mut out = String::from(
-        "| Line | Kind | Weight | When | Text | Effects | Tags |\n|---|---|---:|---|---|---|---|\n",
+    let last = if reason.is_some() { "Reason" } else { "Tags" };
+    let mut out = format!(
+        "| Line | Kind | Weight | When | Text | Effects | {last} |\n|---|---|---:|---|---|---|---|\n"
     );
     for line in lines {
         let mut kind = capital_tier(line.tier).to_string();
         if line.only {
             kind.push_str(", always told when it fits");
         }
-        let mut tags: Vec<String> = line.tags.iter().map(|t| format!("`{t}`")).collect();
+        let mut tags: Vec<String> = (line.tags.iter())
+            .map(|t| match reason {
+                Some(words) => words(t).unwrap_or(t).to_string(),
+                None => format!("`{t}`"),
+            })
+            .collect();
         tags.extend(
             line.set
                 .iter()
@@ -451,7 +464,30 @@ pub(super) fn road(content: &Content) -> String {
 }
 
 pub(super) fn errand(content: &Content) -> String {
-    chapter(content, "errand")
+    lines_table(
+        content,
+        content
+            .background()
+            .and_then(|b| b.chapter(CAMPAIGN, "errand")),
+        Some(reason),
+    )
+}
+
+/// Why you came, in a player's words: the reason (motive) a line of the chapter sets, which the
+/// quest log and the question at Beorggeat are worded by, and the pretender's agent the epilogue
+/// remembers.
+fn reason(tag: &str) -> Option<&'static str> {
+    Some(match tag {
+        "hired" => "paid for it",
+        "debt" => "to pay a debt",
+        "charged" => "sent for it",
+        "claimant" => "yours by right",
+        "prize" => "the prize itself",
+        "curious" => "to see it",
+        "mending" => "to heal the march",
+        "pretender" => "a pretender's agent",
+        _ => return None,
+    })
 }
 
 pub(super) fn companion(content: &Content) -> String {

@@ -30,7 +30,7 @@ The chapters, in order:
 | Leaving | why you left |
 | The companion | how the beast at your side came to be yours: told only to one who begins with a [companion](companions.md#companions) |
 | The road | how you came to where the run begins: [the Ascmearc](ascmearc.md)'s own chapter |
-| Why you came | why you came: the Ascmearc's other chapter, the reason you want [the ducal ring](ascmearc.md#leaving-the-march) |
+| Why you came | the Ascmearc's other chapter: the reason you want [the ducal ring](ascmearc.md#leaving-the-march) |
 
 Each sentence fits the character it is told of. A line may ask for any of these:
 
@@ -91,9 +91,9 @@ next commoner kind is drawn; every chapter has a plain common sentence that fits
 - **Fateful**: once in a life.
 
 The odds of each kind, for every chapter as it is drawn, and what a sentence of each kind is worth.
-The expected counts are for a story in [the Ascmearc](ascmearc.md), whose road and why you came are
-its last two chapters. Not every chapter has a sentence of every kind: why you came has only
-common ones, and some chapters have no fateful one. A chapter without a sentence of the kind drawn
+The expected counts are for a story in [the Ascmearc](ascmearc.md), whose last two chapters are
+"The road" and "Why you came". Not every chapter has a sentence of every kind: "Why you came" has
+only common ones, and some chapters have no fateful one. A chapter without a sentence of the kind drawn
 tells one of the next commoner kind, and the counts allow for that.
 
 {{#include generated/background-tiers.md}}
@@ -171,11 +171,12 @@ for a kind heart and one for a cruel one, and two that fit anyone. Any character
 agent of a man who says he is the dukes' heir; the epilogue remembers that, and an aristocrat's
 claim to the ring.
 
-Each sentence gives one reason, and the [quest log](quests.md) and the question when you
-[leave the march](ascmearc.md#leaving-the-march) use its words. The reasons, as the table below
-marks them: `hired` (paid for it), `debt`, `charged` (sent for it by an order, elders, or
-partners), `claimant` (yours by right), `prize` (the one prize worth having), `curious` (to see
-it for yourself), and `mending` (to heal the march).
+Each sentence gives one reason, and the [quest log](quests.md) and the question asked when you
+[leave the march](ascmearc.md#leaving-the-march) speak of that reason. There are seven: someone
+paid you for the ring, it will pay a debt, you were sent for it (by an order, elders, or
+partners), it is yours by right, it is the one prize worth having, you want to see it for
+yourself, or the march is sick while the duke keeps it. The table's last column names each
+sentence's reason.
 
 {{#include generated/background-errand.md}}
 
