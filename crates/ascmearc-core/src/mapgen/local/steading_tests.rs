@@ -15,6 +15,14 @@ fn id(name: &str) -> TerrainId {
     CONTENT.terrain_id(name).expect(name)
 }
 
+/// How far apart farmland's block lines lie.
+fn farm_block() -> (i32, i32) {
+    match CONTENT.lands().get(Landscape::Farmland).map(|d| d.kind) {
+        Some(crate::content::LandKind::Fields(f)) => f.block,
+        _ => panic!("farmland grows as fields"),
+    }
+}
+
 /// The square of the Ascmearc's cell `cell` for `seed`.
 fn square(seed: u64, cell: (i32, i32)) -> LevelTemplate {
     let id = local_area_id(Pos::new(cell.0, cell.1));
@@ -135,9 +143,10 @@ fn the_start_is_the_yard_on_a_track() {
     }
 }
 
-/// Every fenced plot (garden, orchard, field) has its gate, and every gate opens on the land the
-/// yard reaches without going through a gate: from the yard, walking and opening gates, every
-/// walkable cell is reached.
+/// Every fenced plot (garden, orchard, field) has its gate, and every plot's gate opens on the land
+/// the yard reaches without going through a gate (a farmland field's gate, on the block grid's
+/// lines, may open on a field whose gate does, as `farm_tests.rs` checks): from the yard, walking
+/// and opening gates, every walkable cell is reached.
 #[test]
 fn every_field_is_gated_and_joined() {
     for seed in 1..=3 {
@@ -177,7 +186,9 @@ fn every_field_is_gated_and_joined() {
                 "seed {seed} {cell:?}: {} gates",
                 gates.len()
             );
-            for &g in &gates {
+            let blocks = super::farm::Blocks::new(seed, farm_block());
+            let on_line = |g: Pos| blocks.at((cell.0 * w + g.x, cell.1 * h + g.y)).1;
+            for &g in gates.iter().filter(|g| !on_line(**g)) {
                 let opens = [Dir::N, Dir::E, Dir::S, Dir::W]
                     .iter()
                     .any(|d| outside.get(g.step(*d)).copied().unwrap_or(false));

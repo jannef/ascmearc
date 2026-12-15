@@ -49,6 +49,7 @@ fn grown(
         course: Vec::new(),
         river: false,
         lakes: Vec::new(),
+        around: Default::default(),
         neighbors: Vec::new(),
         crossings: Vec::new(),
         world,

@@ -962,7 +962,7 @@ impl<'a> PerceptionView<'a> {
             Ability::Forage
                 if crate::world::forage_ground(
                     self.content,
-                    self.campaign,
+                    (self.campaign, self.seed),
                     self.level,
                     self.player.pos,
                 )
@@ -1156,7 +1156,7 @@ impl<'a> PerceptionView<'a> {
         crate::world::recipe_rows(
             self.content,
             self.lore,
-            (self.campaign, self.level),
+            ((self.campaign, self.seed), self.level),
             self.player,
             self.own_race(),
             skill,
@@ -1170,7 +1170,7 @@ impl<'a> PerceptionView<'a> {
         crate::world::craft_steps(
             self.content,
             self.lore,
-            (self.campaign, self.level),
+            ((self.campaign, self.seed), self.level),
             self.player,
             recipe,
         )
@@ -1186,7 +1186,7 @@ impl<'a> PerceptionView<'a> {
         crate::world::craft_steps_given(
             self.content,
             self.lore,
-            (self.campaign, self.level),
+            ((self.campaign, self.seed), self.level),
             self.player,
             recipe,
             picks,
@@ -1203,7 +1203,7 @@ impl<'a> PerceptionView<'a> {
         crate::world::craft_plan(
             self.content,
             self.lore,
-            (self.campaign, self.level),
+            ((self.campaign, self.seed), self.level),
             self.player,
             recipe,
             picks,

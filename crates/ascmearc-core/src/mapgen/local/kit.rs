@@ -22,6 +22,8 @@ pub(crate) struct Kit {
     pub dead_tree: TerrainId,
     pub boulder: TerrainId,
     pub crag: TerrainId,
+    /// A mountain's rock face, where it reaches into the land beside it (`borders.rs`).
+    pub wall: TerrainId,
     pub standing_stone: TerrainId,
     /// Still water: ponds, pools, lake shores.
     pub water: TerrainId,
@@ -74,6 +76,7 @@ impl Kit {
             dead_tree: terrain("dead_tree")?,
             boulder: terrain("boulder")?,
             crag: terrain("crag")?,
+            wall: terrain("wall")?,
             standing_stone: terrain("standing_stone")?,
             water: terrain("water")?,
             deep_water: terrain("deep_water")?,
@@ -114,6 +117,7 @@ impl Kit {
             kit.dead_tree,
             kit.boulder,
             kit.crag,
+            kit.wall,
             kit.standing_stone,
             kit.fence,
             kit.drystone_wall,
@@ -125,7 +129,7 @@ impl Kit {
             ),
             (
                 solid.iter().all(|t| !def(*t).walkable),
-                "trees, boulders, crags, standing stones, fences, and walls must not be walkable",
+                "trees, boulders, crags, rock, standing stones, fences, and walls must not be walkable",
             ),
             (
                 def(kit.gate).is_closed_door(),

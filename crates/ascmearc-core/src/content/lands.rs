@@ -30,7 +30,12 @@ const MOUNTAINS: Mountains = Mountains {
     springs: 40,
     elevation: 600,
     rise: 50,
+    give: 24,
 };
+
+/// The most a land gives in to another, in columns: a square (no square is entered past its
+/// middle).
+const MOST_GIVE: i32 = 120;
 
 /// The landscapes that are not land: they get no table.
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
@@ -221,6 +226,8 @@ pub struct LandDef {
     pub beast: Option<Beast>,
     /// Half-width of the glade kept clear around the middle, in columns, least and most.
     pub glade: (i32, i32),
+    /// How far it gives in to another land at a border, in columns (`mapgen/local/borders.rs`).
+    pub give: i32,
 }
 
 /// Every land's [`LandDef`].
@@ -228,6 +235,31 @@ pub struct LandDef {
 pub struct Lands {
     lands: BTreeMap<Landscape, LandDef>,
     mountains: Mountains,
+    borders: Borders,
+}
+
+/// The noise the borders between lands are shaped by (`[borders]`, `mapgen/local/borders.rs`).
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Borders {
+    /// The octaves of the world field a border wanders by: lattice steps (rows) and weights.
+    pub octaves: Vec<(i32, i32)>,
+    /// Percent the field is spread about its middle before it is read, folded back where it
+    /// overshoots, so it wanders across the band.
+    pub spread: i32,
+    /// The most a hash of a cell moves its place in the band, in the field's points, where the
+    /// two lands give alike (less as the harder gives less).
+    pub jitter: i32,
+}
+
+impl Default for Borders {
+    fn default() -> Self {
+        Self {
+            octaves: vec![(60, 3), (20, 1)],
+            spread: 200,
+            jitter: 300,
+        }
+    }
 }
 
 /// The cells that are neither walkable nor water (mountains, the volcano): their springs and
@@ -241,6 +273,8 @@ pub struct Mountains {
     pub elevation: i32,
     /// How much higher each cell further in stands.
     pub rise: i32,
+    /// How far its rock reaches into the land beside it, in columns (`mapgen/local/borders.rs`).
+    pub give: i32,
 }
 
 impl Lands {
@@ -252,6 +286,11 @@ impl Lands {
     /// The cells that are neither walkable nor water (mountains, the volcano).
     pub fn mountains(&self) -> &Mountains {
         &self.mountains
+    }
+
+    /// The noise the borders between lands are shaped by.
+    pub fn borders(&self) -> &Borders {
+        &self.borders
     }
 }
 
@@ -278,8 +317,7 @@ impl Default for Lands {
                     [canopy, age, height, wetness]: [i32; 4],
                     (pond, springs, ruins),
                     elevation,
-                    deer,
-                    glade| {
+                    (deer, glade, give)| {
             LandDef {
                 kind,
                 levels: FieldLevels {
@@ -295,6 +333,7 @@ impl Default for Lands {
                 deer,
                 beast: None,
                 glade,
+                give,
             }
         };
         let beast = |creature: &str| {
@@ -309,16 +348,14 @@ impl Default for Lands {
                 [760, 675, 880, 1000],
                 (25, 8, 15),
                 (200, 260),
-                (0, 1),
-                (4, 6),
+                ((0, 1), (4, 6), 64),
             ),
             land(
                 open(190, 440, 660, 700, 3),
                 [680, 715, 920, 1000],
                 (45, 12, 15),
                 (220, 280),
-                (1, 2),
-                (4, 6),
+                ((1, 2), (4, 6), 64),
             ),
             LandDef {
                 beast: beast("boar"),
@@ -330,8 +367,7 @@ impl Default for Lands {
                     [405, 590, 900, 1000],
                     (25, 15, 15),
                     (260, 330),
-                    (0, 2),
-                    (7, 10),
+                    ((0, 2), (7, 10), 80),
                 )
             },
             LandDef {
@@ -344,8 +380,7 @@ impl Default for Lands {
                     [320, 445, 900, 1000],
                     (15, 15, 10),
                     (300, 370),
-                    (0, 1),
-                    (6, 8),
+                    ((0, 1), (6, 8), 80),
                 )
             },
             LandDef {
@@ -355,8 +390,7 @@ impl Default for Lands {
                     [770, 410, 880, 1000],
                     (15, 30, 30),
                     (380, 480),
-                    (0, 0),
-                    (4, 6),
+                    ((0, 0), (4, 6), 64),
                 )
             },
             land(
@@ -371,8 +405,7 @@ impl Default for Lands {
                 [740, 1000, 1000, 605],
                 (0, 0, 10),
                 (100, 140),
-                (0, 0),
-                (4, 6),
+                ((0, 0), (4, 6), 56),
             ),
             land(
                 LandKind::Fields(FieldBlocks {
@@ -394,13 +427,13 @@ impl Default for Lands {
                 [880, 600, 1000, 1000],
                 (10, 8, 35),
                 (210, 270),
-                (0, 0),
-                (2, 3),
+                ((0, 0), (2, 3), 24),
             ),
         ];
         Self {
             lands: LANDS.into_iter().zip(lands).collect(),
             mountains: MOUNTAINS,
+            borders: Borders::default(),
         }
     }
 }
@@ -418,6 +451,7 @@ struct LandSpec {
     #[serde(default)]
     beast: Option<BeastSpec>,
     glade: (i32, i32),
+    give: i32,
 }
 
 #[derive(Deserialize)]
@@ -454,6 +488,34 @@ impl Lands {
                 spec
             }
             None => MOUNTAINS,
+        };
+        let give = |key: &str, n: i32| match n {
+            0..=MOST_GIVE => Ok(n),
+            _ => Err(err(format!("`{key}`: {n} is not from 0 to {MOST_GIVE}"))),
+        };
+        give("mountains.give", mountains.give)?;
+        let borders = match parsed.remove("borders") {
+            Some(table) => {
+                let spec =
+                    Borders::deserialize(table).map_err(|e| err(format!("`[borders]`: {e}")))?;
+                if spec.octaves.is_empty() || spec.octaves.iter().any(|&(s, w)| s < 1 || w < 0) {
+                    return Err(err(
+                        "`borders.octaves`: at least one, each a step of 1 or more and a weight \
+                         from 0"
+                            .to_string(),
+                    ));
+                }
+                if !(0..=1000).contains(&spec.spread) {
+                    let n = spec.spread;
+                    return Err(err(format!("`borders.spread`: {n} is not from 0 to 1000")));
+                }
+                if !(0..=1000).contains(&spec.jitter) {
+                    let n = spec.jitter;
+                    return Err(err(format!("`borders.jitter`: {n} is not from 0 to 1000")));
+                }
+                spec
+            }
+            None => Borders::default(),
         };
         let mut lands = BTreeMap::new();
         for (id, spec) in parsed {
@@ -587,6 +649,7 @@ impl Lands {
                 deer: range("deer", spec.deer)?,
                 beast,
                 glade: range("glade", spec.glade)?,
+                give: give(&format!("{id}.give"), spec.give)?,
             };
             lands.insert(landscape, def);
         }
@@ -604,7 +667,11 @@ impl Lands {
                  into them"
             )));
         }
-        Ok(Self { lands, mountains })
+        Ok(Self {
+            lands,
+            mountains,
+            borders,
+        })
     }
 }
 
@@ -631,7 +698,7 @@ mod tests {
         let road = "[road]\ngenerator = { kind = \"woods\", clearings = 0, loops = 0 }\n\
                     pond = 0\n\
                     springs = 0\nelevation = [1, 2]\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
-                    levels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
+                    give = 0\nlevels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
         let cut = |land: &str| {
             let start = text.find(&format!("\n[{land}]\n")).expect(land);
             let end = text[start + 2..]
@@ -688,6 +755,14 @@ mod tests {
             (
                 text.replacen("springs = 40", "springs = 4\nwells = 1", 1),
                 "`[mountains]`: unknown field `wells`",
+            ),
+            (
+                text.replacen("give = 24", "give = 121", 1),
+                "`farmland.give`: 121 is not from 0 to 120",
+            ),
+            (
+                text.replacen("jitter = 300", "jitter = -1", 1),
+                "`borders.jitter`: -1 is not from 0 to 1000",
             ),
             (
                 text.replacen("glade = [4, 6]", "glade = [6, 4]", 1),

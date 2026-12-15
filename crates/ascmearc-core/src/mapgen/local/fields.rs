@@ -152,23 +152,6 @@ fn weights(
     (across.0 * down.0, theirs)
 }
 
-/// How much of the levels at `p` of a `w`×`h` square are its own land's, permille: the weights
-/// of [`levels_at`], a neighbour of the same levels (the same land, or a road made as it) counted
-/// as the square's own. 1000 away from the sides and towards the same land; half at a side
-/// towards another, a quarter at a corner where only the square itself is of it. Both squares of
-/// an edge read it alike at their facing rims.
-pub(super) fn own_share(setting: &Setting, own: FieldLevels, size: (i32, i32), p: Pos) -> i32 {
-    let (mine, theirs) = weights(setting, size, p);
-    let (mut same, mut total) = (mine, mine);
-    for (wt, levels) in theirs {
-        total += wt;
-        if levels == own {
-            same += wt;
-        }
-    }
-    (same * 1000 / total.max(1)) as i32
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,6 +174,7 @@ mod tests {
             course: Vec::new(),
             river: false,
             lakes: Vec::new(),
+            around: Default::default(),
             neighbors: (neighbors.iter()).map(|(d, l)| (*d, levels(*l))).collect(),
             crossings: Vec::new(),
             world: super::super::noise::World {

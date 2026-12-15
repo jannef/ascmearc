@@ -106,7 +106,8 @@ every square you set foot in.
   where it runs east or west, since a cell is twice as tall as it is wide), with land on both
   banks. Its middle is deep; a strip of running water along each bank can be waded. A bridge or a
   ford carries the road over. Swimming across is shorter than a lake, but still a risk.
-- Mountains and the volcano are solid rock, a cliff where the land meets them. You can
+- Mountains and the volcano are solid rock, a cliff where the land meets them. The foot of the
+  cliff wanders into the land beside it, never along a straight line. You can
   [dig](digging.md) into them; inside, you are under a roof, out of the sun and the weather.
 - The pass, Beorggeat, is a way cut through the rock from the road to the mountains' far side.
   Its far end is the way out of the march: [stepping out there ends the run](ascmearc.md#leaving-the-march).
@@ -122,6 +123,15 @@ every square you set foot in.
   next. Near a border between two lands the woods thin out or thicken halfway, and a riverbank or
   lake shore runs on from one area into the next as one body of water, around corners too. The very edge of an area never
   changes once the world is made.
+- **Where two lands meet, they mix.** The border is never a straight line along the edge of an
+  area. The two lands interleave across a band, the mix thinning out away from the edge. The
+  softer land (the one that gives more, below) sets how wide the band is. Each land gives up
+  ground by its share, so the harder one holds its ground. Lands that give alike mix cell by cell;
+  against a much harder land the edge is crisper. Forest scatters far into the grass, farmland
+  ends raggedly by its hedges, and the rock of the mountains reaches a little way into the land
+  at their foot (the table's last row), but no land ever reaches into the mountains. The border
+  wanders in long, slow curves, a good way into an area, so a land's outline from above does
+  not run along the areas' edges. Roads, rivers, and lake shores keep their shapes through it.
 - Roads and paths meet across the edge. A road that leaves one area by its east side enters the
   next area's west side at the same place. Every side that borders another walkable cell has a
   gap of open ground two cells wide, and the next area has its gap at the same place. Neither
@@ -153,6 +163,11 @@ every square you set foot in.
   overworld. At night only the [moon](sun.md#moonlight) lights it. Under a bright moon and a clear
   sky you can dimly make out the open ground; otherwise it is dark, so bring your
   [lantern](lantern.md).
+
+How far each land gives where it meets another (for the mountains, how far their rock reaches). Where two meet, the band is as wide as the larger
+of the two, split between them in proportion to what each gives.
+
+{{#include generated/overworld-borders.md}}
 
 ## Plains and grassland
 
@@ -194,7 +209,7 @@ run on from one area into the next.
   shelf, stand a few [pines](terrain.md#terrain-pine). The rest of a shelf is patches of
   [grass](terrain.md#terrain-grass) and tall grass, with woods where the land is wooded.
 - The top shelf may hold a [standing stone](terrain.md#terrain-standing-stone).
-- Near a border with another land the shelves level out, so a line of crags ends before it.
+- Where the hills meet another land, a line of crags ends where the hills give way ([Local areas](#local-areas)).
 
 The heights below are on a scale from 0, the lowest ground, to 1000, the highest. Below the first
 height is the lowest shelf.
@@ -275,7 +290,8 @@ them. Someone owns this.
   or an orchard (trees in rows). Ploughland and barley are slow to cross.
 - **Each field is closed in** by a [fence](terrain.md#terrain-fence), a
   [drystone wall](terrain.md#terrain-drystone-wall), or a hedge of
-  [bushes](terrain.md#terrain-bush). Where farmland meets another land, a hedge runs along the edge.
+  [bushes](terrain.md#terrain-bush). Where farmland meets another land, the fields end raggedly
+  near the edge ([Local areas](#local-areas)).
 - **A field no lane runs into has a gate** ([closed gate](terrain.md#terrain-gate-closed)), never on
   the very edge of an area. It opens onto a lane, or onto a field whose own gate leads on to one, so you can
   always walk from the lanes to every field. A field cut by the edge of an area has a gate on each

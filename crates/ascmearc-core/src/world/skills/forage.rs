@@ -5,8 +5,9 @@
 //!   `data/skills/`), [`crate::skills::Skills::trains_effect`], while `data/forage.toml`
 //!   exists. Anyone else is told "You do not know how to live off the land." and no time passes.
 //! - **Where** ([`forage_ground`]): on the overworld, by the landscape of the terrain underfoot;
-//!   on the walk (`world:0`) and in a local area (`local:x,y`), by the landscape of the map's
-//!   cell of the square, so a square forages as its cell does. Only a landscape with a row in `data/forage.toml` (land: not
+//!   on the walk (`world:0`) and in a local area (`local:x,y`), by the land of the cell
+//!   underfoot as the square is grown (`mapgen::local::land_at`: its square's, or a neighbour's
+//!   across a border, a road's square the land it is made as). Only a landscape with a row in `data/forage.toml` (land: not
 //!   a road or water), and never standing in water or on ice. Anywhere else is refused, taking
 //!   no time ("There is nothing to forage here."), and the abilities menu greys it out ("not
 //!   usable here", [`crate::ability::Unavailable::NotHere`]). Towns, dungeons, and hand-made
@@ -50,7 +51,7 @@ use crate::world::{LevelState, Spent, World};
 /// be foraged, or without `data/forage.toml`.
 pub(crate) fn forage_ground<'a>(
     content: &'a Content,
-    campaign: &str,
+    run: (&str, u64),
     level: &LevelState,
     at: Pos,
 ) -> Option<&'a ForageGround> {
@@ -58,28 +59,33 @@ pub(crate) fn forage_ground<'a>(
     if level.water_at(content, at).is_some() {
         return None;
     }
-    rules.ground(landscape_at(content, campaign, level, at)?)
+    rules.ground(landscape_at(content, run, level, at)?)
 }
 
-/// The landscape of the wild at `at` on `level` of a run of campaign `campaign`: the
-/// overworld's cell; on the walk, the map's cell of a land square (its record a local area's,
-/// `local:x,y`), and so in a local area of its own; `None` anywhere else (a dungeon, a town, a
+/// The landscape of the wild at `at` on `level` of the run of campaign `campaign` with `seed`:
+/// the overworld's cell; on the walk, the land of the cell in a land square (its record a local
+/// area's, `local:x,y`, `mapgen::local::land_at`), and so in a local area of its own; `None`
+/// anywhere else (a dungeon, a town, a
 /// hand-made level's square). What a forage searches, and where wood is free for arrows
 /// (`world/crafting/fletch.rs`).
 pub(crate) fn landscape_at(
     content: &Content,
-    campaign: &str,
+    (campaign, seed): (&str, u64),
     level: &LevelState,
     at: Pos,
 ) -> Option<Landscape> {
-    let terrain = match level.record.kind {
-        LevelKind::Overworld => level.terrain_at(at)?,
-        _ => {
-            let cell = parse_local_area(&level.record_at(at).id)?;
-            *content.overworld_of(campaign)?.terrain.get(cell)?
-        }
-    };
-    content.terrain(terrain).landscape
+    if level.record.kind == LevelKind::Overworld {
+        return content.terrain(level.terrain_at(at)?).landscape;
+    }
+    // On the walk `at` is the world's cell; in a local area of its own, the square's.
+    let cell = parse_local_area(&level.record_at(at).id)?;
+    let (w, h) = crate::mapgen::local::SIZE;
+    let at = Pos::new(
+        cell.x * w + at.x.rem_euclid(w),
+        cell.y * h + at.y.rem_euclid(h),
+    );
+    let map = content.overworld_of(campaign)?;
+    crate::mapgen::local::land_at(content, map, seed, at)
 }
 
 impl World {
@@ -96,7 +102,7 @@ impl World {
         };
         if forage_ground(
             &content,
-            &self.state.campaign,
+            (&self.state.campaign, self.state.seed),
             self.state.current(),
             self.player_pos(),
         )
@@ -141,7 +147,7 @@ impl World {
         let content = self.content.clone();
         let Some(ground) = forage_ground(
             &content,
-            &self.state.campaign,
+            (&self.state.campaign, self.state.seed),
             self.state.current(),
             self.player_pos(),
         ) else {

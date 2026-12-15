@@ -705,7 +705,7 @@ fn wood_is_free_in_the_woods_and_a_billet_elsewhere() {
             && r.parts.iter().any(|p| {
                 super::fletch::part_free(
                     &w.content,
-                    (&w.state.campaign, w.state.current()),
+                    ((&w.state.campaign, w.state.seed), w.state.current()),
                     w.state.player(),
                     r,
                     p.part,

@@ -16,17 +16,14 @@
 //!   rim, so the crags on the rim are the world's and the same from both sides. `reach::join`
 //!   then reaches every shelf.
 //!
-//! Near a side towards another land the terraces fade: a cell is terraced only where the land's
-//! own share of the levels there is over [`FADE`] (`fields::own_share`), so a crag line ends
-//! before the border instead of on it, and the rims facing another land have none. Every pass
-//! reads world fields and hashes of world cells only, never the square's stream, and the lie is
+//! Towards another land a crag line ends where the hills' cells do, in the border's band
+//! (`borders.rs`). Every pass reads world fields and hashes of world cells only, never the square's stream, and the lie is
 //! read over the square and [`MARGIN`] cells beyond each side, so a rim cell is a crag in the one
 //! square as its neighbour across the edge reads it. The breaks are the square's own, decided
 //! from the crags as they stand inside it.
 
-use super::Setting;
 use super::cover::{Woods, plant_woods_where};
-use super::fields::{Fields, own_share};
+use super::fields::Fields;
 use super::land::{Claim, Land};
 use super::noise::World;
 use super::open::LIE;
@@ -49,8 +46,6 @@ const RIM: i32 = 2;
 pub(super) const BREAK_EVERY: usize = 30;
 /// The longest ramp cut through crags.
 const LONGEST_RAMP: usize = 4;
-/// A cell is terraced where the land's own share of its levels is over this (permille).
-const FADE: i32 = 600;
 /// The woods of the hills: as the old hills grew them.
 const WOODS: Woods = Woods {
     trees: 600,
@@ -63,13 +58,11 @@ pub(super) struct Shelves {
     shelf: Grid<i32>,
     /// Whether each cell is a crag, over the square and all but the outermost cell of the margin.
     crag: Grid<bool>,
-    /// The land's own share of the levels at each cell of the square.
-    share: Grid<i32>,
 }
 
 impl Shelves {
-    /// The shelves of the land being grown at `setting` with `terraces`' levels.
-    pub fn of(land: &Land, setting: &Setting, terraces: Terraces) -> Self {
+    /// The shelves of the land being grown with `terraces`' levels.
+    pub fn of(land: &Land, terraces: Terraces) -> Self {
         let (w, h) = (land.width(), land.height());
         let world = land.world;
         let wide = World {
@@ -82,26 +75,15 @@ impl Shelves {
             .map(|v| cuts.iter().filter(|c| v >= c).count() as i32)
             .collect();
         let shelf = Grid::from_vec(lie.width(), lie.height(), shelf);
-        let own = (land.content.lands().get(setting.landscape))
-            .map_or_else(Default::default, |d| d.levels);
-        let share = Grid::from_vec(
-            w,
-            h,
-            (land.cells())
-                .map(|p| own_share(setting, own, (w, h), p))
-                .collect(),
-        );
         let mut shelves = Self {
             crag: Grid::new(w + 2 * MARGIN, h + 2 * MARGIN, false),
             shelf,
-            share,
         };
         for y in 1 - MARGIN..h + MARGIN - 1 {
             for x in 1 - MARGIN..w + MARGIN - 1 {
                 let p = Pos::new(x, y);
                 let s = shelves.shelf(p);
-                let crag =
-                    shelves.terraced(p) && Dir::ALL.iter().any(|d| shelves.shelf(p.step(*d)) < s);
+                let crag = Dir::ALL.iter().any(|d| shelves.shelf(p.step(*d)) < s);
                 shelves.crag[Pos::new(x + MARGIN, y + MARGIN)] = crag;
             }
         }
@@ -113,16 +95,8 @@ impl Shelves {
         self.shelf[Pos::new(p.x + MARGIN, p.y + MARGIN)]
     }
 
-    /// Whether `p` is terraced: the land's own share of the levels at it (at the nearest cell of
-    /// the square, beyond its sides) is over [`FADE`].
-    fn terraced(&self, p: Pos) -> bool {
-        let (w, h) = (self.share.width(), self.share.height());
-        let at = Pos::new(p.x.clamp(0, w - 1), p.y.clamp(0, h - 1));
-        self.share[at] > FADE
-    }
-
-    /// Whether `p` (in the square, or up to [`MARGIN`] - 1 beyond its sides) is a crag: terraced,
-    /// and beside a lower shelf.
+    /// Whether `p` (in the square, or up to [`MARGIN`] - 1 beyond its sides) is a crag: beside a
+    /// lower shelf.
     pub fn crag(&self, p: Pos) -> bool {
         (self.crag.get(Pos::new(p.x + MARGIN, p.y + MARGIN))).is_some_and(|c| *c)
     }
@@ -156,10 +130,10 @@ fn inside(land: &Land, p: Pos) -> bool {
 }
 
 /// Grows the hills as terraces with the levels of `terraces` (module docs).
-pub(super) fn grow(land: &mut Land, fields: &Fields, setting: &Setting, terraces: Terraces) {
+pub(super) fn grow(land: &mut Land, fields: &Fields, terraces: Terraces) {
     let (w, h) = (land.width(), land.height());
     let (k, world) = (land.kit, land.world);
-    let shelves = Shelves::of(land, setting, terraces);
+    let shelves = Shelves::of(land, terraces);
     // The crags, the rim's too.
     for p in land.cells() {
         if shelves.crag(p) && field_open(land, p) {

@@ -551,8 +551,8 @@ fn a_made_ford_passes_the_port_check_of_a_first_attempt() {
 
 /// #3433: a river's square is land with the river through it, not a whole square of water: in
 /// every river's square of every campaign's map, for three seeds, at least half the cells are dry
-/// ground a walker stands on (the river is a band some twenty columns wide, its course drawn
-/// through the squares, `course.rs`).
+/// (the river is a band some twenty columns wide, its course drawn through the squares,
+/// `course.rs`; beside a range, the mountain's rock reaches in as well, #3503).
 #[test]
 fn a_river_square_is_land_with_the_river_through_it() {
     let mut faults = Vec::new();
@@ -562,9 +562,7 @@ fn a_river_square_is_land_with_the_river_through_it() {
                 continue;
             }
             let grid = made(&campaign, seed, cell);
-            let dry = (grid.iter())
-                .filter(|(_, t)| CONTENT.terrain(**t).walkable && !wet(**t))
-                .count();
+            let dry = (grid.iter()).filter(|(_, t)| !wet(**t)).count();
             if 2 * dry < grid.cells().len() {
                 faults.push(format!(
                     "{campaign} seed {seed}: {cell} has {dry} dry cells"

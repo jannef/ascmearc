@@ -8,8 +8,8 @@
 //! `generator = { kind = "fields", ... }`, [`FieldBlocks`]): plough, stubble, or crop, in strips
 //! of [`STRIP`] rows each taking one of the three; pasture (grass); fallow (tall grass with
 //! flowers); or an orchard (trees in rows); bounded by a fence, a drystone wall, or a hedge of
-//! bushes. On a side towards another land, the rim is a hedge, closing the blocks there. All of it
-//! is read from the world, so it alone writes the rim (`land.rs`, the rim rule).
+//! bushes. Towards another land the blocks end raggedly in the border's band (`borders.rs`). All
+//! of it is read from the world, so it alone writes the rim (`land.rs`, the rim rule).
 //!
 //! **Gates** are the square's own, off the rim: from the lanes (`lanes.rs`) and the middle, every
 //! part of a block the square holds gets one `gate_closed` in its boundary, opening on a lane or
@@ -17,7 +17,6 @@
 //! the block ([`gates`]). A gate is a closed door, which the join and the checks count as a way
 //! (`reach.rs`).
 
-use super::Setting;
 use super::land::Land;
 use crate::content::FieldBlocks;
 use crate::geom::{Dir, Pos};
@@ -151,41 +150,23 @@ fn pick(h: u64, weights: &[u32]) -> usize {
     weights.len() - 1
 }
 
-/// Grows farmland with the numbers of `farm` (module docs): the blocks, then their gates from the
-/// lanes and the middle.
-pub(super) fn grow(land: &mut Land, setting: &Setting, farm: FieldBlocks) {
-    let (w, h) = (land.width(), land.height());
+/// Grows farmland's blocks with the numbers of `farm` (module docs); their gates come once every
+/// land's cells are in ([`gates_where`]).
+pub(super) fn grow(land: &mut Land, farm: FieldBlocks) {
     let (k, world) = (land.kit, land.world);
     let blocks = Blocks::new(world.seed, farm.block);
-    let own = (land.content.lands().get(setting.landscape)).map(|d| d.levels);
-    // The sides towards another land (or none): their rim is a hedge.
-    let closed: Vec<Dir> = [Dir::N, Dir::E, Dir::S, Dir::W]
-        .into_iter()
-        .filter(|d| !(setting.neighbors.iter()).any(|(n, l)| n == d && Some(*l) == own))
-        .collect();
-    let closing = |p: Pos| {
-        (closed.iter()).any(|d| match d {
-            Dir::N => p.y == 0,
-            Dir::S => p.y == h - 1,
-            Dir::W => p.x == 0,
-            _ => p.x == w - 1,
-        })
-    };
-    let mut line = Grid::new(w, h, false);
     for p in land.cells() {
         let cell = world.cell(p);
         let (b, on_line) = blocks.at(cell);
         let open = land.field_may_block(p) && land.is_walkable(p) && !land.is_water(p);
-        if on_line || closing(p) {
+        if on_line {
             if open {
                 let t = match blocks.bound(&farm, b) {
-                    _ if closing(p) => k.bush,
                     Bound::Fence => k.fence,
                     Bound::Wall => k.drystone_wall,
                     Bound::Hedge => k.bush,
                 };
                 land.set_by_field(p, t);
-                line[p] = true;
             }
             continue;
         }
@@ -203,6 +184,20 @@ pub(super) fn grow(land: &mut Land, setting: &Setting, farm: FieldBlocks) {
             Ground::Tree => continue,
         };
         land.set_by_field(p, t);
+    }
+}
+
+/// The gates of the blocks of `farm` on the cells that are farmland (`farmland`): their field
+/// lines are the lines' hedges, fences, and walls there ([`gates`]).
+pub(super) fn gates_where(land: &mut Land, farm: FieldBlocks, farmland: impl Fn(Pos) -> bool) {
+    let blocks = Blocks::new(land.world.seed, farm.block);
+    let k = land.kit;
+    let mut line = Grid::new(land.width(), land.height(), false);
+    for p in land.cells().filter(|p| farmland(*p)) {
+        let bound = land
+            .get(p)
+            .is_some_and(|t| [k.fence, k.drystone_wall, k.bush].contains(&t));
+        line[p] = bound && blocks.at(land.world.cell(p)).1;
     }
     gates(land, &blocks, &line);
 }
