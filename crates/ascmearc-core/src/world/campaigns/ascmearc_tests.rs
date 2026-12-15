@@ -202,7 +202,12 @@ fn the_town_lies_five_road_cells_east_of_the_pass() {
     let mut w = start();
     act(&mut w, "move:E*6");
     assert_eq!(w.player_pos(), TOWN);
-    assert_eq!(texts(&w).last().unwrap(), "The way into Cēaptūn is here.");
+    // Said on arriving; the early snow slows the walk, so weather news may follow it.
+    assert!(
+        texts(&w)
+            .iter()
+            .any(|t| t == "The way into Cēaptūn is here.")
+    );
     assert_eq!(
         crate::test_support::leads_to(&w, TOWN).as_deref(),
         Some("Cēaptūn")

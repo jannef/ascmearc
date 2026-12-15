@@ -224,14 +224,15 @@ impl Override {
     }
 }
 
-/// The weather at `time` in the run with `seed`, with the dev override `over` if any.
+/// The weather at `time` in the run with `seed`, with the dev override `over` if any, else the
+/// sky a span of the climate sets then ([`Climate::sky_at`]).
 pub fn weather_at(
     seed: u64,
     time: GameTime,
     climate: &Climate,
     over: Option<&Override>,
 ) -> Weather {
-    if let Some(w) = Override::at(over, time) {
+    if let Some(w) = Override::at(over, time).or_else(|| climate.sky_at(time)) {
         return w;
     }
     let block = Block::at(seed, time);
@@ -295,7 +296,8 @@ impl Blend {
 }
 
 /// The weather at `time` and how the sky is changing then; see [`Blend`]. A dev override sets
-/// its weather at once, with nothing on its way.
+/// its weather at once, with nothing on its way, and so does a span of the climate's
+/// (`[[weather_override]]`, [`Climate::sky_at`]).
 pub fn blend(seed: u64, time: GameTime, climate: &Climate, over: Option<&Override>) -> Blend {
     let steady = |weather| Blend {
         weather,
@@ -303,7 +305,7 @@ pub fn blend(seed: u64, time: GameTime, climate: &Climate, over: Option<&Overrid
         to: weather,
         w: 0,
     };
-    if let Some(weather) = Override::at(over, time) {
+    if let Some(weather) = Override::at(over, time).or_else(|| climate.sky_at(time)) {
         return steady(weather);
     }
     let t = time.seconds() as i64;
@@ -737,6 +739,113 @@ mod tests {
                 .collect();
             println!("{:>16}  {line}", content.calendar().date(day));
         }
+    }
+
+    /// The content with the Ascmearc's spans `spans` (`test_support::weather_overrides`).
+    fn spanned(spans: &str) -> std::sync::Arc<crate::content::Content> {
+        let mut files = ContentFiles::builtin();
+        crate::test_support::weather_overrides(&mut files, spans);
+        std::sync::Arc::new(crate::content::Content::load(&files).expect("content"))
+    }
+
+    fn darkening(year: u64, day: u32, hour: u32) -> GameTime {
+        GameTime::from_calendar(year, 11, day, hour, 0).expect("a date")
+    }
+
+    /// A span sets the sky from its first moment to just before its end, steady, and outside it
+    /// the climate's own draw holds.
+    #[test]
+    fn a_span_sets_the_sky_from_its_start_until_its_end() {
+        let content = spanned(
+            "[[weather_override]]\nfrom = \"Darkening 9 06:00\"\nuntil = \"Darkening 11\"\n\
+             sky = \"heavy_rain\"\n",
+        );
+        let (climate, shared) = (content.climate_for("ascmearc"), content.climate());
+        let first = darkening(1444, 9, 6);
+        let last = GameTime::from_seconds(darkening(1444, 11, 0).seconds() - 1);
+        for t in [first, last] {
+            assert_eq!(weather_at(7, t, climate, None), Weather::HeavyRain);
+            let b = blend(7, t, climate, None);
+            assert_eq!((b.from, b.to), (Weather::HeavyRain, Weather::HeavyRain));
+        }
+        let before = GameTime::from_seconds(first.seconds() - 1);
+        for t in [before, darkening(1444, 11, 0)] {
+            assert_eq!(
+                weather_at(7, t, climate, None),
+                weather_at(7, t, shared, None)
+            );
+            assert_eq!(blend(7, t, climate, None), blend(7, t, shared, None));
+        }
+        // The dev override still sets the weather over it.
+        let over = Override::new(Weather::Clear, first);
+        assert_eq!(weather_at(7, first, climate, Some(&over)), Weather::Clear);
+    }
+
+    /// A span's `air` caps and floors the open air inside it only.
+    #[test]
+    fn a_span_holds_the_open_air_within_its_cap_and_floor() {
+        let content = spanned(
+            "[[weather_override]]\nfrom = \"Darkening 9\"\nuntil = \"Darkening 10\"\n\
+             air = { max = -30 }\n\
+             [[weather_override]]\nfrom = \"Darkening 10\"\nuntil = \"Darkening 11\"\n\
+             air = { min = 30 }\n",
+        );
+        let (climate, shared) = (content.climate_for("ascmearc"), content.climate());
+        let air = |c, t| crate::temperature::outdoors(3, t, c, None);
+        let (cold, warm) = (darkening(1444, 9, 12), darkening(1444, 10, 12));
+        assert_eq!(
+            air(climate, cold),
+            crate::temperature::Temperature::degrees(-30)
+        );
+        assert_eq!(
+            air(climate, warm),
+            crate::temperature::Temperature::degrees(30)
+        );
+        let after = darkening(1444, 11, 12);
+        assert_eq!(air(climate, after), air(shared, after));
+    }
+
+    /// `year = "start"` holds in the year the run starts (its scenario's), a number in that
+    /// year, and no year in every one.
+    #[test]
+    fn a_spans_year_is_the_runs_first_a_given_one_or_every_one() {
+        let content = spanned(
+            "[[weather_override]]\nfrom = \"Darkening 1\"\nuntil = \"Darkening 2\"\n\
+             year = \"start\"\nsky = \"clear\"\n\
+             [[weather_override]]\nfrom = \"Darkening 2\"\nuntil = \"Darkening 3\"\n\
+             year = 1446\nsky = \"overcast\"\n\
+             [[weather_override]]\nfrom = \"Darkening 3\"\nuntil = \"Darkening 4\"\n\
+             sky = \"rain\"\n",
+        );
+        let (run, later) = (
+            content.climate_for("ascmearc"),
+            content.climate_for("later"),
+        );
+        let set = |c: &Climate, y, d| c.sky_at(darkening(y, d, 12));
+        assert_eq!(set(run, 1444, 1), Some(Weather::Clear));
+        assert_eq!(set(run, 1445, 1), None);
+        assert_eq!(set(later, 1444, 1), None);
+        assert_eq!(set(later, 1450, 1), Some(Weather::Clear));
+        assert_eq!(set(run, 1446, 2), Some(Weather::Overcast));
+        assert_eq!(set(run, 1444, 2), None);
+        assert_eq!(set(run, 1444, 3), Some(Weather::Rain));
+        assert_eq!(set(run, 1500, 3), Some(Weather::Rain));
+        // A run of another campaign has none of them.
+        assert_eq!(set(content.climate_for("showcase"), 1444, 3), None);
+    }
+
+    /// A run reads its campaign's spans: the air the player stands in is the span's.
+    #[test]
+    fn a_run_has_its_campaigns_spans() {
+        let content = spanned(
+            "[[weather_override]]\nfrom = \"Frostmere 1\"\nuntil = \"Frostmere 2\"\n\
+             year = \"start\"\nair = { max = -30 }\n",
+        );
+        let w = crate::world::World::new(content, "later", Some(1)).expect("world");
+        assert_eq!(
+            w.temperature(),
+            crate::temperature::Temperature::degrees(-30)
+        );
     }
 
     #[test]

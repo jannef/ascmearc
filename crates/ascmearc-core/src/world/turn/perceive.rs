@@ -23,7 +23,7 @@ impl World {
         let (state, here) = (&self.state, self.state.here());
         here.kind.is_sky_exposed().then(|| {
             let over = state.weather_over(&self.content, &here.id);
-            let (seed, now, climate) = (state.seed, state.time, self.content.climate());
+            let (seed, now, climate) = (state.seed, state.time, state.climate(&self.content));
             (
                 weather::weather_at(seed, now, climate, over.as_ref()),
                 weather::snows(seed, now, climate, over.as_ref()),

@@ -765,9 +765,10 @@ mod tests {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut w = World::new(content, "ascmearc", None).expect("the Ascmearc");
         let pass = w.player_pos();
+        // The run starts under the early snow of the first winter (campaign.toml).
         assert_eq!(
             describe(&w.perception(), pass, true),
-            "You, on mountain pass, Beorggeat. The way you came, and the way out. Snow lies on it, but it can be crossed."
+            "You, on snow-covered mountain pass, Beorggeat. The way you came, and the way out. Snow lies on it, but it can be crossed."
         );
         for _ in 0..3 {
             w.apply(&Action::Move(Dir::E));
@@ -775,11 +776,11 @@ mod tests {
         let town = Pos::new(18, 28);
         assert_eq!(
             describe(&w.perception(), town, true),
-            "A town, leading to Cēaptūn."
+            "A snow-covered town, leading to Cēaptūn."
         );
         assert_eq!(
             describe(&w.perception(), pass, true),
-            "A mountain pass, Beorggeat. The way you came, and the way out. Snow lies on it, but it can be crossed."
+            "A snow-covered mountain pass, Beorggeat. The way you came, and the way out. Snow lies on it, but it can be crossed."
         );
     }
 
