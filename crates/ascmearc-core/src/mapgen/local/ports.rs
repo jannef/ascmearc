@@ -7,8 +7,9 @@
 //! compute the same ports and neither generates the other: the bands come first (each square
 //! asks the world what its own and its neighbour's band cover of the edge, `water::Bands`), then
 //! each kind's port is drawn by a hash among the edge's cells no band covers (a stream's among
-//! all of them: it may run into a band), the kinds in a fixed order ([`PortKind::ALL`]), each
-//! keeping [`GAP`] cells from those before it. Each square lays its ports on its rim first
+//! all of them: it may run into a band; a road's the one nearest the middle, so it runs on
+//! straight, #3489), the kinds in a fixed order ([`PortKind::ALL`]), each keeping [`GAP`] cells
+//! from those before it. Each square lays its ports on its rim first
 //! ([`lay`] for ways, `road.rs` for roads, `water::streams` for streams), then joins them the way
 //! it does.
 //!
@@ -232,9 +233,9 @@ pub(super) fn route_in(
         let (len, way) = (length(size, side), (covered, end));
         let road_at =
             world.and_then(|c| super::placed::aligned(content, (c, area.pos), side, size));
-        // A road onto, off, or between crossings lies on the crossing's line (`crossing.rs`):
-        // every edge of a bridge's row (or column) puts its road at the same place, wet or dry,
-        // so the bridge runs straight from bank to bank.
+        // A road onto, off, or between crossings lies in the middle of the side, wet or dry
+        // (`crossing.rs`): every edge of a bridge's row (or column) puts its road at the same
+        // place, so the bridge runs straight from bank to bank.
         let crossing = |p: Pos| {
             matches!(
                 content.fill_at(area.overworld, p),
@@ -242,7 +243,7 @@ pub(super) fn route_in(
             )
         };
         let bridged = crossing(area.pos) || crossing(area.pos.step(side));
-        let road_at = road_at.or_else(|| bridged.then(|| crossing_line(seed, area.pos, side, len)));
+        let road_at = road_at.or_else(|| bridged.then(|| middle(len, PortKind::Road.width())));
         place_at(seed, key, (side, len), kinds, (way, &taken), road_at)
     };
     let on = |side: Dir, kinds: &[(PortKind, i32)], end: End, taken: &[Port]| {
@@ -394,8 +395,8 @@ impl Lanes {
 /// cells long, of the edge `key`: each among the offsets whose cells `covered` says no band
 /// covers (a stream's among all of them), at least [`END`] from the side's ends and [`GAP`] from
 /// the ports before it and the ports `taken` already on the side, a way within the quarter of the
-/// side at `end` if it names one, drawn by a hash of the seed, the edge, and the kind. A road
-/// keeps to the middle half of the side where it can.
+/// side at `end` if it names one, drawn by a hash of the seed, the edge, and the kind; a road
+/// the offset nearest the middle of the side.
 #[cfg(test)]
 fn place(
     seed: u64,
@@ -407,24 +408,13 @@ fn place(
     place_at(seed, key, side, kinds, way, None)
 }
 
-/// Where a road crosses an edge with a crossing on either side of it (`crossing.rs`): a hash of
-/// the seed and the crossing's line alone (its row of squares for an edge running north–south,
-/// its column for one running east–west), in the middle half of the side. Every edge along that
-/// line puts its road at the same place, so a bridge or a ford runs straight from bank to bank.
-fn crossing_line(seed: u64, pos: Pos, side: Dir, len: i32) -> i32 {
-    let (across, line) = match side {
-        Dir::E | Dir::W => (0, pos.y),
-        _ => (1, pos.x),
-    };
-    let width = PortKind::Road.width();
-    let room = len - 2 * (len / 4) - width + 1;
-    let h = crate::rng::lattice(seed, "crossing_line", across, (line, 0));
-    len / 4 + (h % room.max(1) as u64) as i32
+/// The offset of the middle of a side `len` cells long for a port `width` cells wide.
+fn middle(len: i32, width: i32) -> i32 {
+    (len - width) / 2
 }
 
 /// [`place`], a road at `road_at` cells along the side if given (in line with a placed level's
-/// road end, `placed.rs`, or on a crossing's line, [`crossing_line`]) instead of where the hash
-/// puts it.
+/// road end, `placed.rs`, or in the middle of a crossing's edge) instead of where it would go.
 fn place_at(
     seed: u64,
     (across, cell): (u32, (i32, i32)),
@@ -462,16 +452,20 @@ fn place_at(
         let open: Vec<i32> = (END..=len - END - width)
             .filter(|o| dry(*o) && apart(*o) && at_end(*o))
             .collect();
-        let middle: Vec<i32> = (open.iter().copied())
-            .filter(|o| kind == PortKind::Road && *o >= len / 4 && *o + width <= len - len / 4)
-            .collect();
-        let pool = if middle.is_empty() { open } else { middle };
-        if pool.is_empty() {
+        // A road crosses the middle of the side, or as near it as the water lets it, so it runs
+        // on straight from square to square (#3489).
+        let at = if kind == PortKind::Road {
+            open.iter()
+                .copied()
+                .min_by_key(|o| (o - middle(len, width)).abs())
+        } else {
+            let name = format!("port_{}", kind.id());
+            let h = crate::rng::lattice(seed, &name, across, cell);
+            (!open.is_empty()).then(|| open[(h % open.len() as u64) as usize])
+        };
+        let Some(at) = at else {
             continue;
-        }
-        let name = format!("port_{}", kind.id());
-        let h = crate::rng::lattice(seed, &name, across, cell);
-        let at = pool[(h % pool.len() as u64) as usize];
+        };
         placed.push(Port {
             side,
             kind,

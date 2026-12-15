@@ -31,8 +31,9 @@
 //!   line runs on into the next square.
 //!
 //! Each attempt lays the courses first: the river and lake bands (world functions), the streams
-//! and the road (from the area's `courses/<id>` stream, the same in every attempt), and the ways,
-//! the streams', the road's, and the ways' rim cells at their ports. Then the rim is
+//! (from the area's `courses/<id>` stream, the same in every attempt), the road (straight,
+//! drawing nothing), and the ways, the streams', the road's, and the ways' rim cells at their
+//! ports. Then the rim is
 //! sealed (`land.rs`, the rim rule: the outermost row and column come only from fields and
 //! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle (the
 //! arrival when the player did not come from a side), adds a pond and sometimes ruins (outdoor
@@ -129,12 +130,27 @@ pub(super) struct Setting {
 }
 
 /// Whether the overworld's road runs diagonally from cell `p` to cell `q`: `p` is a road cell
-/// with a local area, whose road runs to that corner (`road.rs`), and `q` a road, a bridge, or a
-/// location.
+/// with a local area, whose road runs to that corner (`road.rs`), `q` a road, a bridge, or a
+/// location, and the corner is not [`turned`].
 fn road_to(content: &Content, overworld: &LevelTemplate, p: Pos, q: Pos) -> bool {
     let def = |at: Pos| overworld.terrain.get(at).map(|t| content.terrain(*t));
     def(p).is_some_and(|d| d.landscape == Some(Landscape::Road) && d.local.is_some())
         && def(q).is_some_and(|d| d.stairs.is_some() || d.landscape == Some(Landscape::Road))
+        && !turned(content, overworld, p, q)
+}
+
+/// Whether the road between the diagonal cells `p` and `q` turns through one of the two cells
+/// beside both (a road, a bridge, or a location there), so it cuts no corner: two arms of a
+/// crossroads, or a road and a location beside it, are joined through that cell, never by a
+/// diagonal of their own round it (#3489).
+fn turned(content: &Content, overworld: &LevelTemplate, p: Pos, q: Pos) -> bool {
+    let on = |at: Pos| {
+        (overworld.terrain.get(at)).is_some_and(|t| {
+            let d = content.terrain(*t);
+            d.stairs.is_some() || d.landscape == Some(Landscape::Road)
+        })
+    };
+    on(Pos::new(q.x, p.y)) || on(Pos::new(p.x, q.y))
 }
 
 /// The corners of the square of overworld cell `pos` a diagonal road crosses: from the cell to
@@ -258,6 +274,9 @@ impl Setting {
         if area.landscape != Landscape::Road || setting.river {
             setting.roads.clear();
         }
+        let (map, pos) = (area.overworld, area.pos);
+        let diagonal = |d: &Dir| d.delta().0 != 0 && d.delta().1 != 0;
+        (setting.roads).retain(|d| !diagonal(d) || !turned(content, map, pos, pos.step(*d)));
         let course = course::Course::of(content, area.overworld, size);
         setting.course = course.near(setting.world.origin, size, water::REACH);
         setting
@@ -520,7 +539,7 @@ pub fn ports(content: &Content, (campaign, seed): (&str, u64), id: &str) -> Vec<
     ports::route(content, &area, &setting, &streams)
 }
 
-/// The stream of the area's courses (its streams and road): the same in every attempt, since
+/// The stream of the area's courses (its streams): the same in every attempt, since
 /// they reach the rim.
 fn courses(seed: u64, id: &str) -> Rng {
     Rng::stream(seed, &format!("courses/{id}"))
@@ -579,13 +598,9 @@ fn build<'c>(
         // A location's roads end at its entrance, in the middle.
         (None, Some(Stamp::Entrance(_))) => {
             let middle = land.center();
-            road::lay_to(&mut land, courses, &setting.roads, ports, Some(middle)).or(Some(middle))
+            road::lay_to(&mut land, &setting.roads, ports, Some(middle)).or(Some(middle))
         }
-        // A crossing's road is built straight across the river (`crossing.rs`).
-        (None, None) if setting.crossing.is_some() => {
-            road::straight(&mut land, &setting.roads, ports)
-        }
-        (None, None) => road::lay(&mut land, courses, &setting.roads, ports),
+        (None, None) => road::lay(&mut land, &setting.roads, ports),
     };
     let blocks = match features.kind {
         LandKind::Fields(f) => Some(farm::Blocks::new(setting.world.seed, f.block)),
@@ -800,6 +815,8 @@ mod farm_tests;
 mod fen_tests;
 #[cfg(test)]
 mod open_tests;
+#[cfg(test)]
+mod road_tests;
 #[cfg(test)]
 mod square_tests;
 #[cfg(test)]
