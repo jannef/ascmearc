@@ -73,24 +73,24 @@ settle = 1
 melt = 3000
 buries = 3
 color = "#e8eef4"
+shade = "#b4c4dc"
+glyph = "·"
+glyph_fg = "#8a9cb4"
 [[snow.band]]
 id = "dusting"
 word = "snow-dusted"
 from = 1
 step = 0
-cover = 25
 [[snow.band]]
 id = "snow"
 word = "snow-covered"
 from = 10
 step = 15
-cover = 50
 [[snow.band]]
 id = "deep"
 word = "snow-buried"
 from = 30
 step = 40
-cover = 75
 "##;
 
 fn files() -> ContentFiles {

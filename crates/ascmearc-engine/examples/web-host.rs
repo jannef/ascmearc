@@ -99,6 +99,7 @@ mod page {
                         fg: vec![0; 16],
                         bg: colors.concat(),
                         anims: vec![0; 16],
+                        snow: Vec::new(),
                         shiny: Vec::new(),
                     }),
                 },

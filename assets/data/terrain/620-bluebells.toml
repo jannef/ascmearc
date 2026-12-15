@@ -3,6 +3,7 @@ id = "bluebells"
 plants = true
 name = "bluebells"
 glyph = "*"
+snow_hides = 5
 fg = "#9a9cf4"
 bg = "#1a2a16"
 tint = 0.08

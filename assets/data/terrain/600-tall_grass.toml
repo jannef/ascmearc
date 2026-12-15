@@ -5,6 +5,7 @@ id = "tall_grass"
 plants = true
 name = "tall grass"
 glyph = '"'
+snow_hides = 15
 fg = "#a4c462"
 bg = "#22401a"
 tint = 0.1

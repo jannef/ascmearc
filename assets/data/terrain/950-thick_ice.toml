@@ -3,6 +3,7 @@
 id = "thick_ice"
 name = "thick ice"
 glyph = "·"
+snow_hides = 1
 shine = 0.8
 facets = 3
 fg = "#dce7f2"

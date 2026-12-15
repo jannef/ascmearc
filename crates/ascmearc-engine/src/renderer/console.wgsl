@@ -84,6 +84,9 @@ struct ConsoleParams {
     // on a cell loses; 0 off.
     drop: f32,
     air_color: vec4<f32>,
+    // The snow on the ground (`snow_on`): its linear colour in full light and in shade.
+    snow_color: vec4<f32>,
+    snow_shade: vec4<f32>,
 }
 
 // A cell whose foreground alpha is below this is an object, lit by shape light: the client
@@ -141,6 +144,40 @@ const GLINT_GAIN: f32 = 0.5;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
+// The snow on the cells (`Cells::snow`): its depth in 2 mm, and what it does to the glyph.
+@group(1) @binding(19) var snow_cells: texture_2d<u32>;
+
+// The snow on the ground (#3544), drawn over a cell from its depth: below `SNOW_WHOLE` cm it
+// lies in patches with the ground between, thicker as it deepens; then whole. White in full
+// light, blue-white in shade (`snow_white`), its surface a little uneven.
+const SNOW_WHOLE: f32 = 3.0;
+// The snow's glyph byte: 0 the glyph stands out of the snow, 255 the snow's own glyph.
+const SNOW_GLYPH: u32 = 255u;
+
+// Value noise over the level, 0 to 1, in pieces a cell across at `p` in cells.
+fn snow_noise(p: vec2<f32>) -> f32 {
+    let i = vec2<i32>(floor(p));
+    let f = p - floor(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = hash_phase(cell_hash(i));
+    let b = hash_phase(cell_hash(i + vec2(1, 0)));
+    let c = hash_phase(cell_hash(i + vec2(0, 1)));
+    let d = hash_phase(cell_hash(i + vec2(1, 1)));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// The snow's colour at level point `at` (in cells) under `light`: white in full light,
+// blue-white in shade; on a cell out of sight dimmed and greyed as remembered terrain is
+// (`ui::remembered`).
+fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
+    let uneven = 0.96 + 0.08 * snow_noise(at * 4.0);
+    if !light.lit {
+        let c = params.snow_shade.rgb;
+        return mix(vec3(dot(c, LUMA)), c, 0.5) * 0.1 * uneven;
+    }
+    let full = smoothstep(0.1, 0.7, dot(light.rgb, LUMA));
+    return mix(params.snow_shade.rgb, params.snow_color.rgb, full) * uneven;
+}
 
 // Ambient occlusion at pixel `px` of the grid: how shut in by solid cells it is, 0 to 1, read
 // between the solid field's texels; none on a solid cell itself.
@@ -466,6 +503,25 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             if !tilted {
                 light.rgb = bg_light.rgb;
             }
+        }
+    }
+    // The snow on the ground (`snow_white`), over the cell's colours before the light.
+    let snow = textureLoad(snow_cells, cell, 0).rg;
+    if snow.r > 0u {
+        let cm = f32(snow.r) * 0.2;
+        let at = px / params.cell_size + vec2<f32>(params.level_origin);
+        let spot = snow_noise(at * 2.0);
+        let lies = smoothstep(spot - 0.2, spot + 0.2, 1.2 * cm / SNOW_WHOLE);
+        let white = snow_white(at, light);
+        bg = vec4(mix(bg.rgb, white, lies), bg.a);
+        if snow.g == 0u {
+            // A thing standing in the snow keeps its glyph, with snow on the top of its ink.
+            let d = params.cell_size.y * clamp(cm / 100.0, 0.05, 0.1);
+            let above = coverage_at(index, glyph_local - vec2(0.0, d), hazed, blur);
+            fg = mix(fg, white, (1.0 - above) * min(cm / 3.0, 1.0) * lies);
+        } else if snow.g != SNOW_GLYPH {
+            // The ground's glyph pales toward the snow's shade as the snow rises to hide it.
+            fg = mix(fg, params.snow_shade.rgb, f32(snow.g) / 255.0 * lies);
         }
     }
     let keep = (1.0 - params.dim) * kept;

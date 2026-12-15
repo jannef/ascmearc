@@ -4,6 +4,7 @@
 id = "ice"
 name = "ice"
 glyph = "·"
+snow_hides = 1
 shine = 0.8
 facets = 3
 variants = "·  ·   "

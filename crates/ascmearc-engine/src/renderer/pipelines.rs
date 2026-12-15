@@ -226,7 +226,7 @@ pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 /// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
 /// read per pixel by the console's draw; the painted highlights' vertex stage reads some of
 /// them too, and alone the atlas's distance field; the solid field and the solid cells
-/// (`solid.rs`), the map's ambient occlusion.
+/// (`solid.rs`), the map's ambient occlusion; the snow on the cells.
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -247,6 +247,7 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     filtered(16, V),
     filtered(17, F),
     uints(18, F),
+    uints(19, F),
 ];
 
 /// `solid.wgsl`: the parameters and the solid cells.

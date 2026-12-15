@@ -4,6 +4,7 @@ id = "rubble"
 name = "rubble"
 stone = true
 glyph = ","
+snow_hides = 8
 fg = "#a49c8e"
 bg = "#1c1a15"
 move_cost = 150
