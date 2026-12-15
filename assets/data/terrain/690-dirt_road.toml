@@ -2,7 +2,7 @@
 id = "dirt_road"
 name = "dirt road"
 glyph = "."
-snow_hides = 2
+snow_hides = 30
 fg = "#dcc596"
 bg = "#4a3b20"
 tint = 0.05

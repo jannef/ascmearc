@@ -151,8 +151,11 @@ const SOLID_MARGIN: f32 = 2.0;
 // lies in patches with the ground between, thicker as it deepens; then whole. White in full
 // light, blue-white in shade (`snow_white`), its surface a little uneven.
 const SNOW_WHOLE: f32 = 4.0;
-// The snow's glyph byte: 0 the glyph stands out of the snow, 255 the snow's own glyph.
-const SNOW_GLYPH: u32 = 255u;
+// The snow's glyph byte: 0 the glyph stands out of the snow, 255 it is left as it is.
+const SNOW_KEEP: u32 = 255u;
+// What of the ground's own colour the deepest snow leaves on its glyph: a faint trace, so the
+// land reads as what it is (furrows, grass, a road).
+const SNOW_TRACE: f32 = 0.3;
 
 // Value noise over the level, 0 to 1, in pieces a cell wide across at `p` in cell widths.
 fn snow_noise(p: vec2<f32>) -> f32 {
@@ -526,9 +529,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
                 above = max(above, coverage_at(index, glyph_local - up, hazed, blur));
             }
             fg = mix(fg, white, (1.0 - above) * 0.8 * min(cm / 5.0, 1.0) * lies);
-        } else if snow.g != SNOW_GLYPH {
-            // The ground's glyph pales toward the snow's shade as the snow rises to hide it.
-            fg = mix(fg, params.snow_shade.rgb, f32(snow.g) / 255.0 * lies);
+        } else if snow.g != SNOW_KEEP {
+            // The ground's glyph pales toward the snow's shade as the snow rises to bury it,
+            // down to a faint trace.
+            let buried = f32(snow.g - 1u) / 253.0;
+            fg = mix(fg, params.snow_shade.rgb, buried * (1.0 - SNOW_TRACE) * lies);
         }
     }
     let keep = (1.0 - params.dim) * kept;

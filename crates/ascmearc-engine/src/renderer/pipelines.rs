@@ -258,7 +258,8 @@ pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints
 /// by the vertex stage);
 /// `lighting.wgsl`: the map's light, its flags, the point sources, and their reach (a glyph's
 /// light and shape light, read by the vertex stage); the solid field and the solid cells
-/// (`solid.rs`), the air a glyph stands in (read by the vertex stage).
+/// (`solid.rs`), the air a glyph stands in (read by the vertex stage); the map's snow, which
+/// outlines a glyph standing in it (read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -274,6 +275,7 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(13, V),
     filtered(17, V),
     uints(18, V),
+    uints(19, V),
 ];
 
 /// `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas and its

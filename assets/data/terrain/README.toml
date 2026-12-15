@@ -30,9 +30,10 @@
 # from outside, sky.toml's [indoors]; default false),
 # snow (gameplay: the percent of the open ground's snow it holds under the open sky, 0 to 100;
 # default 100 if walkable, else 0; water, thin ice, and fire hold none, a canopy catches some),
-# snow_hides (presentation-only: the snow, in cm, that hides its glyph, the snow's own `[snow]
-# glyph` showing instead; the ground's, grass first, furrows and low plants deeper; default none:
-# it stands out of the snow with a little on top, as fences, hedges, trees, and features do),
+# snow_hides (presentation-only: the snow, in cm, that buries its glyph to a faint trace; the
+# ground's, grass first, furrows and low plants deeper, roads last; default none: it stands out
+# of the snow with a little on top, as fences, hedges, and trees do; features, doors, and stairs
+# are left as they are),
 # brink (gameplay: not walkable, yet nothing solid, as lava, open air, and the overworld's rivers and lakes: a foe driven toward
 # it by a knockback stops at its brink with no slam, as at deep water's `swim`; default false),
 # stains (presentation-only: whether blood stains it; default true; water, lava,

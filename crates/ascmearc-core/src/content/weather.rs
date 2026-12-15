@@ -101,10 +101,6 @@ pub struct SnowDef {
     /// Presentation only: the snow's colour in full light, and in shade (the shader's).
     pub color: crate::color::Rgb,
     pub shade: crate::color::Rgb,
-    /// Presentation only: the glyph shown where the snow hides the ground's
-    /// (`TerrainDef::snow_hides`), in its colour.
-    pub glyph: char,
-    pub glyph_fg: crate::color::Rgb,
     /// The depth bands, deepest last: what a step costs and what look mode calls it.
     pub band: Vec<SnowBand>,
 }

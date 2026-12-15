@@ -74,8 +74,6 @@ melt = 3000
 buries = 3
 color = "#e8eef4"
 shade = "#b4c4dc"
-glyph = "·"
-glyph_fg = "#8a9cb4"
 [[snow.band]]
 id = "dusting"
 word = "snow-dusted"

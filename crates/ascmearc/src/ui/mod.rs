@@ -476,7 +476,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of goes to the
-/// shader (`snow.rs`; it may hide the ground's glyph), then char and then blood ([`scorch::charred`], [`blood::stained`]),
+/// shader (`snow.rs`), then char and then blood ([`scorch::charred`], [`blood::stained`]),
 /// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
 /// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey), with
 /// what stands on the floor in sight for its drop shadows ([`stands_on`]), and with them
@@ -600,7 +600,7 @@ fn draw_map(
             let mark = view.seal_mark(p).map(|m| m.fg);
             let glyph = |t| {
                 let def = content.terrain(t);
-                let (mut ch, mut fg) = match (trap, top) {
+                let (ch, fg) = match (trap, top) {
                     (Some(trap), _) => (trap.glyph, trap.fg),
                     // Known stairs keep their glyph over a pile, in the top object's colour.
                     (None, Some((_, fg))) if def.stairs.is_some() => (def.glyph_at(p), fg),
@@ -614,12 +614,13 @@ fn draw_map(
                 };
                 // An object or a trap lies in the blood: only the background takes it.
                 let over = top.is_some() || trap.is_some();
-                // The snow hides the ground's glyph at its depth, never an object's
-                // (`snow.rs`); the shader draws the snow itself.
-                let hides = def.snow_hides.filter(|_| !over);
-                if let Some(def) = snow_def.filter(|_| snow::hidden(snow, hides)) {
-                    (ch, fg) = (def.glyph, def.glyph_fg);
-                }
+                // What the player acts on or finds the way by keeps its glyph whole in the
+                // snow: an object, a trap, a feature, a door or a gate, stairs (`snow.rs`).
+                let keep = over
+                    || def.ground.is_some()
+                    || def.stairs.is_some()
+                    || def.opens_to.is_some()
+                    || def.closes_to.is_some();
                 // Char first, the blood over it (`scorch.rs`).
                 let wall = !def.transparent;
                 // A feature draws over the ground it stands on, varied as that ground's.
@@ -630,7 +631,7 @@ fn draw_map(
                 let mut bg = ground_tint::tinted(view.bg(p, t), tint, p);
                 // Char and blood show on the snow: on the snow's colour, which the shader then
                 // leaves alone.
-                let mut snowed = snow::bytes(snow, hides);
+                let mut snowed = snow::bytes(snow, def.snow_hides, keep);
                 if let Some(def) =
                     snow_def.filter(|_| snow > 0 && (char.is_some() || stain.is_some()))
                 {

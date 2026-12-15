@@ -466,9 +466,10 @@ impl Renderer {
         if let Some(anims) = frame.anims.take() {
             self.anim_table.write(gpu, &bytes::anims(&anims));
         }
-        for (layer, console) in [
-            (&mut self.map, &mut frame.map),
-            (&mut self.ui, &mut frame.ui),
+        let mut map_made = false;
+        for (map, layer, console) in [
+            (true, &mut self.map, &mut frame.map),
+            (false, &mut self.ui, &mut frame.ui),
         ] {
             layer.params.write(gpu, &bytes::console(&console.params));
             if let Some(cells) = console.cells.take() {
@@ -487,8 +488,13 @@ impl Renderer {
                 layer.shiny.set(gpu, &shiny);
                 if made.contains(&true) {
                     layer.group = None;
+                    map_made |= map;
                 }
             }
+        }
+        // The free glyphs read the map's snow (an outline on it).
+        if map_made {
+            self.glyph_group = None;
         }
         let mut relit = (frame.light.take()).is_some_and(|light| self.compose.take(gpu, &light));
         relit |= (self.compose).params(gpu, &frame.light_params, frame.map.params.time);
@@ -682,6 +688,7 @@ impl Renderer {
                 (6, self.glyph_looks.buffer.as_entire_binding()),
                 (17, view(&self.solid.field)),
                 (18, view(&self.solid.cells)),
+                (19, view(&self.map.snow)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)

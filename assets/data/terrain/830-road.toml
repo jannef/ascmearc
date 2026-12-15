@@ -2,7 +2,7 @@
 id = "road"
 name = "road"
 glyph = "·"
-snow_hides = 3
+snow_hides = 30
 fg = "#f4e2b0"
 bg = "#4a3820"
 walk_percent = 100
