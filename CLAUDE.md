@@ -83,7 +83,9 @@ Hard rules:
 - `ascmearc-core` never depends on the engine, a window, or the GPU, never reads wall-clock time, and never does platform I/O
   inside the rules. Iteration order in core must be deterministic (no `HashMap` iteration).
 - Rendering, UI, and dumps read the per-turn **perception snapshot** only — never ground truth —
-  so hidden information cannot leak. The only exception is an explicit dev "reveal" mode.
+  so hidden information cannot leak. It holds what reaches the player's senses, light and shade
+  on seen cells from hidden causes included (`spec/04-perception.md` "The perception snapshot").
+  The only exception is an explicit dev "reveal" mode.
 - Gameplay outcomes never depend on frame rate, animation, or visual randomness.
 - Player text lives in `assets/lang/` (messages, UI text, lines of data), never as English in
   code; text no language translates carries a `// lang: <kind>` mark, which `cargo xtask lang
