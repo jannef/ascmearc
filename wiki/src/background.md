@@ -111,10 +111,10 @@ Only a character you make is told a story. A run that is resumed keeps the story
 Every sentence of every chapter, with what it asks for, what it gives, and what it leaves for the
 chapters after it.
 
-- A sentence's **weight** is its share among the sentences of its kind that fit. A weight of 4 is
-  told twice as often as a weight of 2.
-- **Tags** are what the story remembers. A later sentence may ask for one ("after `orphan`") or
-  refuse one ("never after `deep`").
+- A sentence's **weight**, after its kind, is its share among the sentences of its kind that fit.
+  A weight of 4 is told twice as often as a weight of 2.
+- **Tags** are what the story remembers, written in italics. A later sentence may ask for one
+  ("after *orphan*") or refuse one ("never after *deep*").
 - Some sentences choose words a later one uses: `{guardian}` (who raised you: "your family" until a
   sentence says otherwise), `{home}` ("home"), and `{trade}` ("your trade").
 
