@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc"
-description = "Ascmearc: GPU-rendered ASCII roguelike. The library is the client (input, UI, effects, what to draw); the binary runs it on the project's own engine (ascmearc-engine: winit + wgpu)."
+description = "Ascmearc's client: input, UI, effects, what to draw, on the engine's seam alone (no window, no GPU). The game's binary, `ascmearc-app`, runs it on the engine's host."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,12 +8,6 @@ publish.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-
-# The game: the client on the engine's host (`main.rs`, `desktop.rs`, `page.rs`). Built for
-# wasm32 it is the game's page (`cargo xtask web`).
-[[bin]]
-name = "ascmearc"
-path = "src/main.rs"
 
 [dependencies]
 clap.workspace = true
@@ -31,22 +25,15 @@ ascmearc-sfx.workspace = true
 ascmearc-synth.workspace = true
 # The music's maker: a piece timed in steps, and its stream (`src/audio/makers.rs`).
 ascmearc-music.workspace = true
-# The seam (`frontend`) for the library, and each target's host for the binary (`host`).
-ascmearc-engine = { workspace = true, features = ["host"] }
+# The seam (`frontend`) alone: the hosts are `ascmearc-app`'s.
+ascmearc-engine.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# The app icon, drawn at startup for the window and the Dock, and for
-# `--install-desktop-entry` (docs/dev/icon.md).
+# The app icon for `--install-desktop-entry` (docs/dev/icon.md).
 ascmearc-icon.workspace = true
 directories.workspace = true
-# The desktop's sound: the set-up thread and cpal's devices (docs/design/audio.md §2.3). On
-# Linux cpal needs ALSA's headers (`libasound2-dev`).
-ascmearc-engine = { workspace = true, features = ["audio-device"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-# The page's sound: the web host forwards it to the page's AudioWorklet (docs/design/audio.md
-# §6.6; `cargo xtask web` serves the audio module and its scripts beside the page).
-ascmearc-engine = { workspace = true, features = ["audio-web"] }
 wasm-bindgen = "0.2"
 # Only what browser storage and the page-hide hook need (see `storage.rs`), and the keymap's
 # download and file picker (`settings/keymap.rs`: Blob to File).
@@ -55,12 +42,6 @@ web-sys = { version = "0.3", default-features = false, features = [
   "Blob", "BlobPropertyBag", "Element", "File", "FileList", "HtmlAnchorElement", "HtmlElement",
   "HtmlInputElement", "Url",
 ] }
-
-# The `.exe`'s icon resource (`build.rs`), on a Windows host alone: a target table of build
-# dependencies is matched against the host, as the build script's own `cfg(windows)` is.
-[target.'cfg(windows)'.build-dependencies]
-ascmearc-icon.workspace = true
-winresource = { version = "0.1.20", default-features = false }
 
 [dev-dependencies]
 flate2.workspace = true

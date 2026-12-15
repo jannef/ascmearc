@@ -72,7 +72,7 @@ embeds it, and no mod reaches it.
 
 ## Where it is shown
 
-- **At run time** (`crates/ascmearc/src/desktop.rs::icons`, `ascmearc_engine::host::Window`):
+- **At run time** (`crates/ascmearc-app/src/desktop.rs::icons`, `ascmearc_engine::host::Window`):
   the client draws the icon at startup and hands the host its pixels (`Window::icons`, the
   engine's own `Icon` type: it knows no generator). The host gives winit the window's icon
   (`with_window_icon`): on X11 the 256 px picture; on Windows the 32 px one for the title bar
@@ -99,7 +99,7 @@ embeds it, and no mod reaches it.
   if they are there; `--uninstall-desktop-entry` removes exactly those files. Elsewhere both
   say there is nothing to do. The release tarball ships the same tree as `share/`
   (`Exec=ascmearc`), for a packager.
-- **Windows** (`crates/ascmearc/build.rs`): building on Windows for Windows, the build script
+- **Windows** (`crates/ascmearc-app/build.rs`): building on Windows for Windows, the build script
   draws `OUT_DIR/ascmearc.ico` (16, 24, 32, 48 as bitmaps, 256 as a PNG) and embeds it as the
   `.exe`'s icon resource with `winresource` (which runs the Windows SDK's `rc.exe`). Its build
   dependencies are in a `cfg(windows)` table, which Cargo matches against the host, as the
@@ -130,6 +130,6 @@ Ascmearc.app/Contents/Resources/AppIcon.icns` and `iconutil -c iconset` read the
 materials are where the composition puts them; every size shows a bright crater over the cone;
 each shape's corners and margin; the picture is the same every time; the PNG reads back, the
 `.ico`'s directory and the `.icns`'s slots are as their formats say; the desktop entry's lines.
-`cargo test -p ascmearc`: the window's icons, and installing and uninstalling the desktop entry
+`cargo test -p ascmearc-app`: the window's icons; `cargo test -p ascmearc`: installing and uninstalling the desktop entry
 under a temporary directory (never the home directory). `cargo test -p xtask`: the page's icons
 are the ones its head links.

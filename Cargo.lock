@@ -202,6 +202,19 @@ dependencies = [
  "tracing",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "ascmearc-app"
+version = "0.29.0"
+dependencies = [
+ "ascmearc",
+ "ascmearc-assets",
+ "ascmearc-engine",
+ "ascmearc-icon",
+ "clap",
+ "fontdue",
+ "tracing",
  "winresource",
 ]
 

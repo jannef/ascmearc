@@ -193,7 +193,7 @@ pub(crate) fn run_game(extra: &[&str]) -> Result<(), String> {
     }
     let status = Command::new(env!("CARGO"))
         .current_dir(workspace_root())
-        .args(["run", "--quiet", "--package", "ascmearc"])
+        .args(["run", "--quiet", "--package", GAME])
         .args(["--features", "showcase", "--"])
         .args(extra)
         .status()
@@ -322,8 +322,11 @@ pub(crate) fn bindgen(wasm: &Path, out: &Path, name: &str) -> Result<(), String>
 }
 
 /// The module's name in the site (`ascmearc.js`, `ascmearc_bg.wasm`): the page
-/// (`web/index.html`) imports it by that name. It is the package's and its binary's too.
+/// (`web/index.html`) imports it by that name. It is the game's binary's too.
 const MODULE: &str = "ascmearc";
+
+/// The game's package: the client on the engine's host, whose binary is [`MODULE`].
+pub(crate) const GAME: &str = "ascmearc-app";
 
 /// Builds the browser version into `target/web` (serve that directory over HTTP), and prints
 /// the module's size: as wasm-bindgen leaves it, after `wasm-opt`, and gzipped.
@@ -345,7 +348,7 @@ fn web() -> Result<(), String> {
             "--features",
             "font-subset,packed-music",
             "--package",
-            MODULE,
+            GAME,
             "--target",
             "wasm32-unknown-unknown",
         ])

@@ -2,7 +2,7 @@
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! Ascmearc game binary (`docs/dev/client.md`, "The crates"; #2227): the
-//! client (the package's library, `lib.rs`) on the engine's host (`ascmearc_engine::host`).
+//! client (the `ascmearc` crate) on the engine's host (`ascmearc_engine::host`).
 //!
 //! On the desktop (`desktop.rs`) it has the command line, the log file, and the crash
 //! reports, and a `--capture` runs with no window. Built for wasm32 it is the game's page

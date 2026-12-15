@@ -163,7 +163,7 @@ pub fn mac_app(args: &[String]) -> Result<(), String> {
     let binary = target.join("release/ascmearc");
     if !binary.is_file() {
         return Err(format!(
-            "{} is missing: run `cargo build --release -p ascmearc` first",
+            "{} is missing: run `cargo build --release -p ascmearc-app` first",
             binary.display()
         ));
     }

@@ -163,6 +163,15 @@ struct Tree {
 }
 
 impl Tree {
+    /// The game's package in this checkout: `ascmearc-app`, or `ascmearc` in one from before
+    /// the two were split (#3384).
+    fn game(&self) -> &'static str {
+        match self.root.join("crates/ascmearc-app").is_dir() {
+            true => crate::GAME,
+            false => "ascmearc",
+        }
+    }
+
     /// `cargo run` of `package` (with the test world) in this checkout.
     fn cargo_run(&self, package: &str) -> Command {
         let mut command = Command::new(env!("CARGO"));
@@ -307,7 +316,7 @@ fn record(
     game.extend(o.game.iter().cloned());
     // Always with `--clip`: the game opens no window.
     let status = tree
-        .cargo_run("ascmearc")
+        .cargo_run(tree.game())
         .args(&game)
         .status()
         .map_err(|e| format!("failed to run cargo: {e}"))?;

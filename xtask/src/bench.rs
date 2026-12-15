@@ -634,7 +634,7 @@ pub fn frames(window: &str) -> Result<(), String> {
             "--quiet",
             "--release",
             "--package",
-            "ascmearc",
+            crate::GAME,
             "--features",
             "showcase",
         ])

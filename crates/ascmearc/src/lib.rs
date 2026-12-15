@@ -7,7 +7,8 @@
 //! starts the [`Client`]
 //! ([`Prepared::start`]), and has its host call [`Client::frame`] once a frame.
 //!
-//! The package's binary does (`main.rs`, on the engine's host, `ascmearc_engine::host`).
+//! The game's binary does (`ascmearc-app`, on the engine's host, `ascmearc_engine::host`); this
+//! crate depends on the engine's seam alone, so a host of another kind needs no window or GPU.
 
 // The frame's steps take what they read and write as parameters, and so take many.
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]

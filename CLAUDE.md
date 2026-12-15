@@ -16,18 +16,18 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Task | Command |
 |---|---|
 | Build everything | `cargo build --workspace` |
-| Run the game | `cargo dev` (with the test world; plain `cargo run -p ascmearc` is the release build). **It opens a window unless `--capture` is given** |
+| Run the game | `cargo dev` (with the test world; plain `cargo run -p ascmearc-app` is the release build). **It opens a window unless `--capture` is given** |
 | Run the headless CLI | `cargo dev-cli --help` (with the test world) |
 | Tests | `cargo test --workspace` |
 | Lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
-| WASM check | `cargo clippy -p ascmearc -p ascmearc-core --target wasm32-unknown-unknown -- -D warnings`, then `cargo clippy -p ascmearc-worklet --target wasm32-unknown-unknown -- -D warnings` alone (CI's `wasm32 check`) |
+| WASM check | `cargo clippy -p ascmearc -p ascmearc-app -p ascmearc-core --target wasm32-unknown-unknown -- -D warnings`, then `cargo clippy -p ascmearc-worklet --target wasm32-unknown-unknown -- -D warnings` alone (CI's `wasm32 check`) |
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
 | Balance probes (a local report, never in CI) | `cargo run --release -p xtask -- balance` (`--seeds N`, `--only TEXT`, `--strict`; `docs/dev/balance.md`) |
 | Short GIF for a PR | `cargo xtask clip --scenario arena --actions "effect:fireball@30,14" -o target/x.gif` (`--strip N`: a PNG of N frames too; `--keep-frames DIR`) |
 | Pictures on a PR | `cargo xtask pr-assets push <BRANCH or PR> FILE... [--table BEFORE AFTER]` prints the markdown; `prune` (`--yes`) deletes merged PRs' branches (`docs/dev/golden.md`) |
 | Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |
-| Release configuration | `cargo build -p ascmearc -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
+| Release configuration | `cargo build -p ascmearc-app -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
 | The app icon's files | `cargo xtask icon` (into `target/icon/`: read `sheet.png` after changing `assets/icon.toml`; `cargo xtask mac-app` for the macOS bundle; `docs/dev/icon.md`) |
 | Regenerate the vast level | `cargo xtask gen-vast` (deterministic, never hand-edit; `--check` after touching `xtask/src/vast.rs`) |
 | Check the docs' code paths | `cargo xtask docs-check` |
@@ -69,7 +69,8 @@ crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
 crates/ascmearc-icon   the app icon's one generator (docs/dev/icon.md): nothing of the game
 crates/ascmearc-engine the engine: the seam the client and a host share (std-only), and behind features its wgpu renderer (WGSL shaders) and winit host (docs/dev/client.md)
 crates/ascmearc-worklet the web's audio module, `audio.wasm`: the engine's mixer and the synth for the page's worker and AudioWorklet (docs/dev/client.md "The web's output")
-crates/ascmearc        the client as a library (input, UI, effects, saves, what to draw) and the game as its binary, on the engine's host
+crates/ascmearc        the client, a library on the engine's seam alone (input, UI, effects, saves, what to draw): no window, no GPU
+crates/ascmearc-app    the game: the client on the engine's host (window or canvas, wgpu, the sound device), its binary `ascmearc`
 crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
 assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...), the icon's numbers

@@ -36,6 +36,7 @@ const IGNORED: &[&str] = &["_tests.rs"];
 /// The crates a name may start with, and their source folders.
 const CRATES: &[(&str, &str)] = &[
     ("ascmearc", "crates/ascmearc/"),
+    ("ascmearc_app", "crates/ascmearc-app/"),
     ("ascmearc_assets", "crates/ascmearc-assets/"),
     ("ascmearc_cli", "crates/ascmearc-cli/"),
     ("ascmearc_core", "crates/ascmearc-core/"),
