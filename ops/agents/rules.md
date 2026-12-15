@@ -20,7 +20,8 @@ in parts, grep, filter test output to failures and the summary, never print whol
 1. A **feature agent** builds the issues into one PR and stops when it is open ("Building a PR").
    Work blocked by another issue starts from `origin/main` after the blocker's PR has merged,
    never from the blocker's unmerged branch (the owner, 2026-11-08).
-2. A **fresh reviewer** posts a `## Review` comment on every code PR ("Reviewing a PR").
+2. A **fresh reviewer** posts a `## Review` comment on every code PR and, when its NOTES say
+   MERGE, merges it ("Reviewing a PR").
 3. A **finisher** fixes CI, applies the review findings the integrator accepted, and, when its
    NOTES say so, merges ("Finishing a PR"). A simple conflict goes to a **conflict resolver**
    instead ("Resolving a simple conflict").
@@ -65,19 +66,26 @@ On top of CLAUDE.md's hard rules:
   that needs one goes in the PR as "owner to verify". Only the owner's explicit permission for
   that occasion lifts this, and the one standing exception is a performance measurement
   ("Performance PRs").
-- **The FX team** (eye-candy effects, #2258) uses the engine and never changes it: an FX agent
-  edits the client (`crates/ascmearc/`), never `crates/ascmearc-engine`. An effect that needs a
-  new shader input, pass, or frame field is a friction report to the integrator, not a
-  workaround; an independent evaluator judges it (`local/fx-evaluator.md`), and a non-FX agent
-  makes the engine change in its own PR. Effects stay subtle (when in doubt, subtler), read
-  perception only, and respect the reduced-effects switches.
+- **Visual effects are computed on the GPU**, per pixel, in shaders (the owner, 2026-12-15). The
+  CPU uploads only raw perceived facts per cell (solid or not, shine, air density), never a
+  computed look: no baking an effect into cell colours, no extra glyphs to fake one. An input the
+  engine lacks is added to the engine in the same PR. An effect named X is X (ambient occlusion is
+  smooth per-pixel occlusion, not a flat cell dim). Effects read at cell scale, never inside a
+  glyph's 1-2 px strokes (`docs/dev/rendering.md` lists what was dropped); they stay subtle (when
+  in doubt, subtler), read perception only, and respect the reduced-effects switches.
+- **Player text** (any language; the owner, 2026-12-15): carry the nuance in a precise verb, never
+  a generic one (be, have, make, get; olla, jäädä) plus a noun or adjective; every finite clause
+  has a real predicate; no word or its root repeated within a sentence. A sense in an ability's
+  name is the sense it affects (the owner, 2026-12-03), and no ability is ever called "Aimed shot".
+  Proposed lines are shown as whole sentences.
+- **A migration lands in one PR** (the owner, 2026-12-12): replacing one mechanism with another
+  deletes the old path in the same PR and is measured once at the end, never slice by slice with
+  two paths on `main`.
 
 ## Golden screenshots and pictures
 
-Goldens are a local tool, never a CI check, and a PR need not refresh them: when to add one at all
-is CLAUDE.md "Golden screenshots", how to run and update them is `docs/dev/golden.md`
-(authoritative on Linux with lavapipe; on macOS use `--local`). A merge that conflicts on a PNG
-takes main's.
+Goldens: CLAUDE.md "Golden screenshots" and `docs/dev/golden.md`; a PR need not refresh them,
+and a merge that conflicts on a PNG takes main's.
 
 ### Pictures on a PR
 
@@ -132,19 +140,22 @@ bug.
    and the existing code suggest, and say so in the PR. Start from `origin/main`, unless the
    integrator has you continue an existing branch.
 2. Write the failing tests first ("Test first", "What a test is"), then the code.
-3. Verify everything in CLAUDE.md "Verification", plus `cargo xtask wiki` (then read the pages
-   you changed) and `cargo xtask lang --check --strict fi` when language files changed.
+   **Smallest code**: delete what the change replaces in the same PR; add no settings, data files,
+   caches, or tests beyond what it needs.
+   **Taste first** (visuals and player text): before polishing and running every check, show a
+   quick capture or the proposed lines as whole sentences in your report and stop there, unless
+   NOTES says the look or wording is already agreed.
+3. Verify what CLAUDE.md "Verification" asks for the kind of change, plus `cargo xtask wiki` (then
+   read the pages you changed) and `cargo xtask lang --check --strict fi` when language files
+   changed. Heavy checks only when relevant (the engine's drawing tests for a renderer change, the
+   seamless sweep for map generation). A change to a feature the README names, or to the look it
+   pictures, updates the README.
 4. Commit, **push once**, and open the PR with `gh pr create`: `Closes #N` per issue, the tests
-   written first and how they failed, what you verified and where ("On Linux" or "On Mac", never
-   a machine's name or hardware), and, for a visible change, its pictures; ending with "🤖
+   written first and how they failed, the net line count (added and removed, code apart from
+   tests and data), what you verified and where ("On Linux" or "On Mac", never a machine's name
+   or hardware), and, for a visible change, its pictures; ending with "🤖
    Generated with [Claude Code](https://claude.com/claude-code)".
 5. **Stop when the PR is open**: never wait for CI, never fix CI in this session, never merge.
-
-### Class slices
-
-Slices of one class (epic #2791) run in parallel and share its `assets/data/classes/NN-*.toml`
-and its wiki class page: keep to your issue's lines, and whoever lands second resolves the
-conflict. "House rules" on classes and spells apply to every slice.
 
 ## Writing a design (the designers)
 
@@ -176,10 +187,12 @@ Revise after review with one commit per revision.
 3. Fix failures at their cause (code, tests, snapshots after reading the insta diff, wiki,
    licences, generated files). Apply the review findings NOTES lists as accepted, each with a test
    where it changes behaviour.
-4. Verify locally what you touched: `cargo clippy --workspace --all-targets -- -D warnings`,
-   `cargo test --workspace`, the PR's own replays (`cargo dev-cli replay --verify`; re-created
-   only for a reason the merge explains, said in the report), and `cargo xtask wiki` if content or
-   `xtask/src/wiki/` changed. Then commit and push once (never force-push, never push to main).
+4. Verify locally what you touched, and let CI run the rest: clippy and the tests of the crates
+   you changed, the PR's own replays (`cargo dev-cli replay --verify`; re-created only for a
+   reason the merge explains, said in the report), `cargo xtask wiki` if content or
+   `xtask/src/wiki/` changed. Heavy checks only when relevant: the engine's drawing tests for a
+   renderer change, the seamless sweep for map generation. Then commit and push once (never
+   force-push, never push to main).
 5. Merge only if NOTES says MERGE: run `ops/agents/merge-check.sh --merge PR` ("Merging"). Its
    watch on CI is the one wait a finisher makes. On any `FAIL`, merge nothing and report its
    output.
@@ -199,9 +212,9 @@ code (both sides changed the same logic), push nothing and report it: it goes to
 
 A code PR is reviewed before it is merged by a fresh reviewer, never its author (the owner,
 2026-11-30). **Required** for PRs that change code (`crates/`, `xtask/src/`, refactors).
-**Skipped** for docs, wiki, design documents ("Reviewing a design"), data and language files,
-golden references, or the version. The integrator decides a mixed PR by whether its code part
-can be wrong.
+**Text-only PRs** (docs, wiki, data and language files, golden references, the version) get a
+light read and merge on green CI, with no local build; design documents have their own review
+("Reviewing a design"). The integrator decides a mixed PR by whether its code part can be wrong.
 
 1. Read the diff (`gh pr diff PR`) and only the code around it you need; do **not** read the
    author's reasoning, the PR's comments, or another review first (the PR body after the diff is
@@ -210,17 +223,25 @@ can be wrong.
    breaks of CLAUDE.md's hard rules and the house rules; bespoke code where an existing system
    (factions, data, the ability registry, the one dialog) already does the job; a behaviour
    change with no test seen failing first; a test that breaks "What a test is"; an existing test
-   loosened in the same PR without a reason that holds. Check the PR's claims (numbers, "matches
-   X", coverage) against an independent computation where you can. Style nits are out of scope.
-3. Verify each finding before reporting it (the code, a test, a `dev-cli dump`, a capture, a
-   script of your own). Report only what survives, most severe first; "No findings." is valid.
+   loosened in the same PR without a reason that holds; a test that restates a value from data
+   ("What a test is" 5) is blocking: delete it, or make it a load check, a rule over all content,
+   or a test on its own fixture; a diff much larger than the change needs, or a look baked on the
+   CPU ("House rules"). Check the PR's claims (numbers, "matches X", coverage) against an
+   independent computation where you can. Style nits are out of scope.
+3. **CI is the check**: don't re-run the workspace's tests. Run only what you need to confirm a
+   finding or test a fix (the tests of what you touch), plus what CI can't run: the engine's
+   drawing tests for a renderer PR, the seamless sweep for map generation. Report only findings
+   that survive, most severe first; "No findings." is valid.
 4. Fix simple, clear findings yourself (the owner, 2026-12-01): small, local, verified, with a
    test where one fits; all of them in one push, listed under "Fixed in <sha>". A finding that
    needs a design decision, a larger change, or the owner's call goes to the integrator.
 5. Post one comment headed `## Review` as soon as your checks and fixes are done (`gh pr comment
    PR --body-file ...`; `merge-check.sh` looks for it): each finding with its file and line, the
    failure, and a suggested fix; what you checked and found correct, briefly; looks for the owner
-   to judge, as notes. Never merge.
+   to judge, as notes.
+6. Merge only if NOTES says MERGE, and only after the `## Review` is posted with no finding left
+   open: run `ops/agents/merge-check.sh --merge PR` ("Merging"); on any `FAIL`, merge nothing and
+   report its output. Without MERGE, never merge.
 
 The integrator sends open findings to a finisher or dismisses each with a reason on the PR.
 
@@ -255,13 +276,17 @@ must show what it claims (the owner, 2026-12-03).
   gets an entry.
 - **Profile with real tools on caccy**: `perf record -g` / `perf report` (release builds with
   line tables: `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`), `samply record` for a flame graph,
-  `heaptrack` for memory and allocations (on a binary **without** debug info: strip the line
-  tables first, `strip` or `CARGO_PROFILE_RELEASE_DEBUG=0`, or heaptrack runs about 400× slower:
-  a profile's `--paths` took 223 s, against 0.6 s stripped, #3295), `valgrind --tool=callgrind` for exact instruction counts
+  `heaptrack` for memory and allocations (on a binary **without** debug info, `strip` or
+  `CARGO_PROFILE_RELEASE_DEBUG=0`, or it runs about 400× slower), `valgrind --tool=callgrind` for exact instruction counts
   in a before/after. `perf_event_paranoid` is 1 there, so no root is needed. gdb sampling is a last
   resort.
 - A gate a design or issue sets (a benchmark set and the most it may move) is measured the same
-  way, and its table goes in the PR.
+  way, and its table goes in the PR. When the change alters what a bench scene contains, that
+  row compares different work: judge the code by the profile and say so (the owner, 2026-12-12).
+- **Derived state at chokepoints** (the owner, 2026-12-12): data read often and changed rarely is
+  a plain field. Make its inputs private, recompute it in the few methods that change them,
+  rebuild it on load (never saved), and debug-assert that it equals a fresh computation. A lazy
+  cache only when the inputs truly can't be centralised, and the PR says why.
 
 ### The measurement lock
 
@@ -278,7 +303,7 @@ runs. The lock:
   /build/slots/measure.lock` the moment they end. A lock older than 90 minutes whose owner holds
   no slot is stale: remove it.
 
-## Merging (the integrator, and a finisher told to merge)
+## Merging (the integrator, and a reviewer or finisher told to merge)
 
 One PR at a time (`docs/dev/merging.md` "The integrator's merge"): `ops/agents/queue.sh` shows
 every open PR's state (a conflicting one goes to a conflict resolver or a finisher);
@@ -295,9 +320,8 @@ anything else.
   experiment runs, or close-and-reopen to retrigger CI (the owner, 2026-12-04: CI is at its
   concurrency limit).
 - Commit messages end with the `Co-Authored-By:` line for the model you run on.
-- **Agents never sign commits, and every SSH goes through `~/.ssh/config-agents`** (the owner,
-  2026-12-12: its key agent works unattended; the default `~/.ssh/config` needs the Mac unlocked or
-  a fingerprint, so an agent's call there hangs or fails). Commit with `git -c commit.gpgsign=false
+- **Agents never sign commits, and every SSH goes through `~/.ssh/config-agents`** (it works
+  unattended; the default config hangs when the Mac is locked). Commit with `git -c commit.gpgsign=false
   commit …`; fetch and push with `GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config-agents -o
   BatchMode=yes"`; the Linux box with `ssh -F ~/.ssh/config-agents caccy …` and `rsync -e "ssh -F
   $HOME/.ssh/config-agents"`. Never `~/.ssh/id_rsa` or another key by hand. The squash merge onto
