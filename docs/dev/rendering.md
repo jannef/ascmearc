@@ -75,7 +75,7 @@ just below it, so what stands on the floor sits on it.
 - **The input**: two more bytes a cell of the solid mask, sent with it while the corner shadows
   are on (`Solid::stands`, `Solid::creatures`). `stands` (`ui::stands_on`, made in `draw_map`)
   marks a cell seen that holds an item, a chest, or a fixture: a feature on its ground that blocks
-  the way (an altar, a statue, a brazier, a table; an open door, stairs, a rune, a web, or fungus
+  the way (a statue, a brazier, a table; an altar, an open door, stairs, a rune, a web, or fungus
   lie flat and cast none). `creatures` (`ui::place_creature_shadows`, every frame, sent only
   when it changed) marks where each creature in the snapshot's `actors` (noticed ones only: an
   unnoticed or unseen creature casts none) is drawn now, sliding and lunging included: the cell
