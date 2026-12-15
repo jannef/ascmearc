@@ -138,7 +138,7 @@ impl World {
         // exertion, which may leave the player hungrier (no longer Bloated).
         let price = self.shot_price(self.state.player, launcher);
         self.player_looses(at, loose, events);
-        self.exert(ActionKind::Shoot);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }
 
@@ -204,7 +204,7 @@ impl World {
         // at the thrown skill's cost, anything else at the throw's.
         let price = self.attack_price(self.state.player, ActionKind::Throw, Some(item), throwing);
         self.player_looses(at, loose, events);
-        self.exert(ActionKind::Throw);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }
 

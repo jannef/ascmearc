@@ -420,7 +420,8 @@ pub use horoscope::{
     FULL_MOON_WITHIN, Flavour, Horoscope, Lucky, Season, Sign, SignActive, SignPart,
 };
 pub use hunger::{
-    Corpses, EXERTIONS, Faint, Food, HungerDef, MAX_NUTRITION, Overeating, Rotten, Starve, States,
+    Activities, Activity, Corpses, Faint, Food, HungerDef, IDLE, MAX_NUTRITION, Overeating, Rotten,
+    Starve, States,
 };
 pub use intimidate::IntimidateRules;
 pub use invest::InvestRules;
@@ -495,7 +496,7 @@ pub use quest::{
 };
 pub(crate) use quest_roll::roll_known;
 pub use quest_roll::{Candidate, Pick, Roll, Rolled, Variant, one_of};
-pub use race::{HUNGER, LightBlind, Lineage, RaceDef, Races};
+pub use race::{Body, Bulk, LightBlind, Lineage, Looks, RaceDef, Races};
 pub use race_beasts::RaceBeasts;
 pub use rage::RageRules;
 pub use ranged::{RangeBand, RangedRules};

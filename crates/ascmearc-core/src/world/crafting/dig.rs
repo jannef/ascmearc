@@ -142,6 +142,7 @@ impl World {
             },
             |w, events| {
                 let price = w.price_of(w.state.player, ActionKind::Dig);
+                w.exert(crate::content::Activity::Dig);
                 w.dig_turn(at, events);
                 price
             },

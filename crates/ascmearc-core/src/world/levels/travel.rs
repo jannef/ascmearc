@@ -10,7 +10,8 @@ use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
-    ActionKind, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, SURFACE, StairsDir,
+    ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, SURFACE,
+    StairsDir,
     TerrainId, place_word,
 };
 use crate::equipment::Equipment;
@@ -126,7 +127,7 @@ impl World {
                 self.player_attacks(target, seen, events);
             }
         }
-        self.exert(ActionKind::Melee);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }
 
@@ -209,6 +210,14 @@ impl World {
         if !self.can_step_to(to) {
             return Spent::Nothing;
         }
+        // A step is a walk, a stroke in deep water a swim, climbing out onto ice a climb
+        // (`hunger.rs`): the hardest counts.
+        let activity = if self.swimming() {
+            Activity::Swim
+        } else {
+            Activity::Walk
+        };
+        self.exert(activity);
         // A step that starts in deep water is a stroke, and may make no headway (`swim.rs`).
         if let Some(price) = self.stroke_fails(events) {
             return Spent::Turn(price);
@@ -233,6 +242,9 @@ impl World {
         // Ice there may give way (then it is a step into the water); climbing out onto it from
         // the water takes longer.
         let footing = self.tread(player, from, to);
+        if footing == (super::ice::Footing::Held { climb: true }) {
+            self.exert(Activity::Climb);
+        }
         let step = self.step_price_at(player, to, fleeing);
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);

@@ -482,6 +482,8 @@ impl World {
         self.notice_hidden();
         // A turn in deep water is a Swim check (`swim.rs`).
         self.afloat(events);
+        // What the action did burns its time again (`hunger.rs`).
+        self.burn_exertion(price);
         let price = price.saturating_add(self.faint());
         // A player asleep sleeps on after their action (`den.rs`).
         let price = price.saturating_add(self.doze());
