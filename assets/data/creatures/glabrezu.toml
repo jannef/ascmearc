@@ -7,6 +7,7 @@ xp = 230
 rarity = "rare"
 name = "glabrezu"
 glyph = "U"
+shine = 0.4
 fg = "#d07a9a"
 speed = 1050
 faction = "demon"

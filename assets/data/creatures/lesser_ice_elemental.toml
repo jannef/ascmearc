@@ -8,6 +8,7 @@ rarity = "common"
 name = "lesser ice elemental"
 glyph = "E"
 shine = 0.8
+facets = 3
 fg = "#80e8f0"
 speed = 850
 faction = "elemental"

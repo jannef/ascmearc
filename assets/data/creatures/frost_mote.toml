@@ -9,6 +9,7 @@ name = "frost mote"
 flies = true
 glyph = "e"
 shine = 0.7
+facets = 3
 fg = "#c0f0ff"
 speed = 1100
 faction = "elemental"

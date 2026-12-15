@@ -9,6 +9,7 @@ loot = 3
 name = "elder ice elemental"
 glyph = "E"
 shine = 0.8
+facets = 3
 fg = "#a0f8ff"
 speed = 950
 faction = "elemental"

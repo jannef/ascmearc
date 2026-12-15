@@ -8,6 +8,7 @@ rarity = "common"
 name = "giant centipede"
 glyph = "c"
 shine = 0.45
+facets = 5
 fg = "#b06a30"
 speed = 1200
 faction = "vermin"

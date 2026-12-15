@@ -8,6 +8,7 @@ xp = 20
 name = "cave lizard"
 glyph = "l"
 shine = 0.35
+facets = 5
 fg = "#6a9a6a"
 speed = 1000
 faction = "wildlife"

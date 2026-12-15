@@ -14,6 +14,7 @@ rarity = "uncommon"
 name = "gilded likeness"
 plural = "gilded likenesses"
 glyph = "@"
+shine = 0.85
 fg = "#f0c850"
 speed = 800
 faction = "animated"

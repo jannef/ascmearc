@@ -12,6 +12,7 @@ stray = false
 grades = false
 name = "hellmouth"
 glyph = "0"
+shine = 0.7
 fg = "#e07a20"
 faction = "gates"
 tags = ["summoner", "fiend", "gate"]
