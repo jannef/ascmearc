@@ -1,7 +1,7 @@
 //! The client: the game as its host sees it, one [`Client::frame`] call a frame
 //! (`docs/dev/client.md`, #2227).
 //!
-//! A host (the engine's, `ascmearc_engine::host`, which the package's binary runs it on)
+//! A host (the engine's, `ascmearc_engine::host`, which `ascmearc-app`'s binary runs it on)
 //! translates what happened at its window into [`InputEvent`]s, calls [`Client::frame`], and
 //! shows the [`Frame`] it gets back. It knows nothing else of the client.
 //!

@@ -116,8 +116,8 @@ jobs:
             # xtask (its captures).
             echo "smoke=$(hits "$build|^xtask/" '^(crates/ascmearc-(cli|worklet)|xtask/src/wiki)/')"
             # The wiki: its pages, xtask, and the content as core and the assets crate load it
-            # (not the client, the engine, the icon, the CLI, or the web's audio module).
-            echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(cli|engine|icon|worklet))/')"
+            # (not the client, the game's host, the engine, the icon, the CLI, or the web's audio module).
+            echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(app|cli|engine|icon|worklet))/')"
             # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces
             # and their notes.
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"
@@ -250,7 +250,7 @@ jobs:
       # Clippy, not only a check: the web-only code (`cfg(target_arch = "wasm32")`) is linted
       # nowhere else (#2591).
       - name: Clippy (the client and core)
-        run: cargo clippy --package ascmearc --package ascmearc-core --target wasm32-unknown-unknown --locked -- -D warnings
+        run: cargo clippy --package ascmearc --package ascmearc-app --package ascmearc-core --target wasm32-unknown-unknown --locked -- -D warnings
       # The web's audio module, `audio.wasm`, alone: built with the client and core, cargo would
       # merge their features into synth, sfx, and music (serde), and not check them as shipped.
       - name: Clippy (the web's audio module)
@@ -310,7 +310,7 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - name: Build
-        run: cargo build --locked --package ascmearc --package ascmearc-cli
+        run: cargo build --locked --package ascmearc-app --package ascmearc-cli
       # An integration test: one small harness, not the crate's whole test build (#1593).
       - name: release_content
         run: cargo test --locked --package ascmearc-assets --test release_content

@@ -98,10 +98,10 @@ atomics (`toml` needs `Arc`). CI's `wasm32 check` job runs clippy on the same tw
 `cargo test -p xtask` fails when a library lacks the default `std` feature or the `no_std` line.
 
 **The app icon in a release** (`docs/dev/icon.md`): no icon file is committed, each is drawn
-where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc/build.rs`,
+where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc-app/build.rs`,
 on the Windows runner). The macOS job runs `cargo xtask mac-app --version V --out DIR`, which
 assembles `Ascmearc.app` with `AppIcon.icns` in `Contents/Resources` (`CFBundleIconFile` in
-`release/Info.plist.in`); run it locally after `cargo build --release -p ascmearc` to look at
+`release/Info.plist.in`); run it locally after `cargo build --release -p ascmearc-app` to look at
 the bundle in Finder. The Linux job runs `cargo xtask icon` and ships its `linux/share/` as
 the tarball's `share/` (a desktop entry with `Exec=ascmearc` and the `hicolor` icons, for a
 packager); a player runs `ascmearc --install-desktop-entry` instead (`release/README.txt`
@@ -151,7 +151,7 @@ input ticked. The page is `web/index.html` (inline, no external requests, relati
 it works under any path), and states the version it is for (header, tab title, loading message, footer); every `v*` tag redeploys it, so it always names the latest release: top bar with links, the canvas in `#stage` (the page's CSS sizes it to that container, and the engine's web host draws at the size it is given), fullscreen on `#stage`, a hint footer.
 `cargo xtask web` replaces `@VERSION@` in the page with the workspace version (as
 `release/Info.plist.in` does in the macOS bundle). Keep the canvas id `ascmearc-canvas` (the page's
-start names it, `crates/ascmearc/src/page.rs`).
+start names it, `crates/ascmearc-app/src/page.rs`).
 
 **Logs and crash reports** (desktop only): each run writes `ascmearc-<UTC>.log` (last 5 kept) in
 `<data dir>/ascmearc/logs` (macOS `~/Library/Application Support/ascmearc/logs`, Linux
@@ -165,7 +165,7 @@ device's thread) are caught as well, but end the sound for the run (#3242; `docs
 "The desktop's output"), so they still write a report, titled a problem report, and the player is
 told "a problem was reported", not that the game crashed (#3251). The hook knows them by thread
 (`survives_with_report`): `audio-setup`, cpal's `cpal_alsa_out` and `cpal_wasapi_out`, and an
-unnamed thread (CoreAudio's on macOS). `ASCMEARC_CRASH_TEST=1 cargo run -p ascmearc` triggers a deliberate panic to test this.
+unnamed thread (CoreAudio's on macOS). `ASCMEARC_CRASH_TEST=1 cargo run -p ascmearc-app` triggers a deliberate panic to test this.
 Code: `crates/ascmearc/src/logging.rs` (the files, the crash report); the lines are written with
 `tracing` and put into the file by the host (`crates/ascmearc-engine/src/host/log.rs`;
 `docs/dev/client.md` "The client's life").

@@ -752,13 +752,13 @@ host").
 
 `crates/ascmearc-engine/src/host/` is the window, the keyboard, the loop, and the way out.
 It is behind the crate's `host` feature (which turns on
-`renderer`), which the game turns on: the `ascmearc` binary is the
+`renderer`), which the game turns on: the `ascmearc` binary (`ascmearc-app`) is the
 client on it ("The crates"). This section is the desktop's host; the same feature built for wasm32 is the page's
 ("The engine's web host").
 
 - **The client is an `App`** to it (`host::App`, the engine's own trait, so the engine names
   nothing of the client): one method, `frame(&mut self, input: &[InputEvent], dt: f32) ->
-  Frame`. The binary wraps its `Client` in one (`Hosted`, `crates/ascmearc/src/main.rs`).
+  Frame`. The binary wraps its `Client` in one (`Hosted`, `crates/ascmearc-app/src/desktop.rs`).
 - **Two loops.** `host::run_window(app, window)` opens a winit window (its title, its inner
   size in points or in framebuffer pixels, and, if the binary has one to give, the scale
   factor the client is told in place of the display's: the game's `--scale`) with a wgpu
@@ -1088,7 +1088,7 @@ The set-up thread, the callback's state, and the host's handle, behind the engin
 `audio-output` feature (`rtrb` for the rings; plain Rust over any `audio::system::System`, so
 the tests run it on a fake device), and cpal's devices behind `audio-device` (cpal, and on
 macOS `objc2-core-audio`; on Linux it needs ALSA's headers, `libasound2-dev`). The game's
-desktop build turns `audio-device` on (`crates/ascmearc/Cargo.toml`), so every Linux job that
+desktop build turns `audio-device` on (`crates/ascmearc-app/Cargo.toml`), so every Linux job that
 builds the game installs the headers: CI's `Linux (fmt, clippy, test)`, `Linux (wiki, smoke,
 golden)`, and the release configuration, and the release workflow's Linux build. The design is `docs/design/audio.md` §2.3, §2.6, and §6.5;
 this is what is built. **Nothing audio runs on the game's thread**: it forwards, and that is
@@ -1488,15 +1488,20 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
 
 **The client is a library; the game is a binary on it.**
 
-- **`crates/ascmearc` is a library and the game's binary.** Its library
-  (`crates/ascmearc/src/lib.rs`) is the client: every module but the binary's, private, with
-  a public face of what a binary needs and no more: `Args`, `file_command`, `locate`,
-  `prepare`, `Prepared::start`, `Client` (its `frame`), `create_log_file`, and the seam (`frontend`). Its
-  binary `ascmearc` (`crates/ascmearc/src/main.rs`, the desktop's start in
-  `crates/ascmearc/src/desktop.rs`, the page's in `crates/ascmearc/src/page.rs`) is the client
-  on the engine's host: the package depends on `ascmearc-engine` with `host`.
-  `cargo run -p ascmearc`, `cargo dev`, `cargo install --git https://github.com/jannef/ascmearc
-  --locked ascmearc`, the release build, and the web build are that binary.
+- **`crates/ascmearc` is the client, a library on the engine's seam alone.**
+  (`crates/ascmearc/src/lib.rs`): every module private, with a public face of what a binary
+  needs and no more: `Args`, `file_command`, `locate`, `prepare`, `Prepared::start`, `Client`
+  (its `frame`), `create_log_file`, and the seam (`frontend`). It depends on `ascmearc-engine`
+  with no feature, so no winit, wgpu, or sound device is in its tree (#3384): a host of another
+  kind builds on it without them.
+- **`crates/ascmearc-app` is the game**: its binary, still named `ascmearc`
+  (`crates/ascmearc-app/src/main.rs`, the desktop's start in `crates/ascmearc-app/src/desktop.rs`,
+  the page's in `crates/ascmearc-app/src/page.rs`), is the client on the engine's host: the
+  package depends on `ascmearc-engine` with `host`, and `audio-device` (the desktop) or
+  `audio-web` (wasm32), and draws the `.exe`'s icon on Windows (`crates/ascmearc-app/build.rs`).
+  Its `showcase`, `font-subset`, and `packed-music` features are the client's.
+  `cargo run -p ascmearc-app`, `cargo dev`, `cargo install --git https://github.com/jannef/ascmearc
+  --locked ascmearc-app`, the release build, and the web build are that binary.
 - **The start is the library's** (`crates/ascmearc/src/startup.rs`), so the desktop and the
   page cannot drift: `file_command` (the flags that print and exit: `--paths`, `--move-data`,
   the keymap's two), `locate` (the folders, the log file's name and the crash reports' hook),
@@ -1539,7 +1544,7 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   attribution, its numbers, and what could still shrink are in `docs/dev/optimizations.md`
   "Metal's fixed GPU memory".
 - **On the web** the same binary built for wasm32 is the game's page
-  (`crates/ascmearc/src/page.rs`; wasm-bindgen calls a binary's `main` as the module
+  (`crates/ascmearc-app/src/page.rs`; wasm-bindgen calls a binary's `main` as the module
   is initialised, so there is no `cdylib` and no export of our own). Its start is
   `host::log::install()` (the console, and a panic's message there), `Args::from_env`
   (no command line: the defaults), `locate`, `prepare`, `Prepared::start`, and `host::run_web`

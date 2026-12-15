@@ -167,9 +167,9 @@ nothing, holds no buffer, and frees none (the owner's rule); the engine's set-up
 and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The desktop's output").
 
 - **The maker** (`audio/makers.rs`, `SetMaker`): `ascmearc_sfx::set::Maker` behind the seam's
-  `BufferMaker`. `Client::sound` gives one to the host when it starts (`main.rs`'s
+  `BufferMaker`. `Client::sound` gives one to the host when it starts (`ascmearc-app`'s `desktop.rs`,
   `host::App::sound`), unless `--no-audio`; the host calls it on its set-up thread only. The
-  game's desktop build turns the engine's `audio-device` feature on (`crates/ascmearc/Cargo.toml`).
+  game's desktop build turns the engine's `audio-device` feature on (`crates/ascmearc-app/Cargo.toml`).
 - **The set** (`audio/set.rs`, `Packed`): the content's sounds packed once a content
   (`ascmearc_sfx::set::pack`: every synthesiser's field of every sound, written by the synth's
   list codec `ascmearc_synth::bank` with its own version, and the mix's `[loudness]` and

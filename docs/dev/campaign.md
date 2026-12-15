@@ -185,7 +185,7 @@ opt in.
   checks that `ascmearc_assets::content()` loads and holds no campaign of kind `test` and nothing of one
   (scenario, level, dungeon, quest, dialogue, creature type, vault), so New run lists nothing of
   the test world, also with `--dev`, and that there is one campaign. CI's `release-config` job
-  builds the release configuration (the plain `cargo build -p ascmearc -p ascmearc-cli`; the
+  builds the release configuration (the plain `cargo build -p ascmearc-app -p ascmearc-cli`; the
   `wasm32 check` job checks the same for the web), runs
   `cargo test -p ascmearc-assets --test release_content`,
   and expects `ascmearc-cli dump --scenario showcase` to fail with "unknown scenario". The

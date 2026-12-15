@@ -147,7 +147,7 @@ fn build_game() -> Result<PathBuf, String> {
             "build",
             "--quiet",
             "--package",
-            "ascmearc",
+            crate::GAME,
             "--features",
             "showcase",
         ])

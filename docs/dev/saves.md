@@ -11,7 +11,7 @@ browser's from the keys under `ascmearc/<dir>/`, `storage::files_in`, tested nat
 `SaveStore` and `SettingsStore` hold an `Option<Backend>`; new persistent files go through it, never
 `std::fs` directly. On the web a hidden tab runs no frames, so the page saves the run
 from its `visibilitychange` (to hidden) and `pagehide` listener (`storage::web::hook_page_hide`):
-the page's start (`crates/ascmearc/src/page.rs`) shares the client between the host and the
+the page's start (`crates/ascmearc-app/src/page.rs`) shares the client between the host and the
 listener, which calls `Client::on_page_hidden` between frames, and that saves the run as it
 stands (`save::Saving::on_page_hidden`, `SaveStore::save_run`). Nothing is copied in the frames
 ahead of it (until #3368 every turn cloned the whole state for the listener); the encoding, 0.2

@@ -39,7 +39,7 @@ it touches what they read: the `What changed` job's flags, each a file pattern i
 | `wasm32 check` (`wasm`) | what `build` reads, and `clippy.toml` (the job runs clippy for wasm32, and for the libraries without `std`) |
 | `cargo-deny` (`deny`) | any `Cargo.toml`, `Cargo.lock`, `deny.toml`, `about.toml`, `about.hbs`, `THIRD_PARTY_LICENSES.html`, `rust-toolchain.toml`, `.cargo/` |
 | The smoke tests (`smoke`) | what `build` reads but the CLI's and the worklet's crates, `xtask/` but `xtask/src/wiki/` |
-| The wiki's generation and links (`wiki`) | what `build` reads but the client, engine, icon, CLI, and worklet crates; `wiki/`, `xtask/` |
+| The wiki's generation and links (`wiki`) | what `build` reads but the client, game (`ascmearc-app`), engine, icon, CLI, and worklet crates; `wiki/`, `xtask/` |
 | `abcjs oracle` (`abc`) | `tools/abc-oracle/`, `crates/ascmearc-score/` (the corpus and its notes), `assets/music/`, `tests/music/abcjs/` (the game's pieces' notes), `xtask/src/abc_oracle.rs`, `xtask/src/main.rs` |
 
 The vast level, docs-check, hygiene, and language checks run on every PR that builds; the music
@@ -144,7 +144,7 @@ features of its own: the test world's `showcase` feature is `ascmearc-assets`', 
   also uses at runtime (`unicode-ident`) with debug info, and without it in a tree that does not.
 
 After a dependency update, check it: after `cargo test --workspace --no-run`, each of
-`cargo build -p xtask`, `-p ascmearc-cli --features showcase`, and `-p ascmearc --features
+`cargo build -p xtask`, `-p ascmearc-cli --features showcase`, and `-p ascmearc-app --features
 showcase` compiles no ascmearc-core. Where one does, compare the trees: `cargo tree -p <member> -e normal,build -f '{p} {f}'`, or, for
 everything Cargo hashes (features, profile, host or target), `RUSTC_BOOTSTRAP=1 cargo build -p
 <member> --unit-graph -Z unstable-options`; the difference goes into

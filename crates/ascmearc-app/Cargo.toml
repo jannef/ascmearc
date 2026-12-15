@@ -1,0 +1,54 @@
+[package]
+name = "ascmearc-app"
+description = "Ascmearc, the game: the client (`ascmearc`) on the engine's host, a winit window and wgpu on the desktop, a canvas and WebGPU on a page, and the sound device. Its binary is `ascmearc`."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+# The game: the client on the engine's host (`main.rs`, `desktop.rs`, `page.rs`). Built for
+# wasm32 it is the game's page (`cargo xtask web`).
+[[bin]]
+name = "ascmearc"
+path = "src/main.rs"
+
+[dependencies]
+ascmearc.workspace = true
+tracing.workspace = true
+ascmearc-engine = { workspace = true, features = ["host"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The app icon, drawn at startup for the window and the Dock (docs/dev/icon.md).
+ascmearc-icon.workspace = true
+fontdue.workspace = true
+# The desktop's sound: the set-up thread and cpal's devices (docs/design/audio.md §2.3). On
+# Linux cpal needs ALSA's headers (`libasound2-dev`).
+ascmearc-engine = { workspace = true, features = ["audio-device"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# The page's sound: the web host forwards it to the page's AudioWorklet (docs/design/audio.md
+# §6.6; `cargo xtask web` serves the audio module and its scripts beside the page).
+ascmearc-engine = { workspace = true, features = ["audio-web"] }
+
+# The `.exe`'s icon resource (`build.rs`), on a Windows host alone: a target table of build
+# dependencies is matched against the host, as the build script's own `cfg(windows)` is.
+[target.'cfg(windows)'.build-dependencies]
+ascmearc-icon.workspace = true
+winresource = { version = "0.1.20", default-features = false }
+
+[dev-dependencies]
+clap.workspace = true
+ascmearc-assets.workspace = true
+
+[features]
+default = []
+# The client's (`crates/ascmearc/Cargo.toml` says what each does).
+showcase = ["ascmearc/showcase"]
+font-subset = ["ascmearc/font-subset"]
+packed-music = ["ascmearc/packed-music"]
+
+[lints]
+workspace = true

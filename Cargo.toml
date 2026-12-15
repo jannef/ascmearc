@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+  "crates/ascmearc-app",
   "crates/ascmearc-assets",
   "crates/ascmearc-core",
   "crates/ascmearc-cli",
@@ -18,6 +19,7 @@ members = [
   "xtask",
 ]
 default-members = [
+  "crates/ascmearc-app",
   "crates/ascmearc-assets",
   "crates/ascmearc-core",
   "crates/ascmearc-cli",
@@ -44,6 +46,7 @@ repository = "https://github.com/jannef/ascmearc"
 
 [workspace.dependencies]
 # Each binary turns the test world on through its own `showcase` feature (docs/dev/campaign.md).
+ascmearc = { path = "crates/ascmearc" }
 ascmearc-assets = { path = "crates/ascmearc-assets", default-features = false }
 ascmearc-core = { path = "crates/ascmearc-core" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }

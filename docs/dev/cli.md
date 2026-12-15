@@ -76,7 +76,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   sound's module `audio.wasm` (`crates/ascmearc-worklet`, `wasm-opt` too, its sizes printed)
   and its three scripts go beside it; the build fails if the module imports anything but its
   memory (docs/dev/client.md "The web's output").
-- **Release configuration**, `cargo build -p ascmearc -p ascmearc-cli`: the plain build, no
+- **Release configuration**, `cargo build -p ascmearc-app -p ascmearc-cli`: the plain build, no
   `showcase` feature, the test world left out, as in a release; `cargo test -p ascmearc-assets
   --test release_content` checks it; CI's `release-config` job; docs/dev/campaign.md.
 - **Web smoke test**, `cargo xtask web-smoke [--lang CODE] <chrome>`: serves `target/web` (the script itself, `node:http`), drives headless
@@ -343,10 +343,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 
 `cargo dev --help` lists the flags and the values clap accepts.
 
-**With the test world**: a plain build (`cargo run -p ascmearc`) is the release build, without
+**With the test world**: a plain build (`cargo run -p ascmearc-app`, the game's package) is the release build, without
 the test world (the `showcase` feature, off by default; docs/dev/campaign.md "The test world in
 release builds"). The aliases in `.cargo/config.toml` turn it on: `cargo dev ARGS` is `cargo run
--p ascmearc --features showcase -- ARGS`, and `cargo dev-cli ARGS` the same for `ascmearc-cli`.
+-p ascmearc-app --features showcase -- ARGS`, and `cargo dev-cli ARGS` the same for `ascmearc-cli`.
 Every example here uses them; the tests and the xtask commands turn the feature on themselves.
 
 **A window or none**: `--capture` and `--clip` run the game with no window (paced by no display: as fast
