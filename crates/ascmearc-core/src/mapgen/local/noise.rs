@@ -11,6 +11,7 @@
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::rng::{Lattice, Rng};
+use std::ops::Range;
 
 /// Noise values run from 0 to this.
 pub(super) const MAX: i32 = 1000;
@@ -44,17 +45,29 @@ impl Octave {
         step: i32,
         mut value: impl FnMut(i32, i32) -> i32,
     ) -> Self {
+        Self::of_rows(origin, (width, height), step, |xs, ys| {
+            let mut values = Vec::with_capacity(xs.len() * ys.len());
+            for y in ys {
+                values.extend(xs.clone().map(|x| value(x, y)));
+            }
+            values
+        })
+    }
+
+    /// [`Octave::with`], its lattice values `values(xs, ys)`: the lattice points' columns `xs`
+    /// and rows `ys`, the values row by row.
+    fn of_rows(
+        origin: Pos,
+        (width, height): (i32, i32),
+        step: i32,
+        values: impl FnOnce(Range<i32>, Range<i32>) -> Vec<i32>,
+    ) -> Self {
         let step = step.max(1);
         let (sx, sy) = (2 * step, step);
         let base = (origin.x.div_euclid(sx), origin.y.div_euclid(sy));
         let cols = (origin.x + width).div_euclid(sx) - base.0 + 2;
         let rows = (origin.y + height).div_euclid(sy) - base.1 + 2;
-        let mut values = Vec::with_capacity((cols * rows) as usize);
-        for y in 0..rows {
-            for x in 0..cols {
-                values.push(value(base.0 + x, base.1 + y));
-            }
-        }
+        let values = values(base.0..base.0 + cols, base.1..base.1 + rows);
         Self {
             step,
             base,
@@ -146,17 +159,34 @@ impl World {
         (crate::rng::lattice(self.seed, name, 0, self.cell(p)) % u64::from(n.max(1))) as i32
     }
 
+    /// [`World::hash`] of every cell of a `width`×`height` square, row by row: the rule's name
+    /// and each column hashed once for them all.
+    pub fn hashes(self, name: &str, (width, height): (i32, i32), n: u32) -> Vec<i32> {
+        let lattice = Lattice::new(self.seed, name, 0);
+        let columns: Vec<Lattice> = (0..width)
+            .map(|x| lattice.column(self.origin.x + x))
+            .collect();
+        let n = u64::from(n.max(1));
+        (0..height)
+            .flat_map(|y| (columns.iter()).map(move |c| (c.row(self.origin.y + y) % n) as i32))
+            .collect()
+    }
+
     /// The world field `name` over a `width`×`height` square: as [`field`], each octave's lattice
     /// values a hash of the seed, the name, the octave, and the lattice point.
     pub fn field(self, name: &str, width: i32, height: i32, octaves: &[(i32, i32)]) -> Grid<i32> {
         let layers: Vec<(Octave, i32)> = (octaves.iter().enumerate())
             .map(|(i, &(step, weight))| {
                 let lattice = Lattice::new(self.seed, name, i as u32 + 1);
-                let value = |x, y| (lattice.at((x, y)) % (MAX as u64 + 1)) as i32;
-                (
-                    Octave::with(self.origin, width, height, step, value),
-                    weight,
-                )
+                // Each column's bytes hashed once (`Lattice::column`), its rows from there.
+                let values = |xs: Range<i32>, ys: Range<i32>| {
+                    let columns: Vec<Lattice> = xs.map(|x| lattice.column(x)).collect();
+                    (ys.flat_map(|y| columns.iter().map(move |c| c.row(y))))
+                        .map(|h| (h % (MAX as u64 + 1)) as i32)
+                        .collect()
+                };
+                let size = (width, height);
+                (Octave::of_rows(self.origin, size, step, values), weight)
             })
             .collect();
         sum(&layers, self.origin, width, height)

@@ -7,7 +7,7 @@
 //! terrain's `levels`) and meet halfway at the edge, over the third of the square nearest it, so
 //! both squares read their facing rims with the same levels and the class of a rim cell carries
 //! on across a border between two lands; at a corner the four squares there meet at a quarter
-//! each ([`levels_at`], the corner rule).
+//! each ([`blend`], the corner rule).
 
 use super::Setting;
 use super::land::Land;
@@ -37,10 +37,18 @@ impl Fields {
         let world = land.world;
         let own = (land.content.lands().get(setting.landscape))
             .map_or_else(Default::default, |d| d.levels);
-        let mut levels = Grid::new(w, h, FieldLevels::default());
-        for p in land.cells() {
-            levels[p] = levels_at(setting, own, (w, h), p);
+        // A cell's shares across depend on its column alone, and down on its row alone.
+        let across: Vec<Shares> = (0..w).map(|x| shares_at(x, w)).collect();
+        let mut cells = Vec::with_capacity((w * h).max(0) as usize);
+        for y in 0..h {
+            let down = shares_at(y, h);
+            cells.extend(
+                across
+                    .iter()
+                    .map(|&across| blend(setting, own, (across, down))),
+            );
         }
+        let levels = Grid::from_vec(w, h, cells);
         Self {
             canopy: world.field("canopy", w, h, CANOPY),
             age: world.field("age", w, h, AGE),
@@ -83,11 +91,19 @@ impl Fields {
     }
 }
 
+/// A cell's shares along one axis: `(own, west or north, east or south)` ([`shares`]).
+type Shares = (i64, i64, i64);
+
+/// The [`shares`] of the cell `i` of `n` along one axis.
+fn shares_at(i: i32, n: i32) -> Shares {
+    shares(i64::from(i) * 1000 / i64::from(n - 1).max(1))
+}
+
 /// How far the levels at a cell `t` permille of the way across a square (0 and 1000: its two
 /// sides) are drawn towards each side's neighbour: `(own, west or north, east or south)`, the
 /// three adding to 1000. The neighbour's share is half at the side and nothing a third of the
 /// way in, so both squares of an edge read their facing rims with the same levels.
-fn shares(t: i64) -> (i64, i64, i64) {
+fn shares(t: i64) -> Shares {
     // As a neighbour weighing `f` (0 a third of the way in, 1 at the side) beside the square's
     // own 1: `f / (1 + f)`.
     let near = |d: i64| {
@@ -98,24 +114,26 @@ fn shares(t: i64) -> (i64, i64, i64) {
     (1000 - before - after, before, after)
 }
 
-/// The levels at `p` of a `w`×`h` square: the land's own, drawn towards each neighbour's within
-/// the third of the square nearest it, halfway at the edge. The **corner rule**: a neighbour's
+/// The levels of a cell of a square with the shares `across` and `down` ([`shares`]): the
+/// land's own, drawn towards each neighbour's within the third of the square nearest it, halfway
+/// at the edge. The **corner rule**: a neighbour's
 /// weight is its share across the columns times its share across the rows (the square's own
 /// column or row for a side neighbour's other axis), so at a corner the square and its three
 /// neighbours there each weigh a quarter, and the four squares meeting at that corner read it
 /// alike. A neighbour with no levels (water, the map's rim) drops out, for every square around it
 /// alike.
-pub(super) fn levels_at(
-    setting: &Setting,
-    own: FieldLevels,
-    size: (i32, i32),
-    p: Pos,
-) -> FieldLevels {
+fn blend(setting: &Setting, own: FieldLevels, (across, down): (Shares, Shares)) -> FieldLevels {
     let field = |l: FieldLevels| [l.canopy, l.age, l.height, l.wetness].map(i64::from);
-    let (mine, theirs) = weights(setting, size, p);
-    let mut weight = mine;
+    let share = |(own, before, after): Shares, d: i32| match d {
+        -1 => before,
+        1 => after,
+        _ => own,
+    };
+    let mut weight = across.0 * down.0;
     let mut total = field(own).map(|l| l * weight);
-    for (wt, levels) in theirs {
+    for &(dir, levels) in &setting.neighbors {
+        let (dx, dy) = dir.delta();
+        let wt = share(across, dx) * share(down, dy);
         for (t, l) in total.iter_mut().zip(field(levels)) {
             *t += wt * l;
         }
@@ -130,26 +148,15 @@ pub(super) fn levels_at(
     }
 }
 
-/// The weights [`levels_at`] gives at `p` of a `w`×`h` square: the square's own, and each
-/// neighbour's with its levels (the corner rule).
-fn weights(
+/// The levels at `p` of a `w`×`h` square ([`blend`]): the tests' reading of one cell.
+#[cfg(test)]
+pub(super) fn levels_at(
     setting: &Setting,
+    own: FieldLevels,
     (w, h): (i32, i32),
     p: Pos,
-) -> (i64, impl Iterator<Item = (i64, FieldLevels)> + '_) {
-    let (w, h) = (i64::from(w - 1).max(1), i64::from(h - 1).max(1));
-    let across = shares(i64::from(p.x) * 1000 / w);
-    let down = shares(i64::from(p.y) * 1000 / h);
-    let share = |(own, before, after): (i64, i64, i64), d: i32| match d {
-        -1 => before,
-        1 => after,
-        _ => own,
-    };
-    let theirs = (setting.neighbors.iter()).map(move |&(dir, levels)| {
-        let (dx, dy) = dir.delta();
-        (share(across, dx) * share(down, dy), levels)
-    });
-    (across.0 * down.0, theirs)
+) -> FieldLevels {
+    blend(setting, own, (shares_at(p.x, w), shares_at(p.y, h)))
 }
 
 #[cfg(test)]
