@@ -133,8 +133,9 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "↓" = { terrain = "river", flow = "S" }
 "↙" = { terrain = "river", flow = "SW" }
 "^" = { terrain = "volcano", name = "Fyrbeorg" }
-# The pass is open (docs/design/first-victory.md §5): `<` on it leaves the march, which ends the
-# run by one of its endings (data/endings/beorggeat.toml).
+# The pass is open (docs/design/first-victory.md §5): a step from it into the mountains, or `<`
+# on it, leaves the march, which ends the run by one of its endings (data/endings/beorggeat.toml);
+# on the walk, a step out onto the way out at its far end does the same.
 "P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came, and the way out. Snow lies on it, but it can be crossed." }
 "T" = { terrain = "town", name = "Cēaptūn", to = "ceaptun" }
 # Cēaptūn's churchyard beside the south road, four cells out of town (#1258): the one place

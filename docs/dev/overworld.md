@@ -767,10 +767,15 @@ anchor's (a corner cut; `anchor.rs`); nothing while the map is not made (the `wa
 on the surface, and its first `<` makes the map). **The region** the status bar names is the
 map's at the player's square (`PerceptionView::region`), and **the wild** a forage or a fletcher's
 wood reads is the map cell's landscape of a land square (`forage.rs::landscape_at`, by the chunk's
-record, `local:x,y`). **Beorggeat** (§9.6): the pass lays its map cell's named place on the cells of
-its mouth (`mapgen/fill.rs`, `local/pass.rs`), so an ending row at that place of the map
+record, `local:x,y`). **Beorggeat** (§9.6, #3488): the pass's mouth cells on its
+rim are the **way out** (`way_out`, the pass's ground going on out of sight: not walkable, not
+see-through, so the rock beyond never shows), and its map cell's named place lies on the cells
+just inside them (`mapgen/fill.rs`, `local/pass.rs`), so an ending row at that place of the map
 (`data/endings/`, `level` the map) is met there on the walk too (`World::ending_here`): `depart`
-there asks the same question; `depart` on the map's `P` stays.
+there asks the same question; `depart` on the map's `P` stays. A step from such a cell onto ground
+seen to be no way to walk (the way out on the walk, the mountains around `P` on the map) asks the
+departure dialog as `<` does (`step_dialogs::going_out_dialog`, `docs/dev/screens.md` "Leaving by
+an ending").
 
 **Eviction and the cache** (#3205, the design's O10b, §3.3, §8.4; `world/levels/evict.rs`). When
 the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored

@@ -151,6 +151,7 @@ vein_mithril = "mithril|malmi|suoni/26"
 vein_silver = "hopea|malmi|suoni/26"
 vein_zinc = "sinkki|malmi|suoni/26"
 volcano = "tuli|vuori/26"
+way_out = "sola|tie/19"
 weapon_rack = { word = "ase|teline/48", forms = { loc = "ine" } }
 web = { word = "seitti/5*C", many = true, forms = { loc = "ine" } }
 window = { word = "ikkuna/12", forms = { loc = "ine" } }

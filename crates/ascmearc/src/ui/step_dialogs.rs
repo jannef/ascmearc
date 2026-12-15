@@ -15,14 +15,29 @@ use ascmearc_core::perception::{CellView, PerceptionView, ShopView};
 use ascmearc_core::{Action, Dir, Positions};
 
 /// The dialog a step in `dir` asks first, if any: diving into deep water, leaving a shop owing,
-/// stepping onto a known trap, setting out hungry on the overworld, or an offer (see the
-/// movement arm of `Gameplay::play`, `input/play.rs`).
+/// stepping onto a known trap, setting out hungry on the overworld, an offer, or going out
+/// where an ending is offered (see the movement arm of `Gameplay::play`, `input/play.rs`).
 pub(crate) fn step_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     (deep_water_dialog(view, dir))
         .or_else(|| leaving_dialog(view, dir))
         .or_else(|| trap_dialog(view, dir))
         .or_else(|| hunger_dialog(view, dir))
         .or_else(|| offer_dialog(view, dir))
+        .or_else(|| going_out_dialog(view, dir))
+}
+
+/// The dialog a step in `dir` asks first where an ending is offered and the step goes no further
+/// on the land (onto ground seen to be no way to walk: Beorggeat's way out at the pass's far end
+/// on the walk, the mountains around it on the map): [`depart_dialog`], the one `<` asks there.
+fn going_out_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
+    let walkable = match view.cell(view.viewer().step(dir)) {
+        CellView::Visible(t) | CellView::Remembered(t) => view.content().terrain(t).walkable,
+        CellView::Unknown => true,
+    };
+    if walkable {
+        return None;
+    }
+    depart_dialog(view)
 }
 
 /// The dialog `<` asks where an ending is offered ([`PerceptionView::departure`];

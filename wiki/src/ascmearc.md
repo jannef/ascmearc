@@ -315,9 +315,11 @@ the old order of the realm, and evil now leaks up from deep under the march. He 
 sits in his hall at the top of Heretogaburg with his dead household about him. He never leaves
 that floor. He carries the ring, but he does not wear it.
 
-**To leave, stand on Beorggeat and press `<`**: on its cell of the map, or on the land at the
-pass's west end, where its way opens on the mountains. The game asks first, and you can say no. Leaving
-always ends the run, but how it ends depends on what you carry:
+**To leave, walk out over Beorggeat.** On the land, follow the pass west to its far end and
+step onto the way out, where the path goes on over the mountains. On the map, step from
+Beorggeat into the mountains. Pressing `<` on Beorggeat does the same. The game asks first, and
+you can say no; staying costs no time. Leaving always ends the run, but how it ends depends on
+what you carry:
 
 - **With the ring, the last duke slain**: a victory. It does not matter who killed him.
 - **With the ring, the last duke still alive**: a victory too, but a lesser one. You got away
