@@ -56,7 +56,7 @@ impl Area {
         (self.width() * (self.max.y - self.min.y + 1)) as usize
     }
 
-    pub(super) fn index(self, p: Pos) -> Option<usize> {
+    pub(crate) fn index(self, p: Pos) -> Option<usize> {
         (p.x >= self.min.x && p.y >= self.min.y && p.x <= self.max.x && p.y <= self.max.y)
             .then(|| ((p.y - self.min.y) * self.width() + (p.x - self.min.x)) as usize)
     }

@@ -84,17 +84,30 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
         }
     }
     let beams: Vec<(u64, Emitter, Sunlight)> = match area {
-        Some(area) => (bodies.into_iter())
-            .map(|(key, emitter, shadow, light)| {
-                let height = |p: Pos| v.terrain(p).map_or(0, |t| t.height);
-                let tallest = content.tallest_terrain();
-                let exposed = |p: Pos| v.exposed(p);
-                let cells =
-                    Sunlight::compute(shadow, light, area, tallest, height, exposed, is_opaque);
-                (key, emitter, cells)
-            })
-            .collect(),
-        None => Vec::new(),
+        Some(area) if !bodies.is_empty() => {
+            // Only the cells in line of sight and the wall faces beside them are read.
+            let mut read = vec![false; area.len()];
+            for &p in los.lit_cells() {
+                for q in Dir::ALL.map(|d| p.step(d)).into_iter().chain([p]) {
+                    if let Some(i) = area.index(q) {
+                        read[i] = true;
+                    }
+                }
+            }
+            let open: Vec<bool> = (area.cells().zip(read))
+                .map(|(p, read)| read && v.exposed(p))
+                .collect();
+            let height = |p: Pos| v.terrain(p).map_or(0, |t| t.height);
+            let tallest = content.tallest_terrain();
+            (bodies.into_iter())
+                .map(|(key, emitter, shadow, light)| {
+                    let cells =
+                        Sunlight::compute(shadow, light, area, &open, tallest, height, is_opaque);
+                    (key, emitter, cells)
+                })
+                .collect()
+        }
+        _ => Vec::new(),
     };
     let glow = v
         .sky
