@@ -112,6 +112,26 @@ cases! {
         keys: Some("Left"),
         ..BASE
     },
+    // The same, asked in the words of why the character came (#3500): a priest sent by her
+    // elders (seed 1), a thief in debt (seed 1).
+    pass_exit_dialog_charged: Case {
+        name: "pass-exit-dialog-charged",
+        scenario: "ascmearc",
+        seed: Some(1),
+        character: Some("human,female,priest"),
+        actions: "descend goto:1441,3437",
+        keys: Some("Left"),
+        ..BASE
+    },
+    pass_exit_dialog_debt: Case {
+        name: "pass-exit-dialog-debt",
+        scenario: "ascmearc",
+        seed: Some(1),
+        character: Some("human,male,thief"),
+        actions: "descend goto:1441,3437",
+        keys: Some("Left"),
+        ..BASE
+    },
     // The end screen of a victory, with its epilogue (§7) and its coda (§5.5).
     ending_screen: Case {
         name: "ending-screen",

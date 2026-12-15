@@ -3,7 +3,7 @@
 # the ducal ring a victory, without it a loss (the character lives on). The field reference is
 # assets/data/endings.toml.
 
-# Over the pass without the ring: the errand failed, the run over. Always met here.
+# Over the pass without the ring: a loss, the run over. Always met here.
 [[ending]]
 id = "the_road_home"
 score = 100
@@ -14,6 +14,17 @@ at = "Beorggeat"
 title = "The road home"
 ask = "Leave without the ducal ring? You have failed, and you will not return."
 record = "Left the Ascmearc over Beorggeat without the ring."
+
+# `ask` in the words of the story's motive (data/background/09-errand.toml).
+[ending.motives]
+hired = "Leave without the ring you were paid for? You have failed, and you will not return."
+debt = "Leave with your debt still owed? You have failed, and you will not return."
+charged = "Go home without the ring? You have failed, and you will not return."
+claimant = "Leave your birthright behind? You have failed, and you will not return."
+prize = "Leave the prize behind? You have failed, and you will not return."
+study = "Leave with its secret unlearned? You have failed, and you will not return."
+trial = "Leave before your trial is done? You have failed, and you will not return."
+mending = "Leave the march to sicken? You have failed, and you will not return."
 
 # With the ring while the duke still keeps his hall: the special victory, a life in exile. It ranks
 # below the duke slain (the owner, 2026-12-03), though it is the rarer.
@@ -27,8 +38,18 @@ at = "Beorggeat"
 carries = "unique:ducal_ring"
 lives = ["last_duke"]
 title = "The ring in exile"
-ask = "Leave with the ducal ring while the duke still lives? You will not return."
+ask = "Leave with the ducal ring while the duke still keeps his hall? You have won, and you will not return."
 record = "Left the Ascmearc with the ducal ring, the last duke still behind it."
+
+[ending.motives]
+hired = "Leave and collect your pay, though the duke still keeps his hall? You have won, and you will not return."
+debt = "Leave and settle your debt, though the duke still keeps his hall? You have won, and you will not return."
+charged = "Take the ring home, though the duke still keeps his hall? You have won, and you will not return."
+claimant = "Leave with your birthright, though the duke still keeps his hall? You have won, and you will not return."
+prize = "Leave with the prize, though the duke still keeps his hall? You have won, and you will not return."
+study = "Leave with the ring to study, though the duke still keeps his hall? You have won, and you will not return."
+trial = "Leave with your trial passed, though the duke still keeps his hall? You have won, and you will not return."
+mending = "Leave, and let the march heal, though the duke still keeps his hall? You have won, and you will not return."
 
 # With the ring and the duke slain, at any hand.
 [[ending]]
@@ -44,3 +65,13 @@ title = "Over Beorggeat"
 ask = "Leave with the ducal ring? You have won, and you will not return."
 coda = "What the last duke broke stays broken. Someone else will have to mend it."
 record = "Left the Ascmearc over Beorggeat with the ducal ring."
+
+[ending.motives]
+hired = "Leave and collect your pay? You have won, and you will not return."
+debt = "Leave and settle your debt? You have won, and you will not return."
+charged = "Take the ring home? You have won, and you will not return."
+claimant = "Leave with your birthright? You have won, and you will not return."
+prize = "Leave with the prize? You have won, and you will not return."
+study = "Leave with the ring to study? You have won, and you will not return."
+trial = "Leave with your trial passed? You have won, and you will not return."
+mending = "Leave, and let the march heal? You have won, and you will not return."

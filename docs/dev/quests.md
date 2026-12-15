@@ -161,9 +161,18 @@ campaign's one `[errand]` table, in a file of its `data/endings/` (beside the en
 showcase's `endings/errand.toml`): `carries` (a unique item, `unique:ID`, checked at load),
 `objective` and `where` (the log's objective, one after the other), and the status, `seeking`
 while the player does not carry that unique and `bearing` while they do, in the pack or worn.
-Each text is a line of data `errand:<campaign>.<field>`; the name is `people.errand_name`. Tests:
-`world/people/errand_tests.rs`, `content/errand.rs`; the `quests` dump shows it as `Your errand
-(errand): …`.
+Each text is a line of data `errand:<campaign>.<field>`; the name is `people.errand_name`.
+**The motive** (#3500): why this character came, the story's one fact. Each line of the campaign's
+story chapter `errand` sets a motive tag (`hired`, `debt`, `charged`, `claimant`, `prize`,
+`study`, `trial`, `mending`; `data/background/09-errand.toml`), and `PerceptionView::motive` is
+the tag the told line of that chapter (`errand::ERRAND_CHAPTER`) sets, read from the character's
+saved `Told` ids (so nothing more is saved), that the errand's `[errand.motives]` names. That table holds the
+objective in each motive's words, said in place of `objective` (`errand:<campaign>.motives.<tag>`);
+an ending row's `[ending.motives]` does the same for its `ask` (`EndingDef::ask`,
+`ending:<id>.motives.<tag>`); each text must be there (`errand::check_motives`), every line of
+the chapter sets exactly one of the errand's motives, and every key of an ending's `motives` is
+one of them (`errand::check_story`, `ending::parse`). Tests: `world/people/errand_tests.rs`, `content/errand.rs`; the
+`quests` dump shows it as `Why you came (errand): …`.
 **Escort quests** (#1139, `world/people/escort.rs`): `Goal::Escort { escort, level, joins }`
 (`type = "escort"`, `target` a level as `reach` names one, `escort` a speaker that must be
 `Speaker::Npc`, `joins` a reply; never rolled; `escort` and

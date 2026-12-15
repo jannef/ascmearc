@@ -8,12 +8,42 @@ ask = { text = "Lähdetkö herttuan sormus mukanasi? Olet voittanut, etkä palaa
 coda = { text = "Mitä viimeinen herttua rikkoi, se pysyy rikki. Jonkun toisen on korjattava se.", of = "124d1b" }
 record = { text = "Lähti Ascmearcista Beorggeatin yli herttuan sormus mukanaan.", of = "4a7239" }
 
+[over_beorggeat.motives]
+hired = { text = "Lähdetkö perimään palkkiosi? Olet voittanut, etkä palaa enää.", of = "23d8aa" }
+debt = { text = "Lähdetkö maksamaan velkasi? Olet voittanut, etkä palaa enää.", of = "bf8923" }
+charged = { text = "Vietkö sormuksen kotiin? Olet voittanut, etkä palaa enää.", of = "9fbeb1" }
+claimant = { text = "Lähdetkö ja viet perintösi mukanasi? Olet voittanut, etkä palaa enää.", of = "a327d7" }
+prize = { text = "Lähdetkö ja viet palkinnon mukanasi? Olet voittanut, etkä palaa enää.", of = "15380a" }
+study = { text = "Lähdetkö ja viet sormuksen tutkittavaksesi? Olet voittanut, etkä palaa enää.", of = "2df776" }
+trial = { text = "Lähdetkö koettelemuksesi läpäisseenä? Olet voittanut, etkä palaa enää.", of = "52cf68" }
+mending = { text = "Lähdetkö ja annat rajamaan parantua? Olet voittanut, etkä palaa enää.", of = "4f38b3" }
+
 [the_ring_in_exile]
 title = { text = "Sormus maanpaossa", of = "efd4e2" }
-ask = { text = "Lähdetkö herttuan sormus mukanasi, vaikka herttua yhä elää? Et palaa enää.", of = "d8784e" }
+ask = { text = "Lähdetkö herttuan sormus mukanasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "b36f86" }
 record = { text = "Lähti Ascmearcista herttuan sormus mukanaan, viimeinen herttua yhä sen takana.", of = "a0772c" }
+
+[the_ring_in_exile.motives]
+hired = { text = "Lähdetkö perimään palkkiosi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "b99c75" }
+debt = { text = "Lähdetkö maksamaan velkasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "4c1b00" }
+charged = { text = "Vietkö sormuksen kotiin, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "2f729c" }
+claimant = { text = "Lähdetkö ja viet perintösi mukanasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "a20d2f" }
+prize = { text = "Lähdetkö ja viet palkinnon mukanasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "691a29" }
+study = { text = "Lähdetkö ja viet sormuksen tutkittavaksesi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "87e2bc" }
+trial = { text = "Lähdetkö koettelemuksesi läpäisseenä, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "fd74d5" }
+mending = { text = "Lähdetkö ja annat rajamaan parantua, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "2ec6b4" }
 
 [the_road_home]
 title = { text = "Tie kotiin", of = "8b3576" }
 ask = { text = "Lähdetkö ilman herttuan sormusta? Olet epäonnistunut, etkä palaa enää.", of = "054e3e" }
 record = { text = "Lähti Ascmearcista Beorggeatin yli ilman sormusta.", of = "2db7b8" }
+
+[the_road_home.motives]
+hired = { text = "Lähdetkö ilman sormusta, josta sinulle maksettiin? Olet epäonnistunut, etkä palaa enää.", of = "3ded09" }
+debt = { text = "Lähdetkö velkasi yhä maksamatta? Olet epäonnistunut, etkä palaa enää.", of = "605f19" }
+charged = { text = "Lähdetkö kotiin ilman sormusta? Olet epäonnistunut, etkä palaa enää.", of = "0bf9f6" }
+claimant = { text = "Jätätkö perintösi taaksesi? Olet epäonnistunut, etkä palaa enää.", of = "04753e" }
+prize = { text = "Jätätkö palkinnon taaksesi? Olet epäonnistunut, etkä palaa enää.", of = "193332" }
+study = { text = "Lähdetkö sormuksen salaisuutta selvittämättä? Olet epäonnistunut, etkä palaa enää.", of = "af8c7c" }
+trial = { text = "Lähdetkö ennen kuin koettelemuksesi on ohi? Olet epäonnistunut, etkä palaa enää.", of = "4ddecb" }
+mending = { text = "Jätätkö rajamaan riutumaan? Olet epäonnistunut, etkä palaa enää.", of = "a697d0" }

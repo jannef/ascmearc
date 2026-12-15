@@ -83,7 +83,9 @@ they are spread:
   §3.1) is why the character came for the ducal ring: two plain lines, a line for each class but
   the commoner (weighted 6 against the plain 4 and 2), a kind heart's and a cruel one's (`band`),
   and a pretender's agent (any character, weight 3) that sets `pretender`; the aristocrat's
-  grandmother's claim sets `claimant`. No effects. The epilogue answers both tags.
+  grandmother's claim sets `claimant`. No effects. The epilogue answers both tags. Each line
+  also sets its motive tag, which words the quest log's errand and the Beorggeat `ask`
+  (`docs/dev/quests.md` "The errand"). Its name, shown in the wiki, is "Why you came".
 
 `when.tags` holds when **every** tag is set (only earlier chapters' lines set them, so a tag of
 the same chapter never holds): a line meant for "an orphan or

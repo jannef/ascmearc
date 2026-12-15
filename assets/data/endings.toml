@@ -13,6 +13,9 @@
 #   at         a named place on that level (a legend entry's `name`), exactly one of that name
 #   title      its name ("The road home")
 #   ask        what the player is asked before leaving
+#   motives    (optional, a table after the row's fields) `ask` by the run's motive: a story tag a
+#              line of the campaign's story sets, and what is asked for it (docs/dev/quests.md
+#              "The errand")
 #   coda       (optional) a line told after the epilogue
 #   record     what the record of the run says of it
 #   score      (optional) what leaving by it adds to the run's score (experience.toml [score]);
@@ -32,3 +35,4 @@
 #   where      where to look
 #   seeking    its status while the player does not carry that item
 #   bearing    its status while they do, in the pack or worn
+#   motives    (optional, a table) `objective` by the run's motive, as a row's `motives`

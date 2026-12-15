@@ -6,3 +6,13 @@ objective = { text = "Etsi Ascmearcin herttuan sormus, jota viimeinen herttua pi
 where = { text = "Herttuan linna seisoo rajamaan kaakkoiskulmassa.", of = "31c26f" }
 seeking = { text = "Et ole löytänyt sormusta.", of = "aceb60" }
 bearing = { text = "Kannat sormusta. Beorggeat on avoinna lännessä.", of = "f3f54f" }
+
+[ascmearc.motives]
+hired = { text = "Vie herttuan sormus Beorggeatin yli sille, joka maksoi siitä.", of = "f27e17" }
+debt = { text = "Vie herttuan sormus Beorggeatin yli ja maksa velkasi.", of = "edca15" }
+charged = { text = "Vie herttuan sormus Beorggeatin yli kotiin, sillä sitä varten sinut lähetettiin.", of = "42681e" }
+claimant = { text = "Vaadi sukusi sormus viimeiseltä herttualta ja vie se Beorggeatin yli.", of = "0e0112" }
+prize = { text = "Voita herttuan sormus viimeiseltä herttualta ja vie se Beorggeatin yli.", of = "6d1de6" }
+study = { text = "Vie herttuan sormus Beorggeatin yli ja ota selvää, mitä se sitoo.", of = "0adccc" }
+trial = { text = "Kanna herttuan sormus Beorggeatin yli niin, ettet ala haluta sitä.", of = "f1b70d" }
+mending = { text = "Ota herttuan sormus viimeiseltä herttualta, jotta rajamaa voi parantua.", of = "f54303" }

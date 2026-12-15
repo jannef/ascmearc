@@ -41,7 +41,8 @@ fn going_out_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
 }
 
 /// The dialog `<` asks where an ending is offered ([`PerceptionView::departure`];
-/// docs/design/first-victory.md §5.3): titled by the place's name, asking the row's `ask`;
+/// docs/design/first-victory.md §5.3): titled by the place's name, asking the row's `ask` (in
+/// the words of the run's motive, where the row has them);
 /// leave (`y`: `Action::Depart`, which ends the run) or stay (`n`, Esc; selected first). None
 /// where no ending is offered: `<` is a plain ascent there.
 pub(crate) fn depart_dialog(view: &PerceptionView<'_>) -> Option<Dialog> {
@@ -50,7 +51,7 @@ pub(crate) fn depart_dialog(view: &PerceptionView<'_>) -> Option<Dialog> {
     let code = super::text::language_code();
     let title = ascmearc_core::messages::arg_in(content, &code, &row.place.clone().into(), "Bare");
     let leave = ui(T::DEPART_LEAVE);
-    let ask = super::text::data_line(row.line("ask"));
+    let ask = super::text::data_line(row.ask(view.motive()));
     let stay = ui(T::DEPART_STAY);
     Some(Dialog::yes_no(title, ask, leave, Action::Depart, stay))
 }

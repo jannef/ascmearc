@@ -798,7 +798,7 @@ world-sized level stays 360 rows of at most 360 cells.
   `(13, 5) grass catches in 60 s`; never a fire out of sight or remembered; `no fire in sight`.
 - `locations`: the overworld locations the player knows, one a line, `(45, 23) The Hall`, a
   hidden one only once revealed; `no known locations`, also on any other level.
-- `quests`: the quest log, the campaign's errand first (`Your errand (errand): …`, no giver;
+- `quests`: the quest log, the campaign's errand first (`Why you came (errand): …`, no giver;
   `docs/dev/quests.md` "The errand"), then the active quests: name, stage, giver, objective, and
   status, `Rats in the arena (active, from the old hermit): Kill 3 giant rats in the Arena. 0 / 3
   killed.`; a quarrel's wizards met and where each stands after it, `[Mistress Stormwell allied,
