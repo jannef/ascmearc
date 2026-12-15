@@ -1,13 +1,14 @@
-# Optimizations
+# Optimizations tried and rejected
 
-A log of performance changes, both applied and rejected, with the numbers and the reason. Read it
-before proposing a performance change: if the idea is here, say what is different this time. The
-rules a performance PR follows are in `ops/agents/rules.md` "Performance PRs".
+A log of performance changes that were built or designed, measured, and not merged, with the
+numbers and the reason. Read it before proposing a performance change: if the idea is here,
+say what is different this time. The rules a performance PR follows are in
+`ops/agents/rules.md` "Performance PRs".
 
-**Adding an entry:** whoever merges a performance PR, or closes one or an issue as not worth it
-(the integrator, or the reviewer who recommends it), adds one entry under "Applied" or "Rejected"
-in the same or the next docs PR: what was tried, where it was measured, the numbers, and why it was
-kept or rejected. Newest first. Keep a closed branch on GitHub so the code can be found again.
+**Adding an entry:** whoever closes a performance PR or issue as not worth it (the integrator, or
+the reviewer who recommends it) adds one entry here in the same or the next docs PR: what was
+tried, where it was measured, the numbers, and why it was rejected. Newest first. Keep the closed
+branch on GitHub so the code can be found again.
 
 ## Measurement lessons
 
@@ -47,25 +48,6 @@ kept or rejected. Newest first. Keep a closed branch on GitHub so the code can b
   (`Actors::step`) read +1.3 % and put `delf` and `long` back to before O12 in time, while
   `walk`, `hub`, `vast`, `world`, and `forest` stayed 2 to 4 % over it. Profile instruction
   counts before calling a turn row's few percent a cost of the new code.
-
-## Applied
-
-### Square generation's per-cell loops restructured (PR #3533), 2026-12-15
-
-- **What was done:** `mapgen::square_terrain`'s hot loops written with fewer operations, output
-  bit-identical (`MAPGEN_VERSION` unchanged). (1) `noise::Octave::add` eases each lattice row
-  across once, so a row of cells is one pass over two such rows (one lerp a cell, not three).
-  (2) Hoists: a lattice hash split at its column (`Lattice::column`/`row`), `World::hashes` for a
-  per-cell rule's hash over a whole square, and `Fields::new`'s shares once per column and row.
-- **Measured** (On Linux, release, `square_terrain` over 884 squares of the Ascmearc, seed 1,
-  one thread; wall time under the measurement lock, median of 5; callgrind Ir): wall 9,068 ms on
-  main against 7,878 ms (**−13.1 %**), instructions 122.29 G against 108.65 G (**−11.2 %**).
-  Split, computed from the medians and a build with `-C no-vectorize-loops`: the SIMD the
-  vectoriser found in (1)'s row pass about 1.6 %, (1)'s fewer lerps as scalar code about 4 %,
-  (2)'s hoists about 7.5 %.
-- **Lesson:** the restructuring was the gain, not SIMD; it pays as scalar code too (the web build
-  has no `simd128`). Don't rewrite more loops "for the vectoriser": the remaining per-cell costs
-  (64-bit hashing, integer division, branchy floods and Dijkstra) don't vectorise on SSE2/AVX2.
 
 ## Rejected
 
