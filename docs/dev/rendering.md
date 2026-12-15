@@ -1135,7 +1135,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   - **Soft across cells** (the solid field's green, `solid.wgsl`): the cells' air under a
     Gaussian of `AIR_SPREAD` (0.45) cell widths, over the open cells only and divided by their
     weight, so a cloud's edge fades over about a cell, the air keeps its density up to a wall's
-    face, and a cell two away counts only when the cell between is open: none passes a wall.
+    face, and a cell two away counts only when the cell between is open, nor across a corner where
+    two walls meet: none passes a wall.
   - **The fog** (`console.wgsl`'s `air_at`, `through_air`): on a lit open pixel in air of density
     `d`, the colour (the ground and the glyph alike, after the light) becomes `colour ·
     e^(−dim·d) + color · p / (1 + max p) · glow · d`, `p` the point lights' light reaching the
@@ -1155,7 +1156,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     `ConsoleParams::air_dim`, `air_glow`, and `air_color`, and the same in `FreeGlyphParams`.
   - **Tests**: `ui/air_glow.rs` (the density), `ui::tests::the_fog_sends_the_air_on_the_cells_in_sight`,
     `content/air_glow.rs` (the file's checks), `renderer/solid_tests.rs`
-    (`the_air_is_soft_across_cells_keeps_to_a_walls_face_and_stops_there`; GPU),
+    (`the_air_is_soft_across_cells_keeps_to_a_walls_face_and_stops_there`,
+    `the_air_never_slips_between_two_walls_that_meet_at_a_corner`; GPU),
     `renderer/lit_glyph_tests.rs` (`air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it`; GPU).
   - A light shaft (#3421) would be the same density with its own light: the air on the cells a
     beam crosses, times that beam's light.

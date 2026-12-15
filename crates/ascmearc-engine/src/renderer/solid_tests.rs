@@ -105,3 +105,18 @@ fn the_air_is_soft_across_cells_keeps_to_a_walls_face_and_stops_there() {
     let behind = air(left_edge(5, 2));
     assert!(behind < 1.0 / 255.0, "behind the wall: {behind}");
 }
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn the_air_never_slips_between_two_walls_that_meet_at_a_corner() {
+    // A diagonal wall (x + y == 4), thick air beyond it, clear air before it: the two sides
+    // touch only at the walls' corners.
+    let wall = |x: u32, y: u32| x + y == 4;
+    let Some(field) = made(8, 8, wall, |x, y| if x + y > 4 { 255 } else { 0 }) else {
+        return;
+    };
+    // The texels of cell (2, 1) next to its corner with the air's cell (3, 2).
+    let last = SOLID_TEXELS - 1;
+    let near = field(2 * SOLID_TEXELS + last, SOLID_TEXELS + last)[1];
+    assert!(near < 2.0 / 255.0, "at the corner, before the wall: {near}");
+}

@@ -9,7 +9,8 @@
 // Its green is the air's density there (#3420): the cells' air under a wider Gaussian of
 // `AIR_SPREAD` cell widths, over the open cells only and divided by their share, so the air is
 // soft across cells, keeps its density up to a wall's face, and never passes into the solid;
-// nor through it: a cell two away counts only when the cell between is open.
+// nor through it: a cell two away counts only when the cell between is open, and a step
+// between two walls that meet at a corner counts as shut.
 // `SOLID_TEXELS` texels a cell each way; the console reads it filtered (`console.wgsl`'s
 // `occlusion_at`).
 
@@ -42,6 +43,17 @@ fn box_share(cell: vec2<i32>, at: vec2<f32>, sides: vec2<f32>) -> f32 {
         * (normal_below(high.y) - normal_below(low.y));
 }
 
+// Whether the cell `c` of the mask is open.
+fn open_at(c: vec2<i32>) -> bool {
+    return textureLoad(solid_cells, c, 0).r == 0u;
+}
+
+// Whether the air steps from cell `a` to its neighbour `b`: never diagonally between two solid
+// cells that meet at a corner (as `ui/air_glow.rs`'s `spread`).
+fn steps(a: vec2<i32>, b: vec2<i32>) -> bool {
+    return a.x == b.x || a.y == b.y || open_at(vec2(b.x, a.y)) || open_at(vec2(a.x, b.y));
+}
+
 @fragment
 fn field(in: VertexOutput) -> @location(0) vec4<f32> {
     let size = vec2<i32>(textureDimensions(solid_cells));
@@ -67,9 +79,10 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
                 share += box_share(cell, at, sides);
                 continue;
             }
-            // The cell half way there (the home cell for a neighbour): a wall stops the air.
+            // By the cell half way there (the home cell for a neighbour): a wall stops the air,
+            // and so does a corner where two walls meet.
             let between = home + vec2<i32>(round(vec2(f32(dx), f32(dy)) * 0.5));
-            if textureLoad(solid_cells, between, 0).r == 0u {
+            if open_at(between) && steps(home, between) && steps(between, cell) {
                 let w = box_share(cell, at, air_sides);
                 open += w;
                 air += w * f32(texel.g) / 255.0;
