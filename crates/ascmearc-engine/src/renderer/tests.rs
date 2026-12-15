@@ -60,6 +60,7 @@ pub(crate) fn frame() -> Frame {
             crisp: bitmap.clone(),
             smooth: bitmap.clone(),
             sdf: bitmap,
+            chars: Vec::new(),
         }),
         map: console(),
         ..Frame::default()
@@ -906,6 +907,7 @@ fn open_row(light: TestLight) -> Frame {
         crisp: empty.clone(),
         smooth: empty.clone(),
         sdf: empty,
+        chars: Vec::new(),
     });
     frame.map.params.cell_size = [4.0; 2];
     frame.map.params.grid_size = [4, 1];
@@ -1321,6 +1323,7 @@ fn morph_frame(slot: u32, morph: Option<(u32, f32)>, crisp: bool) -> Frame {
             crisp: bitmap(coverage.clone()),
             smooth: bitmap(coverage),
             sdf: bitmap(distances()),
+            chars: Vec::new(),
         }),
         ..Frame::default()
     };

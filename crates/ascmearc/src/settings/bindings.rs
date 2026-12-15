@@ -369,7 +369,8 @@ impl Default for Bindings {
         let ch = |s: &str| Char(s.to_string());
         // ADOM's default keys where ADOM has the command (#350; ADOM's manual, "Miscellaneous
         // commands"), else a key ADOM does not use. Movement is ADOM's: the numpad and the arrows
-        // (its letters are other commands: `k` kick, `l` look, `u` use a tool).
+        // (its letters are other commands: `k` kick, `l` look, `u` use a tool), and Home,
+        // PageUp, End, and PageDown for the diagonals.
         let mut table = Self(vec![
             (Code(KeyCode::Numpad8), Move(Dir::N)),
             (Code(KeyCode::Numpad9), Move(Dir::NE)),
@@ -383,6 +384,12 @@ impl Default for Bindings {
             (Code(KeyCode::ArrowRight), Move(Dir::E)),
             (Code(KeyCode::ArrowDown), Move(Dir::S)),
             (Code(KeyCode::ArrowLeft), Move(Dir::W)),
+            // The numpad's diagonals with Num Lock off, as a plain terminal sends them
+            // (NetHack's; docs/design/tui-client.md §9).
+            (Code(KeyCode::Home), Move(Dir::NW)),
+            (Code(KeyCode::PageUp), Move(Dir::NE)),
+            (Code(KeyCode::End), Move(Dir::SW)),
+            (Code(KeyCode::PageDown), Move(Dir::SE)),
         ]);
         // Running: Alt with each movement key (#1325; Alt, not Ctrl, since #1385: macOS keeps
         // Ctrl+arrows for Spaces). Every default modifier is Alt, on every platform.
@@ -471,9 +478,16 @@ mod tests {
     fn default_keys_are_adoms_numpad_and_arrows() {
         let b = Bindings::default();
         assert_eq!(keys(&b, KeyCommand::Move(Dir::N)), ["Num8", "↑"]);
-        assert_eq!(keys(&b, KeyCommand::Move(Dir::NE)), ["Num9"]);
+        // The numpad's diagonals with Num Lock off, which is what a plain terminal sends.
+        assert_eq!(keys(&b, KeyCommand::Move(Dir::NE)), ["Num9", "PageUp"]);
+        assert_eq!(keys(&b, KeyCommand::Move(Dir::SE)), ["Num3", "PageDown"]);
+        assert_eq!(keys(&b, KeyCommand::Move(Dir::SW)), ["Num1", "End"]);
+        assert_eq!(keys(&b, KeyCommand::Move(Dir::NW)), ["Num7", "Home"]);
         assert_eq!(keys(&b, KeyCommand::Run(Dir::N)), ["Alt+Num8", "Alt+↑"]);
-        assert_eq!(keys(&b, KeyCommand::Run(Dir::NE)), ["Alt+Num9"]);
+        assert_eq!(
+            keys(&b, KeyCommand::Run(Dir::NE)),
+            ["Alt+Num9", "Alt+PageUp"]
+        );
         assert_eq!(keys(&b, KeyCommand::Descend), [">"]);
         assert!(keys(&b, KeyCommand::Quit).is_empty(), "the menu quits");
         assert_eq!(keys(&b, KeyCommand::Kick), ["k"]);

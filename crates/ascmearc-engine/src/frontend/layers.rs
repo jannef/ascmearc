@@ -28,7 +28,7 @@ pub struct Bitmap {
 }
 
 /// The glyph atlas: a grid of equal slots, each a little bitmap (coverage, 0 to 255) that a
-/// cell names by its number, row-major. What is drawn in a slot is the client's business. The
+/// cell names by its number, row-major, and the character it draws ([`Atlas::chars`]). The
 /// slot size and the slots per row are in each layer's parameters
 /// ([`ConsoleParams::cell_size`], [`ConsoleParams::atlas_columns`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -46,6 +46,10 @@ pub struct Atlas {
     /// × `[`SDF_RANGE`] slot widths: positive outside the ink, clamped at both ends. A host
     /// starts with one texel, and a client that morphs and paints nothing may send one.
     pub sdf: Bitmap,
+    /// The character each slot draws, one a slot in slot order: what a host that draws
+    /// characters, not bitmaps, shows for a cell (the terminal's, `crates/ascmearc-tui`). The
+    /// GPU hosts never read it.
+    pub chars: Vec<char>,
 }
 
 /// The level of a byte of [`Atlas::sdf`] on the edge of the ink, of 1: more is inside.

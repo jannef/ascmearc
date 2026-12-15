@@ -1,0 +1,34 @@
+[package]
+name = "ascmearc-tui"
+description = "Ascmearc in a terminal: the client (`ascmearc`) on a host of character cells, with no window and no GPU. Its binary is `ascmearc-tui`."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+ascmearc.workspace = true
+# The seam alone: no `host` feature, which is winit's window and wgpu (docs/dev/client.md, "The
+# terminal host").
+ascmearc-engine.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
+workspace-hack.workspace = true
+# Raw mode, the alternate screen, colours, and the keys and resizes (`events`): no Windows yet,
+# no paste (docs/design/tui-client.md §3).
+crossterm = { version = "0.29", default-features = false, features = ["events"] }
+
+# SIGTERM and SIGHUP (a closed terminal, a dropped SSH) ask the client to close.
+[target.'cfg(unix)'.dependencies]
+signal-hook = { version = "0.4", default-features = false }
+
+[features]
+# The test world, as the game's (`cargo dev-tui`; docs/dev/campaign.md).
+default = []
+showcase = ["ascmearc/showcase"]
+
+[lints]
+workspace = true

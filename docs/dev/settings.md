@@ -276,7 +276,9 @@ The default keys (`Bindings::default`) are ADOM's (#350; the source is ADOM's ma
 and Throw is Missile's `t` in capitals, Wait/search numpad `5` and `s` (ADOM's search key; `.`
 is no longer bound, #1326), Search for a while Alt with either (Quit has no default key, the
 pause menu quits). Movement is the
-numpad and the arrows only (ADOM's `k`, `l`, `u` are kick, look, use a tool). A new default
+numpad and the arrows, and Home, PageUp, End, and PageDown for the diagonals (the numpad with
+Num Lock off, what a plain terminal sends; `docs/design/tui-client.md` §9) (ADOM's `k`, `l`,
+`u` are kick, look, use a tool). A new default
 key must not be an ADOM key of another command. The symbol commands (`<`, `>`, `?`) are bound as
 `KeyBinding::Char`, the character the active layout produces (the logical key), not a physical
 key, so they work on non-US layouts. Changing defaults never rewrites a player's file:

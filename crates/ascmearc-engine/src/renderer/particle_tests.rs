@@ -571,6 +571,7 @@ fn frame() -> Frame {
             crisp: bitmap.clone(),
             smooth: bitmap.clone(),
             sdf: bitmap,
+            chars: Vec::new(),
         }),
         map: Console {
             params: ConsoleParams {
@@ -1024,6 +1025,7 @@ fn particle_stress() {
                 crisp: ink.clone(),
                 smooth: ink.clone(),
                 sdf: ink.clone(),
+                chars: Vec::new(),
             }),
             map: Console {
                 params: ConsoleParams {
@@ -1248,6 +1250,7 @@ fn particle_demo() {
                 crisp: atlas.clone(),
                 smooth: atlas.clone(),
                 sdf: atlas.clone(),
+                chars: Vec::new(),
             }),
             map: Console {
                 params: ConsoleParams {

@@ -13,6 +13,7 @@ members = [
   "crates/ascmearc-score",
   "crates/ascmearc-sfx",
   "crates/ascmearc-synth",
+  "crates/ascmearc-tui",
   "crates/ascmearc-worklet",
   "crates/ascmearc",
   "crates/workspace-hack",
@@ -31,6 +32,7 @@ default-members = [
   "crates/ascmearc-score",
   "crates/ascmearc-sfx",
   "crates/ascmearc-synth",
+  "crates/ascmearc-tui",
   "crates/ascmearc-worklet",
   "crates/ascmearc",
 ]

@@ -916,6 +916,45 @@ and the cells drawn; a key pressed and released, and the cells turned; a new vie
 back-forward cache as nothing, and the frames going on; `pagehide` as a `CloseRequested`; and
 no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-blocking.
 
+## The terminal host
+
+`crates/ascmearc-tui` (#3384; the design and its slices: `docs/design/tui-client.md`) runs the
+client in a terminal with crossterm. `src/main.rs` is the game's side, as `desktop.rs` is
+the window's (`Args`, `locate`, the log into the log file only, `prepare`, `Prepared::start`,
+with `reduced_effects` on); `src/host/` names only the seam, crossterm, and `signal-hook`, never
+the client, the engine's `host`, or its renderer (a source test in `host/mod.rs` keeps it so).
+Built so far, slice 1:
+
+- **Characters by slot**: the atlas carries each slot's character (`frontend::Atlas::chars`,
+  filled by `render/atlas.rs::rasterize`'s loop); a cell is `chars[slot]`, colours over black.
+  No font is loaded and no bitmap read. The GPU hosts ignore `chars`.
+- **The UI console only** (title, menus, character creation, the screens and the status line);
+  the map, the free glyphs, the tints, and the sound are later slices.
+- **Size**: the host tells the client a surface of the terminal's columns and rows in the
+  client's own cell (`ConsoleParams::cell_size`, a guessed 8×16 until the first frame says it),
+  so the UI console is the terminal's grid from the second frame on (`host/mod.rs::surface`).
+- **Its own loop** (the engine's `pump` is in the `host` feature): the terminal's events come
+  from a reader thread (crossterm's read spins without end on a terminal that hung up, which
+  would keep the loop from seeing SIGHUP), waited on with the frame's `wait` (at most 100 ms) as
+  the timeout; `dt` capped at 0.25 s as the engine's hosts do.
+- **Keys** (`host/keys.rs`): one key a frame, with its modifiers pressed before it and all let
+  go at the next frame (the client reads the modifiers held at a frame's end); characters by
+  their US key; the numpad told apart only with the kitty protocol, asked for where the terminal
+  supports it, with every key as an escape code (Ghostty sends a numpad digit as a plain digit
+  otherwise) and the alternate keys (a shifted key's character); with Num Lock off the numpad
+  is still the numpad's keys (`Numpad7` with Home's meaning, as in a window). The cost: a
+  character typed with a modifier (Option+2 for `@` on a Finnish Mac) comes as the key and the
+  modifier, since crossterm reads no associated text. A plain terminal's numpad sends Home, PageUp, End, and PageDown with Num Lock
+  off: those are default diagonals for every client (`settings/bindings.rs`).
+- **Output** (`host/screen.rs`): only the cells that changed since the last frame, in one
+  synchronized update, a cursor move per run and a colour code only when it changes; a resize
+  clears and writes all.
+- **Leaving**: raw mode, the alternate screen, the hidden cursor, and the kitty flags are undone
+  on quit, on an error, and on a panic (a hook that restores, then the default one). SIGTERM,
+  SIGHUP (a closed terminal, a dropped SSH), and SIGINT from outside are `CloseRequested`, so
+  the run is saved; the exit code is 128 + the signal (`host/signals.rs`). Ctrl+C in raw mode
+  is a key.
+
 ## The engine's mixer
 
 `crates/ascmearc-engine/src/audio/`, behind the crate's `audio` feature (off by default, as the
@@ -1502,6 +1541,9 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   Its `showcase`, `font-subset`, and `packed-music` features are the client's.
   `cargo run -p ascmearc-app`, `cargo dev`, `cargo install --git https://github.com/jannef/ascmearc
   --locked ascmearc-app`, the release build, and the web build are that binary.
+- **`crates/ascmearc-tui` is the game in a terminal** ("The terminal host"): the same client on
+  a host of character cells, with the engine's seam alone (no `host` feature, so no winit or
+  wgpu in `cargo tree -p ascmearc-tui`); `cargo dev-tui` runs it with the test world.
 - **The start is the library's** (`crates/ascmearc/src/startup.rs`), so the desktop and the
   page cannot drift: `file_command` (the flags that print and exit: `--paths`, `--move-data`,
   the keymap's two), `locate` (the folders, the log file's name and the crash reports' hook),
