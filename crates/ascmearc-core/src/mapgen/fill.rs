@@ -26,6 +26,10 @@ use crate::content::{Content, Fill, LevelKind, LevelTemplate, TerrainId, parse_r
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::rng::Rng;
+use std::collections::BTreeMap;
+
+/// The terrain of the pass's way out at its mouth ([`pass`]).
+const WAY_OUT: &str = "way_out";
 
 /// The terrain of square `id` made `size` cells if it is a fill, a rock chunk, or the pass
 /// (module docs; the run's `fall` gives the pass the land's streams beside it): `None` for a
@@ -113,15 +117,25 @@ fn pass(
         &pal,
         &mut terrain,
     );
-    let mut template = plain(content, id, LevelKind::Outdoor, terrain);
-    // The map's place on its square (Beorggeat) lies at the mouth, where the pass leads on
-    // (§9.6): its endings are met there, and a scenario may start there.
+    // The map's place on its square (Beorggeat) lies just inside the mouth, where the pass leads
+    // on (§9.6): its endings are met there, and a scenario may start there. The mouth's own cells
+    // on the rim are the way out, the pass going on out of sight, which a step onto asks to leave.
     let place = content
         .overworld_of(campaign)
         .and_then(|m| m.places.get(&pos));
+    let mut places = BTreeMap::new();
     if let Some(place) = place {
-        template.places = mouth.into_iter().map(|p| (p, place.clone())).collect();
+        let out = (content.terrain_id(WAY_OUT))
+            .ok_or_else(|| GenError::Content(format!("the pass needs terrain `{WAY_OUT}`")))?;
+        let (w, h) = size;
+        for p in mouth {
+            terrain.set(p, out);
+            let inside = Pos::new(p.x.clamp(1, w - 2), p.y.clamp(1, h - 2));
+            places.insert(inside, place.clone());
+        }
     }
+    let mut template = plain(content, id, LevelKind::Outdoor, terrain);
+    template.places = places;
     Ok(Terrain::local(seed, template, Vec::new()))
 }
 

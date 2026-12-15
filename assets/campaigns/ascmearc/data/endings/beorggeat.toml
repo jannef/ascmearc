@@ -12,7 +12,7 @@ outcome = "loss"
 level = "ascmearc"
 at = "Beorggeat"
 title = "The road home"
-ask = "Leave the Ascmearc over Beorggeat without the ducal ring? Your errand fails, and your road in the march ends here."
+ask = "Leave without the ducal ring? You have failed, and you will not return."
 record = "Left the Ascmearc over Beorggeat without the ring."
 
 # With the ring while the duke still keeps his hall: the special victory, a life in exile. It ranks
@@ -27,7 +27,7 @@ at = "Beorggeat"
 carries = "unique:ducal_ring"
 lives = ["last_duke"]
 title = "The ring in exile"
-ask = "Leave the Ascmearc over Beorggeat with the ducal ring, while the last duke still keeps his hall? Your road in the march ends here."
+ask = "Leave with the ducal ring while the duke still lives? You will not return."
 record = "Left the Ascmearc with the ducal ring, the last duke still behind it."
 
 # With the ring and the duke slain, at any hand.
@@ -41,6 +41,6 @@ at = "Beorggeat"
 carries = "unique:ducal_ring"
 slain = ["last_duke"]
 title = "Over Beorggeat"
-ask = "Leave the Ascmearc over Beorggeat with the ducal ring? Your road in the march ends here."
+ask = "Leave with the ducal ring? You have won, and you will not return."
 coda = "What the last duke broke stays broken. Someone else will have to mend it."
 record = "Left the Ascmearc over Beorggeat with the ducal ring."

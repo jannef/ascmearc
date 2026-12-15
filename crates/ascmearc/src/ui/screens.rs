@@ -3055,6 +3055,61 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The Ascmearc's run at Beorggeat, where leaving is offered: on its map, the run's start, or
+    /// on the walk at the pass's far end, reached by dev actions (`descend`, then `goto` along
+    /// the square's west side until leaving is offered).
+    fn at_beorggeat(walk: bool) -> App {
+        let content = content();
+        let mut world = ascmearc_core::World::new(content.clone(), "ascmearc", None).expect("run");
+        if walk {
+            world.apply(&Action::Descend);
+            let o = ascmearc_core::chunk::Chunk::of(world.player_pos()).origin();
+            let ys = o.y..o.y + ascmearc_core::chunk::CHUNK;
+            let at =
+                (ys.flat_map(|y| [o.x, o.x + 1].map(|x| format!("goto:{x},{y}")))).find(|goto| {
+                    let action = ascmearc_core::action::parse_actions(goto).expect("goto");
+                    world.apply(&action[0]);
+                    world.perception().departure().is_some()
+                });
+            assert!(at.is_some(), "leaving is offered at the pass's far end");
+        }
+        assert!(world.perception().departure().is_some());
+        app_with(content, Some(Game::from_world(world, "osk-1".into())))
+    }
+
+    /// A step out through the pass's far end on the walk asks the one dialog `<` asks, whose
+    /// "leave" departs.
+    #[test]
+    fn stepping_out_through_the_pass_asks_to_leave() {
+        let mut app = at_beorggeat(true);
+        frame(&mut app, &[WEST]);
+        frame(&mut app, &[(KeyCode::KeyY, "y")]);
+        assert_eq!(actions(&app), [Action::Depart]);
+    }
+
+    /// On the map, travelling on from Beorggeat into the mountains it crosses asks the same.
+    #[test]
+    fn travelling_out_over_the_pass_on_the_map_asks_to_leave() {
+        let mut app = at_beorggeat(false);
+        frame(&mut app, &[WEST]);
+        frame(&mut app, &[(KeyCode::KeyY, "y")]);
+        assert_eq!(actions(&app), [Action::Depart]);
+    }
+
+    /// Staying (Esc) sends nothing: the run goes on, and no time passes.
+    #[test]
+    fn staying_at_the_pass_keeps_the_run_and_spends_no_time() {
+        let mut app = at_beorggeat(true);
+        app.then.push(apply_each);
+        let before = app.game().world.time();
+        frame(&mut app, &[WEST]);
+        frame(&mut app, &[ESC]);
+        assert!(names(&app).is_empty());
+        assert!(actions(&app).is_empty());
+        assert!(!app.game().world.run_over());
+        assert_eq!(app.game().world.time(), before);
+    }
+
     #[test]
     fn yes_departs_and_opens_the_end_screen() {
         let dir = save_dir("ending-departs");
