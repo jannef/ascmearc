@@ -21,7 +21,7 @@ mending = { text = "Lähdetkö ja annat rajamaan parantua? Olet voittanut, etkä
 [the_ring_in_exile]
 title = { text = "Sormus maanpaossa", of = "efd4e2" }
 ask = { text = "Lähdetkö herttuan sormus mukanasi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "b36f86" }
-record = { text = "Lähti Ascmearcista herttuan sormus mukanaan, ja viimeinen herttua piti yhä saliaan sen takana.", of = "a0772c" }
+record = { text = "Lähti herttuan sormus mukanaan Ascmearcista, jossa viimeinen herttua pitää yhä hoviaan.", of = "a052d4" }
 
 [the_ring_in_exile.motives]
 hired = { text = "Lähdetkö perimään palkkiosi, vaikka herttua yhä pitää saliaan? Olet voittanut, etkä palaa enää.", of = "b99c75" }
