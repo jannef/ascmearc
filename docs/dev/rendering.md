@@ -32,27 +32,39 @@ level is the world position, so a cell keeps its colours across frames, saves, a
 remembered cells are varied first and dimmed as any. Glyph animation (water's swell and glints)
 runs on the varied colours. Not an effect: no switch turns it off, as `variants` glyphs.
 
-**Shadowed corners** (#3418; `render/occlusion.rs`, ambient occlusion on the cell grid): an
-open cell beside solid terrain (not walkable and not transparent: walls, closed doors, trees,
-boulders) is drawn a little darker, more in a corner than along a straight wall, so a room has
-depth without a glyph changing. Per cell, from which of its eight neighbours are solid as the
-player knows them (`PerceptionView::cell`, seen or remembered, the fire's shown terrain; an
-unknown cell is open, so the shading never tells of a wall unseen): each of the cell's four
-corners is shut in by the two sides and the diagonal that meet there (0 to 3; both sides make
-3 whatever the diagonal), and the cell keeps `1 − DEPTH · Σ/12` of its colour, `DEPTH` 0.3: a
-straight wall's side keeps 90 %, a room's inner corner about 82 %, a one-wide corridor 80 %, a
-dead end 75 %. `draw_map` scales the cell's background by it, and its glyph only when it is a
-bare surface (no item, trap, chest, or feature: what lies there reads as well in a corner); the
-colours are scaled before the light, so the shader lights them as any, a remembered cell is
-dimmed after, and the unlit and remembered look stays apart. The mask is a plain field of the
-grid (`MapGrid::occlusion`), made with the grid's cells plus a one-cell margin whenever the map
-is drawn again (when the view, the layout, or the switches changed), never per frame. Never on
-the overworld, where a cell is a journey. Cell-sized steps, not a gradient inside the cell: the
-console's cells carry no more than their colours, and a cell is the scale the effect must read
-at. Graphics quality: on at Medium and Max, off at Low (flat light, the game's light and no
-more); off with reduced effects (`Settings::corner_shadows`); it has no switch of its own. Tests:
-`render/occlusion.rs` (a corner darker than a wall's side, open floor and solid cells untouched,
-two sides shut a corner, the margin, off).
+**Shadowed corners** (#3418; ambient occlusion, per pixel in the shader): the floor is darker
+right where it meets solid terrain (not walkable and not transparent: walls, closed doors,
+trees, boulders), darkest in a room's inner corner, falling off within about a third of a cell,
+so a room has depth without a glyph changing.
+
+- **The input**: the map's solid cells, a byte a cell over the console's grid and
+  `SOLID_MARGIN` (2) cells round it (`frontend::Solid`, `Frame::solid`), made by `draw_map`
+  into `MapGrid::solid` and sent only when it changed. A cell is solid as the player perceives
+  it: a cell seen by its shown terrain (the fire's), one remembered by its remembered terrain,
+  and, seen or not, one the snapshot names (`PerceptionView::near_solid`: the solid cells not
+  seen within `SHADE_REACH`, 2, of an open cell seen, from the true map, spec/04-perception.md
+  "The perception snapshot"), so seen floor shades by a wall the player has not seen; any other
+  unknown cell is open. Nothing is drawn on an unseen cell.
+- **The solid field** (the engine's, `renderer/solid.rs`, `solid.wgsl`): from the mask, one
+  draw before the scene's pass, only when the mask or the cell size changed: 8 × 8 texels a cell,
+  each the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths about it,
+  exact over each cell's box (two error functions), so 0.5 at a straight wall's face, 0.75 in an
+  inner corner, 0.25 at an outer one. Anything that wants to know how shut in a point of the map
+  is can read it (contact shadows under creatures, mist pooling along walls, snow drifting into
+  corners, particles kept off the walls).
+- **The shade** (`console.wgsl`'s `occlusion_at`, `lighting.wgsl`'s `light_kept`): an open
+  pixel reads the field between texels and keeps `1 − occlusion · share` of the grid's light
+  (the ambient and the sky; in basic light, where the grid holds them, the point lights too)
+  and of the readability floor, so the floor does not lift the contact shade back up; dynamic
+  light's point sources (torches, lanterns, spells) are added whole, as an engine shades only
+  the ambient term. A solid cell takes none. Remembered cells keep as much of their dimmed
+  colour, so the lit and remembered looks stay apart. `occlusion` is the client's `OCCLUSION`,
+  0.9 (`ConsoleParams::occlusion`, 0 off): 45 % at a wall's face, 67 % in a corner.
+- **Switches**: never on the overworld, where a cell is a journey. On at Medium and Max, off at
+  Low (flat light) and with reduced effects (`Settings::corner_shadows`); no switch of its own.
+- **Tests**: `renderer/solid_tests.rs` (a half beside a wall fading within a cell, a corner more
+  than a straight wall; GPU), `perception/near_solid_tests.rs` (a wall not seen within two
+  cells in the snapshot, one seen or further off not), `ui::tests::corner_shadows_send_the_solid_cells_the_player_perceives`.
 
 **Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
 *feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its

@@ -128,7 +128,13 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("shape_face_fall", p.shape_face_fall)
         .vec2("sdf_cell", p.sdf_cell)
         .f32("sdf_scale", p.sdf_scale)
+        .f32("occlusion", p.occlusion)
         .end(8)
+}
+
+/// `SolidParams` in `solid.wgsl`.
+pub(super) fn solid(cell_size: [f32; 2]) -> Packed {
+    Block::default().vec2("cell_size", cell_size).end(8)
 }
 
 /// `BurnParams` in `burn.wgsl`.

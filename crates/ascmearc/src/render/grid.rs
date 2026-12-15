@@ -5,7 +5,6 @@
 //! viewport is fully covered and its edges never show gaps.
 
 use super::console::Console;
-use super::occlusion::Occlusion;
 use crate::render::Rect;
 use ascmearc_core::Pos;
 use ascmearc_core::content::TerrainId;
@@ -26,8 +25,11 @@ pub struct MapGrid {
     pub clip: Rect,
     /// Visible terrain drawn on the free-glyph layer instead of the grid (it outgrows its cell).
     pub free_terrain: Vec<(Pos, TerrainId)>,
-    /// The shadowed corners of the cells drawn (`occlusion.rs`), made when the grid is.
-    pub occlusion: Occlusion,
+    /// The solid cells of the grid and a margin as the player knows them, for the shader's
+    /// shadowed corners (`ui::draw_map`); `None` with them off.
+    pub solid: Option<crate::frontend::Solid>,
+    /// [`MapGrid::solid`] changed since it was last packed for the host.
+    pub solid_changed: bool,
 }
 
 impl MapGrid {

@@ -133,7 +133,26 @@ pub struct ConsoleParams {
     /// highlights read the ink's slope.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
+    /// Ambient occlusion on the map (#3418): the share of its colour an open pixel shut in by
+    /// solid cells all round loses, read from the solid field ([`Solid`]); 0 (the UI's) turns
+    /// it off.
+    pub occlusion: f32,
 }
+
+/// The map console's solid cells, as the client knows them (#3418): a byte a cell, not 0 where
+/// the cell is solid, over the map console's grid and [`SOLID_MARGIN`] cells on each side, so
+/// `size` is the grid's plus twice the margin each way. Sent when it changed; the renderer makes
+/// the solid field from it on the GPU (`renderer/solid.rs`): how much of the solid lies about
+/// each point of the map, which the console's ambient occlusion reads.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Solid {
+    pub size: [u32; 2],
+    pub cells: Vec<u8>,
+}
+
+/// The cells [`Solid`] reaches past the map console's grid on each side: a solid cell further
+/// out shades no pixel of the grid.
+pub const SOLID_MARGIN: u32 = 2;
 
 /// The map console's burn mask (#2400, #2421): the console burnt away pixel by pixel, in pieces
 /// finer than its cells, as paper burns. Off by default, and never on the UI console.

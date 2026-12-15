@@ -94,8 +94,10 @@ Some effects look like light but never change what you can see:
 - **Creature shadows.** [Creatures](creatures.md), you included, cast soft shadows. They are only
   drawn: a creature cannot hide in another creature's shadow, and nobody sees you any less for
   standing in one.
-- **Shadowed corners.** Floor beside a wall, a closed [door](doors.md), or a tree is drawn a
-  little darker, and a corner more, so a room has depth. Nothing there is any darker for the rules: you see,
+- **Shadowed corners.** Floor right beside a wall, a closed [door](doors.md), or a tree is drawn
+  darker, darkest in a corner, fading out within a third of a square, so a room has depth. Only
+  daylight and a room's own light are shaded: a torch or a lantern lights a corner as fully as
+  anywhere. Nothing there is any darker for the rules: you see,
   and are seen, as well in a corner as anywhere in the same light.
 - **Glow and particles.** Sparks over a [brazier](terrain.md#terrain-brazier) or the glow of a [rune](terrain.md#terrain-uv-rune) are decoration.
 - **Falling rain.** The drops are decoration; the clouds that dim the light are not (see

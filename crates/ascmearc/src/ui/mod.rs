@@ -141,7 +141,6 @@ use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
 use crate::render::console::{Cell, Console};
 use crate::render::grid::MapGrid;
-use crate::render::occlusion;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
 use ascmearc_core::Pos;
@@ -478,8 +477,8 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
 /// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
-/// unless `show_blood` is off. Then an open cell beside solid terrain is shadowed ([`occlusion`],
-/// with `corner_shadows`; never on the overworld, where a cell is a journey). Over it all, on cells
+/// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
+/// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey). Over it all, on cells
 /// in sight, the air glows where it holds smoke, dust, or falling snow and a light falls in it,
 /// when `key.light_fx` says so ([`air_glow`]); so, too, a visible thing's shine is written, the
 /// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
@@ -512,16 +511,32 @@ fn draw_map(
     };
     let (cols, rows) = (grid.console.cols() as usize, grid.console.rows() as usize);
     let shadows = corner_shadows && view.level_kind() != LevelKind::Overworld;
-    grid.occlusion.update(cols, rows, shadows, |sx, sy| {
-        let p = Pos::new(ox + sx, oy + sy);
-        match shown(p) {
-            CellView::Visible(t) | CellView::Remembered(t) => {
+    let solid = shadows.then(|| {
+        let margin = crate::frontend::SOLID_MARGIN as i32;
+        let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
+        let at = |i: u32| (i % size[0], i / size[0]);
+        let cells = (0..size[0] * size[1]).map(at).map(|(x, y)| {
+            let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
+            let solid = |t| {
                 let def = content.terrain(t);
                 !def.walkable && !def.transparent
-            }
-            CellView::Unknown => false,
+            };
+            // A wall not seen beside the floor seen shades it too (`near_solid`).
+            let solid = match shown(p) {
+                CellView::Visible(t) => solid(t),
+                CellView::Remembered(t) => solid(t) || view.near_solid(p),
+                CellView::Unknown => view.near_solid(p),
+            };
+            u8::from(solid)
+        });
+        crate::frontend::Solid {
+            size,
+            cells: cells.collect(),
         }
     });
+    if grid.solid != solid {
+        (grid.solid, grid.solid_changed) = (solid, true);
+    }
     for sy in 0..grid.console.rows() as i32 {
         for sx in 0..grid.console.cols() as i32 {
             let p = Pos::new(ox + sx, oy + sy);
@@ -582,17 +597,7 @@ fn draw_map(
                     None => (fg, bg),
                 };
                 let bg = zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
-                // The corner's shadow over the ground (`occlusion.rs`), and over the glyph of a
-                // bare surface only: what lies or stands there (an item, a trap, a chest, a
-                // feature, a lamp) keeps its colour, so it reads as well in a corner.
-                let keep = grid.occlusion.keep(sx, sy);
-                let surface = !over && chest.is_none() && def.ground.is_none();
-                let fg = if surface {
-                    occlusion::shaded(fg, keep)
-                } else {
-                    fg
-                };
-                (ch, fg, occlusion::shaded(bg, keep))
+                (ch, fg, bg)
             };
             // Over the air, the ground below in its place: lit as the air cell is, blurred by
             // its depth (`Console::set_blur`).
@@ -1946,18 +1951,19 @@ mod tests {
         assert_eq!(ch(&grid, bare), floor.glyph_at(bare));
     }
 
-    /// With corner shadows on, a bare floor cell beside the wall is drawn darker, glyph and
-    /// background; a dagger lying in the corner keeps its colour over a darker floor; the
-    /// room's middle, out of reach of every wall, is drawn as without them.
+    /// With corner shadows on, the map's solid cells go to the shader with a margin of
+    /// `SOLID_MARGIN` cells: the walls seen, and the wall not seen behind them that lies within
+    /// two cells of the floor seen (`near_solid`); the floor and what lies on it are open, and a
+    /// wall further off is not sent. Off, nothing is sent.
     #[test]
-    fn corner_shadows_darken_the_floor_beside_walls_but_not_what_lies_there() {
+    fn corner_shadows_send_the_solid_cells_the_player_perceives() {
         let mut files = ascmearc_assets::files();
         files.insert(
             "levels/room.toml",
-            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#.....#\n#..@..#\n#.....#\n#######\n'''\n\
+            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#######\n#######\n#.....#\n#..@..#\n#######\n'''\n\
              [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
              \".\" = { terrain = \"floor\" }\n\
-             [[pile]]\nat = [1, 1]\nobjects = [\"dagger\"]\n",
+             [[pile]]\nat = [1, 3]\nobjects = [\"dagger\"]\n",
         );
         files.insert(
             "scenarios/room.toml",
@@ -1973,7 +1979,7 @@ mod tests {
                 x: 0,
                 y: 0,
                 w: 7,
-                h: 5,
+                h: 6,
             },
             covered: Vec::new(),
             arriving: Vec::new(),
@@ -1983,36 +1989,25 @@ mod tests {
             fire: Vec::new(),
             light_fx: false,
         };
-        let drawn = |shadows: bool| {
+        let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
-            grid.console.resize(7, 5);
+            grid.console.resize(7, 6);
             draw_map(&mut grid, &view, &anims, &key, true, shadows);
-            grid.console.cells().to_vec()
+            grid.solid
         };
-        let (plain, shaded) = (drawn(false), drawn(true));
-        let at = |cells: &[Option<Cell>], x: usize, y: usize| cells[y * 7 + x].unwrap();
-        let darker = |a: Rgb, b: Rgb| b.r <= a.r && b.g <= a.g && b.b <= a.b && a != b;
-        // A floor cell along the top wall.
-        let (p, s) = (at(&plain, 2, 1), at(&shaded, 2, 1));
-        assert!(
-            darker(p.fg, s.fg),
-            "the floor's glyph: {:?} -> {:?}",
-            p.fg,
-            s.fg
+        assert_eq!(sent(false), None);
+        let solid = sent(true).expect("the solid cells");
+        let margin = crate::frontend::SOLID_MARGIN;
+        assert_eq!(solid.size, [7 + 2 * margin, 6 + 2 * margin]);
+        let at = |x: u32, y: u32| solid.cells[((y + margin) * solid.size[0] + x + margin) as usize];
+        assert_eq!(at(3, 2), 1, "a wall seen");
+        assert_eq!(
+            at(3, 1),
+            1,
+            "a wall not seen, two cells from the floor seen"
         );
-        assert!(
-            darker(p.bg, s.bg),
-            "the floor's background: {:?} -> {:?}",
-            p.bg,
-            s.bg
-        );
-        // The dagger in the corner: its glyph as it is, the floor under it darker.
-        let (p, s) = (at(&plain, 1, 1), at(&shaded, 1, 1));
-        assert_eq!(s.fg, p.fg, "what lies there keeps its colour");
-        assert!(darker(p.bg, s.bg), "the corner's floor");
-        // Walls, and the middle no wall touches.
-        assert_eq!(at(&shaded, 0, 0), at(&plain, 0, 0));
-        assert_eq!(at(&shaded, 2, 2), at(&plain, 2, 2));
+        assert_eq!(at(3, 0), 0, "a wall three cells off");
+        assert_eq!((at(3, 4), at(1, 3)), (0, 0), "the floor, a dagger on it");
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and

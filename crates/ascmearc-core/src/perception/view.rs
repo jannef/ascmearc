@@ -70,6 +70,14 @@ impl<'a> PerceptionView<'a> {
         self.content
     }
 
+    /// Whether `p` is a solid cell the player does not see (neither walkable nor see-through,
+    /// from the true map) within [`super::SHADE_REACH`] of an open cell they see: it shades the
+    /// cells seen beside it, and is never drawn (spec/04-perception.md "The perception
+    /// snapshot").
+    pub fn near_solid(&self, p: Pos) -> bool {
+        self.snapshot.is_near_solid(p)
+    }
+
     /// Whether `stack` is a magic crystal, one the Consume list (`e`) offers beside food and
     /// potions (`data/crystals.toml`; the rare materials are not; `world/crafting/crystal.rs`).
     pub fn is_crystal(&self, stack: &crate::object::Stack) -> bool {

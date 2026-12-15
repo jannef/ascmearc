@@ -96,6 +96,9 @@ pub(super) struct Pipelines {
     /// map's light.
     pub modulate: RenderPipeline,
     pub compose: RenderPipeline,
+    /// The solid field's pass (`solid.wgsl`).
+    pub solid_layout: BindGroupLayout,
+    pub solid: RenderPipeline,
     /// The scene's pipelines, at the samples a pixel the scene is drawn with, and their
     /// shaders.
     pub scenes: Scenes,
@@ -121,6 +124,8 @@ pub(super) struct Pipelines {
 /// The map's light, one texel a cell: the compose pass's target, full floats (light is far
 /// above 1 by a spell, and the cells' steps must not show).
 pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
+/// The solid field (`solid.rs`): a share from 0 to 1, read filtered.
+pub(super) const SOLID_FORMAT: TextureFormat = TextureFormat::R8Unorm;
 /// The lights' modulation, one texel a light.
 pub(super) const MODS_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
@@ -219,7 +224,8 @@ pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 /// textures, the smooth atlas and its sampler, the animation table, the light, its flags, the
 /// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
 /// read per pixel by the console's draw; the painted highlights' vertex stage reads some of
-/// them too, and alone the last, the atlas's distance field.
+/// them too, and alone the atlas's distance field; the solid field and the solid cells
+/// (`solid.rs`), the map's ambient occlusion.
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -238,7 +244,12 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(14, F),
     texels(15, F),
     filtered(16, V),
+    filtered(17, F),
+    uints(18, F),
 ];
+
+/// `solid.wgsl`: the parameters and the solid cells.
+pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints(1, F)];
 
 /// `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the atlas's
 /// distance field (the vertex stage finds the highlights' spots from it), the glyphs' looks (read
@@ -599,6 +610,7 @@ impl Pipelines {
         let frost_layout = layout("frost", FROST_ENTRIES);
         let modulate_layout = layout("light modulation", MODULATE_ENTRIES);
         let compose_layout = layout("light compose", COMPOSE_ENTRIES);
+        let solid_layout = layout("solid field", SOLID_ENTRIES);
 
         let module = |label: &str, source: String| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -666,6 +678,24 @@ impl Pipelines {
             MODS_FORMAT,
         );
         let compose = light("light compose", &compose_layout, "compose", LIGHT_FORMAT);
+        let solid_module = module("solid field", shaders::solid());
+        let solid = pipeline(
+            device,
+            &frame_layout,
+            &Recipe {
+                label: "solid field",
+                layer: &solid_layout,
+                after: None,
+                module: &solid_module,
+                entries: ["fullscreen", "field"],
+                buffers: &[],
+                topology: LIST,
+                constants: &[],
+            },
+            SOLID_FORMAT,
+            None,
+            1,
+        );
         let layouts = SceneLayouts {
             frame: &frame_layout,
             console: &console_layout,
@@ -704,6 +734,8 @@ impl Pipelines {
             compose_layout,
             modulate,
             compose,
+            solid_layout,
+            solid,
         }
     }
 

@@ -343,6 +343,7 @@ impl Client {
             map: layers.map,
             light,
             light_params,
+            solid: layers.solid,
             burn,
             glow,
             particles,
