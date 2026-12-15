@@ -80,6 +80,9 @@ struct ConsoleParams {
     // how much of the point lights' light it gives back, in `air_color` (linear); 0 off.
     air_dim: f32,
     air_glow: f32,
+    // Drop shadows (`drop_at`): the share of its lit colour the floor right under what stands
+    // on a cell loses; 0 off.
+    drop: f32,
     air_color: vec4<f32>,
 }
 
@@ -148,6 +151,23 @@ fn occlusion_at(px: vec2<f32>) -> f32 {
     }
     let size = vec2<f32>(textureDimensions(solid_cells));
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
+}
+
+// The drop shadows' depth at pixel `px` of the grid (#3519): how much what stands on the cells
+// about it shades it, 0 to 1, read between the solid field's texels; none on a solid cell.
+fn drop_at(px: vec2<f32>) -> f32 {
+    let at = px / params.cell_size + SOLID_MARGIN;
+    if textureLoad(solid_cells, vec2<i32>(floor(at)), 0).r != 0u {
+        return 0.0;
+    }
+    let size = vec2<f32>(textureDimensions(solid_cells));
+    return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).b;
+}
+
+// Whether a thing stands on cell `cell` of the grid (`Solid::stands`): its own ink is not in its
+// drop shadow. A creature is drawn as a free glyph, over the grid and out of it.
+fn stands_on(cell: vec2<i32>) -> bool {
+    return textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0).b != 0u;
 }
 
 // The air's density at pixel `px` of the grid (#3420): smoke, gas, dust, falling snow, 0 to 1,
@@ -453,6 +473,15 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let floor = TERRAIN_FLOOR * keep;
         fg = shade(fg, light, floor);
         bg = vec4(shade(bg.rgb, bg_light, floor), bg.a);
+        // Drop shadows: the floor under and beside what stands on a cell is darkened after the
+        // light, so it shows in a bright room too; the thing's own ink is not.
+        if params.drop > 0.0 {
+            let shadow = 1.0 - params.drop * drop_at(px);
+            bg = vec4(bg.rgb * shadow, bg.a);
+            if !stands_on(cell) {
+                fg *= shadow;
+            }
+        }
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
         fg += glint_strength * GLINT_GAIN * min(light.rgb, vec3(1.0)) * light.gain;

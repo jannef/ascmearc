@@ -47,10 +47,10 @@ so a room has depth without a glyph changing.
   unknown cell is open. Nothing is drawn on an unseen cell.
 - **The solid field** (the engine's, `renderer/solid.rs`, `solid.wgsl`): from the mask, one
   draw before the scene's pass, only when the mask or the cell size changed: 8 × 8 texels a cell
-  (`Rg8Unorm`), red the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths
+  (`Rgba8Unorm`), red the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths
   about it, exact over each cell's box (two error functions), so 0.5 at a straight wall's face,
   0.75 in an inner corner, 0.25 at an outer one; green the air's density there ("Air that
-  glows", below). The mask carries a second byte a cell for it (`Solid::air`), so it is sent
+  glows", below); blue the drop shadows' depth ("Drop shadows", below). The mask carries a second byte a cell for it (`Solid::air`), so it is sent
   when corner shadows or the fog is on. Anything that wants to know how shut in a point of the map
   is can read it (contact shadows under creatures, mist pooling along walls, snow drifting into
   corners, particles kept off the walls).
@@ -67,6 +67,38 @@ so a room has depth without a glyph changing.
 - **Tests**: `renderer/solid_tests.rs` (a half beside a wall fading within a cell, a corner more
   than a straight wall; GPU), `perception/near_solid_tests.rs` (a wall not seen within two
   cells in the snapshot, one seen or further off not), `ui::tests::corner_shadows_send_the_solid_cells_the_player_perceives`.
+
+**Drop shadows** (#3519; contact shadows, per pixel in the shader, by the solid field): the floor
+right under a creature, an item, or a fixture is darker, a little past it on every side and most
+just below it, so what stands on the floor sits on it.
+
+- **The input**: two more bytes a cell of the solid mask, sent with it while the corner shadows
+  are on (`Solid::stands`, `Solid::creatures`). `stands` (`ui::stands_on`, made in `draw_map`)
+  marks a cell seen that holds an item, a chest, or a fixture: a feature on its ground that blocks
+  the way (an altar, a statue, a brazier, a table; an open door, stairs, a rune, a web, or fungus
+  lie flat and cast none). `creatures` (`ui::place_creature_shadows`, every frame, sent only
+  when it changed) marks where each creature in the snapshot's `actors` (noticed ones only: an
+  unnoticed or unseen creature casts none) is drawn now, sliding and lunging included: the cell
+  its glyph is nearest and its place in it, a nibble each way in sixteenths of a cell
+  (`frontend::creature_byte`), so the shadow moves with the glyph, not a cell a turn.
+- **The field** (`solid.wgsl`'s blue): each standing thing's share of a Gaussian of
+  `DROP_SPREAD` (0.18) cell widths over a box of the middle `DROP_SIZE` (0.7) of its cell, set
+  `DROP_SHIFT` (0.16 cells) down (a creature's moved by its place), exact over the box as the
+  solid's; about 0.9 under the thing, little a cell off. Remade only when the mask changed: a
+  still scene costs nothing, a sliding creature one field draw a frame while it slides.
+- **The shade** (`console.wgsl`'s `drop_at`): after the light, an open lit pixel keeps `1 −
+  drop · depth` of its colour (`drop` is the client's `DROP`, 0.5, `ConsoleParams::drop`, 0
+  off), so the shadow shows in an overbright room too, where a share of the ambient light kept
+  before the light's cap would not (the corner shadows' way). The ink of a thing standing on the
+  grid keeps its colour; a creature is a free glyph, drawn over the grid. Remembered cells take
+  none.
+- **Beside the creature shadows** ("Per frame" below): those are cast shadows, a noticed
+  creature taking a share of each light whose way to a cell passes it, on the side away from the
+  light; these are contact shadows under everything standing, whatever the lights. Both stay.
+- **Switches**: those of the corner shadows (never on the overworld; off at Low and with reduced
+  effects).
+- **Tests**: `renderer/solid_tests.rs` (the shade under a thing and a cell off, a creature's
+  where its glyph is; GPU), `ui::tests::drop_shadows_send_what_stands_on_the_floor_in_sight`.
 
 **Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
 *feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its

@@ -144,6 +144,10 @@ pub struct ConsoleParams {
     pub air_dim: f32,
     pub air_glow: f32,
     pub air_color: [f32; 3],
+    /// Drop shadows on the map (#3519): the share of its lit colour the floor right under what
+    /// stands on a cell loses, read from the solid field ([`Solid::stands`],
+    /// [`Solid::creatures`]); 0 (the UI's) turns it off.
+    pub drop: f32,
 }
 
 /// The map console's solid cells and air, as the client knows them (#3418, #3420): over the map
@@ -159,6 +163,21 @@ pub struct Solid {
     pub cells: Vec<u8>,
     /// A byte a cell, the air's density on it (255 the thickest), or empty for clear air.
     pub air: Vec<u8>,
+    /// A byte a cell, not 0 where a thing stands on an open cell (#3519): an item, a fixture,
+    /// as the player perceives them; empty for none. It casts a drop shadow.
+    pub stands: Vec<u8>,
+    /// A byte a cell, not 0 where a creature's glyph is drawn (#3519): where in the cell, a
+    /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
+    /// ([`creature_byte`]); empty for none. It casts a drop shadow there, so the shadow slides
+    /// with the glyph.
+    pub creatures: Vec<u8>,
+}
+
+/// [`Solid::creatures`]' byte for a creature drawn `offset` cells from its cell's middle (each
+/// way within half a cell; held to seven sixteenths).
+pub fn creature_byte(offset: [f32; 2]) -> u8 {
+    let [x, y] = offset.map(|o| (8.0 + o * 16.0).round().clamp(1.0, 15.0) as u8);
+    x | y << 4
 }
 
 /// The cells [`Solid`] reaches past the map console's grid on each side: a solid cell further

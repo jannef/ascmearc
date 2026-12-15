@@ -434,19 +434,19 @@ fn draw_map_layer(
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
         run_changed || anims_changed || layout_changed || overlays_changed || effects_changed;
-    if !changed && drawn.as_ref() == Some(&key) {
-        return;
+    if changed || drawn.as_ref() != Some(&key) {
+        // One margin cell right and below, so a sub-cell offset never shows a gap.
+        grid.console.resize(area.w as u32 + 1, area.h as u32 + 1);
+        grid.console.clear();
+        draw_map(grid, &view, anims, &key, effects.blood, corner_shadows);
+        if effects.glow || effects.distortion {
+            effects::draw_cell_fx(grid, &view, &key.arriving, &key.fire);
+        }
+        room_fx::draw(grid, &view, anims, effects);
+        dev::draw_map_overlays(grid, &game.world, **overlays);
+        *drawn = Some(key);
     }
-    // One margin cell right and below, so a sub-cell offset never shows a gap.
-    grid.console.resize(area.w as u32 + 1, area.h as u32 + 1);
-    grid.console.clear();
-    draw_map(grid, &view, anims, &key, effects.blood, corner_shadows);
-    if effects.glow || effects.distortion {
-        effects::draw_cell_fx(grid, &view, &key.arriving, &key.fire);
-    }
-    room_fx::draw(grid, &view, anims, effects);
-    dev::draw_map_overlays(grid, &game.world, **overlays);
-    *drawn = Some(key);
+    place_creature_shadows(grid, &view, motion, visual.seconds);
 }
 
 /// World position shown at the viewport's top-left. Levels smaller than the viewport are
@@ -478,7 +478,8 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
 /// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
 /// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
-/// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey), and with them
+/// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey), with
+/// what stands on the floor in sight for its drop shadows ([`stands_on`]), and with them
 /// the air on the cells in sight, where it holds smoke, dust, or falling snow, for the shader's
 /// fog, when `key.light_fx` says so ([`air_glow`], [`MapGrid::air`]; not on the overworld
 /// either); so, too, a visible thing's shine is written, the top object's, a known trap's none,
@@ -536,10 +537,28 @@ fn draw_map(
         } else {
             Vec::new()
         };
+        // What stands on the floor casts a drop shadow (`stands_on`), with the corner shadows;
+        // the creatures' are placed each frame (`place_creature_shadows`).
+        let stands = if grid.shadows {
+            (0..size[0] * size[1])
+                .map(at)
+                .map(|(x, y)| {
+                    let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
+                    u8::from(stands_on(view, p))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         crate::frontend::Solid {
             size,
             cells: cells.collect(),
             air,
+            stands,
+            creatures: grid
+                .solid
+                .as_ref()
+                .map_or_else(Vec::new, |s| s.creatures.clone()),
         }
     });
     let air = content.air_glow();
@@ -700,6 +719,53 @@ fn draw_map(
             let at = grid.to_console(p);
             grid.console.clear_glyph(at.x, at.y);
         }
+    }
+}
+
+/// Whether a thing stands on `p` that casts a drop shadow (#3519), as the player perceives it:
+/// on a cell seen, an item, a chest, or a fixture (a feature on its ground that blocks the way:
+/// an open door, stairs, a rune, or a web lie flat).
+fn stands_on(view: &PerceptionView<'_>, p: Pos) -> bool {
+    let CellView::Visible(t) = view.cell(p) else {
+        return false;
+    };
+    let def = view.content().terrain(t);
+    (def.ground.is_some() && !def.walkable)
+        || !view.objects(p).is_empty()
+        || view.chest_at(p).is_some()
+}
+
+/// The creatures' drop shadows (#3519): each creature the player has noticed casts one where
+/// its glyph is drawn at `time` (sliding, lunging), into [`MapGrid::solid`]'s creature bytes,
+/// marked changed only when they moved. None without the corner shadows.
+fn place_creature_shadows(
+    grid: &mut MapGrid,
+    view: &PerceptionView<'_>,
+    motion: &Motion,
+    time: f32,
+) {
+    let (shadows, Some(solid)) = (grid.shadows, grid.solid.as_mut()) else {
+        return;
+    };
+    let mut creatures = Vec::new();
+    if shadows {
+        creatures.resize(solid.cells.len(), 0);
+        let margin = crate::frontend::SOLID_MARGIN as i32;
+        let corner = grid.level_origin - glam::IVec2::splat(margin);
+        for actor in view.actors() {
+            let at = motion.actor_pos(actor.id, actor.pos, time);
+            let home = at.round();
+            let [x, y] = (home.as_ivec2() - corner).to_array();
+            let [w, h] = solid.size.map(|side| side as i32);
+            if (0..w).contains(&x) && (0..h).contains(&y) {
+                let offset = (at - home).to_array();
+                creatures[(y * w + x) as usize] = crate::frontend::creature_byte(offset);
+            }
+        }
+    }
+    if solid.creatures != creatures {
+        solid.creatures = creatures;
+        grid.solid_changed = true;
     }
 }
 
@@ -2020,6 +2086,67 @@ mod tests {
         );
         assert_eq!(at(3, 0), 0, "a wall three cells off");
         assert_eq!((at(3, 4), at(1, 3)), (0, 0), "the floor, a dagger on it");
+    }
+
+    /// With corner shadows on, what stands on the floor in sight goes to the shader's drop
+    /// shadows (#3519): an item and a fixture that blocks the way as the things standing, a
+    /// fixture lying flat (a rune, an open door) and the bare floor not; each creature noticed in
+    /// the creatures' bytes where its glyph is drawn (still: its cell's middle). Off, none.
+    #[test]
+    fn drop_shadows_send_what_stands_on_the_floor_in_sight() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/room.toml",
+            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#########\n#@.Ru'k.#\n#########\n'''\n\
+             [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+             \".\" = { terrain = \"floor\" }\n\
+             \"R\" = { terrain = \"statue\" }\n\
+             \"u\" = { terrain = \"uv_rune\" }\n\
+             \"'\" = { terrain = \"door_open\" }\n\
+             \"k\" = { terrain = \"floor\", creature = \"kobold\" }\n\
+             [[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n",
+        );
+        files.insert(
+            "scenarios/room.toml",
+            "name = \"R\"\nstart_level = \"room\"\n",
+        );
+        let content = Content::load(&files).expect("test content loads");
+        let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
+        let view = world.perception();
+        let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
+        let key = MapKey {
+            level_origin: IVec2::ZERO,
+            area: Rect2 {
+                x: 0,
+                y: 0,
+                w: 9,
+                h: 3,
+            },
+            covered: Vec::new(),
+            arriving: Vec::new(),
+            left: Vec::new(),
+            dying: Vec::new(),
+            path: Vec::new(),
+            fire: Vec::new(),
+            light_fx: false,
+        };
+        let sent = |shadows: bool| {
+            let mut grid = MapGrid::default();
+            grid.console.resize(9, 3);
+            draw_map(&mut grid, &view, &anims, &key, true, shadows);
+            place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0);
+            grid.solid
+        };
+        assert_eq!(sent(false), None, "off");
+        let solid = sent(true).expect("the cells");
+        let margin = crate::frontend::SOLID_MARGIN;
+        let at = |v: &[u8], x: u32| v[((1 + margin) * solid.size[0] + x + margin) as usize];
+        // The player, the dagger, the statue, the rune, the open door, the kobold, the floor.
+        let stands: Vec<u8> = (1..8).map(|x| at(&solid.stands, x)).collect();
+        assert_eq!(stands, [0, 1, 1, 0, 0, 0, 0], "the things standing");
+        let creatures: Vec<u8> = (1..8).map(|x| at(&solid.creatures, x)).collect();
+        let still = crate::frontend::creature_byte([0.0; 2]);
+        assert_eq!(creatures, [still, 0, 0, 0, 0, still, 0], "the creatures");
     }
 
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with

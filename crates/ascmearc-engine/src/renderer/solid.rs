@@ -1,5 +1,6 @@
 //! The solid field (#3418, `solid.wgsl`): how much of the solid lies about each point of the
-//! map, and how thick the air is there (#3420), made on the GPU from the map's solid cells and
+//! map, how thick the air is there (#3420), and how deep the drop shadows of what stands on
+//! the floor are (#3519), made on the GPU from the map's solid cells and
 //! their air ([`Solid`]), which the client sends when they change. One draw of one triangle before the scene's pass, and only on a frame the cells or the
 //! cell's shape changed: a still scene, or one whose cells only scroll their light, costs
 //! nothing. The console's ambient occlusion and fog read it (`console.wgsl`'s `occlusion_at`,
@@ -15,8 +16,8 @@ use wgpu::{BindGroup, TextureFormat};
 /// The field's texels a cell, each way (`SOLID_TEXELS` in `solid.wgsl`).
 pub(super) const SOLID_TEXELS: u32 = 8;
 
-/// The map's solid cells with their air (a byte each, `Rg8Uint`), and the field made from
-/// them.
+/// The map's solid cells with their air and what stands on them (a byte each, `Rgba8Uint`),
+/// and the field made from them.
 #[derive(Debug)]
 pub(super) struct SolidField {
     pub cells: Texels,
@@ -31,7 +32,7 @@ pub(super) struct SolidField {
 impl SolidField {
     pub(super) fn new(device: &wgpu::Device) -> Self {
         Self {
-            cells: Texels::new(device, "solid cells", TextureFormat::Rg8Uint),
+            cells: Texels::new(device, "solid cells", TextureFormat::Rgba8Uint),
             field: Texels::target(device, "solid field", SOLID_FORMAT),
             params: Uniform::new(device, "solid field", &bytes::solid([1.0; 2])),
             stale: false,
@@ -43,9 +44,12 @@ impl SolidField {
     /// anew.
     #[must_use]
     pub(super) fn take(&mut self, gpu: &Gpu, solid: &Solid) -> bool {
-        let air = |i| solid.air.get(i).copied().unwrap_or(0);
+        let byte = |v: &[u8], i| v.get(i).copied().unwrap_or(0);
         let cells: Vec<u8> = (solid.cells.iter().enumerate())
-            .flat_map(|(i, &s)| [s, air(i)])
+            .flat_map(|(i, &s)| {
+                let stands = [&solid.air, &solid.stands, &solid.creatures].map(|v| byte(v, i));
+                [s, stands[0], stands[1], stands[2]]
+            })
             .collect();
         let made = self.cells.set(gpu, solid.size, &cells);
         let field = solid.size.map(|side| side * SOLID_TEXELS);

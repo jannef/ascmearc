@@ -1,5 +1,5 @@
-//! The solid field (`solid.wgsl`, #3418, #3420) on a real device: the share of the solid about
-//! each texel and the air there, read back from its target.
+//! The solid field (`solid.wgsl`, #3418, #3420, #3519) on a real device: the share of the solid
+//! about each texel, the air there, and the drop shadows' depth, read back from its target.
 
 use super::solid::SOLID_TEXELS;
 use super::test_gpu::shared;
@@ -25,24 +25,32 @@ fn made(
     rows: u32,
     solid: impl Fn(u32, u32) -> bool,
     air: impl Fn(u32, u32) -> u8,
-) -> Option<impl Fn(u32, u32) -> [f32; 2]> {
-    let gpu = shared()?;
-    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
-    let mut frame = frame();
-    frame.map.params.cell_size = [10.0, 20.0];
+) -> Option<impl Fn(u32, u32) -> [f32; 4]> {
     let cells = (0..rows).flat_map(|y| (0..cols).map(move |x| (x, y)));
-    frame.solid = Some(Solid {
+    baked(Solid {
         size: [cols, rows],
         cells: cells.clone().map(|(x, y)| u8::from(solid(x, y))).collect(),
         air: cells.map(|(x, y)| air(x, y)).collect(),
-    });
+        ..Solid::default()
+    })
+}
+
+/// The field made from `solid`, for cells of 10 × 20 pixels: a texel's channels, by its texel
+/// column and row.
+fn baked(solid: Solid) -> Option<impl Fn(u32, u32) -> [f32; 4]> {
+    let gpu = shared()?;
+    let cols = solid.size[0];
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    let mut frame = frame();
+    frame.map.params.cell_size = [10.0, 20.0];
+    frame.solid = Some(solid);
     renderer.take(&mut frame);
     drawn(&gpu, &mut renderer, [4, 4]);
     let texels = renderer.solid.field.read(&gpu);
     let width = cols * SOLID_TEXELS;
     Some(move |x: u32, y: u32| {
-        let at = 2 * (y * width + x) as usize;
-        [texels[at], texels[at + 1]].map(|t| f32::from(t) / 255.0)
+        let at = 4 * (y * width + x) as usize;
+        [0, 1, 2, 3].map(|i| f32::from(texels[at + i]) / 255.0)
     })
 }
 
@@ -119,4 +127,49 @@ fn the_air_never_slips_between_two_walls_that_meet_at_a_corner() {
     let last = SOLID_TEXELS - 1;
     let near = field(2 * SOLID_TEXELS + last, SOLID_TEXELS + last)[1];
     assert!(near < 2.0 / 255.0, "at the corner, before the wall: {near}");
+}
+
+/// An open mask of 7 × 5 cells with one byte set at cell (3, 2): a thing standing there
+/// (`creature` None), or a creature drawn at that byte's place.
+fn one_standing(creature: Option<u8>) -> Option<impl Fn(u32, u32) -> f32> {
+    let one = |byte| (0..35).map(|i| if i == 17 { byte } else { 0 }).collect();
+    let field = baked(Solid {
+        size: [7, 5],
+        cells: vec![0; 35],
+        stands: creature.map_or_else(|| one(1), |_| Vec::new()),
+        creatures: creature.map_or_else(Vec::new, one),
+        ..Solid::default()
+    })?;
+    Some(move |x, y| field(x, y)[2])
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_standing_shades_the_floor_under_it_and_little_a_cell_off() {
+    let Some(drop) = one_standing(None) else {
+        return;
+    };
+    let middle = SOLID_TEXELS / 2;
+    let (x, y) = (3 * SOLID_TEXELS + middle, 2 * SOLID_TEXELS + middle);
+    let under = drop(x, y);
+    assert!(under > 0.8, "under it: {under}");
+    let beside = drop(4 * SOLID_TEXELS, y);
+    assert!(
+        beside > 0.02 && beside < under / 2.0,
+        "at its edge: {beside}"
+    );
+    let off = drop(5 * SOLID_TEXELS + middle, y);
+    assert!(off < 0.01, "a cell off: {off}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_creatures_shadow_is_where_its_glyph_is_drawn() {
+    // Drawn seven sixteenths of a cell east of its cell's middle (`creature_byte`).
+    let Some(drop) = one_standing(Some(crate::frontend::creature_byte([7.0 / 16.0, 0.0]))) else {
+        return;
+    };
+    let y = 2 * SOLID_TEXELS + SOLID_TEXELS / 2;
+    let (west, east) = (drop(3 * SOLID_TEXELS + 1, y), drop(4 * SOLID_TEXELS + 1, y));
+    assert!(east > west + 0.3, "east of its cell {east}, west {west}");
 }
