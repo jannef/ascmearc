@@ -968,8 +968,13 @@ and `signal-hook`, never the client, the engine's `host`, or its renderer (a sou
 - **Output** (`host/screen.rs`): only the cells that changed since the last frame, in one
   synchronized update, a cursor move per run and a colour code only when it changes; a resize
   clears and writes all.
-- **Leaving**: raw mode, the alternate screen, the hidden cursor, and the kitty flags are undone
-  on quit, on an error, and on a panic (a hook that restores, then the default one). SIGTERM,
+- **Stderr** (Unix): while the alternate screen is up, fd 2 points at the run's log file (one
+  file and offset with the log; `/dev/null` with none), so nothing written there (ALSA with no
+  device, a library) lands on the picture; leaving points it back at the terminal
+  (`host/mod.rs::enter`, `restore`; rustix's `dup2_stderr`, no `unsafe`).
+- **Leaving**: raw mode, the alternate screen, the hidden cursor, the kitty flags, and stderr are
+  undone on quit, on an error, and on a panic (a hook that restores, then the default one, whose
+  message so reaches the terminal). SIGTERM,
   SIGHUP (a closed terminal, a dropped SSH), and SIGINT from outside are `CloseRequested`, so
   the run is saved; the exit code is 128 + the signal (`host/signals.rs`). Ctrl+C in raw mode
   is a key.
