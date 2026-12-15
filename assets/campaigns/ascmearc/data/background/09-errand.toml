@@ -4,8 +4,9 @@
 # Each line sets its motive, a tag the errand's quest log entry and the Beorggeat endings' `ask`
 # are worded by (data/endings/; docs/dev/quests.md "The errand"): `hired` (paid for the ring),
 # `debt`, `charged` (sent by an order, elders, partners), `claimant`, `prize` (wanted for
-# itself), `curious` (to see or learn), `mending` (to heal the march). A pretender's agent also
-# sets `pretender`, which the epilogue answers with `claimant` (data/epilogue/).
+# itself), `study` (to learn what it is), `trial` (to carry it and not want it), `mending` (to
+# heal the march): exactly one each, which the loader checks. A pretender's agent also sets
+# `pretender`, which the epilogue answers with `claimant` (data/epilogue/).
 [chapter]
 id = "errand"
 name = "Why you came"
@@ -47,7 +48,7 @@ tier = "common"
 weight = 6
 text = "You had read, in a book nobody had opened for a century, that the dukes' ring was the seal of the march, and that the oaths of its line once held shut whatever lies beneath it. You wanted to see the ring for yourself."
 when = { class = ["wizard"] }
-tags = ["curious"]
+tags = ["study"]
 
 [[line]]
 id = "the_sacred_order"
@@ -103,7 +104,7 @@ tier = "common"
 weight = 6
 text = "The cunning folk say a ring that bound a lord to his oaths will bind other things too, once he is past keeping them; you went to learn which things."
 when = { class = ["witch"] }
-tags = ["curious"]
+tags = ["study"]
 
 [[line]]
 id = "no_living_hand"
@@ -111,7 +112,7 @@ tier = "common"
 weight = 6
 text = "A goldsmith beyond the mountains showed you a drawing of the dukes' ring and swore no living hand could make its like; you went to see whether that was true."
 when = { class = ["craftsperson"] }
-tags = ["curious"]
+tags = ["study"]
 
 [[line]]
 id = "carried_without_wanting"
@@ -119,7 +120,7 @@ tier = "common"
 weight = 6
 text = "Your teacher said a thing is mastered only when you can hold what you most want and not want it; you went for the one thing in the march every greedy hand reaches for."
 when = { class = ["ascetic"] }
-tags = ["curious"]
+tags = ["trial"]
 
 [[line]]
 id = "the_first_thread"

@@ -100,3 +100,29 @@ fn the_motive_is_the_storys_and_a_save_keeps_it() {
     let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
     assert_eq!(loaded.perception().motive(), want.map(String::as_str));
 }
+
+#[test]
+fn the_motive_is_read_from_the_errand_chapter_only() {
+    // An errand that also words its objective by `sent`, a tag the leaving chapter sets, told
+    // before the errand chapter: the motive is still the errand line's own.
+    use crate::background::Told;
+    use crate::content::{Content, ContentFiles};
+    const ERRAND: &str = "campaigns/ascmearc/data/endings/errand.toml";
+    let mut files = ContentFiles::builtin();
+    let (_, errand) = (files.table("endings"))
+        .find(|(path, _)| *path == ERRAND)
+        .expect("the errand");
+    let text = format!("{errand}sent = \"S\"\n");
+    files.insert(ERRAND, &text);
+    let content = std::sync::Arc::new(Content::load(&files).expect("valid"));
+    let spec: crate::character::CharacterSpec = "human,female,paladin".parse().expect("spec");
+    let mut w =
+        World::start_run(content, "ascmearc", Some(3), Some(&spec), None, true).expect("a run");
+    let told = |chapter: &str, line: &str| Told {
+        chapter: chapter.into(),
+        line: line.into(),
+    };
+    let character = w.state_mut().character.as_mut().expect("a character");
+    character.story = vec![told("leaving", "sent"), told("errand", "the_wrong_people")];
+    assert_eq!(w.perception().motive(), Some("debt"));
+}

@@ -172,11 +172,11 @@ agent of a man who says he is the dukes' heir; the epilogue remembers that, and 
 claim to the ring.
 
 Each sentence gives one reason, and the [quest log](quests.md) and the question asked when you
-[leave the march](ascmearc.md#leaving-the-march) speak of that reason. There are seven: someone
+[leave the march](ascmearc.md#leaving-the-march) speak of that reason. There are eight: someone
 paid you for the ring, it will pay a debt, you were sent for it (by an order, elders, or
-partners), it is yours by right, it is the one prize worth having, you want to see it for
-yourself, or the march is sick while the duke keeps it. The table's last column names each
-sentence's reason.
+partners), it is yours by right, it is the one prize worth having, you want to learn what it
+binds, you want to carry it and not come to want it, or the march is sick while the duke keeps
+it. The table's last column names each sentence's reason.
 
 {{#include generated/background-errand.md}}
 

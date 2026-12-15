@@ -312,8 +312,9 @@ you came", and says whether you carry the ring yet.
 
 Why you want it is the last part of your [story](background.md): someone paid you for it, it
 will pay a debt, you were sent for it, it is yours by right, it is the one prize worth having,
-you want to see it for yourself, or the march is sick while the duke keeps it. The quest log and
-the question asked when you leave both speak of that reason.
+you want to learn what it binds, you want to carry it and not come to want it, or the march is
+sick while the duke keeps it. The quest log and the question asked when you leave both speak of
+that reason.
 
 The ring is kept by **the last duke**, the last of his line. He broke his oaths and failed to keep
 the old order of the realm, and evil now leaks up from deep under the march. He is undead, and he

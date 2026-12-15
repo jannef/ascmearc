@@ -385,7 +385,7 @@ pub use encounter::{
     Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
 };
 pub use ending::{EndingDef, EndingOutcome};
-pub use errand::{ERRAND_TEXTS, ErrandDef};
+pub use errand::{ERRAND_CHAPTER, ERRAND_TEXTS, ErrandDef};
 pub use experience::{
     Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace,
     Score, pace,

@@ -16,6 +16,9 @@ use super::unique::UNIQUE;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+/// The background chapter whose told line sets the run's motive (`PerceptionView::motive`).
+pub const ERRAND_CHAPTER: &str = "errand";
+
 /// The fields of an errand that are lines of data, in file order.
 pub const ERRAND_TEXTS: [&str; 4] = ["objective", "where", "seeking", "bearing"];
 
@@ -83,6 +86,7 @@ pub(super) fn resolve(
         return Err(format!("`{field}` is empty"));
     }
     check_motives(&spec.motives)?;
+    check_story(&spec.motives, campaign, content)?;
     Ok(ErrandDef {
         campaign: campaign.to_string(),
         carries: carries.to_string(),
@@ -98,6 +102,39 @@ pub(super) fn check_motives(motives: &BTreeMap<String, String>) -> Result<(), St
         Some((tag, _)) => Err(format!("`motives.{tag}` is empty")),
         None => Ok(()),
     }
+}
+
+/// Checks that every line of campaign `campaign`'s [`ERRAND_CHAPTER`] sets exactly one of the
+/// errand's `motives`, when it words its objective by any and the story has that chapter (a test
+/// fixture may strip it).
+fn check_story(
+    motives: &BTreeMap<String, String>,
+    campaign: &str,
+    content: &Content,
+) -> Result<(), String> {
+    let chapter = (content.background()).and_then(|b| b.chapter(campaign, ERRAND_CHAPTER));
+    let Some(chapter) = chapter.filter(|_| !motives.is_empty()) else {
+        return Ok(());
+    };
+    for line in &chapter.lines {
+        let set = line
+            .tags
+            .iter()
+            .filter(|t| motives.contains_key(*t))
+            .count();
+        if set != 1 {
+            let how = if set == 0 {
+                "no motive"
+            } else {
+                "more than one motive"
+            };
+            return Err(format!(
+                "line `{}` of the story's `{ERRAND_CHAPTER}` chapter sets {how} of `motives`",
+                line.id
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -148,6 +185,29 @@ mod tests {
                     seeking = \"c\"\nbearing = \"d\"\n[errand.motives]\nhired = \" \"\n";
         let e = load(text).expect_err("empty");
         assert!(e.contains("`motives.hired` is empty"), "{e}");
+    }
+
+    /// The built-in content with the Ascmearc's errand file edited by `edit`.
+    fn with_errand(edit: impl Fn(&str) -> String) -> Result<Content, String> {
+        const ERRAND: &str = "campaigns/ascmearc/data/endings/errand.toml";
+        let mut files = ContentFiles::builtin();
+        let text = edit(files.get(ERRAND).expect("the errand"));
+        files.insert(ERRAND, &text);
+        Content::load(&files).map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn every_line_of_the_errand_chapter_sets_one_motive() {
+        // The `debt` motive gone: the line that sets it sets none of the errand's.
+        let without = |t: &str| {
+            let kept: Vec<&str> = t.lines().filter(|l| !l.starts_with("debt = ")).collect();
+            kept.join("\n") + "\n"
+        };
+        let e = with_errand(without).expect_err("none");
+        assert!(e.contains("sets no motive"), "{e}");
+        // `pretender` a motive too: the pretender's agent's line sets two.
+        let e = with_errand(|t| format!("{t}pretender = \"P\"\n")).expect_err("two");
+        assert!(e.contains("sets more than one motive"), "{e}");
     }
 
     #[test]

@@ -6,7 +6,7 @@
 //! words of the run's motive, where the errand has them.
 
 use super::quest::QuestView;
-use crate::content::{QuestKind, data_line};
+use crate::content::{ERRAND_CHAPTER, QuestKind, data_line};
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::perception::PerceptionView;
@@ -41,13 +41,18 @@ impl<'a> PerceptionView<'a> {
         })
     }
 
-    /// Why the player came, which they know: the first tag their story set that the campaign's
-    /// errand words its objective by (its `motives`); none without a story or an errand. The
-    /// story's ids are the character's, saved with it.
+    /// Why the player came, which they know: the tag the told line of their story's errand
+    /// chapter ([`ERRAND_CHAPTER`]) sets that the campaign's errand words its objective by (its
+    /// `motives`); none without a story or an errand. The story's ids are the character's, saved
+    /// with it.
     pub fn motive(&self) -> Option<&'a str> {
         let def = self.content.errand(self.campaign)?;
-        let told = &self.character?.story;
-        crate::background::told_tags(self.content, self.campaign, told)
-            .find(|t| def.motives.contains_key(*t))
+        let told = (self.character?.story.iter()).find(|t| t.chapter == ERRAND_CHAPTER)?;
+        let chapter = self
+            .content
+            .background()?
+            .chapter(self.campaign, ERRAND_CHAPTER)?;
+        let line = chapter.line(&told.line)?;
+        (line.tags.iter().map(String::as_str)).find(|t| def.motives.contains_key(*t))
     }
 }

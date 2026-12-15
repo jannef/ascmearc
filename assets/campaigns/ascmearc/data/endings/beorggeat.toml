@@ -18,12 +18,13 @@ record = "Left the Ascmearc over Beorggeat without the ring."
 # `ask` in the words of the story's motive (data/background/09-errand.toml).
 [ending.motives]
 hired = "Leave without the ring you were paid for? You have failed, and you will not return."
-debt = "Leave without the ring that would pay your debt? You have failed, and you will not return."
-charged = "Leave without the ring you were sent for? You have failed, and you will not return."
-claimant = "Leave without the ring that is yours by right? You have failed, and you will not return."
-prize = "Leave without the prize you came for? You have failed, and you will not return."
-curious = "Leave without seeing the ring for yourself? You have failed, and you will not return."
-mending = "Leave without the ring, the march still sick? You have failed, and you will not return."
+debt = "Leave with your debt still owed? You have failed, and you will not return."
+charged = "Go home without the ring? You have failed, and you will not return."
+claimant = "Leave your birthright behind? You have failed, and you will not return."
+prize = "Leave the prize behind? You have failed, and you will not return."
+study = "Leave with its secret unlearned? You have failed, and you will not return."
+trial = "Leave before your trial is done? You have failed, and you will not return."
+mending = "Leave the march to sicken? You have failed, and you will not return."
 
 # With the ring while the duke still keeps his hall: the special victory, a life in exile. It ranks
 # below the duke slain (the owner, 2026-12-03), though it is the rarer.
@@ -41,13 +42,14 @@ ask = "Leave with the ducal ring while the duke still lives? You have won, and y
 record = "Left the Ascmearc with the ducal ring, the last duke still behind it."
 
 [ending.motives]
-hired = "Take the ring to the one who paid you, though the duke still lives? You have won, and you will not return."
-debt = "Take the ring to pay your debt, though the duke still lives? You have won, and you will not return."
-charged = "Take the ring home to those who sent you, though the duke still lives? You have won, and you will not return."
-claimant = "Leave with the ring that is yours by right, though the duke still lives? You have won, and you will not return."
-prize = "Leave with the prize of the march, though the duke still lives? You have won, and you will not return."
-curious = "Leave with the ring you came to see, though the duke still lives? You have won, and you will not return."
-mending = "Leave with the ring, though the duke still lives and the march stays sick? You have won, and you will not return."
+hired = "Leave and collect your pay, though the duke still lives? You have won, and you will not return."
+debt = "Leave and settle your debt, though the duke still lives? You have won, and you will not return."
+charged = "Take the ring home, though the duke still lives? You have won, and you will not return."
+claimant = "Leave with your birthright, though the duke still lives? You have won, and you will not return."
+prize = "Leave with the prize, though the duke still lives? You have won, and you will not return."
+study = "Leave with the ring to study, though the duke still lives? You have won, and you will not return."
+trial = "Leave with your trial passed, though the duke still lives? You have won, and you will not return."
+mending = "Leave, and let the march heal, though the duke still lives? You have won, and you will not return."
 
 # With the ring and the duke slain, at any hand.
 [[ending]]
@@ -65,10 +67,11 @@ coda = "What the last duke broke stays broken. Someone else will have to mend it
 record = "Left the Ascmearc over Beorggeat with the ducal ring."
 
 [ending.motives]
-hired = "Take the ring to the one who paid you? You have won, and you will not return."
-debt = "Take the ring to pay your debt? You have won, and you will not return."
-charged = "Take the ring home to those who sent you? You have won, and you will not return."
-claimant = "Leave with the ring that is yours by right? You have won, and you will not return."
-prize = "Leave with the prize of the march? You have won, and you will not return."
-curious = "Leave with the ring you came to see? You have won, and you will not return."
-mending = "Leave with the ring, the march free of its duke? You have won, and you will not return."
+hired = "Leave and collect your pay? You have won, and you will not return."
+debt = "Leave and settle your debt? You have won, and you will not return."
+charged = "Take the ring home? You have won, and you will not return."
+claimant = "Leave with your birthright? You have won, and you will not return."
+prize = "Leave with the prize? You have won, and you will not return."
+study = "Leave with the ring to study? You have won, and you will not return."
+trial = "Leave with your trial passed? You have won, and you will not return."
+mending = "Leave, and let the march heal? You have won, and you will not return."

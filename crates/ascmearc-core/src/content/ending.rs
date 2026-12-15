@@ -179,6 +179,20 @@ pub(super) fn parse<'a>(
             endings.push(def);
         }
     }
+    // An ending words its `ask` only by its campaign's errand's motives.
+    for e in &endings {
+        let errand = errands.iter().find(|r| r.campaign == e.campaign);
+        let has = |m: &str| errand.is_some_and(|r| r.motives.contains_key(m));
+        if let Some(m) = e.motives.keys().find(|m| !has(m)) {
+            return Err(ContentError::new(
+                seen[&e.id],
+                format!(
+                    "ending `{}`: `motives.{m}`: the errand has no such motive",
+                    e.id
+                ),
+            ));
+        }
+    }
     // At every place the lowest-ranked rows have no condition: leaving there always ends the run.
     for ((level, pos), file) in files {
         let here: Vec<&EndingDef> = (endings.iter())

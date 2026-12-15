@@ -11,14 +11,14 @@ expression: shown
 
 
 
-                             ┌─ Beorggeat ────────────────────────────┐
-                             │                                        │
-                             │  Leave without the ring you were sent  │
-                             │ for? You have failed, and you will not │
-                             │                return.                 │
-                             │                                        │
-                             │              Leave  (y)                │
-                             │            > Stay  (n, Esc)            │
-                             │                                        │
-                             │ ↑/↓ choose  Enter select               │
-                             └────────────────────────────────────────┘
+
+                               ┌─ Beorggeat ────────────────────────┐
+                               │                                    │
+                               │ Go home without the ring? You have │
+                               │  failed, and you will not return.  │
+                               │                                    │
+                               │            Leave  (y)              │
+                               │          > Stay  (n, Esc)          │
+                               │                                    │
+                               │ ↑/↓ choose  Enter select           │
+                               └────────────────────────────────────┘

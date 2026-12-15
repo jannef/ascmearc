@@ -11,14 +11,14 @@ expression: shown
 
 
 
-                            ┌─ Beorggeat ──────────────────────────────┐
-                            │                                          │
-                            │  Leave without the ring that would pay   │
-                            │ your debt? You have failed, and you will │
-                            │               not return.                │
-                            │                                          │
-                            │               Leave  (y)                 │
-                            │             > Stay  (n, Esc)             │
-                            │                                          │
-                            │ ↑/↓ choose  Enter select                 │
-                            └──────────────────────────────────────────┘
+
+                             ┌─ Beorggeat ───────────────────────────┐
+                             │                                       │
+                             │ Leave with your debt still owed? You  │
+                             │ have failed, and you will not return. │
+                             │                                       │
+                             │             Leave  (y)                │
+                             │           > Stay  (n, Esc)            │
+                             │                                       │
+                             │ ↑/↓ choose  Enter select              │
+                             └───────────────────────────────────────┘
