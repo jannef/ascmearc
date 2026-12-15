@@ -83,7 +83,7 @@ pub(super) fn density(
             let inside = (0..w).contains(&x) && (0..h).contains(&y);
             if inside {
                 let i = (y * w + x) as usize;
-                out[i] = cell.zone.map_or(0.0, |k| def.zone(k));
+                out[i] = out[i].max(cell.zone.map_or(0.0, |k| def.zone(k)));
                 if cell.sky {
                     out[i] = out[i].max(snow);
                 }

@@ -1151,8 +1151,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     cells keep the zone's tint alone. Purely visual: core sight and smoke's sight-blocking are
     the rules'.
   - **Switches and tiers**: Max and Medium the same; Low none (flat light); reduced effects
-    none. The look's numbers (`dim`, `glow`, `color`) are `ConsoleParams::air_*` and
-    `FreeGlyphParams::air_*`.
+    none. The look's numbers (`dim`, `glow`, `color`) reach the shaders as
+    `ConsoleParams::air_dim`, `air_glow`, and `air_color`, and the same in `FreeGlyphParams`.
   - **Tests**: `ui/air_glow.rs` (the density), `ui::tests::the_fog_sends_the_air_on_the_cells_in_sight`,
     `content/air_glow.rs` (the file's checks), `renderer/solid_tests.rs`
     (`the_air_is_soft_across_cells_keeps_to_a_walls_face_and_stops_there`; GPU),
