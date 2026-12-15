@@ -103,6 +103,15 @@ cases! {
         keys: Some("<"),
         ..BASE
     },
+    // A step out through Beorggeat's far end on the walk, onto the way out (#3488), asks the
+    // same dialog `<` asks there.
+    pass_exit_dialog: Case {
+        name: "pass-exit-dialog",
+        scenario: "ascmearc",
+        actions: "descend goto:1441,3437",
+        keys: Some("Left"),
+        ..BASE
+    },
     // The end screen of a victory, with its epilogue (§7) and its coda (§5.5).
     ending_screen: Case {
         name: "ending-screen",

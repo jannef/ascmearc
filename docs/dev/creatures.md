@@ -88,7 +88,11 @@ are: `unseen_by_player` gives it the reason (`notice::knows`), and everything be
 (left out, "something", the blow at `[unseen] to_hit`); the blow at it, hit or miss, and its blow
 on the player notice it (`World::attack_noticed`). What the bond's beast shows of the unnoticed
 (`Seeing::bond_known`: what its eyes see that it has noticed, what its nose finds) shows them
-too; the player's eyes alone miss the invisible and the shadowy (`unseen::eyes_miss`).
+too; the player's eyes alone miss the invisible and the shadowy (`unseen::eyes_miss`). Its light
+(#3485; `unseen::unnoticed_by_player`) lights nothing in the snapshot and is no seen source
+(`perception/lighting.rs`, `Lighting::unnoticed`), but the rules keep it: others see by it, and
+the player's look reaches it by it (`Seeing::by_eye`); a look that notices it makes the snapshot
+again whole (`World::look_round`). Tests: `world/combat/player_look_tests.rs`.
 **Perception**: `Perception::compute` asks
 `world::unseen_by_player` once its light is final, with the dim test, Blood scent's finds, and
 the bond's; the

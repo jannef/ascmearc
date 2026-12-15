@@ -132,13 +132,20 @@ impl World {
     /// Computes the snapshot with the player's look (`notice.rs`, [`World::player_looks`]): the
     /// look is at whom the snapshot's eyes reach, and the snapshot leaves out whom the player has
     /// not noticed, so when the look changed whom they have noticed, what depends on the actors
-    /// is made again ([`Perception::see_actors_again`]); the cells, light, and the rest stand.
+    /// is made again ([`Perception::see_actors_again`]); the cells, light, and the rest stand,
+    /// unless light the unnoticed carry was left out, which the newly noticed may carry: then
+    /// the whole snapshot is made again.
     pub(in crate::world) fn look_round(&mut self) {
         let cover = self.ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
         let (perception, found) =
             Perception::look(&self.state, &self.content, &mut self.lights, &cover);
         *self.perception = perception;
-        if self.player_looks() {
+        if !self.player_looks() {
+            return;
+        }
+        if found.left_out_light() {
+            *self.perception = self.computed_perception();
+        } else {
             (self.perception).see_actors_again(
                 &self.state,
                 &self.content,

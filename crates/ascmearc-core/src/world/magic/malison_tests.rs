@@ -126,7 +126,8 @@ fn any_cause_pays_and_no_draw_is_made() {
     for cause in causes {
         let mut w = witch();
         let player = w.state.player;
-        let target = foe(&mut w, "kobold", 4);
+        // A goblin: a kobold's torch falling as it dies is a draw of its own (`torch.rs`).
+        let target = foe(&mut w, "goblin", 4);
         let other = foe(&mut w, "kobold", 6);
         lay(&mut w, target, "webbed", Some(player));
         w.player_mut().mana = 0;
@@ -135,7 +136,7 @@ fn any_cause_pays_and_no_draw_is_made() {
         let rng = draws(&w);
         let when = w.state.time;
         w.dies(target, by, of, when, &mut Vec::new());
-        assert_eq!(w.state.player().mana, owed(&w, "kobold"));
+        assert_eq!(w.state.player().mana, owed(&w, "goblin"));
         assert_eq!(draws(&w), rng, "no draws");
     }
 }

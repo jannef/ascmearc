@@ -109,6 +109,7 @@ every square you set foot in.
 - Mountains and the volcano are solid rock, a cliff where the land meets them. You can
   [dig](digging.md) into them; inside, you are under a roof, out of the sun and the weather.
 - The pass, Beorggeat, is a way cut through the rock from the road to the mountains' far side.
+  Its far end is the way out of the march: [stepping out there ends the run](ascmearc.md#leaving-the-march).
 
 - It is made the first time you go there, and stays as you left it afterwards.
 - What it looks like follows the terrain of the cell and its neighbours: meadows, woods with

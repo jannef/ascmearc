@@ -168,6 +168,9 @@ description = { text = "Puinen teline keihäille ja terille. Useimmat sen tapeis
 [web]
 description = { text = "Harmaita säikeitä, paikoin köyden paksuisia, riippuu seinästä lattiaan. Ne tarttuvat kaikkeen, mikä niitä hipaisee, ja palaisivat kuin taula.", of = "168fdd" }
 
+[way_out]
+description = { text = "Sola jatkuu vuorten yli, pois rajamaalta.", of = "ca3c70" }
+
 [window]
 description = { text = "Lasiton aukko seinässä, niin leveä, että siitä voi kurkottaa ulos.", of = "911a5d" }
 

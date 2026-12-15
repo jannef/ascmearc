@@ -157,8 +157,9 @@ pub(crate) fn lit_in_sight(
 ) -> Vec<(Pos, Light)> {
     cells
         .iter()
+        .filter(|&&(q, _)| in_sight(q))
         .map(|&(q, light)| (q, perceive(q, light)))
-        .filter(|&(q, light)| !light.is_dark() && in_sight(q))
+        .filter(|&(_, light)| !light.is_dark())
         .collect()
 }
 

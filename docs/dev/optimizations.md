@@ -51,6 +51,33 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### The sun's march over the cells read, with the heights still copied to an array (#3492), 2026-12-15
+
+- **Kept (PR for #3492):** `Sunlight::compute` marches only the cells in line of sight and the
+  ring beside them (the wall faces), reading heights as it goes; `lit_in_sight` drops cells out of
+  sight before shading them. Nothing stored. Output identical (tests, dumps, replays from main
+  verified on the branch).
+- **Rejected form:** the same march over the cells read, but the heights still copied first into
+  an array over the area plus the shadow's margin (27 cells at low sun). The array's fill costs
+  more than the march's direct reads: forest 4,618 M against 4,385 M, world 1,819 M against
+  1,797 M.
+- **Measured (on Linux, callgrind Ir, `bench-turns` rows, each its 400-turn walk and its rest,
+  main `b5de6955c`):** whole program, and `perception::lighting::light` inclusive.
+
+  | Row | main | (2) filter first only | (1) + (2), kept | heights array form |
+  |---|---|---|---|---|
+  | depths, whole | 1,712.0 M | 1,700.3 M (−0.7 %) | 1,700.1 M (−0.7 %) | |
+  | depths, light | 52.5 M | 39.3 M | 39.5 M (−25 %) | |
+  | world, whole | 1,811.2 M | 1,811.1 M (−0.0 %) | 1,796.6 M (−0.8 %) | 1,819.5 M (+0.5 %) |
+  | world, light | 107.5 M | 106.0 M | 90.8 M (−16 %) | 117.0 M |
+  | hub, whole | 2,133.7 M | 2,100.1 M (−1.6 %) | 2,099.6 M (−1.6 %) | |
+  | hub, light | 125.6 M | 90.5 M | 90.7 M (−28 %) | |
+  | forest, whole | 4,767.8 M | 4,744.5 M (−0.5 %) | 4,384.6 M (−8.0 %) | 4,618.2 M (−3.1 %) |
+  | forest, light | 1,268.1 M | 1,243.1 M | 928.2 M (−27 %) | 1,125.6 M |
+
+  `sight::light_but` (a watcher's look at a hider's light, one cell, which filled the whole
+  (1 + 2 × margin)² array) on forest: 46.6 M to 2.4 M.
+
 ### Actors' shared definition blocks behind an `Arc` (#3271 part 3), 2026-12-13
 
 - **Tried (measured, not built):** the blocks every creature copies from its type when it is made

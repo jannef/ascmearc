@@ -532,8 +532,13 @@ Woodcraft's screen (#1387), greyed "no knife", "no bow ready", or "no wood to ha
 `PerceptionView::departure` offers a row asks the one dialog first
 (`step_dialogs::depart_dialog`, `Dialog::yes_no`): titled by the place's name (the row's
 `EndingDef::place`, a `place:` word in the language shown), the row's `ask` as its text (a line of
-data, `ending:<id>.ask`), and the options "Leave the Ascmearc" (`y`; the level's name, sends
+data, `ending:<id>.ask`), and the options "Leave" (`y`; sends
 `Action::Depart`) and "Stay" (`n`, Esc; selected first; not `required`). Elsewhere `<` climbs.
+A step (a move or a run's first step) from such a cell onto ground seen to be no way to walk
+asks the same dialog first (`step_dialogs::going_out_dialog`, last in `step_dialog`'s chain): out
+through Beorggeat's far end on the walk, onto the way out, or into the mountains from `P` on the
+map (#3488; `docs/dev/overworld.md` "Chunks: the continuous world's storage", Beorggeat).
+Staying sends nothing, so takes no time.
 Once the run has ended so, `screens::on_ending` deletes the save, appends the `[[departed]]`
 record (`docs/dev/saves.md` "The graveyard"), and opens the end screen (`ui/ending_screen.rs`)
 in place of everything open: the death screen's frame (a frosted panel, `ScreenStack::shows_end`
@@ -546,7 +551,7 @@ and class, age, the date, the turns, the level). The heading stays; when the con
 for the rest (an epilogue at the smallest window), it scrolls under it with up and down, arrows
 beside it and `↑↓ scroll` in the footer (the story screen's way). Enter or Esc (fixed) is
 `MenuChoice::LeaveRun`; there is no "keep playing". Text snapshots: `depart-dialog-loss`,
-`depart-dialog`, `ending-screen`, `ending-screen-loss`, `ending-screen-short`,
+`depart-dialog`, `pass-exit-dialog`, `ending-screen`, `ending-screen-loss`, `ending-screen-short`,
 `graveyard-screen-departed`.
 
 **Text snapshots** (#301): `ui/screen_snapshots.rs` (test only) checks the screens as text, in

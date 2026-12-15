@@ -438,7 +438,13 @@ impl Perception {
         );
         let los = seeing::line_of_sight(&v);
         let mut lighting = lighting::light(&v, &los, lights);
-        let mut seeing = Seeing::see(&v, &los, &lighting.light, lights);
+        let mut seeing = Seeing::see(
+            &v,
+            &los,
+            &lighting.light,
+            lighting.unnoticed.as_ref(),
+            lights,
+        );
         lighting.light_faces(&v, &los, &seeing);
         seeing.see_walls(&v, &los, &lighting.light);
         let sources = lighting.sources(&seeing);
@@ -464,6 +470,7 @@ impl Perception {
         let found = Found {
             scented,
             by_eye,
+            unnoticed: lighting.unnoticed,
             bond_known,
         };
         let light = lighting.light;

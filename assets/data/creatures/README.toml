@@ -12,7 +12,9 @@
 # sizes.toml, default "medium": how much it can carry, 1.5 kg × (2 × Strength + Toughness) scaled
 # by the size's carry, before it is burdened; the player's comes from their
 # race when the run has a character), light (a preset in
-# lights.toml the creature carries), anim, the presentation-only shine (how shiny its body is, 0
+# lights.toml the creature carries), torch (the burning object, objects/, its light falls as
+# where it dies: on its cell or an open one beside it, burning there as a burning arrow does,
+# world/combat/torch.rs), anim, the presentation-only shine (how shiny its body is, 0
 # matte, the default: fur, skin, cloth, to 1; scales, chitin, a slime's wet hide, an animated
 # metal thing: the painted highlights, docs/dev/rendering.md; armour it is seen wearing shines as
 # its material when that is more), and the presentation-only effects glow and

@@ -26,8 +26,8 @@ of = "4e33d3"
 text = "Syvä vesi"
 
 [depart_leave]
-of = "7360ae"
-text = "Lähde {place:ela}"
+of = "5b87a4"
+text = "Lähde"
 
 [depart_stay]
 of = "90bd27"
