@@ -20,14 +20,19 @@
 //! no warmth: the pack, reckoned from bare ground at the same warm spell and kept up as the
 //! clock moves ([`IceCurves::snow_to`]), with its running tally of snow fallen and that tally at
 //! each hour of the season ([`crate::snow::Cover`]). Not state either.
+//!
+//! **The leaves' sums** ([`crate::leaves`]) are one more, of the open sky with no override: the
+//! warm and cold sums from the last midwinter, hour by hour, kept up as the clock moves
+//! ([`IceCurves::leaves_to`]). Not state either.
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, TerrainId};
 use crate::geom::Pos;
 use crate::ice::{self, Ice};
+use crate::leaves::{self, Sums};
 use crate::snow::{self, Cover, Pack};
 use crate::temperature::Temperature;
-use crate::time::GameTime;
+use crate::time::{GameTime, HOUR};
 use crate::weather::Override;
 use crate::world::{LevelState, World};
 
@@ -62,12 +67,26 @@ struct SnowCurve {
     hours: Vec<u32>,
 }
 
+/// The leaves' sums under the open sky ([`crate::leaves`]), as of one hour.
+#[derive(Clone, Copy, Debug)]
+struct LeafCurve {
+    /// The hour they are reckoned from: noon of midwinter ([`crate::leaves::year_start`]).
+    start: u64,
+    /// When that year's autumn begins, in seconds ([`crate::leaves::autumn_from`]).
+    autumn: u64,
+    /// The hour they are worked out to.
+    hour: u64,
+    sums: Sums,
+}
+
 /// The curves worked out so far (module docs); not state.
 #[derive(Clone, Debug, Default)]
 pub(in crate::world) struct IceCurves {
     curves: Vec<Curve>,
     /// The snow cover, once asked for (a climate with snow).
     snow: Option<SnowCurve>,
+    /// The leaves' sums, once asked for (a climate with `[leaves]`).
+    leaves: Option<LeafCurve>,
 }
 
 impl IceCurves {
@@ -189,6 +208,39 @@ impl IceCurves {
             total: 0,
             hours: Vec::new(),
         });
+    }
+}
+
+impl IceCurves {
+    /// The leaves' sums at hour `h` (it ends at `h · HOUR`) in the run with `seed`: from the
+    /// year's start, hour by hour under the climate's own weather; worked out again from the
+    /// start if `h` is in another year or before the hour they are at. `None` without
+    /// `[leaves]` in the climate.
+    pub(in crate::world) fn leaves_to(
+        &mut self,
+        content: &Content,
+        seed: u64,
+        h: u64,
+    ) -> Option<Sums> {
+        let def = content.climate().leaves()?;
+        let sky = content.sky();
+        let start = leaves::year_start(h * HOUR, sky);
+        let curve = match self.leaves {
+            Some(c) if c.start == start / HOUR && c.hour <= h => c,
+            _ => LeafCurve {
+                start: start / HOUR,
+                autumn: leaves::autumn_from(start, sky, def),
+                hour: start / HOUR,
+                sums: Sums::default(),
+            },
+        };
+        let sums = leaves::advance(curve.sums, curve.hour + 1..=h, seed, content, curve.autumn);
+        self.leaves = Some(LeafCurve {
+            hour: h,
+            sums,
+            ..curve
+        });
+        Some(sums)
     }
 }
 

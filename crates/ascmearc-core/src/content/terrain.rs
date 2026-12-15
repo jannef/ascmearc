@@ -157,6 +157,9 @@ pub(super) struct TerrainSpec {
     /// Whether things grow on it (Bramble calls them up).
     #[serde(default)]
     pub plants: bool,
+    /// A deciduous plant in leaf: the terrain it shows in each phase of the leaves' year
+    /// ([`crate::leaves`]).
+    pub seasons: Option<SeasonsSpec>,
     /// How it burns (`world/levels/fire.rs`); none: fire never takes it.
     pub burn: Option<BurnSpec>,
     /// How loud steps onto it are, in percent of the walker's footsteps.
@@ -340,6 +343,53 @@ pub fn map_step(walk_percent: u16, map_percent: u16) -> Duration {
     Duration::seconds(walk * u64::from(walk_percent) * u64::from(map_percent) / 10_000)
 }
 
+/// `[terrain.seasons]`: the terrain a deciduous plant shows in each phase of the leaves' year,
+/// by the phase's id; where a phase lists several, each plant takes one by its place.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SeasonsSpec {
+    pub bare: Vec<String>,
+    pub buds: Vec<String>,
+    pub mouse_ear: Vec<String>,
+    pub fresh: Vec<String>,
+    pub summer: Vec<String>,
+    pub ruska: Vec<String>,
+    pub thinning: Vec<String>,
+}
+
+impl SeasonsSpec {
+    /// Its lists in [`crate::leaves::Phase::ALL`] order.
+    pub(super) fn phases(&self) -> [&Vec<String>; 7] {
+        [
+            &self.bare,
+            &self.buds,
+            &self.mouse_ear,
+            &self.fresh,
+            &self.summer,
+            &self.ruska,
+            &self.thinning,
+        ]
+    }
+}
+
+/// A deciduous plant's year ([`crate::leaves`]): the plant in leaf that declares it (what the
+/// generators place), and the terrains it shows in each phase.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Seasons {
+    /// The plant in leaf.
+    pub own: TerrainId,
+    /// The terrains of each phase, in [`crate::leaves::Phase::ALL`] order; none empty.
+    pub phases: [Vec<TerrainId>; 7],
+}
+
+impl Seasons {
+    /// The terrain the plant at `p` shows in `phase`: one of the phase's by its place.
+    pub fn look(&self, phase: crate::leaves::Phase, p: Pos) -> TerrainId {
+        let looks = &self.phases[phase as usize];
+        looks[crate::leaves::mix(p, 0x7275_736b) as usize % looks.len()]
+    }
+}
+
 /// The most a terrain's `tint` may be: its colours stay within this share of themselves.
 pub const MAX_TINT: f32 = 0.2;
 
@@ -460,6 +510,9 @@ pub struct TerrainDef {
     /// Gameplay: things grow on it: a spell with `only_terrain = "plants"`
     /// takes only those standing on it (Bramble).
     pub plants: bool,
+    /// Gameplay: a deciduous plant's year, on every terrain of it ([`Seasons`]); `None`: it
+    /// keeps one look all year.
+    pub leaves: Option<std::sync::Arc<Seasons>>,
     /// Gameplay: how fire takes it ([`Burn`]); `None`: it never burns.
     pub burn: Option<Burn>,
     /// Derived, presentation: what a fire leaves (another terrain's `burn.leaves`: scorched

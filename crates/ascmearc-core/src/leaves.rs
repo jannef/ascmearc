@@ -1,0 +1,342 @@
+//! Leaves: the year of the deciduous trees and bushes (#3543; the numbers are `[leaves]` in
+//! `data/weather.toml`, [`LeavesDef`]). Pines and the other evergreens keep theirs.
+//!
+//! **The phases**: bare, buds, mouse-ear (the first leaves, a haze of bright yellow-green),
+//! fresh green, summer green, ruska (the autumn's yellow, orange, and red), thinning, and bare
+//! again ([`Phase`]). Each is a terrain of its own (`[terrain.seasons]` on the plant in leaf,
+//! [`crate::content::Seasons`]): its glyph, its colours, whether sight passes it, its shadow,
+//! and its name are that terrain's.
+//!
+//! **Driven by the weather**, under the open sky, by two sums reckoned hour by hour (each at the
+//! temperature of its middle, the weather's) from the last midwinter ([`year_start`]), like the
+//! snow cover (`world/levels/ice_curve.rs` keeps them: a cache, never state):
+//! - the **warm sum**: the degrees above `warm_above` an hour; it brings the buds, the
+//!   mouse-ear, the fresh leaves, and summer's green as it passes each threshold;
+//! - the **cold sum**: from the first day after midsummer shorter than `ruska_day` minutes of
+//!   sun ([`autumn_from`]), the degrees below `cool_below` an hour; it turns the leaves, thins
+//!   them, and brings them down.
+//!
+//! **Each plant a little apart**: every threshold is stretched or shrunk by up to `spread`
+//! percent by the plant's place ([`lateness`], one of [`LATENESS`] steps from early to late),
+//! so the woods turn in a wave. The phase of each step is a [`Leafing`], which changes only
+//! when a step passes a threshold. Integer math (the sun's day length aside, rounded to the
+//! second by [`crate::light::Sun`]), so it is the same on every platform.
+
+use crate::content::{Content, LeavesDef, SkyDef};
+use crate::geom::Pos;
+use crate::light::Sun;
+use crate::temperature::{self, Temperature};
+use crate::time::{DAY, GameTime, HOUR, MINUTE, YEAR};
+use std::ops::RangeInclusive;
+
+/// A phase of the leaves' year, in the order a year brings them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Phase {
+    Bare,
+    Buds,
+    MouseEar,
+    Fresh,
+    Summer,
+    Ruska,
+    Thinning,
+}
+
+impl Phase {
+    pub const ALL: [Phase; 7] = [
+        Phase::Bare,
+        Phase::Buds,
+        Phase::MouseEar,
+        Phase::Fresh,
+        Phase::Summer,
+        Phase::Ruska,
+        Phase::Thinning,
+    ];
+
+    /// Its name in data (`[terrain.seasons]`).
+    pub const fn id(self) -> &'static str {
+        match self {
+            Phase::Bare => "bare",
+            Phase::Buds => "buds",
+            Phase::MouseEar => "mouse_ear",
+            Phase::Fresh => "fresh",
+            Phase::Summer => "summer",
+            Phase::Ruska => "ruska",
+            Phase::Thinning => "thinning",
+        }
+    }
+}
+
+/// How many steps of lateness there are, from the earliest plant to the latest; the middle one
+/// keeps the thresholds as they are.
+pub const LATENESS: usize = 9;
+
+/// The phase of each step of lateness, earliest first.
+pub type Leafing = [Phase; LATENESS];
+
+/// The two sums, in tenths of a degree times hours.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Sums {
+    /// The spring's warmth since midwinter.
+    pub warm: u32,
+    /// The autumn's cold since it began.
+    pub cold: u32,
+}
+
+/// A place's hash, mixed with `salt`.
+pub(crate) fn mix(p: Pos, salt: u32) -> u32 {
+    let h = (p.x as u32).wrapping_mul(0x9e37_79b1) ^ (p.y as u32).wrapping_mul(0x85eb_ca77) ^ salt;
+    let h = (h ^ (h >> 15)).wrapping_mul(0x2c1b_3c6d);
+    h ^ (h >> 13)
+}
+
+/// How late the plant at `p` is, `0` (earliest) to [`LATENESS`] − 1, by its place.
+pub fn lateness(p: Pos) -> usize {
+    mix(p, 0x6c65_6166) as usize % LATENESS
+}
+
+/// The moment at or before `time` (seconds since the epoch) from which the sums are reckoned:
+/// noon of midwinter, half a year after `sky`'s midsummer; the epoch before the first.
+pub fn year_start(time: u64, sky: &SkyDef) -> u64 {
+    let midwinter = (u64::from(sky.midsummer) * DAY + YEAR / 2) % YEAR + DAY / 2;
+    let this_year = time / YEAR * YEAR + midwinter;
+    if this_year <= time {
+        this_year
+    } else {
+        this_year.saturating_sub(YEAR)
+    }
+}
+
+/// When the autumn of the year from `start` ([`year_start`]) begins: the start of the first day
+/// after midsummer whose sun is up less than `def.ruska_day` minutes; never where none is.
+pub fn autumn_from(start: u64, sky: &SkyDef, def: &LeavesDef) -> u64 {
+    let midsummer = start + YEAR / 2 - DAY / 2;
+    (0..YEAR / 2 / DAY)
+        .map(|d| midsummer + d * DAY)
+        .find(|&day| {
+            let rise = Sun::next_rise(GameTime::from_seconds(day), sky);
+            let set = rise.and_then(|r| Sun::next_set(r, sky).map(|s| s.since(r)));
+            set.is_some_and(|up| up.as_seconds() < u64::from(def.ruska_day) * MINUTE)
+        })
+        .unwrap_or(u64::MAX)
+}
+
+/// The sums after an hour at temperature `t`, `autumn` or not (module docs).
+pub fn step(sums: Sums, t: Temperature, autumn: bool, def: &LeavesDef) -> Sums {
+    let above = |base: i8, t: i32| (t - i32::from(base) * 10).max(0) as u32;
+    Sums {
+        warm: sums.warm + above(def.warm_above, t.tenths()),
+        cold: match autumn {
+            true => sums.cold + above(-def.cool_below, -t.tenths()),
+            false => sums.cold,
+        },
+    }
+}
+
+/// The sums after the hours `hours` (each ending at `hour · HOUR`) in the run with `seed`, the
+/// autumn from `autumn` ([`autumn_from`]).
+pub fn advance(
+    sums: Sums,
+    hours: RangeInclusive<u64>,
+    seed: u64,
+    content: &Content,
+    autumn: u64,
+) -> Sums {
+    let Some(def) = content.climate().leaves() else {
+        return sums;
+    };
+    hours.fold(sums, |sums, h| {
+        let moment = GameTime::from_seconds(h * HOUR - HOUR / 2);
+        let t = temperature::outdoors(seed, moment, content.climate(), None);
+        step(sums, t, moment.seconds() >= autumn, def)
+    })
+}
+
+/// The phase of a plant `late` steps of lateness from the earliest under `sums` (module docs).
+pub fn phase(sums: Sums, def: &LeavesDef, late: usize) -> Phase {
+    let spread = i64::from(def.spread);
+    let stretch = 100 - spread + 2 * spread * late as i64 / (LATENESS as i64 - 1);
+    // Degree-days in tenths of a degree times hours, stretched by the plant's lateness.
+    let at = |dd: u16| (i64::from(dd) * 240 * stretch / 100) as u32;
+    let (warm, cold) = (sums.warm, sums.cold);
+    if cold >= at(def.bare) {
+        Phase::Bare
+    } else if cold >= at(def.thinning) {
+        Phase::Thinning
+    } else if cold >= at(def.ruska) {
+        Phase::Ruska
+    } else if warm >= at(def.summer) {
+        Phase::Summer
+    } else if warm >= at(def.fresh) {
+        Phase::Fresh
+    } else if warm >= at(def.mouse_ear) {
+        Phase::MouseEar
+    } else if warm >= at(def.buds) {
+        Phase::Buds
+    } else {
+        Phase::Bare
+    }
+}
+
+/// The phase of every step of lateness under `sums`.
+pub fn leafing(sums: Sums, def: &LeavesDef) -> Leafing {
+    std::array::from_fn(|late| phase(sums, def, late))
+}
+
+/// The sums at `time` in the run with `seed`, reckoned from the year's start.
+pub fn sums_at(seed: u64, time: GameTime, content: &Content) -> Sums {
+    let Some(def) = content.climate().leaves() else {
+        return Sums::default();
+    };
+    let start = year_start(time.seconds(), content.sky());
+    let autumn = autumn_from(start, content.sky(), def);
+    advance(
+        Sums::default(),
+        start / HOUR + 1..=time.seconds() / HOUR,
+        seed,
+        content,
+        autumn,
+    )
+}
+
+/// The year of a plant of middling lateness in the run with `seed`, from the midwinter at or
+/// before `from`: each phase after the first, bare, with the day it begins (the first noon it
+/// holds), in the order they come. A phase the year never reaches is left out.
+pub fn year(seed: u64, from: GameTime, content: &Content) -> Vec<(Phase, GameTime)> {
+    let Some(def) = content.climate().leaves() else {
+        return Vec::new();
+    };
+    let start = year_start(from.seconds(), content.sky());
+    let autumn = autumn_from(start, content.sky(), def);
+    let (mut sums, mut was, mut days) = (Sums::default(), Phase::Bare, Vec::new());
+    for d in 0..YEAR / DAY {
+        let noon = start + d * DAY;
+        let from = (noon / HOUR).saturating_sub(23).max(start / HOUR + 1);
+        sums = advance(sums, from..=noon / HOUR, seed, content, autumn);
+        let now = phase(sums, def, LATENESS / 2);
+        if now != was {
+            days.push((now, GameTime::from_seconds(noon)));
+            was = now;
+        }
+    }
+    days
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn def() -> LeavesDef {
+        LeavesDef {
+            warm_above: 5,
+            buds: 10,
+            mouse_ear: 20,
+            fresh: 40,
+            summer: 80,
+            ruska_day: 780,
+            cool_below: 10,
+            ruska: 5,
+            thinning: 20,
+            bare: 40,
+            spread: 20,
+        }
+    }
+
+    /// The sums after `hours` hours at `t`, autumn or not.
+    fn held(sums: Sums, t: i32, hours: u32, autumn: bool) -> Sums {
+        (0..hours).fold(sums, |s, _| {
+            step(s, Temperature::degrees(t), autumn, &def())
+        })
+    }
+
+    #[test]
+    fn a_spring_of_warmth_brings_the_leaves_out_phase_by_phase() {
+        let d = def();
+        let middle = LATENESS / 2;
+        // 10 °C is 5 degrees above `warm_above`: a degree-day every 4.8 hours.
+        let mut sums = held(Sums::default(), 3, 24 * 30, false);
+        assert_eq!(sums, Sums::default(), "nothing counts below 5 °C");
+        assert_eq!(phase(sums, &d, middle), Phase::Bare);
+        let mut seen = Vec::new();
+        for _ in 0..24 * 20 {
+            sums = held(sums, 10, 1, false);
+            let now = phase(sums, &d, middle);
+            if seen.last() != Some(&now) {
+                seen.push(now);
+            }
+        }
+        assert_eq!(
+            seen,
+            [
+                Phase::Bare,
+                Phase::Buds,
+                Phase::MouseEar,
+                Phase::Fresh,
+                Phase::Summer
+            ]
+        );
+        // The buds at 10 degree-days: 2 days of 5 degrees above.
+        let buds = held(Sums::default(), 10, 48, false);
+        assert_eq!(phase(buds, &d, middle), Phase::Buds);
+        let almost = held(Sums::default(), 10, 47, false);
+        assert_eq!(phase(almost, &d, middle), Phase::Bare);
+    }
+
+    #[test]
+    fn the_autumns_cold_turns_thins_and_drops_them() {
+        let d = def();
+        let middle = LATENESS / 2;
+        let summer = held(Sums::default(), 15, 24 * 30, false);
+        assert_eq!(phase(summer, &d, middle), Phase::Summer);
+        // Cold before the autumn begins counts for nothing.
+        let early = held(summer, 2, 24 * 10, false);
+        assert_eq!(phase(early, &d, middle), Phase::Summer);
+        // 5 °C is 5 degrees below `cool_below`: 5 degree-days a day.
+        let ruska = held(summer, 5, 24, true);
+        assert_eq!(phase(ruska, &d, middle), Phase::Ruska);
+        let thinning = held(summer, 5, 24 * 4, true);
+        assert_eq!(phase(thinning, &d, middle), Phase::Thinning);
+        let bare = held(summer, 5, 24 * 8, true);
+        assert_eq!(phase(bare, &d, middle), Phase::Bare);
+    }
+
+    #[test]
+    fn the_late_plants_reach_each_threshold_after_the_early_ones() {
+        let d = def();
+        // Exactly the buds' sum: the middle plant has them, the latest not yet, the earliest
+        // since 20 % less.
+        let sums = Sums {
+            warm: 10 * 240,
+            cold: 0,
+        };
+        assert_eq!(phase(sums, &d, LATENESS / 2), Phase::Buds);
+        assert_eq!(phase(sums, &d, LATENESS - 1), Phase::Bare);
+        let early = Sums {
+            warm: 8 * 240,
+            cold: 0,
+        };
+        assert_eq!(phase(early, &d, 0), Phase::Buds);
+        assert_eq!(phase(early, &d, 1), Phase::Bare);
+        assert_eq!(leafing(sums, &d)[LATENESS / 2], Phase::Buds);
+    }
+
+    #[test]
+    fn a_plants_lateness_is_its_places_alone() {
+        let p = Pos::new(1234, -56);
+        assert_eq!(lateness(p), lateness(Pos::new(1234, -56)));
+        let all: std::collections::BTreeSet<usize> =
+            (0..200).map(|x| lateness(Pos::new(x, 7))).collect();
+        assert_eq!(all.len(), LATENESS, "every step is somebody's");
+    }
+
+    #[test]
+    fn the_year_starts_at_midwinter_noon() {
+        let sky = SkyDef {
+            midsummer: 170,
+            ..SkyDef::default()
+        };
+        let midwinter = 350 * DAY + DAY / 2;
+        assert_eq!(year_start(YEAR + midwinter, &sky), YEAR + midwinter);
+        assert_eq!(year_start(YEAR + midwinter - 1, &sky), midwinter);
+        assert_eq!(year_start(5 * DAY, &sky), 0);
+    }
+}

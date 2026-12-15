@@ -36,6 +36,8 @@ smokes over it all.
 - **A living world.** Day and night, weather, and seasons. The sun and two moons rise and set as
   real ones do, with an eclipse now and then. In winter the snow falls and lies, every step
   leaves a footprint in it, and lakes freeze over, deep water too, given a hard enough frost.
+  The leafy trees come into leaf in spring and turn and drop their leaves in autumn; bare in
+  winter, they let you see through the woods.
 - **Fire, ice, and lightning.** Fire spreads through dry grass, thin ice can break under you,
   and lightning runs through water into everyone in it. Winged creatures fly over all of it,
   traps included.

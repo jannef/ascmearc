@@ -146,6 +146,56 @@ impl SnowDef {
     }
 }
 
+/// The year of the deciduous trees and bushes (`[leaves]` in the weather file; [`crate::leaves`]
+/// is the model): the warmth that brings their leaves out in the spring, the shortening day and
+/// the cold that turn and drop them in the autumn. The sums are in degree-days.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LeavesDef {
+    /// The spring's warmth counts above this, in °C.
+    pub warm_above: i8,
+    /// The warm sum at which the buds swell.
+    pub buds: u16,
+    /// The warm sum at which the first leaves open, small as a mouse's ear.
+    pub mouse_ear: u16,
+    /// The warm sum at which the leaves are out in full, fresh.
+    pub fresh: u16,
+    /// The warm sum at which they are summer's dark green.
+    pub summer: u16,
+    /// The autumn begins on the first day after midsummer shorter than this, in minutes from
+    /// sunrise to sunset; from then the cold counts.
+    pub ruska_day: u16,
+    /// The autumn's cold counts below this, in °C.
+    pub cool_below: i8,
+    /// The cold sum at which the leaves turn (the ruska).
+    pub ruska: u16,
+    /// The cold sum at which they thin.
+    pub thinning: u16,
+    /// The cold sum at which the last are down.
+    pub bare: u16,
+    /// How far each plant's sums stray from these, in percent either way, by its place.
+    pub spread: u8,
+}
+
+impl LeavesDef {
+    fn check(&self) -> Result<(), String> {
+        let spring = [self.buds, self.mouse_ear, self.fresh, self.summer];
+        let autumn = [self.ruska, self.thinning, self.bare];
+        let rising = |s: &[u16]| s[0] > 0 && s.windows(2).all(|w| w[0] < w[1]);
+        if !rising(&spring) || !rising(&autumn) {
+            return Err(
+                "[leaves]: the sums rise from above 0: `buds` < `mouse_ear` < `fresh` < \
+                        `summer`, and `ruska` < `thinning` < `bare`"
+                    .into(),
+            );
+        }
+        if self.spread >= 100 {
+            return Err("[leaves]: `spread` is a percent below 100".into());
+        }
+        Ok(())
+    }
+}
+
 /// One month: the chance of each weather in percent (they add up to 100), and its mean
 /// temperature in °C.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -172,6 +222,7 @@ struct WeatherFile {
     rain: WeatherDef,
     heavy_rain: WeatherDef,
     snow: Option<SnowDef>,
+    leaves: Option<LeavesDef>,
 }
 
 /// How likely each weather is in each month, how warm each month is, and what each weather
@@ -189,6 +240,8 @@ pub struct Climate {
     defs: [WeatherDef; 4],
     /// Snow, if it ever falls.
     snow: Option<SnowDef>,
+    /// The leaves' year, if the trees follow one.
+    leaves: Option<LeavesDef>,
 }
 
 impl Default for Climate {
@@ -205,6 +258,7 @@ impl Default for Climate {
                 WeatherDef::CLEAR,
             ],
             snow: None,
+            leaves: None,
         }
     }
 }
@@ -246,6 +300,9 @@ impl Climate {
         if let Some(snow) = &parsed.snow {
             snow.check().map_err(err)?;
         }
+        if let Some(leaves) = &parsed.leaves {
+            leaves.check().map_err(err)?;
+        }
         Ok(Self {
             months,
             temperatures,
@@ -257,6 +314,7 @@ impl Climate {
                 parsed.heavy_rain,
             ],
             snow: parsed.snow,
+            leaves: parsed.leaves,
         })
     }
 
@@ -285,6 +343,11 @@ impl Climate {
     /// Snow, if it ever falls (`[snow]`).
     pub fn snow(&self) -> Option<&SnowDef> {
         self.snow.as_ref()
+    }
+
+    /// The leaves' year, if the trees follow one (`[leaves]`).
+    pub fn leaves(&self) -> Option<&LeavesDef> {
+        self.leaves.as_ref()
     }
 }
 

@@ -260,3 +260,32 @@ word = "snow-buried"
 from = 30
 step = 40
 cover = 75
+
+# The leaves' year (#3543): the deciduous trees and bushes (a terrain with `[terrain.seasons]`)
+# show the terrain of their phase under the open sky. Two sums, reckoned hour by hour from noon
+# of midwinter under the weather, in degree-days (°C × days):
+#   warm_above  the warm sum counts the degrees above this, °C
+#   buds, mouse_ear, fresh, summer
+#               the warm sums at which the buds swell, the first leaves open (mouse-ear, a haze of
+#               bright yellow-green), the leaves are out in full, and they darken to summer's green
+#   ruska_day   from the first day after midsummer with less sun than this, in minutes from
+#               sunrise to sunset, the cold sum counts
+#   cool_below  the cold sum counts the degrees below this, °C
+#   ruska, thinning, bare
+#               the cold sums at which the leaves turn, thin, and are down
+#   spread      each plant's sums stray this far, percent either way, by its place
+# Tuned so a typical year keeps Helsinki's calendar (`cargo xtask balance --only leaves`): the
+# buds late in Rainmoon, mouse-ear early in Greenleaf, full leaf by its end, the ruska from the
+# middle of Leaffall, the woods bare in Mistmoon.
+[leaves]
+warm_above = 5
+buds = 25
+mouse_ear = 50
+fresh = 110
+summer = 200
+ruska_day = 790
+cool_below = 10
+ruska = 3
+thinning = 25
+bare = 60
+spread = 15

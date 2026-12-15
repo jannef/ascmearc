@@ -1,4 +1,4 @@
-//! Weather: the chances by month, what each weather does, and snow.
+//! Weather: the chances by month, what each weather does, snow, and the leaves' year.
 
 use super::util::word;
 use ascmearc_core::content::Content;
@@ -13,6 +13,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("weather-effects.md", weather_effects),
     ("snow-falls.md", snow_falls),
     ("snow-depths.md", snow_depths),
+    ("leaves.md", leaves),
     ("fliers.md", fliers),
 ];
 
@@ -86,6 +87,94 @@ pub(super) fn snow_depths(content: &Content) -> String {
         };
         let _ = writeln!(out, "| {name} ground | {} cm | {step} |", band.from);
     }
+    out
+}
+
+/// The runs whose middle date of each phase of the leaves the wiki gives.
+const LEAF_RUNS: u64 = 9;
+
+/// The leaves' year: what brings each phase, and the day it begins for a tree of middling
+/// lateness in a typical year (the middle one of [`LEAF_RUNS`] runs' second year).
+pub(super) fn leaves(content: &Content) -> String {
+    use ascmearc_core::leaves::{Phase, year};
+    let Some(def) = content.climate().leaves() else {
+        return "The trees keep their leaves all year.\n".to_string();
+    };
+    let years: Vec<_> = (1..=LEAF_RUNS)
+        .map(|seed| {
+            year(
+                seed,
+                GameTime::from_calendar(2, 6, 1, 0, 0).expect("a date"),
+                content,
+            )
+        })
+        .collect();
+    let mut out = String::from("| Leaves | Begin when | In a typical year |\n|---|---|---|\n");
+    let rows = [
+        (
+            Phase::Buds,
+            "Buds",
+            format!("{} degree-days of warmth", def.buds),
+        ),
+        (
+            Phase::MouseEar,
+            "Mouse-ear: the first leaves",
+            format!("{} degree-days of warmth", def.mouse_ear),
+        ),
+        (
+            Phase::Fresh,
+            "Fresh green: full leaf",
+            format!("{} degree-days of warmth", def.fresh),
+        ),
+        (
+            Phase::Summer,
+            "Summer green",
+            format!("{} degree-days of warmth", def.summer),
+        ),
+        (
+            Phase::Ruska,
+            "Ruska: yellow, orange, and red",
+            format!("{} degree-days of cold", def.ruska),
+        ),
+        (
+            Phase::Thinning,
+            "Half bare",
+            format!("{} degree-days of cold", def.thinning),
+        ),
+        (
+            Phase::Bare,
+            "Bare",
+            format!("{} degree-days of cold", def.bare),
+        ),
+    ];
+    for (phase, name, when) in rows {
+        // The day of the year each run's tree enters the phase (the autumn's bare, not the
+        // winter's), the middle one of them.
+        let mut days: Vec<u64> = (years.iter())
+            .filter_map(|y| y.iter().rev().find(|(p, _)| *p == phase))
+            .map(|(_, t)| t.seconds() / ascmearc_core::time::DAY)
+            .collect();
+        days.sort_unstable();
+        let date = match days.get(days.len() / 2) {
+            Some(&day) => {
+                let t = GameTime::from_seconds(day * ascmearc_core::time::DAY);
+                format!("{} {}", content.calendar().month_name(t), t.day())
+            }
+            None => "never".to_string(),
+        };
+        let _ = writeln!(out, "| {name} | {when} | {date} |");
+    }
+    let _ = writeln!(
+        out,
+        "\nWarmth counts the degrees above {} °C, hour by hour, from midwinter. Cold counts the \
+         degrees below {} °C, from the first day after midsummer with less than {} h {} min of \
+         sun. Each tree and bush needs up to {}% more or less of each, by where it stands.",
+        def.warm_above,
+        def.cool_below,
+        def.ruska_day / 60,
+        def.ruska_day % 60,
+        def.spread,
+    );
     out
 }
 

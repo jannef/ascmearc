@@ -1,0 +1,43 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
+//! The leaves' probes (#3543): the day of the year each phase of the leaves begins for a tree of
+//! middling lateness, in the second year of the run's weather (seeds 1 to N), reckoned as the
+//! game reckons it ([`ascmearc_core::leaves::year`]). Day 0 is Frostmere 1; the table in
+//! `ranges.toml` says each range's date.
+
+use super::{Probe, Unit};
+use ascmearc_core::content::Content;
+use ascmearc_core::leaves::{Phase, year};
+use ascmearc_core::time::{DAY, GameTime, YEAR};
+use std::sync::Arc;
+
+/// The phases a year brings after midwinter's bare, with their probe ids.
+const PHASES: [(&str, Phase); 7] = [
+    ("leaves_buds_day", Phase::Buds),
+    ("leaves_mouse_ear_day", Phase::MouseEar),
+    ("leaves_fresh_day", Phase::Fresh),
+    ("leaves_summer_day", Phase::Summer),
+    ("leaves_ruska_day", Phase::Ruska),
+    ("leaves_thinning_day", Phase::Thinning),
+    ("leaves_bare_day", Phase::Bare),
+];
+
+pub(super) fn probes() -> Vec<Probe> {
+    (PHASES.into_iter())
+        .map(|(id, phase)| Probe {
+            id: id.into(),
+            unit: Unit::Value,
+            sample: Box::new(move |c, seed| day(c, seed, phase)),
+        })
+        .collect()
+}
+
+/// The day of the second year on which `phase` begins in the run with `seed` (the autumn's bare,
+/// not the winter's).
+fn day(content: &Arc<Content>, seed: u64, phase: Phase) -> Option<f64> {
+    let summer = GameTime::from_calendar(2, 6, 1, 0, 0)?;
+    let days = year(seed, summer, content);
+    let (_, at) = days.iter().rev().find(|(p, _)| *p == phase)?;
+    Some(((at.seconds() % YEAR) / DAY) as f64)
+}

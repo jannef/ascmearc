@@ -171,6 +171,8 @@ impl Content {
                 stone: spec.stone,
                 works_as: resolve(file, &spec.works_as)?,
                 plants: spec.plants,
+                // Filled in once every terrain is made (`seasons`).
+                leaves: None,
                 burn: match &spec.burn {
                     None => None,
                     Some(b) => Some(Burn {
@@ -220,6 +222,7 @@ impl Content {
             });
         }
         ground_features(&specs, &mut defs)?;
+        seasons(&specs, &mut defs, &self.terrain_ids)?;
         check_chests(&defs).map_err(err)?;
         check_burning(&defs).map_err(err)?;
         mark_remains(&mut defs);
@@ -835,6 +838,48 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
 }
 
 /// Marks what a fire leaves ([`TerrainDef::remains`]).
+/// Each deciduous plant's year (`[terrain.seasons]`), resolved and given to every terrain of it:
+/// each phase lists at least one terrain, the plant itself is among summer's, and no terrain is
+/// in two plants' years.
+fn seasons(
+    specs: &[(&str, terrain::TerrainSpec)],
+    defs: &mut [TerrainDef],
+    ids: &BTreeMap<String, TerrainId>,
+) -> Result<(), ContentError> {
+    for (i, (file, spec)) in specs.iter().enumerate() {
+        let Some(seasons) = &spec.seasons else {
+            continue;
+        };
+        let err =
+            |m: String| ContentError::new(file, format!("terrain `{}`: seasons: {m}", spec.id));
+        let own = TerrainId(i as u16);
+        let mut phases: [Vec<TerrainId>; 7] = Default::default();
+        for (looks, names) in phases.iter_mut().zip(seasons.phases()) {
+            for name in names {
+                let t = ids
+                    .get(name)
+                    .ok_or_else(|| err(format!("unknown terrain `{name}`")))?;
+                looks.push(*t);
+            }
+            if looks.is_empty() {
+                return Err(err("every phase lists a terrain".into()));
+            }
+        }
+        if !phases[crate::leaves::Phase::Summer as usize].contains(&own) {
+            return Err(err("the plant itself is among `summer`'s".into()));
+        }
+        let year = std::sync::Arc::new(super::Seasons { own, phases });
+        for t in year.phases.iter().flatten() {
+            let def = &mut defs[usize::from(t.0)];
+            if def.leaves.as_ref().is_some_and(|y| y.own != own) {
+                return Err(err(format!("`{}` is in another plant's year", def.id)));
+            }
+            def.leaves = Some(year.clone());
+        }
+    }
+    Ok(())
+}
+
 fn mark_remains(defs: &mut [TerrainDef]) {
     let remains: Vec<TerrainId> = (defs.iter())
         .filter_map(|d| d.burn.and_then(|b| b.leaves))
