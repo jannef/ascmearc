@@ -3,7 +3,8 @@
 A log of performance changes that were built or designed, measured, and not merged, with the
 numbers and the reason. Read it before proposing a performance change: if the idea is here,
 say what is different this time. The rules a performance PR follows are in
-`ops/agents/rules.md` "Performance PRs".
+`ops/agents/rules.md` "Performance PRs". Applied changes get no entries: what they taught is kept
+as short patterns ("Patterns that paid"), not as a log.
 
 **Adding an entry:** whoever closes a performance PR or issue as not worth it (the integrator, or
 the reviewer who recommends it) adds one entry here in the same or the next docs PR: what was
@@ -48,6 +49,32 @@ branch on GitHub so the code can be found again.
   (`Actors::step`) read +1.3 % and put `delf` and `long` back to before O12 in time, while
   `walk`, `hub`, `vast`, `world`, and `forest` stayed 2 to 4 % over it. Profile instruction
   counts before calling a turn row's few percent a cost of the new code.
+
+### Patterns that paid
+
+What merged work taught, each with its best evidence (measured, as the PR reported it; Ir is
+callgrind's instruction count).
+
+- **Store derived state at its chokepoints, not in a lazy cache**: #3402's worn sum, arena rest
+  −13 %, where #3376's lazy cache gave −8.4 % and a walk turn +1.2 %; #3411 `rot_pack` −94 % Ir.
+- **Work it out once a turn or a run, not per ask**: #3284 a walk turn 2.5 → 2.0 ms (a crowd of
+  1,008 deer 86 → 39 ms); #3429 an arena turn −11 %; #3454 a square −26 % Ir; #3393 −19 % Ir.
+- **Hoist per row and column, not per cell; restructure, don't write for the vectoriser**: #3430
+  a 120 × 120 square 12.85 → 5.9 ms; of #3533's −13 %, the vectorised loop is about 1.6 %.
+- **Visit only the cells that are read**: #3499 forest light −27 % Ir; #3355 a look at one cell,
+  not a whole field of view, a `delf` turn −23 %; #3430 water bands only where water lies.
+- **Index, don't search**: #3265 a cell's chunk by index, a walk turn −33 %; #3281 a sparse set
+  for a `BTreeMap`, a 1,008-creature crowd's turn −50 %.
+- **Read saves straight into their types, streamed**: #3282 load −57 %, peak 5.2 GB → 209 MB;
+  #3331 actors read into their store, Mac fragmentation 41 → 8 MB.
+- **Shrink the bulk records: rare fields in one boxed block, ids interned, hot fields inline**:
+  #3341 `Actor` 992 → 416 B, a stored creature 1,145 → about 600 B; #3362 `ChunkRecord` 656 → 136 B.
+- **Keep only what can't be remade, and only what is shown**: #3285 no stored ice, save −71 %,
+  load −75 %; #3328 a seen bitmap, save −71 %; #3322 only the glyphs drawn, title RSS −35 MB.
+- **Draw only when something moves**: #2605 an idle run with reduced effects about 25–49 → 8 ms
+  CPU a second (computed from the measured cost a frame).
+- **Looks in shaders from raw facts; a rare look gets a draw of its own**: #3529 deletes the CPU
+  air glow for +0.07–0.08 ms a frame; #3496's own draw 0.325 ms a frame, 0.403 in the console's.
 
 ## Rejected
 
