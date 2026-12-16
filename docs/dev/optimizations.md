@@ -78,6 +78,32 @@ callgrind's instruction count).
 
 ## Rejected
 
+### The wall edges from one mask read (#3523, branch `wall-edges-filtered`, no PR), 2026-12-16
+
+- **Kept:** #3557's per-pixel 8-neighbour loop (`edge_at` in `console.wgsl`).
+- **Rejected form:** an 8-bit "open and in sight" mask stored in the solid field's alpha when the
+  field is built, read with one `textureLoad` a pixel (+60 −45 code lines). Captures pixel-identical.
+  The aim was the register pressure the loop was suspected to add to scenes that never run edges.
+- **Measured (on Linux NVIDIA, under the lock, 2560x1440, `cargo xtask bench-frames`, 3 rounds
+  alternated, main then branch, ms a frame):** hub 0.363, 0.367, 0.368 against 0.363, 0.363, 0.362;
+  title 0.712, 0.716, 0.733 against 0.718, 0.710, 0.709; rain 0.380, 0.380, 0.377 against 0.371,
+  0.372, 0.373; glow 0.413 (median) against 0.406. Hub and title: inside the spread. Rain and
+  glow: about 0.007 ms (2 %), a little above it.
+- **Rejected because** the suspected cost is not there: the scenes that never run edges do not
+  move (hub, title), and a 2 % gain on two does not pay for the second path, the mask's new state
+  in the solid field, and 15 more shader lines. Register pressure from the loop is not what these
+  scenes spend.
+
+### The GPU audit's G1 and G3 (highlights' placement table, one point-light walk), 2026-12-16
+
+- **G1, the highlights' placement table once for each glyph (+170 code lines):** no gain outside
+  the spread (measured on Linux NVIDIA, 2560x1440, by the audit agent): the water garden 0.371 to
+  0.368 ms, and 0.428 to 0.426 ms.
+- **G3, one point-light walk for both the light and the air:** slower in dynamic light (measured,
+  same machine): hub 0.422 to 0.450 ms, water garden 0.428 to 0.459 ms. Since #3569 the per-light
+  `exp` fade costs more than the second walk saves.
+- **Rejected because** G1 buys nothing for its lines and G3 costs a frame more than it saves.
+
 ### The field-level blend by plain i32 division (PR #3565, closed), 2026-12-16
 
 - **Kept:** #3555's exact reciprocal in `crates/ascmearc-core/src/mapgen/local/fields.rs`
