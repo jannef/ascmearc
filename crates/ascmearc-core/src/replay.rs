@@ -19,6 +19,13 @@
 //! "pride_month", "version": "1.0.0" }` each, in order), left out without any: a replay plays
 //! only on content with the same mods ([`Replay::check_mods`]). Text mods are never listed and
 //! never checked (#1892).
+//!
+//! `campaigns` (the campaigns the recording build's content held, the `showcase` test world among
+//! them in a developer build) and `content` (its [`Content::fingerprint_for`] of the run's
+//! campaign, 16 hex digits) name the build with `game_version`. Played in another build, a replay
+//! is warned about ([`Replay::build_note`]) and plays only up to its first diverging step; in the
+//! same build it plays on past one, so the state can be inspected. Every step carries its hash, so
+//! the divergence can always be told: a step without one does not parse.
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
@@ -91,6 +98,11 @@ pub struct Replay {
     /// out without any.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mods: Vec<ModStamp>,
+    /// The campaigns of the recording build's content, in order (module docs).
+    pub campaigns: Vec<String>,
+    /// The recording build's content fingerprint for the run's campaign (module docs).
+    #[serde(with = "hash_hex")]
+    pub content: u64,
     pub steps: Vec<Step>,
 }
 
@@ -107,6 +119,8 @@ impl Replay {
             name: world.character().map(|c| c.name.clone()),
             kit: world.started_with_kit(),
             mods: world.content().content_mods().to_vec(),
+            campaigns: campaigns(world.content()),
+            content: world.content().fingerprint_for(&world.state().campaign),
             steps: Vec::new(),
         }
     }
@@ -131,16 +145,22 @@ impl Replay {
         text
     }
 
-    /// A warning when another version of the game recorded it. Replays are not pinned as saves
-    /// are (docs/dev/saves.md): they are played in any version, and their state hashes are the
-    /// check.
-    pub fn version_note(&self) -> Option<String> {
-        (self.game_version != crate::GAME_VERSION).then(|| {
-            format!(
-                "recorded by version {}, played by {}",
-                self.game_version,
-                crate::GAME_VERSION
-            )
+    /// A warning when another build recorded it (another version, campaigns, or content),
+    /// naming both builds. Replays are not pinned as saves are (docs/dev/saves.md): played in
+    /// any build, their state hashes are the check, and another build's stops where they first
+    /// diverge ([`Replay::play_from`]).
+    pub fn build_note(&self, content: &Content) -> Option<String> {
+        let campaign = (content.scenario(&self.scenario))
+            .and_then(|s| s.campaign.as_deref())
+            .unwrap_or_default();
+        let recorded = build(&self.game_version, &self.campaigns, self.content);
+        let playing = build(
+            crate::GAME_VERSION,
+            &campaigns(content),
+            content.fingerprint_for(campaign),
+        );
+        (recorded != playing).then(|| {
+            format!("recorded by {recorded}, played by {playing}: played until its hashes diverge")
         })
     }
 
@@ -174,10 +194,15 @@ impl Replay {
     }
 
     /// Plays every step on `world`, a world [`Replay::start`] made (given the run's graveyard,
-    /// say: `World::set_graveyard`, which the hashes leave out), as [`Replay::play`] does.
+    /// say: `World::set_graveyard`, which the hashes leave out), as [`Replay::play`] does; a
+    /// replay of another build ([`Replay::build_note`]) only up to its first diverging step.
     pub fn play_from(&self, mut world: World) -> (World, Option<Divergence>) {
+        let other_build = self.build_note(world.content()).is_some();
         let mut divergence = None;
         for (step, recorded) in self.steps.iter().enumerate() {
+            if other_build && divergence.is_some() {
+                break;
+            }
             world.apply(&recorded.action);
             let actual = world.state_hash();
             if actual != recorded.hash && divergence.is_none() {
@@ -200,6 +225,19 @@ impl Replay {
             (_, Some(divergence)) => Err(ReplayError::Diverged(divergence)),
         }
     }
+}
+
+/// The campaigns `content` holds, in order.
+fn campaigns(content: &Content) -> Vec<String> {
+    (content.campaigns().iter()).map(|c| c.id.clone()).collect()
+}
+
+/// A build in words: its version, campaigns, and content fingerprint.
+fn build(version: &str, campaigns: &[String], content: u64) -> String {
+    format!(
+        "version {version} with the campaigns {} (content {content:016x})",
+        campaigns.join(", ")
+    )
 }
 
 /// Serde adapter: actions as their text syntax.
@@ -372,15 +410,13 @@ mod tests {
 
     #[test]
     fn replays_without_a_character_start_as_the_scenarios() {
-        let old = r#"{"game_version":"0.3.0","scenario":"showcase","seed":1,"steps":[]}"#;
+        let old = r#"{"game_version":"0.3.0","scenario":"showcase","seed":1,
+            "campaigns":[],"content":"0000000000000000","steps":[]}"#;
         let replay = Replay::from_json(old).expect("loads");
         assert_eq!(replay.character, None);
-        // Another version's replay plays (replays are not pinned), with a warning to say.
-        let note = format!(
-            "recorded by version 0.3.0, played by {}",
-            crate::GAME_VERSION
-        );
-        assert_eq!(replay.version_note(), Some(note));
+        // Another build's replay plays (replays are not pinned), with a warning to say.
+        let note = replay.build_note(&content()).expect("another build");
+        assert!(note.starts_with("recorded by version 0.3.0 "), "{note}");
         let world = replay.run(content()).expect("starts");
         assert_eq!(
             world.character().map(|c| c.spec.to_string()).as_deref(),
@@ -468,5 +504,38 @@ mod tests {
         let bad_action = r#"{"game_version":"x","scenario":"showcase","seed":1,
             "steps":[{"action":"dance","hash":"00"}]}"#;
         assert!(Replay::from_json(bad_action).is_err());
+    }
+
+    /// A replay names the build that made it; played in another build it is warned about,
+    /// naming both, and plays only up to its first diverging step.
+    #[test]
+    fn another_builds_replay_warns_and_stops_where_it_diverges() {
+        let mut replay = recorded("wait wait wait");
+        assert_eq!(replay.build_note(&content()), None, "the same build");
+        replay.campaigns.push("elsewhere".into());
+        let note = replay.build_note(&content()).expect("another build");
+        assert!(note.contains("elsewhere"), "{note}");
+        assert!(note.contains("played by"), "{note}");
+        replay.steps[1].hash ^= 1;
+        let (world, divergence) = replay.play(content()).expect("plays");
+        assert_eq!(divergence.map(|d| d.step), Some(1));
+        assert_eq!(
+            world.state_hash(),
+            replay.steps[1].hash ^ 1,
+            "stopped after step 1"
+        );
+    }
+
+    /// A step without its state hash, whose divergence could not be told, is refused.
+    #[test]
+    fn a_step_without_a_hash_is_refused() {
+        let text = recorded("wait").to_json();
+        let unhashed = text.replace(
+            &format!("\"hash\": \"{:016x}\"", recorded("wait").steps[0].hash),
+            "\"x\": 0",
+        );
+        assert_ne!(text, unhashed);
+        let err = Replay::from_json(&unhashed).expect_err("refused");
+        assert!(err.to_string().contains("missing field `hash`"), "{err}");
     }
 }

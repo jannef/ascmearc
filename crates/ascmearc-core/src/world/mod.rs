@@ -1412,6 +1412,7 @@ impl World {
         }
         character::stat_training::schedule(&mut state, &content);
         // What the quests protect, never saved (`Quests::protected`).
+        state.quests.campaign = state.campaign.clone();
         state.quests.rebuild(&content);
         state.refresh_heavens(&content);
         // A world-sized level's actors are indexed by chunk too (`actors.rs`).

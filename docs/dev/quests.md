@@ -45,6 +45,9 @@ and `complete_saying` says and pays the taker's `done` and `reward` (`pay_reward
 brought or delivered (`World::quest_objects`) is protected from all item damage, ruin, acid, rust,
 heat, and a failed temper alike (`world/combat/item_damage.rs`, #1170; docs/dev/objects.md
 "Protection"); a quest's reward is an ordinary item unless another quest's `hand_in` names it.
+Only the run's campaign's quests and the shared ones protect (`Quests::campaign`, set as the world
+is assembled): another campaign's never do, or a replay diverged between a build with the test
+world and one without it.
 The set is derived state stored with the quests (`Quests::protected`, #3401): the records are
 private to `world/people/quest.rs`, every change goes through `Quests::edit` or
 `Quests::edit_or_new`, which recompute it, `World::assemble` rebuilds it for a new or restored

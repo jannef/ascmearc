@@ -106,7 +106,14 @@ pub(crate) fn quest_objects(
     quests: &crate::world::Quests,
 ) -> BTreeSet<ObjectId> {
     let done = |id: &str| quests.record(id).is_some_and(|r| r.completed > 0);
+    // Only the run's campaign's quests and the shared ones: another campaign's, held in the same
+    // content (the test world's, in a build with it), never protect anything. A run outside
+    // every campaign (a test's own scenario) has none to keep to.
+    let ours = |def: &&crate::content::QuestDef| {
+        quests.campaign.is_empty() || (def.campaign.as_deref()).is_none_or(|c| c == quests.campaign)
+    };
     (content.quests().iter())
+        .filter(ours)
         .filter_map(|def| match def.is_rolled() {
             false if done(&def.id) && !def.repeatable => None,
             false => def.hand_in(),

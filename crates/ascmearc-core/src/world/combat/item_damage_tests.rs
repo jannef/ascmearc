@@ -226,23 +226,26 @@ fn uniques_proof_and_quest_objects_withstand_every_harm() {
     }
 }
 
-/// Over every campaign's quests (#1170): what a fixed quest asks to be brought or delivered is
-/// protected from the run's start, and a reward only when some quest asks for it.
+/// Over the run's campaign's quests and the shared ones (#1170): what a fixed quest asks to be
+/// brought or delivered is protected from the run's start, and a reward only when some quest
+/// asks for it. Another campaign's quests protect nothing
+/// (`quest_protected_tests::another_campaigns_quest_protects_nothing`).
 #[test]
-fn every_campaigns_quest_objects_are_protected_and_rewards_only_when_needed() {
+fn the_runs_quest_objects_are_protected_and_rewards_only_when_needed() {
     use std::collections::BTreeSet;
     let w = world("warrior");
     let content = w.content().clone();
     let quest = w.quest_objects();
+    let ours = |q: &&crate::content::QuestDef| {
+        (q.campaign.as_deref()).is_none_or(|c| c == w.state.campaign)
+    };
     let asked: BTreeSet<_> = (content.quests().iter())
+        .filter(ours)
         .filter(|q| !q.is_rolled())
         .filter_map(|q| q.hand_in())
         .map(|(o, _)| o)
         .collect();
-    let campaigns: BTreeSet<_> = (content.quests().iter())
-        .filter_map(|q| q.campaign.clone())
-        .collect();
-    assert!(campaigns.len() > 1, "{campaigns:?}");
+    assert!(!asked.is_empty());
     for o in &asked {
         assert!(quest.contains(o), "{}", content.object(*o).id);
     }

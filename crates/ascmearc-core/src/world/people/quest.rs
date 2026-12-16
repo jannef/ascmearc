@@ -125,6 +125,10 @@ pub struct Quests {
     /// ([`Quests::rebuild`]); never saved, so never hashed.
     #[serde(skip)]
     protected: BTreeSet<ObjectId>,
+    /// The run's campaign, whose quests (and the shared ones) alone protect objects: set as a
+    /// world is assembled, never saved.
+    #[serde(skip)]
+    pub(in crate::world) campaign: String,
 }
 
 /// Equal by what is saved: the protected set is derived from it.
@@ -136,6 +140,7 @@ impl PartialEq for Quests {
             slain,
             once,
             protected: _,
+            campaign: _,
         } = self;
         (records, kills, slain, once) == (&other.records, &other.kills, &other.slain, &other.once)
     }

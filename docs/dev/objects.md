@@ -202,8 +202,10 @@ or whittle alike: a unique (`Magic::unique`), an item of the `proof` affix effec
 and `World::quest_objects` (every fixed quest's `hand_in` object, bring or deliver, until the
 quest is completed and not repeatable, and an active rolled quest's drawn one). A quest's reward
 is protected only when another quest's `hand_in` names it: there is no reward flag
-(`item_damage_tests.rs::every_campaigns_quest_objects_are_protected_and_rewards_only_when_needed`
-runs over every campaign's quests).
+(`item_damage_tests.rs::the_runs_quest_objects_are_protected_and_rewards_only_when_needed`).
+Only the run's campaign's quests and the shared ones count: another campaign's (the test world's
+in a developer build) protect nothing, so a run plays the same in a build with more campaigns; a
+test's own scenario, outside every campaign, counts them all.
 Mithril and adamantium (`data/materials/`) are very rare from item level 20 and 30 (gear from
 creature level 30 and 40); the wiki's materials table has the three chances.
 
