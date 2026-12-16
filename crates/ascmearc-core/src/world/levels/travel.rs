@@ -843,7 +843,8 @@ pub(in crate::world) fn make_creature(
     // Its gear is of the place it comes to (`LevelState::record_at`).
     let place = (state.levels.get(id)).map_or(id, |l| l.record_at(spawn.pos).id.as_str());
     let text = key.to_string();
-    let (carry, equipment) = placed_gear(content, state.seed, place, &text, spawn);
+    let (carry, equipment) =
+        placed_gear(content, (&state.campaign, state.seed), place, &text, spawn);
     // An animated thing is made of its body or its pieces.
     let mut rng = crate::animated::stream(state.seed, &text);
     let (mut carry, equipment) =
@@ -940,7 +941,7 @@ pub(in crate::world) fn make_creature(
 /// level.
 fn placed_gear(
     content: &Content,
-    seed: u64,
+    (campaign, seed): (&str, u64),
     level: &str,
     key: &str,
     spawn: &CreatureSpawn,
@@ -955,8 +956,7 @@ fn placed_gear(
         content,
         &mut rng,
         &mut condition,
-        spawn.creature,
-        item_level,
+        (spawn.creature, item_level, campaign),
     );
     (pack.items, pack.equipment)
 }

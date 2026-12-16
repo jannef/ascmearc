@@ -315,6 +315,7 @@ pub fn generate_sized(
 ) -> (Result<LevelTemplate, GenError>, super::Effort) {
     let visit = super::Visit {
         finder,
+        campaign: at.0,
         ..super::Visit::default()
     };
     let mut effort = super::Effort::default();

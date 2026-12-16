@@ -205,17 +205,21 @@ impl Content {
 
     /// [`Content::quest_objects`], walked once at load: every quest's objects, each rolled
     /// quest's drawn from every branch it may send the player to.
-    pub(super) fn gather_quest_objects(&self) -> BTreeSet<ObjectId> {
+    pub(super) fn gather_quest_objects(&self) -> BTreeMap<Option<String>, BTreeSet<ObjectId>> {
         let open = |_: &str| true;
-        (self.quests().iter())
-            .flat_map(|def| {
-                let fixed = (!def.is_rolled()).then(|| def.hand_in().map(|(o, _)| o));
-                let rolled = (def.candidates(self, &open).into_iter())
-                    .filter_map(|c| self.object_id(&c.target));
-                fixed.flatten().into_iter().chain(rolled)
-            })
-            .chain(self.quest_unique_objects())
-            .collect()
+        let mut by_campaign: BTreeMap<Option<String>, BTreeSet<ObjectId>> = BTreeMap::new();
+        for def in self.quests().iter() {
+            let fixed = (!def.is_rolled()).then(|| def.hand_in().map(|(o, _)| o));
+            let rolled =
+                (def.candidates(self, &open).into_iter()).filter_map(|c| self.object_id(&c.target));
+            (by_campaign.entry(def.campaign.clone()).or_default())
+                .extend(fixed.flatten().into_iter().chain(rolled));
+        }
+        by_campaign
+            .entry(None)
+            .or_default()
+            .extend(self.quest_unique_objects());
+        by_campaign
     }
 
     /// Whether branch `branch`'s population holds creature type `creature`.

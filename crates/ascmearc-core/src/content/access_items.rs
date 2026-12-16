@@ -220,8 +220,11 @@ impl Content {
     /// rolled one may draw, and a quest unique's ([`Content::quest_unique_objects`]); given or
     /// not, as creatures' gear is made before a quest is given (`gear/condition.rs`). A pure
     /// function of the content, gathered once at load.
-    pub(crate) fn quest_objects(&self) -> &BTreeSet<ObjectId> {
-        &self.quest_objects
+    pub(crate) fn quest_objects(&self, campaign: &str) -> BTreeSet<ObjectId> {
+        (self.quest_objects.iter())
+            .filter(|(c, _)| campaign.is_empty() || c.as_deref().is_none_or(|c| c == campaign))
+            .flat_map(|(_, objects)| objects.iter().copied())
+            .collect()
     }
 
     /// Unique item `id`.
