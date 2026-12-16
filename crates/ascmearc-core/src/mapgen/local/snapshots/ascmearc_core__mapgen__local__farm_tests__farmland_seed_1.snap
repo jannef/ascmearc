@@ -4,13 +4,13 @@ expression: "describe(&square(1, FIELDS[0]))"
 ---
 Farmland (local:15,24) 120x120
 flow speeds {}
-;;;;;b;;bbbbbTbbb+bbFFF≈FFFFFFFFFFFFFFbbbbbbbbbbbbbbbbbbb,,,bb,,bb,bb,,,,,,T,,TTTTb;;:::TTTTTTTT::::::::::::::,;;;;,,;;;
-;;;s;;;;,,,;,,,,,,,,Fcc≈ccccccccccccccbpppppppppppppppppp,;,,,,,,,,,,,,,,T,,bTT,,,,;;:::::::::::::::::::::::::,;;;;;;;;;
-:sss;b;;,;,;,T,,,,,,Fcc≈ccccccccccccccbppppppppppppppppppb;,,;,,,,,,,TTTTTTTTT;;;,,,,:::::::::::::::::::::::::,;;;;;;;;,
-sss:sb,,;,,,,,,,,,,,Fcc≈≈cccccccccccccbppppppppppppppppppb,,,,,,,T,,TTT,,TTT;;;;;;,,::::::::::::::::::p:::::::p;;;;;;TT,
-:ccccb:T,;T,,T,,T,,,Fppp≈pppppppppppppbccccccccccccccccccb,;,,;,;,;;;,,,,,,,,;;;;,,::::::::::p::::::::p:::::::,,;;;;TTTT
-cc:ccb:,:,,,,,,,,,,,Fppp≈≈ppppppppppppGccccccccccccccccccb,,,,,,,;,;;,,,,,,,,,p,,::::p:::::::::::p:::p:::::::p;p,,;;;TTT
-cccccb,T,,T,,T,,T,,,Fpppp≈≈pppppppppppbccccccccccccccccccb,,,,,,;,;,;,,,,,,,,Fp:p::::::::pp::::::::::::::::::;;p;;;*TTT,
+;;;;;b;;bbbbbSbbb+bbFFF≈FFFFFFFFFFFFFFbbbbbbbbbbbbbbbbbbb,,,bb,,bb,bb,,,,,,S,,STTSb;;:::SSTSTTSS::::::::::::::,;;;;,,;;;
+;;;s;;;;,,,;,,,,,,,,Fcc≈ccccccccccccccbpppppppppppppppppp,;,,,,,,,,,,,,,,S,,bST,,,,;;:::::::::::::::::::::::::,;;;;;;;;;
+:sss;b;;,;,;,T,,,,,,Fcc≈ccccccccccccccbppppppppppppppppppb;,,;,,,,,,,SSSSTSTSS;;;,,,,:::::::::::::::::::::::::,;;;;;;;;,
+sss:sb,,;,,,,,,,,,,,Fcc≈≈cccccccccccccbppppppppppppppppppb,,,,,,,T,,TSS,,STT;;;;;;,,::::::::::::::::::p:::::::p;;;;;;TT,
+:ccccb:T,;T,,T,,T,,,Fppp≈pppppppppppppbccccccccccccccccccb,;,,;,;,;;;,,,,,,,,;;;;,,::::::::::p::::::::p:::::::,,;;;;SSSS
+cc:ccb:,:,,,,,,,,,,,Fppp≈≈ppppppppppppGccccccccccccccccccb,,,,,,,;,;;,,,,,,,,,p,,::::p:::::::::::p:::p:::::::p;p,,;;;SSS
+cccccb,T,,T,,T,,T,,,Fpppp≈≈pppppppppppbccccccccccccccccccb,,,,,,;,;,;,,,,,,,,Fp:p::::::::pp::::::::::::::::::;;p;;;*STS,
 sssssb,,,,,,,,,,,,,,Gccccc≈cccccccccccbppppppppppppppppppb,,,,,,,,,,:::::::::Fc:::c:cccoc:::::::::p::::pp::;;;p;;;,;,,,*
 sssssb,T,,T,,T,,T,,,Fccccc≈≈ccccccccccbppppppppppppppppppb,,,,,,,,,,::,::,,,,:c:cc::::cc:::W::p::::::pp:p;;;p;pp;;,;;,,,
 sssssb,,,,,,,,,,,,,,Fcccccc≈ccccccccccbppppppppppppppppppb,,,,,,,,,,:,,,,,,,:F:cccc:c:c:cc:W::p:pp::pp:,;pppppp;,;,;;;,;

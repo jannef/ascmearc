@@ -147,8 +147,13 @@ boulders inside the rim only, and the shores' reeds after), `woods.rs` (the
 `woods` kind, forest and dense forest, #2701, design §6.1: clearings where the canopy is under the
 level, grassy away from the woods' edge; the stand by the age field against the level, young
 above it, middle up to 150 below, old further: a young thicket of bushes (70 % by a hash) and a few
-pines six apart, a middle stand of leafy trees three apart and bushes (20 %), an old stand of
-leafy trees four (five where 250 below) apart on bare floor with bluebells; ground cover, bushes,
+trees six apart, a middle stand of trees three apart and bushes (20 %), an old stand of trees
+four (five where 250 below) apart on bare floor with bluebells; the trees mostly conifers
+(`woods::tree`, #3543): leafy within 15 canopy points of the edge (`EDGE`), and by a place hash
+the land's `young` percent of a young stand's and its `leafy` percent of the rest, the other
+conifers a spruce by a hash the land's `spruce` percent of the time, else a pine (open country's
+copses, `cover::plant_woods_where`: the `Woods` `leafy` percent leafy, then pines where young,
+spruces elsewhere); ground cover, bushes,
 and the rim's trees (a hash against 1393 / gap² per thousand) are field passes; inside the rim
 the trees go by spacing, `cover::scatter`'s rule with the stand's gap, the woods' cells in a
 shuffled order; then one to three boulders; then the **trails**: attractors (the glade, the cell

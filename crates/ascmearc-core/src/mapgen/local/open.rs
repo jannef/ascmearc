@@ -45,6 +45,7 @@ const MARGIN: i32 = 2;
 const COPSES: Woods = Woods {
     trees: 700,
     undergrowth: 20,
+    leafy: 30,
 };
 
 /// Where a cell lies on the lie of the land, lowest first.

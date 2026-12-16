@@ -31,6 +31,7 @@ mod stealth;
 mod study;
 mod swim;
 mod tables;
+mod woods;
 
 use ascmearc_core::content::Content;
 use serde::Deserialize;
@@ -93,6 +94,7 @@ fn all() -> Vec<Probe> {
     all.extend(growth::probes());
     all.extend(noise::probes());
     all.extend(snow::probes());
+    all.extend(woods::probes());
     all.extend(leaves::probes());
     all
 }

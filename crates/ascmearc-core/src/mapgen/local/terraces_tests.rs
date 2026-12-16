@@ -109,7 +109,7 @@ fn crags_and_scree_follow_the_shelves() {
                 let back = matches!(below, Some(2..=3));
                 assert!(back || fields.depth(p) > 0, "{}: a pine", at(p));
             }
-            if t == id("tree") {
+            if t == id("tree") || t == id("spruce") {
                 assert!(fields.depth(p) > 0, "{}: a tree out of the woods", at(p));
             }
             if t == id("standing_stone") {

@@ -45,7 +45,7 @@ fn clearing_cost(land: &Land, p: Pos) -> Option<u32> {
         14
     } else if t == k.boulder {
         8
-    } else if t == k.pine {
+    } else if t == k.pine || t == k.spruce {
         7
     } else {
         5

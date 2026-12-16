@@ -150,6 +150,13 @@ pub struct Woods {
     /// The most trails added beyond the spanning tree, each between two places far apart along
     /// the trails and near through the wood.
     pub loops: u32,
+    /// Percent of the trees inside the woods' edge that are leafy in an old or middle stand
+    /// (#3543); the rest are conifers. The woods' edge grows leafy trees.
+    pub leafy: u32,
+    /// The same in a young stand, where birch springs up first.
+    pub young: u32,
+    /// Percent of the conifers that are spruces, by a hash of the place; the rest are pines.
+    pub spruce: u32,
 }
 
 /// The terraces' numbers (`mapgen/local/terraces.rs`): where the shelves begin on the lie of the
@@ -185,7 +192,8 @@ pub struct Beast {
 pub struct FieldLevels {
     /// Woods above it.
     pub canopy: i32,
-    /// Young stands of pines above it (leafy trees below).
+    /// Young stands above it (old below; what each grows is its kind's: the woods' young stands
+    /// are leafy, their old ones pines).
     pub age: i32,
     /// Rock (crags) above it.
     pub height: i32,
@@ -363,6 +371,9 @@ impl Default for Lands {
                     LandKind::Woods(Woods {
                         clearings: 6,
                         loops: 2,
+                        leafy: 10,
+                        young: 40,
+                        spruce: 50,
                     }),
                     [405, 590, 900, 1000],
                     (25, 15, 15),
@@ -376,6 +387,9 @@ impl Default for Lands {
                     LandKind::Woods(Woods {
                         clearings: 2,
                         loops: 1,
+                        leafy: 5,
+                        young: 30,
+                        spruce: 65,
                     }),
                     [320, 445, 900, 1000],
                     (15, 15, 10),
@@ -695,7 +709,7 @@ mod tests {
             .get("data/lands.toml")
             .expect("lands.toml")
             .to_string();
-        let road = "[road]\ngenerator = { kind = \"woods\", clearings = 0, loops = 0 }\n\
+        let road = "[road]\ngenerator = { kind = \"woods\", clearings = 0, loops = 0, leafy = 0, young = 0, spruce = 0 }\n\
                     pond = 0\n\
                     springs = 0\nelevation = [1, 2]\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
                     give = 0\nlevels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
