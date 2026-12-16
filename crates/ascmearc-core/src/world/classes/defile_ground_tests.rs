@@ -66,7 +66,7 @@ fn priest_with(
     files.insert(
         "scenarios/test_defile.toml",
         "name = \"T\"\nstart_level = \"test_defile\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"priest\" }\n",
+         character = { race = \"human\", class = \"priest\" }\n",
     );
     edit(&mut files);
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));

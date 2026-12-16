@@ -7,34 +7,34 @@ expression: shown
 
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│ Dorvak                                                                                          │
+│ Balgrim                                                                                         │
 │                                                                                                 │
 │ Race    Dwarf                                                                                   │
-│ Gender  Male                                                                                    │
 │ Class   Warrior                                                                                 │
-│ Age 101 · born 23 Rainmoon 1343 · year of the Earth Kraken                                      │
+│ Age 101 · tall and heavy-set · born 23 Rainmoon 1343 · year of the Earth Kraken                 │
 │ Stars   Grasping arms, Of the deep, Ungainly ashore, Stone hide, Stonewise                      │
 │                                                                                                 │
-│ St  Strength      16   Main hand  long sword                                                    │
-│ Dx  Dexterity      9              +4 to hit, 1d9+4 slashing or piercing                         │
-│ To  Toughness     16   Missile    crossbow                                                      │
+│ St  Strength      14   Main hand  long sword                                                    │
+│ Dx  Dexterity      9              +3 to hit, 1d9+3 slashing or piercing                         │
+│ To  Toughness     17   Missile    crossbow                                                      │
 │ In  Intelligence  10              +1 to hit, 1d10+1 piercing, range 13                          │
-│ Wi  Willpower     13                                                                            │
-│ Pr  Presence       7                                                                            │
+│ Wi  Willpower     12                                                                            │
+│ Pr  Presence       8                                                                            │
 │                                                                                                 │
 │ Lv  Level         1                                                                             │
 │ XP  Experience    0 / 147                                                                       │
 │     Talents       9                                                                             │
-│ HP  Hit points    26/26   MP  Mana       1/1                                                    │
+│ HP  Hit points    27/27   MP  Mana       2/2                                                    │
 │ Dv  Defence       13      Pv  Protection  6                                                     │
 │     Stance        Neutral                                                                       │
 │     Stamina       13/13                                                                         │
 │     Alignment     Neutral                                                                       │
 │     Oath kills    0                                                                             │
+│     Status        Burdened                                                                      │
 │     Resistant to  cold, acid                                                                    │
 │                                                                                                 │
-│ Weight 93.2 kg (you 70 kg, carrying 23.2 kg)                                                    │
-│ Burdened over 24 kg, strained over 48 kg, overloaded over 72 kg                                 │
+│ Carrying 23.1 kg (burdened)                                                                     │
+│ Burdened over 22.5 kg, strained over 45 kg, overloaded over 67.5 kg                             │
 │                                                                                                 │
 │ @ or Esc close   A skills                                                                       │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

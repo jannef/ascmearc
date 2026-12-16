@@ -46,8 +46,6 @@ pub struct Fallen {
     pub name: String,
     /// The race, by id (`dwarf`).
     pub race: String,
-    /// The gender, by id (`female`).
-    pub gender: String,
     /// The class, by id (`warrior`).
     pub class: String,
     /// The experience level reached.
@@ -124,7 +122,6 @@ impl Fallen {
                     (world.lineage()).map_or_else(|| character.spec.race.clone(), str::to_string)
                 }
             },
-            gender: character.spec.gender.id().to_string(),
             class: character.spec.class.clone(),
             level: u32::from(progress.level),
             xp: progress.xp,
@@ -166,8 +163,6 @@ pub struct Departed {
     pub name: String,
     /// The race, by id (`dwarf`).
     pub race: String,
-    /// The gender, by id (`female`).
-    pub gender: String,
     /// The class, by id (`warrior`).
     pub class: String,
     /// The experience level reached.
@@ -217,7 +212,6 @@ impl Departed {
                     (world.lineage()).map_or_else(|| character.spec.race.clone(), str::to_string)
                 }
             },
-            gender: character.spec.gender.id().to_string(),
             class: character.spec.class.clone(),
             level: u32::from(progress.level),
             xp: progress.xp,
@@ -503,7 +497,8 @@ name = 12
         assert_eq!(names, ["Brakka", "Tamsin", "Wynn"]);
         assert_eq!(all[0].level, 7);
         assert!(all[0].petrified());
-        // A field this version no longer has (the prestige class, #2174) is passed over.
+        // Fields this version no longer has (the prestige class, #2174; the gender, #3546) are
+        // passed over.
         assert_eq!(all[1].killer, "kobold");
         // Missing fields default.
         assert_eq!(
@@ -780,7 +775,7 @@ cause = "starved"
     #[test]
     fn a_death_is_written_with_its_cause() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec = "dwarf,female,warrior".parse().expect("spec");
+        let spec = "dwarf,warrior".parse().expect("spec");
         let mut w = World::start_run(content, "showcase", None, Some(&spec), Some("Brakka"), true)
             .expect("world");
         assert!(Fallen::of_death(&w, 0).is_none(), "not dead yet");
@@ -802,7 +797,7 @@ cause = "starved"
     #[test]
     fn a_character_the_profane_took_is_written_with_the_gifts_they_held() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec = "human,male,warrior".parse().expect("spec");
+        let spec = "human,warrior".parse().expect("spec");
         let mut w = World::start_run(content.clone(), "showcase", None, Some(&spec), None, true)
             .expect("world");
         let gifts: Vec<String> = (content.profane().iter())

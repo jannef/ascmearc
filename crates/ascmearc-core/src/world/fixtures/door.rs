@@ -165,6 +165,8 @@ impl World {
         if let Some(spent) = self.touch(at, events) {
             return spent;
         }
+        // A kick is a fight, at a creature or a door (`hunger.rs`); one refused takes no time.
+        self.exert(crate::content::Activity::Fight);
         let player = self.state.player;
         let level = self.state.current();
         if let Some(other) = self.state.actor_at(&level.record.id, at) {

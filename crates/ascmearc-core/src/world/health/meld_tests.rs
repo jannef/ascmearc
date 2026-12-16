@@ -20,7 +20,7 @@ fn bare() -> World {
 }
 
 fn bare_in(content: Arc<Content>) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(content.clone(), "showcase", Some(1), Some(&spec)).expect("world");
     let me = w.player_mut();

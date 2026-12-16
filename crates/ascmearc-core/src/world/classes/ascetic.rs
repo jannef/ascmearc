@@ -53,6 +53,7 @@ impl World {
         let player = self.state.player;
         let unarmed = self.content.weapon_skills().of_role(Role::Unarmed);
         let price = self.attack_price(player, ActionKind::Kick, None, AttackSkills::only(unarmed));
+        self.exert(crate::content::Activity::Fight);
         for (target, seen) in self.hostiles_beside() {
             if self.state.death.is_some() {
                 break;
@@ -250,7 +251,7 @@ impl World {
             crate::world::combat::free_blow::parried(blow),
             events,
         );
-        self.exert(ActionKind::Melee);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }
 }

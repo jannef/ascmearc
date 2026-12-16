@@ -87,11 +87,11 @@ fn give(w: &mut World, object: ObjectId, quality: Option<Quality>) {
 #[test]
 fn the_patron_comes_with_level_12_of_the_players_race_and_to_no_one_else() {
     for (character, npc) in [
-        ("human,male,craftsperson", "patron"),
-        ("dwarf,female,craftsperson", "patron_dwarf"),
-        ("gnome,male,craftsperson", "patron_halfling"),
-        ("kobold,female,craftsperson", "patron_goblin"),
-        ("lizardfolk,male,craftsperson", "patron_lizardfolk"),
+        ("human,craftsperson", "patron"),
+        ("dwarf,craftsperson", "patron_dwarf"),
+        ("gnome,craftsperson", "patron_halfling"),
+        ("kobold,craftsperson", "patron_goblin"),
+        ("lizardfolk,craftsperson", "patron_lizardfolk"),
     ] {
         let mut w = run(character);
         assert!(the_patron(&w).is_none(), "{character}: not before level 12");
@@ -108,14 +108,14 @@ fn the_patron_comes_with_level_12_of_the_players_race_and_to_no_one_else() {
         assert_eq!(patrons, 1, "{character}");
     }
     // A merchant of the same level has none.
-    let mut w = run("human,male,merchant");
+    let mut w = run("human,merchant");
     act(&mut w, "xp:60000 levelup:auto");
     assert!(the_patron(&w).is_none());
 }
 
 #[test]
 fn the_pool_is_every_graded_one_off_recipe_within_the_players_trades() {
-    let w = at_the_patron("human,female,craftsperson");
+    let w = at_the_patron("human,craftsperson");
     let pool: Vec<&str> = (patron::pool(&CONTENT, w.state.player()).into_iter())
         .map(|r| CONTENT.recipe(r).id.as_str())
         .collect();
@@ -156,12 +156,12 @@ fn the_long_sword_advance_is_its_blades_steel() {
 
 #[test]
 fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
-    let mut w = at_the_patron("human,male,craftsperson");
+    let mut w = at_the_patron("human,craftsperson");
     let before = w.state.player().inventory.len();
     act(&mut w, "chat:E");
     let line = spoke(&w);
     assert!(line.contains("Fine or better. Do take"), "{line}");
-    assert!(line.contains(", sir."), "{line}");
+    assert!(line.contains("Ah, my dear."), "{line}");
     assert_eq!(w.state.patron.taken, 1);
     let object = work(&w);
     assert!(texts(&w).iter().any(|m| m.starts_with("You receive ")));
@@ -253,13 +253,13 @@ fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
 
 #[test]
 fn nothing_to_commission_is_idle_and_the_patrons_death_drops_the_commission() {
-    let mut w = run("human,female,craftsperson");
+    let mut w = run("human,craftsperson");
     act(&mut w, "xp:60000 levelup:auto");
     put_player(&mut w, BESIDE);
     // Every skill forgotten: nothing to ask for.
     w.edit_player().skills = crate::skills::Skills::default();
     act(&mut w, "chat:E");
-    assert!(spoke(&w).contains("worth hiring, madam"), "{}", spoke(&w));
+    assert!(spoke(&w).contains("worth hiring, my dear"), "{}", spoke(&w));
     assert!(w.state.patron.is_empty());
     // Trained again: a commission, then the patron dies and it is off.
     w.edit_player().skills.add(skill("metalcraft"), 40);
@@ -277,13 +277,13 @@ fn nothing_to_commission_is_idle_and_the_patrons_death_drops_the_commission() {
 
 #[test]
 fn the_commission_is_saved_and_drawn_the_same() {
-    let mut w = at_the_patron("dwarf,male,craftsperson");
+    let mut w = at_the_patron("dwarf,craftsperson");
     act(&mut w, "chat:E");
     let saved = serde_json::to_string(&w.state.patron).expect("saved");
     let back: Patron = serde_json::from_str(&saved).expect("loaded");
     assert_eq!(back, w.state.patron);
     // The same run draws the same work.
-    let mut again = at_the_patron("dwarf,male,craftsperson");
+    let mut again = at_the_patron("dwarf,craftsperson");
     act(&mut again, "chat:E");
     assert_eq!(again.state.patron, w.state.patron);
     assert_eq!(again.state_hash(), w.state_hash());

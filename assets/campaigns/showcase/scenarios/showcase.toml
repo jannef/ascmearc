@@ -3,15 +3,15 @@ description = "A hand-made tour of every engine capability, one room per feature
 start_level = "hub"
 seed = 1
 # The player's character when the run does not choose one (New run and --character do): a
-# race (data/races.toml), a gender (male, female, or other), and a class (data/classes/). The
-# player's eyes, stats, and hit points come from it. A scenario without one gives them itself:
+# race (data/races.toml) and a class (data/classes/). The player's eyes, stats, and hit points
+# come from it. A scenario without one gives them itself:
 # `vision` (a profile in data/vision.toml; default "normal"), `stats` and `potential` by stat id
 # (1 to 40; a missing score 10, the average; a missing potential the score; hidden from the
 # player), and `hp`, the hit points beyond Toughness that a race and a class would give (default
 # 0). Its `name` (optional, up to 20 characters) is the character's name in a run told none (a
 # replay or a command line without `--name`); another character is given one of their race's names
 # (data/names.toml).
-character = { race = "human", gender = "female", class = "thief", name = "Tamsin" }
+character = { race = "human", class = "thief", name = "Tamsin" }
 # What the scenario's own character has ready, in the first free slot each fits: the lantern in
 # the Tool slot, unlit (`u` lights it). A character chosen in character creation brings their
 # starting kit instead, a lantern among it for a race without darkvision (data/races.toml).

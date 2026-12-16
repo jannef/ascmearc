@@ -1,4 +1,4 @@
-# Character creation: the race, gender, and class steps and the summary
+# Character creation: the race and class steps and the summary
 # (`crates/ascmearc/src/ui/chargen_screen.rs`). Ids alphabetical.
 #
 # The keys named in the hint lines are fixed (`Esc`, and the ones passed as `{confirm}`, `{keys}`):
@@ -28,26 +28,13 @@ text = "{confirm:bare} start or change"
 
 # The step's title. The panel pads it with spaces.
 [class_title]
-text = "Choose your class (3 of 5)"
-
-[gender_title]
-text = "Choose your gender (2 of 5)"
+text = "Choose your class (2 of 4)"
 
 [name_title]
-text = "Choose your name (5 of 5)"
+text = "Choose your name (4 of 4)"
 
 [race_title]
-text = "Choose your race (1 of 5)"
-
-# What each gender gives. The "other" gender never names the stat it raises.
-[gender_female]
-text = "Dexterity +1."
-
-[gender_male]
-text = "Strength +1."
-
-[gender_other]
-text = "+1 to one stat, chosen by fate."
+text = "Choose your race (1 of 4)"
 
 # The summary: the label of the kit line.
 [kit]
@@ -84,9 +71,6 @@ text = "Random"
 [random_class]
 text = "Let chance pick your class."
 
-[random_gender]
-text = "Let chance pick your gender."
-
 [random_name]
 text = "Let chance pick your name."
 
@@ -103,9 +87,6 @@ text = "{scenario:bare}, seed {seed:bare}"
 # The summary's rows, each of which goes back to its step.
 [row_class]
 text = "Class"
-
-[row_gender]
-text = "Gender"
 
 [row_name]
 text = "Name"

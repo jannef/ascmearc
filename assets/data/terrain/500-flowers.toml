@@ -3,6 +3,7 @@ id = "flowers"
 plants = true
 name = "wildflowers"
 glyph = "*"
+snow_hides = 5
 fg = "#f0b4dc"
 bg = "#22401a"
 tint = 0.08

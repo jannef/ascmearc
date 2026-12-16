@@ -10,22 +10,21 @@ expression: shown
 │ Tamsin                                                                                          │
 │                                                                                                 │
 │ Race    Human                                                                                   │
-│ Gender  Female                                                                                  │
 │ Class   Thief                                                                                   │
-│ Age 34 · born 29 Greenleaf 1410 · year of the Water Basilisk                                    │
+│ Age 34 · of middling height and build · born 29 Greenleaf 1410 · year of the Water Basilisk     │
 │ Stars   Unblinking, Transfixing stare, Trusted by none, Always a way, Tidal                     │
 │                                                                                                 │
 │ St  Strength      12   Main hand  bare hands                                                    │
 │ Dx  Dexterity     13              +1 to hit, 1d3+1 bludgeoning                                  │
 │ To  Toughness     12                                                                            │
-│ In  Intelligence  10                                                                            │
+│ In  Intelligence   9                                                                            │
 │ Wi  Willpower     12                                                                            │
 │ Pr  Presence       9                                                                            │
 │                                                                                                 │
 │ Lv  Level         1                                                                             │
 │ XP  Experience    0 / 128                                                                       │
 │     Talents       6                                                                             │
-│ HP  Hit points    15/17   MP  Mana       5/5                                                    │
+│ HP  Hit points    15/17   MP  Mana       4/4                                                    │
 │ Dv  Defence       12      Pv  Protection  0                                                     │
 │     Stance        Neutral                                                                       │
 │     Rage          11/20                                                                         │
@@ -34,11 +33,12 @@ expression: shown
 │     Alignment     Callous                                                                       │
 │     Status        Raging                                                                        │
 │                                                                                                 │
-│ Weight 70.4 kg (you 70 kg, carrying 400 g)                                                      │
+│ Carrying 400 g                                                                                  │
 │ Burdened over 18 kg, strained over 36 kg, overloaded over 54 kg                                 │
 │                                                                                                 │
 │ @ or Esc close   A skills                                                                       │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
 
 
- The Hub  HP 15/17  MP 5/5  Rage 11  Inspiration 0/5  Sta 10/11  Raging  Lv 1  08:00     ? controls
+
+ The Hub  HP 15/17  MP 4/4  Rage 11  Inspiration 0/5  Sta 10/11  Raging  Lv 1  08:00     ? controls

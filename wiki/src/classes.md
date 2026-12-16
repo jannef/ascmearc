@@ -49,8 +49,8 @@ resource.
 
 {{#include generated/classes.md}}
 
-The changes are added to the average score of 10, together with your [race](races.md)'s, your
-gender's, and your [birth sign's](horoscope.md#what-a-sign-does). Each class rolls dice for its key
+The changes are added to the average score of 10, together with your [race](races.md)'s and
+your [birth sign's](horoscope.md#what-a-sign-does). Each class rolls dice for its key
 stats: `1d3+1` is two to four, `1d2-1` is nothing or one (see
 [How your stats add up](character.md#how-your-stats-add-up)). No class lowers a stat. Classes are
 not balanced against each other, and some are poor choices on purpose.
@@ -58,10 +58,9 @@ not balanced against each other, and some are poor choices on purpose.
 ## Who may take which
 
 Not every class is open to everyone. A new run lists only the classes open to the
-[race](races.md) and gender you chose, and its Random picks only among those. No goblin, drow,
+[race](races.md) you chose, and its Random picks only among those. No goblin, drow,
 kobold, lizardfolk, duergar, or ratfolk is taken into a [paladin](class-paladin.md)'s order.
-Elves and dwarves keep no [witches](class-witch.md). Among the drow, only women are
-[priests](class-priest.md). No class decides your [faith](character.md#your-faith), but the berserker starts in the
+Elves and dwarves keep no [witches](class-witch.md). No class decides your [faith](character.md#your-faith), but the berserker starts in the
 Howl's: goblins and lizardfolk may be priests too.
 
 {{#include generated/class-limits.md}}

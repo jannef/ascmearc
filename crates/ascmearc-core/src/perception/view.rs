@@ -177,9 +177,8 @@ impl<'a> PerceptionView<'a> {
         order
     }
 
-    /// Who the player is: their race, gender, and class, the
-    /// stat their gender raised, their birth date, and their birth sign; `None` when the
-    /// scenario gave no character.
+    /// Who the player is: their race and class, their birth date, and their birth sign; `None`
+    /// when the scenario gave no character.
     pub fn character(&self) -> Option<&'a Character> {
         self.character
     }
@@ -327,6 +326,20 @@ impl<'a> PerceptionView<'a> {
     /// The player's race, when the run has a character.
     pub(super) fn own_race(&self) -> Option<&'a RaceDef> {
         self.character.and_then(|c| c.table(self.content))
+    }
+
+    /// The words said of the player's own body (`crate::body`): their height against their
+    /// lineage's (a half-elf's), their build by their own Strength and Toughness; `None` once
+    /// changed into a creature type for good, or for a race without a body.
+    pub fn own_looks(&self) -> Option<crate::body::Looks> {
+        let c = self.character.filter(|c| c.species.is_none())?;
+        let race = crate::world::table_race(self.content, c, self.player);
+        crate::body::Looks::of(
+            &self.content.races().looks,
+            self.content.race(race)?,
+            c.height,
+            crate::body::strength_toughness(&self.player.stats),
+        )
     }
 
     /// What the player resists, in words only: each kind they resist,

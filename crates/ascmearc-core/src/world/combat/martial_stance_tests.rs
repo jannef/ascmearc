@@ -31,7 +31,7 @@ fn zephyr() -> CombatStance {
 
 /// A human `class` in the showcase.
 fn world(class: &str) -> World {
-    let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
+    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     World::start_run(
         CONTENT.clone(),

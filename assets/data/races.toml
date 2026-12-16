@@ -86,11 +86,16 @@
 #   lineage       { race, template }: the row is a lineage, not a race of its own (the
 #                 half-elf): offered at creation as a race, a character made of it is of `race`
 #                 (a race that is no lineage) given `template` (an id in templates/). It writes
-#                 only id, name, description, age, potential, potential_percent,
+#                 only id, name, description, age, height, potential, potential_percent,
 #                 optional_skills, kit, bare, faith, and faiths, each read as the character is
 #                 made over its race's; every other field is its race's
-#   hunger       how much the character needs to eat, in percent of a human (default 100): game time
-#                 burns their nutrition this much faster
+#   height        dice of a new character's height in whole centimetres, rolled once when the
+#                 character is made (`"4d12+144"`: a human, 148 to 192)
+#   shape         the race's build: tenths of a kilogram per square metre of height at Strength +
+#                 Toughness `[bulk] pivot` (a human's 242: 70 kg at 170 cm). A character's mass
+#                 is shape × height² × bulk (below), and how much they need to eat follows it
+#                 (hunger.toml). `height` and `shape` come together; a race without them weighs
+#                 what the player creature does (creatures/player.toml)
 #   experience    how much experience a level needs, in percent (at most 200, default 100),
 #                 onto every threshold in experience.toml (a class changes nothing). Long-lived
 #                 races pay more, short-lived ones less
@@ -99,7 +104,7 @@
 #                 master); added to the class's (at most 255)
 #   kit           a few racial items for the starting kit, after
 #                 the class's: lines as in classes/README.toml's `kit` (a string is carried; `wield`,
-#                 `wear`, `trained`, `gender`, `magic`, and `"a|b"` work the same, `trained`
+#                 `wear`, `trained`, `magic`, and `"a|b"` work the same, `trained`
 #                 asking what the class trained). Every race without darkvision has a lantern
 #                 ready (`{ wield = "lantern" }`: the Tool slot, unlit).
 #                 Every race dresses its folk with `fill` lines (worn only where the class's kit
@@ -114,8 +119,7 @@
 #                 one of them in, faithless or turned heretic
 #
 # A new character's score in each stat is 10 (the average), plus the race's adjustment, plus the
-# gender's (male: strength +1; female: dexterity +1; other: +1 to a stat picked from the run
-# seed), plus the class's (classes/), plus their birth sign's animal and element
+# class's (classes/), plus their birth sign's animal and element
 # (horoscope.toml), kept within 1 to 40. Its potential in each stat is `base_potential` plus the
 # race's potential adjustment, within 1 to 40 and never below the starting score. Dice are rolled
 # from the run seed and the choices, so the same seed and choices make the same character.
@@ -124,6 +128,25 @@
 # not a goal: some choices are poor on purpose.
 
 base_potential = 15
+
+# Bulk: Strength and Toughness, as the character's own scores stand (what training raised; never
+# what items, statuses, or stat damage do), move their mass from the race's average. Each point
+# of the two together above or below `pivot` adds or takes `per_mille` thousandths of the mass,
+# within `least` and `most` thousandths.
+[bulk]
+pivot = 20
+per_mille = 15
+least = 850
+most = 1400
+
+# The words the character screen says of a body (the wiki gives the numbers). `height`: the
+# least height of each word after the first, in percent of the race's average height: very
+# short below the first, short below the second, no word below the third, tall up to the fourth,
+# very tall over it. `build`: the most Strength + Toughness of each word but the last: slight,
+# slim, no word, sturdy, heavy-set, massive over the last.
+[looks]
+height = [92, 96, 104, 108]
+build = [14, 18, 21, 26, 36]
 
 [[race]]
 id = "elf"
@@ -144,7 +167,8 @@ skills = { listen = "1d6+4", spot = "1d6+4" }
 # Keen eyes: elves notice every hidden thing in passing, and find it more easily.
 passive_search = "all"
 search = 2
-hunger = 80
+height = "4d12+154"
+shape = 194
 experience = 140
 weapon_skills = { long_blades = 10, bows = 10 }
 # An elven long bow of hardwood and a quiver of arrows, and elven waybread: light, filling, and
@@ -170,6 +194,7 @@ lineage = { race = "human", template = "half_elf" }
 faith = "mynster"
 faiths = ["elder_light", "hearth", "howl"]
 age = [20, 60]
+height = "4d12+146"
 # The template's Dexterity +1 and Presence +2 raise these potentials as it is given, on top:
 # Dexterity 16 and Presence 26 in all, as the half-elf race had.
 potential = { toughness = -1, intelligence = 1, presence = 1 }
@@ -212,7 +237,8 @@ class_skill = "2d4+4"
 rolls = 1
 # Versatile: one more talent at creation and at level 30 (talents/versatile.toml).
 talents = ["versatile"]
-hunger = 100
+height = "4d12+144"
+shape = 242
 experience = 100
 # Plain: bread, like anyone's, and a little money.
 kit = [
@@ -244,7 +270,8 @@ weapon_skills = { axes = 10, crossbows = 10 }
 ignores_burdened = true
 # They know stonework: they notice what is hidden in stone in passing (most of a dungeon).
 passive_search = "stone"
-hunger = 110
+height = "4d8+120"
+shape = 334
 experience = 115
 # Old grudges: a free Sworn foe at creation and every tenth level to 50 (the oath table that
 # Slayer's Oath feeds: rules/oaths.toml).
@@ -283,7 +310,8 @@ skills = { herbalism = "1d4+2", listen = "1d6+4", stealth = "1d6+4" }
 # nutrition before overeating (the states' bands stay), and digesting while Bloated trains their
 # stats. And they get hungry sooner.
 talents = ["second_breakfast"]
-hunger = 125
+height = "4d6+91"
+shape = 285
 experience = 95
 weapon_skills = { slings = 10 }
 # A sling and a pouch of stones, a pipe, and a lantern (no apples: a small character with a heavy
@@ -315,7 +343,8 @@ size = "small"
 skills = { appraise = "1d6+4", jewelcraft = "1d6+4", listen = "1d6+4" }
 # Every gnome knows the Glamour spell (talents/gnomish_glamour.toml).
 talents = ["gnomish_glamour"]
-hunger = 90
+height = "4d6+86"
+shape = 254
 experience = 120
 weapon_skills = { crossbows = 10 }
 # A tinkerer's pockets: a scroll of light, a candle stub, and a curious stone.
@@ -349,7 +378,8 @@ mana = 2
 alignment = -50
 size = "medium"
 skills = { intimidate = "1d6+4" }
-hunger = 120
+height = "4d12+152"
+shape = 242
 experience = 90
 weapon_skills = { axes = 10 }
 # A hand axe at the belt, and meat for the road.
@@ -383,7 +413,8 @@ alignment = -200
 size = "small"
 # Sneaking and hiding are one skill: Stealth.
 skills = { listen = "1d4+2", stealth = "1d6+6" }
-hunger = 80
+height = "4d6+96"
+shape = 260
 experience = 80
 weapon_skills = { short_blades = 10, slings = 10 }
 # A sneaky knife, and scraps enough for a few days.
@@ -418,7 +449,8 @@ skills = { spot = "1d6+4", stealth = "1d4+2" }
 talents = ["drow_fume"]
 # Keen eyes, like the elves': they notice every hidden thing in passing.
 passive_search = "all"
-hunger = 80
+height = "4d12+142"
+shape = 201
 experience = 130
 weapon_skills = { short_blades = 10, crossbows = 10 }
 
@@ -455,7 +487,8 @@ skills = { detect_traps = "1d4+2", disable_device = "1d6+4", mining = "1d4+2" }
 # them, and find hidden things more easily.
 passive_search = "traps"
 search = 2
-hunger = 80
+height = "4d6+81"
+shape = 295
 experience = 75
 weapon_skills = { slings = 10, spears = 10 }
 
@@ -486,7 +519,8 @@ alignment = -200
 size = "medium"
 # Swamp-born: they swim almost before they walk.
 skills = { survival = "1d4+2", swim = "4d6+26" }
-hunger = 90
+height = "4d12+154"
+shape = 249
 experience = 95
 weapon_skills = { spears = 10, thrown = 10 }
 # Cold-blooded (talents/cold_blooded.toml): slower in the cold and quicker in the heat, and they
@@ -522,7 +556,8 @@ talents = ["duergar_invisibility"]
 # Like dwarves, they carry loads all their lives and know stonework.
 ignores_burdened = true
 passive_search = "stone"
-hunger = 90
+height = "4d8+114"
+shape = 345
 experience = 115
 # A pick for the stone, and meat.
 kit = [
@@ -553,7 +588,8 @@ skills = { listen = "1d4+2", stealth = "1d6+4" }
 # Hard to sicken: four more on every check against a disease.
 disease_check = 4
 eats_rotten = true
-hunger = 110
+height = "4d8+107"
+shape = 211
 experience = 85
 weapon_skills = { daggers = 10 }
 # Whatever was lying about.

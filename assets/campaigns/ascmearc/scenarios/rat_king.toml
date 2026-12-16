@@ -6,5 +6,5 @@ name = "Rat King"
 description = "Grundlēas's tenth floor, kept by Gnægan the Rat King in his midden: no way down until he dies."
 start_level = "grundleas:10"
 seed = 1
-character = { race = "human", gender = "male", class = "warrior", name = "Wulfric" }
+character = { race = "human", class = "warrior", name = "Wulfric" }
 wield = ["lantern"]

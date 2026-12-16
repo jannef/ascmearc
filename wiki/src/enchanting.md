@@ -130,17 +130,17 @@ Every finished work, made or not, can [train](skills.md#improving-a-skill) Encha
 > **Example: kindling a long sword.** A [wizard](class-wizard.md) with Willpower 14 and
 > Enchanting 20 kindles a plain long sword with a red crystal.
 >
-> - **The roll's item level:** a plain sword has none of its own, so Kindle rolls at her reach
+> - **The roll's item level:** a plain sword has none of its own, so Kindle rolls at their reach
 >   at Enchanting 20: **5**. The affix's tier is drawn among those found up to item level 5.
 > - **The difficulty:** say the affix comes at a tier found from item level 4: Kindle's 11,
 >   plus 4 ÷ 3 = 1: **12**. A first tier, found from item level 1, adds 1 ÷ 3 = 0: **11**.
-> - **What she adds:** +2 for Willpower 14 (modifiers), +1 craft bonus
+> - **What they add:** +2 for Willpower 14 (modifiers), +1 craft bonus
 >   from Enchanting 20: **+3**. The dice must reach 9: **80.6%**. For the first tier they must
 >   reach 8: **85.4%**.
-> - **Warping:** only a check that fails by 10 or more warps the item. Her worst roll, a 2, fails by 7, so she never warps this sword.
+> - **Warping:** only a check that fails by 10 or more warps the item. Their worst roll, a 2, fails by 7, so they never warp this sword.
 >
-> Quicken works on a magic sword, at the higher of its item level and her reach. A
-> sword of item level 6, above her reach, rolls at its own 6. If its new affix comes at a tier
+> Quicken works on a magic sword, at the higher of its item level and their reach. A
+> sword of item level 6, above their reach, rolls at its own 6. If its new affix comes at a tier
 > found from item level 6: Quicken's 13 plus 2, difficulty 15, and the dice need 12, 61.8%.
 
 See also: [Magic crystals](crystals.md), [Magic items](magic-items.md), and

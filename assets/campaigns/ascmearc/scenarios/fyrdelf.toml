@@ -5,5 +5,5 @@ name = "Fyrdelf"
 description = "Straight into Fyrdelf, the fire delving under Ascdūn: twelve levels of galleries and deep workings."
 start_level = "fyrdelf:1"
 seed = 1
-character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
+character = { race = "human", class = "thief", name = "Eadgyth" }
 wield = ["lantern"]

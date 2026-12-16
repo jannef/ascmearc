@@ -117,15 +117,9 @@ fn the_resource_talents_need_their_class_and_level() {
         run(&mut w, &format!("talent:{talent}"));
         w.state.player().rare().talents.holds(talent, None)
     };
-    assert!(pick("human,male,berserker", 6, "battle_trance"));
-    assert!(
-        !pick("human,male,berserker", 5, "battle_trance"),
-        "too early"
-    );
-    assert!(
-        !pick("human,male,warrior", 6, "battle_trance"),
-        "without Rage"
-    );
-    assert!(pick("human,male,ascetic", 18, "inner_calm"));
-    assert!(!pick("human,male,ranger", 18, "inner_calm"));
+    assert!(pick("human,berserker", 6, "battle_trance"));
+    assert!(!pick("human,berserker", 5, "battle_trance"), "too early");
+    assert!(!pick("human,warrior", 6, "battle_trance"), "without Rage");
+    assert!(pick("human,ascetic", 18, "inner_calm"));
+    assert!(!pick("human,ranger", 18, "inner_calm"));
 }

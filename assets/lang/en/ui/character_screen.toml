@@ -36,6 +36,23 @@ text = "Alignment"
 [born]
 text = "born {date:bare}"
 
+# The words said of a body on the birth line (`looks_*`): its height against its race's and its
+# build (Strength and Toughness), each said only when it is not middling.
+[build_heavy_set]
+text = "heavy-set"
+
+[build_massive]
+text = "massive"
+
+[build_slight]
+text = "slight"
+
+[build_slim]
+text = "slim"
+
+[build_sturdy]
+text = "sturdy"
+
 [class]
 text = "Class"
 
@@ -68,13 +85,6 @@ text = "{xp:bare} / {next:bare}"
 [faith]
 text = "Faith"
 
-[gender]
-text = "Gender"
-
-# The gender "other" and the stat it raised: `stat`, the stat's name.
-[gender_other]
-text = "Other ({stat:Bare} +1)"
-
 [guild]
 text = "Guild"
 
@@ -82,6 +92,18 @@ text = "Guild"
 # (`guild:<id>`, said `the`: "the Weyfarers' Gilde").
 [guild_rank]
 text = "{title:bare} of {guild:the}"
+
+[height_short]
+text = "short"
+
+[height_tall]
+text = "tall"
+
+[height_very_short]
+text = "very short"
+
+[height_very_tall]
+text = "very tall"
 
 [hit_points]
 text = "Hit points"
@@ -92,6 +114,19 @@ text = "{name:bare}, {kind:a}"
 
 [level]
 text = "Level"
+
+# A body on the birth line: `height` and `build`, the words above.
+[looks_both]
+text = "{height:bare} and {build:bare}"
+
+[looks_build]
+text = "{build:bare}, of middling height"
+
+[looks_height]
+text = "{height:bare}, of middling build"
+
+[looks_middling]
+text = "of middling height and build"
 
 [mana]
 text = "Mana"
@@ -170,16 +205,15 @@ text = "Character"
 [value_max]
 text = "{value:bare}/{max:bare}"
 
-# The weight: `total`, the player and what they carry; `base`, the player alone; `carried`; and
-# `burden`, the burden's word.
+# What the player carries: `carried`, its weight; `burden`, the burden's word.
 [weight_burdened]
-text = "Weight {total:bare} (you {base:bare}, carrying {carried:bare}, {burden:bare})"
+text = "Carrying {carried:bare} ({burden:bare})"
 
 [weight_carrying]
-text = "Weight {total:bare} (you {base:bare}, carrying {carried:bare})"
+text = "Carrying {carried:bare}"
 
 [weight_nothing]
-text = "Weight {total:bare}, carrying nothing"
+text = "Carrying nothing"
 
 [with]
 text = "With"

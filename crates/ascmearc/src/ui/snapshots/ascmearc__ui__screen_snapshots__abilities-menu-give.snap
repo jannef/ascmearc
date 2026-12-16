@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Brūn, your hound, pads at your heel.
- Wished for: a bone ┌─ Abilities ──────────────────────────────────────────────┐
+ Wished for: a bone ┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -12,17 +12,18 @@ expression: shown
                     │ Skills                                                   │
                     │   c  Decipher           no unknown scroll                │
                     │   d  Tame               you already have a companion     │
-                    │   e  Forage             not usable here                  │
-                    │   f  Woodcraft…                                          │
-                    │   g  Salvage            on something you carry           │
-                    │   h  Make do and mend   nothing to mend                  │
+                    │   e  Pick lock          no lock beside you               │
+                    │   f  Forage             not usable here                  │
+                    │   g  Woodcraft…                                          │
+                    │   h  Mark               at a place you see               │
+                    │   i  Salvage            on something you carry           │
+                    │   j  Make do and mend   nothing to mend                  │
                     │ Weapon skills                                            │
-                    │   i  Shield bash        you hold no shield               │
+                    │   k  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   j  Come to heel                                        │
-                    │   k  Hold here                                           │
-                    │   l  Set on             at a place you see               │
-                    │   m  Give               on something you carry           │
+                    │   l  Come to heel                                        │
+                    │   m  Hold here                                           │
+                    │   n  Set on             at a place you see               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -30,5 +31,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-m or Enter use   Esc close                             │
+                    │ a-n or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

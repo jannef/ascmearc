@@ -58,7 +58,7 @@ fn world_asking(map: &str, k: &str, metal: bool, asking: Option<&str>) -> World 
     files.insert(
         "scenarios/test_hall.toml",
         "name = \"T\"\nstart_level = \"test_hall\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"craftsperson\" }\n",
+         character = { race = \"human\", class = \"craftsperson\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_hall", None).expect("world");

@@ -33,7 +33,7 @@ fn the_scenario_knows_every_buff_and_hex_spell() {
 
 #[test]
 fn a_chosen_character_knows_the_scenario_spells_too() {
-    let spec: CharacterSpec = "human,female,warrior".parse().unwrap();
+    let spec: CharacterSpec = "human,warrior".parse().unwrap();
     let world =
         World::start_run(CONTENT.clone(), "glow", None, Some(&spec), None, false).expect("world");
     let haste = CONTENT.spell_id("haste").unwrap();

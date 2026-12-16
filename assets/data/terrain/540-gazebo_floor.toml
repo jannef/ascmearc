@@ -3,7 +3,7 @@
 [[terrain]]
 id = "gazebo_floor"
 name = "gazebo floor"
-glyph = "."
+glyph = "⋅"
 fg = "#c89c6c"
 bg = "#3a2814"
 roofed = true

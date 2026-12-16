@@ -20,7 +20,7 @@ use crate::world::*;
 
 /// A human warrior in the showcase, every score 14.
 fn world() -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
@@ -410,7 +410,7 @@ fn keen_searcher_reaches_a_cell_farther() {
         files.insert(
             "scenarios/reach.toml",
             "name = \"Hall\"\nstart_level = \"reach\"\nseed = 7\ncharacter = { race = \
-             \"human\", gender = \"male\", class = \"warrior\" }\n",
+             \"human\", class = \"warrior\" }\n",
         );
         let content = Arc::new(Content::load(&files).expect("valid"));
         let mut w = World::new(content, "reach", None).expect("world");

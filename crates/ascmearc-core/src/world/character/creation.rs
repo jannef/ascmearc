@@ -4,7 +4,7 @@
 //! a choice due at level 1 ([`Due`]) for as long as the run is being made: [`World::start_run`]
 //! opens it and spends it at once, on the picks the character names
 //! ([`CharacterSpec::talents`], from the creation Talents step or `--talents`), else on the
-//! **Random** picks, drawn from the stream `character/talents/<race>,<gender>,<class>` (a pure
+//! **Random** picks, drawn from the stream `character/talents/<race>,<class>` (a pure
 //! function of the seed and the character), and records what was taken in the character, so a
 //! save, a replay, and the summary all name them. Nothing is said and nothing waits: a run
 //! begins with its picks made. A run on the scenario's own character (a dev launch, without the

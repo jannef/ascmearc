@@ -4,14 +4,14 @@ Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185
 rules it implements are in spec/12-character.md. Keep it current with the code, as CLAUDE.md says.
 
 Character creation (M15) lives in `ascmearc-core/src/character.rs`:
-`CharacterSpec` (race id, `Gender`, class id; `FromStr`/`Display` as `dwarf,female,warrior`;
-serialized as `{race, gender, class}`) and `CharacterSpec::start(content, seed, start_date)` →
-`Start` (starting `Stats`, the race's vision, and a `Character`: the spec, `raised` (the stat the
-gender raised: male Strength, female Dexterity, other `other_stat(seed)` from the
-`character/gender` stream), `born` (`BirthDate { year: i64, month, day }`: age uniform in the
+`CharacterSpec` (race id and class id, no gender, #3546; `FromStr`/`Display` as
+`dwarf,warrior`; serialized as `{race, class}`) and `CharacterSpec::start(content, seed,
+start_date)` → `Start` (starting `Stats`, the race's vision, and a `Character`: the spec, `born` (`BirthDate { year: i64, month, day }`: age uniform in the
 race's `age` range and birthday from `character/birth/<race>`, counted back from the start date
-with `BirthDate::counted_back`; `age_on(date)`), and `sign` (`content::Sign { animal, element }`,
-the birth year's)). Scores: 10 + race + gender + class + animal + element, clamped to 1..=40;
+with `BirthDate::counted_back`; `age_on(date)`), `height` (centimetres from the race's
+`height` dice on `character/height/<race>`, 0 without a body: `crate::body`, docs/dev/hunger.md),
+and `sign` (`content::Sign { animal, element }`,
+the birth year's)). Scores: 10 + race + class + animal + element, clamped to 1..=40;
 potentials `base_potential` + the race's, then multiplied by the race's `potential_percent` for
 the stat (`RaceDef::potential_of`, the one rule, which the wiki's `potentials.md` table reads too:
 rounded to the nearest, a half up, clamped to 1..=40), never below the score. Flags for rules:
@@ -55,7 +55,7 @@ rolls them in stat order, and every score is kept within 1 to 40) and are rolled
 order (race, class, animal, element, race potentials): **adding a die to data changes later
 rolls** of every character with that race or class. `Dice` (`ascmearc-core/src/dice.rs`) is the
 one dice type (parse `2d3+1`/`-1d2`/`+2`, `Display`, `min`/`max`, `roll(&mut Rng)`); combat
-uses it for damage. Scenarios name their character (`character = { race, gender, class, name }`,
+uses it for damage. Scenarios name their character (`character = { race, class, name }`,
 `ScenarioDef::character` and `character_name`; the `name` optional); with one, `vision`, `stats`,
 `potential`, and `hp` are refused.
 `World::new` starts as the scenario's character, `World::with_character(content, scenario, seed,
@@ -71,7 +71,7 @@ and the summary's Talents row names them. A class's `creation_bonus` (`ClassDef:
 `{ count, trees }`, `content/class.rs`: count 1 to 8, trees named and known) adds that many
 **bonus picks at level 1** from its trees, spent first (the craftsperson's two trades; same
 section). A scenario's own character may name its picks (`character = { .., talents = [..] }`,
-`ScenarioDef::character_talents`): a run of it (no character given, or the same race, gender, and class naming no picks, as a replay records it) takes them first, with or without the kit
+`ScenarioDef::character_talents`): a run of it (no character given, or the same race and class naming no picks, as a replay records it) takes them first, with or without the kit
 (`World::take_scenario_picks` without it, the rest dropped; with it the Random picks fill the
 rest), so the forge's Wulfhere smiths and works wood (Smith, Wright) and the quarry's Bram works wood and
 gems (Wright, Gemcutter) now that the craftsperson trains no profession of its own. The summary and the character screen show
@@ -80,23 +80,22 @@ wiki show adjustments as written in data; the wiki also gives the modifiers and 
 potentials exactly). Classes only raise starting scores (never lower one, #1800), give hit
 points, train skills and weapon skills, and give a starting kit.
 
-**Class limits** (#1279): a class file's `races_not` (race ids), `only` (`[{ race, genders }]`,
-`content/class.rs::OnlySpec`), and `hidden` are `ClassDef::races_not`, `only`, and `hidden`; the
-loader checks every race they name (`ClassDef::check_races`, right after the classes parse).
-`ClassDef::refuses(race, gender)` is the one rule, the reason in words (`a goblin cannot be a
-paladin`, `a drow may be a priest only if female`); `ClassDef::offered_to` adds `hidden`, and
-`Content::classes_offered(race, gender)` is the list New run's class step shows
+**Class limits** (#1279): a class file's `races_not` (race ids) and `hidden` are
+`ClassDef::races_not` and `hidden`; the loader checks every race they name
+(`ClassDef::check_races`, right after the classes parse). `ClassDef::refuses(race)` is the one
+rule, the reason in words (`a goblin cannot be a paladin`); `ClassDef::offered_to` adds
+`hidden`, and `Content::classes_offered(race)` is the list New run's class step shows
 (`ui/chargen_screen.rs::classes_offered`; its Random rolls among the rows, so it never draws a
 closed or hidden class). `Draft::spec` falls back from a preselected class not offered (the
-scenario's, or one remembered before the race or gender changed) to the first offered.
+scenario's, or one remembered before the race changed) to the first offered.
 `CharacterSpec::check_open` (`check` plus `refuses`) is what the game's and `ascmearc-cli`'s
 `--character` ask; hidden classes pass it (no class is hidden now: the commoner is offered again
 since #1406, the merchant since #1407, the craftsperson since #1419). A scenario's own character,
 a replay, and a save are never checked. Tests: `character.rs`
-(`classes_are_closed_to_some_races_and_genders`, `class_limits_name_known_races`),
-`chargen_screen.rs` (`the_class_step_lists_and_draws_only_classes_open_to_the_race_and_gender`),
-`ascmearc-cli`'s `characters_are_race_gender_class`, the text snapshots `class-screen-drow-male`
-and `class-screen-dwarf`; the wiki's `class-limits.md` (`xtask/src/wiki/character.rs`).
+(`classes_are_closed_to_some_races`, `class_limits_name_known_races`),
+`chargen_screen.rs` (`the_class_step_lists_and_draws_only_classes_open_to_the_race`),
+`ascmearc-cli`'s `characters_are_race_class`, the text snapshots `class-screen-drow` and
+`class-screen-dwarf`; the wiki's `class-limits.md` (`xtask/src/wiki/character.rs`).
 
 **Faith** (#2179, #2566, #2810, `docs/dev/faith.md`): no step chooses it, and every character
 starts with none (the faith is taken up at an altar, `docs/dev/faith.md` "Taking up a faith"),
@@ -140,7 +139,7 @@ one check (trimmed, 1 to `MAX_NAME` = 20 characters, no control character; what 
 the text field's business, `render::atlas::draws`). `data/names.toml` (`content/names.rs`:
 `Names`, a `male` and a `female` list by race id, checked against the races; `Names::offered`
 gives `other` both; not fingerprinted) feeds `character::random_name(content, seed, spec, draw)`,
-drawn from `character/name/<race>,<gender>/<draw>`, its own stream, so no roll moves (the class
+drawn from `character/name/<race>/<draw>`, its own stream, so no roll moves (the class
 plays no part). `CharacterSpec::start` names the character with draw 0 (else `NAMELESS`,
 "Wanderer"); a run told no name (`with_character`, a replay or command line without one) gets
 `character::default_name`: the scenario's `character_name` for its own character, else draw 0. The
@@ -154,10 +153,7 @@ or message reads it yet.
 
 **Wording and the seed** (#256): everything here is deterministic in the seed, and no player-facing
 text says so (UI, messages, scenario descriptions, the wiki): randomness is "chance", "fate", or
-"random". The Random rows say `Let chance pick your race.`; "other" on the gender step says `+1 to
-one stat, chosen by fate.` and the summary shows `Other` (`gender_description`; the stat is never
-named before the run starts), while the character screen, once the run has begun, names it
-(`character_screen::gender_text`: `Other (Willpower +1)`). A release build's new run gets a seed no
+"random". The Random rows say `Let chance pick your race.`. A release build's new run gets a seed no
 one chose (`new_run_screen::fresh_seed`; see `docs/dev/screens.md`); developer builds keep the
 seed field, and only they show the seed on the summary. Code comments, data comments, the spec, and
 these notes keep explaining the determinism exactly.
@@ -166,7 +162,7 @@ these notes keep explaining the determinism exactly.
 wielded, for Fletching, #1021): the data side is `content/kit.rs`
 (`KitLineSpec`, parsed with the race, class, or sign as written, a string or a table;
 `Content::load_kits` resolves them into `Kit` (`KitItem { keep: Keep, one_of, trained,
-gender, magic, prefer_trained, fill }`) and a race's `bare`
+magic, prefer_trained, fill }`) and a race's `bare`
 slot ids into `RaceDef::bare: Vec<SlotId>` once objects, gems, slots, and weapon skills are known, resolving each
 alternative with `object::parse_stacks` (what a line keeps is the author's: something worn or
 wielded where no slot takes it stays carried, `Pack::equip`); `RaceDef::kit`, `ClassDef::kit`, and
@@ -230,13 +226,13 @@ refusals), `kit.rs` (Twin Blades and Duelist, the berserker's pick, deterministi
 other roll moves, the casters' random scrolls within their dice and below level 10, every
 starting scroll and potion known and named in the `inventory` dump, every worn or wielded item finds its slot unless an earlier line took it (a
 race's bow after the class's own: an elven ranger), every kit dressing the body and the feet but
-a bare race's (every race, class, gender, and pick over six seeds), clothing Dv 0 Pv 0 and never
+a bare race's (every race, class, and pick over six seeds), clothing Dv 0 Pv 0 and never
 loot, every race's `fill` lines worn by its commoner, a scenario's own pack known by type, nobody
 Strained at the worst case (`least_score`) and an ordinary character (`ordinary_score`, dice at
 their mean, no sign) Unburdened but for the aristocrat's and merchant's wealth and a small
 or frail race's warrior or paladin (#695: their armour; #1173: frail is a Toughness penalty,
 elves and drow, whose shoes tipped them over; a player may toss it), magic unidentified, who
-gets the kit and the scenario's pack, the gender and sign hooks, a replay with and without the
+gets the kit and the scenario's pack, the sign's hook, a replay with and without the
 flag). Since #695 the martial classes start armoured, the elven races with a bow (the drow a
 crossbow) of the weapon skill their race gives a value in (the half-elf's `bows` is a fixed 10),
 the halfling with a sling, and the dwarf in steel; materials are named as placements name them
@@ -262,7 +258,7 @@ A race row with `lineage = { race, template }` (`content/race.rs`: `RaceDef::lin
 potential_percent, optional_skills, kit, bare, faith, faiths, each read as the character is made),
 and any other field is refused (its race's), as is a lineage of a lineage; `check_lineages` asks
 that its template is one of `data/templates/`. `CharacterSpec::start` rolls the character from
-that table, keyed by the spec as chosen (`half_elf,female,bard`: the streams and the name list are
+that table, keyed by the spec as chosen (`half_elf,bard`: the streams and the name list are
 the half-elf's), then rewrites `Character::spec.race` to the lineage's race, and `World::start_run`
 gives the template (`World::be_born_of`, `world/character/template.rs`) before the class's level 1
 hand-downs, the beasts, and the story. So a half-elf is a human holding the `half_elf` template:

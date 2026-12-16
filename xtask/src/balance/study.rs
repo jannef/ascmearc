@@ -25,7 +25,7 @@ pub(super) fn probes() -> Vec<Probe> {
 /// began.
 fn learned(content: &Arc<Content>, seed: u64) -> Option<bool> {
     let spell = content.spell_id(SPELL).expect("the spell");
-    let mut w = rig::start(content, LIT, seed, "human,male,wizard");
+    let mut w = rig::start(content, LIT, seed, "human,wizard");
     if knows(&w, spell) {
         return None;
     }

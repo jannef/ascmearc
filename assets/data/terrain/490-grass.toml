@@ -6,7 +6,8 @@
 id = "grass"
 plants = true
 name = "grass"
-glyph = "."
+glyph = "⋅"
+snow_hides = 3
 fg = "#86ba5c"
 bg = "#22401a"
 tint = 0.1

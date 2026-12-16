@@ -300,7 +300,7 @@ fn a_burst_of_heat_leaves_the_ice_under_the_water_borne() {
 
 /// A ranger with a bow, a sword, and a dagger in the off hand.
 fn ranger() -> World {
-    let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
+    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
         "showcase",

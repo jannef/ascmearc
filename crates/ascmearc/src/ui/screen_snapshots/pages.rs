@@ -25,7 +25,7 @@ cases! {
     character_screen_familiar: Case {
         name: "character-screen-familiar",
         status_bar: true,
-        character: Some("human,female,witch"),
+        character: Some("human,witch"),
         actions: "use:call_familiar",
         screen: Some("character"),
         size: (100, 40),
@@ -48,7 +48,7 @@ cases! {
     character_screen_shield: Case {
         name: "character-screen-shield",
         status_bar: true,
-        character: Some("human,male,paladin"),
+        character: Some("human,paladin"),
         actions: "profess:mynster piety:750 use:lay_on_hands",
         screen: Some("character"),
         size: (100, 40),
@@ -76,7 +76,7 @@ cases! {
     // shield, a bow with a sword, and two weapons with a bow.
     character_attacks_sword_and_shield: Case {
         name: "character-attacks-sword-and-shield",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         run: true,
         screen: Some("character"),
         size: (100, 40),
@@ -84,7 +84,7 @@ cases! {
     },
     character_attacks_bow: Case {
         name: "character-attacks-bow",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         run: true,
         screen: Some("character"),
         size: (100, 40),
@@ -94,7 +94,7 @@ cases! {
     character_attacks_fi: Case {
         name: "character-attacks-fi",
         lang: Some("fi"),
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         run: true,
         screen: Some("character"),
         size: (100, 40),
@@ -102,7 +102,7 @@ cases! {
     },
     character_attacks_two_weapons: Case {
         name: "character-attacks-two-weapons",
-        character: Some("human,male,ranger"),
+        character: Some("human,ranger"),
         actions: "move:SW*2 pickup equip:off_hand:k",
         screen: Some("character"),
         size: (100, 40),
@@ -140,7 +140,7 @@ cases! {
     // passing are the subject (no dev action moves a disease on; hunger cuts the rests short).
     diseased: Case {
         name: "diseased",
-        actions: "infect:the_shakes rest:24h*3",
+        actions: "infect:the_shakes rest:24h*4",
         screen: Some("character"),
         size: (100, 40),
         ..BASE
@@ -159,7 +159,7 @@ cases! {
         // Stance row, the change refused while the rage holds it.
         name: "frenzy",
         status_bar: true,
-        character: Some("human,male,berserker"),
+        character: Some("human,berserker"),
         actions: "stance:coward use:rage stance:neutral",
         screen: Some("character"),
         size: (120, 44),
@@ -170,7 +170,7 @@ cases! {
         // (#272) starts Neutral, so the kick takes him down to Callous. A warrior (#910, #914).
         name: "alignment-band-character",
         scenario: "courtyard",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         seed: Some(9),
         actions: "goto:54,14 kick:N",
         screen: Some("character"),
@@ -186,7 +186,7 @@ cases! {
     // Knowledge chosen (#667): its description says in words what it does against creatures.
     skills_screen_knowledge: Case {
         name: "skills-screen-knowledge",
-        character: Some("human,female,wizard"),
+        character: Some("human,wizard"),
         run: true,
         screen: Some("skills"),
         // Past Concentration, Decipher script, Evocation (its one school, #3113), and Heal.
@@ -198,7 +198,7 @@ cases! {
     skills_screen_wizard: Case {
         name: "skills-screen-wizard",
         run: true,
-        character: Some("elf,female,wizard"),
+        character: Some("elf,wizard"),
         screen: Some("skills"),
         ..BASE
     },
@@ -225,7 +225,7 @@ cases! {
     skills_screen_armoured: Case {
         name: "skills-screen-armoured",
         scenario: "forge",
-        character: Some("human,male,paladin"),
+        character: Some("human,paladin"),
         actions: "move:SW move:S pickup equip:body:m",
         screen: Some("skills"),
         size: (112, 40),
@@ -235,7 +235,7 @@ cases! {
     // with their rolls (the caster styles are the Skills screen's, #2841).
     magic_screen: Case {
         name: "magic-screen",
-        character: Some("human,female,wizard"),
+        character: Some("human,wizard"),
         run: true,
         screen: Some("magic"),
         size: (112, 40),
@@ -245,9 +245,10 @@ cases! {
     // raised by level-up rolls: its value and meter (#3359).
     magic_screen_trained: Case {
         name: "magic-screen-trained",
-        character: Some("human,female,witch"),
+        character: Some("human,witch"),
         actions: "xp:105209 advance:alchemy*45 advance:charnel_burst*6 talent:petrifying_gaze talent:undertow \
-                  talent:deep_lungs talent:healthy talent:poison_lore talent:mighty_kick",
+                  talent:deep_lungs talent:healthy talent:poison_lore talent:mighty_kick \
+                  levelup:auto",
         screen: Some("magic"),
         size: (112, 40),
         ..BASE
@@ -255,7 +256,7 @@ cases! {
     // A warrior: no spells.
     magic_screen_none: Case {
         name: "magic-screen-none",
-        character: Some("human,male,warrior"),
+        character: Some("human,warrior"),
         run: true,
         screen: Some("magic"),
         size: (112, 40),
@@ -265,11 +266,12 @@ cases! {
     // given way to fit.
     magic_screen_short: Case {
         name: "magic-screen-short",
-        character: Some("human,female,priest"),
+        character: Some("human,priest"),
         actions: "xp:508878 advance:abjuration*99 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:healthy talent:mighty_kick talent:opportunist \
                   talent:early_mastery talent:far_shot talent:sworn_foe:beast \
-                  talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:drow",
+                  talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:drow \
+                  levelup:auto",
         screen: Some("magic"),
         size: (80, 14),
         ..BASE
@@ -278,7 +280,7 @@ cases! {
     // #3144) goes on under it.
     magic_screen_witch_narrow: Case {
         name: "magic-screen-witch-narrow",
-        character: Some("human,female,witch"),
+        character: Some("human,witch"),
         actions: "xp:105209 levelup:auto",
         screen: Some("magic"),
         size: (80, 30),

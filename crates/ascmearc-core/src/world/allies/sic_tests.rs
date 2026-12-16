@@ -24,7 +24,7 @@ fn ranger() -> World {
 }
 
 fn plain_ranger() -> World {
-    let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
+    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "healthy".into()]);
     World::start_run(
         BUILTIN.clone(),

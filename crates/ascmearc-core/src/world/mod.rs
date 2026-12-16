@@ -351,9 +351,8 @@ pub struct WorldState {
     /// betters (`world/turn/eyes.rs`).
     #[serde(default)]
     pub(crate) vision_dev: bool,
-    /// The player's character: race, gender, and class, the stat
-    /// the gender raised, birth date, and birth sign; none when the scenario gives the player's
-    /// eyes and stats itself.
+    /// The player's character: race and class, birth date, and birth sign; none when the
+    /// scenario gives the player's eyes and stats itself.
     #[serde(default)]
     pub(crate) character: Option<Character>,
     /// Whether the run started with the character's starting kit (a character the player chose);
@@ -547,7 +546,12 @@ impl WorldState {
 
     /// The weather at this moment under the override `over`, if any.
     fn weather(&self, content: &Content, over: Option<&weather::Override>) -> weather::Conditions {
-        weather::conditions(self.seed, self.time, content.climate(), over)
+        weather::conditions(self.seed, self.time, self.climate(content), over)
+    }
+
+    /// The run's climate: the shared one with its campaign's spans ([`Content::climate_for`]).
+    pub(crate) fn climate<'c>(&self, content: &'c Content) -> &'c crate::content::Climate {
+        content.climate_for(&self.scenario)
     }
 
     /// Stores the clear sky and the climate's weather of the moment ([`WorldState::heavens`]):
@@ -763,6 +767,9 @@ pub struct World {
     /// Whether the player's step this turn was a Swim check already (not saved; `swim.rs`): the
     /// turn asks no second.
     stroked: bool,
+    /// The intensity of what the player's action did (`health/hunger.rs`, [`World::exert`]; not
+    /// saved): 0 for none, burned as its turn runs ([`World::burn_exertion`]).
+    exertion: u16,
     /// Whether the player is running ([`World::run`]; not saved: a run is one action): a run
     /// seen through to its end trains no Willpower (`keep_at`).
     running: bool,
@@ -894,7 +901,7 @@ impl World {
         kit: bool,
     ) -> Result<Self, WorldError> {
         // The scenario's own character's named picks (`character = { .., talents = [..] }`): for
-        // a run as that character (none given, or the same race, gender, and class naming no
+        // a run as that character (none given, or the same race and class naming no
         // picks of its own, as a replay records it).
         let own = (content.scenario(scenario))
             .filter(|s| match (character, &s.character) {
@@ -1459,6 +1466,7 @@ impl World {
             resting: false,
             waiting: false,
             stroked: false,
+            exertion: 0,
             running: false,
             perceived_at: time,
             stood_on,
@@ -1683,6 +1691,7 @@ impl World {
         self.check_derived();
         self.fallen.clear();
         self.stroked = false;
+        self.exertion = 0;
         let (turn, time) = (self.state.turn, self.state.time);
         let mut events = Vec::new();
         let load = self.load_of(self.state.player);

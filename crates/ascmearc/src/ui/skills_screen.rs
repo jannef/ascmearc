@@ -350,17 +350,17 @@ mod tests {
         for expected in [
             " Skills ",
             "> Bluff               11  ────",
-            "  Detect traps        14  ────",
-            "  Disable device      14  ────",
-            "  Dodging             27  ────",
-            "  Escape artist        9  ────",
-            "  Listen              10  ────",
-            "  Negotiation          9  ────",
-            "  Open lock           16  ────",
-            "  Search              10  ────",
-            "  Spot                17  ────",
+            "  Detect traps        17  ────",
+            "  Disable device      22  ────",
+            "  Dodging             29  ────",
+            "  Escape artist        6  ────",
+            "  Listen               7  ────",
+            "  Negotiation          8  ────",
+            "  Open lock           17  ────",
+            "  Search               6  ────",
+            "  Spot                20  ────",
             "  Steal               12  ────",
-            "  Stealth             16  ────",
+            "  Stealth             15  ────",
             "Lying with a straight face",
             "↑↓ choose   A or Esc close",
         ] {
@@ -472,7 +472,7 @@ mod tests {
     /// a paladin in the forge's chain mail, which hinders casting, casts as a Battle caster.
     #[test]
     fn a_caster_style_in_use_is_marked_among_the_fighting_styles() {
-        let world = run("forge", "human,male,paladin", "");
+        let world = run("forge", "human,paladin", "");
         let screen = SkillsScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 80, 50);
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));

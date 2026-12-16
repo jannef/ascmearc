@@ -2,7 +2,7 @@
 //! each condition, and determinism.
 
 use super::*;
-use crate::character::{CharacterSpec, Gender, Start};
+use crate::character::{CharacterSpec, Start};
 use crate::content::{ContentFiles, DeedsWhen, EndingOutcome, StoryTier, When};
 use crate::test_support::CONTENT;
 use std::collections::BTreeMap;
@@ -105,25 +105,23 @@ fn a_tier_is_the_band_its_roll_falls_in_by_the_tiers_odds() {
 
 #[test]
 fn no_score_falls_below_one() {
-    // Every race, gender, and class, on a thousand stories each: a story's stat points stop at
+    // Every race and class, on a thousand stories each: a story's stat points stop at
     // the floor, however they fall (no caps, one floor; gold's is `world/character/background_tests.rs`).
     for race in &CONTENT.races().list {
         for class in CONTENT.classes() {
-            for gender in crate::character::Gender::ALL {
-                let character = format!("{},{},{}", race.id, gender.id(), class.id);
-                let seen = Seen::new(&CONTENT, &character, 1, &[]);
-                let witness = seen.witness(&CONTENT, "ascmearc");
-                for seed in 0..1000 {
-                    let mut stats = seen.start.stats;
-                    for effect in tell(&CONTENT, seed, &witness).effects {
-                        if let Rolled::Stat(stat, by) = effect {
-                            stats.gift(stat, by);
-                        }
+            let character = format!("{},{}", race.id, class.id);
+            let seen = Seen::new(&CONTENT, &character, 1, &[]);
+            let witness = seen.witness(&CONTENT, "ascmearc");
+            for seed in 0..1000 {
+                let mut stats = seen.start.stats;
+                for effect in tell(&CONTENT, seed, &witness).effects {
+                    if let Rolled::Stat(stat, by) = effect {
+                        stats.gift(stat, by);
                     }
-                    for stat in Stat::ALL {
-                        assert!(stats.score(stat) >= 1, "{character} {seed}");
-                        assert!(stats.potential(stat) >= stats.score(stat));
-                    }
+                }
+                for stat in Stat::ALL {
+                    assert!(stats.score(stat) >= 1, "{character} {seed}");
+                    assert!(stats.potential(stat) >= stats.score(stat));
                 }
             }
         }
@@ -177,8 +175,8 @@ fn an_empty_tier_falls_to_the_plain_line() {
     };
     let content = with_chapters(&[("01-one.toml", FALLBACK)], fated);
     for (character, told) in [
-        ("human,male,warrior", "one/plain"),
-        ("kobold,male,warrior", "one/kobolds_luck"),
+        ("human,warrior", "one/plain"),
+        ("kobold,warrior", "one/kobolds_luck"),
     ] {
         let seen = Seen::new(&content, character, 1, &[]);
         let witness = seen.witness(&content, "");
@@ -190,7 +188,7 @@ fn an_empty_tier_falls_to_the_plain_line() {
 
 #[test]
 fn the_heritage_talents_force_their_lines() {
-    let seen = |talents: &[&str]| Seen::new(&CONTENT, "human,female,aristocrat", 3, talents);
+    let seen = |talents: &[&str]| Seen::new(&CONTENT, "human,aristocrat", 3, talents);
     let (wealth, sword, neither) = (
         seen(&["family_wealth"]),
         seen(&["fathers_sword"]),
@@ -248,7 +246,7 @@ effects = [{{ stat = {{ {} = -1 }} }}]
     );
     let content = with_chapters(&[("01-one.toml", &chapter)], str::to_string);
     let at_the_need = |talents: &[&str]| {
-        let mut seen = Seen::new(&content, "human,male,warrior", 1, talents);
+        let mut seen = Seen::new(&content, "human,warrior", 1, talents);
         let by = i32::from(score) - i32::from(seen.start.stats.score(stat));
         seen.start.stats.gift(stat, by);
         seen
@@ -260,7 +258,7 @@ effects = [{{ stat = {{ {} = -1 }} }}]
 
 #[test]
 fn texts_fill_their_slots() {
-    let mut c = start(&CONTENT, "dwarf,female,warrior", 1).character;
+    let mut c = start(&CONTENT, "dwarf,warrior", 1).character;
     c.name = "Brakka".into();
     let story = |lines: &[&str]| -> Vec<Told> {
         (lines.iter())
@@ -316,7 +314,7 @@ fn texts_fill_their_slots() {
         "{}",
         in_fi(&told[1])
     );
-    // The name and the gender's pronouns.
+    // The name and the pronouns: a character of no gender is "they" (#3546).
     let text = "{They} told {them} {their} name, {name}, at {Home}.";
     let template = crate::content::story_template(text);
     assert_eq!(
@@ -324,7 +322,7 @@ fn texts_fill_their_slots() {
         "{who:They} told {who:them} {who:their} name, {who:name}, at {home:Bare}."
     );
     let fill = |c: &Character| {
-        let who = crate::lang::Phrase::literal(&c.name).gender(c.spec.gender.spoken());
+        let who = crate::lang::Phrase::literal(&c.name).gender(crate::lang::Gender::Other);
         let args = BTreeMap::from([
             ("who".into(), crate::lang::Arg::from(who)),
             (
@@ -337,9 +335,7 @@ fn texts_fill_their_slots() {
             .try_line(&line, &args, CONTENT.lexicon(), &crate::lang::written_key)
             .expect("renders")
     };
-    assert_eq!(fill(&c), "She told her her name, Brakka, at The farm.");
-    c.spec.gender = Gender::Other;
-    assert!(fill(&c).starts_with("They told them their name"));
+    assert_eq!(fill(&c), "They told them their name, Brakka, at The farm.");
     // A line the content does not have is skipped, and named (a save holding it is refused).
     c.story = story(&[
         "parents/plain_folk",
@@ -376,7 +372,7 @@ fn asking(when: When) -> StoryLine {
 
 #[test]
 fn every_condition_reads_the_witness() {
-    let seen = Seen::new(&CONTENT, "dwarf,female,warrior", 1, &["hardy"]);
+    let seen = Seen::new(&CONTENT, "dwarf,warrior", 1, &["hardy"]);
     let w = seen.witness(&CONTENT, "ascmearc");
     let c = &seen.start.character;
     let sign = c.sign.clone().expect("a sign");
@@ -398,14 +394,6 @@ fn every_condition_reads_the_witness() {
     }));
     assert!(!fits(When {
         class: ids(&["thief"]),
-        ..When::default()
-    }));
-    assert!(fits(When {
-        gender: vec![Gender::Female],
-        ..When::default()
-    }));
-    assert!(!fits(When {
-        gender: vec![Gender::Male, Gender::Other],
         ..When::default()
     }));
     assert!(fits(When {
@@ -526,7 +514,7 @@ fn every_condition_reads_the_witness() {
 
 #[test]
 fn the_same_seed_tells_the_same_story() {
-    let seen = Seen::new(&CONTENT, "human,male,thief", 1, &[]);
+    let seen = Seen::new(&CONTENT, "human,thief", 1, &[]);
     let w = seen.witness(&CONTENT, "ascmearc");
     for seed in 0..10 {
         assert_eq!(tell(&CONTENT, seed, &w), tell(&CONTENT, seed, &w));
@@ -535,7 +523,7 @@ fn the_same_seed_tells_the_same_story() {
 
 #[test]
 fn content_without_stories_tells_none() {
-    let seen = Seen::new(&CONTENT, "human,male,thief", 1, &[]);
+    let seen = Seen::new(&CONTENT, "human,thief", 1, &[]);
     let w = seen.witness(&CONTENT, "ascmearc");
     let none = crate::background::storyless();
     assert_eq!(tell(&none, 1, &w), Story::default());
@@ -563,9 +551,9 @@ fn sample(character: &str, name: &str, seed: u64) -> (Vec<String>, Vec<String>) 
 /// The design's three samples (§12), one of each kind: a common story, one with a rare line,
 /// and a grim one. Their seeds were picked from `find_samples`' list.
 const SAMPLES: [(&str, &str, u64); 3] = [
-    ("human,male,commoner", "Edwin", 85),
-    ("dwarf,female,warrior", "Brakka", 24),
-    ("halfling,female,thief", "Tamsin", 21),
+    ("human,commoner", "Edwin", 7),
+    ("dwarf,warrior", "Brakka", 75),
+    ("halfling,thief", "Tamsin", 126),
 ];
 
 #[test]
@@ -573,59 +561,58 @@ fn the_samples_read_as_written() {
     // Each sample's story as the player reads it, pinned: a pool edit that moves which line a
     // seed tells shows here (pick new seeds with `find_samples` and read the new stories).
     let expected: [&[&str]; 3] = [
-        // Common: nine common lines, three of them plain.
+        // Common: nine common lines, a foundling raised by the sisters.
         &[
-            "Your parents were plain folk who worked, ate, slept, and did not talk about it. You \
-             were born without fuss or trouble, which your family counted a mercy. On the day \
-             you were born the Moon was new and Wrecca was full.",
+            "You were a foundling, left at the minster door in a basket of rushes; the sisters \
+             raised you, and never let you forget it. You were born without fuss or trouble, \
+             which the sisters counted a mercy. On the day you were born the Moon was at its \
+             last quarter and Wrecca was waxing gibbous.",
             "You were a strong child, broad for your age, and carried what the others could not. \
              At fourteen you stood in the levy with a borrowed spear, and found you had a taste \
              for it.",
-            "Your family died owing, and you worked the debt off a shilling at a time, and \
+            "The sisters died owing, and you worked the debt off a shilling at a time, and \
              learned what every coin was worth. Fortune never found your door; whatever you \
              have, you got yourself.",
-            "You grew too big for home, and home said so. You came over the Grægweall with the \
-             last cart before the snow, and paid for the ride with work. You owed money to the \
-             wrong people beyond the mountains, and they said they would take the ring of the \
-             last duke of the Ascmearc instead, if you could fetch it.",
+            "There was nothing to hold you, and nobody to say goodbye to, and so you did not. \
+             You came over the pass alone and on foot, with the snow a day behind you. A buyer \
+             beyond the mountains who would not give a name paid you half in advance for the \
+             ring of the dead dukes of the Ascmearc; the last of them, it was said, kept it \
+             still, somewhere in the south-east of the march.",
         ],
-        // With a rare line: an heirloom, a magic weapon of the kind she trains (Fortune).
+        // With a rare line: an heirloom, a named weapon from the chest under the bed (Fortune).
         &[
-            "Your parents were plain folk who worked, ate, slept, and did not talk about it. You \
-             came feet first, late, and bawling, and have been hard to hurt and slow to charm \
-             ever since. On the day you were born the Moon was a waning crescent and Wrecca was \
-             waning gibbous.",
-            "You were as stubborn as a mule and twice as hard to lead. You were set to dig as \
-             soon as you could hold a pick, and learned to feel a bad tunnel before it fell.",
-            "The fever came the year you were grown, and took your family. You nursed the rest of \
-             the sick, and it did not take you. In the chest under the bed, when your family \
-             died, you found what no one had spoken of: a weapon older than the house, with a \
-             name cut into it.",
-            "You left because the stories were all somewhere else. The snow caught you on the \
-             high road and took your pack; you came down the far side of Beorggeat with what you \
-             stood in and a new respect for weather. A buyer beyond the mountains who would not \
-             give a name paid you half in advance for the ring of the dead dukes of the \
-             Ascmearc; the last of them, it was said, kept it still, somewhere in the south-east \
-             of the march.",
+            "You were born in the deep halls, where your father cut stone and your mother \
+             counted it. You came in a hard winter, when the river froze to its bed, and you \
+             came early and small. On the day you were born the Moon was a waning crescent and \
+             Wrecca was a waning crescent.",
+            "You were a strong child, broad for your age, and carried what the others could not. \
+             At fourteen you stood in the levy with a borrowed spear, and found you had a taste \
+             for it.",
+            "The lord's war took you for two years and gave you back older, with a limp in wet \
+             weather and a way of waking at every sound. In the chest under the bed, when your \
+             family died, you found what no one had spoken of: a weapon older than the house, \
+             with a name cut into it.",
+            "You left because the stories were all somewhere else. You came over the Grægweall \
+             with the last cart before the snow, and paid for the ride with work. You owed money \
+             to the wrong people beyond the mountains, and they said they would take the ring of \
+             the last duke of the Ascmearc instead, if you could fetch it.",
         ],
-        // Grim: a foundling, bullied, maimed, with nobody to leave.
+        // Grim: a foundling with light fingers, burned out of house and home.
         &[
             "You were a foundling, left at the minster door in a basket of rushes; the sisters \
-             raised you, and never let you forget it. You came feet first, late, and bawling, and \
-             have been hard to hurt and slow to charm ever since. On the day you were born the \
-             Moon was waning gibbous and Wrecca was full. Wrecca went dark and red in the \
-             world's shadow.",
-            "The bigger children had you for sport, and you learned to run before you learned to \
-             fight. You ran with the market children, and your fingers grew light before your \
-             conscience grew heavy.",
-            "You lost two fingers of your left hand to a mill-wheel, and learned to do without \
-             them. A dog followed you home one spring and stayed three years, and taught you more \
-             about patience than any person did.",
-            "There was nothing to hold you, and nobody to say goodbye to, and so you did not. You \
-             came over the Grægweall with the last cart before the snow, and paid for the ride \
-             with work. You owed money to the wrong people beyond the mountains, and they said \
-             they would take the ring of the last duke of the Ascmearc instead, if you could \
-             fetch it.",
+             raised you, and never let you forget it. You were born without fuss or trouble, \
+             which the sisters counted a mercy. On the day you were born the Moon was at its \
+             first quarter and Wrecca was a waning crescent.",
+            "You were a child like any other, and nobody wrote down what you did. You ran with \
+             the market children, and your fingers grew light before your conscience grew heavy.",
+            "The house burned one dry autumn with everything in it. You went into the ash for \
+             what could be saved, and came out with a ring that had been your grandmother's. \
+             Fortune never found your door; whatever you have, you got yourself.",
+            "You left, as the young do, because staying was the one thing you could not bear. \
+             You came over the Grægweall with the last cart before the snow, and paid for the \
+             ride with work. A buyer beyond the mountains who would not give a name paid you \
+             half in advance for the ring of the dead dukes of the Ascmearc; the last of them, \
+             it was said, kept it still, somewhere in the south-east of the march.",
         ],
     ];
     for ((character, name, seed), want) in SAMPLES.into_iter().zip(expected) {
@@ -686,7 +673,7 @@ fn deeds<'a>(
 
 #[test]
 fn the_epilogue_reads_what_the_end_did() {
-    let seen = Seen::new(&CONTENT, "dwarf,female,warrior", 1, &[]);
+    let seen = Seen::new(&CONTENT, "dwarf,warrior", 1, &[]);
     let slain: BTreeSet<String> = ["quarrel_maker".to_string()].into();
     let mut w = seen.witness(&CONTENT, "showcase");
     let no_tags = BTreeSet::new();
@@ -771,7 +758,7 @@ fn with_test_epilogue() -> Content {
 #[test]
 fn the_epilogue_starts_from_the_opening_story() {
     let content = with_test_epilogue();
-    let seen = Seen::new(&content, "dwarf,female,warrior", 1, &[]);
+    let seen = Seen::new(&content, "dwarf,warrior", 1, &[]);
     let empty = BTreeSet::new();
     let mut w = seen.witness(&content, "showcase");
     w.deeds = Some(deeds("the_cart_road", EndingOutcome::Loss, &empty, None));

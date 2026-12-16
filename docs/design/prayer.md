@@ -146,8 +146,8 @@ Every other class takes any open faith: the druid and the witch profess nothing 
 
 `Actor::faith: Option<FaithId>` on the player, saved and hashed (as `alignment` is), set in
 `start_run` from the spec. `CharacterSpec` grows a `faith` (serialized, defaulting to the
-race's; the CLI's `--character human,male,priest` keeps working and takes an optional fourth
-word, `human,male,priest,dark`). `None` means **professes nothing**: no creation path gives it
+race's; the CLI's `--character human,priest` keeps working and takes an optional fourth
+word, `human,priest,dark`). `None` means **professes nothing**: no creation path gives it
 (every race has a default), but the state allows it, for a mod's race without faiths and for
 step 3 or conversion to use (an apostate between gods). A faithless character has the Faith
 group with Pray greyed ("you profess nothing") except beside a dead god's altar (§7.3).

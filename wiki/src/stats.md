@@ -5,15 +5,15 @@ striking you are.
 
 {{#include generated/stats.md}}
 
-Your stats are set when you create your character at the start of a run. Your [race](races.md), your
-gender, and your [class](classes.md) each add to or take from the average of 10 (see
+Your stats are set when you create your character at the start of a run. Your [race](races.md) and
+your [class](classes.md) each add to or take from the average of 10 (see
 [Your character](character.md)). After that, they grow by use (see [Raising your stats](#raising-your-stats) below).
 
 ## Seeing your stats
 
 Press `@` to open the **character screen**. It shows:
 
-- your name, [race](races.md), gender, and [class](classes.md);
+- your name, [race](races.md), and [class](classes.md);
 - your age, birthday, and [birth sign](horoscope.md);
 - your stats in the order above, with their short names. A stat that a [status effect](status-effects.md#how-they-work) or a
   [disease](diseases.md#how-a-disease-goes) lowers is shown lowered, in red;
@@ -38,6 +38,8 @@ Stats matter in a fight (see [Combat](combat.md)), under a load (see [Burden](bu
   under a heavy load or in heavy armour.
 - **[Toughness](stats.md#stat-toughness)** gives you [hit points](hit-points.md#hit-points) and makes them come back sooner. It counts toward how much you
   can carry, and fights off most [diseases](diseases.md).
+- Strength and Toughness together make your body heavier as you train them, and a heavier body
+  needs more food (see [Your body](hunger.md#your-body)).
 - **[Intelligence](stats.md#stat-intelligence)** helps you find hidden things when you search ([Searching](searching.md)) and adds to your
   mana. It also strengthens the spells whose [ladders](magic.md#the-spells) name it, which covers most spells' damage.
 - **[Willpower](stats.md#stat-willpower)** helps you [notice hidden things in passing](searching.md#noticing-in-passing). It adds to your mana and makes it come
@@ -57,19 +59,19 @@ Exactly which rules use the modifier and which use the score:
 
 {{#include generated/stat-uses.md}}
 
-> **Example: a dwarf warrior's stats.** Thora, a level 1 [dwarf](races.md#race-dwarf)
+> **Example: a dwarf warrior's stats.** Balgrim, a level 1 [dwarf](races.md#race-dwarf)
 > [warrior](class-warrior.md), starts with these scores and modifiers:
 >
 > | Strength | Dexterity | Toughness | Intelligence | Willpower | Presence |
 > |:---:|:---:|:---:|:---:|:---:|:---:|
-> | 15 (+2) | 10 (+0) | 17 (+3) | 10 (+0) | 14 (+2) | 7 (−2) |
+> | 14 (+2) | 9 (−1) | 17 (+3) | 10 (+0) | 12 (+1) | 8 (−1) |
 >
-> - Strength +2: +2 to hit and +2 damage with her long sword ([Combat](combat.md#hitting)).
-> - Dexterity +0: her Defence gets nothing from her feet, only from her armour and shield.
+> - Strength +2: +2 to hit and +2 damage with their long sword ([Combat](combat.md#hitting)).
+> - Dexterity −1: their feet cost their Defence a point; their armour and shield make up for it.
 > - Toughness 17: 17 + 7 (dwarf) = 24 [hit points](hit-points.md#hit-points), and
->   one back every 360 − 12 × 17 = 156 seconds. With her Strength it sets her
->   [carrying limit](burden.md#how-much-you-can-carry): 1.5 kg × (2 × 15 + 17) = 70.5 kg.
-> - Presence −2: [shop](shops.md) prices are 6% against her.
+>   one back every 360 − 12 × 17 = 156 seconds. With their Strength it sets their
+>   [carrying limit](burden.md#how-much-you-can-carry): 1.5 kg × (2 × 14 + 17) = 67.5 kg.
+> - Presence −1: [shop](shops.md) prices are 3% against them.
 
 ### Checks and contests
 

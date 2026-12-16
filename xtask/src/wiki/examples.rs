@@ -98,7 +98,7 @@ fn race_hp_mana(content: &Content, world: &World) -> (i32, i32) {
 fn combat_a_dwarf_warrior_against_a_kobold() {
     let content = content();
     let block = example("combat.md", "a dwarf warrior against a kobold");
-    let world = run(&content, "dwarf,female,warrior");
+    let world = run(&content, "dwarf,warrior");
     let view = world.perception();
     let name = &world.character().expect("character").name;
     says(&block, &format!("{name}, a level 1 dwarf warrior"));
@@ -201,7 +201,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     says(
         &block,
         &format!(
-            "{weapon_dice}, {} for Strength, {} for her skill: **{} to {}**",
+            "{weapon_dice}, {} for Strength, {} for their skill: **{} to {}**",
             signed(st_mod),
             signed(benefit.damage),
             damage.min(),
@@ -321,7 +321,7 @@ fn sneak_attacks_a_dagger_sneak_critical() {
 fn stats_a_dwarf_warriors_stats() {
     let content = content();
     let block = example("stats.md", "a dwarf warrior's stats");
-    let world = run(&content, "dwarf,female,warrior");
+    let world = run(&content, "dwarf,warrior");
     let view = world.perception();
     let name = &world.character().expect("character").name;
     says(&block, &format!("{name}, a level 1 dwarf warrior"));
@@ -373,7 +373,7 @@ fn stats_a_dwarf_warriors_stats() {
     says(
         &block,
         &format!(
-            "Presence {}: shop prices are {against}% against her",
+            "Presence {}: shop prices are {against}% against them",
             signed(pr_mod)
         ),
     );
@@ -383,7 +383,7 @@ fn stats_a_dwarf_warriors_stats() {
 fn burden_a_dwarf_warriors_starting_load() {
     let content = content();
     let block = example("burden.md", "a dwarf warrior's starting load");
-    let world = run(&content, "dwarf,female,warrior");
+    let world = run(&content, "dwarf,warrior");
     let view = world.perception();
     let scores = view.own_scores();
     let (st, to) = (scores[Stat::Strength], scores[Stat::Toughness]);
@@ -419,7 +419,7 @@ fn burden_a_dwarf_warriors_starting_load() {
     says(
         &block,
         &format!(
-            "weighs {}, so she starts just burdened",
+            "weighs {}, so they start just burdened",
             format_weight(load.carried)
         ),
     );
@@ -427,7 +427,7 @@ fn burden_a_dwarf_warriors_starting_load() {
     assert_eq!(load.penalty(), Burden::Unburdened);
     says(
         &block,
-        "Being a dwarf, that costs her nothing until she is strained",
+        "Being a dwarf, that costs them nothing until they are strained",
     );
 }
 
@@ -485,7 +485,7 @@ fn skills_a_thief_disarms_an_arrow_trap() {
     says(
         &block,
         &format!(
-            "sets the trap off at her: {springs} rolls in 144, **{}**",
+            "sets the trap off at them: {springs} rolls in 144, **{}**",
             pct(springs)
         ),
     );
@@ -496,7 +496,7 @@ fn skills_a_thief_disarms_an_arrow_trap() {
     says(
         &block,
         &format!(
-            "At Disable device {best} she adds {} and the dice need {}: only {} rolls in 144 fail ({}), and none sets the trap off",
+            "At Disable device {best} they add {} and the dice need {}: only {} rolls in 144 fail ({}), and none sets the trap off",
             signed(modifier),
             difficulty - modifier,
             fails,
@@ -551,7 +551,7 @@ fn skills_a_thief_creeps_up_on_a_goblin() {
     says(
         &block,
         &format!(
-            "{made} of the 144 rolls, so it notices her **{}**",
+            "{made} of the 144 rolls, so it notices them **{}**",
             pct(made)
         ),
     );
@@ -693,7 +693,7 @@ fn hearing_a_goblin_hears_a_step() {
 fn mana_an_elf_wizards_mana() {
     let content = content();
     let block = example("mana.md", "an elf wizard's mana");
-    let world = run(&content, "elf,female,wizard");
+    let world = run(&content, "elf,wizard");
     let view = world.perception();
     let name = &world.character().expect("character").name;
     says(&block, &format!("{name}, a level 1 elf wizard"));
@@ -749,7 +749,7 @@ fn mana_an_elf_wizards_mana() {
     says(
         &block,
         &format!(
-            "half the elf's {race_mana}, plus the best of her Intelligence, Willpower, and Presence modifiers: {} + {level} = **{more} more**",
+            "half the elf's {race_mana}, plus the best of their Intelligence, Willpower, and Presence modifiers: {} + {level} = **{more} more**",
             race_mana / 2
         ),
     );
@@ -806,7 +806,7 @@ fn enchanting_kindling_a_long_sword() {
     assert_eq!(difficulty, kindle.difficulty + tier / step);
     says(
         &block,
-        &format!("her reach at Enchanting {value}: **{reach}**"),
+        &format!("their reach at Enchanting {value}: **{reach}**"),
     );
     says(
         &block,
@@ -856,7 +856,7 @@ fn enchanting_kindling_a_long_sword() {
     says(
         &block,
         &format!(
-            "fails by {} or more warps the item. Her worst roll, a 2, fails by {worst}, so she never warps this sword",
+            "fails by {} or more warps the item. Their worst roll, a 2, fails by {worst}, so they never warp this sword",
             rules.warps_by
         ),
     );
@@ -874,13 +874,96 @@ fn enchanting_kindling_a_long_sword() {
     says(
         &block,
         &format!(
-            "of item level {level}, above her reach, rolls at its own {level}. If its new affix comes at a tier found from item level {level}: Quicken's {} plus {}, difficulty {difficulty}, and the dice need {}, {}",
+            "of item level {level}, above their reach, rolls at its own {level}. If its new affix comes at a tier found from item level {level}: Quicken's {} plus {}, difficulty {difficulty}, and the dice need {}, {}",
             quicken.difficulty,
             level / step,
             difficulty - modifier,
             pct(made)
         ),
     );
+}
+
+/// Hunger: a tall, heavy-set human's body (docs/design/body-mass.md §2, §3).
+#[test]
+fn hunger_a_tall_heavy_set_human() {
+    use ascmearc_core::body;
+    let block = example("hunger.md", "a tall, heavy-set human");
+    let content = content();
+    let human = content
+        .race("human")
+        .and_then(|r| r.body)
+        .expect("a human's body");
+    let st = 14 + 13;
+    let bulk = body::bulk(&content.races().bulk, st);
+    says(&block, &format!("{} points above 20", st - 20));
+    says(
+        &block,
+        &format!("a bulk of ×{}", super::util::factor(i64::from(bulk) / 10)),
+    );
+    says(
+        &block,
+        &format!(
+            "{} × 1.86²",
+            super::util::factor(i64::from(human.shape) * 10)
+        ),
+    );
+    let mass = body::mass(human.shape, 186, bulk);
+    says(&block, &format!("= {}", format_weight(mass)));
+    let reference = body::reference(&content);
+    says(
+        &block,
+        &format!("{}% of an average human's", body::pace(mass, reference)),
+    );
+}
+
+/// Hunger: a day's mixed work, the reference mix (docs/design/body-mass.md §5).
+#[test]
+fn hunger_a_days_mixed_work() {
+    use ascmearc_core::content::{Activity, IDLE};
+    let block = example("hunger.md", "a day's mixed work");
+    let content = content();
+    let def = content.hunger().expect("hunger");
+    let of = |a| f64::from(def.activity.of(a));
+    let mix = (12.0 * of(Activity::Walk)
+        + 5.0 * of(Activity::Fight)
+        + 2.0 * f64::from(IDLE)
+        + of(Activity::Swim))
+        / 20.0;
+    let short = |x: f64| {
+        let text = format!("{x:.3}");
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    };
+    says(&block, &format!("averages ×{}", short(mix / 100.0)));
+    let per_action = 6.0 * mix / 100.0 / f64::from(def.burn_seconds);
+    says(
+        &block,
+        &format!("burns {} points an action", short(per_action)),
+    );
+    let bread = content.object_id("bread").map(|b| content.object(b));
+    let loaf = bread.and_then(|b| b.food).expect("bread feeds").nutrition;
+    let tens =
+        |points: f64| super::util::thousands(((points / per_action / 10.0).round() * 10.0) as u32);
+    says(
+        &block,
+        &format!("({loaf} points)", loaf = super::util::thousands(loaf)),
+    );
+    says(
+        &block,
+        &format!("about {} such actions", tens(f64::from(loaf))),
+    );
+    says(
+        &block,
+        &format!("({} points)", super::util::thousands(def.start as u32)),
+    );
+    says(
+        &block,
+        &format!(
+            "below {}",
+            super::util::thousands(def.states.not_hungry as u32)
+        ),
+    );
+    let to_hungry = f64::from(def.start - def.states.not_hungry + 1);
+    says(&block, &format!("after about {}", tens(to_hungry)));
 }
 
 /// Food: a ratfolk at 100 sapients eaten who is Weak (the craving's hunger harm, #1825).
@@ -969,7 +1052,7 @@ fn piety_a_warrior_who_sins() {
         ),
     );
     says(&block, &format!("worth {good} each"));
-    says(&block, &format!("bring her to {}", score.value()));
+    says(&block, &format!("bring them to {}", score.value()));
 }
 
 #[test]
@@ -995,7 +1078,7 @@ fn piety_a_warrior_who_worships() {
     says(&block, &format!("the Mynster counts {sin}"));
     says(&block, &format!("for {} each time", worship.piety));
     says(&block, &format!("After {} days", word(days)));
-    says(&block, &format!("stands at {}", score.value()));
+    says(&block, &format!("stand at {}", score.value()));
 }
 
 #[test]
@@ -1079,13 +1162,13 @@ fn prayer_a_new_converts_first_prayers() {
     says(&block, &format!("faith at {start} piety"));
     says(
         &block,
-        &format!("costs {price}, so she stands at {}", signed(after)),
+        &format!("costs {price}, so they stand at {}", signed(after)),
     );
     says(&block, "Unheard");
     says(
         &block,
         &format!(
-            "would have cost {half}, leaving her at {}",
+            "would have cost {half}, leaving them at {}",
             signed(start - half)
         ),
     );
@@ -1126,14 +1209,14 @@ fn prayer_an_ordained_priests_first_prayer() {
     says(
         &block,
         &format!(
-            "costs {away}, not {whole}, so she stands at {}",
+            "costs {away}, not {whole}, so they stand at {}",
             signed(start - away)
         ),
     );
     says(
         &block,
         &format!(
-            "would have cost {altar}, leaving her at {}",
+            "would have cost {altar}, leaving them at {}",
             signed(start - altar)
         ),
     );
@@ -1163,7 +1246,7 @@ fn piety_a_paladin_of_the_mynster() {
     says(
         &block,
         &format!(
-            "worth {consecrate} to the Mynster, brings her {}",
+            "worth {consecrate} to the Mynster, brings them {}",
             grown(consecrate)
         ),
     );
@@ -1173,7 +1256,7 @@ fn piety_a_paladin_of_the_mynster() {
     );
     says(
         &block,
-        &format!("which buy {offered} piety, bring her {}", grown(offered)),
+        &format!("which buy {offered} piety, bring them {}", grown(offered)),
     );
     says(
         &block,
@@ -1373,7 +1456,7 @@ fn rage_a_berserker_in_the_bear_shirt() {
 fn spellcasting_a_paladins_kit() {
     let content = content();
     let block = example("spellcasting.md", "a paladin's kit");
-    let world = run(&content, "human,male,paladin");
+    let world = run(&content, "human,paladin");
     let view = world.perception();
     let rules = (content.spell_rules().and_then(|r| r.somatic.as_ref())).expect("[somatic]");
     let table = content.weapon_skills();
@@ -1479,7 +1562,7 @@ fn weapon_skills_a_warriors_long_blades() {
     assert!(earned * worth < 100, "less than a mark for certain");
 
     // Her level's roll: the ladder's step of her marks, +1 for the class's own skill.
-    let world = run(&content, "human,female,warrior");
+    let world = run(&content, "human,warrior");
     let trained = Trained { value, marks };
     let roll = skill_roll(
         &content,
@@ -1511,7 +1594,7 @@ fn weapon_skills_a_warriors_long_blades() {
     says(
         &block,
         &format!(
-            "divided by {}, rounded up, so she gains **{least} to {most}**",
+            "divided by {}, rounded up, so they gain **{least} to {most}**",
             roll.divisor
         ),
     );

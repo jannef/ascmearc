@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (goblin).
+ You learn Sworn foe (hag).
  You learn Sworn┌─ Abilities ─────────────────────────────────────────── Page 1/2 ─┐
                 │                                                                  │
                 │ Faith                                                            │
@@ -17,11 +17,11 @@ expression: shown
                 │   h  Renewal VS      10 mana                                     │
                 │   i  Silence S       20 mana, aimed                              │
                 │   j  Benison V       2d6 healed, 22 mana                         │
-                │   k  Rebuke VS       6d6 fire, burns one in four, 34 mana, aimed │
+                │   k  Rebuke VS       4d6 fire, burns one in four, 34 mana, aimed │
                 │ Skills                                                           │
                 │   l  Decipher        no unknown scroll                           │
                 │   m  Heal            nothing to treat                            │
-                │   n  Scribe          a scroll of a spell you know                │
+                │   n  Forage          not usable here                             │
                 │                                                                  │
                 │ A minute's dark rite, for the wicked: beside an altar, it leaves │
                 │ the altar old, no god's. Elsewhere, it curses the ground.        │

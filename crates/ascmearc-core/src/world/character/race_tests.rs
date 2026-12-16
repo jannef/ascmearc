@@ -155,7 +155,7 @@ fn world_in(scenario: &str, race: &str) -> World {
 /// A run of `scenario` as a `race` warrior, from `seed`, born under no sign (so a sign's gifts,
 /// leave the race's rules alone).
 fn seeded(scenario: &str, race: &str, seed: u64) -> World {
-    let spec: CharacterSpec = format!("{race},male,warrior").parse().expect("spec");
+    let spec: CharacterSpec = format!("{race},warrior").parse().expect("spec");
     let w =
         World::with_character(CONTENT.clone(), scenario, Some(seed), Some(&spec)).expect("world");
     let mut state = w.state().clone();
@@ -315,7 +315,7 @@ fn the_evil_races_start_callous_or_evil_with_a_neutral_class() {
         ("ratfolk", Band::Callous),
     ] {
         // Before the stars: the race's part alone (a warrior's is 0) falls in its band.
-        let spec: CharacterSpec = format!("{race},male,warrior").parse().expect("spec");
+        let spec: CharacterSpec = format!("{race},warrior").parse().expect("spec");
         let w = World::with_character(CONTENT.clone(), "racetest", Some(1), Some(&spec))
             .expect("world");
         let sign = (w.character().and_then(|c| c.sign.as_ref())).expect("a sign");

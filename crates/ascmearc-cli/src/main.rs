@@ -5,8 +5,8 @@
 //!
 //! ```text
 //! ascmearc-cli dump --scenario showcase --actions "move:N move:N" --layers view,fov
-//! ascmearc-cli dump --scenario showcase --character dwarf,female,warrior --name Brakka --layers stats
-//! ascmearc-cli dump --character dwarf,male,warrior --talents healthy,lean --layers talents
+//! ascmearc-cli dump --scenario showcase --character dwarf,warrior --name Brakka --layers stats
+//! ascmearc-cli dump --character dwarf,warrior --talents healthy,lean --layers talents
 //! ascmearc-cli replay --create --scenario showcase --actions "move:N wait" -o run.json
 //! ascmearc-cli replay --verify run.json
 //! ascmearc-cli save brakka-1.sav > brakka-1.json
@@ -112,7 +112,7 @@ struct RunArgs {
     /// when `--replay` is given).
     #[arg(long, value_parser = parse_seed)]
     seed: Option<u64>,
-    /// The character to start as, RACE,GENDER,CLASS (e.g. `dwarf,female,warrior`); defaults to
+    /// The character to start as, RACE,CLASS (e.g. `dwarf,warrior`); defaults to
     /// the scenario's (ignored when `--replay` is given).
     #[arg(long)]
     character: Option<CharacterSpec>,
@@ -157,7 +157,7 @@ struct DumpArgs {
     /// Comma-separated layers: view, fov, memory, light (brightness digit 0-9 per visible cell),
     /// sound (heard sounds over the view: f footsteps, o/c a door opening/closing; upper case
     /// when loud), inventory (what the player carries and weighs), equipment (what they wear
-    /// and wield), stats (the player's race, gender, class, and scores), skills (the player's
+    /// and wield), stats (the player's race, class, and scores), skills (the player's
     /// trained skills and their values), weapon_skills (the player's weapon skills: rank and
     /// progress toward the next), schools (the schools of magic and the caster styles: rank and
     /// progress), talents (the player's talents with their choices),
@@ -685,7 +685,7 @@ mod tests {
     }
 
     #[test]
-    fn characters_are_race_gender_class() {
+    fn characters_are_race_class() {
         let run = |args: &[&str]| {
             let cli = Cli::try_parse_from([&["ascmearc-cli", "dump"], args].concat())?;
             let Command::Dump(args) = cli.command else {
@@ -693,30 +693,27 @@ mod tests {
             };
             Ok::<_, clap::Error>(args.run)
         };
-        let args = run(&["--character", "dwarf,female,warrior"]).expect("parses");
+        let args = run(&["--character", "dwarf,warrior"]).expect("parses");
         let content = load_content(None, &[]).expect("content");
         let world = start(content.clone(), &args).expect("starts");
         assert_eq!(
             world.character().map(|c| c.spec.to_string()).as_deref(),
-            Some("dwarf,female,warrior")
+            Some("dwarf,warrior")
         );
-        assert!(run(&["--character", "dwarf,woman,warrior"]).is_err());
-        let orc = run(&["--character", "orc,male,warrior"]).expect("parses");
+        assert!(run(&["--character", "dwarf,female,warrior"]).is_err());
+        let orc = run(&["--character", "orc,warrior"]).expect("parses");
         let err = start(content.clone(), &orc).expect_err("refused");
         assert!(err.contains("unknown race `orc`"), "{err}");
-        // A class closed to the race and gender is refused; a hidden one is not.
-        let drow = run(&["--character", "drow,male,priest"]).expect("parses");
+        // A class closed to the race is refused; a hidden one is not.
+        let drow = run(&["--character", "drow,paladin"]).expect("parses");
         let err = start(content.clone(), &drow).expect_err("refused");
-        assert!(
-            err.contains("a drow may be a priest only if female"),
-            "{err}"
-        );
-        let folk = run(&["--character", "human,male,merchant"]).expect("parses");
+        assert!(err.contains("a drow cannot be a paladin"), "{err}");
+        let folk = run(&["--character", "human,merchant"]).expect("parses");
         assert!(start(content.clone(), &folk).is_ok());
         // `--talents` names the creation picks, of the scenario's own character without one.
         let picks = &[
             "--character",
-            "dwarf,male,warrior",
+            "dwarf,warrior",
             "--talents",
             "sworn_foe:kobold,healthy,lean",
         ];
@@ -727,7 +724,7 @@ mod tests {
         let own = run(&["--talents", "healthy,lean,pious"]).expect("parses");
         let world = start(content.clone(), &own).expect("starts");
         assert!(world.started_with_kit());
-        let bad = run(&["--character", "dwarf,male,warrior", "--talents", "healthy"]);
+        let bad = run(&["--character", "dwarf,warrior", "--talents", "healthy"]);
         let err = start(content, &bad.expect("parses")).expect_err("too few");
         // A dwarf takes three: Old grudges' free Sworn foe besides everyone's two.
         assert!(err.contains("takes 3 at creation"), "{err}");

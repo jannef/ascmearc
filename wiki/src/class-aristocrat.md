@@ -31,12 +31,11 @@ likely as usual. The find is kept if it is magic or rare, a [potion](potions.md)
 [scroll](scrolls.md), and thrown away otherwise. About 38 % of level-ups
 bring a find. Every level counts, and levels gained far from town count as well.
 
-It all waits with the aristocrat's own servant at the Gæsthūs in Cēaptūn: a squire for a man, a
-chambermaid for a woman, a servant for anyone else, of the aristocrat's own race and speaking as
-their people speak. Only an aristocrat's run has them. [Talk](npcs.md) to them and they hand over
-everything: the gold and the finds go into your pack, and whatever would leave you
-[overloaded](burden.md) is set down at your feet. With nothing waiting, they tell you how
-splendid you are. If the servant dies, no one else brings the stipend.
+It all waits with the aristocrat's own butler at the Gæsthūs in Cēaptūn, of the aristocrat's own
+race and speaking as their people speak. Only an aristocrat's run has one. [Talk](npcs.md) to
+the butler and they hand over everything: the gold and the finds go into your pack, and whatever
+would leave you [overloaded](burden.md) is set down at your feet. With nothing waiting, they tell
+you how splendid you are. If the butler dies, no one else brings the stipend.
 
 [Landed noble](talents-origins.md#talent-landed-noble), a talent only an aristocrat can take, and only as
 a new character, doubles the gold, makes the loot roll every time, and makes magic and rare items

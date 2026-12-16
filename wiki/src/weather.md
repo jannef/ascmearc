@@ -20,7 +20,7 @@ How likely each weather is depends on the [month](time.md#the-calendar). The lan
 climate, each month like its month of our year, Frostmere like January. Winter is grey: in
 Darkening and Deepwinter the sky is clear less than a fifth of the time, and it rains on
 most days. Late spring and summer are the sunniest, clear about half the time, with summer
-showers. Winter's snow falls as rain for now. The chances by month:
+showers. In the cold, rain falls as [snow](#snow). The chances by month:
 
 {{#include generated/weather.md}}
 
@@ -89,6 +89,21 @@ take longer in the same way, and Survival shortens it as usual. Creatures wade t
 > It brings 14.4 mm of water: 14.4 cm of snow as it falls. It settles as it lies, so by the end
 > of the day it is 11 cm deep.
 
+### The early snow
+
+Winter comes early to the Ascmearc. In the year you set out, the frost and the first snow arrive
+a few days before you do. From Darkening 9 until Darkening 15 the open air stays below freezing,
+so still and shallow water starts to [freeze](temperature.md#water-freezes). On Darkening 9 and
+10 it snows: a day and a half of heavy snow, then light snow through the night that stops just
+before your first morning. You set out over white ground. When Darkening 15 begins, the month's
+own weather returns, and the snow lies or thaws with it.
+
+These are the only days whose weather is fixed; the rest of the year is left to chance. Where a
+row says "As usual", the weather or the air is what it would have been. Rain in the frost falls
+as snow:
+
+{{#include generated/weather-overrides.md}}
+
 ### Tracks and melted patches
 
 Every step into the snow leaves a footprint: yours, and every creature's that walks. A creature
@@ -142,10 +157,15 @@ effects](settings.md), turn the falling rain off. The darker light stays, since 
 you see.
 
 While it snows, faint flakes drift slowly down instead, under the sky only. The Weather switch
-turns them off too. Snow on the ground shows as the cells turning white, more the deeper it lies;
-[look mode](controls-prompts.md#look-mode) names it (*snow-dusted*, *snow-covered*, *snow-buried*
-grass). It is part of what you see, so no switch hides it. Cells you remember show the snow of
-today.
+turns them off too. Snow on the ground lies white, bluish in shade. A thin layer lies in
+patches with the ground between; from about 4 cm it covers the ground. The ground's own marks
+fade as it deepens: grass first, at 3 cm, furrows at 6 or 7, tall grass and crops later, roads
+last. A faint trace of each stays, so you can still tell a field from a road. Fences, hedges,
+and trees stand out of it with a little snow on top. Doors, gates, stairs, items, and other
+things you use keep their full colour. A creature standing in snow has a dark outline, so you
+can see it on the white. [Look mode](controls-prompts.md#look-mode) names the snow
+(*snow-dusted*, *snow-covered*, *snow-buried* grass). It is part of what you see, so no switch
+hides it. Cells you remember show today's snow.
 
 See also: [Sun and moon](sun.md), [Temperature and ice](temperature.md), and
 [The overworld](overworld.md).

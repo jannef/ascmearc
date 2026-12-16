@@ -340,17 +340,17 @@ fn characters_start_in_their_race_class_and_sign_band() {
     };
     // The race's and the class's parts, then the stars; the band is the score's.
     for spec in [
-        "human,male,paladin",
-        "human,female,thief",
-        "dwarf,female,warrior",
-        "half_orc,male,paladin",
+        "human,paladin",
+        "human,thief",
+        "dwarf,warrior",
+        "half_orc,paladin",
     ] {
         let (before_the_stars, score, band) = start(spec);
         assert_eq!(before_the_stars, parts(&content, spec), "{spec}");
         assert_eq!(band, rules.band(Score::new(score)), "{spec}");
     }
     // The summary's start says the same, before the run.
-    let spec: CharacterSpec = "human,male,paladin".parse().unwrap();
+    let spec: CharacterSpec = "human,paladin".parse().unwrap();
     let showcase = content.scenario("showcase").expect("showcase");
     let s = spec.start(&content, 1, showcase.start).expect("start");
     let w = World::with_character(content.clone(), "showcase", Some(1), Some(&spec)).expect("w");
@@ -386,7 +386,7 @@ fn a_start_is_the_race_and_class_part_and_the_birth_animals_nudge() {
     let content = builtin();
     let horoscope = content.horoscope().expect("a horoscope");
     let today = content.scenario("showcase").expect("showcase").start;
-    for spec in ["human,male,warrior", "human,female,paladin"] {
+    for spec in ["human,warrior", "human,paladin"] {
         let theirs = parts(&content, spec);
         let spec: CharacterSpec = spec.parse().unwrap();
         let s = spec.start(&content, 7, today).expect("start");
@@ -810,20 +810,17 @@ fn eating_kin_is_evil() {
         score(&w) - before
     };
     // A gardener: a peaceful creature who talks, and a human: kin to anyone.
-    assert_eq!(eat("dwarf,male,warrior", "gardener", None), -200);
-    assert_eq!(eat("human,male,warrior", "gardener", None), -200);
+    assert_eq!(eat("dwarf,warrior", "gardener", None), -200);
+    assert_eq!(eat("human,warrior", "gardener", None), -200);
     // A rat: no kin of anyone's.
-    assert_eq!(eat("human,male,warrior", "rat", None), 0);
+    assert_eq!(eat("human,warrior", "rat", None), 0);
     // A hostile kobold of the player's own race would be kin by race alone.
     let mut files = ContentFiles::builtin();
     files.edit_table("creatures", |text| {
         text.replace("id = \"kobold\"\n", "id = \"kobold\"\nrace = \"human\"\n")
     });
-    assert_eq!(
-        eat("human,male,warrior", "kobold", Some(files.clone())),
-        -200
-    );
-    assert_eq!(eat("elf,male,warrior", "kobold", Some(files)), 0);
+    assert_eq!(eat("human,warrior", "kobold", Some(files.clone())), -200);
+    assert_eq!(eat("elf,warrior", "kobold", Some(files)), 0);
 }
 
 /// The imp killed by a rigged kick, then a chat with the priest.

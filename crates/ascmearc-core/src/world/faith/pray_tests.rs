@@ -572,7 +572,7 @@ fn a_swallowed_priest_cannot_pray() {
 /// A human priest in the showcase who professed the Mynster and prayed three times, bleeding
 /// before the first two (the first answered, the rest unheard), with the replay of it.
 fn prayed() -> (World, Replay) {
-    let spec: crate::character::CharacterSpec = "human,female,priest".parse().expect("a character");
+    let spec: crate::character::CharacterSpec = "human,priest".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
         "showcase",

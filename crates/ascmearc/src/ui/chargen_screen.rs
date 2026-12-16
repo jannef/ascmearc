@@ -1,20 +1,20 @@
 //! Character creation: after the scenario and the
-//! seed, New run asks for a race, reveals the birth sign (`sign_screen`), asks for a gender and a
-//! class, one screen each ([`ChoiceScreen`]), then the talents and a name (`name_screen`), then
+//! seed, New run asks for a race, reveals the birth sign (`sign_screen`), asks for a class, one
+//! screen each ([`ChoiceScreen`]), then the talents and a name (`name_screen`), then
 //! shows the character ([`SummaryScreen`]): the name, age, birthday,
 //! and birth sign, the final scores (the dice already rolled), the starting trained skills with
 //! their values, the starting kit in words, the alignment band they start in, and a way back to
 //! any step. No step chooses a faith and none is shown: everyone starts faithless (#2810).
 //!
-//! The steps are screens on the stack, in order (New run, race, the sign, gender, class,
-//! talents, name, summary), so
+//! The steps are screens on the stack, in order (New run, race, the sign, class, talents, name,
+//! summary), so
 //! Esc steps back one and the summary's "change" rows return to a step as it was left. What has
 //! been chosen so far is read off the screens on the stack ([`Draft`]); choices made before going
 //! back are remembered ([`Picks`]) and preselected when a step opens again, else the scenario's
 //! own character, else the first option (the name: an empty field). Each choice step has a
 //! Random row, rolled from the run seed and how often Random was pressed there, so it is
 //! reproducible; the name's Random draws the race's names from the seed. No text says so: to the
-//! player it is chance, and "other" never names the stat it raises (#256).
+//! player it is chance. No step asks for a gender, and nothing says one (#3546).
 //!
 //! Like every screen these are plain state machines, testable without a window.
 
@@ -25,7 +25,7 @@ use super::screens::{MenuChoice, ScreenAction, ScreenName};
 use super::text::{UiText, chargen_screen as T, label, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::character::{CharacterSpec, Gender, NAMELESS, Start, check_name, random_name};
+use ascmearc_core::character::{CharacterSpec, NAMELESS, Start, check_name, random_name};
 use ascmearc_core::content::place_word;
 use ascmearc_core::content::{ClassDef, Content, Pace, pace};
 use ascmearc_core::dice::Dice;
@@ -40,12 +40,11 @@ pub(super) const WIDTH: i32 = 72;
 /// Width of the summary's panel (where the console has room): wider, for the starting kit.
 const SUMMARY_WIDTH: i32 = 84;
 
-/// A step of character creation, in order: three choices ([`ChoiceScreen`]), then the name
+/// A step of character creation, in order: two choices ([`ChoiceScreen`]), then the name
 /// (`name_screen::NameScreen`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     Race,
-    Gender,
     Class,
     Name,
 }
@@ -55,7 +54,6 @@ impl Step {
     pub fn screen(self) -> ScreenName {
         match self {
             Step::Race => ScreenName::Race,
-            Step::Gender => ScreenName::Gender,
             Step::Class => ScreenName::Class,
             Step::Name => ScreenName::Name,
         }
@@ -65,7 +63,6 @@ impl Step {
     fn next(self) -> ScreenName {
         match self {
             Step::Race => ScreenName::Sign,
-            Step::Gender => ScreenName::Class,
             Step::Class => ScreenName::ChargenTalents,
             Step::Name => ScreenName::Summary,
         }
@@ -75,7 +72,6 @@ impl Step {
     fn id(self) -> &'static str {
         match self {
             Step::Race => "race",
-            Step::Gender => "gender",
             Step::Class => "class",
             Step::Name => "name",
         }
@@ -84,7 +80,6 @@ impl Step {
     pub(super) fn title(self) -> String {
         let text = match self {
             Step::Race => T::RACE_TITLE,
-            Step::Gender => T::GENDER_TITLE,
             Step::Class => T::CLASS_TITLE,
             Step::Name => T::NAME_TITLE,
         };
@@ -95,7 +90,6 @@ impl Step {
     fn random_text(self) -> UiText {
         match self {
             Step::Race => T::RANDOM_RACE,
-            Step::Gender => T::RANDOM_GENDER,
             Step::Class => T::RANDOM_CLASS,
             Step::Name => T::RANDOM_NAME,
         }
@@ -123,7 +117,6 @@ pub struct ScenarioPick {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Picks {
     pub race: Option<String>,
-    pub gender: Option<String>,
     pub class: Option<String>,
     pub name: Option<String>,
     /// The talents marked on the Talents step, in order.
@@ -134,7 +127,6 @@ impl Picks {
     fn get(&self, step: Step) -> Option<&str> {
         match step {
             Step::Race => self.race.as_deref(),
-            Step::Gender => self.gender.as_deref(),
             Step::Class => self.class.as_deref(),
             Step::Name => self.name.as_deref(),
         }
@@ -143,7 +135,6 @@ impl Picks {
     pub fn set(&mut self, step: Step, id: &str) {
         let slot = match step {
             Step::Race => &mut self.race,
-            Step::Gender => &mut self.gender,
             Step::Class => &mut self.class,
             Step::Name => &mut self.name,
         };
@@ -182,7 +173,6 @@ impl Draft {
             let character = self.scenario.as_ref()?.character.as_ref()?;
             match step {
                 Step::Race => Some(character.race.clone()),
-                Step::Gender => Some(character.gender.id().to_string()),
                 Step::Class => Some(character.class.clone()),
                 Step::Name => None,
             }
@@ -212,10 +202,10 @@ impl Draft {
     /// The character as chosen so far; a step not on the stack takes its preselection, else the
     /// first option. `None` when the content has no races or classes.
     pub fn spec(&self, content: &Content) -> Option<CharacterSpec> {
-        let (race, gender) = self.race_and_gender(content)?;
-        // A class preselected (the scenario's, or remembered before the race or gender changed)
-        // only if it is offered to them, else the first offered.
-        let offered = classes_offered(content, Some((&race, gender)));
+        let race = self.race(content)?;
+        // A class preselected (the scenario's, or remembered before the race changed) only if
+        // it is offered to them, else the first offered.
+        let offered = classes_offered(content, Some(&race));
         let class = (self.chosen.get(Step::Class).map(str::to_string))
             .or_else(|| {
                 (self.preselect(Step::Class)).filter(|id| offered.iter().any(|c| c.id == *id))
@@ -223,28 +213,23 @@ impl Draft {
             .or_else(|| offered.first().map(|c| c.id.clone()))
             .or_else(|| content.classes().first().map(|c| c.id.clone()))?;
         let talents = self.talents.clone().unwrap_or_default();
-        Some(CharacterSpec::new(race, gender, class).with_talents(talents))
+        Some(CharacterSpec::new(race, class).with_talents(talents))
     }
 
-    /// The race and gender as chosen so far; a step not on the stack takes its preselection,
-    /// else the first option. `None` when the content has no races.
-    fn race_and_gender(&self, content: &Content) -> Option<(String, Gender)> {
-        let race = (self.chosen.get(Step::Race).map(str::to_string))
+    /// The race as chosen so far; off the stack, its preselection, else the first option.
+    /// `None` when the content has no races.
+    fn race(&self, content: &Content) -> Option<String> {
+        (self.chosen.get(Step::Race).map(str::to_string))
             .or_else(|| self.preselect(Step::Race))
-            .or_else(|| content.races().list.first().map(|r| r.id.clone()))?;
-        let gender = (self.chosen.get(Step::Gender).map(str::to_string))
-            .or_else(|| self.preselect(Step::Gender))
-            .and_then(|id| Gender::from_id(&id))
-            .unwrap_or(Gender::Male);
-        Some((race, gender))
+            .or_else(|| content.races().list.first().map(|r| r.id.clone()))
     }
 }
 
-/// The classes the Class step lists for a race and gender: those
-/// offered to them; without a race, every class not hidden.
-fn classes_offered<'c>(content: &'c Content, who: Option<(&str, Gender)>) -> Vec<&'c ClassDef> {
-    match who {
-        Some((race, gender)) => content.classes_offered(race, gender),
+/// The classes the Class step lists for a race: those offered to it; without a race, every
+/// class not hidden.
+fn classes_offered<'c>(content: &'c Content, race: Option<&str>) -> Vec<&'c ClassDef> {
+    match race {
+        Some(race) => content.classes_offered(race),
         None => content.classes().iter().filter(|c| !c.hidden).collect(),
     }
 }
@@ -325,30 +310,17 @@ impl ChoiceScreen {
                     }
                 })
                 .collect(),
-            Step::Gender => Gender::ALL
+            Step::Class => classes_offered(content, draft.race(content).as_deref())
                 .into_iter()
-                .map(|g| Choice {
-                    id: g.id().to_string(),
-                    name: word(g.name(), "Bare"),
-                    description: ui(gender_description(g)),
-                    details: Vec::new(),
+                .map(|c| Choice {
+                    id: c.id.clone(),
+                    name: label(content.class_phrase(&c.id)),
+                    description: crate::ui::text::data_line(
+                        ascmearc_core::content::data_line::description("class", &c.id),
+                    ),
+                    details: vec![adjustments(&c.stats)],
                 })
                 .collect(),
-            Step::Class => {
-                let who = draft.race_and_gender(content);
-                let who = who.as_ref().map(|(race, gender)| (race.as_str(), *gender));
-                classes_offered(content, who)
-            }
-            .into_iter()
-            .map(|c| Choice {
-                id: c.id.clone(),
-                name: label(content.class_phrase(&c.id)),
-                description: crate::ui::text::data_line(
-                    ascmearc_core::content::data_line::description("class", &c.id),
-                ),
-                details: vec![adjustments(&c.stats)],
-            })
-            .collect(),
             // The name is typed, on a screen of its own.
             Step::Name => Vec::new(),
         };
@@ -450,15 +422,6 @@ impl ChoiceScreen {
     }
 }
 
-/// What a gender does. `other` never names the stat it raises (#256): fate picks it.
-fn gender_description(gender: Gender) -> UiText {
-    match gender {
-        Gender::Male => T::GENDER_MALE,
-        Gender::Female => T::GENDER_FEMALE,
-        Gender::Other => T::GENDER_OTHER,
-    }
-}
-
 /// What a summary row does: start the run, go back to a step, or read the sign's reveal again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Row {
@@ -474,7 +437,6 @@ const SUMMARY_ROWS: &[(UiText, Row)] = &[
     (T::ROW_NAME, Row::Step(Step::Name)),
     (T::ROW_RACE, Row::Step(Step::Race)),
     (T::ROW_SIGN, Row::Sign),
-    (T::ROW_GENDER, Row::Step(Step::Gender)),
     (T::ROW_CLASS, Row::Step(Step::Class)),
     (T::ROW_TALENTS, Row::Talents),
 ];
@@ -524,7 +486,7 @@ fn talent_names(content: &Content, spec: Option<&CharacterSpec>) -> String {
     }
 }
 
-/// The character before the run starts: name, race, gender, and class (each a way back to its
+/// The character before the run starts: name, race, and class (each a way back to its
 /// step), age, birthday, and birth sign, the final scores, the starting trained skills, the
 /// starting kit, the alignment band, the eyes, and the scenario (and in developer builds the
 /// seed).
@@ -536,8 +498,8 @@ pub struct SummaryScreen {
     name: String,
     /// What the character starts with, or why it cannot start.
     start: Result<Start, String>,
-    /// Race, gender, class, and name as shown, in step order.
-    names: [String; 4],
+    /// Race, class, and name as shown, in step order.
+    names: [String; 3],
     /// The birth sign as shown, with a lucky day's title: `Metal Manticore, the Iron Scourge`;
     /// empty without one.
     sign: String,
@@ -567,12 +529,10 @@ impl SummaryScreen {
             None => Err(ui(T::NO_RACES_OR_CLASSES)),
         };
         let name = draft.name(content);
-        // The gender by name alone: "other" never names the stat it raised here (#256).
         let names = match &spec {
             Some(spec) => [
                 spec.race(content)
                     .map_or(spec.race.clone(), |r| label(content.race_phrase(&r.id))),
-                word(spec.gender.name(), "Bare"),
                 spec.class(content)
                     .map_or(spec.class.clone(), |c| label(content.class_phrase(&c.id))),
                 name.clone(),
@@ -896,10 +856,8 @@ mod tests {
         let race = ChoiceScreen::new(Step::Race, &CONTENT, &d);
         assert_eq!(race.choices.len(), CONTENT.races().list.len());
         assert_eq!(race.chosen(), Some("human"), "the showcase's human");
-        let gender = ChoiceScreen::new(Step::Gender, &CONTENT, &d);
-        assert_eq!(gender.chosen(), Some("female"));
         let class = ChoiceScreen::new(Step::Class, &CONTENT, &d);
-        let open = CONTENT.classes_offered("human", Gender::Female).len();
+        let open = CONTENT.classes_offered("human").len();
         assert_eq!(class.choices.len(), open, "every class open (#1419)");
         assert_eq!(class.chosen(), Some("thief"));
         // A remembered choice wins; without either, the first option.
@@ -923,12 +881,13 @@ mod tests {
         );
         assert_eq!(press(&mut race, Nav::Back), ScreenAction::Close);
         // Up from the first row is Random, the last.
-        let mut gender = ChoiceScreen::new(Step::Gender, &CONTENT, &Draft::default());
-        assert_eq!(gender.chosen(), Some("male"));
-        press(&mut gender, Nav::Up);
-        assert_eq!(gender.chosen(), None, "on Random");
-        press(&mut gender, Nav::Down);
-        assert_eq!(gender.chosen(), Some("male"));
+        let mut race = ChoiceScreen::new(Step::Race, &CONTENT, &Draft::default());
+        let first = CONTENT.races().list[0].id.as_str();
+        assert_eq!(race.chosen(), Some(first));
+        press(&mut race, Nav::Up);
+        assert_eq!(race.chosen(), None, "on Random");
+        press(&mut race, Nav::Down);
+        assert_eq!(race.chosen(), Some(first));
         // No faith step (#2566): the class goes on to the talents.
         let mut class = ChoiceScreen::new(Step::Class, &CONTENT, &draft(1));
         assert_eq!(
@@ -960,20 +919,16 @@ mod tests {
     }
 
     #[test]
-    fn the_class_step_lists_and_draws_only_classes_open_to_the_race_and_gender() {
+    fn the_class_step_lists_and_draws_only_classes_open_to_the_race() {
         let mut d = draft(3);
         d.chosen.set(Step::Race, "drow");
-        d.chosen.set(Step::Gender, "male");
         let ids =
             |s: &ChoiceScreen| -> Vec<String> { s.choices.iter().map(|c| c.id.clone()).collect() };
         let mut class = ChoiceScreen::new(Step::Class, &CONTENT, &d);
         let listed = ids(&class);
-        for closed in ["priest", "paladin"] {
-            assert!(
-                !listed.iter().any(|id| id == closed),
-                "{closed}: {listed:?}"
-            );
-        }
+        assert!(!listed.iter().any(|id| id == "paladin"), "{listed:?}");
+        // Any drow may be a priest (#3546).
+        assert!(listed.iter().any(|id| id == "priest"), "{listed:?}");
         assert!(listed.iter().any(|id| id == "witch"));
         assert!(
             listed.iter().any(|id| id == "commoner"),
@@ -985,12 +940,9 @@ mod tests {
             class.selected = class.choices.len();
             press(&mut class, Nav::Enter);
             let pick = class.chosen().expect("a class");
-            let spec = CharacterSpec::new("drow", Gender::Male, pick);
+            let spec = CharacterSpec::new("drow", pick);
             assert!(spec.check_open(&CONTENT).is_ok(), "{pick}");
         }
-        d.chosen.set(Step::Gender, "female");
-        let class = ChoiceScreen::new(Step::Class, &CONTENT, &d);
-        assert!(ids(&class).iter().any(|id| id == "priest"));
         // A preselection closed to them gives way to the first class offered: a dwarf witch.
         let mut d = draft(3);
         d.chosen.set(Step::Race, "dwarf");
@@ -1009,47 +961,23 @@ mod tests {
         let ids =
             |s: &ChoiceScreen| -> Vec<String> { s.choices.iter().map(|c| c.id.clone()).collect() };
         for race in ["goblin", "lizardfolk"] {
-            for gender in ["male", "female"] {
-                let mut d = draft(3);
-                d.chosen.set(Step::Race, race);
-                d.chosen.set(Step::Gender, gender);
-                let listed = ids(&ChoiceScreen::new(Step::Class, &CONTENT, &d));
-                assert!(listed.iter().any(|l| l == "priest"), "{listed:?}");
-                assert!(!listed.iter().any(|l| l == "paladin"), "{listed:?}");
-            }
+            let mut d = draft(3);
+            d.chosen.set(Step::Race, race);
+            let listed = ids(&ChoiceScreen::new(Step::Class, &CONTENT, &d));
+            assert!(listed.iter().any(|l| l == "priest"), "{listed:?}");
+            assert!(!listed.iter().any(|l| l == "paladin"), "{listed:?}");
         }
     }
 
     #[test]
     fn the_summary_names_no_faith() {
         // A human priest's summary names no faith: everyone starts faithless (#2810).
-        let text = drawn(&summary("human,male,priest", 3));
+        let text = drawn(&summary("human,priest", 3));
         assert!(!text.contains("Faith"), "{text}");
     }
 
     #[test]
-    fn other_never_names_the_stat_it_raises_nor_random_the_seed() {
-        for seed in [1, 2, 3] {
-            let mut gender = ChoiceScreen::new(Step::Gender, &CONTENT, &draft(seed));
-            let other = &gender.choices[2];
-            assert_eq!(other.id, "other");
-            assert_eq!(other.description, "+1 to one stat, chosen by fate.");
-            // Other selected, then Random: neither names a stat or the seed.
-            for _ in 0..2 {
-                gender.selected = (gender.selected + 1) % (gender.choices.len() + 1);
-                let mut console = Console::default();
-                console.resize(80, 32);
-                gender.draw(&mut console);
-                let text = text(&console);
-                assert!(!text.to_lowercase().contains("seed"), "{text}");
-                for stat in Stat::ALL {
-                    assert!(
-                        !text.contains(&word(stat.name(), "Bare")),
-                        "{stat:?} in\n{text}"
-                    );
-                }
-            }
-        }
+    fn random_never_names_the_seed() {
         let mut race = ChoiceScreen::new(Step::Race, &CONTENT, &draft(1));
         race.selected = race.choices.len();
         let mut console = Console::default();
@@ -1066,7 +994,7 @@ mod tests {
         console.resize(80, 32);
         race.draw(&mut console);
         let text = text(&console);
-        assert!(text.contains("Choose your race (1 of 5)"), "{text}");
+        assert!(text.contains("Choose your race (1 of 4)"), "{text}");
         assert!(text.contains("> Dwarf"), "{text}");
         assert!(text.contains("Stout, stubborn folk"), "{text}");
         assert!(
@@ -1139,7 +1067,6 @@ mod tests {
         let spec: CharacterSpec = spec.parse().expect("a character");
         let mut d = draft(seed);
         d.chosen.set(Step::Race, &spec.race);
-        d.chosen.set(Step::Gender, spec.gender.id());
         d.chosen.set(Step::Class, &spec.class);
         SummaryScreen::new(&CONTENT, &d)
     }
@@ -1168,7 +1095,7 @@ mod tests {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
         // So does a run of the showcase, whose own pack is empty.
-        let showcase = drawn(&summary("human,female,thief", 1));
+        let showcase = drawn(&summary("human,thief", 1));
         assert!(
             showcase.contains("Kit       a dagger (wielded)"),
             "{showcase}"
@@ -1199,20 +1126,19 @@ mod tests {
 
     #[test]
     fn the_summary_shows_the_character_and_its_final_scores() {
-        let text = drawn(&summary("dwarf,female,warrior", 1));
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let text = drawn(&summary("dwarf,warrior", 1));
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         let name = random_name(&CONTENT, 1, &spec, 0).expect("a name");
         assert!(text.contains(&format!("Name      {name}")), "{text}");
         for expected in [
             "Your character",
             "> Start the run",
             "Race      Dwarf",
-            "Gender    Female",
             "Class     Warrior",
             "Age 101 · born 23 Rainmoon 1343 · year of the Earth Kraken",
-            "St  Strength      15",
-            "Dx  Dexterity     10",
-            "To  Toughness     16",
+            "St  Strength      14",
+            "Dx  Dexterity      9",
+            "To  Toughness     17",
             "In  Intelligence  10",
             "Wi  Willpower     12",
             "Pr  Presence       8",
@@ -1220,18 +1146,18 @@ mod tests {
             "Vision    Darkvision",
             "Scenario  Showcase, seed 1",
             // The starting skills beside the scores: the dwarf's and the warrior's.
-            "St  Strength      15    Athletics   17   Metalcraft  10",
-            "Dx  Dexterity     10    Balance      9   Mining       7",
-            "To  Toughness     16    Intimidate  10   Search       9",
+            "St  Strength      14    Athletics   17   Mining      10",
+            "Dx  Dexterity      9    Balance      8   Search      10",
+            "To  Toughness     17    Intimidate  10   Swim        10",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
         // A paladin starts Good: the band, never the score.
-        let paladin = drawn(&summary("human,male,paladin", 3));
+        let paladin = drawn(&summary("human,paladin", 3));
         assert!(paladin.contains("Alignment Good"), "{paladin}");
         assert!(!paladin.contains("550"), "{paladin}");
         // Born in a Basilisk year the stars nudge them down (#272), still Good (#317).
-        let basilisk = drawn(&summary("human,male,paladin", 1));
+        let basilisk = drawn(&summary("human,paladin", 1));
         assert!(basilisk.contains("Basilisk"), "{basilisk}");
         assert!(basilisk.contains("Alignment Good"), "{basilisk}");
         assert!(!basilisk.contains("450"), "{basilisk}");
@@ -1239,13 +1165,13 @@ mod tests {
             assert!(text.contains(skill), "{skill:?} in\n{text}");
         }
         // More than six skills take two columns; a narrow panel lists them below the scores.
-        let thief = drawn(&summary("halfling,male,thief", 2));
+        let thief = drawn(&summary("halfling,thief", 2));
         for expected in ["Bluff", "Dodging", "Listen"] {
             assert!(thief.contains(expected), "{expected:?} in\n{thief}");
         }
         let mut console = Console::default();
         console.resize(44, 40);
-        summary("halfling,male,thief", 2).draw(&mut console);
+        summary("halfling,thief", 2).draw(&mut console);
         let narrow = super::tests::text(&console);
         assert!(narrow.contains("Bluff "), "{narrow}");
         assert!(narrow.contains(" · "), "{narrow}");
@@ -1254,7 +1180,7 @@ mod tests {
             assert!(!text.contains(hidden), "{hidden:?} in\n{text}");
         }
         // The scores shown are the ones the run starts with.
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         let content = std::sync::Arc::new(ascmearc_assets::content().expect("content"));
         let world = ascmearc_core::World::with_character(content, "showcase", Some(1), Some(&spec))
             .expect("world");
@@ -1270,22 +1196,20 @@ mod tests {
         // In a narrow console the sign goes on the next line.
         let mut console = Console::default();
         console.resize(60, 30);
-        summary("dwarf,female,warrior", 1).draw(&mut console);
+        summary("dwarf,warrior", 1).draw(&mut console);
         let narrow = super::tests::text(&console);
         assert!(
             narrow.contains("Age 101 · born 23 Rainmoon 1343  "),
             "{narrow}"
         );
         assert!(narrow.contains("year of the Earth Kraken"), "{narrow}");
-        // Other never names the stat it raised.
-        let other = drawn(&summary("elf,other,wizard", 3));
-        assert!(other.contains("Gender    Other  "), "{other}");
-        assert!(!other.contains(" +1"), "{other}");
+        // No row names a gender (#3546).
+        assert!(!text.contains("Gender"), "{text}");
     }
 
     #[test]
     fn the_summary_names_the_seed_only_in_developer_builds() {
-        let spec: CharacterSpec = "human,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "human,warrior".parse().expect("a character");
         let mut d = draft(1);
         d.chosen.set(Step::Race, &spec.race);
         d.chosen.set(Step::Class, &spec.class);
@@ -1309,8 +1233,8 @@ mod tests {
 
     #[test]
     fn the_summary_starts_the_run_or_returns_to_a_step() {
-        let spec: CharacterSpec = "gnome,other,merchant".parse().expect("a character");
-        let mut s = summary("gnome,other,merchant", 7);
+        let spec: CharacterSpec = "gnome,merchant".parse().expect("a character");
+        let mut s = summary("gnome,merchant", 7);
         assert_eq!(
             s.handle(&Press::nav(Nav::Enter)),
             ScreenAction::Choose(MenuChoice::NewRun {
@@ -1324,7 +1248,6 @@ mod tests {
             ScreenName::Name,
             ScreenName::Race,
             ScreenName::Sign,
-            ScreenName::Gender,
             ScreenName::Class,
             ScreenName::ChargenTalents,
         ] {
@@ -1344,14 +1267,14 @@ mod tests {
         let d = draft(1);
         assert_eq!(
             d.spec(&CONTENT).map(|s| s.to_string()).as_deref(),
-            Some("human,female,thief")
+            Some("human,thief")
         );
         assert_eq!(
             Draft::default()
                 .spec(&CONTENT)
                 .map(|s| s.to_string())
                 .as_deref(),
-            Some("elf,male,berserker")
+            Some("elf,berserker")
         );
         // Without a scenario the summary cannot start a run.
         let mut s = SummaryScreen::new(&CONTENT, &Draft::default());

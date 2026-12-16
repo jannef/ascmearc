@@ -7,7 +7,7 @@ description = "Come down through Beorggeat into the Ascmearc; the market town of
 start_level = "ascmearc"
 arrival = "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the south-east the last duke keeps his ring."
 seed = 1
-character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
+character = { race = "human", class = "thief", name = "Eadgyth" }
 wield = ["lantern"]
 start_time = "08:00"
 # No pack of its own: a character chosen in character creation brings food in their starting

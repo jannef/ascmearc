@@ -65,7 +65,7 @@ fn fixture(open: bool) -> Arc<Content> {
             &format!("scenarios/{name}.toml"),
             &format!(
                 "name = \"T\"\nstart_level = \"{name}\"\n\
-                 character = {{ race = \"human\", gender = \"female\", class = \"commoner\" }}\n"
+                 character = {{ race = \"human\", class = \"commoner\" }}\n"
             ),
         );
     }
@@ -497,7 +497,7 @@ fn the_bone_amulet_is_woodcrafts_by_hand() {
 fn a_setting_replays() {
     // As the scenario starts: a long sword and a medium fine ruby lie east of the player.
     // A gnome, trained in Jewelcraft from birth: the untrained make nothing (#1387).
-    let gnome: crate::character::CharacterSpec = "gnome,female,commoner".parse().expect("spec");
+    let gnome: crate::character::CharacterSpec = "gnome,commoner".parse().expect("spec");
     let mut w =
         World::with_character(OPEN.clone(), "test_alone", Some(8), Some(&gnome)).expect("world");
     let mut replay = Replay::new(&w);

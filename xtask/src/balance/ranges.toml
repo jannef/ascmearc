@@ -197,6 +197,20 @@ from = "was swim_deep_tests::the_untrained_fail_far_more_often (#2949); measured
 range = [12, 34]
 from = "was swim_deep_tests::each_level_of_burden_makes_a_stroke_much_harder (#2949): unburdened ahead by over 60 of 300; measured 22.5 (2026-12-05, 200 seeds); the bands keep that lead"
 
+# The hunger probes: actions on the reference mix (docs/design/body-mass.md §5, §10), a level-1
+# warrior as rolled; targets ±15 %.
+[hunger_hungry_human]
+range = [5950, 8050]
+from = "body-mass.md §5: a new human Hungry after about 7,000 actions"
+
+[hunger_bread_human]
+range = [2125, 2875]
+from = "body-mass.md §5: a loaf of bread lasts about 2,500 actions"
+
+[hunger_hungry_halfling]
+range = [5500, 7450]
+from = "body-mass.md §5, §7 option A: a halfling Hungry after about 6,470 actions"
+
 # Reading a scroll of haste (level 11): a level-1 human making it out, % (`decipher.rs`).
 
 [read_haste_warrior1]

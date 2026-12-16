@@ -983,7 +983,6 @@ mod tests {
         assert!(examples.contains("| Half-orc, St 16 To 14 | 69 kg | 23 kg | 46 kg | 69 kg |"));
         assert!(text("stats.md").contains("| Strength | `St` |\n| Dexterity | `Dx` |"));
         assert!(text("stats.md").contains("| Presence | `Pr` |"));
-        assert!(text("genders.md").contains("| Female | Dexterity +1 |"));
         // Skills: what each does and trains on, what the passive ones give by value, who trains
         // them as dice, and the provisional increase curve.
         let skills = text("skills.md");
@@ -1688,7 +1687,11 @@ mod tests {
             "{states}"
         );
         assert!(states.contains("| Not hungry | 1440 to 3999 | (you start here) |"));
-        assert!(text("hunger-races.md").contains("| Halfling | ×1.25 | 1800 |"));
+        let races = text("hunger-races.md");
+        assert!(
+            races.contains("| Average mass | Resting pace |") && races.contains("| Halfling | ")
+        );
+        assert!(text("hunger-activity.md").contains("| Walking (a step"));
         assert!(text("food.md").contains("| Food ration | 1500 | 25 hours | 4 | 500 g |"));
         // How long food keeps, exactly.
         assert!(text("food.md").contains("| 30 days | 60 days |"));

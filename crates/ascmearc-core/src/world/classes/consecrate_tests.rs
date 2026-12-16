@@ -38,7 +38,7 @@ fn priest(altar: &str, faith: &str, cursed: bool) -> World {
     files.insert(
         "scenarios/test_chapel.toml",
         "name = \"T\"\nstart_level = \"test_chapel\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"priest\" }\n",
+         character = { race = \"human\", class = \"priest\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_chapel", None).expect("world");

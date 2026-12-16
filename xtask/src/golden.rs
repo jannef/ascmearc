@@ -131,7 +131,7 @@ pub(crate) struct Entry {
     pub name: String,
     scenario: Option<String>,
     seed: Option<u64>,
-    /// The character the run starts as (`dwarf,female,warrior`), instead of the scenario's.
+    /// The character the run starts as (`dwarf,warrior`), instead of the scenario's.
     character: Option<String>,
     /// Start with the character's starting kit, as a run whose character the player chose does;
     /// default false: the scenario's pack alone.

@@ -198,7 +198,7 @@ mod tests {
 
     /// A chosen character's run with its kit, so with a story.
     fn kitted() -> World {
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         World::start_run(
             CONTENT.clone(),
             "showcase",

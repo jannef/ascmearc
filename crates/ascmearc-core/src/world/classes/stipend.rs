@@ -14,15 +14,16 @@
 //!
 //! A town's `servant` for `stipend` (`content/town.rs`) is placed as its level is made
 //! ([`place_servant`], one line in `travel.rs::instantiate_level`), only in a run with the
-//! ability: the creature type for the player's gender speaking the npc dialogue for their race.
+//! ability: its creature type (a butler for everyone, #3546) speaking the npc dialogue for their
+//! race.
 //! The same placing serves every class helper keyed by its class ability (a craftsperson's
 //! patron, `patron.rs`, whose ability comes at level 12 and who is placed as it is given when the town is made already, [`place_given`]). Chatting with
 //! anyone
 //! whose dialogue has `[dialogue.stipend]` words ([`World::servant_chat`], one line in
 //! `talk.rs::chat`) hands over everything put by, with the `handover` line: the gold and the
 //! items into the pack, each set down at the player's feet instead if it would leave them
-//! Overloaded; with nothing put by, a one-liner. `{address}` in either becomes the word for
-//! the player's gender. Messages call the servant "your squire" (`talk.rs::called`).
+//! Overloaded; with nothing put by, a one-liner. `{address}` in either becomes the dialogue's
+//! word for the player. Messages call the servant "your butler" (`talk.rs::called`).
 //!
 //! If the servant dies, no one else brings the stipend: it still grows, and is never handed
 //! over.
@@ -142,7 +143,7 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
     let Some(character) = state.character.as_ref() else {
         return;
     };
-    let (race, gender) = (character.spec.race.clone(), character.spec.gender);
+    let race = character.spec.race.clone();
     if !state.player().rare().talents.has(&servant.talent) {
         return;
     }
@@ -151,7 +152,7 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
     if state.actors.named(&npc).is_some() {
         return;
     }
-    let Some(creature) = content.creature_id(servant.creature.of(gender)) else {
+    let Some(creature) = content.creature_id(&servant.creature) else {
         return;
     };
     // Its town's level, made: itself, or stamped in its chunk of the surface.

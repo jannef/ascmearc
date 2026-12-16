@@ -1,30 +1,31 @@
 //! Character creation: who the player is, made when a run
-//! starts. A [`CharacterSpec`] is the choice — a race (`data/races.toml`), a gender, and a class
-//! (`data/classes/`) — written `dwarf,female,warrior` on the command line. A [`Character`]
-//! is what came of it in a run: the name, the choice, the stat the gender raised, the birth
-//! date, and the birth sign (`data/horoscope.toml`).
+//! starts. A [`CharacterSpec`] is the choice — a race (`data/races.toml`) and a class
+//! (`data/classes/`) — written `dwarf,warrior` on the command line. A [`Character`]
+//! is what came of it in a run: the name, the choice, the birth date, and the birth sign
+//! (`data/horoscope.toml`).
 //!
-//! - **Name**: chosen with the character, or one of the race's names for the gender
-//!   (`data/names.toml`) picked from the run seed ([`random_name`]: the stream
-//!   `character/name/<race>,<gender>/<draw>`, so no other roll moves), at most [`MAX_NAME`]
+//! - **Name**: chosen with the character, or one of the race's names (`data/names.toml`)
+//!   picked from the run seed ([`random_name`]: the stream `character/name/<race>/<draw>`, so
+//!   no other roll moves), at most [`MAX_NAME`]
 //!   characters ([`check_name`]). A run told no name gets [`default_name`]: the scenario's own
 //!   name for its own character, else the race's first random name. The rules never read it.
 //! - **Age and birthday**: the age is uniform in the race's `age` range and the birthday
 //!   (month, then day) uniform over the year, from the random stream `character/birth/<race>`.
 //!   The birth date counts back from the run's start date, so the character is exactly that old
 //!   on it ([`BirthDate::counted_back`]).
+//! - **Height**: rolled from the race's `height` dice on the stream `character/height/<race>`
+//!   (the lineage's own dice for a half-elf), so no other roll moves; the body's mass follows
+//!   from it ([`crate::body`]).
 //! - **Birth sign**: the horoscope's sign of the birth year
 //!   ([`Horoscope::sign_of_year`](crate::content::Horoscope::sign_of_year)); never chosen.
-//! - **Starting scores**: [`AVERAGE`] plus the race's adjustment, plus the gender's (male:
-//!   Strength +1; female: Dexterity +1; other: +1 to a stat picked from the run seed, see
-//!   [`Gender::raises`]), plus the class's, plus the sign's animal's and element's, kept within
-//!   [`SCORES`](crate::stats::SCORES).
+//! - **Starting scores**: [`AVERAGE`] plus the race's adjustment, plus the class's, plus the
+//!   sign's animal's and element's, kept within [`SCORES`](crate::stats::SCORES).
 //! - **Potentials**: the races file's `base_potential` plus the race's potential adjustment,
 //!   kept within the same range, then multiplied by the race's `potential_percent` for the stat
 //!   (rounded to the nearest, a half up; humans' 150), within the range again and never below
 //!   the starting score; like every potential they are hidden from the player.
 //! - **Dice**: adjustments may be dice ([`Dice`](crate::dice::Dice)), rolled from the stream
-//!   `character/rolls/<race>,<gender>,<class>` in this order: the race's scores, the class's,
+//!   `character/rolls/<race>,<class>` in this order: the race's scores, the class's,
 //!   the animal's, the element's (each in stat order), then the race's potentials, then the
 //!   skills (below). Fixed numbers draw nothing.
 //! - **Skills**: the race's and the class's skills, each by its dice, rolled
@@ -33,26 +34,26 @@
 //!   one of the class's skills picked uniformly, then its dice. A skill both train sums the two.
 //!   Every other skill is untrained, but for the class's and then the race's **optional skills**
 //!   (ADOM-like; the half-elf's Bluff): each comes with its chance, then its dice, in skill
-//!   order, from their own stream, `character/optional-skills/<race>,<gender>,<class>`, the
+//!   order, from their own stream, `character/optional-skills/<race>,<class>`, the
 //!   class's first, so no other roll moves (a race's draws come after every class's); a skill
 //!   the race or the class trains too sums the two. The race's extra class skill picks among
 //!   the guaranteed ones only. Last, a class's **skill choice** (`skill_choice`, the
 //!   commoner's one profession): one of its skills picked uniformly, then its dice, from its own
-//!   stream, `character/skill-choice/<race>,<gender>,<class>`, so again nothing else moves.
+//!   stream, `character/skill-choice/<race>,<class>`, so again nothing else moves.
 //! - **Eyes**: the player's vision profile is the race's.
 //! - **Weapon skills**: the race's starting ranks plus the class's,
 //!   and one set of the class's `weapon_skill_choice` if it has one, at most 10 each. Dice
 //!   among them are rolled from their own stream,
-//!   `character/weapon-skills/<race>,<gender>,<class>`, in this order: the race's (in skill
+//!   `character/weapon-skills/<race>,<class>`, in this order: the race's (in skill
 //!   order), the class's, the pick of the choice (one draw), then the chosen set's; so the
 //!   stat rolls above never move.
 //! - **Fighting styles**: the class's starting ranks in styles, and
 //!   one set of its `style_choice` if it has one, from yet another stream,
-//!   `character/styles/<race>,<gender>,<class>`: the class's (in skill order), the pick of the
+//!   `character/styles/<race>,<class>`: the class's (in skill order), the pick of the
 //!   choice, then the chosen set's; so neither the stats nor the weapon skills move. Styles
 //!   raise the styles they default to, like weapon skills.
 //! - **Starting kit**: what the class gives, then the race, then
-//!   the birth sign, from yet another stream, `character/kit/<race>,<gender>,<class>`
+//!   the birth sign, from yet another stream, `character/kit/<race>,<class>`
 //!   ([`crate::kit`]); a line may go only with a weapon skill or style the class trained (the
 //!   picked choice included), so the kit follows those rolls without moving them.
 //!
@@ -72,77 +73,13 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::str::FromStr;
 
-/// The player's gender. It raises one stat by one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Gender {
-    Male,
-    Female,
-    Other,
-}
-
-impl Gender {
-    /// Every gender, in the order offered.
-    pub const ALL: [Gender; 3] = [Gender::Male, Gender::Female, Gender::Other];
-
-    /// The gender as the languages know it (a phrase's, for its pronouns and agreement).
-    pub fn spoken(self) -> crate::lang::Gender {
-        match self {
-            Gender::Male => crate::lang::Gender::Male,
-            Gender::Female => crate::lang::Gender::Female,
-            Gender::Other => crate::lang::Gender::Other,
-        }
-    }
-
-    /// The id on the command line and in saves: `female`.
-    pub const fn id(self) -> &'static str {
-        match self {
-            Gender::Male => "male",
-            Gender::Female => "female",
-            Gender::Other => "other",
-        }
-    }
-
-    /// The name: `Female`.
-    pub const fn name(self) -> crate::lang::MessageId {
-        match self {
-            Gender::Male => crate::msg::words::GENDER_MALE,
-            Gender::Female => crate::msg::words::GENDER_FEMALE,
-            Gender::Other => crate::msg::words::GENDER_OTHER,
-        }
-    }
-
-    pub fn from_id(id: &str) -> Option<Gender> {
-        Gender::ALL.into_iter().find(|g| g.id() == id)
-    }
-
-    /// The stat this gender raises by one in a run with `seed`: Strength for male, Dexterity
-    /// for female, and for other a stat picked from the seed ([`other_stat`]).
-    pub fn raises(self, seed: u64) -> Stat {
-        match self {
-            Gender::Male => Stat::Strength,
-            Gender::Female => Stat::Dexterity,
-            Gender::Other => other_stat(seed),
-        }
-    }
-}
-
-/// The stat the gender "other" raises in a run with `seed`: uniform over the stats, from the
-/// random stream `character/gender` (`rng.rs`), so it never depends on the rest of the
-/// character or on gameplay.
-pub fn other_stat(seed: u64) -> Stat {
-    let mut rng = Rng::stream(seed, "character/gender");
-    Stat::ALL[rng.index(Stat::COUNT)]
-}
-
-/// What the player chooses: a race, a gender, and a class, by id, and the talents picked at
-/// creation. Written `race,gender,class` (`dwarf,female,warrior`) on the command line (the
+/// What the player chooses: a race and a class, by id, and the talents picked at
+/// creation. Written `race,class` (`dwarf,warrior`) on the command line (the
 /// talents with `--talents`); an object with those fields in scenarios, replays, and saves.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CharacterSpec {
     pub race: String,
-    pub gender: Gender,
     pub class: String,
     /// The talents picked at creation, in the order taken, each `id` or
     /// `id:choice` (`weapon_focus:long_blades`). Empty: none chosen, so a run that starts with
@@ -215,9 +152,11 @@ pub struct Character {
     pub name: String,
     /// What was chosen.
     pub spec: CharacterSpec,
-    /// The stat the gender raised by one.
-    pub raised: Stat,
     pub born: BirthDate,
+    /// Their height in whole centimetres, rolled once from their race's dice (`height` in
+    /// `data/races.toml`); 0 for a race without a body. Their mass follows from it
+    /// ([`crate::body`]).
+    pub height: u16,
     /// The birth sign; `None` for content without a horoscope.
     #[serde(default)]
     pub sign: Option<Sign>,
@@ -364,7 +303,7 @@ impl Character {
 /// The longest name a character may have, in characters.
 pub const MAX_NAME: usize = 20;
 
-/// The name of a character there is no name for: no names for their race and gender, and no
+/// The name of a character there is no name for: no names for their race, and no
 /// scenario name.
 pub const NAMELESS: &str = "Wanderer";
 
@@ -390,19 +329,19 @@ pub fn check_name(name: &str) -> Result<&str, String> {
 }
 
 /// The `draw`th random name (0 first) for a character of `spec` in a run with `seed`: one of the
-/// race's names for the gender (`data/names.toml`; `other` picks from both lists), from the
-/// stream `character/name/<race>,<gender>/<draw>`. `None` when there are none to pick from.
+/// race's names (`data/names.toml`), from the stream `character/name/<race>/<draw>`. `None`
+/// when there are none to pick from.
 pub fn random_name(
     content: &Content,
     seed: u64,
     spec: &CharacterSpec,
     draw: u32,
 ) -> Option<String> {
-    let names = content.names().offered(&spec.race, spec.gender);
+    let names = content.names().offered(&spec.race);
     if names.is_empty() {
         return None;
     }
-    let label = format!("character/name/{},{}/{draw}", spec.race, spec.gender.id());
+    let label = format!("character/name/{}/{draw}", spec.race);
     let mut rng = Rng::stream(seed, &label);
     Some(names[rng.index(names.len())].to_string())
 }
@@ -448,22 +387,21 @@ pub struct Start {
 }
 
 impl CharacterSpec {
-    /// A character of `race`, `gender`, and `class`, with no talents picked yet.
-    pub fn new(race: impl Into<String>, gender: Gender, class: impl Into<String>) -> Self {
+    /// A character of `race` and `class`, with no talents picked yet.
+    pub fn new(race: impl Into<String>, class: impl Into<String>) -> Self {
         Self {
             race: race.into(),
-            gender,
             class: class.into(),
             talents: Vec::new(),
         }
     }
 
-    /// Whether `other` is the same race, gender, and class (whatever talents either picked).
+    /// Whether `other` is the same race and class (whatever talents either picked).
     pub fn same_choice(&self, other: &CharacterSpec) -> bool {
-        self.race == other.race && self.gender == other.gender && self.class == other.class
+        self.race == other.race && self.class == other.class
     }
 
-    /// This race, gender, and class with `talents` picked at creation.
+    /// This race and class with `talents` picked at creation.
     pub fn with_talents(mut self, talents: Vec<String>) -> Self {
         self.talents = talents;
         self
@@ -489,14 +427,14 @@ impl CharacterSpec {
         self.class(content).map(|_| ())
     }
 
-    /// [`CharacterSpec::check`], and that the class is open to the race and gender (no goblin
+    /// [`CharacterSpec::check`], and that the class is open to the race (no goblin
     /// paladin): what `--character` asks of
     /// a character. A hidden class passes (the everyday folk
     /// stay usable there, for development and tests).
     pub fn check_open(&self, content: &Content) -> Result<(), String> {
         let race = self.race(content)?;
         let class = self.class(content)?;
-        match class.refuses(race, self.gender) {
+        match class.refuses(race) {
             Some(why) => Err(format!("`{self}` is refused: {why}")),
             None => Ok(()),
         }
@@ -508,13 +446,11 @@ impl CharacterSpec {
     pub fn start(&self, content: &Content, seed: u64, today: GameTime) -> Result<Start, String> {
         let race = self.race(content)?;
         let class = self.class(content)?;
-        let raised = self.gender.raises(seed);
         let born = birth(race, seed, today);
         let horoscope = content.horoscope();
         let sign = horoscope.map(|h| h.sign_of_year(born.year));
         let mut rng = Rng::stream(seed, &format!("character/rolls/{self}"));
         let mut by = stats::roll(&race.stats, &mut rng);
-        by[raised] += 1;
         let mut add = |more: PerStat<i32>| {
             for stat in Stat::ALL {
                 by[stat] += more[stat];
@@ -538,8 +474,8 @@ impl CharacterSpec {
         let mut character = Character {
             name: random_name(content, seed, self, 0).unwrap_or_else(|| NAMELESS.into()),
             spec: self.clone(),
-            raised,
             born,
+            height: height(race, seed),
             sign,
             story: Vec::new(),
             familiar: None,
@@ -619,6 +555,16 @@ fn birth(race: &RaceDef, seed: u64, today: GameTime) -> BirthDate {
     let month = rng.range(1, MONTHS_PER_YEAR as i32) as u32;
     let day = rng.range(1, DAYS_PER_MONTH as i32) as u32;
     BirthDate::counted_back(today, age, month, day)
+}
+
+/// The height in centimetres of a new character of `race` in a run with `seed`: its dice, from a
+/// stream of its own (`character/height/<race>`), so no other roll moves; 0 without a body.
+fn height(race: &RaceDef, seed: u64) -> u16 {
+    let Some(body) = race.body else {
+        return 0;
+    };
+    let mut rng = Rng::stream(seed, &format!("character/height/{}", race.id));
+    u16::try_from(body.height.roll(&mut rng).max(1)).unwrap_or(u16::MAX)
 }
 
 /// Starting skills: the race's, then the class's, then the race's extra class skill on one of
@@ -705,34 +651,31 @@ fn starting_stats(
 }
 
 impl fmt::Display for CharacterSpec {
-    /// `race,gender,class`, as on the command line. Never the talents: the random
+    /// `race,class`, as on the command line. Never the talents: the random
     /// streams keyed by it (`character/rolls/<spec>`, ...) do not move with them.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{},{},{}", self.race, self.gender.id(), self.class)
+        write!(f, "{},{}", self.race, self.class)
     }
 }
 
 impl FromStr for CharacterSpec {
     type Err = String;
 
-    /// `race,gender,class` (`dwarf,female,warrior`). Only the gender is checked here; the race
-    /// and class are checked against content when a run starts ([`CharacterSpec::check`]).
+    /// `race,class` (`dwarf,warrior`). The race and class are checked against content when a
+    /// run starts ([`CharacterSpec::check`]).
     fn from_str(text: &str) -> Result<Self, String> {
         let parts: Vec<&str> = text.split(',').map(str::trim).collect();
-        let [race, gender, class] = parts[..] else {
+        let [race, class] = parts[..] else {
             return Err(format!(
-                "expected RACE,GENDER,CLASS (e.g. dwarf,female,warrior), got `{text}`"
+                "expected RACE,CLASS (e.g. dwarf,warrior), got `{text}`"
             ));
         };
-        let gender = Gender::from_id(gender).ok_or_else(|| {
-            format!("unknown gender `{gender}` (expected male, female, or other)")
-        })?;
         if race.is_empty() || class.is_empty() {
             return Err(format!(
                 "the race and the class must be named, got `{text}`"
             ));
         }
-        Ok(Self::new(race, gender, class))
+        Ok(Self::new(race, class))
     }
 }
 
@@ -825,29 +768,25 @@ mod tests {
     }
 
     #[test]
-    fn specs_parse_and_print_as_race_gender_class() {
-        let dwarf = spec("dwarf,female,warrior");
+    fn specs_parse_and_print_as_race_class() {
+        let dwarf = spec("dwarf,warrior");
         assert_eq!(dwarf.race, "dwarf");
-        assert_eq!(dwarf.gender, Gender::Female);
         assert_eq!(dwarf.class, "warrior");
-        assert_eq!(dwarf.to_string(), "dwarf,female,warrior");
-        assert_eq!(spec(" elf , other , wizard "), spec("elf,other,wizard"));
+        assert_eq!(dwarf.to_string(), "dwarf,warrior");
+        assert_eq!(spec(" elf , wizard "), spec("elf,wizard"));
         for (bad, why) in [
-            ("dwarf,female", "expected RACE,GENDER,CLASS"),
-            // No faith is chosen (#2566): a fourth word is refused.
-            ("dwarf,female,warrior,spark", "expected RACE,GENDER,CLASS"),
-            ("dwarf,female,warrior,", "expected RACE,GENDER,CLASS"),
-            ("dwarf,woman,warrior", "unknown gender `woman`"),
-            (",male,warrior", "must be named"),
+            ("dwarf", "expected RACE,CLASS"),
+            // No gender is chosen (#3546), nor a faith (#2566): a third word is refused.
+            ("dwarf,female,warrior", "expected RACE,CLASS"),
+            ("dwarf,warrior,spark", "expected RACE,CLASS"),
+            ("dwarf,warrior,", "expected RACE,CLASS"),
+            (",warrior", "must be named"),
         ] {
             let err = bad.parse::<CharacterSpec>().unwrap_err();
             assert!(err.contains(why), "{bad}: {err}");
         }
         let json = serde_json::to_string(&dwarf).expect("serializes");
-        assert_eq!(
-            json,
-            r#"{"race":"dwarf","gender":"female","class":"warrior","talents":[]}"#
-        );
+        assert_eq!(json, r#"{"race":"dwarf","class":"warrior","talents":[]}"#);
         assert_eq!(
             serde_json::from_str::<CharacterSpec>(&json).ok(),
             Some(dwarf)
@@ -855,15 +794,14 @@ mod tests {
     }
 
     #[test]
-    fn scores_add_race_gender_class_animal_and_element_to_ten() {
+    fn scores_add_race_class_animal_and_element_to_ten() {
         let content = fixed_content(true);
-        // Giant: St +4 Dx -2; male: St +1; brute: St +2 In -3; ox: St +1 To +2; stone: Wi +1.
-        let giant = start(&content, "giant,male,brute", 1);
-        assert_eq!(scores(&giant.stats), [18, 8, 12, 7, 11, 10]);
+        // Giant: St +4 Dx -2; brute: St +2 In -3; ox: St +1 To +2; stone: Wi +1.
+        let giant = start(&content, "giant,brute", 1);
+        assert_eq!(scores(&giant.stats), [17, 8, 12, 7, 11, 10]);
         // Potentials: 15 plus the race's (St +3), never below the score.
         assert_eq!(potentials(&giant.stats), [18, 15, 15, 15, 15, 15]);
         assert_eq!(giant.vision, "normal");
-        assert_eq!(giant.character.raised, Stat::Strength);
         let sign = giant.character.sign.as_ref().expect("a sign");
         assert!(giant.character.born_of_element("stone"));
         assert!(giant.character.born_in_year_of("ox"));
@@ -879,22 +817,11 @@ mod tests {
             giant.character.sign_name(&content).as_deref(),
             Some("Stone Ox")
         );
-        // Female raises Dexterity instead; other the stat its seed picks.
-        let female = start(&content, "giant,female,brute", 1);
-        assert_eq!(scores(&female.stats), [17, 9, 12, 7, 11, 10]);
-        for seed in 0..12 {
-            let other = start(&content, "giant,other,brute", seed);
-            let raised = other_stat(seed);
-            assert_eq!(other.character.raised, raised);
-            let mut expected = [17, 8, 12, 7, 11, 10];
-            expected[Stat::ALL.iter().position(|&s| s == raised).expect("a stat")] += 1;
-            assert_eq!(scores(&other.stats), expected, "seed {seed}");
-        }
         // Without a horoscope there is no sign, and nothing from it.
         let content = fixed_content(false);
-        let signless = start(&content, "giant,male,brute", 1);
+        let signless = start(&content, "giant,brute", 1);
         assert_eq!(signless.character.sign, None);
-        assert_eq!(scores(&signless.stats), [17, 8, 10, 7, 10, 10]);
+        assert_eq!(scores(&signless.stats), [16, 8, 10, 7, 10, 10]);
         assert!(!signless.character.born_of_element("stone"));
         assert_eq!(signless.character.sign_name(&content), None);
     }
@@ -937,16 +864,16 @@ mod tests {
     #[test]
     fn the_same_seed_and_choices_roll_the_same_character() {
         let content = content();
-        let warrior = start(&content, "dwarf,female,warrior", 1);
-        assert_eq!(warrior, start(&content, "dwarf,female,warrior", 1));
+        let warrior = start(&content, "dwarf,warrior", 1);
+        assert_eq!(warrior, start(&content, "dwarf,warrior", 1));
     }
 
     /// The birth depends on the seed and the race only: the class does not move a birthday.
     #[test]
     fn the_class_does_not_move_a_birthday() {
         let content = content();
-        let a = start(&content, "elf,male,wizard", 9);
-        let b = start(&content, "elf,female,merchant", 9);
+        let a = start(&content, "elf,wizard", 9);
+        let b = start(&content, "elf,merchant", 9);
         assert_eq!(a.character.born, b.character.born);
     }
 
@@ -954,10 +881,10 @@ mod tests {
     #[test]
     fn another_seed_moves_the_birthday() {
         let content = content();
-        let a = start(&content, "elf,male,wizard", 9);
+        let a = start(&content, "elf,wizard", 9);
         assert_ne!(
             a.character.born,
-            start(&content, "elf,male,wizard", 10).character.born
+            start(&content, "elf,wizard", 10).character.born
         );
     }
 
@@ -966,7 +893,7 @@ mod tests {
         let content = content();
         let h = content.horoscope().expect("a horoscope");
         for seed in 0..40 {
-            let s = start(&content, "half_orc,other,berserker", seed);
+            let s = start(&content, "half_orc,berserker", seed);
             let race = content.race("half_orc").expect("race");
             let class = content.class("berserker").expect("class");
             let (animal, element) = h
@@ -979,9 +906,8 @@ mod tests {
                     animal.stats[stat],
                     element.stats[stat],
                 ];
-                let gender = i32::from(stat == s.character.raised);
-                let lo = 10 + gender + dice.iter().map(Dice::min).sum::<i32>();
-                let hi = 10 + gender + dice.iter().map(Dice::max).sum::<i32>();
+                let lo = 10 + dice.iter().map(Dice::min).sum::<i32>();
+                let hi = 10 + dice.iter().map(Dice::max).sum::<i32>();
                 let score = i32::from(s.stats.score(stat));
                 assert!(
                     (lo..=hi).contains(&score),
@@ -997,7 +923,7 @@ mod tests {
         let mut all = Vec::new();
         for race in &content.races().list {
             for seed in 0..20 {
-                let c = spec(&format!("{},male,commoner", race.id))
+                let c = spec(&format!("{},commoner", race.id))
                     .start(&content, seed, start_date())
                     .expect("starts")
                     .character;
@@ -1005,6 +931,23 @@ mod tests {
             }
         }
         all
+    }
+
+    /// A new character's height is within its race's dice (a half-elf's its own), and the same
+    /// seed and race roll the same height whatever the class (its own stream).
+    #[test]
+    fn a_height_is_within_the_races_dice_and_its_own_roll() {
+        let content = content();
+        for (race, _, c) in born() {
+            let body = content.race(&race).and_then(|r| r.body).expect("a body");
+            let height = i32::from(c.height);
+            assert!(
+                (body.height.min()..=body.height.max()).contains(&height),
+                "{race} {height}"
+            );
+        }
+        let warrior = start(&content, "dwarf,warrior", 7).character.height;
+        assert_eq!(start(&content, "dwarf,priest", 7).character.height, warrior);
     }
 
     /// A new character's age is within its race's (an invariant of each).
@@ -1047,7 +990,7 @@ mod tests {
             let seed = crate::test_support::rig_seed("character/birth/human", |r| {
                 r.range(young, old) == age && r.range(1, 12) == month && r.range(1, 30) == day
             });
-            let c = start(&content, "human,male,commoner", seed).character;
+            let c = start(&content, "human,commoner", seed).character;
             assert_eq!((c.born.month, c.born.day), (month as u32, day as u32));
             assert_eq!(c.age_on(start_date()), age as u32);
         }
@@ -1101,7 +1044,7 @@ mod tests {
         assert_ne!(h.sign_of_year(late.year), h.sign_of_year(early.year));
         // A new character's sign is their birth year's.
         for seed in 0..50 {
-            let c = start(&content, "gnome,female,bard", seed).character;
+            let c = start(&content, "gnome,bard", seed).character;
             assert_eq!(c.sign, Some(h.sign_of_year(c.born.year)));
         }
     }
@@ -1120,19 +1063,16 @@ mod tests {
         assert!(check_name("Bra\nkka").is_err());
     }
 
-    /// A random name is one the race and gender offer (an invariant of each draw).
+    /// A random name is one the race offers, from its whole pool (#3546: no gender narrows it;
+    /// an invariant of each draw).
     #[test]
-    fn a_random_name_is_one_the_race_and_gender_offer() {
+    fn a_random_name_is_one_the_race_offers() {
         let content = content();
-        let females = content.names().offered("dwarf", Gender::Female);
+        let names = content.names().offered("dwarf");
         for draw in 0..20 {
-            let name =
-                random_name(&content, 7, &spec("dwarf,female,warrior"), draw).expect("a name");
-            assert!(females.contains(&name.as_str()), "{name}");
+            let name = random_name(&content, 7, &spec("dwarf,warrior"), draw).expect("a name");
+            assert!(names.contains(&name.as_str()), "{name}");
         }
-        let both = content.names().offered("dwarf", Gender::Other);
-        let other = random_name(&content, 7, &spec("dwarf,other,warrior"), 0).expect("a name");
-        assert!(both.contains(&other.as_str()), "{other}");
     }
 
     /// A name is one even draw among those offered: the first on the lowest draw, the last on
@@ -1140,14 +1080,13 @@ mod tests {
     #[test]
     fn a_random_name_is_drawn_evenly_among_those_offered() {
         let content = content();
-        let females = content.names().offered("dwarf", Gender::Female);
-        let n = females.len();
+        let names = content.names().offered("dwarf");
+        let n = names.len();
         for at in [0, n - 1] {
-            let seed = crate::test_support::rig_seed("character/name/dwarf,female/0", |r| {
-                r.index(n) == at
-            });
-            let name = random_name(&content, seed, &spec("dwarf,female,warrior"), 0);
-            assert_eq!(name.as_deref(), Some(females[at]));
+            let seed =
+                crate::test_support::rig_seed("character/name/dwarf/0", |r| r.index(n) == at);
+            let name = random_name(&content, seed, &spec("dwarf,warrior"), 0);
+            assert_eq!(name.as_deref(), Some(names[at]));
         }
     }
 
@@ -1155,12 +1094,12 @@ mod tests {
     #[test]
     fn a_random_name_follows_the_seed_and_not_the_class() {
         let content = content();
-        let dwarf = spec("dwarf,female,warrior");
+        let dwarf = spec("dwarf,warrior");
         assert_eq!(
             random_name(&content, 7, &dwarf, 3),
             random_name(&content, 7, &dwarf, 3)
         );
-        let ascetic = spec("dwarf,female,ascetic");
+        let ascetic = spec("dwarf,ascetic");
         assert_eq!(
             random_name(&content, 7, &ascetic, 0),
             random_name(&content, 7, &dwarf, 0)
@@ -1171,10 +1110,10 @@ mod tests {
     #[test]
     fn a_new_character_takes_the_first_random_name() {
         let content = content();
-        let c = start(&content, "dwarf,female,warrior", 7).character;
+        let c = start(&content, "dwarf,warrior", 7).character;
         assert_eq!(
             Some(c.name),
-            random_name(&content, 7, &spec("dwarf,female,warrior"), 0)
+            random_name(&content, 7, &spec("dwarf,warrior"), 0)
         );
     }
 
@@ -1184,14 +1123,8 @@ mod tests {
         let mut files = ContentFiles::builtin();
         files.remove("data/names.toml");
         let bare = Content::load(&files).expect("valid");
-        assert_eq!(
-            random_name(&bare, 7, &spec("dwarf,female,warrior"), 0),
-            None
-        );
-        assert_eq!(
-            start(&bare, "dwarf,female,warrior", 7).character.name,
-            NAMELESS
-        );
+        assert_eq!(random_name(&bare, 7, &spec("dwarf,warrior"), 0), None);
+        assert_eq!(start(&bare, "dwarf,warrior", 7).character.name, NAMELESS);
     }
 
     #[test]
@@ -1200,11 +1133,7 @@ mod tests {
         let mut files = ContentFiles::builtin();
         files.remove("data/names.toml");
         let bare = Content::load(&files).expect("valid");
-        for text in [
-            "dwarf,female,warrior",
-            "human,other,thief",
-            "gnome,male,bard",
-        ] {
+        for text in ["dwarf,warrior", "human,thief", "gnome,bard"] {
             let (named, unnamed) = (start(&content, text, 11), start(&bare, text, 11));
             assert_eq!(named.stats, unnamed.stats, "{text}");
             assert_eq!(named.skills, unnamed.skills, "{text}");
@@ -1223,7 +1152,7 @@ mod tests {
         let named = showcase.character_name.as_deref().expect("a name");
         assert_eq!(default_name(&content, showcase, 1, &own), named);
         assert_eq!(default_name(&content, showcase, 99, &own), named);
-        let dwarf = spec("dwarf,female,warrior");
+        let dwarf = spec("dwarf,warrior");
         assert_eq!(
             Some(default_name(&content, showcase, 1, &dwarf)),
             random_name(&content, 1, &dwarf, 0)
@@ -1233,13 +1162,11 @@ mod tests {
     #[test]
     fn characters_round_trip_and_check_against_content() {
         let content = content();
-        let c = start(&content, "elf,other,ranger", 4).character;
+        let c = start(&content, "elf,ranger", 4).character;
         let json = serde_json::to_string(&c).expect("serializes");
         assert!(json.contains(&format!(r#""name":"{}""#, c.name)), "{json}");
         assert!(
-            json.contains(
-                r#""spec":{"race":"elf","gender":"other","class":"ranger","talents":[]}"#
-            ),
+            json.contains(r#""spec":{"race":"elf","class":"ranger","talents":[]}"#),
             "{json}"
         );
         assert!(json.contains(r#""born":{"year":"#), "{json}");
@@ -1266,44 +1193,39 @@ mod tests {
     fn unknown_races_and_classes_are_errors() {
         let content = content();
         assert_eq!(
-            spec("orc,male,warrior")
+            spec("orc,warrior")
                 .start(&content, 1, start_date())
                 .unwrap_err(),
             "unknown race `orc`"
         );
         assert_eq!(
-            spec("human,male,necromancer").check(&content).unwrap_err(),
+            spec("human,necromancer").check(&content).unwrap_err(),
             "unknown class `necromancer`"
         );
-        assert!(spec("half_orc,other,witch").check(&content).is_ok());
+        assert!(spec("half_orc,witch").check(&content).is_ok());
     }
 
     #[test]
-    fn classes_are_closed_to_some_races_and_genders() {
+    fn classes_are_closed_to_some_races() {
         let content = content();
         let refused = |text: &str| spec(text).check_open(&content).err();
+        // A class is closed by race alone (#3546): any drow may be a priest.
+        assert_eq!(refused("drow,priest"), None);
         assert_eq!(
-            refused("drow,male,priest").as_deref(),
-            Some("`drow,male,priest` is refused: a drow may be a priest only if female")
-        );
-        assert_eq!(refused("drow,female,priest"), None);
-        assert_eq!(
-            refused("elf,female,witch").as_deref(),
-            Some("`elf,female,witch` is refused: an elf cannot be a witch")
+            refused("elf,witch").as_deref(),
+            Some("`elf,witch` is refused: an elf cannot be a witch")
         );
         // What character creation offers is exactly what is open and not hidden.
         for race in &content.races().list {
-            for gender in Gender::ALL {
-                let offered: Vec<&str> = (content.classes_offered(&race.id, gender).iter())
-                    .map(|c| c.id.as_str())
-                    .collect();
-                assert!(!offered.is_empty(), "{} {gender:?}", race.id);
-                for class in content.classes() {
-                    let open = (CharacterSpec::new(&race.id, gender, &class.id))
-                        .check_open(&content)
-                        .is_ok();
-                    assert_eq!(offered.contains(&class.id.as_str()), open && !class.hidden);
-                }
+            let offered: Vec<&str> = (content.classes_offered(&race.id).iter())
+                .map(|c| c.id.as_str())
+                .collect();
+            assert!(!offered.is_empty(), "{}", race.id);
+            for class in content.classes() {
+                let open = (CharacterSpec::new(&race.id, &class.id))
+                    .check_open(&content)
+                    .is_ok();
+                assert_eq!(offered.contains(&class.id.as_str()), open && !class.hidden);
             }
         }
     }
@@ -1322,7 +1244,7 @@ mod tests {
     fn a_start_carries_no_faith() {
         // Everyone starts faithless (#2810), and the spec names none.
         let content = content();
-        let start = start(&content, "human,male,priest", 3);
+        let start = start(&content, "human,priest", 3);
         let json = serde_json::to_string(&start.character.spec).expect("serializes");
         assert!(!json.contains("faith"), "{json}");
     }
@@ -1471,14 +1393,12 @@ mod tests {
         let mut all = Vec::new();
         for race in &content.races().list {
             for class in content.classes() {
-                for gender in Gender::ALL {
-                    let spec = CharacterSpec::new(&race.id, gender, &class.id);
-                    let with = spec.start(&content, 1, start_date()).expect("starts");
-                    let without = spec.start(&plain, 1, start_date()).expect("starts");
-                    let mut class = class.clone();
-                    class.skills.extend(class.school(&content, &race.id));
-                    all.push((race.clone(), class, with, without));
-                }
+                let spec = CharacterSpec::new(&race.id, &class.id);
+                let with = spec.start(&content, 1, start_date()).expect("starts");
+                let without = spec.start(&plain, 1, start_date()).expect("starts");
+                let mut class = class.clone();
+                class.skills.extend(class.school(&content, &race.id));
+                all.push((race.clone(), class, with, without));
             }
         }
         all
@@ -1506,7 +1426,7 @@ mod tests {
             if school == evocation {
                 continue;
             }
-            let start = start(&content, &format!("{},female,wizard", race.id), 7);
+            let start = start(&content, &format!("{},wizard", race.id), 7);
             let wanted: BTreeSet<String> = [school, evocation]
                 .into_iter()
                 .map(|s| content.skill(s).id.clone())
@@ -1525,7 +1445,7 @@ mod tests {
         let bard = content.class("bard").expect("bard");
         for race in &content.races().list {
             let (school, _) = bard.school(&content, &race.id).expect("a school");
-            let start = start(&content, &format!("{},female,bard", race.id), 7);
+            let start = start(&content, &format!("{},bard", race.id), 7);
             let wanted = BTreeSet::from([content.skill(school).id.clone()]);
             assert_eq!(schools(&content, &start), wanted, "{}", race.id);
         }
@@ -1553,7 +1473,7 @@ mod tests {
             .filter(|r| r.class_skill.is_zero())
         {
             let (school, dice) = wizard.school(&content, &race.id).expect("a school");
-            let start = start(&content, &format!("{},male,wizard", race.id), 3);
+            let start = start(&content, &format!("{},wizard", race.id), 3);
             let class: i32 = (wizard.skills.iter())
                 .filter(|&&(s, _)| s == school)
                 .map(|&(_, d)| d.min())
@@ -1619,11 +1539,8 @@ mod tests {
     #[test]
     fn the_same_seed_and_choices_roll_the_same_skills() {
         let content = content();
-        let thief = start(&content, "human,female,thief", 1);
-        assert_eq!(
-            thief.skills,
-            start(&content, "human,female,thief", 1).skills
-        );
+        let thief = start(&content, "human,thief", 1);
+        assert_eq!(thief.skills, start(&content, "human,thief", 1).skills);
     }
 
     /// Every pairing of a race and a class (female), with and without optional skills, from one
@@ -1634,7 +1551,7 @@ mod tests {
         let mut all = Vec::new();
         for race in &content.races().list {
             for class in content.classes() {
-                let spec = CharacterSpec::new(&race.id, Gender::Female, &class.id);
+                let spec = CharacterSpec::new(&race.id, &class.id);
                 let with = spec.start(&content, 3, start_date()).expect("starts");
                 let without = spec.start(&plain, 3, start_date()).expect("starts");
                 all.push((race.clone(), class.clone(), with, without));
@@ -1717,7 +1634,7 @@ mod tests {
         let pairs = (content.classes().iter().map(|c| (human, c)))
             .chain(content.races().list.iter().map(|r| (r, warrior)));
         for (race, class) in pairs {
-            let spec = CharacterSpec::new(&race.id, Gender::Female, &class.id);
+            let spec = CharacterSpec::new(&race.id, &class.id);
             let all: Vec<_> = class
                 .optional_skills
                 .iter()
@@ -1745,8 +1662,8 @@ mod tests {
     #[test]
     fn the_same_seed_and_choices_roll_the_same_optional_skills() {
         let content = content();
-        let one = start(&content, "elf,male,commoner", 7);
-        assert_eq!(one.skills, start(&content, "elf,male,commoner", 7).skills);
+        let one = start(&content, "elf,commoner", 7);
+        assert_eq!(one.skills, start(&content, "elf,commoner", 7).skills);
     }
 
     /// Commoners of every race from a few seeds, with and without the skill choice.
@@ -1755,7 +1672,7 @@ mod tests {
         let plain = without(&["classes"], &["skill_choice = "]);
         let mut all = Vec::new();
         for race in &content.races().list {
-            let spec = CharacterSpec::new(&race.id, Gender::Female, "commoner");
+            let spec = CharacterSpec::new(&race.id, "commoner");
             for seed in 0..3 {
                 let with = spec.start(&content, seed, start_date()).expect("starts");
                 let before = spec.start(&plain, seed, start_date()).expect("starts");
@@ -1816,7 +1733,7 @@ mod tests {
             .class("commoner")
             .and_then(|c| c.skill_choice.clone()))
         .expect("a skill choice");
-        let spec = spec("human,female,commoner");
+        let spec = spec("human,commoner");
         let n = choice.skills.len();
         for (at, &skill) in choice.skills.iter().enumerate() {
             let seed =
@@ -1840,7 +1757,7 @@ mod tests {
         let classes_only = without_optional(&["races"]);
         for race in &content.races().list {
             for class in content.classes() {
-                let spec = CharacterSpec::new(&race.id, Gender::Male, &class.id);
+                let spec = CharacterSpec::new(&race.id, &class.id);
                 let with = spec.start(&content, 5, start_date()).expect("starts");
                 let before = spec.start(&classes_only, 5, start_date()).expect("starts");
                 for (id, t) in with.skills.iter() {
@@ -1890,18 +1807,16 @@ mod tests {
     fn every_builtin_combination_starts_within_range() {
         let content = content();
         for race in &content.races().list {
-            for gender in Gender::ALL {
-                for class in content.classes() {
-                    let spec = CharacterSpec::new(&race.id, gender, &class.id);
-                    let start = spec.start(&content, 1, start_date()).expect("starts");
-                    for stat in Stat::ALL {
-                        let (s, p) = (start.stats.score(stat), start.stats.potential(stat));
-                        assert!((4..=22).contains(&s), "{spec} {stat:?} {s}");
-                        assert!(p >= s && p <= 40, "{spec} {stat:?} {p}");
-                    }
-                    assert!(content.vision(&start.vision).is_some());
-                    assert!(start.character.check(&content).is_ok());
+            for class in content.classes() {
+                let spec = CharacterSpec::new(&race.id, &class.id);
+                let start = spec.start(&content, 1, start_date()).expect("starts");
+                for stat in Stat::ALL {
+                    let (s, p) = (start.stats.score(stat), start.stats.potential(stat));
+                    assert!((4..=22).contains(&s), "{spec} {stat:?} {s}");
+                    assert!(p >= s && p <= 40, "{spec} {stat:?} {p}");
                 }
+                assert!(content.vision(&start.vision).is_some());
+                assert!(start.character.check(&content).is_ok());
             }
         }
     }

@@ -20,6 +20,20 @@ use std::sync::{Arc, LazyLock};
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =
     LazyLock::new(|| Arc::new(Content::builtin().expect("built-in content")));
 
+/// Gives the Ascmearc `spans` (its `campaign.toml`'s `[[weather_override]]`s, in place of its
+/// own) and a fixture scenario of it, `later`, starting in Cēaptūn at noon on Frostmere 1, 1450:
+/// a run of `ascmearc` starts in 1444, one of `later` in 1450.
+pub(crate) fn weather_overrides(files: &mut crate::content::ContentFiles, spans: &str) {
+    let campaign =
+        format!("id = \"ascmearc\"\nname = \"The Ascmearc\"\nstart = \"ascmearc\"\n{spans}");
+    files.insert("campaigns/ascmearc/campaign.toml", &campaign);
+    files.insert(
+        "campaigns/ascmearc/scenarios/later.toml",
+        "name = \"Later\"\nstart_level = \"ceaptun\"\nstart_date = [1450, 1, 1]\n\
+         start_time = \"12:00\"\n",
+    );
+}
+
 /// The shared built-in content ([`CONTENT`]).
 pub(crate) fn builtin() -> Arc<Content> {
     CONTENT.clone()
@@ -759,4 +773,21 @@ pub(crate) fn placed_cell(world: &World, level: &str, p: crate::geom::Pos) -> cr
     let at = crate::content::centred(square, (map.terrain.width(), map.terrain.height()));
     let o = c.origin();
     crate::geom::Pos::new(o.x + at.x + p.x, o.y + at.y + p.y)
+}
+
+/// The resting pace of the player's true body in `w`, before talents and worn magic: 100 ×
+/// (mass / the reference body's)^¾ (`crate::body`), 100 without a character. What a hunger
+/// test scales a talent's percent from.
+pub(crate) fn body_pace(w: &World) -> u64 {
+    let content = w.content();
+    w.character().map_or(100, |c| {
+        let mass = crate::body::of(content, c, &w.state().player().stats);
+        u64::from(crate::body::pace(mass, crate::body::reference(content)))
+    })
+}
+
+/// `body_pace` scaled by a talents' signed `percent`, at least 1: the pace a hunger test expects.
+pub(crate) fn pace_with(w: &World, percent: i32) -> u16 {
+    let pace = crate::talent::TalentMods::scaled(body_pace(w), percent).max(1);
+    u16::try_from(pace).unwrap_or(u16::MAX)
 }

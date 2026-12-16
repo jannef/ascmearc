@@ -68,7 +68,7 @@ fn files(eager: bool) -> ContentFiles {
         ),
         (
             "thief",
-            "start_level = \"hall\"\ncharacter = { race = \"human\", gender = \"male\", \
+            "start_level = \"hall\"\ncharacter = { race = \"human\", \
              class = \"thief\" }\n",
         ),
         ("deep", "start_level = \"depths:2\"\n"),

@@ -236,7 +236,7 @@ mod tests {
     fn an_eye_for_gems_shows_what_they_are_worth() {
         // A gnome who took Gem lore picks up the same arms.
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec = "gnome,male,merchant"
+        let spec = "gnome,merchant"
             .parse::<ascmearc_core::character::CharacterSpec>()
             .expect("a character")
             .with_talents(["gem_lore", "healthy"].map(String::from).to_vec());

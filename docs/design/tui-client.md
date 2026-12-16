@@ -47,7 +47,8 @@ the event: the client reads the *physical modifier keys held at the end of the f
 numpad is the default diagonal movement (`settings/bindings.rs`) and a plain terminal sends the
 numpad as digits; modifiers come with each key, not as held keys; `Resized` is in pixels of a
 cell the host does not know; the engine's log writes to stderr, which is the screen;
-`host::sound::Sound` is private to the engine's host.
+`host::sound::Sound` is private to the engine's host (built: it moved to the engine's own
+`sound`, which `audio-device` compiles without the window).
 
 ## 2. Seam changes: the atlas's characters
 
@@ -171,6 +172,8 @@ On by default where a device opens, as in the window: the host starts
 `audio::Output::start(Cpal::new(), client.sound(), client.streams())` and forwards
 `Frame::audio`, about 40 lines as in `host/sound.rs`. `--no-audio` (an existing flag) opens
 nothing. Focus is unknown in a terminal, so the sound is never hushed for it.
+**No sound over SSH, by design** (the owner, 2026-12-15): a terminal carries no audio, so the
+game sounds on the machine it runs on; no companion program, no forwarding.
 
 ## 7. Dropped on purpose
 
@@ -187,7 +190,7 @@ title's painted landscape dabs; the ally underline mark and other sub-cell marks
 |---|---|---|
 | 1 | `ascmearc-tui`: the host and the UI | crate, crossterm, raw mode and restore, loop, size handshake, keys (with Home/PageUp/End/PageDown as default diagonals, §9), the atlas's characters (§2), the UI console only, diff output; title, menus, character creation playable; `docs/dev/client.md` "The terminal host", `docs/dev/cli.md` |
 | 2 | the map | map console with the flat shading, free glyphs snapped, tints, frosts, the fallback table and `--ascii`. **Built**: the shading was the same math as the client's, so `shade` moved into `crates/ascmearc-shade`, which both use |
-| 3 | sound | `audio::Output` forwarding |
+| 3 | sound | `audio::Output` forwarding. **Built**: the window host's `Sound` moved to the engine's `sound` (`audio-device`, no window), which both hosts use |
 
 Tests: the key table, the size handshake, the composition order, the shading, the atlas's
 characters (each slot's is the one drawn in it), and the diff are pure functions with unit tests; no terminal in CI. A `cargo

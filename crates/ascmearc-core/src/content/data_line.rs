@@ -1096,7 +1096,7 @@ fn place_notes(content: &Content, add: &mut impl FnMut(String, &str)) {
 }
 
 /// The roles a background story's line is given (`story:<scope>.<line>`,
-/// `crate::background::lines`): `who`, the character (a phrase of their name and gender), and the
+/// `crate::background::lines`): `who`, the character (a phrase of their name, "they"), and the
 /// slot words, `guardian`, `home`, `trade` (`story_word:` lexicon ids).
 pub const STORY_ROLES: [&str; 4] = ["who", "guardian", "home", "trade"];
 

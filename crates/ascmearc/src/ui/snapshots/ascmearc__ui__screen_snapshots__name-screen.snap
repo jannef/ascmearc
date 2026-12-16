@@ -11,14 +11,14 @@ expression: shown
 
 
 
-              ┌─ Choose your name (5 of 5) ──────────────────────────────────────────┐
+              ┌─ Choose your name (4 of 4) ──────────────────────────────────────────┐
               │                                                                      │
               │   What is the name of the human thief?                               │
               │                                                                      │
               │   Name: [Brakka_              ]                                      │
               │                                                                      │
               │   Type a name of up to 20 characters, or Tab for one of your         │
-              │   people's names. Left empty, it is Maren.                           │
+              │   people's names. Left empty, it is Hal.                             │
               │                                                                      │
               │ Enter accept   Tab random   Backspace erase   Esc back               │
               └──────────────────────────────────────────────────────────────────────┘

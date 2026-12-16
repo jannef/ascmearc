@@ -4,14 +4,14 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Character creation
 
-- A run starts as a character: a race, a gender (male, female, other), and a class, chosen on New run or on the command line; otherwise the scenario's own character.
-- A class may be closed to some races, or open to a race only for some genders. New run offers only the open classes, and its Random draws only among them. A scenario's own character is never checked.
+- A run starts as a character: a race and a class, chosen on New run or on the command line; otherwise the scenario's own character. No gender is chosen, and the game never names or uses one: a character is "they".
+- A class may be closed to some races. New run offers only the open classes, and its Random draws only among them. A scenario's own character is never checked.
 - No step chooses a faith: every character starts with none, the priest and the paladin too (#2810), but for a class's starting faith: the berserker starts in the Howl, at no piety, holding its first gift, Rage (#3214). Each race has a faith of its people and may have others open to it (`docs/design/religions.md` §7); a faithless character takes one up by praying at a living altar of a faith open to their race, a prayer that takes a cast's time and costs nothing else. Only a class's starting faith is decided by a class (#2927, #3214): a paladin may take up the Dark, and a goblin or lizardfolk may be a priest (entry requirements per faith are a later design, #2922). Until then a faithless character's Pray away from an altar is refused free, and no class power waits for a faith (a sided one follows the sign of the alignment). The faith moves no roll; once held it changes in play only by heresy. Who answers a prayer is the faith's; what the god thinks of you is piety's ("Piety" below).
-- The character has a name of 1 to 20 characters. Left empty, a name is drawn from the race's list for the gender.
+- The character has a name of 1 to 20 characters. Left empty, a name is drawn from the race's list.
 - Age is drawn within the race's range; the birthday is drawn over the year; the birth date is counted back from the run's start date.
-- Starting scores are 10 plus the race's, gender's, class's, and birth sign's adjustments, kept within 1 to 40. Male raises Strength, female Dexterity, other one random stat.
+- Starting scores are 10 plus the race's, class's, and birth sign's adjustments, kept within 1 to 40.
 - Adjustments are fixed numbers or dice. Races are mostly fixed numbers (their identity); classes roll their key stats and never lower one (#1800: no negative adjustment, no dice that can roll below zero). The player sees only the final scores; the creation screens and the wiki show the adjustments as written.
-- Potentials are hidden: a base plus the race's adjustment, never below the starting score. Classes, genders, and signs do not change them.
+- Potentials are hidden: a base plus the race's adjustment, never below the starting score. Classes and signs do not change them.
 - The race sets the player's eyes, size, hit points, mana, hunger, experience pace, starting skills and weapon skill values, and any racial gifts (natural armour, resistances, disease checks, eating rotten food, noticing in passing, light-blindness).
 - The class adjusts scores, trains skills, gives weapon skill values and fighting styles, gives a starting kit, adds to the starting alignment, and through a level table gives class abilities. It gives no hit points, mana, experience pace, skill rolls, or talent picks past creation: those are the race's or everyone's alike (#2807).
 - Every roll of character creation draws from its own stream keyed by the choices, so one choice never moves another's rolls. The same seed, choices, name, and start date always make the same character.
@@ -46,7 +46,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Background story
 
 - A chosen character is told a youth in chapters, one line each, shown as paragraphs.
-- Each chapter draws its tier first, then a line of that tier whose conditions hold (race, class, gender, sign, band, talents, skills, earlier lines, age, campaign, a starting beast), falling to the plain line.
+- Each chapter draws its tier first, then a line of that tier whose conditions hold (race, class, sign, band, talents, skills, earlier lines, age, campaign, a starting beast), falling to the plain line.
 - Lines may give stat points, gold, items, skill starts, weapon-skill marks, alignment, a talent, or a flaw. A talent already held is never given twice.
 - Nothing is counted across chapters; only a line's own worth is checked against its tier.
 - The story is told in words only, never a number or a stat's name. No talent changes its odds.
@@ -104,9 +104,10 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Hunger
 
-- An ADOM-like nutrition counter. Game time and exertion burn it; creatures do not hunger.
+- An ADOM-like nutrition counter. Game time burns it at the body's resting pace, which follows its mass to the ¾ power; what the player does burns more by how hard it is (walking, fighting, digging, swimming, climbing, struggling; a slowing load harder still); creatures do not hunger.
+- The body: a height rolled from the race at creation, a mass from that height by the race's build, moved by Strength and Toughness as trained (never by items or statuses). The mass is the player's weight on ice too. The player sees words for height and build, never numbers.
 - States: Bloated, Satiated, Not hungry, Hungry, Weak, Fainting, Starving. Weak lowers stats, Fainting faints, Starving stops healing and mana and kills in time; Bloated slows.
-- Halflings (Second breakfast, given at creation): Bloated never slows them, they hold twice the nutrition before overeating (the states' bands unchanged), and digesting while Bloated slowly earns training marks in every stat.
+- Halflings (Second breakfast, given at creation): a big appetite for a small body, Bloated never slows them, they hold twice the nutrition before overeating (the states' bands unchanged), and digesting while Bloated slowly earns training marks in every stat.
 - Getting hungrier into Hungry or worse stops rests and long actions and waits at `--more--`.
 - Each overworld step while Fainting or Starving asks first, judged by the state alone so it gives no number away.
 - Meals take turns and can be interrupted; nothing is eaten until the last turn. Overeating may make the player vomit.
@@ -184,7 +185,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - Each class has a level table of class abilities (granted talents); its only bonus picks are at creation (the craftsperson's two trades).
 - Class abilities are given as the level comes and topped up on load, so a grown table reaches old saves. Nothing is ever taken away.
-- Everyday folk (aristocrat, commoner, craftsperson, merchant) have tables too, built around their trade: the aristocrat's Stipend (gold and finds put by each level, handed over by a servant in town), the merchant's Invest (a stake kept with a factor in Cēaptūn that grows or shrinks weekly, `02-worlds.md`; only a merchant invests), the craftsperson's Patron (who commissions graded work and pays for it) and Maker's mark.
+- Everyday folk (aristocrat, commoner, craftsperson, merchant) have tables too, built around their trade: the aristocrat's Stipend (gold and finds put by each level, handed over by a butler in town), the merchant's Invest (a stake kept with a factor in Cēaptūn that grows or shrinks weekly, `02-worlds.md`; only a merchant invests), the craftsperson's Patron (who commissions graded work and pays for it) and Maker's mark.
 - If the town helper dies, their service is lost for good.
 - Adventurers' actives are class abilities used from the abilities menu, paid by cooldowns or by a class resource.
 - Rage is flown into from the abilities menu and cannot be ended early. Whoever can rage and loses a big share of their maximum hit points (a third, in data) to one harm by another makes a Willpower check; failed, the rage begins against their will, free and taking no time; made, they are told they mastered it, never the numbers. No check while raging or Exhausted. Design: `docs/design/rage.md` §4.

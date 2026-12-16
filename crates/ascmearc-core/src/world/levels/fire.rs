@@ -227,7 +227,12 @@ impl World {
     /// (the dev override while it lasts).
     fn weather_at(&self, p: Pos, at: GameTime) -> Weather {
         let over = (self.state).weather_over(&self.content, self.place_at(p));
-        weather::weather_at(self.state.seed, at, self.content.climate(), over.as_ref())
+        weather::weather_at(
+            self.state.seed,
+            at,
+            self.state.climate(&self.content),
+            over.as_ref(),
+        )
     }
 
     /// The weather a fire on cell `p` of the current level catches by now (module docs): the

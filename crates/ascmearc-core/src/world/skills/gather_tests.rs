@@ -50,7 +50,7 @@ fn world(depth: u8, kobold: bool, two: bool) -> World {
     files.insert(
         "scenarios/test_fungus.toml",
         "name = \"T\"\nstart_level = \"test_fungus\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"witch\" }\n",
+         character = { race = \"human\", class = \"witch\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     World::new(content, "test_fungus", None).expect("world")

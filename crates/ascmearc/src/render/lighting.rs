@@ -1155,7 +1155,7 @@ mod tests {
 
     pub(crate) fn spark_in_the_dark() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
-        let spec = "human,female,druid".parse().expect("a druid");
+        let spec = "human,druid".parse().expect("a druid");
         let mut world =
             World::start_run(content, "arena", Some(1), Some(&spec), None, true).expect("a run");
         world.apply(&"use:spark:25,18".parse().expect("parses"));

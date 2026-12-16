@@ -363,7 +363,7 @@ pub use danger::{Count, DangerRule, PlayerScale, Spawning};
 pub use death_scene::DeathScene;
 pub use decipher::DecipherRules;
 pub use dialogue::{
-    AfterLines, Dialogue, DialogueId, EconomyLines, GenderWords, Mutter, PartnerWords, PatronWords,
+    AfterLines, Dialogue, DialogueId, EconomyLines, Mutter, PartnerWords, PatronWords,
     ServantWords, Service, ServiceKind, ServiceTraining, Speaker, Topic,
 };
 pub use dialogue_line::{DIALOGUE_FORMS, DialogueLine};
@@ -420,7 +420,8 @@ pub use horoscope::{
     FULL_MOON_WITHIN, Flavour, Horoscope, Lucky, Season, Sign, SignActive, SignPart,
 };
 pub use hunger::{
-    Corpses, EXERTIONS, Faint, Food, HungerDef, MAX_NUTRITION, Overeating, Rotten, Starve, States,
+    Activities, Activity, Corpses, Faint, Food, HungerDef, IDLE, MAX_NUTRITION, Overeating, Rotten,
+    Starve, States,
 };
 pub use intimidate::IntimidateRules;
 pub use invest::InvestRules;
@@ -456,7 +457,7 @@ pub use mods::{ModStamp, describe as describe_mods, is_text_path, merges_by_id};
 pub(crate) use mods::{pride_month, test_mod};
 pub use monster_pool::{MonsterPool, VaultMonsters};
 pub use music::{MusicLimits, MusicPiece, Pieces};
-pub use names::{NameLists, Names};
+pub use names::Names;
 pub use oath::{OathBand, OathRules, TREE as OATH_TREE};
 pub use object::{MAX_VALUE, ObjectDef, ObjectId, counted, weapon_noun, weapon_noun_phrase};
 pub use offer::TradeOffer;
@@ -495,7 +496,7 @@ pub use quest::{
 };
 pub(crate) use quest_roll::roll_known;
 pub use quest_roll::{Candidate, Pick, Roll, Rolled, Variant, one_of};
-pub use race::{HUNGER, LightBlind, Lineage, RaceDef, Races};
+pub use race::{Bulk, LightBlind, Lineage, Looks, RaceBody, RaceDef, Races};
 pub use race_beasts::RaceBeasts;
 pub use rage::RageRules;
 pub use ranged::{RangeBand, RangedRules};
@@ -608,7 +609,9 @@ pub use weapon_skill::{
     Benefit, Grip, MOST_PERCENT, MarkRules, Role, STEP, STEPS, Section, SpellAttacks, Style,
     TwoShields, TwoWeapons, WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
 };
-pub use weather::{Climate, MILD, MILD_SWING, SnowBand, SnowDef, WeatherDef};
+pub use weather::{
+    AirDef, Climate, MILD, MILD_SWING, OverrideDef, SnowBand, SnowDef, WeatherDef, YearDef,
+};
 pub use webs::WebRules;
 pub use world_data::{
     Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, WorldDef, centred, parse_rock, rock_id,
@@ -945,6 +948,9 @@ pub struct Content {
     /// `data/sky.toml`: the sky's frame and the moons.
     sky: SkyDef,
     climate: Climate,
+    /// The climate of each scenario of a campaign with weather overrides
+    /// ([`Content::climate_for`]).
+    run_climates: BTreeMap<String, Climate>,
     /// Particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
     particles: Particles,
     /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
@@ -1706,6 +1712,7 @@ impl Content {
         content.validate()?;
         content.check_topic_routes()?;
         content.check_campaigns()?;
+        content.load_run_climates()?;
         // After the levels' own checks: it places checked levels.
         content.load_worlds(files)?;
         // Last: it reads the quests, the dungeons' populations, and the uniques.

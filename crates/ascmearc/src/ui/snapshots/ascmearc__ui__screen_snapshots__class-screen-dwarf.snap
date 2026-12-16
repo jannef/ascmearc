@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
 
-              ┌─ Choose your class (3 of 5) ─────────────────────────────────────────┐
+              ┌─ Choose your class (2 of 4) ─────────────────────────────────────────┐
               │                                                                      │
               │   Berserker                                                          │
               │   Bard                                                               │

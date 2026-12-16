@@ -11,7 +11,7 @@ use crate::world::*;
 
 /// A good human warrior of the Mynster, whose score is `score`.
 fn warrior_of_the_mynster(score: i32) -> (World, FaithId) {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     w.player_mut().rare_mut().alignment = Some(Score::new(500));
@@ -68,7 +68,7 @@ fn a_gift_is_kept_when_piety_falls() {
 
 /// A faithless `race` warrior, as they start.
 fn faithless(race: &str) -> World {
-    let spec: CharacterSpec = format!("{race},male,warrior").parse().expect("a character");
+    let spec: CharacterSpec = format!("{race},warrior").parse().expect("a character");
     World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world")
 }
 

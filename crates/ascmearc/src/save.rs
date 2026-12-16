@@ -471,7 +471,7 @@ mod tests {
 
     /// A fresh run as a dwarf warrior named `name`.
     fn dwarf(name: &str) -> World {
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         World::with_character_named(content(), "showcase", Some(3), Some(&spec), Some(name))
             .expect("world")
     }

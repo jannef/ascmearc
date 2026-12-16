@@ -146,7 +146,7 @@ fn the_pick_sets_the_base_and_says_its_line() {
 
 #[test]
 fn the_rows_come_half_again_as_far_counted_from_the_pick() {
-    let mut w = surrendered("human,female,thief", 100);
+    let mut w = surrendered("human,thief", 100);
     // Ten since the pick (110 in all) is no row for them.
     eat_to(&mut w, 100, 10);
     assert!(!holds(&w, "craving_nourished"));
@@ -156,7 +156,11 @@ fn the_rows_come_half_again_as_far_counted_from_the_pick() {
     assert!(holds(&w, "craving_nourished"));
     assert_eq!(told(&w, NOURISHED), 1);
     assert_eq!(w.craving_crossed(), Some(1));
-    assert_eq!(w.hunger_percent(), 110, "a human's pace, 10 % more");
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, 10),
+        "a human's pace, 10 % more"
+    );
     eat_to(&mut w, 100, 37);
     assert!(!holds(&w, "craving_empowered"), "37.5 rounds up to 38");
     eat_to(&mut w, 100, 38);
@@ -177,7 +181,7 @@ fn the_rows_come_half_again_as_far_counted_from_the_pick() {
 
 #[test]
 fn each_row_is_the_deed_it_is_for_a_ratfolk() {
-    let mut w = surrendered("human,female,thief", 100);
+    let mut w = surrendered("human,thief", 100);
     eat_to(&mut w, 100, 15);
     assert_eq!(alignment(&w), -100, "the first row from 0: −100 in full");
     eat_to(&mut w, 100, 38);
@@ -187,11 +191,25 @@ fn each_row_is_the_deed_it_is_for_a_ratfolk() {
 }
 
 #[test]
-fn a_halfling_gluttons_at_two_and_a_half_times_a_humans_pace() {
-    let mut w = surrendered("halfling,female,thief", 100);
-    assert_eq!(w.hunger_percent(), 125, "a halfling's own");
+fn a_halflings_own_pace_grows_by_the_rows_to_750() {
+    let mut w = surrendered("halfling,thief", 100);
+    let own = w
+        .state
+        .player()
+        .talent_mods(w.content())
+        .hunger
+        .hunger_percent;
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, own),
+        "a halfling's own"
+    );
     eat_to(&mut w, 100, 15);
-    assert_eq!(w.hunger_percent(), 137, "125 × 1.1, rounded down");
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, own + 10),
+        "10 % more of the body's pace"
+    );
     for count in [38, 75, 150, 300, 450, 600] {
         eat_to(&mut w, 100, count);
     }
@@ -199,7 +217,11 @@ fn a_halfling_gluttons_at_two_and_a_half_times_a_humans_pace() {
     assert_eq!(w.laws_broken().craving_gifts(), 0, "no draw before 750");
     eat_to(&mut w, 100, 750);
     assert_eq!(w.craving_crossed(), Some(8));
-    assert_eq!(w.hunger_percent(), 250, "doubled at 750");
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, own + 100),
+        "100 % more of the body's pace at 750"
+    );
     assert_eq!(w.laws_broken().craving_gifts(), 1, "the first gift at 750");
     // Then one every 150: nothing at 850, one more at 900.
     eat_to(&mut w, 100, 850);

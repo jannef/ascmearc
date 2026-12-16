@@ -3,6 +3,7 @@ id = "buttercups"
 plants = true
 name = "buttercups"
 glyph = "*"
+snow_hides = 5
 fg = "#f2d653"
 bg = "#22401a"
 tint = 0.08

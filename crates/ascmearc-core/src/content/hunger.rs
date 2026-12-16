@@ -6,7 +6,7 @@
 //! creatures leave no corpses. The rules are in [`crate::hunger`], [`crate::rot`], and
 //! `world/health/hunger.rs`.
 
-use super::{ActionKind, ContentError, CorpseGifts};
+use super::{ContentError, CorpseGifts};
 use crate::dice::Dice;
 use crate::hunger::Hunger;
 use crate::rot::Stage;
@@ -17,8 +17,99 @@ use std::collections::BTreeMap;
 
 /// The most nutrition anything gives, or anything may be set to, either way.
 pub const MAX_NUTRITION: i32 = 100_000;
-/// The actions whose exertion burns extra nutrition: fighting.
-pub const EXERTIONS: [ActionKind; 3] = [ActionKind::Melee, ActionKind::Shoot, ActionKind::Throw];
+/// What the player does that is harder than standing still ([`Activities`]): each burns its time
+/// again at its intensity (`World::exert`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Activity {
+    /// A step, on a level or across the overworld.
+    Walk,
+    /// A melee blow, a kick, a shot, a throw.
+    Fight,
+    /// A turn of digging.
+    Dig,
+    /// A step in deep water.
+    Swim,
+    /// Climbing out of the water onto ice.
+    Climb,
+    /// A struggle against a hold or bonds.
+    Struggle,
+}
+
+impl Activity {
+    /// Every activity, in `[activity]` order.
+    pub const ALL: &[Activity] = &[
+        Activity::Walk,
+        Activity::Fight,
+        Activity::Dig,
+        Activity::Swim,
+        Activity::Climb,
+        Activity::Struggle,
+    ];
+
+    /// Its key in `[activity]`.
+    pub const fn id(self) -> &'static str {
+        match self {
+            Activity::Walk => "walk",
+            Activity::Fight => "fight",
+            Activity::Dig => "dig",
+            Activity::Swim => "swim",
+            Activity::Climb => "climb",
+            Activity::Struggle => "struggle",
+        }
+    }
+}
+
+/// Idle: an action's intensity when it is no activity, and every activity's default.
+pub const IDLE: u16 = 100;
+
+const fn idle() -> u16 {
+    IDLE
+}
+
+/// How hard each activity is, in percent of standing idle (`[activity]`; [`IDLE`] unless named).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Activities {
+    #[serde(default = "idle")]
+    walk: u16,
+    #[serde(default = "idle")]
+    fight: u16,
+    #[serde(default = "idle")]
+    dig: u16,
+    #[serde(default = "idle")]
+    swim: u16,
+    #[serde(default = "idle")]
+    climb: u16,
+    #[serde(default = "idle")]
+    struggle: u16,
+}
+
+impl Default for Activities {
+    fn default() -> Self {
+        Self {
+            walk: IDLE,
+            fight: IDLE,
+            dig: IDLE,
+            swim: IDLE,
+            climb: IDLE,
+            struggle: IDLE,
+        }
+    }
+}
+
+impl Activities {
+    /// The intensity of `activity`, in percent of idle.
+    pub const fn of(&self, activity: Activity) -> u16 {
+        match activity {
+            Activity::Walk => self.walk,
+            Activity::Fight => self.fight,
+            Activity::Dig => self.dig,
+            Activity::Swim => self.swim,
+            Activity::Climb => self.climb,
+            Activity::Struggle => self.struggle,
+        }
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -33,7 +124,7 @@ struct HungerFile {
     fainting: Faint,
     starving: Starve,
     #[serde(default)]
-    exertion: BTreeMap<String, u32>,
+    activity: Activities,
     overeating: Overeating,
     #[serde(default)]
     sickness: Option<String>,
@@ -247,8 +338,8 @@ pub struct HungerDef {
     pub weak: PerStat<i32>,
     pub faint: Faint,
     pub starve: Starve,
-    /// Extra points the player's exertions burn, by action (only [`EXERTIONS`]).
-    pub exertion: BTreeMap<ActionKind, u32>,
+    /// How hard each activity is, in percent of idle.
+    pub activity: Activities,
     pub overeating: Overeating,
     /// What harm from eating is: a status id in `data/status/`
     /// (checked when content loads), `poisoned`; rotten food's `harm` and a creature's `on_eat`
@@ -289,11 +380,6 @@ impl HungerDef {
             Hunger::Fainting => Some(s.fainting),
             Hunger::Starving => None,
         }
-    }
-
-    /// The extra points exertion `kind` burns (0 for actions that do not exert).
-    pub fn exertion(&self, kind: ActionKind) -> u32 {
-        self.exertion.get(&kind).copied().unwrap_or(0)
     }
 
     /// Parses `data/hunger.toml`; `size_index` says where a size id is in
@@ -340,18 +426,12 @@ impl HungerDef {
         if st.seconds == 0 {
             return Err(err("starving: seconds must be at least 1".into()));
         }
-        let mut exertion = BTreeMap::new();
-        for (id, points) in parsed.exertion {
-            let kind = (EXERTIONS.into_iter())
-                .find(|k| k.id() == id)
-                .ok_or_else(|| {
-                    let known: Vec<&str> = EXERTIONS.iter().map(|k| k.id()).collect();
-                    err(format!(
-                        "exertion: `{id}` is no exertion (expected {})",
-                        known.join(", ")
-                    ))
-                })?;
-            exertion.insert(kind, points);
+        // An activity easier than standing still would give back what time burned.
+        if let Some(a) = (Activity::ALL.iter()).find(|a| parsed.activity.of(**a) < IDLE) {
+            return Err(err(format!(
+                "activity: `{}` must be at least {IDLE} (idle)",
+                a.id()
+            )));
         }
         let o = parsed.overeating;
         if !(0..=100).contains(&parsed.freshness.most) {
@@ -371,7 +451,7 @@ impl HungerDef {
             weak,
             faint: f,
             starve: st,
-            exertion,
+            activity: parsed.activity,
             overeating: o,
             sickness: parsed.sickness,
             rotten: parsed.rotten,
@@ -511,7 +591,8 @@ mod tests {
             ("max = 6500", "max = 4000", "max (4000) must be more"),
             ("slow = 125", "slow = 0", "slow must be above 0"),
             ("seconds = 600", "seconds = 0", "starving: seconds"),
-            ("throw = 1", "wait = 1", "`wait` is no exertion"),
+            ("walk = 250", "walk = 99", "`walk` must be at least 100"),
+            ("walk = 250", "wait = 250", "unknown field `wait`"),
             (
                 "medium = { nutrition = 1000, turns = 6, keeps = \"8h\", lasts = \"36h\" }",
                 "",

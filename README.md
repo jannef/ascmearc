@@ -115,7 +115,7 @@ Run from source with a recent Rust toolchain (the exact version is pinned in
 cargo run --release -p ascmearc-app                       # play
 cargo test --workspace                                   # tests
 cargo dev --scale 1 --capture shot.png                    # with the test world: render offscreen, save a screenshot
-cargo dev --scenario depths --character dwarf,female,warrior   # start as a dwarf in the test world
+cargo dev --scenario depths --character dwarf,warrior   # start as a dwarf in the test world
 cargo dev-cli dump --scenario showcase --actions "move:N move:N" --layers view
 ```
 

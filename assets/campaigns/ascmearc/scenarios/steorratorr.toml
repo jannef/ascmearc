@@ -7,7 +7,7 @@ name = "Steorratorr"
 description = "The plain by the grey sea where Master Sigeric's tower stands: its trap halls, the floors above, and the wizard at the top."
 start_level = "steorratorr"
 seed = 1
-character = { race = "human", gender = "male", class = "warrior", name = "Wulfstan" }
+character = { race = "human", class = "warrior", name = "Wulfstan" }
 # Ready for the climb: a sword, a shield, mail, and a lantern for the dark halls.
 wield = ["long_sword", "small_shield", "chain_mail", "lantern"]
 start_time = "10:00"

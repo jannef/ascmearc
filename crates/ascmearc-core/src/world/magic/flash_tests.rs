@@ -33,9 +33,7 @@ fn files() -> ContentFiles {
 /// A `race` wizard in the dark hall who knows Lightning bolt and Ray of frost.
 fn hall(race: &str) -> World {
     let content = Arc::new(Content::load(&files()).expect("content"));
-    let spec: CharacterSpec = format!("{race},female,wizard")
-        .parse()
-        .expect("a character");
+    let spec: CharacterSpec = format!("{race},wizard").parse().expect("a character");
     // Creation's picks (a human's three: Versatile adds one).
     let mut picks = vec!["keen_ears".into(), "lean".into(), "pious".into()];
     picks.truncate(if race == "human" { 3 } else { 2 });

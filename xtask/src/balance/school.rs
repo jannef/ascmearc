@@ -46,7 +46,7 @@ pub(super) fn probes() -> Vec<Probe> {
 /// A level-1 wizard with Spellcraft at [`VALUE`] and Evocation at it (`school`) or untrained,
 /// mana to spare.
 fn wizard(content: &Arc<Content>, seed: u64, school: bool) -> World {
-    let w = rig::start(content, LIT, seed, "human,male,wizard");
+    let w = rig::start(content, LIT, seed, "human,wizard");
     let player = w.player_id();
     let c = content.clone();
     rig::edit(w, |actors| {

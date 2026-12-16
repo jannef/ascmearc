@@ -7,6 +7,6 @@ name = "Drȳtorr"
 description = "The clearing in the holly wood where Master Ordgar's tower stands: its trap halls, the floors above, and the wizard at the top."
 start_level = "drytorr"
 seed = 1
-character = { race = "human", gender = "female", class = "warrior", name = "Ælfwynn" }
+character = { race = "human", class = "warrior", name = "Ælfwynn" }
 wield = ["lantern"]
 start_time = "10:00"

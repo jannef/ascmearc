@@ -1,7 +1,7 @@
 //! Weather: the chances by month, what each weather does, and snow.
 
 use super::util::word;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{AirDef, CampaignKind, Content, YearDef};
 use ascmearc_core::light::{Sky, Sun};
 use ascmearc_core::time::GameTime;
 use ascmearc_core::weather::{Clouds, Conditions, Weather};
@@ -13,6 +13,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("weather-effects.md", weather_effects),
     ("snow-falls.md", snow_falls),
     ("snow-depths.md", snow_depths),
+    ("weather-overrides.md", weather_overrides),
     ("fliers.md", fliers),
 ];
 
@@ -85,6 +86,44 @@ pub(super) fn snow_depths(content: &Content) -> String {
             n => format!("{n}% longer"),
         };
         let _ = writeln!(out, "| {name} ground | {} cm | {step} |", band.from);
+    }
+    out
+}
+
+/// The weather the campaigns set for spans of the calendar (`[[weather_override]]`): when, and
+/// what each sets.
+pub(super) fn weather_overrides(content: &Content) -> String {
+    let mut out = String::from("| From | Until | Year | Weather | Air |\n|---|---|---|---|---|\n");
+    let campaigns = (content.campaigns().iter()).filter(|c| c.kind == CampaignKind::Campaign);
+    for o in campaigns.flat_map(|c| &c.weather_override) {
+        let year = match &o.year {
+            None => "Every year".to_string(),
+            Some(YearDef::Word(_)) => "The year you set out".to_string(),
+            Some(YearDef::Number(y)) => y.to_string(),
+        };
+        let sky = o
+            .sky
+            .map_or("As usual".to_string(), |w| word(w.name(), "Bare"));
+        let air = match o.air {
+            None
+            | Some(AirDef {
+                min: None,
+                max: None,
+            }) => "As usual".to_string(),
+            Some(AirDef {
+                min: None,
+                max: Some(max),
+            }) => format!("At most {max} °C"),
+            Some(AirDef {
+                min: Some(min),
+                max: None,
+            }) => format!("At least {min} °C"),
+            Some(AirDef {
+                min: Some(min),
+                max: Some(max),
+            }) => format!("{min} to {max} °C"),
+        };
+        let _ = writeln!(out, "| {} | {} | {year} | {sky} | {air} |", o.from, o.until);
     }
     out
 }

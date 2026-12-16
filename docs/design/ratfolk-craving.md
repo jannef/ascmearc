@@ -588,7 +588,7 @@ meal's roll and the craving's apart within one second). The stripping draws noth
 level) closes it.
 
 **Tests** (`world/character/craving_tests.rs`, `test_support` and the `laws_tests.rs` pantry
-pattern, a `ratfolk,female,thief` spec against a human control): a human eating ten sapients gets
+pattern, a `ratfolk,thief` spec against a human control): a human eating ten sapients gets
 nothing and the law's first; the ratfolk's first replaces it and is said once; one mark per
 corpse (the six piles' sum rises by exactly one; a rat's corpse gives none); each threshold at
 its exact count (set `laws.eaten = n − 1`, eat one): the talent held, the message said, the

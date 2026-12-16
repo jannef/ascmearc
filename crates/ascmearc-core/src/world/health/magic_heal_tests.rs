@@ -103,7 +103,7 @@ fn a_healing_potion_drunk_whole_stops_bleeding() {
 
 /// A human warrior in the showcase (seed 7) born under the fire `animal`, whole.
 fn born(animal: &str) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let mut state = w.state().clone();

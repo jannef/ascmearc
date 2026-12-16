@@ -783,6 +783,14 @@ mod tests {
                 "`plains.levels.canopy`: 1760 is not a level",
             ),
             (
+                text.replacen("canopy = 760", "canopy = 1001", 1),
+                "`plains.levels.canopy`: 1001 is not a level from 0 to 1000",
+            ),
+            (
+                text.replacen("canopy = 760", "canopy = -1", 1),
+                "`plains.levels.canopy`: -1 is not a level from 0 to 1000",
+            ),
+            (
                 text.replacen("hollow = 380", "hollow = 980", 1),
                 "`plains.generator`: the levels must rise from `water` to `hollow` to `crest`",
             ),
@@ -829,5 +837,21 @@ mod tests {
         files.remove("data/lands.toml");
         let content = Content::load(&files).expect("the lands' file is optional");
         assert_eq!(content.lands(), &Lands::default());
+    }
+
+    /// A terrain's `levels` (the mountains' side) are levels too: each from 0 to 1000.
+    #[test]
+    fn terrain_levels_outside_0_to_1000_are_refused() {
+        let terrain = ContentFiles::builtin().table_text("terrain");
+        let levels = "levels = { canopy = 600, age = 300, height = 0, wetness = 1000 }";
+        assert!(terrain.contains(levels), "{levels}");
+        for to in ["height = -1", "height = 1001"] {
+            let mut files = ContentFiles::builtin();
+            let bad = levels.replace("height = 0", to);
+            files.replace_table("terrain", &terrain.replacen(levels, &bad, 1));
+            let err = Content::load(&files).expect_err(to).message;
+            let why = "terrain `mountains`: its `levels` run from 0 to 1000";
+            assert!(err.contains(why), "{err}");
+        }
     }
 }

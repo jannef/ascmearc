@@ -637,7 +637,7 @@ mod tests {
         files.insert(
             "scenarios/test_seal_ui.toml",
             "name = \"T\"\nstart_level = \"test_seal_ui\"\n\
-             character = { race = \"human\", gender = \"female\", class = \"wizard\" }\n",
+             character = { race = \"human\", class = \"wizard\" }\n",
         );
         let content = Arc::new(Content::load(&files).expect("content"));
         let mut world = World::new(content, "test_seal_ui", Some(5)).expect("world");

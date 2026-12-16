@@ -12,7 +12,7 @@
 //!   slot when the line says so, its labelled type known as everything a run starts with is
 //!   (`World::story_item`).
 //!
-//! Both draw from the stream `character/trade/<race>,<gender>,<class>/<skill>`, its own, so no
+//! Both draw from the stream `character/trade/<race>,<class>/<skill>`, its own, so no
 //! other roll of the run moves. The skill stays a trade of the holder's
 //! (`CraftMods::trades`): a level-up roll on it throws the die one step up
 //! (`world/character/skill_roll.rs`).
@@ -25,7 +25,7 @@ use crate::world::World;
 
 impl World {
     /// A trade just taken: `skill` trained at `dice`, and `tools` handed
-    /// down, from the trade's own stream for the character `spec` (`race,gender,class`).
+    /// down, from the trade's own stream for the character `spec` (`race,class`).
     pub(in crate::world) fn learn_trade(
         &mut self,
         content: &Content,

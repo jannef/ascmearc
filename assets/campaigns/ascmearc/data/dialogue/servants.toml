@@ -1,8 +1,8 @@
-# An aristocrat's own servant (#1405; world/classes/stipend.rs): the squire, chambermaid, or servant who
-# waits at Cēaptūn's Gæsthūs in an aristocrat's run, of the aristocrat's own race, and speaks in
-# that race's register (docs/dev/npcs.md "Speech by race and station"; a servant is no lord, so a
+# An aristocrat's own servant (#1405; world/classes/stipend.rs): the butler (#3546) who waits at
+# Cēaptūn's Gæsthūs in an aristocrat's run, of the aristocrat's own race, and speaks in that
+# race's register (docs/dev/npcs.md "Speech by race and station"; a servant is no lord, so a
 # human one is a Cockney commoner). data/towns/ceaptun.toml names the npc for each race. Each
-# has one-liners that flatter their better, `address`: how they address their master by gender
+# has one-liners that flatter their better, `address`: how they address their master
 # (`{player:address}` in the lines and the handover), and `[dialogue.stipend]`: the line said as
 # they hand over the family's stipend.
 
@@ -15,12 +15,12 @@ lines = [
     "Word is yer slew a beast twice yer size, {player:address}. I always said yer would.",
     "I tells everyone at the Gæsthūs, {player:address}: there's none finer in the march than you.",
     "Yer bearin', {player:address}! Blood tells. Can't buy that, can yer.",
-    "If yer don't mind me sayin', {player:address}, yer look more 'andsome every time.",
+    "If yer don't mind me sayin', {player:address}, yer look finer every time.",
     "Yer family'd be proud of yer, {player:address}. Proud as punch.",
     "I keeps yer things ready, {player:address}, same as always. Nothin' but the best for yer.",
     "The rabble 'ere don't know quality, {player:address}. I do.",
 ]
-address = { male = "m'lord", female = "m'lady", other = "guv'nor" }
+address = "guv'nor"
 [dialogue.stipend]
 handover = "Yer family's sent yer stipend on, {player:address}, all counted proper. 'Ere it is, every penny."
 
@@ -28,7 +28,7 @@ handover = "Yer family's sent yer stipend on, {player:address}, all counted prop
 [[dialogue]]
 npc = "servant_dwarf"
 lines = [
-    "Howay, {player:address}! Ye look grand the day, ye knaa. Like a king under the mountain.",
+    "Howay, {player:address}! Ye look grand the day, ye knaa. Fit for the hall under the mountain.",
     "That beard of yours, {player:address}. Divvent let anyone tell ye different, it's canny.",
     "Aa telt them all at the inn: nee dwarf in the march stands taller than mine.",
     "Wey aye, {player:address}, the forge-folk sing of your deeds already.",
@@ -37,7 +37,7 @@ lines = [
     "Them goblins'll run when they hear you're comin', {player:address}. Mark us.",
     "Your da would be reet proud, {player:address}, so he would.",
 ]
-address = { male = "me lord", female = "me lady", other = "your honour" }
+address = "your honour"
 [dialogue.stipend]
 handover = "Word from hyem, {player:address}: your stipend, all of it, counted twice. Here ye gan."
 
@@ -54,7 +54,7 @@ lines = [
     "I've kept yower things just so, {player:address}. Nothin' but the best.",
     "The whole town's talkin' about yow, {player:address}. All good, mind.",
 ]
-address = { male = "yer lordship", female = "yer ladyship", other = "yer honour" }
+address = "yer honour"
 [dialogue.stipend]
 handover = "Yower family's sent summat on, {player:address}: yower stipend, every bit. There yow go."
 
@@ -71,7 +71,7 @@ lines = [
     "I've got yer scran warm and yer boots shined, {player:address}. Only the best.",
     "Yer family'd be dead proud of ye, {player:address}. Dead proud.",
 ]
-address = { male = "me lord", female = "me lady", other = "boss" }
+address = "boss"
 [dialogue.stipend]
 handover = "Yer family's sent yer stipend, {player:address}. All counted, la. Here, it's yours."
 
@@ -81,14 +81,14 @@ npc = "servant_goblin"
 lines = [
     "Ah, {player:address}, sure an' ye're a sight for sore eyes, so ye are.",
     "Begorrah, {player:address}, th' whole town's talkin' about ye. Grand t'ings, all of it.",
-    "Would ye ever look at th' fine cut of ye, {player:address}. Like a king, so.",
+    "Would ye ever look at th' fine cut of ye, {player:address}. Like royalty, so.",
     "Me oul' da always said I'd serve th' best, {player:address}. Tis yerself he meant.",
     "I tink ye're th' cleverest in th' whole march, {player:address}, an' I'm no eejit.",
     "Tis an honour t' polish yer boots, {player:address}. A feckin' honour.",
     "Them big folk are only jealous of ye, {player:address}. Pay 'em no mind.",
     "Ye've th' look of ould money about ye, {player:address}. Grand altogether.",
 ]
-address = { male = "yer lordship", female = "yer ladyship", other = "yer honour" }
+address = "yer honour"
 [dialogue.stipend]
 handover = "Yer family's sent on yer stipend, {player:address}, an' not a coin missin', I swear it. Here, take it."
 
@@ -105,7 +105,7 @@ lines = [
     "Thy mother's house would be glad of thee, {player:address}, and eek proud.",
     "Hast thou slain another foe, {player:address}? Thou art ever victorious.",
 ]
-address = { male = "my lord", female = "my lady", other = "my liege" }
+address = "my liege"
 [dialogue.stipend]
 handover = "Thy house hath sent thy stipend, {player:address}, y-counted every coin. Take it, I pray thee."
 
@@ -122,6 +122,6 @@ lines = [
     "Iedereen in de herberg spreekt over uw daden, {player:address}.",
     "U wordt elke dag sterker, {player:address}. Dat zie ik meteen.",
 ]
-address = { male = "heer", female = "vrouwe", other = "edele" }
+address = "edele"
 [dialogue.stipend]
 handover = "Uw familie stuurt uw toelage, {player:address}. Alles is geteld. Alstublieft."

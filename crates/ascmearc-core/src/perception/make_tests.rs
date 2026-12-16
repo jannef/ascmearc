@@ -15,7 +15,7 @@ fn me(w: &mut World) -> &mut Actor {
 /// A human warrior in the showcase, trained in nothing, carrying a long sword.
 fn world() -> World {
     let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let sword = CONTENT.object_id("long_sword").expect("a long sword");

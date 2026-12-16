@@ -28,10 +28,10 @@
 use super::events::translate;
 use super::interrupt::Interrupt;
 use super::pump::Pump;
-use super::sound::Sound;
 use super::surface::{Drawn, Graphics};
 use super::{App, Exit};
 use crate::renderer::Gpu;
+use crate::sound::Sound;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
@@ -101,7 +101,7 @@ pub fn run(app: &mut dyn App, window: Window) -> Result<Exit, String> {
         return Err(CAPTURE_REFUSED.into());
     }
     let event_loop = EventLoop::new().map_err(|e| format!("no event loop: {e}"))?;
-    let sound = Sound::start(app);
+    let sound = Sound::start(app.sound(), || app.streams());
     let mut host = Host {
         sound,
         app,
@@ -169,7 +169,7 @@ impl Host<'_> {
             self.pump.resized([size.width, size.height], scale);
             [size.width, size.height]
         });
-        self.sound.news(&mut self.pump);
+        self.sound.news(|event| self.pump.event(event));
         let Some(mut frame) = self.pump.frame(self.app, elapsed) else {
             return;
         };

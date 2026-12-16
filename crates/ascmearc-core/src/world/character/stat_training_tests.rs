@@ -36,7 +36,7 @@ static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 /// A human warrior whose marks count once (`plain_marks`), so a test counts them one by one.
 fn world_with(content: Arc<Content>) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut world =
         World::with_character(content, "showcase", Some(7), Some(&spec)).expect("world");
     plain_marks(&mut world);

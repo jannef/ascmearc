@@ -4,6 +4,8 @@ id = "fence"
 name = "fence"
 description = "Split rails lashed to stakes, about waist high."
 walkable = false
+# Snow lies at its foot as on the open ground.
+snow = 100
 glyph = "#"
 fg = "#8a6a44"
 bg = "#22401a"

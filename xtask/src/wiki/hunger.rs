@@ -1,10 +1,12 @@
-//! Hunger: the states, the facts, each race's need, food, and corpses.
+//! Hunger: the states, the facts, each race's body and need, the activities, the build words,
+//! food, and corpses.
 
 use super::order;
 use super::util::stat_name;
 use super::util::{capital, factor, signed};
 use super::util::{time_words, word};
-use ascmearc_core::content::{Content, HungerDef};
+use ascmearc_core::body;
+use ascmearc_core::content::{Activity, Content, HungerDef, IDLE};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::object::format_weight;
 use ascmearc_core::stats::Stat;
@@ -16,6 +18,8 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("hunger-states.md", hunger_states),
     ("hunger-facts.md", hunger_facts),
     ("hunger-races.md", hunger_races),
+    ("hunger-activity.md", hunger_activity),
+    ("body-build.md", body_build),
     ("food.md", food),
     ("corpses.md", corpses),
     ("corpse-effects.md", corpse_effects),
@@ -123,8 +127,8 @@ pub(super) fn hunger_facts(content: &Content) -> String {
         s => format!("a point every {s} seconds"),
     };
     row(
-        "A human burns",
-        format!("{every}: {day} a day, resting, walking, or travelling the overworld alike"),
+        "An average human at rest burns",
+        format!("{every}: {day} a day; what you do burns more (the activities below)"),
     );
     row(
         "A run starts with",
@@ -135,13 +139,6 @@ pub(super) fn hunger_facts(content: &Content) -> String {
         ),
     );
     row("The most there can be", def.max.to_string());
-    let exertion: Vec<String> = (ascmearc_core::content::EXERTIONS.iter())
-        .map(|k| format!("{} {}", def.exertion(*k), k.id()))
-        .collect();
-    row(
-        "Exertion burns more (points, at your race's need)",
-        exertion.join(", "),
-    );
     let o = def.overeating;
     let choke = if o.choke == 0 {
         "never chokes".to_string()
@@ -178,24 +175,118 @@ pub(super) fn hunger_facts(content: &Content) -> String {
     out
 }
 
-/// What each race needs to eat next to a human, burns in a day, and how long it goes from the
-/// start of a run before it is hungry.
+/// Each race's body: the dice of its height, its shape, its average mass (at the middle of its
+/// height and its typical Strength + Toughness), and the pace its average body burns food at
+/// rest next to the reference body.
 pub(super) fn hunger_races(content: &Content) -> String {
+    let mut out = String::from(
+        "| Race | Height (cm) | Shape | Average mass | Resting pace |\n|---|---|---:|---:|---:|\n",
+    );
+    let reference = body::reference(content);
+    for r in &content.races().list {
+        let Some(shape) = r.body else {
+            continue;
+        };
+        let mass = body::average(content, r).unwrap_or(0);
+        let height = shape.height;
+        // A lineage's shape is its race's.
+        let shape = content
+            .race(
+                r.lineage
+                    .as_ref()
+                    .map_or(r.id.as_str(), |l| l.race.as_str()),
+            )
+            .and_then(|race| race.body)
+            .map_or(shape.shape, |b| b.shape);
+        let _ = writeln!(
+            out,
+            "| {} | {height} ({} to {}) | {} | {} | {}% |",
+            r.name,
+            height.min(),
+            height.max(),
+            factor(i64::from(shape) * 10),
+            format_weight(mass),
+            body::pace(mass, reference)
+        );
+    }
+    out
+}
+
+/// What each activity burns: its intensity, and what a 6-second action of it costs the
+/// reference body, unburdened.
+pub(super) fn hunger_activity(content: &Content) -> String {
     let Some(def) = content.hunger() else {
         return "Nobody hungers.\n".into();
     };
-    let mut out =
-        String::from("| Race | Needs | Burns a day | Hungry after |\n|---|:---:|---:|---:|\n");
-    let day = DAY / u64::from(def.burn_seconds);
-    for r in (content.races().list.iter()).filter(|r| r.lineage.is_none()) {
+    let mut out = String::from(
+        "| Activity | Intensity | Points an action burns (6 seconds, average human) |\n\
+         |---|:---:|---:|\n",
+    );
+    let point = u64::from(def.burn_seconds) * 100;
+    let mut row = |name: &str, intensity: u16| {
+        let burned = 6 * u64::from(intensity) * 1000 / point;
         let _ = writeln!(
             out,
-            "| {} | ×{} | {} | {} |",
-            r.name,
-            factor(i64::from(r.hunger)),
-            day * u64::from(r.hunger) / 100,
-            lasts(def, def.start - def.states.not_hungry, r.hunger)
+            "| {name} | ×{} | {} |",
+            factor(i64::from(intensity)),
+            factor(i64::try_from(burned / 10).unwrap_or(0))
         );
+    };
+    row("Waiting, searching, resting, anything else", IDLE);
+    for (activity, name) in [
+        (
+            Activity::Walk,
+            "Walking (a step, or a day's travel on the overworld)",
+        ),
+        (
+            Activity::Fight,
+            "Fighting (a blow, a kick, a shot, a throw)",
+        ),
+        (Activity::Dig, "Digging"),
+        (Activity::Swim, "Swimming (a stroke in deep water)"),
+        (Activity::Climb, "Climbing out of the water onto ice"),
+        (Activity::Struggle, "Struggling against a hold or bonds"),
+    ] {
+        row(name, def.activity.of(activity));
+    }
+    out
+}
+
+/// The build words: what the character screen calls each band of Strength + Toughness, and
+/// what that band does to the mass.
+pub(super) fn body_build(content: &Content) -> String {
+    let races = content.races();
+    let (b, bands) = (races.bulk, races.looks.build.map(i32::from));
+    let mut out = String::from("| Strength + Toughness | Build | Mass |\n|---|---|---|\n");
+    let bulk = |st: i32| {
+        let per_mille = body::bulk(&b, st);
+        let text = format!("{}.{:03}", per_mille / 1000, per_mille % 1000);
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    };
+    let words = [
+        "slight",
+        "slim",
+        "(not said)",
+        "sturdy",
+        "heavy-set",
+        "massive",
+    ];
+    for (i, word) in words.iter().enumerate() {
+        let low = if i == 0 { None } else { Some(bands[i - 1] + 1) };
+        let high = bands.get(i).copied();
+        let span = match (low, high) {
+            (None, Some(h)) => format!("{h} or less"),
+            (Some(l), Some(h)) => format!("{l} to {h}"),
+            (Some(l), None) => format!("{l} or more"),
+            (None, None) => String::new(),
+        };
+        let mass = match (low, high) {
+            (None, Some(h)) => format!("×{} or less", bulk(h)),
+            (Some(l), Some(h)) => format!("×{} to ×{}", bulk(l), bulk(h)),
+            (Some(l), _) => format!("×{} or more", bulk(l)),
+            _ => String::new(),
+        };
+        let _ = writeln!(out, "| {span} | {word} | {mass} |");
     }
     out
 }

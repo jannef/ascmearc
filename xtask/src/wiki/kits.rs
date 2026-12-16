@@ -2,7 +2,6 @@
 //! adds, items as they are named: the classes in the wiki's order, the races in the order New run
 //! offers them.
 
-use super::util::word;
 use ascmearc_core::content::{ClassDef, Content, Keep, Kit, KitItem};
 use ascmearc_core::equipment::{self, Equipment};
 use ascmearc_core::magic::LootGrade;
@@ -114,9 +113,6 @@ pub(super) fn line_text(content: &Content, line: &KitItem) -> String {
             "with {}",
             content.weapon_skills().skill(skill).name
         ));
-    }
-    if let Some(gender) = line.gender {
-        notes.push(format!("if {}", word(gender.name(), "bare")));
     }
     if line.fill {
         notes.push("if the slot is free".into());

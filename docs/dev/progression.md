@@ -137,7 +137,7 @@ wiki's effect text appends "while raging".
 | `beast_friend` | `beast_friend::befriended` (`world/allies/beast_friend.rs`), read by `World::stance`, `ai::nearest_hostile_in_sight`, and `PerceptionView::stance`; `World::resolve` (an attack by the player) records the type in `Progress::empathy_broken` |
 | `kin_to` | Beast-friend's rule by creature tag (`BeastMods::kin_tags`): `beast_friend::calms` holds for a type carrying a tag held, so `befriended`, `PerceptionView::stance`, and a rolled quest's pool read it as they read Beast-friend; a struck type stays hostile (`empathy_broken`). The loader asks that a creature carries the tag (`check_kin`). Rat-king's court's vermin |
 | `bars_slot`, `opens_slot` | `world/items/body_slots.rs` (`docs/dev/equipment.md` "Barred and opened slots"): `has_slot`, `World::barred_words`, `PerceptionView::barred`, and `World::shed_unworn` as a gift takes or goes; checked against `data/slots.toml` once the objects load (`check_slots`) |
-| `hunger_percent`, `no_exertion` | `World::hunger_percent` (the race's pace scaled), `exert` |
+| `hunger_percent`, `no_exertion` | `World::hunger_percent` (the body's pace scaled), `exert` (no activity above walking) |
 | `xp_percent` | `grant_xp` (every gain: kills, discovery, quests, dev) |
 | `notice` | `search.rs`: `notices` (as if trained in Spot) and `search_modifier(Look::Passive)` |
 | `free_blow` | `World::free_blows_of`: `FreeBlows::either` of the actor's own switches and the talents' |
@@ -360,14 +360,14 @@ class's `creation_talents` (the bard's 1, `data/classes/`). `World::begin` (the 
 `start_run`) opens them as a `Due { level: 1, talents }`; `start_run` then spends it with
 `take_creation`: `CharacterSpec::talents` in order (each `World::learn`: an unknown, refused,
 missing, or extra pick is `WorldError::Character`), else `take_random` (the stream
-`character/talents/<race>,<gender>,<class>`: an index into `talent::offers` then into the talent's
+`character/talents/<race>,<class>`: an index into `talent::offers` then into the talent's
 ways, until none is due or none is offered), writes what was taken into the character's spec,
 recomputes perception, and says nothing. Not the kit (the scenario's own character in tests,
 walks, `--scenario` alone): no picks, so those replays keep their hashes. The humans' third pick
 (design §7.2) is Versatile's (#241): `creation_count` adds the `extra_pick` at level 1 of the
 race's granted talents, so a human picks 3 and a human bard 4.
 
-`CharacterSpec::talents` reads as empty where a replay has none (`#[serde(default)]`); `Display` stays `race,gender,class`, so the character's other streams are
+`CharacterSpec::talents` reads as empty where a replay has none (`#[serde(default)]`); `Display` stays `race,class`, so the character's other streams are
 unchanged, and `same_choice` compares without the picks (`default_name`).
 
 **Heritage** (#697): a talent with `needs = { creation = true }` (`Need::Creation`, "to be a

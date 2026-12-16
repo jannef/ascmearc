@@ -4,7 +4,8 @@
 id = "scorched_earth"
 name = "scorched earth"
 noun = "mass"
-glyph = "."
+glyph = "⋅"
+snow_hides = 2
 fg = "#6a5e50"
 bg = "#14100c"
 tint = 0.06

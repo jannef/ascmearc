@@ -19,7 +19,7 @@
 //! SIGTERM, and a page being left are each an `InputEvent::CloseRequested`; the loop ends when
 //! a frame says [`Frame::quit`], and then everything is dropped in order, on the thread that
 //! made it: the renderer, the surface, the device, the window. The host starts no thread of
-//! its own but the sound's set-up thread (`sound`: only with the `audio-device` feature and a
+//! its own but the sound's set-up thread ([`crate::sound`]: only with the `audio-device` feature and a
 //! client that gives a maker, [`App::sound`]), which is waited for one wake at the most. On a
 //! page the sound is the page's script's (`web_sound`, the `audio-web` feature): a worker and
 //! an AudioWorklet, no thread of the host's.
@@ -34,8 +34,6 @@ pub mod interrupt;
 pub mod keys;
 pub mod log;
 pub mod pump;
-#[cfg(not(target_arch = "wasm32"))]
-mod sound;
 mod surface;
 #[cfg(target_arch = "wasm32")]
 pub mod web;

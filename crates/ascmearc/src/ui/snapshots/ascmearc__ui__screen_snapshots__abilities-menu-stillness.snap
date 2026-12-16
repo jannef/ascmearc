@@ -2,9 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (fey).
  You learn Sworn foe (fiend).
-                    ┌─ Abilities ──────────────────────────────────────────────┐
+ You learn Hardy.   ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -17,9 +16,12 @@ expression: shown
                     │ Faith                                                    │
                     │   g  Pray               you have no god yet              │
                     │ Skills                                                   │
-                    │   h  Salvage            on something you carry           │
+                    │   h  Decipher           no unknown scroll                │
+                    │   i  Heal               nothing to treat                 │
+                    │   j  Forage             not usable here                  │
+                    │   k  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   i  Shield bash        you hold no shield               │
+                    │   l  Shield bash        you hold no shield               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -27,5 +29,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-i or Enter use   Esc close                             │
+                    │ a-l or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

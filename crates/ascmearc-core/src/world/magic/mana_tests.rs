@@ -205,7 +205,7 @@ fn the_maximum_is_the_base_and_the_mental_stats() {
     assert_eq!(none.perception().own_mana(), (0, 0), "never below 0");
     // A character's comes from their race alone (#2807): the built-in data's.
     let content = content_with("", &[]);
-    let spec: CharacterSpec = "elf,female,wizard".parse().expect("spec");
+    let spec: CharacterSpec = "elf,wizard".parse().expect("spec");
     let w = World::with_character(content.clone(), "hall", None, Some(&spec)).expect("world");
     let base = spec.race(&content).expect("race").mana;
     let me = w.state().player();
@@ -532,7 +532,7 @@ fn mana_grows_with_every_level_to_60() {
     // `mana_level` is 60, the last level, so a wizard's levels 31 and 60
     // add mana as level 2 does.
     let content = builtin();
-    let spec: CharacterSpec = "human,male,wizard".parse().expect("a character");
+    let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     let mut w = World::with_character(content, "showcase", Some(7), Some(&spec)).expect("world");
     let early = mana_of_level(&mut w, 2);
     assert!(early > 0, "a wizard's level brings mana");

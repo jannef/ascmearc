@@ -168,7 +168,7 @@ impl Content {
             talents,
             tags: Vec::new(),
             lineage: None,
-            hunger: super::race::PLAIN,
+            body: None,
             experience: super::race::PLAIN,
             weapon_skills: Vec::new(),
             kit_spec: Vec::new(),

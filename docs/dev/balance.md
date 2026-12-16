@@ -59,6 +59,11 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   once, and how often it ends lost (hunting nothing, 3 or more cells away).
 - **Swimming** (`swim.rs`): a level-1 human warrior in deep water (a pool of its own) takes one
   stroke: how often it is made, untrained, with Swim 50, and with Swim 50 Burdened by rocks.
+- **Hunger** (`hunger.rs`): `docs/design/body-mass.md` §5's reference mix, played by a level-1
+  warrior as rolled on a lit track of its own (per 20 actions: 5 blows at a training dummy, 12
+  steps and a stroke in deep water round the track, 2 waits): the actions from the start of a
+  run to Hungry, a human and a halfling, and the actions a loaf of bread's nutrition feeds a
+  human. A run takes thousands of actions: `--only hunger --seeds 20` is a quick look.
 - **Reading** (`decipher.rs`): a level-1 human warrior and wizard, as rolled, read a scroll of
   haste (level 11): how often they make it out.
 - **Special rooms** (`special_rooms.rs`): a generated Dēopgang floor, a branch on the shared odds

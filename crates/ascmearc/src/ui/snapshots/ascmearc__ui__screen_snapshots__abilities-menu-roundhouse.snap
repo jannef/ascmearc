@@ -2,9 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Dodge.
  You learn Inner calm.
-
+ You learn Hardy.
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
@@ -16,9 +15,12 @@ expression: shown
                     │ Faith                                                    │
                     │   e  Pray               you have no god yet              │
                     │ Skills                                                   │
-                    │   f  Salvage            on something you carry           │
+                    │   f  Decipher           no unknown scroll                │
+                    │   g  Heal               nothing to treat                 │
+                    │   h  Forage             not usable here                  │
+                    │   i  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   g  Shield bash        you hold no shield               │
+                    │   j  Shield bash        you hold no shield               │
                     │                                                          │
                     │ A spinning kick (an ability) for two stamina and the     │
                     │ time of one kick: every foe beside you takes a kick.     │
@@ -26,5 +28,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-g or Enter use   Esc close                             │
+                    │ a-j or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

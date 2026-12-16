@@ -182,9 +182,8 @@ fn rings_fit_either_hand() {
 
 /// The armory as a human of `class`, everything picked up.
 fn world_as(class: &str) -> World {
-    let spec: crate::character::CharacterSpec = format!("human,female,{class}")
-        .parse()
-        .expect("a character");
+    let spec: crate::character::CharacterSpec =
+        format!("human,{class}").parse().expect("a character");
     let mut w = World::with_character(content(), "armory", None, Some(&spec)).expect("world");
     // The arrows quivered as they are picked up are put away, as in `world`.
     run(&mut w, &format!("{PICK_ALL} remove:missiles"));

@@ -132,8 +132,8 @@ depending on your [stance](stances.md#stances) (see [Free blows](stances.md#free
 | [Coward](stances.md#stance-coward) | 1 in 16 |
 
 Your animal and your element also each change your starting [stats](stats.md) a little, and both
-count. The changes are in the tables at the end of this page. They are added to your race's,
-gender's, and class's (see [Your character](character.md)). The changes are small and fixed: the
+count. The changes are in the tables at the end of this page. They are added to your race's
+and class's (see [Your character](character.md)). The changes are small and fixed: the
 horoscope rolls no dice.
 
 ## Lucky days

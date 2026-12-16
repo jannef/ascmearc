@@ -346,8 +346,10 @@ impl World {
             .collect()
     }
 
-    /// The marks of a check against bonds: the stats', and Escape artist's.
+    /// The marks of a check against bonds: the stats', and Escape artist's; and it is hard work
+    /// (`hunger.rs`).
     fn struggled(&mut self) {
+        self.exert(crate::content::Activity::Struggle);
         self.train_stat(crate::content::StatUse::Struggled);
         if self.trains(Use::Escape) {
             self.train(Use::Escape);

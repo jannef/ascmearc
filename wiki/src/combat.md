@@ -36,18 +36,18 @@ The first column is the target's Defence minus your bonus to hit: what the dice 
 Against an unarmoured, ordinary target (Defence 10), an attacker with no
 bonus hits three times in four.
 
-> **Example: a dwarf warrior against a kobold.** Thora, a level 1
-> [dwarf](races.md#race-dwarf) [warrior](class-warrior.md), has Strength 15 and 20 in
+> **Example: a dwarf warrior against a kobold.** Balgrim, a level 1
+> [dwarf](races.md#race-dwarf) [warrior](class-warrior.md), has Strength 14 and 20 in
 > [Long blades](weapon-skills.md#weapon-skill-long-blades), and swings a long sword (1d9, no bonus
 > to hit of its own) at a [kobold](creatures.md#creature-kobold) with no armour.
 >
-> - **Her bonus to hit:** +2 for Strength 15 ([modifiers](stats.md#modifiers)), +1 for 20 in
+> - **Their bonus to hit:** +2 for Strength 14 ([modifiers](stats.md#modifiers)), +1 for 20 in
 >   Long blades ([what a value gives](weapon-skills.md#what-a-value-gives)): **+3**. The character
 >   screen shows "+3 to hit, 1d9+3 slashing or piercing".
 > - **What the dice must reach:** the kobold's Defence is 11 (10, and +1 for its Dexterity 13),
 >   so the dice need 11 − 3 = **8**.
-> - **Her chance to hit:** 123 of the 144 rolls make 8 or more: **85.4%**.
-> - **Her damage:** 1d9, +2 for Strength, +1 for her skill: **4 to 12**. The kobold has 6
+> - **Their chance to hit:** 123 of the 144 rolls make 8 or more: **85.4%**.
+> - **Their damage:** 1d9, +2 for Strength, +1 for their skill: **4 to 12**. The kobold has 6
 >   [hit points](hit-points.md#hit-points), so seven hits in nine kill it outright.
 > - **A critical:** the long sword threatens on 20 to 24, 15 rolls in 144 (10.4%). The
 >   second roll needs 8 again, so 85.4% of those threats confirm, and the damage is rolled

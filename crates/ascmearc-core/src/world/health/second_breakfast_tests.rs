@@ -50,8 +50,8 @@ fn as_character(content: &Arc<Content>, spec: &str) -> World {
     World::with_character(content.clone(), "pantry", None, Some(&spec)).expect("world")
 }
 
-const HALFLING: &str = "halfling,male,thief";
-const HUMAN: &str = "human,female,thief";
+const HALFLING: &str = "halfling,thief";
+const HUMAN: &str = "human,thief";
 
 fn nutrition(w: &World) -> i32 {
     w.state
@@ -157,15 +157,21 @@ fn a_halfling_holds_twice_as_much_and_the_bands_stay() {
     }
 }
 
-/// Eight hours Bloated: 508 points at this halfling's pace (125 %, less 15 % for the Wood
-/// year's Evergreen).
+/// Eight hours Bloated burn at this halfling's pace: its body's, doubled by Second breakfast
+/// (less 15 % for the Wood year's Evergreen), a point a minute at 100.
 #[test]
-fn a_bloated_halfling_digests_508_points_in_eight_hours() {
+fn a_bloated_halfling_digests_eight_hours_at_its_pace() {
     let content = content_with(&[]);
     let mut w = as_character(&content, HALFLING);
     set_nutrition(&mut w, 13_000);
+    let percent = w.state.player().talent_mods(&content).hunger.hunger_percent;
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, percent)
+    );
     pass(&mut w, 8 * 3600);
-    assert_eq!(nutrition(&w), 12_492);
+    let burned = 8 * 3600 * u64::from(w.hunger_percent()) / 6000;
+    assert_eq!(nutrition(&w), 13_000 - burned as i32);
 }
 
 /// The content with every `bloated` rule's chance sure, so each use is a mark to each stat.

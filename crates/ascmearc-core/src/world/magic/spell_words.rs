@@ -144,7 +144,7 @@ mod tests {
     /// A dwarf wizard at Intelligence 19 with Brimming and Sure hand, knowing a harm, a heal,
     /// and a buff besides the class's Burning hands (#3113).
     fn grown() -> World {
-        let dwarf = "dwarf,female,wizard".parse().expect("a character");
+        let dwarf = "dwarf,wizard".parse().expect("a character");
         let mut w = world_of(BUILTIN.clone(), &dwarf);
         super::super::cast_tests::scores(&mut w, &[(Stat::Intelligence, 19)]);
         for id in ["brimming", "sure_hand"] {

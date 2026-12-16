@@ -6,5 +6,5 @@ name = "Ælfhām"
 description = "Straight into Ælfhām, the Unseelie court's hall under the hill: three floors of the fey's own country."
 start_level = "aelfham:1"
 seed = 1
-character = { race = "human", gender = "male", class = "warrior", name = "Æthelric" }
+character = { race = "human", class = "warrior", name = "Æthelric" }
 wield = ["lantern"]

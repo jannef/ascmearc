@@ -85,16 +85,16 @@ fn a_level_gives_the_base_the_races_and_intelligences_rolls() {
     };
     // Everyone 2 (#2807: no class adds any), a human 1 more; Intelligence 14 one more, and one
     // more every 4 points.
-    assert_eq!(rolls("human,male,warrior", 10), 3);
-    assert_eq!(rolls("human,male,warrior", 13), 3);
-    assert_eq!(rolls("human,male,warrior", 14), 4);
-    assert_eq!(rolls("human,male,warrior", 18), 5);
-    assert_eq!(rolls("elf,female,warrior", 10), 2);
-    assert_eq!(rolls("halfling,female,thief", 10), 2);
-    assert_eq!(rolls("dwarf,male,ranger", 10), 2);
-    assert_eq!(rolls("human,other,bard", 10), 3, "no class's gift");
+    assert_eq!(rolls("human,warrior", 10), 3);
+    assert_eq!(rolls("human,warrior", 13), 3);
+    assert_eq!(rolls("human,warrior", 14), 4);
+    assert_eq!(rolls("human,warrior", 18), 5);
+    assert_eq!(rolls("elf,warrior", 10), 2);
+    assert_eq!(rolls("halfling,thief", 10), 2);
+    assert_eq!(rolls("dwarf,ranger", 10), 2);
+    assert_eq!(rolls("human,bard", 10), 3, "no class's gift");
     // Trained in nothing, a level has nothing to roll on.
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     w.edit_player().skills = Default::default();
     assert_eq!(w.level_rolls(), 0);
     reach(&mut w, 2);
@@ -106,7 +106,7 @@ fn a_level_gives_the_base_the_races_and_intelligences_rolls() {
 #[test]
 fn every_class_gets_two_base_rolls() {
     for class in BUILTIN.classes() {
-        let mut w = world(&format!("human,male,{}", class.id));
+        let mut w = world(&format!("human,{}", class.id));
         set_intelligence(&mut w, 10);
         let count = w.perception().roll_count();
         assert_eq!((count.base, count.race), (2, 1), "{}", class.id);
@@ -128,14 +128,14 @@ fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
         let roll = shown(c, id, value, marks);
         (roll.dice().to_string(), roll.bonus, roll.divisor == 2)
     };
-    let w = "human,male,warrior";
+    let w = "human,warrior";
     assert_eq!(dice(w, "stealth", 10, 0), ("1d2".into(), None, false));
     assert_eq!(dice(w, "athletics", 10, 0), ("1d3".into(), None, false));
     let balance = dice(w, "balance", 10, 0);
     assert_eq!(balance, ("1d2+1".into(), Some(RollBonus::Class), false));
-    let search = dice("dwarf,male,warrior", "search", 10, 0);
+    let search = dice("dwarf,warrior", "search", 10, 0);
     assert_eq!(search, ("1d2+1".into(), Some(RollBonus::Race), false));
-    let stealth = dice("halfling,female,thief", "stealth", 10, 0);
+    let stealth = dice("halfling,thief", "stealth", 10, 0);
     assert_eq!(stealth, ("1d3+1".into(), Some(RollBonus::Race), false));
     assert_eq!(dice(w, "stealth", 10, 50), ("3d3".into(), None, false));
     let athletics = shown(w, "athletics", 10, 50);
@@ -159,7 +159,7 @@ fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
         );
     }
     // The count's parts add up to what a level gives.
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     set_intelligence(&mut w, 18);
     let count = w.perception().roll_count();
     let parts = (count.base, count.race, count.intelligence, count.talents);
@@ -169,7 +169,7 @@ fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
 
 #[test]
 fn rolls_are_due_until_spent_on_trained_skills() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     set_intelligence(&mut w, 10);
     reach(&mut w, 2);
     assert_eq!(
@@ -233,7 +233,7 @@ fn reach_after_rolls(world: &mut World, level: u8) {
 /// stream rigged so its dice roll `at` (their least or most): the dice each skill rolls are
 /// `the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from`'s.
 fn gain_at(id: &str, value: u8, marks: u8, at: fn(&crate::dice::Dice) -> i32) -> u8 {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     set_intelligence(&mut w, 10);
     reach(&mut w, 2);
     set(&mut w, id, value, marks);
@@ -280,7 +280,7 @@ fn far_past_the_soft_cap_a_roll_adds_one() {
 
 #[test]
 fn a_roll_spends_half_the_marks_and_draws_from_the_levels_stream_only() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     reach(&mut w, 2);
     set(&mut w, "athletics", 20, 50);
     let gameplay = draws(&w);
@@ -306,7 +306,7 @@ fn a_roll_spends_half_the_marks_and_draws_from_the_levels_stream_only() {
 #[test]
 fn rolls_survive_saves_and_replays() {
     let content = BUILTIN.clone();
-    let spec: CharacterSpec = "halfling,female,thief".parse().expect("a character");
+    let spec: CharacterSpec = "halfling,thief".parse().expect("a character");
     let mut a =
         World::with_character(content.clone(), "showcase", Some(3), Some(&spec)).expect("world");
     let mut replay = Replay::new(&a);
@@ -331,7 +331,7 @@ fn rolls_survive_saves_and_replays() {
 /// #1328) only gather, up to 255, and stay there until a spent roll drains them.
 #[test]
 fn marks_only_gather_and_stay_at_255() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     plain_marks(&mut w);
     set(&mut w, "stealth", 20, 99);
     let id = skill(&w, "stealth");
@@ -356,7 +356,7 @@ fn marks_only_gather_and_stay_at_255() {
     );
     assert_eq!(w.state.levels_rng, levels, "nothing rolled");
     // An untrained skill earns nothing.
-    let mut bare = world("human,male,warrior");
+    let mut bare = world("human,warrior");
     bare.edit_player().skills = Default::default();
     assert!(!bare.mark_skill(id, 500));
     assert_eq!(trained(&bare, "stealth"), None);
@@ -367,7 +367,7 @@ fn the_professions_skills_load_can_be_trained_and_rolled() {
     // Jewelcraft, Mining, Herbalism, Alchemy, and Enchanting (#1331): every one but Jewelcraft
     // has its first effect (#1343); Mining, Herbalism, Alchemy (brewing, #1357), and Enchanting (salvage, #1428) mark, and Jewelcraft's craft and
     // salvage mark (#1333, `world/crafting/salvage_tests.rs`).
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     for id in ["alchemy", "enchanting", "herbalism", "mining"] {
         let def = w.content().skill(skill(&w, id));
         assert_eq!(def.benefits.is_empty(), id == "jewelcraft", "{id}");
@@ -398,7 +398,7 @@ fn the_professions_skills_load_can_be_trained_and_rolled() {
 /// it from none, every chance of the training stream's first draw won; `talented`: holding
 /// Arcane training, else without it (#3114).
 fn wizard_one_mark(id: &str, talented: bool) -> u8 {
-    let mut w = world("elf,male,wizard");
+    let mut w = world("elf,wizard");
     if !talented {
         w.player_forgets("arcane_training");
     }
@@ -424,7 +424,7 @@ fn school_marks_leave_other_skills_alone() {
 /// The Appraise marks four marks give an elf (a plain race) of `class`, trained in it from
 /// none, the training stream's first chance of a quarter won and its next three lost.
 fn four_appraise_marks(class: &str) -> u8 {
-    let mut w = world(&format!("elf,male,{class}"));
+    let mut w = world(&format!("elf,{class}"));
     set(&mut w, "appraise", 20, 0);
     w.state.training = crate::test_support::rigged_stream("training", |r| {
         r.chance(25) && !r.chance(25) && !r.chance(25) && !r.chance(25)

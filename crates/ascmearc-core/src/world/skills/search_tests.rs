@@ -12,7 +12,7 @@ use crate::test_support::draws;
 use crate::test_support::{builtin, run, said as texts};
 use crate::world::*;
 
-/// A hall on the built-in content, the player at `@` as `character` (`RACE,GENDER,CLASS`); `S` is
+/// A hall on the built-in content, the player at `@` as `character` (`RACE,CLASS`); `S` is
 /// a secret door anyone finds (difficulty 1: all but a natural 2), `H` one nobody does (50: only a
 /// natural 24), `T` timber wall (not stone), `t` a secret door in it, and `a` a hidden alarm trap.
 fn world(map: &str, character: &str) -> World {
@@ -32,23 +32,22 @@ fn world(map: &str, character: &str) -> World {
         "levels/search_hall.toml",
         &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{legend}"),
     );
-    let (race, rest) = character.split_once(',').expect("race");
-    let (gender, class) = rest.split_once(',').expect("gender and class");
+    let (race, class) = character.split_once(',').expect("race and class");
     files.insert(
         "scenarios/search_hall.toml",
         &format!(
             "name = \"Hall\"\nstart_level = \"search_hall\"\nseed = 7\ncharacter = {{ race = \
-             \"{race}\", gender = \"{gender}\", class = \"{class}\" }}\n"
+             \"{race}\", class = \"{class}\" }}\n"
         ),
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     World::new(content, "search_hall", None).expect("world")
 }
 
-const WARRIOR: &str = "human,male,warrior";
-const THIEF: &str = "human,female,thief";
-const ELF: &str = "elf,female,warrior";
-const DWARF: &str = "dwarf,male,warrior";
+const WARRIOR: &str = "human,warrior";
+const THIEF: &str = "human,thief";
+const ELF: &str = "elf,warrior";
+const DWARF: &str = "dwarf,warrior";
 
 fn id(world: &World, terrain: &str) -> TerrainId {
     world.content().terrain_id(terrain).expect(terrain)

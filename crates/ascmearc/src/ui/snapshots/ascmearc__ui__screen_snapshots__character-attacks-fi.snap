@@ -5,35 +5,35 @@ expression: shown
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
  Brūn, koirasi, astelee kintereilläsi.
 
+
 ┌─ Hahmo ─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│ Garrick                                                                                         │
+│ Hal                                                                                             │
 │                                                                                                 │
 │ Kansa   Ihminen                                                                                 │
-│ Sukup.  Mies                                                                                    │
 │ Luokka  Samooja                                                                                 │
-│ Ikä 34 · syntynyt 29. lehtikuuta 1410 · Vesibasiliskin vuosi                                    │
+│ Ikä 34 · keskipitkä ja tanakka · syntynyt 29. lehtikuuta 1410 · Vesibasiliskin vuosi            │
 │ Tähdet  Räpäyttämätön, Lamauttava tuijotus, Epäluotettava, Aina keino, Vuorovesi                │
 │ Mukana  Brūn, koira                                                                             │
 │                                                                                                 │
-│ Vo  Voima         12   Pääkäsi    lyhytmiekka                                                   │
-│ Ke  Ketteryys     12              osuma +2, 1d6+1 viilto tai pisto                              │
-│ Si  Sitkeys       11   Ammus      lyhytjousi                                                    │
+│ Vo  Voima         11   Pääkäsi    lyhytmiekka                                                   │
+│ Ke  Ketteryys     12              osuma +2, 1d6 viilto tai pisto                                │
+│ Si  Sitkeys       13   Ammus      lyhytjousi                                                    │
 │ Äl  Äly           11              osuma +3, 1d6 pisto, kantama 10                               │
 │ Ta  Tahto         14                                                                            │
-│ Ka  Karisma        9                                                                            │
+│ Ka  Karisma        8                                                                            │
 │                                                                                                 │
 │ Ts  Taso          1                                                                             │
 │ KP  Kokemus       0 / 128                                                                       │
 │     Kyvyt         9                                                                             │
-│ OP  Osumapisteet  16/16   MP  Mana       6/6                                                    │
+│ OP  Osumapisteet  18/18   MP  Mana       7/7                                                    │
 │ Tj  Torjunta      12      Sj  Suojaus     1                                                     │
 │     Asento        Tasapainoinen                                                                 │
-│     Puhti         10/14                                                                         │
+│     Puhti         11/11                                                                         │
 │     Mielenlaatu   Neutraali                                                                     │
 │     Kestää        happo                                                                         │
 │                                                                                                 │
-│ Paino 79.3 kg (itse 70 kg, kannat 9.3 kg)                                                       │
+│ Kannat 9.2 kg                                                                                   │
 │ Kuormittunut yli 17.5 kg, raskaasti kuormittunut yli 35 kg, ylikuormittunut yli 52.5 kg         │
 │                                                                                                 │
 │ @ tai Esc sulje   A taidot                                                                      │
