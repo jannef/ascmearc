@@ -2,7 +2,7 @@
 //! run. A race adjusts the starting scores and the potentials (fixed numbers or dice), gives the
 //! player their eyes, sets the range of their starting age, gives the player their size
 //! (how much they can carry), whether being Burdened costs them nothing, and
-//! their body (height and shape, [`Body`]: how much they need to eat), adds hit points and mana, how
+//! their body (height and shape, [`RaceBody`]: how much they need to eat), adds hit points and mana, how
 //! much experience their levels need, trains them in skills (dice, and humans' extra class skill),
 //! gives them starting ranks in weapon skills (fixed numbers or dice), says what they notice of
 //! hidden features in passing, adds a few things to the starting kit (`kit`,
@@ -92,7 +92,7 @@ pub struct Looks {
 /// its shape, tenths of a kilogram per square metre of height at Strength + Toughness
 /// [`Bulk::pivot`] ([`crate::body::mass`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Body {
+pub struct RaceBody {
     pub height: Dice,
     pub shape: u16,
 }
@@ -352,7 +352,7 @@ pub struct RaceDef {
     pub lineage: Option<Lineage>,
     /// Its body: the dice of a new character's height and its shape; `None` for a race that
     /// weighs what the player creature does (a fixture's, a creature type's derived table).
-    pub body: Option<Body>,
+    pub body: Option<RaceBody>,
     /// How much experience a level needs, in percent: multiplied with
     /// the class's onto every threshold. Long-lived races pay more (an elf, 140).
     pub experience: u16,
@@ -477,10 +477,12 @@ impl Races {
             }
             let body = match (spec.height, spec.shape, &spec.lineage) {
                 (Some(height), Some(shape), None) if height.min() > 0 && shape > 0 => {
-                    Some(Body { height, shape })
+                    Some(RaceBody { height, shape })
                 }
                 // A lineage's height is read over its race's, its shape is its race's.
-                (Some(height), None, Some(_)) if height.min() > 0 => Some(Body { height, shape: 0 }),
+                (Some(height), None, Some(_)) if height.min() > 0 => {
+                    Some(RaceBody { height, shape: 0 })
+                }
                 (None, None, _) => None,
                 _ => {
                     return Err(err(format!(
@@ -707,8 +709,14 @@ mod tests {
         );
         let races = parse(&text).expect("valid");
         let half = races.list[1].body.expect("its race's body");
-        assert_eq!((half.height.to_string(), half.shape), ("4d12+146".into(), 242));
-        assert!(lineage("shape = 200\n").is_err(), "a lineage keeps its race's shape");
+        assert_eq!(
+            (half.height.to_string(), half.shape),
+            ("4d12+146".into(), 242)
+        );
+        assert!(
+            lineage("shape = 200\n").is_err(),
+            "a lineage keeps its race's shape"
+        );
     }
 
     #[test]
@@ -746,7 +754,10 @@ mod tests {
         assert_eq!(human.size, 1, "medium unless named");
         assert!(!human.ignores_burdened);
         assert!(human.skills.is_empty() && human.class_skill.is_zero());
-        assert_eq!(human.body, None, "the player creature's weight unless named");
+        assert_eq!(
+            human.body, None,
+            "the player creature's weight unless named"
+        );
         assert_eq!(human.experience, 100, "a human's experience unless named");
         assert_eq!(human.natural, None, "no hide unless named");
         let scaled = parse(&format!(
@@ -803,7 +814,10 @@ mod tests {
         assert_eq!(dwarf.list[0].size, 0);
         assert!(dwarf.list[0].ignores_burdened);
         let body = dwarf.list[0].body.expect("a body");
-        assert_eq!((body.height.to_string(), body.shape), ("4d8+120".into(), 334));
+        assert_eq!(
+            (body.height.to_string(), body.shape),
+            ("4d8+120".into(), 334)
+        );
         assert_eq!(dwarf.list[0].experience, 115);
         let elf = parse(&format!(
             "{ONE}skills = {{ spot = \"1d6+4\", listen = 3 }}\nclass_skill = \"1d4\"\n"

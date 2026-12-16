@@ -774,3 +774,20 @@ pub(crate) fn placed_cell(world: &World, level: &str, p: crate::geom::Pos) -> cr
     let o = c.origin();
     crate::geom::Pos::new(o.x + at.x + p.x, o.y + at.y + p.y)
 }
+
+/// The resting pace of the player's true body in `w`, before talents and worn magic: 100 ×
+/// (mass / the reference body's)^¾ (`crate::body`), 100 without a character. What a hunger
+/// test scales a talent's percent from.
+pub(crate) fn body_pace(w: &World) -> u64 {
+    let content = w.content();
+    w.character().map_or(100, |c| {
+        let mass = crate::body::of(content, c, &w.state().player().stats);
+        u64::from(crate::body::pace(mass, crate::body::reference(content)))
+    })
+}
+
+/// `body_pace` scaled by a talents' signed `percent`, at least 1: the pace a hunger test expects.
+pub(crate) fn pace_with(w: &World, percent: i32) -> u16 {
+    let pace = crate::talent::TalentMods::scaled(body_pace(w), percent).max(1);
+    u16::try_from(pace).unwrap_or(u16::MAX)
+}

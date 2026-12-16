@@ -496,7 +496,7 @@ pub use quest::{
 };
 pub(crate) use quest_roll::roll_known;
 pub use quest_roll::{Candidate, Pick, Roll, Rolled, Variant, one_of};
-pub use race::{Body, Bulk, LightBlind, Lineage, Looks, RaceDef, Races};
+pub use race::{Bulk, LightBlind, Lineage, Looks, RaceBody, RaceDef, Races};
 pub use race_beasts::RaceBeasts;
 pub use rage::RageRules;
 pub use ranged::{RangeBand, RangedRules};

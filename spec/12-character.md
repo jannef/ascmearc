@@ -104,9 +104,10 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Hunger
 
-- An ADOM-like nutrition counter. Game time and exertion burn it; creatures do not hunger.
+- An ADOM-like nutrition counter. Game time burns it at the body's resting pace, which follows its mass to the ¾ power; what the player does burns more by how hard it is (walking, fighting, digging, swimming, climbing, struggling; a slowing load harder still); creatures do not hunger.
+- The body: a height rolled from the race at creation, a mass from that height by the race's build, moved by Strength and Toughness as trained (never by items or statuses). The mass is the player's weight on ice too. The player sees words for height and build, never numbers.
 - States: Bloated, Satiated, Not hungry, Hungry, Weak, Fainting, Starving. Weak lowers stats, Fainting faints, Starving stops healing and mana and kills in time; Bloated slows.
-- Halflings (Second breakfast, given at creation): Bloated never slows them, they hold twice the nutrition before overeating (the states' bands unchanged), and digesting while Bloated slowly earns training marks in every stat.
+- Halflings (Second breakfast, given at creation): a big appetite for a small body, Bloated never slows them, they hold twice the nutrition before overeating (the states' bands unchanged), and digesting while Bloated slowly earns training marks in every stat.
 - Getting hungrier into Hungry or worse stops rests and long actions and waits at `--more--`.
 - Each overworld step while Fainting or Starving asks first, judged by the state alone so it gives no number away.
 - Meals take turns and can be interrupted; nothing is eaten until the last turn. Overeating may make the player vomit.

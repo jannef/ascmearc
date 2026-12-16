@@ -883,6 +883,89 @@ fn enchanting_kindling_a_long_sword() {
     );
 }
 
+/// Hunger: a tall, heavy-set human's body (docs/design/body-mass.md §2, §3).
+#[test]
+fn hunger_a_tall_heavy_set_human() {
+    use ascmearc_core::body;
+    let block = example("hunger.md", "a tall, heavy-set human");
+    let content = content();
+    let human = content
+        .race("human")
+        .and_then(|r| r.body)
+        .expect("a human's body");
+    let st = 14 + 13;
+    let bulk = body::bulk(&content.races().bulk, st);
+    says(&block, &format!("{} points above 20", st - 20));
+    says(
+        &block,
+        &format!("a bulk of ×{}", super::util::factor(i64::from(bulk) / 10)),
+    );
+    says(
+        &block,
+        &format!(
+            "{} × 1.86²",
+            super::util::factor(i64::from(human.shape) * 10)
+        ),
+    );
+    let mass = body::mass(human.shape, 186, bulk);
+    says(&block, &format!("= {}", format_weight(mass)));
+    let reference = body::reference(&content);
+    says(
+        &block,
+        &format!("{}% of an average human's", body::pace(mass, reference)),
+    );
+}
+
+/// Hunger: a day's mixed work, the reference mix (docs/design/body-mass.md §5).
+#[test]
+fn hunger_a_days_mixed_work() {
+    use ascmearc_core::content::{Activity, IDLE};
+    let block = example("hunger.md", "a day's mixed work");
+    let content = content();
+    let def = content.hunger().expect("hunger");
+    let of = |a| f64::from(def.activity.of(a));
+    let mix = (12.0 * of(Activity::Walk)
+        + 5.0 * of(Activity::Fight)
+        + 2.0 * f64::from(IDLE)
+        + of(Activity::Swim))
+        / 20.0;
+    let short = |x: f64| {
+        let text = format!("{x:.3}");
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    };
+    says(&block, &format!("averages ×{}", short(mix / 100.0)));
+    let per_action = 6.0 * mix / 100.0 / f64::from(def.burn_seconds);
+    says(
+        &block,
+        &format!("burns {} points an action", short(per_action)),
+    );
+    let bread = content.object_id("bread").map(|b| content.object(b));
+    let loaf = bread.and_then(|b| b.food).expect("bread feeds").nutrition;
+    let tens =
+        |points: f64| super::util::thousands(((points / per_action / 10.0).round() * 10.0) as u32);
+    says(
+        &block,
+        &format!("({loaf} points)", loaf = super::util::thousands(loaf)),
+    );
+    says(
+        &block,
+        &format!("about {} such actions", tens(f64::from(loaf))),
+    );
+    says(
+        &block,
+        &format!("({} points)", super::util::thousands(def.start as u32)),
+    );
+    says(
+        &block,
+        &format!(
+            "below {}",
+            super::util::thousands(def.states.not_hungry as u32)
+        ),
+    );
+    let to_hungry = f64::from(def.start - def.states.not_hungry + 1);
+    says(&block, &format!("after about {}", tens(to_hungry)));
+}
+
 /// Food: a ratfolk at 100 sapients eaten who is Weak (the craving's hunger harm, #1825).
 #[test]
 fn food_a_ratfolk_at_100_who_is_weak() {

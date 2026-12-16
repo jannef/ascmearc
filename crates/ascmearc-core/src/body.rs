@@ -32,7 +32,6 @@ pub fn strength_toughness(stats: &Stats) -> i32 {
 /// `weight` once they were changed into it for good; the player creature's for a race without a
 /// body; else their race's shape at their height and bulk.
 pub fn of(content: &Content, character: &Character, stats: &Stats) -> u64 {
-    let player = content.ids().player.map_or(0, |p| content.creature(p).weight);
     if let Some(species) = character.species {
         return u64::from(content.creature(species).weight);
     }
@@ -41,8 +40,35 @@ pub fn of(content: &Content, character: &Character, stats: &Stats) -> u64 {
             let bulk = bulk(&content.races().bulk, strength_toughness(stats));
             mass(body.shape, character.height, bulk)
         }
-        _ => u64::from(player),
+        _ => reference(content),
     }
+}
+
+/// The average body of `race` (the wiki's, docs/design/body-mass.md §2): its mass in grams at
+/// the middle of its height dice and at its typical Strength + Toughness, the average score
+/// ([`crate::stats::AVERAGE`]) twice plus the race's adjustments, dice at their average (before
+/// class and sign); `None` for a race without a body.
+pub fn average(content: &Content, race: &RaceDef) -> Option<u64> {
+    let body = race.body?;
+    let twice = |d: crate::dice::Dice| d.min() + d.max();
+    let height = u16::try_from(twice(body.height) / 2).ok()?;
+    let average = i32::from(crate::stats::AVERAGE);
+    // Twice the typical Strength + Toughness, so a half point counts.
+    let twice_st =
+        4 * average + twice(race.stats[Stat::Strength]) + twice(race.stats[Stat::Toughness]);
+    let b = content.races().bulk;
+    let per_mille = 1000 + (twice_st - 2 * i32::from(b.pivot)) * i32::from(b.per_mille) / 2;
+    let bulk = per_mille.clamp(i32::from(b.least), i32::from(b.most)) as u32;
+    Some(mass(body.shape, height, bulk))
+}
+
+/// The reference body's mass in grams, the player creature's `weight`: a body of it burns at a
+/// pace of 100.
+pub fn reference(content: &Content) -> u64 {
+    content
+        .ids()
+        .player
+        .map_or(0, |p| u64::from(content.creature(p).weight))
 }
 
 /// How fast a body of `mass` grams burns food at rest, in percent of one of `reference` grams:
@@ -127,6 +153,41 @@ mod tests {
         least: 850,
         most: 1400,
     };
+
+    const BANDS: Bands = Bands {
+        height: [92, 96, 104, 108],
+        build: [14, 18, 21, 26, 36],
+    };
+
+    /// The words of a height go by percent of the race's average height (the middle of its
+    /// dice), those of a build by Strength + Toughness, each band's edge in the lower word.
+    #[test]
+    fn looks_go_by_the_bands() {
+        let content = Content::builtin().expect("content");
+        let race = content.race("human").expect("human");
+        let dice = race.body.expect("a body").height;
+        let mean = u16::try_from((dice.min() + dice.max()) / 2).expect("a height");
+        let at = |percent: u16| mean * percent / 100;
+        let height = |h: u16| Looks::of(&BANDS, race, h, 20).expect("a body").height;
+        assert_eq!(height(mean), Height::Middling);
+        assert_eq!(height(at(90)), Height::VeryShort);
+        assert_eq!(height(at(94)), Height::Short);
+        assert_eq!(height(at(106)), Height::Tall);
+        assert_eq!(height(at(110)), Height::VeryTall);
+        let build = |st: i32| Looks::of(&BANDS, race, mean, st).expect("a body").build;
+        let words = [
+            (14, Build::Slight),
+            (15, Build::Slim),
+            (18, Build::Slim),
+            (21, Build::Middling),
+            (22, Build::Sturdy),
+            (36, Build::HeavySet),
+            (37, Build::Massive),
+        ];
+        for (st, word) in words {
+            assert_eq!(build(st), word, "{st}");
+        }
+    }
 
     #[test]
     fn bulk_moves_by_each_point_within_its_bounds() {

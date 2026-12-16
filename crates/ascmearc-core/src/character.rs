@@ -933,6 +933,23 @@ mod tests {
         all
     }
 
+    /// A new character's height is within its race's dice (a half-elf's its own), and the same
+    /// seed and race roll the same height whatever the class (its own stream).
+    #[test]
+    fn a_height_is_within_the_races_dice_and_its_own_roll() {
+        let content = content();
+        for (race, _, c) in born() {
+            let body = content.race(&race).and_then(|r| r.body).expect("a body");
+            let height = i32::from(c.height);
+            assert!(
+                (body.height.min()..=body.height.max()).contains(&height),
+                "{race} {height}"
+            );
+        }
+        let warrior = start(&content, "dwarf,warrior", 7).character.height;
+        assert_eq!(start(&content, "dwarf,priest", 7).character.height, warrior);
+    }
+
     /// A new character's age is within its race's (an invariant of each).
     #[test]
     fn an_age_is_within_the_races_range() {

@@ -42,10 +42,10 @@ flaws. The others trade one strength for one weakness, or for two.
 quarters of what the others do. [Dwarves](races.md#race-dwarf) and [duergar](races.md#race-duergar)
 are not slowed or hindered by a load until they strain under it. See [Burden](burden.md).
 
-Races need different amounts of [food](food.md). [Elves](races.md#race-elf),
-[drow](races.md#race-drow), [goblins](races.md#race-goblin), and [kobolds](races.md#race-kobold)
-need the least, [halflings](races.md#race-halfling) (second breakfast) the most. See
-[Hunger](hunger.md).
+Each race has its own build and height, and every character rolls their own height when they are
+made. How much [food](food.md) you need follows your weight: the small races eat about half what a
+[human](races.md#race-human) does, though a [halfling](races.md#race-halfling)'s second
+breakfast gives them a human's appetite. See [Your body](hunger.md#your-body).
 
 ## Half-elves and templates
 

@@ -2,6 +2,6 @@
 id = "lean"
 name = "Lean"
 tree = "grit"
-description = "You go hungry more slowly, and exerting yourself costs you nothing."
+description = "You go hungry more slowly, and hard work costs you no more than walking."
 effects = [{ kind = "hunger_percent", value = -15 }, { kind = "no_exertion" }]
 systems = ["hunger"]

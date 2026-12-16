@@ -36,9 +36,8 @@ impl World {
     pub(in crate::world) fn hunger_percent(&self) -> u16 {
         let content = &self.content;
         let body = (self.state.character.as_ref()).map_or(100, |c| {
-            let reference = content.ids().player.map_or(0, |p| content.creature(p).weight);
             let mass = crate::body::of(content, c, &self.state.player().stats);
-            crate::body::pace(mass, u64::from(reference))
+            crate::body::pace(mass, crate::body::reference(content))
         });
         // Then their talents (Lean) and what they wear (of Sustenance: hunger comes slower): a
         // signed percent of that pace, at least 1. Sustenance does nothing for one the ratfolk

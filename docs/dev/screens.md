@@ -320,11 +320,12 @@ to open, read keys for, or draw one:
   `magic::describe`; names everywhere in their rarity's color, `ui::rarity_color`),
   `ui/equipment_screen.rs` (`EquipmentScreen`: slots by letter, which always name slots, so its
   own key `i` closes it only when it names none (with 13 slots `i` always names one); `ItemScreen`: the stacks that fit one slot), `ui/character_screen.rs` (name, race, class, age, birthday,
-  and sign (`birth_parts`/`fit_parts`, shared with the summary), the player's scores, hit points
+  and sign (`birth_parts`/`fit_parts`, shared with the summary; the body's words after the age,
+`looks_part` from `PerceptionView::own_looks`, never a number), the player's scores, hit points
   and Defence total, a Shield row under the resources while one holds (`PerceptionView::own_shield`,
   #3121; the status bar's `HP 9/12 +5`, `ui/mod.rs::hp_text`), the alignment band (`PerceptionView::own_alignment`), the faith (`own_faith`) with its description (`faith:<id>.description`, dimmed and wrapped under its name, left out whole on a console too short for it, #2576), the Status row (every
   condition the status bar can show, from the same `ui::conditions` it draws, wrapped, never
-  dropped, #1695), weight and burden thresholds; the attacks beside the stats (`draw_attacks`, from `PerceptionView::own_attacks`:
+  dropped, #1695), what is carried (never the body's own weight) and the burden thresholds; the attacks beside the stats (`draw_attacks`, from `PerceptionView::own_attacks`:
   two rows each, label and name, then `OwnAttack::summary` under the name); 80 wide),
   `ui/skills_screen.rs` (`SkillsScreen`, the Skills page, the skill scale design §11, #2841: one
   list of sections, Skills (`PerceptionView::own_skills`), Weapons and Fighting styles

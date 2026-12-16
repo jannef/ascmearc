@@ -1,5 +1,7 @@
 # Body mass: height, build, and hunger by body and activity
 
+**Built; this file is history.** Current behaviour is in spec §12 "Hunger" and `docs/dev/hunger.md`.
+
 Design for #3547. Written against `origin/main` at a73352977. Approved by the owner, 2026-12-15.
 
 The owner (2026-12-15): replace the races' hand-set `hunger` percentages

@@ -11,8 +11,7 @@ use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
     ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, SURFACE,
-    StairsDir,
-    TerrainId, place_word,
+    StairsDir, TerrainId, place_word,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};

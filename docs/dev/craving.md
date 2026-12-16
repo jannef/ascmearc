@@ -38,8 +38,7 @@ the **craving count** `eaten − craving_from` with every count read at `scale` 
 half up (`CravingRules::at`, `(n × scale + 50) / 100`; 150: 15, 38, 75, 150, 300, 450, 600, 750,
 then `[again]` every 150), through `World::craving_count`; a ratfolk's scale is 100
 (`CRAVING_UNSCALED`), their count `eaten`. The craving's `first` is never said to them. Each
-row's talent adds its `hunger_percent` to their own race's pace, as for a ratfolk (a halfling 125
-→ 250 at 750). Everything else, the floor, the shift, the harm, the stripping, the immunities, the
+row's talent adds its `hunger_percent` to their own body's pace, as for a ratfolk. Everything else, the floor, the shift, the harm, the stripping, the immunities, the
 draws and both deeds, reads the talents held or the count and is the same.
 
 **The rule** (`world/character/craving.rs`). `World::craves()`: the player's race is the
@@ -55,8 +54,7 @@ stripped (the row with `strip_softeners`); then the draws due (`World::craving_d
 then the band's news said at once (`say_news`), unless the Profane took them. Every
 other effect of a row's talent is read at its hook: Nourished's `corpse_harmless` skips
 `eat_fresh`'s vomit roll and `on_eat` harm (so the tenth corpse itself stays down), and each row's
-`hunger_percent` adds to the race's pace in `World::hunger_percent` (110 → 121 → … → 198 % of a
-human's at 400).
+`hunger_percent` adds to the body's pace in `World::hunger_percent` (`crate::body`, docs/dev/hunger.md).
 
 What a row does after it is crossed is read off the rows whose talent the player holds
 (`CravingRules::stance_floor`, `stance_shift`, `unshielded`: a row's talent is given at its count
@@ -86,7 +84,7 @@ actor is at hand):
   rounded down toward 0, never below the data's own 1) is read at the three harms of
   `data/hunger.toml`: `[weak]`'s stats in `Actor::penalty` (−2/−2), the faint chance in
   `World::faint` (10 %, at most 100), starving's damage in `World::digest` (2 every 600 s).
-  Bloated's slowness, the states, and the exertion are not hunger's harm and stay.
+  Bloated's slowness, the states, and the activities are not hunger's harm and stay.
 - **Sustenance** (from 100): `World::hunger_percent` reads a worn `Effect::Hunger` that would
   slow the pace as 0 (`World::unshielded`); *of Hunger*, the same effect the other way, still
   counts.

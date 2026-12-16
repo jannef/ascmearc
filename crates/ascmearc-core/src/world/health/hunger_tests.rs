@@ -1,12 +1,12 @@
 //! Hunger in the world: game time burns nutrition (resting and overworld
-//! journeys too) by the race, exertion burns more, each state does what it does (Weak, Fainting,
+//! journeys too) by the body, activities burn more, each state does what it does (Weak, Fainting,
 //! Starving, Bloated), meals take their turns and stop like a rest, food feeds and overeating
 //! has its price, creatures leave corpses that rot away, corpses do what their creature's
 //! `on_eat` says, and all of it saves and replays.
 
 use crate::action::{Meal, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
+use crate::content::{Activity, ContentFiles};
 use crate::hunger::Hunger;
 use crate::replay::Replay;
 use crate::rot::Stage as Age;
@@ -189,39 +189,93 @@ fn the_dump_shows_the_state_and_never_the_counter() {
     assert!(!json.to_string().contains("3487"));
 }
 
+/// The banked second-percents of the player's nutrition.
+fn banked(w: &World) -> u64 {
+    w.state.player().rare().satiation.expect("hungers").banked
+}
+
+/// The intensity of `activity` in the data.
+fn intensity(w: &World, activity: Activity) -> u64 {
+    u64::from(w.content().hunger().expect("hunger").activity.of(activity))
+}
+
+/// An overworld step is a walk across the square's whole time: the clock burns its time at rest
+/// and the walk burns its price's time again at its intensity above idle.
 #[test]
-fn overworld_journeys_burn_by_the_hour() {
-    // The world scenario: on the road beside the Hall; a step there takes ten minutes or more
-    // (a quarter of an hour, which the ranger's survival skill shortens).
+fn overworld_journeys_burn_as_walking() {
+    // The world scenario: on the road beside the Hall; a step there takes ten minutes or more.
     let mut w = world("world");
-    let mut seconds = 0;
-    for dir in [Dir::E, Dir::W, Dir::S] {
-        let out = w.apply(&Action::Move(dir));
-        assert!(out.elapsed >= Duration::minutes(10), "{:?}", out.elapsed);
-        seconds += out.elapsed.as_seconds();
-        // A point a minute, what is left of a minute banked.
-        assert_eq!(nutrition(&w), 3600 - (seconds / 60) as i32);
-    }
+    let to = w.player_pos().step(Dir::E);
+    let price = u64::try_from(w.step_price_at(w.state.player, to, false)).unwrap();
+    let out = w.apply(&Action::Move(Dir::E));
+    let seconds = out.elapsed.as_seconds();
+    assert!(seconds >= 600, "{seconds}");
+    // At the player's pace, at normal speed (1000 energy a second).
+    let pace = u64::from(w.hunger_percent());
+    let extra = intensity(&w, Activity::Walk) - 100;
+    let burned = u64::try_from(3600 - nutrition(&w)).unwrap() * 6000 + banked(&w);
+    assert_eq!(burned, seconds * pace + price * pace * extra / 100_000);
 }
 
+/// The resting pace is the body's (`crate::body`), then the talents' percent: a character's
+/// own, never a race's number.
 #[test]
-fn races_need_more_or_less() {
-    for (spec, burned) in [
-        ("human,thief", 240),
-        // Born in a Wood year: Evergreen burns 15 % slower.
-        ("halfling,thief", 254),
-        ("elf,wizard", 192),
-        ("half_orc,warrior", 288),
-        ("dwarf,warrior", 264),
+fn the_resting_pace_follows_the_bodys_mass() {
+    for spec in [
+        "human,thief",
+        "halfling,thief",
+        "dwarf,warrior",
+        "lizardfolk,warrior",
     ] {
-        let mut w = as_character("pantry", spec);
-        run(&mut w, "rest:4h");
-        assert_eq!(3600 - nutrition(&w), burned, "{spec}");
+        let w = as_character("pantry", spec);
+        let content = w.content();
+        let c = w.state.character.as_ref().expect("a character");
+        let me = w.state.player();
+        let mass = crate::body::of(content, c, &me.stats);
+        let pace = crate::body::pace(mass, crate::body::reference(content));
+        let percent = me.talent_mods(content).hunger.hunger_percent;
+        let want = crate::talent::TalentMods::scaled(u64::from(pace), percent).max(1);
+        assert_eq!(u64::from(w.hunger_percent()), want, "{spec}");
     }
 }
 
+/// Training Strength adds bulk, so appetite; Weak's lowered Strength takes none away.
 #[test]
-fn fighting_burns_extra_by_the_race() {
+fn trained_strength_adds_appetite_and_weakness_takes_none() {
+    let mut w = as_character("pantry", "human,warrior");
+    let before = w.hunger_percent();
+    set_nutrition(&mut w, 300);
+    assert_eq!(hunger(&w), Hunger::Weak);
+    assert_eq!(w.hunger_percent(), before, "Weak's stats are no body");
+    let stronger = w
+        .state
+        .player()
+        .stats
+        .raised(|s| i32::from(s == Stat::Strength) * 10);
+    w.edit_player().stats = stronger;
+    assert!(
+        w.hunger_percent() > before,
+        "{} > {before}",
+        w.hunger_percent()
+    );
+}
+
+/// A step burns its time once more at walking: a 6-second step banks walking's percent where a
+/// wait banks idle's.
+#[test]
+fn a_step_burns_its_time_at_walking() {
+    let mut w = world("pantry");
+    run(&mut w, "wait");
+    assert_eq!(banked(&w), 600, "6 s at a pace of 100");
+    let mut w = world("pantry");
+    run(&mut w, "move:E");
+    assert_eq!(banked(&w), 6 * intensity(&w, Activity::Walk));
+}
+
+/// A blow burns its time once more at fighting: its price's time, which the clock rounds up to
+/// whole seconds.
+#[test]
+fn a_blow_burns_its_time_at_fighting() {
     let mut w = world("pit");
     let rat = w.state.actor_at("pit", Pos::new(2, 1)).unwrap().id;
     // The rat stands still: this is about the player's blows.
@@ -229,8 +283,85 @@ fn fighting_burns_extra_by_the_race() {
     w.state.actors.get_mut(&rat).unwrap().hp = 1000;
     let out = w.apply(&Action::Move(Dir::E));
     assert!(out.took_turn);
-    // 6 s of time (nothing yet) and 2 points of exertion.
-    assert_eq!(nutrition(&w), 3598);
+    let seconds = out.elapsed.as_seconds();
+    let extra = intensity(&w, Activity::Fight) - 100;
+    let burned = u64::try_from(3600 - nutrition(&w)).unwrap() * 6000 + banked(&w);
+    let walk = seconds * (100 + intensity(&w, Activity::Walk) - 100);
+    let (least, most) = (
+        seconds * 100 + (seconds - 1) * extra,
+        seconds * (100 + extra),
+    );
+    assert!(
+        (least..=most).contains(&burned),
+        "{least} ≤ {burned} ≤ {most}"
+    );
+    assert!(burned > walk, "harder than a step");
+}
+
+/// A load that slows the player multiplies an activity's intensity by its slowdown; a wait
+/// under it burns nothing more.
+#[test]
+fn a_load_makes_activity_harder_and_rest_no_harder() {
+    let mut w = world("pantry");
+    let (content, player) = (w.content.clone(), w.state.player);
+    let rock = content.object_id("rock").expect("rock");
+    for n in 1.. {
+        let me = w.state.actors.get_mut(&player).expect("the player");
+        me.edit(&content)
+            .inventory
+            .set_stacks(vec![Stack::new(rock, n)], &content);
+        if w.load_of(player).penalty() == crate::burden::Burden::Burdened {
+            break;
+        }
+    }
+    let before = banked(&w);
+    w.burn_exertion(6000);
+    assert_eq!(banked(&w), before, "idle: nothing more");
+    w.exert(Activity::Walk);
+    w.burn_exertion(6000);
+    let walk = intensity(&w, Activity::Walk);
+    let loaded = crate::burden::Burden::Burdened.slow(walk as i64) as u64;
+    assert_eq!(banked(&w) - before, 6 * (loaded - 100));
+}
+
+/// An action of several activities burns the hardest once.
+#[test]
+fn the_hardest_activity_of_an_action_counts() {
+    let mut w = world("pantry");
+    w.exert(Activity::Fight);
+    w.exert(Activity::Walk);
+    assert_eq!(u64::from(w.exertion), intensity(&w, Activity::Fight));
+}
+
+/// A form's body never changes the pace: hunger reads the true body.
+#[test]
+fn a_form_leaves_the_pace_to_the_true_body() {
+    let mut w = as_character("pantry", "human,warrior");
+    let before = w.hunger_percent();
+    let (player, bear) = (
+        w.state.player,
+        w.content().status_id("bear_shaped").expect("a form"),
+    );
+    w.afflict(player, bear, 1, None, &mut Vec::new());
+    assert_ne!(
+        w.state.player().creature,
+        w.content().ids().player.expect("player")
+    );
+    assert_eq!(w.hunger_percent(), before);
+}
+
+/// Changed into a creature type for good, the body weighs the type's `weight`.
+#[test]
+fn a_species_burns_by_its_types_weight() {
+    let mut w = as_character("pantry", "human,warrior");
+    let rat = w.content().creature_id("rat").expect("rat");
+    w.state.character.as_mut().expect("a character").species = Some(rat);
+    let content = w.content();
+    let weight = u64::from(content.creature(rat).weight);
+    let pace = crate::body::pace(weight, crate::body::reference(content));
+    let percent = w.state.player().talent_mods(content).hunger.hunger_percent;
+    let want = crate::talent::TalentMods::scaled(u64::from(pace), percent).max(1);
+    assert_eq!(u64::from(w.hunger_percent()), want);
 }
 
 #[test]
