@@ -98,6 +98,8 @@ struct ConsoleLayer {
     fg: Texels,
     bg: Texels,
     anims: Texels,
+    /// The snow on the cells ([`Cells::snow`]).
+    snow: Texels,
     /// The shiny cells ([`Cells::shiny`]), an instance each of the painted highlights' draw.
     shiny: Growing,
     /// The burn mask's parameters and field (the map's: the UI's stays off).
@@ -116,6 +118,7 @@ impl ConsoleLayer {
             fg: Texels::new(device, "console fg", TextureFormat::Rgba8UnormSrgb),
             bg: Texels::new(device, "console bg", TextureFormat::Rgba8UnormSrgb),
             anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
+            snow: Texels::new(device, "console snow", TextureFormat::Rg8Uint),
             shiny: Growing::new("shiny cells", wgpu::BufferUsages::VERTEX),
             burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
             burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
@@ -463,9 +466,10 @@ impl Renderer {
         if let Some(anims) = frame.anims.take() {
             self.anim_table.write(gpu, &bytes::anims(&anims));
         }
-        for (layer, console) in [
-            (&mut self.map, &mut frame.map),
-            (&mut self.ui, &mut frame.ui),
+        let mut map_made = false;
+        for (map, layer, console) in [
+            (true, &mut self.map, &mut frame.map),
+            (false, &mut self.ui, &mut frame.ui),
         ] {
             layer.params.write(gpu, &bytes::console(&console.params));
             if let Some(cells) = console.cells.take() {
@@ -474,14 +478,23 @@ impl Renderer {
                     layer.fg.set(gpu, cells.size, &cells.fg),
                     layer.bg.set(gpu, cells.size, &cells.bg),
                     layer.anims.set(gpu, cells.size, &cells.anims),
+                    match cells.snow.is_empty() {
+                        true => (layer.snow).set(gpu, cells.size, &vec![0; cells.anims.len() / 2]),
+                        false => layer.snow.set(gpu, cells.size, &cells.snow),
+                    },
                 ];
                 let words = cells.shiny.as_flattened().iter();
                 let shiny: Vec<u8> = words.flat_map(|w| w.to_ne_bytes()).collect();
                 layer.shiny.set(gpu, &shiny);
                 if made.contains(&true) {
                     layer.group = None;
+                    map_made |= map;
                 }
             }
+        }
+        // The free glyphs read the map's snow (an outline on it).
+        if map_made {
+            self.glyph_group = None;
         }
         let mut relit = (frame.light.take()).is_some_and(|light| self.compose.take(gpu, &light));
         relit |= (self.compose).params(gpu, &frame.light_params, frame.map.params.time);
@@ -658,6 +671,7 @@ impl Renderer {
                     (16, view(&self.sdf)),
                     (17, view(&self.solid.field)),
                     (18, view(&self.solid.cells)),
+                    (19, view(&layer.snow)),
                 ];
                 entries.extend(lit.bindings());
                 group_at(device, &self.pipelines.console_layout, &entries)
@@ -674,6 +688,7 @@ impl Renderer {
                 (6, self.glyph_looks.buffer.as_entire_binding()),
                 (17, view(&self.solid.field)),
                 (18, view(&self.solid.cells)),
+                (19, view(&self.map.snow)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)

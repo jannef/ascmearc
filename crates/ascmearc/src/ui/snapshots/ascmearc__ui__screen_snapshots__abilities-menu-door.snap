@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
- Brūn, your boar, pa┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+ Brūn, your hound, p┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -13,15 +13,15 @@ expression: shown
                     │   c  Decipher           no unknown scroll                │
                     │   d  Tame               you already have a companion     │
                     │   e  Listen at a door   in a direction                   │
-                    │   f  Forage             not usable here                  │
-                    │   g  Woodcraft…                                          │
-                    │   h  Wedge a door       in a direction                   │
-                    │   i  Salvage            on something you carry           │
-                    │   j  Make do and mend   nothing to mend                  │
+                    │   f  Pick lock          in a direction                   │
+                    │   g  Forage             not usable here                  │
+                    │   h  Woodcraft…                                          │
+                    │   i  Wedge a door       in a direction                   │
+                    │   j  Mark               at a place you see               │
+                    │   k  Salvage            on something you carry           │
+                    │   l  Make do and mend   nothing to mend                  │
                     │ Weapon skills                                            │
-                    │   k  Shield bash        you hold no shield               │
-                    │ Allies                                                   │
-                    │   l  Come to heel                                        │
+                    │   m  Shield bash        you hold no shield               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -29,5 +29,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-l or Enter use   > < page   Esc close                  │
+                    │ a-m or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

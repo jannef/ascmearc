@@ -9,6 +9,7 @@
 mod host;
 
 use ascmearc::Args;
+use ascmearc_engine::sound::Sound;
 use clap::Parser;
 use std::process::ExitCode;
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
@@ -52,7 +53,10 @@ fn main() -> ExitCode {
         return result.map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
     }
     ascmearc::locate(&args);
-    install_log(ascmearc::create_log_file());
+    let log = ascmearc::create_log_file();
+    // Where stderr goes while the terminal shows the picture: the same log, one offset shared.
+    let errors = log.as_ref().and_then(|file| file.try_clone().ok());
+    install_log(log);
     // A terminal draws none of what the effects add: the client packs none of it, and paces
     // as when still (docs/design/tui-client.md §5).
     args.reduced_effects = true;
@@ -60,7 +64,9 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let mut client = prepared.start(&args);
-    match host::run(|input, dt| client.frame(input, dt), ascii) {
+    // The sound of the machine the game runs on: over SSH none reaches the player, by design.
+    let sound = Sound::start(client.sound(), || client.streams());
+    match host::run(|input, dt| client.frame(input, dt), sound, ascii, errors) {
         Ok(code) => ExitCode::from(code),
         Err(err) => {
             tracing::error!("{err}");

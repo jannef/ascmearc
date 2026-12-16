@@ -133,7 +133,7 @@ fn later_form_wins_until_it_ends() {
 #[test]
 fn reborn_whole_takes_back_own_body() {
     // A Firebird (fire, phoenix, day 10) rises from the ashes whole: every status burned away.
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w = World::with_character(FORMS.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let mut state = w.state().clone();
     let character = state.character.as_mut().expect("a character");

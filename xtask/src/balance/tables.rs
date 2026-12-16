@@ -156,13 +156,13 @@ pub(super) fn probes() -> Vec<Probe> {
             month_mean(c, seed, 7).map(|t| t > 180)
         }),
         each("character_dwarf_jewelcraft", |c, seed| {
-            trained(c, "dwarf,male,warrior", "jewelcraft", seed)
+            trained(c, "dwarf,warrior", "jewelcraft", seed)
         }),
         each("character_merchant_bluff", |c, seed| {
-            trained(c, "elf,male,merchant", "bluff", seed)
+            trained(c, "elf,merchant", "bluff", seed)
         }),
         each("character_half_elf_bluff", |c, seed| {
-            trained(c, "half_elf,male,warrior", "bluff", seed)
+            trained(c, "half_elf,warrior", "bluff", seed)
         }),
         each("character_weak_stat", |c, seed| {
             let s = start(c, &random_character(c, seed), seed)?;
@@ -173,7 +173,7 @@ pub(super) fn probes() -> Vec<Probe> {
             Some(Stat::ALL.iter().any(|&stat| s.stats.score(stat) >= 16))
         }),
         each("kit_aristocrat_rapier_magic", |c, seed| {
-            let kit = start(c, "human,female,aristocrat", seed)?.kit;
+            let kit = start(c, "human,aristocrat", seed)?.kit;
             let rapier = c.object_id("rapier")?;
             let stack = kit.items.iter().find(|s| s.object == rapier)?;
             Some(stack.rarity() > Rarity::Normal)
@@ -182,13 +182,12 @@ pub(super) fn probes() -> Vec<Probe> {
     ]
 }
 
-/// A race, gender, and class drawn for seed `seed` from all the content has.
+/// A race and class drawn for seed `seed` from all the content has.
 fn random_character(c: &Content, seed: u64) -> String {
     let mut rng = Rng::stream(seed, "balance/character");
     let race = &c.races().list[rng.index(c.races().list.len())].id;
     let class = &c.classes()[rng.index(c.classes().len())].id;
-    let gender = ["female", "male", "other"][rng.index(3)];
-    format!("{race},{gender},{class}")
+    format!("{race},{class}")
 }
 
 /// Over [`DRAWS`] gear rolls of creature `id` at item level 10 from seed `seed`: whether each

@@ -202,7 +202,12 @@ fn the_town_lies_five_road_cells_east_of_the_pass() {
     let mut w = start();
     act(&mut w, "move:E*6");
     assert_eq!(w.player_pos(), TOWN);
-    assert_eq!(texts(&w).last().unwrap(), "The way into Cēaptūn is here.");
+    // Said on arriving; the early snow slows the walk, so weather news may follow it.
+    assert!(
+        texts(&w)
+            .iter()
+            .any(|t| t == "The way into Cēaptūn is here.")
+    );
     assert_eq!(
         crate::test_support::leads_to(&w, TOWN).as_deref(),
         Some("Cēaptūn")
@@ -666,8 +671,8 @@ fn the_epilogue_samples_read_as_written() {
     let samples: [Sample; 3] = [
         // A loss, told to a pretender's agent.
         (
-            "human,male,commoner",
-            8,
+            "human,commoner",
+            10,
             false,
             false,
             "the_road_home",
@@ -683,8 +688,8 @@ fn the_epilogue_samples_read_as_written() {
         ),
         // The exile, told to a callous orphan.
         (
-            "halfling,female,thief",
-            5,
+            "halfling,thief",
+            2,
             true,
             false,
             "the_ring_in_exile",
@@ -699,8 +704,8 @@ fn the_epilogue_samples_read_as_written() {
         ),
         // The duke slain, told to a good paladin who served the pretender.
         (
-            "human,female,paladin",
-            9,
+            "human,paladin",
+            29,
             true,
             true,
             "over_beorggeat",

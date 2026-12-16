@@ -119,7 +119,7 @@ fn an_antidote_cures_poison_and_cure_disease_every_disease() {
 
 #[test]
 fn a_potion_of_mana_gives_mana_back() {
-    let spec: CharacterSpec = "human,male,wizard".parse().expect("a character");
+    let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     let content = content_with("[\"potion_of_mana\"]", &[]);
     let mut w = World::with_character(content, "potion_hall", Some(7), Some(&spec)).expect("world");
     let max = w.state.player().max_mana();
@@ -250,7 +250,7 @@ fn the_scroll_of_identify_identifies_a_potion_type() {
 
 #[test]
 fn the_witch_knows_her_kit_potion() {
-    let spec: CharacterSpec = "human,female,witch".parse().expect("a character");
+    let spec: CharacterSpec = "human,witch".parse().expect("a character");
     let w = World::start_run(
         BUILTIN.clone(),
         "showcase",

@@ -2,8 +2,7 @@
 
 use super::*;
 
-/// The player's character, if any (`Name Brakka`, `Race Dwarf`, `Gender Female`, `Class
-/// Warrior`, `Age 27`, `Born 3 Seedtide 1417`, `Sign Fire Manticore`, with a lucky day's title
+/// The player's character, if any (`Name Brakka`, `Race Dwarf`, `Class Warrior`, `Age 27`, `Born 3 Seedtide 1417`, `Sign Fire Manticore`, with a lucky day's title
 /// `Sign Metal Manticore, the Iron Scourge`), then their own scores, one stat a line:
 /// `Strength 12`, their alignment band, the faith they profess (`Faith the Mynster`), and their standing with it (`Standing heard`).
 pub(super) fn stat_rows(view: &PerceptionView<'_>) -> Vec<String> {
@@ -19,13 +18,6 @@ pub(super) fn stat_rows(view: &PerceptionView<'_>) -> Vec<String> {
         let class = c.class_arg(content);
         let class = crate::messages::english_arg(content, &class, crate::lang::LABEL_FORM);
         rows.push(format!("Race {race}"));
-        rows.push(match spec.gender {
-            Gender::Other => format!(
-                "Gender Other ({} +1)",
-                content.english_word(c.raised.name(), "Bare")
-            ),
-            gender => format!("Gender {}", content.english_word(gender.name(), "Bare")),
-        });
         rows.push(format!("Class {class}"));
         rows.push(format!("Age {}", c.age_on(view.time())));
         let born = crate::messages::english_arg(content, &c.born.arg(), "bare");

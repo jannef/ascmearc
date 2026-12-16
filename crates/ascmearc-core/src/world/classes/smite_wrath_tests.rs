@@ -156,7 +156,7 @@ fn a_blow_at_the_unholy_carries_it_through_resolve() {
 #[test]
 fn a_replay_of_the_wrath_verifies() {
     let content = builtin();
-    let spec: crate::character::CharacterSpec = "human,male,paladin".parse().expect("spec");
+    let spec: crate::character::CharacterSpec = "human,paladin".parse().expect("spec");
     let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
         .expect("world");
     let mut replay = Replay::new(&w);

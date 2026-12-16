@@ -462,10 +462,10 @@ mod tests {
             argv.extend(extra);
             Game::start(&Args::parse_from(argv), content.clone()).expect("starts")
         };
-        let windowed = start(&["--character", "dwarf,female,warrior"]);
+        let windowed = start(&["--character", "dwarf,warrior"]);
         assert!(windowed.story_due);
         assert!(!windowed.world.perception().story().is_empty());
-        let captured = start(&["--character", "dwarf,female,warrior", "--capture", "x.png"]);
+        let captured = start(&["--character", "dwarf,warrior", "--capture", "x.png"]);
         assert!(!captured.story_due);
         let replay = dir.join("run.json");
         std::fs::create_dir_all(&dir).expect("dir");
@@ -475,7 +475,7 @@ mod tests {
         let resumed = Game::from_world(windowed.world, "dagny-1".into());
         assert!(!resumed.story_due);
         let store = SaveStore::from_args(&Args::parse_from(["ascmearc", "--save-dir", &saves]));
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         let new = Game::new_run(content, &store, "showcase", None, Some(&spec), None);
         assert!(new.expect("starts").story_due);
         std::fs::remove_dir_all(&dir).ok();

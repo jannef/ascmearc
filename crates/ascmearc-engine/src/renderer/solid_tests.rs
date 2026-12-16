@@ -178,9 +178,20 @@ fn a_creatures_shadow_is_where_its_glyph_is_drawn() {
 /// with the corner shadows on: its middle row of pixels, the red of each, as drawn.
 fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
     use super::tests::{LightGrid, TestLight, fresh};
-    use crate::frontend::{Cells, SOLID_MARGIN};
+    use crate::frontend::{Atlas, Bitmap, Cells, SOLID_MARGIN};
     let gpu = shared()?;
     let mut frame = frame();
+    // Slots as big as the cells, both empty: no ink is read past a slot's edge.
+    let empty = Bitmap {
+        size: [20, 10],
+        pixels: vec![0; 200],
+    };
+    frame.atlas = Some(Atlas {
+        crisp: empty.clone(),
+        smooth: empty.clone(),
+        sdf: empty,
+        chars: Vec::new(),
+    });
     frame.map.params.cell_size = [10.0; 2];
     frame.map.params.grid_size = [4, 1];
     frame.map.params.clip_max = [40.0, 10.0];
@@ -192,6 +203,7 @@ fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
         bg: [255; 4].repeat(4),
         anims: vec![0; 16],
         shiny: Vec::new(),
+        snow: Vec::new(),
     });
     TestLight::Grid(LightGrid {
         size: [6, 3],

@@ -1,5 +1,5 @@
 //! The aristocrat's stipend and servant (#1405; `world/classes/stipend.rs`): the class ability from
-//! level 1, the servant in Cēaptūn only in an aristocrat's run (by gender and race), the
+//! level 1, the servant in Cēaptūn only in an aristocrat's run (a butler, speaking by race), the
 //! stipend's growth with every level, Landed noble's larger stipend, the handover (to the pack,
 //! or at the feet), a save, and a replay. Its rate of finds is a balance probe
 //! (`xtask/src/balance/classes.rs`), not a test.
@@ -69,30 +69,27 @@ fn gold(world: &World) -> u32 {
 }
 
 #[test]
-fn the_servant_is_named_by_gender_and_speaks_by_race() {
-    for (character, creature, npc) in [
-        ("human,male,aristocrat", "squire", "servant"),
-        ("dwarf,female,aristocrat", "chambermaid", "servant_dwarf"),
-        ("half_elf,other,aristocrat", "servant", "servant"),
-        ("goblin,male,aristocrat", "squire", "servant_goblin"),
-        (
-            "lizardfolk,female,aristocrat",
-            "chambermaid",
-            "servant_lizardfolk",
-        ),
+fn every_aristocrat_has_a_butler_who_speaks_by_race() {
+    // A butler for everyone (#3546), in the register of the aristocrat's race.
+    for (character, npc) in [
+        ("human,aristocrat", "servant"),
+        ("dwarf,aristocrat", "servant_dwarf"),
+        ("half_elf,aristocrat", "servant"),
+        ("goblin,aristocrat", "servant_goblin"),
+        ("lizardfolk,aristocrat", "servant_lizardfolk"),
     ] {
         let w = run(character, &[]);
         let s = servant(&w).unwrap_or_else(|| panic!("{character}: a servant"));
-        assert_eq!(w.content().creature(s.creature).id, creature, "{character}");
+        assert_eq!(w.content().creature(s.creature).id, "butler", "{character}");
         assert_eq!(s.rare().npc.as_deref(), Some(npc), "{character}");
         assert_eq!(s.pos, Pos::new(50, 4));
-        assert_eq!(w.called(s), format!("your {creature}"));
+        assert_eq!(w.called(s), "your butler");
     }
 }
 
 #[test]
 fn every_level_grows_the_stipend_and_the_servant_hands_it_over() {
-    let mut w = run("human,female,aristocrat", &[]);
+    let mut w = run("human,aristocrat", &[]);
     assert!(w.state.stipend.is_empty());
     act(&mut w, "xp:5000 levelup:auto");
     let level = w.player_level();
@@ -120,7 +117,7 @@ fn every_level_grows_the_stipend_and_the_servant_hands_it_over() {
     let words = texts(&w);
     assert!(
         words.iter().any(
-            |m| m.starts_with("Your chambermaid says: \"Yer family's sent") && m.contains("m'lady")
+            |m| m.starts_with("Your butler says: \"Yer family's sent") && m.contains("guv'nor")
         ),
         "{words:?}"
     );
@@ -132,14 +129,14 @@ fn every_level_grows_the_stipend_and_the_servant_hands_it_over() {
     act(&mut w, "chat:W");
     let last = texts(&w).last().cloned().unwrap_or_default();
     assert!(
-        last.starts_with("Your chambermaid says:") && !last.contains('{'),
+        last.starts_with("Your butler says:") && !last.contains('{'),
         "{last}"
     );
 }
 
 #[test]
 fn what_would_overload_the_player_is_set_down_at_their_feet() {
-    let mut w = run("human,male,aristocrat", &[]);
+    let mut w = run("human,aristocrat", &[]);
     // Fifty levels' gold weighs far more than anyone carries.
     act(&mut w, "xp:4000000 levelup:auto");
     put_player(&mut w, BESIDE);
@@ -156,7 +153,7 @@ fn what_would_overload_the_player_is_set_down_at_their_feet() {
 
 /// The talent mods of an aristocrat with Landed noble.
 fn landed_mods() -> TalentMods {
-    let w = run("human,male,aristocrat", &["landed_noble"]);
+    let w = run("human,aristocrat", &["landed_noble"]);
     let landed = w.state.player().talent_mods(&CONTENT).into_owned();
     assert!(landed.fortune.stipend);
     landed
@@ -179,17 +176,17 @@ fn landed_nobles_gold_percent_raises_the_gold_of_the_same_roll() {
 
 #[test]
 fn an_aristocrat_is_offered_landed_noble() {
-    assert!(offered_landed("human,male,aristocrat"));
+    assert!(offered_landed("human,aristocrat"));
 }
 
 #[test]
 fn a_warrior_is_not_offered_landed_noble() {
-    assert!(!offered_landed("human,male,warrior"));
+    assert!(!offered_landed("human,warrior"));
 }
 
 /// An aristocrat put beside their servant after rising past level 3, the stipend put by.
 fn put_by() -> World {
-    let mut w = run("human,male,aristocrat", &[]);
+    let mut w = run("human,aristocrat", &[]);
     act(&mut w, "xp:5000 levelup:auto");
     put_player(&mut w, BESIDE);
     assert!(!w.state.stipend.is_empty());
@@ -208,7 +205,7 @@ fn the_stipend_survives_a_save() {
 
 #[test]
 fn a_run_with_a_stipend_handed_over_replays() {
-    let mut w = run("human,male,aristocrat", &[]);
+    let mut w = run("human,aristocrat", &[]);
     let mut replay = Replay::new(&w);
     let steps = format!("xp:5000 levelup:auto goto:{},{} chat:W", BESIDE.x, BESIDE.y);
     for action in parse_actions(&steps).expect("actions") {
@@ -227,7 +224,7 @@ fn a_run_with_a_stipend_handed_over_replays() {
 /// id (#3254), never in the whole map.
 #[test]
 fn a_servant_in_the_run_is_found_by_its_npc_id_alone() {
-    let mut w = run("human,male,aristocrat", &[]);
+    let mut w = run("human,aristocrat", &[]);
     let servant = servant(&w).expect("a servant").id;
     let others = (w.state.actors.keys().copied()).filter(|&id| id != servant);
     let book = CONTENT.talents();

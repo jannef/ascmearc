@@ -40,9 +40,7 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
 });
 
 fn world(race: &str, seed: u64) -> World {
-    let spec: CharacterSpec = format!("{race},female,warrior")
-        .parse()
-        .expect("a character");
+    let spec: CharacterSpec = format!("{race},warrior").parse().expect("a character");
     World::with_character(CONTENT.clone(), "mere", Some(seed), Some(&spec)).expect("world")
 }
 
@@ -130,8 +128,8 @@ fn the_cold_takes_time() {
         cold.apply(&Action::Wait);
     }
     let (warm, cold) = (warm.state.time.since(t0), cold.state.time.since(t1));
-    assert_eq!(warm.as_seconds(), 180);
-    assert_eq!(cold.as_seconds(), 240);
+    assert_eq!(warm.as_seconds(), 179);
+    assert_eq!(cold.as_seconds(), 238);
 }
 
 /// Crossing into another band says its line, slower or quicker; staying says nothing, nor does

@@ -33,7 +33,7 @@ impl Content {
         self.races.list.iter().find(|r| r.id == id)
     }
 
-    /// The names offered to new characters, by race and gender (`data/names.toml`; none without
+    /// The names offered to new characters, by race (`data/names.toml`; none without
     /// the file).
     pub fn names(&self) -> &Names {
         &self.names
@@ -49,15 +49,14 @@ impl Content {
         self.classes.iter().find(|c| c.id == id)
     }
 
-    /// The classes character creation offers a character of race `race` and `gender`, in the
-    /// order offered: none hidden or refused to them; none for
-    /// an unknown race.
-    pub fn classes_offered(&self, race: &str, gender: crate::character::Gender) -> Vec<&ClassDef> {
+    /// The classes character creation offers a character of race `race`, in the order offered:
+    /// none hidden or refused to them; none for an unknown race.
+    pub fn classes_offered(&self, race: &str) -> Vec<&ClassDef> {
         let Some(race) = self.race(race) else {
             return Vec::new();
         };
         (self.classes.iter())
-            .filter(|c| c.offered_to(race, gender))
+            .filter(|c| c.offered_to(race))
             .collect()
     }
 

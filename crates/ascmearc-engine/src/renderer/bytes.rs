@@ -133,6 +133,8 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("air_glow", p.air_glow)
         .f32("drop", p.drop)
         .vec4("air_color", rgb(p.air_color))
+        .vec4("snow_color", rgb(p.snow_color))
+        .vec4("snow_shade", rgb(p.snow_shade))
         .end(16)
 }
 
@@ -718,7 +720,7 @@ mod tests {
             ..ConsoleParams::default()
         };
         let bytes = console(&p);
-        assert_eq!(bytes.len(), 144);
+        assert_eq!(bytes.len(), 176);
         assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
         assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
     }

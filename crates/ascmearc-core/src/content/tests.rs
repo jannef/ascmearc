@@ -644,12 +644,10 @@ fn a_first_floor_draw_gone_far_above_danger_may_bring_the_deepest_type() {
 #[test]
 fn builtin_races_classes_and_signs_are_named_and_described() {
     let content = builtin();
-    // Every race offers names to every gender, and every scenario names its character.
+    // Every race offers names, and every scenario names its character.
     for race in &content.races().list {
-        for gender in crate::character::Gender::ALL {
-            let names = content.names().offered(&race.id, gender);
-            assert!(names.len() >= 10, "{} {gender:?}: {names:?}", race.id);
-        }
+        let names = content.names().offered(&race.id);
+        assert!(names.len() >= 10, "{}: {names:?}", race.id);
     }
     // (But the buffs and hexes hall, which has no character: its player is given every buff
     // and hex spell instead of a class.)
@@ -681,7 +679,7 @@ fn builtin_races_classes_and_signs_are_named_and_described() {
 #[test]
 fn scenario_characters_and_race_eyes_must_exist() {
     let bad = "name = \"B\"\nstart_level = \"hub\"\n\
-               character = { race = \"orc\", gender = \"male\", class = \"warrior\" }\n";
+               character = { race = \"orc\", class = \"warrior\" }\n";
     let mut files = ContentFiles::builtin();
     files.insert("scenarios/bad.toml", bad);
     let err = Content::load(&files).unwrap_err();

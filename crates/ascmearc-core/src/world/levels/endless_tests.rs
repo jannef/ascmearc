@@ -23,7 +23,7 @@ fn start(seed: u64) -> World {
 /// A ranger of `race`: they come with a companion.
 fn ranger(seed: u64) -> World {
     let picks = vec!["keen_ears".into(), "lean".into(), "healthy".into()];
-    let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
+    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
     let spec = spec.with_talents(picks);
     crate::test_support::noticing(
         World::start_run(CONTENT.clone(), BRANCH, Some(seed), Some(&spec), None, true)

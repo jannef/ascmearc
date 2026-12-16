@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You wield a spear.
- You gain Rage: 12 (dev). You fly into a rage!
+ An uncut huge zircon does not go there.
+ You gain Rage: 12 (dev). You are no longer burdened. You fly into a rage!
     ┌─ Abilities ─────────────────────────────────────────────────────────────────────────────┐
     │                                                                                         │
     │ Birth sign                                                                              │
@@ -19,7 +19,7 @@ expression: shown
     │ Weapon skills                                                                           │
     │   g  Shield bash                        no foe within reach                             │
     │   h  Spears: Brace                      fires by itself                                 │
-    │   i  Spears: Lunge                      3 stamina: no foe within reach                  │
+    │   i  Spears: Lunge                      3 stamina: your hands are not so held           │
     │   j  Sword and Board: Staggering block  fires by itself                                 │
     │   k  Sword and Board: Shield rush       4 stamina: no foe within reach                  │
     │   l  Sword and Board: Shield wall       5 stamina: you are raging                       │

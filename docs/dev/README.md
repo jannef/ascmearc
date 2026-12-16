@@ -59,7 +59,7 @@ here, in its group.
 
 ## The character
 
-- [character-creation.md](character-creation.md): races, classes, genders, the horoscope, kits
+- [character-creation.md](character-creation.md): races, classes, the horoscope, kits
 - [background.md](background.md): background stories
 - [stats.md](stats.md): the six stats, modifiers, potentials, stat training
 - [burden.md](burden.md): load, limits, sizes, penalties

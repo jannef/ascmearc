@@ -12,7 +12,8 @@ like the weather: the month means (`temperature` per `[[month]]` in `data/weathe
 interpolated between mid-months) plus a cosine day swing (coldest 04:00; `swing` at the top of the
 file, times each weather's `swing` percent) less the weather's `chill`, blended across weather
 changes by `weather::blend` (the one place the clouds' and the temperature's hour-long
-transition is decided). `WorldState::temperature_of(record, ..)` is the one place a place's
+transition is decided), held within a campaign span's `air` (`Climate::air_at`; the run's
+climate, docs/dev/sky.md "Weather overrides"). `WorldState::temperature_of(record, ..)` is the one place a place's
 temperature is decided (a level's record, or on a chunked level a chunk's,
 `docs/dev/overworld.md` "Chunks"), and `WorldState::temperature_at(level, .., pos)` a cell's (its
 place's, `LevelState::record_at`, plus a hot or a cold special room's, `docs/dev/special-rooms.md`, or a wizard's hearth, placed by

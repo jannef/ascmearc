@@ -461,7 +461,6 @@ mod tests {
             ..Draft::default()
         };
         draft.chosen.race = Some(spec.race.clone());
-        draft.chosen.gender = Some(spec.gender.id().to_string());
         draft.chosen.class = Some(spec.class.clone());
         draft
     }
@@ -477,7 +476,7 @@ mod tests {
     fn marking_picks_moves_on_and_a_chain_opens() {
         let content = content();
         let mut screen =
-            ChargenTalentsScreen::new(&content, &draft(&content, "dwarf,male,warrior"), None);
+            ChargenTalentsScreen::new(&content, &draft(&content, "dwarf,warrior"), None);
         // The two everyone picks and Old grudges' free Sworn foe, which comes first.
         assert_eq!(screen.count, 3);
         let book = content.talents();
@@ -519,7 +518,7 @@ mod tests {
     fn a_craftsperson_marks_two_trades_first() {
         let content = content();
         let mut screen =
-            ChargenTalentsScreen::new(&content, &draft(&content, "human,male,craftsperson"), None);
+            ChargenTalentsScreen::new(&content, &draft(&content, "human,craftsperson"), None);
         assert_eq!((screen.count, screen.trades), (5, 2));
         let crafts = content.talents().tree_id("crafts").expect("crafts");
         let trees = |s: &ChargenTalentsScreen| -> Vec<TreeId> {
@@ -539,7 +538,7 @@ mod tests {
     #[test]
     fn random_takes_the_characters_random_picks() {
         let content = content();
-        let draft = draft(&content, "human,female,bard");
+        let draft = draft(&content, "human,bard");
         let mut screen = ChargenTalentsScreen::new(&content, &draft, None);
         assert_eq!(screen.count, 4, "the bard's and Versatile's");
         let random = (screen.entries.iter())

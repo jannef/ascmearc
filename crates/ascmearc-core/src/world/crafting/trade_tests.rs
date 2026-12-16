@@ -101,8 +101,8 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
         let other = (TRADES.into_iter())
             .find(|t| ![trade, with].contains(t) && !shares(t))
             .expect("a third trade");
-        let world = start("human,female,craftsperson", &[trade, with], 3).expect("starts");
-        let plain = start("human,female,craftsperson", &[with, other], 3).expect("starts");
+        let world = start("human,craftsperson", &[trade, with], 3).expect("starts");
+        let plain = start("human,craftsperson", &[with, other], 3).expect("starts");
         assert!(world.state().player().rare().talents.has(trade), "{trade}");
         let (id, tools) = trade_of(trade);
         let before = skill(&plain, id).unwrap_or(0);
@@ -125,8 +125,8 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
     let axe = CONTENT.object_id("pick_axe").expect("a pick-axe");
     let tool = CONTENT.slot_id("tool").expect("the Tool slot");
     for (character, readied) in [
-        ("half_orc,female,craftsperson", true),
-        ("human,female,craftsperson", false),
+        ("half_orc,craftsperson", true),
+        ("human,craftsperson", false),
     ] {
         let world = start(character, &["pitman"], 3).expect("starts");
         let player = world.state().player();
@@ -135,14 +135,14 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
         assert_eq!(player.equipment().get(tool) == at, readied, "{character}");
     }
     // The gem is uncut; the scroll is known by its name.
-    let world = start("human,female,craftsperson", &["gemcutter"], 3).expect("starts");
+    let world = start("human,craftsperson", &["gemcutter"], 3).expect("starts");
     let gems = CONTENT.gems().expect("gems");
     let gem: &Stack = (world.state().player().inventory.iter())
         .find(|s| s.object == gems.object)
         .expect("a gem");
     let (_, cutting) = gem.gem(&CONTENT).expect("a loose gem");
     assert!(gems.cut(cutting.cut).rough);
-    let world = start("human,female,craftsperson", &["spellwright"], 3).expect("starts");
+    let world = start("human,craftsperson", &["spellwright"], 3).expect("starts");
     let scroll = CONTENT.object_id("scroll_of_identify").expect("a scroll");
     assert!(world.state().known_scrolls.contains(&scroll));
 }
@@ -159,22 +159,18 @@ fn a_race_is_never_offered_a_trade_its_people_all_have() {
     };
     for (character, closed, words) in [
         (
-            "dwarf,male,craftsperson",
+            "dwarf,craftsperson",
             &["smith", "pitman"][..],
             "not to be a dwarf or a duergar",
         ),
+        ("gnome,craftsperson", &["gemcutter"], "not to be a gnome"),
         (
-            "gnome,male,craftsperson",
-            &["gemcutter"],
-            "not to be a gnome",
-        ),
-        (
-            "kobold,female,craftsperson",
+            "kobold,craftsperson",
             &["pitman"],
             "not to be a dwarf, a kobold, or a duergar",
         ),
         (
-            "halfling,female,craftsperson",
+            "halfling,craftsperson",
             &["wortcunner"],
             "not to be a halfling",
         ),
@@ -212,16 +208,16 @@ fn a_race_is_never_offered_a_trade_its_people_all_have() {
         "wortcunner",
         "spellwright",
     ] {
-        start("dwarf,male,craftsperson", &[trade], 1).expect(trade);
+        start("dwarf,craftsperson", &[trade], 1).expect(trade);
     }
 }
 
 #[test]
 fn a_trade_is_a_craftspersons_creation_pick_alone() {
     // Never another class's.
-    let e = start("human,male,warrior", &["smith"], 1).expect_err("a warrior");
+    let e = start("human,warrior", &["smith"], 1).expect_err("a warrior");
     assert!(e.to_string().contains("to be a craftsperson"), "{e}");
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let draft = World::draft(CONTENT.clone(), "showcase", Some(1), &spec).expect("a draft");
     let (_, offers) = draft.creation_offers(&[]).expect("offers");
     let crafts = CONTENT.talents().tree_id("crafts").expect("crafts");
@@ -231,7 +227,7 @@ fn a_trade_is_a_craftspersons_creation_pick_alone() {
             .all(|(t, _)| CONTENT.talents().get(*t).tree != crafts)
     );
     // Never a level's pick.
-    let mut world = start("human,female,craftsperson", &["smith", "wright"], 1).expect("starts");
+    let mut world = start("human,craftsperson", &["smith", "wright"], 1).expect("starts");
     for action in crate::action::parse_actions("xp:2431 talent:brewster").expect("actions") {
         world.apply(&action);
     }
@@ -244,7 +240,7 @@ fn a_trade_is_a_craftspersons_creation_pick_alone() {
     assert!(!world.state().player().rare().talents.has("brewster"));
     // A third trade is an ordinary creation pick (a human has three).
     let world = start(
-        "human,female,craftsperson",
+        "human,craftsperson",
         &["brewster", "wright", "spellwright"],
         1,
     )
@@ -259,7 +255,7 @@ fn a_trade_is_a_craftspersons_creation_pick_alone() {
 
 #[test]
 fn a_trade_rolls_a_step_up_at_a_level() {
-    let world = start("human,female,craftsperson", &["brewster", "smith"], 5).expect("starts");
+    let world = start("human,craftsperson", &["brewster", "smith"], 5).expect("starts");
     let view = world.perception();
     let alchemy = CONTENT.skill_id("alchemy").expect("alchemy");
     let roll = view.skill_roll(alchemy).expect("trained");
@@ -277,7 +273,7 @@ fn a_trade_rolls_a_step_up_at_a_level() {
         CONTENT.ladder().die(CONTENT.ladder().step(roll.marks) + 1)
     );
     // Without the trade, no step.
-    let plain = start("human,female,craftsperson", &["wortcunner", "smith"], 5).expect("starts");
+    let plain = start("human,craftsperson", &["wortcunner", "smith"], 5).expect("starts");
     let herbalism = CONTENT.skill_id("herbalism").expect("herbalism");
     assert!(
         plain
@@ -297,8 +293,8 @@ fn a_trade_rolls_a_step_up_at_a_level() {
 #[test]
 fn a_trade_moves_no_other_roll() {
     // Two trades of one pick each: everything but their skills and tools is the same.
-    let brewster = start("elf,female,craftsperson", &["brewster", "smith"], 9).expect("starts");
-    let wortcunner = start("elf,female,craftsperson", &["wortcunner", "smith"], 9).expect("starts");
+    let brewster = start("elf,craftsperson", &["brewster", "smith"], 9).expect("starts");
+    let wortcunner = start("elf,craftsperson", &["wortcunner", "smith"], 9).expect("starts");
     let tools = ["moonwort", "glowcap", "comfrey", "vervain"].map(|o| CONTENT.object_id(o));
     let kit = |w: &World| -> Vec<Stack> {
         (w.state().player().inventory.iter())
@@ -319,14 +315,14 @@ fn a_trade_moves_no_other_roll() {
         wortcunner.state().player().stats
     );
     // The same character and seed learn the same.
-    let again = start("elf,female,craftsperson", &["brewster", "smith"], 9).expect("starts");
+    let again = start("elf,craftsperson", &["brewster", "smith"], 9).expect("starts");
     assert_eq!(again.state_hash(), brewster.state_hash());
 }
 
 #[test]
 fn a_trade_is_handed_down_at_its_dice_alone() {
     // An elf has neither skill before: what it holds is the trade's roll, nothing added.
-    let world = start("elf,female,craftsperson", &["brewster", "pitman"], 7).expect("starts");
+    let world = start("elf,craftsperson", &["brewster", "pitman"], 7).expect("starts");
     let book = CONTENT.talents();
     for trade in ["brewster", "pitman"] {
         let def = book.get(book.id(trade).expect("a trade"));
@@ -336,7 +332,7 @@ fn a_trade_is_handed_down_at_its_dice_alone() {
                 _ => None,
             })
             .expect("a trade effect");
-        let stream = format!("character/trade/elf,female,craftsperson/{skill}");
+        let stream = format!("character/trade/elf,craftsperson/{skill}");
         let rolled = dice.roll(&mut crate::rng::Rng::stream(7, &stream));
         let id = CONTENT.skill_id(skill).expect("a skill");
         let value = world.state().player().skills.value(id).expect("trained");

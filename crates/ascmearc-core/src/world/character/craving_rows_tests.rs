@@ -289,19 +289,16 @@ fn weak_takes(mut who: World) -> (i32, i32, i32) {
 #[test]
 fn from_a_hundred_weak_takes_two_strength_and_dexterity() {
     let files = hunger_edited(&[("chance = 5", "chance = 50")]);
-    let w = crossed(world_of(&files, "ratfolk,female,thief"), 100);
+    let w = crossed(world_of(&files, "ratfolk,thief"), 100);
     assert_eq!(weak_takes(w), (2, 2, 0));
 }
 
 #[test]
 fn before_a_hundred_and_for_a_human_weak_takes_one() {
     let files = hunger_edited(&[("chance = 5", "chance = 50")]);
-    let before = crossed(world_of(&files, "ratfolk,female,thief"), 50);
+    let before = crossed(world_of(&files, "ratfolk,thief"), 50);
     assert_eq!(weak_takes(before), (1, 1, 0));
-    assert_eq!(
-        weak_takes(world_of(&files, "human,female,thief")),
-        (1, 1, 0)
-    );
+    assert_eq!(weak_takes(world_of(&files, "human,thief")), (1, 1, 0));
 }
 
 /// The faint chance a turn `who` has at the data's 50, hunger's harm applied.
@@ -313,7 +310,7 @@ fn faint_chance(who: &World) -> i32 {
 #[test]
 fn from_a_hundred_fainting_at_half_is_fainting_every_turn() {
     let files = hunger_edited(&[("chance = 5", "chance = 50")]);
-    let mut w = crossed(world_of(&files, "ratfolk,female,thief"), 100);
+    let mut w = crossed(world_of(&files, "ratfolk,thief"), 100);
     assert_eq!(faint_chance(&w), 100);
     set_nutrition(&mut w, 200);
     assert_eq!(hunger(&w), Hunger::Fainting);
@@ -324,7 +321,7 @@ fn from_a_hundred_fainting_at_half_is_fainting_every_turn() {
 #[test]
 fn a_humans_fainting_stays_at_its_chance() {
     let files = hunger_edited(&[("chance = 5", "chance = 50")]);
-    assert_eq!(faint_chance(&world_of(&files, "human,female,thief")), 50);
+    assert_eq!(faint_chance(&world_of(&files, "human,thief")), 50);
 }
 
 /// What the first tick of starving takes from `who` at full hit points (their speeds differ,
@@ -345,17 +342,14 @@ fn first_starving_tick(mut who: World) -> i32 {
 #[test]
 fn from_a_hundred_starving_takes_two_hit_points_a_tick() {
     let still = hunger_edited(&[("chance = 5", "chance = 0")]);
-    let w = crossed(world_of(&still, "ratfolk,female,thief"), 100);
+    let w = crossed(world_of(&still, "ratfolk,thief"), 100);
     assert_eq!(first_starving_tick(w), 2);
 }
 
 #[test]
 fn a_humans_starving_takes_one_hit_point_a_tick() {
     let still = hunger_edited(&[("chance = 5", "chance = 0")]);
-    assert_eq!(
-        first_starving_tick(world_of(&still, "human,female,thief")),
-        1
-    );
+    assert_eq!(first_starving_tick(world_of(&still, "human,thief")), 1);
 }
 
 #[test]
@@ -594,7 +588,7 @@ fn with_zephyr() -> ContentFiles {
 
 #[test]
 fn the_floor_ranks_a_martial_stance_as_neutral() {
-    let mut w = crossed(world_of(&with_zephyr(), "ratfolk,female,thief"), 200);
+    let mut w = crossed(world_of(&with_zephyr(), "ratfolk,thief"), 200);
     w.player_takes("zephyr_stance", None);
     let zephyr = w.content().stances().find("zephyr").expect("zephyr");
     let refusal = w.state.player().stance_refusal(w.content(), zephyr);

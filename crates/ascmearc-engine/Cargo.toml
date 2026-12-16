@@ -49,9 +49,10 @@ audio = ["dep:libm"]
 # fake device.
 audio-output = ["audio", "dep:rtrb"]
 # The desktop's devices: cpal (CoreAudio, WASAPI, ALSA), and on macOS CoreAudio's own word on
-# where each channel's speaker is (`audio/device/`). The game turns it on; on Linux it needs
-# ALSA's headers (`libasound2-dev`).
-audio-device = ["audio-output", "dep:cpal", "dep:objc2-core-audio"]
+# where each channel's speaker is (`audio/device/`), and the desktop hosts' handle on it
+# (`sound`), which logs. The game and the terminal turn it on; on Linux it needs ALSA's headers
+# (`libasound2-dev`).
+audio-device = ["audio-output", "dep:cpal", "dep:objc2-core-audio", "dep:tracing"]
 # The page's sound (`host/web_sound.rs`, wasm32): the web host forwards a frame's sound to the
 # page's script `audio.js` (crates/ascmearc-worklet/js/), which makes the context, the worker,
 # and the AudioWorklet that runs this mixer compiled into `audio.wasm`. The game's web build

@@ -40,7 +40,7 @@ fn content() -> Arc<Content> {
 
 /// The witch in the hall, `seed` her fate, knowing Soulglass and Leech.
 fn world(seed: u64) -> World {
-    let spec = "human,female,witch".parse().expect("a character");
+    let spec = "human,witch".parse().expect("a character");
     let mut w = World::with_character(content(), "hall", Some(seed), Some(&spec)).expect("world");
     for id in ["soulglass", "leech"] {
         let spell = w.content().spell_id(id).expect("the spell");

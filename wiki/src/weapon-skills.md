@@ -82,14 +82,14 @@ trained by casting, count for more again (the Caster column). You start every sk
 
 > **Example: a warrior's long blades.** A [warrior](class-warrior.md) has
 > [long blades](weapon-skills.md#weapon-skill-long-blades) at 55 and has gathered 60 marks in
-> them since her last roll.
+> them since their last roll.
 >
 > - **A hit:** against a foe of level 5 or more it earns 3 marks. Melee marks are worth 20% at
 >   50 and 16% at 60, so at 55, halfway, **18%**: the hit is a 54% chance of one more mark.
-> - **Her level's roll:** 60 marks are past the ladder's 50, so the ladder gives `3d3`. A
+> - **Their level's roll:** 60 marks are past the ladder's 50, so the ladder gives `3d3`. A
 >   warrior starts in long blades, so the roll adds 1: `3d3+1`, 4 to 10.
-> - **Near mastery:** at 55 the result is divided by 2, rounded up, so she gains **2 to 5**. The
->   level-up screen shows it as `(3d3+1)/2`. The roll spends half her marks: 30 are left.
+> - **Near mastery:** at 55 the result is divided by 2, rounded up, so they gain **2 to 5**. The
+>   level-up screen shows it as `(3d3+1)/2`. The roll spends half their marks: 30 are left.
 > - At 75 the same roll is divided by 4 (1 to 3), and from 100 by 10 (always 1).
 
 ## Armour skills

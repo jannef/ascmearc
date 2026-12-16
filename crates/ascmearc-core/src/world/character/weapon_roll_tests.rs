@@ -45,7 +45,7 @@ fn reach(w: &mut World, level: u8) {
 /// value 1, with that mark, and from then on it is held (listed).
 #[test]
 fn a_first_dagger_mark_adds_daggers_at_value_1() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let daggers = weapon(&w, "daggers");
     assert_eq!(held(&w, "daggers"), Trained::default());
     assert!(!w.state.player().weapon_skills.holds(daggers), "not held");
@@ -60,7 +60,7 @@ fn a_first_dagger_mark_adds_daggers_at_value_1() {
 /// `advance:` takes a weapon skill's id: one of the level's rolls, spent on it.
 #[test]
 fn advance_long_blades_spends_a_level_roll() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     reach(&mut w, 2);
     let rolls = w.due().expect("rolls due").rolls;
     let before = held(&w, "long_blades");
@@ -79,7 +79,7 @@ fn advance_long_blades_spends_a_level_roll() {
 /// #1328) only gather, up to 255, and stay there; the gameplay and levels streams untouched.
 #[test]
 fn long_blades_never_rolls_by_itself() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let long = weapon(&w, "long_blades");
     set(&mut w, "long_blades", 1, 254);
     let (gameplay, levels) = (draws(&w), w.state.levels_rng.clone());
@@ -110,7 +110,7 @@ fn long_blades_never_rolls_by_itself() {
 /// the training stream.
 #[test]
 fn a_blows_marks_are_its_earned_marks_at_the_skills_worth() {
-    let w = world("human,male,warrior");
+    let w = world("human,warrior");
     let long = weapon(&w, "long_blades");
     let (value, earned) = (40, 5);
     let percent = earned * w.content().weapon_skills().worth(long, value);
@@ -135,7 +135,7 @@ fn a_blows_marks_are_its_earned_marks_at_the_skills_worth() {
 /// for a weapon the class starts in.
 #[test]
 fn a_weapon_roll_reads_its_step_from_the_marks() {
-    let w = world("human,male,warrior");
+    let w = world("human,warrior");
     let long = weapon(&w, "long_blades");
     let content = w.content();
     let ladder = content.ladder();
@@ -166,7 +166,7 @@ fn a_weapon_roll_reads_its_step_from_the_marks() {
 /// quarters.
 #[test]
 fn the_player_sees_a_weapon_skills_meter() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     let daggers = weapon(&w, "daggers");
     let ladder = w.content().ladder();
     let middle = ladder.marks[ladder.top() / 2];
@@ -179,7 +179,7 @@ fn the_player_sees_a_weapon_skills_meter() {
 /// The skills the player does not hold are not among those they see.
 #[test]
 fn the_player_sees_only_the_weapon_skills_held() {
-    let w = world("human,male,warrior");
+    let w = world("human,warrior");
     let skills = &w.state.player().weapon_skills;
     let seen: Vec<WeaponSkillId> = (w.perception().own_weapon_skills_held().iter())
         .map(|s| s.skill)
@@ -196,7 +196,7 @@ fn the_player_sees_only_the_weapon_skills_held() {
 /// rules' own roll; on a skill not held there is none.
 #[test]
 fn the_player_sees_a_weapon_rolls_dice_as_the_rules_make_them() {
-    let mut w = world("human,male,warrior");
+    let mut w = world("human,warrior");
     set(&mut w, "long_blades", 55, 200);
     let long = weapon(&w, "long_blades");
     let rules = skill_roll(

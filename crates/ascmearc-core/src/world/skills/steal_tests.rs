@@ -30,7 +30,7 @@ map = '''
 "k" = { terrain = "floor", creature = "kobold", faction = "peaceful", carry = ["short_sword", "copper_coin*7", "apple*2"], wield = "short_sword" }
 "##;
 
-const THIEF: &str = "human,female,thief";
+const THIEF: &str = "human,thief";
 
 /// The built-in content with the den; with `eager`, Steal's training marks come every time.
 fn files(eager: bool) -> ContentFiles {
@@ -245,7 +245,7 @@ fn refusals_take_no_time() {
     assert_eq!(last(&w), "You see no one there to steal from.");
     assert_eq!(w.state.turn, turn);
     // A warrior is not trained in Steal: no stealing, and no Steal in the abilities menu.
-    let mut w = world_as("den", "human,male,warrior");
+    let mut w = world_as("den", "human,warrior");
     w.apply(&Action::Steal(Dir::E));
     assert_eq!(last(&w), "You do not know how to steal.");
     assert_eq!(w.state.turn, turn);

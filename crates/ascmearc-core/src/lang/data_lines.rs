@@ -9,10 +9,8 @@ use serde::Deserialize;
 /// `status:dazed.start`) and `lang/<code>/dialogue/<file>.toml` (kind `dialogue`). Keyed by the
 /// data's path: a table nests the key (`[ascmearc.servant]`), an array numbers its lines from 0
 /// (`lines = [ … ]` is `ascmearc.servant.lines.0`, …), and a string, or a table with a `text` or
-/// a `by`, is one line's template (`{ by = "player.gender", female = "…", else = "…" }`). An
-/// `address` table without `by` is one by the player's gender, as the data writes it (`address =
-/// { male = "m'lord", female = "m'lady", other = "guv'nor" }`). `of` (the hash of the English,
-/// `cargo xtask lang`'s) is skipped.
+/// a `by`, is one line's template (`{ by = "work.number", one = "…", else = "…" }`). `of` (the
+/// hash of the English, `cargo xtask lang`'s) is skipped.
 pub fn parse_data(what: &str, kind: &str, text: &str) -> Result<Templates, LangError> {
     let table: toml::Table =
         toml::from_str(text).map_err(|e| LangError::parse(what, e.message()))?;
@@ -52,18 +50,6 @@ fn data_value(key: &str, value: &toml::Value, templates: &mut Templates) -> Resu
                 templates.insert(format!("{key}.{i}"), template);
             }
         }
-        // How the speaker addresses the player, by gender, as the data writes it.
-        toml::Value::Table(t)
-            if key.rsplit('.').next() == Some("address")
-                && !t.contains_key("text")
-                && !t.contains_key("by") =>
-        {
-            let mut by_gender = t.clone();
-            by_gender.insert("by".into(), "player.gender".into());
-            let template = value_template(&toml::Value::Table(by_gender))
-                .map_err(|m| format!("`{key}`: {m}"))?;
-            templates.insert(key, template);
-        }
         toml::Value::Table(t) if !t.contains_key("text") && !t.contains_key("by") => {
             for (name, value) in t.iter().filter(|(name, _)| *name != "of") {
                 data_value(&format!("{key}.{name}"), value, templates)?;
@@ -87,7 +73,7 @@ mod tests {
         let file = r#"
 [ascmearc.servant]
 lines = ["Yer lordship.", { text = "Yer ladyship.", of = "abc123" }]
-address = { male = "m'lord", female = "m'lady", other = "guv'nor" }
+address = { text = "guv'nor", of = "abc123" }
 [ascmearc.servant.stipend]
 handover = "'Ere it is."
 "#;
@@ -105,10 +91,10 @@ handover = "'Ere it is."
             t.get("dialogue:ascmearc.servant.lines.1"),
             Some(&Template::Line(Line::parse("Yer ladyship.")))
         );
-        assert!(matches!(
+        assert_eq!(
             t.get("dialogue:ascmearc.servant.address"),
-            Some(Template::Variants { role, .. }) if role == "player"
-        ));
+            Some(&Template::Line(Line::parse("guv'nor")))
+        );
         let error = parse_data("d.toml", "k", "[a]\nlines = [3]\n").expect_err("bad");
         assert_eq!(error.file(), "d.toml");
         assert!(error.message().contains("`k:a.lines.0`"), "{error}");

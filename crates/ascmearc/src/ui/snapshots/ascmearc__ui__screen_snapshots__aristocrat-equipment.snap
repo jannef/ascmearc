@@ -9,13 +9,13 @@ expression: shown
 │                                                                                                 │
 │ > a  Head             —                                                                         │
 │   b  Neck             —                                                                         │
-│   c  Body           [ a houppelande                                                      700 g  │
+│   c  Body           [ a doublet                                                          600 g  │
 │   d  Cloak          [ a fur cloak (Dv +0, Pv 1)                                         2.5 kg  │
 │   e  Main hand      ) a rapier (+0 hit, 1d6)                                            1.1 kg  │
 │   f  Off hand         —                                                                         │
 │   g  Hands            —                                                                         │
 │   h  Left ring      = a gold ring (magic)                                                 10 g  │
-│   i  Right ring       —                                                                         │
+│   i  Right ring     = an iron ring                                                        10 g  │
 │   j  Extra ring 1     —                                                                         │
 │   k  Extra ring 2     —                                                                         │
 │   l  Extra ring 3     —                                                                         │
@@ -25,7 +25,7 @@ expression: shown
 │   p  Tool           ( a lantern                                                          400 g  │
 │                                                                                                 │
 │ Defence (Dv) 11   ·   Protection (Pv) 1                                                         │
-│ Carrying 14.7 kg   ·   Your weight 84.7 kg (you 70 kg)                                          │
+│ Carrying 13.6 kg   ·   Your weight 83.6 kg (you 70 kg)                                          │
 │                                                                                                 │
 │ a-p choose a slot   A-P look   Esc close                                                        │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

@@ -141,20 +141,20 @@ and the Gilde's counting but Holtwīc's not, the cap and a free cure), the scree
 
 **The aristocrat's servant** (#1405; the aristocrat's Stipend): `world/classes/stipend.rs`.
 A town's class helpers, `[[town.servant]]` (`content/town.rs::TownServant`: `talent`, the class
-ability whose holder has them, `level`, `at`, `creature` by gender, `speech` npc ids by race id
+ability whose holder has them, `level`, `at`, `creature` (one type), `speech` npc ids by race id
 with a `default`; the loader checks the creatures, the `default`, and that each npc's
 dialogue has the words the talent's effect reads: `[dialogue.stipend]` for `stipend`,
 `[dialogue.patron]` for `patron`), are placed by `stipend::place_servant` (one line in
 `travel.rs::instantiate_level`, after the escorts) when their level is made, each only if the
 player holds its `talent` (`Talents::has`); never twice (an actor with that npc exists).
-Cēaptūn's servant (`talent = "stipend"`) lodges at the Gæsthūs (40, 27): `squire`, `chambermaid`,
-`servant` (`campaigns/ascmearc/data/creatures/`), speaking `campaigns/ascmearc/data/dialogue/
+Cēaptūn's servant (`talent = "stipend"`) lodges at the Gæsthūs (40, 27): a `butler` for every
+aristocrat (`campaigns/ascmearc/data/creatures/`; #3546), speaking `campaigns/ascmearc/data/dialogue/
 servants.toml` (Cockney, Geordie, Brummie, Scouse, Irish, Middle English, Dutch, by the rule
 below). A dialogue's `[dialogue.stipend]` (`ServantWords`: `handover`; the dialogue's own
-`address` by gender, `GenderWords`) makes its speaker a family servant: `World::called` names it "your squire",
+`address`) makes its speaker a family servant: `World::called` names it "your butler",
 `World::servant_chat` (one line in `chat` after the escort) hands over `WorldState::stipend`
 with the `handover` line, or says a one-liner (the rotation, `talk.said` counted), each
-`{player:address}` the gender's word (`docs/dev/localization.md` "Dialogue"); it takes `chat`'s time and trains the chat. Handed over: gold
+`{player:address}` the dialogue's word (`docs/dev/localization.md` "Dialogue"); it takes `chat`'s time and trains the chat. Handed over: gold
 coins then the finds into the pack, each stack that would leave the player Overloaded set down
 on their cell ("Too much to carry, set down at your feet: …"; `World::receive`, which the
 partner's withdrawals share). Tests: `world/classes/stipend_tests.rs`; the share of level-ups

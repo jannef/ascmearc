@@ -24,7 +24,7 @@ fn springs_short_by() -> i32 {
         .springs_short_by
 }
 
-/// A lit hall on the built-in content, the player at `@` as `character` (`RACE,GENDER,CLASS`):
+/// A lit hall on the built-in content, the player at `@` as `character` (`RACE,CLASS`):
 /// `a` a known arrow trap, `h` a hidden one, `p` a known pit, `d` a closed door with a known arrow
 /// trap.
 fn world(map: &str, character: &str) -> World {
@@ -42,21 +42,20 @@ fn world(map: &str, character: &str) -> World {
         "levels/disarm_hall.toml",
         &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{legend}"),
     );
-    let (race, rest) = character.split_once(',').expect("race");
-    let (gender, class) = rest.split_once(',').expect("gender and class");
+    let (race, class) = character.split_once(',').expect("race and class");
     files.insert(
         "scenarios/disarm_hall.toml",
         &format!(
             "name = \"Hall\"\nstart_level = \"disarm_hall\"\nseed = 7\ncharacter = {{ race = \
-             \"{race}\", gender = \"{gender}\", class = \"{class}\" }}\n"
+             \"{race}\", class = \"{class}\" }}\n"
         ),
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     World::new(content, "disarm_hall", None).expect("world")
 }
 
-const WARRIOR: &str = "human,male,warrior";
-const THIEF: &str = "human,female,thief";
+const WARRIOR: &str = "human,warrior";
+const THIEF: &str = "human,thief";
 
 /// The player at (1, 1) with the trap (or door) east of them at (2, 1).
 const EAST: Pos = Pos::new(2, 1);

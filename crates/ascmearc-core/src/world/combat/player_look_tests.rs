@@ -333,7 +333,7 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
         "name = \"Hall\"\nstart_level = \"eyes_hall\"\nseed = 7\nhp = 1000\n",
     );
     let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let spec = "human,female,witch".parse().expect("a character");
+    let spec = "human,witch".parse().expect("a character");
     let mut w = World::with_character(content, "eyes_hall", Some(7), Some(&spec)).expect("world");
     crate::test_support::run(&mut w, "ally:cat");
     let cat = w.allies_of(w.state.player)[0];

@@ -82,6 +82,12 @@ pub struct Cells {
     /// `Rgba8Uint`: the animation table entry plus one (0 is still), the phase, the glow, the
     /// heat haze.
     pub anims: Vec<u8>,
+    /// `Rg8Uint`, the snow on the cell as the player perceives it (#3544), which the shader
+    /// draws over the ground: its depth in units of 2 mm (0 none), and what it does to the
+    /// glyph: 0 the glyph stands out of it with a little snow on top, 1 to 254 how deep the
+    /// ground's glyph is buried (its colour drifts toward the snow's shade, to a faint trace), 255
+    /// left as it is (what the player acts on or finds the way by). Empty: no snow.
+    pub snow: Vec<u8>,
     /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
     /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it
     /// catch the light apart (1, or 0, smooth). The painted highlights are drawn a quad for
@@ -152,6 +158,10 @@ pub struct ConsoleParams {
     /// stands on a cell loses, read from the solid field ([`Solid::stands`],
     /// [`Solid::creatures`]); 0 (the UI's) turns it off.
     pub drop: f32,
+    /// The snow on the ground ([`Cells::snow`], #3544): its linear colour in full light and in
+    /// shade; the UI's has none.
+    pub snow_color: [f32; 3],
+    pub snow_shade: [f32; 3],
 }
 
 /// The map console's solid cells and air, as the client knows them (#3418, #3420): over the map

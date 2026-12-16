@@ -207,12 +207,12 @@ fn overworld_journeys_burn_by_the_hour() {
 #[test]
 fn races_need_more_or_less() {
     for (spec, burned) in [
-        ("human,female,thief", 240),
+        ("human,thief", 240),
         // Born in a Wood year: Evergreen burns 15 % slower.
-        ("halfling,male,thief", 254),
-        ("elf,female,wizard", 192),
-        ("half_orc,male,warrior", 288),
-        ("dwarf,female,warrior", 264),
+        ("halfling,thief", 254),
+        ("elf,wizard", 192),
+        ("half_orc,warrior", 288),
+        ("dwarf,warrior", 264),
     ] {
         let mut w = as_character("pantry", spec);
         run(&mut w, "rest:4h");

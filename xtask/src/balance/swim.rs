@@ -54,7 +54,7 @@ pub(super) fn probes() -> Vec<Probe> {
 /// Whether the warrior's first stroke, Swim at `swim` (`None`: untrained), was made; `None` if
 /// they could not be made Burdened.
 fn stroke(content: &Arc<Content>, seed: u64, swim: Option<u16>, burdened: bool) -> Option<f64> {
-    let mut w = rig::start(content, POOL, seed, "human,male,warrior");
+    let mut w = rig::start(content, POOL, seed, "human,warrior");
     let player = w.player_id();
     if burdened {
         for _ in 0..100 {

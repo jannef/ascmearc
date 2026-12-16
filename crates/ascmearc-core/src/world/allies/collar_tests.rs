@@ -33,7 +33,7 @@ fn kitted(spec: &str) -> World {
 
 /// A kitted ranger's run, its beast beside them.
 fn ranger() -> World {
-    let w = kitted("human,male,ranger");
+    let w = kitted("human,ranger");
     assert!(way(&w).is_some(), "the beast starts beside the player");
     w
 }
@@ -200,7 +200,7 @@ fn the_refusals_take_no_time() {
 
 /// A kitted witch's run, her familiar beside her.
 fn witch() -> World {
-    let mut w = kitted("human,female,witch");
+    let mut w = kitted("human,witch");
     w.give_familiar();
     w
 }
@@ -273,7 +273,7 @@ const LEVEL: &str = "name = \"Nook\"\nambient = [255, 255, 255, 0]\nmap = '''\n#
          \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
          \"b\" = { terrain = \"floor\", creature = \"hound\" }\n";
 const SCENARIO: &str = "name = \"Nook\"\nstart_level = \"nook\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"witch\" }\n\
+         character = { race = \"human\", class = \"witch\" }\n\
          carry = [\"jade_amulet*3\", \"dried_meat*3\"]\n";
 
 /// The witch who has tamed the nook's hound (Snel) with her familiar Tibb beside her: the
@@ -398,7 +398,7 @@ fn a_tame_and_gifts_replay() {
 
 #[test]
 fn a_character_with_no_companion_is_refused_and_has_no_give() {
-    let mut w = kitted("human,male,warrior");
+    let mut w = kitted("human,warrior");
     assert!(
         (w.perception().abilities().iter()).all(|a| a.ability != Ability::Give),
         "not listed"

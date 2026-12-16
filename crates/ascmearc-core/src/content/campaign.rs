@@ -48,6 +48,9 @@ pub struct CampaignDef {
     /// (`world/levels/forgotten.rs`); `None`: at the player's feet.
     #[serde(default)]
     pub lost_and_found: Option<LostAndFound>,
+    /// Spans of weather set by hand (`content/weather.rs`, [`Content::climate_for`]).
+    #[serde(default)]
+    pub weather_override: Vec<super::OverrideDef>,
 }
 
 /// A campaign's `lost_and_found`: the named place `at` (a legend's `name`) of hand-made level

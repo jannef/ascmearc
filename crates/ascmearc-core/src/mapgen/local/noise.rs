@@ -11,6 +11,7 @@
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::rng::{Lattice, Rng};
+use std::ops::Range;
 
 /// Noise values run from 0 to this.
 pub(super) const MAX: i32 = 1000;
@@ -44,17 +45,29 @@ impl Octave {
         step: i32,
         mut value: impl FnMut(i32, i32) -> i32,
     ) -> Self {
+        Self::of_rows(origin, (width, height), step, |xs, ys| {
+            let mut values = Vec::with_capacity(xs.len() * ys.len());
+            for y in ys {
+                values.extend(xs.clone().map(|x| value(x, y)));
+            }
+            values
+        })
+    }
+
+    /// [`Octave::with`], its lattice values `values(xs, ys)`: the lattice points' columns `xs`
+    /// and rows `ys`, the values row by row.
+    fn of_rows(
+        origin: Pos,
+        (width, height): (i32, i32),
+        step: i32,
+        values: impl FnOnce(Range<i32>, Range<i32>) -> Vec<i32>,
+    ) -> Self {
         let step = step.max(1);
         let (sx, sy) = (2 * step, step);
         let base = (origin.x.div_euclid(sx), origin.y.div_euclid(sy));
         let cols = (origin.x + width).div_euclid(sx) - base.0 + 2;
         let rows = (origin.y + height).div_euclid(sy) - base.1 + 2;
-        let mut values = Vec::with_capacity((cols * rows) as usize);
-        for y in 0..rows {
-            for x in 0..cols {
-                values.push(value(base.0 + x, base.1 + y));
-            }
-        }
+        let values = values(base.0..base.0 + cols, base.1..base.1 + rows);
         Self {
             step,
             base,
@@ -65,12 +78,13 @@ impl Octave {
 
     /// Adds `weight` times the octave's value at each cell of the `width`×`height` map whose
     /// top-left cell lies at `origin` (in the coordinates the lattice was made in) to `sums`, row
-    /// by row. A cell's lattice column and easing across depend only on its column, and its
-    /// lattice row and easing down only on its row, so each is worked out once per column and
-    /// once per row; the value is the same lerps of the same four lattice values as one cell's
-    /// alone.
+    /// by row. A cell's value is its two lattice rows, each eased across to its column, eased
+    /// down between them: every lattice row is eased across once for every column (`across`),
+    /// so a row of cells is one straight pass over two rows of `across`, the same lerps of the
+    /// same four lattice values as one cell's alone.
     fn add(&self, sums: &mut [i32], origin: Pos, (width, height): (i32, i32), weight: i32) {
         let (sx, sy) = (2 * self.step, self.step);
+        let w = width.max(0) as usize;
         let columns: Vec<(usize, i32)> = (0..width)
             .map(|x| {
                 let x = origin.x + x;
@@ -78,15 +92,16 @@ impl Octave {
                 (gx as usize, ease(x.rem_euclid(sx), sx))
             })
             .collect();
-        let cols = self.cols as usize;
-        for (y, row) in (0..height).zip(sums.chunks_exact_mut(width.max(1) as usize)) {
+        let mut across = Vec::with_capacity(self.values.len() / self.cols as usize * w);
+        for lattice in self.values.chunks_exact(self.cols as usize) {
+            across.extend((columns.iter()).map(|&(gx, ex)| lerp(lattice[gx], lattice[gx + 1], ex)));
+        }
+        for (y, row) in (0..height).zip(sums.chunks_exact_mut(w.max(1))) {
             let y = origin.y + y;
             let gy = (y.div_euclid(sy) - self.base.1) as usize;
             let ey = ease(y.rem_euclid(sy), sy);
-            let (upper, lower) = (&self.values[gy * cols..], &self.values[(gy + 1) * cols..]);
-            for (sum, &(gx, ex)) in row.iter_mut().zip(&columns) {
-                let top = lerp(upper[gx], upper[gx + 1], ex);
-                let bottom = lerp(lower[gx], lower[gx + 1], ex);
+            let (upper, lower) = (&across[gy * w..][..w], &across[(gy + 1) * w..][..w]);
+            for ((sum, &top), &bottom) in row.iter_mut().zip(upper).zip(lower) {
                 *sum += lerp(top, bottom, ey) * weight;
             }
         }
@@ -144,17 +159,34 @@ impl World {
         (crate::rng::lattice(self.seed, name, 0, self.cell(p)) % u64::from(n.max(1))) as i32
     }
 
+    /// [`World::hash`] of every cell of a `width`×`height` square, row by row: the rule's name
+    /// and each column hashed once for them all.
+    pub fn hashes(self, name: &str, (width, height): (i32, i32), n: u32) -> Vec<i32> {
+        let lattice = Lattice::new(self.seed, name, 0);
+        let columns: Vec<Lattice> = (0..width)
+            .map(|x| lattice.column(self.origin.x + x))
+            .collect();
+        let n = u64::from(n.max(1));
+        (0..height)
+            .flat_map(|y| (columns.iter()).map(move |c| (c.row(self.origin.y + y) % n) as i32))
+            .collect()
+    }
+
     /// The world field `name` over a `width`×`height` square: as [`field`], each octave's lattice
     /// values a hash of the seed, the name, the octave, and the lattice point.
     pub fn field(self, name: &str, width: i32, height: i32, octaves: &[(i32, i32)]) -> Grid<i32> {
         let layers: Vec<(Octave, i32)> = (octaves.iter().enumerate())
             .map(|(i, &(step, weight))| {
                 let lattice = Lattice::new(self.seed, name, i as u32 + 1);
-                let value = |x, y| (lattice.at((x, y)) % (MAX as u64 + 1)) as i32;
-                (
-                    Octave::with(self.origin, width, height, step, value),
-                    weight,
-                )
+                // Each column's bytes hashed once (`Lattice::column`), its rows from there.
+                let values = |xs: Range<i32>, ys: Range<i32>| {
+                    let columns: Vec<Lattice> = xs.map(|x| lattice.column(x)).collect();
+                    (ys.flat_map(|y| columns.iter().map(move |c| c.row(y))))
+                        .map(|h| (h % (MAX as u64 + 1)) as i32)
+                        .collect()
+                };
+                let size = (width, height);
+                (Octave::of_rows(self.origin, size, step, values), weight)
             })
             .collect();
         sum(&layers, self.origin, width, height)

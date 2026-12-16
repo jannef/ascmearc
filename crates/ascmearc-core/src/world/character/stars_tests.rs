@@ -20,7 +20,7 @@ fn born_under(animal: &str, element: &str, day: u32) -> World {
 }
 
 fn born_with(content: Arc<Content>, animal: &str, element: &str, day: u32) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let mut state = w.state().clone();
@@ -99,7 +99,7 @@ fn the_five_lucky_days_are_pinned() {
 fn every_scenario_character_keeps_the_birth_and_sign_it_had() {
     // The gifts read the birth already rolled: the stream, the date, and the sign are untouched
     // (a few births pinned from before the gifts existed).
-    let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
     let start = BUILTIN.scenario("showcase").expect("showcase").start;
     let s = spec.start(&BUILTIN, 1, start).expect("starts");
     let again = spec.start(&BUILTIN, 1, start).expect("starts");
@@ -428,7 +428,7 @@ fn lucky_seed(spec: &str) -> u64 {
 #[test]
 fn the_lucky_captures_seed_is_born_on_a_lucky_day() {
     // A seed that gives the showcase's human the Water Kraken on the 11th, the Deep One.
-    assert_eq!(lucky_seed("human,female,thief"), 440);
+    assert_eq!(lucky_seed("human,thief"), 440);
     let w = World::new(BUILTIN.clone(), "showcase", Some(440)).expect("world");
     let c = w.character().expect("a character");
     assert_eq!(c.title(&BUILTIN), Some("the Deep One"));

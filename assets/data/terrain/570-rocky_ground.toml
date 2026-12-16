@@ -3,6 +3,7 @@ id = "rocky_ground"
 name = "rocky ground"
 stone = true
 glyph = "."
+snow_hides = 5
 fg = "#a89e8a"
 bg = "#2b2822"
 tint = 0.06

@@ -59,12 +59,12 @@ pub enum FortuneEffect {
         at_most: u32,
     },
     /// Handed out once, as it is taken (Family wealth): `min` to `max` loose gems found at item
-    /// level `level`, drawn from the stream `character/family-wealth/<race>,<gender>,<class>`.
+    /// level `level`, drawn from the stream `character/family-wealth/<race>,<class>`.
     StartingGems { min: u8, max: u8, level: u8 },
     /// Handed out once, as it is taken (Father's sword): the race's heirloom weapon (`weapons`,
     /// by race id; `fallback` for a race without one), magic with `min` to `max` affixes rolled at
     /// item level `level` and identified, from the stream
-    /// `character/fathers-sword/<race>,<gender>,<class>`, of `quality` if given; wielded in the
+    /// `character/fathers-sword/<race>,<class>`, of `quality` if given; wielded in the
     /// main hand when it is free, else carried.
     Heirloom {
         weapons: BTreeMap<String, String>,

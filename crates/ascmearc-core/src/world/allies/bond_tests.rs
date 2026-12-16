@@ -235,7 +235,7 @@ fn a_dazzled_player_keeps_the_companions_view() {
         "name = \"Corridor\"\nstart_level = \"glare_bond\"\nseed = 7\nhp = 1000\n",
     );
     let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let spec = "drow,male,ranger".parse().expect("a character");
+    let spec = "drow,ranger".parse().expect("a character");
     let mut w =
         World::start_run(content, "glare_bond", Some(7), Some(&spec), None, true).expect("world");
     let beast = w.companion().expect("the ranger's beast");
@@ -271,7 +271,7 @@ fn a_companion_in_the_retinue_lends_no_eyes() {
 /// The fixture with a witch's familiar of type `beast`, a greater one (tier 2, its senses hers)
 /// when `sight`, else a tier 1 one.
 fn familiar_hall(door: char, beast: &str, sight: bool) -> (World, ActorId, Pos) {
-    let spec = "human,female,witch".parse().expect("a character");
+    let spec = "human,witch".parse().expect("a character");
     let content = hall_content(true, door);
     let mut w = World::with_character(content, "bond_hall", Some(7), Some(&spec)).expect("world");
     run(&mut w, &format!("ally:{beast}"));
@@ -345,7 +345,7 @@ fn a_familiars_nose_reaches_the_rules_or_its_kinds_if_farther() {
 
 #[test]
 fn a_familiar_in_the_retinue_lends_no_eyes() {
-    let spec = "human,female,witch".parse().expect("a character");
+    let spec = "human,witch".parse().expect("a character");
     let content = BUILTIN.clone();
     let mut w = World::start_run(content, "world", Some(7), Some(&spec), None, true).unwrap();
     w.give_familiar();

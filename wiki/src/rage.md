@@ -41,8 +41,8 @@ none. This is only how it looks: blood changes nothing in a fight.
 > Strength +6, Toughness +6 and Intelligence −6.
 
 > **Example: a berserker in the bear-shirt.** A berserker who wears Beornhama flies into a rage
-> with 2 stages: Strength +4, Toughness +4 and Intelligence −4. A big hit or a kill of hers in
-> melee spills 20% more blood than the same blow would if she were calm.
+> with 2 stages: Strength +4, Toughness +4 and Intelligence −4. A big hit or a kill of theirs in
+> melee spills 20% more blood than the same blow would if they were calm.
 
 ## What you cannot do while raging
 
@@ -102,9 +102,9 @@ While you are already [Raging](status-list.md#status-raging), or
 takes you cannot be ended early, any more than one you choose.
 
 > **Example: a berserker takes a heavy blow.** A berserker with 33 hit points at most and
-> Willpower 12 (+1) is hit for 11. That is a third of 33, so she makes the check. Her dice must
-> come to 11 or more (12 − 1): 99 of the 144 rolls, **68.8%**, and she keeps her head. On the
-> other 45, **31.2%**, she flies into a rage. A blow of 10 would have called for no check.
+> Willpower 12 (+1) is hit for 11. That is a third of 33, so they make the check. Their dice must
+> come to 11 or more (12 − 1): 99 of the 144 rolls, **68.8%**, and they keep their head. On the
+> other 45, **31.2%**, they fly into a rage. A blow of 10 would have called for no check.
 
 ## The rage talents
 

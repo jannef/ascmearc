@@ -4,6 +4,7 @@ plants = true
 name = "stubble"
 description = "Cut stalks a hand high, the field gleaned bare."
 glyph = ","
+snow_hides = 4
 fg = "#c2ae6a"
 bg = "#2a2514"
 tint = 0.08

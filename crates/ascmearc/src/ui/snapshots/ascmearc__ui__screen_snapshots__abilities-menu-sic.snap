@@ -2,32 +2,32 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (fiend).
- You learn Sworn foe┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐
+ You learn Sworn foe (giant).
+ You learn Clotting.┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐
                     │                                                          │
+                    │ Skills                                                   │
+                    │ > a  Salvage            on something you carry           │
+                    │   b  Make do and mend   nothing to mend                  │
                     │ Weapon skills                                            │
-                    │ > a  Shield bash        you hold no shield               │
+                    │   c  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   b  Sic 'em            at a place you see               │
-                    │   c  Come to heel                                        │
-                    │   d  Hold here                                           │
-                    │   e  Set on             at a place you see               │
-                    │   f  Give               on something you carry           │
+                    │   d  Sic 'em            at a place you see               │
+                    │   e  Come to heel                                        │
+                    │   f  Hold here                                           │
+                    │   g  Set on             at a place you see               │
+                    │   h  Give               on something you carry           │
                     │                                                          │
                     │                                                          │
                     │                                                          │
                     │                                                          │
                     │                                                          │
                     │                                                          │
+                    │ Take an item you carry apart for ten minutes, for the    │
+                    │ metal, wood, bone, gems, and such it is made of. Each    │
+                    │ material is saved by the skill that works it, or lost;   │
+                    │ the item is gone either way. Anyone can, after a         │
+                    │ fashion.                                                 │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │ Strike someone next to you with the shield you hold.     │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │ a-f or Enter use   > < page   Esc close                  │
+                    │ a-h or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

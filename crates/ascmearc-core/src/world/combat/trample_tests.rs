@@ -81,7 +81,7 @@ fn berserker(
     talents: &[&str],
     raging: bool,
 ) -> World {
-    let spec: CharacterSpec = "human,male,berserker".parse().expect("a character");
+    let spec: CharacterSpec = "human,berserker".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let content = content(map, steps);
     let w = World::start_run(content.clone(), "wt_line", Some(7), Some(&spec), None, true)

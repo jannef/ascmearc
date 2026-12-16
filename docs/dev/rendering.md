@@ -118,6 +118,36 @@ and a lighter rim just within it.
 - **Tests**: `renderer/solid_tests.rs` (dark on a wall's edge, lighter just within, as it was in
   its middle; none round a lone solid cell; GPU).
 
+**Snow on the ground** (#3544; per pixel in the map shader, from the snow the player perceives):
+a cell with snow is white in light and blue-white in shade, patchy while thin, whole from a few
+centimetres; the ground's glyph pales as the snow buries it, to a faint trace; what stands in the
+snow keeps its glyph with a little snow on top; what the player acts on or finds the way by is
+left as it is; and a creature standing on snow takes a dark outline.
+
+- **The input** (`ui/snow.rs`, made in `draw_map`; `Console::set_snow`, `frontend::Cells::snow`,
+  an `Rg8Uint` texture beside the console's, binding 19): two bytes a cell, the depth
+  (`PerceptionView::snow`, in 2 mm) and what it does to the glyph: 255 left as it is (an object,
+  a trap, a feature on its ground, a door or a gate, stairs), 0 it stands out of the snow (a
+  terrain without `snow_hides`: a fence, a hedge, a tree, a wall), else how deep the snow buries
+  it, 254 at its terrain's `snow_hides` cm (`data/terrain/`: grass at 3, furrows at 6 to 7, crops
+  and tall grass deeper, roads at 30). Empty with no snow; the UI console's is.
+- **The look** (`console.wgsl`'s `snow_white`, before the light): the background drawn toward
+  `[snow] color` in full light and `[snow] shade` in shade (by the cell's light), a little uneven
+  (value noise); below `SNOW_WHOLE` (4 cm) only where a noise of patches a cell or two across lies
+  under the depth, so thin snow lies in patches with the ground between. A buried glyph's colour
+  goes toward the shade colour, keeping `SNOW_TRACE` (0.3) of its own at the deepest, so
+  farmland, grass, and a road still read apart. A standing glyph's topmost ink (none of it within
+  a third of a cell above) goes toward the snow's colour. Remembered cells take the snow dimmed as
+  remembered terrain is.
+- **Creatures on snow** (`free_glyph.wgsl`'s `on_snow`, read once a glyph in the vertex stage): an
+  `IN_LIGHT` free glyph whose cell has snow takes a dark outline `SNOW_OUTLINE` (0.09) cell widths
+  wide round its ink, from the atlas's distance field, so the player and other creatures read on
+  the white.
+- **Char and blood** stay on the CPU: on a cell with either, the background is the snow's colour
+  under them and the shader draws no snow there.
+- **Not here**: the terminal host draws none of it; core's snow depth and its rules are
+  unchanged (`docs/dev/sky.md` "Snow").
+
 **Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
 *feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its
 own and is drawn, glyph and `fg`, over the background of the plain ground its cell stands on.

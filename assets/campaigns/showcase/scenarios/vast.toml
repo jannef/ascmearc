@@ -2,5 +2,5 @@ name = "Vast"
 description = "The 420x300 cavern level: scrolling camera, river, rooms, peaceful patrols, many lights; used for captures and perf checks."
 start_level = "vast"
 seed = 1
-character = { race = "human", gender = "male", class = "warrior", name = "Roderick" }
+character = { race = "human", class = "warrior", name = "Roderick" }
 wield = ["lantern"]

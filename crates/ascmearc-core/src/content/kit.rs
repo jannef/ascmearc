@@ -13,7 +13,6 @@
 //! - `trained`: only for a character whose class trained this weapon skill or fighting style (its
 //!   fixed ranks, or the set of its choice that was picked): the berserker's great axe goes with
 //!   axes, the thief's second dagger with Twin Blades;
-//! - `gender`: only for that gender (the hook for gender's items);
 //! - `magic`: a base item made as loot makes it, its rarity rolled (`any`: perhaps magic,
 //!   `magic`: magic or rare, `rare`), unidentified like any other;
 //! - `prefer_trained`: among the alternatives, one of a weapon skill the character trains, if
@@ -27,7 +26,6 @@
 //! ([`RandomScrolls`]).
 
 use super::{Content, WeaponSkillId, object};
-use crate::character::Gender;
 use crate::magic::LootGrade;
 use crate::object::Stack;
 use serde::de::{self, MapAccess, Visitor};
@@ -64,7 +62,6 @@ pub struct KitLineSpec {
     /// Placements, `|` between alternatives.
     items: String,
     trained: Option<String>,
-    gender: Option<Gender>,
     magic: Option<LootGrade>,
     prefer_trained: bool,
     fill: bool,
@@ -78,7 +75,6 @@ struct KitTable {
     wield: Option<String>,
     wear: Option<String>,
     trained: Option<String>,
-    gender: Option<Gender>,
     magic: Option<LootGrade>,
     #[serde(default)]
     prefer_trained: bool,
@@ -104,7 +100,6 @@ impl<'de> Deserialize<'de> for KitLineSpec {
                     keep: Keep::Carry,
                     items: items.to_string(),
                     trained: None,
-                    gender: None,
                     magic: None,
                     prefer_trained: false,
                     fill: false,
@@ -128,7 +123,6 @@ impl<'de> Deserialize<'de> for KitLineSpec {
                     keep,
                     items,
                     trained: t.trained,
-                    gender: t.gender,
                     magic: t.magic,
                     prefer_trained: t.prefer_trained,
                     fill: t.fill,
@@ -148,8 +142,6 @@ pub struct KitItem {
     pub one_of: Vec<Vec<Stack>>,
     /// Only for a character whose class trained this weapon skill or fighting style.
     pub trained: Option<WeaponSkillId>,
-    /// Only for this gender.
-    pub gender: Option<Gender>,
     /// A base item made magic as loot is, at least this rare.
     pub magic: Option<LootGrade>,
     /// Among the alternatives, one of a weapon skill in `trained` if there is any.
@@ -159,9 +151,9 @@ pub struct KitItem {
 }
 
 impl KitItem {
-    /// Whether it comes to a character of `gender` whose class trained `trained`.
-    pub fn applies(&self, gender: Gender, trained: &[WeaponSkillId]) -> bool {
-        self.gender.is_none_or(|g| g == gender) && self.trained.is_none_or(|t| trained.contains(&t))
+    /// Whether it comes to a character whose class trained `trained`.
+    pub fn applies(&self, trained: &[WeaponSkillId]) -> bool {
+        self.trained.is_none_or(|t| trained.contains(&t))
     }
 
     /// Which alternative a character trained in `trained` gets: one draw from `rng` when there
@@ -281,7 +273,6 @@ pub(super) fn resolve(specs: &[KitLineSpec], content: &Content) -> Result<Kit, S
             keep: spec.keep,
             one_of,
             trained,
-            gender: spec.gender,
             magic: spec.magic,
             prefer_trained: spec.prefer_trained,
             fill: spec.fill,
@@ -311,7 +302,7 @@ mod tests {
         let kit = kit(r#"kit = [
                 "ration*2",
                 { wield = "dagger", trained = "twin_blades" },
-                { wear = "gold_ring", magic = "magic", gender = "female" },
+                { wear = "gold_ring", magic = "magic" },
                 "club|quarterstaff",
                 { carry = "dagger*2" },
                 { wear = "leather_boots", fill = true },
@@ -324,15 +315,15 @@ mod tests {
         assert_eq!(ration.one_of[0][0].count, 2);
         assert_eq!(dagger.keep, Keep::Wield);
         assert_eq!(dagger.trained, CONTENT.weapon_skills().id("twin_blades"));
-        assert_eq!((ring.keep, ring.gender), (Keep::Wear, Some(Gender::Female)));
+        assert_eq!(ring.keep, Keep::Wear);
         assert_eq!(ring.magic, Some(LootGrade::Magic));
         assert_eq!(stick.one_of.len(), 2);
         // Two of what does not stack: two stacks, carried.
         assert_eq!(daggers.one_of[0].len(), 2);
         assert!(boots.fill && !dagger.fill);
         let twin = CONTENT.weapon_skills().id("twin_blades").unwrap();
-        assert!(dagger.applies(Gender::Male, &[twin]) && !dagger.applies(Gender::Male, &[]));
-        assert!(ring.applies(Gender::Female, &[]) && !ring.applies(Gender::Other, &[]));
+        assert!(dagger.applies(&[twin]) && !dagger.applies(&[]));
+        assert!(ring.applies(&[]));
     }
 
     #[test]
@@ -344,7 +335,10 @@ mod tests {
             ),
             (r#"{ trained = "axes" }"#, "names its item once"),
             (r#"{ wield = "dagger", colour = "red" }"#, "unknown field"),
-            (r#"{ wield = "dagger", gender = "any" }"#, "unknown variant"),
+            (
+                r#"{ wield = "dagger", gender = "female" }"#,
+                "unknown field",
+            ),
             (r#""spork""#, "unknown object `spork`"),
             (r#""dagger|spork""#, "unknown object `spork`"),
             (r#""kobold_corpse""#, "corpse"),

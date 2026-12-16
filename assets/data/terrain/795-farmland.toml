@@ -2,6 +2,7 @@
 id = "farmland"
 name = "farmland"
 glyph = "≡"
+snow_hides = 7
 fg = "#c4aa5c"
 bg = "#14100a"
 # Lanes between the fields: quicker than open grass, slower than the road.

@@ -23,7 +23,7 @@ cases! {
     scroll_decipher_list: Case {
         name: "scroll-decipher-list",
         scenario: "traps",
-        character: Some("human,male,wizard"),
+        character: Some("human,wizard"),
         actions: "move:E pickup",
         screen: Some("decipher"),
         ..BASE

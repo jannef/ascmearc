@@ -12,7 +12,9 @@
 //! - [`audio`] (the `audio` feature): mixes the seam's sound, with no device;
 //! - [`renderer`] (the `renderer` feature): draws the seam's frames with wgpu;
 //! - [`host`] (the `host` feature): the window (for wasm32 a canvas of the page), the loop, and
-//!   the input that drive a client.
+//!   the input that drive a client;
+//! - [`sound`] (off the web, with `host` or `audio-device`): a desktop host's sound, the
+//!   window's and the terminal's, on the devices with `audio-device`.
 
 #[cfg(feature = "audio")]
 pub mod audio;
@@ -23,3 +25,8 @@ pub mod host;
 mod reference_tests;
 #[cfg(feature = "renderer")]
 pub mod renderer;
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(feature = "host", feature = "audio-device")
+))]
+pub mod sound;

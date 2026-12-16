@@ -52,7 +52,7 @@ fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Optio
         "scenarios/rig_hall.toml",
         &format!(
             "name = \"Hall\"\nstart_level = \"rig_hall\"\nseed = 7\ncharacter = {{ race = \"{race}\", \
-             gender = \"female\", class = \"{class}\" }}\n"
+             class = \"{class}\" }}\n"
         ),
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
@@ -558,7 +558,7 @@ fn rigging_is_deterministic_and_saves() {
 #[test]
 fn rigging_replays() {
     let content = builtin();
-    let spec: crate::character::CharacterSpec = "kobold,male,warrior".parse().expect("a character");
+    let spec: crate::character::CharacterSpec = "kobold,warrior".parse().expect("a character");
     let mut w =
         World::with_character(content.clone(), "showcase", Some(3), Some(&spec)).expect("world");
     let mut replay = Replay::new(&w);

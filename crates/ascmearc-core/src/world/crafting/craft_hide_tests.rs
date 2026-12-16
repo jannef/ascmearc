@@ -24,7 +24,7 @@ fn world() -> World {
     files.insert(
         "scenarios/test_hides.toml",
         "name = \"T\"\nstart_level = \"test_hides\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"craftsperson\" }\n",
+         character = { race = \"human\", class = \"craftsperson\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_hides", None).expect("world");

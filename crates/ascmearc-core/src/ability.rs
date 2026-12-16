@@ -1765,7 +1765,7 @@ mod tests {
             mine.iter()
                 .any(|a| a.ability == steal && a.unavailable == Some(none))
         );
-        let spec = "human,male,warrior".parse().expect("spec");
+        let spec = "human,warrior".parse().expect("spec");
         let warrior =
             crate::World::with_character(content, "showcase", None, Some(&spec)).expect("warrior");
         let theirs = warrior.perception().abilities();
@@ -1882,8 +1882,7 @@ mod tests {
     #[test]
     fn rage_from_a_gift_lists_under_profane() {
         let content = crate::test_support::builtin();
-        let spec: crate::character::CharacterSpec =
-            "human,male,warrior".parse().expect("a character");
+        let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a character");
         let mut w =
             crate::World::with_character(content, "showcase", Some(1), Some(&spec)).expect("world");
         w.apply(&Action::Profane("fury_hearted".into()));

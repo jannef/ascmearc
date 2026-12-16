@@ -100,7 +100,7 @@ fn level(id: &str, ambient: u8, closet: bool) -> String {
     )
 }
 
-/// A run of fixture `scenario` with seed `seed`, the player `spec` ("human,male,thief") with
+/// A run of fixture `scenario` with seed `seed`, the player `spec` ("human,thief") with
 /// their starting kit.
 pub(super) fn start(content: &Arc<Content>, scenario: &str, seed: u64, spec: &str) -> World {
     let spec = spec.parse().expect("a character spec");

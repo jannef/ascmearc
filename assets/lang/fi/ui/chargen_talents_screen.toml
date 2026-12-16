@@ -43,13 +43,13 @@ of = "374b83"
 text = "{name:bare} ei ole vielä otettavissa."
 
 [title_free]
-of = "6d1790"
-text = "Valitse lahjaksi {names:or} (4/5): {left:bare} jäljellä"
+of = "54aafb"
+text = "Valitse lahjaksi {names:or} (3/4): {left:bare} jäljellä"
 
 [title_trade]
-of = "c83982"
-text = "Valitse ammatti (4/5): {left:bare} jäljellä"
+of = "6108d2"
+text = "Valitse ammatti (3/4): {left:bare} jäljellä"
 
 [title_talents]
-of = "8b50d3"
-text = "Valitse kyvyt (4/5): {left:bare} jäljellä"
+of = "68c5c4"
+text = "Valitse kyvyt (3/4): {left:bare} jäljellä"

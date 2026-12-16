@@ -10,10 +10,10 @@
 #   tier      common, uncommon, rare, or fateful (the odds below, drawn first)
 #   weight    its share among the fitting lines of its tier (1 to 20 so far)
 #   text      the sentence, second person, past tense; slots `{name}`, `{they}`, `{them}`,
-#             `{their}` (the gender's pronouns), `{guardian}`, `{home}`, `{trade}`, and the same
+#             `{their}` (the pronouns: they, them, their), `{guardian}`, `{home}`, `{trade}`, and the same
 #             capitalised for a sentence start (`{Guardian}`); never a number, a stat's name, or
 #             a word about chance's workings
-#   when      all must hold: race, class, gender, animal, element (lists: any of them); lucky
+#   when      all must hold: race, class, animal, element (lists: any of them); lucky
 #             (born on a lucky day, or not); band = { min, max } (the starting alignment band);
 #             talents and skills (every one held; not_talents none); tags and not_tags (what
 #             earlier chapters' lines set); age = { min, max } (at the start); campaign (ids)

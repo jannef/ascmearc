@@ -105,7 +105,8 @@ impl fmt::Display for Temperature {
 }
 
 /// The temperature under the open sky at `time` in the run with `seed`, under the weather of the
-/// moment (the dev override `over` while it lasts).
+/// moment (the dev override `over` while it lasts), held within a span's `air`
+/// ([`Climate::air_at`]).
 pub fn outdoors(
     seed: u64,
     time: GameTime,
@@ -120,7 +121,7 @@ pub fn outdoors(
     let chill = blend.mix(|w| i64::from(climate.def(w).chill) * 10_000);
     let day = (swing * daily(time)).div_euclid(2 * ONE);
     let total = mean_fine(time, climate) + day - chill;
-    Temperature((total + 500).div_euclid(1000) as i32)
+    climate.air_at(time, Temperature((total + 500).div_euclid(1000) as i32))
 }
 
 /// The months' means at `time`, in tenths of a degree (rounded down): each month's mean at its

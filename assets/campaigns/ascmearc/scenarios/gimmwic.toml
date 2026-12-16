@@ -6,5 +6,5 @@ name = "Gimmwīc"
 description = "The deep gnomes' town at the bottom of Dēopgang: the gem dealer, the outfitters, the Glimmering, the cutting floor and Old Tregear, and Headman Peran."
 start_level = "gimmwic"
 seed = 4
-character = { race = "human", gender = "female", class = "warrior", name = "Wulfgifu" }
+character = { race = "human", class = "warrior", name = "Wulfgifu" }
 wield = ["lantern"]

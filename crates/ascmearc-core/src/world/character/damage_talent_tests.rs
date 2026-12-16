@@ -15,7 +15,7 @@ use crate::world::*;
 /// A human warrior in the showcase, every score 14, holding nothing.
 fn world() -> World {
     let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     // Born under no sign, so the talents held are the ones picked (a sign's gifts are talents

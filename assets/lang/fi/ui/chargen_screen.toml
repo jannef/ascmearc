@@ -1,4 +1,4 @@
-# Character creation: race, gender, class, and the summary (`crates/ascmearc/src/ui/chargen_screen.rs`).
+# Character creation: race, class, and the summary (`crates/ascmearc/src/ui/chargen_screen.rs`).
 
 [alignment]
 of = "24b0ca"
@@ -21,32 +21,16 @@ of = "3085e5"
 text = "{confirm:bare} aloita tai muuta"
 
 [class_title]
-of = "c37b00"
-text = "Valitse luokka (3/5)"
-
-[gender_title]
-of = "3033ec"
-text = "Valitse sukupuoli (2/5)"
+of = "831213"
+text = "Valitse luokka (2/4)"
 
 [name_title]
-of = "878f12"
-text = "Valitse nimi (5/5)"
+of = "df3d4a"
+text = "Valitse nimi (4/4)"
 
 [race_title]
-of = "670273"
-text = "Valitse kansa (1/5)"
-
-[gender_female]
-of = "89b129"
-text = "Ketteryys +1."
-
-[gender_male]
-of = "70c1eb"
-text = "Voima +1."
-
-[gender_other]
-of = "4eb030"
-text = "+1 yhteen ominaisuuteen, kohtalon valitsemana."
+of = "648bd2"
+text = "Valitse kansa (1/4)"
 
 [kit]
 of = "881d1f"
@@ -84,10 +68,6 @@ text = "Satunnainen"
 of = "e52f99"
 text = "Anna sattuman valita luokkasi."
 
-[random_gender]
-of = "73923b"
-text = "Anna sattuman valita sukupuolesi."
-
 [random_name]
 of = "4747f2"
 text = "Anna sattuman valita nimesi."
@@ -107,10 +87,6 @@ text = "{scenario:bare}, siemen {seed:bare}"
 [row_class]
 of = "907d59"
 text = "Luokka"
-
-[row_gender]
-of = "8539fc"
-text = "Sukupuoli"
 
 [row_name]
 of = "951279"

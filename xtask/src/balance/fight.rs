@@ -83,7 +83,7 @@ fn turns_to_win(ended: Ended) -> Option<f64> {
 
 fn kobold_vs_rat(content: &Arc<Content>, seed: u64) -> Ended {
     let (k, r) = (Pos::new(10, 5), Pos::new(13, 5));
-    let mut w = rig::start(content, PIT, seed, "human,male,warrior");
+    let mut w = rig::start(content, PIT, seed, "human,warrior");
     rig::act(
         &mut w,
         &format!("summon:kobold@{},{} summon:rat@{},{}", k.x, k.y, r.x, r.y),
@@ -112,7 +112,7 @@ fn kobold_vs_rat(content: &Arc<Content>, seed: u64) -> Ended {
 }
 
 fn warrior_vs_orc(content: &Arc<Content>, seed: u64) -> Ended {
-    let mut w = rig::start(content, LIT, seed, "human,male,warrior");
+    let mut w = rig::start(content, LIT, seed, "human,warrior");
     // Experience is refused while a level's choices are due: each step spends them.
     for _ in 0..200 {
         if w.player_level() >= 5 {
@@ -129,7 +129,7 @@ fn warrior_vs_orc(content: &Arc<Content>, seed: u64) -> Ended {
 
 /// A level-5 human warrior with nothing worn or wielded, Unarmed at `value`, against an orc warrior.
 fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
-    let mut w = rig::start(content, LIT, seed, "human,male,warrior");
+    let mut w = rig::start(content, LIT, seed, "human,warrior");
     for _ in 0..200 {
         if w.player_level() >= 5 {
             break;
@@ -159,7 +159,7 @@ fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
 }
 
 fn archer_vs_goblin(content: &Arc<Content>, seed: u64) -> Ended {
-    let w = rig::start(content, LIT, seed, "human,male,ranger");
+    let w = rig::start(content, LIT, seed, "human,ranger");
     duel(w, "goblin", Pos::new(START.x + 8, START.y), |_, there| {
         Some(Action::Fire(there))
     })
@@ -169,7 +169,7 @@ fn archer_vs_goblin(content: &Arc<Content>, seed: u64) -> Ended {
 /// fight with an orc warrior coming from 6 cells: only a big hit can have set it loose. `None`
 /// when the fight is still going after [`LONGEST`] turns.
 fn berserker_rages(content: &Arc<Content>, seed: u64) -> Option<u8> {
-    let mut w = rig::start(content, LIT, seed, "human,male,berserker");
+    let mut w = rig::start(content, LIT, seed, "human,berserker");
     let raging = content.status_id("raging").expect("raging");
     let at = Pos::new(START.x + 6, START.y);
     rig::act(&mut w, &format!("summon:orc_warrior@{},{}", at.x, at.y));

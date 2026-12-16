@@ -2,7 +2,7 @@ name = "World"
 description = "The overworld: travel the Wildlands by road and wild, day and night; enter the Hall, the Vast Caverns, or the Depths with >, or come down onto the walk anywhere else."
 start_level = "overworld"
 seed = 1
-character = { race = "human", gender = "male", class = "ranger", name = "Osric" }
+character = { race = "human", class = "ranger", name = "Osric" }
 wield = ["lantern"]
 start_time = "08:00"
 # No pack of its own: a character chosen in character creation brings food in their starting

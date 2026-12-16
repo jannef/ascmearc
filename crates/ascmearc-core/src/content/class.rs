@@ -21,7 +21,6 @@ use super::{
     ActionKind, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId, WeaponSkillTable,
     duplicate_id,
 };
-use crate::character::Gender;
 use crate::dice::Dice;
 use crate::skills::{self, SkillId};
 use crate::stats::{PerStat, Stat, adjustments};
@@ -73,8 +72,6 @@ struct ClassSpec {
     #[serde(default)]
     races_not: Vec<String>,
     #[serde(default)]
-    only: Vec<OnlySpec>,
-    #[serde(default)]
     hidden: bool,
     faith: Option<String>,
 }
@@ -96,15 +93,6 @@ pub struct SkillChoice {
     pub skills: Vec<SkillId>,
     /// The picked skill's starting value.
     pub dice: Dice,
-}
-
-/// `{ race = "drow", genders = ["female"] }`: a character of that race may take the class
-/// only with one of those genders.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct OnlySpec {
-    pub race: String,
-    pub genders: Vec<Gender>,
 }
 
 /// `{ level = 6, talent = "pack_mule" }`: at that level the class gives that talent; with
@@ -225,8 +213,6 @@ pub struct ClassDef {
     pub school_dice: Option<Dice>,
     /// The races that may not take it, by id (no goblin paladin).
     pub races_not: Vec<String>,
-    /// The races that may take it only with some genders (a drow priest is a woman).
-    pub only: Vec<OnlySpec>,
     /// Never offered at character creation (the everyday folk, for now); still taken by
     /// `--character` and a scenario's own character.
     pub hidden: bool,
@@ -359,14 +345,6 @@ impl ClassDef {
                 return Err(err(format!("class `{id}`: creation_bonus names no tree")));
             }
         }
-        for o in &spec.only {
-            if o.genders.is_empty() {
-                return Err(err(format!(
-                    "class `{id}`: only: race `{}` names no gender",
-                    o.race
-                )));
-            }
-        }
         Ok(ClassDef {
             id: spec.id,
             name: spec.name,
@@ -392,7 +370,6 @@ impl ClassDef {
             raced,
             school_dice: spec.school_dice,
             races_not: spec.races_not,
-            only: spec.only,
             hidden: spec.hidden,
             faith_spec: spec.faith,
             faith: None,
@@ -400,14 +377,12 @@ impl ClassDef {
         })
     }
 
-    /// Checks the races its `races_not`, `only`, and raced rows name against `races` (once the
+    /// Checks the races its `races_not` and raced rows name against `races` (once the
     /// races are read); and, when it has raced rows, that each race it allows (all but
     /// `races_not`) is named by exactly one of them (#3113).
     pub(super) fn check_races(&self, races: &[RaceDef]) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new(&self.file, format!("class `{}`: {m}", self.id));
-        let named = (self.races_not.iter())
-            .chain(self.only.iter().map(|o| &o.race))
-            .chain(self.raced.iter().flat_map(|(_, r)| r));
+        let named = (self.races_not.iter()).chain(self.raced.iter().flat_map(|(_, r)| r));
         for race in named {
             if !races.iter().any(|r| &r.id == race) {
                 return Err(err(format!("unknown race `{race}`")));
@@ -464,35 +439,24 @@ impl ClassDef {
         Some((content.skill_id(school.id())?, dice))
     }
 
-    /// Why a character of `race` and `gender` may not take it, in words (`a goblin cannot be a
-    /// paladin`); `None` when they may. Hidden classes are not refused here: they are only left
-    /// out of character creation ([`ClassDef::offered_to`]).
-    pub fn refuses(&self, race: &RaceDef, gender: Gender) -> Option<String> {
-        let who = race.name.to_lowercase();
-        let class = self.name.to_lowercase();
-        let a = |noun: &str| format!("{} {noun}", article(noun));
-        if self.races_not.contains(&race.id) {
-            return Some(format!("{} cannot be {}", a(&who), a(&class)));
-        }
-        let only = self.only.iter().find(|o| o.race == race.id)?;
-        if only.genders.contains(&gender) {
-            return None;
-        }
-        // The genders by their ids, which are their English words: this refusal is English text
-        // throughout until the class's words are converted (#1949).
-        let genders: Vec<&str> = (only.genders.iter()).map(|g| g.id()).collect();
-        Some(format!(
-            "{} may be {} only if {}",
-            a(&who),
-            a(&class),
-            genders.join(" or ")
-        ))
+    /// Why a character of `race` may not take it, in words (`a goblin cannot be a paladin`);
+    /// `None` when they may. Hidden classes are not refused here: they are only left out of
+    /// character creation ([`ClassDef::offered_to`]).
+    pub fn refuses(&self, race: &RaceDef) -> Option<String> {
+        let a = |noun: String| format!("{} {noun}", article(&noun));
+        (self.races_not.contains(&race.id)).then(|| {
+            format!(
+                "{} cannot be {}",
+                a(race.name.to_lowercase()),
+                a(self.name.to_lowercase())
+            )
+        })
     }
 
-    /// Whether character creation offers it to a character of `race` and `gender`: not hidden
-    /// and not refused.
-    pub fn offered_to(&self, race: &RaceDef, gender: Gender) -> bool {
-        !self.hidden && self.refuses(race, gender).is_none()
+    /// Whether character creation offers it to a character of `race`: not hidden and not
+    /// refused.
+    pub fn offered_to(&self, race: &RaceDef) -> bool {
+        !self.hidden && self.refuses(race).is_none()
     }
 
     /// Whether it trains skill `skill` (any of its grants, known for or not).

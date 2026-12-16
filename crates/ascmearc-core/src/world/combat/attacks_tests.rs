@@ -30,7 +30,7 @@ fn start(character: &str, actions: &str) -> World {
 
 #[test]
 fn a_sword_and_shield_shows_the_blow_a_strike_rolls() {
-    let w = start("human,male,warrior", "wait");
+    let w = start("human,warrior", "wait");
     let content = w.content();
     let me = w.state().player();
     let attacks = w.perception().own_attacks();
@@ -47,7 +47,7 @@ fn a_sword_and_shield_shows_the_blow_a_strike_rolls() {
 
 #[test]
 fn two_weapons_show_both_hands_at_their_penalties_and_the_bow_its_range() {
-    let w = start("human,male,ranger", "move:SW*2 pickup equip:off_hand:n");
+    let w = start("human,ranger", "move:SW*2 pickup equip:off_hand:n");
     let content = w.content();
     let me = w.state().player();
     let attacks = w.perception().own_attacks();
@@ -80,7 +80,7 @@ fn two_weapons_show_both_hands_at_their_penalties_and_the_bow_its_range() {
 #[test]
 fn a_ready_throwing_weapon_shows_its_throw() {
     let w = start(
-        "human,male,ranger",
+        "human,ranger",
         "move:SW*2 pickup remove:missile_weapon equip:missile_weapon:n",
     );
     let content = w.content();
@@ -100,7 +100,7 @@ fn a_ready_throwing_weapon_shows_its_throw() {
 
 #[test]
 fn bare_hands_show_when_nothing_is_wielded() {
-    let w = start("human,male,warrior", "remove:main_hand remove:off_hand");
+    let w = start("human,warrior", "remove:main_hand remove:off_hand");
     let attacks = w.perception().own_attacks();
     assert_eq!(attacks.len(), 1);
     assert_eq!(attacks[0].english_name(w.content()), "bare hands");
@@ -112,7 +112,7 @@ fn bare_hands_show_when_nothing_is_wielded() {
 
 #[test]
 fn an_unknown_affix_moves_nothing_until_identified() {
-    let mut w = start("human,male,warrior", "wait");
+    let mut w = start("human,warrior", "wait");
     let plain = w.perception().own_attacks()[0].clone();
     let content = w.content().clone();
     let me = w.player_mut();

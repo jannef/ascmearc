@@ -230,6 +230,7 @@ mod tests {
             melt: 3000,
             buries: 3,
             color: crate::color::Rgb::new(232, 238, 244),
+            shade: crate::color::Rgb::new(208, 216, 230),
             band: Vec::new(),
         }
     }

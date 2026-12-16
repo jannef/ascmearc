@@ -101,7 +101,7 @@ fn each_effect_lands_where_it_should() {
             &forced("scroll", 3, "effects = [{ item = \"scroll_of_light\" }]"),
         ),
     ]);
-    let character = "human,female,warrior";
+    let character = "human,warrior";
     let before = kitted(&STORYLESS, character, &[]).expect("starts");
     let after = kitted(&content, character, &[]).expect("starts");
     assert_eq!(
@@ -184,8 +184,8 @@ fn a_story_takes_gold_down_to_none() {
         "01-loss.toml",
         &forced("loss", 1, "effects = [{ gold = -100 }]"),
     )]);
-    let before = kitted(&STORYLESS, "human,female,warrior", &[]).expect("starts");
-    let after = kitted(&content, "human,female,warrior", &[]).expect("starts");
+    let before = kitted(&STORYLESS, "human,warrior", &[]).expect("starts");
+    let after = kitted(&content, "human,warrior", &[]).expect("starts");
     assert!(
         gold(&before) > 0 && gold(&before) < 100,
         "{}",
@@ -216,7 +216,7 @@ fn the_story_comes_after_the_picks() {
             "when = { talents = [\"hardy\"] }\neffects = [{ stat = { toughness = 1 } }]",
         ),
     )]);
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let date = content.scenario("showcase").expect("showcase").start;
     let toughness = |seed| {
         let s = spec.start(&content, seed, date).expect("starts");
@@ -277,7 +277,7 @@ fn the_story_comes_after_the_picks() {
 
 #[test]
 fn only_a_chosen_character_with_the_kit_has_a_story() {
-    let spec: CharacterSpec = "human,female,thief".parse().expect("a character");
+    let spec: CharacterSpec = "human,thief".parse().expect("a character");
     for (with, without) in [
         (
             World::new(BUILTIN.clone(), "showcase", None).expect("world"),
@@ -318,7 +318,7 @@ fn only_a_chosen_character_with_the_kit_has_a_story() {
 
 #[test]
 fn the_player_perceives_their_story_as_paragraphs() {
-    let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
     let kitted = World::start_run(
         BUILTIN.clone(),
         "showcase",
@@ -343,7 +343,7 @@ fn the_player_perceives_their_story_as_paragraphs() {
 
 /// A dwarf warrior's run of the campaign, two waits in, and its replay.
 fn told_run() -> (World, Replay) {
-    let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
     let mut world = World::start_run(
         BUILTIN.clone(),
         "ascmearc",
@@ -434,7 +434,7 @@ fn a_save_holding_a_line_gone_is_refused() {
 fn the_fateful_lines_at_pinned_seeds() {
     // Found by a search over seeds (a human warrior on Beorggeat, the Random picks): a pool edit
     // that moves them fails this, as the samples.
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let run = |seed| {
         World::start_run(
             BUILTIN.clone(),
@@ -447,7 +447,7 @@ fn the_fateful_lines_at_pinned_seeds() {
         .expect("starts")
     };
     // The flux: Hardy, kept among the boons, and the page says the story gave it.
-    let w = run(107);
+    let w = run(113);
     assert!(
         story(&w).contains(&"trial/the_flux".to_string()),
         "{:?}",
@@ -458,7 +458,7 @@ fn the_fateful_lines_at_pinned_seeds() {
     assert!(me.rare().boons.iter().any(|b| b.id == "hardy"));
     assert!(talent_rows(&w).contains(&"Hardy (story)".to_string()));
     // The named blade: a rare weapon, identified.
-    let w = run(398);
+    let w = run(865);
     assert!(
         story(&w).contains(&"fortune/the_named_blade".to_string()),
         "{:?}",
@@ -498,7 +498,7 @@ fn a_story_talent_is_given_and_kept() {
             "effects = [{ talent = \"hardy\" }, { stat = { presence = -1 } }]",
         ),
     )]);
-    let character = "human,male,warrior";
+    let character = "human,warrior";
     let before = kitted(&STORYLESS, character, &PICKS).expect("starts");
     let w = kitted(&content, character, &PICKS).expect("starts");
     assert_eq!(story(&w), ["blessed/told"]);
@@ -543,7 +543,7 @@ fn a_held_talent_is_never_given_by_a_story() {
             ),
         ),
     ]);
-    let character = "human,male,warrior";
+    let character = "human,warrior";
     // Given once: the second line, giving it again, does not fit, and its chapter is plain.
     let w = kitted(&content, character, &["keen_ears", "healthy", "pious"]).expect("starts");
     assert_eq!(story(&w), ["first/told", "again/plain"]);
@@ -565,7 +565,7 @@ fn a_class_table_naming_a_story_talent_later_gives_a_pick_in_its_place() {
             "effects = [{ talent = \"evasion\" }, { stat = { presence = -1 } }]",
         ),
     )]);
-    let mut w = kitted(&content, "human,male,thief", &PICKS).expect("starts");
+    let mut w = kitted(&content, "human,thief", &PICKS).expect("starts");
     assert_eq!(story(&w), ["nimble/told"]);
     let held = |w: &World| {
         (w.state().player().rare().talents.iter())
@@ -602,7 +602,7 @@ fn a_story_flaw_is_a_sign_flaw_marked_as_the_storys() {
         "01-sickly.toml",
         &forced("sickly", 1, "effects = [{ flaw = \"thin_skinned\" }]"),
     )]);
-    let w = kitted(&content, "human,female,warrior", &PICKS).expect("starts");
+    let w = kitted(&content, "human,warrior", &PICKS).expect("starts");
     assert_eq!(story(&w), ["sickly/told"]);
     let me = w.state().player();
     assert!(me.rare().talents.holds("thin_skinned", None));

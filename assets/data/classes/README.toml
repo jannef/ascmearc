@@ -18,9 +18,6 @@
 #   races_not     the races that may not take the class, by id in ../races.toml (the paladin's
 #                 `["goblin", "drow", ...]`; default none): character creation does not list it
 #                 for them, its Random never draws it, and `--character` refuses the pair
-#   only          races that may take the class only with some genders: `[{ race = "drow",
-#                 genders = ["female"] }]` (the priest; default none), refused and left out
-#                 the same way for the other genders
 #   hidden        `true`: never offered at character creation (no class now); the
 #                 class keeps its data and stays usable through `--character` and a scenario's
 #                 own character, for development and tests (default false)
@@ -89,7 +86,6 @@
 #                                      fighting style: the class's weapon_skills or styles, or
 #                                      the set of its choice that was picked (the berserker's great axe with
 #                                      axes, the thief's second dagger with Twin Blades)
-#                   gender = "female"  only for that gender (male, female, or other)
 #                   magic = "any"      a base item (one with a `kind`) made as loot makes it, its
 #                                      rarity rolled: "any" (perhaps magic), "magic" (magic or
 #                                      rare), or "rare"; unidentified

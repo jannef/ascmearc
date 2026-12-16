@@ -5,26 +5,25 @@ expression: shown
         ┌─ Your character ─────────────────────────────────────────────────────────────────┐
         │                                                                                  │
         │ > Start the run                                                                  │
-        │   Name      Maren                                                                │
+        │   Name      Hal                                                                  │
         │   Race      Human                                                                │
         │   Sign      Water Basilisk                                                       │
-        │   Gender    Female                                                               │
         │   Class     Thief                                                                │
         │   Talents   chosen by chance                                                     │
         │                                                                                  │
         │   Age 34 · born 29 Greenleaf 1410 · year of the Water Basilisk                   │
         │                                                                                  │
-        │   St  Strength      10    Bluff           11   Negotiation      9                │
-        │   Dx  Dexterity     13    Detect traps    14   Open lock       16                │
-        │   To  Toughness     10    Disable device  14   Search          10                │
-        │   In  Intelligence  12    Dodging         27   Spot            17                │
-        │   Wi  Willpower     12    Escape artist    9   Steal           12                │
-        │   Pr  Presence       9    Listen          10   Stealth         16                │
+        │   St  Strength      10    Bluff           11   Negotiation      8                │
+        │   Dx  Dexterity     13    Detect traps    17   Open lock       17                │
+        │   To  Toughness     10    Disable device  22   Search           6                │
+        │   In  Intelligence  11    Dodging         29   Spot            20                │
+        │   Wi  Willpower     12    Escape artist    6   Steal           12                │
+        │   Pr  Presence       9    Listen           7   Stealth         15                │
         │                                                                                  │
         │   Kit       a dagger (wielded), a stiletto, a leather jerkin (being worn),       │
         │             a wool cloak (being worn), a pair of leather gloves (being worn),    │
         │             3 loaves of bread, 30 gold coins, a lantern (in use),                │
-        │             a pair of shoes (being worn)                                         │
+        │             a pair of turnshoes (being worn)                                     │
         │             Fate will have its say when you set out.                             │
         │   Alignment Callous                                                              │
         │   Vision    Normal                                                               │
