@@ -841,6 +841,13 @@ pub(super) enum TestLight {
     Sources(LightSources),
 }
 
+/// The painted highlights' look the tests draw with (the shipped `data/shape_light.toml`'s, in
+/// `SheenLook`'s order).
+const SHEEN: [f32; ascmearc_engine::SHEEN_LOOK] = [
+    0.12, 0.22, 0.3, 0.45, 0.13, 0.1, 0.1, 0.7, 0.15, 3.0, 0.75, 0.85, 0.8, 0.95, 1.5, 0.4, 1.0,
+    0.5, 4.0, 0.15, 0.15, 0.7, 0.15, 3.5, 1.0, 0.25, 0.3, 0.35, 4.0, 0.35, 0.0, 0.0,
+];
+
 impl TestLight {
     /// The frame's [`Light`] and its parameters for this: the grid's light as the base light,
     /// its saturation in the flags, and the point lights as the table.
@@ -859,7 +866,10 @@ impl TestLight {
             base[alpha].fill(0);
         }
         let params = &mut frame.light_params;
-        *params = LightParams::default();
+        *params = LightParams {
+            sheen: SHEEN,
+            ..LightParams::default()
+        };
         let mut reach = None;
         if let Some(sources) = sources {
             let reach = reach.insert(vec![0; texels * 16]);

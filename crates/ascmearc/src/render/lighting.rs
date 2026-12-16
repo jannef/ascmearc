@@ -608,6 +608,7 @@ impl VisualLight {
                 sky_steps: self.sky_shadow.1,
             }),
             sky: self.sky_shadow.0,
+            sheen: content.shape_light().highlights.numbers(),
             origin: self.origin.to_array(),
         }
     }

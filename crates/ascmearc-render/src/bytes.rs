@@ -199,7 +199,7 @@ fn rgb([r, g, b]: [f32; 3]) -> [f32; 4] {
 }
 
 /// Bytes of `LightTable`'s head in `light_table.wgsl`, and of one of its lights.
-pub(super) const LIGHT_TABLE_HEAD: usize = 32;
+pub(super) const LIGHT_TABLE_HEAD: usize = 160;
 pub(super) const LIGHT_ROW: usize = 80;
 
 /// `LightTable` in `light_table.wgsl`: its head and the lights given (at most [`MAX_LIGHTS`]),
@@ -207,11 +207,13 @@ pub(super) const LIGHT_ROW: usize = 80;
 pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
     let lights = &params.lights[..params.lights.len().min(MAX_LIGHTS)];
     let shadows = params.shadows.unwrap_or_default();
+    let step = params.sky.step;
     let head = Block::default()
         .u32("count", lights.len() as u32)
         .u32("reached", params.reached.min(lights.len() as u32))
         .u32("casters", u32::from(params.shadows.is_some()))
-        .vec4("shadow", [shadows.keep, shadows.reach, 0.0, 0.0])
+        .vec4("shadow", [shadows.keep, shadows.reach, step[0], step[1]])
+        .vec4s::<8>("look", *params.sheen.as_chunks().0.as_array().unwrap())
         .end(16);
     let mut bytes = head.bytes;
     for l in lights {

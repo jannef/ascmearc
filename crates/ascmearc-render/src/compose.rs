@@ -55,7 +55,8 @@ pub(super) struct Compose {
     /// The parameters given last, packed at time 0.
     still: Vec<u8>,
     base: Texels,
-    sky: Texels,
+    /// The sky's light on the cells (`compose_light.wgsl`); the painted highlights read it too.
+    pub sky: Texels,
     ease: Texels,
     /// Which of the sky and the ease the light given last has.
     layers: [bool; 2],
@@ -125,10 +126,10 @@ impl Compose {
             };
             let own = [
                 self.base.set(gpu, size, &cells.base),
-                layer(&mut self.sky, &cells.sky),
                 layer(&mut self.ease, &cells.ease),
             ];
             self.layers = [&cells.sky, &cells.ease].map(Option::is_some);
+            made |= layer(&mut self.sky, &cells.sky);
             made |= layer(&mut self.reach, &cells.reach);
             made |= self.light.resize(&gpu.device, size);
             if made || own.contains(&true) {
