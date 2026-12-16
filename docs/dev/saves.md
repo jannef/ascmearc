@@ -220,12 +220,12 @@ follow) deletes that character's files as `on_death` does and opens the end scre
 **The graveyard** (#1137, `crates/ascmearc/src/graveyard.rs`, design `monster-dread.md` §9.5):
 `on_death` also appends the character to `graveyard.toml` beside `settings.toml` (the config
 folder; portable mode's `ascmearc-data/config`; the web's `localStorage` key
-`ascmearc/graveyard.toml`), one `[[fallen]]` table each (`name`, `race`, `gender`, `class`,
+`ascmearc/graveyard.toml`), one `[[fallen]]` table each (`name`, `race`, `class`,
 `level`, `xp` (the experience total at death, #1252; 0 in older entries), `cause` (`stone`, a status id, `starved`, a trap's id, a creature's id, ...),
 `killer`, `place`, `turn`, `age`, `when`, `version`, `gifts` (the profane gifts held at death by talent id, #1809; left out when none; `cause = "profane"` is a character the thirteenth gift took), `score` (the run's score, `PerceptionView::own_score`, #3238; left out in older entries, which read `None`)), through `Backend::append`: the file is
 never rewritten, and the death screen says "Remembered in the graveyard." when the entry went in.
 An ending (`on_ending`) appends a **`[[departed]]`** table instead (`graveyard::Departed`: the
-`[[fallen]]` fields that apply, `name`, `race`, `gender`, `class`, `level`, `xp`, `place`,
+`[[fallen]]` fields that apply, `name`, `race`, `class`, `level`, `xp`, `place`,
 `turn`, `age`, `when`, `version`, `ending`, the row's id, and `score`), for a victory and a loss alike
 (design `first-victory.md` §5.5): **the departed are never buried** (`GraveyardStore::dead` reads
 only the fallen) nor named on a petrified statue: those whose row is a loss stand on burial

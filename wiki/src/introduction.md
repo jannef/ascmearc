@@ -46,9 +46,9 @@ attacks, and senses ([Creatures in numbers](creature-numbers.md)).
 
 The game opens on the main menu. **New run** starts a new character in [the Ascmearc](ascmearc.md),
 the world you play in. (See [Saving](saving.md) for the characters you keep.) You make your
-character one step at a time: your [race](races.md), your [gender](character.md#gender), and your
-[class](classes.md). A summary then shows your [age and birth sign](character.md#age-birthday-and-sign)
-and the [stats](stats.md) you will start with (see [Your character](character.md)). You set out
+character one step at a time: your [race](races.md) and your [class](classes.md). A summary
+then shows your [age and birth sign](character.md#age-birthday-and-sign) and the
+[stats](stats.md) you will start with (see [Your character](character.md)). You set out
 with your [starting kit](starting-kit.md):
 
 {{#include generated/scenarios.md}}

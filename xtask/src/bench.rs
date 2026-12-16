@@ -53,7 +53,7 @@ const DELF_SCENARIO: &str = "name = \"Bench delf\"\nstart_level = \"bench_delf:1
 /// player, so it is never far). A ranger has the hit points of their level: a walk that
 /// gets them killed starts over, untimed. The budget is the vast level's.
 const PET_SCENARIO: &str = "name = \"Bench pet\"\nstart_level = \"bench_delf:1\"\nseed = 1\n\
-                            character = { race = \"human\", gender = \"male\", class = \"ranger\" }\n";
+                            character = { race = \"human\", class = \"ranger\" }\n";
 
 /// Rows whose rest is shown but not judged by [`REST_BUDGET_MS`]. `d-pet`'s rest runs the whole night (7600 turns, about 0.33 ms a turn): fewer neutral animals
 /// interrupt it, and only a hostile within five steps stops it (#1216). `l-1`'s and `long`'s

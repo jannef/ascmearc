@@ -2,7 +2,7 @@ name = "Courtyard"
 description = "The walled garden at dawn: sunlight, sky light, and shadows that turn with the sun."
 start_level = "courtyard"
 seed = 1
-character = { race = "human", gender = "female", class = "druid", name = "Rowena" }
+character = { race = "human", class = "druid", name = "Rowena" }
 wield = ["lantern"]
 # Early, just after sunrise (about 08:05 in Darkening, data/sky.toml), while the shadows are
 # long (the turn benchmark walks here then).

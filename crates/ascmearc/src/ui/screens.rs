@@ -102,9 +102,7 @@ pub enum ScreenName {
     Race,
     /// Born under the stars: the birth sign revealed (after the race).
     Sign,
-    /// Choose a gender (after the race).
-    Gender,
-    /// Choose a class (after the gender).
+    /// Choose a class (after the birth sign).
     Class,
     /// Choose the talents picked at creation (after the class).
     ChargenTalents,
@@ -256,7 +254,6 @@ impl ScreenName {
                 | ScreenName::NewRun
                 | ScreenName::Race
                 | ScreenName::Sign
-                | ScreenName::Gender
                 | ScreenName::Class
                 | ScreenName::ChargenTalents
                 | ScreenName::Name
@@ -479,7 +476,6 @@ impl Screen {
             }
             ScreenName::Race => choice(Step::Race),
             ScreenName::Sign => Screen::Sign(Box::new(SignScreen::new(content, draft))),
-            ScreenName::Gender => choice(Step::Gender),
             ScreenName::Class => choice(Step::Class),
             ScreenName::ChargenTalents => Screen::ChargenTalents(Box::new(
                 ChargenTalentsScreen::new(content, draft, draft.remembered.talents.as_deref()),
@@ -1137,7 +1133,7 @@ pub(crate) fn open_startup_screens(screens: &mut Screens, notice: Option<&str>) 
 /// steps before them, each with its preselection.
 fn startup_screens(screen: Option<ScreenName>, in_run: bool) -> Vec<ScreenName> {
     use ScreenName::*;
-    let creation = [Race, Sign, Gender, Class, ChargenTalents, Name, Summary];
+    let creation = [Race, Sign, Class, ChargenTalents, Name, Summary];
     match (in_run, screen) {
         (false, Some(s)) if creation.contains(&s) => {
             let steps = creation.iter().take_while(|&&c| c != s);
@@ -1556,20 +1552,11 @@ mod tests {
         );
         assert_eq!(
             startup_screens(Some(Class), false),
-            [Main, NewRun, Race, Sign, Gender, Class]
+            [Main, NewRun, Race, Sign, Class]
         );
         assert_eq!(
             startup_screens(Some(Name), false),
-            [
-                Main,
-                NewRun,
-                Race,
-                Sign,
-                Gender,
-                Class,
-                ChargenTalents,
-                Name
-            ]
+            [Main, NewRun, Race, Sign, Class, ChargenTalents, Name]
         );
         assert_eq!(
             startup_screens(Some(Summary), false),
@@ -1578,7 +1565,6 @@ mod tests {
                 NewRun,
                 Race,
                 Sign,
-                Gender,
                 Class,
                 ChargenTalents,
                 Name,
@@ -1862,7 +1848,7 @@ mod tests {
         assert_eq!(app.mode(), &InputMode::Normal);
         // A pipe ready (a halfling's, from the kit): `u` smokes it at once, no prompt.
         let showcase = content();
-        let spec = "halfling,male,thief".parse().expect("a character");
+        let spec = "halfling,thief".parse().expect("a character");
         let mut world = ascmearc_core::World::start_run(
             showcase.clone(),
             "showcase",
@@ -1990,13 +1976,9 @@ mod tests {
         app.update();
         assert_eq!(names(&app), [ScreenName::Main]);
         // Enter opens New run, and the next Enters, in the same frame, pick the Ascmearc, its
-        // character's race, read the stars, the gender and class, the talents
-        // (Random, preselected), and a name (an
-        // empty field: the first random one), and start it from the summary.
-        frame(
-            &mut app,
-            &[ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER],
-        );
+        // character's race, read the stars, the class, the talents (Random, preselected), and a
+        // name (an empty field: the first random one), and start it from the summary.
+        frame(&mut app, &[ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER]);
         assert_eq!(
             names(&app),
             [
@@ -2004,7 +1986,6 @@ mod tests {
                 ScreenName::NewRun,
                 ScreenName::Race,
                 ScreenName::Sign,
-                ScreenName::Gender,
                 ScreenName::Class,
                 ScreenName::ChargenTalents,
                 ScreenName::Name,
@@ -2021,7 +2002,7 @@ mod tests {
         );
         let game = app.game();
         let character = game.world.character().expect("a character");
-        assert_eq!(character.spec.to_string(), "human,female,thief");
+        assert_eq!(character.spec.to_string(), "human,thief");
         assert_eq!(character.name, name);
         assert_eq!(game.save_id, format!("{}-1", name.to_lowercase()));
         frame(&mut app, &[WAIT]);
@@ -2064,14 +2045,12 @@ mod tests {
         let (up, down) = ((KeyCode::ArrowUp, ""), DOWN);
         let mut app = app(false);
         app.update();
-        // New run, then race: down from human to dwarf; the stars; gender: down to other;
-        // class: up from thief to ranger; the talents as they come; then a name,
-        // typed (`k` and `j` type, they move nothing here).
+        // New run, then race: down from human to dwarf; the stars; class: up from thief to
+        // ranger; the talents as they come; then a name, typed (`k` and `j` type, they move
+        // nothing here).
         frame(
             &mut app,
-            &[
-                ENTER, ENTER, down, ENTER, ENTER, down, ENTER, up, ENTER, ENTER,
-            ],
+            &[ENTER, ENTER, down, ENTER, ENTER, up, ENTER, ENTER],
         );
         assert_eq!(names(&app).last(), Some(&ScreenName::Name));
         let typed = [
@@ -2084,39 +2063,36 @@ mod tests {
         assert_eq!(names(&app).last(), Some(&ScreenName::Summary));
         let draft = app.client.screens().draft();
         let spec = draft.spec(&content()).expect("a character");
-        assert_eq!(spec.to_string(), "dwarf,other,ranger");
+        assert_eq!(spec.to_string(), "dwarf,ranger");
         assert_eq!(draft.name(&content()), "Kaj");
         // Change race (the summary's third row): back on the race step as it was left, the
-        // gender, class, and name steps closed.
+        // class and name steps closed.
         frame(&mut app, &[down, down, ENTER]);
         assert_eq!(
             names(&app),
             [ScreenName::Main, ScreenName::NewRun, ScreenName::Race]
         );
-        // Another race (and its stars); the gender, class, and name open on what was chosen
-        // before.
-        frame(&mut app, &[down, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER]);
+        // Another race (and its stars); the class and name open on what was chosen before.
+        frame(&mut app, &[down, ENTER, ENTER, ENTER, ENTER, ENTER]);
         assert_eq!(names(&app).last(), Some(&ScreenName::Summary));
         let draft = app.client.screens().draft();
         let spec = draft.spec(&content()).expect("a character");
-        assert_eq!(spec.to_string(), "halfling,other,ranger");
+        assert_eq!(spec.to_string(), "halfling,ranger");
         assert_eq!(draft.name(&content()), "Kaj");
         // Esc steps back one screen at a time, to the main menu.
-        for left in [8, 7, 6, 5, 4, 3, 2, 1] {
+        for left in [7, 6, 5, 4, 3, 2, 1] {
             frame(&mut app, &[ESC]);
             assert_eq!(names(&app).len(), left);
         }
         frame(
             &mut app,
-            &[
-                ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER,
-            ],
+            &[ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER],
         );
         let game = app.game();
         let character = game.world.character().expect("a character");
         assert_eq!(
             (character.spec.to_string().as_str(), character.name.as_str()),
-            ("halfling,other,ranger", "Kaj"),
+            ("halfling,ranger", "Kaj"),
             "the choices are remembered until the run starts"
         );
     }
@@ -2255,7 +2231,7 @@ mod tests {
         assert!(actions(&app).is_empty(), "no action, no time");
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty());
-        let mut app = walked(Some("human,male,thief"));
+        let mut app = walked(Some("human,thief"));
         frame(&mut app, &[NORTH]);
         assert!(names(&app).is_empty());
         assert_eq!(actions(&app), [Action::Move(Dir::N)]);
@@ -2531,11 +2507,11 @@ mod tests {
             actions(&list),
             [Action::PickUp(ascmearc_core::Positions::of([1]))]
         );
-        // A text field: the numpad's digits type, and NumEnter accepts. (Seven Enters reach the
+        // A text field: the numpad's digits type, and NumEnter accepts. (Six Enters reach the
         // Name step of New run.)
         let mut field = app(false);
         field.update();
-        frame(&mut field, &[ENTER; 7]);
+        frame(&mut field, &[ENTER; 6]);
         assert_eq!(names(&field).last(), Some(&ScreenName::Name));
         frame(&mut field, &[(KeyCode::KeyE, "E"), NORTH, SOUTH, NUM_ENTER]);
         assert_eq!(names(&field).last(), Some(&ScreenName::Summary));
@@ -2847,8 +2823,7 @@ mod tests {
     /// (`B`: unbound by default).
     fn bard() -> App {
         let content = content();
-        let spec: ascmearc_core::character::CharacterSpec =
-            "human,female,bard".parse().expect("a bard");
+        let spec: ascmearc_core::character::CharacterSpec = "human,bard".parse().expect("a bard");
         let world = ascmearc_core::World::start_run(
             content.clone(),
             "showcase",
@@ -3184,7 +3159,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
         let store = SaveStore::from_args(&args);
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         for (id, name) in [("brakka-1", "Brakka"), ("hilde-1", "Hilde")] {
             let world = ascmearc_core::World::with_character_named(
                 content.clone(),
@@ -3509,7 +3484,7 @@ mod tests {
 
     /// A kitted dwarf warrior's run, so with a story.
     fn kitted() -> ascmearc_core::World {
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         ascmearc_core::World::start_run(content(), "showcase", Some(3), Some(&spec), None, true)
             .expect("run")
     }
@@ -3518,7 +3493,7 @@ mod tests {
     fn the_story_opens_once_as_a_new_run_begins() {
         let args = Args::parse_from(["ascmearc", "--capture", "unused.png"]);
         let store = SaveStore::from_args(&args);
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         let game = Game::new_run(content(), &store, "showcase", None, Some(&spec), None);
         let mut app = story_app(game.expect("starts"));
         frame(&mut app, &[]);
@@ -3551,7 +3526,7 @@ mod tests {
         let mut files = ascmearc_assets::files();
         files.remove("data/background.toml");
         let untold = Arc::new(Content::load(&files).expect("content without stories"));
-        let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
+        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         let storyless = Game::new_run(untold, &store, "showcase", None, Some(&spec), None);
         let storyless = storyless.expect("starts");
         assert!(storyless.world.perception().story().is_empty());

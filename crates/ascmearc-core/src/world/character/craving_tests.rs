@@ -50,7 +50,7 @@ pub(super) fn world_of(files: &ContentFiles, who: &str) -> World {
 }
 
 pub(super) fn ratfolk() -> World {
-    world_of(&files(), "ratfolk,female,thief")
+    world_of(&files(), "ratfolk,thief")
 }
 
 /// A ratfolk where nothing craves (no `craving.toml`): the control whose marks are everything
@@ -58,11 +58,11 @@ pub(super) fn ratfolk() -> World {
 pub(super) fn uncraving() -> World {
     let mut files = files();
     files.remove("data/rules/craving.toml");
-    world_of(&files, "ratfolk,female,thief")
+    world_of(&files, "ratfolk,thief")
 }
 
 pub(super) fn human() -> World {
-    world_of(&files(), "human,female,thief")
+    world_of(&files(), "human,thief")
 }
 
 /// Lays a fresh corpse of `creature` on the player's cell and eats it, with room for it.
@@ -151,7 +151,7 @@ fn a_human_is_untouched() {
     let mut w = human();
     let mut files = files();
     files.remove("data/rules/craving.toml");
-    let mut control = world_of(&files, "human,female,thief");
+    let mut control = world_of(&files, "human,thief");
     assert!(!w.craves());
     for _ in 0..30 {
         eat(&mut w, "kobold");

@@ -45,7 +45,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
     files.insert(
         "scenarios/test_seal.toml",
         "name = \"T\"\nstart_level = \"test_seal\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"commoner\" }\n",
+         character = { race = \"human\", class = \"commoner\" }\n",
     );
     Arc::new(Content::load(&files).expect("fixture content is valid"))
 });
@@ -493,7 +493,7 @@ fn imbues_seals_are_paid_by_the_first_crystal_of_their_colour() {
 
 #[test]
 fn a_sealed_kindle_replays() {
-    let wizard: crate::character::CharacterSpec = "human,female,wizard".parse().expect("spec");
+    let wizard: crate::character::CharacterSpec = "human,wizard".parse().expect("spec");
     let mut w =
         World::with_character(FIXTURE.clone(), "test_seal", Some(5), Some(&wizard)).expect("world");
     let mut replay = Replay::new(&w);

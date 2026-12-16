@@ -26,7 +26,7 @@
 //! ([`IceCurves::leaves_to`]). Not state either.
 
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, TerrainId};
+use crate::content::{Climate, Content, SkyDef, TerrainId};
 use crate::geom::Pos;
 use crate::ice::{self, Ice};
 use crate::leaves::{self, Sums};
@@ -91,17 +91,17 @@ pub(in crate::world) struct IceCurves {
 
 impl IceCurves {
     /// The ice in µm at tick `k` on `water` under the open sky with the override `over`,
-    /// warmed by `warmth` tenths of a degree, in the run with `seed`: reckoned from open water
-    /// at the last warm spell, each tick at the temperature of its middle.
+    /// warmed by `warmth` tenths of a degree, in the run with `seed` and its climate: reckoned
+    /// from open water at the last warm spell, each tick at the temperature of its middle.
     fn outdoors(
         &mut self,
         content: &Content,
-        seed: u64,
+        (seed, climate): (u64, &Climate),
         (over, warmth): (Option<Override>, i32),
         water: TerrainId,
         k: u64,
     ) -> u32 {
-        let start = ice::season_start(k * ice::TICK, content.climate()) / ice::TICK;
+        let start = ice::season_start(k * ice::TICK, climate) / ice::TICK;
         let found = (self.curves.iter()).position(|c| c.over == over && c.warmth == warmth);
         let i = found.unwrap_or_else(|| {
             self.curves.push(Curve {
@@ -124,7 +124,7 @@ impl IceCurves {
         }
         for j in curve.tick + 1..=k {
             let moment = GameTime::from_seconds(ice::tick_moment(j));
-            let air = crate::temperature::outdoors(seed, moment, content.climate(), over.as_ref());
+            let air = crate::temperature::outdoors(seed, moment, climate, over.as_ref());
             let t = Temperature::from_tenths(air.tenths() + warmth);
             for (w, um) in &mut curve.ice {
                 if let Some(f) = content.terrain(*w).freeze {
@@ -140,15 +140,16 @@ impl IceCurves {
 }
 
 impl IceCurves {
-    /// Brings the snow cover up to tick `k` in the run with `seed` (module docs): from bare
-    /// ground at the season's start, tick by tick, each at the temperature of its middle under
-    /// the climate's own weather; worked out again from the start if `k` is in another season or
-    /// before the tick it is at. Nothing without snow in the climate.
-    pub(in crate::world) fn snow_to(&mut self, content: &Content, seed: u64, k: u64) {
-        let Some(def) = content.climate().snow() else {
+    /// Brings the snow cover up to tick `k` in the run with `seed` and `climate`, the run's
+    /// (module docs): from bare ground at the season's start, tick by tick, each at the
+    /// temperature of its middle under the climate's own weather (its spans included); worked
+    /// out again from the start if `k` is in another season or before the tick it is at.
+    /// Nothing without snow in the climate.
+    pub(in crate::world) fn snow_to(&mut self, climate: &Climate, seed: u64, k: u64) {
+        let Some(def) = climate.snow() else {
             return;
         };
-        let start = ice::season_start(k * ice::TICK, content.climate()) / ice::TICK;
+        let start = ice::season_start(k * ice::TICK, climate) / ice::TICK;
         let curve = self.snow.get_or_insert_with(SnowCurve::default);
         if curve.start != start || curve.tick > k || curve.hours.is_empty() {
             *curve = SnowCurve {
@@ -158,7 +159,6 @@ impl IceCurves {
             };
             curve.hours.push(0);
         }
-        let climate = content.climate();
         for j in curve.tick + 1..=k {
             // The tally at the start of each hour, as its first tick begins.
             if (j - start - 1).is_multiple_of(snow::TICKS_PER_HOUR) && j > start + 1 {
@@ -212,18 +212,17 @@ impl IceCurves {
 }
 
 impl IceCurves {
-    /// The leaves' sums at hour `h` (it ends at `h · HOUR`) in the run with `seed`: from the
-    /// year's start, hour by hour under the climate's own weather; worked out again from the
-    /// start if `h` is in another year or before the hour they are at. `None` without
-    /// `[leaves]` in the climate.
+    /// The leaves' sums at hour `h` (it ends at `h · HOUR`) in the run with `seed` and
+    /// `climate`, the run's: from the year's start, hour by hour under the climate's own
+    /// weather (its spans included); worked out again from the start if `h` is in another year
+    /// or before the hour they are at. `None` without `[leaves]` in the climate.
     pub(in crate::world) fn leaves_to(
         &mut self,
-        content: &Content,
+        (climate, sky): (&Climate, &SkyDef),
         seed: u64,
         h: u64,
     ) -> Option<Sums> {
-        let def = content.climate().leaves()?;
-        let sky = content.sky();
+        let def = climate.leaves()?;
         let start = leaves::year_start(h * HOUR, sky);
         let curve = match self.leaves {
             Some(c) if c.start == start / HOUR && c.hour <= h => c,
@@ -234,7 +233,7 @@ impl IceCurves {
                 sums: Sums::default(),
             },
         };
-        let sums = leaves::advance(curve.sums, curve.hour + 1..=h, seed, content, curve.autumn);
+        let sums = leaves::advance(curve.sums, curve.hour + 1..=h, seed, climate, curve.autumn);
         self.leaves = Some(LeafCurve {
             hour: h,
             sums,
@@ -276,6 +275,7 @@ impl World {
     pub(in crate::world) fn ice_as_weather_left_it(&mut self, id: &str, c: Chunk) {
         let content = self.content.clone();
         let (seed, now) = (self.state.seed, self.state.time);
+        let climate = self.state.climate(&content);
         let k = now.seconds() / ice::TICK;
         let Some(level) = self.state.levels.get(id) else {
             return;
@@ -312,9 +312,13 @@ impl World {
                         (Some(t), Some(f)) => {
                             ice::settled(Temperature::from_tenths(t.tenths() + warmth), &f)
                         }
-                        (None, Some(_)) => {
-                            (self.ice_curves).outdoors(&content, seed, (over, warmth), w, k)
-                        }
+                        (None, Some(_)) => (self.ice_curves).outdoors(
+                            &content,
+                            (seed, climate),
+                            (over, warmth),
+                            w,
+                            k,
+                        ),
                     };
                     known.push(((w, warmth), um));
                     um

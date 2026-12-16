@@ -186,7 +186,7 @@ fn dev_identify_names_scroll_types_too() {
 
 #[test]
 fn a_characters_kit_scrolls_are_known() {
-    let spec: CharacterSpec = "human,male,wizard".parse().expect("a character");
+    let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     let content = builtin();
     let w = World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("w");
     let view = w.perception();

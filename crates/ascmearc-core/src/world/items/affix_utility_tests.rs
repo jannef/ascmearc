@@ -108,7 +108,7 @@ static CONTENT: std::sync::LazyLock<Arc<Content>> =
 
 /// A human warrior in the cellar.
 fn world() -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     World::with_character(CONTENT.clone(), "affix_cellar", Some(7), Some(&spec)).expect("world")
 }
 
@@ -393,7 +393,7 @@ fn hand_placed_and_kit_pick_axes_stay_normal() {
         .collect();
     assert!(!placed.is_empty(), "the quarry's pick-axe");
     assert!(placed.iter().all(|s| s.rarity() == Rarity::Normal));
-    let spec: CharacterSpec = "dwarf,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
     let w = World::start_run(content, "quarry", Some(7), Some(&spec), None, true).expect("world");
     let kit: Vec<&Stack> = (w.state.player().inventory.iter())
         .filter(|s| s.object == pick)

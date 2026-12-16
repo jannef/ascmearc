@@ -1,5 +1,5 @@
 //! A line of dialogue in the data (`docs/dev/localization.md` "Dialogue", design §9): a string, or
-//! whole-line variants picked by a feature of a role (`{ by = "player.gender", female = "…",
+//! whole-line variants picked by a feature of a role (`{ by = "work.number", one = "…",
 //! else = "…" }`), with role slots that take the base form only (`{work:a}`, `{gold:name}`,
 //! `{player:address}`). Every line is a line of data (`docs/dev/localization.md` "Lines of
 //! data"): it gets a key from where it stands in the data (`dialogue:ascmearc.servant.lines.3`),
@@ -12,14 +12,12 @@
 //! `economy.better.<n>`, `topic.<id>`, `topic_name.<id>` (what the player picks), `service.<id>.reply`,
 //! `service.<id>.nothing`, `service_name.<id>`,
 //! `offer.reply`, `offer.sold`, `offer_name` (#2062), `mutter.<n>`, `mutter_verb`, `stipend.handover`, `partner.<field>`,
-//! `patron.<field>`, and `address`, the dialogue's `address` table as variants by the player's
-//! gender. A translation's `dialogue/` file keys by the same path.
+//! `patron.<field>`, and `address`, the dialogue's `address` word. A translation's `dialogue/` file keys by the same path.
 
-use super::dialogue::{Dialogue, GenderWords};
+use super::dialogue::Dialogue;
 use crate::lang::template::Template;
 use crate::lang::{Arg, Line};
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// The forms a dialogue line may ask: the base form (`name`, or `bare`, which a form-less
 /// `{role}` is), an article with it (`a`, `the`: function words, not morphology), and how the
@@ -30,8 +28,7 @@ pub const DIALOGUE_FORMS: [&str; 5] = ["name", "bare", "a", "the", "address"];
 /// The kind of a dialogue line's key: `dialogue:ascmearc.servant.lines.3`.
 pub const KIND: &str = "dialogue";
 
-/// The role every dialogue line may name: the player (`{player:address}`, `by =
-/// "player.gender"`).
+/// The role every dialogue line may name: the player (`{player:address}`).
 pub const PLAYER: &str = "player";
 
 /// A line of dialogue (see the module docs).
@@ -76,25 +73,6 @@ impl DialogueLine {
     /// [`Arg::with`] (the player's always, by [`crate::World`]'s `said`).
     pub fn said(&self) -> Arg {
         Arg::said(&self.key)
-    }
-}
-
-/// How a speaker addresses the player, as a line of variants by the player's gender.
-fn address_template(words: &GenderWords) -> Template {
-    let line = |text: &str| Template::Line(Line::parse(text));
-    let variants: BTreeMap<String, Template> = [
-        ("male", &words.male),
-        ("female", &words.female),
-        ("other", &words.other),
-    ]
-    .into_iter()
-    .map(|(gender, text)| (gender.to_string(), line(text)))
-    .collect();
-    Template::Variants {
-        role: PLAYER.into(),
-        feature: "gender".into(),
-        variants,
-        otherwise: None,
     }
 }
 
@@ -169,8 +147,9 @@ pub(super) fn key_lines(d: &mut Dialogue, scope: &str) -> Result<Vec<(String, Te
         add("patron.delivered".into(), &["gold"], &mut p.delivered)?;
         add("patron.idle".into(), &[], &mut p.idle)?;
     }
-    if let Some(words) = &d.address {
-        keyed.push((format!("{KIND}:{scope}.address"), address_template(words)));
+    if let Some(word) = &d.address {
+        let template = Template::Line(Line::parse(word));
+        keyed.push((format!("{KIND}:{scope}.address"), template));
     }
     // What the player picks, a topic's and a service's name, a line of its own ("The rooms").
     for topic in &mut d.topics {
@@ -253,12 +232,9 @@ mod tests {
     use crate::lang::{Arg, Gender, Person, Phrase, written_key};
     use crate::test_support::builtin;
 
-    fn you(gender: Gender) -> Phrase {
-        Phrase::literal("Hild").person(Person::You).gender(gender)
-    }
-
-    fn said(content: &Content, key: &str, gender: Gender) -> String {
-        let line = Arg::said(key).with("player", you(gender));
+    fn said(content: &Content, key: &str) -> String {
+        let you = Phrase::literal("Hild").person(Person::You);
+        let line = Arg::said(key).with("player", you.gender(Gender::Other));
         (content
             .english()
             .try_arg(&line, "bare", content.lexicon(), &written_key))
@@ -281,8 +257,7 @@ mod tests {
             assert!(lines.get(key).is_some(), "{key}");
         }
         let handover = "dialogue:ascmearc.servant.stipend.handover";
-        assert!(said(&content, handover, Gender::Female).contains("m'lady"));
-        assert!(said(&content, handover, Gender::Male).contains("m'lord"));
+        assert!(said(&content, handover).contains("guv'nor"));
     }
 
     #[test]
@@ -309,15 +284,12 @@ mod tests {
         );
         let mut files = ContentFiles::builtin();
         let ok = "[[dialogue]]\nnpc = \"talk_test\"\n\
-                  address = { male = \"sir\", female = \"madam\", other = \"friend\" }\n\
-                  lines = [\"Hi, {player:Address}.\", \
-                  { by = \"player.gender\", female = \"Lady!\", else = \"Hi.\" }]\n";
+                  address = \"friend\"\n\
+                  lines = [\"Hi, {player:Address}.\"]\n";
         files.insert("campaigns/ascmearc/data/dialogue/talk_test.toml", ok);
         let content = Content::load(&files).expect("loads");
         let line = |n: u32| format!("dialogue:ascmearc.talk_test.lines.{n}");
-        assert_eq!(said(&content, &line(0), Gender::Other), "Hi, Friend.");
-        assert_eq!(said(&content, &line(1), Gender::Female), "Lady!");
-        assert_eq!(said(&content, &line(1), Gender::Male), "Hi.");
+        assert_eq!(said(&content, &line(0)), "Hi, Friend.");
     }
 
     #[test]
@@ -330,7 +302,7 @@ mod tests {
         files.insert("campaigns/ascmearc/data/dialogue/talk_test.toml", ok);
         let content = Content::load(&files).expect("loads");
         let line = |n: u32| format!("dialogue:ascmearc.talk_test.lines.{n}");
-        let said = |n: u32| said(&content, &line(n), Gender::Other);
+        let said = |n: u32| said(&content, &line(n));
         assert_eq!(said(0), said(1));
         assert_eq!(said(2), said(3));
     }

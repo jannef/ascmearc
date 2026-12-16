@@ -35,7 +35,7 @@ fn at(altar: &str, race: &str, class: &str) -> World {
         "scenarios/test_chapel.toml",
         &format!(
             "name = \"T\"\nstart_level = \"test_chapel\"\n\
-             character = {{ race = \"{race}\", gender = \"female\", class = \"{class}\" }}\n"
+             character = {{ race = \"{race}\", class = \"{class}\" }}\n"
         ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));

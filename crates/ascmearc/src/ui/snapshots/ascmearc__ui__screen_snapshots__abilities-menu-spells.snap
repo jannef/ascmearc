@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You feel blessed.
- You spend 76 mana (┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+ You have only 75 ma┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -13,14 +13,14 @@ expression: shown
                     │   c  Mend VS            1d4 healed, 3 mana, aimed        │
                     │   d  Blessing V         4 mana                           │
                     │   e  Cure wounds VS     3d6 healed, 3 mana, aimed        │
-                    │   f  Consecrate V       15 mana: you have 14             │
-                    │   g  Defile VS          15 mana: you have 14             │
+                    │   f  Consecrate V       15 mana                          │
+                    │   g  Defile VS          15 mana                          │
                     │   h  Renewal VS         10 mana                          │
-                    │   i  Silence S          20 mana: you have 14             │
+                    │   i  Silence S          20 mana, aimed                   │
                     │ Skills                                                   │
                     │   j  Decipher           no unknown scroll                │
                     │   k  Heal               nothing to treat                 │
-                    │   l  Forage             not usable here                  │
+                    │   l  Scribe             a scroll of a spell you know     │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │

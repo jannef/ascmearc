@@ -5,7 +5,7 @@ name = "Cēaptūn"
 description = "The market town of the Ascmearc: its shops, the Mynster and Sister Hild, the Gæsthūs, and the townsfolk."
 start_level = "ceaptun"
 seed = 2
-character = { race = "human", gender = "male", class = "warrior", name = "Wulfstan" }
+character = { race = "human", class = "warrior", name = "Wulfstan" }
 wield = ["lantern"]
 start_time = "08:00"
 # No pack of its own (a heavy one would burden the weakest characters New run may choose): a

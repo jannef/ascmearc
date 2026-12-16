@@ -126,9 +126,8 @@ fn a_tail_makes_no_sign() {
 fn every_class_kit_leaves_a_hand_for_its_spells() {
     let content = Arc::new(quiet());
     for class in content.classes() {
-        let spec: crate::character::CharacterSpec = format!("human,male,{}", class.id)
-            .parse()
-            .expect("a character");
+        let spec: crate::character::CharacterSpec =
+            format!("human,{}", class.id).parse().expect("a character");
         // Creation's picks are taken at random: none of them fills a hand.
         let start = World::start_run(
             content.clone(),

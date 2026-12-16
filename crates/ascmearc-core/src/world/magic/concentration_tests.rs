@@ -11,7 +11,7 @@ use crate::world::*;
 /// `value` (untrained with `None`), with a pool of `base` before Concentration, full.
 fn wizard(value: Option<u16>, base: i32) -> World {
     let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "elf,female,wizard".parse().expect("a character");
+    let spec: CharacterSpec = "elf,wizard".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let concentration = w

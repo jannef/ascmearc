@@ -50,8 +50,8 @@ fn as_character(content: &Arc<Content>, spec: &str) -> World {
     World::with_character(content.clone(), "pantry", None, Some(&spec)).expect("world")
 }
 
-const HALFLING: &str = "halfling,male,thief";
-const HUMAN: &str = "human,female,thief";
+const HALFLING: &str = "halfling,thief";
+const HUMAN: &str = "human,thief";
 
 fn nutrition(w: &World) -> i32 {
     w.state

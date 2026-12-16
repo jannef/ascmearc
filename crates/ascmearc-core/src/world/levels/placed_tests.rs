@@ -208,8 +208,7 @@ fn ceaptuns_stamped_cellar_stairs_lead_to_the_cellars() {
 
 /// An aristocrat's run of the Ascmearc: the Stipend from level one.
 fn aristocrat() -> World {
-    let spec: crate::character::CharacterSpec =
-        "human,male,aristocrat".parse().expect("a character");
+    let spec: crate::character::CharacterSpec = "human,aristocrat".parse().expect("a character");
     let content = crate::test_support::CONTENT.clone();
     let book = content.talents();
     let heritage = book.tree_id("heritage").expect("heritage");

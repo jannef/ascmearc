@@ -4,8 +4,6 @@ expression: shown
 ---
  You learn Deep lungs.
  You learn Mighty kick.
-
-
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
@@ -16,9 +14,12 @@ expression: shown
                     │ Faith                                                    │
                     │   d  Pray               you have no god yet              │
                     │ Skills                                                   │
-                    │   e  Salvage            on something you carry           │
+                    │   e  Decipher           no unknown scroll                │
+                    │   f  Heal               nothing to treat                 │
+                    │   g  Forage             not usable here                  │
+                    │   h  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   f  Shield bash        you hold no shield               │
+                    │   i  Shield bash        you hold no shield               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -26,5 +27,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-f or Enter use   Esc close                             │
+                    │ a-i or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

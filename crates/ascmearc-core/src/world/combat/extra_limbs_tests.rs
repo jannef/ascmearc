@@ -42,7 +42,7 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// A human warrior in the den, holding nothing, with `gifts`.
 fn world(gifts: &[&str]) -> World {
     let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w = World::start_run(
         CONTENT.clone(),
         "limb_den",

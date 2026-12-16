@@ -293,7 +293,7 @@ fn drawn(rare: bool) -> Vec<(String, CreatureId, Vec<CreatureId>, Vec<CreatureId
     let odds = rules.start.rare_per_mille;
     (content.races().list.iter())
         .map(|race| {
-            let spec = spec(&format!("{},male,ranger", race.id));
+            let spec = spec(&format!("{},ranger", race.id));
             let seed = crate::test_support::rig_seed(&format!("companion/{spec}"), |r| {
                 (r.below(1000) < odds) == rare
             });
@@ -321,7 +321,7 @@ fn a_draw_over_the_rare_odds_is_one_of_the_races_list() {
 #[test]
 fn the_same_seed_draws_the_same_beast_and_name() {
     let content = &*BUILTIN;
-    let human = spec("human,male,ranger");
+    let human = spec("human,ranger");
     assert_eq!(
         super::draw(content, 7, &human),
         super::draw(content, 7, &human)
@@ -345,7 +345,7 @@ fn a_companions_name_is_one_of_the_names() {
 fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither() {
     let content = &*BUILTIN;
     let rules = content.companions().unwrap();
-    let w = kitted("human,male,ranger", 7);
+    let w = kitted("human,ranger", 7);
     let (beast, data) = companion_of(&w);
     let kind = content.creature(beast.creature);
     assert!(kind.tameable);
@@ -409,7 +409,7 @@ fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither()
     assert_eq!(json["allies"][0]["source"], "companion");
     assert!(w.perception().companion().is_some());
     // A warrior of the same seed: no beast, no chapter, nothing said of one.
-    let w = kitted("human,male,warrior", 7);
+    let w = kitted("human,warrior", 7);
     assert!(w.companion().is_none());
     assert!(w.perception().companion().is_none());
     let story = &w.state.character.as_ref().unwrap().story;
@@ -458,7 +458,7 @@ fn the_scenarios_rangers_have_their_beasts_and_a_restored_run_makes_none() {
 fn the_companion_grows_with_its_masters_level() {
     let content = &*BUILTIN;
     let growth = content.companions().unwrap().growth;
-    let mut w = kitted("human,male,ranger", 7);
+    let mut w = kitted("human,ranger", 7);
     crate::test_support::ungrade(&mut w);
     let (beast, data) = companion_of(&w);
     let own = content.creature(beast.creature).level;
@@ -541,7 +541,7 @@ fn the_companion_grows_with_its_masters_level() {
 
 #[test]
 fn a_grown_companion_one_hit_point_short_is_not_whole() {
-    let mut w = kitted("human,male,ranger", 7);
+    let mut w = kitted("human,ranger", 7);
     let id = w.companion().expect("a companion");
     let own = BUILTIN.creature(w.state.actors[&id].creature).level;
     let mut edit = w.edit_actor(id).expect("the companion");
@@ -595,7 +595,7 @@ fn a_kept_beasts_protection_is_its_bodys_in_data() {
     kept.extend(content.companions().unwrap().start.every_start());
     kept.sort();
     kept.dedup();
-    let w = kitted("human,male,ranger", 7);
+    let w = kitted("human,ranger", 7);
     let mut beast = companion_of(&w).0.clone();
     beast.edit(content).kept().unwrap().grade = 40;
     let bony = ["beetle", "cave_lizard"];
@@ -833,7 +833,7 @@ fn the_words_say_the_companions_name() {
 
 #[test]
 fn a_save_round_trip_keeps_the_companion() {
-    let mut w = kitted("human,female,ranger", 3);
+    let mut w = kitted("human,ranger", 3);
     run(&mut w, "wait*3 xp:1000 levelup:auto wait");
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");

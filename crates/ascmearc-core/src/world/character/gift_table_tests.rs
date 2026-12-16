@@ -47,7 +47,7 @@ fn eater() -> World {
         "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     World::start_run(content, "pantry", Some(7), Some(&spec), None, true).expect("world")
 }
 
@@ -118,7 +118,7 @@ fn the_pools_after_each_of_ten_meals() {
 
 /// A human warrior in the showcase (seed 7) born under the fire `animal`, every score 14, whole.
 fn born(animal: &str) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let mut state = w.state().clone();

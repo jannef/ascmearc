@@ -10,7 +10,7 @@ code (`cargo xtask lang --check`): `docs/dev/localization.md` "UI text" and "Lan
 text". Its keys stay fixed in its code.
 
 Modal screens — main menu, the saved characters (Characters), new run and character
-creation (race, gender, class, talents, name, summary), pause, settings, controls, the `?` help, the inventory (`I`), the equipment screen
+creation (race, class, talents, name, summary), pause, settings, controls, the `?` help, the inventory (`I`), the equipment screen
 (`i`) and its choice of what goes in a slot, an item's description (a letter in the inventory,
 an upper-case slot letter on the equipment screen), the character screen (`@`), the Skills
 screen (`A`; `W` opens it at its Weapons section), the quest log (`q`), the message history (`v`), choosing what to
@@ -319,7 +319,7 @@ to open, read keys for, or draw one:
   `ui/describe_screen.rs` (`DescribeScreen`: one stack as the player knows it, from
   `magic::describe`; names everywhere in their rarity's color, `ui::rarity_color`),
   `ui/equipment_screen.rs` (`EquipmentScreen`: slots by letter, which always name slots, so its
-  own key `i` closes it only when it names none (with 13 slots `i` always names one); `ItemScreen`: the stacks that fit one slot), `ui/character_screen.rs` (name, race, gender, class, age, birthday,
+  own key `i` closes it only when it names none (with 13 slots `i` always names one); `ItemScreen`: the stacks that fit one slot), `ui/character_screen.rs` (name, race, class, age, birthday,
   and sign (`birth_parts`/`fit_parts`, shared with the summary), the player's scores, hit points
   and Defence total, a Shield row under the resources while one holds (`PerceptionView::own_shield`,
   #3121; the status bar's `HP 9/12 +5`, `ui/mod.rs::hp_text`), the alignment band (`PerceptionView::own_alignment`), the faith (`own_faith`) with its description (`faith:<id>.description`, dimmed and wrapped under its name, left out whole on a console too short for it, #2576), the Status row (every
@@ -341,7 +341,7 @@ to open, read keys for, or draw one:
   84 wide, dropping its gaps on a short console), `Draft`), `ui/sign_screen.rs`
   (`SignScreen`, *Born under the stars* after the race: the birth, the sign, its legend, a
   lucky day's line, the gifts in words with flaws as "but …", the adjustments; no rows, no
-  choice: Enter opens the gender, Esc closes), `ui/name_screen.rs`
+  choice: Enter opens the class, Esc closes), `ui/name_screen.rs`
   (`NameScreen`, the Name step on the game's text field, `TextField`: typed text literal while the font draws
   it (`render::atlas::draws`) and there is room; the `Context::Text` keys accept, erase, put in the
   next of the race's random names (never the one shown; not on a held key), and back out; an empty

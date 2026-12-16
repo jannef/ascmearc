@@ -16,7 +16,7 @@ use crate::world::*;
 /// A human warrior carrying nothing, untrained, strong enough that nothing burdens them.
 fn world() -> World {
     let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let me = w.player_mut();

@@ -5,8 +5,9 @@
 //! is always clear and every month mild ([`MILD`]).
 
 use super::particles::Host;
-use super::{ContentError, Particles, Placement};
-use crate::time::MONTHS_PER_YEAR;
+use super::{Content, ContentError, Particles, Placement};
+use crate::temperature::{LEVEL_TEMPERATURES, Temperature};
+use crate::time::{DAY, GameTime, MONTH, MONTHS_PER_YEAR, YEAR, parse_time_of_day};
 use crate::weather::Weather;
 use serde::Deserialize;
 
@@ -242,6 +243,11 @@ pub struct Climate {
     snow: Option<SnowDef>,
     /// The leaves' year, if the trees follow one.
     leaves: Option<LeavesDef>,
+    /// A campaign's spans of weather set by hand ([`Span`]); none in the shared climate,
+    /// whose run's climate ([`Content::climate_for`]) adds its campaign's.
+    spans: Vec<Span>,
+    /// The year a run of this climate starts in: what a span's `year = "start"` means.
+    start_year: u64,
 }
 
 impl Default for Climate {
@@ -259,6 +265,8 @@ impl Default for Climate {
             ],
             snow: None,
             leaves: None,
+            spans: Vec::new(),
+            start_year: 1,
         }
     }
 }
@@ -315,6 +323,8 @@ impl Climate {
             ],
             snow: parsed.snow,
             leaves: parsed.leaves,
+            spans: Vec::new(),
+            start_year: 1,
         })
     }
 
@@ -348,6 +358,218 @@ impl Climate {
     /// The leaves' year, if the trees follow one (`[leaves]`).
     pub fn leaves(&self) -> Option<&LeavesDef> {
         self.leaves.as_ref()
+    }
+
+    /// The sky a span sets at `time`, if one does.
+    pub(crate) fn sky_at(&self, time: GameTime) -> Option<Weather> {
+        (self.spans.iter())
+            .find(|s| s.sky.is_some() && s.holds(time, self.start_year))
+            .and_then(|s| s.sky)
+    }
+
+    /// The open air `t` at `time` held within the floor and the cap a span sets then, if any.
+    pub(crate) fn air_at(&self, time: GameTime, t: Temperature) -> Temperature {
+        let span = (self.spans.iter()).find(|s| s.air.is_some() && s.holds(time, self.start_year));
+        let Some((min, max)) = span.and_then(|s| s.air) else {
+            return t;
+        };
+        let mut tenths = t.tenths();
+        if let Some(max) = max {
+            tenths = tenths.min(i32::from(max) * 10);
+        }
+        if let Some(min) = min {
+            tenths = tenths.max(i32::from(min) * 10);
+        }
+        Temperature::from_tenths(tenths)
+    }
+}
+
+/// A campaign's `[[weather_override]]` as written (`campaign.toml`): from `from` until `until`
+/// (calendar dates, `Darkening 9` or `Darkening 9 06:00`; `until` exclusive), in `year` (`"start"`,
+/// the run's first; a number; omitted, every year), the sky `sky` and the open air held within
+/// `air`'s `min` and `max` (°C). Only what it names is set.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OverrideDef {
+    pub from: String,
+    pub until: String,
+    #[serde(default)]
+    pub year: Option<YearDef>,
+    #[serde(default)]
+    pub sky: Option<Weather>,
+    #[serde(default)]
+    pub air: Option<AirDef>,
+}
+
+/// A span's `year` as written: `"start"` or a number.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+pub enum YearDef {
+    Number(u64),
+    Word(String),
+}
+
+/// A span's `air`, in °C.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AirDef {
+    #[serde(default)]
+    pub min: Option<i8>,
+    #[serde(default)]
+    pub max: Option<i8>,
+}
+
+/// Which years a span holds in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Year {
+    Every,
+    /// The run's first ([`Climate::start_year`]).
+    Start,
+    In(u64),
+}
+
+impl Year {
+    /// Whether a span in `self` and one in `other` may hold in the same year.
+    fn meets(self, other: Year) -> bool {
+        match (self, other) {
+            (Year::In(a), Year::In(b)) => a == b,
+            _ => true,
+        }
+    }
+}
+
+/// A span of weather set by hand, checked ([`OverrideDef`]): its moments are seconds into the
+/// year, `from` inclusive, `until` exclusive.
+#[derive(Clone, Debug, PartialEq)]
+struct Span {
+    year: Year,
+    from: u64,
+    until: u64,
+    sky: Option<Weather>,
+    /// The floor and the cap of the open air, in °C.
+    air: Option<(Option<i8>, Option<i8>)>,
+}
+
+impl Span {
+    fn holds(&self, time: GameTime, start_year: u64) -> bool {
+        let year = match self.year {
+            Year::Every => true,
+            Year::Start => time.year() == start_year,
+            Year::In(y) => time.year() == y,
+        };
+        year && (self.from..self.until).contains(&(time.seconds() % YEAR))
+    }
+}
+
+/// `Darkening 9` or `Darkening 9 06:00` as seconds into the year, by `calendar`'s month names.
+fn moment_of(text: &str, calendar: &super::Calendar) -> Result<u64, String> {
+    let bad = || format!("`{text}` is not a date (a month, a day 1-30, and an optional hh:mm)");
+    let mut words: Vec<&str> = text.split_whitespace().collect();
+    let of_day = match words.last() {
+        Some(w) if w.contains(':') => parse_time_of_day(words.pop().unwrap_or_default())?,
+        _ => 0,
+    };
+    let day: u64 = words.pop().and_then(|d| d.parse().ok()).ok_or_else(bad)?;
+    let month = calendar.month_number(&words.join(" ")).ok_or_else(bad)?;
+    if !(1..=MONTH / DAY).contains(&day) {
+        return Err(bad());
+    }
+    Ok(u64::from(month - 1) * MONTH + (day - 1) * DAY + of_day)
+}
+
+/// Checks a campaign's spans (`file`, its `campaign.toml`): real dates and times, `from` before
+/// `until`, a known year, an `air` that sets something, and no two spans setting the sky, or the
+/// air, at once. Each error names its span.
+fn check_overrides(
+    file: &str,
+    defs: &[OverrideDef],
+    calendar: &super::Calendar,
+) -> Result<Vec<Span>, ContentError> {
+    let name = |i: usize, d: &OverrideDef| {
+        format!("weather_override {} (`{}` to `{}`)", i + 1, d.from, d.until)
+    };
+    let mut spans: Vec<Span> = Vec::new();
+    for (i, d) in defs.iter().enumerate() {
+        let err = |m: String| ContentError::new(file, format!("{}: {m}", name(i, d)));
+        let from = moment_of(&d.from, calendar).map_err(err)?;
+        let until = moment_of(&d.until, calendar).map_err(err)?;
+        if from >= until {
+            return Err(err("`from` must come before `until`, in one year".into()));
+        }
+        let year = match &d.year {
+            None => Year::Every,
+            Some(YearDef::Word(w)) if w == "start" => Year::Start,
+            Some(YearDef::Number(y)) if *y >= 1 => Year::In(*y),
+            Some(_) => return Err(err("`year` is \"start\" or a year from 1".into())),
+        };
+        let air = d.air.map(|a| (a.min, a.max));
+        let degrees = |c: Option<i8>| c.is_none_or(|c| LEVEL_TEMPERATURES.contains(&c));
+        match d.air {
+            Some(AirDef {
+                min: None,
+                max: None,
+            }) => return Err(err("`air` sets a `min`, a `max`, or both".into())),
+            Some(a) if !degrees(a.min) || !degrees(a.max) => {
+                return Err(err("`air` is -40 to 40 °C".into()));
+            }
+            Some(AirDef {
+                min: Some(min),
+                max: Some(max),
+            }) if min > max => return Err(err("`air`'s `min` is above its `max`".into())),
+            _ => {}
+        }
+        if d.sky.is_none() && air.is_none() {
+            return Err(err("it sets neither `sky` nor `air`".into()));
+        }
+        let span = Span {
+            year,
+            from,
+            until,
+            sky: d.sky,
+            air,
+        };
+        for (j, other) in spans.iter().enumerate() {
+            let same = (span.sky.is_some() && other.sky.is_some())
+                || (span.air.is_some() && other.air.is_some());
+            let meet = span.from < other.until && other.from < span.until;
+            if same && meet && span.year.meets(other.year) {
+                return Err(err(format!("it overlaps {}", name(j, &defs[j]))));
+            }
+        }
+        spans.push(span);
+    }
+    Ok(spans)
+}
+
+impl Content {
+    /// The climate of a run of `scenario`: the shared one with its campaign's spans
+    /// (`[[weather_override]]`), `year = "start"` the scenario's start year.
+    pub fn climate_for(&self, scenario: &str) -> &Climate {
+        self.run_climates.get(scenario).unwrap_or(&self.climate)
+    }
+
+    /// Checks the campaigns' spans and makes the climate of each scenario of a campaign with
+    /// any ([`Content::climate_for`]).
+    pub(super) fn load_run_climates(&mut self) -> Result<(), ContentError> {
+        let mut spans = std::collections::BTreeMap::new();
+        for c in &self.campaigns {
+            let file = format!("{}/{}/campaign.toml", super::campaign::CAMPAIGNS, c.id);
+            let checked = check_overrides(&file, &c.weather_override, &self.calendar)?;
+            if !checked.is_empty() {
+                spans.insert(c.id.clone(), checked);
+            }
+        }
+        for s in self.scenarios.values() {
+            if let Some(spans) = s.campaign.as_ref().and_then(|c| spans.get(c)) {
+                let climate = Climate {
+                    spans: spans.clone(),
+                    start_year: s.start.year(),
+                    ..self.climate.clone()
+                };
+                self.run_climates.insert(s.id.clone(), climate);
+            }
+        }
+        Ok(())
     }
 }
 
@@ -470,6 +692,120 @@ mod tests {
         ] {
             let e = parse("weather", &bad).expect_err(why);
             assert!(e.message.contains(why), "{why}: {}", e.message);
+        }
+    }
+
+    /// The built-in content with the Ascmearc's spans `spans`.
+    fn with_spans(spans: &str) -> Result<Content, ContentError> {
+        let mut files = crate::content::ContentFiles::builtin();
+        crate::test_support::weather_overrides(&mut files, spans);
+        Content::load(&files)
+    }
+
+    fn span(from: &str, until: &str, rest: &str) -> String {
+        format!("[[weather_override]]\nfrom = \"{from}\"\nuntil = \"{until}\"\n{rest}\n")
+    }
+
+    /// Spans that set different things, or the same thing in different years, may overlap.
+    #[test]
+    fn spans_of_different_fields_or_years_may_overlap() {
+        let spans = span(
+            "Darkening 9 06:00",
+            "Darkening 11",
+            "year = 1444\nsky = \"rain\"",
+        ) + &span("Darkening 1", "Darkening 15", "air = { max = -1 }")
+            + &span(
+                "Darkening 9",
+                "Darkening 12",
+                "year = 1450\nsky = \"clear\"",
+            )
+            + &span(
+                "Darkening 9",
+                "Darkening 12",
+                "year = 1451\nsky = \"clear\"",
+            );
+        with_spans(&spans).expect("valid");
+    }
+
+    #[test]
+    fn rejects_bad_weather_overrides() {
+        let rain = "sky = \"rain\"";
+        for (bad, why) in [
+            (
+                span("Darkening 31", "Deepwinter 1", rain),
+                "weather_override 1 (`Darkening 31` to `Deepwinter 1`): `Darkening 31` is not a date",
+            ),
+            (
+                span("Brightmonth 2", "Deepwinter 1", rain),
+                "`Brightmonth 2` is not a date",
+            ),
+            (
+                span("Darkening 9 25:00", "Darkening 11", rain),
+                "bad time of day `25:00`",
+            ),
+            (
+                span("Darkening 11", "Darkening 9", rain),
+                "`from` must come before `until`",
+            ),
+            (
+                span("Darkening 9", "Darkening 9", rain),
+                "`from` must come before `until`",
+            ),
+            (
+                span(
+                    "Darkening 9",
+                    "Darkening 11",
+                    "year = \"first\"\nsky = \"rain\"",
+                ),
+                "`year` is \"start\" or a year from 1",
+            ),
+            (
+                span("Darkening 9", "Darkening 11", "year = 0\nsky = \"rain\""),
+                "`year` is \"start\" or a year from 1",
+            ),
+            (
+                span("Darkening 9", "Darkening 11", "sky = \"hail\""),
+                "unknown variant `hail`",
+            ),
+            (
+                span("Darkening 9", "Darkening 11", "air = {}"),
+                "`air` sets a `min`, a `max`, or both",
+            ),
+            (
+                span("Darkening 9", "Darkening 11", "air = { min = 2, max = -2 }"),
+                "`air`'s `min` is above its `max`",
+            ),
+            (
+                span("Darkening 9", "Darkening 11", "air = { max = -50 }"),
+                "`air` is -40 to 40 °C",
+            ),
+            (span("Darkening 9", "Darkening 11", ""), "it sets neither"),
+            (
+                span("Darkening 9", "Darkening 11", rain)
+                    + &span(
+                        "Darkening 10 12:00",
+                        "Darkening 12",
+                        "sky = \"clear\"\nyear = \"start\"",
+                    ),
+                "weather_override 2 (`Darkening 10 12:00` to `Darkening 12`): it overlaps \
+                 weather_override 1 (`Darkening 9` to `Darkening 11`)",
+            ),
+            (
+                span("Darkening 9", "Darkening 11", "air = { max = 0 }")
+                    + &span(
+                        "Darkening 1",
+                        "Darkening 10",
+                        "air = { min = 0 }\nyear = 1444",
+                    ),
+                "it overlaps weather_override 1",
+            ),
+        ] {
+            let e = with_spans(&bad).expect_err(why);
+            assert!(e.message.contains(why), "{why}: {}", e.message);
+            assert!(
+                e.message.contains("weather_override") || why.contains("variant"),
+                "{why}: names the span"
+            );
         }
     }
 }

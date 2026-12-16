@@ -22,10 +22,10 @@ pub struct Args {
     #[arg(long, value_parser = ascmearc_core::rng::parse_seed)]
     pub seed: Option<u64>,
 
-    /// The character to start a new run as, RACE,GENDER,CLASS (e.g. `dwarf,female,warrior`; ids
-    /// from `data/races.toml` and `data/classes/`; gender male, female, or other); defaults
-    /// to the scenario's. Like `--seed`, it applies to the run that `--scenario`, `--new`,
-    /// `--record`, or `--capture` starts; a replay's character wins.
+    /// The character to start a new run as, RACE,CLASS (e.g. `dwarf,warrior`; ids from
+    /// `data/races.toml` and `data/classes/`); defaults to the scenario's. Like `--seed`, it
+    /// applies to the run that `--scenario`, `--new`, `--record`, or `--capture` starts; a
+    /// replay's character wins.
     #[arg(long)]
     pub character: Option<CharacterSpec>,
 
@@ -172,7 +172,7 @@ pub struct Args {
 
     /// Dev: open this screen at startup, even with `--capture`. `main`, `new-run`, and
     /// `characters` (the saved characters: with `--capture`, those in `--save-dir`, read only)
-    /// open on the main menu, and so do character creation's `race`, `gender`, `class`,
+    /// open on the main menu, and so do character creation's `race`, `class`,
     /// `chargen-talents`, `name`, and `summary` (over New run and the steps before them, each on
     /// its preselection: the scenario's character, an empty name);
     /// `pause`, `help`, `inventory`, `equipment`, `character`, `talents`, `pick-up`, and `drop`
@@ -271,7 +271,6 @@ impl Args {
                 | ScreenName::NewRun
                 | ScreenName::Race
                 | ScreenName::Sign
-                | ScreenName::Gender
                 | ScreenName::Class
                 | ScreenName::ChargenTalents
                 | ScreenName::Name
@@ -380,7 +379,6 @@ mod tests {
         for creation in [
             "race",
             "sign",
-            "gender",
             "class",
             "name",
             "summary",
@@ -402,21 +400,21 @@ mod tests {
     }
 
     #[test]
-    fn characters_are_race_gender_class() {
-        let args = Args::parse_from(["ascmearc", "--character", "dwarf,female,warrior"]);
+    fn characters_are_race_class() {
+        let args = Args::parse_from(["ascmearc", "--character", "dwarf,warrior"]);
         assert_eq!(
             args.character.map(|c| c.to_string()).as_deref(),
-            Some("dwarf,female,warrior")
+            Some("dwarf,warrior")
         );
         assert!(Args::try_parse_from(["ascmearc", "--character", "dwarf"]).is_err());
         // Like `--seed`, it shapes a run that other flags name; alone it opens the menu.
-        assert!(Args::parse_from(["ascmearc", "--character", "elf,male,bard"]).starts_in_menu());
+        assert!(Args::parse_from(["ascmearc", "--character", "elf,bard"]).starts_in_menu());
         let named = [
             "ascmearc",
             "--scenario",
             "depths",
             "--character",
-            "elf,male,bard",
+            "elf,bard",
         ];
         assert!(!Args::parse_from(named).starts_in_menu());
     }

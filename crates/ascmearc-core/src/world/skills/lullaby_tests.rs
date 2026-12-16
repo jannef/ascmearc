@@ -26,7 +26,7 @@ fn lullaby(w: &World) -> Ability {
 /// A human bard (seed 7) with their kit, every score 14, born under no sign.
 fn bard_at(level: u8) -> World {
     let content = builtin();
-    let spec: CharacterSpec = "human,male,bard".parse().expect("a character");
+    let spec: CharacterSpec = "human,bard".parse().expect("a character");
     let picks = ["keen_ears", "lean", "healthy", "tunneler"];
     let spec = spec.with_talents(picks.iter().map(|p| p.to_string()).collect());
     let w = World::start_run(
@@ -231,7 +231,7 @@ fn the_peaceful_hear_it_and_draw_nothing() {
 #[test]
 fn a_lullaby_replays_and_restores() {
     let content = builtin();
-    let spec: CharacterSpec = "human,female,bard".parse().expect("a character");
+    let spec: CharacterSpec = "human,bard".parse().expect("a character");
     let mut w =
         World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);

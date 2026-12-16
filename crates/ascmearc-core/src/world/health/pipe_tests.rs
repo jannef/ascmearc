@@ -74,7 +74,7 @@ fn smoker(scenario: &str, race: &str, nutrition: i32) -> World {
 
 /// [`smoker`] of `content`.
 fn smoker_in(content: &Arc<Content>, scenario: &str, race: &str, nutrition: i32) -> World {
-    let spec: CharacterSpec = format!("{race},male,thief").parse().expect("a character");
+    let spec: CharacterSpec = format!("{race},thief").parse().expect("a character");
     let mut w =
         World::with_character(content.clone(), scenario, Some(5), Some(&spec)).expect("world");
     let content = w.content.clone();

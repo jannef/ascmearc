@@ -17,7 +17,7 @@ use crate::world::*;
 /// ashes among them) leave the class's rules as the tests rig them, professing the Mynster (as if
 /// taken up at its altar: everyone starts faithless, #2810, and a god's gifts wait for a faith).
 pub(in crate::world) fn world(class: &str) -> World {
-    let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
+    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     // Creation picks that no test here reads (a human's three: Versatile adds one).
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let w = World::start_run(
@@ -784,7 +784,7 @@ fn quivering_palm_that_misses_leaves_no_bleeding() {
 
 /// A berserker in the showcase who rages, waits, rises a level, and waits again, and its replay.
 fn raged_run() -> (World, Replay) {
-    let spec: CharacterSpec = "human,male,berserker".parse().expect("a character");
+    let spec: CharacterSpec = "human,berserker".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
         "showcase",

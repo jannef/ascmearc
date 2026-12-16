@@ -5,5 +5,5 @@ name = "Ūtgang"
 description = "Straight into Ūtgang, the way out: three floors from the fire drake's deep up to the volcano's flank."
 start_level = "utgang:1"
 seed = 1
-character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
+character = { race = "human", class = "thief", name = "Eadgyth" }
 wield = ["lantern"]

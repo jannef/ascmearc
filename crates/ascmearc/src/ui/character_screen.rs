@@ -1,5 +1,5 @@
 //! The character screen (`@`): who the player is, as far as they know it. Their name,
-//! their race, gender, and class, their age, birthday, and birth sign (when the run has a
+//! their race and class, their age, birthday, and birth sign (when the run has a
 //! character), their score in each stat with its abbreviation and full name (as the rules read it:
 //! a score a status effect or stat damage lowers is shown lowered, in a warning color), their hit
 //! points, Defence, and Protection (the totals only), their alignment band (`Kind`, never
@@ -21,7 +21,7 @@ use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
 use ascmearc_core::burden::{Burden, Load};
-use ascmearc_core::character::{Character, Gender};
+use ascmearc_core::character::Character;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::Content;
 use ascmearc_core::damage::ResistanceWord;
@@ -64,8 +64,7 @@ fn resistance_rows(view: &PerceptionView<'_>) -> Vec<(ResistanceWord, String)> {
     .collect()
 }
 
-/// Width of the identity's label column ("Gender") and a gap: the values line up with the stat
-/// names.
+/// Width of the identity's label column and a gap: the values line up with the stat names.
 const LABEL_W: i32 = 8;
 
 /// Where a value's neighbour on its row begins (Mana beside Hit points, Protection beside
@@ -92,7 +91,7 @@ const LOWERED: Rgb = Rgb::new(0xd0, 0x78, 0x68);
 #[derive(Debug)]
 pub struct CharacterScreen {
     name: String,
-    /// Race, gender, and class: the label and the name; empty for a run without a character.
+    /// Race and class: the label and the name; empty for a run without a character.
     identity: Vec<(String, String)>,
     /// Age, birthday, and birth sign ([`birth_parts`]); empty without a character.
     birth: Vec<String>,
@@ -245,7 +244,6 @@ impl CharacterScreen {
                         false => id,
                     }
                 }),
-                (ui(T::GENDER), gender_text(c)),
                 (ui(T::CLASS), label(c.class_arg(content))),
             ]
         });
@@ -375,7 +373,7 @@ impl CharacterScreen {
     }
 
     pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
-        // Rows: margin, the name, a gap, race, gender, class, the birth, and a gap (with a
+        // Rows: margin, the name, a gap, race, class, the birth, and a gap (with a
         // character), the stats, a gap, level, experience, talents, hit points and mana, Defence and
         // Protection, and stance (and the resources held, the conditions and known diseases, if any), a gap, the weight, the
         // burden's thresholds, a gap, the footer, frame.
@@ -699,16 +697,6 @@ pub fn experience_text(progress: &Progress) -> String {
     }
 }
 
-/// The gender as the character screen shows it: its name, and for "other" the stat it raised
-/// (`Other (Willpower +1)`), named once the run has begun as the rest of the character is;
-/// character creation never names it (#256).
-fn gender_text(character: &Character) -> String {
-    match character.spec.gender {
-        Gender::Other => ui_with(T::GENDER_OTHER, &[("stat", character.raised.name().into())]),
-        gender => word(gender.name(), "Bare"),
-    }
-}
-
 /// The Stars line's names, fitted to `width` cells after the label: one
 /// line, two at most (the second ending in "…" if even that is too little).
 fn stars_lines(names: &[String], width: i32) -> Vec<String> {
@@ -843,20 +831,19 @@ mod tests {
         );
         for expected in [
             "Race    Human",
-            "Gender  Female",
             "Class   Thief",
             "Age 34 · born 29 Greenleaf 1410",
             "year of the Water Basilisk",
             "St  Strength      10",
             "Dx  Dexterity     13",
             "To  Toughness     10",
-            "In  Intelligence  12",
+            "In  Intelligence  11",
             "Wi  Willpower     12",
             "Pr  Presence       9",
             // Toughness 10 and a human's 5 (a class adds none, #2807); Defence 10 and
             // Dexterity's and Dodging's shares, and no Protection beside it.
-            // Beside them a human's 5 mana, and the mental stats' +1, +1, and -1.
-            "HP  Hit points    15/15   MP  Mana       6/6",
+            // Beside them a human's 5 mana, and the mental stats' +0, +1, and -1.
+            "HP  Hit points    15/15   MP  Mana       5/5",
             "Dv  Defence       12      Pv  Protection  0",
             "Lv  Level         1",
             // A human thief's level 2: 128 × a human's 100 %.
@@ -1129,19 +1116,15 @@ mod tests {
     #[test]
     fn shows_the_chosen_character_and_nothing_without_one() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec = "half_orc,other,witch".parse().expect("a character");
+        let spec = "half_orc,witch".parse().expect("a character");
         let world =
             World::with_character(content.clone(), "showcase", None, Some(&spec)).expect("world");
         let text = drawn(&world, 80, 30).join("\n");
-        let raised = word(ascmearc_core::character::other_stat(1).name(), "Bare");
-        for expected in [
-            "Race    Half-orc",
-            &format!("Gender  Other ({raised} +1)"),
-            "Class   Witch",
-            "year of the",
-        ] {
+        for expected in ["Race    Half-orc", "Class   Witch", "year of the"] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
+        // No row names a gender (#3546).
+        assert!(!text.contains("Gender"), "{text}");
         let mut files = ascmearc_assets::files();
         files.insert(
             "scenarios/plain.toml",

@@ -1,7 +1,7 @@
 // Dev tool for `cargo xtask web-smoke` (and CI's `web-smoke` job): drive headless Chromium over
 // CDP, load the web build, and walk character creation by its signals, not by counting keys
 // (#2234): press Enter (every step has its choice preselected: New run, which a release build
-// skips as it lists one scenario; race, the stars, gender, class, faith, talents (Random), name
+// skips as it lists one scenario; race, the stars, class, talents (Random), name
 // (empty: a random one), summary) until the new character's save appears in localStorage
 // (`ascmearc/saves/<id>.sav`, written as the run starts). Then the story opens once over the
 // run's first turn: press `s` (Wait/search) and check a turn passed, pressing Enter while none

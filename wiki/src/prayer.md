@@ -75,16 +75,16 @@ prayer in hand, two at an altar of their own faith. After that, only deeds bring
 time mends nothing.
 
 > **Example: a new convert's first prayers.** A warrior takes up the Mynster's faith at 0 piety.
-> Her first prayer is answered and costs 50, so she stands at −50: Unheard. Her next prayer goes
-> unheard until her deeds have raised her back to 0. Had she prayed at a hallowed altar instead,
-> the first would have cost 25, leaving her at −25.
+> Their first prayer is answered and costs 50, so they stand at −50: Unheard. Their next prayer
+> goes unheard until their deeds have raised them back to 0. Had they prayed at a hallowed altar
+> instead, the first would have cost 25, leaving them at −25.
 
 A [priest](class-priest.md#abilities) is Ordained: each answered prayer costs them 75 % of its
 price, rounded up once, after the altar's half.
 
 > **Example: an ordained priest's first prayer.** A priest takes up the Mynster's faith at 0
-> piety. Her first prayer costs 38, not 50, so she stands at −38. At a hallowed altar it would
-> have cost 19, leaving her at −19.
+> piety. Their first prayer costs 38, not 50, so they stand at −38. At a hallowed altar it would
+> have cost 19, leaving them at −19.
 
 ## Strain
 

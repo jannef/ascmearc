@@ -23,7 +23,7 @@ fn world(race: &str) -> World {
         "scenarios/test_bench.toml",
         &format!(
             "name = \"T\"\nstart_level = \"test_bench\"\n\
-             character = {{ race = \"{race}\", gender = \"female\", class = \"craftsperson\" }}\n"
+             character = {{ race = \"{race}\", class = \"craftsperson\" }}\n"
         ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));

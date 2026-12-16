@@ -7,7 +7,7 @@ first. Keep it current with `xtask/src/golden.rs`, as CLAUDE.md says.
 `tests/golden/manifest/` is the manifest: `defaults.toml` holds `[defaults]`, and the other
 `*.toml` files (one per feature, read in file-name order; entry names are unique across files)
 list the entries: a scenario and text `actions` (`move:N*3 open:E`; `*N` repeats) or a `replay` file,
-and optional `character` (`human,male,paladin`: the run starts as it, not the scenario's), `kit`
+and optional `character` (`human,paladin`: the run starts as it, not the scenario's), `kit`
 (`true`: the run starts with the character's starting kit), `window`, `scale`, `freeze_time`, `screen` (a `--screen` value: over the run, e.g.
 `pause`; or over the main menu, the replay then unused: `main`), `args` (more game flags, e.g.
 `["--fire"]`, `["--keys", "h"]`), `tolerance` (per-channel, default 2) and `max_diff_ratio`

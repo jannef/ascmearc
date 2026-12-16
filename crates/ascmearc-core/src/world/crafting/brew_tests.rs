@@ -47,7 +47,7 @@ fn world_asking(value: u16, asking: Option<&str>) -> World {
     files.insert(
         "scenarios/test_still.toml",
         "name = \"T\"\nstart_level = \"test_still\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"witch\" }\n",
+         character = { race = \"human\", class = \"witch\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_still", Some(3)).expect("world");
@@ -404,7 +404,7 @@ fn a_flask_of_fire_from_a_found_essence_replays() {
     files.insert(
         "scenarios/test_brewery.toml",
         "name = \"T\"\nstart_level = \"test_brewery\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"witch\" }\n",
+         character = { race = \"human\", class = \"witch\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_brewery", Some(3)).expect("world");

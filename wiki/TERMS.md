@@ -221,14 +221,14 @@ above.
 | A shop's new goods (restocking), a town's trade | `shops.md#new-goods` |
 | **Your character** | |
 | Character, character creation | `character.md` |
-| Name, gender | `character.md#name`, `character.md#gender` |
+| Name | `character.md#name` |
 | Age, birthday, birth sign | `character.md#age-birthday-and-sign`, `horoscope.md#what-a-sign-does` |
 | Race | `races.md` (a race: its row) |
 | Template, lineage, a half-elf being a human with a template | `races.md#half-elves-and-templates` (a template: its row) |
 | Evil races | `races.md#the-evil-races` |
 | Class, class levels | `classes.md`, `classes.md#levels` (a class: its page, `class-ID.md`, as `class-berserker.md`) |
 | A class's role and difficulty, choosing a class, the at-a-glance table | `classes.md#at-a-glance`, `first-run.md#choosing-a-class` |
-| Which classes a race and gender may take, classes not offered | `classes.md#who-may-take-which` (a race's row: `classes.md#limits-drow`) |
+| Which classes a race may take, classes not offered | `classes.md#who-may-take-which` (a race's row: `classes.md#limits-drow`) |
 | Starting kit | `starting-kit.md` |
 | Background story, its chapters, how rare | `background.md`, `background.md#how-rare` |
 | Story, a story's sentence (line), its kind (tier: common, uncommon, rare, fateful) | `background.md#how-rare` |

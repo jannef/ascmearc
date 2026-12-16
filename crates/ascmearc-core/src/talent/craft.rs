@@ -24,7 +24,7 @@ pub enum CraftEffect {
     },
     /// Handed out once, as it is taken (a Crafts trade: Smith, Wright, ...; `world/crafting/trade.rs`):
     /// `skill` trained at `dice`, rolled from the stream
-    /// `character/trade/<race>,<gender>,<class>/<skill>`, and the tools of the trade, kit lines
+    /// `character/trade/<race>,<class>/<skill>`, and the tools of the trade, kit lines
     /// (`content/kit.rs`) made from the same stream and carried, worn, or wielded as they say.
     /// The skill is then a trade of the holder's: a level-up roll on it throws the die one step
     /// up, as a class's known-for skill does (`CraftMods::trades`, read in `skill_roll`).

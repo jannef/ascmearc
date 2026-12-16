@@ -118,7 +118,6 @@ mod tests {
             "new-run",
             "race",
             "sign",
-            "gender",
             "class",
             "chargen-talents",
             "name",

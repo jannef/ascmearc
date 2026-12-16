@@ -56,7 +56,7 @@ struct Ended {
 }
 
 fn chase(content: &Arc<Content>, seed: u64, class: &str, creature: &str) -> Option<Ended> {
-    let mut w = rig::start(content, DARK, seed, &format!("human,male,{class}"));
+    let mut w = rig::start(content, DARK, seed, &format!("human,{class}"));
     let player = w.player_id();
     rig::act(&mut w, &format!("summon:{creature}@{},{}", POST.x, POST.y));
     let it = rig::at(&w, POST)?;

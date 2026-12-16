@@ -108,7 +108,7 @@ first, then the skill's percent.
 
 > **Example: a paladin's kit.** A paladin starts in a hardened leather jerkin (4.5 kg), an iron
 > helm (1.5 kg), gauntlets (1 kg), and a small shield (2.5 kg): 9.5 kg, a hindrance of 19 %.
-> His Light armour and Heavy armour at 10 take 10 % off the light pieces and 5 % off the
+> Their Light armour and Heavy armour at 10 take 10 % off the light pieces and 5 % off the
 > gauntlets: 17 %. Every spell with a gesture costs 17 % more and is 1 harder to cast cleanly.
 > Blessing, words alone, costs the same as without armour. At 19 %, counted before the ease,
 > every spell the paladin casts is a Battle caster's.

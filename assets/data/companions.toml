@@ -9,7 +9,7 @@
 names = ["Snel", "Brūn", "Græg", "Blæc", "Hwīt", "Lēof", "Hræfn", "Wulf", "Fæger", "Beald", "Hraþe", "Fugol"]
 
 # The starting beast (the ranger's Animal companion), drawn as the run begins on the stream
-# `companion/<race>,<gender>,<class>`: at `rare_per_mille` in a thousand a beast of `rare`,
+# `companion/<race>,<class>`: at `rare_per_mille` in a thousand a beast of `rare`,
 # else one of the race's list. A race's list holds beasts of level at most `most_level`; the
 # rares are free of it. Every beast listed is `tameable` (creatures/).
 [start]

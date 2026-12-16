@@ -171,11 +171,38 @@ fn the_sums_after_a_skip_are_the_sums_hour_by_hour() {
     let (mut hourly, mut skipped) = (IceCurves::default(), IceCurves::default());
     let mut last = None;
     for h in from..=to {
-        last = hourly.leaves_to(&content, 1, h);
+        last = hourly.leaves_to((content.climate(), content.sky()), 1, h);
     }
-    let jumped = skipped.leaves_to(&content, 1, to);
+    let jumped = skipped.leaves_to((content.climate(), content.sky()), 1, to);
     assert_eq!(last, jumped);
     let fresh = sums_at(1, GameTime::from_seconds(to * HOUR), &content);
     assert_eq!(jumped, Some(fresh));
     assert!(fresh.warm > 0, "it was warm that spring");
+}
+
+/// The leaves follow the run's climate, its campaign's weather overrides included (#3542): a
+/// span holding the air at 0 °C from Frostmere until Greenleaf of 1450 keeps a run of it bare on
+/// Greenleaf 1, when the shared climate has the leaves in summer's green.
+#[test]
+fn a_campaigns_cold_span_holds_the_leaves_back() {
+    let mut files = files();
+    crate::test_support::weather_overrides(
+        &mut files,
+        "[[weather_override]]\nfrom = \"Frostmere 1\"\nuntil = \"Greenleaf 1\"\nyear = 1450\n\
+         air = { max = 0 }\n",
+    );
+    files.insert(
+        "campaigns/ascmearc/scenarios/later.toml",
+        "name = \"Later\"\nstart_level = \"wood\"\nstart_date = [1450, 5, 1]\n\
+         start_time = \"12:00\"\n",
+    );
+    let content = Arc::new(Content::load(&files).expect("content"));
+    let w = World::new(content.clone(), "later", Some(1)).expect("world");
+    assert_eq!(terrain(&w, TREE), "bare_tree");
+    let def = content.climate().leaves().expect("leaves");
+    let h = w.state.time.seconds() / HOUR;
+    let shared = (IceCurves::default().leaves_to((content.climate(), content.sky()), 1, h))
+        .expect("sums");
+    let middle = crate::leaves::phase(shared, def, crate::leaves::LATENESS / 2);
+    assert_eq!(middle, crate::leaves::Phase::Summer, "{shared:?}");
 }

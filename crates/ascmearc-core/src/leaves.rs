@@ -22,7 +22,7 @@
 //! when a step passes a threshold. Integer math (the sun's day length aside, rounded to the
 //! second by [`crate::light::Sun`]), so it is the same on every platform.
 
-use crate::content::{Content, LeavesDef, SkyDef};
+use crate::content::{Climate, Content, LeavesDef, SkyDef};
 use crate::geom::Pos;
 use crate::light::Sun;
 use crate::temperature::{self, Temperature};
@@ -132,21 +132,22 @@ pub fn step(sums: Sums, t: Temperature, autumn: bool, def: &LeavesDef) -> Sums {
     }
 }
 
-/// The sums after the hours `hours` (each ending at `hour · HOUR`) in the run with `seed`, the
-/// autumn from `autumn` ([`autumn_from`]).
+/// The sums after the hours `hours` (each ending at `hour · HOUR`) in the run with `seed` and
+/// `climate` (the run's, its campaign's weather overrides included), the autumn from `autumn`
+/// ([`autumn_from`]).
 pub fn advance(
     sums: Sums,
     hours: RangeInclusive<u64>,
     seed: u64,
-    content: &Content,
+    climate: &Climate,
     autumn: u64,
 ) -> Sums {
-    let Some(def) = content.climate().leaves() else {
+    let Some(def) = climate.leaves() else {
         return sums;
     };
     hours.fold(sums, |sums, h| {
         let moment = GameTime::from_seconds(h * HOUR - HOUR / 2);
-        let t = temperature::outdoors(seed, moment, content.climate(), None);
+        let t = temperature::outdoors(seed, moment, climate, None);
         step(sums, t, moment.seconds() >= autumn, def)
     })
 }
@@ -182,7 +183,8 @@ pub fn leafing(sums: Sums, def: &LeavesDef) -> Leafing {
     std::array::from_fn(|late| phase(sums, def, late))
 }
 
-/// The sums at `time` in the run with `seed`, reckoned from the year's start.
+/// The sums at `time` in the run with `seed` under the shared climate (no campaign's
+/// overrides), reckoned from the year's start.
 pub fn sums_at(seed: u64, time: GameTime, content: &Content) -> Sums {
     let Some(def) = content.climate().leaves() else {
         return Sums::default();
@@ -193,7 +195,7 @@ pub fn sums_at(seed: u64, time: GameTime, content: &Content) -> Sums {
         Sums::default(),
         start / HOUR + 1..=time.seconds() / HOUR,
         seed,
-        content,
+        content.climate(),
         autumn,
     )
 }
@@ -211,7 +213,7 @@ pub fn year(seed: u64, from: GameTime, content: &Content) -> Vec<(Phase, GameTim
     for d in 0..YEAR / DAY {
         let noon = start + d * DAY;
         let from = (noon / HOUR).saturating_sub(23).max(start / HOUR + 1);
-        sums = advance(sums, from..=noon / HOUR, seed, content, autumn);
+        sums = advance(sums, from..=noon / HOUR, seed, content.climate(), autumn);
         let now = phase(sums, def, LATENESS / 2);
         if now != was {
             days.push((now, GameTime::from_seconds(noon)));

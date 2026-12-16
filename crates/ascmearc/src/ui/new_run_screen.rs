@@ -381,7 +381,7 @@ mod tests {
         assert_eq!((pick.seed, pick.shows_seed), (47, true));
         assert_eq!(
             pick.character.map(|c| c.to_string()).as_deref(),
-            Some("human,female,thief")
+            Some("human,thief")
         );
         assert_eq!(s.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
     }

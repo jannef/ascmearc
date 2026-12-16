@@ -62,7 +62,7 @@ fn skill(name: &str) -> WeaponSkillId {
 /// A human warrior in the showcase who knows the zephyr stance, with nothing in hand, in
 /// `stance`.
 fn bare(stance: CombatStance) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let mut w = World::start_run(
         CONTENT.clone(),

@@ -31,7 +31,7 @@ pub(super) fn probes() -> Vec<Probe> {
 
 /// Whether a level-1 human `class` made out the scroll, `None` if the read was refused.
 fn read(content: &Arc<Content>, seed: u64, class: &str) -> Option<f64> {
-    let mut w = rig::start(content, LIT, seed, &format!("human,male,{class}"));
+    let mut w = rig::start(content, LIT, seed, &format!("human,{class}"));
     rig::act(&mut w, &format!("wish:{SCROLL}"));
     let scroll = content.object_id(SCROLL).expect("the scroll");
     let me = rig::actor(&w, w.player_id())?;

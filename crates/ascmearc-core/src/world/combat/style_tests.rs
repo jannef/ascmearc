@@ -764,16 +764,16 @@ fn rank(character: &str, seed: u64, style: &str) -> u16 {
 
 #[test]
 fn starting_styles_come_from_the_class() {
-    assert_eq!(rank("human,male,warrior", 7, "sword_and_board"), 10);
-    assert_eq!(rank("half_orc,male,berserker", 3, "great_weapon"), 10);
-    assert_eq!(rank("elf,female,ranger", 3, "marksman"), 10);
-    assert_eq!(rank("human,male,wizard", 3, "staff_fighter"), 0);
+    assert_eq!(rank("human,warrior", 7, "sword_and_board"), 10);
+    assert_eq!(rank("half_orc,berserker", 3, "great_weapon"), 10);
+    assert_eq!(rank("elf,ranger", 3, "marksman"), 10);
+    assert_eq!(rank("human,wizard", 3, "staff_fighter"), 0);
 }
 
 #[test]
 fn a_thief_starts_a_twin_blade_or_a_duelist_by_the_draw_never_both() {
     // The thief's styles are the choice alone: the first draw of their stream picks.
-    let c = "human,female,thief";
+    let c = "human,thief";
     for (picked, want) in [(0, (10, 0)), (1, (0, 10))] {
         let seed = (0..1000u64)
             .find(|&seed| {
@@ -789,8 +789,8 @@ fn a_thief_starts_a_twin_blade_or_a_duelist_by_the_draw_never_both() {
 #[test]
 fn the_same_seed_gives_the_same_starting_style() {
     assert_eq!(
-        rank("human,female,thief", 5, "duelist"),
-        rank("human,female,thief", 5, "duelist")
+        rank("human,thief", 5, "duelist"),
+        rank("human,thief", 5, "duelist")
     );
 }
 
@@ -809,11 +809,7 @@ fn starting_styles_roll_from_their_own_stream_and_move_no_other_roll() {
     });
     let without = Content::load(&files).expect("valid");
     let start = BUILTIN.scenario("showcase").expect("showcase").start;
-    for character in [
-        "human,female,thief",
-        "human,male,ascetic",
-        "half_orc,male,berserker",
-    ] {
+    for character in ["human,thief", "human,ascetic", "half_orc,berserker"] {
         let spec: CharacterSpec = character.parse().expect("a character");
         for seed in 0..10 {
             let with = spec.start(&BUILTIN, seed, start).expect("starts");

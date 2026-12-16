@@ -99,10 +99,12 @@ pub(super) fn lands(
         world.field("border_x", w, h, octaves),
         world.field("border_y", w, h, octaves),
     ];
+    let hashes = ["border_jx", "border_jy"].map(|name| world.hashes(name, (w, h), 1001));
     let mut made = Grid::new(w, h, own);
     for y in 0..h {
         for x in 0..w {
             let p = Pos::new(x, y);
+            let i = (y * w + x) as usize;
             let (cx, cy) = world.cell(p);
             // The neighbour across each axis that takes the cell, and how far past its border.
             let mut taken = [(0, 0); 2];
@@ -113,7 +115,7 @@ pub(super) fn lands(
                     0 => around.at(side, 0),
                     _ => around.at(0, side),
                 };
-                let hash = world.hash(["border_jx", "border_jy"][axis], p, 1001);
+                let hash = hashes[axis][i];
                 let place = (side, 2 * t + 1, n / 2 - 2);
                 if let Some(past) = beyond(lands, (own, other), place, (fields[axis][p], hash)) {
                     taken[axis] = (side, past);

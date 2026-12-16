@@ -244,9 +244,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             let mut character = json!({
                 "name": c.name,
                 "race": c.spec.race,
-                "gender": c.spec.gender,
                 "class": c.spec.class,
-                "raised": c.raised,
                 "age": c.age_on(view.time()),
                 "born": c.born,
                 "sign": c.sign,

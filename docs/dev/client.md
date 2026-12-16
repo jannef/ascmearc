@@ -921,9 +921,9 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
 `crates/ascmearc-tui` (#3384; the design and its slices: `docs/design/tui-client.md`) runs the
 client in a terminal with crossterm. `src/main.rs` is the game's side, as `desktop.rs` is
 the window's (`Args`, `locate`, the log into the log file only, `prepare`, `Prepared::start`,
-with `reduced_effects` on); `src/host/` names only the seam, crossterm, and `signal-hook`, never
-the client, the engine's `host`, or its renderer (a source test in `host/mod.rs` keeps it so).
-Built so far, slices 1 and 2 (the sound is slice 3):
+with `reduced_effects` on); `src/host/` names only the seam, the engine's `sound`, crossterm,
+and `signal-hook`, never the client, the engine's `host`, or its renderer (a source test in
+`host/mod.rs` keeps it so). Built: slices 1 to 3.
 
 - **Characters by slot**: the atlas carries each slot's character (`frontend::Atlas::chars`,
   filled by `render/atlas.rs::rasterize`'s loop); a cell is `chars[slot]`. No font is loaded
@@ -951,24 +951,39 @@ Built so far, slices 1 and 2 (the sound is slice 3):
 - **Its own loop** (the engine's `pump` is in the `host` feature): the terminal's events come
   from a reader thread (crossterm's read spins without end on a terminal that hung up, which
   would keep the loop from seeing SIGHUP), waited on with the frame's `wait` (at most 100 ms) as
-  the timeout; `dt` capped at 0.25 s as the engine's hosts do.
+  the timeout; the terminal's size is measured each turn of the loop (the kitty reader below
+  sees no resize); `dt` capped at 0.25 s as the engine's hosts do.
 - **Keys** (`host/keys.rs`): one key a frame, with its modifiers pressed before it and all let
   go at the next frame (the client reads the modifiers held at a frame's end); characters by
   their US key; the numpad told apart only with the kitty protocol, asked for where the terminal
   supports it, with every key as an escape code (Ghostty sends a numpad digit as a plain digit
-  otherwise) and the alternate keys (a shifted key's character); with Num Lock off the numpad
-  is still the numpad's keys (`Numpad7` with Home's meaning, as in a window). The cost: a
-  character typed with a modifier (Option+2 for `@` on a Finnish Mac) comes as the key and the
-  modifier, since crossterm reads no associated text. A plain terminal's numpad sends Home, PageUp, End, and PageDown with Num Lock
+  otherwise), the alternate keys (a shifted key's character), and the associated text; with
+  Num Lock off the numpad is still the numpad's keys (`Numpad7` with Home's meaning, as in a
+  window). crossterm 0.29 reads no associated text, so with the kitty protocol the reader thread
+  reads the bytes itself (`host/keys.rs::kitty`): a key whose text differs from it is the
+  character typed, with no Alt (Option+2 is `@` on a Finnish Mac, AltGr+7 `{` on a PC); any
+  other is the key with its modifiers (Alt+Num8 runs). Without the protocol crossterm reads the
+  keys. A plain terminal's numpad sends Home, PageUp, End, and PageDown with Num Lock
   off: those are default diagonals for every client (`settings/bindings.rs`).
 - **Output** (`host/screen.rs`): only the cells that changed since the last frame, in one
   synchronized update, a cursor move per run and a colour code only when it changes; a resize
   clears and writes all.
-- **Leaving**: raw mode, the alternate screen, the hidden cursor, and the kitty flags are undone
-  on quit, on an error, and on a panic (a hook that restores, then the default one). SIGTERM,
+- **Stderr** (Unix): while the alternate screen is up, fd 2 points at the run's log file (one
+  file and offset with the log; `/dev/null` with none), so nothing written there (ALSA with no
+  device, a library) lands on the picture; leaving points it back at the terminal
+  (`host/mod.rs::enter`, `restore`; rustix's `dup2_stderr`, no `unsafe`).
+- **Leaving**: raw mode, the alternate screen, the hidden cursor, the kitty flags, and stderr are
+  undone on quit, on an error, and on a panic (a hook that restores, then the default one, whose
+  message so reaches the terminal). SIGTERM,
   SIGHUP (a closed terminal, a dropped SSH), and SIGINT from outside are `CloseRequested`, so
   the run is saved; the exit code is 128 + the signal (`host/signals.rs`). Ctrl+C in raw mode
   is a key.
+- **Sound**: the window host's (`crates/ascmearc-engine/src/sound.rs`, "The desktop's
+  output"), with the engine's `audio-device` feature and never `host`: `main.rs` starts it with
+  the client's maker and stream makers (none with `--no-audio`), and `host::run` puts its news
+  into each frame's input and forwards each frame's sound, never hushed for focus. No device is
+  silence and log lines, never a stop. **No sound over SSH, by design** (the owner,
+  2026-12-15): a terminal carries no audio, so the game sounds on the machine it runs on.
 
 ## The engine's mixer
 
@@ -1161,10 +1176,10 @@ all.
   closed"), `News::Stopped` `InputEvent::AudioStopped` ("A panic" below), and a log line goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
   thread one wake at the most; one that has not answered (a system call that hangs) is left
   behind.
-- **The window host** (`host/sound.rs`): with `audio-device`, `host::App::sound` (default
-  `None`) is asked once for a maker, and then `host::App::streams` (default none) for the
-  stream makers; given a maker, the host starts an `Output` on
-  `audio::device::Cpal`. Each tick the news go into the next frame's input
+- **The window host** (the engine's `sound.rs`, shared with the terminal host): with
+  `audio-device`, `host::App::sound` (default `None`) is asked once for a maker, and then
+  `host::App::streams` (default none) for the stream makers; given a maker, the host starts an
+  `Output` on `audio::device::Cpal`. Each tick the news go into the next frame's input
   (`Pump::event`), `Frame::audio` is forwarded with whether the window has the keyboard (the
   hush of `mute_unfocused`), and the teardown stops it. The headless host ignores
   `Frame::audio`; the web host forwards it to the page's sound ("The web's output") but for its stream

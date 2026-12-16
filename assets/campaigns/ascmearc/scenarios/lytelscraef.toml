@@ -5,5 +5,5 @@ name = "Lytelscræf"
 description = "Straight into Lytelscræf, the little cave: three short floors of vermin and kobolds."
 start_level = "lytelscraef:1"
 seed = 1
-character = { race = "human", gender = "male", class = "warrior", name = "Wulfstan" }
+character = { race = "human", class = "warrior", name = "Wulfstan" }
 wield = ["lantern"]

@@ -64,7 +64,12 @@ fn the_town_is_come_down_into_from_its_map_cell_and_left_by_the_quick_leave() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     act(&mut w, "move:E*6");
     assert_eq!(w.player_pos(), TOWN_CELL);
-    assert_eq!(texts(&w).last().unwrap(), "The way into Cēaptūn is here.");
+    // Said on arriving; the early snow slows the walk, so weather news may follow it.
+    assert!(
+        texts(&w)
+            .iter()
+            .any(|t| t == "The way into Cēaptūn is here.")
+    );
     // The town is its square of the walk (`world/levels/walk_map.rs`).
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, crate::content::SURFACE);

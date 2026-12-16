@@ -73,7 +73,7 @@ fn no_tally_counts_the_errand() {
 fn the_motive_is_the_storys_and_a_save_keeps_it() {
     // A kitted run on Beorggeat tells the Ascmearc's story: its motive is the tag the errand
     // chapter's told line sets that the campaign's errand words its objective by.
-    let spec: crate::character::CharacterSpec = "human,female,paladin".parse().expect("spec");
+    let spec: crate::character::CharacterSpec = "human,paladin".parse().expect("spec");
     let content = crate::test_support::CONTENT.clone();
     let w = World::start_run(
         content.clone(),
@@ -115,7 +115,7 @@ fn the_motive_is_read_from_the_errand_chapter_only() {
     let text = format!("{errand}sent = \"S\"\n");
     files.insert(ERRAND, &text);
     let content = std::sync::Arc::new(Content::load(&files).expect("valid"));
-    let spec: crate::character::CharacterSpec = "human,female,paladin".parse().expect("spec");
+    let spec: crate::character::CharacterSpec = "human,paladin".parse().expect("spec");
     let mut w =
         World::start_run(content, "ascmearc", Some(3), Some(&spec), None, true).expect("a run");
     let told = |chapter: &str, line: &str| Told {

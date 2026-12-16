@@ -767,7 +767,7 @@ fn ranks_of(character: &str, seed: u64) -> WeaponSkills {
 fn a_berserker_takes_axes_two_or_great_blades_two_by_the_draw_never_both() {
     // Half-orcs have axes 10 of their own: 30 with the choice, else 10 (and great blades 20).
     let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
-    let c = "half_orc,male,berserker";
+    let c = "half_orc,berserker";
     let (race, class) = (
         BUILTIN.race("half_orc").expect("half-orcs"),
         BUILTIN.class("berserker").expect("berserkers"),
@@ -806,10 +806,10 @@ fn starting_ranks_roll_from_their_own_stream_and_move_no_stat() {
     let without = Content::load(&files).expect("valid");
     let showcase = BUILTIN.scenario("showcase").expect("showcase");
     for character in [
-        "human,male,warrior",
-        "half_orc,other,berserker",
-        "elf,female,ranger",
-        "half_elf,male,bard",
+        "human,warrior",
+        "half_orc,berserker",
+        "elf,ranger",
+        "half_elf,bard",
     ] {
         let spec: CharacterSpec = character.parse().expect("a character");
         for seed in 0..10 {
@@ -828,10 +828,10 @@ fn the_run_starts_with_the_starting_ranks() {
         BUILTIN.clone(),
         "showcase",
         Some(7),
-        Some(&"human,male,warrior".parse().expect("a character")),
+        Some(&"human,warrior".parse().expect("a character")),
     )
     .expect("world");
-    let warrior = ranks_of("human,male,warrior", 7);
+    let warrior = ranks_of("human,warrior", 7);
     assert_eq!(w.state.player().weapon_skills, warrior);
     assert_eq!(w.perception().own_weapon_skills(), &warrior);
 }

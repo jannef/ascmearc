@@ -20,7 +20,7 @@ How likely each weather is depends on the [month](time.md#the-calendar). The lan
 climate, each month like its month of our year, Frostmere like January. Winter is grey: in
 Darkening and Deepwinter the sky is clear less than a fifth of the time, and it rains on
 most days. Late spring and summer are the sunniest, clear about half the time, with summer
-showers. Winter's snow falls as rain for now. The chances by month:
+showers. In the cold, rain falls as [snow](#snow). The chances by month:
 
 {{#include generated/weather.md}}
 
@@ -88,6 +88,21 @@ take longer in the same way, and Survival shortens it as usual. Creatures wade t
 > **Example: a day of heavy snow.** Heavy snow falls all day on bare ground, well below freezing.
 > It brings 14.4 mm of water: 14.4 cm of snow as it falls. It settles as it lies, so by the end
 > of the day it is 11 cm deep.
+
+### The early snow
+
+Winter comes early to the Ascmearc. In the year you set out, the frost and the first snow arrive
+a few days before you do. From Darkening 9 until Darkening 15 the open air stays below freezing,
+so still and shallow water starts to [freeze](temperature.md#water-freezes). On Darkening 9 and
+10 it snows: a day and a half of heavy snow, then light snow through the night that stops just
+before your first morning. You set out over white ground. When Darkening 15 begins, the month's
+own weather returns, and the snow lies or thaws with it.
+
+These are the only days whose weather is fixed; the rest of the year is left to chance. Where a
+row says "As usual", the weather or the air is what it would have been. Rain in the frost falls
+as snow:
+
+{{#include generated/weather-overrides.md}}
 
 ### Tracks and melted patches
 

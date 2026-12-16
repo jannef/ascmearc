@@ -2,7 +2,7 @@
 //! youth, told in eight chapters of one line each (the last the campaign's own), with what it
 //! left them. [`tell`] is pure: given the content, the run seed, and what the conditions may read
 //! of the finished character ([`Witness`]), it draws each chapter from its own stream,
-//! [`Rng::background`] (`background/<race>,<gender>,<class>/<chapter>`), so no other roll moves:
+//! [`Rng::background`] (`background/<race>,<class>/<chapter>`), so no other roll moves:
 //!
 //! 1. the tier: one draw of `below(1000)` against `[tiers]`;
 //! 2. the pool: the chapter's lines of that tier whose `when` holds (against the witness and the
@@ -30,7 +30,7 @@ use crate::content::{
     Chapter, ChapterWhen, Content, CreatureId, DeedsWhen, EndingOutcome, Keep, Marks, SET_SLOTS,
     StoryEffect, StoryLine, WeaponSkillId,
 };
-use crate::lang::{Arg, Msg, Phrase};
+use crate::lang::{Arg, Gender, Msg, Phrase};
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::Stack;
 use crate::rng::Rng;
@@ -60,7 +60,7 @@ impl Told {
 /// What a story's conditions may read of the character, all settled before it is told.
 #[derive(Clone, Copy, Debug)]
 pub struct Witness<'a> {
-    /// The spec (race, gender, class), the sign, and the birth date.
+    /// The spec (race, class), the sign, and the birth date.
     pub character: &'a Character,
     /// The lineage, by race id: the race, or the lineage whose template the character holds (a
     /// half-elf's `half_elf`, docs/design/polymorph.md §3). What `when.race` asks.
@@ -135,7 +135,6 @@ impl Witness<'_> {
         let sign = self.character.sign.as_ref();
         any(&w.race, self.lineage)
             && any(&w.class, &spec.class)
-            && (w.gender.is_empty() || w.gender.contains(&spec.gender))
             && (w.animal.is_empty() || sign.is_some_and(|s| w.animal.contains(&s.animal)))
             && (w.element.is_empty() || sign.is_some_and(|s| w.element.contains(&s.element)))
             && w.lucky.is_none_or(|l| l == self.lucky)
@@ -481,7 +480,7 @@ impl Words {
         told: &'t [Told],
         character: &Character,
     ) -> Vec<(&'t Told, u8, Msg)> {
-        let who = Phrase::literal(&character.name).gender(character.spec.gender.spoken());
+        let who = Phrase::literal(&character.name).gender(Gender::Other);
         let mut out = Vec::new();
         for chapter in chapters {
             for slot in chapter.defaults.keys() {

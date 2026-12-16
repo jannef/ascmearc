@@ -35,7 +35,7 @@ fn chapel(files: &mut ContentFiles, altar: &str) {
     files.insert(
         "scenarios/test_chapel.toml",
         "name = \"T\"\nstart_level = \"test_chapel\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"warrior\" }\n",
+         character = { race = \"human\", class = \"warrior\" }\n",
     );
 }
 

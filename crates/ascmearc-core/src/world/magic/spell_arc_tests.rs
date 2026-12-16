@@ -125,7 +125,7 @@ fn shallow_row(w: &mut World) {
 
 fn hall(seed: u64) -> World {
     let content = Arc::new(Content::load(&files()).expect("content"));
-    let spec: CharacterSpec = "human,female,wizard".parse().expect("a character");
+    let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let w = World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
         .expect("world");

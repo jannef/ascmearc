@@ -68,7 +68,7 @@ pub fn check_data(
                         en.written()
                     ));
                 }
-                match ascmearc_core::lang::value_template(&by_gender(&key, value)) {
+                match ascmearc_core::lang::value_template(value) {
                     Ok(t) => {
                         check_slots(&at, kind, &t, en, language.morphology(), &mut report);
                         check_shape(&at, kind, &t, en, &language, &mut report);
@@ -284,21 +284,6 @@ fn leaves_of<'a>(key: &str, value: &'a toml::Value, out: &mut Vec<(String, &'a t
             }
         }
         other => out.push((key.to_string(), other)),
-    }
-}
-
-/// An `address` table without `by` is one by the player's gender, as the data writes it.
-fn by_gender(key: &str, value: &toml::Value) -> toml::Value {
-    match value {
-        toml::Value::Table(t)
-            if key.rsplit('.').next() == Some("address") && !t.contains_key("by") =>
-        {
-            let mut t = t.clone();
-            t.remove("of");
-            t.insert("by".into(), "player.gender".into());
-            toml::Value::Table(t)
-        }
-        other => other.clone(),
     }
 }
 
@@ -573,10 +558,10 @@ mod tests {
                 .any(|m| m.contains("2 alternatives, English has 1")),
             "{more:?}"
         );
-        // Dialogue is given the player: a `by` on it is fine, as is an `address` by gender.
+        // Dialogue is given the player: a `by` on it is fine.
         let by_player = format!(
-            "[ceaptun.gardener]\nlines = [{{ of = \"{gardener}\", by = \"player.gender\", \
-             female = \"{{thing:the}}\", else = \"{{thing}}\" }}]\n"
+            "[ceaptun.gardener]\nlines = [{{ of = \"{gardener}\", by = \"player.person\", \
+             you = \"{{thing:the}}\", else = \"{{thing}}\" }}]\n"
         );
         let ok = e("dialogue/ceaptun.toml", &by_player);
         assert!(ok.is_empty(), "{ok:?}");

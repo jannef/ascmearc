@@ -13,7 +13,7 @@ use crate::world::*;
 /// else in the hands.
 fn arena(seed: u64) -> World {
     let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
         "showcase",

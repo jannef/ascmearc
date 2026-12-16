@@ -54,10 +54,10 @@ pub(super) fn plant_woods_where(land: &mut Land, fields: &Fields, woods: &Woods,
     let (w, h) = (land.width(), land.height());
     let world = land.world;
     // Small clumps with ragged edges: fine noise plus a little jitter per cell.
-    let mut clumps = world.field("clumps", w, h, &[(2, 1), (1, 1)]);
-    for p in land.cells() {
-        clumps[p] += world.hash("jitter", p, 2 * JITTER as u32 + 1) - JITTER;
-    }
+    let field = world.field("clumps", w, h, &[(2, 1), (1, 1)]);
+    let jitter = world.hashes("jitter", (w, h), 2 * JITTER as u32 + 1);
+    let cells = (field.cells().iter().zip(&jitter)).map(|(f, j)| f + j - JITTER);
+    let clumps = Grid::from_vec(w, h, cells.collect());
     let tree_cut = Quantiles::of(&clumps).cut(woods.trees);
     for p in land.cells() {
         if !may[p] || !field_open(land, p) {

@@ -40,7 +40,7 @@ fn content(generator: &str, danger: u8, ores: &str) -> Arc<Content> {
     files.insert(
         "scenarios/mine.toml",
         "name = \"Mine\"\nstart_level = \"mine:1\"\ncarry = [\"pick_axe\"]\n\
-         character = { race = \"dwarf\", gender = \"male\", class = \"warrior\" }\n",
+         character = { race = \"dwarf\", class = \"warrior\" }\n",
     );
     Arc::new(Content::load(&files).expect("test content is valid"))
 }
@@ -205,7 +205,7 @@ fn a_hand_made_level_gives_nothing() {
     files.insert(
         "scenarios/cellar.toml",
         "name = \"Cellar\"\nstart_level = \"cellar\"\n\
-         character = { race = \"dwarf\", gender = \"male\", class = \"warrior\" }\n",
+         character = { race = \"dwarf\", class = \"warrior\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("content"));
     let mut w = World::new(content, "cellar", None).expect("world");
@@ -448,7 +448,7 @@ fn forge(seed: u64) -> World {
     files.insert(
         "scenarios/test_forge.toml",
         "name = \"T\"\nstart_level = \"test_forge\"\n\
-         character = { race = \"dwarf\", gender = \"female\", class = \"craftsperson\" }\n",
+         character = { race = \"dwarf\", class = \"craftsperson\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("content"));
     let mut w = World::new(content.clone(), "test_forge", Some(seed)).expect("world");

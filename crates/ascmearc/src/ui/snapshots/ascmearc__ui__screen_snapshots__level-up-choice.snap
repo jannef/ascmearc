@@ -2,31 +2,5 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to level 3.
  Your athletics improves. (×6)
-
-
-
-
-
-
-
-
-
-
-            ┌─ Level 3 · Talent 1 ─────────────────────────────────────────────────────┐
-            │                                                                          │
-            │ Skill focus                                                              │
-            │ > a  Athletics                                                           │
-            │   b  Balance                                                             │
-            │   c  Heal                                                                │
-            │   d  Intimidate                                                          │
-            │   e  Negotiation                                                         │
-            │   f  Swim                                                                │
-            │                                                                          │
-            │ You have a knack for one trade you know: your chosen skill counts higher │
-            │ than its training alone, however far that training goes.                 │
-            │                                                                          │
-            │                                                                          │
-            │ a-f or Enter choose   Esc back                                           │
-            └──────────────────────────────────────────────────────────────────────────┘
+ You learn Swimmer.

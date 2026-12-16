@@ -140,6 +140,27 @@ The climate is Helsinki's (FMI 1991–2020 normals, cited in the file), the mont
 each `[[month]]` may give its own clear-day `swing` (`Climate::swing(month)`, interpolated
 between the months' middles like the mean).
 
+**Weather overrides** (#3542; `content/weather.rs`): a campaign's `campaign.toml` may list
+`[[weather_override]]` spans: `from` and `until` (calendar dates by the month names of
+`data/calendar.toml`, `Darkening 9` or `Darkening 9 06:00`; `until` exclusive, both in one year),
+`year` (`"start"`, the year the run's scenario starts in; a number; omitted, every year), and what
+it sets, `sky` (a weather, `heavy_rain`) and/or `air` (`{ min, max }` in °C, the open air's floor
+and cap). They are checked at load (`check_overrides`: real dates and times, `from` before
+`until`, a known year and sky, an `air` that sets something within -40 to 40 °C, no two spans
+setting the sky, or the air, in times that may meet; each error names the span). They live in
+the **run's climate**: `Content::climate_for(scenario)` is the shared `Climate` with its
+campaign's spans and the scenario's start year (made once at load, `load_run_climates`; the
+shared one for a campaign with none), read through `WorldState::climate`, so a span needs no
+state and every draw follows: `weather_at` and `blend` take the span's sky (`Climate::sky_at`,
+at once and steady, as a dev override, which still wins over it) and `temperature::outdoors`
+holds the air within it (`Climate::air_at`), and with them snowfall, the snow pack, the ice, the
+almanac, the weather news, and look mode. Call sites that draw the weather take
+`state.climate(content)`, never `content.climate()` (which stays right for what spans never
+change: the weathers' looks, `[snow]`, the means). The Ascmearc's early snow of its first winter
+is three of them; the wiki's table is `xtask/src/wiki/weather.rs` (`weather-overrides.md`).
+Tests: `weather.rs` (the sky, the air, the year, a run), `content/weather.rs` (the checks),
+`world/levels/snow_tests.rs` (`a_spans_snow_lies_through_it_and_melts_after`).
+
 
 **Snow** (`snow.rs` the model; `world/levels/snow.rs` the rules; `perception/snow.rs`; data
 `[snow]` of `data/weather.toml`, `content/weather.rs` `SnowDef`; `docs/design/snow.md`): rain and
@@ -147,8 +168,8 @@ heavy rain fall as snow while `temperature::outdoors` is at or below `snow_below
 (`weather::snowfall`, `weather::snows`: the one test). Everything that reads the weather keeps
 reading rain. **The pack** (`snow::Pack`: water in µm, density in thousandths of a kg/m³) is one
 cover for the whole open sky, reckoned by `snow::tick` in the ice's ten-minute ticks from bare
-ground at `ice::season_start` under the climate's own weather (the override changes what falls,
-never the pack), kept with its running tally of water fallen and that tally at each hour of the
+ground at `ice::season_start` under the run's climate's own weather, its spans included (the
+dev override changes what falls, never the pack), kept with its running tally of water fallen and that tally at each hour of the
 season in the ice curves' cache (`IceCurves::snow_to`, `snow::Cover`; not state, never saved or
 hashed). `World::update_snow` (from `World::update_ice`) brings it to the clock while the player
 is on a sky-exposed level, and drops the marks fresh snow has filled

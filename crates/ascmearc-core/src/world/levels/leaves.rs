@@ -66,8 +66,9 @@ fn leafing(
     state: &WorldState,
     content: &Content,
 ) -> Option<Leafing> {
-    let def = content.climate().leaves()?;
-    let sums = curves.leaves_to(content, state.seed, state.time.seconds() / HOUR)?;
+    let def = state.climate(content).leaves()?;
+    let climate = (state.climate(content), content.sky());
+    let sums = curves.leaves_to(climate, state.seed, state.time.seconds() / HOUR)?;
     Some(leaves::leafing(sums, def))
 }
 

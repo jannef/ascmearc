@@ -2,20 +2,22 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to Showcase. Press ? for controls.
-
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Skills                                                                                          │
-│ > Concentration      20  ────                                                                   │
-│   Decipher script    20  ────                                                                   │
-│   Enchantment        14  ────                                                                   │
-│   Evocation          21  ────                                                                   │
-│   Knowledge          17  ────                                                                   │
-│   Listen              7  ────                                                                   │
-│   Spellcraft         18  ────                                                                   │
-│   Spot                7  ────                                                                   │
-│   Survival            3  ────                                                                   │
+│ > Alchemy             4  ────                                                                   │
+│   Appraise            3  ────                                                                   │
+│   Concentration      17  ────                                                                   │
+│   Decipher script    16  ────                                                                   │
+│   Enchantment        12  ────                                                                   │
+│   Evocation          18  ────                                                                   │
+│   Handle animal       7  ────                                                                   │
+│   Knowledge          21  ────                                                                   │
+│   Listen              8  ────                                                                   │
+│   Search              2  ────                                                                   │
+│   Spellcraft         21  ────                                                                   │
+│   Spot                6  ────                                                                   │
+│   Survival            2  ────                                                                   │
 │                                                                                                 │
 │ Weapons                                                                                         │
 │   Long blades        10  ────                                                                   │
@@ -25,8 +27,8 @@ expression: shown
 │ Fighting styles                                                                                 │
 │   Sniper             10  ────                                                                   │
 │                                                                                                 │
-│ Keeping your mind on the task, whatever happens around you: your mana comes back faster, and    │
-│ your pool runs a little deeper.                                                                 │
+│ Brewing potions, and telling one draught from another.                                          │
+│                                                                                                 │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

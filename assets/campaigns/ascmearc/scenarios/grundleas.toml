@@ -5,5 +5,5 @@ name = "Grundlēas"
 description = "Straight into Grundlēas, the groundless: floors without end, none of them there twice."
 start_level = "grundleas:1"
 seed = 1
-character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
+character = { race = "human", class = "thief", name = "Eadgyth" }
 wield = ["lantern"]

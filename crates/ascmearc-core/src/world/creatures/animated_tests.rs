@@ -228,7 +228,7 @@ fn animated_things_are_never_poisoned_bleeding_or_diseased() {
 
 #[test]
 fn stealing_from_one_is_refused_and_takes_no_time() {
-    let spec = "human,female,thief".parse().expect("character");
+    let spec = "human,thief".parse().expect("character");
     let mut w = World::with_character(content(50), "hall", None, Some(&spec)).expect("world");
     let turn = w.state.turn;
     w.apply(&Action::Steal(Dir::W));

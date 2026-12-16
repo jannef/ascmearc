@@ -159,7 +159,7 @@ crate whole and adds:
 |---|---|
 | `entry.rs` | `Entry`: a `Msg` with the log's `turn`, `count` (repeats folded on equal id and args, `repeats`), and the unserialized `passing` (#1789); serialized exactly as before the move. `render_entry(chain, entry, lex, keys)`: the entry in the first language that renders it, with that language's repeat mark, else `[id]` with the first's |
 | `layer.rs` | `literal(text)` (`LITERAL`, "Literal lines") and `data_line(said)` (`DATA_LINE`, `DATA_LINE_ROLE`, "Lines of data"), and `literal_text`. `from_toml(text, plurals)` and `english(plurals)`: a `Language` as the game loads it: the core's (`en` registered with the content's plural dictionary), its `[race_registers]` mapped as the registers' groups (a race is a speaker's group, to the core), and three templates `Language::define` gives every language: `literal` (`{text}`), `data_line` (`{line}`), and `repeat` (`lang.toml`'s `repeat`, default `" (×{n})"`) |
-| `data_lines.rs` | `value_template(&toml::Value)` (one line's template, through `Template`'s `Deserialize`: the data's lines, `DialogueLine`, and the checker read alike), `parse_data(what, kind, text)` and `add_data_file`: the layout of a translation's files of lines of data and dialogue (keyed by the data's path, arrays numbered, an `address` table by the player's gender, `of` skipped; "Lines of data") |
+| `data_lines.rs` | `value_template(&toml::Value)` (one line's template, through `Template`'s `Deserialize`: the data's lines, `DialogueLine`, and the checker read alike), `parse_data(what, kind, text)` and `add_data_file`: the layout of a translation's files of lines of data and dialogue (keyed by the data's path, arrays numbered, `of` skipped; "Lines of data") |
 
 Core's `text::is_plural` and `content::the_start` (once in the crate's `en`) are
 the game's own, as is everything that builds a `Phrase` from the content.
@@ -513,8 +513,8 @@ Verbs agree with the number (`{x:s}`, `{x:is}`), the possessive follows it (`en:
 "the incubus's", "the wolves'", "the shakes'"), and `{x:a}` of a `many` noun is "some stakes" (no
 indefinite article on a plural).
 
-**Who.** `World::you()` is the player (their name, `Person::You`, their gender);
-`World::phrase_of(id)` any actor as the player knows it when they see it: the player, a
+**Who.** `World::you()` is the player (their name, `Person::You`, `Gender::Other`: no gender
+is chosen, #3546); `World::phrase_of(id)` any actor as the player knows it when they see it: the player, a
 companion by its name, an ally as theirs (`owned_by(you)`: "your wolf"), anyone else by its
 creature (`creature:kobold`, a unique's proper name), an actor gone from the level "something"
 (`world/turn/phrase.rs`). The combat lines' `End` (`fight.rs`) holds these phrases;
@@ -847,7 +847,7 @@ wiki in English with `Content::english_word`. A word is lower case, as in a sent
 The rest of #1996 follows the same pattern: a resistance's word and its row label
 (`ResistanceWord::word`, `label`: "resistant", "resistant to"), an item's rarity (`Rarity::word`,
 all four, `Unique` too), what a status keeps one from doing (`ActionKind::doing`, said in
-`health.cannot_while`), a gender's and an alignment band's name (`Gender::name`, `Band::name`),
+`health.cannot_while`), an alignment band's name (`Band::name`),
 the weather's (`Weather::name`; its `Display` is its id, developer text), and a compass direction as a sentence says it
 (`Dir::compass_word`: the voice heard from afar, a sound's direction, the way to an ally in the
 Heal ability's list). A worn thing's mark (`equipment::mark`) is an `Arg`: the slot's `mark` as the data's text, or
@@ -856,7 +856,7 @@ lower case, "darkvision", a talent's need; its `label` as written, "Darkvision":
 and character creation) and a creature tag `tag:<tag>`
 (`tag::spoken`'s words, "marsh thing": a kill quest's target). What stays English: the quest
 roll's and a bane affix's descriptions, `Requirement::words` (the wiki's, which renders the bands
-in English), and a class's refusal (gender by its id, which is its English word). The files
+in English), and a class's refusal. The files
 screen's kinds and what they hold (`paths.rs`, `Locations::entries`) are UI text
 (`files_screen.toml`), so `--paths` says them in English too; why a folder is where it is stays
 `paths.rs`'s.
@@ -1347,8 +1347,7 @@ so a saved log re-renders in any language and a later identification cannot reac
 - **A translation overlays it** with `assets/lang/<code>/data/<kind>.toml` (`[dazed] start = {
   text = "…", of = "<hash>" }` is `status:dazed.start`) and, for dialogue,
   `assets/lang/<code>/dialogue/<file>.toml` (kind `dialogue`, keyed by the data's path:
-  `[ascmearc.servant] lines = [ … ]`, an array numbered from 0; an `address` table without `by`
-  is by the player's gender): `lang::parse_data`, `lang::add_data_file` (the game's layout). A key the
+  `[ascmearc.servant] lines = [ … ]`, an array numbered from 0): `lang::parse_data`, `lang::add_data_file` (the game's layout). A key the
   language lacks fails that language's rendering, so the chain falls back to English. A mod's data lines are keyed by its content ids and overlay the same
   way.
 - **Rendering**: the line by its key, filled with the Said's args like any template, in the
@@ -1486,7 +1485,7 @@ fields `greet`, `greet_evil.<n>`, `greet_good.<n>`, `lines.<n>`, `after.<quest>.
 (what the player picks, the dialogue screen's `TopicName::Line`), `service.<id>.reply`/`.nothing`,
 `offer.reply`/`.sold`, `offer_name` (the offer's topic, #2062), `mutter.<n>`, `stipend.handover`,
 `partner.<field>`, `patron.<field>`, and
-`address`. A line is a string or whole-line variants (`by = "player.gender"`, design §9.1).
+`address`. A line is a string or whole-line variants (`by = "work.number"`, design §9.1).
 
 **No morphology** (owner, #1882): a slot names a role and takes the base form only, `name`, or
 an article with it, `a`/`the` (function words, which a register may change), or `address`, each
@@ -1495,8 +1494,8 @@ capitalized by a capital (`content::DIALOGUE_FORMS`). `bare` is the base form to
 line is given `player` (`World::you()`); `partner.worth` `gold`, `invested`/`withdrawn` `gold`
 and `fee`, `patron.offer`/`waiting`/`plain` `work`, `patron.delivered` `gold`. The loader refuses
 another role or form, and `{player:address}` in a dialogue without `address`. `{player:address}`
-renders the dialogue's `address` (`{ male, female, other }` on the `[[dialogue]]`, a line of
-variants by the player's gender) found up the line's key.
+renders the dialogue's `address` (one word on the `[[dialogue]]`, the same for every player,
+#3546) found up the line's key.
 
 **Said.** `World::said(id, &line)` is the line as creature `id` says it: `Arg::said(key)` with
 the player and the speaker's `register` (the dialogue's own, `posh` or `cornish`) and race; more

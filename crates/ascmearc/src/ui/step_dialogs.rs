@@ -564,7 +564,7 @@ mod tests {
         assert_eq!(step_screen(&view, Dir::S), None, "plain floor");
         // Untrained, no screen: the step goes to the rules, which say what it needs.
         let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
-        let thief: ascmearc_core::character::CharacterSpec = "human,male,thief".parse().unwrap();
+        let thief: ascmearc_core::character::CharacterSpec = "human,thief".parse().unwrap();
         let mut world =
             ascmearc_core::World::with_character(content, "forge", None, Some(&thief)).unwrap();
         world.apply(&Action::Move(Dir::E));

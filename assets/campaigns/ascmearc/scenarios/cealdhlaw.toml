@@ -5,5 +5,5 @@ name = "Cealdhlāw"
 description = "Straight into Cealdhlāw, the cold barrow under Hlāwdūn: six levels of passages and hollows."
 start_level = "cealdhlaw:1"
 seed = 1
-character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
+character = { race = "human", class = "thief", name = "Eadgyth" }
 wield = ["lantern"]

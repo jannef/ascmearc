@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (hag).
+ You learn Poison lore.
  You spend 206 mana ┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
@@ -10,7 +10,7 @@ expression: shown
                     │ Faith                                                    │
                     │   b  Pray               you have no god yet              │
                     │ Spells                                                   │
-                    │   c  Phantasm S         4 mana: you have 3               │
+                    │   c  Phantasm S         4 mana: you have 2               │
                     │ Skills                                                   │
                     │   d  Alchemy…                                            │
                     │   e  Throw your voice   at a place you see               │

@@ -16,7 +16,7 @@ const BLAZE: Action = Action::Gift(SignActive::Blaze, None);
 /// A human warrior in `scenario`, born under the `element` Salamander (the run restored with
 /// that sign, so the gifts are granted as a load grants them).
 fn born_in(scenario: &str, element: &str) -> World {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w = World::with_character(BUILTIN.clone(), scenario, Some(7), Some(&spec)).expect("world");
     let mut state = w.state().clone();
     let character = state.character.as_mut().expect("a character");
@@ -304,7 +304,7 @@ fn fire_seed(spec: &CharacterSpec) -> u64 {
 
 #[test]
 fn a_blaze_replays_and_saves() {
-    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let seed = fire_seed(&spec);
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(seed), Some(&spec)).expect("world");

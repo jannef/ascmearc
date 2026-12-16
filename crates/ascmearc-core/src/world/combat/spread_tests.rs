@@ -42,7 +42,7 @@ static CONTENT: LazyLock<Arc<Content>> =
 
 /// A human witch in the room, her familiar beside her.
 fn world() -> World {
-    let spec: CharacterSpec = "human,female,witch".parse().expect("a character");
+    let spec: CharacterSpec = "human,witch".parse().expect("a character");
     let mut w =
         World::with_character(CONTENT.clone(), "smittestue", Some(3), Some(&spec)).expect("world");
     w.give_familiar();

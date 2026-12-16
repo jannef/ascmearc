@@ -63,7 +63,7 @@ struct Archetype {
 const ARCHETYPES: [Archetype; 4] = [
     Archetype {
         id: "fighter",
-        character: "human,male,warrior",
+        character: "human,warrior",
         skills: [
             Trains {
                 id: "long_blades",
@@ -79,7 +79,7 @@ const ARCHETYPES: [Archetype; 4] = [
     },
     Archetype {
         id: "thief",
-        character: "human,male,thief",
+        character: "human,thief",
         skills: [
             Trains {
                 id: "stealth",
@@ -95,7 +95,7 @@ const ARCHETYPES: [Archetype; 4] = [
     },
     Archetype {
         id: "caster",
-        character: "human,male,wizard",
+        character: "human,wizard",
         skills: [
             Trains {
                 id: "spellcraft",
@@ -111,7 +111,7 @@ const ARCHETYPES: [Archetype; 4] = [
     },
     Archetype {
         id: "mage",
-        character: "human,male,wizard",
+        character: "human,wizard",
         skills: [
             Trains {
                 id: "spellcraft",

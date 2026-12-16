@@ -29,7 +29,7 @@ use crate::action::{Event, SpellShape};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::StatUse;
 use crate::content::required::FROST_BURST;
-use crate::content::{ActionKind, Content, Here, TerrainId};
+use crate::content::{ActionKind, Climate, Content, Here, TerrainId};
 use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::ice::{self, Ice, Shock};
@@ -315,7 +315,7 @@ impl WorldState {
     ) -> Temperature {
         record.temperature.unwrap_or_else(|| {
             let over = self.weather_over(content, &record.id);
-            temperature::outdoors(self.seed, time, content.climate(), over.as_ref())
+            temperature::outdoors(self.seed, time, self.climate(content), over.as_ref())
         })
     }
 
@@ -329,7 +329,7 @@ impl WorldState {
             return self.update_chunk_ice(content);
         }
         let over = self.weather_over(content, &self.current_level);
-        let (seed, now) = (self.seed, self.time);
+        let (seed, now) = ((self.seed, self.climate(content)), self.time);
         if let Some(level) = self.levels.get_mut(&self.current_level) {
             advance(level, content, now, seed, (None, over.as_ref()));
         }
@@ -343,7 +343,7 @@ impl WorldState {
     #[inline(never)]
     fn update_chunk_ice(&mut self, content: &Content) {
         let level = &self.levels[&self.current_level];
-        let (seed, now) = (self.seed, self.time);
+        let (seed, now) = ((self.seed, self.climate(content)), self.time);
         // Most turns no chunk's ice has a tick due: nothing to bring up, no weather to ask.
         let due = |record: &ChunkRecord| {
             !ice::ticks(record.ice_until.seconds(), now.seconds()).is_empty()
@@ -371,7 +371,8 @@ impl WorldState {
     /// its water froze and thawed with it. So has one with a hot or a cold room (a cold room's
     /// pool is frozen when one first comes upon it).
     pub(crate) fn pre_roll_ice(&mut self, content: &Content, id: &str) {
-        let (seed, over, now) = (self.seed, self.weather_over(content, id), self.time);
+        let seed = (self.seed, self.climate(content));
+        let (over, now) = (self.weather_over(content, id), self.time);
         let Some(level) = self.levels.get_mut(id) else {
             return;
         };
@@ -379,11 +380,11 @@ impl WorldState {
     }
 }
 
-/// [`WorldState::pre_roll_ice`] on `level` at `now` in the run with `seed`.
+/// [`WorldState::pre_roll_ice`] on `level` at `now` in the run with `seed` and its climate.
 fn pre_roll(
     level: &mut LevelState,
     content: &Content,
-    (now, seed): (GameTime, u64),
+    (now, seed): (GameTime, (u64, &Climate)),
     over: Option<&crate::weather::Override>,
 ) {
     if level.record.temperature.is_some() && !level.has_warmth(content) {
@@ -395,17 +396,17 @@ fn pre_roll(
 }
 
 /// Brings the ice of place `place` on `level` up to `to` ([`LevelState::advance_ice`]) at its
-/// temperature: fixed underground, else the weather's in the run with `seed` (with the override
-/// `over`).
+/// temperature: fixed underground, else the weather's in the run with `seed` and its climate
+/// (with the override `over`).
 fn advance(
     level: &mut LevelState,
     content: &Content,
     to: GameTime,
-    seed: u64,
+    (seed, climate): (u64, &Climate),
     (place, over): (Option<Chunk>, Option<&crate::weather::Override>),
 ) {
     level.advance_ice(content, to, place, |t| {
-        temperature::outdoors(seed, t, content.climate(), over)
+        temperature::outdoors(seed, t, climate, over)
     });
 }
 

@@ -666,7 +666,7 @@ mod tests {
     fn the_cursor_starts_only_within_range() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let spec: ascmearc_core::character::CharacterSpec =
-            "human,female,wizard".parse().expect("a wizard");
+            "human,wizard".parse().expect("a wizard");
         let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
             .expect("a run");
         for action in
@@ -824,7 +824,7 @@ mod tests {
     /// bolt, a druid's Flame), with `content`.
     fn caster(content: Arc<Content>, class: &str) -> World {
         let spec: ascmearc_core::character::CharacterSpec =
-            format!("human,female,{class}").parse().expect("a caster");
+            format!("human,{class}").parse().expect("a caster");
         let mut w =
             World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("a run");
         for action in ascmearc_core::action::parse_actions("xp:2000000 levelup:auto").expect("ok") {
@@ -1057,7 +1057,7 @@ map = '''
     fn a_shot_priced_weapon_ability_aims_as_far_as_the_readied_bow() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let spec: ascmearc_core::character::CharacterSpec =
-            "human,male,ranger".parse().expect("a ranger");
+            "human,ranger".parse().expect("a ranger");
         let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
             .expect("a run");
         for action in ascmearc_core::action::parse_actions("weapon:marksman:70").expect("ok") {

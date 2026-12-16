@@ -112,16 +112,15 @@
 //!
 //! | Stream | Label |
 //! |---|---|
-//! | The stat gender "other" raises | `character/gender` |
 //! | Age and birthday | `character/birth/<race>` |
-//! | Dice | `character/rolls/<race>,<gender>,<class>` |
-//! | Name | `character/name/<race>,<gender>/<draw>` |
+//! | Dice | `character/rolls/<race>,<class>` |
+//! | Name | `character/name/<race>/<draw>` |
 //! | Weapon skills, styles, optional skills, a skill choice | `character/weapon-skills/<spec>`, `character/styles/<spec>`, `character/optional-skills/<spec>`, `character/skill-choice/<spec>` |
 //! | Random talents | `character/talents/<spec>` |
 //! | Starting kit, family wealth, father's sword, trade | `character/kit/<spec>`, `character/family-wealth/<spec>`, `character/fathers-sword/<spec>`, `character/trade/<spec>/<skill>` |
 //! | Starting companion | `companion/<spec>` |
-//! | Background story, per chapter | `background/<race>,<gender>,<class>/<chapter>` |
-//! | The epilogue, per chapter (told once, as the run ends by an ending) | `epilogue/<race>,<gender>,<class>/<chapter>` |
+//! | Background story, per chapter | `background/<race>,<class>/<chapter>` |
+//! | The epilogue, per chapter (told once, as the run ends by an ending) | `epilogue/<race>,<class>/<chapter>` |
 //!
 //! Visual randomness in the app uses its own generator and never touches these streams. All
 //! helpers are integer-only: no floating point decides anything.
@@ -290,7 +289,7 @@ impl Rng {
 
     /// The stream of chapter `chapter` of the background story of a character of `spec`: the tier,
     /// the line, and its dice, apart from every other stream, so no roll of the character moves
-    /// with or without a story. The spec's `Display` names it (race, gender, class; never the
+    /// with or without a story. The spec's `Display` names it (race and class; never the
     /// picks).
     pub fn background(
         run_seed: u64,
@@ -455,10 +454,18 @@ impl Lattice {
 
     /// The hash of the world point `(x, y)`.
     pub fn at(self, (x, y): (i32, i32)) -> u64 {
-        let mut key = Key(self.0);
-        key.bytes(&x.to_le_bytes());
-        key.bytes(&y.to_le_bytes());
-        let mut z = key.0;
+        self.column(x).row(y)
+    }
+
+    /// The column `x` hashed on: [`Lattice::row`] of it is the hash of the point `(x, y)`, so a
+    /// column's bytes are hashed once for all its points.
+    pub fn column(self, x: i32) -> Self {
+        Self(fnv1a_fold(self.0, &x.to_le_bytes()))
+    }
+
+    /// The hash of the point in row `y` of the column this is ([`Lattice::column`]).
+    pub fn row(self, y: i32) -> u64 {
+        let mut z = fnv1a_fold(self.0, &y.to_le_bytes());
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         z ^ (z >> 31)

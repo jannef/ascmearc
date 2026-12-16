@@ -56,7 +56,7 @@ const DOOR: &str = "balance_door";
 const ALTAR: &str = "balance_altar";
 
 /// The warrior every probe here plays.
-const WARRIOR: &str = "human,male,warrior";
+const WARRIOR: &str = "human,warrior";
 
 /// Adds the fixture levels and their scenarios to `files`.
 pub(super) fn insert(files: &mut ContentFiles) {

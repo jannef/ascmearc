@@ -41,7 +41,7 @@ fn own(w: &World, ability: Ability) -> Option<Option<Unavailable>> {
 /// creation picks of chance.
 fn fresh(class: &str) -> World {
     let content = builtin();
-    let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
+    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world")
 }
 

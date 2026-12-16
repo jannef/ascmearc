@@ -3,7 +3,8 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Deep lungs.
- You wield a buc┌─ Abilities ─────────────────────────────────────────────────────┐
+ You wield a buckler.
+                ┌─ Abilities ─────────────────────────────────────────────────────┐
                 │                                                                 │
                 │ Birth sign                                                      │
                 │ > a  Transfixing stare  at a place you see                      │
@@ -16,11 +17,10 @@ expression: shown
                 │ Skills                                                          │
                 │   f  Decipher           no unknown scroll                       │
                 │   g  Heal               nothing to treat                        │
-                │   h  Forage             not usable here                         │
-                │   i  Scribe             a scroll of a spell you know            │
-                │   j  Salvage            on something you carry                  │
+                │   h  Scribe             a scroll of a spell you know            │
+                │   i  Salvage            on something you carry                  │
                 │ Weapon skills                                                   │
-                │   k  Shield bash        no foe within reach                     │
+                │   j  Shield bash        no foe within reach                     │
                 │                                                                 │
                 │ The basilisk's stare: a foe nearby that sees you slows to a     │
                 │ crawl a moment; your eyes then rest two hours.                  │
@@ -28,5 +28,5 @@ expression: shown
                 │                                                                 │
                 │                                                                 │
                 │                                                                 │
-                │ a-k or Enter use   Esc close                                    │
+                │ a-j or Enter use   Esc close                                    │
                 └─────────────────────────────────────────────────────────────────┘

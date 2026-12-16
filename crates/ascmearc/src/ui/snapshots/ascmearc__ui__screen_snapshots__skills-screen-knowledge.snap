@@ -9,13 +9,13 @@ expression: shown
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Skills                                                                                          │
-│   Concentration      14  ────                                                                   │
-│   Decipher script    28  ────                                                                   │
-│   Evocation          38  ────                                                                   │
-│   Heal                4  ────                                                                   │
-│ > Knowledge          15  ────                                                                   │
-│   Mining              2  ────                                                                   │
-│   Spellcraft         14  ────                                                                   │
+│   Concentration      17  ────                                                                   │
+│   Decipher script    24  ────                                                                   │
+│   Enchanting          6  ────                                                                   │
+│   Evocation          32  ────                                                                   │
+│ > Heal                3  ────                                                                   │
+│   Knowledge          20  ────                                                                   │
+│   Spellcraft         18  ────                                                                   │
 │                                                                                                 │
 │ Weapons                                                                                         │
 │   Staves             10  ────                                                                   │
@@ -23,8 +23,8 @@ expression: shown
 │ Fighting styles                                                                                 │
 │   Sniper             10  ────                                                                   │
 │                                                                                                 │
-│ Lore of history, peoples, places, and the things that live there. Knowing your enemy helps you  │
-│ resist its powers and tells you what it shrugs off and what it fears.                           │
+│ Binding wounds and tending the sick.                                                            │
+│                                                                                                 │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

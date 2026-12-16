@@ -64,9 +64,9 @@ The two drow also have a sharp eye for anyone creeping up on them. Each creature
 [Creature numbers](creature-numbers.md#surprise).
 
 > **Example: a thief creeps up on a goblin.** A thief with Dexterity 12 and Stealth 17 stands
-> beside a goblin in the dark. Her passive is +1 for Dexterity, +12 for Stealth, −4 for being
+> beside a goblin in the dark. Their passive is +1 for Dexterity, +12 for Stealth, −4 for being
 > beside it, and +2 for the dark: +11. The goblin, with Willpower 8 (a −1 modifier), must roll
-> 4 + 11 + 1 = 16 or more on 2d12: 45 of the 144 rolls, so it notices her **31.2%** of the
+> 4 + 11 + 1 = 16 or more on 2d12: 45 of the 144 rolls, so it notices them **31.2%** of the
 > time, at each of its looks.
 
 ### Hide, Quiet, Notice, Listen

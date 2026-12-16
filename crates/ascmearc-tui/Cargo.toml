@@ -11,9 +11,10 @@ repository.workspace = true
 
 [dependencies]
 ascmearc.workspace = true
-# The seam alone: no `host` feature, which is winit's window and wgpu (docs/dev/client.md, "The
-# terminal host").
-ascmearc-engine.workspace = true
+# The seam and the sound's devices: no `host` feature, which is winit's window and wgpu
+# (docs/dev/client.md, "The terminal host"). On Linux cpal needs ALSA's headers
+# (`libasound2-dev`).
+ascmearc-engine = { workspace = true, features = ["audio-device"] }
 # The client's CPU shading, for the map's flat light (host/light.rs).
 ascmearc-shade.workspace = true
 glam.workspace = true
@@ -30,6 +31,12 @@ unicode-width = "0.2"
 # SIGTERM and SIGHUP (a closed terminal, a dropped SSH) ask the client to close.
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.4", default-features = false }
+# Stderr put aside while the alternate screen is up (host/mod.rs): crossterm's own rustix.
+rustix = { version = "1.1", default-features = false, features = ["std", "stdio"] }
+
+# The pseudo-terminal of the tests of what reaches stderr (host/mod.rs).
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1.1", features = ["pty"] }
 
 [features]
 # The test world, as the game's (`cargo dev-tui`; docs/dev/campaign.md).

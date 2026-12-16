@@ -42,7 +42,7 @@ fn world(kobold: bool) -> World {
     files.insert(
         "scenarios/test_whittle.toml",
         "name = \"T\"\nstart_level = \"test_whittle\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"ranger\" }\n",
+         character = { race = \"human\", class = \"ranger\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_whittle", None).expect("world");

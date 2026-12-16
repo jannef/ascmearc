@@ -5,6 +5,6 @@ name = "Holtwīc"
 description = "The village at the end of the north road, on the edge of the holly wood: the cottars, and Gammer Wynflæd, the wise-woman."
 start_level = "holtwic"
 seed = 3
-character = { race = "human", gender = "female", class = "warrior", name = "Ælfwynn" }
+character = { race = "human", class = "warrior", name = "Ælfwynn" }
 wield = ["lantern"]
 start_time = "08:00"

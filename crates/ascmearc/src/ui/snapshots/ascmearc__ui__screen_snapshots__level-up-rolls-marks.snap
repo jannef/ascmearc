@@ -6,17 +6,17 @@ expression: shown
  Y│                                                                          │
   │ Skills                                                                   │
   │ > a  Bluff                11  ────  1d2+1                                │
-  │   b  Detect traps         14  ━───  1d5                                  │
-  │   c  Disable device       14  ────  1d3                                  │
-  │   d  Dodging              27  ────  1d3                                  │
-  │   e  Escape artist         9  ────  1d2+1                                │
-  │   f  Listen               10  ────  1d2+1                                │
-  │   g  Negotiation           9  ────  1d2+1                                │
-  │   h  Open lock            20  ────  1d3                                  │
-  │   i  Search               10  ━───  1d3+1                                │
-  │   j  Spot                 17  ━───  2d4                                  │
-  │   k  Steal                12  ────  1d3                                  │
-  │   l  Stealth              16  ────  1d3                                  │
+  │   b  Detect traps         17  ━───  1d5                                  │
+  │   c  Disable device       22  ────  1d3                                  │
+  │   d  Dodging              29  ────  1d3                                  │
+  │   e  Escape artist         6  ────  1d2+1                                │
+  │   f  Heal                  4  ────  1d2                                  │
+  │   g  Listen                7  ────  1d2+1                                │
+  │   h  Negotiation           8  ────  1d2+1                                │
+  │   i  Open lock            17  ────  1d3                                  │
+  │   j  Search                6  ━───  1d3+1                                │
+  │   k  Spot                 20  ━───  2d4                                  │
+  │   l  Steal                12  ────  1d3                                  │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │

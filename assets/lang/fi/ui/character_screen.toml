@@ -1,4 +1,4 @@
-# The character screen (`crates/ascmearc/src/ui/character_screen.rs`). Room: `race`, `gender`,
+# The character screen (`crates/ascmearc/src/ui/character_screen.rs`). Room: `race`,
 # `class`, `stars`, `with` 7 columns; the stat names 13; `mana`, `protection` 10.
 
 [abbrev_defence]
@@ -72,14 +72,6 @@ text = "{xp:bare} / {next:bare}"
 [faith]
 of = "b93fb7"
 text = "Usko"
-
-[gender]
-of = "8539fc"
-text = "Sukup."
-
-[gender_other]
-of = "56482e"
-text = "Muu ({stat:Bare} +1)"
 
 [guild]
 of = "42909b"
