@@ -156,7 +156,7 @@ impl Game {
                     .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
                 let replay =
                     Replay::from_json(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-                if let Some(note) = replay.version_note() {
+                if let Some(note) = replay.build_note(&content) {
                     eprintln!("ascmearc: warning: {}: {note}", path.display());
                 }
                 (replay.check_mods(&content)).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -302,7 +302,12 @@ fn play_replay(
         let (world, divergence) = replay.play_from(start);
         return Ok((world, divergence, Outcome::default(), MessageLog::default()));
     };
+    let other_build = replay.build_note(start.content()).is_some();
     let (mut world, mut divergence) = head.play_from(start);
+    // Another build's replay stops where it diverged (`Replay::play_from`).
+    if other_build && divergence.is_some() {
+        return Ok((world, divergence, Outcome::default(), MessageLog::default()));
+    }
     let before = world.log().clone();
     let outcome = world.apply(&last.action);
     let actual = world.state_hash();

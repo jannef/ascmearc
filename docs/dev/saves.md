@@ -111,11 +111,12 @@ when they copy the fixture (`save::saved_characters_fixture`, #1532), so a relea
 nothing in it. Read straight from the folder (a `--capture` with `--save-dir`), they list as
 another version's.
 
-Replays are not pinned: a replay records `game_version`, but `replay --verify` and `--replay`
-play it in any version and compare the state hashes step by step, which is the check that
-matters (a replay whose hashes still match is still good, and the tests' replays live across
-releases). A version other than this build's is said as a warning beside the result, never a
-failure (`Replay::version_note`).
+Replays are not pinned: a replay records its build (`game_version`, the content's `campaigns`,
+and its `content` fingerprint), but `replay --verify` and `--replay` play it in any build and
+compare the state hashes step by step, which is the check that matters (a replay whose hashes
+still match is still good, and the tests' replays live across releases). Another build is said
+as a warning naming both builds (`Replay::build_note`), and its replay plays only up to the first
+step whose hash differs.
 
 **The format** (#3326): postcard (the `postcard` crate), a compact binary serde format. It writes
 every field of a struct in its order with no name, a number as a varint, and every list and map

@@ -86,3 +86,24 @@ fn a_fixed_quest_done_for_good_lets_its_object_go() {
     assert!(!fresh.contains(&object(&w, "apple")));
     assert_eq!(stored, fresh);
 }
+
+/// Another campaign's quest protects nothing: the content holds every campaign's quests (the
+/// test world's too, in a build with it), and a run of one campaign keeping another's objects
+/// from rotting or breaking made a replay diverge between the builds (Three apples kept
+/// Cēaptūn's apples from rotting away in the `showcase` build only).
+#[test]
+fn another_campaigns_quest_protects_nothing() {
+    let w = World::new(builtin(), "ceaptun", None).expect("ceaptun");
+    let apple = object(&w, "apple");
+    let asks = |q: &crate::content::QuestDef| q.hand_in().is_some_and(|(o, _)| o == apple);
+    let quests = w.content().quests();
+    assert!(
+        (quests.iter()).any(|q| asks(q) && q.campaign.as_deref() == Some("showcase")),
+        "premise: Three apples asks for them"
+    );
+    assert!(
+        !(quests.iter()).any(|q| asks(q) && q.campaign.as_deref() != Some("showcase")),
+        "premise: no quest of Cēaptūn's asks for them"
+    );
+    assert!(!w.quests().protected().contains(&apple));
+}
