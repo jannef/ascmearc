@@ -1219,7 +1219,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     face, and a cell two away counts only when the cell between is open, nor across a corner where
     two walls meet: none passes a wall. The Gaussian is centred up to `AIR_WAVER` (0.3) cell
     widths off the point by a value noise over the level (`air_shift`; the field's
-    `SolidParams::level_origin`, so it stays with the level as the camera scrolls), so an edge
+    `level_origin` in `bytes::solid`, so it stays with the level as the camera scrolls), so an edge
     wavers and never shows its cells' outline (#3562) while the air inside keeps its density.
     At 0.45 without the noise, a patch of air kept its cells' outline: its edge rose within
     about 13 px at 11 px cells, half a cell's height.
