@@ -99,13 +99,14 @@ fn wear_ring(w: &mut World, affix: &str, value: i32) {
     me.edit(&content).inventory.put_on(&taken, item, &content);
 }
 
-/// A row as the test reads it: the count, the talent, the message, St/Dx/To, In, Pr, the pace.
+/// A row as the test reads it: the count, the talent, the message, St/Dx/To, In, Pr, and the
+/// percent the rows held add to the body's pace.
 type Row = (u32, &'static str, &'static str, [u8; 3], u8, u8, u16);
 
 #[test]
 fn each_row_from_fifty_to_four_hundred_at_its_exact_count() {
     use Stat::*;
-    // The count, the talent, the message, St/Dx/To, In, Pr (from 12 each), and the pace.
+    // The count, the talent, the message, St/Dx/To, In, Pr (from 12 each), and the pace's percent.
     let rows: [Row; 5] = [
         (
             50,
@@ -114,7 +115,7 @@ fn each_row_from_fifty_to_four_hundred_at_its_exact_count() {
             [14, 14, 14],
             12,
             12,
-            143,
+            30,
         ),
         (
             100,
@@ -124,7 +125,7 @@ fn each_row_from_fifty_to_four_hundred_at_its_exact_count() {
             [14, 14, 15],
             12,
             11,
-            154,
+            40,
         ),
         (
             200,
@@ -134,7 +135,7 @@ fn each_row_from_fifty_to_four_hundred_at_its_exact_count() {
             [15, 15, 15],
             12,
             10,
-            165,
+            50,
         ),
         (
             300,
@@ -143,7 +144,7 @@ fn each_row_from_fifty_to_four_hundred_at_its_exact_count() {
             [16, 16, 16],
             11,
             9,
-            176,
+            60,
         ),
         (
             400,
@@ -153,7 +154,7 @@ fn each_row_from_fifty_to_four_hundred_at_its_exact_count() {
             [17, 17, 17],
             10,
             8,
-            198,
+            80,
         ),
     ];
     let mut w = ratfolk_at(25);
@@ -172,7 +173,11 @@ fn each_row_from_fifty_to_four_hundred_at_its_exact_count() {
         assert_eq!(scores, body, "St/Dx/To at {count}");
         assert_eq!(score(&w, Intelligence), int, "In at {count}");
         assert_eq!(score(&w, Presence), pre, "Pr at {count}");
-        assert_eq!(w.hunger_percent(), pace, "the pace at {count}");
+        assert_eq!(
+            w.hunger_percent(),
+            crate::test_support::pace_with(&w, i32::from(pace)),
+            "the pace at {count}"
+        );
         eat(&mut w, "kobold");
         assert_eq!(told(&w, message), 1, "a row is crossed once");
     }
@@ -385,8 +390,8 @@ fn at_a_hundred_the_softeners_are_stripped_for_good() {
     for id in ["evergreen", "lean", "long_fast"] {
         assert!(holds(&w, id), "{id}");
     }
-    // 110 % at +30 % −15 % −15 %.
-    assert_eq!(w.hunger_percent(), 110);
+    // The body's pace at +30 % −15 % −15 %.
+    assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, 0));
     cross(&mut w, 100);
     let lines = said(&w);
     let at = (lines.iter())
@@ -405,14 +410,23 @@ fn at_a_hundred_the_softeners_are_stripped_for_good() {
         assert!(!holds(&w, id), "{id} is gone");
         assert!(w.state.progress.stripped.contains(id));
     }
-    assert_eq!(w.hunger_percent(), 154, "Lean's and Evergreen's −15 % gone");
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, 40),
+        "Lean's and Evergreen's −15 % gone"
+    );
     // Sustenance does nothing for them; of Hunger still bites.
     wear_ring(&mut w, "of_sustenance", 10);
-    assert_eq!(w.hunger_percent(), 154);
+    let throttled = crate::test_support::pace_with(&w, 40);
+    assert_eq!(w.hunger_percent(), throttled);
     let mut cursed = w.clone();
     let mut h = human();
     wear_ring(&mut h, "of_sustenance", 10);
-    assert_eq!(h.hunger_percent(), 90, "a human's ring works");
+    assert_eq!(
+        h.hunger_percent(),
+        crate::test_support::pace_with(&h, -10),
+        "a human's ring works"
+    );
     cursed
         .player_mut()
         .edit(&content)
@@ -424,7 +438,11 @@ fn at_a_hundred_the_softeners_are_stripped_for_good() {
         .inventory
         .set_equipment(Default::default(), &content);
     wear_ring(&mut cursed, "of_hunger", 20);
-    assert!(cursed.hunger_percent() > 154, "{}", cursed.hunger_percent());
+    assert!(
+        cursed.hunger_percent() > throttled,
+        "{}",
+        cursed.hunger_percent()
+    );
     // Never picked again: Lean is refused, with the reason.
     let content = w.content().clone();
     let lean = content
@@ -447,7 +465,7 @@ fn at_a_hundred_the_softeners_are_stripped_for_good() {
     assert_eq!(back.progress.stripped, w.state.progress.stripped);
     let restored = World::from_state(content, back).expect("restores");
     assert!(!holds(&restored, "evergreen"), "the sign gives it no more");
-    assert_eq!(restored.hunger_percent(), 154);
+    assert_eq!(restored.hunger_percent(), throttled);
     // The dump says what was taken.
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Progress);
     assert!(

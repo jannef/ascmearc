@@ -770,6 +770,9 @@ pub struct World {
     /// Whether the player's step this turn was a Swim check already (not saved; `swim.rs`): the
     /// turn asks no second.
     stroked: bool,
+    /// The intensity of what the player's action did (`health/hunger.rs`, [`World::exert`]; not
+    /// saved): 0 for none, burned as its turn runs ([`World::burn_exertion`]).
+    exertion: u16,
     /// Whether the player is running ([`World::run`]; not saved: a run is one action): a run
     /// seen through to its end trains no Willpower (`keep_at`).
     running: bool,
@@ -1469,6 +1472,7 @@ impl World {
             resting: false,
             waiting: false,
             stroked: false,
+            exertion: 0,
             running: false,
             perceived_at: time,
             stood_on,
@@ -1693,6 +1697,7 @@ impl World {
         self.check_derived();
         self.fallen.clear();
         self.stroked = false;
+        self.exertion = 0;
         let (turn, time) = (self.state.turn, self.state.time);
         let mut events = Vec::new();
         let load = self.load_of(self.state.player);

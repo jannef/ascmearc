@@ -224,7 +224,8 @@ where = ["sky"]
 #   melt          above 0 °C, µm of water melted per degree a day
 #   buries        snow fallen since blood was spilled that hides it, in cm
 # A cell holds the pack's depth times its terrain's `snow` percent, under the open sky only.
-# Presentation only: `color`, what a cell's colours shift toward under snow.
+# Presentation only (the map shader draws the snow over the ground, docs/dev/rendering.md "Snow on
+# the ground"): `color` the snow in full light, `shade` in shade.
 [snow]
 snow_below = 1
 light = 150
@@ -234,32 +235,29 @@ settled = 350
 settle = 1
 melt = 3000
 buries = 3
-color = "#e8eef4"
+color = "#eef3f8"
+shade = "#d0d8e6"
 
 # The depth bands, shallowest first: from `from` cm a step costs `step` percent more (rough
-# ground: Balance eases it; on the overworld the journey is longer), and a cell's colours shift
-# `cover` percent toward the snow (presentation only). `word` is how look mode says it before
-# the ground's name; the lexicon's `snow:<id>` translates it.
+# ground: Balance eases it; on the overworld the journey is longer). `word` is how look mode says
+# it before the ground's name; the lexicon's `snow:<id>` translates it.
 [[snow.band]]
 id = "dusting"
 word = "snow-dusted"
 from = 1
 step = 0
-cover = 25
 
 [[snow.band]]
 id = "snow"
 word = "snow-covered"
 from = 10
 step = 15
-cover = 50
 
 [[snow.band]]
 id = "deep"
 word = "snow-buried"
 from = 30
 step = 40
-cover = 75
 
 # The leaves' year (#3543): the deciduous trees and bushes (a terrain with `[terrain.seasons]`)
 # show the terrain of their phase under the open sky. Two sums, reckoned hour by hour from noon

@@ -167,6 +167,7 @@ impl Content {
                     .snow
                     .unwrap_or(if spec.walkable { 100 } else { 0 })
                     .min(100),
+                snow_hides: spec.snow_hides,
                 stains: spec.stains,
                 stone: spec.stone,
                 works_as: resolve(file, &spec.works_as)?,

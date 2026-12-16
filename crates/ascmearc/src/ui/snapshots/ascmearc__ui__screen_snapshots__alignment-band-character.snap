@@ -12,7 +12,7 @@ expression: shown
 │                                                                                                 │
 │ Race    Human                                                                                   │
 │ Class   Warrior                                                                                 │
-│ Age 33 · born 22 Deepwinter 1410 · year of the Water Basilisk                                   │
+│ Age 33 · tall and heavy-set · born 22 Deepwinter 1410 · year of the Water Basilisk              │
 │ Stars   Unblinking, Transfixing stare, Trusted by none, Always a way, Tidal                     │
 │                                                                                                 │
 │ St  Strength      14   Main hand  long sword                                                    │
@@ -32,7 +32,7 @@ expression: shown
 │     Alignment     Callous                                                                       │
 │     Resistant to  acid                                                                          │
 │                                                                                                 │
-│ Weight 83.1 kg (you 70 kg, carrying 13.1 kg)                                                    │
+│ Carrying 13.1 kg                                                                                │
 │ Burdened over 20.5 kg, strained over 41 kg, overloaded over 61.5 kg                             │
 │                                                                                                 │
 │ @ or Esc close   A skills                                                                       │

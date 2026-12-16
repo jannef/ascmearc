@@ -2,7 +2,7 @@
 //! run. A race adjusts the starting scores and the potentials (fixed numbers or dice), gives the
 //! player their eyes, sets the range of their starting age, gives the player their size
 //! (how much they can carry), whether being Burdened costs them nothing, and
-//! how much they need to eat, adds hit points and mana, how
+//! their body (height and shape, [`RaceBody`]: how much they need to eat), adds hit points and mana, how
 //! much experience their levels need, trains them in skills (dice, and humans' extra class skill),
 //! gives them starting ranks in weapon skills (fixed numbers or dice), says what they notice of
 //! hidden features in passing, adds a few things to the starting kit (`kit`,
@@ -23,13 +23,6 @@ use crate::stats::{PerStat, Stat, adjusted, adjustments};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
-
-/// How much a race may need to eat, in percent of a human: a tenth to ten times as much.
-pub const HUNGER: RangeInclusive<u16> = 10..=1000;
-
-fn normal_hunger() -> u16 {
-    100
-}
 
 fn normal_experience() -> u16 {
     100
@@ -55,7 +48,53 @@ fn scaled_nearest(value: u32, percent: u16) -> u32 {
 #[serde(deny_unknown_fields)]
 struct RaceFile {
     base_potential: u8,
+    #[serde(default)]
+    bulk: Bulk,
+    #[serde(default)]
+    looks: Looks,
     race: Vec<RaceSpec>,
+}
+
+/// How Strength and Toughness move a body's mass (`[bulk]`, [`crate::body::bulk`]): each point
+/// of the two together above or below `pivot` adds or takes `per_mille` thousandths, within
+/// `least` and `most` thousandths. Without the table nothing moves it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bulk {
+    pub pivot: u16,
+    pub per_mille: u16,
+    pub least: u16,
+    pub most: u16,
+}
+
+impl Default for Bulk {
+    fn default() -> Self {
+        Self {
+            pivot: 0,
+            per_mille: 0,
+            least: 1000,
+            most: 1000,
+        }
+    }
+}
+
+/// The bands of the words the character screen says of a body (`[looks]`,
+/// [`crate::body::Looks`]): `height`, the least height of each word after the first, in percent
+/// of the race's average; `build`, the most Strength + Toughness of each word but the last.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Looks {
+    pub height: [u16; 4],
+    pub build: [u16; 5],
+}
+
+/// A race's body ([`RaceDef::body`]): the dice of a new character's height in centimetres, and
+/// its shape, tenths of a kilogram per square metre of height at Strength + Toughness
+/// [`Bulk::pivot`] ([`crate::body::mass`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RaceBody {
+    pub height: Dice,
+    pub shape: u16,
 }
 
 #[derive(Deserialize)]
@@ -68,6 +107,8 @@ struct RaceSpec {
     vision: Option<String>,
     lineage: Option<Lineage>,
     age: [u16; 2],
+    height: Option<Dice>,
+    shape: Option<u16>,
     #[serde(default)]
     stats: BTreeMap<Stat, Dice>,
     #[serde(default)]
@@ -110,8 +151,6 @@ struct RaceSpec {
     talents: Vec<String>,
     #[serde(default)]
     tags: Vec<String>,
-    #[serde(default = "normal_hunger")]
-    hunger: u16,
     #[serde(default = "normal_experience")]
     experience: u16,
     #[serde(default)]
@@ -144,6 +183,7 @@ const LINEAGE_FIELDS: &[&str] = &[
     "description",
     "lineage",
     "age",
+    "height",
     "potential",
     "potential_percent",
     "optional_skills",
@@ -310,9 +350,9 @@ pub struct RaceDef {
     /// offered at creation as a race, its own fields read as the character is made, every other
     /// field its race's. `None` for a race.
     pub lineage: Option<Lineage>,
-    /// How much the player needs to eat, in percent of a human: game time
-    /// burns their nutrition this much faster (a halfling, 125) or slower (an elf, 80).
-    pub hunger: u16,
+    /// Its body: the dice of a new character's height and its shape; `None` for a race that
+    /// weighs what the player creature does (a fixture's, a creature type's derived table).
+    pub body: Option<RaceBody>,
     /// How much experience a level needs, in percent: multiplied with
     /// the class's onto every threshold. Long-lived races pay more (an elf, 140).
     pub experience: u16,
@@ -369,6 +409,10 @@ impl RaceDef {
 pub struct Races {
     /// What every potential is before the race adjusts it.
     pub base_potential: u8,
+    /// How Strength and Toughness move a body's mass.
+    pub bulk: Bulk,
+    /// The bands of the words said of a body.
+    pub looks: Looks,
     /// In file order: the order offered.
     pub list: Vec<RaceDef>,
 }
@@ -431,6 +475,22 @@ impl Races {
                 }
                 (None, Some(_)) => {}
             }
+            let body = match (spec.height, spec.shape, &spec.lineage) {
+                (Some(height), Some(shape), None) if height.min() > 0 && shape > 0 => {
+                    Some(RaceBody { height, shape })
+                }
+                // A lineage's height is read over its race's, its shape is its race's.
+                (Some(height), None, Some(_)) if height.min() > 0 => {
+                    Some(RaceBody { height, shape: 0 })
+                }
+                (None, None, _) => None,
+                _ => {
+                    return Err(err(format!(
+                        "race `{id}`: `height` (dice of at least 1) and `shape` (at least 1) \
+                         come together"
+                    )));
+                }
+            };
             let [young, old] = spec.age;
             // An empty range has no age to draw.
             if young > old {
@@ -516,7 +576,7 @@ impl Races {
                 talents: spec.talents,
                 tags: spec.tags,
                 lineage: spec.lineage,
-                hunger: spec.hunger,
+                body,
                 experience: spec.experience,
                 weapon_skills,
                 kit_spec: spec.kit,
@@ -532,6 +592,8 @@ impl Races {
         resolve_lineages(&mut list, &written).map_err(err)?;
         Ok(Self {
             base_potential: parsed.base_potential,
+            bulk: parsed.bulk,
+            looks: parsed.looks,
             list,
         })
     }
@@ -569,6 +631,9 @@ fn resolve_lineages(list: &mut [RaceDef], written: &[Vec<String>]) -> Result<(),
         merged.name = row.name;
         merged.description = row.description;
         merged.age = row.age;
+        if let (Some(own), Some(body)) = (row.body, merged.body.as_mut()) {
+            body.height = own.height;
+        }
         merged.lineage = row.lineage;
         if wrote("potential") {
             merged.potential = row.potential;
@@ -630,6 +695,30 @@ mod tests {
         ))
     }
 
+    /// A race's `height` and `shape` come together; a lineage writes its own height over its
+    /// race's and keeps the race's shape.
+    #[test]
+    fn a_body_is_a_height_and_a_shape() {
+        assert!(parse(&format!("{ONE}height = \"4d12+144\"\n")).is_err());
+        assert!(parse(&format!("{ONE}shape = 242\n")).is_err());
+        assert!(parse(&format!("{ONE}height = \"0\"\nshape = 242\n")).is_err());
+        let text = format!(
+            "{ONE}height = \"4d12+144\"\nshape = 242\n[[race]]\nid = \"half\"\nname = \"Half\"\n\
+             description = \"Of two.\"\nlineage = {{ race = \"human\", template = \"half\" }}\n\
+             age = [20, 60]\nheight = \"4d12+146\"\n"
+        );
+        let races = parse(&text).expect("valid");
+        let half = races.list[1].body.expect("its race's body");
+        assert_eq!(
+            (half.height.to_string(), half.shape),
+            ("4d12+146".into(), 242)
+        );
+        assert!(
+            lineage("shape = 200\n").is_err(),
+            "a lineage keeps its race's shape"
+        );
+    }
+
     #[test]
     fn a_lineage_is_its_race_with_its_own_creation_fields() {
         let races = lineage("potential = { presence = 2 }\n").expect("valid");
@@ -665,7 +754,10 @@ mod tests {
         assert_eq!(human.size, 1, "medium unless named");
         assert!(!human.ignores_burdened);
         assert!(human.skills.is_empty() && human.class_skill.is_zero());
-        assert_eq!(human.hunger, 100, "a human's hunger unless named");
+        assert_eq!(
+            human.body, None,
+            "the player creature's weight unless named"
+        );
         assert_eq!(human.experience, 100, "a human's experience unless named");
         assert_eq!(human.natural, None, "no hide unless named");
         let scaled = parse(&format!(
@@ -715,12 +807,17 @@ mod tests {
         let text = format!("{ONE}rolls = 1\n");
         assert_eq!(parse(&text).expect("valid").list[0].rolls, 1);
         let dwarf = parse(&format!(
-            "{ONE}size = \"small\"\nignores_burdened = true\nhunger = 110\nexperience = 115\n"
+            "{ONE}size = \"small\"\nignores_burdened = true\nheight = \"4d8+120\"\nshape = 334\n\
+             experience = 115\n"
         ))
         .expect("valid");
         assert_eq!(dwarf.list[0].size, 0);
         assert!(dwarf.list[0].ignores_burdened);
-        assert_eq!(dwarf.list[0].hunger, 110);
+        let body = dwarf.list[0].body.expect("a body");
+        assert_eq!(
+            (body.height.to_string(), body.shape),
+            ("4d8+120".into(), 334)
+        );
         assert_eq!(dwarf.list[0].experience, 115);
         let elf = parse(&format!(
             "{ONE}skills = {{ spot = \"1d6+4\", listen = 3 }}\nclass_skill = \"1d4\"\n"

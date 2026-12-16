@@ -663,7 +663,7 @@ whose guard (`Edit`) gives `&mut` access to them (`rare()`, `rare_held()`, `ally
 (`take_talent`, `forget_talent`, `resum_talents`) and `Actors::set_ally` go through it too. A
 statement-long `actor.edit(&content).effects.add(...)` makes them once; several changes share one
 guard. A reader holding the guard cannot read the actor, so no rule reads a stale number.
-Hunger's hot path (`World::digest` at every time step, `World::exert`) changes satiation through
+Hunger's hot path (`World::digest` at every time step, `World::burn_exertion`) changes satiation through
 `Actor::change_satiation` instead, which makes the numbers again only when the change moves the
 actor across Weak, all they read of hunger (#3445).
 

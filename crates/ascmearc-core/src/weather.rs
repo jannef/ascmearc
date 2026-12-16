@@ -449,7 +449,8 @@ mod tests {
              [heavy_rain]\ndirect = 20\nsky = 60\n\
              [snow]\nsnow_below = 1\nlight = 150\nheavy = 600\nfresh = 100\nsettled = 350\n\
              settle = 1\nmelt = 3000\nburies = 3\ncolor = \"#e8eef4\"\n\
-             [[snow.band]]\nid = \"dusting\"\nword = \"snow-dusted\"\nfrom = 1\nstep = 0\ncover = 25\n",
+             shade = \"#b4c4dc\"\n\
+             [[snow.band]]\nid = \"dusting\"\nword = \"snow-dusted\"\nfrom = 1\nstep = 0\n",
             month.repeat(12)
         );
         let mut files = ContentFiles::builtin();

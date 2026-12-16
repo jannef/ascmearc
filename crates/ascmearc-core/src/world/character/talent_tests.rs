@@ -305,17 +305,13 @@ fn each_talent_changes_the_rule_it_names() {
     take(&mut w, 18, "pack_mule");
     assert_eq!(w.load_of(id).limit, limit * 110 / 100 / 3 * 3);
 
-    // Lean: hunger a fraction slower, and exertion free.
-    assert_eq!(w.hunger_percent(), 100);
+    // Lean: hunger a fraction slower, and no activity harder than walking.
+    assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, 0));
     take(&mut w, 21, "lean");
-    assert_eq!(w.hunger_percent(), 85);
-    let fed = player(&w)
-        .rare()
-        .satiation
-        .expect("the player hungers")
-        .nutrition;
-    w.exert(ActionKind::Melee);
-    assert_eq!(player(&w).rare().satiation.expect("hungers").nutrition, fed);
+    assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, -15));
+    let activity = w.content().hunger().expect("hunger").activity;
+    w.exert(crate::content::Activity::Fight);
+    assert_eq!(w.exertion, activity.of(crate::content::Activity::Walk));
 
     // Quick learner: one skill roll more every level.
     let rolls = w.level_rolls();

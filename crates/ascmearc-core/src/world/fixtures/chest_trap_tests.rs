@@ -426,7 +426,7 @@ fn searching_finds_a_chests_trap_by_the_chests_sign() {
     assert!(w.state.current().traps[&ARROW].known);
     // The chest keeps its glyph in the view; the trap is in the trap list.
     let view = dump::ascii(&w, &[Layer::View, Layer::Traps]);
-    assert!(view.contains("\n#⊟.⊟.⊟.⊟.⊟..#\n"), "{view}");
+    assert!(view.contains("\n#⊟⋅⊟⋅⊟⋅⊟⋅⊟⋅⋅#\n"), "{view}");
     assert!(view.contains("(1, 1) arrow trap"), "{view}");
 }
 

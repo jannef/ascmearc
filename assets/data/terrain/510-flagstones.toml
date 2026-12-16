@@ -2,7 +2,8 @@
 id = "flagstones"
 name = "flagstone path"
 stone = true
-glyph = "."
+glyph = "⋅"
+snow_hides = 2
 shine = 0.15
 fg = "#c0b29a"
 bg = "#3a3428"

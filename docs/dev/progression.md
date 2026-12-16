@@ -137,7 +137,7 @@ wiki's effect text appends "while raging".
 | `beast_friend` | `beast_friend::befriended` (`world/allies/beast_friend.rs`), read by `World::stance`, `ai::nearest_hostile_in_sight`, and `PerceptionView::stance`; `World::resolve` (an attack by the player) records the type in `Progress::empathy_broken` |
 | `kin_to` | Beast-friend's rule by creature tag (`BeastMods::kin_tags`): `beast_friend::calms` holds for a type carrying a tag held, so `befriended`, `PerceptionView::stance`, and a rolled quest's pool read it as they read Beast-friend; a struck type stays hostile (`empathy_broken`). The loader asks that a creature carries the tag (`check_kin`). Rat-king's court's vermin |
 | `bars_slot`, `opens_slot` | `world/items/body_slots.rs` (`docs/dev/equipment.md` "Barred and opened slots"): `has_slot`, `World::barred_words`, `PerceptionView::barred`, and `World::shed_unworn` as a gift takes or goes; checked against `data/slots.toml` once the objects load (`check_slots`) |
-| `hunger_percent`, `no_exertion` | `World::hunger_percent` (the race's pace scaled), `exert` |
+| `hunger_percent`, `no_exertion` | `World::hunger_percent` (the body's pace scaled), `exert` (no activity above walking) |
 | `xp_percent` | `grant_xp` (every gain: kills, discovery, quests, dev) |
 | `notice` | `search.rs`: `notices` (as if trained in Spot) and `search_modifier(Look::Passive)` |
 | `free_blow` | `World::free_blows_of`: `FreeBlows::either` of the actor's own switches and the talents' |

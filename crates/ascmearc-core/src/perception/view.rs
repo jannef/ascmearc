@@ -328,6 +328,20 @@ impl<'a> PerceptionView<'a> {
         self.character.and_then(|c| c.table(self.content))
     }
 
+    /// The words said of the player's own body (`crate::body`): their height against their
+    /// lineage's (a half-elf's), their build by their own Strength and Toughness; `None` once
+    /// changed into a creature type for good, or for a race without a body.
+    pub fn own_looks(&self) -> Option<crate::body::Looks> {
+        let c = self.character.filter(|c| c.species.is_none())?;
+        let race = crate::world::table_race(self.content, c, self.player);
+        crate::body::Looks::of(
+            &self.content.races().looks,
+            self.content.race(race)?,
+            c.height,
+            crate::body::strength_toughness(&self.player.stats),
+        )
+    }
+
     /// What the player resists, in words only: each kind they resist,
     /// are vulnerable to, or are immune to, in damage type order; never a percentage, and never
     /// a creature's.

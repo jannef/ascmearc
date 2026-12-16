@@ -2,6 +2,7 @@
 id = "grassland"
 name = "grassland"
 glyph = '"'
+snow_hides = 4
 fg = "#6cb84e"
 bg = "#0b1709"
 walk_percent = 100

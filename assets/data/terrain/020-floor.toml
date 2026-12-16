@@ -2,6 +2,7 @@
 id = "floor"
 name = "stone floor"
 stone = true
-glyph = "."
+glyph = "⋅"
+snow_hides = 2
 fg = "#76767e"
 bg = "#161619"

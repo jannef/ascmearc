@@ -145,6 +145,9 @@ pub(super) struct TerrainSpec {
     /// How much of the open ground's snow it holds under the open sky, in percent (0 to 100;
     /// `world/levels/snow.rs`): default 100 for walkable terrain, 0 for the rest.
     pub snow: Option<u8>,
+    /// Presentation only: the snow, in cm, that buries its glyph to a faint trace; none, it
+    /// stands out of any snow with a little on top.
+    pub snow_hides: Option<u8>,
     /// Whether blood stains it; water, lava, and fire do not hold it.
     #[serde(default = "yes")]
     pub stains: bool,
@@ -497,6 +500,8 @@ pub struct TerrainDef {
     /// Gameplay: how much of the open ground's snow it holds under the open sky, in percent
     /// (`world/levels/snow.rs`).
     pub snow: u8,
+    /// Presentation-only: the snow, in cm, that buries its glyph to a trace; `None` stands out.
+    pub snow_hides: Option<u8>,
     /// Presentation-only: whether blood stains it; water, lava, and fire do
     /// not hold it.
     pub stains: bool,

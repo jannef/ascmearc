@@ -35,6 +35,10 @@ pub struct MapGrid {
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
     /// its linear colour), with the air on the cells in [`MapGrid::solid`]; `None` with it off.
     pub air: Option<([f32; 2], [f32; 3])>,
+    /// The snow's linear colours for the shader, in full light and in shade
+    /// (`ConsoleParams::snow_*`; `[snow]` in `data/weather.toml`), with the snow on the cells
+    /// (`Console::set_snow`).
+    pub snow: [[f32; 3]; 2],
 }
 
 impl MapGrid {

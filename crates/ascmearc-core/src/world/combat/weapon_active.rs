@@ -268,7 +268,7 @@ impl World {
         if let Some(knock) = Knock::of(effect) {
             self.knock_back(target, dir, blow, knock, events);
         }
-        self.exert(ActionKind::Melee);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(self.active_price(id, base))
     }
 
@@ -300,7 +300,7 @@ impl World {
         if let Some(knock) = Knock::of(effect) {
             self.knock_back(target, dir, blow, knock, events);
         }
-        self.exert(ActionKind::Melee);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(self.active_price(id, base))
     }
 
@@ -473,7 +473,7 @@ impl World {
         let base = self.attack_price(player, ActionKind::Melee, with, melee);
         self.pay_active(id, events);
         self.strike_around(around, from, to_hit, events);
-        self.exert(ActionKind::Melee);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(self.active_price(id, base))
     }
 
@@ -595,7 +595,7 @@ impl World {
             next = (me.ammunition_item(&content)).zip(me.ranged(&content));
         }
         self.technique = Technique::default();
-        self.exert(ActionKind::Shoot);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(self.active_price(id, base))
     }
 

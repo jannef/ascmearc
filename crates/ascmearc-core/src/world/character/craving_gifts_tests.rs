@@ -66,7 +66,11 @@ fn five_hundred_consumes_and_draws_one_gift() {
     cross(&mut w, 500);
     assert!(holds(&w, "craving_consumed"));
     assert_eq!(told(&w, CONSUMED), 1);
-    assert_eq!(w.hunger_percent(), 220, "the pace at 500");
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, 100),
+        "the pace at 500"
+    );
     let mods = w.state.player().talent_mods(w.content());
     assert_eq!(mods.movement.speed_percent, 25);
     assert_eq!(w.laws_broken().craving_gifts(), 1);

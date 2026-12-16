@@ -16,6 +16,7 @@ mod fight;
 mod fixtures;
 mod folk;
 mod growth;
+mod hunger;
 mod items;
 mod leaves;
 mod loot;
@@ -77,6 +78,7 @@ fn all() -> Vec<Probe> {
     all.extend(fight::probes());
     all.extend(chase::probes());
     all.extend(swim::probes());
+    all.extend(hunger::probes());
     all.extend(decipher::probes());
     all.extend(special_rooms::probes());
     all.extend(fixtures::probes());

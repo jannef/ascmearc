@@ -1,64 +1,49 @@
-//! Snow on the map grid (`docs/design/snow.md` §5): a cell's colours shift toward the snow's
-//! (`[snow] color` in `data/weather.toml`) by its depth band's `cover`, before the grid shader
-//! lights them like the terrain beneath, so night, darkvision, memory dimming, and the palettes
-//! apply as for the terrain. The glyph stays, faint under deep snow; an object or a trap on the
-//! cell keeps its own colour and only the background takes the snow. Footprints and melted
-//! patches need nothing of their own: a marked cell holds less snow, so it is a band lighter or
-//! bare. Blood is drawn over the snow (`blood.rs` after this). Everything here reads the
-//! perception snapshot ([`PerceptionView::snow`]); it is gameplay information, so no switch
-//! hides it.
+//! Snow on the map grid (#3544; `docs/design/snow.md` §5): the snow each cell holds as the
+//! player perceives it ([`PerceptionView::snow`]), sent to the host as raw facts
+//! (`Console::set_snow`), which the map shader draws over the ground per pixel: patchy when thin,
+//! whole when deeper, white in light and blue-white in shade (`console.wgsl`'s `snow_white`).
+//! A ground's glyph pales as the snow buries it, down to a faint trace at its terrain's
+//! `snow_hides`, so the land still reads as what it is; a thing standing in the snow (no
+//! `snow_hides`: a fence, a hedge, a tree) keeps its glyph with a little snow on top; and what the
+//! player acts on or finds the way by (an object, a trap, a feature, a door, stairs) is left as it
+//! is. It is gameplay information, so no switch hides it.
 //!
 //! [`PerceptionView::snow`]: ascmearc_core::perception::PerceptionView::snow
 
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::SnowDef;
+/// [`bytes`]' glyph byte for a glyph the snow leaves as it is.
+const KEEP: u8 = 255;
 
-/// A cell's glyph and background colours (`fg`, `bg`) under `mm` of snow by `def`; with an
-/// `object` on top, only the background takes it.
-pub fn covered((fg, bg): (Rgb, Rgb), mm: u32, def: &SnowDef, object: bool) -> (Rgb, Rgb) {
-    let Some(band) = def.band(mm) else {
-        return (fg, bg);
+/// The cell's snow for the shader (`frontend::Cells::snow`): `mm` deep in units of 2 mm, and
+/// what it does to the glyph: [`KEEP`] it with `keep`; 0 with no `hides` (it stands out of the
+/// snow, a little on top); else how deeply the snow buries it, from 1 to 254 at `hides` cm.
+pub fn bytes(mm: u32, hides: Option<u8>, keep: bool) -> [u8; 2] {
+    let depth = mm.div_ceil(2).min(255) as u8;
+    let glyph = match hides {
+        _ if keep => KEEP,
+        None => 0,
+        Some(cm) => (1 + mm * 253 / (u32::from(cm.max(1)) * 10)).min(254) as u8,
     };
-    let w = f32::from(band.cover.min(100)) / 100.0;
-    let fg = if object { fg } else { lerp(fg, def.color, w) };
-    (fg, lerp(bg, def.color, w))
-}
-
-fn lerp(a: Rgb, b: Rgb, t: f32) -> Rgb {
-    let mix = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * t).round() as u8;
-    Rgb::new(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b))
+    [depth, glyph]
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const GRASS: (Rgb, Rgb) = (Rgb::new(80, 160, 60), Rgb::new(20, 40, 15));
-
     #[test]
-    fn deeper_snow_covers_more_and_an_object_keeps_its_colour() {
-        let content = ascmearc_assets::content().expect("builtin content");
-        let def = content.climate().snow().expect("snow");
-        let white = |(fg, bg): (Rgb, Rgb)| {
-            let d = |c: Rgb| {
-                u32::from(def.color.r.abs_diff(c.r)) + u32::from(def.color.g.abs_diff(c.g))
-            };
-            (d(fg), d(bg))
-        };
-        let bands: Vec<u32> = def.band.iter().map(|b| u32::from(b.from) * 10).collect();
+    fn the_snow_buries_a_ground_glyph_and_leaves_what_the_player_uses() {
+        assert_eq!(bytes(15, Some(3), false), [8, 127], "half way buried");
+        assert_eq!(bytes(30, Some(3), false), [15, 254], "buried at 3 cm");
+        assert_eq!(bytes(300, Some(3), false)[1], 254, "never past it");
         assert_eq!(
-            covered(GRASS, bands[0] - 1, def, false),
-            GRASS,
-            "too thin to show"
+            bytes(300, None, false),
+            [150, 0],
+            "a fence stands out of 30 cm"
         );
-        let mut last = white(GRASS);
-        for mm in bands {
-            let now = white(covered(GRASS, mm, def, false));
-            assert!(now.0 < last.0 && now.1 < last.1, "{mm} mm is whiter");
-            last = now;
-        }
-        let (fg, bg) = covered(GRASS, 1000, def, true);
-        assert_eq!(fg, GRASS.0);
-        assert_ne!(bg, GRASS.1);
+        assert_eq!(
+            bytes(300, Some(3), true)[1],
+            KEEP,
+            "a gate is left as it is"
+        );
     }
 }

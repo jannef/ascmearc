@@ -20,6 +20,7 @@ use super::text::{character_screen as T, label, label_in, ui, ui_msg, ui_with, w
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
+use ascmearc_core::body::{Build, Height, Looks};
 use ascmearc_core::burden::{Burden, Load};
 use ascmearc_core::character::Character;
 use ascmearc_core::color::Rgb;
@@ -247,7 +248,12 @@ impl CharacterScreen {
                 (ui(T::CLASS), label(c.class_arg(content))),
             ]
         });
-        let birth = (view.character()).map_or(Vec::new(), |c| birth_parts(c, content, view.time()));
+        let mut birth =
+            (view.character()).map_or(Vec::new(), |c| birth_parts(c, content, view.time()));
+        // The body's words beside the age.
+        if let Some(looks) = view.own_looks() {
+            birth.insert(1.min(birth.len()), looks_part(looks));
+        }
         let stars = (view.own_talents().into_iter())
             // The sign's gifts only: a profane gift is no star's (the Talents page lists those).
             .filter(|t| t.granted && !t.race && !t.boon && !t.story && t.profane.is_none())
@@ -642,20 +648,19 @@ impl CharacterScreen {
         y += 1;
         if fits(y) {
             let w = &self.weight;
-            // `carrying 28.4 kg, burdened`: the burden is named when there is one.
+            // `Carrying 28.4 kg (burdened)`: the burden is named when there is one; the body's own
+            // weight never (its words are the birth line's).
             let burden = (self.load.map(|l| l.burden())).filter(|b| *b != Burden::Unburdened);
-            let total = ("total", Arg::text(format_weight(w.total())));
             let weight = match (w.carried, burden) {
-                (0, _) => ui_with(T::WEIGHT_NOTHING, &[total]),
+                (0, _) => ui(T::WEIGHT_NOTHING),
                 (carried, burden) => {
-                    let base = ("base", Arg::text(format_weight(w.base)));
                     let carried = ("carried", Arg::text(format_weight(carried)));
                     match burden {
                         Some(b) => ui_with(
                             T::WEIGHT_BURDENED,
-                            &[total, base, carried, ("burden", Arg::text(b.id()))],
+                            &[carried, ("burden", Arg::text(b.id()))],
                         ),
-                        None => ui_with(T::WEIGHT_CARRYING, &[total, base, carried]),
+                        None => ui_with(T::WEIGHT_CARRYING, &[carried]),
                     }
                 }
             };
@@ -720,6 +725,33 @@ pub fn birth_parts(character: &Character, content: &Content, now: GameTime) -> V
         parts.push(ui_with(T::YEAR_OF, &[("sign", sign)]));
     }
     parts
+}
+
+/// What the character screen says of a body, a part of the birth line: `tall and heavy-set`,
+/// `of middling height and build`; never a number.
+pub fn looks_part(looks: Looks) -> String {
+    let height = match looks.height {
+        Height::VeryShort => Some(T::HEIGHT_VERY_SHORT),
+        Height::Short => Some(T::HEIGHT_SHORT),
+        Height::Middling => None,
+        Height::Tall => Some(T::HEIGHT_TALL),
+        Height::VeryTall => Some(T::HEIGHT_VERY_TALL),
+    };
+    let build = match looks.build {
+        Build::Slight => Some(T::BUILD_SLIGHT),
+        Build::Slim => Some(T::BUILD_SLIM),
+        Build::Middling => None,
+        Build::Sturdy => Some(T::BUILD_STURDY),
+        Build::HeavySet => Some(T::BUILD_HEAVY_SET),
+        Build::Massive => Some(T::BUILD_MASSIVE),
+    };
+    let text = |id| Arg::text(ui(id));
+    match (height, build) {
+        (Some(h), Some(b)) => ui_with(T::LOOKS_BOTH, &[("height", text(h)), ("build", text(b))]),
+        (Some(h), None) => ui_with(T::LOOKS_HEIGHT, &[("height", text(h))]),
+        (None, Some(b)) => ui_with(T::LOOKS_BUILD, &[("build", text(b))]),
+        (None, None) => ui(T::LOOKS_MIDDLING),
+    }
 }
 
 /// `parts` joined with ` · ` into lines of at most `width` characters, a new line where the next
@@ -832,7 +864,7 @@ mod tests {
         for expected in [
             "Race    Human",
             "Class   Thief",
-            "Age 34 · born 29 Greenleaf 1410",
+            "Age 34 · of middling height and build · born 29 Greenleaf 1410",
             "year of the Water Basilisk",
             "St  Strength      10",
             "Dx  Dexterity     13",
@@ -861,15 +893,15 @@ mod tests {
             (text.iter()).any(|l| l.contains("Stance") && l.contains("Aggressive")),
             "{text:#?}"
         );
-        row("Weight 73.9 kg (you 70 kg, carrying 3.9 kg)");
+        row("Carrying 3.9 kg");
         // St 10 To 10: a limit of 45 kg, by thirds; the line right below the weight.
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));
         let thresholds = "Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg";
-        assert_eq!(at(thresholds), at("Weight 73.9 kg").map(|y| y + 1));
+        assert_eq!(at(thresholds), at("Carrying 3.9 kg").map(|y| y + 1));
         row("@ or Esc close   A skills");
         let empty_handed = drawn(&showcase(), 80, 34);
         assert!(
-            (empty_handed.iter()).any(|l| l.contains("Weight 70.4 kg (you 70 kg, carrying 400 g)")),
+            (empty_handed.iter()).any(|l| l.contains("Carrying 400 g")),
             "{empty_handed:#?}"
         );
     }
@@ -919,7 +951,7 @@ mod tests {
         for needle in [
             "Faith",
             "Standing",
-            "Weight",
+            "Carrying",
             "Burdened over",
             "@ or Esc close",
         ] {
@@ -960,7 +992,7 @@ mod tests {
         world.apply(&Action::PickUp(Positions::default()));
         let text = drawn(&world, 80, 30).join("\n");
         for expected in [
-            "Weight 92 kg (you 70 kg, carrying 22 kg, burdened)",
+            "Carrying 22 kg (burdened)",
             "Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");

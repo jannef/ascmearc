@@ -1,16 +1,18 @@
 # Hunger and food, ADOM-like. Without this file nobody hungers, nothing can be
 # eaten, food does not rot, and creatures leave no corpses.
 #
-# Nutrition is counted in points. A race of hunger 100 % (`hunger` in races.toml: a human) burns
-# a point every `burn_seconds` of game time, whatever it does: resting and journeys over the
-# overworld burn it too. Food gives points (`food` in objects/), corpses by their creature's
-# size (below). The player knows how hungry they are (the states below), never the count.
+# Nutrition is counted in points. A body of the player creature's weight (creatures/player.toml,
+# an average human) burns a point every `burn_seconds` of game time at rest, a body of another
+# mass at (mass / that weight)^¾ of it (races.toml: height, shape, and bulk), whatever it does:
+# resting and journeys over the overworld burn it too; what it does burns more (`[activity]`).
+# Food gives points (`food` in objects/), corpses by their creature's size (below). The player
+# knows how hungry they are (the states below), never the count.
 #
 # Food rots: every food keeps for a while after it was made (`keeps`: old past half of it, then
 # rotten) and lasts a while longer (`lasts`: then it has rotted away, from the floor and from the
 # pack alike). It never shows how old it is. Eating old food is fine; rotten food is below.
 
-# Game seconds per point burned at 100 %: a point a minute, 1440 a day.
+# Game seconds per point burned at rest by the reference body: a point a minute, 1440 a day.
 burn_seconds = 60
 # Nutrition at the start of a run: hungry after a day and a half.
 start = 3600
@@ -52,12 +54,20 @@ turns = 5
 seconds = 600
 damage = 1
 
-# Extra points burned by the player's exertions, at their race's hunger: a blow in melee, a shot,
-# a throw.
-[exertion]
-melee = 2
-shoot = 1
-throw = 1
+# How hard each activity is, in percent of standing idle (every action not named here is idle,
+# 100). The clock burns the body's resting pace whatever the player does; an activity burns its
+# own time once more at its intensity less idle, and a load that slows the player (burden.rs)
+# multiplies that intensity by its slowdown. A step is a walk (across the overworld too: a whole
+# square's time), a melee blow, a kick, a shot, or a throw is a fight, a turn of digging a dig, a
+# step in deep water a swim, climbing out onto ice a climb, a struggle against a hold or bonds
+# a struggle.
+[activity]
+walk = 250
+fight = 500
+dig = 500
+swim = 600
+climb = 600
+struggle = 600
 
 # Overeating: a meal that would bring nutrition past `max`. The chance in percent to choke to
 # death on it (0: never, as here), else the chance to vomit; else what does not fit is lost.

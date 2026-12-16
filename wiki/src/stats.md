@@ -38,6 +38,8 @@ Stats matter in a fight (see [Combat](combat.md)), under a load (see [Burden](bu
   under a heavy load or in heavy armour.
 - **[Toughness](stats.md#stat-toughness)** gives you [hit points](hit-points.md#hit-points) and makes them come back sooner. It counts toward how much you
   can carry, and fights off most [diseases](diseases.md).
+- Strength and Toughness together make your body heavier as you train them, and a heavier body
+  needs more food (see [Your body](hunger.md#your-body)).
 - **[Intelligence](stats.md#stat-intelligence)** helps you find hidden things when you search ([Searching](searching.md)) and adds to your
   mana. It also strengthens the spells whose [ladders](magic.md#the-spells) name it, which covers most spells' damage.
 - **[Willpower](stats.md#stat-willpower)** helps you [notice hidden things in passing](searching.md#noticing-in-passing). It adds to your mana and makes it come

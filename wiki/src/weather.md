@@ -174,10 +174,15 @@ effects](settings.md), turn the falling rain off. The darker light stays, since 
 you see.
 
 While it snows, faint flakes drift slowly down instead, under the sky only. The Weather switch
-turns them off too. Snow on the ground shows as the cells turning white, more the deeper it lies;
-[look mode](controls-prompts.md#look-mode) names it (*snow-dusted*, *snow-covered*, *snow-buried*
-grass). It is part of what you see, so no switch hides it. Cells you remember show the snow of
-today.
+turns them off too. Snow on the ground lies white, bluish in shade. A thin layer lies in
+patches with the ground between; from about 4 cm it covers the ground. The ground's own marks
+fade as it deepens: grass first, at 3 cm, furrows at 6 or 7, tall grass and crops later, roads
+last. A faint trace of each stays, so you can still tell a field from a road. Fences, hedges,
+and trees stand out of it with a little snow on top. Doors, gates, stairs, items, and other
+things you use keep their full colour. A creature standing in snow has a dark outline, so you
+can see it on the white. [Look mode](controls-prompts.md#look-mode) names the snow
+(*snow-dusted*, *snow-covered*, *snow-buried* grass). It is part of what you see, so no switch
+hides it. Cells you remember show today's snow.
 
 See also: [Sun and moon](sun.md), [Temperature and ice](temperature.md), and
 [The overworld](overworld.md).
