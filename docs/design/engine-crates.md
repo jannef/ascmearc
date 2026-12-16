@@ -1,6 +1,6 @@
 # The engine as crates: no engine features (crate split, step 2)
 
-**Draft** for #3530, for the owner's decision. Step 1 (#3531) split the client library
+**Approved** by the owner (2026-12-16: "go with recommendations in split step 2"), for #3530. Step 1 (#3531) split the client library
 (`ascmearc`) from the game's binary (`ascmearc-app`); the terminal client (#3384) then showed
 what a host with no window needs of the engine. This splits `ascmearc-engine`'s features into
 crates, so no engine feature is left and the compiler, not a source test, keeps a host to the
@@ -178,14 +178,12 @@ takes it with `git merge origin/main`: the moved files are renames, which Git fo
 | Release binary, `ascmearc_bg.wasm` | the same within about 0.5 %: the same code, and thin LTO (release) or fat LTO (web) inlines across crates | guessed; PR A measures both, before and after |
 | Third-party packages | the same | computed (`cargo tree`) |
 
-## Open questions for the owner
+## Decided (the owner, 2026-12-16: the recommendations)
 
-1. **SIGHUP for the window too?** Today a window game started from a terminal dies when that
-   terminal closes, unsaved; the terminal client already saves on it. Recommended: yes, in PR B
-   (the shared interrupt gains SIGHUP for every host). Or: the terminal keeps its SIGHUP as its
-   own, and only SIGINT and SIGTERM are shared.
-2. **The seam keeps the name `ascmearc-engine`?** Recommended: yes (every doc and brief's "the
-   engine's seam" stays true; the crates together are "the engine"). Or: `ascmearc-seam`, and
-   `ascmearc-engine` is gone.
-3. **When:** recommended in 0.29.1, between renderer PRs (nothing is in flight on the engine
-   today); or after 0.29.1 ships.
+1. **SIGHUP for every host, the window included**, in PR B: the shared interrupt gains SIGHUP,
+   so a window game started from a terminal saves when that terminal closes, as the terminal
+   client does.
+2. **The seam keeps the name `ascmearc-engine`**; the five crates together are "the engine".
+3. **It lands in 0.29.1**, between the renderer PRs of the GPU visual redo.
+4. **PR A's one line under `.github/`** (§7: the wasm32 web-host clippy becomes `--package
+   ascmearc-host --example web-host`) is approved with this design.
