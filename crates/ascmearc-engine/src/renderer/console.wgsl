@@ -204,6 +204,45 @@ fn drop_at(px: vec2<f32>) -> f32 {
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).b;
 }
 
+// The walls' edges at pixel `px` of grid cell `cell` (#3523), as a share of the colour to add:
+// inside a solid cell along its sides toward open cells in sight, a dark contact line on the
+// cell's edge (`EDGE_LINE`) and a lighter rim just within it (`EDGE_RIM`, `EDGE_INSET` cell
+// widths in), each a Gaussian of `EDGE_WIDTH` cell widths. The distance is to the nearest of
+// the eight neighbours open and in sight, by its box, so an outer corner rounds and an inner one
+// meets. A solid cell with no solid neighbour on a side (a lone tree, a pillar) takes none: the
+// edge belongs to a wall's run, not a box round one cell.
+const EDGE_WIDTH: f32 = 0.07;
+const EDGE_INSET: f32 = 0.16;
+const EDGE_LINE: f32 = -0.7;
+const EDGE_RIM: f32 = 1.0;
+fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
+    let at = px / params.cell_size + SOLID_MARGIN;
+    let home = cell + vec2(i32(SOLID_MARGIN));
+    if textureLoad(solid_cells, home, 0).r == 0u {
+        return 0.0;
+    }
+    var nearest = 1.0;
+    var run = false;
+    for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+            let other = home + vec2(dx, dy);
+            let solid = textureLoad(solid_cells, other, 0).r != 0u;
+            run = run || (solid && dx * dy == 0 && dx + dy != 0);
+            if !solid && in_sight(light_flags, cell + vec2(dx, dy)) {
+                let box = vec2<f32>(other);
+                let off = (at - clamp(at, box, box + 1.0)) * params.cell_size;
+                nearest = min(nearest, length(off) / params.cell_size.x);
+            }
+        }
+    }
+    if !run {
+        return 0.0;
+    }
+    let line = nearest / EDGE_WIDTH;
+    let rim = (nearest - EDGE_INSET) / EDGE_WIDTH;
+    return EDGE_LINE * exp(-line * line) + EDGE_RIM * exp(-rim * rim);
+}
+
 // Whether a thing stands on cell `cell` of the grid (`Solid::stands`): its own ink is not in its
 // drop shadow. A creature is drawn as a free glyph, over the grid and out of it.
 fn stands_on(cell: vec2<i32>) -> bool {
@@ -550,6 +589,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             if !stands_on(cell) {
                 fg *= shadow;
             }
+        }
+        // The walls' edges, on the lit ground (the ink keeps its colour), so the dark stays dark.
+        if params.occlusion > 0.0 {
+            bg = vec4(bg.rgb * (1.0 + edge_at(px, cell)), bg.a);
         }
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.

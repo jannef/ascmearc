@@ -173,3 +173,81 @@ fn a_creatures_shadow_is_where_its_glyph_is_drawn() {
     let (west, east) = (drop(3 * SOLID_TEXELS + 1, y), drop(4 * SOLID_TEXELS + 1, y));
     assert!(east > west + 0.3, "east of its cell {east}, west {west}");
 }
+
+/// A lit row of four cells of 10 pixels, plain white grounds without ink, solid where `solid(x)`,
+/// with the corner shadows on: its middle row of pixels, the red of each, as drawn.
+fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
+    use super::tests::{LightGrid, TestLight, fresh};
+    use crate::frontend::{Atlas, Bitmap, Cells, SOLID_MARGIN};
+    let gpu = shared()?;
+    let mut frame = frame();
+    // Slots as big as the cells, both empty: no ink is read past a slot's edge.
+    let empty = Bitmap {
+        size: [20, 10],
+        pixels: vec![0; 200],
+    };
+    frame.atlas = Some(Atlas {
+        crisp: empty.clone(),
+        smooth: empty.clone(),
+        sdf: empty,
+        chars: Vec::new(),
+    });
+    frame.map.params.cell_size = [10.0; 2];
+    frame.map.params.grid_size = [4, 1];
+    frame.map.params.clip_max = [40.0, 10.0];
+    frame.map.params.occlusion = 0.9;
+    frame.map.cells = Some(Cells {
+        size: [4, 1],
+        glyphs: vec![0; 16],
+        fg: [0, 0, 0, 255].repeat(4),
+        bg: [255; 4].repeat(4),
+        anims: vec![0; 16],
+        shiny: Vec::new(),
+        snow: Vec::new(),
+    });
+    TestLight::Grid(LightGrid {
+        size: [6, 3],
+        light: [0.2, 0.2, 0.2, 1.0f32]
+            .map(f32::to_ne_bytes)
+            .concat()
+            .repeat(18),
+        flags: [1, 128, 0, 0].repeat(18),
+    })
+    .put(&mut frame);
+    let m = SOLID_MARGIN;
+    let size = [4 + 2 * m, 1 + 2 * m];
+    let cells = (0..size[1]).flat_map(|y| (0..size[0]).map(move |x| (x, y)));
+    frame.solid = Some(Solid {
+        size,
+        cells: cells
+            .map(|(x, y)| u8::from(y == m && x >= m && x < 4 + m && solid(x - m)))
+            .collect(),
+        ..Solid::default()
+    });
+    let picture = fresh(&gpu, &frame, [40, 10]);
+    Some(picture[5 * 40..6 * 40].iter().map(|p| p[0]).collect())
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_walls_edge_is_drawn_inside_it_along_its_open_side() {
+    // A wall of two cells, open floor east of it.
+    let Some(row) = edged_row(|x| x < 2) else {
+        return;
+    };
+    // The wall's second cell, pixels 10 to 19: darker on its very edge, lighter just within,
+    // as it was in its middle and on its far side.
+    let (middle, rim, edge) = (row[14], row[18], row[19]);
+    assert!(row[10..16].iter().all(|&p| p == middle), "{row:?}");
+    assert!(rim > middle + 20, "rim {rim}, middle {middle}");
+    assert!(edge < rim, "edge {edge}, rim {rim}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_lone_solid_cell_takes_no_edge() {
+    let Some(row) = edged_row(|x| x == 1) else {
+        return;
+    };
+    assert!(row[10..20].iter().all(|&p| p == row[10]), "{row:?}");
+}
