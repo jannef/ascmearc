@@ -2169,18 +2169,18 @@ mod tests {
     }
 
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with
-    /// the solid cells (sent for it even with corner shadows off, which then stay off): a dusty
-    /// floor's density as a byte, a wall none. With the effects off nothing is sent; with clear
+    /// the solid cells (sent for it even with corner shadows off, which then stay off): a brazier's
+    /// smoke's density as a byte on its cell, a wall none. With the effects off nothing is sent; with clear
     /// air everywhere no air and no fog.
     #[test]
     fn the_fog_sends_the_air_on_the_cells_in_sight() {
-        let sent = |dusty: &str, light_fx: bool| {
+        let sent = |row: &str, light_fx: bool| {
             let mut files = ascmearc_assets::files();
             let level = format!(
-                "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#{dusty}@..#\n#######\n'''\n\
+                "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#{row}@..#\n#######\n'''\n\
                  [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
                  \".\" = {{ terrain = \"floor\" }}\n\
-                 \"d\" = {{ terrain = \"dusty_floor\" }}\n"
+                 \"b\" = {{ terrain = \"brazier\" }}\n"
             );
             files.insert("levels/room.toml", level.leak());
             files.insert(
@@ -2210,12 +2210,16 @@ mod tests {
             let mut grid = MapGrid::default();
             grid.console.resize(7, 3);
             draw_map(&mut grid, &view, &anims, &key, true, false);
-            let dust = view.content().terrain_id("dusty_floor").unwrap();
-            let air = view.content().air_glow().terrain(dust).map(|t| t.density);
-            (grid, air.expect("a dusty floor holds air"))
+            let brazier = view.content().terrain_id("brazier").unwrap();
+            let air = view
+                .content()
+                .air_glow()
+                .terrain(brazier)
+                .map(|t| t.density);
+            (grid, air.expect("a brazier's smoke holds air"))
         };
-        assert_eq!(sent("dd", false).0.solid, None, "the effects off");
-        let (grid, density) = sent("dd", true);
+        assert_eq!(sent("bb", false).0.solid, None, "the effects off");
+        let (grid, density) = sent("bb", true);
         assert!(!grid.shadows, "corner shadows stay off");
         assert!(grid.air.is_some(), "the fog is on");
         let solid = grid.solid.expect("the cells, for the air");

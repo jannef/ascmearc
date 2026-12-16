@@ -1198,8 +1198,9 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   particles' marks).
 - **Air that glows** (#3420; a fog, per pixel on the GPU; `ui/air_glow.rs` the density, numbers
   in `data/air_glow.toml`, `content/air_glow.rs`; the `glow` switch, and not at the lowest graphics
-  quality, nor on the overworld, where a cell is a journey): where the air holds smoke, gas, dust,
-  or falling snow, it dims what lies in it and glows with the point lights' light that reaches it.
+  quality, nor on the overworld, where a cell is a journey): where the air holds smoke, gas, or
+  falling snow (only what is airborne: a dusty floor's dust lies on the floor, #3562), it dims
+  what lies in it and glows with the point lights' light that reaches it.
   - **The input** (`air_glow::of_view`, made when the map is drawn, from perception only): a
     byte a cell over the solid mask's cells (the grid and `SOLID_MARGIN`), sent with the solid
     cells (`Solid::air`, `MapGrid::air`; empty, and the fog off, while the air is clear
@@ -1207,21 +1208,28 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     fire), the falling snow's under the open sky (`[snow]` by weather, while
     `PerceptionView::snows`; the rain rule's `sky` bit, `particle_mask::masks`), and the air of a
     terrain on it or within its `reach` (`[[terrain]]`: a fire's smoke over burning terrain, a
-    brazier's, a dusty floor's dust; a burning cell's terrain by the fire's clock, as the map
+    brazier's; a burning cell's terrain by the fire's clock, as the map
     draws it), thinning evenly with the distance to none one cell past the reach; that air goes
     only through the cells in sight that are not solid (walkable or see-through), by its shortest
     way (a step 1 straight, √2 diagonal, never between two solid cells that meet at a corner), so
     a wall stops it and holds none (#3480); 0 on cells out of sight.
   - **Soft across cells** (the solid field's green, `solid.wgsl`): the cells' air under a
-    Gaussian of `AIR_SPREAD` (0.45) cell widths, over the open cells only and divided by their
+    Gaussian of `AIR_SPREAD` (0.6) cell widths, over the open cells only and divided by their
     weight, so a cloud's edge fades over about a cell, the air keeps its density up to a wall's
     face, and a cell two away counts only when the cell between is open, nor across a corner where
-    two walls meet: none passes a wall.
+    two walls meet: none passes a wall. The Gaussian is centred up to `AIR_WAVER` (0.3) cell
+    widths off the point by a value noise over the level (`air_shift`; the field's
+    `SolidParams::level_origin`, so it stays with the level as the camera scrolls), so an edge
+    wavers and never shows its cells' outline (#3562) while the air inside keeps its density.
+    At 0.45 without the noise, a patch of air kept its cells' outline: its edge rose within
+    about 13 px at 11 px cells, half a cell's height.
   - **The fog** (`console.wgsl`'s `air_at`, `through_air`): on a lit open pixel in air of density
     `d`, the colour (the ground and the glyph alike, after the light) becomes `colour ·
     e^(−dim·d) + color · p / (1 + max p) · glow · d`, `p` the point lights' light reaching the
     pixel (`lighting.wgsl`'s `sources_at`, in basic light too: their colour, flicker, falloff,
-    fade, and 2D shadows; a spell's flash lights the air while it fades), eased toward its most
+    fade, and 2D shadows; a spell's flash lights the air while it fades), each light's kept
+    `e^(−dim·d·r)` at `r` cells from it, so the glow fades with the distance from the light as
+    through a fog's depth rather than lighting a zone evenly (#3562), eased toward its most
     by its brightest channel so the air on a fire's own cell glows without burning white. The
     sun, the moons, and the ambient light no air, so a lit day stays clear (only dimmed in
     falling snow). A solid cell and a cell out of sight take none. The free glyphs (creatures,
@@ -1238,7 +1246,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     `content/air_glow.rs` (the file's checks), `renderer/solid_tests.rs`
     (`the_air_is_soft_across_cells_keeps_to_a_walls_face_and_stops_there`,
     `the_air_never_slips_between_two_walls_that_meet_at_a_corner`; GPU),
-    `renderer/lit_glyph_tests.rs` (`air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it`; GPU).
+    `renderer/lit_glyph_tests.rs` (`air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it`,
+    `the_airs_glow_fades_with_the_distance_from_the_light`; GPU).
   - A light shaft (#3421) would be the same density with its own light: the air on the cells a
     beam crosses, times that beam's light.
 - **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
