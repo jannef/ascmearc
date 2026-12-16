@@ -1,5 +1,5 @@
 //! The air on the map (#3420; `data/air_glow.toml`, `content/air_glow.rs`; docs/dev/rendering.md
-//! "Air that glows"): how thick the air is with smoke, dust, or falling snow on each cell in
+//! "Air that glows"): how thick the air is with smoke, gas, or falling snow on each cell in
 //! sight, from what the player perceives, a byte a cell ([`of_view`]). The GPU does the rest
 //! (`console.wgsl`'s `through_air`, the engine's solid field): soft across cells, stopped by
 //! walls, it dims what lies in it and glows with the point lights' light that reaches it.

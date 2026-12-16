@@ -126,7 +126,8 @@ impl World {
     /// The snapshot of the moment, as [`Perception::compute`] makes it with the snow cover.
     pub(in crate::world) fn computed_perception(&mut self) -> Perception {
         let cover = self.ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
-        Perception::compute(&self.state, &self.content, &mut self.lights, &cover)
+        let leaves = self.seen_leaves();
+        Perception::compute(&self.state, &self.content, &mut self.lights, &cover, leaves)
     }
 
     /// Computes the snapshot with the player's look (`notice.rs`, [`World::player_looks`]): the
@@ -140,8 +141,9 @@ impl World {
         let player = self.state.player;
         crate::world::combat::notice::forget(&mut self.state, &self.content, player);
         let cover = self.ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
+        let leaves = self.seen_leaves();
         let (perception, found) =
-            Perception::look(&self.state, &self.content, &mut self.lights, &cover);
+            Perception::look(&self.state, &self.content, &mut self.lights, &cover, leaves);
         *self.perception = perception;
         if !self.player_looks() {
             return;

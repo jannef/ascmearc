@@ -52,6 +52,7 @@ pub mod kit;
 /// message model, the renderer, and the `en` helpers, which `text`, `content::the`, ...
 /// re-export) and the game's layer over it.
 pub mod lang;
+pub mod leaves;
 pub mod level_grid;
 pub mod light;
 pub mod magic;

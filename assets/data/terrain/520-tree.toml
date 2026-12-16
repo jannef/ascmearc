@@ -1,3 +1,8 @@
+# A leafy tree and its year (`[leaves]` in weather.toml, #3543): the tree in leaf is `tree`, what
+# the generators place; under the open sky it shows the terrain of its phase of the year, in a
+# colour moving from each phase's `fg` (and `colours`) toward the next one's. Bare,
+# budding, and leafing (mouse-ear) trees and half-bare ones let sight through and cast no
+# shadow; in full leaf, fresh, summer, or autumn, they block sight.
 [[terrain]]
 id = "tree"
 name = "tree"
@@ -9,6 +14,113 @@ bg = "#173012"
 walkable = false
 transparent = false
 height = 2
+
+[terrain.seasons]
+bare = "bare_tree"
+buds = "budding_tree"
+mouse_ear = "leafing_tree"
+fresh = "fresh_tree"
+summer = "tree"
+ruska = "autumn_tree"
+thinning = "half_bare_tree"
+# The ruska fades from its terrain's yellow through orange to red, then to the half-bare brown.
+colours = { ruska = ["#e88a30", "#d8463a"] }
+
+[terrain.burn]
+burns = 120
+catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
+leaves = "burnt_tree"
+burning = "burning_tree"
+
+[[terrain]]
+id = "bare_tree"
+name = "bare tree"
+# Bare boughs hold less snow.
+snow = 30
+glyph = "ϒ"
+fg = "#8c7b68"
+bg = "#15120e"
+walkable = false
+
+[terrain.burn]
+burns = 120
+catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
+leaves = "burnt_tree"
+burning = "burning_tree"
+
+[[terrain]]
+id = "budding_tree"
+name = "budding tree"
+snow = 30
+glyph = "ϒ"
+fg = "#9c6f62"
+bg = "#16110e"
+walkable = false
+
+[terrain.burn]
+burns = 120
+catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
+leaves = "burnt_tree"
+burning = "burning_tree"
+
+# Mouse-ear: the first leaves, small as a mouse's ear, a haze of bright yellow-green.
+[[terrain]]
+id = "leafing_tree"
+name = "leafing tree"
+snow = 30
+glyph = "ϒ"
+fg = "#c8e46a"
+bg = "#1a2412"
+walkable = false
+
+[terrain.burn]
+burns = 120
+catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
+leaves = "burnt_tree"
+burning = "burning_tree"
+
+[[terrain]]
+id = "fresh_tree"
+name = "tree"
+snow = 50
+glyph = "♣"
+fg = "#8ee05a"
+bg = "#1b3612"
+walkable = false
+transparent = false
+height = 2
+
+[terrain.burn]
+burns = 120
+catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
+leaves = "burnt_tree"
+burning = "burning_tree"
+
+[[terrain]]
+id = "autumn_tree"
+name = "autumn tree"
+snow = 50
+glyph = "♣"
+fg = "#e8c83c"
+bg = "#2e2810"
+walkable = false
+transparent = false
+height = 2
+
+[terrain.burn]
+burns = 120
+catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
+leaves = "burnt_tree"
+burning = "burning_tree"
+
+[[terrain]]
+id = "half_bare_tree"
+name = "half-bare tree"
+snow = 30
+glyph = "ϒ"
+fg = "#8a5a34"
+bg = "#18140e"
+walkable = false
 
 [terrain.burn]
 burns = 120

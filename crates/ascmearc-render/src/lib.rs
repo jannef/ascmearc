@@ -190,6 +190,8 @@ pub struct Renderer {
     cell_height: f32,
     /// The map's cell size, which the solid field is made for.
     map_cell: [f32; 2],
+    /// The level position of the map's cell (0, 0), which the air's noise keeps to.
+    map_origin: [i32; 2],
     /// The visual time of the last frame drawn, for the exposure's step: `None` before
     /// the first, after a frame drawn without bloom, and when bloom's targets were made anew.
     drawn: Option<f32>,
@@ -428,6 +430,7 @@ impl Renderer {
             time: 0.0,
             cell_height: 0.0,
             map_cell: [1.0; 2],
+            map_origin: [0; 2],
             drawn: None,
             bloom: None,
             exposure_watch: ExposureWatch::new(gpu),
@@ -518,6 +521,7 @@ impl Renderer {
             (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
         }
         self.map_cell = frame.map.params.cell_size;
+        self.map_origin = frame.map.params.level_origin;
 
         (self.sight_params).write(gpu, &bytes::sight(&frame.map.params));
 
@@ -809,7 +813,8 @@ impl Renderer {
             (self.gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         let (gpu, frame) = (&self.gpu, &self.frame_group);
         (self.compose).run(gpu, &self.pipelines, &mut encoder, frame, self.time);
-        (self.solid).run(gpu, &self.pipelines, &mut encoder, frame, self.map_cell);
+        let (cell, origin) = (self.map_cell, self.map_origin);
+        (self.solid).run(gpu, &self.pipelines, &mut encoder, frame, cell, origin);
         {
             let hdr = screen.is_some();
             let scene = match (bloom, warped, screen) {

@@ -133,6 +133,7 @@ above.
 | Webs, getting caught | `terrain.md#webs` |
 | Flying, creatures that fly over water, ice, and traps | `terrain.md#flying` |
 | Breaking free of a web or a pin, the struggle | `held.md#webs-and-pins` |
+| Leaves through the year, bare trees, ruska, mouse-ear | `weather.md#trees-through-the-year` |
 | Fire, burning grass and trees, burning webs, what burns, catch time, fire in the rain | `fire.md`, `fire.md#how-it-spreads` |
 | Spiders spinning webs | `creature-tricks.md#spinners` |
 | A creature knocking your weapon away | `creature-tricks.md#disarmers` |

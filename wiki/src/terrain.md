@@ -218,7 +218,8 @@ one of them opens it. Lava and open air stay closed to them.
 
 [Trees](#terrain-tree), [pines](#terrain-pine), [dead trees](#terrain-dead-tree),
 [boulders](#terrain-boulder), crags (rock outcrops), and [standing stones](#terrain-standing-stone)
-block your way, and all but dead trees block [sight](sight.md#line-of-sight) too. You can push
+block your way, and all but dead trees block [sight](sight.md#line-of-sight) too. Leafy trees
+block it only in leaf: [bare in winter](weather.md#trees-through-the-year), you see through them. You can push
 through [bushes](#terrain-bush), but slowly. [Reeds](#terrain-reeds), [marsh](#terrain-marsh), and
 [rubble](#terrain-rubble) slow you a little. Their heights set how long their [shadows](sun.md) are.
 Grass, bushes, and trees [burn](fire.md); reeds and marsh are too wet to.

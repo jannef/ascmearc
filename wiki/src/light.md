@@ -103,9 +103,11 @@ Some effects look like light but never change what you can see:
 - **Glow and particles.** Sparks over a [brazier](terrain.md#terrain-brazier) or the glow of a [rune](terrain.md#terrain-uv-rune) are decoration.
 - **Falling rain.** The drops are decoration; the clouds that dim the light are not (see
   [Weather](weather.md)).
-- **Lit air.** Air thick with [smoke](spell-rules.md#zones), gas,
-  [dust](terrain.md#terrain-dusty-floor), or [falling snow](weather.md#snow) dims a little what
-  lies in it, creatures too, and glows in the light of a lamp, a torch, or a fire nearby.
+- **Lit air.** Air thick with [smoke](spell-rules.md#zones), gas, or
+  [falling snow](weather.md#snow) dims a little what lies in it, creatures too, and glows in the
+  light of a lamp, a torch, or a fire nearby, less the further it is from the light. Its edges
+  are soft. Dust on a [dusty floor](terrain.md#terrain-dusty-floor) lies on the floor and leaves
+  the air clear.
   Sunlight and moonlight light no air. Walls stop it. It is drawn on the cells you see, never
   on the overworld map, and hides nothing: you see, and are seen, as well as without it. It goes
   with the Bloom and glow switch.

@@ -318,3 +318,56 @@ fn air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it() {
         "{glyph} → {glyph_air}"
     );
 }
+
+/// The air's glow fades with the distance from the light through it (#3562): each light's
+/// light reaching the air is kept `e^(−dim · density · d)` at `d` cells from it, so with
+/// `air_dim` 1 in air of density 1 the air glows as it does with no fade on the light's own
+/// cell, and three cells away as a light `e^-3` as bright would make it.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn the_airs_glow_fades_with_the_distance_from_the_light() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let base = grid([Some(0.0); 4]);
+    // Light 0 reaches every texel, its share 1 (128) in each channel.
+    let reach = [1u32.to_ne_bytes(), [128; 4]].concat().repeat(18);
+    // On the point read in the first cell (a quarter pixel short of its middle, each way).
+    let light = PointLight {
+        at: [1.375, 1.375],
+        reach2: 10_000.0,
+        soft: false,
+        rgb: [0.5; 3],
+        ..PointLight::default()
+    };
+    let sources = LightSources {
+        grid: base,
+        reach,
+        lights: vec![light],
+    };
+    let glyph = white(GLYPH_LIT, IN_SECOND, [0.2, 0.0]);
+    let read = |dim: f32| {
+        let mut frame = in_air(scene(TestLight::Sources(sources.clone()), glyph));
+        frame.map.params.air_dim = dim;
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        renderer.take(&mut frame);
+        let target = Offscreen::new(&gpu, SIZE);
+        renderer.draw(target.view(), SIZE);
+        let pixels = target.read(&gpu).unwrap();
+        let pixels = pixels.as_chunks::<4>().0;
+        // The black ground of the first and the fourth cell: the air's glow alone.
+        [0, 3].map(|k| linear(pixels[16 + 4 * k + 1][0]))
+    };
+    // The glow of a light `p` reaching the air (`through_air`: eased by its brightest channel).
+    let glow = |p: f32| p / (1.0 + p);
+    let falloff = |d: f32| 0.5 * (1.0 - d * d / light.reach2);
+    let ([near, far], [near_faded, far_faded]) = (read(0.0), read(1.0));
+    assert!((near - glow(falloff(0.0))).abs() < 0.01, "{near}");
+    assert!((far - glow(falloff(3.0))).abs() < 0.01, "{far}");
+    assert!((near_faded - near).abs() < 0.01, "{near} → {near_faded}");
+    let wanted = glow(falloff(3.0) * (-3.0f32).exp());
+    assert!(
+        (far_faded - wanted).abs() < 0.01,
+        "{far_faded}, wanted {wanted}"
+    );
+}

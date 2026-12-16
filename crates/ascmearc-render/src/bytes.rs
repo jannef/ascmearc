@@ -139,8 +139,10 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
 }
 
 /// `SolidParams` in `solid.wgsl`.
-pub(super) fn solid(cell_size: [f32; 2]) -> Packed {
-    Block::default().vec2("cell_size", cell_size).end(8)
+pub(super) fn solid(cell_size: [f32; 2], level_origin: [i32; 2]) -> Packed {
+    (Block::default().vec2("cell_size", cell_size))
+        .ivec2("level_origin", level_origin)
+        .end(8)
 }
 
 /// `BurnParams` in `burn.wgsl`.
@@ -263,8 +265,14 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
         .vec4("cloud_edge", [c.threshold, c.edge.max(1e-6), 0.0, 0.0])
         .vec4(
             "sky_shadow",
-            [s.sky_step[0], s.sky_step[1], s.sky_steps as f32, 0.0],
+            [
+                params.sky.step[0],
+                params.sky.step[1],
+                s.sky_steps as f32,
+                params.sky.elevation,
+            ],
         )
+        .f32("sky_disc", params.sky.disc)
         .end(16)
 }
 

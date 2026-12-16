@@ -70,11 +70,16 @@ water = { word = "seisova/10 vesi/27", forms = { loc = "ine" } }
 acid_pit = "hapon syövyttämä/10 lattia/12"
 adamant = "adamantti|muuri/5"
 air = { word = "tyhjä/10 ilma/9", forms = { loc = "ine" } }
+autumn_bush = { word = "ruskan värittämä/10 pensas/41", forms = { loc = "ine" } }
+autumn_tree = { word = "ruskan värittämä/10 puu/18", forms = { loc = "ine" } }
+bare_bush = { word = "lehdetön/34*C pensas/41", forms = { loc = "ine" } }
+bare_tree = { word = "lehdetön/34*C puu/18", forms = { loc = "ine" } }
 barrow = "hauta|kumpu/1*H"
 bluebells = { word = "sini|kello/2", many = true }
 bone_wall = "luu|muuri/5"
 boulder = "lohkare/48"
 bridge = "silta/9*I"
+budding_tree = { word = "silmuinen/38 puu/18", forms = { loc = "ine" } }
 burning_bush = { word = "palava/10 pensas/41", forms = { loc = "ine" } }
 burning_tree = { word = "palava/10 puu/18", forms = { loc = "ine" } }
 burning_web = "palava/10 seitti/5*C"
@@ -98,6 +103,7 @@ ford = "kahlaamo/2"
 forest = { word = "metsä/10", forms = { loc = "ine" } }
 forest_floor = "metsän|pohja/10"
 fountain = "suihku|lähde/48*F"
+fresh_tree = { word = "puu/18", forms = { loc = "ine" } }
 gate_closed = "suljettu/1*C portti/5*C"
 gate_open = "avoin/33 portti/5*C"
 gazebo_floor = "huvimajan lattia/12"
@@ -106,11 +112,14 @@ grassland = "niitty/1*C"
 grave_plot = { word = "tyhjä/10 hauta/9*F", forms = { loc = "ine" } }
 gravestone = "hauta|kivi/7"
 graveyard = "hautaus|maa/18"
+half_bare_tree = { word = "puoli|paljas/41 puu/18", forms = { loc = "ine" } }
 hall = { word = "sali/5", forms = { loc = "ine" } }
 hills = "mäki|maa/18"
 ice = "jää/18"
 lake = { word = "syvä/10 vesi/27", forms = { loc = "ine" } }
 lava = { word = "laava/10", forms = { loc = "ine" } }
+leafing_bush = { word = "lehteen puhjennut/47 pensas/41", forms = { loc = "ine" } }
+leafing_tree = { word = "hiirenkorvalle puhjennut/47 puu/18", forms = { loc = "ine" } }
 makeshift_anvil = "kyhätty/1*C alasin/33"
 marsh = "räme/48"
 mine = { word = "kaivos/39", forms = { loc = "ine" } }

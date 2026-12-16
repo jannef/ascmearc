@@ -10,7 +10,7 @@
 //   reads (`lighting.wgsl`).
 //
 // A cell's light is its base light (ambient, what is not a light of the table) and the
-// sky's (the sun's under the cloud shadows, less a creature's shadow line), with the table's
+// sky's (the sun's under the cloud shadows and its own shadows, less a creature's shadow line), with the table's
 // lights that reach it: each one's colour times its falloff at the cell's centre, the cell's
 // share, its modulation, and what the creatures in its way keep of it (`light_way`). All of
 // that eases in where the game's light rose (`light_ease`). Then the lights the darkening leaves
@@ -36,9 +36,11 @@ struct ComposeParams {
     clouds: vec4<f32>,
     // The noise below which there is no cloud, and how far above it a patch is at its depth.
     cloud_edge: vec4<f32>,
-    // The sky's shadow line: the cells a step along it (from a creature, away from the sun or
-    // the moon), and its steps.
+    // The sky's shadow line: the cells a step along it (away from the sun or the moon), the
+    // steps a creature shades, and the sun's or the moon's height above the horizon (degrees).
     sky_shadow: vec4<f32>,
+    // The sun's or the moon's apparent diameter, in degrees: the penumbra's source.
+    sky_disc: f32,
 }
 
 @group(1) @binding(0) var<uniform> compose_params: ComposeParams;
@@ -64,6 +66,11 @@ const OCTAVE: u32 = 0x9e3779b9u;
 const CLOUD_SEED: u32 = 0x636c6f75u;
 // The most steps of the sky's shadow line walked.
 const SKY_STEPS: i32 = 32;
+// The sky's diffuse light on open ground against the direct beam's on ground facing it
+// (`sky_shaded`).
+const DIFFUSE: f32 = 0.1;
+// The most steps of a shadow walked to find its length and its tip.
+const TIP_STEPS: i32 = 40;
 
 fn switched(which: u32) -> bool {
     return (compose_params.switches & which) != 0u;
@@ -238,6 +245,95 @@ fn sky_way(t: vec2<i32>) -> f32 {
     return kept;
 }
 
+// A cell of the light grid in the sky's light: 1 in a shadow the game casts on open ground, 0
+// in the light, -1 neither (a wall, a roof, out of sight, off the grid).
+fn sky_cell(c: vec2<i32>) -> i32 {
+    let size = vec2<i32>(textureDimensions(light_sky));
+    if any(c < vec2(0)) || any(c >= size) {
+        return -1;
+    }
+    let sky = textureLoad(light_sky, c, 0);
+    if sky.a > 0.5 {
+        return 1;
+    }
+    return select(-1, 0, sky.r + sky.g + sky.b > 0.0);
+}
+
+// The cell `k` steps along the sky's shadow line from `t` (toward the sun or the moon for
+// negative `k`), halves rounding away from zero as the game's shadow lines do.
+fn sky_step(t: vec2<i32>, k: i32) -> i32 {
+    let off = compose_params.sky_shadow.xy * f32(k);
+    return sky_cell(t + vec2<i32>(sign(off) * floor(abs(off) + 0.5)));
+}
+
+// How much of the sun's disc (or a moon's) the terrain hides from light grid cell `t`, 0 to 1.
+// The game shades whole cells; here a shadow's tip blurs by how far the cell lies from the
+// caster (sharp at its foot, a cell or two soft at the end of a long winter shadow): the
+// caster's top, seen from the cell, against the disc (`sky_disc`) about the body's height h.
+fn sky_hidden(t: vec2<i32>) -> f32 {
+    let here = sky_cell(t);
+    let h = sky_height();
+    if here < 0 || all(compose_params.sky_shadow.xy == vec2(0.0)) {
+        return f32(max(here, 0));
+    }
+    // `x`: how far into the shadow from its tip (negative past it); `length`: from the caster
+    // to the tip; both in steps.
+    var x = 0.0;
+    var length = 0.0;
+    if here == 1 {
+        var tip = 1;
+        while tip <= TIP_STEPS && sky_step(t, tip) == 1 {
+            tip++;
+        }
+        if tip > TIP_STEPS || sky_step(t, tip) != 0 {
+            // It ends on a wall or out of sight: no tip to soften.
+            return 1.0;
+        }
+        var foot = 0;
+        while foot < TIP_STEPS && sky_step(t, -foot - 1) == 1 {
+            foot++;
+        }
+        x = f32(tip) - 0.5;
+        length = f32(foot + tip);
+    } else {
+        var gap = 1;
+        while gap <= TIP_STEPS && sky_step(t, -gap) == 0 {
+            gap++;
+        }
+        if gap > TIP_STEPS || sky_step(t, -gap) != 1 {
+            return 0.0;
+        }
+        var run = 1;
+        while run < TIP_STEPS && sky_step(t, -gap - run) == 1 {
+            run++;
+        }
+        x = 0.5 - f32(gap);
+        length = f32(run);
+    }
+    // The caster's top seen from the cell, against the sun's disc around h: a caster as tall
+    // as casts a shadow `length` long hides the disc's middle at the tip.
+    let rise = atan(length * tan(h) / max(length - x, 1e-3));
+    return clamp(0.5 + (rise - h) / max(radians(compose_params.sky_disc), 1e-4), 0.0, 1.0);
+}
+
+// The sun's or the moon's height above the horizon, in radians.
+fn sky_height() -> f32 {
+    return radians(clamp(compose_params.sky_shadow.w, 0.0, 90.0));
+}
+
+// The sky's light on light grid cell `t` in the terrain's shadows: the share of the disc hidden
+// takes the beam, and a low sun gives a weaker shadow. A beam at height h lights the ground by
+// sin h against the sky's diffuse light (`DIFFUSE`), so a shadow takes at most
+// sin h / (sin h + DIFFUSE) of the light (0.55 at 7°, 0.89 at 53°); the light it keeps is grey,
+// under the sky's own blue in the base light.
+fn sky_shaded(t: vec2<i32>) -> vec3<f32> {
+    let sky = textureLoad(light_sky, t, 0).rgb;
+    let hidden = sky_hidden(t);
+    let h = sky_height();
+    let kept = DIFFUSE / (sin(h) + DIFFUSE);
+    return sky * (1.0 - hidden) + vec3(dot(sky, LUMA) * kept * hidden);
+}
+
 @fragment
 fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
@@ -260,8 +356,7 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     // The steady light, which the darkening scales and the ease eases.
     var steady = textureLoad(light_base, t, 0).rgb;
     if switched(SKY) {
-        let sky = textureLoad(light_sky, t, 0).rgb;
-        steady += sky * cloud(centre + compose_params.origin) * sky_way(t);
+        steady += sky_shaded(t) * cloud(centre + compose_params.origin) * sky_way(t);
     }
     steady *= ease * (compose_params.keep * compose_params.eyes);
     // The lights' light, and each one's intensity gain weighed by how much light it draws (x)

@@ -577,7 +577,8 @@ pub use talent::{
 pub use temper::TemperRules;
 pub use template::{TREE as TEMPLATE_TREE, TemplateDef, TemplateTable};
 pub use terrain::{
-    Breakable, Burn, BurnSpec, Catch, Freeze, FreezeSpec, Noun, StairsDir, TerrainDef, TerrainId,
+    Breakable, Burn, BurnSpec, Catch, Freeze, FreezeSpec, Noun, Seasons, StairsDir, TerrainDef,
+    TerrainId,
 };
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;
@@ -610,7 +611,8 @@ pub use weapon_skill::{
     TwoShields, TwoWeapons, WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
 };
 pub use weather::{
-    AirDef, Climate, MILD, MILD_SWING, OverrideDef, SnowBand, SnowDef, WeatherDef, YearDef,
+    AirDef, Climate, LeavesDef, MILD, MILD_SWING, OverrideDef, SnowBand, SnowDef, WeatherDef,
+    YearDef,
 };
 pub use webs::WebRules;
 pub use world_data::{

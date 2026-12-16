@@ -4,7 +4,7 @@
 //! player keeps to the anchor's margin.
 
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{SURFACE, StairsDir};
+use crate::content::{SURFACE, StairsDir, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::test_support::{stand_at, world};
 use crate::world::World;
@@ -111,8 +111,11 @@ fn a_made_square_holds_its_generated_terrain_and_creatures_at_its_chunks_origin(
     for (p, t) in square.terrain.iter() {
         let q = Pos::new(o.x + p.x, o.y + p.y);
         // Its water may have frozen with the weather before it was made, as a level's does.
-        let under = level.ice.get(&q).map(|ice| &ice.water);
-        assert_eq!(under.or(level.terrain.get(q)), Some(t), "at {p:?}");
+        let under = level.ice.get(&q).map(|ice| ice.water);
+        // A plant in its phase of the year stands for the plant in leaf (`leaves.rs`).
+        let own = |t: TerrainId| w.content.terrain(t).leaves.as_ref().map_or(t, |y| y.own);
+        let shown = level.terrain.get(q).copied().map(own);
+        assert_eq!(under.or(shown), Some(*t), "at {p:?}");
     }
     let mut placed: Vec<(Pos, _)> = (square.creatures.iter())
         .map(|s| (Pos::new(o.x + s.pos.x, o.y + s.pos.y), s.creature))

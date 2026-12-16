@@ -10,7 +10,7 @@ use super::bytes;
 use super::gpu::Gpu;
 use super::pipelines::{Pipelines, SOLID_FORMAT};
 use super::store::{Texels, Uniform};
-use ascmearc_engine::Solid;
+use ascmearc_engine::{SOLID_MARGIN, Solid};
 use wgpu::{BindGroup, TextureFormat};
 
 /// The field's texels a cell, each way (`SOLID_TEXELS` in `solid.wgsl`).
@@ -34,7 +34,7 @@ impl SolidField {
         Self {
             cells: Texels::new(device, "solid cells", TextureFormat::Rgba8Uint),
             field: Texels::target(device, "solid field", SOLID_FORMAT),
-            params: Uniform::new(device, "solid field", &bytes::solid([1.0; 2])),
+            params: Uniform::new(device, "solid field", &bytes::solid([1.0; 2], [0; 2])),
             stale: false,
             group: None,
         }
@@ -61,7 +61,8 @@ impl SolidField {
         made
     }
 
-    /// Makes the field for cells of `cell_size` pixels, if the cells or that size changed.
+    /// Makes the field for cells of `cell_size` pixels, the grid's cell (0, 0) at level position
+    /// `level_origin`, if the cells, that size, or that place changed.
     pub(super) fn run(
         &mut self,
         gpu: &Gpu,
@@ -69,8 +70,10 @@ impl SolidField {
         encoder: &mut wgpu::CommandEncoder,
         frame: &BindGroup,
         cell_size: [f32; 2],
+        level_origin: [i32; 2],
     ) {
-        let reshaped = self.params.write(gpu, &bytes::solid(cell_size));
+        let origin = level_origin.map(|o| o - SOLID_MARGIN as i32);
+        let reshaped = self.params.write(gpu, &bytes::solid(cell_size, origin));
         if !(std::mem::take(&mut self.stale) || reshaped) {
             return;
         }
