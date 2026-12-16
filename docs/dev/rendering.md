@@ -121,8 +121,9 @@ and a lighter rim just within it.
 **Snow on the ground** (#3544; per pixel in the map shader, from the snow the player perceives):
 a cell with snow is white in light and blue-white in shade, patchy while thin, whole from a few
 centimetres; the ground's glyph pales as the snow buries it, to a faint trace; what stands in the
-snow keeps its glyph with a little snow on top; what the player acts on or finds the way by is
-left as it is; and a creature standing on snow takes a dark outline.
+snow keeps its glyph with a little snow on top; what the player acts on or finds the way by keeps
+its glyph, turned dark where it is too pale for the snow; and a creature standing on snow takes a dark
+outline.
 
 - **The input** (`ui/snow.rs`, made in `draw_map`; `Console::set_snow`, `frontend::Cells::snow`,
   an `Rg8Uint` texture beside the console's, binding 19): two bytes a cell, the depth
@@ -143,7 +144,11 @@ left as it is; and a creature standing on snow takes a dark outline.
   `IN_LIGHT` free glyph whose cell has snow takes a dark outline `SNOW_OUTLINE` (0.09) cell widths
   wide round its ink, from the atlas's distance field, so the player and other creatures read on
   the white.
-- **Locations on the overworld map** (stairs terrain: town, hall, cave mouth, tower, ...) take no snow at all: their own dark ground under their full-colour glyph, so they read on the white (#3596).
+- **What is left as it is, on snow** (`console.wgsl`, #3596): a glyph with byte 255 (a
+  location on the overworld map, stairs, an object) whose luminance passes `SNOW_CONTRAST` (0.4)
+  of the snow's under it turns dark in its own hue, to `SNOW_INK` (0.12) of the snow's, so a way
+  in reads on the white, lit or remembered; a darker glyph keeps its colour. Doors and gates
+  stand in walls, which hold no snow.
 - **Char and blood** stay on the CPU: on a cell with either, the background is the snow's colour
   under them and the shader draws no snow there.
 - **Not here**: the terminal host draws none of it; core's snow depth and its rules are

@@ -11,7 +11,7 @@
 //! [`PerceptionView::snow`]: ascmearc_core::perception::PerceptionView::snow
 
 /// [`bytes`]' glyph byte for a glyph the snow leaves as it is.
-pub const KEEP: u8 = 255;
+const KEEP: u8 = 255;
 
 /// The cell's snow for the shader (`frontend::Cells::snow`): `mm` deep in units of 2 mm, and
 /// what it does to the glyph: [`KEEP`] it with `keep`; 0 with no `hides` (it stands out of the

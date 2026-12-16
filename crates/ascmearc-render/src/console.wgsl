@@ -156,6 +156,10 @@ const SNOW_KEEP: u32 = 255u;
 // What of the ground's own colour the deepest snow leaves on its glyph: a faint trace, so the
 // land reads as what it is (furrows, grass, a road).
 const SNOW_TRACE: f32 = 0.3;
+// A glyph left as it is turns dark on the snow when its luminance passes `SNOW_CONTRAST` of the
+// snow's (from 0.8 of that, smoothly), to `SNOW_INK` of the snow's.
+const SNOW_CONTRAST: f32 = 0.4;
+const SNOW_INK: f32 = 0.12;
 
 // Value noise over the level, 0 to 1, in pieces a cell wide across at `p` in cell widths.
 fn snow_noise(p: vec2<f32>) -> f32 {
@@ -574,6 +578,13 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             let buried = f32(snow.g - 1u) / 253.0;
             let under = select(white, params.snow_shade.rgb, light.lit);
             fg = mix(fg, under, buried * (1.0 - SNOW_TRACE) * lies);
+        } else {
+            // A glyph left as it is (a way in, a door, an object) that is too light for the
+            // snow turns dark in its own hue, so it reads on the white (#3596).
+            let ink = max(dot(fg, LUMA), 1e-4);
+            let snow_luma = dot(white, LUMA);
+            let dark = fg * (SNOW_INK * snow_luma / ink);
+            fg = mix(fg, dark, smoothstep(0.8, 1.0, ink / (SNOW_CONTRAST * snow_luma)) * lies);
         }
     }
     let keep = (1.0 - params.dim) * kept;
