@@ -41,11 +41,12 @@ pub(crate) fn stream(seed: u64, key: &str) -> Rng {
 }
 
 /// Draws the condition of every piece in `pack`, just rolled for a creature of type `creature`
-/// on a level of item level `level` (module docs).
+/// on a level of item level `level` in a run of `campaign`, whose quests (and the shared ones)
+/// protect (module docs; empty: every campaign's).
 pub(crate) fn apply(
     content: &Content,
     rng: &mut Rng,
-    (creature, level): (CreatureId, u8),
+    (creature, level, campaign): (CreatureId, u8, &str),
     pack: &mut Pack,
 ) {
     let rules = content.gear_condition();
@@ -54,9 +55,9 @@ pub(crate) fn apply(
     if odds == Default::default() {
         return;
     }
-    let quest = content.quest_objects();
+    let quest = content.quest_objects(campaign);
     for stack in &mut pack.items {
-        if !conditioned(content, quest, stack) {
+        if !conditioned(content, &quest, stack) {
             continue;
         }
         let Some(improved) = odds.of(rng.below(PER_MILLE)) else {

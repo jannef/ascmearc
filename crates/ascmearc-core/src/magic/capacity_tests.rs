@@ -379,7 +379,7 @@ fn every_loot_path_holds_its_items_to_their_capacity() {
             let mut rng = Rng::gear(seed, "capacity");
             let mut pack = crate::gear::roll(&c, &mut rng, id, 12);
             let mut condition = crate::gear::condition::stream(seed, "capacity");
-            crate::gear::condition::apply(&c, &mut condition, (id, 12), &mut pack);
+            crate::gear::condition::apply(&c, &mut condition, (id, 12, ""), &mut pack);
             crate::gear::finish(&c, &mut rng, &mut pack);
             for s in &pack.items {
                 fits(s, "gear");

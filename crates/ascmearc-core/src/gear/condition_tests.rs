@@ -57,7 +57,7 @@ fn sword_on(id: &str, level: u8, draw: u32) -> Stack {
         ..Pack::default()
     };
     let rng = &mut drawing("condition", &[(PER_MILLE, draw)]);
-    apply(&CONTENT, rng, (creature(id), level), &mut pack);
+    apply(&CONTENT, rng, (creature(id), level, ""), &mut pack);
     pack.items.remove(0)
 }
 
@@ -208,7 +208,7 @@ fn a_draw_that_damages_leaves_the_protected_as_made() {
     apply(
         &CONTENT,
         &mut drawing("condition", &[(PER_MILLE, 0)]),
-        (skeleton, 1),
+        (skeleton, 1, ""),
         &mut pack,
     );
     assert!(pack.items[..2].iter().all(|s| s.worked().is_none()));
@@ -220,7 +220,7 @@ fn a_draw_that_damages_leaves_the_protected_as_made() {
 fn every_fixed_quests_object_is_protected() {
     for q in CONTENT.quests().iter().filter(|q| !q.is_rolled()) {
         if let Some((o, _)) = q.hand_in() {
-            assert!(CONTENT.quest_objects().contains(&o), "{}", q.id);
+            assert!(CONTENT.quest_objects("").contains(&o), "{}", q.id);
         }
     }
 }
@@ -241,7 +241,16 @@ fn the_quest_objects_gathered_at_load_are_the_whole_contents() {
         .chain(CONTENT.quest_unique_objects())
         .collect();
     assert!(!walked.is_empty(), "the built-in quests ask for objects");
-    assert_eq!(CONTENT.quest_objects(), &walked);
+    assert_eq!(CONTENT.quest_objects(""), walked);
+}
+
+/// #3593: another campaign's quest object keeps no item from its condition roll: the apples
+/// Three apples (the test world's) asks for are quest objects of its own campaign only.
+#[test]
+fn another_campaigns_quest_object_takes_its_condition() {
+    let apple = CONTENT.object_id("apple").expect("apple");
+    assert!(CONTENT.quest_objects("showcase").contains(&apple));
+    assert!(!CONTENT.quest_objects("ceaptun").contains(&apple));
 }
 
 /// #1444: adamantium drawn damaged stays as made.
@@ -255,7 +264,7 @@ fn adamantium_drawn_damaged_stays_as_made() {
     apply(
         &CONTENT,
         &mut drawing("condition", &[(PER_MILLE, 0)]),
-        (skeleton, 1),
+        (skeleton, 1, ""),
         &mut pack,
     );
     assert!(pack.items[0].worked().is_none());
@@ -275,7 +284,7 @@ fn adamantium_draws_as_any_other_piece() {
             apply(
                 &CONTENT,
                 &mut stream(seed, "test"),
-                (skeleton, 1),
+                (skeleton, 1, ""),
                 &mut pack,
             );
             pack.items[1].clone()
@@ -338,7 +347,7 @@ fn without_the_file_gear_is_as_made() {
     let made = pack.clone();
     let mut rng = stream(1, "test");
     let before = rng.clone();
-    apply(&content, &mut rng, (skeleton, 10), &mut pack);
+    apply(&content, &mut rng, (skeleton, 10, ""), &mut pack);
     assert_eq!((pack.items, rng), (made.items, before));
 }
 

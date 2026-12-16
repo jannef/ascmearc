@@ -150,18 +150,17 @@ pub fn equip(
     content: &Content,
     rng: &mut Rng,
     condition: &mut Rng,
-    creature: CreatureId,
-    level: u8,
+    (creature, level, campaign): (CreatureId, u8, &str),
 ) -> Pack {
     let mut pack = roll(content, rng, creature, level);
-    condition::apply(content, condition, (creature, level), &mut pack);
+    condition::apply(content, condition, (creature, level, campaign), &mut pack);
     finish(content, rng, &mut pack);
     pack
 }
 
 /// Rolls the gear of every spawn of generated level `template` that has no fixed kit, from the
 /// level's own stream `gear/<level id>`, in spawn order, on top of anything it carries already.
-pub fn arm(template: &mut LevelTemplate, content: &Content, seed: u64) {
+pub fn arm(template: &mut LevelTemplate, content: &Content, (campaign, seed): (&str, u64)) {
     let mut rng = Rng::gear(seed, &template.id);
     let mut condition = condition::stream(seed, &template.id);
     let level = template.item_level;
@@ -169,7 +168,12 @@ pub fn arm(template: &mut LevelTemplate, content: &Content, seed: u64) {
         if !spawn.rolls_gear {
             continue;
         }
-        let pack = equip(content, &mut rng, &mut condition, spawn.creature, level);
+        let pack = equip(
+            content,
+            &mut rng,
+            &mut condition,
+            (spawn.creature, level, campaign),
+        );
         // What it was given already (a monster pool's key, `mapgen/population.rs`) comes after
         // its gear, so the gear's equipment still points at it.
         let given = std::mem::replace(&mut spawn.carry, pack.items);

@@ -843,7 +843,12 @@ fn a_spawn_rolls_its_gear_from_its_own_stream() {
     let mut rng = crate::rng::Rng::gear(w.state.seed, &key);
     let mut pack = crate::gear::roll(&w.content, &mut rng, actor.creature, 1);
     let mut condition = crate::gear::condition::stream(w.state.seed, &key);
-    crate::gear::condition::apply(&w.content, &mut condition, (actor.creature, 1), &mut pack);
+    crate::gear::condition::apply(
+        &w.content,
+        &mut condition,
+        (actor.creature, 1, &w.state.campaign),
+        &mut pack,
+    );
     assert_eq!(
         (&actor.inventory.to_vec(), actor.equipment()),
         (&pack.items, &pack.equipment)
