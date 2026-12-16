@@ -4,6 +4,7 @@
 id = "plains"
 name = "plains"
 glyph = "."
+snow_hides = 3
 fg = "#b4a660"
 bg = "#100f09"
 walk_percent = 100

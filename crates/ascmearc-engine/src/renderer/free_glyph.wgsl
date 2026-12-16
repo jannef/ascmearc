@@ -161,6 +161,11 @@ struct Look {
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
+// The map's snow (`Cells::snow`; the console's `snow_on`): a glyph standing on a cell with snow
+// takes a dark outline, so a creature reads on the white (#3544).
+@group(1) @binding(19) var snow_cells: texture_2d<u32>;
+// The outline's width, in cell widths.
+const SNOW_OUTLINE: f32 = 0.09;
 
 struct Instance {
     // The unturned quad's top-left and bottom-right corners, in framebuffer pixels.
@@ -208,6 +213,8 @@ struct VertexOutput {
     @location(10) @interpolate(flat) spot0: vec4<f32>,
     @location(11) @interpolate(flat) spot1: vec4<f32>,
     @location(12) @interpolate(flat) spot2: vec4<f32>,
+    // 1 where an `IN_LIGHT` glyph stands on snow (`snow_cells`): it takes an outline.
+    @location(13) @interpolate(flat) on_snow: f32,
 };
 
 @vertex
@@ -275,6 +282,14 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     out.band2 = lit[2];
     out.band3 = lit[3];
     out.morph = glyph.morph;
+    out.on_snow = 0.0;
+    if (flags & (IN_LIGHT | MORPH)) == IN_LIGHT {
+        let cell = vec2<i32>(floor(glyph.light.xy));
+        let size = vec2<i32>(textureDimensions(snow_cells));
+        if all(cell >= vec2(0)) && all(cell < size) && textureLoad(snow_cells, cell, 0).r > 0u {
+            out.on_snow = 1.0;
+        }
+    }
     // Shape light's sides (left, right, up, down, the screen's) at the glyph's centre at
     // rest: read once a corner, the same for all six.
     out.sides = vec4(0.0);
@@ -515,5 +530,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         }
         color = sheen_lit(color, in.sheen.rgb, amount.x);
     }
-    return vec4(color, in.color.a * coverage);
+    // On snow, a dark outline round the ink (from the distance field), the ink over it.
+    var alpha = coverage;
+    if in.on_snow > 0.0 {
+        let d = outside(in.glyph.x, in.local) - SNOW_OUTLINE * params.cell_size.x;
+        alpha = max(coverage, clamp(0.5 - d / max(pixel, 1e-6), 0.0, 1.0));
+        color *= coverage / max(alpha, 1e-6);
+    }
+    return vec4(color, in.color.a * alpha);
 }

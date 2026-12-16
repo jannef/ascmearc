@@ -475,8 +475,8 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// Only visible terrain without objects or traps animates. Visible cells keep
 /// their base colors (the shader lights them); remembered ones, objects and traps included, are
 /// dimmed here. An object's cell (an item, a trap, a chest, a feature) is marked for shape
-/// light ([`Console::tilt`]); a surface's is not. The snow the player knows of tints its cell
-/// first ([`snow::covered`]), then char and then blood ([`scorch::charred`], [`blood::stained`]),
+/// light ([`Console::tilt`]); a surface's is not. The snow the player knows of goes to the
+/// shader (`snow.rs`), then char and then blood ([`scorch::charred`], [`blood::stained`]),
 /// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
 /// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey), with
 /// what stands on the floor in sight for its drop shadows ([`stands_on`]), and with them
@@ -567,6 +567,12 @@ fn draw_map(
         let c = crate::render::particles::linear(air.color);
         ([air.dim, air.glow], [c.red, c.green, c.blue])
     });
+    grid.snow = snow_def.map_or([[0.0; 3]; 2], |def| {
+        [def.color, def.shade].map(|c| {
+            let c = crate::render::particles::linear(c);
+            [c.red, c.green, c.blue]
+        })
+    });
     if grid.solid != solid {
         (grid.solid, grid.solid_changed) = (solid, true);
     }
@@ -587,7 +593,7 @@ fn draw_map(
             let band = chest.and_then(|c| content.chests().bands.get(c.band));
             let trap = (view.trap(p).filter(|_| chest.is_none())).map(|t| content.trap(t));
             let stain = view.blood(p).filter(|_| show_blood);
-            let snow = snow_def.map(|def| (view.snow(p), def));
+            let snow = snow_def.map_or(0, |_| view.snow(p));
             let char = view.scorch(p).filter(|_| show_blood);
             let zone = view.zone_at(p);
             // A seal gate or stone in its mark's colour (`content/seal.rs`).
@@ -608,6 +614,13 @@ fn draw_map(
                 };
                 // An object or a trap lies in the blood: only the background takes it.
                 let over = top.is_some() || trap.is_some();
+                // What the player acts on or finds the way by keeps its glyph whole in the
+                // snow: an object, a trap, a feature, a door or a gate, stairs (`snow.rs`).
+                let keep = over
+                    || def.ground.is_some()
+                    || def.stairs.is_some()
+                    || def.opens_to.is_some()
+                    || def.closes_to.is_some();
                 // Char first, the blood over it (`scorch.rs`).
                 let wall = !def.transparent;
                 // A feature draws over the ground it stands on, varied as that ground's.
@@ -615,12 +628,15 @@ fn draw_map(
                     Some(_) => view.ground(p).map_or(0.0, |g| content.terrain(g).tint),
                     None => def.tint,
                 };
-                let bg = ground_tint::tinted(view.bg(p, t), tint, p);
-                // Snow first, the char and the blood over it (`snow.rs`).
-                let (fg, bg) = match snow {
-                    Some((mm, def)) => snow::covered((fg, bg), mm, def, over),
-                    None => (fg, bg),
-                };
+                let mut bg = ground_tint::tinted(view.bg(p, t), tint, p);
+                // Char and blood show on the snow: on the snow's colour, which the shader then
+                // leaves alone.
+                let mut snowed = snow::bytes(snow, def.snow_hides, keep);
+                if let Some(def) =
+                    snow_def.filter(|_| snow > 0 && (char.is_some() || stain.is_some()))
+                {
+                    (bg, snowed[0]) = (def.color, 0);
+                }
                 let (fg, bg) = match char {
                     Some(char) => scorch::charred((fg, bg), char, wall, over),
                     None => (fg, bg),
@@ -630,7 +646,7 @@ fn draw_map(
                     None => (fg, bg),
                 };
                 let bg = zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
-                (ch, fg, bg)
+                (ch, fg, bg, snowed)
             };
             // Over the air, the ground below in its place: lit as the air cell is, blurred by
             // its depth (`Console::set_blur`).
@@ -642,19 +658,22 @@ fn draw_map(
             let cell = match seen {
                 CellView::Unknown => continue,
                 CellView::Remembered(t) => {
-                    let (ch, fg, bg) = glyph(t);
-                    Cell {
+                    let (ch, fg, bg, snowed) = glyph(t);
+                    let cell = Cell {
                         ch,
                         fg: remembered(fg),
                         bg: remembered(bg),
-                    }
+                    };
+                    (cell, snowed)
                 }
                 CellView::Visible(t) => {
-                    let (ch, fg, bg) = glyph(t);
-                    Cell { ch, fg, bg }
+                    let (ch, fg, bg, snowed) = glyph(t);
+                    (Cell { ch, fg, bg }, snowed)
                 }
             };
+            let (cell, snowed) = cell;
             grid.console.put(sx, sy, cell);
+            grid.console.set_snow(sx, sy, snowed);
             if key.light_fx
                 && let CellView::Visible(t) = seen
             {

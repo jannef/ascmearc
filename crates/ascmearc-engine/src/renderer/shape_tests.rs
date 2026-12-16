@@ -66,6 +66,7 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
         fg: BLACK.repeat(4),
         bg: BLACK.repeat(4),
         anims: vec![0; 16],
+        snow: Vec::new(),
         shiny: Vec::new(),
     };
     if inked {

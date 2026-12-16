@@ -84,6 +84,9 @@ struct ConsoleParams {
     // on a cell loses; 0 off.
     drop: f32,
     air_color: vec4<f32>,
+    // The snow on the ground (`snow_on`): its linear colour in full light and in shade.
+    snow_color: vec4<f32>,
+    snow_shade: vec4<f32>,
 }
 
 // A cell whose foreground alpha is below this is an object, lit by shape light: the client
@@ -141,6 +144,43 @@ const GLINT_GAIN: f32 = 0.5;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
+// The snow on the cells (`Cells::snow`): its depth in 2 mm, and what it does to the glyph.
+@group(1) @binding(19) var snow_cells: texture_2d<u32>;
+
+// The snow on the ground (#3544), drawn over a cell from its depth: below `SNOW_WHOLE` cm it
+// lies in patches with the ground between, thicker as it deepens; then whole. White in full
+// light, blue-white in shade (`snow_white`), its surface a little uneven.
+const SNOW_WHOLE: f32 = 4.0;
+// The snow's glyph byte: 0 the glyph stands out of the snow, 255 it is left as it is.
+const SNOW_KEEP: u32 = 255u;
+// What of the ground's own colour the deepest snow leaves on its glyph: a faint trace, so the
+// land reads as what it is (furrows, grass, a road).
+const SNOW_TRACE: f32 = 0.3;
+
+// Value noise over the level, 0 to 1, in pieces a cell wide across at `p` in cell widths.
+fn snow_noise(p: vec2<f32>) -> f32 {
+    let i = vec2<i32>(floor(p));
+    let f = p - floor(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = hash_phase(cell_hash(i));
+    let b = hash_phase(cell_hash(i + vec2(1, 0)));
+    let c = hash_phase(cell_hash(i + vec2(0, 1)));
+    let d = hash_phase(cell_hash(i + vec2(1, 1)));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// The snow's colour at level point `at` (in cells) under `light`: white in full light,
+// blue-white in shade; on a cell out of sight dimmed and greyed as remembered terrain is
+// (`ui::remembered`).
+fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
+    let uneven = 0.96 + 0.08 * snow_noise(at * 4.0);
+    if !light.lit {
+        let c = params.snow_shade.rgb;
+        return mix(vec3(dot(c, LUMA)), c, 0.5) * 0.1 * uneven;
+    }
+    let full = smoothstep(0.0, 0.25, dot(light.rgb, LUMA));
+    return mix(params.snow_shade.rgb, params.snow_color.rgb, full) * uneven;
+}
 
 // Ambient occlusion at pixel `px` of the grid: how shut in by solid cells it is, 0 to 1, read
 // between the solid field's texels; none on a solid cell itself.
@@ -466,6 +506,35 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             if !tilted {
                 light.rgb = bg_light.rgb;
             }
+        }
+    }
+    // The snow on the ground (`snow_white`), over the cell's colours before the light.
+    let snow = textureLoad(snow_cells, cell, 0).rg;
+    if snow.r > 0u {
+        let cm = f32(snow.r) * 0.2;
+        // In cell widths across and down, so the patches are round on the screen.
+        let aspect = vec2(1.0, params.cell_size.y / params.cell_size.x);
+        let at = (px / params.cell_size + vec2<f32>(params.level_origin)) * aspect;
+        // Patches a cell or two across, ragged at their edges.
+        let spot = 0.7 * snow_noise(at * 0.6) + 0.3 * snow_noise(at * 2.5);
+        let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);
+        let white = snow_white(at, light);
+        bg = vec4(mix(bg.rgb, white, lies), bg.a);
+        if snow.g == 0u {
+            // A thing standing in the snow keeps its glyph, with snow on its topmost ink: where
+            // nothing of it lies above, up to a third of the cell.
+            var above = 0.0;
+            for (var k = 1; k <= 4; k++) {
+                let up = vec2(0.0, params.cell_size.y * 0.08 * f32(k));
+                above = max(above, coverage_at(index, glyph_local - up, hazed, blur));
+            }
+            fg = mix(fg, white, (1.0 - above) * 0.5 * min(cm / 5.0, 1.0) * lies);
+        } else if snow.g != SNOW_KEEP {
+            // The ground's glyph pales toward the snow's shade as the snow rises to bury it,
+            // down to a faint trace; out of sight toward the snow as remembered.
+            let buried = f32(snow.g - 1u) / 253.0;
+            let under = select(white, params.snow_shade.rgb, light.lit);
+            fg = mix(fg, under, buried * (1.0 - SNOW_TRACE) * lies);
         }
     }
     let keep = (1.0 - params.dim) * kept;

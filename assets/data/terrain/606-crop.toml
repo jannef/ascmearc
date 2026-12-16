@@ -4,6 +4,7 @@ plants = true
 name = "barley"
 description = "Barley standing waist high, whispering as the wind goes over it."
 glyph = '"'
+snow_hides = 12
 fg = "#d2bc5a"
 bg = "#2a2812"
 tint = 0.1

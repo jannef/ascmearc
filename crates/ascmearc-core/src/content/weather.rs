@@ -99,9 +99,10 @@ pub struct SnowDef {
     pub melt: u32,
     /// Snow fallen since blood was spilled that hides it, in cm.
     pub buries: u16,
-    /// Presentation only: the colour a cell shifts toward under snow.
+    /// Presentation only: the snow's colour in full light, and in shade (the shader's).
     pub color: crate::color::Rgb,
-    /// The depth bands, deepest last: what a step costs and how a cell looks.
+    pub shade: crate::color::Rgb,
+    /// The depth bands, deepest last: what a step costs and what look mode calls it.
     pub band: Vec<SnowBand>,
 }
 
@@ -117,8 +118,6 @@ pub struct SnowBand {
     pub from: u16,
     /// How much dearer a step into it is, in percent.
     pub step: u16,
-    /// Presentation only: how far a cell's colours shift toward snow, in percent.
-    pub cover: u8,
 }
 
 impl SnowDef {
@@ -139,9 +138,6 @@ impl SnowDef {
             return Err(
                 "[snow]: the bands go from shallowest to deepest, the first above 0".into(),
             );
-        }
-        if self.band.iter().any(|b| b.cover > 100) {
-            return Err("[snow]: a band's `cover` is a percent (0 to 100)".into());
         }
         Ok(())
     }

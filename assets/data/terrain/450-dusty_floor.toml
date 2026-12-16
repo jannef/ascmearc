@@ -3,6 +3,7 @@ id = "dusty_floor"
 name = "dusty floor"
 stone = true
 glyph = "."
+snow_hides = 2
 fg = "#867e6f"
 bg = "#181715"
 # The dust deadens steps.

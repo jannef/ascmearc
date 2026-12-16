@@ -3,6 +3,7 @@ id = "dry_grass"
 plants = true
 name = "dry grass"
 glyph = "."
+snow_hides = 3
 fg = "#bcae6a"
 bg = "#2a2612"
 tint = 0.08

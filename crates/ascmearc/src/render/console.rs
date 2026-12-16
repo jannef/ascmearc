@@ -94,6 +94,8 @@ pub struct Console {
     /// Per cell, how shiny what is drawn there is, 0 to 255, and its facets
     /// ([`Console::set_shine`]).
     shine: Vec<[u8; 2]>,
+    /// Per cell, the snow on it ([`Console::set_snow`]).
+    snow: Vec<[u8; 2]>,
     /// The panels drawn since the last clear, `(x, y, w, h)` with their frame, in order: a line
     /// printed inside the last one that holds it must stop before its right frame.
     panels: Vec<(i32, i32, i32, i32)>,
@@ -147,6 +149,11 @@ impl Console {
         &self.shine
     }
 
+    /// Per cell, the snow on it ([`Console::set_snow`]), parallel to [`Console::cells`].
+    pub fn snow(&self) -> &[[u8; 2]] {
+        &self.snow
+    }
+
     pub fn resize(&mut self, cols: u32, rows: u32) {
         if (cols, rows) != (self.cols, self.rows) {
             self.cols = cols;
@@ -157,6 +164,7 @@ impl Console {
             self.blur = vec![0; (cols * rows) as usize];
             self.tilted = vec![false; (cols * rows) as usize];
             self.shine = vec![[0; 2]; (cols * rows) as usize];
+            self.snow = vec![[0; 2]; (cols * rows) as usize];
             self.dirty = true;
         }
     }
@@ -169,6 +177,7 @@ impl Console {
         self.blur.fill(0);
         self.tilted.fill(false);
         self.shine.fill([0; 2]);
+        self.snow.fill([0; 2]);
         self.panels.clear();
         self.glass.clear();
         self.overflows.clear();
@@ -264,6 +273,7 @@ impl Console {
             self.blur[i] = 0;
             self.tilted[i] = false;
             self.shine[i] = [0; 2];
+            self.snow[i] = [0; 2];
             self.dirty = true;
         }
     }
@@ -321,6 +331,17 @@ impl Console {
             && self.shine[i] != bytes
         {
             self.shine[i] = bytes;
+            self.dirty = true;
+        }
+    }
+
+    /// The snow on the cell at `(x, y)` as the host draws it over the ground (`ui/snow.rs`,
+    /// `frontend::Cells::snow`); a new cell has none.
+    pub fn set_snow(&mut self, x: i32, y: i32, snow: [u8; 2]) {
+        if let Some(i) = self.index(x, y)
+            && self.snow[i] != snow
+        {
+            self.snow[i] = snow;
             self.dirty = true;
         }
     }
