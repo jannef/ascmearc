@@ -237,6 +237,22 @@ mod tests {
         format!("{before} hash [redacted]\n{rest}")
     }
 
+    /// The player's row says what their body weighs (`crate::body`), not their type's weight.
+    #[test]
+    fn the_players_row_shows_their_bodys_mass() {
+        let spec = "dwarf,warrior".parse().expect("a character");
+        let content = crate::test_support::builtin();
+        let world =
+            World::with_character(content.clone(), "showcase", None, Some(&spec)).expect("world");
+        let me = world.state().player();
+        let mass = crate::body::of(&content, world.character().expect("a character"), &me.stats);
+        let row = (actors::actor_rows(&world).into_iter())
+            .find(|r| r.contains("player"))
+            .expect("the player's row");
+        let want = format!("(base {} +", crate::object::format_weight(mass));
+        assert!(row.contains(&want), "{want} not in {row}");
+    }
+
     #[test]
     fn parses_layer_lists() {
         assert_eq!(

@@ -11,9 +11,11 @@
 //! the overworld's too). Fights are real: a walk that gets the player killed starts over from
 //! the scenario's start, untimed.
 
+use ascmearc_core::action::Meal;
 use ascmearc_core::chunk::{CHUNK, Chunk};
 use ascmearc_core::content::Content;
 use ascmearc_core::geom::Pos;
+use ascmearc_core::hunger::Hunger;
 use ascmearc_core::light::Sun;
 use ascmearc_core::time::Duration;
 use ascmearc_core::world::Residency;
@@ -243,6 +245,24 @@ fn measure(
         if world.perception().level_id() != level {
             world.apply(&Action::Descend);
             heading = Dir::ALL[next(&mut rng) as usize % Dir::ALL.len()];
+        }
+        // Hungry (a body's mass burns the walk's food faster): a ration eaten, untimed, or the
+        // walk starves and restarts, and the row times different work.
+        if world
+            .perception()
+            .own_hunger()
+            .is_some_and(|h| h <= Hunger::Hungry)
+        {
+            world.apply(&"wish:ration".parse::<Action>().map_err(|e| e.to_string())?);
+            let ration = content.object_id("ration").ok_or("no ration object")?;
+            let at = world
+                .perception()
+                .inventory()
+                .iter()
+                .position(|s| s.object == ration);
+            if let Some(at) = at {
+                world.apply(&Action::Eat(Meal::Pack(at)));
+            }
         }
         // Killed (the walk blunders into fights): the run starts over, untimed.
         if world.death().is_some() {
