@@ -16,7 +16,7 @@
 #                 loops      the most trails beyond those joining everything once, each between
 #                            two places far apart along the trails and near through the wood
 #                 leafy      percent of the trees inside the woods' edge that are leafy in an old
-#                            or middle stand, by a hash of the place; the rest are pines. The
+#                            or middle stand, by a hash of the place; the rest are conifers. The
 #                            woods' edge, a clearing's too, grows leafy trees
 #                 young      the same in a young stand, where birch springs up first
 #                 spruce     percent of the conifers that are spruces, by a hash of the place;
