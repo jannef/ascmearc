@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You feel weak from hunger. You should eat soon. You stop resting after 11 hours and 39
+ You feel faint from hunger. Eat now, or you will starve! You stop resting after 7 hours and 46
  minutes. --more--
 
 
@@ -30,7 +30,8 @@ expression: shown
 │     Stance        Neutral                                                                       │
 │     Stamina       10/10                                                                         │
 │     Alignment     Callous                                                                       │
-│     Status        Diseased, Weak                                                                │
+│     Status        Diseased, Fainting                                                            │
+│     Diseased      The shakes                                                                    │
 │                                                                                                 │
 │ Carrying 400 g                                                                                  │
 │ Burdened over 14 kg, strained over 28 kg, overloaded over 42 kg                                 │

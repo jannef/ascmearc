@@ -220,7 +220,7 @@ fn a_halflings_own_pace_grows_by_the_rows_to_750() {
     assert_eq!(
         w.hunger_percent(),
         crate::test_support::pace_with(&w, own + 100),
-        "doubled at 750"
+        "100 % more of the body's pace at 750"
     );
     assert_eq!(w.laws_broken().craving_gifts(), 1, "the first gift at 750");
     // Then one every 150: nothing at 850, one more at 900.
