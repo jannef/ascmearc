@@ -236,7 +236,7 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(5, VF),
     filtered(6, F),
     sampler(7, VF),
-    uniform(8, F),
+    uniform(8, VF),
     texels(9, VF),
     uints(10, VF),
     texels(11, VF),
@@ -248,6 +248,7 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     filtered(17, F),
     uints(18, F),
     uints(19, F),
+    texels(20, V),
 ];
 
 /// `solid.wgsl`: the parameters and the solid cells.
@@ -271,11 +272,12 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(9, V),
     uints(10, V),
     texels(11, V),
-    rows(12, V),
+    rows(12, VF),
     uints(13, V),
     filtered(17, V),
     uints(18, V),
     uints(19, V),
+    texels(20, V),
 ];
 
 /// `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas and its

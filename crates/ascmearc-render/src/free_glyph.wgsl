@@ -208,13 +208,12 @@ struct VertexOutput {
     // Shape light's tilt and turn, and the highlights' gleam (`Sheen::along`).
     @location(8) @interpolate(flat) tilt: vec4<f32>,
     // The painted highlights (`sheen_spots`): the light on the glyph times their strength, and
-    // their radius (0: none); and their spots, two each.
+    // their radius (0: none); and their spots (`sheen_packed`).
     @location(9) @interpolate(flat) sheen: vec4<f32>,
-    @location(10) @interpolate(flat) spot0: vec4<f32>,
-    @location(11) @interpolate(flat) spot1: vec4<f32>,
-    @location(12) @interpolate(flat) spot2: vec4<f32>,
+    @location(10) @interpolate(flat) spots0: vec4<u32>,
+    @location(11) @interpolate(flat) spots1: vec4<u32>,
     // 1 where an `IN_LIGHT` glyph stands on snow (`snow_cells`): it takes an outline.
-    @location(13) @interpolate(flat) on_snow: f32,
+    @location(12) @interpolate(flat) on_snow: f32,
 };
 
 @vertex
@@ -301,9 +300,8 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
         out.sides = light_sides_at(place, params.shape_lean);
         if (flags & (IN_LIGHT | MORPH)) == IN_LIGHT && glyph.tilt.z > 0.0 {
             let light = glyph_light(glyph);
-            // The light's way, turned into the glyph's own frame.
-            let w = sheen_way(place);
-            let way = vec3(c * w.x + s * w.y, -s * w.x + c * w.y, select(0.0, w.z, light.lit));
+            // The lights' ways, turned into the glyph's own frame.
+            let ways = sheen_turned(sheen_way(place), c, s, light.lit);
             let slot = vec2(f32(out.glyph.x % params.atlas_columns), f32(out.glyph.x / params.atlas_columns));
             let sheen = sheen_spots(
                 sdf,
@@ -312,15 +310,15 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
                 params.sdf_cell,
                 params.sdf_scale,
                 params.cell_size,
-                way,
+                ways,
                 glyph.tilt.z,
                 max(glyph.tilt.w, 1.0),
             );
             out.tilt = vec4(glyph.tilt.xy, sheen.along);
             out.sheen = vec4(min(light.rgb, vec3(1.0)) * light.gain * sheen.bright, sheen.size);
-            out.spot0 = vec4(sheen.spots[0], sheen.spots[1]);
-            out.spot1 = vec4(sheen.spots[2], sheen.spots[3]);
-            out.spot2 = vec4(sheen.spots[4], sheen.spots[5]);
+            let packed = sheen_packed(sheen);
+            out.spots0 = packed[0];
+            out.spots1 = packed[1];
         }
     }
     return out;
@@ -517,17 +515,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         color = shape_lit(color, shape_gain(in.sides, across, in.tilt.x));
     }
     if in.sheen.w > 0.0 && coverage > 0.0 {
-        let spots = array(in.spot0.xy, in.spot0.zw, in.spot1.xy, in.spot1.zw, in.spot2.xy, in.spot2.zw);
-        var amount = vec2(0.0);
-        var rank = 1.0;
-        var size = in.sheen.w;
-        var along = in.tilt.zw;
-        for (var k = 0; k < SHEEN_SPOTS; k++) {
-            amount = max(amount, sheen_spot(in.local - spots[k], rank, size, along));
-            rank *= SHEEN_NEXT.x;
-            size *= SHEEN_NEXT.y;
-            along = vec2(0.0);
-        }
+        let amount = sheen_amount(in.local, array(in.spots0, in.spots1), SHEEN_SPOTS, in.sheen.w, in.tilt.zw);
         color = sheen_lit(color, in.sheen.rgb, amount.x);
     }
     // On snow, a dark outline round the ink (from the distance field), the ink over it.
