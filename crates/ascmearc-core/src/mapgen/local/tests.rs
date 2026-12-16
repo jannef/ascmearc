@@ -65,6 +65,7 @@ fn debug_map(level: &LevelTemplate) -> String {
         ("bush", 'b'),
         ("tree", 'T'),
         ("pine", 'P'),
+        ("spruce", 'S'),
         ("dead_tree", 'Y'),
         ("boulder", 'o'),
         ("crag", 'A'),

@@ -66,7 +66,7 @@ fn trees_inside_keep_their_stand_s_gap() {
             let k = land.kit;
             let trees: Vec<Pos> = (land.cells())
                 .filter(|p| !land.on_edge(*p))
-                .filter(|p| land.get(*p).is_some_and(|t| t == k.tree || t == k.pine))
+                .filter(|p| (land.get(*p)).is_some_and(|t| [k.tree, k.pine, k.spruce].contains(&t)))
                 .collect();
             assert!(trees.len() > 50, "{cell:?} seed {seed}: {}", trees.len());
             for (i, a) in trees.iter().enumerate() {
@@ -126,9 +126,10 @@ fn the_rim_is_what_the_fields_and_courses_give() {
 }
 
 /// The woods are conifers but where a leafy tree grows (#3543): the woods' edge, and by the
-/// place's hash the land's `young` percent in a young stand and its `leafy` percent elsewhere.
+/// place's hash the land's `young` percent in a young stand and its `leafy` percent elsewhere;
+/// a conifer is a spruce by the place's hash the land's `spruce` percent of the time.
 #[test]
-fn pines_stand_deep_in_the_old_woods_and_leafy_trees_where_the_rule_puts_them() {
+fn conifers_stand_deep_in_the_woods_and_leafy_trees_where_the_rule_puts_them() {
     for seed in 1..=3 {
         for cell in SQUARES {
             let (mut land, fields, woods, ports) = laid(seed, cell);
@@ -136,7 +137,8 @@ fn pines_stand_deep_in_the_old_woods_and_leafy_trees_where_the_rule_puts_them() 
             woods::grow(&mut land, &fields, &woods, &ports, rng);
             let k = land.kit;
             for p in land.cells() {
-                let Some(t) = land.get(p).filter(|t| *t == k.tree || *t == k.pine) else {
+                let Some(t) = (land.get(p)).filter(|t| [k.tree, k.pine, k.spruce].contains(t))
+                else {
                     continue;
                 };
                 let share = if fields.young(p) {
@@ -146,7 +148,12 @@ fn pines_stand_deep_in_the_old_woods_and_leafy_trees_where_the_rule_puts_them() 
                 };
                 let hashed = land.world.hash("leafy_tree", p, 100) < share as i32;
                 let leafy = fields.depth(p) < 15 || hashed;
-                let want = if leafy { k.tree } else { k.pine };
+                let spruce = land.world.hash("spruce", p, 100) < woods.spruce as i32;
+                let want = match (leafy, spruce) {
+                    (true, _) => k.tree,
+                    (false, true) => k.spruce,
+                    (false, false) => k.pine,
+                };
                 assert_eq!(t, want, "{cell:?} seed {seed}: {p}");
             }
         }

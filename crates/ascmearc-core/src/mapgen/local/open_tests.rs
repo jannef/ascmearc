@@ -73,7 +73,13 @@ fn inside(land: &Land, p: Pos) -> bool {
 #[test]
 fn the_ground_follows_the_lie_of_the_land() {
     let id = |name: &str| CONTENT.terrain_id(name).expect(name);
-    let standing = [id("tree"), id("pine"), id("bush"), id("boulder")];
+    let standing = [
+        id("tree"),
+        id("pine"),
+        id("spruce"),
+        id("bush"),
+        id("boulder"),
+    ];
     for (landscape, seed, cell) in SQUARES {
         let (land, levels, lie, _) = grown(landscape, seed, cell);
         for p in land.cells() {
@@ -111,7 +117,7 @@ fn trees_stand_in_the_hollows_and_alone_on_the_tops() {
             let t = land.get(p).expect("on the land");
             let top = inside(&land, p) && lie.band(&levels, p) == Band::Crest && lie.top(p);
             tops += i32::from(top);
-            let tree = t == id("tree") || t == id("pine");
+            let tree = [id("tree"), id("pine"), id("spruce")].contains(&t);
             let copse = lie.band(&levels, p) <= Band::Hollow && fields.depth(p) > 0;
             assert!(
                 !tree || copse || top || land.on_edge(p),

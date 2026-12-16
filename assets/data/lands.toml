@@ -19,6 +19,8 @@
 #                            or middle stand, by a hash of the place; the rest are pines. The
 #                            woods' edge, a clearing's too, grows leafy trees
 #                 young      the same in a young stand, where birch springs up first
+#                 spruce     percent of the conifers that are spruces, by a hash of the place;
+#                            the rest are pines
 #               `terraces` (`mapgen/local/terraces.rs`, the hills: the lie of the land cut into
 #               four shelves with a crag wherever two meet) with its own numbers (below); `fen`
 #               (`mapgen/local/fen.rs`, the swamp: pools where the wetness field rises above the
@@ -146,7 +148,7 @@ glade = [4, 6]
 give = 64
 
 [forest]
-generator = { kind = "woods", clearings = 6, loops = 2, leafy = 10, young = 40 }
+generator = { kind = "woods", clearings = 6, loops = 2, leafy = 10, young = 40, spruce = 50 }
 levels = { canopy = 405, age = 590, height = 900, wetness = 1000 }
 pond = 25
 springs = 15
@@ -158,7 +160,7 @@ glade = [7, 10]
 give = 80
 
 [dense_forest]
-generator = { kind = "woods", clearings = 2, loops = 1, leafy = 5, young = 30 }
+generator = { kind = "woods", clearings = 2, loops = 1, leafy = 5, young = 30, spruce = 65 }
 levels = { canopy = 320, age = 445, height = 900, wetness = 1000 }
 pond = 15
 springs = 15

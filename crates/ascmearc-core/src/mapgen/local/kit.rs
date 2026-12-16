@@ -19,6 +19,7 @@ pub(crate) struct Kit {
     pub reeds: TerrainId,
     pub tree: TerrainId,
     pub pine: TerrainId,
+    pub spruce: TerrainId,
     pub dead_tree: TerrainId,
     pub boulder: TerrainId,
     pub crag: TerrainId,
@@ -73,6 +74,7 @@ impl Kit {
             reeds: terrain("reeds")?,
             tree: terrain("tree")?,
             pine: terrain("pine")?,
+            spruce: terrain("spruce")?,
             dead_tree: terrain("dead_tree")?,
             boulder: terrain("boulder")?,
             crag: terrain("crag")?,
@@ -114,6 +116,7 @@ impl Kit {
         let solid = [
             kit.tree,
             kit.pine,
+            kit.spruce,
             kit.dead_tree,
             kit.boulder,
             kit.crag,

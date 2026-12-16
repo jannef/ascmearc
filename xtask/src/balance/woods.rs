@@ -2,7 +2,7 @@
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The woods' probes (#3543): the share of the trees a land's squares grow that are conifers
-//! (pines, against the leafy trees), over the first squares of each land of the Ascmearc's
+//! (pines and spruces, against the leafy trees), over the first squares of each land of the Ascmearc's
 //! overworld in row order, generated whole as the game makes them (`local::generate_sized`).
 
 use super::{Probe, Unit};
@@ -34,11 +34,12 @@ pub(super) fn probes() -> Vec<Probe> {
         .collect()
 }
 
-/// The pines' share of the trees on the first [`SQUARES`] squares of `land` in the run with
+/// The conifers' share of the trees on the first [`SQUARES`] squares of `land` in the run with
 /// `seed`, 0 to 1; none where they grow no tree.
 fn share(content: &Arc<Content>, seed: u64, land: Landscape) -> Option<f64> {
     let overworld = content.overworld_of("ascmearc")?;
-    let (pine, tree) = (content.terrain_id("pine")?, content.terrain_id("tree")?);
+    let tree = content.terrain_id("tree")?;
+    let conifers = [content.terrain_id("pine")?, content.terrain_id("spruce")?];
     let squares = (overworld.terrain.iter())
         .filter(|(_, t)| content.terrain(**t).landscape == Some(land))
         .take(SQUARES)
@@ -50,8 +51,8 @@ fn share(content: &Arc<Content>, seed: u64, land: Landscape) -> Option<f64> {
         let made = generate_sized(content, ("ascmearc", seed), &id, size, Default::default());
         let Ok(made) = made.0 else { continue };
         for (_, t) in made.terrain.iter() {
-            pines += usize::from(*t == pine);
-            all += usize::from(*t == pine || *t == tree);
+            pines += usize::from(conifers.contains(t));
+            all += usize::from(conifers.contains(t) || *t == tree);
         }
     }
     (all > 0).then(|| pines as f64 / all as f64)

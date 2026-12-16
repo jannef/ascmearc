@@ -216,7 +216,7 @@ one of them opens it. Lava and open air stay closed to them.
 
 ## Plants and rock outdoors
 
-[Trees](#terrain-tree), [pines](#terrain-pine), [dead trees](#terrain-dead-tree),
+[Trees](#terrain-tree), [pines](#terrain-pine), [spruces](#terrain-spruce), [dead trees](#terrain-dead-tree),
 [boulders](#terrain-boulder), crags (rock outcrops), and [standing stones](#terrain-standing-stone)
 block your way, and all but dead trees block [sight](sight.md#line-of-sight) too. You can push
 through [bushes](#terrain-bush), but slowly. [Reeds](#terrain-reeds), [marsh](#terrain-marsh), and

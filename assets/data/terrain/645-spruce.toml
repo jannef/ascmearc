@@ -1,0 +1,19 @@
+# The spruce: a dark, dense conifer, as tall as a pine, its boughs down to the ground. It blocks
+# sight all year.
+[[terrain]]
+id = "spruce"
+name = "spruce"
+# Snow on its boughs: the look only; the dense boughs hold more than a pine's.
+snow = 60
+glyph = "↟"
+fg = "#2c7048"
+bg = "#081c0e"
+walkable = false
+transparent = false
+height = 3
+
+[terrain.burn]
+burns = 100
+catch = { clear = 15, overcast = 24, rain = 75, heavy_rain = 200 }
+leaves = "burnt_tree"
+burning = "burning_tree"

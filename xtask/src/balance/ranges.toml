@@ -759,29 +759,29 @@ from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on th
 range = [7.2, 8]
 from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
 
-# The pines' share of the trees a land grows, percent (#3543): the woods are mostly conifers, as
+# The conifers' (pines' and spruces') share of the trees a land grows, percent (#3543): the woods are mostly conifers, as
 # Finland's are (about 80 %), leafy trees in young stands, at the edges, and here and there.
 
 [woods_conifer_share_plains]
 range = [0, 100]
-from = "reported, not tuned (copses, `cover.rs`): measured, #3543, 6 seeds: 17.0"
+from = "reported (copses, `cover.rs`: seven in ten conifers); measured, #3543, 6 seeds, spruces and pines: 67.4"
 
 [woods_conifer_share_grassland]
 range = [0, 100]
-from = "reported, not tuned (copses, `cover.rs`): measured, #3543, 6 seeds: 19.5"
+from = "reported (copses, `cover.rs`: seven in ten conifers); measured, #3543, 6 seeds, spruces and pines: 70.8"
 
 [woods_conifer_share_forest]
 range = [60, 90]
-from = "target: the clear majority, Finland's ~80 %; measured, #3543, 6 seeds: 71.7"
+from = "target: the clear majority, Finland's ~80 %; measured, #3543, 6 seeds, spruces and pines: 78.4"
 
 [woods_conifer_share_dense_forest]
 range = [65, 95]
-from = "target: the clear majority, Finland's ~80 %; measured, #3543, 6 seeds: 83.6"
+from = "target: the clear majority, Finland's ~80 %; measured, #3543, 6 seeds, spruces and pines: 83.6"
 
 [woods_conifer_share_hills]
 range = [0, 100]
-from = "reported, not tuned (pines on the shelves' backs): measured, #3543, 6 seeds: 85.4"
+from = "reported, not tuned (pines on the shelves' backs); measured, #3543, 6 seeds, spruces and pines: 86.9"
 
 [woods_conifer_share_swamp]
 range = [0, 100]
-from = "reported, not tuned (birch on the hummocks): measured, #3543, 6 seeds: 2.0"
+from = "reported, not tuned (birch on the hummocks); measured, #3543, 6 seeds, spruces and pines: 15.9"

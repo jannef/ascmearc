@@ -144,11 +144,13 @@ every square you set foot in.
   about one cell in five. The youngest wood is a thicket: bushes on seven cells in ten, slow to
   push through, and a tree every six steps or so. Where the trees open up there is a clearing,
   grassy in the middle.
-- **Most forest trees are [pines](terrain.md#terrain-pine).** Leafy
-  [trees](terrain.md#terrain-tree) grow along the edge of the woods and round the clearings, and
-  among the pines: in a forest, four trees in ten of the young thickets and one in ten of the
-  older wood; in a dense forest, three in ten and one in twenty. Leafy trees lose their leaves in winter, and then you can
-  [see through them](weather.md); pines block your sight all year.
+- **Most forest trees are conifers:** [pines](terrain.md#terrain-pine) and dark
+  [spruces](terrain.md#terrain-spruce), half and half in a forest, about two spruces in three in a
+  dense one. Leafy [trees](terrain.md#terrain-tree) grow along the edge of the woods and round the
+  clearings, and among the conifers: in a forest, four trees in ten of the young thickets and one
+  in ten of the older wood; in a dense forest, three in ten and one in twenty. Leafy trees lose
+  their leaves in winter, and then you can [see through them](weather.md); conifers block your
+  sight all year.
 - **Trails run through the woods.** They link the places animals go: the clearing in the middle,
   each gap at the edge, the bank of each pond and stream, and the largest clearings (up to 6 in a
   forest area, 2 in a dense forest). Each trail is one cell wide, takes the easy way round
@@ -184,8 +186,9 @@ on from one area into the next.
   rows or columns of an area.
 - The **hollows** are green [grass](terrain.md#terrain-grass), with beds of
   [wildflowers](terrain.md#terrain-flowers) ringed by [buttercups](terrain.md#terrain-buttercups).
-  Copses of [trees](terrain.md#terrain-tree) grow only in a hollow, unless a forest lies next
-  door: then its edge carries on into the open.
+  Copses grow only in a hollow, unless a forest lies next door: then its edge carries on into the
+  open. Seven copse trees in ten are conifers (pines in young growth, spruces elsewhere), the rest
+  leafy [trees](terrain.md#terrain-tree).
 - The **slopes** have patches of [tall grass](terrain.md#terrain-tall-grass).
 - The **crests** are [dry grass](terrain.md#terrain-dry-grass), with a
   [boulder](terrain.md#terrain-boulder) now and then. A lone tree stands on a top: a crest higher

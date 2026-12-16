@@ -50,6 +50,7 @@ const LONGEST_RAMP: usize = 4;
 const WOODS: Woods = Woods {
     trees: 600,
     undergrowth: 10,
+    leafy: 30,
 };
 
 /// The shelves over a square and [`MARGIN`] cells beyond each side, and where they meet.

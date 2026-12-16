@@ -45,10 +45,14 @@ pub(super) struct Woods {
     pub trees: i32,
     /// Percent of the open cells in the woods that are bushes.
     pub undergrowth: i32,
+    /// Percent of the trees that are leafy, by a hash of the place; the rest are conifers
+    /// (#3543): pines where the stand is young, spruces elsewhere.
+    pub leafy: i32,
 }
 
 /// Trees in the woods: clumped by a fine world noise with a jitter per cell, thinning out towards
-/// the edge of the woods, pines where the stand is young, with undergrowth between them and the
+/// the edge of the woods, mostly conifers (pines where the stand is young, spruces elsewhere)
+/// with the woods' `leafy` share of leafy trees, with undergrowth between them and the
 /// odd bush just outside, on the cells `may` allows.
 pub(super) fn plant_woods_where(land: &mut Land, fields: &Fields, woods: &Woods, may: &Grid<bool>) {
     let (w, h) = (land.width(), land.height());
@@ -73,10 +77,12 @@ pub(super) fn plant_woods_where(land: &mut Land, fields: &Fields, woods: &Woods,
         // The edge of the woods (the first 40 points of depth) is thinner.
         let thin = (40 - d).max(0) * 5;
         if clumps[p] - thin > tree_cut {
-            let t = if fields.young(p) {
+            let t = if world.hash("leafy_tree", p, 100) < woods.leafy {
+                land.kit.tree
+            } else if fields.young(p) {
                 land.kit.pine
             } else {
-                land.kit.tree
+                land.kit.spruce
             };
             land.set_by_field(p, t);
         } else if world.hash("undergrowth", p, 100) < woods.undergrowth {

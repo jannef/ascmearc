@@ -135,6 +135,7 @@ shelves = { word = "hylly/1", many = true }
 shrine_stone = "pyhä|kivi/7"
 spent_altar = "ehtynyt/47 alttari/6"
 spring = "lähde/48*F"
+spruce = { word = "kuusi/24", forms = { loc = "ine" } }
 statue = "kulunut/47 patsas/41"
 steading = "maa|tila/9"
 stubble = "sänki/7*G"

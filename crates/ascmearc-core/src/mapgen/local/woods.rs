@@ -6,9 +6,10 @@
 //!    the land's level there is a clearing, grassy away from the woods' edge. The age picks the
 //!    stand: **old** (big trees four or five cells apart, bare floor, bluebells), **middle**
 //!    (trees two or three apart, bushes), **young** (a thicket of bushes packed close, a few
-//!    trees). The woods are conifers, the clear majority (#3543): leafy trees grow at the woods'
-//!    edge, a clearing's too, and by a hash of the place the land's `young` percent of a young
-//!    stand's trees (birch springs up first) and its `leafy` percent of the rest. Ground cover and bushes are field passes (world fields and hashes of the cell's
+//!    trees). The woods are conifers, the clear majority (#3543), spruces and pines (the land's
+//!    `spruce` percent of them spruces): leafy trees grow at the woods' edge, a clearing's too,
+//!    and by a hash of the place the land's `young` percent of a young stand's trees (birch
+//!    springs up first) and its `leafy` percent of the rest. Ground cover and bushes are field passes (world fields and hashes of the cell's
 //!    world coordinates), so they reach the rim; so do the rim's trees, one by a hash of the cell
 //!    against the stand's density.
 //! 2. **Trees inside the rim** by spacing, `cover::scatter`'s rule (no two nearer than the gap,
@@ -94,16 +95,19 @@ pub(super) fn gap(fields: &Fields, p: Pos) -> i32 {
 
 /// The tree that grows at `p` (the module docs): leafy at the woods' edge and, by its place,
 /// `woods.young` percent of the trees in a young stand and `woods.leafy` percent of the rest; a
-/// pine elsewhere.
+/// conifer elsewhere, a spruce `woods.spruce` percent of the time by its place, else a pine.
 fn tree(land: &Land, fields: &Fields, woods: &Woods, p: Pos) -> TerrainId {
     let share = match Stand::at(fields, p) {
         Stand::Young => woods.young,
         _ => woods.leafy,
     };
-    let leafy = land.world.hash("leafy_tree", p, 100) < share as i32;
-    match fields.depth(p) < EDGE || leafy {
-        true => land.kit.tree,
-        false => land.kit.pine,
+    let hash = |name| land.world.hash(name, p, 100);
+    if fields.depth(p) < EDGE || hash("leafy_tree") < share as i32 {
+        land.kit.tree
+    } else if hash("spruce") < woods.spruce as i32 {
+        land.kit.spruce
+    } else {
+        land.kit.pine
     }
 }
 
@@ -164,7 +168,7 @@ pub(super) fn cover(land: &mut Land, fields: &Fields, woods: &Woods) {
 /// Whether a tree stands on `p`.
 fn is_tree(land: &Land, p: Pos) -> bool {
     land.get(p)
-        .is_some_and(|t| t == land.kit.tree || t == land.kit.pine)
+        .is_some_and(|t| [land.kit.tree, land.kit.pine, land.kit.spruce].contains(&t))
 }
 
 /// Trees inside the rim by spacing: the woods' open cells in a shuffled order, a tree on each
@@ -292,7 +296,7 @@ pub(super) fn cost(land: &Land, fields: &Fields, p: Pos) -> Option<u32> {
     };
     let obstacle = if t == k.bush {
         4
-    } else if t == k.tree || t == k.pine {
+    } else if t == k.tree || t == k.pine || t == k.spruce {
         6
     } else if land.is_walkable(p) {
         0
