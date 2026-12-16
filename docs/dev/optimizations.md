@@ -78,6 +78,20 @@ callgrind's instruction count).
 
 ## Rejected
 
+### The title screen's wash on the GPU (#3487, branch `title-wash-gpu-3487`, no PR), 2026-12-16
+
+- **Kept:** the CPU wash at 10 Hz (`Painting::wash`, about 40 lines).
+- **Rejected form:** the wash at rest once per layout, plus a `TITLE` branch in `compose_light.wgsl`
+  doing the breath, the clouds' veil (a WGSL port of the title's two-layer cloud noise) and the
+  flashes per cell per frame (+410 −95 code, net +315). Identical without a flash; flashes and
+  clouds move every frame instead of 10 times a second.
+- **Measured (on Linux, under the lock, 1920x1080, `bench-frames` method, 6 runs each):** title
+  0.383 to 0.405 ms a frame; process CPU about 0.37 to about 0.41 ms a frame.
+- **Rejected because** it saves nothing and is slightly worse (likely the particle emitters now
+  rebuilt at the dabs' 20-60 Hz to keep the fire's breath; guessed, not profiled), for +315 lines.
+  The issue's premise counted about 590 CPU lines, but those are the dabs, which stay on the CPU:
+  measure what a CPU look actually costs before moving it.
+
 ### The wall edges from one mask read (#3523, branch `wall-edges-filtered`, no PR), 2026-12-16
 
 - **Kept:** #3557's per-pixel 8-neighbour loop (`edge_at` in `console.wgsl`).
