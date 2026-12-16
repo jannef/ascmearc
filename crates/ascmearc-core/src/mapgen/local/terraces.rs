@@ -46,12 +46,6 @@ const RIM: i32 = 2;
 pub(super) const BREAK_EVERY: usize = 30;
 /// The longest ramp cut through crags.
 const LONGEST_RAMP: usize = 4;
-/// The woods of the hills: as the old hills grew them.
-const WOODS: Woods = Woods {
-    trees: 600,
-    undergrowth: 10,
-    leafy: 30,
-};
 
 /// The shelves over a square and [`MARGIN`] cells beyond each side, and where they meet.
 pub(super) struct Shelves {
@@ -172,7 +166,12 @@ pub(super) fn grow(land: &mut Land, fields: &Fields, terraces: Terraces) {
         h,
         (below.cells().iter()).map(|b| *b != Some(1)).collect(),
     );
-    plant_woods_where(land, fields, &WOODS, &may);
+    let woods = Woods {
+        trees: terraces.trees,
+        undergrowth: terraces.undergrowth,
+        leafy: terraces.leafy,
+    };
+    plant_woods_where(land, fields, &woods, &may);
     // Boulders in the scree, pines on the shelves' backs, a standing stone on the top shelf.
     for p in land.cells() {
         if !field_open(land, p) {

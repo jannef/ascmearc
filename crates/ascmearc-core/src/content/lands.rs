@@ -139,6 +139,12 @@ pub struct Open {
     pub flowers: i32,
     /// Boulders per thousand crest cells.
     pub boulders: i32,
+    /// The copses' woods: permille of the cells deep in them that hold a tree.
+    pub trees: i32,
+    /// Percent of the other open cells in the copses that are bushes.
+    pub undergrowth: i32,
+    /// Percent of the copses' trees that are leafy; the rest are conifers (#3543).
+    pub leafy: i32,
 }
 
 /// The numbers of the `woods` kind (docs/design/level-generators.md §6.1).
@@ -173,6 +179,12 @@ pub struct Terraces {
     pub pines: i32,
     /// Standing stones per thousand cells of the top shelf.
     pub stones: i32,
+    /// The hills' woods: permille of the cells deep in them that hold a tree.
+    pub trees: i32,
+    /// Percent of the other open cells in the hills' woods that are bushes.
+    pub undergrowth: i32,
+    /// Percent of the hills' woods' trees that are leafy; the rest are conifers (#3543).
+    pub leafy: i32,
 }
 
 /// A land's wild beast and how many roam (as the deer graze).
@@ -311,6 +323,9 @@ impl Default for Lands {
                 crest,
                 flowers,
                 boulders,
+                trees: 700,
+                undergrowth: 20,
+                leafy: 30,
             })
         };
         let terraces = |shelves, scree, pines, stones| {
@@ -319,6 +334,9 @@ impl Default for Lands {
                 scree,
                 pines,
                 stones,
+                trees: 600,
+                undergrowth: 10,
+                leafy: 30,
             })
         };
         let land = |kind,
@@ -591,6 +609,9 @@ impl Lands {
                     )));
                 }
                 permille("generator.boulders", o.boulders.max(0) as u32)?;
+                permille("generator.trees", o.trees.max(0) as u32)?;
+                percent("generator.undergrowth", o.undergrowth.max(0) as u32)?;
+                percent("generator.leafy", o.leafy.max(0) as u32)?;
             }
             if let LandKind::Terraces(t) = spec.generator {
                 let [a, b, c] = t.shelves;
@@ -599,9 +620,16 @@ impl Lands {
                         "`{id}.generator.shelves`: [{a}, {b}, {c}] must rise, between 0 and 1000"
                     )));
                 }
-                for (key, n) in [("scree", t.scree), ("pines", t.pines), ("stones", t.stones)] {
+                for (key, n) in [
+                    ("scree", t.scree),
+                    ("pines", t.pines),
+                    ("stones", t.stones),
+                    ("trees", t.trees),
+                ] {
                     permille(&format!("generator.{key}"), n.max(0) as u32)?;
                 }
+                percent("generator.undergrowth", t.undergrowth.max(0) as u32)?;
+                percent("generator.leafy", t.leafy.max(0) as u32)?;
             }
             if let LandKind::Fen(f) = spec.generator {
                 if !(0 <= f.shore && f.shore <= f.hummock && f.hummock <= 1000)
@@ -805,6 +833,18 @@ mod tests {
             (
                 text.replacen("shelves = [380, 500, 620]", "shelves = [380, 620, 500]", 1),
                 "`hills.generator.shelves`: [380, 620, 500] must rise",
+            ),
+            (
+                text.replacen("leafy = 30", "leafy = 130", 1),
+                "`plains.generator.leafy`: 130 is over 100 percent",
+            ),
+            (
+                text.replacen("undergrowth = 10", "undergrowth = 110", 1),
+                "`hills.generator.undergrowth`: 110 is over 100 percent",
+            ),
+            (
+                text.replacen("trees = 700", "trees = 1700", 1),
+                "`plains.generator.trees`: 1700 is over 1000 per thousand",
             ),
             (
                 text.replacen("scree = 150", "scree = 1150", 1),

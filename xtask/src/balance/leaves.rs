@@ -28,20 +28,28 @@ pub(super) fn probes() -> Vec<Probe> {
         .map(|(id, phase)| Probe {
             id: id.into(),
             unit: Unit::Value,
-            sample: Box::new(move |c, seed| day(c, seed, phase)),
+            sample: Box::new(move |c, seed| {
+                day(c, seed, phase, &[PROTOTYPES / 2 - 1, PROTOTYPES / 2])
+            }),
         })
+        .chain(std::iter::once(Probe {
+            id: "leaves_bare_day_latest".into(),
+            unit: Unit::Value,
+            sample: Box::new(|c, seed| day(c, seed, Phase::Bare, &[PROTOTYPES - 1])),
+        }))
         .collect()
 }
 
 /// The day of the second year on which `phase` begins in the run with `seed` (the autumn's bare,
-/// not the winter's), for a tree of middling lateness: the mean of the two middle prototypes'.
-fn day(content: &Arc<Content>, seed: u64, phase: Phase) -> Option<f64> {
+/// not the winter's), for a tree of middling lateness: the mean of the two middle prototypes'
+/// (or of `protos`).
+fn day(content: &Arc<Content>, seed: u64, phase: Phase, protos: &[usize]) -> Option<f64> {
     let summer = GameTime::from_calendar(2, 6, 1, 0, 0)?;
     let mut sum = 0.0;
-    for proto in [PROTOTYPES / 2 - 1, PROTOTYPES / 2] {
+    for &proto in protos {
         let days = year(seed, summer, content, proto);
         let (_, at) = days.iter().rev().find(|(p, _)| *p == phase)?;
         sum += ((at.seconds() % YEAR) / DAY) as f64;
     }
-    Some(sum / 2.0)
+    Some(sum / protos.len() as f64)
 }

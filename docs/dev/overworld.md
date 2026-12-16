@@ -152,8 +152,8 @@ four (five where 250 below) apart on bare floor with bluebells; the trees mostly
 (`woods::tree`, #3543): leafy within 15 canopy points of the edge (`EDGE`), and by a place hash
 the land's `young` percent of a young stand's and its `leafy` percent of the rest, the other
 conifers a spruce by a hash the land's `spruce` percent of the time, else a pine (open country's
-copses, `cover::plant_woods_where`: the `Woods` `leafy` percent leafy, then pines where young,
-spruces elsewhere); ground cover, bushes,
+copses and the hills' woods, `cover::plant_woods_where`: the generator's `leafy` percent leafy, then
+pines where young, spruces elsewhere; its `trees` and `undergrowth` are in `lands.toml` too); ground cover, bushes,
 and the rim's trees (a hash against 1393 / gap² per thousand) are field passes; inside the rim
 the trees go by spacing, `cover::scatter`'s rule with the stand's gap, the woods' cells in a
 shuffled order; then one to three boulders; then the **trails**: attractors (the glade, the cell

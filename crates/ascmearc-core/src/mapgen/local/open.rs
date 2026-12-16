@@ -41,12 +41,6 @@ const SWARD: i32 = 505;
 pub(super) const SIGHT: (i32, i32) = (16, 8);
 /// How far the square's own water and lone trees keep from the rim.
 const MARGIN: i32 = 2;
-/// The copses' woods: as thick as a forest's in the hollows.
-const COPSES: Woods = Woods {
-    trees: 700,
-    undergrowth: 20,
-    leafy: 30,
-};
 
 /// Where a cell lies on the lie of the land, lowest first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -164,7 +158,12 @@ pub(super) fn grow(land: &mut Land, fields: &Fields, setting: &Setting, open: Op
             .map(|p| land.on_edge(p) || band[p] <= Band::Hollow || fields.canopy_level(p) < own)
             .collect(),
     );
-    plant_woods_where(land, fields, &COPSES, &may);
+    let copses = Woods {
+        trees: open.trees,
+        undergrowth: open.undergrowth,
+        leafy: open.leafy,
+    };
+    plant_woods_where(land, fields, &copses, &may);
     // A lone tree on every top, and a boulder now and then on the crests.
     for p in land.cells() {
         if band[p] != Band::Crest || !inside(p) || !free(land, p) {

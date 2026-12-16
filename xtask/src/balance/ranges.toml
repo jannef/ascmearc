@@ -818,3 +818,10 @@ from = "target Mistmoon 1 to 16; measured, #3543, 20 seeds, ten prototypes, spre
 [leaves_bare_day]
 range = [282, 300]
 from = "target Mistmoon 13 to 30; measured, #3543, 20 seeds, ten prototypes, spread 30: 288.6 (Mistmoon 19)"
+
+# The latest of the ten prototypes is bare before Darkening begins (day 300), so no tree keeps its
+# leaves into December; the earliest buds not before Rainmoon (day 90): 114 (Rainmoon 25).
+
+[leaves_bare_day_latest]
+range = [285, 299]
+from = "target bare by Mistmoon 30; measured, #3543, 20 seeds, latest prototype, spread 30: 293.1 (Mistmoon 24), latest 294"
