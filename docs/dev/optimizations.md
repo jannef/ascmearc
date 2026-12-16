@@ -62,7 +62,9 @@ callgrind's instruction count).
 - **Hoist per row and column, not per cell; restructure, don't write for the vectoriser**: #3430
   a 120 × 120 square 12.85 → 5.9 ms; of #3533's −13 %, the vectorised loop is about 1.6 %.
 - **Visit only the cells that are read**: #3499 forest light −27 % Ir; #3355 a look at one cell,
-  not a whole field of view, a `delf` turn −23 %; #3430 water bands only where water lies.
+  not a whole field of view, a `delf` turn −23 %; #3430 water bands only where water lies;
+  #3601 the walls near sight, each cell of the view's box once, not 25 times into a set, a
+  night's rest in a town −12 %.
 - **Index, don't search**: #3265 a cell's chunk by index, a walk turn −33 %; #3281 a sparse set
   for a `BTreeMap`, a 1,008-creature crowd's turn −50 %.
 - **Read saves straight into their types, streamed**: #3282 load −57 %, peak 5.2 GB → 209 MB;

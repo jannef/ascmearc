@@ -338,18 +338,43 @@ pub const SHADE_REACH: i32 = 2;
 
 /// The solid cells (neither walkable nor see-through) on the level that are not seen but lie
 /// within [`SHADE_REACH`] of an open cell seen, from the true map, in position order: what the
-/// shade on the cells seen is drawn from.
+/// shade on the cells seen is drawn from. Each cell of the open cells' box is looked at once
+/// (#3601: a town's open view looked at each 25 times, into a set): the reach is marked down
+/// each column, then read across the columns, in position order (by x, then y).
 fn near_solid(v: &Viewing, seeing: &Seeing) -> Vec<Pos> {
     let seen = |p: Pos| seeing.sight.get(p).is_some_and(|s| *s != Sight::Hidden);
     let solid = |p: Pos| v.terrain(p).is_some_and(|t| !t.walkable && !t.transparent);
-    let reach = -SHADE_REACH..=SHADE_REACH;
-    let steps: Vec<(i32, i32)> = (reach.clone())
-        .flat_map(|dy| reach.clone().map(move |dx| (dx, dy)))
+    let open: Vec<Pos> = (seeing.visible_cells.iter().copied())
+        .filter(|&p| !v.is_opaque(p))
         .collect();
-    let near = (seeing.visible_cells.iter()).filter(|p| !v.is_opaque(**p));
-    let around = near.flat_map(|p| steps.iter().map(|&(dx, dy)| Pos::new(p.x + dx, p.y + dy)));
-    let cells: std::collections::BTreeSet<Pos> = around.filter(|&q| !seen(q) && solid(q)).collect();
-    cells.into_iter().collect()
+    let Some(&first) = open.first() else {
+        return Vec::new();
+    };
+    let r = SHADE_REACH;
+    let (lo, hi) = open.iter().fold((first, first), |(lo, hi), p| {
+        let lo = Pos::new(lo.x.min(p.x), lo.y.min(p.y));
+        (lo, Pos::new(hi.x.max(p.x), hi.y.max(p.y)))
+    });
+    let (x0, y0, x1) = (lo.x - r, lo.y - r, hi.x + r);
+    let h = hi.y + r - y0 + 1;
+    let at = |x: i32, y: i32| ((x - x0) * h + (y - y0)) as usize;
+    // Within the reach down its column of an open cell seen (the box pads every column).
+    let mut column = vec![false; at(x1 + 1, y0)];
+    for p in &open {
+        let i = at(p.x, p.y);
+        column[i - r as usize..=i + r as usize].fill(true);
+    }
+    let mut cells = Vec::new();
+    for x in x0..=x1 {
+        let across = (x - r).max(x0)..=(x + r).min(x1);
+        for y in y0..y0 + h {
+            let p = Pos::new(x, y);
+            if across.clone().any(|c| column[at(c, y)]) && !seen(p) && solid(p) {
+                cells.push(p);
+            }
+        }
+    }
+    cells
 }
 
 /// Sounds the player heard whose source they do not see, each on the cell their hearing check
