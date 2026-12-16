@@ -18,6 +18,7 @@ mod goto_dev;
 pub(in crate::world) mod ice;
 pub(in crate::world) mod ice_curve;
 mod layer_boss;
+pub(in crate::world) mod leaves;
 pub(in crate::world) mod pit;
 mod place;
 mod quick_leave;
@@ -59,6 +60,7 @@ cfg_if! {
         mod ice_load_tests;
         mod ice_tests;
         mod layer_boss_tests;
+        mod leaves_tests;
         mod overworld_tests;
         mod pit_tests;
         mod place_tests;

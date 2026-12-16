@@ -232,6 +232,17 @@ impl<'a> PerceptionView<'a> {
         (u64::from(snow.pack) * share / 100 / 1000) as u32
     }
 
+    /// The colour of the plant at `p` with terrain `t` as the player knows it (#3543): its
+    /// prototype's this hour ([`crate::content::Seasons::colour`]) where `t`, seen or
+    /// remembered, is the phase that prototype is in; `None` for any other terrain, a plant
+    /// remembered in another phase (it keeps its terrain's colour), and away from the open sky.
+    pub fn leaf_colour(&self, p: Pos, t: crate::content::TerrainId) -> Option<crate::color::Rgb> {
+        let seen = self.snapshot.leaves.as_ref()?;
+        let year = self.content.terrain(t).leaves.as_ref()?;
+        let leaf = seen.at(p);
+        (year.look(leaf.phase) == t).then(|| year.colour(leaf))
+    }
+
     /// The ground under the feature at `p` as the player knows it (`crate::ground`): what it
     /// stands on now on a cell in sight, as last seen on a remembered one; `None` where they
     /// know none (a feature then stands on its own default, `TerrainDef::ground`).

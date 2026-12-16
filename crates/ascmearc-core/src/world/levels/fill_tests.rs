@@ -48,7 +48,10 @@ fn at(c: Chunk) -> World {
 fn under(w: &World, p: Pos) -> Option<crate::content::TerrainId> {
     let level = w.state.current();
     let ice = level.ice.get(&p).map(|ice| ice.water);
-    ice.or(level.terrain.get(p).copied())
+    // A plant in its phase of the year stands for the plant in leaf (`leaves.rs`).
+    let own =
+        |t: crate::content::TerrainId| w.content.terrain(t).leaves.as_ref().map_or(t, |y| y.own);
+    ice.or(level.terrain.get(p).copied().map(own))
 }
 
 /// The terrain land square `c` of the run's surface is generated with.

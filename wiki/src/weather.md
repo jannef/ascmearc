@@ -118,6 +118,25 @@ snow the same way. A track costs as much to walk as the snow around it.
 [Blood](hit-points.md#blood) shows red on the snow, until enough fresh snow falls on it to cover
 it (see the table above). Then you no longer see it.
 
+## Trees through the year
+
+Leafy trees and bushes follow the seasons. Pines keep their needles all year. A leafy tree goes
+from bare to budding, then to its first leaves (*mouse-ear*, a haze of bright yellow-green), full
+fresh leaf, and summer's dark green. In autumn the leaves turn yellow, orange, and red (*ruska*),
+thin, and fall. The run begins in Darkening, so the leafy woods start bare.
+
+A bare, budding, leafing, or half-bare tree lets your [sight](sight.md#line-of-sight) through and
+casts no [shadow](sun.md). A tree in full leaf, green or turned, blocks sight again. You still
+cannot walk through either. Bushes never block sight.
+
+The weather drives it, not the date. The spring's warmth brings the leaves out, so a cold spring
+holds them back. In autumn the shortening day starts the turn, and the cold after it brings the
+leaves down. The colour changes slowly through each stage: in autumn a tree goes from green to
+yellow, orange, red, and brown before it is bare. Each tree is a little early or late, so the
+woods turn in a wave of colours:
+
+{{#include generated/leaves.md}}
+
 ## Messages and resting
 
 When the weather changes while you are under the sky, the [message line](the-screen.md#messages) says so:

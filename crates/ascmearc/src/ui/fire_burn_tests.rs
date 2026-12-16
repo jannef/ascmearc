@@ -344,6 +344,9 @@ fn a_fire_through_trees_leaves_no_front_behind() {
         .expect("the fire's look");
     let (apart, fray) = (f64::from(look.apart), f64::from(look.fray));
     let tree = game.world.content().terrain_id("tree").expect("trees");
+    // A tree in any phase of its year (bare in Darkening, `leaves.rs`).
+    let content = game.world.content().clone();
+    let is_tree = |t| (content.terrain(t).leaves.as_ref()).is_some_and(|y| y.own == tree);
     let (mut trees, mut by_trees) = (0, 0);
     for _ in 0..40 {
         game.apply(&"wait".parse().expect("an action"));
@@ -359,7 +362,7 @@ fn a_fire_through_trees_leaves_no_front_behind() {
                     e.release() >= e.out - apart - fray || e.release() == e.hold(),
                     "{p:?} released long before it burns out: {e:?}"
                 );
-                trees += usize::from(from == tree);
+                trees += usize::from(is_tree(from));
             } else {
                 let slow = |d: &Dir| {
                     fire.cells

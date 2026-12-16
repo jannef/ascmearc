@@ -1,4 +1,5 @@
-# Undergrowth: low enough to see over, slow and loud to push through. Its shadow is short.
+# Undergrowth: low enough to see over, slow and loud to push through. Its shadow is short. Its
+# leaves follow the year as a tree's do (`520-tree.toml`).
 [[terrain]]
 id = "bush"
 plants = true
@@ -6,6 +7,67 @@ name = "bush"
 glyph = "♧"
 fg = "#5cae4c"
 bg = "#142a10"
+move_cost = 200
+step_noise = 150
+height = 1
+
+[terrain.seasons]
+bare = "bare_bush"
+buds = "bare_bush"
+mouse_ear = "leafing_bush"
+fresh = "leafing_bush"
+summer = "bush"
+ruska = "autumn_bush"
+thinning = "bare_bush"
+colours = { ruska = ["#c84432"], thinning = ["#7a5034"] }
+
+[terrain.burn]
+burns = 36
+catch = { clear = 12, overcast = 18, rain = 60, heavy_rain = 180 }
+leaves = "scorched_earth"
+burning = "burning_bush"
+
+[[terrain]]
+id = "bare_bush"
+plants = true
+name = "bare bush"
+glyph = "♧"
+fg = "#8a7462"
+bg = "#14110e"
+move_cost = 200
+step_noise = 150
+height = 1
+
+[terrain.burn]
+burns = 36
+catch = { clear = 12, overcast = 18, rain = 60, heavy_rain = 180 }
+leaves = "scorched_earth"
+burning = "burning_bush"
+
+[[terrain]]
+id = "leafing_bush"
+plants = true
+name = "leafing bush"
+glyph = "♧"
+fg = "#a8d860"
+bg = "#182810"
+move_cost = 200
+step_noise = 150
+height = 1
+
+[terrain.burn]
+burns = 36
+catch = { clear = 12, overcast = 18, rain = 60, heavy_rain = 180 }
+leaves = "scorched_earth"
+burning = "burning_bush"
+
+[[terrain]]
+id = "autumn_bush"
+plants = true
+name = "autumn bush"
+glyph = "♧"
+fg = "#d8b840"
+bg = "#262010"
 move_cost = 200
 step_noise = 150
 height = 1

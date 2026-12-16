@@ -3,7 +3,7 @@
 //! the same with the chunk cache or without.
 
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::LevelKind;
+use crate::content::{LevelKind, TerrainId};
 use crate::geom::Pos;
 use crate::test_support::{run, stand_at, world};
 use crate::world::World;
@@ -36,7 +36,10 @@ fn a_bridge_square_in_focus_is_made_as_its_generator_makes_it_under_the_surfaces
     for (p, t) in made.iter() {
         let cell = Pos::new(o.x + p.x, o.y + p.y);
         let ice = level.ice.get(&cell).map(|ice| ice.water);
-        assert_eq!(ice.or(level.terrain.get(cell).copied()), Some(*t), "{p:?}");
+        // A plant in its phase of the year stands for the plant in leaf (`leaves.rs`).
+        let own = |t: TerrainId| w.content.terrain(t).leaves.as_ref().map_or(t, |y| y.own);
+        let shown = level.terrain.get(cell).copied().map(own);
+        assert_eq!(ice.or(shown), Some(*t), "{p:?}");
     }
     let record = level.record_at(Pos::new(o.x + 1, o.y + 1));
     assert_eq!(
