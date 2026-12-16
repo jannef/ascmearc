@@ -16,7 +16,8 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # The mixer alone: plain Rust, no platform, no device, no thread (cpal's wasm backend would bring
 # imports the worklet's scope may not have).
-ascmearc-engine = { workspace = true, features = ["audio"] }
+ascmearc-engine.workspace = true
+ascmearc-audio.workspace = true
 # The buffers' renderer: the sound set's `Maker`, the same code the desktop's set-up thread runs,
 # and the synthesiser's renderings it makes.
 ascmearc-sfx.workspace = true

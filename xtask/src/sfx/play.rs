@@ -8,10 +8,10 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use ascmearc_audio::device::Cpal;
+use ascmearc_audio::{Line, Output};
 use ascmearc_core::content::{SoundLimits, SoundMix};
-use ascmearc_engine::audio::device::Cpal;
-use ascmearc_engine::audio::{Line, Output};
-use ascmearc_engine::frontend::{
+use ascmearc_engine::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
     BUSES, Buffer, BufferMaker, InputEvent, MixParams, Play, SoundSet, Speakers, Step,
 };
@@ -84,7 +84,7 @@ fn mix_params(mix: &SoundMix, limits: &SoundLimits) -> MixParams {
         resume_fade: mix.music.resume_fade as f32,
         // No music is played here: the web's worklet alone reads it.
         music_kib: 0,
-        ahead: ascmearc_engine::frontend::RenderAhead::OFF,
+        ahead: ascmearc_engine::RenderAhead::OFF,
     }
 }
 

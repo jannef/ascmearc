@@ -1,6 +1,6 @@
 //! `cargo xtask engine-web` and `engine-web-smoke`: the engine's web host (#2227;
 //! `docs/dev/client.md`, "The engine's web host") on a page of its own, with a stand-in for
-//! the client (`crates/ascmearc-engine/examples/web-host.rs`), and that page loaded in headless
+//! the client (`crates/ascmearc-host/examples/web-host.rs`), and that page loaded in headless
 //! Chromium (`xtask/engine-web-smoke.mjs`). The game's own web build is `cargo xtask web`;
 //! this is built as that is (the `web` profile, `wasm-bindgen`,
 //! `wasm-opt`), so its size is what the host costs a page.
@@ -24,7 +24,7 @@ pub fn build() -> Result<(), String> {
     let status = Command::new(env!("CARGO"))
         .current_dir(&root)
         .args(["build", "--profile", "web", "--locked"])
-        .args(["--package", "ascmearc-engine", "--features", "host"])
+        .args(["--package", "ascmearc-host"])
         .args(["--example", EXAMPLE])
         .args(["--target", "wasm32-unknown-unknown"])
         .status()
@@ -45,9 +45,14 @@ pub fn build() -> Result<(), String> {
     let raw = file_size(&wasm);
     optimize_wasm(&wasm)?;
     wasm_check::check(&wasm)?;
-    let page = root.join(format!("crates/ascmearc-engine/examples/{EXAMPLE}.html"));
+    let page = root.join(format!("crates/ascmearc-host/examples/{EXAMPLE}.html"));
     std::fs::copy(&page, out.join("index.html"))
         .map_err(|e| format!("cannot copy {}: {e}", page.display()))?;
+    // The host's module imports the page's sound script (`web_sound.rs`); the example makes no
+    // sound, so the script is loaded and never called.
+    let script = root.join("crates/ascmearc-worklet/js/audio.js");
+    std::fs::copy(&script, out.join("audio.js"))
+        .map_err(|e| format!("cannot copy {}: {e}", script.display()))?;
     println!("engine-web ok: {}\n{}", out.display(), sizes(&wasm, raw));
     Ok(())
 }

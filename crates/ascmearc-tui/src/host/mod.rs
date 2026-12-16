@@ -1,10 +1,11 @@
 //! The terminal host (docs/dev/client.md, "The terminal host"; docs/design/tui-client.md): the
-//! engine's seam drawn as character cells. It names the seam (`frontend`) and crossterm, and
-//! nothing of the client, the engine's window host, or its renderer (the test below keeps it
-//! so): whatever it cannot read from a frame is a place where the seam assumes a GPU.
+//! engine's seam drawn as character cells. It names the seam (`ascmearc_engine`) and crossterm,
+//! and nothing of the client (the test below keeps it so); the engine's window host and its
+//! renderer are not among its dependencies. Whatever it cannot read from a frame is a place
+//! where the seam assumes a GPU.
 //!
 //! The design's slices: the UI console and the map (`compose.rs`), and the sound, the engine's
-//! (`ascmearc_engine::sound`, as the window's) on the machine the game runs on.
+//! (`ascmearc_audio::sound`, as the window's) on the machine the game runs on.
 
 mod chars;
 mod compose;
@@ -13,8 +14,8 @@ mod light;
 mod screen;
 mod signals;
 
-use ascmearc_engine::frontend::{Frame, InputEvent};
-use ascmearc_engine::sound::Sound;
+use ascmearc_audio::sound::Sound;
+use ascmearc_engine::{Frame, InputEvent};
 use crossterm::event::{self, Event, KeyEvent, KeyboardEnhancementFlags};
 use crossterm::{cursor, execute, terminal};
 use std::io::{self, Read};
@@ -256,20 +257,11 @@ mod tests {
     ];
 
     /// The host is a test of the seam: it names nothing of the client crate (`ascmearc`), nor
-    /// of the binary around it (`crate::`), which does, nor the engine's window host or its
-    /// renderer.
+    /// of the binary around it (`crate::`), which does. The engine's window host and its
+    /// renderer it cannot name: they are not among the crate's dependencies.
     #[test]
-    fn the_host_names_nothing_of_the_client_or_the_gpu() {
-        let words = [
-            "ascmearc::",
-            "ascmearc;",
-            "ascmearc as",
-            "crate::",
-            "ascmearc_engine::host",
-            "ascmearc_engine::renderer",
-            "winit",
-            "wgpu",
-        ];
+    fn the_host_names_nothing_of_the_client() {
+        let words = ["ascmearc::", "ascmearc;", "ascmearc as", "crate::"];
         for (file, source) in FILES {
             let code = source.split("#[cfg(test)]").next().unwrap_or_default();
             for word in words {
@@ -293,8 +285,8 @@ mod tests {
     /// test binary runs `child` in one, and the tests read what reached the terminal.
     #[cfg(unix)]
     mod stderr {
-        use ascmearc_engine::frontend::{Frame, InputEvent};
-        use ascmearc_engine::sound::Sound;
+        use ascmearc_audio::sound::Sound;
+        use ascmearc_engine::{Frame, InputEvent};
         use std::io::{Read, Write};
 
         /// The child's mode, `quit` or `panic`, and where its log goes.

@@ -1,32 +1,75 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! Ascmearc's engine: the winit + wgpu host of the game's client (#2227; `docs/dev/client.md`).
+//! Ascmearc's engine seam: what a host hands the client each frame ([`InputEvent`]) and what
+//! the client hands back ([`Frame`]) (#2227; `docs/dev/client.md` has the whole picture).
 //!
-//! It depends on neither `ascmearc-core` nor the client (the `ascmearc` crate): the client
-//! depends on it, for the seam, [`frontend`], which names nothing but `std` and itself (a test
-//! there checks it). The engine's own code is beside it and may use other crates, each part
-//! behind a feature that is off by default, so a crate that wants the seam alone compiles
-//! nothing else:
-//!
-//! - [`audio`] (the `audio` feature): mixes the seam's sound, with no device;
-//! - [`renderer`] (the `renderer` feature): draws the seam's frames with wgpu;
-//! - [`host`] (the `host` feature): the window (for wasm32 a canvas of the page), the loop, and
-//!   the input that drive a client;
-//! - [`sound`] (off the web, with `host` or `audio-device`): a desktop host's sound, the
-//!   window's and the terminal's, on the devices with `audio-device`.
+//! **It depends on nothing but `std`**: no `ascmearc-core`, no other crate (its `Cargo.toml`
+//! has no dependencies). The client depends on it and names it as `crate::frontend`, a
+//! re-export; the engine's other crates depend on it, each for its part: the loop every host
+//! shares (`ascmearc-pump`), the renderer (`ascmearc-render`), the sound (`ascmearc-audio`),
+//! and the window and the page (`ascmearc-host`).
 
-#[cfg(feature = "audio")]
 pub mod audio;
-pub mod frontend;
-#[cfg(feature = "host")]
-pub mod host;
+pub mod frame;
+pub mod input;
+pub mod layers;
+pub mod particles;
+pub mod quads;
+
+pub use audio::{
+    Audio, AudioParams, BUS_ALERTS, BUS_AMBIENCE, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC,
+    BUS_WORLD, BUSES, Buffer, BufferMaker, Mark, MixParams, Play, RenderAhead, SoundSet, Speakers,
+    Step, Stream, StreamCommand, StreamMaker,
+};
+pub use frame::{
+    CaptureRequest, Falloff, Frame, Frost, MAX_RINGS, Multisampling, Post, Rect, Ring, Sway, Tint,
+    Warp,
+};
+pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
+pub use layers::{
+    Atlas, BURN_LOOKS, BURN_TINTS, Bitmap, Burn, BurnField, BurnLook, BurnMode, BurnParams, Cells,
+    CloudShadows, Console, ConsoleParams, CreatureShadows, FIELD_LIGHT_SCALE, Flicker, GRID_ANIMS,
+    GridAnim, GridAnims, Light, LightCells, LightEase, LightMode, LightParams, MAP_SPAN_MOST,
+    MAX_LIGHTS, MapTexel, PointLight, SDF_EDGE, SDF_RANGE, SOLID_MARGIN, Solid, TILTED_ALPHA,
+    creature_byte, field_light_bytes,
+};
+pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
+pub use quads::{
+    CURVE_PULSE, CURVE_STILL, CURVE_WAVE, FreeGlyphParams, FreeGlyphs, GLYPH_BREATH, GLYPH_CRISP,
+    GLYPH_CYCLE, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GLYPH_LOOKS, GLYPH_MORPH, GLYPH_SHAPED,
+    GLYPH_SHIMMER, GLYPH_SKY, GLYPH_SWAY, Glow, GlowAtlas, GlowParams, GlowVertex, GlyphInstance,
+    GlyphLook, NO_GLYPH,
+};
+
 #[cfg(test)]
-mod reference_tests;
-#[cfg(feature = "renderer")]
-pub mod renderer;
-#[cfg(all(
-    not(target_arch = "wasm32"),
-    any(feature = "host", feature = "audio-device")
-))]
-pub mod sound;
+mod tests {
+    /// docs/design/music.md §11.1: the streams' commands are plain data, so a frame keeps its
+    /// derives, and two loads are equal when their bytes are.
+    #[test]
+    fn a_frame_with_stream_commands_keeps_its_derives() {
+        fn derives<T: Clone + std::fmt::Debug + Default + PartialEq + Send + 'static>() {}
+        derives::<super::Frame>();
+        let load = |bytes: Vec<u8>| super::StreamCommand::Load {
+            piece: 1,
+            kind: 2,
+            bytes: bytes.into(),
+        };
+        let mut frame = super::Frame::default();
+        frame.audio.streams = vec![
+            load(vec![1, 2, 3]),
+            super::StreamCommand::Play {
+                slot: 0,
+                piece: 1,
+                bus: super::BUS_MUSIC,
+                gain: 1.0,
+                fade: 0.0,
+                at: None,
+            },
+        ];
+        let copy = frame.clone();
+        assert_eq!(copy, frame);
+        frame.audio.streams[0] = load(vec![1, 2, 4]);
+        assert_ne!(copy, frame);
+    }
+}

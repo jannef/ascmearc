@@ -11,8 +11,8 @@
 
 use std::sync::Arc;
 
-use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Supply};
-use ascmearc_engine::frontend::{
+use ascmearc_audio::{Command, Garbage, Left, Mixer, Supply};
+use ascmearc_engine::{
     BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD, BUSES, Mark, MixParams,
     Stream,
 };
@@ -143,7 +143,7 @@ fn params() -> MixParams {
         cache_mb: number(&limits, "limits", "cache_mb") as f32,
         resume_fade: n("music", "resume_fade"),
         music_kib: 0,
-        ahead: ascmearc_engine::frontend::RenderAhead::OFF,
+        ahead: ascmearc_engine::RenderAhead::OFF,
     }
 }
 

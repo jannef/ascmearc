@@ -18,8 +18,8 @@
 //!   made when it started ([`room`]). A piece or a stream past it is refused, and the worker
 //!   hears of it: silence and a line in the log, never a trap.
 
-use ascmearc_engine::audio::STREAMS;
-use ascmearc_engine::frontend::{Mark, Stream};
+use ascmearc_audio::STREAMS;
+use ascmearc_engine::{Mark, Stream};
 use ascmearc_music::{MusicStream, TimedScore};
 use std::collections::BTreeMap;
 use std::sync::Arc;

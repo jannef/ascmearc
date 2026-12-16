@@ -1,0 +1,41 @@
+[package]
+name = "ascmearc-render"
+description = "Ascmearc's engine renderer (docs/dev/client.md, \"The engine's renderer\"): the seam's frames drawn with wgpu and its WGSL shaders, on a texture or a host's surface. It logs (once) what a device forced it to cut."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+ascmearc-engine.workspace = true
+tracing.workspace = true
+# An exact version: the renderer's pictures are the goldens, so an upgrade is a deliberate task
+# (docs/dev/client.md, "The engine's renderer"). The backends are named; no WebGL.
+wgpu = { version = "=31.0.1", default-features = false, features = [
+  "std",
+  "wgsl",
+  "dx12",
+  "metal",
+  "vulkan",
+  "fragile-send-sync-non-atomic-wasm",
+] }
+
+# In a browser wgpu draws with WebGPU alone (no WebGL).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { version = "=31.0.1", default-features = false, features = ["std", "webgpu"] }
+# The fill probe's clock: `std::time::Instant` panics in a browser. winit's own.
+web-time = "1"
+
+[dev-dependencies]
+# The shaders are parsed and validated in `cargo test`, with no GPU: the naga that wgpu builds.
+naga = { version = "=31.0.1", features = ["wgsl-in"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+# A particle test's picture, saved when asked for.
+image.workspace = true
+
+[lints]
+workspace = true

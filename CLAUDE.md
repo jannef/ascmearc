@@ -67,7 +67,11 @@ crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes it
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
 crates/ascmearc-icon   the app icon's one generator (docs/dev/icon.md): nothing of the game
-crates/ascmearc-engine the engine: the seam the client and a host share (std-only), and behind features its wgpu renderer (WGSL shaders) and winit host (docs/dev/client.md)
+crates/ascmearc-engine the engine's seam: what the client and a host share, std alone, no dependency (docs/dev/client.md)
+crates/ascmearc-pump   the engine's loop every host shares: `App`, `Exit`, the frame's time and input, the signals
+crates/ascmearc-render the engine's wgpu renderer and its WGSL shaders
+crates/ascmearc-audio  the engine's sound: the mixer (alone for wasm32), and off the web the desktop's output on cpal
+crates/ascmearc-host   the engine's host: the winit window, the capture, the page (on the four above)
 crates/ascmearc-worklet the web's audio module, `audio.wasm`: the engine's mixer and the synth for the page's worker and AudioWorklet (docs/dev/client.md "The web's output")
 crates/ascmearc        the client, a library on the engine's seam alone (input, UI, effects, saves, what to draw): no window, no GPU
 crates/ascmearc-app    the game: the client on the engine's host (window or canvas, wgpu, the sound device), its binary `ascmearc`
@@ -159,7 +163,7 @@ A successful compile does not verify anything visual. Before opening a PR:
    UI changes (screens, prompts, the message line, the status bar): add or update a case in
    `crates/ascmearc/src/ui/screen_snapshots.rs` and read the text diff.
    Renderer changes: run the engine's drawing tests, which CI skips (`cargo test -p
-   ascmearc-engine --lib -- --ignored --skip particle_stress`, `docs/dev/golden.md` "Renderer tests"); `cargo xtask
+   ascmearc-render -p ascmearc-host --lib -- --ignored --skip particle_stress`, `docs/dev/golden.md` "Renderer tests"); `cargo xtask
    golden` (`--local` on macOS) is a local tool for checking a visual change by hand, not a CI
    check. Golden images are updated deliberately, never to make a failing check pass.
 4. Note in the PR what you verified and how.

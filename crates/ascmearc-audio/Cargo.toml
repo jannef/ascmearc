@@ -1,0 +1,60 @@
+[package]
+name = "ascmearc-audio"
+description = "Ascmearc's engine sound (docs/dev/client.md, \"The engine's mixer\" and \"The desktop's output\"): the mixer of the seam's sound, plain Rust for every target (the web's audio module builds it alone), and off the web the desktop's output on cpal's devices and the desktop hosts' handle on it (`Sound`)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+ascmearc-engine.workspace = true
+# The mixer's two transcendental calls (a pan's sine and cosine) are libm's pure-Rust ones, so
+# that a mix is the same bits on every platform. No synthesiser here (docs/design/audio.md §2.1).
+libm.workspace = true
+
+# The desktop's output (`output.rs`, `setup.rs`, `callback.rs`, `system.rs`, the set-up thread
+# and its cache) and its devices (`device/`); on Linux cpal needs ALSA's headers
+# (`libasound2-dev`).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The rings between the host's thread, the set-up thread, and the audio thread: lock-free,
+# single-producer, nothing allocated after they are made.
+rtrb = "0.4.1"
+# The desktop's audio devices, with no feature: the system's default host on each platform.
+cpal = "0.18.2"
+tracing.workspace = true
+
+# Where each of the default output's channels is (`device/positions.rs`): CoreAudio's
+# preferred channel layout, which cpal does not report. cpal's tree has the crate already.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-core-audio = { version = "0.3", default-features = false, features = [
+  "std",
+  "AudioHardware",
+] }
+
+[dev-dependencies]
+# tests/audio_no_alloc.rs and tests/audio_output.rs: the mixer's callback allocates and frees
+# nothing, also on a fake device driven by the real set-up thread.
+assert_no_alloc.workspace = true
+
+# Not for wasm32: the property tests run on the host only, and proptest's `rand` pulls in a
+# getrandom with no wasm32 backend (#2547).
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+proptest.workspace = true
+
+# The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since
+# `workspace = true` can't be combined with an override; keep the two in step. The one
+# difference: `unsafe_code` is denied, not forbidden, so that the CoreAudio property reads of `device/positions.rs` (where the speakers are,
+# on macOS) and the thread class of `priority.rs` (the render threads' QoS on macOS) can allow it for themselves.
+# Nothing else may.
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"

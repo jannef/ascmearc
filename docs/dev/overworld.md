@@ -608,7 +608,7 @@ unexplored one is. The level's width and height are read in three places only:
 - the look and aim cursors, kept on the level (`crates/ascmearc/src/ui/target.rs`,
   `crates/ascmearc/src/input/prompts.rs`);
 - nothing of the light: the creature shadows are walked on the GPU over the light grid
-  (`crates/ascmearc-engine/src/renderer/light_table.wgsl`), whose cells are the viewport's.
+  (`crates/ascmearc-render/src/light_table.wgsl`), whose cells are the viewport's.
 
 The client is checked on the `walk` scenario's surface (#3302, the design's S6b; it has no map
 screen and no minimap, so the map view is all there is), at the Hall's square, a location's and

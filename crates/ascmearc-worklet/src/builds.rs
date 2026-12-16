@@ -27,8 +27,8 @@
 
 use crate::counting;
 use crate::tunes::{SLACK, STREAM_ROOM};
-use ascmearc_engine::audio::{STREAMS, wire};
-use ascmearc_engine::frontend::StreamCommand;
+use ascmearc_audio::{STREAMS, wire};
+use ascmearc_engine::StreamCommand;
 use ascmearc_music::{MusicStream, Progress, Quality, TimedBuilder, TimedScore};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;

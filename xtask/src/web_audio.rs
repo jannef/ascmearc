@@ -4,8 +4,8 @@
 //! memory and nothing else, at the first size its scripts make it with (`BASE_PAGES`).
 
 use crate::{file_size, optimize_wasm, sizes, wasm_check, workspace_root};
-use ascmearc_engine::audio::{Command as Mix, Mixer, Supply, wire};
-use ascmearc_engine::frontend::{
+use ascmearc_audio::{Command as Mix, Mixer, Supply, wire};
+use ascmearc_engine::{
     BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUSES, Mark, MixParams, Play, Stream, StreamCommand,
 };
 use ascmearc_music::{MusicStream, Quality, TimedScore};
@@ -119,7 +119,7 @@ fn params() -> MixParams {
         cache_mb: 32.0,
         resume_fade: 0.25,
         music_kib: 16384,
-        ahead: ascmearc_engine::frontend::RenderAhead::OFF,
+        ahead: ascmearc_engine::RenderAhead::OFF,
     }
 }
 

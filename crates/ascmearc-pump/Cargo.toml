@@ -1,0 +1,24 @@
+[package]
+name = "ascmearc-pump"
+description = "Ascmearc's engine loop with no platform in it (docs/dev/client.md): a client as a host sees it (`App`), the frame's time and input (`Pump`), the way out (`Exit`), and off the web the signals that ask the client to close (`interrupt`). Every host shares it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+ascmearc-engine.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Ctrl+C in a terminal, with no feature more: SIGTERM is signal-hook's, below.
+ctrlc = "3.4.4"
+tracing.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+signal-hook = { version = "0.4", default-features = false }
+
+[lints]
+workspace = true

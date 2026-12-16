@@ -16,11 +16,11 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use ascmearc_audio::ahead::Ahead;
+use ascmearc_audio::priority::{self, Qos};
+use ascmearc_audio::{Command, Mixer, Supply};
 use ascmearc_core::content::Content;
-use ascmearc_engine::audio::ahead::Ahead;
-use ascmearc_engine::audio::priority::{self, Qos};
-use ascmearc_engine::audio::{Command, Mixer, Supply};
-use ascmearc_engine::frontend::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
+use ascmearc_engine::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
 use ascmearc_music::{Band, MusicStream, Part, Quality, TimedScore};
 use ascmearc_synth::Crew;
 

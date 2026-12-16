@@ -20,8 +20,8 @@
 
 use crate::region::Region;
 use crate::tunes::{Tune, Tunes};
-use ascmearc_engine::audio::{Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE, cache_bytes, wire};
-use ascmearc_engine::frontend::StreamCommand;
+use ascmearc_audio::{Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE, cache_bytes, wire};
+use ascmearc_engine::StreamCommand;
 use std::collections::VecDeque;
 
 /// The frames of one render quantum: what the browser asks of a processor at a time.

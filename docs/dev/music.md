@@ -858,7 +858,7 @@ its worklet as before, one thread, with the same code.
   helpers, so it is only for a stream rendered ahead: the engine tells the makers their threads
   (`StreamMaker::threads`) only when it renders ahead.
 - **How many threads**: the host's are the cores less `[music.ahead].spare_cores` (2), at most
-  `most_threads` (8), at least 1 (`audio/streaming.rs`); the render thread renders the first
+  `most_threads` (8), at least 1 (`crates/ascmearc-audio/src/streaming.rs`); the render thread renders the first
   group itself, so `threads` counts it. **A stream uses as many of them as its piece costs
   budgets** (`TimedBuilder::budgets`: the tier's cost at the rate it is timed at over `[music].budget`,
   rounded up), at most the host's: a piece within the budget (every built-in piece at every
@@ -939,7 +939,7 @@ hall. Music only; the effects never write the rears.
   2026-12-02, load about 15), under half the planning voice, once a stream; the budget does
   not price it: against `budget`'s 12 000 000 voice-samples a second that is under 0.2% at a
   timed rate of 48 kHz and under 1% at 192 kHz, far less than a tier's step.
-- **The speakers** (docs/dev/client.md "The engine's mixer", `audio/layout.rs`' table): the
+- **The speakers** (docs/dev/client.md "The engine's mixer", `crates/ascmearc-audio/src/layout.rs`' table): the
   rear plane goes to the surrounds on quad and 5.x, to both pairs × √½ on 7.x, and where there
   are none (stereo, 2.1, mono) it is folded into the ear of its side × √½ (−3 dB). So **on
   stereo a piece with a hall is its front and the hall folded in**, the one stereo change, and
@@ -1421,7 +1421,7 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   cue yet); the death screen stops the placed piece over its fade as the death music begins
   in slot 0.
 - **The web** is the same commands: the `Play`'s mark crosses in its words
-  (`audio::wire`), and the worklet starts its stream there (`Tunes::tune`, an idle one by
+  (`ascmearc_audio::wire`), and the worklet starts its stream there (`Tunes::tune`, an idle one by
   `MusicStream::reset_at`). The set's stream fits a third of `STREAM_ROOM` at every tier
   (`every_quality_asked_for_plays_on_the_web`); the placed piece and the death music are at
   most two streams at once, three while one fades.

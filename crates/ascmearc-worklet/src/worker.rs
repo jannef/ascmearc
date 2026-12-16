@@ -22,7 +22,7 @@
 
 use crate::builds::Builds;
 use crate::worklet::Heard;
-use ascmearc_engine::audio::{TABLE, cache_bytes};
+use ascmearc_audio::{TABLE, cache_bytes};
 use ascmearc_sfx::set;
 use std::collections::VecDeque;
 

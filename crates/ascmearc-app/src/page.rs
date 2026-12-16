@@ -11,7 +11,7 @@
 
 use ascmearc::frontend::{Frame, InputEvent};
 use ascmearc::{Args, Client};
-use ascmearc_engine::host;
+use ascmearc_host as host;
 use std::cell::RefCell;
 use std::rc::Rc;
 

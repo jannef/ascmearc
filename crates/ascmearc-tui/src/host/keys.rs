@@ -4,7 +4,7 @@
 //! the last frame's key and modifiers are let go, then this one's modifiers go down, then the
 //! key.
 
-use ascmearc_engine::frontend::{ButtonState, Key, KeyCode as Code, KeyInput};
+use ascmearc_engine::{ButtonState, Key, KeyCode as Code, KeyInput};
 use crossterm::event::{KeyCode as Term, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
 use std::collections::VecDeque;
 

@@ -60,7 +60,8 @@ the engine's `host` feature is winit and wgpu, and since the crate split (#3531)
 crate no longer pulls it, so the terminal keeps its own small loop (the frame's `wait` as the
 poll's timeout, `dt` capped as `pump::MAX_DT` is) and its own signal flags (`signal-hook`) in
 place of `host::{pump, interrupt}`. The sound (§6) takes the engine's `audio-device` feature,
-which has no window in it.
+which has no window in it. (Since #3530 the engine has no features: the terminal depends on the seam and
+`ascmearc-audio`, and `docs/design/engine-crates.md` PR B moves it onto `ascmearc-pump`.)
 
 ## 3. The crate
 

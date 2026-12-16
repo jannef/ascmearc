@@ -45,9 +45,9 @@ To check a visual change against them (on Linux with lavapipe):
 
 ## Renderer tests
 
-The engine's tests that draw a frame on a GPU device (`crates/ascmearc-engine/src/renderer/`:
+The engine's tests that draw a frame on a GPU device (`crates/ascmearc-render/src/`:
 `tests.rs`, `burn_tests.rs`, `curve_tests.rs`, `particle_tests.rs`, `shape_tests.rs`,
-`warp_tests.rs`, the fill probe's timing in `fill_probe.rs`; and `host/headless.rs`'s capture and
+`warp_tests.rs`, the fill probe's timing in `fill_probe.rs`; and `crates/ascmearc-host/src/headless.rs`'s capture and
 lost-device runs) are `#[ignore]`d, so `cargo test` and CI skip them, for the same reason as the
 goldens. The tests that draw nothing (the shaders parsed and validated by naga, layouts, the
 particle reference, bloom's and the exposure's maths, the pump) run everywhere as before. Run
@@ -55,12 +55,12 @@ the drawing ones by hand after a renderer change, on the machine's GPU (Metal on
 lavapipe with `WGPU_BACKEND=vulkan`):
 
 ```sh
-cargo test -p ascmearc-engine --lib -- --ignored --skip particle_stress
+cargo test -p ascmearc-render -p ascmearc-host --lib -- --ignored --skip particle_stress
 ```
 
 `particle_stress` is a measurement (it prints a table); `particle_demo` writes pictures only with
 `ASCMEARC_PARTICLE_DEMO=DIR`. Where there is no adapter the drawing tests pass unrun, saying so on
-stderr; `ASCMEARC_GPU_TESTS=required` makes that a failure (`renderer/test_gpu.rs`).
+stderr; `ASCMEARC_GPU_TESTS=required` makes that a failure (`crates/ascmearc-render/src/test_gpu.rs`).
 
 ## Drift
 
