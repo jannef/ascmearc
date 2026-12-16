@@ -3,7 +3,7 @@
 id = "tower_floor"
 name = "tower floor"
 stone = true
-glyph = "."
+glyph = "⋅"
 fg = "#989084"
 bg = "#23211f"
 roofed = true

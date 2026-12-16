@@ -7,7 +7,7 @@ plants = true
 name = "forest floor"
 # The canopy catches some of the snow.
 snow = 60
-glyph = "."
+glyph = "⋅"
 snow_hides = 4
 fg = "#9c8c5a"
 bg = "#2a2314"

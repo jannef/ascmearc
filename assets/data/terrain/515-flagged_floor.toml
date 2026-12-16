@@ -5,7 +5,7 @@
 id = "flagged_floor"
 name = "flagged floor"
 stone = true
-glyph = "."
+glyph = "⋅"
 snow_hides = 2
 shine = 0.15
 fg = "#969084"
