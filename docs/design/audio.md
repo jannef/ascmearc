@@ -710,7 +710,7 @@ band-limited:
 - **`sine`**: the synthesiser's one sine (`osc.rs`), for the wave, a bank's partials, and the
   vibrato, tremolo, and a player's drift: a quarter-wave table of `libm::sin` at 1024 steps,
   made at build time and read with a straight line between two points, of a phase in turns
-  that wraps (the slow ones as the fraction of their turns, never a large angle). Off
+  whose whole table steps wrap (exactly: never a large angle reduced). Off
   `libm::sin` by at most 2.9e-7 (−131 dB), far under hearing, and the same bits everywhere
   (#3568).
 - A pitched wave whose pitch nears half the rate fades out between 0.40 and 0.45 of the rate

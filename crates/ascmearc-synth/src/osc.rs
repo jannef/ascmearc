@@ -94,17 +94,23 @@ const STEPS: usize = 1024;
 /// by `build.rs`.
 const QUARTER: [f64; STEPS + 1] = include!(concat!(env!("OUT_DIR"), "/quarter.rs"));
 
-/// The synthesiser's one sine, of a phase in turns (0 to 1): the quarter-wave table read
-/// straight in the first and third quarters and backwards in the second and fourth, negated in
-/// the second half, and a straight line between its two nearest points. It is off `libm::sin`
-/// by at most 2.9e-7 (−131 dB), and it is the same bits everywhere: the table is, and the
-/// rest is `+ − ×`.
-pub(crate) fn sine(phase: f64) -> f64 {
-    let at = phase * (4 * STEPS) as f64;
-    let whole = at as usize;
+/// The synthesiser's one sine, of a phase in turns of any size: `sin(2π turns)`. The turns times
+/// the table's steps a cycle is exact (a power of two), so a large phase (a vibrato hours in)
+/// loses nothing but the bits its turns had, and its whole steps wrap. The quarter-wave table is
+/// read straight in the first and third quarters and backwards in the second and fourth, negated
+/// in the second half, and a straight line between its two nearest points: off `libm::sin` by at
+/// most 2.9e-7 (−131 dB), and the same bits everywhere, as the table is and the rest is `+ − ×`.
+pub(crate) fn sine(turns: f64) -> f64 {
+    let at = turns * (4 * STEPS) as f64;
+    // The floor: a conversion cuts toward zero.
+    let mut whole = at as i64;
+    if whole as f64 > at {
+        whole -= 1;
+    }
     let fraction = at - whole as f64;
-    // A phase of exactly 1 is quarter 4: the first again.
-    let (quarter, step) = (whole / STEPS % 4, whole % STEPS);
+    // The steps into the cycle: the low bits, which wrap a negative phase too.
+    let step = whole as usize & (4 * STEPS - 1);
+    let (quarter, step) = (step / STEPS, step % STEPS);
     let (a, b) = if quarter % 2 == 0 {
         (QUARTER[step], QUARTER[step + 1])
     } else {
@@ -112,12 +118,6 @@ pub(crate) fn sine(phase: f64) -> f64 {
     };
     let value = a + fraction * (b - a);
     if quarter < 2 { value } else { -value }
-}
-
-/// The fractional part of a phase in turns, of any size: what a slow wave worked from its time
-/// (a vibrato, a tremolo, a player's drift) reads [`sine`] at.
-pub(crate) fn turn(turns: f64) -> f64 {
-    turns - libm::floor(turns)
 }
 
 /// A rising sawtooth with a sine's RMS. Its fall is half a cycle in, so it starts at zero.

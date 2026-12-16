@@ -8,7 +8,7 @@
 //! safe.
 
 use crate::check::MAX_JUMPS;
-use crate::osc::{sine, turn};
+use crate::osc::sine;
 use crate::sound::{Curve, Jump, Layer, Move, Tremolo, Vibrato};
 
 /// The PC speaker's timer (the 8253's input clock), in Hz. Its pitches are this over a whole
@@ -132,7 +132,7 @@ impl Pitch {
             && time >= vibrato.after
         {
             let turns = vibrato.rate * (time - vibrato.after) + self.phase;
-            semitones += vibrato.depth * sine(turn(turns));
+            semitones += vibrato.depth * sine(turns);
         }
         let octaves = share * self.octaves + semitones / 12.0;
         if octaves != self.last.0 {
@@ -330,7 +330,7 @@ impl Envelope {
         let mut gain = self.shape(time);
         if let Some(tremolo) = &self.tremolo {
             // Full at the start, smooth: 1 − depth (1 − cos) / 2.
-            let dip = (1.0 - sine(turn(tremolo.rate * time + 0.25))) / 2.0;
+            let dip = (1.0 - sine(tremolo.rate * time + 0.25)) / 2.0;
             gain *= 1.0 - tremolo.depth * dip;
         }
         gain

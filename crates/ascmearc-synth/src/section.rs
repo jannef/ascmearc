@@ -21,7 +21,7 @@
 
 use crate::check::Range;
 use crate::noise::Rng;
-use crate::osc::{sine, turn};
+use crate::osc::sine;
 use crate::sound::Sound;
 
 /// The most players a section may have.
@@ -159,7 +159,7 @@ impl Musician {
 
     /// Semitones off the written pitch `samples` after the pass's origin.
     pub(crate) fn detune(&self, samples: i64) -> f64 {
-        self.tuning + self.drift * sine(turn(self.phase + self.step * samples as f64))
+        self.tuning + self.drift * sine(self.phase + self.step * samples as f64)
     }
 }
 
