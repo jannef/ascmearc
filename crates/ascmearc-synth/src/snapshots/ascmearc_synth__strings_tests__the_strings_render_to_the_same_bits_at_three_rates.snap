@@ -2,17 +2,17 @@
 source: crates/ascmearc-synth/src/strings_tests.rs
 expression: report
 ---
-violins at 44100: f972fca7980edd82
+violins at 44100: 06fef8615f015fbb
   21477 samples (0.4870 s), peak 0.3389, rms 0.1160, dc -0.00000, 1095 crossings, centroid 918 Hz, -18.00 LUFS
-violins at 48000: 4a12ade0093a69ac
+violins at 48000: 4fa88fa3c63f3ba4
   23377 samples (0.4870 s), peak 0.3385, rms 0.1160, dc -0.00000, 1097 crossings, centroid 919 Hz, -18.00 LUFS
-violins at 96000: fb69ddf392646142
+violins at 96000: 685820e8fcffaf53
   46753 samples (0.4870 s), peak 0.3373, rms 0.1160, dc -0.00000, 1097 crossings, centroid 921 Hz, -18.00 LUFS
-wide violins at 44100: dfca778bef6c4b3a
+wide violins at 44100: 40d4c97e861981b9
   42954 samples (0.9740 s), peak 0.3485, rms 0.1190, dc +0.00000, 1718 crossings, centroid 842 Hz, -17.73 LUFS
-wide violins at 48000: 64d0e80861b82f8a
+wide violins at 48000: e499828dfd503a7f
   46754 samples (0.9740 s), peak 0.3484, rms 0.1190, dc +0.00000, 1718 crossings, centroid 843 Hz, -17.73 LUFS
-wide violins at 96000: 7987b63860beb7d4
+wide violins at 96000: 2892c89fb9e443fb
   93506 samples (0.9740 s), peak 0.3474, rms 0.1190, dc +0.00000, 1722 crossings, centroid 845 Hz, -17.73 LUFS
 harp at 44100: feafd4c1abed0465
   17993 samples (0.4080 s), peak 0.4083, rms 0.0970, dc +0.00001, 1898 crossings, centroid 2301 Hz, -18.00 LUFS

@@ -279,7 +279,7 @@ impl<const N: usize> LayerVoice<N> {
     /// forward.
     fn start(&mut self, time: f64, ratio: f64) {
         self.started = true;
-        let Some(pitch) = &self.pitch else { return };
+        let Some(pitch) = &mut self.pitch else { return };
         let turns = pitch.scaled(0.0, ratio) * time;
         let phase = ((turns - libm::floor(turns)) * TURN) as u32;
         if let Some(bank) = &mut self.bank {
@@ -309,7 +309,7 @@ impl<const N: usize> LayerVoice<N> {
             self.start(time, ratio);
         }
         let gain = self.envelope.gain(time);
-        let Some(pitch) = &self.pitch else {
+        let Some(pitch) = &mut self.pitch else {
             let mut noise = self.noise.next();
             if let Some(top) = &mut self.top {
                 // From rest: its first tenth of a millisecond is short of its level, under

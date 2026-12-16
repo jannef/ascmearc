@@ -19,10 +19,9 @@
 //! section plays the same bits wherever the blocks are cut and on every machine, and a pass of a
 //! loop is the pass before it (the drift is a function of the time since the pass's origin).
 
-use core::f64::consts::TAU;
-
 use crate::check::Range;
 use crate::noise::Rng;
+use crate::osc::sine;
 use crate::sound::Sound;
 
 /// The most players a section may have.
@@ -118,7 +117,7 @@ pub(crate) struct Musician {
     /// Semitones: the tuning, and the drift's depth.
     tuning: f64,
     drift: f64,
-    /// Radians a sample of the drift, and where it starts.
+    /// Turns a sample of the drift, and where it starts.
     step: f64,
     phase: f64,
     /// Shares of the patch's vibrato rate and depth.
@@ -149,8 +148,8 @@ impl Musician {
             seat: width * place,
             tuning: numbers.tuning * rng.unit() / 100.0,
             drift: numbers.drift / 100.0,
-            step: TAU / (period * rate),
-            phase: TAU * rng.unit(),
+            step: 1.0 / (period * rate),
+            phase: rng.unit(),
             vibrato_rate: 1.0 + numbers.vibrato_rate * rng.unit(),
             vibrato_depth: 1.0 + numbers.vibrato_depth * rng.unit(),
             level: numbers.level * rng.unit(),
@@ -160,7 +159,7 @@ impl Musician {
 
     /// Semitones off the written pitch `samples` after the pass's origin.
     pub(crate) fn detune(&self, samples: i64) -> f64 {
-        self.tuning + self.drift * libm::sin(self.phase + self.step * samples as f64)
+        self.tuning + self.drift * sine(self.phase + self.step * samples as f64)
     }
 }
 
@@ -169,7 +168,7 @@ impl Musician {
 pub(crate) struct Entry {
     /// Samples late.
     pub(crate) delay: u64,
-    /// Radians: where its vibrato starts.
+    /// Turns: where its vibrato starts.
     pub(crate) vibrato: f64,
 }
 
@@ -179,7 +178,7 @@ impl Entry {
         let mut rng = Rng::new(seed, 64 + usize::from(k));
         Entry {
             delay: libm::floor(numbers.onset * rate * 0.5 * (rng.unit() + 1.0)) as u64,
-            vibrato: TAU * 0.5 * (rng.unit() + 1.0),
+            vibrato: 0.5 * (rng.unit() + 1.0),
         }
     }
 }

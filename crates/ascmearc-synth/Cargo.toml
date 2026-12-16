@@ -18,6 +18,10 @@ libm.workspace = true
 # The types' toml form (src/form.rs): for whoever loads the sound files, or writes them.
 serde = { version = "1", default-features = false, features = ["alloc", "derive"], optional = true }
 
+[build-dependencies]
+# The sine's table, made with the same libm (build.rs).
+libm.workspace = true
+
 [features]
 default = ["std"]
 # The standard library; without it the crate is `#![no_std]` and needs only `alloc`.

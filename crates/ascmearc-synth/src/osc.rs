@@ -20,7 +20,7 @@
 //! one sample, the least the correction band-limits with; and no correction reaches past half a
 //! cycle, so a high pitch on a fast device is smoothed as at that limit.
 
-use core::f64::consts::{FRAC_1_SQRT_2, TAU};
+use core::f64::consts::FRAC_1_SQRT_2;
 
 /// The rate whose one sample a step's correction and the drive's mean (`rough.rs`) span, at every
 /// rate: the rate sounds are judged at.
@@ -87,8 +87,37 @@ fn blamp(phase: f64, width: f64) -> f64 {
     x * x * x / 6.0
 }
 
-pub(crate) fn sine(phase: f64) -> f64 {
-    libm::sin(TAU * phase)
+/// The steps of [`QUARTER`] in a quarter turn.
+const STEPS: usize = 1024;
+
+/// `sin` from 0 to a quarter turn at [`STEPS`] equal steps and the end: `libm::sin`'s bits, made
+/// by `build.rs`.
+const QUARTER: [f64; STEPS + 1] = include!(concat!(env!("OUT_DIR"), "/quarter.rs"));
+
+/// The synthesiser's one sine, of a phase in turns of any size: `sin(2π turns)`. The turns times
+/// the table's steps a cycle is exact (a power of two), so a large phase (a vibrato hours in)
+/// loses nothing but the bits its turns had, and its whole steps wrap. The quarter-wave table is
+/// read straight in the first and third quarters and backwards in the second and fourth, negated
+/// in the second half, and a straight line between its two nearest points: off `libm::sin` by at
+/// most 2.9e-7 (−131 dB), and the same bits everywhere, as the table is and the rest is `+ − ×`.
+pub(crate) fn sine(turns: f64) -> f64 {
+    let at = turns * (4 * STEPS) as f64;
+    // The floor: a conversion cuts toward zero.
+    let mut whole = at as i64;
+    if whole as f64 > at {
+        whole -= 1;
+    }
+    let fraction = at - whole as f64;
+    // The steps into the cycle: the low bits, which wrap a negative phase too.
+    let step = whole as usize & (4 * STEPS - 1);
+    let (quarter, step) = (step / STEPS, step % STEPS);
+    let (a, b) = if quarter % 2 == 0 {
+        (QUARTER[step], QUARTER[step + 1])
+    } else {
+        (QUARTER[STEPS - step], QUARTER[STEPS - 1 - step])
+    };
+    let value = a + fraction * (b - a);
+    if quarter < 2 { value } else { -value }
 }
 
 /// A rising sawtooth with a sine's RMS. Its fall is half a cycle in, so it starts at zero.

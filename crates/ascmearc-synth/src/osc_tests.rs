@@ -233,3 +233,28 @@ fn a_wave_fades_out_as_its_pitch_nears_half_the_rate() {
     assert_eq!(osc::fade(0.45), 0.0);
     assert_eq!(osc::fade(2.0), 0.0);
 }
+
+#[test]
+fn the_sine_is_libms_within_a_quarter_wave_tables_error() {
+    // Linear interpolation between points `h` apart is out by at most `h² / 8` times the
+    // curve's largest bend, which for a sine is 1: with 1024 steps a quarter turn, 2.9e-7.
+    let h = core::f64::consts::FRAC_PI_2 / 1024.0;
+    let bound = h * h / 8.0 + 1e-15;
+    // Every phase a 32-bit accumulator can hold, 4093 apart (a prime: every offset in a step).
+    let worst = (0..=u32::MAX)
+        .step_by(4093)
+        .map(|phase| f64::from(phase) / TURN)
+        .map(|phase| (osc::sine(phase) - libm::sin(core::f64::consts::TAU * phase)).abs())
+        .fold(0.0, f64::max);
+    assert!(worst <= bound, "{worst:e} over {bound:e}");
+}
+
+#[test]
+fn the_sines_second_half_is_its_first_negated_to_the_bit() {
+    // A 32-bit phase and the one half a cycle on: a cycle sums to zero, so the sine holds no DC.
+    for phase in (0..1_u32 << 31).step_by(4093) {
+        let first = osc::sine(f64::from(phase) / TURN);
+        let second = osc::sine(f64::from(phase + (1 << 31)) / TURN);
+        assert_eq!(second.to_bits(), (-first).to_bits(), "at {phase}");
+    }
+}

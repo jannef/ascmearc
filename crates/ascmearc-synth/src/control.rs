@@ -7,9 +7,8 @@
 //! what makes the two divisions by a stage's length (`attack`, `decay`) and the one by `over`
 //! safe.
 
-use core::f64::consts::TAU;
-
 use crate::check::MAX_JUMPS;
+use crate::osc::sine;
 use crate::sound::{Curve, Jump, Layer, Move, Tremolo, Vibrato};
 
 /// The PC speaker's timer (the 8253's input clock), in Hz. Its pitches are this over a whole
@@ -49,12 +48,15 @@ pub(crate) struct Pitch {
     jumps: [Jump; MAX_JUMPS],
     jump_count: usize,
     vibrato: Option<Vibrato>,
-    /// Radians the vibrato starts at: 0 but for a section's player (`section.rs`).
+    /// Turns the vibrato starts at: 0 but for a section's player (`section.rs`).
     phase: f64,
     repeat: Option<f64>,
     pit: bool,
     /// The pitch, when nothing moves it: no formula is worked each sample then.
     fixed: Option<f64>,
+    /// The last octaves above `from` and their ratio, `exp2` of them: a pitch that has stopped
+    /// moving (its move over, its jumps past, no vibrato) is not worked again each sample.
+    last: (f64, f64),
 }
 
 impl Pitch {
@@ -91,10 +93,11 @@ impl Pitch {
             repeat: layer.repeat,
             pit: layer.pit,
             fixed,
+            last: (0.0, 1.0),
         }
     }
 
-    /// Its vibrato started at `phase` radians.
+    /// Its vibrato started at `phase` turns.
     pub(crate) fn set_phase(&mut self, phase: f64) {
         self.phase = phase;
     }
@@ -102,13 +105,14 @@ impl Pitch {
     /// The pitch in Hz, `time` seconds into the layer.
     #[cfg(test)]
     pub(crate) fn at(&self, time: f64) -> f64 {
-        self.scaled(time, 1.0)
+        let mut pitch = *self;
+        pitch.scaled(time, 1.0)
     }
 
     /// The pitch in Hz, `time` seconds into the layer, times `ratio` before the speaker's steps
     /// snap it: a note's transposition and its pitch ramps. At a `ratio` of 1 it is `Pitch::at`, to
     /// the bit.
-    pub(crate) fn scaled(&self, time: f64, ratio: f64) -> f64 {
+    pub(crate) fn scaled(&mut self, time: f64, ratio: f64) -> f64 {
         if let Some(fixed) = self.fixed {
             if ratio == 1.0 {
                 return fixed;
@@ -127,10 +131,14 @@ impl Pitch {
         if let Some(vibrato) = &self.vibrato
             && time >= vibrato.after
         {
-            let angle = TAU * vibrato.rate * (time - vibrato.after) + self.phase;
-            semitones += vibrato.depth * libm::sin(angle);
+            let turns = vibrato.rate * (time - vibrato.after) + self.phase;
+            semitones += vibrato.depth * sine(turns);
         }
-        let freq = self.from * ratio * libm::exp2(share * self.octaves + semitones / 12.0);
+        let octaves = share * self.octaves + semitones / 12.0;
+        if octaves != self.last.0 {
+            self.last = (octaves, libm::exp2(octaves));
+        }
+        let freq = self.from * ratio * self.last.1;
         if self.pit { pit(freq) } else { freq }
     }
 }
@@ -322,7 +330,7 @@ impl Envelope {
         let mut gain = self.shape(time);
         if let Some(tremolo) = &self.tremolo {
             // Full at the start, smooth: 1 − depth (1 − cos) / 2.
-            let dip = (1.0 - libm::cos(TAU * tremolo.rate * time)) / 2.0;
+            let dip = (1.0 - sine(tremolo.rate * time + 0.25)) / 2.0;
             gain *= 1.0 - tremolo.depth * dip;
         }
         gain
