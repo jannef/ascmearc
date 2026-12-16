@@ -249,7 +249,7 @@ fn stands_on(cell: vec2<i32>) -> bool {
     return textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0).b != 0u;
 }
 
-// The air's density at pixel `px` of the grid (#3420): smoke, gas, dust, falling snow, 0 to 1,
+// The air's density at pixel `px` of the grid (#3420): smoke, gas, falling snow, 0 to 1,
 // read between the solid field's texels (soft across cells, stopped by the solid); none on a
 // solid cell.
 fn air_at(px: vec2<f32>) -> f32 {
@@ -597,12 +597,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
         fg += glint_strength * GLINT_GAIN * min(light.rgb, vec3(1.0)) * light.gain;
-        // The air over the cell: smoke, dust, falling snow (`through_air`); off, the field is
+        // The air over the cell: smoke, gas, falling snow (`through_air`); off, the field is
         // not read.
         if params.air_dim > 0.0 || params.air_glow > 0.0 {
             let air = air_at(px);
             if air > 0.0 {
-                let points = sources_at(cell + vec2(MARGIN), local / params.cell_size);
+                let points = sources_at(cell + vec2(MARGIN), local / params.cell_size, params.air_dim * air);
                 fg = through_air(fg, air, points);
                 bg = vec4(through_air(bg.rgb, air, points), bg.a);
             }

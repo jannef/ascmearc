@@ -66,7 +66,7 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: f32) -> CellLight {
     var light = grid_light_at(cell, frac);
     light.rgb *= kept;
     if REAL_LIGHTS && light.lit {
-        light.rgb += sources_at(cell + vec2(MARGIN), frac);
+        light.rgb += sources_at(cell + vec2(MARGIN), frac, 0.0);
     }
     return light;
 }
@@ -79,8 +79,11 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: f32) -> CellLight {
 // the light's bit. So at an open cell's centre it is that cell's alone, and between cells a
 // light one reaches and the next does not it fades as basic light does. A free light (a moving
 // one, a spell effect's) lights by its way alone, times what the cell keeps of such light. None
-// on walls, which take their light flat from the grid (the compose pass).
-fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
+// on walls, which take their light flat from the grid (the compose pass). Each light is kept
+// `e^(−fade · d)` of at `d` cells from it: none lost with `fade` 0 (the ground's light); the
+// air's glow passes its density times `air_dim`, so the light through the fog fades with the
+// distance to it, as through a fog's thickness (#3562).
+fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     let count = min(light_table.count, arrayLength(&light_table.lights));
     if count == 0u || (flags_at(t).r & OPAQUE) != 0u {
         return vec3(0.0);
@@ -137,7 +140,8 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>) -> vec3<f32> {
             continue;
         }
         let mods = textureLoad(light_mods, vec2<i32>(i32(i), 0), 0);
-        sum += light.color.rgb * mods.rgb * weight * (mods.a * falloff * way);
+        let kept_through = exp(-fade * distance(p, light.place.xy));
+        sum += light.color.rgb * mods.rgb * weight * (mods.a * falloff * way * kept_through);
     }
     return sum;
 }

@@ -10,7 +10,9 @@
 // `AIR_SPREAD` cell widths, over the open cells only and divided by their share, so the air is
 // soft across cells, keeps its density up to a wall's face, and never passes into the solid;
 // nor through it: a cell two away counts only when the cell between is open, and a step
-// between two walls that meet at a corner counts as shut.
+// between two walls that meet at a corner counts as shut. Its Gaussian is centred a little off
+// the point, by a value noise over the level (`air_shift`), so a cloud's edge wavers and never
+// shows its cells' outline, while the air inside keeps its density.
 // Its blue is the drop shadows' depth (#3519): what stands on a cell (an item, a fixture, the
 // cells' blue; a creature, their alpha, moved by where its glyph is drawn) shades the floor
 // under it and just beside, as the solid does, but from a box the middle `DROP_SIZE` of the
@@ -22,6 +24,8 @@
 struct SolidParams {
     // A cell's width and height, in pixels: the Gaussian is round on the screen.
     cell_size: vec2<f32>,
+    // The level position of the mask's cell (0, 0), so the air's noise stays with the level.
+    level_origin: vec2<i32>,
 }
 
 @group(1) @binding(0) var<uniform> solid: SolidParams;
@@ -31,7 +35,9 @@ struct SolidParams {
 const SOLID_TEXELS: f32 = 8.0;
 // The Gaussians' sigmas, in cell widths: the solid's, and the air's.
 const SPREAD: f32 = 0.3;
-const AIR_SPREAD: f32 = 0.45;
+const AIR_SPREAD: f32 = 0.6;
+// How far the air's Gaussian is moved off the point at most, each way, in cell widths.
+const AIR_WAVER: f32 = 0.3;
 // The drop shadow's box (a share of the cell's sides), how far it is set down (in cells), and
 // its Gaussian's sigma (in cell widths).
 const DROP_SIZE: f32 = 0.7;
@@ -69,6 +75,29 @@ fn creature_shift(byte: u32) -> vec2<f32> {
     return (vec2<f32>(vec2(byte & 15u, byte >> 4u)) - 8.0) / 16.0;
 }
 
+// A value noise over the level, 0 to 1, in pieces a cell width across, at `p` in cell widths.
+fn level_noise(p: vec2<f32>, seed: u32) -> f32 {
+    let i = vec2<i32>(floor(p));
+    let u = smoothstep(vec2(0.0), vec2(1.0), p - floor(p));
+    let h = array(i, i + vec2(1, 0), i + vec2(0, 1), i + vec2(1, 1));
+    var v = array(0.0, 0.0, 0.0, 0.0);
+    for (var k = 0; k < 4; k++) {
+        var x = (bitcast<u32>(h[k].x) * 0x8da6b343u) ^ (bitcast<u32>(h[k].y) * 0xd8163841u) ^ seed;
+        x = (x ^ (x >> 16u)) * 0x85ebca6bu;
+        x = (x ^ (x >> 13u)) * 0xc2b2ae35u;
+        v[k] = f32((x ^ (x >> 16u)) >> 8u) / 16777216.0;
+    }
+    return mix(mix(v[0], v[1], u.x), mix(v[2], v[3], u.x), u.y);
+}
+
+// Where the air's Gaussian is centred for the point `at` (in cells of the mask, whose cells are
+// `aspect` cell widths): moved up to `AIR_WAVER` cell widths each way by the level's noise.
+fn air_shift(at: vec2<f32>, aspect: vec2<f32>) -> vec2<f32> {
+    let p = (at + vec2<f32>(solid.level_origin)) * aspect;
+    let n = vec2(level_noise(p, 0u), level_noise(p, 0x9e3779b9u)) - 0.5;
+    return at + n * (2.0 * AIR_WAVER) / aspect;
+}
+
 // Whether the cell `c` of the mask is open.
 fn open_at(c: vec2<i32>) -> bool {
     return textureLoad(solid_cells, c, 0).r == 0u;
@@ -92,6 +121,7 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
     let drop_sides = aspect / DROP_SPREAD;
     let reach = vec2<i32>(ceil(3.0 / air_sides));
     let home = vec2<i32>(floor(at));
+    let air_at = air_shift(at, aspect);
     var share = 0.0;
     var open = 0.0;
     var air = 0.0;
@@ -117,7 +147,7 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             // and so does a corner where two walls meet.
             let between = home + vec2<i32>(round(vec2(f32(dx), f32(dy)) * 0.5));
             if open_at(between) && steps(home, between) && steps(between, cell) {
-                let w = box_share(cell, at, air_sides);
+                let w = box_share(cell, air_at, air_sides);
                 open += w;
                 air += w * f32(texel.g) / 255.0;
             }

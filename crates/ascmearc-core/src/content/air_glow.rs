@@ -1,5 +1,5 @@
 //! The air on the map (`assets/data/air_glow.toml`, #3420): how thick the air is with smoke,
-//! dust, or falling snow on a cell, how much such air dims what lies in it, and how much of the
+//! gas, or falling snow on a cell, how much such air dims what lies in it, and how much of the
 //! light that falls in it it glows with.
 //!
 //! The client sends the density, the GPU draws the fog (`crates/ascmearc/src/ui/air_glow.rs`,
@@ -36,7 +36,7 @@ pub struct AirGlow {
     pub terrain: Vec<TerrainAir>,
 }
 
-/// The air over some terrains (a dusty floor, fire's smoke).
+/// The air over some terrains (a fire's smoke, a brazier's).
 #[derive(Clone, Debug, PartialEq)]
 pub struct TerrainAir {
     pub terrain: Vec<TerrainId>,

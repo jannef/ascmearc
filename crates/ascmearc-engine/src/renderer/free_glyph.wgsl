@@ -351,7 +351,7 @@ fn glyph_air(at: vec2<f32>) -> vec4<f32> {
         return vec4(0.0);
     }
     let cell = vec2<i32>(floor(at));
-    let points = sources_at(cell + vec2(MARGIN), fract(at));
+    let points = sources_at(cell + vec2(MARGIN), fract(at), params.air_dim * air);
     let scattered = points / (1.0 + max(points.r, max(points.g, points.b)));
     return vec4(scattered * (params.air_glow * air), air);
 }

@@ -1,7 +1,9 @@
 # The air on the map (#3420; docs/dev/rendering.md "Air that glows"): a fog where the air holds
-# smoke, dust, or falling snow. It dims what lies in it, and glows with the light of the lamps,
-# torches, fires, and carried lights that reaches it: a lamp in falling snow gets a soft ball of
-# lit air, a fire's smoke glows over it, a torch lights a cloud of smoke. The sun, the moons, and
+# smoke, gas, or falling snow, only what is airborne (a dusty floor's dust lies on the floor,
+# #3562). It dims what lies in it, and glows with the light of the lamps, torches, fires, and
+# carried lights that reaches it, fading with the distance from each through the air: a lamp in
+# falling snow gets a soft ball of lit air, a fire's smoke glows over it, a torch lights a cloud
+# of smoke. The sun, the moons, and
 # the ambient light no air, so a bright day stays clear. Only cells in sight, only what the
 # player perceives; walls stop it. Drawn per pixel on the GPU from each cell's density.
 # Presentation only: no rule reads it, so it is not in the content fingerprint. Behind the
@@ -10,6 +12,7 @@
 #
 # A pixel in air of density d (soft between cells) shows
 #   what lies there × e^(−dim × d)  +  color × the point lights' light there × glow × d
+# each light's light there kept e^(−dim × d × its distance in cells), as through a fog's depth.
 #
 #   color     the air's own colour; the light's hue tints it
 #   dim       how much the air dims what lies in it, 0 or more: e^(−dim) of it shows at density 1
@@ -47,8 +50,3 @@ reach = 3
 terrain = ["brazier"]
 density = 0.4
 reach = 1
-
-# The dust over a dusty floor.
-[[terrain]]
-terrain = ["dusty_floor"]
-density = 0.4

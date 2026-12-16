@@ -139,8 +139,10 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
 }
 
 /// `SolidParams` in `solid.wgsl`.
-pub(super) fn solid(cell_size: [f32; 2]) -> Packed {
-    Block::default().vec2("cell_size", cell_size).end(8)
+pub(super) fn solid(cell_size: [f32; 2], level_origin: [i32; 2]) -> Packed {
+    (Block::default().vec2("cell_size", cell_size))
+        .ivec2("level_origin", level_origin)
+        .end(8)
 }
 
 /// `BurnParams` in `burn.wgsl`.
