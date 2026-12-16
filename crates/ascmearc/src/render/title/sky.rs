@@ -4,7 +4,8 @@
 //! repeats across after a window and a little more, and so do the dabs.
 
 use super::easel::{Easel, lin};
-use super::noise::{draw, draw3, folds, hash, smooth, unit};
+use super::noise::{draw, draw3, folds, hash, keys, smooth, unit};
+use crate::frontend::TitleCloud;
 use ascmearc_core::content::{CloudLayer, TitleFlash as Flash, TitleScene};
 use glam::{IVec2, Vec2, Vec3};
 
@@ -99,6 +100,24 @@ impl Layer {
         let lead = (self.period() - self.window()) / 2.0;
         let home = at.x + lead - self.wind * time;
         self.cover(Vec2::new(home, at.y), COARSE)
+    }
+
+    /// The layer as the compose pass veils the wash with it, as [`Layer::veil`] does
+    /// (`compose_light.wgsl::title_veil`, which knows its two octaves).
+    pub fn wash(&self, cloud: &CloudLayer) -> TitleCloud {
+        const { assert!(COARSE == 2) };
+        let ([a, b], [c, d]) = (keys(self.seed), keys(self.seed ^ BEND));
+        TitleCloud {
+            keys: [a, b, c, d],
+            band: self.band,
+            wave: self.wave.to_array(),
+            wrap: self.wrap as u32,
+            threshold: self.threshold,
+            soft: self.soft,
+            wind: self.wind,
+            rgb: lin(cloud.color).to_array(),
+            veil: cloud.veil,
+        }
     }
 }
 

@@ -6,7 +6,22 @@ use glam::{IVec2, Vec2, Vec3};
 
 /// A hash of a seed and a lattice point.
 pub fn hash(seed: u64, p: IVec2) -> u32 {
-    scramble(p.x as u32 ^ scramble(p.y as u32 ^ scramble(seed as u32 ^ (seed >> 32) as u32)))
+    scramble(p.x as u32 ^ scramble(p.y as u32 ^ key(seed)))
+}
+
+/// A seed as the 32 bits [`hash`] mixes the point into (the compose pass's noise takes it).
+fn key(seed: u64) -> u32 {
+    scramble(seed as u32 ^ (seed >> 32) as u32)
+}
+
+/// The seed of [`folds`]'s octave `octave`.
+fn octave(seed: u64, octave: u32) -> u64 {
+    seed ^ u64::from(octave + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+}
+
+/// The keys of [`folds`]'s first two octaves.
+pub fn keys(seed: u64) -> [u32; 2] {
+    [0, 1].map(|o| key(octave(seed, o)))
 }
 
 /// A hash as a number in 0 to 1.
@@ -54,8 +69,12 @@ pub fn folds(seed: u64, p: Vec2, octaves: u32, wrap: Option<i32>) -> f32 {
     let (mut sum, mut weight, mut total) = (0.0, 1.0, 0.0);
     for octave in 0..octaves {
         let k = 1i32 << octave;
-        let seed = seed ^ u64::from(octave + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15);
-        sum += weight * value(seed, p * k as f32, wrap.map(|n| n * k));
+        sum += weight
+            * value(
+                self::octave(seed, octave),
+                p * k as f32,
+                wrap.map(|n| n * k),
+            );
         total += weight;
         weight *= 0.5;
     }

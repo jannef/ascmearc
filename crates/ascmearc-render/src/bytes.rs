@@ -8,8 +8,8 @@
 use ascmearc_engine::{
     BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
     FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphInstance, GlyphLook, GridAnim, GridAnims,
-    KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, Tint,
-    Warp,
+    KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams,
+    TITLE_CLOUDS, TITLE_FLASHES, Tint, TitleWash, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -247,6 +247,8 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
         ease.is_some(),
         clouds.is_some(),
         clouds.is_some_and(|c| c.moves),
+        params.title.is_some(),
+        params.title.as_ref().is_some_and(|t| t.drift),
     ];
     let switches =
         (switches.iter().enumerate()).fold(0, |all, (i, on)| all | (u32::from(*on) << i));
@@ -273,7 +275,48 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
             ],
         )
         .f32("sky_disc", params.sky.disc)
+        .title(params.title.as_ref())
         .end(16)
+}
+
+impl Block {
+    /// The title's wash (`TitleWash`), all zeros without one.
+    fn title(self, title: Option<&TitleWash>) -> Self {
+        let none = TitleWash::default();
+        let t = title.unwrap_or(&none);
+        let (clouds, flashes) = (
+            t.clouds.len().min(TITLE_CLOUDS),
+            t.flashes.len().min(TITLE_FLASHES),
+        );
+        let mut layers = [[0.0; 4]; 3 * TITLE_CLOUDS];
+        let mut keys = [[0; 4]; TITLE_CLOUDS];
+        for (i, c) in t.clouds.iter().take(clouds).enumerate() {
+            layers[3 * i] = [c.band[0], c.band[1], c.wave[0], c.wave[1]];
+            layers[3 * i + 1] = [c.threshold, c.soft.max(1e-6), c.wind, c.wrap as f32];
+            layers[3 * i + 2] = [c.rgb[0], c.rgb[1], c.rgb[2], c.veil];
+            keys[i] = c.keys;
+        }
+        let mut lit = [[0.0; 4]; 2 * TITLE_FLASHES];
+        for (i, f) in t.flashes.iter().take(flashes).enumerate() {
+            lit[2 * i] = [f.at[0], f.at[1], f.reach.max(1e-3), 0.0];
+            lit[2 * i + 1] = [f.rgb[0], f.rgb[1], f.rgb[2], 0.0];
+        }
+        let [period, amount] = t.breathe;
+        self.uvec2("title_count", [clouds as u32, flashes as u32])
+            .vec4(
+                "title_grid",
+                [t.origin[0], t.origin[1], t.cell[0], t.cell[1]],
+            )
+            .vec4("title_calm", t.calm)
+            .vec4("title_breath", [t.keep, period.max(1e-3), amount, 0.0])
+            .vec4s("title_clouds", layers)
+            .field(
+                "title_keys",
+                16,
+                keys.into_iter().flatten().map(u32::to_ne_bytes),
+            )
+            .vec4s("title_flashes", lit)
+    }
 }
 
 /// `GridAnimTable` in `console.wgsl`: its one field, an array of [`anim`]s.

@@ -57,6 +57,7 @@ pub(super) struct Compose {
     base: Texels,
     sky: Texels,
     ease: Texels,
+    warm: Texels,
     /// Which of the sky and the ease the light given last has.
     layers: [bool; 2],
     /// The mode the map's console is drawn in.
@@ -91,6 +92,7 @@ impl Compose {
             base: Texels::new(device, "light base", float),
             sky: Texels::new(device, "light sky", float),
             ease: Texels::new(device, "light ease", TextureFormat::Rgba8Unorm),
+            warm: Texels::new(device, "light warm", float),
             layers: [false; 2],
             mode: LightMode::default(),
             moves: false,
@@ -127,6 +129,7 @@ impl Compose {
                 self.base.set(gpu, size, &cells.base),
                 layer(&mut self.sky, &cells.sky),
                 layer(&mut self.ease, &cells.ease),
+                layer(&mut self.warm, &cells.warm),
             ];
             self.layers = [&cells.sky, &cells.ease].map(Option::is_some);
             made |= layer(&mut self.reach, &cells.reach);
@@ -211,6 +214,7 @@ impl Compose {
                         (1, view(&self.base)),
                         (2, view(&self.sky)),
                         (3, view(&self.ease)),
+                        (4, view(&self.warm)),
                         (10, view(&self.flags)),
                         (11, view(&self.mods)),
                         (12, self.table.buffer.as_entire_binding()),

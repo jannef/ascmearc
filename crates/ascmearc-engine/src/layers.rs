@@ -512,6 +512,9 @@ pub struct LightCells {
     /// [`PointLight::bright`]) a running ease starts from, per channel
     /// ([`LightParams::ease`]); `None` when nothing eases.
     pub ease: Option<Vec<u8>>,
+    /// `Rgba32Float`: under [`LightParams::title`], the share of the title's steady wash
+    /// ([`LightCells::sky`] there) its breathing light gives; `None` elsewhere.
+    pub warm: Option<Vec<u8>>,
 }
 
 /// [`Cells::fg`]'s alpha on a cell whose glyph is an object (an item, a feature): shape light
@@ -561,6 +564,8 @@ pub struct LightParams {
     pub sky: SkyShadow,
     /// The level position of the light grid's first cell (the clouds are the level's).
     pub origin: [i32; 2],
+    /// The title scene's wash; `None` in a run.
+    pub title: Option<TitleWash>,
 }
 
 impl Default for LightParams {
@@ -577,6 +582,7 @@ impl Default for LightParams {
             shadows: None,
             sky: <SkyShadow as Default>::default(),
             origin: [0; 2],
+            title: None,
         }
     }
 }
@@ -593,6 +599,7 @@ impl LightParams {
                 .any(|l| l.fade > 0.0 && !l.flicker.is_steady()))
             || self.clouds.is_some_and(|c| c.moves)
             || (self.ease).is_some_and(|e| time < e.start + e.seconds)
+            || (self.title.as_ref()).is_some_and(TitleWash::moves)
     }
 }
 
@@ -619,6 +626,71 @@ pub struct CloudShadows {
     pub threshold: f32,
     /// How far above the threshold the noise rises to the patch's full depth: its soft edge.
     pub edge: f32,
+}
+
+/// The title scene's wash (#3487; the client's `render/title/`), made a cell at a time on every
+/// frame from what the title lays in [`LightCells`]: in `base` the light where the night does
+/// not show (a death scene's paper) with in alpha the share of the night that shows; in `sky`
+/// the night's steady wash with in alpha how much of the cell is open sky; in `warm` the
+/// breathing light's share of it. Places and sizes are in pixels.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TitleWash {
+    /// The light grid's cell (0, 0)'s corner, and a cell.
+    pub origin: [f32; 2],
+    pub cell: [f32; 2],
+    /// The calm behind the menu's window: its middle, how far it reaches across and down, and
+    /// the share of the light kept at its middle.
+    pub calm: [f32; 4],
+    pub keep: f32,
+    /// The breath: seconds a swell, and the share of the warm light it swells by (0: none).
+    pub breathe: [f32; 2],
+    /// The clouds drift with the visual time (else they stand as at time 0).
+    pub drift: bool,
+    /// The cloud layers that veil the wash, back to front, at most [`TITLE_CLOUDS`].
+    pub clouds: Vec<TitleCloud>,
+    /// The flashes lit this frame, at most [`TITLE_FLASHES`].
+    pub flashes: Vec<TitleFlash>,
+}
+
+impl TitleWash {
+    /// Whether it changes with the visual time alone.
+    pub fn moves(&self) -> bool {
+        self.breathe[1] != 0.0 || (self.drift && !self.clouds.is_empty())
+    }
+}
+
+/// The most [`TitleWash::clouds`] and [`TitleWash::flashes`].
+pub const TITLE_CLOUDS: usize = 4;
+pub const TITLE_FLASHES: usize = 4;
+
+/// A cloud layer of the title: value noise in a band, as the client's `render/title/sky.rs`
+/// `Layer::veil` makes it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TitleCloud {
+    /// Each octave's key of the noise, then of the noise that bends its rows.
+    pub keys: [u32; 4],
+    /// The band's top and bottom.
+    pub band: [f32; 2],
+    /// The noise's wavelengths, and how many across it repeats after.
+    pub wave: [f32; 2],
+    pub wrap: u32,
+    /// The noise over which there is cloud, and how soft its edge is.
+    pub threshold: f32,
+    pub soft: f32,
+    /// Pixels a second.
+    pub wind: f32,
+    /// Its colour, linear, and how much of it it lays on the wash.
+    pub rgb: [f32; 3],
+    pub veil: f32,
+}
+
+/// A flash in the title's clouds this frame: it lights the air about it, `rgb` at its middle,
+/// none at `reach`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TitleFlash {
+    pub at: [f32; 2],
+    pub reach: f32,
+    pub rgb: [f32; 3],
 }
 
 /// The creatures' shadows: a creature in a light's way keeps `keep` of it right behind it,

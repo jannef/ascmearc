@@ -69,6 +69,7 @@ impl Row {
                 }),
                 ease: (self.ease.as_ref())
                     .map(|e| e.iter().flat_map(|&s| [(s * 255.0) as u8; 4]).collect()),
+                warm: None,
             }),
         }
     }

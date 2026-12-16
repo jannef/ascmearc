@@ -463,19 +463,21 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   the fire's breath; and the `[[flash]]`es (sheet lightning, a flare of the fire), which light
   the clouds and the air, and bloom where they are over white.
 - **The wash** under the dabs (the sky from horizon to zenith, the air each light lights, the
-  clouds' veil, the land's dark) is the visual light on white map cells (`Painting::wash`,
-  `VisualLight::show`), which the shader eases from cell to cell: smooth where a cell's own
-  background would step. `MapPresentation::dim` is 1 under the scene, so the light has no
-  readability floor. It is made again `[pace] wash` (10) times a second of visual time while
-  anything moves.
+  clouds' veil, the land's dark) is the visual light on white map cells, which the shader
+  eases from cell to cell: smooth where a cell's own background would step.
+  `MapPresentation::dim` is 1 under the scene, so the light has no readability floor. The
+  client lays it at rest once (`Painting::night`, `VisualLight::show`: a cell's colour, how
+  much of it is open sky, the breathing light's share) and the compose pass moves it on
+  every frame (#3487; `compose_light.wgsl::title`, from the frame's `LightParams::title`,
+  `Painting::wash`): the fire's breath, each cloud layer's veil (the client's noise, ported:
+  `title_veil`), and the flashes' light on the air, which the client places each frame.
 - **The land hides the clouds pixel by pixel**: a cloud's dab is drawn under the sky
   (`FreeGlyph::under_sky`), and the free-glyph layer's sky mask (`Painting::sky`, a cell
   a pixel up to 2048 across, open above the skyline) cuts it where it drifts behind a crest, so
   no dab pops as its middle crosses the land's edge.
 - **The layers are written** by `ui/title_scene.rs::present`: the painting, the sky mask, and
   the particles' cell mask (every cell `seen`) when the layout, the effect switches, or the
-  content changed; the wash and the particles' emitters then and at `[pace] wash`; the dabs
-  then and at the graphics quality's `dabs` (`title.toml`'s `[pace.dabs]`: 20, 40, 60 a second; between two the same dabs are kept, `FreeGlyphs::keep`, and the
+  content changed; the wash's light at rest then; the dabs and the particles' emitters then and at the graphics quality's `dabs` (`title.toml`'s `[pace.dabs]`: 20, 40, 60 a second; between two the same dabs are kept, `FreeGlyphs::keep`, and the
   free-glyph layer does not cross, as the death scene's own glyphs between its moments). So a window draws the scene at the frame pace's `frames`
   (`data/pace.toml`, which a run follows too: 40, 40, 60 a second), not at the display's rate (`title_scene::frame_rate`, `still_for`,
   `Frame::wait`: `docs/dev/client.md` "The frame"), behind the menus and behind the death
@@ -611,8 +613,8 @@ feature is the map console's burn mask (`Frame::burn`, below).
   `docs/dev/client.md` "The frame"): every stage of the fire is drawn finer than a cell, so
   no edge follows the cells. Its field is a texel a cell of the sheet: the moment the cell
   catches (`Sheet::catches`), and the night shown once a pixel has burnt away, the wash there
-  as the console shades a night cell (`shade` of white, no floor; made again when the wash
-  is). The map console reads the moment between the cells' centres, so the front moves
+  as the console shades a night cell (`shade` of white, no floor), the wash at rest: the
+  burnt-away night does not take the clouds' drift or a flash. The map console reads the moment between the cells' centres, so the front moves
   smoothly through each cell, and frays it either way by up to `fray` cm's worth
   (`Sheet::fraying`) by a noise of pieces `pieces` cm across (`Sheet::piece`). From that
   moment each pixel picks its stage (`Sheet::stages`, as `Sheet::look`'s burnt cells have

@@ -317,6 +317,15 @@ fn f32_bytes(values: impl IntoIterator<Item = [f32; 4]>) -> Vec<u8> {
         .collect()
 }
 
+/// The title's night under a light shown ([`VisualLight::show`]), a cell at a time, row-major:
+/// its steady wash with in alpha how much of the cell is open sky, the breathing light's share
+/// of it, and how much of it shows (the light shown is the rest).
+pub struct Night<'a> {
+    pub wash: &'a [Vec4],
+    pub warm: &'a [Vec3],
+    pub shows: &'a [f32],
+}
+
 impl VisualLight {
     /// Packs the light of the `size` cells from level position `origin` on from the snapshot:
     /// for each visible cell its base light (ambient, with darkvision's glow, the
@@ -522,6 +531,7 @@ impl VisualLight {
                 )
             }),
             ease,
+            warm: None,
         };
         let steps = (sky_source.and_then(|s| s.emitter.shadow_steps(CREATURE_HEIGHT)))
             .map_or(0, |steps| steps.len() as u32);
@@ -609,6 +619,7 @@ impl VisualLight {
             }),
             sky: self.sky_shadow.0,
             origin: self.origin.to_array(),
+            title: None,
         }
     }
 
@@ -748,8 +759,16 @@ impl VisualLight {
     /// lit, and open but where `walls` (row-major too, or empty) says: a wall takes its own
     /// light flat, and its neighbours' light does not ease into it nor its into theirs (the
     /// death scene's night against the paper, `ui/death_scene.rs`). It is the base light of a
-    /// light with no table: the GPU draws it as it is.
-    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight], walls: &[bool]) {
+    /// light with no table: the GPU draws it as it is, but for the title's `night`, which it
+    /// moves as the frame's `LightParams::title` says.
+    pub fn show(
+        &mut self,
+        origin: IVec2,
+        size: UVec2,
+        cells: &[CellLight],
+        walls: &[bool],
+        night: Option<Night<'_>>,
+    ) {
         debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
         let fields = cells.iter().map(|c| c.rgb.max_element()).collect();
         let flags = (0..cells.len())
@@ -761,8 +780,17 @@ impl VisualLight {
                 }
             })
             .collect();
+        let shows = |i: usize| night.as_ref().map_or(0.0, |n| n.shows[i]);
         let packed = frontend::LightCells {
-            base: f32_bytes(cells.iter().map(|c| c.rgb.extend(0.0).to_array())),
+            base: f32_bytes(
+                (cells.iter().enumerate()).map(|(i, c)| c.rgb.extend(shows(i)).to_array()),
+            ),
+            sky: night
+                .as_ref()
+                .map(|n| f32_bytes(n.wash.iter().map(|w| w.to_array()))),
+            warm: night
+                .as_ref()
+                .map(|n| f32_bytes(n.warm.iter().map(|w| w.extend(0.0).to_array()))),
             ..frontend::LightCells::default()
         };
         self.lights.clear();
@@ -1519,7 +1547,7 @@ mod tests {
             rgb: Vec3::splat(level),
             ..CellLight::DARK
         });
-        light.show(IVec2::ZERO, UVec2::new(2, 1), &cells, &[false, true]);
+        light.show(IVec2::ZERO, UVec2::new(2, 1), &cells, &[false, true], None);
         assert_eq!(floats(&light.packed.base, 1), Vec3::splat(2.0));
         assert_eq!(light.flags, [LIT, LIT | OPAQUE]);
         assert_eq!(light.packed.reach, None);

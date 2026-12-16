@@ -313,6 +313,7 @@ pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(1, F),
     texels(2, F),
     texels(3, F),
+    texels(4, F),
     uints(10, F),
     texels(11, F),
     rows(12, F),

@@ -56,7 +56,11 @@ impl MapLight {
                 Vec3::new(f32::from_bits(r), f32::from_bits(g), f32::from_bits(b))
             })
         };
-        let sky = self.cells.sky.as_deref().map_or(Vec3::ZERO, rgb);
+        // Under the title, `sky` is its wash at rest, already in `base`: the terminal shows it
+        // still.
+        let sky = (self.cells.sky.as_deref())
+            .filter(|_| params.title.is_none())
+            .map_or(Vec3::ZERO, rgb);
         let mut light = (rgb(&self.cells.base) + sky) * (params.keep * params.eyes);
         if let Some(reach) = self.cells.reach.as_deref().and_then(words) {
             let share =
@@ -113,6 +117,7 @@ mod tests {
                 reach: Some(reach),
                 sky: Some(floats(&sky)),
                 ease: None,
+                warm: None,
             }),
         });
         light

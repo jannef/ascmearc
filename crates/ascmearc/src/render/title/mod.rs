@@ -26,6 +26,7 @@ mod water;
 
 pub use easel::{Easel, lin};
 
+use crate::frontend::{TitleFlash, TitleWash};
 use crate::render::free_glyph::SkyMask;
 use ascmearc_core::content::TitleScene;
 use glam::{IVec2, UVec2, Vec2, Vec3};
@@ -39,7 +40,7 @@ use water::Glint;
 /// How much of a star or the moon the thickest cloud before it hides.
 const VEILED: f32 = 0.8;
 
-/// How much of a flash's light the air about it takes.
+/// How much of a flash's light the air about it takes (the wash's, `compose_light.wgsl`).
 const FLASH_AIR: f32 = 0.12;
 
 /// How much of the moon's light its path on the water carries.
@@ -88,9 +89,9 @@ pub struct Painting {
     front: Vec<Dab>,
     /// The highest land at each pixel column, in pixels down the window.
     skyline: Vec<f32>,
-    /// The wash, a cell of `grid` at a time (row-major), and the grid's cell (0, 0)'s corner.
+    /// The wash, a cell of the grid at a time (row-major), and the grid's cell (0, 0)'s corner.
     under: Vec<Under>,
-    grid: (IVec2, Vec2),
+    origin: Vec2,
 }
 
 impl Painting {
@@ -134,7 +135,7 @@ impl Painting {
             front,
             skyline,
             under,
-            grid: (grid, origin),
+            origin,
         }
     }
 
@@ -291,33 +292,39 @@ impl Painting {
         (Vec3::splat(NIGHT) + lit.base + lit.warm * swell) * Self::calm(scene, &self.easel, at)
     }
 
-    /// The wash under the dabs at `time`, a cell of the grid at a time, row-major: the sky's
-    /// colour and the air the lights light, a cloud's veil, the land's and the water's dark.
-    pub fn wash(&self, scene: &TitleScene, time: f32, moves: Moves, out: &mut Vec<Vec3>) {
-        let drift = if moves.drift { time } else { 0.0 };
-        let swell = Self::swell(scene, time, moves);
-        let flashes: Vec<Lamp> = self.flashes(scene, time, moves).collect();
-        let (grid, origin) = self.grid;
-        out.clear();
-        for (i, under) in self.under.iter().enumerate() {
-            let cell = IVec2::new(i as i32 % grid.x, i as i32 / grid.x);
-            let at = origin + (cell.as_vec2() + 0.5) * self.easel.cell;
-            let mut rgb = under.tint.base + under.tint.warm * swell;
-            if under.sky > 0.0 {
-                let calm = Self::calm(scene, &self.easel, at);
-                for (cloud, layer) in scene.clouds.iter().zip(&self.layers) {
-                    if cloud.veil > 0.0 {
-                        let veil = layer.veil(at, drift) * cloud.veil * under.sky;
-                        rgb = rgb.lerp(lin(cloud.color) * calm, veil);
-                    }
-                }
-                // A flash lights the air about it, and the land stands dark before it.
-                for flash in &flashes {
-                    let near = flash.near(flash.at - at);
-                    rgb += flash.color * near * FLASH_AIR * under.sky * calm;
-                }
-            }
-            out.push(rgb);
+    /// The wash under the dabs at rest, a cell of the grid at a time, row-major (the sky's
+    /// colour and the air the lights light, the land's and the water's dark): its light with
+    /// the breath at rest, how much of the cell is open sky, and the breathing light's share.
+    pub fn night(&self) -> impl Iterator<Item = (Vec3, f32, Vec3)> + '_ {
+        (self.under.iter()).map(|u| (u.tint.base + u.tint.warm, u.sky, u.tint.warm))
+    }
+
+    /// What the compose pass moves the wash by at `time` (`TitleWash`): the breath, the
+    /// clouds' veil, and the flashes' light on the air, over the open sky and under the calm.
+    pub fn wash(&self, scene: &TitleScene, time: f32, moves: Moves) -> TitleWash {
+        let easel = &self.easel;
+        let reach = Vec2::from(scene.calm.reach) * easel.cell;
+        let breathe = (scene.lights.iter())
+            .find_map(|l| l.breathe)
+            .filter(|_| moves.flicker)
+            .map_or([1.0, 0.0], |b| [b.period, b.amount]);
+        TitleWash {
+            origin: self.origin.to_array(),
+            cell: easel.cell.to_array(),
+            calm: [easel.window.x / 2.0, easel.window.y / 2.0, reach.x, reach.y],
+            keep: scene.calm.keep,
+            breathe,
+            drift: moves.drift,
+            clouds: (scene.clouds.iter().zip(&self.layers))
+                .map(|(cloud, layer)| layer.wash(cloud))
+                .collect(),
+            flashes: (self.flashes(scene, time, moves))
+                .map(|f| TitleFlash {
+                    at: f.at.to_array(),
+                    reach: f.reach,
+                    rgb: (f.color * FLASH_AIR).to_array(),
+                })
+                .collect(),
         }
     }
 }

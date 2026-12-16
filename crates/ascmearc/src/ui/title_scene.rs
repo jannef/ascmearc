@@ -21,13 +21,14 @@ use super::death_scene::Cover;
 use super::particle_mask;
 use super::presentation::Shared;
 use crate::client::watch::{Revision, Tracked};
+use crate::frontend::LightParams;
 use crate::frontend::particles::{EMITTER_OVER, EmitterRow, KIND_LIT, KindRow, emitter_flags};
 use crate::game::GameContent;
 use crate::render::color::LinearRgba;
 use crate::render::console::Cell;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{MARGIN, VisualLight};
+use crate::render::lighting::{MARGIN, Night, VisualLight};
 use crate::render::particles::{Layer, Placer, Row, key};
 use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
@@ -35,7 +36,7 @@ use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{FramePace, GraphicsQuality, MaskSet, ParticleKindId, TitleScene};
 use ascmearc_shade::CellLight;
-use glam::{IVec2, UVec2, Vec2, Vec3};
+use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// How many of a particle kind's cells lie across a span: its motion is measured in them.
 const PARTICLE_CELLS: f32 = 120.0;
@@ -56,9 +57,9 @@ type Key = (u32, Effects, Revision);
 pub(super) struct Memory {
     key: Option<Key>,
     painting: Option<Painting>,
-    /// The moment the wash and the emitters were last made for, and they.
+    /// The visual time the wash was last laid at, and its light at rest on each cell of the
+    /// light's grid (the compose pass moves it, `LightParams::title`).
     washed: Option<f32>,
-    wash: Vec<Vec3>,
     cells: Vec<CellLight>,
     emitters: Vec<EmitterRow>,
     /// The moment the dabs were last painted for, and they.
@@ -71,7 +72,7 @@ pub(super) struct Memory {
 }
 
 impl Memory {
-    /// The wash as the light of each cell of the light's grid, and the moment it was made for.
+    /// The wash at rest as the light of each cell of the light's grid, and when it was laid.
     pub(super) fn wash(&self) -> (Option<f32>, &[CellLight]) {
         (self.washed, &self.cells)
     }
@@ -146,7 +147,7 @@ pub(super) fn present(
     settings: &Settings,
     shared: Shared,
     grid: &mut MapGrid,
-    light: &mut VisualLight,
+    (light, params): (&mut VisualLight, &mut LightParams),
     (free, particles): (&mut FreeGlyphs, &mut Layer),
     m: &mut Memory,
     cover: Option<&Cover>,
@@ -196,7 +197,6 @@ pub(super) fn present(
     let Memory {
         painting: Some(painting),
         washed,
-        wash,
         cells,
         emitters,
         painted,
@@ -216,31 +216,55 @@ pub(super) fn present(
     let time = visual.seconds;
     let pace = scene.pace;
 
-    let now = moment(time, pace.wash, moves.drift || moves.flicker);
-    let washing = washed.replace(now) != Some(now);
-    if washing {
-        painting.wash(scene, now, moves, wash);
-        cells.clear();
-        cells.extend(wash.iter().map(|&rgb| CellLight {
-            rgb,
-            saturation: 1.0,
-            gain: 1.0,
-        }));
-    }
     let under = cover.and_then(|c| c.key);
     let recovered = std::mem::replace(covered, under) != under;
-    if washing || recovered {
+    if washed.is_none() || recovered {
+        let night: Vec<(Vec3, f32, Vec3)> = painting.night().collect();
+        if washed.is_none() {
+            *washed = Some(time);
+            cells.clear();
+            cells.extend(night.iter().map(|&(rgb, ..)| CellLight {
+                rgb,
+                saturation: 1.0,
+                gain: 1.0,
+            }));
+        }
+        let wash: Vec<Vec4> = night.iter().map(|&(rgb, sky, _)| rgb.extend(sky)).collect();
+        let warm: Vec<Vec3> = night.iter().map(|&(.., warm)| warm).collect();
+        let at = IVec2::splat(-MARGIN);
         match cover {
             Some(cover) if cover.cells.len() == cells.len() => {
                 let laid: Vec<CellLight> = (cells.iter().zip(&cover.cells))
                     .map(|(&wash, look)| look.light(wash))
                     .collect();
-                light.show(IVec2::splat(-MARGIN), lit, &laid, &cover.walls);
+                let shows: Vec<f32> = cover.cells.iter().map(|look| look.night()).collect();
+                let night = Night {
+                    wash: &wash,
+                    warm: &warm,
+                    shows: &shows,
+                };
+                light.show(at, lit, &laid, &cover.walls, Some(night));
             }
-            _ => light.show(IVec2::splat(-MARGIN), lit, cells, &[]),
+            _ => {
+                let shows = vec![1.0; cells.len()];
+                let night = Night {
+                    wash: &wash,
+                    warm: &warm,
+                    shows: &shows,
+                };
+                light.show(at, lit, cells, &[], Some(night));
+            }
         }
     }
-    if washing {
+    params.title = Some(painting.wash(scene, time, moves));
+
+    let now = moment(
+        time,
+        pace.dabs(settings.graphics_quality),
+        moves.drift || moves.flicker || moves.glitter,
+    );
+    let repainted = painted.replace(now) != Some(now);
+    if repainted {
         emitters.clear();
         if effects.particles {
             let placer = Placer {
@@ -255,15 +279,6 @@ pub(super) fn present(
             };
             emit(scene, painting, placer, at, (now, moves), emitters);
         }
-    }
-
-    let now = moment(
-        time,
-        pace.dabs(settings.graphics_quality),
-        moves.drift || moves.flicker || moves.glitter,
-    );
-    let repainted = painted.replace(now) != Some(now);
-    if repainted {
         // Without bloom nothing is brighter than white.
         let most = if effects.glow { f32::MAX } else { 1.0 };
         dabs.clear();
@@ -377,7 +392,6 @@ mod tests {
         /// The bytes the scene holds on the heap: its painting and the buffers it fills.
         pub(crate) fn held(&self) -> usize {
             self.painting.as_ref().map_or(0, Painting::held)
-                + heap(&self.wash)
                 + heap(&self.cells)
                 + heap(&self.emitters)
                 + heap(&self.dabs)
@@ -427,11 +441,19 @@ mod tests {
         let (mut grid, mut light) = (MapGrid::default(), VisualLight::default());
         let (mut free, mut particles) = (FreeGlyphs::default(), Layer::default());
         let mut m = Memory::default();
+        let mut params = LightParams::default();
         let mut dabs = |light: &mut VisualLight, m: &mut Memory| {
             free.clear();
             let layers = (&mut free, &mut particles);
             assert!(present(
-                &content, &settings, shared, &mut grid, light, layers, m, None
+                &content,
+                &settings,
+                shared,
+                &mut grid,
+                (light, &mut params),
+                layers,
+                m,
+                None
             ));
             free.glyphs().to_vec()
         };
@@ -445,7 +467,7 @@ mod tests {
                 ..*c
             })
             .collect();
-        light.show(IVec2::splat(-MARGIN), lit, &other, &[]);
+        light.show(IVec2::splat(-MARGIN), lit, &other, &[], None);
         m.painted = None;
         assert_eq!(dabs(&mut light, &mut m), first);
     }
@@ -464,7 +486,7 @@ mod tests {
     /// are `frames`.
     fn scene(dabs: f32, frames: f32) -> (TitleScene, FramePace) {
         let mut scene = shipped();
-        let text = format!("wash = 10\ndabs = {{ low = {dabs}, medium = 40, max = 60 }}");
+        let text = format!("dabs = {{ low = {dabs}, medium = 40, max = 60 }}");
         scene.pace = toml::from_str(&text).expect("a pace");
         let text = format!("still = 20\nframes = {{ low = {frames}, medium = 40, max = 60 }}");
         (scene, toml::from_str(&text).expect("a frame pace"))

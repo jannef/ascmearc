@@ -95,13 +95,12 @@ impl TitleScene {
     }
 }
 
-/// How often the scene is made again, times a second of visual time: the wash (and the
-/// particles' emitters) while anything moves, and per graphics quality the dabs. How often a
-/// window draws it is the frame pace's (`data/pace.toml`, [`FramePace`](super::FramePace)).
+/// How often the scene's dabs and the particles' emitters are made again, times a second of
+/// visual time, per graphics quality. How often a window draws it is the frame pace's
+/// (`data/pace.toml`, [`FramePace`](super::FramePace)).
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pace {
-    pub wash: f32,
     dabs: ByQuality,
 }
 
@@ -507,15 +506,9 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<TitleSc
 /// Every number in its range, every glyph list and feature as it must be.
 fn check(c: &Check, scene: &TitleScene) -> Result<(), ContentError> {
     let pace = scene.pace;
-    c.within("pace.wash", pace.wash, 1.0, 60.0)?;
     for quality in GraphicsQuality::ALL {
         let (name, dabs) = (quality.name(), pace.dabs(quality));
-        c.within(&format!("pace.dabs.{name}"), dabs, pace.wash, 240.0)?;
-        if (dabs / pace.wash).fract() != 0.0 {
-            return Err(c.err(format!(
-                "pace.dabs.{name} is {dabs}: it must be a whole number of times `pace.wash`"
-            )));
-        }
+        c.within(&format!("pace.dabs.{name}"), dabs, 1.0, 240.0)?;
     }
     let canvas = scene.canvas;
     c.within("canvas.columns", canvas.columns, 40.0, 600.0)?;
@@ -735,10 +728,6 @@ mod tests {
             (
                 shipped.replace("max = 60", "max = 300"),
                 "pace.dabs.max is 300",
-            ),
-            (
-                shipped.replace("medium = 40", "medium = 45"),
-                "pace.dabs.medium is 45: it must be a whole number",
             ),
             (shipped.replace("[water]", "[waters]"), "waters"),
             (

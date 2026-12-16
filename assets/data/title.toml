@@ -14,10 +14,9 @@
 # seed         what every noise and every dab's own chance is drawn from
 #
 # [pace]       how often the scene is made again, times a second (#2538); how often a window
-#              draws it is `pace.toml`'s
-#   wash       the wash and the particles' emitters, while anything moves (1 to 60)
-#   [pace.dabs] low, medium, max: by the graphics quality, the dabs while they move: a whole
-#              number of times `wash` (to 240). A window draws the scene at least `pace.toml`'s
+#              draws it is `pace.toml`'s (the wash under the dabs moves on every frame)
+#   [pace.dabs] low, medium, max: by the graphics quality, the dabs and the particles'
+#              emitters while they move (1 to 240). A window draws the scene at least `pace.toml`'s
 #              `frames` a second, rounded up to a whole number of frames between two of the
 #              dabs' moments, so 30 with dabs 20 draws 40, evenly spaced, and every dab moment
 #              is drawn when it comes (only the particles move between two); `pace.toml`'s
@@ -186,8 +185,6 @@
 seed = 1444
 
 [pace]
-wash = 10
-
 # Low: today's pace before #2538, the dabs step visibly. Medium and Max: the dabs painted at
 # every frame (`pace.toml`'s `[frames]`).
 [pace.dabs]

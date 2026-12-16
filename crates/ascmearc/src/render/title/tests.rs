@@ -82,10 +82,7 @@ fn without_motion_the_painting_stands_still() {
         marks(&p, &scene, 0.0, MOVING),
         marks(&p, &scene, 41.3, MOVING)
     );
-    let (mut a, mut b) = (Vec::new(), Vec::new());
-    p.wash(&scene, 0.0, STILL, &mut a);
-    p.wash(&scene, 41.3, STILL, &mut b);
-    assert_eq!(a, b);
+    assert_eq!(p.wash(&scene, 0.0, STILL), p.wash(&scene, 41.3, STILL));
 }
 
 #[test]

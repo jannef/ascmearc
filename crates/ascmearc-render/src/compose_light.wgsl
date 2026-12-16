@@ -41,12 +41,25 @@ struct ComposeParams {
     sky_shadow: vec4<f32>,
     // The sun's or the moon's apparent diameter, in degrees: the penumbra's source.
     sky_disc: f32,
+    // The title's wash (`TitleWash`, under `TITLE`): how many cloud layers and flashes; the
+    // grid's first cell's corner and a cell; the calm's middle and reach; its keep, and the
+    // breath's period and amount; a layer's band, wavelengths, threshold, softness, wind,
+    // wrap, colour, and veil (three a layer), and its noise's keys; a flash's place, reach,
+    // and colour (two a flash). In pixels and seconds.
+    title_count: vec2<u32>,
+    title_grid: vec4<f32>,
+    title_calm: vec4<f32>,
+    title_breath: vec4<f32>,
+    title_clouds: array<vec4<f32>, 12>,
+    title_keys: array<vec4<u32>, 4>,
+    title_flashes: array<vec4<f32>, 8>,
 }
 
 @group(1) @binding(0) var<uniform> compose_params: ComposeParams;
 @group(1) @binding(1) var light_base: texture_2d<f32>;
 @group(1) @binding(2) var light_sky: texture_2d<f32>;
 @group(1) @binding(3) var light_ease: texture_2d<f32>;
+@group(1) @binding(4) var light_warm: texture_2d<f32>;
 
 const FLICKER: u32 = 1u;
 const DYNAMIC: u32 = 2u;
@@ -54,6 +67,8 @@ const SKY: u32 = 4u;
 const EASE: u32 = 8u;
 const CLOUDS: u32 = 16u;
 const CLOUDS_MOVE: u32 = 32u;
+const TITLE: u32 = 64u;
+const TITLE_DRIFT: u32 = 128u;
 
 const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 const TAU: f32 = 6.2831853;
@@ -334,9 +349,99 @@ fn sky_shaded(t: vec2<i32>) -> vec3<f32> {
     return sky * (1.0 - hidden) + vec3(dot(sky, LUMA) * kept * hidden);
 }
 
+// --- The title's wash (#3487): the client's `render/title/` (`noise.rs`, `sky.rs`), per cell ---
+
+// The client's `anim::scramble`.
+fn scramble(x: u32) -> u32 {
+    var h = x;
+    h ^= h >> 16u;
+    h *= 0x85ebca6bu;
+    h ^= h >> 13u;
+    h *= 0xc2b2ae35u;
+    return h ^ (h >> 16u);
+}
+
+// `noise::value`: value noise in 0 to 1, the same again every `wrap` whole points across.
+fn title_value(key: u32, p: vec2<f32>, wrap: i32) -> f32 {
+    let cell = floor(p);
+    let f0 = p - cell;
+    let f = f0 * f0 * (3.0 - 2.0 * f0);
+    let c = vec2<i32>(cell);
+    let n = max(wrap, 1);
+    let x0 = ((c.x % n) + n) % n;
+    let x1 = ((c.x + 1) % n + n) % n;
+    let at = array(
+        unit(scramble(bitcast<u32>(x0) ^ scramble(bitcast<u32>(c.y) ^ key))),
+        unit(scramble(bitcast<u32>(x1) ^ scramble(bitcast<u32>(c.y) ^ key))),
+        unit(scramble(bitcast<u32>(x0) ^ scramble(bitcast<u32>(c.y + 1) ^ key))),
+        unit(scramble(bitcast<u32>(x1) ^ scramble(bitcast<u32>(c.y + 1) ^ key))),
+    );
+    return mix(mix(at[0], at[1], f.x), mix(at[2], at[3], f.x), f.y);
+}
+
+// `noise::folds` of two octaves, whose keys are `a` and `b`.
+fn title_folds(a: u32, b: u32, p: vec2<f32>, wrap: i32) -> f32 {
+    return (title_value(a, p, wrap) + 0.5 * title_value(b, p * 2.0, wrap * 2)) / 1.5;
+}
+
+// `Layer::veil`: how thick cloud layer `i` is over the pixel `at` at `time`.
+fn title_veil(i: u32, at: vec2<f32>, time: f32) -> f32 {
+    let a = compose_params.title_clouds[3u * i];
+    let b = compose_params.title_clouds[3u * i + 1u];
+    let keys = compose_params.title_keys[i];
+    let wrap = i32(b.w);
+    let p = vec2(at.x + a.z / 2.0 - b.z * time, at.y);
+    let t = (a.y - p.y) / max(a.y - a.x, 1.0);
+    if t < 0.0 || t > 1.0 {
+        return 0.0;
+    }
+    let edge = smoothstep(0.0, 1.0, min(t, 1.0 - t) / 0.35);
+    var q = p / a.zw;
+    let bend = title_folds(keys.z, keys.w, vec2(q.x * 2.0, 0.5), wrap * 2);
+    q.y += (bend - 0.5) * 1.6;
+    let f = 0.5 + (title_folds(keys.x, keys.y, q, wrap) - 0.5) * 2.6;
+    return smoothstep(0.0, 1.0, (f + (edge - 1.0) * 0.5 - b.x) / b.y);
+}
+
+// The title's light on cell `t`: the night's wash, the breathing light swelling in it, over the
+// open sky the clouds' veil and the flashes' light (`Painting::wash`); then shown as much as the
+// night shows, over the light of what covers it.
+fn title(t: vec2<i32>) -> vec4<f32> {
+    let own = textureLoad(light_base, t, 0);
+    let night = textureLoad(light_sky, t, 0);
+    let breath = compose_params.title_breath;
+    let time = compose_params.time;
+    let swell = breath.z * sin(TAU * time / breath.y);
+    var rgb = night.rgb + textureLoad(light_warm, t, 0).rgb * swell;
+    if night.a > 0.0 {
+        let grid = compose_params.title_grid;
+        let at = grid.xy + (vec2<f32>(t) + 0.5) * grid.zw;
+        let calm_at = length((at - compose_params.title_calm.xy) / compose_params.title_calm.zw);
+        let calm = breath.x + (1.0 - breath.x) * smoothstep(0.0, 1.0, calm_at);
+        let drift = select(0.0, time, switched(TITLE_DRIFT));
+        for (var i = 0u; i < compose_params.title_count.x; i++) {
+            let look = compose_params.title_clouds[3u * i + 2u];
+            if look.w > 0.0 {
+                let veil = title_veil(i, at, drift) * look.w * night.a;
+                rgb = mix(rgb, look.rgb * calm, veil);
+            }
+        }
+        for (var i = 0u; i < compose_params.title_count.y; i++) {
+            let flash = compose_params.title_flashes[2u * i];
+            let d = flash.xy - at;
+            let near = max(1.0 - dot(d, d) / (flash.z * flash.z), 0.0);
+            rgb += compose_params.title_flashes[2u * i + 1u].rgb * (near * near * night.a * calm);
+        }
+    }
+    return vec4(own.rgb + own.a * (rgb - night.rgb), 1.0);
+}
+
 @fragment
 fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
+    if switched(TITLE) {
+        return title(t);
+    }
     let flags = flags_at(t).r;
     if (flags & LIT) == 0u {
         return vec4(0.0, 0.0, 0.0, 1.0);

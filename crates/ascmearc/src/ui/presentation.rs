@@ -273,7 +273,7 @@ impl MapPresentation {
         shared: Shared,
     ) {
         self.take(Layers::Title);
-        let (grid, light) = (&mut self.grid, &mut self.light);
+        let (grid, light) = (&mut self.grid, (&mut self.light, &mut self.light_params));
         let layers = (&mut self.free, &mut self.particles);
         let title = &mut self.memory.title;
         title_scene::present(content, settings, shared, grid, light, layers, title, None);
@@ -342,7 +342,7 @@ impl MapPresentation {
             settings,
             shared,
             grid,
-            light,
+            (&mut *light, &mut self.light_params),
             layers,
             &mut m.title,
             cover,
