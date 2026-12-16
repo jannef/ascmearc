@@ -131,6 +131,68 @@ fn vibrato_starts_level_and_swings_by_its_depth() {
 }
 
 #[test]
+fn a_vibrato_hours_in_still_swings_by_its_depth() {
+    let vibrato = Vibrato {
+        depth: 2.0,
+        rate: 5.0,
+        after: 0.2,
+    };
+    let layer = Layer {
+        freq: Some(Move::fixed(1000.0)),
+        vibrato: Some(vibrato),
+        hold: 4.0 * 3600.0,
+        ..layer()
+    };
+    let pitch = pitch(&layer);
+    // Three hours of whole swings in, a quarter and three quarters of one more.
+    let hours = 0.2 + 3.0 * 3600.0;
+    assert!(close(
+        pitch.at(hours + 0.05),
+        1000.0 * 2.0_f64.powf(2.0 / 12.0)
+    ));
+    assert!(close(
+        pitch.at(hours + 0.15),
+        1000.0 * 2.0_f64.powf(-2.0 / 12.0)
+    ));
+}
+
+#[test]
+fn a_pitch_kept_from_sample_to_sample_is_the_pitch_worked_afresh() {
+    // A move, a jump after it, then a vibrato, all started over by `repeat`: times through
+    // each, in order and back, with the pitch settled between them.
+    let layer = Layer {
+        freq: Some(Move {
+            from: 300.0,
+            to: 600.0,
+            over: Some(0.1),
+        }),
+        jumps: vec![Jump {
+            at: 0.2,
+            semitones: 3.0,
+        }],
+        vibrato: Some(Vibrato {
+            depth: 0.5,
+            rate: 6.0,
+            after: 0.6,
+        }),
+        repeat: Some(1.25),
+        ..layer()
+    };
+    let mut kept = pitch(&layer);
+    let times = (0..2000)
+        .map(|k| f64::from(k) / 2000.0)
+        .chain([0.15, 0.05, 0.3, 0.0, 0.7, 0.3]);
+    for time in times {
+        let fresh = pitch(&layer).scaled(time, 1.5);
+        assert_eq!(
+            kept.scaled(time, 1.5).to_bits(),
+            fresh.to_bits(),
+            "at {time}"
+        );
+    }
+}
+
+#[test]
 fn repeat_starts_the_moves_and_the_jumps_over() {
     let layer = Layer {
         freq: Some(Move::new(800.0, 200.0)),

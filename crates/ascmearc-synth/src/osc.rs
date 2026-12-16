@@ -20,7 +20,7 @@
 //! one sample, the least the correction band-limits with; and no correction reaches past half a
 //! cycle, so a high pitch on a fast device is smoothed as at that limit.
 
-use core::f64::consts::{FRAC_1_SQRT_2, TAU};
+use core::f64::consts::FRAC_1_SQRT_2;
 
 /// The rate whose one sample a step's correction and the drive's mean (`rough.rs`) span, at every
 /// rate: the rate sounds are judged at.
@@ -87,8 +87,37 @@ fn blamp(phase: f64, width: f64) -> f64 {
     x * x * x / 6.0
 }
 
+/// The steps of [`QUARTER`] in a quarter turn.
+const STEPS: usize = 1024;
+
+/// `sin` from 0 to a quarter turn at [`STEPS`] equal steps and the end: `libm::sin`'s bits, made
+/// by `build.rs`.
+const QUARTER: [f64; STEPS + 1] = include!(concat!(env!("OUT_DIR"), "/quarter.rs"));
+
+/// The synthesiser's one sine, of a phase in turns (0 to 1): the quarter-wave table read
+/// straight in the first and third quarters and backwards in the second and fourth, negated in
+/// the second half, and a straight line between its two nearest points. It is off `libm::sin`
+/// by at most 2.9e-7 (−131 dB), and it is the same bits everywhere: the table is, and the
+/// rest is `+ − ×`.
 pub(crate) fn sine(phase: f64) -> f64 {
-    libm::sin(TAU * phase)
+    let at = phase * (4 * STEPS) as f64;
+    let whole = at as usize;
+    let fraction = at - whole as f64;
+    // A phase of exactly 1 is quarter 4: the first again.
+    let (quarter, step) = (whole / STEPS % 4, whole % STEPS);
+    let (a, b) = if quarter % 2 == 0 {
+        (QUARTER[step], QUARTER[step + 1])
+    } else {
+        (QUARTER[STEPS - step], QUARTER[STEPS - 1 - step])
+    };
+    let value = a + fraction * (b - a);
+    if quarter < 2 { value } else { -value }
+}
+
+/// The fractional part of a phase in turns, of any size: what a slow wave worked from its time
+/// (a vibrato, a tremolo, a player's drift) reads [`sine`] at.
+pub(crate) fn turn(turns: f64) -> f64 {
+    turns - libm::floor(turns)
 }
 
 /// A rising sawtooth with a sine's RMS. Its fall is half a cycle in, so it starts at zero.

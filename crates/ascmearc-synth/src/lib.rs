@@ -100,7 +100,7 @@
 //!
 //! | Function | Used for |
 //! |---|---|
-//! | `sin`, `cos` | the sine wave, vibrato, tremolo, the tail's fade, the reports' transform, a pluck's tuning |
+//! | `sin`, `cos` | the sine's table (`build.rs`), the pans, the tail's fade, the reports' transform, a pluck's tuning |
 //! | `tan` | the filters' and the K-weighting's corners, always under a quarter turn |
 //! | `atan` | the brown noise's power, once a layer; a pluck's low-pass's delay |
 //! | `exp`, `exp2`, `pow` | the envelope's fall, moves and semitones, decibels to gains, a pluck's loss, unison's cents |

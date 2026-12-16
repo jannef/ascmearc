@@ -30,7 +30,7 @@ fn a_sine_reaches_the_reference() {
     // reads 3 dB less: so about −23 + 6 dB.
     assert!((level - (-23.0 + 6.0)).abs() < 1.5, "{level}");
     // The same bits everywhere: music's golden hashes rest on this number.
-    assert_eq!(level.to_bits(), 13848646767331130298, "{level}");
+    assert_eq!(level.to_bits(), 13848646766852143902, "{level}");
 }
 
 #[test]
