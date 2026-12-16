@@ -210,8 +210,8 @@ fn drop_at(px: vec2<f32>) -> f32 {
 // solid cell along its sides toward open cells in sight, a dark contact line on the cell's edge
 // (`EDGE_LINE`) and a lighter rim just within it (`EDGE_RIM`, `EDGE_INSET` cell widths in), each
 // a Gaussian of `EDGE_WIDTH` cell widths. The distance is to the nearest of the neighbours open
-// and in sight, by its box, so an outer corner turns square and an inner one rounds; which they
-// are is the solid field's alpha (`solid.wgsl`'s `edges_of`), read once and unfiltered.
+// and in sight, by its box, so an outer corner rounds and an inner one meets; which they are
+// is the solid field's alpha (`solid.wgsl`'s `edges_of`), read once and unfiltered.
 const EDGE_WIDTH: f32 = 0.07;
 const EDGE_INSET: f32 = 0.16;
 const EDGE_LINE: f32 = -0.7;
@@ -232,8 +232,11 @@ fn edge_at(px: vec2<f32>) -> f32 {
         select(far, low, vec2((open & 8u) != 0u, (open & 2u) != 0u)),
         select(far, high, vec2((open & 16u) != 0u, (open & 64u) != 0u)),
     );
-    let corners = select(vec4(1.0), vec4(length(low), length(vec2(high.x, low.y)),
-        length(vec2(low.x, high.y)), length(high)), (vec4(open) & vec4(1u, 4u, 32u, 128u)) != vec4(0u));
+    let corners = select(
+        vec4(1.0),
+        vec4(length(low), length(vec2(high.x, low.y)), length(vec2(low.x, high.y)), length(high)),
+        (vec4(open) & vec4(1u, 4u, 32u, 128u)) != vec4(0u),
+    );
     let nearest = min(min(sides.x, sides.y), min(min(corners.x, corners.y), min(corners.z, corners.w)));
     let line = nearest / EDGE_WIDTH;
     let rim = (nearest - EDGE_INSET) / EDGE_WIDTH;

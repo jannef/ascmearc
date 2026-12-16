@@ -50,7 +50,7 @@ so a room has depth without a glyph changing.
   (`Rgba8Unorm`), red the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths
   about it, exact over each cell's box (two error functions), so 0.5 at a straight wall's face,
   0.75 in an inner corner, 0.25 at an outer one; green the air's density there ("Air that
-  glows", below); blue the drop shadows' depth ("Drop shadows", below). The mask carries a second byte a cell for it (`Solid::air`), so it is sent
+  glows", below); blue the drop shadows' depth ("Drop shadows", below); alpha which sides of a wall take an edge ("Wall edges", below). The mask carries a second byte a cell for it (`Solid::air`), so it is sent
   when corner shadows or the fog is on. Anything that wants to know how shut in a point of the map
   is can read it (contact shadows under creatures, mist pooling along walls, snow drifting into
   corners, particles kept off the walls).
@@ -105,10 +105,14 @@ where it meets the floor, so the corner shadows beside it read as depth: inside 
 cell, along its sides toward open cells in sight, a thin dark contact line on the cell's edge
 and a lighter rim just within it.
 
-- **The input**: the corner shadows' solid cells and the LOS mask; nothing of its own.
-- **The edge** (`console.wgsl`'s `edge_at`): a solid pixel's distance to the nearest of the
-  eight neighbours open and in sight, by its box (an outer corner rounds, an inner one meets),
-  in cell widths; the line a Gaussian of `EDGE_WIDTH` (0.07) on the edge, `EDGE_LINE` (−0.7),
+- **The input**: the corner shadows' solid cells, which also say which open cells are in sight
+  (`Solid::cells`: 1 solid, 0 open and in sight, 2 open out of sight).
+- **Which sides** (`solid.wgsl`'s `edges_of`, the solid field's alpha): with the field, only when
+  the cells change, a solid cell's eight neighbours open and in sight as a byte, the same in each
+  of its texels.
+- **The edge** (`console.wgsl`'s `edge_at`): one unfiltered read of that byte, then a solid
+  pixel's distance to the nearest of those neighbours, by its box (an outer corner rounds, an
+  inner one meets), in cell widths; the line a Gaussian of `EDGE_WIDTH` (0.07) on the edge, `EDGE_LINE` (−0.7),
   and the rim one `EDGE_INSET` (0.16) in, `EDGE_RIM` (+1.0). A solid cell with no solid
   neighbour on a side (a lone tree, a pillar) takes none: the edge belongs to a wall's run.
 - **The shade**: after the light, a lit wall's ground keeps `1 + edge` of its colour (its ink
