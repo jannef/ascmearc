@@ -20,28 +20,40 @@ host (the engine's)                          client (the game: screens, input, s
   whole life ("The client's life", below). It is plain Rust state (the run, the screen
   stack, the settings, the input mode, the saves) that names no window and no GPU ("Inside the
   client").
-- **The seam** (`crates/ascmearc-engine/src/frontend/`, the module `ascmearc_engine::frontend`,
-  which the client crate re-exports as `crate::frontend`) is the two types that cross:
-  `frontend::InputEvent` (what happened at the window) and `frontend::Frame` (what to show and
-  do). The module names nothing but `std` and itself: no `ascmearc-core`, no other
-  crate, nothing else of the engine. A test in `frontend/mod.rs` reads its sources and lets
-  every path start only at `std`, `core`, `self`, `super` inside the module, its submodules, or
-  its own macros. The rule is the module's, not the crate's: the engine's own code, beside it,
-  may use winit and wgpu.
-- **The host** (`crates/ascmearc-engine/src/host/`, "The engine's host") does three things a
+- **The seam** (`crates/ascmearc-engine/src/`, the crate `ascmearc_engine`, which the client
+  crate re-exports as `crate::frontend`) is the two types that cross: `frontend::InputEvent`
+  (what happened at the window) and `frontend::Frame` (what to show and do). The crate has no
+  dependencies: it names nothing but `std` and itself (no `ascmearc-core`, no other crate),
+  and the compiler keeps it so.
+- **The host** (`crates/ascmearc-host/src/`, "The engine's host") does three things a
   frame: it translates the window's events (the keys, the surface's size, a request to close)
   into `InputEvent`s, calls `Client::frame`, and gives the `Frame` to the renderer
-  (`crates/ascmearc-engine/src/renderer/`, "The engine's renderer"), which owns everything of
+  (`crates/ascmearc-render/src/`, "The engine's renderer"), which owns everything of
   the GPU: the textures, the pipelines, the shaders, bloom. It names nothing of the client's
   but the seam, and reads nothing of the client's state.
 
 **Where the seam types live, and why.** Both the client and the engine must name
 `Frame` and `InputEvent`, and the engine may depend on neither core nor the client. So the types
-belong to the engine (`ascmearc-engine`'s `frontend/`), and the client
-depends on the engine for them. It is a module of the engine (not the crate's root) so that
-the std-only rule, and its test, cover the seam and nothing else of the engine; and the client
-names it `crate::frontend` (`lib.rs`: `pub use ascmearc_engine::frontend;`). The key list's
-macro (`key_codes!`) is `#[macro_export]`ed, so it is also `ascmearc_engine::key_codes!`.
+belong to the engine's seam crate (`ascmearc-engine`), and the client and every host depend on
+it for them; the client names it `crate::frontend` (`lib.rs`: `pub use ascmearc_engine as
+frontend;`). The key list's macro (`key_codes!`) is `#[macro_export]`ed, so it is
+`ascmearc_engine::key_codes!`.
+
+**The engine's crates** (#3530; `docs/design/engine-crates.md`). The engine is five crates and
+has no features: what a target lacks, its target tables leave out.
+
+| Crate | What | Depends on |
+|---|---|---|
+| `ascmearc-engine` | the seam | nothing |
+| `ascmearc-pump` | the loop every host shares: `App`, `Exit`, `Pump`, and off the web `interrupt` | the seam; `ctrlc`, `signal-hook` (not wasm32) |
+| `ascmearc-render` | the wgpu renderer and its WGSL | the seam, `wgpu` |
+| `ascmearc-audio` | the mixer (every target), and off the web the desktop's output, its devices, and `sound::Sound` | the seam, `libm`; `rtrb`, `cpal` (not wasm32) |
+| `ascmearc-host` | the window, the capture, the page | the four above, `winit` |
+
+The game's binary (`ascmearc-app`) depends on `ascmearc-host`; the terminal (`ascmearc-tui`) on
+the seam and `ascmearc-audio`, so it cannot name winit or wgpu; the web's audio module
+(`ascmearc-worklet`) and xtask on the seam and `ascmearc-audio`, which for wasm32 is the mixer
+alone.
 
 ## Input
 
@@ -64,10 +76,10 @@ when something reads it.
   (`Rendering::layout`, the first step of `Client::frame`). Until the first one nothing is laid
   out, and no atlas exists: the font is rasterized for the scale, so the atlas is built by the
   first layout, not at startup. The host reads its own window each tick and sends the
-  event when the size or scale it last sent differs (`host/pump.rs`; a capture's run is told
+  event when the size or scale it last sent differs (`crates/ascmearc-pump/src/pump.rs`; a capture's run is told
   the size and scale of the flags, once).
 - **A host draws nothing before the first `Resized` has arrived** (the contract is written in
-  `crates/ascmearc-engine/src/frontend/layers.rs`). The frames before it are of a client that has laid
+  `crates/ascmearc-engine/src/layers.rs`). The frames before it are of a client that has laid
   nothing out (a cell size of zero, consoles of one transparent cell); a host takes what they
   carry and shows none of them (`Pump::may_draw`); in the game the first `Resized` goes with
   the first frame.
@@ -107,31 +119,31 @@ before. It has now:
 | `atlas` | the glyph atlas's bitmaps (`Atlas`: the 1:1 one, the supersampled one, and the slots' distance field, "Morphing" below), **when it changed**: new textures, which the console layers and the free-glyph layer then read |
 | `anims` | the console shader's animation table (`GridAnims`), **when it changed**: both console layers' uniform |
 | `map`, `ui` | a `Console` each: the shader parameters (`ConsoleParams`, every frame: they hold the time), and the cells **when they changed** (`Cells`: the four per-cell textures' bytes, and the shiny cells) |
-| `light` | the game's light on the map **when it changed**, about once a turn (`Light`; #2544): the flags' texture (the cells in sight, the walls, the noticed creatures' cells; the saturation; in blue and alpha the cell's field light, the level a field's `light` range is tested against, `FIELD_LIGHT_SCALE`, `field_light_bytes`: the client sends its steady light, `docs/dev/rendering.md` "The content's own fields") and, when they changed, its cells (`LightCells`: the base light, each cell's reach and share of the table's lights, and the sky's light and the ease's start where there are any). The renderer makes the light the map is drawn with from it on the GPU (the compose pass, `renderer/compose.rs`; `docs/dev/rendering.md` "Visual lighting") |
+| `light` | the game's light on the map **when it changed**, about once a turn (`Light`; #2544): the flags' texture (the cells in sight, the walls, the noticed creatures' cells; the saturation; in blue and alpha the cell's field light, the level a field's `light` range is tested against, `FIELD_LIGHT_SCALE`, `field_light_bytes`: the client sends its steady light, `docs/dev/rendering.md` "The content's own fields") and, when they changed, its cells (`LightCells`: the base light, each cell's reach and share of the table's lights, and the sky's light and the ease's start where there are any). The renderer makes the light the map is drawn with from it on the GPU (the compose pass, `crates/ascmearc-render/src/compose.rs`; `docs/dev/rendering.md` "Visual lighting") |
 | `light_params` | the frame's part of the light, every frame (`LightParams`): the mode (`LightMode`: flat, basic, or dynamic; the map is drawn with that mode's pipelines), the table of point lights with their fades and flicker (at most `MAX_LIGHTS`, 96: first the `reached` ones, at most the light slots, then the client's own free lights), the spells' darkening, slow eyes, the running ease, the cloud shadows, and the creature shadows. The renderer composes the light again only when this or `light` changed, or while `LightParams::moves` (a flicker, the clouds, an ease) and the time is another |
-| `solid` | the map's solid cells **when they changed** (`Solid`, #3418: a byte a cell, the map console's grid and `SOLID_MARGIN` cells round it): the renderer makes the solid field from them, how shut in each point of the map is (`renderer/solid.rs`), which the map console's ambient occlusion reads (`ConsoleParams::occlusion`, 0 off; `docs/dev/rendering.md` "Shadowed corners"), with the air and what stands on the floor (`Solid::stands`, `Solid::creatures`: the drop shadows, `ConsoleParams::drop`, "Drop shadows") |
-| `burn` | the map console's burn mask (`Burn`, #2400, #2421; `renderer/burn.wgsl`): its parameters every frame (`BurnParams`: on or off, the field's place and texel size in pixels, the time, the front's noise `fray` and `grain`, the stages' seconds `scorch`, `flame`, `cooling`, and `ash`, and their colours: up to `BURN_TINTS` scorching `tints`, `heat`, `charcoal`, `glow`, `embers`), and **when it changed** the field (`BurnField`: `Rgba32Float` texels, the colour shown once burnt away and the moment the place catches). A map pixel reads the moment between the texels' centres (bilinear, by hand), puts it off either way by up to `fray` seconds by a value noise of pieces about `grain` pixels across, and picks its own stage from the time since: before `scorch` the cell as it is; then the cell's lit colours tinted (its glyph sinking in); then, in place of the cell and unlit, flames, char, and ash crumbling away (a second noise) into the field's colour. Outside the field, with the mask off (the default; the shader branches on it first, so every other scene draws as without it), and on the UI console it draws nothing. A moment must be finite. That is its scene mode (`BurnMode::Scene`), the death scene's (`docs/dev/rendering.md` "The death scene"). Its map mode (`BurnMode::Map`, a run's fire on the ground: `docs/dev/rendering.md` "Fire transitions") takes a field of `MapTexel`s, a texel a map console cell (`BurnField::map`: the moments it catches and burns out, its look plus 1, 0 far from the fire, -1 beside it, and its span), a table of `BURN_LOOKS` `BurnLook`s (the char light and heavy, a soot share, the paint, the hot colour, the flame, the glow), the noise's anchor `level`, and `settle`, `flare`, `warmth`, `edge`; a pixel of a cell far from the fire returns after one texture load, one in it is drawn toward the look's colours before the light and gives off light after it. The client sends one or the other: the death scene's under it, the run's fire otherwise; GPU tests in `renderer/burn_tests.rs` |
+| `solid` | the map's solid cells **when they changed** (`Solid`, #3418: a byte a cell, the map console's grid and `SOLID_MARGIN` cells round it): the renderer makes the solid field from them, how shut in each point of the map is (`crates/ascmearc-render/src/solid.rs`), which the map console's ambient occlusion reads (`ConsoleParams::occlusion`, 0 off; `docs/dev/rendering.md` "Shadowed corners"), with the air and what stands on the floor (`Solid::stands`, `Solid::creatures`: the drop shadows, `ConsoleParams::drop`, "Drop shadows") |
+| `burn` | the map console's burn mask (`Burn`, #2400, #2421; `crates/ascmearc-render/src/burn.wgsl`): its parameters every frame (`BurnParams`: on or off, the field's place and texel size in pixels, the time, the front's noise `fray` and `grain`, the stages' seconds `scorch`, `flame`, `cooling`, and `ash`, and their colours: up to `BURN_TINTS` scorching `tints`, `heat`, `charcoal`, `glow`, `embers`), and **when it changed** the field (`BurnField`: `Rgba32Float` texels, the colour shown once burnt away and the moment the place catches). A map pixel reads the moment between the texels' centres (bilinear, by hand), puts it off either way by up to `fray` seconds by a value noise of pieces about `grain` pixels across, and picks its own stage from the time since: before `scorch` the cell as it is; then the cell's lit colours tinted (its glyph sinking in); then, in place of the cell and unlit, flames, char, and ash crumbling away (a second noise) into the field's colour. Outside the field, with the mask off (the default; the shader branches on it first, so every other scene draws as without it), and on the UI console it draws nothing. A moment must be finite. That is its scene mode (`BurnMode::Scene`), the death scene's (`docs/dev/rendering.md` "The death scene"). Its map mode (`BurnMode::Map`, a run's fire on the ground: `docs/dev/rendering.md` "Fire transitions") takes a field of `MapTexel`s, a texel a map console cell (`BurnField::map`: the moments it catches and burns out, its look plus 1, 0 far from the fire, -1 beside it, and its span), a table of `BURN_LOOKS` `BurnLook`s (the char light and heavy, a soot share, the paint, the hot colour, the flame, the glow), the noise's anchor `level`, and `settle`, `flare`, `warmth`, `edge`; a pixel of a cell far from the fire returns after one texture load, one in it is drawn toward the look's colours before the light and gives off light after it. The client sends one or the other: the death scene's under it, the run's fire otherwise; GPU tests in `crates/ascmearc-render/src/burn_tests.rs` |
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
 | `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
 | `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many glyphs are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the glyphs (`GlyphInstance`, one a glyph: its quad's unturned rectangle, its turn as a cosine and sine, what it draws, its curve, and the point whose light it takes; 148 bytes, #2535, #2543, #2554, #2544), and with them the rows of their looks (`GlyphLook`, #2587) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
-| `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the screen and so to the output (`renderer/bloom.rs`, `renderer/screen.rs`) |
+| `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the screen and so to the output (`crates/ascmearc-render/src/bloom.rs`, `crates/ascmearc-render/src/screen.rs`) |
 | `post.tints` | the tint overlays over the map, drawn in order (later over earlier): each its clip, its colour, and its `falloff`, `None` for the same opacity everywhere, or a shape (`Falloff`: the opacity times `mix(ends[0], ends[1], s)`, `s` rising smoothly from 0 at the ellipse `inner × radius` about `center` to 1 at the ellipse `radius`; a vignette, the side a blow came from, a flash about a blast). `Tint::opacity` is the CPU reference `tint.wgsl` keeps to. Each is one blended triangle with its own uniform. The client sends one flat tint, the running fades merged (`render/post.rs::compose`), or none |
 | `post.frosts` | frosted glass over rectangles, drawn in order over the tints and under the UI console (`Frost`: its `clip`; its `sigma`, the blur in cell heights of the map, as bloom's sigmas; its `tint`, linear RGB over the blur, the alpha how much). Everything below the UI under the clip is shown blurred, the tints included; the UI over it stays crisp ("Frosted glass" below). The client sends one under each glass panel over the title scene (`ui/frosted.rs`, #2299; `docs/dev/rendering.md` "The title scene") |
-| `post.warp` | a displacement of the picture under the UI console, in the screen pass (`Warp`, #2258; "The draw order" below): its `clip`, outside which nothing moves; its `sway` (`Sway`: `amplitude` across and down in pixels, `phase` in radians, `wavelength` in pixels, `d = (a₀ sin(phase + k y), a₁ cos(phase + k x))` from the clip's corner with `k` 2π over the wavelength, or 0 with none: the clip moves as one); and up to `MAX_RINGS` (4) `rings` (`Ring`: `center`, `radius`, half `width`, `strength`; at a distance `r`, `strength (1 − t²)²` pixels outward for `t = (r − radius) / width` within ±1). A pixel shows the picture at `p − d`, read between pixels and kept half a pixel inside the clip (`Warp::source`); where `d` is 0, the pixel itself. `Warp::displacement` is the CPU reference `bloom.wgsl` keeps to. The client animates it (the engine keeps nothing of it): the world's sway and the blasts' pressure rings (`MapPresentation::pack_warp`; `docs/dev/rendering.md` "The world sways", "Shock ripple"). `None` draws as without it, to the byte; GPU tests in `renderer/warp_tests.rs` |
+| `post.warp` | a displacement of the picture under the UI console, in the screen pass (`Warp`, #2258; "The draw order" below): its `clip`, outside which nothing moves; its `sway` (`Sway`: `amplitude` across and down in pixels, `phase` in radians, `wavelength` in pixels, `d = (a₀ sin(phase + k y), a₁ cos(phase + k x))` from the clip's corner with `k` 2π over the wavelength, or 0 with none: the clip moves as one); and up to `MAX_RINGS` (4) `rings` (`Ring`: `center`, `radius`, half `width`, `strength`; at a distance `r`, `strength (1 − t²)²` pixels outward for `t = (r − radius) / width` within ±1). A pixel shows the picture at `p − d`, read between pixels and kept half a pixel inside the clip (`Warp::source`); where `d` is 0, the pixel itself. `Warp::displacement` is the CPU reference `bloom.wgsl` keeps to. The client animates it (the engine keeps nothing of it): the world's sway and the blasts' pressure rings (`MapPresentation::pack_warp`; `docs/dev/rendering.md` "The world sways", "Shock ripple"). `None` draws as without it, to the byte; GPU tests in `crates/ascmearc-render/src/warp_tests.rs` |
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
-| `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
+| `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`crates/ascmearc-host/src/headless.rs`). The client counts the frames to it |
 | `audio` | not the renderer's: the window host forwards it to its sound output, if it has one ("The desktop's output"); the client sends the default (silence) until it makes sound |
 | `measure_fill` | asks the host to measure how fast its GPU blends particles (the renderer's fill probe, "The engine's renderer"); it answers in a later frame's input with `InputEvent::FillMeasured`. Asked once, when the game picks the graphics quality (`client/quality.rs`) |
-| `wait` | not the renderer's: how long the window's and the page's hosts may let pass before the next frame if nothing happens (`host/pump.rs::Pump::rest`, at most `MAX_WAIT`, 100 ms; a frame due within `EARLY`, 2 ms, is made now, so a page's animation frame that comes a few microseconds short of a one-refresh wait is not skipped). The host counts it from where the last tick was due, not from when it came (`Pump::frame`, `Pump::wait`; #2617): a tick late (a timer wakes after its deadline) or early (within `EARLY`) makes the next wait that much shorter or longer, so a timer's lateness does not add up until a tick slips past a display refresh and its frame is shown twice (counted from each tick, a 60 Hz window at 60 doubled about one frame in 75 with up to 0.5 ms of lateness, simulated); one off by half the wait or more (a stall), or brought by input or a wake, starts the schedule again; input, a resize, or the system's redraw brings it at once, and the host with no window ignores it. Zero, the default, is a frame as soon as the display takes one. The client asks for one so that a window draws at the frame pace the graphics quality takes, not at the display's rate (`Client::wait`; `assets/data/pace.toml`: at most `frames`, 40, 40, or 60 a second, while anything moves, and `still`, 20, while nothing does; #2538, #2574). Over a run, a frame of the one or the other from the frame's start, where the host counts the wait from (`client/pace.rs::Motion::moves`): a frame moves when it sends anything the host does not hold already (a payload sent only on change, a layer's parameters but its clock), when a tint fades or there is a warp (`MapPresentation::pack_tints` says which tints fade), or when what the host holds moves with the time on the GPU (a console cell with an animation table entry, or with haze while haze is drawn; a free glyph on a curve or with a look; glints with motion on; particle emitters; the burn mask; the exposure while the host says it eases, `InputEvent::ExposureEasing`, after a flash for about 1.2 s). Only on a frame none of that holds are the free glyphs, when a producer pushed them anew, compared with the last such frame's, so a frame that moves anyway compares and copies no list (the first still frame after one that moved is drawn at `frames` once more when a producer pushed its glyphs anew; the run's producers of what stands still keep theirs, so it is at `still`). So a slide, a missile, a fade, the settle, flicker, glyph animation, or particles keep the pace up while they run, and a still dungeon (reduced effects, or nothing lit that flickers, no particles, nothing animated in view) is drawn at `still`; the first frame of a change comes at once on its input, and a change that starts by itself waits at most a `still` frame. On a still screen, until the scene's next moment (`MapPresentation::still_for`): the title scene behind the menus, and the death scene once its burn is over (`title_scene::frame_rate`, `docs/dev/rendering.md` "The title scene"; with no scene, as long as the host lets it). Never during the burn, under a tint or a warp but over a run, while a sound waits to start, while a fill measure is out (#2479), or over a run without `pace.toml` |
+| `wait` | not the renderer's: how long the window's and the page's hosts may let pass before the next frame if nothing happens (`crates/ascmearc-pump/src/pump.rs::Pump::rest`, at most `MAX_WAIT`, 100 ms; a frame due within `EARLY`, 2 ms, is made now, so a page's animation frame that comes a few microseconds short of a one-refresh wait is not skipped). The host counts it from where the last tick was due, not from when it came (`Pump::frame`, `Pump::wait`; #2617): a tick late (a timer wakes after its deadline) or early (within `EARLY`) makes the next wait that much shorter or longer, so a timer's lateness does not add up until a tick slips past a display refresh and its frame is shown twice (counted from each tick, a 60 Hz window at 60 doubled about one frame in 75 with up to 0.5 ms of lateness, simulated); one off by half the wait or more (a stall), or brought by input or a wake, starts the schedule again; input, a resize, or the system's redraw brings it at once, and the host with no window ignores it. Zero, the default, is a frame as soon as the display takes one. The client asks for one so that a window draws at the frame pace the graphics quality takes, not at the display's rate (`Client::wait`; `assets/data/pace.toml`: at most `frames`, 40, 40, or 60 a second, while anything moves, and `still`, 20, while nothing does; #2538, #2574). Over a run, a frame of the one or the other from the frame's start, where the host counts the wait from (`client/pace.rs::Motion::moves`): a frame moves when it sends anything the host does not hold already (a payload sent only on change, a layer's parameters but its clock), when a tint fades or there is a warp (`MapPresentation::pack_tints` says which tints fade), or when what the host holds moves with the time on the GPU (a console cell with an animation table entry, or with haze while haze is drawn; a free glyph on a curve or with a look; glints with motion on; particle emitters; the burn mask; the exposure while the host says it eases, `InputEvent::ExposureEasing`, after a flash for about 1.2 s). Only on a frame none of that holds are the free glyphs, when a producer pushed them anew, compared with the last such frame's, so a frame that moves anyway compares and copies no list (the first still frame after one that moved is drawn at `frames` once more when a producer pushed its glyphs anew; the run's producers of what stands still keep theirs, so it is at `still`). So a slide, a missile, a fade, the settle, flicker, glyph animation, or particles keep the pace up while they run, and a still dungeon (reduced effects, or nothing lit that flickers, no particles, nothing animated in view) is drawn at `still`; the first frame of a change comes at once on its input, and a change that starts by itself waits at most a `still` frame. On a still screen, until the scene's next moment (`MapPresentation::still_for`): the title scene behind the menus, and the death scene once its burn is over (`title_scene::frame_rate`, `docs/dev/rendering.md` "The title scene"; with no scene, as long as the host lets it). Never during the burn, under a tint or a warp but over a run, while a sound waits to start, while a fill measure is out (#2479), or over a run without `pace.toml` |
 
 That is everything the renderer needs: nothing is read past the frame. The rule for what
 crosses: **the frame carries data ready for the GPU, as the shaders take it** (per-cell byte
 grids, vertex lists, uniform values, bitmaps), in framebuffer pixels and linear colour, so an
 engine needs no font rasteriser, no palette, no content, and no rule of the game to draw it.
 
-**The quad layers** (`crates/ascmearc-engine/src/frontend/quads.rs`). The free glyphs cross as a
+**The quad layers** (`crates/ascmearc-engine/src/quads.rs`). The free glyphs cross as a
 list of `#[repr(C)]` instances, one a glyph (`GlyphInstance`), which the renderer writes field
-after field into one instance buffer (`renderer/bytes.rs::glyph_instances`, held against the
+after field into one instance buffer (`crates/ascmearc-render/src/bytes.rs::glyph_instances`, held against the
 pipeline's attributes by a test) and draws six vertices an instance, in one draw for each part
 of `split`; `free_glyph.wgsl`'s vertex shader makes the quad's corners (the triangles `0 1 2`
 and `0 2 3`, clockwise from the top left) from the rectangle and the turn, with the same
@@ -140,16 +152,16 @@ glyphs draw to the pixel as they did when they crossed as four corner vertices (
 title, some 15,000 dabs, a send was 7.7 MB and 1.4 ms of writing; it is 1.9 MB and 0.07 ms).
 A glyph on a **curve** (`GlyphInstance::curve`: `CURVE_WAVE`, a bob, or `CURVE_PULSE`, a
 heartbeat, with its rate, amount, and phase; #2543) is animated by the vertex shader from the
-frame's visual time (`renderer/anim.wgsl`, joined before it and the console), which moves and
+frame's visual time (`crates/ascmearc-render/src/anim.wgsl`, joined before it and the console), which moves and
 scales its cell as the client did and drops `GLYPH_CRISP` while the curve has it off its rest:
 its instance is the same while it only animates, so the client sends no glyphs for an altar
-that pulses or a creature that bobs in place (`renderer/curve_tests.rs` holds the drawing to
+that pulses or a creature that bobs in place (`crates/ascmearc-render/src/curve_tests.rs` holds the drawing to
 the glyph placed by hand). A glyph with a **look** (#2587: the flags `GLYPH_BREATH`, the unaware
 mark's breath; `GLYPH_SWAY`, its bands' borders swaying; `GLYPH_SHIMMER`; `GLYPH_CYCLE`) names a
 row of `FreeGlyphs::looks` (`GlyphLook`, 112 bytes, sent with the instances; the row is
 `GlyphInstance::glyph[2]`'s bits above the band count), a storage table the vertex shader reads:
 it makes the glyph's colours, its bands' drift, and its atlas slot from the row and the visual
-time (`free_glyph.wgsl::looked_colours`; `renderer/look_tests.rs`). The colours in the instance
+time (`free_glyph.wgsl::looked_colours`; `crates/ascmearc-render/src/look_tests.rs`). The colours in the instance
 and the row are unlit: the breath goes from the one to the other, a shimmer toward the row's
 tint, and the light then lights what they made, as below. Only glyphs with a look take a row;
 no instance grows for it.
@@ -162,7 +174,7 @@ and `shade`, the home's light where the point is not lit, the floor times
 `FreeGlyphParams::keep`, the darkened view's share). `GLYPH_LIGHT` (a burning missile) is only
 darkened by `keep`; `GLYPH_GLOW` then keeps the colours at most 1 and multiplies them by the
 glow's gain (`post::emissive`). So a creature's instance is the same while the light under it
-flickers (`renderer/lit_glyph_tests.rs`); the client's `FreeGlyph::resolved` is the same on
+flickers (`crates/ascmearc-render/src/lit_glyph_tests.rs`); the client's `FreeGlyph::resolved` is the same on
 the CPU, for the death scene's sheet (a glyph with a look held first, `FreeGlyph::held`).
 The glow crosses as a list of vertices, four a quad (corners clockwise from the top left; the
 host makes the indices), as one interleaved buffer the renderer uploads as it is. An empty
@@ -182,7 +194,7 @@ scattered over the list, so the one span from the first changed to the last is a
 buffer, and a play frame's glyphs are tens. The particles are no quads: the client sends rows
 (`render/particles.rs`, "Particles" below), and the engine draws each particle from them.
 
-**Particles** (`crates/ascmearc-engine/src/frontend/particles.rs`; the design is
+**Particles** (`crates/ascmearc-engine/src/particles.rs`; the design is
 `docs/design/particles.md`, #2268). Three things cross, none of them a particle: a table of
 **kinds** (`KindRow`, 240 bytes: how one sort of particle is born, moves, and looks, its colours
 linear and through the palette, its glyphs atlas slots), a list of **emitters** (`EmitterRow`,
@@ -203,7 +215,7 @@ together ("Tests"). The random numbers are one 32-bit integer hash both sides co
 What the reference leaves to the frame, and so to the shader alone: the mask, a field's
 `where` and light, the light, the glow, and a spell's darkening.
 
-**What changes rarely crosses only when it changed** (`frontend/layers.rs`): those fields are
+**What changes rarely crosses only when it changed** (`crates/ascmearc-engine/src/layers.rs`): those fields are
 `Option`s, and `None` means "as it was". The client knows what changed (a console's `dirty`
 flag, the light's, a newly built atlas, the animation table's revision), so nothing is
 compared or copied to find out. The host therefore keeps what it was last given, and must take
@@ -230,14 +242,14 @@ ink. The shader (`free_glyph.wgsl::morphed`) reads both glyphs' distances, blend
 wide whatever the glyph's scale or turn; so strokes that overlap or lie near each other flow
 from the one glyph into the other. The colour is the vertex's: the client blends it.
 
-- *The encoding* (`frontend/layers.rs`): one byte a texel, `(SDF_EDGE - b / 255) × SDF_RANGE`
+- *The encoding* (`crates/ascmearc-engine/src/layers.rs`): one byte a texel, `(SDF_EDGE - b / 255) × SDF_RANGE`
   slot widths, positive outside the ink: three quarters of a cell width outside and a quarter
   inside, in steps of 1/255, clamped. A slot is measured alone. The slots are as many a row as
   the atlas's, each `FreeGlyphParams::sdf_cell` texels, `sdf_scale` texels a pixel.
-- *Only the free glyphs bind it* (`renderer/sdf.wgsl::sdf_outside`, joined before
+- *Only the free glyphs bind it* (`crates/ascmearc-render/src/sdf.wgsl::sdf_outside`, joined before
   `free_glyph.wgsl`): the console layers read no distance field (the glyph normals that did
   were removed, the owner, 2026-12-02; binding 11 of the console layout is left empty).
-- *Shape light on both layers* (#2293): one function, `renderer/shape.wgsl::shape_gain`, joined
+- *Shape light on both layers* (#2293): one function, `crates/ascmearc-render/src/shape.wgsl::shape_gain`, joined
   into the console and the free glyphs, lights a lit object's glyph from its sides, and a
   wall's from its open sides (in basic light a wall's faces take their open neighbours' light
   instead, `lighting.wgsl::wall_light`). The console takes the sides from its light textures per cell
@@ -290,7 +302,7 @@ host's texture is one empty texel.
 
 **Shader types stay with the host.** `frontend::ConsoleParams` and `GridAnim` are plain
 `#[repr(C)]` structs of numbers and arrays; the renderer packs them into the bytes its shaders'
-uniforms take (`renderer/bytes.rs`, held to the shader structs by a test); so
+uniforms take (`crates/ascmearc-render/src/bytes.rs`, held to the shader structs by a test); so
 are `FreeGlyphParams` and `GlowParams` (the glow shader's `top`, which tells its two passes
 apart, is the host's own and not in the frame).
 
@@ -350,17 +362,17 @@ is free. The listener, the reload, and the keymap's file picker are
 **How the process ends.** On `Frame::quit`, after the frame that saved: the player's quit, the
 window's close button, and Ctrl+C in a terminal (SIGINT; Ctrl+C or Ctrl+Break in a Windows
 console). Ctrl+C and SIGTERM reach the client as `CloseRequested`: the host's handler
-(`crates/ascmearc-engine/src/host/interrupt.rs`) raises a flag that the loop sends, and the
+(`crates/ascmearc-pump/src/interrupt.rs`) raises a flag that the loop sends, and the
 exit code is the signal's (130, 143). macOS's Quit menu item, which ends winit's loop with no
 tick, gets the client one last frame as the loop ends, and so saves too. These end it without
 a frame that answers ("The engine's host", "How it ends"):
-- the capture's own exit, once its PNG is written (`host/headless.rs`); a
+- the capture's own exit, once its PNG is written (`crates/ascmearc-host/src/headless.rs`); a
   capture's store is read-only and never writes;
 - a second Ctrl+C, which ends the process at once for a client that does not answer the
   first; the run keeps its last autosave.
 
 **Logging.** The client writes its log lines with `tracing`'s macros (`warn!`, `error!`).
-Where they go is the host's (`crates/ascmearc-engine/src/host/log.rs`: `host::log::install`,
+Where they go is the host's (`crates/ascmearc-host/src/log.rs`: `host::log::install`,
 which the binary calls): it prints them and, on desktop, also writes them into the
 run's log file, which the client names (`crates/ascmearc/src/logging.rs`:
 `create_log_file`, the crash reports, the early warnings; `docs/dev/releases.md`).
@@ -512,12 +524,9 @@ rate; menus keep their fixed keys (the seam carries keys, not commands).
 
 ## The engine's renderer
 
-`crates/ascmearc-engine/src/renderer/` draws `Frame`s with wgpu. It is behind the crate's
-`renderer` feature, off by default (a crate that wants the seam alone compiles none of it; the
-`host` feature, which the game turns on, turns it on); the crate's tests,
-examples, and `clippy --all-targets` have it on through a dev-dependency of the crate on itself.
+`crates/ascmearc-render/src/` (the crate `ascmearc-render`) draws `Frame`s with wgpu.
 By itself it draws into whatever texture view it is given, and knows no window, no winit, and
-no surface: `renderer/gpu.rs` has the device with no window (`Gpu::headless`) and `Offscreen`,
+no surface: `crates/ascmearc-render/src/gpu.rs` has the device with no window (`Gpu::headless`) and `Offscreen`,
 a texture read back as RGBA bytes; the window and its surface are the host's ("The engine's
 host").
 
@@ -529,7 +538,7 @@ host").
   pipeline, once; `Renderer::take(frame)` for every frame of the client, in order, drawn or
   not, takes what the frame carries into the textures and buffers; `Renderer::draw(target,
   size)` draws what was last taken. What a frame carries only when it changed is kept
-  (`renderer/store.rs`): a texture is written in place, or made anew when its size changed
+  (`crates/ascmearc-render/src/store.rs`): a texture is written in place, or made anew when its size changed
   (and the bind groups that name it with it); the free glyphs' instance buffer and the glow's
   vertex buffer grow, and the free glyphs' shrinks to fit again when its use stays at most a
   quarter of its size for 300 frames (`store.rs::SHRINK_AFTER`: the title's ~14,500 dabs
@@ -537,22 +546,22 @@ host").
   glyphs); the glow alone has an index buffer. A uniform keeps the bytes it was last
   given and skips a write of the same bytes (`store.rs::Uniform`): most parameters are the same
   from frame to frame.
-- **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
-  with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
+- **The shaders are plain WGSL** (`crates/ascmearc-render/src/console.wgsl` and the files beside it), embedded
+  with `include_str!` and joined in Rust (`crates/ascmearc-render/src/shaders.rs`): there is no import, a module
   is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `light_table.wgsl`, `lighting.wgsl`,
   `shape.wgsl`, `burn.wgsl`, `anim.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
   client's tests (`render::shader_source`, `docs/dev/rendering.md`).
 - **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
   vertex index: the consoles, the tint, bloom's passes) and each quad layer's `vertex`, which
   puts framebuffer pixels into clip space with `clip_from_pixels` and the screen's size.
-- **The bind group layouts are fixed** (`renderer/pipelines.rs`): group 0 is the frame's
+- **The bind group layouts are fixed** (`crates/ascmearc-render/src/pipelines.rs`): group 0 is the frame's
   (`FrameParams`: the screen's size and the visual time), group 1 the layer's, its parameters at
   binding 0 and its textures after them. Each entry is visible only to the shader stages that
   read it (on Metal every stage an entry is visible to is one more binding call at every bind
   group set), and `shaders.rs`'s tests hold each layout to its shaders' uses, read by naga.
   The uniforms are packed by
-  hand as WGSL lays them out (`renderer/bytes.rs`: the seam's types are plain `std`, and
-  the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
+  hand as WGSL lays them out (`crates/ascmearc-render/src/bytes.rs`: the seam's types are plain `std`, and
+  the crate has no `unsafe` but the Dock icon's one AppKit call, `crates/ascmearc-host/src/dock.rs`, so nothing is
   cast), and a test holds each one's size against its
   struct in the shader.
 - **The pipelines are built once**, twenty-eight of them: the five layers' (console, glow,
@@ -576,10 +585,10 @@ host").
   glow's glints (the same quads, `top` set), the frame's tints in order, the frosts in order,
   the UI console; one pass, each layer over the last with straight alpha. With `Post::bloom`
   the pass goes into an `Rgba16Float` texture, all but the UI console; bloom's passes and its
-  screen pass make the screen of it (`renderer/screen.rs`, another `Rgba16Float` texture); with
+  screen pass make the screen of it (`crates/ascmearc-render/src/screen.rs`, another `Rgba16Float` texture); with
   frosts and no bloom the pass resolves into the screen itself. With `Post::warp` the screen
   pass reads the scene (and bloom's halos) where the warp moves it; with a warp and no bloom
-  the scene goes into a texture of its own (`renderer/warp.rs`) and bloom's `composite` makes
+  the scene goes into a texture of its own (`crates/ascmearc-render/src/warp.rs`) and bloom's `composite` makes
   the screen of it alone, with no halos (one black texel) and an exposure of exactly 1, so the
   pass runs whether or not bloom is on, and only while a warp is set: with none, no pass and
   no texture is added and every path is as before. The frosts are drawn over the
@@ -598,10 +607,10 @@ host").
   shaders still run once a pixel, but a quad off the pixel grid (a lightning bolt's turned
   segments, a rain drop sheared along its fall) gets its edge pixels in part, and without it the
   bolt's segments showed gaps where they meet.
-- **Particles** (`renderer/particles.rs`, `particles.wgsl`). The kinds and the emitters are
+- **Particles** (`crates/ascmearc-render/src/particles.rs`, `particles.wgsl`). The kinds and the emitters are
   two read-only storage buffers, the mask an `Rg8Uint` texture; there is **no vertex buffer
   and no instance buffer**. A particle is an instance of one quad (a strip of four vertices):
-  `renderer/particles.rs` makes the frame's draws from the rows when they change (the seam's
+  `crates/ascmearc-render/src/particles.rs` makes the frame's draws from the rows when they change (the seam's
   `draws`), and each is one instanced draw whose own numbers (`Draw`: the run's first row, the
   cells of each of its emitters, the slots, the level, the counts) are a row of a third
   storage buffer; draw `d` is vertices `4d` to `4d + 3`, and the shader reads its row by the
@@ -619,8 +628,8 @@ host").
   large as the lists handed to it, rounded up, and made anew (with the bind group) when a list
   outgrows them; the budgets are the client's, from `assets/data/particles/limits.toml`. A
   list past the device's largest storage buffer is cut at its end and logged once. Measured
-  with `particle_stress` (an ignored test of `renderer/particle_tests.rs`; `docs/perf.md`).
-- **The fill probe** (`renderer/fill_probe.rs`): how fast the GPU blends particles, for the
+  with `particle_stress` (an ignored test of `crates/ascmearc-render/src/particle_tests.rs`; `docs/perf.md`).
+- **The fill probe** (`crates/ascmearc-render/src/fill_probe.rs`): how fast the GPU blends particles, for the
   client's first graphics quality. A frame with `measure_fill` starts it (`Renderer::take`), and
   a host steps it once a tick, drawn or not (`Renderer::fill_measured`, handed to
   `Pump::fill_measured`); it answers within 3 s, never holding a frame back. It draws the real
@@ -636,7 +645,7 @@ host").
   step only warms: a frame the host queued since the last step may sit before it, and its time
   would count the frame's work. Not the GPU's own timer: an Apple M5 Pro's end-of-pass
   timestamps read 0 in wgpu 30.
-- **Bloom** (`renderer/bloom.rs`, `bloom.wgsl`). What the scene has over `BLOOM_THRESHOLD` (1: display white), in its own
+- **Bloom** (`crates/ascmearc-render/src/bloom.rs`, `bloom.wgsl`). What the scene has over `BLOOM_THRESHOLD` (1: display white), in its own
   hue, is taken at half the size (each texel the mean of its four pixels, each thresholded
   first: a glyph's stroke is a pixel wide and would average away), and blurred twice, each a
   Gaussian across and then down reaching `BLOOM_REACH` sigmas (at most `BLOOM_MAX_REACH`
@@ -662,7 +671,7 @@ host").
   frame with nothing overbright is the same picture with bloom and without (tested). The
   numbers are the look, and the owner reviews it (the goldens hold it). It is the costliest
   thing in a frame (`docs/perf.md`).
-- **The LOS mask** (`renderer/sight.wgsl`; #2544, `docs/design/gpu-visual-light.md` §9 slice
+- **The LOS mask** (`crates/ascmearc-render/src/sight.wgsl`; #2544, `docs/design/gpu-visual-light.md` §9 slice
   2; the owner: only cells in sight get the visual effects, applied after anything that blurs):
   a map cell is in sight where the map's light flags (`Frame::light`, with its one-cell
   margin) have `LIT` (1) or `MARKED` (32: out of sight, but a running spell effect or a burning
@@ -672,8 +681,8 @@ host").
   and the flags), read where the warp moves the picture; a hard edge, last. The console draws
   no glow byte and no heat haze over a cell out of sight, and the glow layer no halo or glint
   over one. A map without light (a 1×1 flags texture: the UI, a frame before the first light)
-  is masked nowhere. GPU tests in `renderer/sight_tests.rs`.
-- **Eye adaptation** (`renderer/exposure.rs`; #2257, the owner's idea): when something very
+  is masked nowhere. GPU tests in `crates/ascmearc-render/src/sight_tests.rs`.
+- **Eye adaptation** (`crates/ascmearc-render/src/exposure.rs`; #2257, the owner's idea): when something very
   bright appears (a lightning bolt, a fireball), the rest of the screen dims hard and briefly,
   as eyes adapt, so the flash pops against a dark world, and the world comes back as the eyes
   recover. Pushed hard on the owner's word (#2263: "i don't see any difference really", then
@@ -706,7 +715,7 @@ host").
     its target at once, so a capture shows the adapted picture: `--capture` draws only the
     captured frame (`host::Draw::Captured`), so even an unfrozen capture shows the target, not
     the smoothed state; `ASCMEARC_DRAW_EVERY_FRAME=1` draws every frame and shows it.
-  - *Told* to the client while it eases (`renderer/exposure_watch.rs`, #2617), since no frame
+  - *Told* to the client while it eases (`crates/ascmearc-render/src/exposure_watch.rs`, #2617), since no frame
     shows it and the frame pace would otherwise draw a still run's recovery at `still`: after
     a frame drawn with bloom its exposure texel is copied into a 16-byte buffer and mapped, and
     the host's tick (`Renderer::exposure_easing`, handed to `Pump::exposure_easing`) reads it
@@ -727,7 +736,7 @@ host").
     the UI's own screen and `present` are two full-size passes more. 2560x1440 on the M5 Pro,
     bloom on, on a busy machine: 0.53 to 0.71 ms at a 24 px cell, 0.70 to 0.78 at 32 (0.40 and
     0.42 before).
-- **Frosted glass** (`renderer/frost.rs`, `frost.wgsl`; #2299: a menu panel over the title
+- **Frosted glass** (`crates/ascmearc-render/src/frost.rs`, `frost.wgsl`; #2299: a menu panel over the title
   scene). For each of `Post::frosts`, in order, over
   the screen as it stands (the scene, the tints, the frosts before it; never the UI): the screen
   taken to half its size (bloom's `blur` with no reach, each texel the mean of four), blurred
@@ -744,44 +753,44 @@ host").
   the clip it may differ by a rounding step at blended edges (at most 2 in 255 on the title).
 - **A lost device** loses the renderer and all it was given. `Gpu::lost` says so; the host
   makes a new `Gpu` and a new `Renderer`, sends the client `InputEvent::SurfaceLost`, and the
-  next frame carries everything again (tested in `host/headless.rs`: a device destroyed
+  next frame carries everything again (tested in `crates/ascmearc-host/src/headless.rs`: a device destroyed
   mid-run is made anew, the client is told `SurfaceLost` once, and its whole frame draws the
   same picture on the new device).
 
 ## The engine's host
 
-`crates/ascmearc-engine/src/host/` is the window, the keyboard, the loop, and the way out.
-It is behind the crate's `host` feature (which turns on
-`renderer`), which the game turns on: the `ascmearc` binary (`ascmearc-app`) is the
-client on it ("The crates"). This section is the desktop's host; the same feature built for wasm32 is the page's
-("The engine's web host").
+`crates/ascmearc-host/src/` (the crate `ascmearc-host`) is the window, the keyboard, and the
+way out, on the loop every host shares (`crates/ascmearc-pump/src/`, the crate `ascmearc-pump`):
+the `ascmearc` binary (`ascmearc-app`) is the client on it ("The crates"). This section is the
+desktop's host; the same crate built for wasm32 is the page's ("The engine's web host").
 
-- **The client is an `App`** to it (`host::App`, the engine's own trait, so the engine names
+- **The client is an `App`** to it (`host::App`, `ascmearc-pump`'s trait, which the host
+  re-exports, so the engine names
   nothing of the client): one method, `frame(&mut self, input: &[InputEvent], dt: f32) ->
   Frame`. The binary wraps its `Client` in one (`Hosted`, `crates/ascmearc-app/src/desktop.rs`).
-- **Two loops.** `host::run_window(app, window)` opens a winit window (its title, its inner
+- **Two loops.** `ascmearc_host::run_window(app, window)` opens a winit window (its title, its inner
   size in points or in framebuffer pixels, and, if the binary has one to give, the scale
   factor the client is told in place of the display's: the game's `--scale`) with a wgpu
   surface on it and runs until a frame
-  says `quit` (`crates/ascmearc-engine/src/host/window.rs`). The window also takes the app's
+  says `quit` (`crates/ascmearc-host/src/window.rs`). The window also takes the app's
   icon as pixels (`Window::icons`, `host::Icon`: the title bar's and the taskbar's on Windows,
-  the window's on X11, and on macOS the Dock's, `host/dock.rs`) and the name a Linux desktop
+  the window's on X11, and on macOS the Dock's, `crates/ascmearc-host/src/dock.rs`) and the name a Linux desktop
   knows it by (`Window::app_id`: Wayland's app id, X11's `WM_CLASS`); the engine draws no icon
-  itself, the game hands it its own (`docs/dev/icon.md`). `host::run_headless(app, size,
+  itself, the game hands it its own (`docs/dev/icon.md`). `ascmearc_host::run_headless(app, size,
   scale, draw)` has no window, no winit, and no surface: it tells the client the size and scale
   once, and the frame that asks for a capture is drawn into an `Offscreen` and saved as a PNG
-  with no alpha, which ends the run (`crates/ascmearc-engine/src/host/headless.rs`). It draws no other frame (`Draw::Captured`) unless
+  with no alpha, which ends the run (`crates/ascmearc-host/src/headless.rs`). It draws no other frame (`Draw::Captured`) unless
   asked to draw them all (`Draw::Every`, for the frame benchmark: tested to give the same run
   and picture). The binary chooses by its command line (`desktop.rs`); a capture asked of the windowed loop is an error, and a client that says it will
   ask for one (`host::App::captures`) is refused before any window opens. Both return how the run ended
   (`host::Exit`: quit, a signal's exit code, captured), which the binary returns from `main`.
 - **What the two share has no platform in it** and is tested with none:
-  `crates/ascmearc-engine/src/host/pump.rs` (the input waiting for the next frame, the frame's
+  `crates/ascmearc-pump/src/pump.rs` (the input waiting for the next frame, the frame's
   time, when a frame may be drawn, when it is over),
-  `crates/ascmearc-engine/src/host/keys.rs` and `crates/ascmearc-engine/src/host/events.rs`
+  `crates/ascmearc-host/src/keys.rs` and `crates/ascmearc-host/src/events.rs`
   (winit's keys and window events as the seam's), and
-  `crates/ascmearc-engine/src/host/interrupt.rs` (the signals). The window's loop and the
-  page's also draw alike (`crates/ascmearc-engine/src/host/surface.rs`: the device, the
+  `crates/ascmearc-pump/src/interrupt.rs` (the signals). The window's loop and the
+  page's also draw alike (`crates/ascmearc-host/src/surface.rs`: the device, the
   surface, the renderer, and one frame put on the screen).
 - **winit is pinned exactly** (`=0.30.13`, with `rwh_06`, `x11`, `wayland`, and
   `wayland-csd-adwaita`), as wgpu is: the keys' names and the window's events are its own.
@@ -840,8 +849,8 @@ client on it ("The crates"). This section is the desktop's host; the same featur
 
 ## The engine's web host
 
-The same `host` feature built for wasm32 is the host of a page
-(`crates/ascmearc-engine/src/host/web.rs`): `host::run_web(app, canvas_id)` runs the same `App`
+The same `ascmearc-host` built for wasm32 is the host of a page
+(`crates/ascmearc-host/src/web.rs`): `ascmearc_host::run_web(app, canvas_id)` runs the same `App`
 on a `<canvas>` of the page with WebGPU. The web build runs the client on it
 (`cargo xtask web`: "The crates").
 
@@ -850,11 +859,11 @@ on a `<canvas>` of the page with WebGPU. The web build runs the client on it
   window's events through the same `events.rs`. Its web backend also does what listeners of
   ours would have to: the canvas's size in device pixels (a `ResizeObserver`), the page's
   `devicePixelRatio`, text and dead keys, and the page's ways of leaving.
-- **What each target builds.** `window.rs`, `headless.rs`, `interrupt.rs` (ctrlc and
+- **What each target builds.** `window.rs`, `headless.rs`, the pump's `interrupt.rs` (ctrlc and
   signal-hook), the log's file and stderr, and the capture's `image` are the desktop's; `web.rs`
-  is wasm32's; `pump.rs`, `keys.rs`, `events.rs`, and `surface.rs` are both's. The crates are
-  split the same way in the engine's `Cargo.toml` (target tables), so `--features host` is
-  the one switch on every target. For wasm32 it adds `wasm-bindgen`, `wasm-bindgen-futures`,
+  and `web_sound.rs` are wasm32's; `pump.rs`, `keys.rs`, `events.rs`, and `surface.rs` are
+  both's. The dependencies are split the same way in the crates' `Cargo.toml`s (target tables),
+  with no feature to turn on. For wasm32 the host adds `wasm-bindgen`, `wasm-bindgen-futures`,
   `web-sys` (the canvas by its id), `web-time` (the clock: `std::time::Instant` panics in a
   browser), `tracing-wasm`, and `console_error_panic_hook`, and wgpu's `webgpu` feature: one
   backend, no WebGL, and no naga in the page (WebGPU takes the WGSL as it is).
@@ -895,13 +904,14 @@ on a `<canvas>` of the page with WebGPU. The web build runs the client on it
   client given its last frame; the page is the one to say so to the player.
 - **The log** on a page is `host::log::install()` (no file): every `tracing` and `log` line to
   the browser's console, and a panic's message with them.
-- **The sound** is the page's script's, with the `audio-web` feature: the host forwards each
-  frame's sound to it and tells the client when it runs (`host/web_sound.rs`, "The web's
-  output"). The `web-host` example has none.
+- **The sound** is the page's script's: the host forwards each frame's sound to it and tells
+  the client when it runs (`crates/ascmearc-host/src/web_sound.rs`, "The web's output"). The
+  `web-host` example makes none, so `audio.js`, which the module imports, is copied beside its
+  page (`cargo xtask engine-web`) and never called.
 
 **The first page** is the `web-host` example
-(`crates/ascmearc-engine/examples/web-host.rs`, its page
-`crates/ascmearc-engine/examples/web-host.html`): a stand-in client of four coloured cells
+(`crates/ascmearc-host/examples/web-host.rs`, its page
+`crates/ascmearc-host/examples/web-host.html`): a stand-in client of four coloured cells
 over the whole canvas that logs every `InputEvent` and turns its colours on a key. `cargo
 xtask engine-web` builds it into `target/engine-web/` as the game's web build is built (the
 `web` profile, wasm-bindgen, wasm-opt) and prints its size: 774 kB as built, 721 kB after
@@ -948,7 +958,7 @@ and `signal-hook`, never the client, the engine's `host`, or its renderer (a sou
 - **Size**: the host tells the client a surface of the terminal's columns and rows in the
   client's own cell (`ConsoleParams::cell_size`, a guessed 8×16 until the first frame says it),
   so the UI console is the terminal's grid from the second frame on (`host/mod.rs::surface`).
-- **Its own loop** (the engine's `pump` is in the `host` feature): the terminal's events come
+- **Its own loop** (PR B of `docs/design/engine-crates.md` moves it onto `ascmearc-pump`): the terminal's events come
   from a reader thread (crossterm's read spins without end on a terminal that hung up, which
   would keep the loop from seeing SIGHUP), waited on with the frame's `wait` (at most 100 ms) as
   the timeout; the terminal's size is measured each turn of the loop (the kitty reader below
@@ -978,8 +988,8 @@ and `signal-hook`, never the client, the engine's `host`, or its renderer (a sou
   SIGHUP (a closed terminal, a dropped SSH), and SIGINT from outside are `CloseRequested`, so
   the run is saved; the exit code is 128 + the signal (`host/signals.rs`). Ctrl+C in raw mode
   is a key.
-- **Sound**: the window host's (`crates/ascmearc-engine/src/sound.rs`, "The desktop's
-  output"), with the engine's `audio-device` feature and never `host`: `main.rs` starts it with
+- **Sound**: the window host's (`crates/ascmearc-audio/src/sound.rs`, "The desktop's
+  output"), from `ascmearc-audio` and never `ascmearc-host`: `main.rs` starts it with
   the client's maker and stream makers (none with `--no-audio`), and `host::run` puts its news
   into each frame's input and forwards each frame's sound, never hushed for focus. No device is
   silence and log lines, never a stop. **No sound over SSH, by design** (the owner,
@@ -987,10 +997,9 @@ and `signal-hook`, never the client, the engine's `host`, or its renderer (a sou
 
 ## The engine's mixer
 
-`crates/ascmearc-engine/src/audio/`, behind the crate's `audio` feature (off by default, as the
-renderer is; it brings `libm` and nothing else, no platform and **no synthesiser**: the engine
-never knows a sound). It mixes the buffers of a sound set with the plays the seam carries
-(`frontend/audio.rs`), and **opens no device and starts no thread**: the set-up thread and the
+`crates/ascmearc-audio/src/`, the crate `ascmearc-audio`: for wasm32 the mixer alone (it brings
+`libm` and nothing else, no platform and **no synthesiser**: the engine never knows a sound). It mixes the buffers of a sound set with the plays the seam carries
+(`crates/ascmearc-engine/src/audio.rs`), and **opens no device and starts no thread**: the set-up thread and the
 desktop's device are the next sections' ("The desktop's output"). The game gives the host its
 maker, sends its set, and plays the interface's sounds (docs/dev/audio.md "In the game"). The design is `docs/design/audio.md` (§2 the threads, the seam, and the cache; §6 the mixer and its
 channels) and `docs/design/music.md` §11.3 (what the mixer will need for music); this section is
@@ -1005,7 +1014,7 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
                                                                            Mixer::process(&mut [f32])
 ```
 
-- **The seam** (`frontend/audio.rs`, std-only as all of it). `Audio`: the levels every frame
+- **The seam** (`crates/ascmearc-engine/src/audio.rs`, std-only as all of it). `Audio`: the levels every frame
   (`AudioParams`, with the **Speakers** setting, `Speakers`), the mixer's numbers when they
   change (`MixParams`: the mix file's, in seconds and linear gains; `spares` is the mix file's
   `[duck].spares`), the **sound set** once (`SoundSet { kind, bytes: Arc<[u8]> }`, bytes the
@@ -1017,7 +1026,7 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   categories of effects (`BUS_INTERFACE`, `BUS_WORLD`, `BUS_COMBAT`, `BUS_MAGIC`, `BUS_ALERTS`)
   and `BUS_MUSIC` and `BUS_AMBIENCE`, so that music adds no bus later. The mixer treats all
   seven alike.
-- **The feed** (`audio/feed.rs`, the host's thread) only forwards: the mixer's numbers when
+- **The feed** (`feed.rs`, the host's thread) only forwards: the mixer's numbers when
   they come, the levels, the hush (`mute_unfocused` and the window's focus), and the speakers
   when they change, a stop, and the plays, as the plain values they are. It reads no sample,
   holds no buffer, frees nothing, and does not know the rate. What must arrive and finds the
@@ -1026,7 +1035,7 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   last numbers that came (the client sends them only when they change), and `Feed::reopened`,
   when the output makes a new mixer, sends them again with the levels, the hush, and the
   speakers. The sound set is not the feed's: the host moves it to the set-up thread.
-- **The mixer** (`audio/mix.rs`), `Mixer<B, S>` over any buffer handle `B: Deref<Target = [f32]>`
+- **The mixer** (`mix.rs`), `Mixer<B, S>` over any buffer handle `B: Deref<Target = [f32]>`
   (the desktop's is `Arc<[f32]>`, whose other reference the set-up thread keeps; the web's
   worklet's is `&'static [f32]`, a place of its fixed memory, "The web's output") and any stream handle `S: Stream` (the
   desktop's, and the default, is `Box<dyn Stream>`, `callback::Streamed`). `Mixer::new(rate, channels)` refuses a rate
@@ -1049,7 +1058,7 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   `docs/design/audio.md` §6.2 (`a = (1 + width) / 2`, `b = (1 − width) / 2`); a centred stereo
   buffer whose ears are the same samples comes out as the mono buffer of them, to the bit, at
   width 1 and at width 0.
-- **The device's channels** (`audio/layout.rs`, its table the home of the mapping). Inside
+- **The device's channels** (`layout.rs`, its table the home of the mapping). Inside
   there are five channels (`INNER`): left, right, the feed, and the **rear plane**, a left and
   a right that only a stream with rears writes (music's hall, #2452; docs/dev/music.md "The
   hall"). A `Layout` is a `Kind` (mono, stereo, 2.1, quad, 5.0, 5.1, 7.0, 7.1: the owner's
@@ -1071,27 +1080,27 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   of `smooth` each, once the limiter holds nothing but silence, so nothing of the old layout
   comes out in the new one's channels and nothing clicks. A device whose count changes is a
   new mixer ("The desktop's output").
-- **Time is the frame count** (`Mixer::clock`). Every level is a `Ramp` (`audio/ramp.rs`: a
+- **Time is the frame count** (`Mixer::clock`). Every level is a `Ramp` (`crates/ascmearc-audio/src/ramp.rs`: a
   straight line, a closed formula of the frames left, so it lands exactly and stays), every
   duck a formula of the frame's number, and the limiter is stepped once a frame; nothing reads
   a block's length. So **a mix is the same bits in any cut into blocks**, and since every time
   of the mix file and of a play becomes frames at the device's rate, the same seconds at every
   rate. The arithmetic is plain IEEE in a fixed order and the only transcendental calls are
-  libm's `cos` and `sin` (`audio/maths_tests.rs` reads the folder's sources and refuses any
+  libm's `cos` and `sin` (`crates/ascmearc-audio/src/maths_tests.rs` reads the crate's sources and refuses any
   other, and the platform's float maths), so a mix is the same bits on every platform: a test
   holds two mixes' hashes, the same natively and as wasm32.
-- **The pool** (`audio/pool.rs`). `decide` is the rule of §6.1 as a pure function of plain
+- **The pool** (`pool.rs`). `decide` is the rule of §6.1 as a pure function of plain
   numbers: a newcomer finds room unless its group sounds `instances` times or the pool is at
   its limit; then the lowest priority among the group's (or all) gives way, then the quietest,
   then the oldest; a newcomer under every candidate is dropped. The voice that gives way fades
   over `steal_fade` and is never cut; while it fades it holds a place (the pool has twice its
   ceiling of them) and is not counted. One told to go before its delay ran out never sounds.
-- **Ducking** (`audio/duck.rs`): from the frame a play with a `duck` under 1 starts, the
+- **Ducking** (`duck.rs`): from the frame a play with a `duck` under 1 starts, the
   buses other than its own and those `spares` names go down to it over `duck_attack` and back
   over `duck_release`. A bus is held at the lowest of the running ducks (at most 8; one more is
   not begun, and its play still sounds), each a line down and a line up, so overlapping ducks
   never click.
-- **The limiter** (`audio/limiter.rs`, its definition at the top of the file): look-ahead, on
+- **The limiter** (`limiter.rs`, its definition at the top of the file): look-ahead, on
   the layout's channels (the feed folded in where it has no channel), every channel by one
   gain, so a peak in the feed alone lowers both ears. The gain a frame needs, the least of
   those over the look-ahead, a release of the full scale over `limiter_release`, and the mean
@@ -1113,12 +1122,12 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   (`Mixer::misses`: a bit per place, cleared when a buffer comes, and when the output's ring
   refuses the report).
 
-- **The stream slots** (`audio/slots.rs`; `docs/design/music.md` §11.3): music now, ambience
+- **The stream slots** (`slots.rs`; `docs/design/music.md` §11.3): music now, ambience
   later. The seam's `Stream` (`render` frames and say whether more is to come, `set` a
   control, `mark` where it has got to, and `rears`, whether its frames are four samples, the
   front's two and a rear pair's, rather than two; for its whole life), `Mark`, `StreamMaker`, and the frame's
   `Audio::streams` (`StreamCommand`: `Load`, `Play`, `Gain`, `Set`, `Stop`, `Forget`, plain data,
-  so `Frame` keeps its derives) are `frontend/audio.rs`'s; the desktop's set-up thread acts on
+  so `Frame` keeps its derives) are `crates/ascmearc-engine/src/audio.rs`'s; the desktop's set-up thread acts on
   the commands ("The desktop's output", the streams). The mixer has `STREAMS` (8) slots of **two places**
   each, taken through the supply door in each slot's order: `Supply::Start { slot, serial,
   stream, bus, gain, fade }`, `Gain`, `Set`, `Stop`. A place is a stream, its serial, its bus,
@@ -1135,7 +1144,7 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   rendered a mixer's piece at a time into a scratch made with the slots (four samples a frame
   at most), onto their bus's left and right and, with rears, its rear plane (a stream has no
   feed); a start before the mixer's numbers is kept and
-  sounds once they come (they may come in the same block). Tests: `audio/stream_tests.rs`, the
+  sounds once they come (they may come in the same block). Tests: `stream_tests.rs`, the
   no-allocation test's stream script, and `crates/ascmearc-worklet/src/mixed_tests.rs`, which
   ties the mixer with a piece's stream to `render` (design §15.4's mixed reference).
 
@@ -1153,17 +1162,17 @@ never freed there).
 
 ## The desktop's output
 
-The set-up thread, the callback's state, and the host's handle, behind the engine's
-`audio-output` feature (`rtrb` for the rings; plain Rust over any `audio::system::System`, so
-the tests run it on a fake device), and cpal's devices behind `audio-device` (cpal, and on
-macOS `objc2-core-audio`; on Linux it needs ALSA's headers, `libasound2-dev`). The game's
-desktop build turns `audio-device` on (`crates/ascmearc-app/Cargo.toml`), so every Linux job that
-builds the game installs the headers: CI's `Linux (fmt, clippy, test)`, `Linux (wiki, smoke,
+The set-up thread, the callback's state, and the host's handle, `ascmearc-audio`'s off the
+web (`rtrb` for the rings; plain Rust over any `audio::system::System`, so the tests run it on
+a fake device), and cpal's devices (cpal, and on macOS `objc2-core-audio`; on Linux it needs
+ALSA's headers, `libasound2-dev`). Every native build of `ascmearc-audio` has them (the game,
+the terminal, xtask, and the worklet's tests), so every Linux job that builds the workspace
+installs the headers: CI's `Linux (fmt, clippy, test)`, `Linux (wiki, smoke,
 golden)`, and the release configuration, and the release workflow's Linux build. The design is `docs/design/audio.md` §2.3, §2.6, and §6.5;
 this is what is built. **Nothing audio runs on the game's thread**: it forwards, and that is
 all.
 
-- **The host's handle** (`audio/output.rs`, `Output`): `Output::start(system, maker,
+- **The host's handle** (`output.rs`, `Output`): `Output::start(system, maker,
   streams)` starts the set-up thread, `audio-setup`, with the game's `BufferMaker` and its
   stream makers (`(kind, Box<dyn StreamMaker>)`). Each frame `Output::frame(&audio, focused)`
   sends the mixer's numbers, the sound set, and the frame's stream commands to the set-up
@@ -1176,8 +1185,8 @@ all.
   closed"), `News::Stopped` `InputEvent::AudioStopped` ("A panic" below), and a log line goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
   thread one wake at the most; one that has not answered (a system call that hangs) is left
   behind.
-- **The window host** (the engine's `sound.rs`, shared with the terminal host): with
-  `audio-device`, `host::App::sound` (default `None`) is asked once for a maker, and then
+- **The window host** (`ascmearc-audio`'s `sound.rs`, shared with the terminal host):
+  `host::App::sound` (default `None`) is asked once for a maker, and then
   `host::App::streams` (default none) for the stream makers; given a maker, the host starts an
   `Output` on `audio::device::Cpal`. Each tick the news go into the next frame's input
   (`Pump::event`), `Frame::audio` is forwarded with whether the window has the keyboard (the
@@ -1187,7 +1196,7 @@ all.
   is M6, `docs/design/music.md`). The game gives a maker, and the music's stream maker
   (`audio/makers.rs`'s `MusicMaker`, kind `MUSIC`), unless `--no-audio` (docs/dev/audio.md "In
   the game", docs/dev/music.md "The title's music").
-- **The set-up thread** (`audio/setup.rs`, `Setup::run`). It opens nothing until the first
+- **The set-up thread** (`crates/ascmearc-audio/src/setup.rs`, `Setup::run`). It opens nothing until the first
   `MixParams`, whose `wake` (the mix file's `[setup].wake`, held within `WAKE`, 0.01 to 1 s),
   `cache_mb` (the limits', at most `CACHE_MB_MAX`), and `resume_fade` (the mix file's
   `[music].resume_fade`) it reads; the mixer reads none of them. Then
@@ -1212,7 +1221,7 @@ all.
   configuration; the mixer is `Mixer::for_device` with the configuration's layout
   (`Config::layout`: the system's positions, else the count); four rings are made (commands
   `COMMANDS`, supplies two a table place, garbage `TABLE + REFUSALS + 2 × STREAMS + 1`, misses `MISSES`) with
-  the `Callback` (`audio/callback.rs`) on the audio thread's ends; `System::open` starts the
+  the `Callback` (`crates/ascmearc-audio/src/callback.rs`) on the audio thread's ends; `System::open` starts the
   stream with an error hook that sends `ToSetup::Error(generation)`. **At the same rate the
   cache is kept** and every held buffer is handed to the new mixer in the set's order,
   rendering nothing; at another rate the held renderings are dropped (the closed mixers'
@@ -1240,7 +1249,7 @@ all.
   `tests/audio_output.rs` (a stream that panics), the set-up thread's there (a maker that
   panics), the mixer's to `AudioStopped` in `tests/audio_streams.rs`, and the client's in
   `client/sound_tests.rs`.
-- **The streams** (`audio/streaming.rs`, `Streaming`; `docs/design/music.md` §11.2, §11.6).
+- **The streams** (`crates/ascmearc-audio/src/streaming.rs`, `Streaming`; `docs/design/music.md` §11.2, §11.6).
   `Load` gives a piece's bytes to the maker of its `kind`, `Forget` lets it go. A piece is
   built for the open rate a `StreamMaker::build` step at a time, one piece to its end, before
   any step of a buffer: first the piece a slot waits for, then every other loaded one. **Each
@@ -1268,14 +1277,14 @@ all.
   for a slot still to resume** takes the resume's place: the old piece is not started again,
   nor built first for it (#2398's review). At the thread's end, the supply and garbage rings of a
   `Closing` whose audio side has not let go are leaked with its references, so a start on the
-  one, or a stream the mixer hands to the other when it lets go, is never freed by that side. Tests: `audio/streaming_tests.rs` (one thread) and
+  one, or a stream the mixer hands to the other when it lets go, is never freed by that side. Tests: `crates/ascmearc-audio/src/streaming_tests.rs` (one thread) and
   `tests/audio_streams.rs` (the fake device of `tests/support/audio_fake.rs`, shared with
   `tests/audio_output.rs`).
-- **Rendered ahead** (`audio/ahead.rs`, #2451; below).
+- **Rendered ahead** (`crates/ascmearc-audio/src/ahead.rs`, #2451; below).
 - **Noticing a change**: the error hook (a generation's error closes and reopens at once),
   and at each wake `System::default_output`: a different name, or a default configuration of
   another rate or channel count, reopens.
-- **cpal** (`audio/device/mod.rs`, `Cpal`): the default host's default output at its default
+- **cpal** (`crates/ascmearc-audio/src/device/mod.rs`, `Cpal`): the default host's default output at its default
   configuration; a rate outside 8 000 to 768 000 Hz opens the nearest listed one inside
   (`system::nearest`). The block is `system::block_frames` (about 5 ms, a power of two) where
   the backend reports a range, else the backend's own (also after a stream with the chosen
@@ -1283,9 +1292,9 @@ all.
   (`Callback::fill_with`). The error hook fires for every error but an underrun and a refused
   real-time priority. On ALSA `default_output` compares the name alone while a stream is open:
   asking for a configuration opens the device.
-- **Where the speakers are** (`audio/device/positions.rs`): on macOS CoreAudio's preferred
+- **Where the speakers are** (`crates/ascmearc-audio/src/device/positions.rs`): on macOS CoreAudio's preferred
   channel layout of the default output device, read by two property calls (the engine's
-  second `unsafe`, beside `host/dock.rs`) into words that safe code reads (`positions::parse`:
+  second `unsafe`, beside `crates/ascmearc-host/src/dock.rs`) into words that safe code reads (`positions::parse`:
   channel descriptions, a bitmap, or the mono and stereo tags; another named tag says
   nothing). WASAPI's channel mask and ALSA's channel maps are not read yet: there the count
   guesses.
@@ -1341,7 +1350,7 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
   1; 1 with no lead, so a stream on the audio thread never waits for one); the music's maker
   renders each stream's voices on as many of them as its piece costs budgets, on a band when
   that is more than one (docs/dev/music.md "Rendered ahead").
-- **Their priority** (#2468, `audio/priority.rs`): the render thread and the band's helpers
+- **Their priority** (#2468, `crates/ascmearc-audio/src/priority.rs`): the render thread and the band's helpers
   (`StreamMaker::threads`' `start`, `Band::with_start`) call `priority::raise` first, which on
   macOS puts them in the user-interactive QoS class: a thread left at the default class runs
   late and on the efficiency cores when the machine is busy, and later still when the app is
@@ -1353,13 +1362,13 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
   1 thread first and the stream is made (again) for it, so the audio thread never holds one
   made for a band (until the mixer's numbers come again and a render thread is tried anew).
 
-Tests: `audio/ahead_tests.rs` (a reader plays its stream to the bit in any cut into blocks and
+Tests: `crates/ascmearc-audio/src/ahead_tests.rs` (a reader plays its stream to the bit in any cut into blocks and
 at three leads, primed; a dry ring is silence, counted exactly, and nothing is skipped, the
 render held by the stream's gate, not the clock; the end;
 a control a lead later, on a batch; the mark of the batch heard; a stream whose reader is gone
 is dropped on the render thread, which ends with its handle; the render thread is raised before
-it renders); `audio/priority.rs` (the class set and read back on macOS, nothing elsewhere);
-`audio/streaming_tests.rs` (the
+it renders); `crates/ascmearc-audio/src/priority.rs` (the class set and read back on macOS, nothing elsewhere);
+`crates/ascmearc-audio/src/streaming_tests.rs` (the
 makers told their threads, only when rendering ahead, on each change); `tests/audio_streams.rs`
 (on the fake device, through the real set-up thread and callback under `assert_no_alloc`: a
 piece rendered ahead mixes the very samples the audio thread would have, its render stalled
@@ -1405,8 +1414,8 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
                                                                      process(): 128 frames, planar
 ```
 
-- **The module** is `crates/ascmearc-worklet`: the engine's mixer (its `audio` feature and no
-  other) and the synthesiser as one `cdylib`, `audio.wasm`, not run through wasm-bindgen. It
+- **The module** is `crates/ascmearc-worklet`: the engine's mixer (`ascmearc-audio`, which for
+  wasm32 is the mixer alone) and the synthesiser as one `cdylib`, `audio.wasm`, not run through wasm-bindgen. It
   exports plain C functions (`layout`, `allocations`, `worker_*`, `worklet_*`, in `src/lib.rs`)
   and **imports only its memory** (`build.rs`: `--import-memory` with a first size of `BASE_PAGES`, 32 pages),
   which `cargo xtask web` checks in the built file (`xtask/src/wasm_check.rs::only_memory`,
@@ -1415,11 +1424,10 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   `allocations` export, and the worker's measure of a stream. Its size is below.
 - **Its scripts** (`crates/ascmearc-worklet/js/`, copied beside the page by `cargo xtask web`):
   `audio.js`, the page's side; `audio-worker.js`; `audio-processor.js`, the worklet's processor.
-- **The host's side** (`host/web_sound.rs`, the engine's `audio-web` feature, which the game's
-  wasm32 build turns on): `audio.js` imported by wasm-bindgen as a raw module (`./audio.js`). A
+- **The host's side** (`crates/ascmearc-host/src/web_sound.rs`, built for every wasm32 host): `audio.js` imported by wasm-bindgen as a raw module (`./audio.js`). A
   client that makes sound (`App::sound` gives a maker; on a page it is only a yes) has its
   frame's sound forwarded: the commands through the desktop's `Feed`, written as words
-  (`audio/wire.rs`, a tag and its fields, a number by its bits; read back in the worklet, a
+  (`crates/ascmearc-audio/src/wire.rs`, a tag and its fields, a number by its bits; read back in the worklet, a
   command cut short or a tag unknown ends the batch), and the sound set's bytes once. The
   context is made with the first `MixParams` (their `cache_mb` sizes the worklet's region and
   `music_kib` its music's room), so a client whose sound is off makes none. **The streams**: the
@@ -1454,7 +1462,7 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   4 ms between which it takes its messages, and keeps nothing: each buffer is copied out in
   pieces of 64 KiB, transferred, and dropped. Its cache follows the desktop's rules ("The
   desktop's output") over numbers and sizes only: the set's order until the cap
-  (`audio::cache_bytes`, the same formula), a missed buffer first, forgetting from the end of the
+  (`ascmearc_audio::cache_bytes`, the same formula), a missed buffer first, forgetting from the end of the
   order to make room, a buffer sent under a number only once the one before it has come back,
   and what the worklet holds counted until it says it let it go. A new set forgets everything.
   The region's places are first fit, so the bytes counted free may lie in stretches each too
@@ -1462,7 +1470,7 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   next buffer from the end of the order and renders and sends the missed one again once that one
   is freed, until it is placed or nothing is left to forget.
 - **The worker's music** (`src/builds.rs`, `Builds`; docs/design/music.md §11.4) comes before
-  the buffers: the desktop's set-up thread's part for streams (`audio/streaming.rs`) without the
+  the buffers: the desktop's set-up thread's part for streams (`crates/ascmearc-audio/src/streaming.rs`) without the
   shadow, since a page has no reopening. A `Load` of kind 1 (the client's `MUSIC`) is a request (`ascmearc_music::requested`: the Music quality, then the
   packed piece; docs/dev/music.md "Section players"), and keeps both; each piece is timed at that quality for the context's rate in `ascmearc_music::TimedBuilder`'s steps
   (the piece a slot's `Play` waits for first), what a stream of it takes is measured by making
@@ -1534,7 +1542,7 @@ six channels; six channels carry the ears and the feed and exact zeros elsewhere
 buffer's place is freed and the worker hears it; a miss is reported once; no place is "no
 room"; the region's places; the cache's cap and a miss making room from the end, also when the
 free bytes lie in stretches each too short; the memory's
-pages; no allocation after the worklet is made. `audio/wire_tests.rs`: every command reads back
+pages; no allocation after the worklet is made. `crates/ascmearc-audio/src/wire_tests.rs`: every command reads back
 as written, a number by its bits, a command cut short is not done. In the browser, `cargo xtask
 web-smoke` ("`cargo xtask` commands in detail" in docs/dev/cli.md), which also plays the music
 fixture through the worker and the worklet in an offline context against the desktop mixer's
@@ -1560,20 +1568,20 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
 - **`crates/ascmearc` is the client, a library on the engine's seam alone.**
   (`crates/ascmearc/src/lib.rs`): every module private, with a public face of what a binary
   needs and no more: `Args`, `file_command`, `locate`, `prepare`, `Prepared::start`, `Client`
-  (its `frame`), `create_log_file`, and the seam (`frontend`). It depends on `ascmearc-engine`
-  with no feature, so no winit, wgpu, or sound device is in its tree (#3384): a host of another
+  (its `frame`), `create_log_file`, and the seam (`frontend`). It depends on `ascmearc-engine`,
+  the seam alone, so no winit, wgpu, or sound device is in its tree (#3384): a host of another
   kind builds on it without them.
 - **`crates/ascmearc-app` is the game**: its binary, still named `ascmearc`
   (`crates/ascmearc-app/src/main.rs`, the desktop's start in `crates/ascmearc-app/src/desktop.rs`,
   the page's in `crates/ascmearc-app/src/page.rs`), is the client on the engine's host: the
-  package depends on `ascmearc-engine` with `host`, and `audio-device` (the desktop) or
-  `audio-web` (wasm32), and draws the `.exe`'s icon on Windows (`crates/ascmearc-app/build.rs`).
+  package depends on `ascmearc-host` (with no feature: on the desktop the window, the capture,
+  and the sound device; on wasm32 the page and its sound), and draws the `.exe`'s icon on Windows (`crates/ascmearc-app/build.rs`).
   Its `showcase`, `font-subset`, and `packed-music` features are the client's.
   `cargo run -p ascmearc-app`, `cargo dev`, `cargo install --git https://github.com/jannef/ascmearc
   --locked ascmearc-app`, the release build, and the web build are that binary.
 - **`crates/ascmearc-tui` is the game in a terminal** ("The terminal host"): the same client on
-  a host of character cells, with the engine's seam alone (no `host` feature, so no winit or
-  wgpu in `cargo tree -p ascmearc-tui`); `cargo dev-tui` runs it with the test world.
+  a host of character cells, with the engine's seam and `ascmearc-audio` alone (no
+  `ascmearc-host` or `ascmearc-render`, so no winit or wgpu in `cargo tree -p ascmearc-tui`); `cargo dev-tui` runs it with the test world.
 - **The start is the library's** (`crates/ascmearc/src/startup.rs`), so the desktop and the
   page cannot drift: `file_command` (the flags that print and exit: `--paths`, `--move-data`,
   the keymap's two), `locate` (the folders, the log file's name and the crash reports' hook),
@@ -1584,8 +1592,8 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   `locate` and `prepare`, since both `prepare` (a resumed run's turn, #2333) and the client's
   start log.
 - **The desktop's `main`** (`desktop.rs`) is the start above, with
-  `host::log::install(create_log_file())` after `locate`, and then `host::run_headless` if the command line
-  has `--capture`, else `host::run_window`; the host's `Exit` is its exit code.
+  `host::log::install(create_log_file())` after `locate`, and then `ascmearc_host::run_headless` if the command line
+  has `--capture`, else `ascmearc_host::run_window`; the host's `Exit` is its exit code.
 - **A capture never opens a window**: `run_headless` has no winit in it ("The engine's
   host"), and the binary chooses it whenever `--capture` is given (`Client::captures`), which
   `run_window` refuses before it opens anything. Everything else opens a window, so no test,
@@ -1619,7 +1627,7 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   (`crates/ascmearc-app/src/page.rs`; wasm-bindgen calls a binary's `main` as the module
   is initialised, so there is no `cdylib` and no export of our own). Its start is
   `host::log::install()` (the console, and a panic's message there), `Args::from_env`
-  (no command line: the defaults), `locate`, `prepare`, `Prepared::start`, and `host::run_web`
+  (no command line: the defaults), `locate`, `prepare`, `Prepared::start`, and `ascmearc_host::run_web`
   with the client boxed and the page's canvas (`ascmearc-canvas`), which returns once the loop
   is set going. The log is installed before `locate` here: there is no log file to name
   first, and a panic of the start should reach the console. A start that fails logs why to the console and panics,
@@ -1678,21 +1686,20 @@ record; this file describes what is there now.
 
 ## Tests
 
-- `ascmearc-engine`'s `frontend/mod.rs`: the seam names nothing but `std` and itself (an allow list of path roots).
-- `ascmearc-engine`'s mixer ("The engine's mixer"), with no device.
+- `ascmearc-audio`'s mixer ("The engine's mixer"), with no device.
   `tests/audio_no_alloc.rs`: a script of every path a callback has (buffers mono, stereo, and
   with a feed, taken and refused; a full pool, giving way, ducks past the table; misses
   reported, and refused by their ring; forgotten buffers handed back, and refused by the
   garbage ring; levels, numbers, the focus, and the speakers changed; the limiter at work;
   `let_go`) under `assert_no_alloc`, on devices of 1, 2, 3, and 6 channels.
-  `audio/mix_tests.rs`: a play is its buffer to the bit, a look-ahead later; a delay to the
+  `mix_tests.rs`: a play is its buffer to the bit, a look-ahead later; a delay to the
   sample at three rates; the pan's ends exact and its mirror bit-equal; the stereo matrix and
   the feed; a centred stereo buffer of one signal is the mono buffer to the bit; a level arrives
   in the same 20 ms at seven rates from 8 000 to 768 000 Hz and four block sizes; a voice
   giving way, a stop, the focus fade, and a duck move in lines of their own length; garbage and
   `let_go` by name, kept when the ring is full; a miss reported once; **the mix is the same bits
   in any cut into blocks**, and two mixes' hashes are written down (every platform's).
-  `audio/layout_tests.rs`: a test per layout of the owner's table (mono, stereo, 2.1, quad,
+  `layout_tests.rs`: a test per layout of the owner's table (mono, stereo, 2.1, quad,
   5.0, 5.1, 7.0, 7.1, heights, no positions, layouts the table does not know), each on the
   device the system describes and on the count alone, every slot against a mix written by hand
   and the rest exact zeros, with nothing on the rear plane and with a stream's rears on it
@@ -1701,15 +1708,15 @@ record; this file describes what is there now.
   and 12 channels; an empty rear plane leaves every layout's ears to the bit, a `−0` ear
   included; the rear plane under its stream's gain and its bus's level; a peak in the feed or
   on the rear plane lowers the ears; a change
-  of speakers faded, silent while the limiter empties, and clean from its first frame. `audio/pool_tests.rs`: the rule case by case, and against the design's
-  sentence written out the slow way, in any order of the voices. `audio/limiter_tests.rs`:
+  of speakers faded, silent while the limiter empties, and clean from its first frame. `pool_tests.rs`: the rule case by case, and against the design's
+  sentence written out the slow way, in any order of the voices. `limiter_tests.rs`:
   properties over any input, NaN and infinities among it (nothing over the ceiling, nothing
   that is no number, it lets go and passes bits again; the gain is the definition's, frame for
   frame; under the ceiling is bit for bit); the attack's line and the release's time; three
-  channels by one gain. `audio/duck_tests.rs`: overlapping ducks never jump (a property).
-  `audio/maths_tests.rs`: only libm's `cos` and `sin`, and no platform maths, in the folder.
-  `audio/ramp_tests.rs`, `audio/feed_tests.rs`.
-- `ascmearc-engine`'s desktop output ("The desktop's output"), on a fake device:
+  channels by one gain. `duck_tests.rs`: overlapping ducks never jump (a property).
+  `maths_tests.rs`: only libm's `cos` and `sin`, and no platform maths, in the crate.
+  `ramp_tests.rs`, `feed_tests.rs`.
+- `ascmearc-audio`'s desktop output ("The desktop's output"), on a fake device:
   `tests/audio_output.rs` runs the real set-up thread, rings, callback, and mixer on a fake
   `System` whose audio thread mixes each block under `assert_no_alloc` (and gives the callback
   back to be dropped where the stream is closed, as cpal does): every buffer arrives in the
@@ -1728,23 +1735,23 @@ record; this file describes what is there now.
   "after three wakes" is three looks more (#2931). The two that are timed, a message taken within
   a step of a ten-second rendering and a hung set-up thread holding the host one wake, are
   `#[ignore]`d: run them with `--ignored` after changing the set-up thread (as `audio_streams.rs`'
-  stop within a step). `audio/system_tests.rs`: the nearest configuration, the
-  block of about 5 ms, the positions before the count. With `audio-device` only:
-  `audio/device/positions_tests.rs`, CoreAudio's labels, bitmaps, and tags read as speakers.
-- `ascmearc-engine`'s `renderer/shaders.rs`, with no GPU: every shader module parses and
+  stop within a step). `system_tests.rs`: the nearest configuration, the
+  block of about 5 ms, the positions before the count. On macOS only:
+  `device/positions_tests.rs`, CoreAudio's labels, bitmaps, and tags read as speakers.
+- `crates/ascmearc-render/src/shaders.rs`, with no GPU: every shader module parses and
   validates with naga and has its entry points; each uniform packed by hand has the shader
-  struct's members field by field, by name and offset, and its size; the bloom threshold is the shader's. `renderer/bytes.rs`: the instances' and vertices' lengths,
+  struct's members field by field, by name and offset, and its size; the bloom threshold is the shader's. `crates/ascmearc-render/src/bytes.rs`: the instances' and vertices' lengths,
   a free glyph's fields where the pipeline's attributes read them, the quads' indices, the
-  console parameters' padding. `renderer/bloom.rs`: the blurs' sizes, their
+  console parameters' padding. `crates/ascmearc-render/src/bloom.rs`: the blurs' sizes, their
   whole reach up to a tall cell, the tight halo tighter than the wide one and the two faint;
-  the exposure's measure reduced to a few texels. `renderer/exposure.rs`: the target is 1 for
+  the exposure's measure reduced to a few texels. `crates/ascmearc-render/src/exposure.rs`: the target is 1 for
   little overbright (a brazier's), the bolt's and the fireball's peaks at about the floor, and
   never under `EXPOSURE_MIN`; what glows keeps its brightness (`scene_factor`); the curve at 60
   and at 20 frames a second (nine tenths of the dip in 50 ms, two thirds of the way back in
   200 ms and fast at first, most of it by 600 ms, exactly 1 by 1.25 s); no time is the target
-  at once, and a stall one step. `renderer/shaders.rs` holds its constants against
+  at once, and a stall one step. `crates/ascmearc-render/src/shaders.rs` holds its constants against
   `bloom.wgsl`'s.
-- `ascmearc-engine`'s `reference_tests.rs`, with no GPU: the particle reference. The hash is
+- `crates/ascmearc-render/src/reference_tests.rs`, with no GPU: the particle reference. The hash is
   the one written down (fixed values) and its draws are uniform; a continuous emitter is a pure
   function of time and has always been emitting (the warm start); a draw's slots hold every
   live particle; a particle keeps its glyph, birth, and life over its life; a burst shows its
@@ -1760,7 +1767,7 @@ record; this file describes what is there now.
   instance index's path, and the cut at `chain_depth`; runs of emitters and fields as draws;
   `follow = false` (born before, during, and after a slide); a trail and its easing;
   `lean`; a steady beat's own phase.
-- `ascmearc-engine`'s `renderer/particle_tests.rs`, on a real device: **the reference test**
+- `crates/ascmearc-render/src/particle_tests.rs`, on a real device: **the reference test**
   (twelve kinds that between them use every field of a row, sixteen emitters of every sort,
   one of them turned and half again as large by its `down`, three starts and eight moments
   each: what `mote` computes for every instance of every draw,
@@ -1777,11 +1784,11 @@ record; this file describes what is there now.
   tests there are tools, run by name: `particle_stress` (the measurement in `docs/perf.md`)
   and `particle_demo` (with `ASCMEARC_PARTICLE_DEMO=DIR`, sixty frames of a made-up scene as
   PNGs, to look at the pipeline while nothing in the game draws through it).
-- `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window. Every engine test
+- `crates/ascmearc-render/src/tests.rs`, on a real device with no window. Every engine test
   that draws a frame is `#[ignore]`d: CI runs none (2026-12-05), and `cargo test -p
-  ascmearc-engine --lib -- --ignored --skip particle_stress` runs them by hand (`docs/dev/golden.md` "Renderer
+  ascmearc-render -p ascmearc-host --lib -- --ignored --skip particle_stress` runs them by hand (`docs/dev/golden.md` "Renderer
   tests"); with no adapter at all they pass and say so on stderr, unless
-  `ASCMEARC_GPU_TESTS=required`. Every engine test that draws (these and `host/headless.rs`'s) takes the one device in `renderer/test_gpu.rs`,
+  `ASCMEARC_GPU_TESTS=required`. Every engine test that draws (these and `crates/ascmearc-host/src/headless.rs`'s) takes the one device in `crates/ascmearc-render/src/test_gpu.rs`,
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
   on several threads at once. The lost-device test makes and destroys its own devices while it
   holds that turn, so they too are made one test at a time. A console is drawn cell by cell from the top
@@ -1806,7 +1813,7 @@ record; this file describes what is there now.
   its clip and leaves it sharp outside, and on a screen of an odd width does not shift it; the UI over a frost is drawn as it was, the frost showing
   where its cells are clear; a frost partly or wholly off the screen, empty, or turned inside
   out draws what of it is on the screen and nothing else (each of these with bloom and
-  without); a warp (`renderer/warp_tests.rs`, with bloom and without) that moves nothing draws
+  without); a warp (`crates/ascmearc-render/src/warp_tests.rs`, with bloom and without) that moves nothing draws
   the picture without one to the byte, and a frame with none after one with a warp the same; a
   sway of a whole pixel moves the picture inside the clip a column; a waver and rings read the
   picture where `Warp::source` says, every pixel within one step of the CPU's bilinear read,
@@ -1815,7 +1822,7 @@ record; this file describes what is there now.
   renderer drawn at two sizes, with bloom and a frost and without, and given cells and light of
   a new size mid-run, draws what a new renderer draws; a screen made anew for bloom alone takes
   the frosts' targets with it).
-- `ascmearc-engine`'s `host/`, with no window (no test opens one): `pump.rs`: a stall is 0.25 s
+- `ascmearc-pump` and `ascmearc-host`, with no window (no test opens one): `pump.rs`: a stall is 0.25 s
   at most; nothing may be drawn before a frame was given the first `Resized`; the surface is
   told when its size or scale is new and never with a zero side; events reach the next frame
   in order and once; a request to close ends nothing until a frame says `quit`, and after that

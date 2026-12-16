@@ -8,8 +8,8 @@ use crate::region::Region;
 use crate::worker::{Action, Worker};
 use crate::worklet::{Heard, PIECE, QUANTUM, Worklet};
 use crate::{BASE_PAGES, SPARE_BYTES, counting, pages, tunes};
-use ascmearc_engine::audio::{Command, Mixer, Supply, TABLE, wire};
-use ascmearc_engine::frontend::{BUS_INTERFACE, BUS_MAGIC, BUSES, MixParams, Play, Speakers};
+use ascmearc_audio::{Command, Mixer, Supply, TABLE, wire};
+use ascmearc_engine::{BUS_INTERFACE, BUS_MAGIC, BUSES, MixParams, Play, Speakers};
 use ascmearc_sfx::set::{self, Maker, Step};
 use ascmearc_synth::{Curve, Layer, Loudness, Move, Reverb, Sound, Wave};
 use std::sync::Arc;
@@ -75,7 +75,7 @@ pub(crate) fn params() -> MixParams {
         cache_mb: 32.0,
         resume_fade: 0.25,
         music_kib: 16384,
-        ahead: ascmearc_engine::frontend::RenderAhead::OFF,
+        ahead: ascmearc_engine::RenderAhead::OFF,
     }
 }
 
@@ -476,7 +476,7 @@ fn the_worklets_memory_holds_what_it_makes() {
     // makes, with room.
     let music = tunes::room(16384);
     for (rate, channels) in [(8000, 1), (48000, 2), (192_000, 8), (768_000, 32)] {
-        let region = ascmearc_engine::audio::cache_bytes(32.0, rate);
+        let region = ascmearc_audio::cache_bytes(32.0, rate);
         let before = allocated().1;
         let worklet = Worklet::new(rate, channels, 32.0, music).expect("a worklet");
         let made = allocated().1 - before;

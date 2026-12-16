@@ -7,7 +7,7 @@
 use super::chars;
 use super::light::MapLight;
 use super::screen::Cell;
-use ascmearc_engine::frontend::{
+use ascmearc_engine::{
     Cells, ConsoleParams, Frame, FreeGlyphParams, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GLYPH_MORPH,
     GlyphInstance, LightParams, Post,
 };
@@ -270,7 +270,7 @@ fn srgb(c: f32) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_engine::frontend::{Frost, Light, LightCells, Rect, Tint};
+    use ascmearc_engine::{Frost, Light, LightCells, Rect, Tint};
 
     const CELL: [f32; 2] = [10.0, 20.0];
 

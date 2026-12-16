@@ -183,8 +183,8 @@ average 10 to 20, two runs): hub 0.818, 0.764 ms, steady 0.872, 0.753, vast 0.81
 (#2227's step 0): the engine's frame is now the cheaper (`docs/dev/client.md` "The crates").
 
 Particles (#2268, 2026-12-01, Apple M5 Pro, Metal): the engine's particle pipeline alone, with
-`cargo test -p ascmearc-engine --all-features -- --ignored --nocapture particle_stress`
-(`renderer/particle_tests.rs`): 1920x1080 offscreen at four samples a pixel, 160 by 45 cells of
+`cargo test -p ascmearc-render --lib -- --ignored --nocapture particle_stress`
+(`crates/ascmearc-render/src/particle_tests.rs`): 1920x1080 offscreen at four samples a pixel, 160 by 45 cells of
 12 by 24 pixels, every glyph all ink (the worst there is for fill), a field over the whole view,
 sixty frames and one readback. Not yet measured on lavapipe or in a browser, so
 `assets/data/particles/limits.toml` keeps its provisional numbers.

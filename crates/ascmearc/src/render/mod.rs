@@ -52,16 +52,12 @@ pub(crate) fn shader_const(src: &str, name: &str) -> f32 {
         .unwrap_or_else(|_| panic!("`{name}` = `{value}` is not a number"))
 }
 
-/// A shader's source (`ascmearc-engine`'s `renderer/`), for the tests that check a constant
+/// A shader's source (`ascmearc-render`'s), for the tests that check a constant
 /// against the Rust one.
 #[cfg(test)]
 macro_rules! shader_source {
     ($name:literal) => {
-        include_str!(concat!(
-            "../../../ascmearc-engine/src/renderer/",
-            $name,
-            ".wgsl"
-        ))
+        include_str!(concat!("../../../ascmearc-render/src/", $name, ".wgsl"))
     };
 }
 #[cfg(test)]

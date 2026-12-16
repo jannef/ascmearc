@@ -9,7 +9,7 @@
 mod host;
 
 use ascmearc::Args;
-use ascmearc_engine::sound::Sound;
+use ascmearc_audio::sound::Sound;
 use clap::Parser;
 use std::process::ExitCode;
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the

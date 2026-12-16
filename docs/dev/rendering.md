@@ -45,7 +45,7 @@ so a room has depth without a glyph changing.
   seen within `SHADE_REACH`, 2, of an open cell seen, from the true map, spec/04-perception.md
   "The perception snapshot"), so seen floor shades by a wall the player has not seen; any other
   unknown cell is open. Nothing is drawn on an unseen cell.
-- **The solid field** (the engine's, `renderer/solid.rs`, `solid.wgsl`): from the mask, one
+- **The solid field** (the engine's, `crates/ascmearc-render/src/solid.rs`, `solid.wgsl`): from the mask, one
   draw before the scene's pass, only when the mask or the cell size changed: 8 × 8 texels a cell
   (`Rgba8Unorm`), red the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths
   about it, exact over each cell's box (two error functions), so 0.5 at a straight wall's face,
@@ -64,7 +64,7 @@ so a room has depth without a glyph changing.
   0.9 (`ConsoleParams::occlusion`, 0 off): 45 % at a wall's face, 67 % in a corner.
 - **Switches**: never on the overworld, where a cell is a journey. On at Medium and Max, off at
   Low (flat light) and with reduced effects (`Settings::corner_shadows`); no switch of its own.
-- **Tests**: `renderer/solid_tests.rs` (a half beside a wall fading within a cell, a corner more
+- **Tests**: `crates/ascmearc-render/src/solid_tests.rs` (a half beside a wall fading within a cell, a corner more
   than a straight wall; GPU), `perception/near_solid_tests.rs` (a wall not seen within two
   cells in the snapshot, one seen or further off not), `ui::tests::corner_shadows_send_the_solid_cells_the_player_perceives`.
 
@@ -97,7 +97,7 @@ just below it, so what stands on the floor sits on it.
   light; these are contact shadows under everything standing, whatever the lights. Both stay.
 - **Switches**: those of the corner shadows (never on the overworld; off at Low and with reduced
   effects).
-- **Tests**: `renderer/solid_tests.rs` (the shade under a thing and a cell off, a creature's
+- **Tests**: `crates/ascmearc-render/src/solid_tests.rs` (the shade under a thing and a cell off, a creature's
   where its glyph is; GPU), `ui::tests::drop_shadows_send_what_stands_on_the_floor_in_sight`.
 
 **Wall edges** (#3523; per pixel in the shader, from the solid cells): a wall has a clear edge
@@ -115,7 +115,7 @@ and a lighter rim just within it.
   keeps its own), so a dark wall stays dark. A wall's side toward cells not in sight, and
   remembered cells, take none.
 - **Switches**: those of the corner shadows.
-- **Tests**: `renderer/solid_tests.rs` (dark on a wall's edge, lighter just within, as it was in
+- **Tests**: `crates/ascmearc-render/src/solid_tests.rs` (dark on a wall's edge, lighter just within, as it was in
   its middle; none round a lone solid cell; GPU).
 
 **Snow on the ground** (#3544; per pixel in the map shader, from the snow the player perceives):
@@ -198,7 +198,7 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
 consoles, the visual light, the free glyphs' and the glow's quads, and the post settings come
 from it: the client packs them (`Rendering::compose`, the last step of `Client::frame`) and
 the engine's renderer puts them into its textures and buffers (`Renderer::take`,
-`crates/ascmearc-engine/src/renderer/`). This file is the client's half and the look; the seam
+`crates/ascmearc-render/src/`). This file is the client's half and the look; the seam
 and the renderer (pipelines, bloom, the WGSL files it names here) are in `docs/dev/client.md`.
 
 Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
@@ -634,7 +634,7 @@ feature is the map console's burn mask (`Frame::burn`, below).
   its end, the char and the ash, the dabs finer than the cells, the grain, determinism, the
   burn mask's field and stages), `ui/death_scene.rs` (the moments, the cover), `ui/death_burn.rs` (the
   field, when it is sent, off without motion), `content/title.rs`; the mask itself on a GPU,
-  the engine's `renderer/burn_tests.rs`.
+  the engine's `crates/ascmearc-render/src/burn_tests.rs`.
 
 **Fire transitions** (#2463; `docs/design/fire-transitions.md`; `assets/data/fire_look.toml`,
 whose header has every field, `content/fire_look.rs`): fire on the ground (docs/dev/fire.md)
@@ -670,7 +670,7 @@ perception only: core's fire is unchanged and no rule reads any of it.
   comes and goes a cell at a time. Standing flames (`ui/flames.rs`) show only on burning
   cells outside the field (`Fire::flames`). The fire's light and its embers' particles follow core
   at once, as before.
-- **The mask, per pixel** (`renderer/burn.wgsl`'s `burn_map`): one texture load for a cell
+- **The mask, per pixel** (`crates/ascmearc-render/src/burn.wgsl`'s `burn_map`): one texture load for a cell
   far from the fire. In the fire the pixel's moments are read between the texels' centres and
   frayed either way by up to `fray` (noise pieces `grain` cells across, fixed to the level);
   `scorch` before it catches its colours are drawn toward the fire damage type's char (light,
@@ -737,7 +737,7 @@ perception only: core's fire is unchanged and no rule reads any of it.
   the field), `ui/fire_dabs_tests.rs` (the dabs of a caught cell, the same each time and still
   without flicker, none without motion, each only between its moments),
   `content/fire_look.rs`, and the mask on
-  a GPU in the engine's `renderer/burn_tests.rs`.
+  a GPU in the engine's `crates/ascmearc-render/src/burn_tests.rs`.
 
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,
 about 11 000 glyphs), rasterized by fontdue into the atlases. The atlas holds printable ASCII,
@@ -785,7 +785,7 @@ outside the subset (a mod's glyph; the web build loads no mods), a native build 
 draws it from the whole font, mapped the same way (`atlas::source`); desktop builds embed the
 whole font and need no subset, since only the outlines in use are loaded.
 
-**Visual lighting** (#2544; `render/lighting.rs`, and the engine's `renderer/compose.rs` with
+**Visual lighting** (#2544; `render/lighting.rs`, and the engine's `crates/ascmearc-render/src/compose.rs` with
 `compose_light.wgsl`, `light_table.wgsl`, and `lighting.wgsl`): the game's light is the simple
 CPU model the rules need (below), and **the GPU makes everything visual from it**. There is one
 light path, and nothing of it runs on the CPU per frame but a few numbers.
@@ -1028,8 +1028,8 @@ The creatures and the player, the features among the terrain that outgrows its c
 draws on the map's layers; the death scene's paper map marks no cell). Particles, the UI,
 missiles, and the spell effects' glyphs take none. With a scene's tilt 0, nothing of it is
 computed: the console and the free glyphs draw exactly as without it. Tests:
-`renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall lit on its
-faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, a free glyph between cells), `renderer/lit_glyph_tests.rs` (a free glyph lit at its point, at home, darkened, glowing, banded, by dynamic light's sources), `ui/title_scene.rs` (the shaped dabs the same under another light).
+`crates/ascmearc-render/src/shape_tests.rs` (the half toward the light, a surface untouched, a wall lit on its
+faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, a free glyph between cells), `crates/ascmearc-render/src/lit_glyph_tests.rs` (a free glyph lit at its point, at home, darkened, glowing, banded, by dynamic light's sources), `ui/title_scene.rs` (the shaped dabs the same under another light).
 
 **Painted highlights** (#3419; `shape.wgsl`'s `sheen_way`, `sheen_spots`, `sheen_spot`;
 `ui/shine.rs`): a few small bright points on the ink of a lit shiny glyph where it catches the
@@ -1104,7 +1104,7 @@ cell); the CPU sends raw facts only.
 - **Switches**: an effect, with `glow` above the lowest graphics quality (`light_fx` in
   `MapPresentation::present`, as the air's glow), so off with reduced effects: without it every
   shine is 0. Perception only: the snapshot's cells, items, creatures, and light sources.
-- **Tests**: `renderer/shape_tests.rs` (in even light a shiny bar gains on the side toward a
+- **Tests**: `crates/ascmearc-render/src/shape_tests.rs` (in even light a shiny bar gains on the side toward a
   light on its left, and on the other toward one on its right; a faceted bar takes more points
   than a smooth one; a turned free glyph is lit on the side toward the light; a burnt-away
   cell takes none), `ui/shine.rs`
@@ -1268,10 +1268,10 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     none. The look's numbers (`dim`, `glow`, `color`) reach the shaders as
     `ConsoleParams::air_dim`, `air_glow`, and `air_color`, and the same in `FreeGlyphParams`.
   - **Tests**: `ui/air_glow.rs` (the density), `ui::tests::the_fog_sends_the_air_on_the_cells_in_sight`,
-    `content/air_glow.rs` (the file's checks), `renderer/solid_tests.rs`
+    `content/air_glow.rs` (the file's checks), `crates/ascmearc-render/src/solid_tests.rs`
     (`the_air_is_soft_across_cells_keeps_to_a_walls_face_and_stops_there`,
     `the_air_never_slips_between_two_walls_that_meet_at_a_corner`; GPU),
-    `renderer/lit_glyph_tests.rs` (`air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it`,
+    `crates/ascmearc-render/src/lit_glyph_tests.rs` (`air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it`,
     `the_airs_glow_fades_with_the_distance_from_the_light`; GPU).
   - A light shaft (#3421) would be the same density with its own light: the air on the cells a
     beam crosses, times that beam's light.
@@ -1294,7 +1294,7 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   on the UI console): storey 1 is barely there, storey 6 a third of a cell, washed about halfway.
   Animated `flow` water keeps its own coverage (unblurred, still pulled); free glyphs are never
   blurred.
-- **Post** (`render/post.rs`; the host's half is the engine's `renderer/bloom.rs` and
+- **Post** (`render/post.rs`; the host's half is the engine's `crates/ascmearc-render/src/bloom.rs` and
   `tint.wgsl`): with `glow` on the scene is drawn into an HDR texture and bloomed (what is over
   display white, threshold 1, as two faint halos added back; no tonemapping), so only glowing
   glyphs bloom; with `glow` off the scene goes straight to the output,

@@ -18,20 +18,16 @@ path = "src/main.rs"
 [dependencies]
 ascmearc.workspace = true
 tracing.workspace = true
-ascmearc-engine = { workspace = true, features = ["host"] }
+# The engine's host: on the desktop the window, the capture, and the sound device (cpal; on
+# Linux it needs ALSA's headers, `libasound2-dev`); on a page the canvas and the page's sound
+# (docs/design/audio.md §6.6; `cargo xtask web` serves the audio module and its scripts beside
+# the page).
+ascmearc-host.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # The app icon, drawn at startup for the window and the Dock (docs/dev/icon.md).
 ascmearc-icon.workspace = true
 fontdue.workspace = true
-# The desktop's sound: the set-up thread and cpal's devices (docs/design/audio.md §2.3). On
-# Linux cpal needs ALSA's headers (`libasound2-dev`).
-ascmearc-engine = { workspace = true, features = ["audio-device"] }
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-# The page's sound: the web host forwards it to the page's AudioWorklet (docs/design/audio.md
-# §6.6; `cargo xtask web` serves the audio module and its scripts beside the page).
-ascmearc-engine = { workspace = true, features = ["audio-web"] }
 
 # The `.exe`'s icon resource (`build.rs`), on a Windows host alone: a target table of build
 # dependencies is matched against the host, as the build script's own `cfg(windows)` is.

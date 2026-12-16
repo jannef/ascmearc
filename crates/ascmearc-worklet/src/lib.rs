@@ -57,7 +57,7 @@ pub const SPARE_BYTES: usize = 4 << 20;
 /// `cache_mb` and `music_kib`: the module's first size, the region (the cap at the rate), the
 /// music's room ([`tunes::room`]), and the spare.
 pub fn pages(rate: u32, channels: u32, cache_mb: f32, music_kib: u32) -> u32 {
-    let region = ascmearc_engine::audio::cache_bytes(cache_mb, rate);
+    let region = ascmearc_audio::cache_bytes(cache_mb, rate);
     let tables = worklet::QUANTUM * channels as usize * 2 * size_of::<f32>();
     let bytes = region + tables + tunes::room(music_kib) + SPARE_BYTES;
     BASE_PAGES + bytes.div_ceil(65536) as u32

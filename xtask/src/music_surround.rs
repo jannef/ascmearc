@@ -10,8 +10,8 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use ascmearc_engine::audio::{Command, Mixer, Supply};
-use ascmearc_engine::frontend::{BUS_MUSIC, BUSES, MixParams, RenderAhead, Stream};
+use ascmearc_audio::{Command, Mixer, Supply};
+use ascmearc_engine::{BUS_MUSIC, BUSES, MixParams, RenderAhead, Stream};
 use ascmearc_music::{MusicStream, Quality, TimedScore};
 use ascmearc_synth::loudness::integrated;
 

@@ -106,7 +106,7 @@ with no measure, a software one (lavapipe, SwiftShader, WARP, a browser's fallba
 any other (integrated, every Apple Silicon Mac, every browser: WebGPU says `Other`) is
 measured: the frame asks `Frame::measure_fill`, the quality is Medium meanwhile, and the
 host's answer (`InputEvent::FillMeasured`, nanoseconds a blended pixel from the renderer's
-fill probe, `renderer/fill_probe.rs`; `docs/dev/client.md` "The engine's renderer") picks the
+fill probe, `crates/ascmearc-render/src/fill_probe.rs`; `docs/dev/client.md` "The engine's renderer") picks the
 highest quality whose particle `fill × scale` views the GPU draws within `[limits.detect]`'s
 `frame_ms × margin` at the window's size (`ParticleLimits::quality_for`). No measure (the probe
 failed, or gave up after 3 s) is Medium, written as nobody's choice, so the next launch

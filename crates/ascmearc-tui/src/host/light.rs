@@ -3,7 +3,7 @@
 //! clouds, shadows, ease, or free lights (a missile's, a spell's). The shading itself is the
 //! client's (`ascmearc_shade::shade`).
 
-use ascmearc_engine::frontend::{Light, LightCells, LightParams};
+use ascmearc_engine::{Light, LightCells, LightParams};
 use ascmearc_shade::CellLight;
 use glam::Vec3;
 
@@ -83,7 +83,7 @@ impl MapLight {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_engine::frontend::PointLight;
+    use ascmearc_engine::PointLight;
 
     fn floats(cells: &[[f32; 3]]) -> Vec<u8> {
         (cells.iter())

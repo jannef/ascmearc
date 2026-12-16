@@ -145,7 +145,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **The engine's web host**, `cargo xtask engine-web` (#2227; docs/dev/client.md "The engine's
   web host"): builds the engine's `web-host` example (a stand-in client on the engine's host,
   no game) for wasm32 as the web build is built (the `web` profile, the `wasm-bindgen` CLI of
-  the lock file's version, `wasm-opt`) into `target/engine-web/`, and prints the module's size
+  the lock file's version, `wasm-opt`) into `target/engine-web/` with `audio.js` beside it (the host's module imports it), and prints the module's size
   (as built, after `wasm-opt`, gzipped). `cargo xtask engine-web-smoke <chrome>` (or `CHROME`)
   then loads it in headless Chromium at a device pixel ratio of 2
   (`xtask/engine-web-smoke.mjs`: no window is opened) and checks the first `Resized` and the

@@ -257,7 +257,7 @@ jobs:
         run: cargo clippy --package ascmearc-worklet --target wasm32-unknown-unknown --locked -- -D warnings
       # The engine's web-host example builds only for wasm32, so nothing else compiles it (#2547).
       - name: Clippy (the engine's web host)
-        run: cargo clippy --package ascmearc-engine --features host --example web-host --target wasm32-unknown-unknown --locked -- -D warnings
+        run: cargo clippy --package ascmearc-host --example web-host --target wasm32-unknown-unknown --locked -- -D warnings
       # The five libraries without the standard library (#2445; docs/dev/releases.md "Without
       # the standard library"): `cargo xtask no-std`'s two passes, with no default features and
       # with every feature but `std`, for a target that has no `std` at all. Keep the crates and

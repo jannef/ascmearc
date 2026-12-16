@@ -72,12 +72,12 @@ embeds it, and no mod reaches it.
 
 ## Where it is shown
 
-- **At run time** (`crates/ascmearc-app/src/desktop.rs::icons`, `ascmearc_engine::host::Window`):
+- **At run time** (`crates/ascmearc-app/src/desktop.rs::icons`, `ascmearc_host::Window`):
   the client draws the icon at startup and hands the host its pixels (`Window::icons`, the
   engine's own `Icon` type: it knows no generator). The host gives winit the window's icon
   (`with_window_icon`): on X11 the 256 px picture; on Windows the 32 px one for the title bar
   and the 48 px one for the taskbar (`with_taskbar_icon`). On macOS a window has no icon: the
-  host sets the application's (`host/dock.rs`, `NSApplication.applicationIconImage`, the 512 px
+  host sets the application's (`crates/ascmearc-host/src/dock.rs`, `NSApplication.applicationIconImage`, the 512 px
   picture in its margin), so a `cargo install`ed binary has its icon in the Dock and the app
   switcher while it runs. A game started from an app bundle sets nothing: the system shows the
   bundle's own `.icns`. The icon is drawn in the font the client already parsed
@@ -86,7 +86,7 @@ embeds it, and no mod reaches it.
   on Windows (32 and 48 px), measured on an M-series Mac in release; reading the font again
   would add about 25 ms (`cargo test --release -p ascmearc-icon -- --ignored --nocapture`
   prints them). A capture's run (no window) draws none.
-  `host/dock.rs` is the engine's one `unsafe` block (AppKit marks the setter unsafe): the
+  `crates/ascmearc-host/src/dock.rs` is the engine's one `unsafe` block (AppKit marks the setter unsafe): the
   engine's manifest restates the workspace lints with `unsafe_code = "deny"` so that this one
   function can allow it.
 - **Linux** (`Window::app_id`, `crates/ascmearc/src/desktop_entry.rs`,

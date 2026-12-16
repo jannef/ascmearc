@@ -7,7 +7,7 @@
 
 use ascmearc::frontend::{Frame, InputEvent};
 use ascmearc::{Args, Client};
-use ascmearc_engine::host::{self, Icon, Window, WindowSize};
+use ascmearc_host::{self as host, Icon, Window, WindowSize};
 use ascmearc_icon::Shape;
 use std::process::ExitCode;
 

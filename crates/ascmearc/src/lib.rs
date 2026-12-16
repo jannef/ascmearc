@@ -7,7 +7,7 @@
 //! starts the [`Client`]
 //! ([`Prepared::start`]), and has its host call [`Client::frame`] once a frame.
 //!
-//! The game's binary does (`ascmearc-app`, on the engine's host, `ascmearc_engine::host`); this
+//! The game's binary does (`ascmearc-app`, on the engine's host, `ascmearc_host`); this
 //! crate depends on the engine's seam alone, so a host of another kind needs no window or GPU.
 
 // The frame's steps take what they read and write as parameters, and so take many.
@@ -40,7 +40,7 @@ mod utc;
 
 // The seam's types live in the engine crate (docs/dev/client.md); the client names them as
 // `crate::frontend`, as when they were a module of this crate.
-pub use ascmearc_engine::frontend;
+pub use ascmearc_engine as frontend;
 
 pub use cli::Args;
 pub use client::Client;
