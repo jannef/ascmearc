@@ -716,7 +716,7 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 ## Replay files
 
 JSON `{game_version, scenario, seed, character, name, kit, mods, campaigns, content,
-steps:[{action, hash}]}`:
+steps:[{action, steps, hash}]}`:
 
 - `character` = `{race, class, talents}`, `talents` the creation picks (left out while
   none), left out for a run without one; a replay without it starts as the scenario's, so old
@@ -731,6 +731,9 @@ steps:[{action, hash}]}`:
   build, a replay is warned about, naming both builds, and plays only up to its first diverging
   step (`Replay::build_note`); in the same build it plays on past one. Every step has its hash, so
   a replay without them is refused as it is read.
+- `steps` only on a run a key stopped (#3603): the steps it took, the first included; the step
+  is played as `World::apply_halted` (`Step::apply`), and a run taken to its end has none. The
+  action text has no form for it: a halted run is recorded only by the game (`--record`).
 - `hash` is the FNV-1a 64 state hash (`World::state_hash`, of the canonical postcard encoding of
   `WorldState`, a save's format: docs/dev/saves.md "The format") after the step, as 16 hex digits. Verification reports the first diverging step.
 

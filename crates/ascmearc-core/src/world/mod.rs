@@ -258,6 +258,8 @@ pub(crate) use turn::hash::{FNV_OFFSET, fnv1a, fnv1a_fold};
 pub use turn::level::{Fire, LevelState};
 pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
+use turn::run::Toward;
+use turn::stepwise::{After, Pending as RunPending};
 
 use crate::action::{Action, Event, Outcome, Rest};
 use crate::alignment::Score;
@@ -284,6 +286,7 @@ use crate::time::{Duration, GameTime};
 use crate::weapon_skills::WeaponSkills;
 use crate::weather;
 use serde::{Deserialize, Serialize};
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -776,9 +779,12 @@ pub struct World {
     /// The intensity of what the player's action did (`health/hunger.rs`, [`World::exert`]; not
     /// saved): 0 for none, burned as its turn runs ([`World::burn_exertion`]).
     exertion: u16,
-    /// Whether the player is running ([`World::run`]; not saved: a run is one action): a run
-    /// seen through to its end trains no Willpower (`keep_at`).
+    /// Whether the player is running ([`World::run_step`]; not saved): a run seen through to
+    /// its end trains no Willpower (`keep_at`).
     running: bool,
+    /// The run under way between its steps ([`World::start`], `world/turn/stepwise.rs`; not
+    /// saved).
+    pending: Option<Box<RunPending>>,
     /// The game time of the last perception (not saved: a loaded world has just perceived its
     /// moment): the birthday's note looks for the dawn between it and now.
     perceived_at: GameTime,
@@ -822,9 +828,9 @@ enum Spent {
     Turn(i64),
     /// A rest until this moment (see [`World::rest`]).
     Rest(GameTime, Rest),
-    /// Running in this direction (see [`World::run`]).
+    /// Running in this direction (see [`World::begin_run`], `world/turn/run.rs`).
     Run(Dir),
-    /// Running to the nearest known stairs going this way (see [`World::run_to_stairs`]).
+    /// Running to the nearest known stairs going this way (`world/turn/run_stairs.rs`).
     RunToStairs(StairsDir),
     /// A meal (see [`World::dine`]).
     Meal(health::eat::Dish),
@@ -1488,6 +1494,7 @@ impl World {
             stroked: false,
             exertion: 0,
             running: false,
+            pending: None,
             perceived_at: time,
             stood_on,
             acting: Some(player),
@@ -1702,8 +1709,23 @@ impl World {
 
     /// Applies one player action and runs the rest of the turn if it took time. Once the run is
     /// over ([`World::run_over`]: the player died or left), nothing more happens: every action is
-    /// refused.
+    /// refused. A run is taken to its end: [`World::start`] presents it step by step.
     pub fn apply(&mut self, action: &Action) -> Outcome {
+        let mut outcome = self.start(action);
+        while self.run_pending() {
+            outcome = self.go_on();
+        }
+        outcome
+    }
+
+    /// Applies one player action as [`World::apply`] does, but a run (to the stairs too) takes
+    /// only its first step: the others are [`World::go_on`]'s, one a call, until it ends or
+    /// [`World::halt`] stops it (`world/turn/stepwise.rs`). Called with a run under way, it
+    /// takes that run to its end first.
+    pub fn start(&mut self, action: &Action) -> Outcome {
+        while self.run_pending() {
+            self.go_on();
+        }
         if self.run_over() {
             return Outcome::default();
         }
@@ -1757,6 +1779,7 @@ impl World {
         // the player gave may kill what a quest asks for.
         let burden = self.load_of(self.state.player).burden();
         let quests = self.quest_progress();
+        let mut run = None;
         match spent {
             Spent::Nothing => {}
             Spent::NoTime => self.perceive(&mut events),
@@ -1765,8 +1788,11 @@ impl World {
                 self.perceive(&mut events);
             }
             Spent::Rest(until, goal) => self.rest(until, goal, &mut events),
-            Spent::Run(dir) => self.run(dir, &mut events),
-            Spent::RunToStairs(way) => self.run_to_stairs(way, &mut events),
+            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, Cell::new(None)))),
+            Spent::RunToStairs(way) => {
+                let toward = Toward::Stairs(way, Cell::new(false), self.said);
+                run = Some(self.begin_run(toward));
+            }
             Spent::Meal(dish) => self.dine(dish, &mut events),
             Spent::Smoke(until) => self.smoke(until, &mut events),
             Spent::Dig(at) => self.dig(at, &mut events),
@@ -1792,6 +1818,34 @@ impl World {
                 self.perceive(&mut events);
             }
         }
+        let after = After {
+            turn,
+            time,
+            flashes,
+            burden,
+            quests,
+        };
+        match run {
+            Some(run) => self.run_on(RunPending { run, after }, events, true),
+            None => self.after_action(after, events),
+        }
+    }
+
+    /// What follows the player's action, once it is over ([`World::start`]; a run's last step,
+    /// [`World::go_on`]): the week's return, an encounter, the news of the burden and the
+    /// quests, and the outcome.
+    pub(in crate::world) fn after_action(
+        &mut self,
+        after: After,
+        mut events: Vec<Event>,
+    ) -> Outcome {
+        let After {
+            turn,
+            time,
+            flashes,
+            burden,
+            quests,
+        } = after;
         // A long action that ran no turn passed no time: its flashes shine on (`flash.rs`).
         if let Some(flashes) =
             flashes.filter(|_| (self.state.turn, self.state.time) == (turn, time))

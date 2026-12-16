@@ -326,12 +326,22 @@ frame's presses); then the warnings held since the start are logged
    that are pushed anew every frame (the free glyphs, the glows) are emptied
    (`MapPresentation::begin`), and the client's queues are emptied;
 3. `Rendering::layout`, once the surface is known;
-4. the input (`Client::input`, `crates/ascmearc/src/client/steps.rs`): a keymap the browser's
+4. **a run, a step a frame** (#3603, `Client::run_on`): a run under way (`World::run_pending`)
+   takes its next step (`Game::go_on`), so each is shown with its map, light, sound, and
+   messages; a key pressed this frame (not a held key's repeat) stops it after the step it took
+   instead (`Game::halt`), and the frame's presses are taken from `Client::keys`, so that key
+   does nothing else. The pace is the frame's: a step moves the map, so the frame pace is the
+   graphics quality's `frames` (`wait` below). `apply_queued` takes only a run's first step
+   (`Game::begin`, `World::start`; docs/dev/time.md "A run shown step by step") and halts it at
+   once for a press behind it in the same frame; a run is recorded once it is over, a halted one
+   with its `steps`. Closing with a run under way halts it before the save, and the autosave waits
+   for its end;
+5. the input (`Client::input`, `crates/ascmearc/src/client/steps.rs`): a keymap the browser's
    file picker delivered is taken (`controls_screen::receive_keymap`), the keys are routed to
    the screens or to play (`input::route_keys`), and a menu's choice is applied
    (`screens::apply_choice`: a run started, resumed, or left; `mods::apply`: the Mods screen's
    Apply). What they ask of the run and of the saves waits in the client's queues;
-5. what the input asked, as plain calls on the client's own state: a changed setting's
+6. what the input asked, as plain calls on the client's own state: a changed setting's
    language is shown (`settings::apply_language`), the frame's actions are applied to the run
    (`game::apply_queued`), the save commands are acted on (`save::Saving::commands`: Save and
    quit, the dev snapshots), and the autosave writes if it is due (`Saving::autosave`); then
@@ -340,16 +350,16 @@ frame's presses); then the warnings held since the start are logged
    in this order: the story as a run begins, the dialogue, what was identified, the death
    screen, an encounter's question, a parting's, the level-up screen; and the message line
    waits at `--more--`, `more::wait`);
-6. the presentation reads the result: the map's (`MapPresentation::present`,
+7. the presentation reads the result: the map's (`MapPresentation::present`,
    `crates/ascmearc/src/ui/presentation.rs`: a run is shown on the map grid, lit, and its
    glows and free glyphs pushed), then the UI's draw (`Client::draw`: `ui::draw` writes the UI
    console); and the layers are packed (the light, `glow::compose`, `free_glyph::compose`,
    `Rendering::compose`);
-7. the frame ends: if it is the last one (the player quit, or `CloseRequested`), the run is
+8. the frame ends: if it is the last one (the player quit, or `CloseRequested`), the run is
    saved unless the quit command saved it (`Saving::on_quit`; on the web the page is then
    reloaded, since a page whose host ended would stand frozen), and a change in the settings
    or the keys is written (`settings::Persisted::persist`);
-8. the `Frame` is given, with `quit` if this was the last.
+9. the `Frame` is given, with `quit` if this was the last.
 
 **What saves outside a frame.** The web build saves when the page is hidden or closed, and a
 hidden page runs no frames: the page's start (`page.rs`) keeps the client in an

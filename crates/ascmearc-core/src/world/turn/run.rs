@@ -1,5 +1,6 @@
 //! Running (#1325): [`crate::action::Action::Run`], step after step in a
-//! direction until something worth stopping for. A long action through [`World::keep_at`], so it
+//! direction until something worth stopping for. A long action of [`World::keep_at`]'s
+//! stretches, one a step ([`World::run_step`]; `stepwise.rs` presents them one by one), so it
 //! stops for whatever a rest stops for (a hostile coming within [`World::stop_within`] in view,
 //! an attack, a shot or a spell near, a message said, death); the step is its `act`, and whether
 //! there is a next step, and which, is its `more`.
@@ -18,19 +19,21 @@
 //!
 //! `world/mod.rs` has only the dispatch lines.
 
-use super::rest::Ended;
+use super::rest::{Ended, Keep};
 use crate::action::Event;
 use crate::burden::Burden;
+use crate::content::StairsDir;
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::perception::{CellView, PerceptionView};
 use crate::skills::Use;
 use crate::world::{Spent, World};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 
 /// How the run goes on: holding its direction, or following a corridor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Mode {
+pub(in crate::world) enum Mode {
     Open,
     Corridor,
 }
@@ -128,6 +131,136 @@ fn index(d: Dir) -> usize {
     Dir::ALL.iter().position(|&x| x == d).unwrap_or(0)
 }
 
+/// Where a run goes.
+#[derive(Clone, Debug)]
+pub(in crate::world) enum Toward {
+    /// In a direction (see the module): in the open or along a corridor, as its first step
+    /// found.
+    Way(Dir, Cell<Option<Mode>>),
+    /// To the nearest stairs going this way (`run_stairs.rs`): whether its next step is onto a
+    /// known trap, and [`World::said`] as it began.
+    Stairs(StairsDir, Cell<bool>, u64),
+}
+
+/// A run under way between its steps (`World::start`, `World::go_on`): its watch, as a long
+/// action's ([`Keep`]), and its steps.
+#[derive(Clone, Debug)]
+pub(in crate::world) struct Running {
+    keep: Keep,
+    steps: Steps,
+}
+
+/// A run's steps: where it goes, the first step if it is known already, the steps taken,
+/// whether it is stuck, the next step, the cells run over (a step back onto one ends the run,
+/// round a ring), where the player stood before their last step, and the way it went.
+#[derive(Clone, Debug)]
+struct Steps {
+    toward: Toward,
+    first: Option<Dir>,
+    steps: Cell<u32>,
+    stuck: Cell<bool>,
+    next: Cell<Option<Dir>>,
+    visited: RefCell<BTreeSet<Pos>>,
+    from: Cell<Pos>,
+    heading: Cell<Dir>,
+}
+
+impl Steps {
+    /// The step after `at`, come from `from` heading `heading`, by the perception: along the
+    /// way (see the module) or toward the stairs (`run_stairs.rs`).
+    fn next_step(&self, view: &PerceptionView, at: Pos) -> Option<Dir> {
+        let (from, heading) = (self.from.get(), self.heading.get());
+        match &self.toward {
+            Toward::Way(dir, mode) => {
+                let mode = match mode.get() {
+                    Some(mode) => mode,
+                    None => {
+                        let found = match way_on(view, at, from) {
+                            Some(_) => Mode::Corridor,
+                            None => Mode::Open,
+                        };
+                        mode.set(Some(found));
+                        found
+                    }
+                };
+                match mode {
+                    Mode::Open => Some(*dir).filter(|&d| steppable(view, at.step(d))),
+                    Mode::Corridor => corridor_step(view, at, from, heading),
+                }
+            }
+            Toward::Stairs(way, trapped, _) => {
+                super::run_stairs::stairs_step(view, at, *way, trapped)
+            }
+        }
+    }
+
+    /// Whether there is a next step, and which ([`World::keep_at`]'s `more`): the first if it
+    /// is known, then the one [`Steps::next_step`] gives from the perception at the player's
+    /// cell.
+    fn more(&self, w: &World) -> bool {
+        if self.stuck.get() {
+            return false;
+        }
+        let view = w.perception();
+        let at = w.player_pos();
+        if self.steps.get() == 0
+            && let Some(dir) = self.first
+        {
+            self.next.set(Some(dir));
+            return true;
+        }
+        // Within a stretch of turns the perception is the one before the last step: it is
+        // looked at again once that step is perceived (`keep_at`).
+        if view.viewer() != at {
+            return true;
+        }
+        let step = self.next_step(&view, at);
+        self.next.set(step);
+        step.is_some()
+    }
+
+    /// The step ([`World::keep_at`]'s `act`). A step onto a closed door opens it, and the run
+    /// goes on (only a run to the stairs is given one).
+    fn act(&self, w: &mut World, events: &mut Vec<Event>) -> i64 {
+        let player = w.state.player;
+        let Some(dir) = self.next.get() else {
+            self.stuck.set(true);
+            return 0;
+        };
+        let load = w.load_of(player);
+        let (burden, slowed) = (load.burden(), load.penalty() != Burden::Unburdened);
+        // A closed door in the way (a run to the stairs goes through one): the step opens it as
+        // a bump does, and the run goes on through it; its line passes by as the steps do,
+        // unless more was said (a trap on it went off).
+        let door = (w.state.current()).is_closed_door(&w.content, w.player_pos().step(dir));
+        let (said, sprung) = (w.said, w.sprung);
+        self.from.set(w.player_pos());
+        self.heading.set(dir);
+        match w.player_moves(dir, events) {
+            Spent::Turn(price) if door => {
+                if w.sprung == sprung && w.said == said + 1 {
+                    w.said = said;
+                }
+                price
+            }
+            Spent::Turn(price) => {
+                self.steps.set(self.steps.get() + 1);
+                w.ran_a_step(burden, slowed);
+                if !self.visited.borrow_mut().insert(w.player_pos()) {
+                    self.stuck.set(true);
+                }
+                price
+            }
+            // Refused after all (a load too heavy there, someone who will not make way): what
+            // refused it was said, and the run is over.
+            _ => {
+                self.stuck.set(true);
+                0
+            }
+        }
+    }
+}
+
 impl World {
     /// The player's run in `dir`: refused for what refuses a step (a status, a hold) by the
     /// dispatch; a first step that cannot be a run's ([`steppable`]: a wall, a door, a creature,
@@ -141,117 +274,60 @@ impl World {
         Spent::Run(dir)
     }
 
-    /// Runs in `dir` (see the module): step after step through [`World::keep_at`]. Ended by a
-    /// creature coming close, it says so ("A kobold comes into view; you stop running."); ended
-    /// by a message, that message says why; ended where the way gives out, nothing more is said.
-    pub(in crate::world) fn run(&mut self, dir: Dir, events: &mut Vec<Event>) {
-        let mode = Cell::new(None::<Mode>);
-        self.keep_running(events, Some(dir), |view, at, from, heading| {
-            let mode = match mode.get() {
-                Some(mode) => mode,
-                None => {
-                    let found = match way_on(view, at, from) {
-                        Some(_) => Mode::Corridor,
-                        None => Mode::Open,
-                    };
-                    mode.set(Some(found));
-                    found
-                }
-            };
-            match mode {
-                Mode::Open => Some(dir).filter(|&d| steppable(view, at.step(d))),
-                Mode::Corridor => corridor_step(view, at, from, heading),
-            }
-        });
+    /// A run in `dir` (see the module) or to the stairs (`run_stairs.rs`) as it begins: its
+    /// steps follow one by one ([`World::run_step`]) while it goes on ([`World::run_goes_on`]),
+    /// then it ends ([`World::end_run`]).
+    pub(in crate::world) fn begin_run(&mut self, toward: Toward) -> Running {
+        let first = match toward {
+            Toward::Way(dir, _) => Some(dir),
+            Toward::Stairs(..) => None,
+        };
+        let at = self.player_pos();
+        Running {
+            keep: self.keep_begin(),
+            steps: Steps {
+                toward,
+                first,
+                steps: Cell::new(0),
+                stuck: Cell::new(false),
+                next: Cell::new(None),
+                visited: RefCell::new(BTreeSet::from([at])),
+                from: Cell::new(at),
+                heading: Cell::new(first.unwrap_or(Dir::N)),
+            },
+        }
     }
 
-    /// The steps of a run (this one's, or one to the stairs, `run_stairs.rs`) through
-    /// [`World::keep_at`]: `first` the first step if it is known already, then each step the one
-    /// `next` gives from the perception at the player's cell (`at`, come from `from`, heading
-    /// `heading`), until it gives none. A step onto a closed door opens it, and the run goes on
-    /// (only a run to the stairs is given one). Ended by a creature coming close, it says so.
-    pub(in crate::world) fn keep_running(
-        &mut self,
-        events: &mut Vec<Event>,
-        first: Option<Dir>,
-        next_step: impl Fn(&PerceptionView, Pos, Pos, Dir) -> Option<Dir>,
-    ) {
-        let player = self.state.player;
-        let (steps, stuck) = (Cell::new(0u32), Cell::new(false));
-        let next = Cell::new(None::<Dir>);
-        // The cells run over: a step back onto one ends the run (round a ring).
-        let mut visited = std::collections::BTreeSet::from([self.player_pos()]);
-        // Where the player stood before their last step, and the way it went.
-        let (from, heading) = (
-            Cell::new(self.player_pos()),
-            Cell::new(first.unwrap_or(Dir::N)),
-        );
+    /// Whether `run` takes another step: there is one to take, and nothing stopped it.
+    pub(in crate::world) fn run_goes_on(&self, run: &Running) -> bool {
+        self.keeps_on(&run.keep, |w| run.steps.more(w))
+    }
+
+    /// The next step of `run` through [`World::keep_stretch`], perceived.
+    pub(in crate::world) fn run_step(&mut self, run: &mut Running, events: &mut Vec<Event>) {
         self.running = true;
-        let ended = self.keep_at(
-            events,
-            |w| {
-                if stuck.get() {
-                    return false;
-                }
-                let view = w.perception();
-                let at = w.player_pos();
-                if steps.get() == 0
-                    && let Some(dir) = first
-                {
-                    next.set(Some(dir));
-                    return true;
-                }
-                // Within a stretch of turns the perception is the one before the last step: it
-                // is looked at again once that step is perceived (`keep_at`).
-                if view.viewer() != at {
-                    return true;
-                }
-                let step = next_step(&view, at, from.get(), heading.get());
-                next.set(step);
-                step.is_some()
-            },
-            |w, events| {
-                let Some(dir) = next.get() else {
-                    stuck.set(true);
-                    return 0;
-                };
-                let load = w.load_of(player);
-                let (burden, slowed) = (load.burden(), load.penalty() != Burden::Unburdened);
-                // A closed door in the way (a run to the stairs goes through one): the step
-                // opens it as a bump does, and the run goes on through it; its line passes by
-                // as the steps do, unless more was said (a trap on it went off).
-                let door = (w.state.current()).is_closed_door(&w.content, w.player_pos().step(dir));
-                let (said, sprung) = (w.said, w.sprung);
-                from.set(w.player_pos());
-                heading.set(dir);
-                match w.player_moves(dir, events) {
-                    Spent::Turn(price) if door => {
-                        if w.sprung == sprung && w.said == said + 1 {
-                            w.said = said;
-                        }
-                        price
-                    }
-                    Spent::Turn(price) => {
-                        steps.set(steps.get() + 1);
-                        w.ran_a_step(burden, slowed);
-                        if !visited.insert(w.player_pos()) {
-                            stuck.set(true);
-                        }
-                        price
-                    }
-                    // Refused after all (a load too heavy there, someone who will not make way):
-                    // what refused it was said, and the run is over.
-                    _ => {
-                        stuck.set(true);
-                        0
-                    }
-                }
-            },
-        );
+        let Running { keep, steps } = run;
+        self.keep_stretch(keep, events, |w| steps.more(w), |w, e| steps.act(w, e));
+        self.running = false;
+    }
+
+    /// The end of `run`. Ended by a creature coming close, it says so ("A kobold comes into
+    /// view; you stop running."); ended by a message, that message says why; ended where the way
+    /// gives out, nothing more is said, but for a run to the stairs stopped beside a known trap
+    /// in its way ("A trap lies in the way.").
+    pub(in crate::world) fn end_run(&mut self, run: Running) {
+        self.running = true;
+        let ended = self.keep_end(run.keep);
         self.running = false;
         if let Ended::Came(came) = ended {
             let came = self.came_msg(came);
             self.say(Msg::new(crate::msg::turn::STOP_RUNNING_CAME).role("came", came));
+        }
+        if let Toward::Stairs(_, trapped, said) = &run.steps.toward
+            && trapped.get()
+            && self.said == *said
+        {
+            self.say(super::run_stairs::TRAP_IN_THE_WAY);
         }
     }
 

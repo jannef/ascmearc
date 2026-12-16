@@ -21,6 +21,8 @@ mod pace;
 mod quality;
 pub mod queue;
 #[cfg(test)]
+mod run_tests;
+#[cfg(test)]
 mod sound_tests;
 mod steps;
 #[cfg(test)]
@@ -28,7 +30,7 @@ pub mod testing;
 pub mod watch;
 
 use crate::cli::Args;
-use crate::frontend::{CaptureRequest, Frame, InputEvent};
+use crate::frontend::{ButtonState, CaptureRequest, Frame, InputEvent, KeyInput};
 use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::GraveyardStore;
 use crate::input::{Bindings, FrameInput, Held, InputMode};
@@ -263,6 +265,10 @@ impl Client {
             (self.rendering).layout(surface, resend, content, settings, &mut self.console);
         }
 
+        // A run under way takes its next step, one a frame, so each is shown; a key pressed
+        // stops it after the step it took, and only stops it (#3603).
+        self.run_on();
+
         // The input: the keys are routed, and a menu's choice is applied.
         let console = (self.console.cols(), self.console.rows());
         let chosen = self.input(Some(console));
@@ -277,8 +283,14 @@ impl Client {
                 run.world.notice(crate::ui::text::sound::STOPPED);
             }
             crate::game::apply_queued(self.actions.read(), run);
+            // Leaving with a run under way stops it where it is, so the save holds it ended.
+            if closing || chosen.quit {
+                run.halt();
+            }
             quit |= (self.saving).commands(&self.save_commands, &self.saves, run);
-            self.saving.autosave(&self.saves, run);
+            if !run.world.run_pending() {
+                self.saving.autosave(&self.saves, run);
+            }
         }
 
         // The screens follow the run: what it opens, and the wait at `--more--`.
@@ -364,6 +376,22 @@ impl Client {
         };
         frame.wait = self.wait(&frame, fading);
         frame
+    }
+
+    /// The run under way, if any (`Game::begin`): a key pressed this frame (not a held key's
+    /// repeat) stops it after the step it took last, and is taken from the frame's keys, so it
+    /// does nothing else; with none, the run takes its next step.
+    fn run_on(&mut self) {
+        let Some(run) = self.run.as_mut().filter(|run| run.world.run_pending()) else {
+            return;
+        };
+        let pressed = |key: &KeyInput| key.state == ButtonState::Pressed;
+        if self.keys.0.iter().any(|key| pressed(key) && !key.repeat) {
+            self.keys.0.retain(|key| !pressed(key));
+            run.halt();
+        } else {
+            run.go_on();
+        }
     }
 
     /// How long the host may wait for the next `frame` if nothing happens (`Frame::wait`), so

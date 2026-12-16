@@ -78,14 +78,26 @@ way on (exactly one group, one or two cells wide; wider is a room). The first st
 corridor when `way_on` has one there: the run follows it (the way's steppable cell nearest the
 heading, orthogonal on a tie) and stops at an intersection, a dead end, or a room; else it holds
 its direction until the next cell is not `steppable`. Every run (to the stairs too) stops on a step
-back onto a cell it has run over (`keep_running`'s `visited`; #2674): round a ring corridor with no
+back onto a cell it has run over (`Steps::visited`, `run.rs`; #2674): round a ring corridor with no
 way off it known, it would go on for ever. A first step that is not `steppable` is a
 plain `Move` (`start_running`); the client asks the step's dialogs first (`ui/step_dialogs.rs::step_dialog`).
 A creature coming close says "{came}; you stop running."; a run's end trains no Willpower
 (`World::running`). Tests: `world/turn/run_tests.rs`.
+**A run shown step by step** (`world/turn/stepwise.rs`, #3603): `keep_at` is its stretches
+(`keep_begin`, `keeps_on`, `keep_stretch`, `keep_end`, its watch kept in `Keep`), and a run's
+stretch is one step (a door opened on the way and the step through it). `World::apply` is
+`World::start` then `World::go_on` until `run_pending` is false: `start` takes the action and a
+run's first step, and keeps the run (`Running`: its `Keep` and its steps) and what follows the
+action (`After`, given to `after_action` at the end) in `World::pending`, never saved; each
+`go_on` takes one step and gives that step's outcome, the last the whole action's. So a run
+taken a step a call is the run `apply` takes, hash for hash. `World::halt` ends a run under way
+after its last step, saying nothing, as a run ends where its way gives out;
+`World::apply_halted(action, steps)` replays one (the replay step's `steps`, docs/dev/cli.md
+"Replay files"). The client takes a step a frame and stops the run on a key (docs/dev/client.md
+"`Client::frame(input, dt)`", step 4).
 **Running to the stairs** (`world/turn/run_stairs.rs`, #1801; `Action::RunToStairs(StairsDir)`,
 `run:<` and `run:>`, the run prefix then `KeyCommand::Ascend` or `Descend`) shares the run's loop
-(`World::keep_running`, the step chooser its argument): each step is the first of a cheapest
+(`World::begin_run` with `Toward::Stairs`, its step chooser `run_stairs.rs::stairs_step`): each step is the first of a cheapest
 walk to the nearest cell the player knows as terrain whose `stairs` is that way
 (`toward_stairs`), found again after every perceived step, so a creature seen in the way is
 walked round and nearer stairs come into view are made for. A dungeon's way out
@@ -98,7 +110,7 @@ around the anchor on a chunked one, docs/dev/overworld.md "Chunks"; `cost`: know
 ground 1, a known closed door 2, a known trap more than any trap-free walk within focus; unknown cells, deep water, shut chests, and creatures seen are
 never crossed), ties in the order cells were reached, directions in `Dir::ALL` order, so it is
 deterministic (with every cost 1 it is the old breadth-first search). A step onto a closed door
-opens it (`keep_running` hands it to `player_moves`, the bump; the open line is unsaid from
+opens it (`Steps::act` hands it to `player_moves`, the bump; the open line is unsaid from
 `World::said` so the run goes on, unless more was said, a door trap; a locked door without a key
 refuses, which ends the run with "The door is locked."; locks are not in the perception). A run
 never steps onto a known trap: when the next step is onto one it stops beside it with "A trap
