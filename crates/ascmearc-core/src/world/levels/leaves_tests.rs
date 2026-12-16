@@ -181,8 +181,9 @@ fn the_sums_after_a_skip_are_the_sums_hour_by_hour() {
 }
 
 /// The leaves follow the run's climate, its campaign's weather overrides included (#3542): a
-/// span holding the air at 0 °C from Frostmere until Greenleaf of 1450 keeps a run of it bare on
-/// Greenleaf 1, when the shared climate has the leaves in summer's green.
+/// span holding the air at 0 °C from Frostmere until Greenleaf of 1450 keeps a run of it out of
+/// leaf on Greenleaf 1 (at most budding: the warmth from midwinter to Frostmere), when the
+/// shared climate has the leaves in summer's green.
 #[test]
 fn a_campaigns_cold_span_holds_the_leaves_back() {
     let mut files = files();
@@ -198,11 +199,16 @@ fn a_campaigns_cold_span_holds_the_leaves_back() {
     );
     let content = Arc::new(Content::load(&files).expect("content"));
     let w = World::new(content.clone(), "later", Some(1)).expect("world");
-    assert_eq!(terrain(&w, TREE), "bare_tree");
+    assert!(
+        ["bare_tree", "budding_tree"].contains(&terrain(&w, TREE).as_str()),
+        "{}",
+        terrain(&w, TREE)
+    );
+    assert!(!w.state.current().is_opaque(w.content(), TREE));
     let def = content.climate().leaves().expect("leaves");
     let h = w.state.time.seconds() / HOUR;
-    let shared = (IceCurves::default().leaves_to((content.climate(), content.sky()), 1, h))
-        .expect("sums");
+    let shared =
+        (IceCurves::default().leaves_to((content.climate(), content.sky()), 1, h)).expect("sums");
     let middle = crate::leaves::phase(shared, def, crate::leaves::LATENESS / 2);
     assert_eq!(middle, crate::leaves::Phase::Summer, "{shared:?}");
 }

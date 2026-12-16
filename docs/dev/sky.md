@@ -208,7 +208,8 @@ phase (bare, buds, mouse-ear, fresh, summer, ruska, thinning; `leaves::Phase`), 
 shadows (`height`), the glyph and colours, snow on the boughs, and the name are plain terrain
 facts and the field of view reads `TerrainDef::transparent` as before. The phase comes from two
 sums in tenths of a degree times hours (`leaves::Sums`), reckoned hour by hour from noon of
-midwinter (`leaves::year_start`) under the climate's own weather: warmth above `warm_above`, and,
+midwinter (`leaves::year_start`) under the run's climate (`WorldState::climate`, its campaign's
+spans included): warmth above `warm_above`, and,
 from the first day after midsummer with less sun than `ruska_day` (`leaves::autumn_from`, by
 `Sun::next_rise`/`next_set`), cold below `cool_below`; kept in the ice curves' cache
 (`IceCurves::leaves_to`; not state). Each plant's thresholds are stretched by its place's

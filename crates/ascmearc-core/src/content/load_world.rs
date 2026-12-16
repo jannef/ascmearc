@@ -837,7 +837,6 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
     Ok(())
 }
 
-/// Marks what a fire leaves ([`TerrainDef::remains`]).
 /// Each deciduous plant's year (`[terrain.seasons]`), resolved and given to every terrain of it:
 /// each phase lists at least one terrain, the plant itself is among summer's, and no terrain is
 /// in two plants' years.
@@ -880,6 +879,7 @@ fn seasons(
     Ok(())
 }
 
+/// Marks what a fire leaves ([`TerrainDef::remains`]).
 fn mark_remains(defs: &mut [TerrainDef]) {
     let remains: Vec<TerrainId> = (defs.iter())
         .filter_map(|d| d.burn.and_then(|b| b.leaves))

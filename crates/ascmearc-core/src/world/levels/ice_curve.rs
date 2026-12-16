@@ -21,8 +21,8 @@
 //! clock moves ([`IceCurves::snow_to`]), with its running tally of snow fallen and that tally at
 //! each hour of the season ([`crate::snow::Cover`]). Not state either.
 //!
-//! **The leaves' sums** ([`crate::leaves`]) are one more, of the open sky with no override: the
-//! warm and cold sums from the last midwinter, hour by hour, kept up as the clock moves
+//! **The leaves' sums** ([`crate::leaves`]) are one more, of the open sky under the run's climate
+//! (its spans included) and no dev or spell override: the warm and cold sums from the last midwinter, hour by hour, kept up as the clock moves
 //! ([`IceCurves::leaves_to`]). Not state either.
 
 use crate::chunk::{CHUNK, Chunk};
