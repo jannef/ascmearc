@@ -772,9 +772,17 @@ its town is the one of the place it stands in (`record_at(shop.min)`).
 `world/levels/walk_map.rs`, `walk_map_tests.rs`, `walk_live_tests.rs`). Every run of a campaign
 with a map walks its surface. `<` on the surface is the quick leave (`quick_leave.rs`: refused with
 enemies about, priced as stairs) to the campaign's map at the square under the player
-(`World::walk_exit`); the retinue comes along as on any travel. The level left is stored whole
-(below, "Eviction", `World::store_left`): nothing of it is loaded while the player is on the map,
-and map steps pass the run's clock only. `>` on the map onto a square the walk makes
+(`World::walk_exit`); the retinue comes along as on any travel. The surface left is **held**
+while the player stays on that map cell (#3606): its focus frozen, every chunk of it still
+loaded, nothing on it changing, and the cell they left from kept (`WorldState::walk_left`). The
+first step on the map, or any other way off it but straight back down, stores it whole (below,
+"Eviction", `World::let_walk_go`, `World::store_left`): nothing of it is loaded while the player
+travels the map, and map steps pass the run's clock only. **Straight back down** (`>` on the
+same cell) finds it as it was: its anchor kept (`World::anchor_arrival` keeps the anchor of a
+level held loaded for an arrival within its margin), its focus thawed (moved on by the time
+away, "Freezing"), and the player on the cell they went up from. Holding it costs no memory
+beyond what walking the surface does (the same 5 × 5 stays loaded), and saves the store and the
+load back when the player comes straight down; a save made on the map keeps it held. `>` on the map onto a square the walk makes
 (`Content::surface_square`: land, a crossing, the pass, a hand-made level's square) is an
 **arrival**, never an anchor's move (`World::descend_onto_walk`): the surface is made empty if the
 run has none yet (`World::surface_ready`), anchored at the square, its focus made or loaded back
@@ -804,9 +812,9 @@ an ending").
 the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored
 chunk inside it is loaded back, then and there, not by the queue (`World::evict_around`, from
 the anchor's move and an arrival), each in world-coordinate order. **A level left is stored
-whole** (#3351, §5.2's z rule, §9.1): as the player leaves a world-sized level (`<` to the map,
-stairs), every chunk still loaded freezes and is stored (`World::store_left`, from
-`World::travel`), its anchor kept but read by nothing until an arrival moves it and loads back
+whole** (#3351, §5.2's z rule, §9.1): as the player leaves a world-sized level (stairs; `<` to
+the map once they step on from the cell they went up to, above), every chunk still loaded
+freezes and is stored (`World::store_left`, from `World::travel`), its anchor kept but read by nothing until an arrival moves it and loads back
 the 5 × 5 around it. Storing is the stamp in
 reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave the terrain grid
 with their memory (`Terrain::store`, `world/turn/terrain.rs`), and every position-keyed layer's entries in it are taken out by its columns

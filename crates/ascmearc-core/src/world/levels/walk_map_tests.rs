@@ -1,6 +1,6 @@
 //! The map and the walk (`docs/design/continuous-world.md` §9.1, §9.5, §13 O17a): on the `walk`
 //! dev scenario's run, `<` on the surface goes up to the map at the square under the player, the
-//! surface frozen and stored whole while they are there, and `>` on the map comes down into the
+//! surface frozen, and stored whole once they step on the map, and `>` on the map comes down into the
 //! walk as an arrival, on the side they came from.
 //!
 //! The walk starts on the road at the map's `@`, (48, 23): the road runs on east two squares, and
@@ -82,14 +82,15 @@ fn after_up_and_three_map_steps_down_makes_focus_at_once_and_the_chunks_left_sta
     assert_eq!(act(&mut w, "ascend"), [true]);
     assert_eq!(w.state.current_level, map_id(&w));
     assert_eq!(w.player_pos(), Pos::new(START.x, START.y));
-    // Every chunk made is stored, frozen at the moment the player went up.
+    // Three steps on the map: east, east, west, onto the square east of the start. The first
+    // stores every chunk made, frozen at the moment the player went up (`walk_held_tests.rs`).
+    assert_eq!(act(&mut w, "move:E"), [true]);
     for (c, _) in &before {
         let level = &w.state.levels[SURFACE];
         assert_eq!(level.residency(*c), Residency::Stored, "{c:?}");
         assert_eq!(level.chunks[c].frozen_at, Some(up), "{c:?}");
     }
-    // Three steps on the map: east, east, west, onto the square east of the start.
-    assert_eq!(act(&mut w, "move:E move:E move:W"), [true; 3]);
+    assert_eq!(act(&mut w, "move:E move:W"), [true; 2]);
     assert_eq!(w.player_pos(), Pos::new(back.x, back.y));
     let down = w.state.time;
     assert_eq!(act(&mut w, "descend"), [true]);
