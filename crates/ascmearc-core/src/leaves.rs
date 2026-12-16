@@ -115,13 +115,6 @@ pub struct Sums {
     pub cold: u32,
 }
 
-/// A place's hash, mixed with `salt`.
-pub(crate) fn mix(p: Pos, salt: u32) -> u32 {
-    let h = (p.x as u32).wrapping_mul(0x9e37_79b1) ^ (p.y as u32).wrapping_mul(0x85eb_ca77) ^ salt;
-    let h = (h ^ (h >> 15)).wrapping_mul(0x2c1b_3c6d);
-    h ^ (h >> 13)
-}
-
 /// The run's salt for the prototypes: a hash of its seed, so the snapshot can carry it without
 /// the seed.
 pub fn salt(seed: u64) -> u32 {
@@ -133,7 +126,9 @@ pub fn salt(seed: u64) -> u32 {
 /// The prototype of the plant at `p` in the run with `salt` ([`salt`]): `0` (earliest) to
 /// [`PROTOTYPES`] − 1.
 pub fn prototype(p: Pos, salt: u32) -> usize {
-    mix(p, salt) as usize % PROTOTYPES
+    let h = (p.x as u32).wrapping_mul(0x9e37_79b1) ^ (p.y as u32).wrapping_mul(0x85eb_ca77) ^ salt;
+    let h = (h ^ (h >> 15)).wrapping_mul(0x2c1b_3c6d);
+    (h ^ (h >> 13)) as usize % PROTOTYPES
 }
 
 /// The moment at or before `time` (seconds since the epoch) from which the sums are reckoned:
@@ -241,23 +236,6 @@ pub fn phase(sums: Sums, def: &LeavesDef, proto: usize) -> Phase {
 /// Every prototype's [`Leaf`] under `sums`.
 pub fn leafing(sums: Sums, def: &LeavesDef) -> Leafing {
     std::array::from_fn(|proto| leaf(sums, def, proto))
-}
-
-/// The sums at `time` in the run with `seed` under the shared climate (no campaign's
-/// overrides), reckoned from the year's start.
-pub fn sums_at(seed: u64, time: GameTime, content: &Content) -> Sums {
-    let Some(def) = content.climate().leaves() else {
-        return Sums::default();
-    };
-    let start = year_start(time.seconds(), content.sky());
-    let autumn = autumn_from(start, content.sky(), def);
-    advance(
-        Sums::default(),
-        start / HOUR + 1..=time.seconds() / HOUR,
-        seed,
-        content.climate(),
-        autumn,
-    )
 }
 
 /// The year of prototype `proto` in the run with `seed`, from the midwinter at or before

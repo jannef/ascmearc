@@ -5,7 +5,7 @@
 use crate::action::{Action, Rest, parse_actions};
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
-use crate::leaves::sums_at;
+use crate::leaves::{Sums, advance, autumn_from, year_start};
 use crate::replay::Replay;
 use crate::test_support::run;
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
@@ -320,4 +320,21 @@ fn a_rest_across_the_leaves_fall_replays() {
         .run(w.content().clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+/// The sums at `time` in the run with `seed` under the shared climate (no campaign's
+/// overrides), reckoned from the year's start.
+fn sums_at(seed: u64, time: GameTime, content: &Content) -> Sums {
+    let Some(def) = content.climate().leaves() else {
+        return Sums::default();
+    };
+    let start = year_start(time.seconds(), content.sky());
+    let autumn = autumn_from(start, content.sky(), def);
+    advance(
+        Sums::default(),
+        start / HOUR + 1..=time.seconds() / HOUR,
+        seed,
+        content.climate(),
+        autumn,
+    )
 }
