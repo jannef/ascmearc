@@ -77,7 +77,7 @@ impl World {
         let from = self.player_pos();
         self.shatter_flask(player, flask.object, (from, at, range), events);
         self.say_news();
-        self.exert(ActionKind::Throw);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }
 

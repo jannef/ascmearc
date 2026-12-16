@@ -113,6 +113,7 @@
 //! | Stream | Label |
 //! |---|---|
 //! | Age and birthday | `character/birth/<race>` |
+//! | Height | `character/height/<race>` |
 //! | Dice | `character/rolls/<race>,<class>` |
 //! | Name | `character/name/<race>/<draw>` |
 //! | Weapon skills, styles, optional skills, a skill choice | `character/weapon-skills/<spec>`, `character/styles/<spec>`, `character/optional-skills/<spec>`, `character/skill-choice/<spec>` |

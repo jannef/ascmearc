@@ -1,11 +1,13 @@
 //! Hunger in the turn pipeline ([`crate::hunger`]).
 //!
 //! Game time burns the player's nutrition as the scheduler moves the clock, so long actions,
-//! rests, and overworld journeys burn it too, at their race's hunger: it is one of the things
-//! that happen while the player lives through the time ([`World::pass_time`], `status.rs`), each
-//! state change a moment of its own ([`World::until_hungrier`]), so it makes no difference how
-//! the time is cut up. Fighting burns a little more ([`World::exert`]). The state it puts them
-//! in takes effect:
+//! rests, and overworld journeys burn it too, at their body's resting pace
+//! ([`World::hunger_percent`], `crate::body`): it is one of the things that happen while the
+//! player lives through the time ([`World::pass_time`], `status.rs`), each state change a moment
+//! of its own ([`World::until_hungrier`]), so it makes no difference how the time is cut up. An
+//! activity (walking, fighting, digging, swimming, climbing, struggling) burns its own time once
+//! more at its intensity above idle ([`World::exert`], charged as the turn runs,
+//! [`World::burn_exertion`]). The state it puts them in takes effect:
 //! - **Weak** (and worse) saps Strength and Dexterity where combat and burden use them
 //!   ([`crate::world::Actor::effective_stats`]);
 //! - **Fainting** (and Starving): at the start of each turn the player may faint (one draw of the
@@ -19,7 +21,7 @@
 //! The player is told when their state changes; getting hungrier (into Hungry or worse) is a
 //! message that stops a rest, the rest are only logged.
 
-use crate::content::{ActionKind, Effect};
+use crate::content::{ActionKind, Activity, Effect, IDLE};
 use crate::hunger::Hunger;
 use crate::msg;
 use crate::rng::draw;
@@ -28,12 +30,15 @@ use crate::time::GameTime;
 use crate::world::{ActorId, Cause, Death, World};
 
 impl World {
-    /// How much the player needs to eat, in percent of a human: their race's (`hunger` in
-    /// `data/races.toml`), 100 without a character.
+    /// How much the player needs to eat at rest, in percent of the reference body (the player
+    /// creature's `weight`): their true body's pace ([`crate::body::pace`] of
+    /// [`crate::body::of`]; a form's body never counts), 100 without a character.
     pub(in crate::world) fn hunger_percent(&self) -> u16 {
-        let race = (self.state.character.as_ref())
-            .and_then(|c| c.table(&self.content))
-            .map_or(100, |r| r.hunger);
+        let content = &self.content;
+        let body = (self.state.character.as_ref()).map_or(100, |c| {
+            let mass = crate::body::of(content, c, &self.state.player().stats);
+            crate::body::pace(mass, crate::body::reference(content))
+        });
         // Then their talents (Lean) and what they wear (of Sustenance: hunger comes slower): a
         // signed percent of that pace, at least 1. Sustenance does nothing for one the ratfolk
         // craving has stripped (`craving.rs`); of Hunger still bites.
@@ -45,7 +50,7 @@ impl World {
             worn
         };
         let percent = player.talent_mods(&self.content).hunger.hunger_percent - worn;
-        let pace = TalentMods::scaled(u64::from(race), percent);
+        let pace = TalentMods::scaled(u64::from(body), percent);
         u16::try_from(pace).unwrap_or(u16::MAX).max(1)
     }
 
@@ -151,23 +156,44 @@ impl World {
         }
     }
 
-    /// The player exerts themselves doing `kind` (a blow, a shot, a throw): it burns the extra
-    /// nutrition `data/hunger.toml` gives it, at their race's hunger.
-    pub(in crate::world) fn exert(&mut self, kind: ActionKind) {
+    /// The player's action is `activity` (`[activity]` in `data/hunger.toml`): its time burns
+    /// once more at its intensity less idle as the turn runs ([`World::burn_exertion`]). An
+    /// action of several activities counts the hardest. Lean (`no_exertion`) counts none harder
+    /// than walking.
+    pub(in crate::world) fn exert(&mut self, activity: Activity) {
+        let Some(def) = self.content.hunger() else {
+            return;
+        };
+        let mut intensity = def.activity.of(activity);
+        if (self.state.player().talent_mods(&self.content).hunger).no_exertion {
+            intensity = intensity.min(def.activity.of(Activity::Walk));
+        }
+        self.exertion = self.exertion.max(intensity);
+    }
+
+    /// The player's action, of energy `price`, was an activity ([`World::exert`]): its time
+    /// (`price` over their speed) burns again at the intensity above idle, the intensity first
+    /// multiplied by the slowdown of the load they carry (`Burden::slow`), at their pace.
+    pub(in crate::world) fn burn_exertion(&mut self, price: i64) {
+        let intensity = std::mem::take(&mut self.exertion);
         let content = self.content.clone();
         let (Some(def), Some(before)) = (content.hunger(), self.player_hunger()) else {
             return;
         };
-        let points = def.exertion(kind);
-        if points == 0 || self.state.player().talent_mods(&content).hunger.no_exertion {
+        if intensity <= IDLE {
             return;
         }
-        let percent = self.hunger_percent();
-        let seconds = u64::from(points) * u64::from(def.burn_seconds);
         let player = self.state.player;
+        let loaded = self.load_of(player).penalty().slow(i64::from(intensity));
+        let extra = u64::try_from(loaded - i64::from(IDLE)).unwrap_or(0);
+        let speed = u64::from(self.state.player().speed().max(1));
+        // In second-percents: price / speed seconds at pace × extra / 100 percent.
+        let price = u64::try_from(price).unwrap_or(0);
+        let pace = u64::from(self.hunger_percent());
+        let burned = price.saturating_mul(pace).saturating_mul(extra) / (100 * speed);
         if let Some(me) = self.state.actors.get_mut(&player) {
             me.change_satiation(&content, |fed| {
-                fed.burn(seconds, percent, def.burn_seconds);
+                fed.burn(burned, 1, def.burn_seconds);
             });
         }
         self.hunger_news(before);

@@ -165,7 +165,7 @@ fn a_human_is_untouched() {
     assert!(!holds(&w, "craving_nourished") && !holds(&w, "craving_empowered"));
     assert_eq!(told(&w, NOURISHED) + told(&w, EMPOWERED), 0);
     assert_eq!(alignment(&w), 0, "a kobold is no kin of a hostile human's");
-    assert_eq!(w.hunger_percent(), 100);
+    assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, 0));
     assert_eq!(w.craving_crossed(), None);
 }
 
@@ -175,7 +175,11 @@ fn the_ten_row_nourishes_at_its_exact_count() {
     set_eaten(&mut w, 8);
     eat(&mut w, "kobold");
     assert!(!holds(&w, "craving_nourished"), "nine is not ten");
-    assert_eq!(w.hunger_percent(), 110, "a ratfolk's own pace");
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, 0),
+        "a ratfolk's own pace"
+    );
     eat(&mut w, "kobold");
     assert!(holds(&w, "craving_nourished"));
     assert_eq!(told(&w, NOURISHED), 1);
@@ -183,7 +187,11 @@ fn the_ten_row_nourishes_at_its_exact_count() {
         assert_eq!(score(&w, stat), 13, "{stat:?}");
     }
     assert_eq!(score(&w, Stat::Intelligence), 12);
-    assert_eq!(w.hunger_percent(), 121, "110 % and 10 % more of it");
+    assert_eq!(
+        w.hunger_percent(),
+        crate::test_support::pace_with(&w, 10),
+        "the body's pace and 10 % more"
+    );
     assert_eq!(w.craving_crossed(), Some(1));
     eat(&mut w, "kobold");
     assert_eq!(told(&w, NOURISHED), 1, "a row is crossed once");
@@ -214,8 +222,8 @@ fn the_twenty_five_row_empowers_and_the_pace_adds_up() {
     assert_eq!(now - speed, 5);
     assert_eq!(
         w.hunger_percent(),
-        132,
-        "additive on the race's pace: 110 × 1.20"
+        crate::test_support::pace_with(&w, 20),
+        "additive on the body's pace: × 1.20"
     );
     assert_eq!(w.craving_crossed(), Some(2));
 }

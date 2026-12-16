@@ -1687,7 +1687,11 @@ mod tests {
             "{states}"
         );
         assert!(states.contains("| Not hungry | 1440 to 3999 | (you start here) |"));
-        assert!(text("hunger-races.md").contains("| Halfling | ×1.25 | 1800 |"));
+        let races = text("hunger-races.md");
+        assert!(
+            races.contains("| Average mass | Resting pace |") && races.contains("| Halfling | ")
+        );
+        assert!(text("hunger-activity.md").contains("| Walking (a step"));
         assert!(text("food.md").contains("| Food ration | 1500 | 25 hours | 4 | 500 g |"));
         // How long food keeps, exactly.
         assert!(text("food.md").contains("| 30 days | 60 days |"));

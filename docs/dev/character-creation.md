@@ -8,7 +8,9 @@ Character creation (M15) lives in `ascmearc-core/src/character.rs`:
 `dwarf,warrior`; serialized as `{race, class}`) and `CharacterSpec::start(content, seed,
 start_date)` → `Start` (starting `Stats`, the race's vision, and a `Character`: the spec, `born` (`BirthDate { year: i64, month, day }`: age uniform in the
 race's `age` range and birthday from `character/birth/<race>`, counted back from the start date
-with `BirthDate::counted_back`; `age_on(date)`), and `sign` (`content::Sign { animal, element }`,
+with `BirthDate::counted_back`; `age_on(date)`), `height` (centimetres from the race's
+`height` dice on `character/height/<race>`, 0 without a body: `crate::body`, docs/dev/hunger.md),
+and `sign` (`content::Sign { animal, element }`,
 the birth year's)). Scores: 10 + race + class + animal + element, clamped to 1..=40;
 potentials `base_potential` + the race's, then multiplied by the race's `potential_percent` for
 the stat (`RaceDef::potential_of`, the one rule, which the wiki's `potentials.md` table reads too:

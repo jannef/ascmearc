@@ -466,7 +466,15 @@ impl World {
         if actor.ice_holds(&content) {
             return Footing::Held { climb: wading };
         }
-        let weight = actor.weight(&content);
+        let mut weight = actor.weight(&content);
+        // The player in their own body weighs what their body does (`crate::body`); in a form,
+        // what its type does.
+        if id == self.state.player
+            && actor.rare().underneath.is_none()
+            && let Some(character) = &self.state.character
+        {
+            weight.base = crate::body::of(&content, character, &actor.stats);
+        }
         // Winter-born: the ice holds it as if it carried nothing.
         let load = if actor.talent_mods(&content).movement.light_on_ice {
             weight.base

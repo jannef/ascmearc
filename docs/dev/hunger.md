@@ -8,12 +8,18 @@ seven states from `Starving` up to `Bloated`, ordered so `<` is hungrier; `news(
 `worsens`; `Satiation { nutrition, banked, starving }` on `Actor::satiation`, the player's
 only, with `burn`/`starve`/`feed`), data `data/hunger.toml` (`content/hunger.rs`, `HungerDef`:
 `burn_seconds`, `start`, `max`, `vomit_leaves`, `[states]` least nutrition, `bloated_slow`,
-`weak` stats, `faint`, `starve`, `exertion` (only `EXERTIONS`: melee, shoot, throw),
+`weak` stats, `faint`, `starve`, `activity` (`Activities`: each `Activity`'s intensity in
+percent of `IDLE`, 100; none below it),
 `overeating`, `sickness` (a status id: harm from food is degrees of it), `rotten` (`Rotten`:
 what eating rotten food of any kind does, `vomit` and `harm`), optional `corpses` (material,
 `Food` per size);
 `Content::hunger()`; without the file nobody hungers, food does not rot, and there are no
-corpses), races' `hunger` percent (`World::hunger_percent`: then the talents' signed
+corpses), the player's body (`ascmearc-core/src/body.rs`, docs/design/body-mass.md: the race's
+`height` dice rolled into `Character::height` at creation on `character/height/<race>`, its
+`shape`, races.toml's `[bulk]` from the stored Strength + Toughness, never `effective_stats`;
+`body::of` is the true body's mass, a permanent species' type `weight`, the player creature's
+for a race without a body; derived, never saved) and its resting pace (`body::pace`, 100 ×
+(mass / `body::reference`)^¾ in integers; `World::hunger_percent`: then the talents' signed
 `hunger_percent` (Lean) less the worn `hunger` affix effect, at least 1; a worn slowing one is 0
 for a ratfolk the craving has stripped, docs/dev/craving.md), objects' `food = { nutrition, turns, keeps, lasts }` (`Food`;
 the shelf life is whole hours or days, `"8h"`, `"30d"`) and `cures` (a remedy: the means it applies with
@@ -83,8 +89,14 @@ so splitting time never changes the result and the player starves to death at th
 food (rotten food,
 `on_eat` `harm`) is `World::afflict` of the `sickness` status (poisoned: "You feel
 sick.", said at once by `sicken`). `run_turn` adds `faint()` to the player's price;
-`World::bloated` is inside `burdened`, so every price is slowed while Bloated; `exert(kind)`
-after the player's blow, shot, or throw (priced before it); `die_of(cause, when)` kills without
+`World::bloated` is inside `burdened`, so every price is slowed while Bloated; `exert(activity)`
+marks the player's action (a step's walk or swim in `player_moves`, a climb onto ice, a blow,
+kick, shot, or throw's fight, a dig turn, `World::struggled`; the hardest of an action counts;
+Lean's `no_exertion` caps it at walking) in the unsaved `World::exertion`, cleared as an action
+begins, and `run_turn` charges it once on the action's price (`burn_exertion`: price / speed
+seconds at pace × (intensity × `Burden::slow` − 100) %, in second-percents into the bank);
+ice reads the body's mass as the player's base weight in their own body (`ice.rs`, a form's
+type's `weight` in a form); `die_of(cause, when)` kills without
 an `Event::Died` (`Death::cause`: `Cause::Starvation`, `Choked`; a death by food poisoning is
 the status's, `Death::of`). Weak lowers `Actor::effective_stats()` (stored, made again as the nutrition changes through `Edit::satiation`, `docs/dev/creatures.md` "Derived numbers") (adding to the status
 effects' `penalty`, `Stats::adjusted_by`), which combat profiles, `Actor::defence`,
@@ -120,15 +132,16 @@ level's name, hidden while Not hungry; `ui::hunger_tint` colours the word from H
 `data/hunger.toml` (or the player starves).
 
 **Second breakfast** (the halflings' granted racial talent, `data/talents/second_breakfast.toml`,
-named by races.toml's `talents`): three `HungerEffect`s of `talent/hunger.rs`, each read once.
+named by races.toml's `talents`): `HungerEffect`s of `talent/hunger.rs`, each read once.
 `bloated_unslowed` makes `World::bloated` return the price as it is; `capacity_percent`
 (`HungerMods::capacity`, 100: twice) raises the `max` that `eat.rs::feed` overeats past (the
 states' bands are the data's for everyone, so a halfling stays Bloated longer; `satiate` and the
 dark face's prayer still stop one short of Bloated); `bloated_training { every }` makes `World::digest`, when
 the player was Bloated, call `train_bloated`: one `train_stat(StatUse::Bloated)` per multiple of
 `every` passed between the nutrition before and after the burn (multiples, not points, and one
-use at a time, so the marks and the training stream are the same however time is cut; exertion's
-burn counts none). The six `bloated` rules are in `data/stats.toml`. `no_bloating` (Gourmand)
+use at a time, so the marks and the training stream are the same however time is cut; an
+activity's burn counts none). A fourth effect, `hunger_percent` +100, gives the small body a big
+appetite (docs/design/body-mass.md §7). The six `bloated` rules are in `data/stats.toml`. `no_bloating` (Gourmand)
 still wins over all of it in `feed`. Tests: `world/health/second_breakfast_tests.rs`.
 
 **Stopping the player** (#972; no rule but one changed, no save state). Every long action is

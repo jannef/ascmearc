@@ -13,6 +13,9 @@
 //!   (month, then day) uniform over the year, from the random stream `character/birth/<race>`.
 //!   The birth date counts back from the run's start date, so the character is exactly that old
 //!   on it ([`BirthDate::counted_back`]).
+//! - **Height**: rolled from the race's `height` dice on the stream `character/height/<race>`
+//!   (the lineage's own dice for a half-elf), so no other roll moves; the body's mass follows
+//!   from it ([`crate::body`]).
 //! - **Birth sign**: the horoscope's sign of the birth year
 //!   ([`Horoscope::sign_of_year`](crate::content::Horoscope::sign_of_year)); never chosen.
 //! - **Starting scores**: [`AVERAGE`] plus the race's adjustment, plus the class's, plus the
@@ -150,6 +153,10 @@ pub struct Character {
     /// What was chosen.
     pub spec: CharacterSpec,
     pub born: BirthDate,
+    /// Their height in whole centimetres, rolled once from their race's dice (`height` in
+    /// `data/races.toml`); 0 for a race without a body. Their mass follows from it
+    /// ([`crate::body`]).
+    pub height: u16,
     /// The birth sign; `None` for content without a horoscope.
     #[serde(default)]
     pub sign: Option<Sign>,
@@ -468,6 +475,7 @@ impl CharacterSpec {
             name: random_name(content, seed, self, 0).unwrap_or_else(|| NAMELESS.into()),
             spec: self.clone(),
             born,
+            height: height(race, seed),
             sign,
             story: Vec::new(),
             familiar: None,
@@ -547,6 +555,16 @@ fn birth(race: &RaceDef, seed: u64, today: GameTime) -> BirthDate {
     let month = rng.range(1, MONTHS_PER_YEAR as i32) as u32;
     let day = rng.range(1, DAYS_PER_MONTH as i32) as u32;
     BirthDate::counted_back(today, age, month, day)
+}
+
+/// The height in centimetres of a new character of `race` in a run with `seed`: its dice, from a
+/// stream of its own (`character/height/<race>`), so no other roll moves; 0 without a body.
+fn height(race: &RaceDef, seed: u64) -> u16 {
+    let Some(body) = race.body else {
+        return 0;
+    };
+    let mut rng = Rng::stream(seed, &format!("character/height/{}", race.id));
+    u16::try_from(body.height.roll(&mut rng).max(1)).unwrap_or(u16::MAX)
 }
 
 /// Starting skills: the race's, then the class's, then the race's extra class skill on one of
@@ -913,6 +931,23 @@ mod tests {
             }
         }
         all
+    }
+
+    /// A new character's height is within its race's dice (a half-elf's its own), and the same
+    /// seed and race roll the same height whatever the class (its own stream).
+    #[test]
+    fn a_height_is_within_the_races_dice_and_its_own_roll() {
+        let content = content();
+        for (race, _, c) in born() {
+            let body = content.race(&race).and_then(|r| r.body).expect("a body");
+            let height = i32::from(c.height);
+            assert!(
+                (body.height.min()..=body.height.max()).contains(&height),
+                "{race} {height}"
+            );
+        }
+        let warrior = start(&content, "dwarf,warrior", 7).character.height;
+        assert_eq!(start(&content, "dwarf,priest", 7).character.height, warrior);
     }
 
     /// A new character's age is within its race's (an invariant of each).

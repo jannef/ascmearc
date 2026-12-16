@@ -128,7 +128,7 @@ impl World {
             if let Some(onset) = onset.filter(|_| hit) {
                 self.onset_drives(target, onset.knockback, events);
             }
-            self.exert(ActionKind::Melee);
+            self.exert(crate::content::Activity::Fight);
         }
         Spent::Turn(time)
     }

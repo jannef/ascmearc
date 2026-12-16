@@ -17,6 +17,7 @@ pub mod animated;
 pub mod background;
 pub mod beside;
 pub mod blood;
+pub mod body;
 pub mod burden;
 pub mod character;
 pub mod check;

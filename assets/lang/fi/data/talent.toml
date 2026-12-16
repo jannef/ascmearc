@@ -611,7 +611,7 @@ description = { text = "Kosketuksesi parantaa (kyky): se kuluttaa kaiken manasi 
 description = { text = "Raskaat jalat: askeleesi kuuluvat kovempaa.", of = "a8e74c" }
 
 [lean]
-description = { text = "Nälkä tulee sinulle hitaammin, eikä ponnistelu maksa sinulle mitään.", of = "6285d8" }
+description = { text = "Nälkä tulee sinulle hitaammin, eikä raskas työ kuluta sinua kävelyä enempää.", of = "d7f0fa" }
 
 [leech]
 description = { text = "Nälän säde (maksaa manaa): puolet siitä, mitä se vie, korjaa sinua.", of = "3929ac" }

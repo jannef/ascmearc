@@ -112,8 +112,9 @@ meal, and the Light displeased. Her opinion of you comes and goes; the craving d
 As the count grows, the craving changes you for good. At each count below you hear its line and
 gain its talent, which you keep among your other talents. The stat changes add up: by 400 you
 have +5 Strength, Dexterity, and Toughness, −2 Intelligence, and −4 Presence. The last column is
-how fast you get [hungry](hunger.md#races), against a human's 100%. A ratfolk starts at 110%, and
-each step adds a tenth of that (the steps at 400 and 500 add two). The counts in brackets are for
+how fast an average ratfolk gets [hungry](hunger.md#your-body), against an average human's
+100%. It starts at their small body's pace, and each step adds a tenth of that (the steps at 400
+and 500 add two). The counts in brackets are for
 those of other races who [surrender to the hunger](#surrender-to-hunger).
 
 {{#include generated/craving.md}}
@@ -185,9 +186,8 @@ on everything above is yours, with two differences:
 The [stances](stances.md#stances), the harm of [hunger](hunger.md#how-hungry-you-are), the
 talents taken, the immunities, the gifts, and the [steps toward evil](alignment.md#what-moves-you)
 are all as for a ratfolk. The table's hunger column is a ratfolk's. Yours starts from your [own
-race's pace](hunger.md#races) and grows by the same tenths, so it doubles by 750: a human goes
-from 100% to 200%, an elf from 80% to 160%, and a halfling from 125% to 250%. Halflings are
-gluttons, and the craving makes them more so.
+body's pace](hunger.md#your-body) and grows by the same tenths, so it doubles by 750: an average
+human goes from 100% to 200%.
 
 The talent is for life: once taken, it never leaves you.
 

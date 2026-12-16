@@ -37,6 +37,26 @@ text = "Mielenlaatu"
 of = "44e086"
 text = "syntynyt {date:bare}"
 
+[build_heavy_set]
+of = "8dc182"
+text = "roteva"
+
+[build_massive]
+of = "f0d58b"
+text = "järkälemäinen"
+
+[build_slight]
+of = "20fe78"
+text = "hento"
+
+[build_slim]
+of = "68ecee"
+text = "hoikka"
+
+[build_sturdy]
+of = "9f7d66"
+text = "tanakka"
+
 [class]
 of = "907d59"
 text = "Luokka"
@@ -82,6 +102,22 @@ text = "Kilta"
 of = "fa8118"
 text = "{guild:gen} {title:bare}"
 
+[height_short]
+of = "4b3124"
+text = "lyhyt"
+
+[height_tall]
+of = "9a4b12"
+text = "pitkä"
+
+[height_very_short]
+of = "1d4199"
+text = "hyvin lyhyt"
+
+[height_very_tall]
+of = "9e1b00"
+text = "hyvin pitkä"
+
 [hit_points]
 of = "990e5b"
 text = "Osumapisteet"
@@ -93,6 +129,22 @@ text = "{name:bare}, {kind:counted_nom}"
 [level]
 of = "c8b99c"
 text = "Taso"
+
+[looks_both]
+of = "ef6ab0"
+text = "{height:bare} ja {build:bare}"
+
+[looks_build]
+of = "61e1fc"
+text = "keskipitkä ja {build:bare}"
+
+[looks_height]
+of = "e06931"
+text = "{height:bare}, rakenteeltaan tavallinen"
+
+[looks_middling]
+of = "8cbde4"
+text = "keskikokoinen"
 
 [mana]
 of = "57f6a8"
@@ -187,16 +239,16 @@ of = "e93f93"
 text = "{value:bare}/{max:bare}"
 
 [weight_burdened]
-of = "b06cc4"
-text = "Paino {total:bare} (itse {base:bare}, kannat {carried:bare}, {burden:bare})"
+of = "2a7346"
+text = "Kannat {carried:bare} ({burden:bare})"
 
 [weight_carrying]
-of = "7c9f86"
-text = "Paino {total:bare} (itse {base:bare}, kannat {carried:bare})"
+of = "ded924"
+text = "Kannat {carried:bare}"
 
 [weight_nothing]
-of = "885cf1"
-text = "Paino {total:bare}, et kanna mitään"
+of = "f5497b"
+text = "Et kanna mitään"
 
 [with]
 of = "a9a3d5"

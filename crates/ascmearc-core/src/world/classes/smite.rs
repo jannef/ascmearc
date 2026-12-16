@@ -50,7 +50,7 @@ impl World {
             crate::world::combat::free_blow::parried(blow),
             events,
         );
-        self.exert(ActionKind::Melee);
+        self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }
 

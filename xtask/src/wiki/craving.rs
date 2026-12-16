@@ -20,7 +20,11 @@ pub(super) fn craving(content: &Content) -> String {
     let Some(rules) = content.craving() else {
         return "No race craves.\n".into();
     };
-    let race = content.race(&rules.race).map_or(100, |r| r.hunger);
+    // The race's average body's pace (`ascmearc_core::body`).
+    let race = (content.race(&rules.race)).map_or(100, |r| {
+        let mass = ascmearc_core::body::average(content, r).unwrap_or(0);
+        ascmearc_core::body::pace(mass, ascmearc_core::body::reference(content))
+    });
     let marks = match rules.mark {
         1 => "1 training mark".to_string(),
         n => format!("{n} training marks"),

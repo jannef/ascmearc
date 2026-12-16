@@ -190,7 +190,7 @@
 #                                 down; negative: less)
 #   smell_rot                     the eat list says how fresh food smells: fresh, turning, or
 #                                 rotten
-#   no_exertion                   blows, shots, and throws burn no extra nutrition
+#   no_exertion                   no activity burns more than walking (hunger.toml `[activity]`)
 #   no_bloating                   a meal never leaves it Bloated: what does not fit is lost
 #   bloated_unslowed              being Bloated never slows it
 #   capacity_percent { value }    the most nutrition it can hold (../hunger.toml `max`) that
