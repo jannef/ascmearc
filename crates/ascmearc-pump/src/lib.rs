@@ -3,9 +3,9 @@
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The engine's loop with no platform in it (`docs/dev/client.md`, "The engine's host"): a
 //! client as every host sees it, an [`App`]; what has happened since its last frame and the
-//! frame's time ([`pump`]); how a run ended ([`Exit`]); and, off the web, Ctrl+C and SIGTERM
-//! as requests to close ([`interrupt`]). The window, the capture, and the page
-//! (`ascmearc-host`) are each this and their platform.
+//! frame's time ([`pump`]); how a run ended ([`Exit`]); and, off the web, Ctrl+C, SIGTERM, and
+//! SIGHUP as requests to close ([`interrupt`]). The window, the capture, and the page
+//! (`ascmearc-host`), and the terminal (`ascmearc-tui`), are each this and their platform.
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod interrupt;
@@ -51,8 +51,9 @@ pub trait App {
 pub enum Exit {
     /// A frame said [`Frame::quit`].
     Quit,
-    /// A frame said [`Frame::quit`] after Ctrl+C or SIGTERM asked the client to close: the
-    /// process ends with the signal's conventional exit code (130, 143).
+    /// A frame said [`Frame::quit`] after a signal asked the client to close (or, in a
+    /// terminal, the terminal was lost): the process ends with the signal's conventional exit
+    /// code (129, 130, 143).
     Interrupted(u8),
     /// The picture a frame asked for was saved (`run_headless`).
     Captured,

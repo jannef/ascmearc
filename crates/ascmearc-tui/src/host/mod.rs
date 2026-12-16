@@ -1,7 +1,8 @@
 //! The terminal host (docs/dev/client.md, "The terminal host"; docs/design/tui-client.md): the
-//! engine's seam drawn as character cells. It names the seam (`ascmearc_engine`) and crossterm,
-//! and nothing of the client (the test below keeps it so); the engine's window host and its
-//! renderer are not among its dependencies. Whatever it cannot read from a frame is a place
+//! engine's seam drawn as character cells, on the loop every host shares (`ascmearc_pump`). It
+//! names the seam (`ascmearc_engine`), the loop, and crossterm, and nothing of the client (the
+//! test below keeps it so); the engine's window host and its renderer are not among its
+//! dependencies. Whatever it cannot read from a frame is a place
 //! where the seam assumes a GPU.
 //!
 //! The design's slices: the UI console and the map (`compose.rs`), and the sound, the engine's
@@ -12,10 +13,10 @@ mod compose;
 mod keys;
 mod light;
 mod screen;
-mod signals;
 
 use ascmearc_audio::sound::Sound;
-use ascmearc_engine::{Frame, InputEvent};
+use ascmearc_pump::interrupt::{Interrupt, SIGHUP_CODE};
+use ascmearc_pump::{App, Exit, Pump};
 use crossterm::event::{self, Event, KeyEvent, KeyboardEnhancementFlags};
 use crossterm::{cursor, execute, terminal};
 use std::io::{self, Read};
@@ -26,16 +27,6 @@ use std::time::{Duration, Instant};
 /// The cell the client is told of before its first frame says its own.
 const GUESSED_CELL: [u32; 2] = [8, 16];
 
-/// The longest time one frame is given, in seconds: the engine's hosts' (`pump::MAX_DT`), which
-/// the client was written against.
-const MAX_DT: f32 = 0.25;
-
-/// The longest the loop waits for a key: a signal's flag, which wakes no wait, is read within it.
-const MAX_WAIT: Duration = Duration::from_millis(100);
-
-/// The exit code when the terminal can no longer be read: SIGHUP's (128 + 1), a hangup's.
-const LOST: u8 = 129;
-
 /// Whether the keyboard's kitty flags were pushed, to pop them on the way out.
 static KITTY: AtomicBool = AtomicBool::new(false);
 
@@ -43,33 +34,21 @@ static KITTY: AtomicBool = AtomicBool::new(false);
 #[cfg(unix)]
 static STDERR: std::sync::Mutex<Option<std::os::fd::OwnedFd>> = std::sync::Mutex::new(None);
 
-/// Runs the client, one `frame` call a frame, in the terminal until a frame says quit, and
-/// returns the process's exit code: 0, or a signal's that asked the client to close. The
-/// terminal is left as it was found: on quit, on an error, and on a panic. With `ascii`, only
-/// ASCII characters are drawn. The `sound`'s news join each frame's input, and each frame's
-/// sound goes to it; a terminal has no focus to lose. Meanwhile stderr goes to `errors` (or
-/// nowhere), so that nothing written to it lands on the picture.
-pub fn run(
-    mut frame: impl FnMut(&[InputEvent], f32) -> Frame,
-    mut sound: Sound,
-    ascii: bool,
-    errors: Option<std::fs::File>,
-) -> io::Result<u8> {
+/// Runs the client in the terminal until a frame says quit, and returns how the run ended:
+/// [`Exit::Quit`], or [`Exit::Interrupted`] when a signal asked the client to close, or the
+/// terminal was lost (SIGHUP's code, a hangup's). The terminal is left as it was found: on quit,
+/// on an error, and on a panic. With `ascii`, only ASCII characters are drawn. The client's
+/// sound plays on the machine the game runs on: its news join each frame's input; a terminal
+/// has no focus to lose. Meanwhile stderr goes to `errors` (or nowhere), so that nothing
+/// written to it lands on the picture.
+pub fn run(app: &mut impl App, ascii: bool, errors: Option<std::fs::File>) -> io::Result<Exit> {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         restore();
         previous(info);
     }));
-    let mut heard = Vec::new();
-    let sounding = |input: &[InputEvent], dt| {
-        heard.clear();
-        heard.extend_from_slice(input);
-        sound.news(|event| heard.push(event));
-        let shown = frame(&heard, dt);
-        sound.frame(&shown);
-        shown
-    };
-    let result = enter(errors).and_then(|()| run_entered(sounding, ascii));
+    let mut sound = Sound::start(app.sound(), || app.streams());
+    let result = enter(errors).and_then(|()| run_entered(app, &mut sound, ascii));
     restore();
     sound.stop();
     result
@@ -131,20 +110,19 @@ fn restore() {
     }
 }
 
-fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame, ascii: bool) -> io::Result<u8> {
-    let signals = signals::Signals::install();
+fn run_entered(app: &mut impl App, sound: &mut Sound, ascii: bool) -> io::Result<Exit> {
+    let mut interrupt = Interrupt::install();
     let mut out = io::BufWriter::new(io::stdout());
     let (mut keys, mut screen) = (keys::Keys::default(), screen::Screen::default());
-    let (mut size, mut cell, mut told) = (terminal::size()?, GUESSED_CELL, None);
+    let (mut size, mut cell) = (terminal::size()?, GUESSED_CELL);
     let mut picture = compose::Picture::default();
-    let (mut input, mut closing) = (Vec::new(), None);
-    let (mut wait, mut last) = (Duration::ZERO, Instant::now());
+    let (mut pump, mut closing, mut last) = (Pump::default(), None, Instant::now());
     let terminal_events = read_events();
     let mut lost = false;
-    loop {
+    while !pump.quit() {
         let timeout = match keys.pending() {
             true => Duration::ZERO,
-            false => wait.min(MAX_WAIT).saturating_sub(last.elapsed()),
+            false => pump.rest(last.elapsed()).unwrap_or_default(),
         };
         let mut next = terminal_events.recv_timeout(timeout);
         while let Ok(key) = next {
@@ -163,37 +141,35 @@ fn run_entered(mut frame: impl FnMut(&[InputEvent], f32) -> Frame, ascii: bool) 
         lost |= matches!(next, Err(RecvTimeoutError::Disconnected));
         if closing.is_none() {
             // The terminal gone with no signal said is a hangup, SIGHUP's exit code.
-            closing = signals.raised().or(lost.then_some(LOST));
+            closing = match interrupt.take() {
+                true => interrupt.code(),
+                false => lost.then_some(SIGHUP_CODE),
+            };
             if closing.is_some() {
-                input.push(InputEvent::CloseRequested);
+                pump.close_requested();
             }
         }
-        input.extend(keys.frame().into_iter().map(InputEvent::Key));
-        let surface = surface(size, cell);
-        if !surface.contains(&0) && told != Some(surface) {
-            told = Some(surface);
-            input.push(InputEvent::Resized {
-                size: surface,
-                scale: 1.0,
-            });
-        }
+        keys.frame().into_iter().for_each(|key| pump.key(key));
+        pump.resized(surface(size, cell), 1.0);
+        sound.news(|event| pump.event(event));
         let now = Instant::now();
-        let shown = frame(&input, (now - last).as_secs_f32().min(MAX_DT));
-        (last, wait) = (now, shown.wait);
-        input.clear();
+        let Some(shown) = pump.frame(app, now - last) else {
+            break;
+        };
+        last = now;
+        sound.frame(&shown);
         // The client's own cell, once it says it: the size it is told next is in it.
         let said = shown.ui.params.cell_size.map(|side| side as u32);
         if !said.contains(&0) {
             cell = said;
         }
-        if shown.quit {
-            break;
+        if pump.may_draw() {
+            picture.take(shown);
+            let grid = picture.compose([size.0, size.1], ascii);
+            screen.draw(&grid, size.0, &mut out)?;
         }
-        picture.take(shown);
-        let grid = picture.compose([size.0, size.1], ascii);
-        screen.draw(&grid, size.0, &mut out)?;
     }
-    Ok(closing.unwrap_or(0))
+    Ok(closing.map_or(Exit::Quit, Exit::Interrupted))
 }
 
 /// The terminal's keys, read on a thread of their own: crossterm's read spins without end on a
@@ -246,14 +222,13 @@ fn surface((columns, rows): (u16, u16), cell: [u32; 2]) -> [u32; 2] {
 
 #[cfg(test)]
 mod tests {
-    const FILES: [(&str, &str); 7] = [
+    const FILES: [(&str, &str); 6] = [
         ("chars.rs", include_str!("chars.rs")),
         ("compose.rs", include_str!("compose.rs")),
         ("keys.rs", include_str!("keys.rs")),
         ("light.rs", include_str!("light.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("screen.rs", include_str!("screen.rs")),
-        ("signals.rs", include_str!("signals.rs")),
     ];
 
     /// The host is a test of the seam: it names nothing of the client crate (`ascmearc`), nor
@@ -285,8 +260,8 @@ mod tests {
     /// test binary runs `child` in one, and the tests read what reached the terminal.
     #[cfg(unix)]
     mod stderr {
-        use ascmearc_audio::sound::Sound;
         use ascmearc_engine::{Frame, InputEvent};
+        use ascmearc_pump::App;
         use std::io::{Read, Write};
 
         /// The child's mode, `quit` or `panic`, and where its log goes.
@@ -294,6 +269,20 @@ mod tests {
         const LOG: &str = "ASCMEARC_TUI_STDERR_LOG";
         /// The alternate screen left.
         const LEFT: &str = "\x1b[?1049l";
+
+        /// A client of one frame that writes to stderr, and panics in `panic` mode.
+        struct Child(String);
+
+        impl App for Child {
+            fn frame(&mut self, _: &[InputEvent], _: f32) -> Frame {
+                let _ = std::io::stderr().write_all(b"HIDDEN\n");
+                assert_ne!(self.0, "panic", "BOOM");
+                Frame {
+                    quit: true,
+                    ..Frame::default()
+                }
+            }
+        }
 
         /// Runs the host for one frame that writes to stderr (and panics in `panic` mode),
         /// then writes to stderr again; does nothing outside a test's pseudo-terminal.
@@ -303,15 +292,7 @@ mod tests {
                 return;
             };
             let log = std::fs::File::create(std::env::var(LOG).unwrap()).unwrap();
-            let frame = |_: &[InputEvent], _| {
-                let _ = std::io::stderr().write_all(b"HIDDEN\n");
-                assert_ne!(mode, "panic", "BOOM");
-                Frame {
-                    quit: true,
-                    ..Frame::default()
-                }
-            };
-            super::super::run(frame, Sound::default(), true, Some(log)).unwrap();
+            super::super::run(&mut Child(mode), true, Some(log)).unwrap();
             let _ = std::io::stderr().write_all(b"SHOWN\n");
         }
 

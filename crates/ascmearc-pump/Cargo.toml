@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-pump"
-description = "Ascmearc's engine loop with no platform in it (docs/dev/client.md): a client as a host sees it (`App`), the frame's time and input (`Pump`), the way out (`Exit`), and off the web the signals that ask the client to close (`interrupt`). Every host shares it."
+description = "Ascmearc's engine loop with no platform in it (docs/dev/client.md): a client as a host sees it (`App`), the frame's time and input (`Pump`), the way out (`Exit`), and off the web the signals that ask the client to close (`interrupt`). Every host shares it, the terminal's too."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,7 @@ repository.workspace = true
 ascmearc-engine.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# Ctrl+C in a terminal, with no feature more: SIGTERM is signal-hook's, below.
+# Ctrl+C in a terminal, with no feature more: SIGTERM and SIGHUP are signal-hook's, below.
 ctrlc = "3.4.4"
 tracing.workspace = true
 

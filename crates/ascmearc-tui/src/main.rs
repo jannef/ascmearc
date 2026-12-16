@@ -8,13 +8,32 @@
 
 mod host;
 
-use ascmearc::Args;
-use ascmearc_audio::sound::Sound;
+use ascmearc::frontend::{BufferMaker, Frame, InputEvent, StreamMaker};
+use ascmearc::{Args, Client};
 use clap::Parser;
 use std::process::ExitCode;
 // Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
 // `unused_dependencies` lint knows it is meant.
 use workspace_hack as _;
+
+/// The client as the terminal's host runs it, as the window's does (`ascmearc-app`'s
+/// `desktop.rs`).
+struct Hosted(Client);
+
+impl ascmearc_pump::App for Hosted {
+    fn frame(&mut self, input: &[InputEvent], dt: f32) -> Frame {
+        self.0.frame(input, dt)
+    }
+
+    // The sound of the machine the game runs on: over SSH none reaches the player, by design.
+    fn sound(&mut self) -> Option<Box<dyn BufferMaker>> {
+        self.0.sound()
+    }
+
+    fn streams(&mut self) -> Vec<(u16, Box<dyn StreamMaker>)> {
+        self.0.streams()
+    }
+}
 
 /// The log into the run's log file only: the terminal is the screen.
 fn install_log(file: Option<std::fs::File>) {
@@ -63,11 +82,9 @@ fn main() -> ExitCode {
     let Ok(prepared) = ascmearc::prepare(&args) else {
         return ExitCode::FAILURE;
     };
-    let mut client = prepared.start(&args);
-    // The sound of the machine the game runs on: over SSH none reaches the player, by design.
-    let sound = Sound::start(client.sound(), || client.streams());
-    match host::run(|input, dt| client.frame(input, dt), sound, ascii, errors) {
-        Ok(code) => ExitCode::from(code),
+    let mut client = Hosted(prepared.start(&args));
+    match host::run(&mut client, ascii, errors) {
+        Ok(exit) => ExitCode::from(exit.code()),
         Err(err) => {
             tracing::error!("{err}");
             eprintln!("ascmearc-tui: {err}");
