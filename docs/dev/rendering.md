@@ -847,7 +847,8 @@ looks lit. Behind `screen_fades`; frozen, it began at visual time 0.
 `sky_hidden` and `sky_shaded`, visual only): the game says which cells the terrain shades from
 the sky's light (`Sunlight::compute`, `docs/dev/sky.md`), whole cells, from causes hidden or not;
 the GPU draws how. **The input**: in the sky layer, on each open (unroofed) transparent cell in
-sight that the game shades, the light that would reach it (the body's light as the eye
+sight that the game shades (never one in magical darkness, which darkvision may see), the light
+that would reach it (the body's light as the eye
 perceives it, times what a shadowed room keeps) with alpha 1; and in `LightParams::sky`
 (`SkyShadow`) the body's shadow line (a step a cell along its longer axis), its height above the
 horizon, and its apparent diameter (`sun_diameter`, or the moon's `MoonDef::diameter`, from
@@ -864,7 +865,8 @@ sky's blue base light: a winter shadow is a pale blue-grey, a summer noon's hard
 same holds for the moon by night. Flat light marks no cell, drawing the game's light as it is;
 the drawn light is then lighter than the game's in a shadow (`the_packed_light_is_the_perceived_light`
 leaves the marked cells out). Tests: `compose_tests::the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun`
-(GPU), `lighting::tests::the_cells_the_game_shades_from_the_sun_are_marked_for_the_gpu`.
+(GPU), `lighting::tests::the_cells_the_game_shades_from_the_sun_are_marked_for_the_gpu`,
+`lighting::tests::a_darkness_zone_under_the_sun_is_not_marked_as_the_terrains_shadow`.
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with
 the sun up, in clear weather, and with the `weather` switch on, `clouds::shadows` gives the

@@ -59,7 +59,7 @@ use crate::frontend::{
 };
 use crate::game::Game;
 use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, LightId, MAX_DARKEN, Stability};
+use ascmearc_core::content::{Content, LightId, MAX_DARKEN, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::Light;
 use ascmearc_core::perception::{CellView, Emitter, PerceptionView, SeenLight};
@@ -417,8 +417,8 @@ impl VisualLight {
             }
         }
         // On open ground the game shades from the sky's light, the light that would reach it,
-        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_shade`). Flat light draws
-        // the game's light as it is.
+        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_shaded`). Flat light draws
+        // the game's light as it is; magical darkness is no shadow of the terrain's.
         let sky_def = content.sky();
         let body = sky_source.and_then(|s| match s.emitter {
             Emitter::Sun(sun) => Some((sun.light, sun.shadow, sun.elevation, sky_def.sun_diameter)),
@@ -433,7 +433,9 @@ impl VisualLight {
             let light = light_vec(view.vision().perceive(light));
             for i in 0..n {
                 let open = match view.cell(at(i)) {
-                    CellView::Visible(t) => !content.terrain(t).roofed,
+                    CellView::Visible(t) => {
+                        !content.terrain(t).roofed && view.zone_at(at(i)) != Some(ZoneKind::Dark)
+                    }
                     _ => false,
                 };
                 if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
@@ -1153,6 +1155,36 @@ mod tests {
         assert_eq!(whole_level(&world).packed.sky, None);
         let effects = crate::render::Effects::ALL_ON;
         assert_eq!(clouds::shadows(&world.perception(), &effects), None);
+    }
+
+    /// Magical darkness under the sun is the game's darkness, not the terrain's shadow: a cell
+    /// in a darkness zone that darkvision sees is never marked for the GPU to shade, which would
+    /// light it.
+    #[test]
+    fn a_darkness_zone_under_the_sun_is_not_marked_as_the_terrains_shadow() {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = World::new(content, "courtyard", None).expect("world");
+        let me = world.perception().viewer();
+        let actions = format!(
+            "skip:210m weather:clear vision:darkvision zone:dark@{},{},2",
+            me.x + 3,
+            me.y
+        );
+        for action in ascmearc_core::action::parse_actions(&actions).expect("ok") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        let light = packed(&world, Setup::PLAIN);
+        let sky = light.packed.sky.as_ref().expect("the sun's light apart");
+        let dark: Vec<Pos> = (1..=5)
+            .map(|dx| Pos::new(me.x + dx, me.y))
+            .filter(|&p| view.is_visible(p) && view.zone_at(p) == Some(ZoneKind::Dark))
+            .collect();
+        assert!(!dark.is_empty(), "darkvision sees into the darkness");
+        for p in dark {
+            let i = (p.y * view.width() as i32 + p.x) as usize;
+            assert_eq!(words(sky, i)[3], 0, "{p:?} marked");
+        }
     }
 
     /// The GPU draws the terrain's shadows from the sun (#3563): each open cell in sight the
