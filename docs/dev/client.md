@@ -361,9 +361,9 @@ is free. The listener, the reload, and the keymap's file picker are
 
 **How the process ends.** On `Frame::quit`, after the frame that saved: the player's quit, the
 window's close button, and Ctrl+C in a terminal (SIGINT; Ctrl+C or Ctrl+Break in a Windows
-console). Ctrl+C and SIGTERM reach the client as `CloseRequested`: the host's handler
-(`crates/ascmearc-pump/src/interrupt.rs`) raises a flag that the loop sends, and the
-exit code is the signal's (130, 143). macOS's Quit menu item, which ends winit's loop with no
+console). Ctrl+C, SIGTERM, and SIGHUP (the terminal that started the game closed) reach the
+client as `CloseRequested`: the host's handler (`crates/ascmearc-pump/src/interrupt.rs`)
+raises a flag that the loop sends, and the exit code is the signal's (129, 130, 143). macOS's Quit menu item, which ends winit's loop with no
 tick, gets the client one last frame as the loop ends, and so saves too. These end it without
 a frame that answers ("The engine's host", "How it ends"):
 - the capture's own exit, once its PNG is written (`crates/ascmearc-host/src/headless.rs`); a
@@ -794,7 +794,7 @@ desktop's host; the same crate built for wasm32 is the page's ("The engine's web
   surface, the renderer, and one frame put on the screen).
 - **winit is pinned exactly** (`=0.30.13`, with `rwh_06`, `x11`, `wayland`, and
   `wayland-csd-adwaita`), as wgpu is: the keys' names and the window's events are its own.
-  Beside it the host has `ctrlc` (no feature: SIGTERM is `signal-hook`'s) and
+  Beside it the host has `ctrlc` (no feature: SIGTERM and SIGHUP are `signal-hook`'s) and
   `tracing-subscriber` (`registry`, `env-filter`).
 - **A tick is a frame** (`window.rs::Host::tick`, when winit has handed over every event it
   had, and when the system asks for a redraw): the signals are looked at, a lost device is
@@ -822,11 +822,13 @@ desktop's host; the same crate built for wasm32 is the page's ("The engine's web
   a test holds every name of `key_codes!` to the winit key of that name.
 - **Time** is the wall clock between two ticks, at most 0.25 s (`pump.rs::MAX_DT`: a stall
   would otherwise skip animations); the first frame's is 0.
-- **Closing.** The window's close button, Ctrl+C in a terminal, and SIGTERM (Unix) are each a
-  `CloseRequested`, and the loop ends only on `Frame::quit`. The signals' handlers raise a flag
-  that the next tick reads (the loop never sleeps longer than `MAX_WAIT`); the run then ends with
-  the signal's exit code (130, 143), and a second signal of the same kind ends the process at
-  once with it. **macOS's Quit menu item (Cmd+Q) saves here**: it ends winit's loop with no
+- **Closing.** The window's close button, Ctrl+C in a terminal, and SIGTERM and SIGHUP (Unix;
+  SIGHUP: the terminal the game was started from closed) are each a `CloseRequested`, and the
+  loop ends only on `Frame::quit`. The signals' handlers raise a flag that the next tick reads
+  (the loop never sleeps longer than `MAX_WAIT`); the run then ends with the signal's exit code
+  (129, 130, 143), and a second SIGINT or SIGTERM ends the process at once with it. A second
+  SIGHUP does not: a hangup can send two (the terminal's, then the shell's), and the run must
+  still save. **macOS's Quit menu item (Cmd+Q) saves here**: it ends winit's loop with no
   tick to come and the process inside it, but winit still calls the handler's `exiting`, where
   the client is given its last frame with a `CloseRequested` (`Pump::last_frame`). The same
   last frame follows a failure of the host's own (no window, no adapter, a capture asked of
@@ -931,8 +933,8 @@ no error in the console. CI's `web-smoke` job runs it on pushes to `main`, non-b
 `crates/ascmearc-tui` (#3384; the design and its slices: `docs/design/tui-client.md`) runs the
 client in a terminal with crossterm. `src/main.rs` is the game's side, as `desktop.rs` is
 the window's (`Args`, `locate`, the log into the log file only, `prepare`, `Prepared::start`,
-with `reduced_effects` on); `src/host/` names only the seam, the engine's `sound`, crossterm,
-and `signal-hook`, never the client, the engine's `host`, or its renderer (a source test in
+with `reduced_effects` on, and the client as an `App`); `src/host/` names only the seam, the
+engine's `sound`, the shared loop (`ascmearc-pump`), and crossterm, never the client, the engine's `host`, or its renderer (a source test in
 `host/mod.rs` keeps it so). Built: slices 1 to 3.
 
 - **Characters by slot**: the atlas carries each slot's character (`frontend::Atlas::chars`,
@@ -958,11 +960,12 @@ and `signal-hook`, never the client, the engine's `host`, or its renderer (a sou
 - **Size**: the host tells the client a surface of the terminal's columns and rows in the
   client's own cell (`ConsoleParams::cell_size`, a guessed 8×16 until the first frame says it),
   so the UI console is the terminal's grid from the second frame on (`host/mod.rs::surface`).
-- **Its own loop** (PR B of `docs/design/engine-crates.md` moves it onto `ascmearc-pump`): the terminal's events come
-  from a reader thread (crossterm's read spins without end on a terminal that hung up, which
-  would keep the loop from seeing SIGHUP), waited on with the frame's `wait` (at most 100 ms) as
+- **The shared loop** (`ascmearc_pump::Pump`, as the window's: its time, its drift
+  correction, nothing drawn before the first `Resized`): the terminal's events come from a
+  reader thread (crossterm's read spins without end on a terminal that hung up, which would keep
+  the loop from seeing SIGHUP), waited on for the rest of the frame's `wait` (`Pump::rest`) as
   the timeout; the terminal's size is measured each turn of the loop (the kitty reader below
-  sees no resize); `dt` capped at 0.25 s as the engine's hosts do.
+  sees no resize).
 - **Keys** (`host/keys.rs`): one key a frame, with its modifiers pressed before it and all let
   go at the next frame (the client reads the modifiers held at a frame's end); characters by
   their US key; the numpad told apart only with the kitty protocol, asked for where the terminal
@@ -986,10 +989,12 @@ and `signal-hook`, never the client, the engine's `host`, or its renderer (a sou
   undone on quit, on an error, and on a panic (a hook that restores, then the default one, whose
   message so reaches the terminal). SIGTERM,
   SIGHUP (a closed terminal, a dropped SSH), and SIGINT from outside are `CloseRequested`, so
-  the run is saved; the exit code is 128 + the signal (`host/signals.rs`). Ctrl+C in raw mode
-  is a key.
+  the run is saved; the exit code is 128 + the signal (the shared `interrupt.rs`, "The engine's
+  host"), and a terminal that can no longer be read is a hangup's (129). A second SIGTERM or
+  SIGINT ends the process at once, the terminal not restored, as a `kill -9` would. Ctrl+C in
+  raw mode is a key.
 - **Sound**: the window host's (`crates/ascmearc-audio/src/sound.rs`, "The desktop's
-  output"), from `ascmearc-audio` and never `ascmearc-host`: `main.rs` starts it with
+  output"), from `ascmearc-audio` and never `ascmearc-host`: `host::run` starts it with
   the client's maker and stream makers (none with `--no-audio`), and `host::run` puts its news
   into each frame's input and forwards each frame's sound, never hushed for focus. No device is
   silence and log lines, never a stop. **No sound over SSH, by design** (the owner,
@@ -1835,7 +1840,8 @@ record; this file describes what is there now.
   name is `Unidentified`; the logical keys; a press crosses with its text, state, and repeat.
   `events.rs`: the close button is a `CloseRequested`, a lost keyboard a `FocusLost`, in
   order, and what the client does not read is no event. `interrupt.rs`: a signal is told
-  once, with its exit code. `headless.rs`: a capture is saved with no alpha into a directory
+  once, with its exit code; raised for real in a child process, SIGHUP reaches the client as
+  `CloseRequested` and a second does not end the process, while a second SIGTERM does. `headless.rs`: a capture is saved with no alpha into a directory
   it makes; and, on a real device as the renderer's tests are, the frame that asks for a
   capture ends the run with its PNG, after one `Resized`, and a run that draws every frame
   is the same run with the same picture.

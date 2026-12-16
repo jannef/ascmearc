@@ -142,14 +142,16 @@ PR B moves it onto the shared loop, deleting its own:
 Kept as the terminal's: raw mode and its restore, the key reader thread, the "terminal gone"
 exit (129), and its file-only log (`main.rs`). One difference it takes on: a second signal of a
 kind ends the process at once (`interrupt.rs`), without restoring the terminal, as a `kill -9`
-would. It needs a signal from outside twice, since Ctrl+C in raw mode is a key.
+would. It needs a signal from outside twice, since Ctrl+C in raw mode is a key. SIGHUP is the
+exception (as built): a hangup can deliver two (the terminal's, then the shell's), so a second
+one never ends the process before the client has saved.
 
 ## 6. The migration
 
 | PR | What | Size | Checks |
 |---|---|---|---|
 | **A: the split** (one PR: "A migration lands in one PR") | the five crates, the moves, every engine feature deleted, `crate::frontend::` → `ascmearc_engine::` (89 places) and `crate::{renderer, audio, sound}` → the crates (about 20), `audio-web`'s gates removed, the users' `Cargo.toml`s, the two source tests deleted, `test_gpu` public, the docs and the CI line (§7) | about 29,000 lines renamed whole; about 300 to 500 edited (guessed) | green CI; on Linux and Mac `cargo build --workspace`, the full test run, the engine's drawing tests (`-p ascmearc-render`), `cargo xtask web` + `web-smoke`, `engine-web`, a capture looked at; measured once at the end (§8) |
-| **B: the terminal on the shared loop** (#3384's follow-up) | §5's table; test first: the Interrupt's SIGHUP flag, and the terminal drawing nothing before its first `Resized` | about −80 lines in the terminal, +5 in `interrupt.rs` (guessed) | the terminal's tests; a run in a terminal by the owner (it needs a real terminal) |
+| **B: the terminal on the shared loop** (#3384's follow-up) | §5's table; test first: the Interrupt's SIGHUP flag, and the terminal drawing nothing before its first `Resized` | about −80 lines in the terminal, +5 in `interrupt.rs` (guessed) | the terminal's tests; a run in a terminal by the owner (it needs a real terminal). **Built**: SIGTERM, SIGHUP, and a closed terminal checked in a pseudo-terminal (exit 143, 129, 129, saved); the test first is the real SIGHUP in a child process |
 
 No open PR touches `crates/ascmearc-engine` today (`gh pr list`); PR A lands best between the
 renderer PRs of the GPU visual redo, since it moves every renderer file. A branch made before it
