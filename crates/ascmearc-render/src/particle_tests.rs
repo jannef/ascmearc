@@ -20,7 +20,7 @@ use ascmearc_engine::particles::{
 };
 use ascmearc_engine::{
     Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FIELD_LIGHT_SCALE,
-    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams, Particles,
+    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams, Particles, Solid,
     field_light_bytes,
 };
 
@@ -746,6 +746,24 @@ fn a_clipped_particle_is_cut_at_a_cells_edge() {
     let shown = picture(&gpu, &[whole]);
     let at = |x: usize| shown[9 * 16 + x];
     assert_eq!((at(6), at(7), at(8), at(9)), (BLACK, BLACK, WHITE, WHITE));
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_particle_is_not_drawn_over_a_wall() {
+    let Some(gpu) = gpu() else { return };
+    // The grid's columns 0 and 1 solid (the solid cells reach two cells past the grid).
+    let walled = |x: f32| {
+        let mut frame = with(still(), burst_at(0, 1, [x, 2.0], 0.0));
+        frame.solid = Some(Solid {
+            size: [8, 8],
+            cells: (0..64).map(|i| u8::from(i % 8 < 4)).collect(),
+            ..Solid::default()
+        });
+        frame
+    };
+    assert!(cells(&picture(&gpu, &[walled(1.0)])).is_empty());
+    assert_eq!(cells(&picture(&gpu, &[walled(2.0)])), [(2, 2)]);
 }
 
 /// A free glyph of solid red ink over cell (x, y).

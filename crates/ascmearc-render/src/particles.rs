@@ -13,6 +13,7 @@
 use super::bytes::{self, DRAW_ROW, EMITTER_ROW, KIND_ROW};
 use super::compose::Lit;
 use super::gpu::Gpu;
+use super::solid::SolidField;
 use super::store::{Rows, Texels, Uniform};
 use ascmearc_engine::{self as frontend, EmitterRow, KindRow, ParticleDraw, Particles};
 use wgpu::{BindGroup, TextureFormat};
@@ -114,6 +115,7 @@ impl ParticleLayer {
         smooth: &Texels,
         sampler: &wgpu::Sampler,
         lit: Lit<'_>,
+        solid: &SolidField,
     ) {
         if self.group.is_some() {
             return;
@@ -127,6 +129,8 @@ impl ParticleLayer {
             (4, view(&self.mask)),
             (6, view(smooth)),
             (7, wgpu::BindingResource::Sampler(sampler)),
+            (17, view(&solid.field)),
+            (18, view(&solid.cells)),
         ]
         .into_iter()
         .chain(lit.bindings())

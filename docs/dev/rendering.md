@@ -53,7 +53,7 @@ so a room has depth without a glyph changing.
   glows", below); blue the drop shadows' depth ("Drop shadows", below). The mask carries a second byte a cell for it (`Solid::air`), so it is sent
   when corner shadows or the fog is on. Anything that wants to know how shut in a point of the map
   is can read it (contact shadows under creatures, mist pooling along walls, snow drifting into
-  corners, particles kept off the walls).
+  corners); the particles do, to keep off the walls ("Off the walls", below).
 - **The shade** (`console.wgsl`'s `occlusion_at`, `lighting.wgsl`'s `light_kept`): an open
   pixel reads the field between texels and keeps `1 − occlusion · share` of the grid's light
   (the ambient and the sky; in basic light, where the grid holds them, the point lights too)
@@ -1178,6 +1178,13 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     the content's `[[mask]]`s by terrain, and `marked` on the cells out of sight a running
     spell effect or a burning missile was seen over (their particles show there). A kind shows
     only `over` cells with its masks, so nothing shows where the player does not see.
+  - **Off the walls** (#3522; per pixel in the shader, `particles.wgsl`'s `off_walls`): a
+    particle is not drawn over a solid cell. On one, a pixel keeps `1 − smoothstep(0.5, 0.75,
+    share)` of it, `share` the solid field's red ("Shadowed corners"), so it fades out within
+    about a fifth of a cell of the face; on an open cell all of it. It rides on the solid cells,
+    so it is on where they are sent (corner shadows or the fog on, never on the overworld); with
+    them off the client sends a mask solid nowhere (`render/mod.rs`), so no wall of before cuts
+    a particle. Test: `particle_tests.rs`'s `a_particle_is_not_drawn_over_a_wall` (GPU).
   - **The budget** (`render/particle_budget.rs`, the design's §4.4): the limits file's frame
     numbers scaled by the player's graphics quality (`settings.graphics_quality`;
     `docs/dev/settings.md` "The graphics quality") and `then` chains cut at its depth, a row's

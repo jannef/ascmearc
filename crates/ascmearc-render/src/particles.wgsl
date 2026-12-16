@@ -73,6 +73,13 @@ struct Emitter {
 @group(1) @binding(4) var mask: texture_2d<u32>;
 @group(1) @binding(6) var smooth_atlas: texture_2d<f32>;
 @group(1) @binding(7) var smooth_sampler: sampler;
+// The solid field and the solid cells it was made from (`solid.rs`, #3522): a particle is not
+// drawn over a wall, fading out within a fifth of a cell of its face.
+@group(1) @binding(17) var solid_field: texture_2d<f32>;
+@group(1) @binding(18) var solid_cells: texture_2d<u32>;
+// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
+// `frontend/layers.rs`).
+const SOLID_MARGIN: f32 = 2.0;
 
 // `KIND_*` and `EMITTER_*` in frontend/particles.rs.
 const K_GLYPHS: u32 = 15u;
@@ -493,6 +500,18 @@ fn mote(draw: u32, index: u32) -> Mote {
     return out;
 }
 
+// What of a particle shows at framebuffer pixel `frag`: all of it on an open cell; on a solid
+// one, none past a fifth of a cell from the face, by the solid field's share (a half at the face).
+fn off_walls(frag: vec2<f32>) -> f32 {
+    let at = (frag - params.origin) / params.cell_size + SOLID_MARGIN;
+    if textureLoad(solid_cells, vec2<i32>(floor(at)), 0).r == 0u {
+        return 1.0;
+    }
+    let size = vec2<f32>(textureDimensions(solid_cells));
+    let share = textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
+    return 1.0 - smoothstep(0.5, 0.75, share);
+}
+
 // Whether a particle of an emitter shows over the cell with these mask bits.
 fn shows(bits: u32, over: u32, marked: bool) -> bool {
     return (bits & over) == over || (marked && (bits & MASK_MARKED) != 0u);
@@ -590,5 +609,5 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let p = clamp(in.local * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
     let size = vec2<f32>(textureDimensions(smooth_atlas));
     let coverage = textureSampleLevel(smooth_atlas, smooth_sampler, (slot * params.cell_size * ss + p) / size, 0.0).r;
-    return vec4(in.color.rgb, in.color.a * coverage);
+    return vec4(in.color.rgb, in.color.a * coverage * off_walls(frag));
 }

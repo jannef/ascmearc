@@ -34,6 +34,7 @@ use super::compose::Lit;
 use super::gpu::Gpu;
 use super::particles::ParticleLayer;
 use super::pipelines::HDR_FORMAT;
+use super::solid::SolidField;
 use super::store::{Texels, Uniform};
 use ascmearc_engine::{EmitterRow, KindRow, ParticleParams, Particles, particles};
 use std::collections::VecDeque;
@@ -254,7 +255,10 @@ impl FillProbe {
             },
         );
         let (smooth, sampler) = (inputs.smooth, inputs.sampler);
-        layer.bind(device, inputs.particles_layout, smooth, sampler, inputs.lit);
+        // No walls: the probe's particles are drawn whole.
+        let solid = SolidField::new(device);
+        let layout = inputs.particles_layout;
+        layer.bind(device, layout, smooth, sampler, inputs.lit, &solid);
         let screen = SIZE.map(|side| side as f32);
         let frame_params = Uniform::new(device, "fill probe", &bytes::frame(screen, TIME));
         let frame_group = super::group(device, inputs.frame_layout, &[frame_params.binding()]);
