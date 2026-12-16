@@ -1,5 +1,5 @@
 # The air on the map (#3420; docs/dev/rendering.md "Air that glows"): a fog where the air holds
-# smoke, dust, or falling snow. It dims what lies in it, and glows with the light of the lamps,
+# smoke, gas, or falling snow: only what is in the air (a dusty floor's dust lies on the floor). It dims what lies in it, and glows with the light of the lamps,
 # torches, fires, and carried lights that reaches it: a lamp in falling snow gets a soft ball of
 # lit air, a fire's smoke glows over it, a torch lights a cloud of smoke. The sun, the moons, and
 # the ambient light no air, so a bright day stays clear. Only cells in sight, only what the
@@ -47,8 +47,3 @@ reach = 3
 terrain = ["brazier"]
 density = 0.4
 reach = 1
-
-# The dust over a dusty floor.
-[[terrain]]
-terrain = ["dusty_floor"]
-density = 0.4

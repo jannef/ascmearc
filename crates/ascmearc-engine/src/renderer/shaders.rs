@@ -326,7 +326,7 @@ mod tests {
             .collect();
         let laid: Vec<u32> = SOLID_ENTRIES.iter().map(|e| e.binding).collect();
         assert_eq!(read, laid);
-        let packed = bytes::solid([0.0; 2]);
+        let packed = bytes::solid([0.0; 2], [0; 2]);
         let (members, span) = layout(&module, "SolidParams");
         let fields: Vec<_> = (packed.fields.iter())
             .map(|(name, at)| (name.to_string(), *at))

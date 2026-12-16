@@ -602,7 +602,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         if params.air_dim > 0.0 || params.air_glow > 0.0 {
             let air = air_at(px);
             if air > 0.0 {
-                let points = sources_at(cell + vec2(MARGIN), local / params.cell_size);
+                let points = sources_at(cell + vec2(MARGIN), local / params.cell_size, params.air_dim * air);
                 fg = through_air(fg, air, points);
                 bg = vec4(through_air(bg.rgb, air, points), bg.a);
             }
