@@ -78,6 +78,19 @@ callgrind's instruction count).
 
 ## Rejected
 
+### The field-level blend by plain i32 division (PR #3565, closed), 2026-12-16
+
+- **Kept:** #3555's exact reciprocal in `crates/ascmearc-core/src/mapgen/local/fields.rs`
+  (`m = ⌈2^54/w⌉`, `(t·m)>>54`, a constant at w = 10⁶).
+- **Rejected form:** `total.map(|t| t / weight.max(1))` (+1 −6 code lines). Output
+  bit-identical either way.
+- **Measured (on Linux, under the lock, 5 runs alternated, 899 squares):** reciprocal 7,694.0 ms
+  median (7,692.2 to 7,704.2); plain 7,765.0 ms (7,753.1 to 7,801.5), +0.92 %. Callgrind
+  instructions in `square_terrain` moved only +0.016 %.
+- **Rejected because** the cost is divide latency, not instructions: four i32 divides a cell
+  against none at the constant weight, about 3.9 ns a blended cell (computed). On a hot per-cell
+  divide, instruction counts hide latency; time it.
+
 ### The painted highlights inside the console's fragment shader (#3419, PR #3496), 2026-12-15
 
 - **Kept:** the map's highlights as a draw of their own, an instance for each shiny cell, the
