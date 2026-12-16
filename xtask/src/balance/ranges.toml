@@ -766,28 +766,28 @@ from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on th
 
 [leaves_buds_day]
 range = [105, 125]
-from = "target Rainmoon 16 to Greenleaf 6; measured, #3543, 20 seeds: 119.3 (Rainmoon 30)"
+from = "target Rainmoon 16 to Greenleaf 6; measured, #3543, 20 seeds, ten prototypes, spread 30: 119.2 (Rainmoon 30)"
 
 [leaves_mouse_ear_day]
 range = [122, 135]
-from = "target Greenleaf 3 to 16; measured, #3543, 20 seeds: 127.8 (Greenleaf 8)"
+from = "target Greenleaf 3 to 16; measured, #3543, 20 seeds, ten prototypes, spread 30: 127.8 (Greenleaf 8)"
 
 [leaves_fresh_day]
 range = [135, 152]
-from = "target Greenleaf 16 to Highsun 3; measured, #3543, 20 seeds: 140.5 (Greenleaf 21)"
+from = "target Greenleaf 16 to Highsun 3; measured, #3543, 20 seeds, ten prototypes, spread 30: 140.4 (Greenleaf 21)"
 
 [leaves_summer_day]
 range = [152, 175]
-from = "target Highsun 3 to 26; measured, #3543, 20 seeds: 153.6 (Highsun 4)"
+from = "target Highsun 3 to 26; measured, #3543, 20 seeds, ten prototypes, spread 30: 153.4 (Highsun 4)"
 
 [leaves_ruska_day]
 range = [250, 265]
-from = "target Leaffall 11 to 26; measured, #3543, 20 seeds: 259.6 (Leaffall 20)"
+from = "target Leaffall 11 to 26; measured, #3543, 20 seeds, ten prototypes, spread 30: 259.6 (Leaffall 20)"
 
 [leaves_thinning_day]
 range = [268, 285]
-from = "target Mistmoon 1 to 16; measured, #3543, 20 seeds: 277.3 (Mistmoon 8)"
+from = "target Mistmoon 1 to 16; measured, #3543, 20 seeds, ten prototypes, spread 30: 277.2 (Mistmoon 8)"
 
 [leaves_bare_day]
 range = [282, 300]
-from = "target Mistmoon 13 to 30; measured, #3543, 20 seeds: 288.7 (Mistmoon 19)"
+from = "target Mistmoon 13 to 30; measured, #3543, 20 seeds, ten prototypes, spread 30: 288.6 (Mistmoon 19)"
