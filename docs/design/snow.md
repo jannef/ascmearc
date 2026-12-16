@@ -93,8 +93,8 @@ A cell's snow, `World::snow_at(p)`, in cm:
 New terrain field **`snow`** (percent of the open ground's depth the cell holds; default 100 for
 walkable terrain, 0 for the rest). The data sets: every water terrain 0 (`110`–`132`, marsh,
 running water: snow falls into it), `thin_ice` 0 (below), `forest_floor` 60 and the map's `forest`
-60 and `dense_forest` 40 (the canopy catches some), trees and pines 50 for their look only (not
-walkable). Roads 100: nobody clears them.
+60 and `dense_forest` 40 (the canopy catches some), trees, pines, and spruces 100 (not walkable, but their cell lies in the snow as the ground
+around it; a feature holds the snow of the ground it stands on, so an altar in a roofed hall has none). Roads 100: nobody clears them.
 
 **Choices it leaves out, on purpose:**
 

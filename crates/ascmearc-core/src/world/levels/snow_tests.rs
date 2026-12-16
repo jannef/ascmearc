@@ -25,8 +25,8 @@ kind = "outdoor"
 ambient = [255, 255, 255, 0]
 map = '''
 ##########
-#gggfmgrg#
-#g@gggggg#
+#gggfmgrb#
+#g@ggggga#
 ##########
 '''
 [legend]
@@ -35,6 +35,8 @@ map = '''
 "f" = "forest_floor"
 "m" = "marsh"
 "r" = "flagged_floor"
+"b" = "bare_tree"
+"a" = { terrain = "altar", ground = "plank_floor" }
 "@" = { terrain = "grass", spawn = "player" }
 "##;
 
@@ -132,6 +134,8 @@ const GRASS: Pos = Pos::new(3, 2);
 const FOREST: Pos = Pos::new(4, 1);
 const MARSH: Pos = Pos::new(5, 1);
 const ROOFED: Pos = Pos::new(7, 1);
+const BARE: Pos = Pos::new(8, 1);
+const ALTAR: Pos = Pos::new(8, 2);
 const WALL: Pos = Pos::new(1, 3);
 
 /// The clock's tick now.
@@ -342,6 +346,19 @@ fn the_player_perceives_the_snow_only_under_the_sky() {
     let view = cellar.perception();
     assert_eq!((view.snows(), view.snow_pack()), (false, None));
     assert_eq!(view.snow(Pos::new(1, 1)), 0);
+}
+
+#[test]
+fn a_bare_tree_stands_on_the_snow_of_the_ground_around_it() {
+    let w = field();
+    assert_eq!(w.perception().snow(BARE), w.perception().snow(GRASS));
+}
+
+#[test]
+fn a_feature_holds_the_snow_of_the_ground_it_stands_on() {
+    let w = field();
+    // An altar on a roofed floor: no snow, as the floor has none.
+    assert_eq!(w.perception().snow(ALTAR), 0);
 }
 
 #[test]
