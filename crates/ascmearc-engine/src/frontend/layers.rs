@@ -504,7 +504,9 @@ pub struct LightCells {
     /// `None` for a light that never has a light in its table (nothing reads it then).
     pub reach: Option<Vec<u8>>,
     /// `Rgba32Float`: the sky's light (the sun's, or by night the brighter moon's), which the
-    /// cloud shadows and the creatures' shadow lines scale; `None` where there is none.
+    /// cloud shadows and the creatures' shadow lines scale; `None` where there is none. Alpha 1
+    /// on a cell under the open sky that the game shades from it (the light is then what would
+    /// reach it), which the GPU shades by [`LightParams::sky`]; 0 elsewhere.
     pub sky: Option<Vec<u8>>,
     /// `Rgba8Unorm`: the share of the steady light (the base, the sky, the lights that are not
     /// [`PointLight::bright`]) a running ease starts from, per channel
@@ -555,6 +557,8 @@ pub struct LightParams {
     pub clouds: Option<CloudShadows>,
     /// The creatures' shadows (the flagged cells shade the light behind them); `None` for none.
     pub shadows: Option<CreatureShadows>,
+    /// Where the sky's light comes from, for its shadows.
+    pub sky: SkyShadow,
     /// The level position of the light grid's first cell (the clouds are the level's).
     pub origin: [i32; 2],
 }
@@ -571,6 +575,7 @@ impl Default for LightParams {
             ease: None,
             clouds: None,
             shadows: None,
+            sky: <SkyShadow as Default>::default(),
             origin: [0; 2],
         }
     }
@@ -622,10 +627,20 @@ pub struct CloudShadows {
 pub struct CreatureShadows {
     pub keep: f32,
     pub reach: f32,
-    /// The sky's shadow line: the cells one step along it lies from a creature (away from the
-    /// sun or the moon), and how many steps long it is; `steps` 0 for none.
-    pub sky_step: [f32; 2],
+    /// How many steps of the sky's shadow line ([`SkyShadow::step`]) a creature shades; 0 for
+    /// none.
     pub sky_steps: u32,
+}
+
+/// The sun or the moon whose light is [`LightCells::sky`]: its shadow line, one step of which
+/// is a cell along its longer axis (away from the body; zero while none is up or it stands
+/// overhead), its height above the horizon, and its apparent diameter (the shadows' penumbra),
+/// in degrees.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SkyShadow {
+    pub step: [f32; 2],
+    pub elevation: f32,
+    pub disc: f32,
 }
 
 /// A point light of [`LightParams::lights`]. The default is a steady light of no colour, drawn

@@ -30,7 +30,10 @@ by asking `Sun::is_up`) for resting until dawn or dusk (`world/turn/rest.rs`) an
 daylight table. `time::DAWN` (06:00) is only the day's turn for the daily checks, not the
 sunrise. `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer
 creature shadows both use it). `Sunlight::compute` marches each cell in line of sight (and the ring of cells beside them, the wall faces)
-toward the sun, reading heights as it goes (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is
+toward the sun, reading heights as it goes (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached.
+That is the game's light, for sight: whole cells, lit or not. How a shadow looks (its penumbra
+from the disc, `sun_diameter`, and its depth by the sun's height) is the GPU's, from the cells
+it shades (`docs/dev/rendering.md` "Sun and moon shadows"). The sun is
 a `SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
 `Emitter::Point { pos, preset }`; use `SeenLight::pos()`/`preset()`), last in `light_sources()`;
 sky light goes into base light. **Light indoors** (#3483; `light/indoors.rs`, `SkyView`):
