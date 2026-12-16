@@ -55,6 +55,7 @@ use super::rising_light::{EASE_SECONDS, Easing};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
     self, CloudShadows, CreatureShadows, Flicker, LightEase, LightMode, LightParams, PointLight,
+    SkyShadow,
 };
 use crate::game::Game;
 use ascmearc_core::Pos;
@@ -270,8 +271,9 @@ pub struct VisualLight {
     /// The table's lights that are the snapshot's sources, and what each one is.
     lights: Vec<PointLight>,
     slots: Vec<Slot>,
-    /// The sky's shadow line, from the packed sky light's emitter.
-    sky_shadow: ([f32; 2], u32),
+    /// The packed sky light's emitter: its shadow line and height, and the steps of it a
+    /// creature shades.
+    sky_shadow: (SkyShadow, u32),
     /// The running ease of the packed light.
     ease: Option<LightEase>,
     /// A light made elsewhere is shown ([`VisualLight::show`]): no table, nothing of a run.
@@ -414,6 +416,32 @@ impl VisualLight {
                 }
             }
         }
+        // On open ground the game shades from the sky's light, the light that would reach it,
+        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_shade`). Flat light draws
+        // the game's light as it is.
+        let sky_def = content.sky();
+        let body = sky_source.and_then(|s| match s.emitter {
+            Emitter::Sun(sun) => Some((sun.light, sun.shadow, sun.elevation, sky_def.sun_diameter)),
+            Emitter::Moon(moon) => {
+                let disc = content.moons()[usize::from(moon.index)].diameter(sky_def);
+                Some((moon.light, moon.shadow, moon.elevation, disc))
+            }
+            Emitter::Point { .. } => None,
+        });
+        let mut shade = vec![false; n];
+        if let Some((light, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
+            let light = light_vec(view.vision().perceive(light));
+            for i in 0..n {
+                let open = match view.cell(at(i)) {
+                    CellView::Visible(t) => !content.terrain(t).roofed,
+                    _ => false,
+                };
+                if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
+                    let kept = f32::from(view.light_kept(at(i)).unwrap_or(100)) / 100.0;
+                    (sky[i], shade[i]) = (light * kept, true);
+                }
+            }
+        }
         // What the point lights leave to the cells after all ([`Collector::finish`]).
         let Collected {
             lights,
@@ -477,8 +505,6 @@ impl VisualLight {
                 .collect()
         });
 
-        let layer =
-            |cells: &[Vec4]| f32_bytes(cells.iter().map(|&c| folded(c).extend(0.0).to_array()));
         let packed = frontend::LightCells {
             base: f32_bytes(base_rgb),
             reach: Some(
@@ -487,17 +513,26 @@ impl VisualLight {
                     .flat_map(u32::to_ne_bytes)
                     .collect(),
             ),
-            sky: sky_source.is_some().then(|| layer(&sky)),
+            sky: sky_source.is_some().then(|| {
+                f32_bytes(
+                    (sky.iter().zip(&shade))
+                        .map(|(&c, &s)| folded(c).extend(if s { 1.0 } else { 0.0 }).to_array()),
+                )
+            }),
             ease,
         };
-        self.sky_shadow = sky_source
-            .and_then(|s| s.emitter.shadow_steps(CREATURE_HEIGHT))
-            .and_then(|steps| {
-                let count = steps.len() as u32;
-                let (dx, dy) = steps.last()?;
-                Some(([dx as f32 / count as f32, dy as f32 / count as f32], count))
-            })
-            .unwrap_or_default();
+        let steps = (sky_source.and_then(|s| s.emitter.shadow_steps(CREATURE_HEIGHT)))
+            .map_or(0, |steps| steps.len() as u32);
+        self.sky_shadow = (body.map(|(_, [x, y], elevation, disc)| {
+            let major = f32::from(x.abs().max(y.abs())).max(1.0);
+            let sky = SkyShadow {
+                step: [f32::from(x) / major, f32::from(y) / major],
+                elevation: f32::from(elevation) / 10.0,
+                disc: disc as f32,
+            };
+            (sky, steps)
+        }))
+        .unwrap_or_default();
         (self.lights, self.slots, self.shown) = (lights, slots, false);
         self.store(origin, size, cells, flags, fields, packed);
         self.made = Some((origin, size, setup.shadows, setup.ease.is_some()));
@@ -568,9 +603,9 @@ impl VisualLight {
             shadows: setup.shadows.then_some(CreatureShadows {
                 keep: KEEP,
                 reach: REACH,
-                sky_step: self.sky_shadow.0,
                 sky_steps: self.sky_shadow.1,
             }),
+            sky: self.sky_shadow.0,
             origin: self.origin.to_array(),
         }
     }
@@ -996,12 +1031,15 @@ mod tests {
     }
 
     /// What the compose pass sums at cell `i`'s centre with every light steady and nothing in
-    /// its way (`compose_light.wgsl`): the base light, the sky's, and the table's lights the
+    /// its way (`compose_light.wgsl`): the base light, the sky's where the game lights it, and the table's lights the
     /// cell's reach names, each its colour times its falloff and the cell's share.
     fn summed(light: &VisualLight, i: usize) -> Vec3 {
         let cells = &light.packed;
-        let layer = |bytes: &Option<Vec<u8>>| bytes.as_ref().map_or(Vec3::ZERO, |b| floats(b, i));
-        let mut sum = floats(&cells.base, i) + layer(&cells.sky);
+        // The sky's light on a cell the game shades from it (alpha 1) is the GPU's to shade.
+        let sky = (cells.sky.as_ref())
+            .filter(|b| words(b, i)[3] != 1.0f32.to_bits())
+            .map_or(Vec3::ZERO, |b| floats(b, i));
+        let mut sum = floats(&cells.base, i) + sky;
         let [a, b, c, share] = words(cells.reach.as_ref().expect("a run's reach"), i);
         let share = Vec3::from_array([0, 1, 2].map(|k| f32::from(share.to_le_bytes()[k]) / 128.0));
         let x = i as u32 % light.size.x;
@@ -1115,6 +1153,65 @@ mod tests {
         assert_eq!(whole_level(&world).packed.sky, None);
         let effects = crate::render::Effects::ALL_ON;
         assert_eq!(clouds::shadows(&world.perception(), &effects), None);
+    }
+
+    /// The GPU draws the terrain's shadows from the sun (#3563): each open cell in sight the
+    /// game shades from it is marked (alpha 1) with the light that would reach it, every other
+    /// cell keeps the game's light unmarked, and the frame carries the sun's direction, height,
+    /// and disc; flat light marks nothing, drawing the game's light as it is.
+    #[test]
+    fn the_cells_the_game_shades_from_the_sun_are_marked_for_the_gpu() {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = World::new(content, "courtyard", None).expect("world");
+        // Noon in Darkening: a low sun and long shadows.
+        for action in ascmearc_core::action::parse_actions("skip:210m weather:clear").expect("ok") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        let Emitter::Sun(sun) = (view.light_sources().iter())
+            .find(|s| matches!(s.emitter, Emitter::Sun(_)))
+            .expect("the sun")
+            .emitter
+        else {
+            unreachable!()
+        };
+        let would = folded(light_vec(view.vision().perceive(sun.light)));
+        let light = packed(&world, Setup::PLAIN);
+        let sky = light.packed.sky.as_ref().expect("the sun's light apart");
+        let mut shaded = 0;
+        for y in 0..view.height() {
+            for x in 0..view.width() {
+                let i = (y * view.width() + x) as usize;
+                if words(sky, i)[3] == 1.0f32.to_bits() {
+                    assert!(
+                        (floats(sky, i) - would).abs().max_element() < 1e-5,
+                        "{x},{y}"
+                    );
+                    shaded += 1;
+                }
+            }
+        }
+        assert!(shaded > 20, "{shaded} cells in the terrain's shadows");
+        let moment = Moment {
+            transients: &Transients::default(),
+            spells: &SpellLights::default(),
+            eyes: 1.0,
+        };
+        let params = light.params(world.content(), moment, Setup::PLAIN);
+        let [x, y] = sun.shadow.map(f32::from);
+        let major = x.abs().max(y.abs());
+        assert_eq!(params.sky.step, [x / major, y / major]);
+        assert_eq!(params.sky.elevation, f32::from(sun.elevation) / 10.0);
+        assert_eq!(params.sky.disc, world.content().sky().sun_diameter as f32);
+
+        let flat = Setup {
+            mode: LightMode::Flat,
+            ..Setup::PLAIN
+        };
+        let light = packed(&world, flat);
+        let sky = light.packed.sky.as_ref().expect("the sun's light apart");
+        let n = (view.width() * view.height()) as usize;
+        assert!((0..n).all(|i| words(sky, i)[3] == 0));
     }
 
     /// Only the creatures the player has noticed cast shadows: the snapshot's actors' cells are

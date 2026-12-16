@@ -799,7 +799,8 @@ saturation; the field light), the **light table** (the snapshot's point sources,
 with each cell's **reach** (a bit a light, where the game lets it reach the cell) and **share**
 (the perceived contributions over the falloff at the cell's centre, so the GPU's steady sum there
 is the game's light: `the_packed_light_is_the_perceived_light`), the **sky's light** apart (the
-sun's, or by night the brighter moon's), and, where
+sun's, or by night the brighter moon's; on an open cell in sight the game shades from it, the
+light that would reach it, marked for the GPU to shade: "Sun and moon shadows" below), and, where
 light rose, the share it **eases** in from. It is sent in `Frame::light` when it changed (the
 flags alone when only the LOS mask's marks did), about once a turn.
 **Per frame** the client sends `Frame::light_params` (`VisualLight::params`): the table with
@@ -842,6 +843,28 @@ strength from a sixteenfold change. It is `LightParams::eyes`, a linear factor o
 light, spell light included; below 1 it also scales `Moment::keep()` and `ConsoleParams::dim`
 (the floor and the unlit cells, as the spells' darkening), above 1 never, so a dark cell never
 looks lit. Behind `screen_fades`; frozen, it began at visual time 0.
+**Sun and moon shadows** (#3563; per cell in the compose pass, `compose_light.wgsl`'s
+`sky_hidden` and `sky_shaded`, visual only): the game says which cells the terrain shades from
+the sky's light (`Sunlight::compute`, `docs/dev/sky.md`), whole cells, from causes hidden or not;
+the GPU draws how. **The input**: in the sky layer, on each open (unroofed) transparent cell in
+sight that the game shades, the light that would reach it (the body's light as the eye
+perceives it, times what a shadowed room keeps) with alpha 1; and in `LightParams::sky`
+(`SkyShadow`) the body's shadow line (a step a cell along its longer axis), its height above the
+horizon, and its apparent diameter (`sun_diameter`, or the moon's `MoonDef::diameter`, from
+`sky.toml`). **The penumbra**: walking the shadow line through the marked cells gives a cell's
+shadow's length `L` (steps from its caster to its tip) and its distance `s` from the caster; the
+share of the disc hidden is `clamp(0.5 + (atan(L·tan h / s) − h) / disc)`, so a shadow is sharp
+at its foot and softens over its last cells, the more the longer it is (about 0.08·L cells at
+7°, 0.02·L at 53°); the sunlit cells just past a tip take their share too, and a shadow that ends
+on a wall or out of sight keeps its depth. Sideways the disc blurs less than a cell, so nothing
+does it there beyond the bilinear light between cells. **The depth**: a beam at height `h`
+lights the ground by `sin h` against the sky's diffuse light (`DIFFUSE`, 0.1), so a shadow
+keeps `DIFFUSE / (sin h + DIFFUSE)` of the light (45 % at 7°, 11 % at 53°), as grey under the
+sky's blue base light: a winter shadow is a pale blue-grey, a summer noon's hard and dark. The
+same holds for the moon by night. Flat light marks no cell, drawing the game's light as it is;
+the drawn light is then lighter than the game's in a shadow (`the_packed_light_is_the_perceived_light`
+leaves the marked cells out). Tests: `compose_tests::the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun`
+(GPU), `lighting::tests::the_cells_the_game_shades_from_the_sun_are_marked_for_the_gpu`.
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with
 the sun up, in clear weather, and with the `weather` switch on, `clouds::shadows` gives the
