@@ -334,9 +334,13 @@ mod tests {
             let slave = (std::fs::OpenOptions::new().read(true).write(true))
                 .open(name.to_str().unwrap())
                 .unwrap();
+            // A log of its own for each call: the tests run in parallel in one process, and
+            // two `quit` runs sharing one file truncate and remove each other's log.
+            static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
             let log = std::env::temp_dir().join(format!(
-                "ascmearc-tui-stderr-{mode}-{}.log",
-                std::process::id()
+                "ascmearc-tui-stderr-{}-{}.log",
+                std::process::id(),
+                RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
             ));
             let mut child = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "host::tests::stderr::child", "--nocapture"])
