@@ -172,6 +172,8 @@ impl Content {
                 stone: spec.stone,
                 works_as: resolve(file, &spec.works_as)?,
                 plants: spec.plants,
+                // Filled in once every terrain is made (`seasons`).
+                leaves: None,
                 burn: match &spec.burn {
                     None => None,
                     Some(b) => Some(Burn {
@@ -221,6 +223,7 @@ impl Content {
             });
         }
         ground_features(&specs, &mut defs)?;
+        seasons(&specs, &mut defs, &self.terrain_ids)?;
         check_chests(&defs).map_err(err)?;
         check_burning(&defs).map_err(err)?;
         mark_remains(&mut defs);
@@ -830,6 +833,54 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
         };
         if let Some(wrong) = wrong {
             return Err(format!("terrain `{}`: `burn`: {wrong}", def.id));
+        }
+    }
+    Ok(())
+}
+
+/// Each deciduous plant's year (`[terrain.seasons]`), resolved and given to every terrain of it:
+/// the plant itself is summer's terrain, `colours` names only phases, and no terrain is in two
+/// plants' years.
+fn seasons(
+    specs: &[(&str, terrain::TerrainSpec)],
+    defs: &mut [TerrainDef],
+    ids: &BTreeMap<String, TerrainId>,
+) -> Result<(), ContentError> {
+    use crate::leaves::Phase;
+    for (i, (file, spec)) in specs.iter().enumerate() {
+        let Some(seasons) = &spec.seasons else {
+            continue;
+        };
+        let err =
+            |m: String| ContentError::new(file, format!("terrain `{}`: seasons: {m}", spec.id));
+        let own = TerrainId(i as u16);
+        let mut phases = [own; 7];
+        for (look, name) in phases.iter_mut().zip(seasons.phases()) {
+            *look = *ids
+                .get(name)
+                .ok_or_else(|| err(format!("unknown terrain `{name}`")))?;
+        }
+        if phases[Phase::Summer as usize] != own {
+            return Err(err("the plant itself is summer's terrain".into()));
+        }
+        if let Some(name) =
+            (seasons.colours.keys()).find(|k| Phase::ALL.iter().all(|p| p.id() != *k))
+        {
+            return Err(err(format!("`colours`: no phase `{name}`")));
+        }
+        let stops = std::array::from_fn(|k| {
+            let more = seasons.colours.get(Phase::ALL[k].id());
+            std::iter::once(defs[usize::from(phases[k].0)].fg)
+                .chain(more.into_iter().flatten().copied())
+                .collect()
+        });
+        let year = std::sync::Arc::new(super::Seasons { own, phases, stops });
+        for t in year.phases {
+            let def = &mut defs[usize::from(t.0)];
+            if def.leaves.as_ref().is_some_and(|y| y.own != own) {
+                return Err(err(format!("`{}` is in another plant's year", def.id)));
+            }
+            def.leaves = Some(year.clone());
         }
     }
     Ok(())

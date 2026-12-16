@@ -6,7 +6,7 @@ use super::tests::{drawn, frame};
 use super::*;
 use crate::frontend::{
     CloudShadows, CreatureShadows, Flicker, Light, LightCells, LightEase, LightMode, LightParams,
-    PointLight,
+    PointLight, SkyShadow,
 };
 
 const LIT: u8 = 1;
@@ -24,6 +24,8 @@ struct Row {
     base: Vec<f32>,
     reach: Vec<u32>,
     sky: Option<Vec<f32>>,
+    /// The cells of [`Row::sky`] the game shades from it (alpha 1).
+    shaded: Vec<bool>,
     ease: Option<Vec<f32>>,
 }
 
@@ -35,6 +37,7 @@ impl Row {
             base: vec![0.0; n],
             reach: vec![0; n],
             sky: None,
+            shaded: vec![false; n],
             ease: None,
         }
     }
@@ -58,7 +61,12 @@ impl Row {
                         .flat_map(u32::to_ne_bytes)
                         .collect(),
                 ),
-                sky: self.sky.as_deref().map(grey),
+                sky: self.sky.as_ref().map(|sky| {
+                    (sky.iter().zip(&self.shaded))
+                        .flat_map(|(&l, &s)| [l, l, l, f32::from(u8::from(s))])
+                        .flat_map(f32::to_ne_bytes)
+                        .collect()
+                }),
                 ease: (self.ease.as_ref())
                     .map(|e| e.iter().flat_map(|&s| [(s * 255.0) as u8; 4]).collect()),
             }),
@@ -366,9 +374,12 @@ fn the_sky_is_dimmed_under_the_clouds_and_along_a_creatures_shadow_line() {
         shadows: Some(CreatureShadows {
             keep: 0.4,
             reach: 3.0,
-            sky_step: [1.0, 0.0],
             sky_steps: 2,
         }),
+        sky: SkyShadow {
+            step: [1.0, 0.0],
+            ..SkyShadow::default()
+        },
         ..LightParams::default()
     };
     // The keep next to it, then halfway back to all of the light.
@@ -380,6 +391,73 @@ fn the_sky_is_dimmed_under_the_clouds_and_along_a_creatures_shadow_line() {
     assert_near(
         &reds(&gpu, &row, &line, 0.0),
         &[1.0, 1.0, 0.4, 1.0, 1.0, 1.0],
+    );
+}
+
+/// The terrain's shadows on the sky's light (#3563): a shadow takes sin h / (sin h + 0.1) of
+/// the light at its foot (more under a high sun than a low one), keeping it as grey; its tip
+/// blurs by the sun's disc, the more the longer the shadow, and a shadow that ends on a wall
+/// keeps its depth to the end.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    // A wall in the west, the sun beyond it, its shadow `length` cells east, then sunlight.
+    let row = |length: usize| {
+        let mut row = Row::dark(24);
+        row.flags[0] = WALL;
+        row.sky = Some((0..24).map(|x| f32::from(u8::from(x > 0))).collect());
+        row.shaded = (0..24).map(|x| (1..=length).contains(&x)).collect();
+        row
+    };
+    let sun = |elevation: f32| LightParams {
+        sky: SkyShadow {
+            step: [1.0, 0.0],
+            elevation,
+            disc: 0.53,
+        },
+        ..LightParams::default()
+    };
+    let taken = |elevation: f32| {
+        let s = elevation.to_radians().sin();
+        s / (s + 0.1)
+    };
+    for elevation in [7.0, 53.0] {
+        let drawn = reds(&gpu, &row(2), &sun(elevation), 0.0);
+        assert_near(
+            &drawn[1..4],
+            &[1.0 - taken(elevation), 1.0 - taken(elevation), 1.0],
+        );
+    }
+    assert!(taken(53.0) > taken(7.0) + 0.3);
+
+    // A short shadow ends sharp; a long one's last cell and the sunlit cell past it share the
+    // disc, the light rising along it.
+    let low = sun(7.0);
+    let short = reds(&gpu, &row(4), &low, 0.0);
+    assert_near(&short[3..6], &[1.0 - taken(7.0), 1.0 - taken(7.0), 1.0]);
+    let long = reds(&gpu, &row(16), &low, 0.0);
+    assert_near(&long[1..3], &[1.0 - taken(7.0); 2]);
+    let (tip, past) = (long[16], long[17]);
+    assert!(
+        1.0 - taken(7.0) + 0.01 < tip && tip < past && past < 0.999,
+        "{long:?}"
+    );
+    assert!(
+        long[1..].windows(2).all(|w| w[0] <= w[1] + 1e-6),
+        "{long:?}"
+    );
+    assert_near(&long[20..], &[1.0; 4]);
+
+    // On a wall at its end, the shadow keeps its depth.
+    let mut walled = row(16);
+    walled.flags[17] = WALL;
+    walled.sky.as_mut().expect("sky")[17] = 0.0;
+    assert_near(
+        &reds(&gpu, &walled, &low, 0.0)[14..17],
+        &[1.0 - taken(7.0); 3],
     );
 }
 

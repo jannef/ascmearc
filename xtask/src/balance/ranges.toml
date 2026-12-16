@@ -785,3 +785,36 @@ from = "reported, not tuned (pines on the shelves' backs); measured, #3543, 6 se
 [woods_conifer_share_swamp]
 range = [0, 100]
 from = "reported, not tuned (birch on the hummocks); measured, #3543, 6 seeds, spruces and pines: 15.9"
+
+# The day of the year (0: Frostmere 1, 30 a month) each phase of the leaves begins for a tree of
+# middling lateness, in the second year (#3543): Helsinki's calendar, the buds late in Rainmoon,
+# mouse-ear early in Greenleaf, full leaf by its end, the ruska from the middle of Leaffall, the
+# woods bare by the end of Mistmoon.
+
+[leaves_buds_day]
+range = [105, 125]
+from = "target Rainmoon 16 to Greenleaf 6; measured, #3543, 20 seeds, ten prototypes, spread 30: 119.2 (Rainmoon 30)"
+
+[leaves_mouse_ear_day]
+range = [122, 135]
+from = "target Greenleaf 3 to 16; measured, #3543, 20 seeds, ten prototypes, spread 30: 127.8 (Greenleaf 8)"
+
+[leaves_fresh_day]
+range = [135, 152]
+from = "target Greenleaf 16 to Highsun 3; measured, #3543, 20 seeds, ten prototypes, spread 30: 140.4 (Greenleaf 21)"
+
+[leaves_summer_day]
+range = [152, 175]
+from = "target Highsun 3 to 26; measured, #3543, 20 seeds, ten prototypes, spread 30: 153.4 (Highsun 4)"
+
+[leaves_ruska_day]
+range = [250, 265]
+from = "target Leaffall 11 to 26; measured, #3543, 20 seeds, ten prototypes, spread 30: 259.6 (Leaffall 20)"
+
+[leaves_thinning_day]
+range = [268, 285]
+from = "target Mistmoon 1 to 16; measured, #3543, 20 seeds, ten prototypes, spread 30: 277.2 (Mistmoon 8)"
+
+[leaves_bare_day]
+range = [282, 300]
+from = "target Mistmoon 13 to 30; measured, #3543, 20 seeds, ten prototypes, spread 30: 288.6 (Mistmoon 19)"

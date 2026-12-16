@@ -430,8 +430,9 @@ impl World {
     /// tick due until the clock reaches the next, so its thousands of records are not read on
     /// every turn of a long run (#3209). A world new or loaded reads them all first.
     pub(in crate::world) fn update_ice(&mut self) {
-        // The snow cover ticks with the ice (`snow.rs`).
+        // The snow cover ticks with the ice (`snow.rs`), and the leaves' year (`leaves.rs`).
         self.update_snow();
+        self.update_leaves();
         let tick = self.state.time.seconds() / crate::ice::TICK;
         let level = &self.state.current_level;
         if (self.ice_ticked.as_ref()).is_some_and(|(id, t)| *t == tick && id == level) {

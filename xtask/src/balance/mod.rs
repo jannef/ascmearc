@@ -18,6 +18,7 @@ mod folk;
 mod growth;
 mod hunger;
 mod items;
+mod leaves;
 mod loot;
 mod noise;
 mod rig;
@@ -94,6 +95,7 @@ fn all() -> Vec<Probe> {
     all.extend(noise::probes());
     all.extend(snow::probes());
     all.extend(woods::probes());
+    all.extend(leaves::probes());
     all
 }
 

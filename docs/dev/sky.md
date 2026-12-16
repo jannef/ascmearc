@@ -30,7 +30,10 @@ by asking `Sun::is_up`) for resting until dawn or dusk (`world/turn/rest.rs`) an
 daylight table. `time::DAWN` (06:00) is only the day's turn for the daily checks, not the
 sunrise. `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer
 creature shadows both use it). `Sunlight::compute` marches each cell in line of sight (and the ring of cells beside them, the wall faces)
-toward the sun, reading heights as it goes (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached. The sun is
+toward the sun, reading heights as it goes (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached.
+That is the game's light, for sight: whole cells, lit or not. How a shadow looks (its penumbra
+from the disc, `sun_diameter`, and its depth by the sun's height) is the GPU's, from the cells
+it shades (`docs/dev/rendering.md` "Sun and moon shadows"). The sun is
 a `SeenLight` with key `SUN_KEY` and `emitter: Emitter::Sun(sun)` (point lights:
 `Emitter::Point { pos, preset }`; use `SeenLight::pos()`/`preset()`), last in `light_sources()`;
 sky light goes into base light. **Light indoors** (#3483; `light/indoors.rs`, `SkyView`):
@@ -201,3 +204,35 @@ look mode reads the band's `snow:<band>` adjective (`content/data_word.rs`). Tun
 captures of the `winter` scenario (the courtyard in Frostmere) after `skip:` into Thawmonth, and
 `weather:rain` there for the flakes. The wiki's snow tables come from `[snow]`
 (`xtask/src/wiki/weather.rs`); `cargo xtask balance --only snow` prints the season's depths.
+
+**Leaves** (#3543; `leaves.rs` the model; `world/levels/leaves.rs` the rules; data `[leaves]` of
+`data/weather.toml`, `content/weather.rs` `LeavesDef`, and `[terrain.seasons]` on the plant in
+leaf, `content/terrain.rs` `Seasons`): every deciduous tree and bush shows the terrain of its
+prototype's phase (bare, buds, mouse-ear, fresh, summer, ruska, thinning; `leaves::Phase`), so
+sight, sun shadows (`height`), the glyph, snow on the boughs, and the name are plain terrain facts
+and the field of view reads `TerrainDef::transparent` as before. The phase comes from two
+sums in tenths of a degree times hours (`leaves::Sums`), reckoned hour by hour from noon of
+midwinter (`leaves::year_start`) under the run's climate (`WorldState::climate`, its campaign's
+spans included): warmth above `warm_above`, and,
+from the first day after midsummer with less sun than `ruska_day` (`leaves::autumn_from`, by
+`Sun::next_rise`/`next_set`), cold below `cool_below`; kept in the ice curves' cache
+(`IceCurves::leaves_to`; not state). Every plant follows one of `PROTOTYPES` (10) delay classes
+by a hash of its place and the run's salt (`leaves::prototype`, `leaves::salt`: a hash of the
+seed, so the snapshot carries it and not the seed), each with its thresholds stretched up to
+`spread` percent either way. Once a game hour (`World::leaves_now`, kept in `World::leaf_hour`,
+not state) the ten prototypes' `leaves::Leaf`s are worked out: the phase and the progress
+through it in thousandths (`leaves::leaf`), never per plant or per turn. The colour is the
+prototype's, lerped by the progress from the phase's colours (its terrain's `fg`, then
+`[terrain.seasons] colours`) toward the next phase's first (`Seasons::colour`); the snapshot
+carries the hour's prototypes on a level under the open sky (`leaves::Seen`,
+`Perception::compute`'s `leaves`), and the client draws a plant whose terrain, seen or
+remembered, is its prototype's phase in that colour (`PerceptionView::leaf_colour`). A remembered
+plant of another phase keeps its terrain's colour. `World::update_leaves` (from `update_ice`, so
+every time step of a turn, a rest's included) shows the player's level anew
+(`LevelState::show_leaves`, sky-exposed records only) when a prototype's phase or the level
+changed, dropping the level's light cache; `World::assemble`
+does it before the first perception; a chunk made or loaded is shown as the year has it
+(`leaves_as_the_year_has_them`, beside `ice_as_weather_left_it`) and a stored one lets its plants
+go back to the plant in leaf (`let_leaves_go`), so a stored square's diff holds none of it. The
+wiki's table comes from `[leaves]` and `leaves::year` (`xtask/src/wiki/weather.rs`); `cargo
+xtask balance --only leaves` prints the day each phase begins.

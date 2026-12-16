@@ -344,6 +344,8 @@ impl World {
         self.chunk_cache.loaded((on, c), base);
         // Its water as the weather left it (`ice_curve.rs`).
         self.ice_as_weather_left_it(on, c);
+        // Its plants as the year has them (`leaves.rs`).
+        self.leaves_as_the_year_has_them(on, c);
         // A square of the ring is out of focus: frozen from the moment it is made
         // (`world/turn/freeze.rs`).
         let anchor = self.state.levels.get(on).and_then(|l| l.anchor);

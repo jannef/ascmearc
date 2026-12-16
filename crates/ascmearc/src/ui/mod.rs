@@ -607,9 +607,11 @@ fn draw_map(
                     (None, Some(o)) => o,
                     (None, None) => (
                         def.glyph_at(p),
-                        band.map(|b| b.fg)
-                            .or(mark)
-                            .unwrap_or_else(|| ground_tint::tinted(def.fg, def.tint, p)),
+                        band.map(|b| b.fg).or(mark).unwrap_or_else(|| {
+                            // A deciduous plant takes its prototype's colour of the hour.
+                            let fg = view.leaf_colour(p, t).unwrap_or(def.fg);
+                            ground_tint::tinted(fg, def.tint, p)
+                        }),
                     ),
                 };
                 // An object or a trap lies in the blood: only the background takes it.
