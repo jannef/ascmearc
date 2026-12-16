@@ -166,6 +166,13 @@ pub(crate) fn share(
     t: crate::content::TerrainId,
 ) -> u32 {
     let terrain = content.terrain(t);
+    // A feature holds the snow of the ground it stands on.
+    let terrain = match terrain.ground {
+        Some(_) => level
+            .ground_at(content, p)
+            .map_or(terrain, |g| content.terrain(g)),
+        None => terrain,
+    };
     if terrain.roofed || !level.record_at(p).kind.is_sky_exposed() {
         return 0;
     }
