@@ -134,7 +134,7 @@ pub fn contents(content: &Content, terrain: Terrain, visit: &Visit) -> LevelTemp
             place_loot(&mut template, content, &mut loot, &cells, (None, visit));
         }
     }
-    crate::gear::arm(&mut template, content, seed);
+    crate::gear::arm(&mut template, content, (visit.campaign, seed));
     crate::animated::arm(&mut template, content, seed);
     template
 }

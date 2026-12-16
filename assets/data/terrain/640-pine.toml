@@ -2,8 +2,7 @@
 [[terrain]]
 id = "pine"
 name = "pine"
-# Snow on its boughs: the look only.
-snow = 50
+snow = 100
 glyph = "♠"
 fg = "#3c9c5c"
 bg = "#0c2412"

@@ -40,3 +40,55 @@ death = 0.6
 [face]
 band = 0.2
 fall = 0.4
+
+# [highlights]  painted highlights (docs/dev/rendering.md "Painted highlights"): a few small
+#              bright points on a shiny thing's ink (its `shine` and `facets`, data on materials,
+#              terrain, and creatures) where it catches the strongest few lights there, the sun
+#              and the moon among them. Without the table, none. Lengths in cell widths.
+#   reach      how near the ink a place of the cell's 4 × 8 must be to count
+#   bend       how far along the ink's edge, each way, its turn is read
+#   turn       the edge's convexity from which it is a bend and at which fully one, then the
+#              same for a corner or an end
+#   edge       what a straight edge and a corner count for (a bend 1)
+#   dome       the cell read as a rounded boss: its rim's tilt off level
+#   lift       the light's height for each step across
+#   spread     the Blinn-Phong lobe's power: higher favours the light's side more
+#   facet      how far a faceted thing's places turn their own way
+#   apart      how far apart the spots are (over the facets' square root)
+#   keep       a spot scores at least this share of its light's best
+#   gleam      how many times as long as wide a smooth thing's spot runs along a bend
+#   size       a spot's radius at shine 0 and 1
+#   fine       a faceted thing's spots are smaller by facets to this power
+#   bright     a spot's brightness at shine 0 and 1 (by the shine's square), times the light
+#   next       each spot after the brightest is this as bright, and as large
+#   full       the share of full light at which a light paints its highlights fully
+#   star_from  above the first shine an object's spots take a small four-pointed star, full at
+#              the second
+#   star       the star's arms: how far they fade and their half width, in spot radii
+#   tint       how much of the thing's own hue a highlight takes, the rest white
+#   over       a map glyph's highlights cover its ink fully from one over this of a spot's
+#              strength
+#   rise       how far past its ink a highlight may rise above white (pale steel and ice
+#              still gleam; a little bloom)
+[highlights]
+reach = 0.15
+bend = 0.15
+turn = [0.12, 0.22, 0.3, 0.45]
+edge = [0.1, 0.7]
+dome = 1.0
+lift = 0.5
+spread = 4.0
+facet = 1.0
+apart = 0.7
+keep = 0.15
+gleam = 3.5
+size = [0.13, 0.1]
+fine = 0.25
+bright = [0.15, 3.0]
+next = [0.75, 0.85]
+full = 0.3
+star_from = [0.8, 0.95]
+star = [1.5, 0.4]
+tint = 0.35
+over = 4.0
+rise = 0.35

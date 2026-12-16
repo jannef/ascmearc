@@ -565,6 +565,9 @@ pub struct Visit<'a> {
     pub slain: Option<&'a std::collections::BTreeSet<String>>,
     /// The drop pool's uniques the run has found (none comes twice; `magic/drop_pool.rs`).
     pub dropped: Option<&'a std::collections::BTreeSet<String>>,
+    /// The run's campaign, whose quests protect gear from its condition (empty: every
+    /// campaign's, a test's own scenario).
+    pub campaign: &'a str,
 }
 
 /// What making a level took, for the timing report (`ascmearc-cli sweep --time`,
@@ -639,7 +642,8 @@ fn generate_counting(
 ) -> Result<LevelTemplate, GenError> {
     let shape = Shape::of(content, id, visit);
     let terrain = terrain_counting(content, (campaign, seed), id, entered_from, (shape, effort))?;
-    Ok(contents(content, terrain, visit))
+    let visit = Visit { campaign, ..*visit };
+    Ok(contents(content, terrain, &visit))
 }
 
 /// The terrain of level `id`, as [`generate`] makes it, with nothing of the run but `shape`

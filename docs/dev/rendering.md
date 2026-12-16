@@ -1058,15 +1058,18 @@ cell); the CPU sends raw facts only.
   wears), a feature's terrain's, a dying glyph's none. Whatever gives off light has none, by
   one rule (`shine::emitters`, `of_terrain`, `of_actor`): what stands on a seen point light's
   cell (a sconce, a lit lantern, a creature carrying a light) and a glowing terrain or creature.
-- **The light** (`sheen_way`) is the light table's (the snapshot's point lights, already on the
-  GPU for the map's light): of the lights that light the thing's cell (the cell's reach bits; a
-  free light where its way past the walls is clear), the strongest there by colour and falloff,
-  and the highlights face where it stands. One light, never a sum (two lights across a thing
-  would cancel) and never the brightness around the cell (which flips beside a light and in a
-  creature's shadow: the first shader version's fault). Its flicker is left out, so two lights
-  alike do not trade places from frame to frame. How much it gives (its share of full light,
-  full from 0.3) scales the highlights, so they fade out toward a light's reach. The sun, the
-  moons, and a level's even light come from no point, so they paint none.
+- **The lights** (`sheen_way`, #3524) are the light table's (the snapshot's point lights,
+  already on the GPU for the map's light) and the sun or the moon: of the lights that light the
+  thing's cell (the cell's reach bits; a free light where its way past the walls is clear), the
+  three strongest there by colour and falloff, and the sky where the cell is under the open sky
+  out of the terrain's shadow (its way the sky shadows' step, backwards; how much the sky's
+  light on the cell, the compose pass's `light_sky`, read at binding 20). Each paints its own
+  spots, facing where it stands; never a sum of ways (two lights across a thing would cancel)
+  and never the brightness around the cell (which flips beside a light and in a creature's
+  shadow: the first shader version's fault). Their flicker is left out, so two lights alike do
+  not trade places from frame to frame. How much each gives (its share of full light, full from
+  `full`) scales its spots, so they fade out toward a light's reach. A level's even light comes
+  from no point, so it paints none.
 - **The places** (`sheen_spots`). Each of 4 × 8 places in the cell with ink near it (the atlas's
   distance field) is moved onto the ink's edge and scores by how squarely the edge faces the
   light, by what the edge is there (the edge's own line, a little way along it each way, leaves
@@ -1074,7 +1077,8 @@ cell); the CPU sends raw facts only.
   on a straight run, which counts for a tenth), and by a broad lobe toward the light's side of
   the cell (the cell read as a rounded boss, Blinn-Phong). A thing takes as many spots as it has
   facets (at most 6), the best place first, each next one the best left a set distance from
-  those taken. **Smooth** (1): one spot; on a bend it is a gleam, long along the edge and
+  those taken, each light taking as many (at most 8 in all, so the chain devil's 8 count).
+  **Smooth** (1): one spot a light; on a bend it is a gleam, long along the edge and
   clipped to the ink, so it follows the curve (the gold `$`); at an end or a corner a small
   round point (a `Z`'s); never a smear along a straight stroke. **Faceted**: each place faces
   its own way (the boss's turned by the place's hash) and the edge counts for less, so the
@@ -1082,8 +1086,8 @@ cell); the CPU sends raw facts only.
   changes as the light moves; never a sparkle in time.
 - **How shine paints**: a spot is always small (radius 0.13 to 0.1 cell widths, less for a
   faceted thing); a shinier thing's are brighter by the shine's square (0.15 to 3 times the
-  light; the ink kept within 1, so a floor of shiny ice blooms nothing and does not darken the
-  view by bloom's exposure), so a middling shine is dimmer, not broader (after Phong 1975 and
+  light; the ink kept within 1 but for `rise` past its own brightness, so pale steel and ice
+  still gleam while a floor of shiny ice blooms little), so a middling shine is dimmer, not broader (after Phong 1975 and
   Blinn 1977: a sharper lobe is narrower and brighter; Walter et al. 2007). Each spot after the
   brightest is three quarters as bright and a little smaller. A spot is added to the ink
   (white, a little of the ink's hue), times the cell's light, so it flickers with the torches
@@ -1096,17 +1100,20 @@ cell); the CPU sends raw facts only.
 - **Where it runs**: the spots are found once a glyph, in a vertex stage, never per pixel. The
   map's highlights are a draw of their own right over the console's: an instance for each
   shiny cell, whose vertex stage finds the cell's spots and gives the quad no area when the
-  cell is out of sight, unlit, or caught by no point light; its fragment stage only adds the
+  cell is out of sight, unlit, or caught by no light; its fragment stage only adds the
   spots up over the glyph's ink (and the stars over the background), drawn over what the
-  console drew, all of it where a spot is bright and none where there is none. So the console's
+  console drew, all of it where a spot is bright and none where there is none (the spots go to
+  the fragment stage as half floats, a word each). So the console's
   own shader has nothing of highlights in it and a matte cell costs nothing: a first version
   inside the console's fragment shader slowed every pixel of the map, shiny or not (measured,
-  `docs/dev/optimizations.md`). None in flat light (the lowest quality), nor on an animated
-  glyph (it moves or changes in its cell) or one blurred by depth; where the map burns
+  `docs/dev/optimizations.md`). None in flat light (the lowest quality) nor on flowing water; a
+  waving glyph's move with it, a cycling glyph's are its frame's, and a glyph blurred by depth
+  takes them on its blurred ink; where the map burns
   (`burn.wgsl`) they fade with its ink and are gone where it has burnt away. A free glyph finds its
   spots in its own vertex shader (the light's way turned into the glyph's own frame, so a
-  turned glyph is lit from the right side); none on a morph. The numbers are `SHEEN_*` in
-  `shape.wgsl`.
+  turned glyph is lit from the right side); none on a morph. The numbers are data:
+  `[highlights]` in `assets/data/shape_light.toml` (`content/shape_light.rs`'s `Highlights`),
+  sent in the light table's head (`LightParams::sheen`, `SheenLook` in `light_table.wgsl`).
 - **Switches**: an effect, with `glow` above the lowest graphics quality (`light_fx` in
   `MapPresentation::present`, as the air's glow), so off with reduced effects: without it every
   shine is 0. Perception only: the snapshot's cells, items, creatures, and light sources.

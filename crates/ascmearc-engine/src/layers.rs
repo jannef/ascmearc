@@ -533,6 +533,9 @@ pub fn field_light_bytes(level: f32) -> [u8; 2] {
 /// The most lights [`LightCells::reach`] has a bit for.
 pub const MAX_LIGHTS: usize = 96;
 
+/// How many numbers [`LightParams::sheen`] holds.
+pub const SHEEN_LOOK: usize = 32;
+
 /// What of the map's light a frame says anew: the table of point lights and what scales the
 /// light with time. Every frame carries it; the renderer composes the light again only when it
 /// or the [`Light`] changed, or while [`LightParams::moves`].
@@ -557,8 +560,11 @@ pub struct LightParams {
     pub clouds: Option<CloudShadows>,
     /// The creatures' shadows (the flagged cells shade the light behind them); `None` for none.
     pub shadows: Option<CreatureShadows>,
-    /// Where the sky's light comes from, for its shadows.
+    /// Where the sky's light comes from, for its shadows and the painted highlights.
     pub sky: SkyShadow,
+    /// The painted highlights' look (`data/highlights.toml`): `SheenLook`'s numbers in the
+    /// renderer's order (`light_table.wgsl`); all 0 paints none.
+    pub sheen: [f32; SHEEN_LOOK],
     /// The level position of the light grid's first cell (the clouds are the level's).
     pub origin: [i32; 2],
 }
@@ -576,6 +582,7 @@ impl Default for LightParams {
             clouds: None,
             shadows: None,
             sky: <SkyShadow as Default>::default(),
+            sheen: [0.0; SHEEN_LOOK],
             origin: [0; 2],
         }
     }

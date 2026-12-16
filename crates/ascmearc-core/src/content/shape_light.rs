@@ -6,7 +6,8 @@
 //! rule reads it, so it is not in the content fingerprint.
 //!
 //! Load-time checks: the lean is finite and above 0, every tilt 0 to 1, a wall face's band at
-//! least 0 and its fall above 0, together at most 1.
+//! least 0 and its fall above 0, together at most 1; the highlights' numbers finite and at
+//! least 0, their `size` and `full` above 0.
 
 use super::ContentError;
 use serde::Deserialize;
@@ -31,6 +32,61 @@ pub struct ShapeLight {
     /// band and the fall together are at most 1, so the next tile along a row starts where
     /// this one ends.
     pub face_fall: f32,
+    /// The painted highlights' look (`[highlights]`; all 0, none, without it).
+    pub highlights: Highlights,
+}
+
+/// The painted highlights' numbers (docs/dev/rendering.md "Painted highlights"; the file's
+/// header says what each does).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Highlights {
+    pub turn: [f32; 4],
+    pub size: [f32; 2],
+    pub edge: [f32; 2],
+    pub bright: [f32; 2],
+    pub next: [f32; 2],
+    pub star_from: [f32; 2],
+    pub star: [f32; 2],
+    pub dome: f32,
+    pub lift: f32,
+    pub spread: f32,
+    pub reach: f32,
+    pub bend: f32,
+    pub apart: f32,
+    pub keep: f32,
+    pub gleam: f32,
+    pub facet: f32,
+    pub fine: f32,
+    pub full: f32,
+    pub tint: f32,
+    pub over: f32,
+    pub rise: f32,
+}
+
+impl Highlights {
+    /// Every number, in the order the renderer's `SheenLook` has them (`light_table.wgsl`),
+    /// then two 0s.
+    pub fn numbers(&self) -> [f32; 32] {
+        let h = self;
+        let mut all = [0.0; 32];
+        let numbers = [
+            &h.turn[..],
+            &h.size,
+            &h.edge,
+            &h.bright,
+            &h.next,
+            &h.star_from,
+            &h.star,
+        ];
+        let scalars = [
+            h.dome, h.lift, h.spread, h.reach, h.bend, h.apart, h.keep, h.gleam, h.facet, h.fine,
+            h.full, h.tint, h.over, h.rise,
+        ];
+        let numbers = numbers.concat().into_iter().chain(scalars);
+        all.iter_mut().zip(numbers).for_each(|(to, n)| *to = n);
+        all
+    }
 }
 
 #[derive(Deserialize)]
@@ -41,6 +97,8 @@ struct File {
     tilt: Tilt,
     #[serde(default)]
     face: Face,
+    #[serde(default)]
+    highlights: Highlights,
 }
 
 #[derive(Deserialize)]
@@ -90,6 +148,13 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
             "[face] `band` is at least 0, `fall` above 0, together at most 1 (cells)".into(),
         ));
     }
+    let h = file.highlights;
+    if h.numbers().iter().any(|n| !(n.is_finite() && *n >= 0.0)) {
+        return Err(err("[highlights] numbers are at least 0".into()));
+    }
+    if h != Highlights::default() && !(h.size.iter().all(|&s| s > 0.0) && h.full > 0.0) {
+        return Err(err("[highlights] `size` and `full` are above 0".into()));
+    }
     Ok(ShapeLight {
         lean: file.lean,
         map: t.map,
@@ -97,6 +162,7 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
         death: t.death,
         face_band: face.band,
         face_fall: face.fall,
+        highlights: h,
     })
 }
 

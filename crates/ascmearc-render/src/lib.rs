@@ -682,6 +682,7 @@ impl Renderer {
                     (17, view(&self.solid.field)),
                     (18, view(&self.solid.cells)),
                     (19, view(&layer.snow)),
+                    (20, view(&self.compose.sky)),
                 ];
                 entries.extend(lit.bindings());
                 group_at(device, &self.pipelines.console_layout, &entries)
@@ -699,6 +700,7 @@ impl Renderer {
                 (17, view(&self.solid.field)),
                 (18, view(&self.solid.cells)),
                 (19, view(&self.map.snow)),
+                (20, view(&self.compose.sky)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)

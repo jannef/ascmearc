@@ -428,7 +428,7 @@ fn a_generated_levels_kits_are_its_gear_stream_in_spawn_order() {
         crate::gear::condition::apply(
             &builtin,
             &mut condition,
-            (spawn.creature, with.item_level),
+            (spawn.creature, with.item_level, ""),
             &mut pack,
         );
         assert_eq!(
@@ -455,7 +455,12 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
         let mut rng = Rng::gear(traps.state.seed, &key);
         let mut pack = gear::roll(&builtin, &mut rng, kobold, item_level);
         let mut condition = crate::gear::condition::stream(traps.state.seed, &key);
-        crate::gear::condition::apply(&builtin, &mut condition, (kobold, item_level), &mut pack);
+        crate::gear::condition::apply(
+            &builtin,
+            &mut condition,
+            (kobold, item_level, ""),
+            &mut pack,
+        );
         assert_eq!(
             (&pack.items, &pack.equipment),
             (&actor.inventory.to_vec(), actor.equipment())

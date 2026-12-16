@@ -306,7 +306,7 @@ fn measure(
     })
 }
 
-/// Every row, or those `rows` names by label (`fight` the arena's rest).
+/// Every row, or those `rows` names by label (`fight` the arena's rest, `town` Cēaptūn's).
 pub fn run(rows: &[String]) -> Result<(), String> {
     let wanted = |label: &str| rows.is_empty() || rows.iter().any(|r| r == label);
     if cfg!(debug_assertions) {
@@ -367,27 +367,41 @@ pub fn run(rows: &[String]) -> Result<(), String> {
             if ok { "ok" } else { "OVER BUDGET" }
         );
     }
-    if !wanted("fight") {
-        return if failed {
-            Err("turn time over budget".into())
-        } else {
-            Ok(())
-        };
-    }
     // A rest beside a fight nobody perceives, until one side is dead: every fighter
     // seeing, aiming, and attacking each turn, in view range, so no turn passes unperceived.
-    let (turns, ms) = fight_rest(&content)?;
-    let ok = ms <= REST_BUDGET_MS;
-    failed |= !ok;
-    println!(
-        "{:<9} {:>6} {:>10} {:>10} {:>10}  {turns:>11} {ms:>8.1}  {}  (arena camp, fight out of sight)",
-        "fight",
-        "-",
-        "-",
-        "-",
-        "-",
-        if ok { "ok" } else { "OVER BUDGET" }
-    );
+    // And a winter's night on Cēaptūn's market square (#3601): its townsfolk's steps are heard
+    // nearly every other turn, and a turn heard is perceived.
+    for (label, scenario, walk, budget, place) in [
+        (
+            "fight",
+            "arena",
+            FIGHT_WALK,
+            REST_BUDGET_MS,
+            "arena camp, fight out of sight",
+        ),
+        (
+            "town",
+            "ceaptun",
+            "",
+            TOWN_REST_BUDGET_MS,
+            "Cēaptūn's market in November, snow",
+        ),
+    ] {
+        if !wanted(label) {
+            continue;
+        }
+        let (turns, ms) = night_rest(&content, scenario, walk)?;
+        let ok = ms <= budget;
+        failed |= !ok;
+        println!(
+            "{label:<9} {:>6} {:>10} {:>10} {:>10}  {turns:>11} {ms:>8.1}  {}  ({place}; budget {budget} ms)",
+            "-",
+            "-",
+            "-",
+            "-",
+            if ok { "ok" } else { "OVER BUDGET" }
+        );
+    }
     if failed {
         Err("turn time over budget".into())
     } else {
@@ -585,11 +599,18 @@ fn settle(world: &mut World) -> Result<(), String> {
     ))
 }
 
-/// A night's rest in the arena's camp, its door shut: the fight in the pit goes on unseen and
-/// unheard. Returns the turns rested and the time it took in ms.
-fn fight_rest(content: &Arc<Content>) -> Result<(u64, f64), String> {
-    let mut world = World::new(content.clone(), "arena", None).map_err(|e| e.to_string())?;
-    let walk = "move:W*5 move:NW*4 move:N open:W move:W*2 close:E";
+/// The arena's walk into its camp, the door shut behind: the fight in the pit goes on unseen
+/// and unheard.
+const FIGHT_WALK: &str = "move:W*5 move:NW*4 move:N open:W move:W*2 close:E";
+
+/// Longest the `town` row's rest from dusk to dawn may take, in ms: a November night is some
+/// 9,300 turns, and about every other one is perceived (#3601).
+const TOWN_REST_BUDGET_MS: f64 = 2500.0;
+
+/// A night's rest in `scenario` after `walk` from its start, from dusk to dawn. Returns the
+/// turns rested and the time it took in ms.
+fn night_rest(content: &Arc<Content>, scenario: &str, walk: &str) -> Result<(u64, f64), String> {
+    let mut world = World::new(content.clone(), scenario, None).map_err(|e| e.to_string())?;
     for action in ascmearc_core::action::parse_actions(walk)? {
         world.apply(&action);
     }

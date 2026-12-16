@@ -36,14 +36,41 @@ struct PointLight {
     kind: vec4<u32>,
 }
 
+// The painted highlights' look (`data/highlights.toml`, `shape.wgsl`): all 0 paints none.
+struct SheenLook {
+    turn: vec4<f32>,
+    size: vec2<f32>,
+    edge: vec2<f32>,
+    bright: vec2<f32>,
+    next: vec2<f32>,
+    star_from: vec2<f32>,
+    star: vec2<f32>,
+    dome: f32,
+    lift: f32,
+    spread: f32,
+    reach: f32,
+    bend: f32,
+    apart: f32,
+    keep: f32,
+    gleam: f32,
+    facet: f32,
+    fine: f32,
+    full: f32,
+    tint: f32,
+    over: f32,
+    rise: f32,
+}
+
 // `LightTable`: how many lights there are, how many of them (the first) the cells' reach names
 // (the rest are free: they light every lit cell they have a clear way to), whether creatures
-// cast shadows, and a shadow's keep and reach.
+// cast shadows, a shadow's keep and reach and the sky's shadow step (away from the sun or the
+// moon; 0 for none), and the painted highlights' look.
 struct LightTable {
     count: u32,
     reached: u32,
     casters: u32,
     shadow: vec4<f32>,
+    look: SheenLook,
     lights: array<PointLight>,
 }
 

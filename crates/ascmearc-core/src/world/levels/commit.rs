@@ -60,6 +60,7 @@ impl World {
             uniques: Some(&self.state.progress.uniques),
             slain: Some(pit_slain.as_ref().unwrap_or(self.state.quests.slain_set())),
             dropped: Some(&self.state.uniques_dropped),
+            campaign: &self.state.campaign,
         };
         make(&visit)
     }

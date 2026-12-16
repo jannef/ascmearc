@@ -3,8 +3,7 @@
 [[terrain]]
 id = "spruce"
 name = "spruce"
-# Snow on its boughs: the look only; the dense boughs hold more than a pine's.
-snow = 60
+snow = 100
 glyph = "↟"
 fg = "#2c7048"
 bg = "#081c0e"
