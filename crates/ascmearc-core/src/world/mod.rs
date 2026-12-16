@@ -684,7 +684,10 @@ pub struct World {
     ice_ticked: Option<(String, u64)>,
     /// The level whose plants were last shown in their phases, and the phases then
     /// (`world/levels/leaves.rs`, [`World::update_leaves`]); not state, never saved.
-    leaves_shown: Option<(String, crate::leaves::Leafing)>,
+    leaves_shown: Option<(String, [crate::leaves::Phase; crate::leaves::PROTOTYPES])>,
+    /// The ten prototypes' leaves of a game hour, and the hour: worked out once an hour
+    /// (`world/levels/leaves.rs`, [`World::leaves_now`]); not state, never saved.
+    leaf_hour: Option<(u64, crate::leaves::Seen)>,
     /// The ice a square's water gets as it is made or loaded, worked out so far
     /// (`world/levels/ice_curve.rs`); not state, never saved.
     ice_curves: levels::ice_curve::IceCurves,
@@ -1424,9 +1427,18 @@ impl World {
         let mut ice_curves = levels::ice_curve::IceCurves::default();
         levels::snow::bring_cover(&mut ice_curves, &state, &content);
         // The plants in their phases of the year, for the first look (`world/levels/leaves.rs`).
-        let leaves_shown = levels::leaves::bring(&mut ice_curves, &mut state, &content);
+        let (leaf_hour, leaves_shown) =
+            levels::leaves::bring(&mut ice_curves, &mut state, &content);
         let cover = ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
-        let perception = Box::new(Perception::compute(&state, &content, &mut lights, &cover));
+        let sky = state.current().record.kind.is_sky_exposed();
+        let leaves = leaf_hour.map(|(_, s)| s).filter(|_| sky);
+        let perception = Box::new(Perception::compute(
+            &state,
+            &content,
+            &mut lights,
+            &cover,
+            leaves,
+        ));
         perception.remember_in(&mut state, &content);
         let time = state.time;
         let player = state.player;
@@ -1443,7 +1455,8 @@ impl World {
             worker: Default::default(),
             fall,
             ice_ticked: None,
-            leaves_shown: leaves_shown.map(|(shown, _)| shown),
+            leaves_shown,
+            leaf_hour,
             ice_curves,
             labels,
             said: 0,

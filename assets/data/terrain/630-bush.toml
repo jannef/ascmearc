@@ -12,13 +12,14 @@ step_noise = 150
 height = 1
 
 [terrain.seasons]
-bare = ["bare_bush"]
-buds = ["bare_bush"]
-mouse_ear = ["leafing_bush"]
-fresh = ["leafing_bush"]
-summer = ["bush"]
-ruska = ["yellow_bush", "red_bush"]
-thinning = ["bare_bush"]
+bare = "bare_bush"
+buds = "bare_bush"
+mouse_ear = "leafing_bush"
+fresh = "leafing_bush"
+summer = "bush"
+ruska = "autumn_bush"
+thinning = "bare_bush"
+colours = { ruska = ["#c84432"], thinning = ["#7a5034"] }
 
 [terrain.burn]
 burns = 36
@@ -61,29 +62,12 @@ leaves = "scorched_earth"
 burning = "burning_bush"
 
 [[terrain]]
-id = "yellow_bush"
+id = "autumn_bush"
 plants = true
 name = "autumn bush"
 glyph = "♧"
 fg = "#d8b840"
 bg = "#262010"
-move_cost = 200
-step_noise = 150
-height = 1
-
-[terrain.burn]
-burns = 36
-catch = { clear = 12, overcast = 18, rain = 60, heavy_rain = 180 }
-leaves = "scorched_earth"
-burning = "burning_bush"
-
-[[terrain]]
-id = "red_bush"
-plants = true
-name = "autumn bush"
-glyph = "♧"
-fg = "#c84432"
-bg = "#24100c"
 move_cost = 200
 step_noise = 150
 height = 1

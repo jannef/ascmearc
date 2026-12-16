@@ -2,9 +2,11 @@
 //! shown in their phase, sight through a bare wood, the sums kept up with the clock, and the
 //! plants underground left as they are.
 
+use crate::action::{Action, Rest, parse_actions};
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
 use crate::leaves::sums_at;
+use crate::replay::Replay;
 use crate::test_support::run;
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
 use crate::world::World;
@@ -28,6 +30,26 @@ map = '''
 "g" = "grass"
 "T" = "tree"
 "@" = { terrain = "grass", spawn = "player" }
+"##;
+
+/// [`WOOD`] with a lane below the trees, a kobold far east on it walking west toward the player.
+const GLADE: &str = r##"
+name = "Glade"
+kind = "outdoor"
+ambient = [255, 255, 255, 0]
+map = '''
+############
+#@.TTTT...g#
+#.........r#
+############
+'''
+[legend]
+"#" = "wall"
+"." = "grass"
+"g" = "grass"
+"T" = "tree"
+"@" = { terrain = "grass", spawn = "player" }
+"r" = { terrain = "grass", creature = "kobold", route = "W8 E8" }
 "##;
 
 /// A cellar with a tree in it: no sky.
@@ -81,9 +103,10 @@ fn files() -> ContentFiles {
     );
     files.insert("levels/wood.toml", WOOD);
     files.insert("levels/cellar.toml", CELLAR);
+    files.insert("levels/glade.toml", GLADE);
     // Four days after midwinter (noon of Deepwinter 21): bare.
     let start = "hp = 100\nstart_date = [1444, 12, 25]\nstart_time = \"12:00\"\n";
-    for level in ["wood", "cellar"] {
+    for level in ["wood", "cellar", "glade"] {
         files.insert(
             &format!("scenarios/{level}.toml"),
             &format!("name = \"{level}\"\nstart_level = \"{level}\"\n{start}"),
@@ -145,12 +168,7 @@ fn the_autumn_turns_the_leaves_and_brings_them_down() {
     // A day and a half into the autumn: 6 degree-days of cold, the ruska.
     w.state.time = GameTime::from_seconds(autumn + DAY + DAY / 2);
     run(&mut w, "wait");
-    let ruska = ["yellow_tree", "orange_tree", "red_tree"];
-    assert!(
-        ruska.contains(&terrain(&w, TREE).as_str()),
-        "{}",
-        terrain(&w, TREE)
-    );
+    assert_eq!(terrain(&w, TREE), "autumn_tree");
     // Three days in: 12, the last are down.
     later(&mut w, 2);
     assert_eq!(terrain(&w, TREE), "bare_tree");
@@ -209,6 +227,97 @@ fn a_campaigns_cold_span_holds_the_leaves_back() {
     let h = w.state.time.seconds() / HOUR;
     let shared =
         (IceCurves::default().leaves_to((content.climate(), content.sky()), 1, h)).expect("sums");
-    let middle = crate::leaves::phase(shared, def, crate::leaves::LATENESS / 2);
+    let middle = crate::leaves::phase(shared, def, 0);
     assert_eq!(middle, crate::leaves::Phase::Summer, "{shared:?}");
+}
+
+#[test]
+fn the_prototypes_are_worked_out_once_a_game_hour() {
+    let mut w = world("wood");
+    let h = w.state.time.seconds() / HOUR;
+    let kept = w.leaf_hour.expect("the hour's leaves");
+    assert_eq!(kept.0, h);
+    // Within the hour the kept leaves stand, though the sums would move: the next hour's
+    // differ, and a turn in this one leaves the kept ones as they were.
+    w.leaf_hour = Some((h, crate::leaves::Seen { salt: 7, ..kept.1 }));
+    run(&mut w, "wait");
+    assert_eq!(w.leaf_hour.map(|(h, s)| (h, s.salt)), Some((h, 7)));
+    w.state.time = GameTime::from_seconds((h + 1) * HOUR);
+    run(&mut w, "wait");
+    let next = w.leaf_hour.expect("the next hour's");
+    assert_eq!(
+        (next.0, next.1.salt),
+        (h + 1, crate::leaves::salt(w.state.seed))
+    );
+}
+
+#[test]
+fn a_tree_seen_takes_its_prototype_s_colour_and_one_remembered_in_another_phase_its_own() {
+    let w = world("wood");
+    let view = w.perception();
+    let t = *w.state.current().terrain.get(TREE).expect("on the level");
+    let year = w
+        .content()
+        .terrain(t)
+        .leaves
+        .clone()
+        .expect("a plant's year");
+    let seen = w.seen_leaves().expect("under the open sky");
+    assert_eq!(view.leaf_colour(TREE, t), Some(year.colour(seen.at(TREE))));
+    // A plant remembered as summer's tree while the year has it bare keeps the tree's colour.
+    let summer = year.look(crate::leaves::Phase::Summer);
+    assert_eq!(view.leaf_colour(TREE, summer), None);
+}
+
+/// The skip from the start of a run of [`CONTENT`] to 2 seconds before the hour its trees go
+/// from half-bare to bare: the 72nd of the autumn (12 degree-days of cold at 4 a day).
+fn skip_to_the_fall(w: &World) -> String {
+    let def = w.content().climate().leaves().expect("leaves").clone();
+    let next = GameTime::from_seconds(w.state.time.seconds() + YEAR / 2);
+    let start = crate::leaves::year_start(next.seconds(), w.content().sky());
+    let autumn = crate::leaves::autumn_from(start, w.content().sky(), &def);
+    let at = autumn + 72 * HOUR - 2;
+    format!("skip:{}s", at - w.state.time.seconds())
+}
+
+#[test]
+fn a_rest_stopped_partway_leaves_the_trees_of_its_hour() {
+    let mut w = world("glade");
+    let skip = skip_to_the_fall(&w);
+    run(&mut w, &skip);
+    assert_eq!(terrain(&w, TREE), "half_bare_tree");
+    // The kobold comes close soon into a long rest and stops it: the hour has turned, and the
+    // trees with it, though the rest was to go on for hours.
+    let before = w.state.time;
+    w.apply(&Action::Rest(Rest::For(crate::time::Duration::hours(6))));
+    let after = w.state.time;
+    let said = crate::test_support::said(&w);
+    assert!(said.iter().any(|l| l.contains("comes close")), "{said:?}");
+    assert!(
+        after.since(before) < crate::time::Duration::hours(1),
+        "it was stopped"
+    );
+    assert!(
+        after.seconds() / HOUR > before.seconds() / HOUR,
+        "a new hour"
+    );
+    assert_eq!(terrain(&w, TREE), "bare_tree");
+    assert_eq!(w.leaf_hour.map(|(h, _)| h), Some(after.seconds() / HOUR));
+    assert!(!w.state.current().is_opaque(w.content(), TREE));
+}
+
+#[test]
+fn a_rest_across_the_leaves_fall_replays() {
+    let mut w = world("glade");
+    let mut replay = Replay::new(&w);
+    let text = format!("{} rest:6h wait rest:2h", skip_to_the_fall(&w));
+    for action in parse_actions(&text).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
+    }
+    let verified = Replay::from_json(&replay.to_json())
+        .expect("json")
+        .run(w.content().clone())
+        .expect("the replay verifies");
+    assert_eq!(verified.state_hash(), w.state_hash());
 }

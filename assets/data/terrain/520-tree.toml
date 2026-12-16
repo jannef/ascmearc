@@ -1,5 +1,6 @@
 # A leafy tree and its year (`[leaves]` in weather.toml, #3543): the tree in leaf is `tree`, what
-# the generators place; under the open sky it shows the terrain of its phase of the year. Bare,
+# the generators place; under the open sky it shows the terrain of its phase of the year, in a
+# colour moving from each phase's `fg` (and `colours`) toward the next one's. Bare,
 # budding, and leafing (mouse-ear) trees and half-bare ones let sight through and cast no
 # shadow; in full leaf, fresh, summer, or autumn, they block sight.
 [[terrain]]
@@ -15,14 +16,15 @@ transparent = false
 height = 2
 
 [terrain.seasons]
-bare = ["bare_tree"]
-buds = ["budding_tree"]
-mouse_ear = ["leafing_tree"]
-fresh = ["fresh_tree"]
-summer = ["tree"]
-# Each tree takes one of the ruska's colours by its place.
-ruska = ["yellow_tree", "orange_tree", "red_tree"]
-thinning = ["half_bare_tree"]
+bare = "bare_tree"
+buds = "budding_tree"
+mouse_ear = "leafing_tree"
+fresh = "fresh_tree"
+summer = "tree"
+ruska = "autumn_tree"
+thinning = "half_bare_tree"
+# The ruska fades from its terrain's yellow through orange to red, then to the half-bare brown.
+colours = { ruska = ["#e88a30", "#d8463a"] }
 
 [terrain.burn]
 burns = 120
@@ -95,7 +97,7 @@ leaves = "burnt_tree"
 burning = "burning_tree"
 
 [[terrain]]
-id = "yellow_tree"
+id = "autumn_tree"
 name = "autumn tree"
 snow = 50
 glyph = "♣"
@@ -112,45 +114,11 @@ leaves = "burnt_tree"
 burning = "burning_tree"
 
 [[terrain]]
-id = "orange_tree"
-name = "autumn tree"
-snow = 50
-glyph = "♣"
-fg = "#e88a30"
-bg = "#2e1c0c"
-walkable = false
-transparent = false
-height = 2
-
-[terrain.burn]
-burns = 120
-catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
-leaves = "burnt_tree"
-burning = "burning_tree"
-
-[[terrain]]
-id = "red_tree"
-name = "autumn tree"
-snow = 50
-glyph = "♣"
-fg = "#d8463a"
-bg = "#2c100c"
-walkable = false
-transparent = false
-height = 2
-
-[terrain.burn]
-burns = 120
-catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
-leaves = "burnt_tree"
-burning = "burning_tree"
-
-[[terrain]]
 id = "half_bare_tree"
 name = "half-bare tree"
 snow = 30
 glyph = "ϒ"
-fg = "#b08a48"
+fg = "#8a5a34"
 bg = "#18140e"
 walkable = false
 

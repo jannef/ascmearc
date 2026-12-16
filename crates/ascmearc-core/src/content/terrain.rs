@@ -347,22 +347,26 @@ pub fn map_step(walk_percent: u16, map_percent: u16) -> Duration {
 }
 
 /// `[terrain.seasons]`: the terrain a deciduous plant shows in each phase of the leaves' year,
-/// by the phase's id; where a phase lists several, each plant takes one by its place.
+/// by the phase's id, and in `colours` the colours a phase moves through after its terrain's
+/// own (the ruska's yellow, orange, and red).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SeasonsSpec {
-    pub bare: Vec<String>,
-    pub buds: Vec<String>,
-    pub mouse_ear: Vec<String>,
-    pub fresh: Vec<String>,
-    pub summer: Vec<String>,
-    pub ruska: Vec<String>,
-    pub thinning: Vec<String>,
+    pub bare: String,
+    pub buds: String,
+    pub mouse_ear: String,
+    pub fresh: String,
+    pub summer: String,
+    pub ruska: String,
+    pub thinning: String,
+    /// More colours a phase moves through, by the phase's id, after its terrain's `fg`.
+    #[serde(default)]
+    pub colours: std::collections::BTreeMap<String, Vec<Rgb>>,
 }
 
 impl SeasonsSpec {
-    /// Its lists in [`crate::leaves::Phase::ALL`] order.
-    pub(super) fn phases(&self) -> [&Vec<String>; 7] {
+    /// Its terrains in [`crate::leaves::Phase::ALL`] order.
+    pub(super) fn phases(&self) -> [&String; 7] {
         [
             &self.bare,
             &self.buds,
@@ -376,20 +380,39 @@ impl SeasonsSpec {
 }
 
 /// A deciduous plant's year ([`crate::leaves`]): the plant in leaf that declares it (what the
-/// generators place), and the terrains it shows in each phase.
+/// generators place), the terrain it shows in each phase, and the colours each phase moves
+/// through.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Seasons {
     /// The plant in leaf.
     pub own: TerrainId,
-    /// The terrains of each phase, in [`crate::leaves::Phase::ALL`] order; none empty.
-    pub phases: [Vec<TerrainId>; 7],
+    /// The terrain of each phase, in [`crate::leaves::Phase::ALL`] order.
+    pub phases: [TerrainId; 7],
+    /// The colours each phase moves through, in the same order: its terrain's `fg` first.
+    pub stops: [Vec<Rgb>; 7],
 }
 
 impl Seasons {
-    /// The terrain the plant at `p` shows in `phase`: one of the phase's by its place.
-    pub fn look(&self, phase: crate::leaves::Phase, p: Pos) -> TerrainId {
-        let looks = &self.phases[phase as usize];
-        looks[crate::leaves::mix(p, 0x7275_736b) as usize % looks.len()]
+    /// The terrain the plant shows in `phase`.
+    pub fn look(&self, phase: crate::leaves::Phase) -> TerrainId {
+        self.phases[phase as usize]
+    }
+
+    /// The colour of a plant at `leaf`: its phase's colours and then the next phase's first,
+    /// lerped evenly by its progress through the phase (the last phase leads to the first).
+    pub fn colour(&self, leaf: crate::leaves::Leaf) -> Rgb {
+        let k = leaf.phase as usize;
+        let next = self.stops[(k + 1) % self.stops.len()][0];
+        let stops: Vec<Rgb> = self.stops[k].iter().copied().chain([next]).collect();
+        let segments = (stops.len() - 1) as u32;
+        let along = u32::from(leaf.progress.min(999)) * segments;
+        let (i, into) = ((along / 1000) as usize, along % 1000);
+        let (a, b) = (stops[i], stops[i + 1]);
+        let mix = |x: u8, y: u8| {
+            let (x, y) = (i32::from(x), i32::from(y));
+            (x + (y - x) * into as i32 / 1000) as u8
+        };
+        Rgb::new(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b))
     }
 }
 

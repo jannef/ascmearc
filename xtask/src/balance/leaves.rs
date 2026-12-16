@@ -2,13 +2,13 @@
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The leaves' probes (#3543): the day of the year each phase of the leaves begins for a tree of
-//! middling lateness, in the second year of the run's weather (seeds 1 to N), reckoned as the
+//! middling lateness (the two middle prototypes'), in the second year of the run's weather (seeds 1 to N), reckoned as the
 //! game reckons it ([`ascmearc_core::leaves::year`]). Day 0 is Frostmere 1; the table in
 //! `ranges.toml` says each range's date.
 
 use super::{Probe, Unit};
 use ascmearc_core::content::Content;
-use ascmearc_core::leaves::{Phase, year};
+use ascmearc_core::leaves::{PROTOTYPES, Phase, year};
 use ascmearc_core::time::{DAY, GameTime, YEAR};
 use std::sync::Arc;
 
@@ -34,10 +34,14 @@ pub(super) fn probes() -> Vec<Probe> {
 }
 
 /// The day of the second year on which `phase` begins in the run with `seed` (the autumn's bare,
-/// not the winter's).
+/// not the winter's), for a tree of middling lateness: the mean of the two middle prototypes'.
 fn day(content: &Arc<Content>, seed: u64, phase: Phase) -> Option<f64> {
     let summer = GameTime::from_calendar(2, 6, 1, 0, 0)?;
-    let days = year(seed, summer, content);
-    let (_, at) = days.iter().rev().find(|(p, _)| *p == phase)?;
-    Some(((at.seconds() % YEAR) / DAY) as f64)
+    let mut sum = 0.0;
+    for proto in [PROTOTYPES / 2 - 1, PROTOTYPES / 2] {
+        let days = year(seed, summer, content, proto);
+        let (_, at) = days.iter().rev().find(|(p, _)| *p == phase)?;
+        sum += ((at.seconds() % YEAR) / DAY) as f64;
+    }
+    Some(sum / 2.0)
 }

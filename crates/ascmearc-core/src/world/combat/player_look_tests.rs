@@ -499,7 +499,8 @@ fn a_reload_makes_no_second_check_in_the_turn() {
 /// the snapshot a full computation makes; returned is the first pass's.
 fn second_pass_is_the_full_snapshot(w: &mut World) -> Perception {
     let cover = w.ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
-    let (first, found) = Perception::look(&w.state, &w.content, &mut w.lights, &cover);
+    let leaves = w.seen_leaves();
+    let (first, found) = Perception::look(&w.state, &w.content, &mut w.lights, &cover, leaves);
     *w.perception = first.clone();
     assert!(w.player_looks(), "the look changed whom the player noticed");
     (w.perception).see_actors_again(&w.state, &w.content, &mut w.lights, &found);

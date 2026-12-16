@@ -131,7 +131,9 @@ cannot walk through either. Bushes never block sight.
 
 The weather drives it, not the date. The spring's warmth brings the leaves out, so a cold spring
 holds them back. In autumn the shortening day starts the turn, and the cold after it brings the
-leaves down. Each tree is a little early or late, so the woods turn in a wave:
+leaves down. The colour changes slowly through each stage: in autumn a tree goes from green to
+yellow, orange, red, and brown before it is bare. Each tree is a little early or late, so the
+woods turn in a wave of colours:
 
 {{#include generated/leaves.md}}
 

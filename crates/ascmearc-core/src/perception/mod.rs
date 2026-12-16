@@ -204,6 +204,9 @@ pub(crate) struct Perception {
     blood: Vec<Pos>,
     /// The snow the player perceives, under the open sky (`snow.rs`).
     snow: Option<snow::SeenSnow>,
+    /// The leaves' prototypes this hour, on a level under the open sky (`crate::leaves::Seen`):
+    /// a deciduous plant's colour.
+    leaves: Option<crate::leaves::Seen>,
     /// Cells whose char the player sees, in position order (as blood).
     scorch: Vec<Pos>,
     /// Cells where the player sees an image of a hall of mirrors (shown among `actors`).
@@ -435,8 +438,9 @@ impl Perception {
         content: &Content,
         lights: &mut LightCache,
         cover: &crate::snow::Cover<'_>,
+        leaves: Option<crate::leaves::Seen>,
     ) -> Self {
-        Self::look(state, content, lights, cover).0
+        Self::look(state, content, lights, cover, leaves).0
     }
 
     /// [`Perception::compute`], and what its creatures step read of the cells seen, for
@@ -451,6 +455,7 @@ impl Perception {
         content: &Content,
         lights: &mut LightCache,
         cover: &crate::snow::Cover<'_>,
+        leaves: Option<crate::leaves::Seen>,
     ) -> (Self, Found) {
         let level = state.current();
         let talents = state.player().talent_mods(content);
@@ -520,6 +525,7 @@ impl Perception {
             played,
             blood,
             snow,
+            leaves,
             scorch,
             images: Vec::new(),
             dazzled,

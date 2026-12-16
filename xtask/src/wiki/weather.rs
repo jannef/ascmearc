@@ -95,7 +95,8 @@ pub(super) fn snow_depths(content: &Content) -> String {
 const LEAF_RUNS: u64 = 9;
 
 /// The leaves' year: what brings each phase, and the day it begins for a tree of middling
-/// lateness in a typical year (the middle one of [`LEAF_RUNS`] runs' second year).
+/// lateness (the earlier of the two middle prototypes) in a typical year (the middle one of
+/// [`LEAF_RUNS`] runs' second year).
 pub(super) fn leaves(content: &Content) -> String {
     use ascmearc_core::leaves::{Phase, year};
     let Some(def) = content.climate().leaves() else {
@@ -107,6 +108,7 @@ pub(super) fn leaves(content: &Content) -> String {
                 seed,
                 GameTime::from_calendar(2, 6, 1, 0, 0).expect("a date"),
                 content,
+                ascmearc_core::leaves::PROTOTYPES / 2 - 1,
             )
         })
         .collect();
@@ -169,11 +171,14 @@ pub(super) fn leaves(content: &Content) -> String {
         out,
         "\nWarmth counts the degrees above {} °C, hour by hour, from midwinter. Cold counts the \
          degrees below {} °C, from the first day after midsummer with less than {} h {} min of \
-         sun. Each tree and bush needs up to {}% more or less of each, by where it stands.",
+         sun. Each tree and bush follows one of {} timings, from early to late, by chance and where \
+         it stands: the earliest needs {}% less of each, the latest {}% more.",
         def.warm_above,
         def.cool_below,
         def.ruska_day / 60,
         def.ruska_day % 60,
+        ascmearc_core::leaves::PROTOTYPES,
+        def.spread,
         def.spread,
     );
     out

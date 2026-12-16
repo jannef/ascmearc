@@ -70,6 +70,8 @@ water = { word = "seisova/10 vesi/27", forms = { loc = "ine" } }
 acid_pit = "hapon syövyttämä/10 lattia/12"
 adamant = "adamantti|muuri/5"
 air = { word = "tyhjä/10 ilma/9", forms = { loc = "ine" } }
+autumn_bush = { word = "ruskan värittämä/10 pensas/41", forms = { loc = "ine" } }
+autumn_tree = { word = "ruskan värittämä/10 puu/18", forms = { loc = "ine" } }
 bare_bush = { word = "lehdetön/34*C pensas/41", forms = { loc = "ine" } }
 bare_tree = { word = "lehdetön/34*C puu/18", forms = { loc = "ine" } }
 barrow = "hauta|kumpu/1*H"
@@ -124,15 +126,12 @@ mine = { word = "kaivos/39", forms = { loc = "ine" } }
 mountain_pass = { word = "vuori|sola/10", forms = { loc = "ine" } }
 mountains = { word = "vuoristo/2", forms = { loc = "ine" } }
 open_sarcophagus = { word = "avoin/33 sarkofagi/5", forms = { loc = "ine" } }
-orange_tree = { word = "ruskan värittämä/10 puu/18", forms = { loc = "ine" } }
 parapet = "rinta|varustus/39"
 petrified = "patsas/41"
 picked_fungus = "poimittu/1*C sieni/26"
 pine = { word = "mänty/1*J", forms = { loc = "ine" } }
 plains = "tasanko/1*G"
 plough = "kynnös/39"
-red_bush = { word = "ruskan värittämä/10 pensas/41", forms = { loc = "ine" } }
-red_tree = { word = "ruskan värittämä/10 puu/18", forms = { loc = "ine" } }
 reeds = { word = "kaislikko/4*A", forms = { loc = "ine" } }
 river = { word = "joki/7*D", forms = { loc = "ine" } }
 road = "tie/19"
@@ -166,5 +165,3 @@ weapon_rack = { word = "ase|teline/48", forms = { loc = "ine" } }
 web = { word = "seitti/5*C", many = true, forms = { loc = "ine" } }
 window = { word = "ikkuna/12", forms = { loc = "ine" } }
 workbench = "työ|penkki/5*A"
-yellow_bush = { word = "ruskan värittämä/10 pensas/41", forms = { loc = "ine" } }
-yellow_tree = { word = "ruskan värittämä/10 puu/18", forms = { loc = "ine" } }

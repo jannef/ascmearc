@@ -205,19 +205,29 @@ captures of the `winter` scenario (the courtyard in Frostmere) after `skip:` int
 **Leaves** (#3543; `leaves.rs` the model; `world/levels/leaves.rs` the rules; data `[leaves]` of
 `data/weather.toml`, `content/weather.rs` `LeavesDef`, and `[terrain.seasons]` on the plant in
 leaf, `content/terrain.rs` `Seasons`): every deciduous tree and bush shows the terrain of its
-phase (bare, buds, mouse-ear, fresh, summer, ruska, thinning; `leaves::Phase`), so sight, sun
-shadows (`height`), the glyph and colours, snow on the boughs, and the name are plain terrain
-facts and the field of view reads `TerrainDef::transparent` as before. The phase comes from two
+prototype's phase (bare, buds, mouse-ear, fresh, summer, ruska, thinning; `leaves::Phase`), so
+sight, sun shadows (`height`), the glyph, snow on the boughs, and the name are plain terrain facts
+and the field of view reads `TerrainDef::transparent` as before. The phase comes from two
 sums in tenths of a degree times hours (`leaves::Sums`), reckoned hour by hour from noon of
 midwinter (`leaves::year_start`) under the run's climate (`WorldState::climate`, its campaign's
 spans included): warmth above `warm_above`, and,
 from the first day after midsummer with less sun than `ruska_day` (`leaves::autumn_from`, by
 `Sun::next_rise`/`next_set`), cold below `cool_below`; kept in the ice curves' cache
-(`IceCurves::leaves_to`; not state). Each plant's thresholds are stretched by its place's
-lateness (`leaves::lateness`, one of `LATENESS` steps up to `spread` percent either way), and the
-phase of every step is a `Leafing`, which changes only at a threshold. `World::update_leaves`
-(from `update_ice`) shows the player's level anew (`LevelState::show_leaves`, sky-exposed records
-only) when the leafing or the level changed, dropping the level's light cache; `World::assemble`
+(`IceCurves::leaves_to`; not state). Every plant follows one of `PROTOTYPES` (10) delay classes
+by a hash of its place and the run's salt (`leaves::prototype`, `leaves::salt`: a hash of the
+seed, so the snapshot carries it and not the seed), each with its thresholds stretched up to
+`spread` percent either way. Once a game hour (`World::leaves_now`, kept in `World::leaf_hour`,
+not state) the ten prototypes' `leaves::Leaf`s are worked out: the phase and the progress
+through it in thousandths (`leaves::leaf`), never per plant or per turn. The colour is the
+prototype's, lerped by the progress from the phase's colours (its terrain's `fg`, then
+`[terrain.seasons] colours`) toward the next phase's first (`Seasons::colour`); the snapshot
+carries the hour's prototypes on a level under the open sky (`leaves::Seen`,
+`Perception::compute`'s `leaves`), and the client draws a plant whose terrain, seen or
+remembered, is its prototype's phase in that colour (`PerceptionView::leaf_colour`). A remembered
+plant of another phase keeps its terrain's colour. `World::update_leaves` (from `update_ice`, so
+every time step of a turn, a rest's included) shows the player's level anew
+(`LevelState::show_leaves`, sky-exposed records only) when a prototype's phase or the level
+changed, dropping the level's light cache; `World::assemble`
 does it before the first perception; a chunk made or loaded is shown as the year has it
 (`leaves_as_the_year_has_them`, beside `ice_as_weather_left_it`) and a stored one lets its plants
 go back to the plant in leaf (`let_leaves_go`), so a stored square's diff holds none of it. The
