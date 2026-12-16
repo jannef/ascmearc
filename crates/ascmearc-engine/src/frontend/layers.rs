@@ -173,7 +173,8 @@ pub struct ConsoleParams {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Solid {
     pub size: [u32; 2],
-    /// A byte a cell, not 0 where the cell is solid.
+    /// A byte a cell: 1 where the cell is solid, 0 where it is open and in sight, 2 where it is
+    /// open and out of sight (a wall's edge faces no such cell).
     pub cells: Vec<u8>,
     /// A byte a cell, the air's density on it (255 the thickest), or empty for clear air.
     pub air: Vec<u8>,

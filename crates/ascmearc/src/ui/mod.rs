@@ -524,12 +524,16 @@ fn draw_map(
                 !def.walkable && !def.transparent
             };
             // A wall not seen beside the floor seen shades it too (`near_solid`).
-            let solid = match shown(p) {
-                CellView::Visible(t) => solid(t),
-                CellView::Remembered(t) => solid(t) || view.near_solid(p),
-                CellView::Unknown => view.near_solid(p),
+            let (solid, seen) = match shown(p) {
+                CellView::Visible(t) => (solid(t), true),
+                CellView::Remembered(t) => (solid(t) || view.near_solid(p), false),
+                CellView::Unknown => (view.near_solid(p), false),
             };
-            u8::from(solid)
+            match (solid, seen) {
+                (true, _) => 1,
+                (false, true) => 0,
+                (false, false) => 2,
+            }
         });
         let air = if fog {
             let at = grid.level_origin - glam::IVec2::splat(margin);
@@ -2051,7 +2055,7 @@ mod tests {
     /// With corner shadows on, the map's solid cells go to the shader with a margin of
     /// `SOLID_MARGIN` cells: the walls seen, and the wall not seen behind them that lies within
     /// two cells of the floor seen (`near_solid`); the floor and what lies on it are open, and a
-    /// wall further off is not sent. Off, nothing is sent.
+    /// wall further off is sent as open and out of sight. Off, nothing is sent.
     #[test]
     fn corner_shadows_send_the_solid_cells_the_player_perceives() {
         let mut files = ascmearc_assets::files();
@@ -2103,7 +2107,7 @@ mod tests {
             1,
             "a wall not seen, two cells from the floor seen"
         );
-        assert_eq!(at(3, 0), 0, "a wall three cells off");
+        assert_eq!(at(3, 0), 2, "a wall three cells off: open, out of sight");
         assert_eq!((at(3, 4), at(1, 3)), (0, 0), "the floor, a dagger on it");
     }
 

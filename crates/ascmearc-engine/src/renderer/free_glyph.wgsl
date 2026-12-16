@@ -343,7 +343,7 @@ fn glyph_light(glyph: Instance) -> CellLight {
 fn glyph_air(at: vec2<f32>) -> vec4<f32> {
     let p = at + SOLID_MARGIN;
     let size = vec2<f32>(textureDimensions(solid_cells));
-    if textureLoad(solid_cells, vec2<i32>(floor(p)), 0).r != 0u {
+    if textureLoad(solid_cells, vec2<i32>(floor(p)), 0).r == 1u {
         return vec4(0.0);
     }
     let air = textureSampleLevel(solid_field, smooth_sampler, p / size, 0.0).g;

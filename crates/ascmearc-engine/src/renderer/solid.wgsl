@@ -16,6 +16,9 @@
 // under it and just beside, as the solid does, but from a box the middle `DROP_SIZE` of the
 // cell's sides, set `DROP_SHIFT` down, under a narrower Gaussian of `DROP_SPREAD`: the most
 // under the thing, fading within a fifth of a cell past its own.
+// Its alpha is the wall's edges (#3523): on a solid cell with a solid neighbour on a side, which
+// of its eight neighbours are open and in sight (`edges_of`, over 255), the same in every
+// texel of the cell; none on any other cell. The console reads it unfiltered (`edge_at`).
 // `SOLID_TEXELS` texels a cell each way; the console reads it filtered (`console.wgsl`'s
 // `occlusion_at`).
 
@@ -69,9 +72,43 @@ fn creature_shift(byte: u32) -> vec2<f32> {
     return (vec2<f32>(vec2(byte & 15u, byte >> 4u)) - 8.0) / 16.0;
 }
 
-// Whether the cell `c` of the mask is open.
+// Whether the cell `c` of the mask is open (in sight or not).
 fn open_at(c: vec2<i32>) -> bool {
-    return textureLoad(solid_cells, c, 0).r == 0u;
+    return textureLoad(solid_cells, c, 0).r != 1u;
+}
+
+// The cell `c` of the mask (`Solid::cells`): 1 solid, 0 open and in sight, 2 open out of sight;
+// past the mask, out of sight.
+fn mask_at(c: vec2<i32>) -> u32 {
+    if any(c < vec2(0)) || any(c >= vec2<i32>(textureDimensions(solid_cells))) {
+        return 2u;
+    }
+    return textureLoad(solid_cells, c, 0).r;
+}
+
+// The wall's edges at cell `c`: a bit for each neighbour open and in sight, row by row from the
+// north-west, the cell itself skipped (`console.wgsl`'s `edge_at` reads them), on a solid cell
+// with a solid neighbour on a side (a lone tree, a pillar takes none: the edge belongs to a
+// wall's run); else 0.
+fn edges_of(c: vec2<i32>) -> u32 {
+    if mask_at(c) != 1u {
+        return 0u;
+    }
+    var open = 0u;
+    var run = false;
+    var bit = 1u;
+    for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+            if dx == 0 && dy == 0 {
+                continue;
+            }
+            let m = mask_at(c + vec2(dx, dy));
+            open |= select(0u, bit, m == 0u);
+            run = run || (dx * dy == 0 && m == 1u);
+            bit <<= 1u;
+        }
+    }
+    return select(0u, open, run);
 }
 
 // Whether the air steps from cell `a` to its neighbour `b`: never diagonally between two solid
@@ -103,7 +140,7 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
                 continue;
             }
             let texel = textureLoad(solid_cells, cell, 0);
-            if texel.r != 0u {
+            if texel.r == 1u {
                 share += box_share(cell, at, sides);
                 continue;
             }
@@ -123,5 +160,6 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             }
         }
     }
-    return vec4(share, select(0.0, air / open, open > 0.0), min(drop, 1.0), 1.0);
+    let edges = f32(edges_of(home)) / 255.0;
+    return vec4(share, select(0.0, air / open, open > 0.0), min(drop, 1.0), edges);
 }

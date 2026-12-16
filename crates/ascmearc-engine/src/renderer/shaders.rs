@@ -338,6 +338,7 @@ mod tests {
     fn the_solid_constants_are_the_shaders() {
         let texels = super::super::solid::SOLID_TEXELS as f32;
         assert_eq!(shader_const(SOLID, "SOLID_TEXELS"), texels);
+        assert_eq!(shader_const(CONSOLE, "SOLID_TEXELS"), texels);
         let margin = crate::frontend::SOLID_MARGIN as f32;
         assert_eq!(shader_const(CONSOLE, "SOLID_MARGIN"), margin);
         assert_eq!(shader_const(FREE_GLYPH, "SOLID_MARGIN"), margin);
