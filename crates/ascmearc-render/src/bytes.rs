@@ -213,7 +213,10 @@ pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
         .u32("reached", params.reached.min(lights.len() as u32))
         .u32("casters", u32::from(params.shadows.is_some()))
         .vec4("shadow", [shadows.keep, shadows.reach, step[0], step[1]])
-        .vec4s::<8>("look", *params.sheen.as_chunks().0.as_array().unwrap())
+        .vec4s::<8>(
+            "look",
+            params.sheen.as_chunks().0.try_into().unwrap_or_default(),
+        )
         .end(16);
     let mut bytes = head.bytes;
     for l in lights {
