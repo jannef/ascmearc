@@ -849,7 +849,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   alignment (`alignment evil`; the player's score and band, `alignment 450 (good)`), its court
   (`court seelie`, a fey's), whether it is
   unseen (`invisible`, by its kind or a status now, or `shadowy`), whether it is `rooted`, its
-  weight, base plus carried, what it carries and of that wears and wields (`equipped main_hand a
+  weight, base plus carried (the player's base is their body's mass, `body.rs`), what it carries and of that wears and wields (`equipped main_hand a
   spear`; magic items as they truly are, `an iron ring of the Bear (unidentified)`, a wand's rung
   `(rung 2)`, an anvil's work `(attempts 2: die to_hit)`), what its magic items do to it by
   effect id (`magic strength +1 light item_glow`), its burden and carrying limit (`unburdened

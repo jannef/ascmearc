@@ -63,7 +63,14 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
     let player = world.state().player;
     let rows: Vec<String> = actors
         .map(|a| {
-            let w = a.weight(content);
+            let mut w = a.weight(content);
+            // The player in their own body weighs what it does (`crate::body`), not their type.
+            if a.id == player
+                && a.rare().underneath.is_none()
+                && let Some(character) = world.character()
+            {
+                w.base = crate::body::of(content, character, &a.stats);
+            }
             let load = world.actor_load(a.id).expect("the actor exists");
             let carried: Vec<String> = (a.inventory.iter())
                 .map(|s| s.describe_truth(content) + &s.holds_text(content).unwrap_or_default())
