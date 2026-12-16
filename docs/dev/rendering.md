@@ -143,6 +143,7 @@ left as it is; and a creature standing on snow takes a dark outline.
   `IN_LIGHT` free glyph whose cell has snow takes a dark outline `SNOW_OUTLINE` (0.09) cell widths
   wide round its ink, from the atlas's distance field, so the player and other creatures read on
   the white.
+- **Locations on the overworld map** (stairs terrain: town, hall, cave mouth, tower, ...) take no snow at all: their own dark ground under their full-colour glyph, so they read on the white (#3596).
 - **Char and blood** stay on the CPU: on a cell with either, the background is the snow's colour
   under them and the shader draws no snow there.
 - **Not here**: the terminal host draws none of it; core's snow depth and its rules are

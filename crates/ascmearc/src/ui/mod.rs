@@ -634,6 +634,11 @@ fn draw_map(
                 // Char and blood show on the snow: on the snow's colour, which the shader then
                 // leaves alone.
                 let mut snowed = snow::bytes(snow, def.snow_hides, keep);
+                // A location on the overworld map (stairs) lies bare: its dark ground and
+                // full-colour glyph, not a pale glyph on white (#3596).
+                if overworld && def.stairs.is_some() {
+                    snowed = [0, snow::KEEP];
+                }
                 if let Some(def) =
                     snow_def.filter(|_| snow > 0 && (char.is_some() || stain.is_some()))
                 {
