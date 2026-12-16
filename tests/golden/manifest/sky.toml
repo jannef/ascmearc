@@ -13,7 +13,7 @@ actions = "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:E*2 move:NE a
 [[golden]]
 name = "courtyard-full-moon"
 scenario = "courtyard"
-actions = "move:E*20 skip:113h skip:28m weather:clear"
+actions = "move:E*20 skip:111h skip:28m weather:clear"
 # Wide enough for the moon's glyph: at 960 the status bar drops it for the weather.
 window = "1280x720"
 
@@ -22,4 +22,4 @@ window = "1280x720"
 [[golden]]
 name = "forest-heavy-rain"
 scenario = "forest"
-actions = "skip:330m weather:heavy"
+actions = "skip:210m weather:heavy"
