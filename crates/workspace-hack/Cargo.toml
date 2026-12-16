@@ -20,6 +20,13 @@ repository.workspace = true
 # flate2 -> crc32fast, miniz_oxide -> simd-adler32: default features, as png has them.
 crc32fast = "1"
 simd-adler32 = "0.3"
+# The client (`ascmearc`, which depends on this crate) built once for the window, the terminal and
+# the tests: the window's tree turns these on below it, the terminal's does not (#3530).
+bitflags = { version = "2", features = ["std"] }
+bytemuck = { version = "1", features = ["extern_crate_alloc"] }
+libc = { version = "0.2", features = ["extra_traits"] }
+once_cell = { version = "1", features = ["default"] }
+tracing-core = { version = "0.1", features = ["default"] }
 # ascmearc-synth -> libm: `arch` and `default`, as fontdue and naga turn them on in the game's
 # tree (the synthesiser's bits do not depend on them: its crate docs, "Bit-exact everywhere").
 libm = { version = "0.2", features = ["arch", "default"] }
