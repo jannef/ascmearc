@@ -519,6 +519,7 @@ impl Renderer {
             && self.solid.take(gpu, &solid)
         {
             (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
+            self.particles.group = None;
         }
         self.map_cell = frame.map.params.cell_size;
         self.map_origin = frame.map.params.level_origin;
@@ -708,6 +709,7 @@ impl Renderer {
             smooth,
             &self.sampler,
             lit,
+            &self.solid,
         );
         self.sight_group.get_or_insert_with(|| {
             group(

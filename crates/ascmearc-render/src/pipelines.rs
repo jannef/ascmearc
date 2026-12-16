@@ -285,7 +285,8 @@ pub(super) const GLOW_ENTRIES: &[BindGroupLayoutEntry] =
 
 /// `particles.wgsl` and `lighting.wgsl`: the parameters, the draws, the kinds, the emitters,
 /// the cell mask, the smooth atlas and its sampler, the light, its flags, the point sources,
-/// and their reach. A particle is placed and lit in the vertex stage.
+/// and their reach; the solid field and the solid cells (`solid.rs`), which keep a particle off
+/// the walls. A particle is placed and lit in the vertex stage.
 pub(super) const PARTICLES_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     rows(1, V),
@@ -299,6 +300,8 @@ pub(super) const PARTICLES_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(11, V),
     rows(12, V),
     uints(13, V),
+    filtered(17, F),
+    uints(18, F),
 ];
 
 /// `compose_light.wgsl::modulate` (and `light_table.wgsl`): the parameters and the table of
