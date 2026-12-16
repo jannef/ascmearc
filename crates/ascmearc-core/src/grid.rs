@@ -123,11 +123,8 @@ impl<T> Grid<T> {
 
     /// All cells in row-major order with their positions.
     pub fn iter(&self) -> impl Iterator<Item = (Pos, &T)> {
-        let w = self.width.max(1);
-        self.cells
-            .iter()
-            .enumerate()
-            .map(move |(i, c)| (Pos::new(i as i32 % w, i as i32 / w), c))
+        let rows = self.cells.chunks(self.width.max(1) as usize).zip(0..);
+        rows.flat_map(|(row, y)| row.iter().zip(0..).map(move |(c, x)| (Pos::new(x, y), c)))
     }
 
     /// Raw row-major cells.

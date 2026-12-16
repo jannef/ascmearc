@@ -135,8 +135,18 @@ fn sum(layers: &[(Octave, i32)], origin: Pos, width: i32, height: i32) -> Grid<i
     for (octave, weight) in layers {
         octave.add(&mut sums, origin, (width, height), *weight);
     }
-    let cells = sums.into_iter().map(|sum| sum / total).collect();
+    let cells = sums.into_iter().map(divide_by(total)).collect();
     Grid::from_vec(width, height, cells)
+}
+
+/// `t / total` for `0 ≤ t ≤ MAX · total`, `total ≥ 1` (a sum: lattice values 0..=[`MAX`], weights
+/// never negative), by one reciprocal: with `m = ⌈2⁵⁴ / total⌉ = (2⁵⁴ + e) / total`, `0 ≤ e <
+/// total`, `t m / 2⁵⁴ = t / total + t e / (total 2⁵⁴)`, and `t e < 1000 total² < 2⁵⁴` for any
+/// `total` whose sums fit an `i32`, so the floor is `t / total`'s; `t m < 1000 · 2⁵⁴ + 1000 total`
+/// fits a `u64` (as `fields.rs`'s blend).
+fn divide_by(total: i32) -> impl Fn(i32) -> i32 {
+    let m = (1_u64 << 54).div_ceil(total as u64);
+    move |t| ((t as u64 * m) >> 54) as i32
 }
 
 /// Where a square lies in the world: the run seed and the world coordinates of its top-left
@@ -300,6 +310,22 @@ mod tests {
                 let sum: i32 = layers.iter().map(|(o, w)| at(o, world) * w).sum();
                 assert_eq!(*v, sum / total, "seed {seed}, origin {origin}, cell {p}");
             }
+        }
+    }
+
+    /// The reciprocal divides as `/` does: every sum for every weight total up to 64 (the fields'
+    /// totals are under 10), and each quotient's first sum and the one before it for the largest
+    /// totals whose sums fit an `i32`.
+    #[test]
+    fn the_reciprocal_divides_exactly() {
+        for total in 1..=64 {
+            let divide = divide_by(total);
+            assert!((0..=MAX * total).all(|t| divide(t) == t / total), "{total}");
+        }
+        for total in i32::MAX / MAX - 64..=i32::MAX / MAX {
+            let divide = divide_by(total);
+            let mut sums = (1..=MAX).flat_map(|q| [q * total - 1, q * total]);
+            assert!(sums.all(|t| divide(t) == t / total), "{total}");
         }
     }
 
