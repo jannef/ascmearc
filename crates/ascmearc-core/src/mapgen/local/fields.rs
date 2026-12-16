@@ -142,16 +142,7 @@ fn blend(setting: &Setting, own: FieldLevels, (across, down): (Shares, Shares)) 
         }
         weight += wt;
     }
-    // `t / weight` for the four sums, by one reciprocal: with `m = ⌈2⁵⁴ / w⌉ = (2⁵⁴ + e) / w`,
-    // `0 ≤ e < w`, and `0 ≤ t ≤ 1000 w`, `t m / 2⁵⁴ = t / w + t e / (w 2⁵⁴)`, and `t e < 1000 w²
-    // < 2⁵⁴` for `w` up to 4 million, so the floor is `t / w`'s; `t m < 1000 · 2⁵⁴ + 1000 w`
-    // fits a `u64`. Where every neighbour has levels the weight is 10⁶ and `m` a constant.
-    let recip = |w: u64| (1_u64 << 54).div_ceil(w);
-    let m = match weight {
-        1_000_000 => recip(1_000_000),
-        w => recip(w.max(1) as u64),
-    };
-    let [canopy, age, height, wetness] = total.map(|t| ((t as u64 * m) >> 54) as i32);
+    let [canopy, age, height, wetness] = total.map(|t| t / weight.max(1));
     FieldLevels {
         canopy,
         age,
@@ -231,9 +222,9 @@ mod tests {
         assert!(row.windows(2).all(|w| w[1] >= w[0]), "{row:?}");
     }
 
-    /// The blend in `i32` with one reciprocal a cell gives what the plain `i64` sum and four
-    /// divisions gave, for every cell of a square and every set of neighbours, levels at the
-    /// bounds (0 and 1000; every level at 1000 makes the largest sum).
+    /// The blend in `i32` gives what the plain `i64` sum and four divisions gave, for every cell
+    /// of a square and every set of neighbours, levels at the bounds (0 and 1000; every level at
+    /// 1000 makes the largest sum).
     #[test]
     fn the_blend_equals_the_exact_i64_division() {
         fn exact(setting: &Setting, own: FieldLevels, (w, h): (i32, i32), p: Pos) -> [i64; 4] {
