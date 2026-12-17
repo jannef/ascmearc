@@ -150,6 +150,10 @@ takes a dark outline.
   `SNOW_CONTRAST` (0.4) of the snow's under it turns dark in its own hue, to `SNOW_INK` (0.12) of
   the snow's, so a way in or a peak reads on the white, lit or remembered; a darker glyph (a
   tree) keeps its colour. Doors and gates stand in walls, which hold no snow.
+- **Opaque cells with snow** (a mountain, an opaque tree, pine, or spruce: `snow = 100` on a
+  terrain that blocks sight): no shape light's wall light (`wall_light`) on them, so the snow
+  under them is lit as the snowy ground about them, white, not a dim box with lit faces. Building
+  walls and crags hold no snow and keep it.
 - **Char and blood** stay on the CPU: on a cell with either, the background is the snow's colour
   under them and the shader draws no snow there.
 - **Not here**: the terminal host draws none of it; core's snow depth and its rules are
