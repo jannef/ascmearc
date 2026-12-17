@@ -156,6 +156,10 @@ const SNOW_KEEP: u32 = 255u;
 // What of the ground's own colour the deepest snow leaves on its glyph: a faint trace, so the
 // land reads as what it is (furrows, grass, a road).
 const SNOW_TRACE: f32 = 0.3;
+// A glyph the snow does not bury turns dark on it when its luminance passes `SNOW_CONTRAST` of
+// the snow's (from 0.8 of that, smoothly), to `SNOW_INK` of the snow's.
+const SNOW_CONTRAST: f32 = 0.4;
+const SNOW_INK: f32 = 0.12;
 
 // Value noise over the level, 0 to 1, in pieces a cell wide across at `p` in cell widths.
 fn snow_noise(p: vec2<f32>) -> f32 {
@@ -531,9 +535,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
     // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its
-    // wall, not as a box of the torch's light (#2508).
+    // wall, not as a box of the torch's light (#2508). A wall with snow on it (a mountain, an opaque tree) is lit
+    // as the snowy ground about it.
+    let snow = textureLoad(snow_cells, cell, 0).rg;
     var bg_light = light;
-    if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) {
+    if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) && snow.r == 0u {
         let tilted = fg_texel.a < TILTED_ALPHA;
         if !tilted || in_wall(cell) {
             bg_light.rgb = wall_light(
@@ -548,7 +554,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
-    let snow = textureLoad(snow_cells, cell, 0).rg;
     if snow.r > 0u {
         let cm = f32(snow.r) * 0.2;
         // In cell widths across and down, so the patches are round on the screen.
@@ -559,6 +564,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);
         let white = snow_white(at, light);
         bg = vec4(mix(bg.rgb, white, lies), bg.a);
+        if snow.g == 0u || snow.g == SNOW_KEEP {
+            // A glyph the snow does not bury (a way in, an object, a mountain) that is too light
+            // for the snow turns dark in its own hue, so it reads on the white (#3596).
+            let ink = max(dot(fg, LUMA), 1e-4);
+            let snow_luma = dot(white, LUMA);
+            let dark = fg * (SNOW_INK * snow_luma / ink);
+            fg = mix(fg, dark, smoothstep(0.8, 1.0, ink / (SNOW_CONTRAST * snow_luma)) * lies);
+        }
         if snow.g == 0u {
             // A thing standing in the snow keeps its glyph, with snow on its topmost ink: where
             // nothing of it lies above, up to a third of the cell.

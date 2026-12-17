@@ -1416,3 +1416,34 @@ fn a_morph_halfway_is_a_shape_between_the_two() {
     assert!(early[1] > 0 && late[1] == 0, "{} {}", early[1], late[1]);
     assert!(late[6] > 0 && early[6] == 0, "{} {}", late[6], early[6]);
 }
+
+/// A glyph the snow does not bury (255, left as it is; 0, standing in it) that is too light for
+/// the snow turns dark in its own hue, so a way in or a mountain reads on the white (#3596); a
+/// dark one keeps its colour.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_pale_glyph_on_snow_turns_dark() {
+    let Some(gpu) = gpu() else { return };
+    let mut snowy = frame();
+    light([2, 2], 1.0).put(&mut snowy);
+    snowy.map.params.snow_color = [1.0; 3];
+    snowy.map.params.snow_shade = [1.0; 3];
+    let cells = snowy.map.cells.as_mut().unwrap();
+    // Under half a metre of snow: pale ink top left, left as it is; red ink bottom left, left
+    // as it is; pale ink bottom right, standing in it.
+    const PALE: [u8; 4] = [255, 230, 160, 255];
+    cells.glyphs[8] = 1;
+    cells.glyphs[12] = 1;
+    cells.fg = [PALE, BLACK, RED, PALE].concat();
+    cells.snow = [255, 255, 255, 255, 255, 255, 255, 0].to_vec();
+    let shown = fresh(&gpu, &snowy, SIZE);
+    for (x, y) in [(0, 0), (2, 3)] {
+        let pale = at(&shown, x, y);
+        assert!(
+            pale[0] < 128 && pale[0] > pale[2],
+            "({x}, {y}) dark in its hue: {pale:?}"
+        );
+    }
+    let red = at(&shown, 0, 2);
+    assert!(red[0] > 200 && red[1] < 60, "red stays red: {red:?}");
+}

@@ -121,8 +121,9 @@ and a lighter rim just within it.
 **Snow on the ground** (#3544; per pixel in the map shader, from the snow the player perceives):
 a cell with snow is white in light and blue-white in shade, patchy while thin, whole from a few
 centimetres; the ground's glyph pales as the snow buries it, to a faint trace; what stands in the
-snow keeps its glyph with a little snow on top; what the player acts on or finds the way by is
-left as it is; and a creature standing on snow takes a dark outline.
+snow keeps its glyph with a little snow on top; what the player acts on or finds the way by keeps
+its glyph; either turns dark where it is too pale for the snow; and a creature standing on snow
+takes a dark outline.
 
 - **The input** (`ui/snow.rs`, made in `draw_map`; `Console::set_snow`, `frontend::Cells::snow`,
   an `Rg8Uint` texture beside the console's, binding 19): two bytes a cell, the depth
@@ -143,6 +144,16 @@ left as it is; and a creature standing on snow takes a dark outline.
   `IN_LIGHT` free glyph whose cell has snow takes a dark outline `SNOW_OUTLINE` (0.09) cell widths
   wide round its ink, from the atlas's distance field, so the player and other creatures read on
   the white.
+- **Pale glyphs on snow** (`console.wgsl`, #3596): a glyph the snow does not bury (byte 255: a
+  location on the overworld map, stairs, an object; byte 0: what stands in it, such as the
+  overworld's mountains, `snow = 100` in `data/terrain/`) whose luminance passes
+  `SNOW_CONTRAST` (0.4) of the snow's under it turns dark in its own hue, to `SNOW_INK` (0.12) of
+  the snow's, so a way in or a peak reads on the white, lit or remembered; a darker glyph (a
+  tree) keeps its colour. Doors and gates stand in walls, which hold no snow.
+- **Opaque cells with snow** (a mountain, an opaque tree, pine, or spruce: `snow = 100` on a
+  terrain that blocks sight): no shape light's wall light (`wall_light`) on them, so the snow
+  under them is lit as the snowy ground about them, white, not a dim box with lit faces. Building
+  walls and crags hold no snow and keep it.
 - **Char and blood** stay on the CPU: on a cell with either, the background is the snow's colour
   under them and the shader draws no snow there.
 - **Not here**: the terminal host draws none of it; core's snow depth and its rules are
