@@ -44,7 +44,11 @@ so a room has depth without a glyph changing.
   and, seen or not, one the snapshot names (`PerceptionView::near_solid`: the solid cells not
   seen within `SHADE_REACH`, 2, of an open cell seen, from the true map, spec/04-perception.md
   "The perception snapshot"), so seen floor shades by a wall the player has not seen; any other
-  unknown cell is open. Nothing is drawn on an unseen cell.
+  unknown cell is open. Nothing is drawn on an unseen cell. When the death scene takes its
+  sheet, and when the run is left (`MapPresentation::leave_run`: death, quit, load),
+  `MapGrid::forget_run` drops the field with the switches drawn from it (corner shadows, wall
+  edges, drop shadows, the air, the snow) and sends the empty field, so the burn and the title
+  draw as on a fresh start (#3608).
 - **The solid field** (the engine's, `crates/ascmearc-render/src/solid.rs`, `solid.wgsl`): from the mask, one
   draw before the scene's pass, only when the mask or the cell size changed: 8 × 8 texels a cell
   (`Rgba8Unorm`), red the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths
