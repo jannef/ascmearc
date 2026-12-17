@@ -3,8 +3,10 @@
 # level (sky, sun, weather; the pond and the well freeze in a hard winter), entered from its cell
 # on the Ascmearc's overworld, arriving on the square (@). It has no stairs: on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
 # at its cell when no enemy is about. Walled on the pass side (west), open to the river
-# (east, Beorhtburna's mill race). Everyone here is peaceful (the townsfolk, the people, and the
-# merchants), so the town is safe unless the player steals.
+# (east, Beorhtburna's mill race). The race runs off the map's north and south edges, its
+# watercourse (#3602): on the walk a stream comes down into it from the north and runs on out of
+# it to the south (`content::Watercourse`, docs/dev/overworld.md). Everyone here is peaceful
+# (the townsfolk, the people, and the merchants), so the town is safe unless the player steals.
 #
 # The crossroads (#3221, #3300): four roads meet at the town's centre, on the square, and leave
 # it straight, each two cells of dirt road where it meets the map's edge (a road end,
@@ -54,7 +56,7 @@ item_level = 1
 # The houses' doors, sconces, hearths, and furniture, and the Mynster's altar, stand on planks.
 ground = "plank_floor"
 map = '''
-TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
 ......#.............e........................,,.......................................↓↓..
 ......#.WWWWWWWW.............................::.WWWWWWWWWWWWWWW................*......↓↓..
 .rrrr.#.WSSpppSW...WWWWWWWWWWWWW..WWWWWWWWWWW::.WpsΠspp○○○ppppW......*........~~~~~...↓↓..
@@ -85,7 +87,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 .T....#.""""""""T..#pppppp{pppppp#....b......::.....b...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
 ......#.""""""""...###############...........::........T..............................↓↓..
 ......#.................................c....,,.......................................↓↓..
-TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
 '''
 
 # The winners' statues (#3224, docs/dev/graves.md): the square is the head of the burial chain

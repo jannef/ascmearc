@@ -436,15 +436,16 @@ const STUB: i32 = 3;
 /// A placed level the streams keep round: its top-left cell and size (`placed.rs`).
 type KeepOut = Option<(Pos, (i32, i32))>;
 
-/// Lays the streams of the square: each stream port's stream (`ports`, its cells on the rim and
-/// a stub straight in) winding to a meeting place inside, as wide as at its port; a spring rises
-/// at the meeting place, and with `pond` (nowhere lower) the water stands there in a pond. All of
-/// it is shallow water, laid for good (a band's water, laid before, stays as it is), so a way is
-/// never blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream)
-/// only where a stream runs. Round a placed level (`keep_out`, its top-left cell and size,
-/// `placed.rs`) the meeting place is beside it, and each stream runs the cheapest way round it.
-/// In a river's square (`river`, #3433) each stream runs instead to the river's water nearest
-/// its stub, and joins it there.
+/// Lays the streams of the square: each stream port's stream (`ports`, its cells on the rim and a
+/// stub straight in) winding to a meeting place inside, as wide as at its port; a spring rises at
+/// the meeting place, and with `pond` (nowhere lower) the water stands there in a pond. All of it
+/// is shallow water, laid for good (a band's water, laid before, stays as it is), so a way is never
+/// blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream) only
+/// where a stream runs. Round a placed level (`keep_out`, its top-left cell and size, `placed.rs`)
+/// the meeting place is beside it, and each stream runs the cheapest way round it, but a stream
+/// whose port lies in line with an end of the level's watercourse runs straight in to it (#3602),
+/// and with no other stream and no spring there is no meeting place. In a river's square (`river`,
+/// #3433) each stream runs instead to the river's water nearest its stub, and joins it there.
 pub(super) fn streams(
     land: &mut Land,
     rng: &mut Rng,
@@ -463,6 +464,25 @@ pub(super) fn streams(
     let meet = keep_out.map_or(meet, |block| beside(meet, block));
     let shallow = land.kit.shallow_water;
     let joins = river && (land.cells()).any(|p| land.is_water(p) && !land.on_edge(p));
+    // A port in line with a placed level's watercourse runs straight in to it (#3602); the meeting
+    // place is laid only if a stream winds to it or a spring rises there.
+    let mut winding = Vec::new();
+    for port in ports {
+        let Some(n) = keep_out.and_then(|block| watercourse_end(land, port, block)) else {
+            winding.push(port);
+            continue;
+        };
+        let (ix, iy) = port.side.opposite().delta();
+        for k in 0..n {
+            for p in port.cells((w, h)) {
+                wet(land, Pos::new(p.x + ix * k, p.y + iy * k), shallow, k == 0);
+            }
+        }
+    }
+    let ports = winding;
+    if ports.is_empty() && !spring {
+        return;
+    }
     // The pond first: the streams run into it.
     if pond {
         let rx = rng.range(3, 5);
@@ -522,6 +542,16 @@ pub(super) fn streams(
     if !joins {
         wet(land, meet, shallow, false);
     }
+}
+
+/// How many cells stream port `port` runs straight in from the rim to the placed level `block`
+/// (`placed.rs`), if the level's cell it meets there is water: the end of the level's watercourse.
+fn watercourse_end(land: &Land, port: Port, block: (Pos, (i32, i32))) -> Option<i32> {
+    let (ix, iy) = port.side.opposite().delta();
+    let from = port.cells((land.width(), land.height()))[0];
+    let at = |k: i32| Pos::new(from.x + ix * k, from.y + iy * k);
+    let n = (0..).find(|k| !land.in_bounds(at(*k)) || near(block, at(*k), 0))?;
+    land.is_water(at(n)).then_some(n)
 }
 
 /// Whether `p` lies in `block` (its top-left cell and size) or within `by` cells of it.

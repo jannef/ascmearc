@@ -140,6 +140,20 @@ fn a_placed_level_with_water_on_its_edge_is_refused() {
     assert!(err.contains("(5, 25)"), "{err}");
 }
 
+#[test]
+fn a_placed_levels_watercourse_with_no_way_in_is_refused() {
+    // Cēaptūn's race no longer runs in across its north edge: it would rise from nothing (#3602).
+    const CEAPTUN: &str = "campaigns/ascmearc/levels/ceaptun.toml";
+    let text = ContentFiles::builtin()
+        .get(CEAPTUN)
+        .expect(CEAPTUN)
+        .to_string();
+    let level = text.replacen("↓↓TT\n", "TTTT\n", 1);
+    let err = edited(|t| t.to_string(), &[(CEAPTUN, &level)]).expect_err("a race with no way in");
+    assert!(err.contains("`ceaptun`"), "{err}");
+    assert!(err.contains("0 cells in and 2 out"), "{err}");
+}
+
 /// Outskirts (docs/design/ceaptun-chunks.md §3.3, #3300) added to the Ascmearc's world: `chunk`
 /// of Cēaptūn's, holding `vault`.
 fn outskirts(chunk: [i32; 2], vault: &str) -> impl FnOnce(&str) -> String {

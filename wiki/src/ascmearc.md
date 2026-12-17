@@ -36,8 +36,9 @@ organist plays in the corner, across the north road from the smithy; and the Gil
 [yard of training dummies](guild.md#the-yard) across the lane (see
 [Shops](shops.md) and [People and talk](npcs.md)). It stands at a crossroads: two roads cross on
 its square, one west through the gate towards the pass and east over the mill race, the other
-north past the inn and south past the reeve's house. The townsfolk's homes stand outside the
-town, along the north and south roads.
+north past the inn and south past the reeve's house. The mill race is a stream: it comes down
+into the town from the fields to the north and runs on south out of it. The townsfolk's homes
+stand outside the town, along the north and south roads.
 
 Along the square's north and south edges stand 21 stone pedestals. Each one who
 [leaves the march with the ring](#leaving-the-march) gets a bronze statue there: the very first
