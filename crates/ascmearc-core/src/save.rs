@@ -752,7 +752,7 @@ mod tests {
             ("ascmearc-core/src/combat.rs", 1),
             ("ascmearc-core/src/content/light.rs", 4),
             ("ascmearc-core/src/messages.rs", 1),
-            ("ascmearc-core/src/replay.rs", 4),
+            ("ascmearc-core/src/replay.rs", 5),
             ("ascmearc-core/src/world/people/talk.rs", 4),
         ];
         // Spelled in two, so this test's own line is not counted.

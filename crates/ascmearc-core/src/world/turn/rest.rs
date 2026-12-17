@@ -48,6 +48,29 @@ pub(in crate::world) enum Ended {
     Died,
 }
 
+/// A long action's watch between its stretches of turns ([`World::keep_at`]): kept by a run
+/// presented step by step (`run.rs`) from one call to the next.
+#[derive(Clone, Debug)]
+pub(in crate::world) struct Keep {
+    /// [`World::said`] as it began: a message logged since stops it.
+    said: u64,
+    /// [`World::working`] as it began, given back after each stretch.
+    working: bool,
+    /// The first turn of the last stretch: its messages are read with the end.
+    last_stretch: u64,
+    /// The creatures that would stop it seen close, and the hostiles seen, at the last look.
+    in_view: Vec<ActorId>,
+    seen: Vec<ActorId>,
+    /// The creature that came close in view, if one did.
+    came: Option<Came>,
+    /// Whether something stirred the player (an attack, a shot or a spell near, a flash).
+    stirred: bool,
+    /// The turns passed so far.
+    turns: u32,
+    /// The player's line of sight, kept while they stay put and the terrain is unchanged.
+    sightline: Option<Sightline>,
+}
+
 impl World {
     /// Rests until `until`: turn after turn of waiting ([`World::keep_at`]), the last cut short to
     /// end exactly at `until`, whatever the player's speed ([`World::price_until`]); then says
@@ -126,102 +149,139 @@ impl World {
         more: impl Fn(&Self) -> bool,
         mut act: impl FnMut(&mut Self, &mut Vec<Event>) -> i64,
     ) -> Ended {
-        let said = self.said;
-        // What is noted meanwhile passes the message line by (#1789), but for the last stretch's
-        // (from its first turn on): what came with the end is read with it.
-        let working = std::mem::replace(&mut self.working, true);
-        let mut last_stretch = self.state.turn + 1;
-        let mut in_view = self.watched_in_view();
-        let mut seen = self.hostiles_in_view();
-        let mut came = None;
-        let mut stirred = false;
-        let alive = |w: &Self| w.state.death.is_none();
-        let mut turns = 0u32;
-        // The player's line of sight, kept while they stay put and the terrain is unchanged.
-        let mut sightline = None;
-        while more(self) && came.is_none() && !stirred && self.said == said && alive(self) {
-            // What was perceived was said.
-            events.clear();
-            last_stretch = self.state.turn + 1;
-            let unseen_until = self.state.time + self.out_of_view_for();
-            let (sprung, spawned) = (self.sprung, self.spawned);
-            let mut stood = self.player_pos();
-            loop {
-                events.retain(|e| {
-                    matches!(
-                        e,
-                        Event::Status { .. } | Event::ResourceEnded { .. } | Event::Disease { .. }
-                    )
-                });
-                // Each turn of it is an action of the player's: a flash goes out (`flash.rs`).
-                self.take_flashes();
-                let price = act(self, events);
-                self.run_turn(price, events);
-                turns += 1;
-                let done = !more(self) || self.said != said || !alive(self);
-                // Something heard may be news (or someone muttering): perception says. So does a
-                // disease showing or going badly (news that stops a rest), and a trap going off
-                // (a teleport moves someone farther than its steps).
-                let heard = !self.state.player().heard.is_empty();
-                let ill = events.iter().any(
-                    |e| matches!(e, Event::Disease { news, .. } if *news != DiseaseNews::Recovered),
-                );
-                let trapped = self.sprung != sprung;
-                // A step taken (a run's, `run.rs`) changes what is seen and what is near.
-                let moved = self.player_pos() != std::mem::replace(&mut stood, self.player_pos());
-                // A creature that came may walk into view sooner than the others could.
-                let newcomer = self.spawned != spawned;
-                // A flash lasts only until the next turn: perception sees it now (`flash.rs`).
-                let flashed = !self.state.current().flashes.is_empty();
-                // Within the stretch, a hostile in view but not yet close may shoot or cast, or a
-                // fight be seen near: what perception would stop the action for is looked at.
-                let happened = events.iter().any(|e| self.may_stop(e));
-                if done
-                    || heard
-                    || ill
-                    || trapped
-                    || moved
-                    || newcomer
-                    || happened
-                    || flashed
-                    || self.weather_turned()
-                {
-                    break;
-                }
-                // Past the time a creature could have come close, the player looks, unless those
-                // the player would see close are those they saw.
-                if self.state.time > unseen_until
-                    && (self.watched_in_sight(&mut sightline)).is_none_or(|seen| seen != in_view)
-                {
-                    break;
-                }
-            }
-            self.perceive(events);
-            // A flash the player sees within [`World::stop_within`] stops it, as a spell there
-            // does (one farther off is perceived, as a fight seen far off is, and it goes on).
-            let (level, here) = (self.state.current(), self.player_pos());
-            let saw_flash = (level.flashes.keys())
-                .any(|&p| p.chebyshev(here) <= self.stop_within() && self.perception.is_visible(p));
-            stirred = saw_flash || events.iter().any(|e| self.stirs(e));
-            let now_in_view = self.watched_in_view();
-            came = (now_in_view.iter().find(|a| !in_view.contains(a))).map(|&id| Came {
-                id,
-                seen: seen.contains(&id),
-            });
-            in_view = now_in_view;
-            seen = self.hostiles_in_view();
+        let mut keep = self.keep_begin();
+        while self.keeps_on(&keep, &more) {
+            self.keep_stretch(&mut keep, events, &more, &mut act);
         }
-        let ended = match came {
-            _ if !alive(self) => Ended::Died,
+        self.keep_end(keep)
+    }
+
+    /// A long action's watch as it begins ([`World::keep_at`]): who is in view, and what was said.
+    pub(in crate::world) fn keep_begin(&mut self) -> Keep {
+        Keep {
+            said: self.said,
+            // What is noted meanwhile passes the message line by (#1789), but for the last
+            // stretch's (from its first turn on): what came with the end is read with it.
+            working: self.working,
+            last_stretch: self.state.turn + 1,
+            in_view: self.watched_in_view(),
+            seen: self.hostiles_in_view(),
+            came: None,
+            stirred: false,
+            turns: 0,
+            sightline: None,
+        }
+    }
+
+    /// Whether a long action goes on to another stretch ([`World::keep_at`]): `more` says there
+    /// is more to do, and nothing stopped it.
+    pub(in crate::world) fn keeps_on(&self, keep: &Keep, more: impl Fn(&Self) -> bool) -> bool {
+        more(self)
+            && keep.came.is_none()
+            && !keep.stirred
+            && self.said == keep.said
+            && self.state.death.is_none()
+    }
+
+    /// One stretch of a long action ([`World::keep_at`]): turns of `act` until one that must be
+    /// perceived, then the perception, and what it saw that stops the action.
+    pub(in crate::world) fn keep_stretch(
+        &mut self,
+        keep: &mut Keep,
+        events: &mut Vec<Event>,
+        more: impl Fn(&Self) -> bool,
+        mut act: impl FnMut(&mut Self, &mut Vec<Event>) -> i64,
+    ) {
+        let said = keep.said;
+        let alive = |w: &Self| w.state.death.is_none();
+        self.working = true;
+        // What was perceived was said.
+        events.clear();
+        keep.last_stretch = self.state.turn + 1;
+        let unseen_until = self.state.time + self.out_of_view_for();
+        let (sprung, spawned) = (self.sprung, self.spawned);
+        let mut stood = self.player_pos();
+        loop {
+            events.retain(|e| {
+                matches!(
+                    e,
+                    Event::Status { .. } | Event::ResourceEnded { .. } | Event::Disease { .. }
+                )
+            });
+            // Each turn of it is an action of the player's: a flash goes out (`flash.rs`).
+            self.take_flashes();
+            let price = act(self, events);
+            self.run_turn(price, events);
+            keep.turns += 1;
+            let done = !more(self) || self.said != said || !alive(self);
+            // Something heard may be news (or someone muttering): perception says. So does a
+            // disease showing or going badly (news that stops a rest), and a trap going off
+            // (a teleport moves someone farther than its steps).
+            let heard = !self.state.player().heard.is_empty();
+            let ill = events.iter().any(
+                |e| matches!(e, Event::Disease { news, .. } if *news != DiseaseNews::Recovered),
+            );
+            let trapped = self.sprung != sprung;
+            // A step taken (a run's, `run.rs`) changes what is seen and what is near.
+            let moved = self.player_pos() != std::mem::replace(&mut stood, self.player_pos());
+            // A creature that came may walk into view sooner than the others could.
+            let newcomer = self.spawned != spawned;
+            // A flash lasts only until the next turn: perception sees it now (`flash.rs`).
+            let flashed = !self.state.current().flashes.is_empty();
+            // Within the stretch, a hostile in view but not yet close may shoot or cast, or a
+            // fight be seen near: what perception would stop the action for is looked at.
+            let happened = events.iter().any(|e| self.may_stop(e));
+            if done
+                || heard
+                || ill
+                || trapped
+                || moved
+                || newcomer
+                || happened
+                || flashed
+                || self.weather_turned()
+            {
+                break;
+            }
+            // Past the time a creature could have come close, the player looks, unless those
+            // the player would see close are those they saw.
+            if self.state.time > unseen_until
+                && (self.watched_in_sight(&mut keep.sightline))
+                    .is_none_or(|seen| seen != keep.in_view)
+            {
+                break;
+            }
+        }
+        self.perceive(events);
+        // A flash the player sees within [`World::stop_within`] stops it, as a spell there
+        // does (one farther off is perceived, as a fight seen far off is, and it goes on).
+        let (level, here) = (self.state.current(), self.player_pos());
+        let saw_flash = (level.flashes.keys())
+            .any(|&p| p.chebyshev(here) <= self.stop_within() && self.perception.is_visible(p));
+        keep.stirred = saw_flash || events.iter().any(|e| self.stirs(e));
+        let now_in_view = self.watched_in_view();
+        keep.came = (now_in_view.iter().find(|a| !keep.in_view.contains(a))).map(|&id| Came {
+            id,
+            seen: keep.seen.contains(&id),
+        });
+        keep.in_view = now_in_view;
+        keep.seen = self.hostiles_in_view();
+        self.working = keep.working;
+    }
+
+    /// How a long action ended ([`World::keep_at`]), after its last stretch: its last stretch's
+    /// messages are read with the end, and one seen through to its end trains Willpower.
+    pub(in crate::world) fn keep_end(&mut self, keep: Keep) -> Ended {
+        let ended = match keep.came {
+            _ if self.state.death.is_some() => Ended::Died,
             Some(came) => Ended::Came(came),
-            None if self.said != said || stirred => Ended::Said,
+            None if self.said != keep.said || keep.stirred => Ended::Said,
             None => Ended::Done,
         };
-        self.working = working;
-        self.state.messages.settle(last_stretch);
+        self.state.messages.settle(keep.last_stretch);
         // Seen through to its end, longer than a turn: it trains Willpower.
         // A run is no such effort (`run.rs`).
-        if ended == Ended::Done && turns > 1 && !self.running {
+        if ended == Ended::Done && keep.turns > 1 && !self.running {
             self.train_stat(StatUse::Endured);
         }
         ended

@@ -74,8 +74,22 @@ impl fmt::Display for Divergence {
 pub struct Step {
     #[serde(with = "action_text")]
     pub action: Action,
+    /// A run a key stopped (#3603): the steps it took, the first included
+    /// ([`World::apply_halted`]). Left out for every other action, and a run taken to its end.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<u32>,
     #[serde(with = "hash_hex")]
     pub hash: u64,
+}
+
+impl Step {
+    /// Applies the step's action to `world`: a halted run as far as it went.
+    pub fn apply(&self, world: &mut World) -> crate::action::Outcome {
+        match self.steps {
+            Some(steps) => world.apply_halted(&self.action, steps),
+            None => world.apply(&self.action),
+        }
+    }
 }
 
 /// A recorded run.
@@ -127,8 +141,15 @@ impl Replay {
 
     /// Records `action`, which has just been applied to `world`.
     pub fn push(&mut self, action: &Action, world: &World) {
+        self.push_halted(action, None, world);
+    }
+
+    /// Records `action`, which has just been applied to `world`: a run a key stopped after
+    /// `steps` of it ([`Step::steps`]).
+    pub fn push_halted(&mut self, action: &Action, steps: Option<u32>, world: &World) {
         self.steps.push(Step {
             action: action.clone(),
+            steps,
             hash: world.state_hash(),
         });
     }
@@ -203,7 +224,7 @@ impl Replay {
             if other_build && divergence.is_some() {
                 break;
             }
-            world.apply(&recorded.action);
+            recorded.apply(&mut world);
             let actual = world.state_hash();
             if actual != recorded.hash && divergence.is_none() {
                 divergence = Some(Divergence {

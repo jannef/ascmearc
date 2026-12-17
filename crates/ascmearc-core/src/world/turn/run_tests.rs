@@ -240,3 +240,59 @@ fn a_run_round_a_ring_stops_where_it_began() {
     );
     assert_eq!(w.state.turn - turn, 14, "the ring's fourteen steps");
 }
+
+/// A run taken a step a call (#3603, `stepwise.rs`) moves the player one cell a step, in order,
+/// and ends as the run [`World::apply`] takes in one call: the same cell, messages, and state.
+#[test]
+fn a_run_taken_step_by_step_is_the_run_apply_takes() {
+    let mut whole = world(BENDS);
+    run(&mut whole, Dir::E);
+    let mut w = world(BENDS);
+    let mut cells = vec![w.player_pos()];
+    w.start(&Action::Run(Dir::E));
+    cells.push(w.player_pos());
+    while w.run_pending() {
+        w.go_on();
+        cells.push(w.player_pos());
+    }
+    assert!(cells.len() > 3, "{cells:?}");
+    assert!(
+        cells.windows(2).all(|p| p[0].chebyshev(p[1]) == 1),
+        "a cell a step: {cells:?}"
+    );
+    assert_eq!(w.player_pos(), whole.player_pos());
+    assert_eq!(w.messages(), whole.messages());
+    assert_eq!(w.state_hash(), whole.state_hash());
+}
+
+/// A run halted after its second step (a key pressed, #3603) ends there, and is the run
+/// [`World::apply_halted`] takes for two steps, as a replay holds it.
+#[test]
+fn a_halted_run_ends_after_the_step_it_took() {
+    let mut w = world(BENDS);
+    w.start(&Action::Run(Dir::E));
+    w.go_on();
+    w.halt();
+    assert!(!w.run_pending());
+    assert_eq!(w.player_pos(), Pos::new(3, 1), "two steps east");
+    let mut replayed = world(BENDS);
+    replayed.apply_halted(&Action::Run(Dir::E), 2);
+    assert_eq!(replayed.state_hash(), w.state_hash());
+}
+
+/// A halted run is recorded with its steps, and its replay verifies.
+#[test]
+fn a_halted_run_records_and_replays() {
+    let mut w = world(BENDS);
+    let mut replay = Replay::new(&w);
+    w.start(&Action::Run(Dir::E));
+    w.halt();
+    replay.push_halted(&Action::Run(Dir::E), Some(1), &w);
+    let json = replay.to_json();
+    assert!(json.contains("\"steps\": 1"), "{json}");
+    let verified = Replay::from_json(&json)
+        .expect("json")
+        .run(w.content.clone())
+        .expect("the replay verifies");
+    assert_eq!(verified.player_pos(), Pos::new(2, 1));
+}

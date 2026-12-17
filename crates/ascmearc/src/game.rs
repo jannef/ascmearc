@@ -72,6 +72,9 @@ pub struct Game {
     read: MessageLog,
     /// Present with `--record`: the run so far, saved after every action.
     recorder: Option<(Replay, PathBuf)>,
+    /// The action under way ([`Game::begin`]): a run between its steps, the steps it took, and
+    /// the player's hunger before it.
+    running: Option<(Action, u32, Option<Hunger>)>,
 }
 
 impl Game {
@@ -109,6 +112,7 @@ impl Game {
             story_due: false,
             hunger_stop: false,
             recorder: None,
+            running: None,
         }
     }
 
@@ -224,18 +228,82 @@ impl Game {
         Ok(game)
     }
 
-    /// Applies `action`, recording it if `--record` is on.
+    /// Applies `action` whole, recording it if `--record` is on: a run is taken to its end
+    /// (tests' way; input's is presented step by step, [`Game::begin`]).
+    #[cfg(test)]
     pub fn apply(&mut self, action: &Action) {
+        self.begin(action);
+        while self.world.run_pending() {
+            self.go_on();
+        }
+    }
+
+    /// Applies `action`, recording it if `--record` is on once it is over. A run takes only its
+    /// first step here: the client takes the others one a frame ([`Game::go_on`]), so each is
+    /// shown, until it ends or a key stops it ([`Game::halt`]; #3603). A run still under way is
+    /// taken to its end first.
+    pub fn begin(&mut self, action: &Action) {
+        while self.world.run_pending() {
+            self.go_on();
+        }
         self.read = self.world.log().clone();
-        let before = self.world.perception().own_hunger();
-        self.last_outcome = self.world.apply(action);
+        let hunger = self.world.perception().own_hunger();
+        self.running = Some((action.clone(), 0, hunger));
+        let outcome = self.world.start(action);
+        self.stepped(outcome, false);
+    }
+
+    /// The world as a save holds it: with a run under way, a copy halted there
+    /// ([`World::halt`]), its action over; the run itself goes on. The world itself otherwise.
+    pub fn settled_world(&self) -> std::borrow::Cow<'_, World> {
+        if !self.world.run_pending() {
+            return std::borrow::Cow::Borrowed(&self.world);
+        }
+        let mut world = self.world.clone();
+        world.halt();
+        std::borrow::Cow::Owned(world)
+    }
+
+    /// The next step of the run under way ([`Game::begin`]); nothing without one.
+    pub fn go_on(&mut self) {
+        if self.world.run_pending() {
+            let outcome = self.world.go_on();
+            self.stepped(outcome, false);
+        }
+    }
+
+    /// Stops the run under way after the step it took last ([`World::halt`]); nothing without
+    /// one.
+    pub fn halt(&mut self) {
+        if self.world.run_pending() {
+            let outcome = self.world.halt();
+            self.stepped(outcome, true);
+        }
+    }
+
+    /// A step of the action under way was taken (all of it, for any but a run), or the run was
+    /// `halted`: its outcome is presented, and once the action is over, it is judged (the
+    /// hunger) and recorded.
+    fn stepped(&mut self, outcome: Outcome, halted: bool) {
+        self.last_outcome = outcome;
+        self.applied += 1;
+        if let Some(running) = &mut self.running
+            && !halted
+        {
+            running.1 += 1;
+        }
+        if self.world.run_pending() {
+            return;
+        }
+        let Some((action, steps, before)) = self.running.take() else {
+            return;
+        };
         self.hunger_stop = match (before, self.world.perception().own_hunger()) {
             (Some(before), Some(now)) => Hunger::worsens(before, now),
             _ => false,
         };
-        self.applied += 1;
         if let Some((replay, _)) = &mut self.recorder {
-            replay.push(action, &self.world);
+            replay.push_halted(&action, halted.then_some(steps), &self.world);
         }
         self.save_recording();
     }
@@ -309,7 +377,7 @@ fn play_replay(
         return Ok((world, divergence, Outcome::default(), MessageLog::default()));
     }
     let before = world.log().clone();
-    let outcome = world.apply(&last.action);
+    let outcome = last.apply(&mut world);
     let actual = world.state_hash();
     if divergence.is_none() && actual != last.hash {
         divergence = Some(Divergence {
@@ -331,10 +399,16 @@ pub struct PlayerAction(pub Action);
 /// worsening hunger state stops the player: the actions after it, a held key's
 /// repeats, are dropped. So does a step behind another that would ask first from where the first
 /// left the player (a known trap, deep water: `input::asks_first`): input asked about it from the
-/// cell before, as the frame's presses are all read before any is applied (#1538).
+/// cell before, as the frame's presses are all read before any is applied (#1538). A run takes
+/// its first step here ([`Game::begin`]) and the next ones in the frames after; a press behind it
+/// stops it after that step, and is dropped (#3603).
 pub fn apply_queued<'a>(actions: impl Iterator<Item = &'a PlayerAction>, game: &mut Tracked<Game>) {
     let mut stopped = false;
     for (i, PlayerAction(action)) in actions.enumerate() {
+        if game.world.run_pending() {
+            game.halt();
+            stopped = true;
+        }
         if stopped {
             continue;
         }
@@ -342,7 +416,7 @@ pub fn apply_queued<'a>(actions: impl Iterator<Item = &'a PlayerAction>, game: &
             stopped = true;
             continue;
         }
-        game.apply(action);
+        game.begin(action);
         stopped = game.hunger_stop;
     }
 }

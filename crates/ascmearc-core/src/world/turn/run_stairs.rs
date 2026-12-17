@@ -9,7 +9,7 @@
 //! dense level, the 3 × 3 chunks around the anchor on a chunked one, so its search never holds
 //! more than focus however large the level (`docs/design/continuous-world.md` §6.1).
 //!
-//! A run ([`World::keep_running`], `run.rs`), so it stops for whatever a run stops for; each step
+//! A run ([`World::begin_run`], `run.rs`), so it stops for whatever a run stops for; each step
 //! is the first of a cheapest walk found again from the perception after the last one
 //! ([`toward_stairs`], [`cost`]): a creature seen in the way is walked round, and stairs come
 //! into view nearer are made for instead. The walk may go through a closed door the player
@@ -19,7 +19,6 @@
 //! the player.
 
 use super::run::terrain_at;
-use crate::action::Event;
 use crate::content::StairsDir;
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg, Phrase};
@@ -32,7 +31,7 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 /// What is said when the next step of the walk is onto a known trap.
-const TRAP_IN_THE_WAY: MessageId = msg::turn::TRAP_IN_THE_WAY;
+pub(super) const TRAP_IN_THE_WAY: MessageId = msg::turn::TRAP_IN_THE_WAY;
 
 /// Whether the player knows `p` as stairs going `way`.
 fn stairs(view: &PerceptionView, p: Pos, way: StairsDir) -> bool {
@@ -147,6 +146,20 @@ fn none_known(way: StairsDir, known: bool) -> MessageId {
     }
 }
 
+/// A run to the stairs' next step from `at` ([`toward_stairs`]), none onto a known trap: then
+/// `trapped` is set, and the run stops beside it.
+pub(super) fn stairs_step(
+    view: &PerceptionView,
+    at: Pos,
+    way: StairsDir,
+    trapped: &Cell<bool>,
+) -> Option<Dir> {
+    let step = toward_stairs(view, at, view.focus(), way)?;
+    let onto_trap = view.trap(at.step(step)).is_some();
+    trapped.set(onto_trap);
+    (!onto_trap).then_some(step)
+}
+
 impl World {
     /// The player's run to the nearest stairs going `way` they know of (the way on first):
     /// refused, taking no time, with a plain message when they stand on such stairs and know of
@@ -177,22 +190,5 @@ impl World {
         let known = focus.cells().any(|p| stairs(&view, p, way));
         self.say(none_known(way, known));
         Spent::Nothing
-    }
-
-    /// Runs to the nearest stairs going `way` (see the module), step after step through
-    /// [`World::keep_running`], until the player stands on them, or beside a known trap the
-    /// walk goes over, which it says when nothing else stopped it.
-    pub(in crate::world) fn run_to_stairs(&mut self, way: StairsDir, events: &mut Vec<Event>) {
-        let trapped = Cell::new(false);
-        let said = self.said;
-        self.keep_running(events, None, |view, at, _, _| {
-            let step = toward_stairs(view, at, view.focus(), way)?;
-            let onto_trap = view.trap(at.step(step)).is_some();
-            trapped.set(onto_trap);
-            (!onto_trap).then_some(step)
-        });
-        if trapped.get() && self.said == said {
-            self.say(TRAP_IN_THE_WAY);
-        }
     }
 }

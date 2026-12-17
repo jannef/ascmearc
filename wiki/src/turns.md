@@ -57,7 +57,8 @@ Hold `Alt` (`Option` on a Mac) and press a movement key ([Controls](controls.md)
 (or the numpad's decimal key) and then a movement key: the game asks `Run in which direction?`, and
 `Esc` there cancels and takes no time. The second way works on a separate numpad, which may not
 see the `Alt` held on another keyboard. Each step takes a step's time, as
-if you had walked it, and you can stop only where the run stops.
+if you had walked it, and you see each step as it is taken. Press any key to stop the run after
+the step it is on. That key only stops the run: it does nothing else.
 
 **In the open**, you keep going the same way until the next step cannot be made: a
 [wall](terrain.md#walls) or other solid terrain, a closed [door](doors.md), a
