@@ -153,16 +153,10 @@ impl Fall {
         let mut range: Grid<Option<(i32, i32)>> = Grid::new(w, h, None);
         for (p, t) in terrain.iter() {
             let def = content.terrain(*t);
-            let landscape = def.landscape;
-            let g = if matches!(landscape, Some(Landscape::River | Landscape::Lake)) || def.swim {
+            let g = if Self::water_at(content, overworld, p) {
                 elevation[p] = Some(0);
                 Ground::Water
-            } else if let Some(area) = content.local_area_at(overworld, p) {
-                let land = match area.landscape {
-                    Landscape::Road => super::road_land(content, overworld, p)
-                        .map_or(Landscape::Plains, |(l, _)| l),
-                    l => l,
-                };
+            } else if let Some(land) = Self::land_at(content, overworld, p) {
                 ends[p] = land == Landscape::Swamp;
                 let def = lands.get(land);
                 rate[p] = def.map_or(0, |d| d.springs);
@@ -326,6 +320,29 @@ impl Fall {
             ends,
             springs,
         }
+    }
+
+    /// Whether overworld cell `p` is water to the fall: a river, a lake, or other water a
+    /// swimmer crosses, where every stream goes.
+    pub fn water_at(content: &Content, overworld: &LevelTemplate, p: Pos) -> bool {
+        overworld.terrain.get(p).is_some_and(|t| {
+            let def = content.terrain(*t);
+            matches!(def.landscape, Some(Landscape::River | Landscape::Lake)) || def.swim
+        })
+    }
+
+    /// The land overworld cell `p` carries water as, if it is a square of land and not water: its
+    /// landscape, a road's the land it is made as. A swamp's ends every stream.
+    pub fn land_at(content: &Content, overworld: &LevelTemplate, p: Pos) -> Option<Landscape> {
+        if Self::water_at(content, overworld, p) {
+            return None;
+        }
+        Some(match content.local_area_at(overworld, p)?.landscape {
+            Landscape::Road => {
+                super::road_land(content, overworld, p).map_or(Landscape::Plains, |(l, _)| l)
+            }
+            l => l,
+        })
     }
 
     /// Whether a stream leaves `p` on its way down: it carries water, has springs above it, and

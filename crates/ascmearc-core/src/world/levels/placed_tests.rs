@@ -412,13 +412,22 @@ fn an_outskirts_chunk_stored_comes_back_alike_without_the_cache() {
     );
 }
 
-/// Cēaptūn's mill race runs on (#3602): its square's course in the fall comes in by one side and
-/// leaves by another, and the race's water joins both, through the square's own water (or its ice,
-/// in the winter the run starts in) and under its bridges, and runs on across each of those sides
-/// into the square beyond.
+/// Cēaptūn's mill race runs on (#3602), for every seed (what the fall links is the map's, not the
+/// seed's): its square's course in the fall comes in by one side and leaves by another, and the
+/// race's water joins both, through the square's own water (or its ice, in the winter the run
+/// starts in) and under its bridges, and runs on across each of those sides into the square
+/// beyond.
 #[test]
 fn ceaptuns_race_joins_its_squares_stream_in_and_out() {
-    let w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    for seed in 1..=8 {
+        let mut w = world("ascmearc");
+        w.reseed(seed);
+        race_joins(&ascmearc_at(w, CEAPTUN), seed);
+    }
+}
+
+/// [`ceaptuns_race_joins_its_squares_stream_in_and_out`] for the run `w` made with `seed`.
+fn race_joins(w: &World, seed: u64) {
     let level = w.state.current();
     let course = w
         .fall
@@ -428,12 +437,14 @@ fn ceaptuns_race_joins_its_squares_stream_in_and_out() {
     let (into, _) = *course
         .inflow
         .first()
-        .expect("a stream into Cēaptūn's square");
-    let (out, _) = course.out.expect("a stream out of Cēaptūn's square");
-    let (town, _) = ceaptun(&w);
+        .unwrap_or_else(|| panic!("seed {seed}: no stream into Cēaptūn's square"));
+    let (out, _) = course
+        .out
+        .unwrap_or_else(|| panic!("seed {seed}: no stream out of Cēaptūn's square"));
+    let (town, _) = ceaptun(w);
     let race = (town.terrain.iter())
         .find(|(_, t)| w.content.terrain(**t).id == "running_water")
-        .map(|(p, _)| in_town(&w, p))
+        .map(|(p, _)| in_town(w, p))
         .expect("the race");
     let wet = |p: Pos| {
         (level.terrain.get(p)).is_some_and(|t| {
@@ -458,7 +469,7 @@ fn ceaptuns_race_joins_its_squares_stream_in_and_out() {
         });
         assert!(
             on,
-            "the race's water does not run on across the {side:?} side"
+            "seed {seed}: the race's water does not run on across its {side:?} side"
         );
     }
 }

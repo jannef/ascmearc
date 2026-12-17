@@ -481,12 +481,12 @@ impl Content {
         };
         match (into.first(), out.first()) {
             (None, None) => Ok(None),
-            (Some(&i), Some(&o)) if run(&into) && run(&out) => {
+            (Some(&i), Some(&o)) if run(&into) && run(&out) && i.0 != o.0 => {
                 Ok(Some(Watercourse { into: i, out: o }))
             }
             _ => Err(format!(
                 "level `{id}`: its watercourse runs across its edge {} cells in and {} out: a \
-                 watercourse is one run of running water in and one out",
+                 watercourse is one run of running water in and one out, on two sides",
                 into.len(),
                 out.len()
             )),
@@ -506,11 +506,22 @@ impl Content {
         let Some(watercourse) = self.watercourse(id, level)? else {
             return Ok(());
         };
-        for (side, _) in [watercourse.into, watercourse.out] {
-            if self.local_area_at(map, at.step(side)).is_none() {
+        // Upstream, land whose spring feeds it; downstream, water or land that carries it on: no
+        // swamp, which ends a stream (`mapgen/local/fall.rs`).
+        use crate::mapgen::Fall;
+        let land = |side: Dir| Fall::land_at(self, map, at.step(side));
+        let (into, out) = (watercourse.into.0, watercourse.out.0);
+        let fed = land(into).is_some_and(|l| l != Landscape::Swamp);
+        let carried = Fall::water_at(self, map, at.step(out))
+            || land(out).is_some_and(|l| l != Landscape::Swamp);
+        for (side, ok, what) in [
+            (into, fed, "land, not swamp, to feed it"),
+            (out, carried, "water or land, not swamp, to carry it on"),
+        ] {
+            if !ok {
                 return Err(format!(
                     "level `{id}`: its watercourse runs off its {side:?} edge, but the square \
-                     across it is no land"
+                     across it is not {what}"
                 ));
             }
         }

@@ -953,8 +953,12 @@ own that fits one chunk with `content::MARGIN` (8) cells of land on every side (
 104 × 104: the rim, a road port's stub, a road two cells wide, the cleared ring beside it, and
 one spare; `docs/design/ceaptun-chunks.md` §3.1), on the map, one level to a chunk and one chunk
 to a level, in the square of the map's location that leads into it, and with no water on the
-edge of its map (it would run off into land that knows nothing of it: Cēaptūn's mill race and
-Steorratorr's lake shore end inside their maps). A placed level meets the
+edge of its map but its **watercourse** (`Content::watercourse`, `check_watercourse`, #3602):
+running water flowing across the edge, one run in and one out on two different sides, the
+square upstream land that carries water (no river, lake, or swamp) and the square downstream
+land too (no swamp), so the fall feeds it and carries it on (Cēaptūn's mill race, off its north
+and south edges); any other water there would run off into land that knows nothing of it
+(Steorratorr's lake shore ends inside its map). A placed level meets the
 roads (docs/design/ceaptun-chunks.md §3.2, `Content::check_road_ends`): a run of `dirt_road` on
 its map's edge is one cell (a **track end**: the towers' clearings) or two (a **road end**), and a
 level whose square has a road among its eight neighbours on the overworld has a road end

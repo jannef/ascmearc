@@ -154,6 +154,66 @@ fn a_placed_levels_watercourse_with_no_way_in_is_refused() {
     assert!(err.contains("0 cells in and 2 out"), "{err}");
 }
 
+#[test]
+fn a_placed_levels_watercourse_in_and_out_on_one_side_is_refused() {
+    // Running water into and out of Holtwīc across its south edge: the fall could feed neither.
+    let legend = "[legend]\n\"↑\" = { terrain = \"running_water\", flow = \"N\" }\n\
+                  \"↓\" = { terrain = \"running_water\", flow = \"S\" }\n";
+    let level = holtwic_south_edge(|row| {
+        row[3] = '↑';
+        row[8] = '↓';
+    })
+    .replacen("[legend]\n", legend, 1);
+    let err = edited(|t| t.to_string(), &[(HOLTWIC, &level)]).expect_err("in and out on one side");
+    assert!(err.contains("`holtwic`"), "{err}");
+    assert!(err.contains("on two sides"), "{err}");
+}
+
+const OVERWORLD: &str = "campaigns/ascmearc/levels/ascmearc.toml";
+
+/// The Ascmearc's overworld map with cell `at` drawn as `glyph`.
+fn overworld_with(at: (usize, usize), glyph: char) -> String {
+    let text = ContentFiles::builtin()
+        .get(OVERWORLD)
+        .expect(OVERWORLD)
+        .to_string();
+    let open = "map = '''\n";
+    let start = text.find(open).expect("the map") + open.len();
+    let end = start + text[start..].find("'''").expect("the map's end");
+    let rows: Vec<String> = (text[start..end].lines().enumerate())
+        .map(|(y, row)| {
+            (row.chars().enumerate())
+                .map(|(x, c)| if (x, y) == at { glyph } else { c })
+                .collect()
+        })
+        .collect();
+    format!("{}{}\n{}", &text[..start], rows.join("\n"), &text[end..])
+}
+
+#[test]
+fn a_placed_levels_watercourse_fed_from_a_swamp_is_refused() {
+    // The square north of Cēaptūn, where its race comes from, a swamp: it ends every stream.
+    let map = overworld_with((18, 27), 's');
+    let err = edited(|t| t.to_string(), &[(OVERWORLD, &map)]).expect_err("fed from a swamp");
+    assert!(err.contains("`ceaptun`"), "{err}");
+    assert!(
+        err.contains("N edge") && err.contains("to feed it"),
+        "{err}"
+    );
+}
+
+#[test]
+fn a_placed_levels_watercourse_running_into_a_swamp_is_refused() {
+    // The square south of Cēaptūn, where its race runs on, a swamp: the water would end there.
+    let map = overworld_with((18, 29), 's');
+    let err = edited(|t| t.to_string(), &[(OVERWORLD, &map)]).expect_err("into a swamp");
+    assert!(err.contains("`ceaptun`"), "{err}");
+    assert!(
+        err.contains("S edge") && err.contains("carry it on"),
+        "{err}"
+    );
+}
+
 /// Outskirts (docs/design/ceaptun-chunks.md §3.3, #3300) added to the Ascmearc's world: `chunk`
 /// of Cēaptūn's, holding `vault`.
 fn outskirts(chunk: [i32; 2], vault: &str) -> impl FnOnce(&str) -> String {
