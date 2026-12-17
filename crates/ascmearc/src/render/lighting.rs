@@ -108,6 +108,11 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let terrain = view.content().terrain(t);
     if !terrain.transparent {
         let in_wall = view.wall_of(p, t).map_or(0, |_| IN_WALL);
+        // An object standing in the open (a solid feature in no wall: a standing stone, a
+        // boulder) stops light, but its ground is lit as the ground about it (#3623).
+        if terrain.ground.is_some() && in_wall == 0 {
+            return LIT | OCCUPIED | BLOCKS;
+        }
         return LIT | OPAQUE | BLOCKS | in_wall;
     }
     let occupied = !terrain.walkable
@@ -1604,6 +1609,19 @@ mod tests {
                 "the torch at ({x}, 9) by the inn's door"
             );
         }
+    }
+
+    // A standing stone stops light but is no wall (#3623): the ground under it is lit as the
+    // ground about it, not flat as a wall's face.
+    #[test]
+    fn a_standing_stone_in_the_open_is_no_wall_to_the_light() {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = World::new(content, "ceaptun", None).expect("world");
+        for action in ascmearc_core::action::parse_actions("goto:37,23").expect("parses") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        assert_eq!(cell_flags(&view, Pos::new(35, 23)), LIT | OCCUPIED | BLOCKS);
     }
 
     /// In the darkness chamber with darkvision and no lantern, at (37, 7).
