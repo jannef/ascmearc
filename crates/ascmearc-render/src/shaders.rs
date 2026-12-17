@@ -301,7 +301,10 @@ mod tests {
         use ascmearc_engine::LightParams;
         let source = compose_light();
         let (module, info) = compile_with_info("compose_light", &source);
-        assert_eq!(entry_points(&module), ["fullscreen", "modulate", "compose"]);
+        assert_eq!(
+            entry_points(&module),
+            ["fullscreen", "modulate", "compose", "compose_sky"]
+        );
         for (i, entries) in [(1, MODULATE_ENTRIES), (2, COMPOSE_ENTRIES)] {
             let uses = info.get_entry_point(i);
             let mut read: Vec<u32> = (module.global_variables.iter())

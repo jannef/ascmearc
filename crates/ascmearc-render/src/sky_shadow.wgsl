@@ -94,16 +94,14 @@ const SHADOW_DROP: u32 = 128u;
 const SHADOW_MARGIN: i32 = 2;
 // The light grid's margin (`lighting.wgsl`'s `MARGIN`).
 const LIGHT_MARGIN: i32 = 1;
-// The softness of the caster's own ink's edge, which its shadow leaves, in the field's levels.
+// The softness of a standing thing's ink's edge, which a lower shadow leaves, in the field's
+// levels.
 const INK_SOFT: f32 = 0.05;
 // The penumbra, in cells: `PENUMBRA` at the caster's middle, wider by `SPREAD` a cell along the
 // shadow, at most `PENUMBRA_MOST`.
 const PENUMBRA: f32 = 0.02;
 const SPREAD: f32 = 0.05;
 const PENUMBRA_MOST: f32 = 0.2;
-// The sky's diffuse light on open ground against the direct beam's (`compose_light.wgsl`).
-const SHADOW_DIFFUSE: f32 = 0.1;
-const SHADOW_LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 
 struct ShadowParams {
     // The map console's cell (0, 0) top-left corner and its cell, in pixels of the target.
@@ -118,16 +116,13 @@ struct ShadowParams {
     drop: f32,
     sdf_cell: vec2<f32>,
     atlas_columns: u32,
-    // The factor the compose pass scales the steady light by (the spells' darkening, slow
-    // eyes): the sky's light in the light it composed.
-    light: f32,
 }
 
 @group(1) @binding(0) var<uniform> shadow_params: ShadowParams;
 @group(1) @binding(1) var solid_cells: texture_2d<u32>;
 @group(1) @binding(2) var glyphs: texture_2d<u32>;
 @group(1) @binding(3) var profiles: texture_2d<f32>;
-@group(1) @binding(4) var sky_light: texture_2d<f32>;
+@group(1) @binding(4) var sky_taken: texture_2d<f32>;
 @group(1) @binding(5) var light_values: texture_2d<f32>;
 @group(1) @binding(6) var ink_field: texture_2d<f32>;
 @group(1) @binding(7) var field_sampler: sampler;
@@ -138,11 +133,10 @@ struct ShadowOut {
     @location(0) local: vec2<f32>,
     // The point on the grid, in cells.
     @location(1) grid: vec2<f32>,
-    // Its glyph's slot and its corner on the grid.
+    // Its glyph's slot.
     @location(2) @interpolate(flat) slot: u32,
-    @location(3) @interpolate(flat) corner: vec2<f32>,
     // How long its shadow is, in cells.
-    @location(4) @interpolate(flat) long: f32,
+    @location(3) @interpolate(flat) long: f32,
 }
 
 // A caster's quad: instance `c` is the grid's glyph on cell `c` of the solid cells; a corner of
@@ -180,7 +174,6 @@ fn shadow_vertex(
     let point = corner + way * a + side * u;
     out.local = vec2(a, u);
     out.grid = point;
-    out.corner = corner;
     out.long = long;
     out.position = clip_from_pixels(shadow_params.origin + point * shadow_params.cell_size);
     return out;
@@ -203,12 +196,10 @@ fn strip_shade(slot: u32, strip: i32, a: f32, long: f32) -> f32 {
 }
 
 // The share of the light at point `grid` (in cells) a full shadow takes, each channel's, between
-// the open cells' centres: as the compose pass shades a cell the game shades whole
-// (`sky_shaded`), the sky's light goes and a grey `DIFFUSE / (sin h + DIFFUSE)` of it stays, so
-// the shadow is the sky's blue; scaled as the compose pass scales the steady light (`light`).
+// the open cells' centres: what the compose pass would take of the cell's light
+// (`compose_sky`) in the light it composed, so the shadow is the sky's blue, as deep as the
+// game's own, and leaves the lights' light alone.
 fn sky_share(grid: vec2<f32>) -> vec3<f32> {
-    let length = shadow_params.length;
-    let stays = SHADOW_DIFFUSE / (1.0 / sqrt(1.0 + length * length) + SHADOW_DIFFUSE);
     let p = grid - 0.5;
     let base = vec2<i32>(floor(p));
     let f = p - floor(p);
@@ -219,25 +210,23 @@ fn sky_share(grid: vec2<f32>) -> vec3<f32> {
         let c = base + d;
         let t = c + vec2(LIGHT_MARGIN);
         let s = c + vec2(SHADOW_MARGIN);
-        if any(t < vec2(0)) || any(t >= vec2<i32>(textureDimensions(sky_light)))
+        if any(t < vec2(0)) || any(t >= vec2<i32>(textureDimensions(sky_taken)))
             || any(s >= vec2<i32>(textureDimensions(solid_cells))) || textureLoad(solid_cells, s, 0).r != 0u {
             continue;
         }
         // Never quite 0: on a line where the open ones' weights vanish, they still count.
         let w = max(mix(1.0 - f.x, f.x, f32(d.x)) * mix(1.0 - f.y, f.y, f32(d.y)), 1e-3);
-        let s_light = textureLoad(sky_light, t, 0);
-        let taken = s_light.rgb - vec3(dot(s_light.rgb, SHADOW_LUMA) * stays);
-        sky += w * max(taken, vec3(0.0)) * (1.0 - s_light.a);
+        sky += w * textureLoad(sky_taken, t, 0).rgb;
         all += w * textureLoad(light_values, t, 0).rgb;
     }
-    return clamp(sky * shadow_params.light / max(all, vec3(1e-7)), vec3(0.0), vec3(1.0));
+    return clamp(sky / max(all, vec3(1e-7)), vec3(0.0), vec3(1.0));
 }
 
 // Whether the cell `s` of the solid cells is a wall's, which the game shades whole and no
 // glyph's shadow falls on (a glyph that casts stands on its cell, a tree's too).
 fn walled(s: vec2<i32>) -> bool {
     let texel = textureLoad(solid_cells, s, 0);
-    return texel.r != 0u && (texel.g >> 8u) == 0u;
+    return texel.r != 0u && ((texel.g >> 8u) & SHADOW_HEIGHT) == 0u;
 }
 
 @fragment
@@ -268,11 +257,18 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
         discard;
     }
     // What the shadow takes of the light there (none where the game shades the cell whole), but
-    // on the caster's own ink, which its shadow never shades.
-    let own = in.grid - in.corner;
+    // on the ink of a thing standing there as tall as the shadow is there or taller: its top is
+    // in the sun (the caster's own ink too).
     var ink = 0.0;
-    if all(own >= vec2(0.0)) && all(own <= vec2(1.0)) {
-        ink = smoothstep(DROP_EDGE - INK_SOFT, DROP_EDGE + INK_SOFT, ink_level(in.slot, own));
+    let tall = f32((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_HEIGHT) / 4.0;
+    if tall > 0.0 && all(cell < vec2<i32>(textureDimensions(glyphs))) && all(cell >= vec2(0)) {
+        let strip = clamp(i32(floor((in.local.y - across.x) / width)), 0, i32(STRIPS) - 1);
+        let end = textureLoad(profiles, vec2(strip, i32(in.slot)), 0).y;
+        if tall * shadow_params.length >= in.long - max(a - end, 0.0) {
+            let g = textureLoad(glyphs, cell, 0);
+            let level = ink_level(g.r | (g.g << 8u), in.grid - vec2<f32>(cell));
+            ink = smoothstep(DROP_EDGE - INK_SOFT, DROP_EDGE + INK_SOFT, level);
+        }
     }
     return vec4(1.0 - shade * (1.0 - ink) * sky_share(in.grid), 1.0);
 }

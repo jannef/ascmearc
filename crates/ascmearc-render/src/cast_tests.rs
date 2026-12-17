@@ -4,7 +4,8 @@
 use super::test_gpu::shared;
 use super::tests::{LightGrid, TestLight, frame, fresh};
 use ascmearc_engine::{
-    Atlas, Bitmap, CAST_DROP, Cells, CreatureShadows, LightCells, SOLID_MARGIN, SkyShadow, Solid,
+    Atlas, Bitmap, CAST_DROP, Cells, CloudShadows, CreatureShadows, Frame, LightCells, LightMode,
+    PointLight, SOLID_MARGIN, SkyShadow, Solid,
 };
 use std::f32::consts::FRAC_1_SQRT_2;
 
@@ -63,7 +64,17 @@ fn bitmap(glyph: &[u8]) -> Bitmap {
 /// The map drawn white under a grey light, the glyph `ink` at cell `caster`,
 /// casting `casts` (`Solid::casts`), and the sun's light on every cell, its shadow `shadow`
 /// cells a cell of height: the red of each pixel, row-major.
-fn drawn(ink: &[u8], (caster, casts): ([u32; 2], u8), shadow: [f32; 2]) -> Option<Vec<u8>> {
+fn drawn(ink: &[u8], cast: ([u32; 2], u8), shadow: [f32; 2]) -> Option<Vec<u8>> {
+    drawn_with(ink, cast, shadow, |_| {})
+}
+
+/// [`drawn`], with `more` done to the frame before it is drawn.
+fn drawn_with(
+    ink: &[u8],
+    (caster, casts): ([u32; 2], u8),
+    shadow: [f32; 2],
+    more: impl FnOnce(&mut Frame),
+) -> Option<Vec<u8>> {
     let gpu = shared()?;
     let mut frame = frame();
     let atlas = bitmap(ink);
@@ -134,6 +145,7 @@ fn drawn(ink: &[u8], (caster, casts): ([u32; 2], u8), shadow: [f32; 2]) -> Optio
             .collect(),
         ..Solid::default()
     });
+    more(&mut frame);
     let picture = fresh(&gpu, &frame, [COLS * CELL, ROWS * CELL]);
     Some(picture.iter().map(|p| p[0]).collect())
 }
@@ -235,5 +247,69 @@ fn a_shadow_cast_aslant_has_no_gaps() {
                 "{along:.2} along, {across} across: {shade}, lit {lit}"
             );
         }
+    }
+}
+
+/// The left column shaded whole by the game (the sky's light hidden on its cells, the margin's
+/// too), under a cloud over every cell, or with a free point light between it and the middle
+/// column in dynamic light.
+fn beside_the_games(frame: &mut Frame, torch: bool) {
+    let size = [COLS + 2, ROWS + 2];
+    let light = frame.light.as_mut().expect("light");
+    let cells = light.cells.as_mut().expect("cells");
+    let sky = cells.sky.as_mut().expect("sky");
+    for y in 0..size[1] {
+        let alpha = ((y * size[0] + 1) * 16 + 12) as usize;
+        sky[alpha..alpha + 4].copy_from_slice(&1.0f32.to_ne_bytes());
+    }
+    let params = &mut frame.light_params;
+    if torch {
+        // Free lights, kept whole on every cell (the reach's shares in alpha).
+        let mut reach = vec![0u8; (size[0] * size[1] * 16) as usize];
+        for texel in reach.chunks_mut(16) {
+            texel[12..].copy_from_slice(&u32::from_le_bytes([128; 4]).to_ne_bytes());
+        }
+        cells.reach = Some(reach);
+        params.mode = LightMode::Dynamic;
+        params.lights = vec![PointLight {
+            at: [2.0, 2.5],
+            reach2: 9.0,
+            rgb: [0.2; 3],
+            fade: 1.0,
+            ..PointLight::default()
+        }];
+    } else {
+        params.clouds = Some(CloudShadows {
+            size: 4.0,
+            depth: 0.6,
+            threshold: -1.0,
+            edge: 0.01,
+            ..CloudShadows::default()
+        });
+    }
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_glyphs_full_shadow_is_the_games_under_a_cloud_and_by_a_torch() {
+    // A box's shadow north over the middle column, two cells long, beside the left column the
+    // game shades whole: as deep there under a cloud (which takes some of the sun's light the
+    // shadow would take), and a torch's light stays in both (#3600's review).
+    for torch in [false, true] {
+        let more = |frame: &mut Frame| beside_the_games(frame, torch);
+        let Some(picture) = drawn_with(&its_box(), (BOTTOM, 4), [0.0, -2.0], more) else {
+            return;
+        };
+        // The game's cell, read half a pixel off its middle, takes a little of the lit middle
+        // column's light (the old order, the shadow after the torch, was 25 darker).
+        let (glyphs, games) = (red(&picture, 15, 15), red(&picture, 5, 15));
+        assert!(
+            glyphs.abs_diff(games) <= 6,
+            "torch {torch}: the glyph's {glyphs}, the game's {games}"
+        );
+        assert!(
+            glyphs + 30 < red(&picture, 25, 15),
+            "torch {torch}: a shadow"
+        );
     }
 }

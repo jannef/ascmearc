@@ -48,13 +48,14 @@ fn saturation_at(t: vec2<i32>) -> f32 {
 // each axis): the grid's (`grid_light_at`), and with dynamic light the point sources'
 // (`sources_at`) on the open cells.
 fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
-    return light_kept(cell, frac, 1.0);
+    return light_kept(cell, frac, vec3(1.0));
 }
 
-// `light_at` with the grid's light times `kept` (the map's ambient occlusion, `console.wgsl`):
-// the ambient and the sky, and in basic light, where the grid holds them too, the point
-// lights; dynamic light's point sources are added whole.
-fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: f32) -> CellLight {
+// `light_at` with the grid's light times `kept` (the map's ambient occlusion, `console.wgsl`;
+// what the glyphs' shadows from the sky leave, `sky_shadow.wgsl`): the ambient and the sky, and
+// in basic light, where the grid holds them too, the point lights; dynamic light's point
+// sources are added whole.
+fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     if FLAT_LIGHT {
         let t = cell + vec2(MARGIN);
         if (flags_at(t).r & LIT) == 0u {

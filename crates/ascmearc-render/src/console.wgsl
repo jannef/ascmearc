@@ -148,8 +148,8 @@ const SOLID_MARGIN: f32 = 2.0;
 // The snow on the cells (`Cells::snow`): its depth in 2 mm, and what it does to the glyph.
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
-// keeps of the sky's shadows, each channel's (red, green, blue; none on a caster's own ink), and
-// what the ground keeps under the drop shadows (alpha).
+// keeps of the sky's shadows, each channel's (red, green, blue; none on the ink of a thing as
+// tall as the shadow there or taller), and what the ground keeps under the drop shadows (alpha).
 @group(1) @binding(24) var sky_shadows: texture_2d<f32>;
 
 // The snow on the ground (#3544), drawn over a cell from its depth: below `SNOW_WHOLE` cm it
@@ -518,8 +518,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if params.occlusion > 0.0 {
         kept = 1.0 - params.occlusion * occlusion_at(px);
     }
+    // The casters' shadows from the sky (#3600, `sky_shadow.wgsl`): their share of the grid's
+    // light, taken from it before it shades and before the point lights are added, as the
+    // compose pass shades a cell the game shades whole; and what the ground keeps under the drop
+    // shadows, after.
+    let shadows = vec2<i32>(textureDimensions(sky_shadows));
+    let shaded = textureLoad(sky_shadows, min(vec2<i32>(frag), shadows - 1), 0);
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
-    var light = light_kept(cell, local / params.cell_size, kept);
+    var light = light_kept(cell, local / params.cell_size, kept * shaded.rgb);
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
     // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its
@@ -528,14 +534,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // (a standing stone, `Solid::casts`) is no wall block: its ink keeps the cell's light, not
     // the faces' with the dim body between them (#3600).
     let snow = textureLoad(snow_cells, cell, 0).rg;
-    // The casters' shadows from the sky (#3600, `sky_shadow.wgsl`): their share of the light,
-    // taken from it before it shades, as the compose pass shades a cell the game shades whole;
-    // and what the ground keeps under the drop shadows, after.
-    let shadows = vec2<i32>(textureDimensions(sky_shadows));
-    let shaded = textureLoad(sky_shadows, min(vec2<i32>(frag), shadows - 1), 0);
-    light.rgb *= shaded.rgb;
     let solid_here = textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0);
-    let stands = (solid_here.g >> 8u) != 0u;
+    // Its height bits (`Solid::casts`, not the drop shadow's): a wall sconce casts none.
+    let stands = ((solid_here.g >> 8u) & 127u) != 0u;
     var bg_light = light;
     if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) && snow.r == 0u {
         let tilted = fg_texel.a < TILTED_ALPHA;
@@ -703,7 +704,11 @@ fn sheen_vertex(@builtin(vertex_index) index: u32, @location(0) shiny: vec4<u32>
             out.glyph = cycle_glyph(anim, params.time, phase);
         }
     }
-    let light = light_at(cell, vec2(0.5));
+    // The light at the cell's middle, less what the glyphs' shadows from the sky take there.
+    let middle = vec2<i32>(params.origin + (vec2<f32>(cell) + 0.5) * params.cell_size);
+    let shadows = vec2<i32>(textureDimensions(sky_shadows));
+    let kept = textureLoad(sky_shadows, clamp(middle, vec2(0), shadows - 1), 0).rgb;
+    let light = light_kept(cell, vec2(0.5), kept);
     let sheen = sheen_spots(
         sdf,
         smooth_sampler,

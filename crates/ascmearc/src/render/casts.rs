@@ -10,7 +10,7 @@
 
 use crate::frontend::CAST_DROP;
 use ascmearc_core::Pos;
-use ascmearc_core::content::ShadowShape;
+use ascmearc_core::content::{ShadowShape, TerrainDef};
 use ascmearc_core::light::ShadowSteps;
 use ascmearc_core::perception::{CellView, PerceptionView};
 
@@ -26,8 +26,7 @@ pub fn cast(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let fixture = def.ground.is_some() && !def.walkable;
     let lying = !view.objects(p).is_empty() || view.chest_at(p).is_some();
     let drop = seen && (fixture || lying);
-    // The glyph drawn over an item or a chest is theirs: that casts a drop shadow alone.
-    let quarters = if def.shadow == ShadowShape::Box || lying {
+    let quarters = if !casts_glyph(view, p, def) {
         0
     } else {
         (def.height
@@ -36,6 +35,13 @@ pub fn cast(view: &PerceptionView<'_>, p: Pos) -> u8 {
         .min(CAST_DROP - 1)
     };
     quarters | if drop { CAST_DROP } else { 0 }
+}
+
+/// Whether the glyph drawn at `p`, of terrain `def`, casts its shape from the sky: a `glyph`
+/// terrain's with no item or chest on it (the glyph drawn over them is theirs, which casts a
+/// drop shadow alone).
+fn casts_glyph(view: &PerceptionView<'_>, p: Pos, def: &TerrainDef) -> bool {
+    def.shadow != ShadowShape::Box && view.objects(p).is_empty() && view.chest_at(p).is_none()
 }
 
 /// Whether the game's shadow on `p` from the sky (whose shadow per unit of height is `shadow`)
@@ -58,11 +64,12 @@ pub fn shaded_whole(
     let steps = ShadowSteps::new(shadow, content.tallest_terrain());
     let mut shaped = false;
     for (k, (dx, dy)) in steps.enumerate() {
-        let Some(def) = height(Pos::new(p.x - dx, p.y - dy)) else {
+        let q = Pos::new(p.x - dx, p.y - dy);
+        let Some(def) = height(q) else {
             continue;
         };
         if def.height > own && k < ShadowSteps::new(shadow, def.height - own).len() {
-            if def.shadow == ShadowShape::Box || !drawn(Pos::new(p.x - dx, p.y - dy)) {
+            if !casts_glyph(view, q, def) || !drawn(q) {
                 return true;
             }
             shaped = true;

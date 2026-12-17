@@ -96,6 +96,7 @@ pub(super) struct Pipelines {
     /// map's light.
     pub modulate: RenderPipeline,
     pub compose: RenderPipeline,
+    pub compose_sky: RenderPipeline,
     /// The solid field's pass (`solid.wgsl`).
     pub solid_layout: BindGroupLayout,
     pub solid: RenderPipeline,
@@ -264,7 +265,7 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(18, F),
     uints(19, F),
     texels(20, V),
-    texels(24, F),
+    texels(24, VF),
 ];
 
 /// `sky_shadow.wgsl`'s profiles: the parameters, the smooth atlas, and its sampler.
@@ -272,12 +273,13 @@ pub(super) const SKY_PROFILE_ENTRIES: &[BindGroupLayoutEntry] =
     &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
 /// `sky_shadow.wgsl`'s quads: the parameters, the solid cells (the casters, and the walls their
-/// shadows fall on none of), the map's glyphs, the profiles, the sky's light and the map's, and
+/// shadows fall on none of), the map's glyphs, the profiles, what a shadow takes of the map's
+/// light and that light (`compose_sky`), and
 /// the distance field (the drop shadows') and its sampler.
 pub(super) const SKY_SHADOW_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     uints(1, VF),
-    uints(2, V),
+    uints(2, VF),
     texels(3, F),
     texels(4, F),
     texels(5, F),
@@ -728,6 +730,7 @@ impl Pipelines {
             MODS_FORMAT,
         );
         let compose = light("light compose", &compose_layout, "compose", LIGHT_FORMAT);
+        let compose_sky = light("light taken", &compose_layout, "compose_sky", LIGHT_FORMAT);
         let solid_module = module("solid field", shaders::solid());
         let solid = pipeline(
             device,
@@ -833,6 +836,7 @@ impl Pipelines {
             compose_layout,
             modulate,
             compose,
+            compose_sky,
             solid_layout,
             solid,
             sky_profile_layout,

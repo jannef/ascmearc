@@ -925,22 +925,27 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   strip and how far along it lies, and its shade is the strips under the penumbra's width
   averaged by how much of it each covers, each shading from its ink's start to its end plus the
   shadow's length; the penumbra is `PENUMBRA` (0.02 cells) at the caster's middle, wider by
-  `SPREAD` (0.05) a cell along it, at most 0.2. It takes from the light there, each channel's, what the compose
-  pass takes on a cell the game shades whole (`sky_shaded`): the sun's light, less the grey
-  `SHADOW_DIFFUSE / (sin h + SHADOW_DIFFUSE)` of it that stays, as a share of the light (the sky
-  layer and the light between the open cells' centres, scaled by `LightParams::keep` and `eyes`;
-  none where the game shades the cell whole), so a full shadow is as deep and as blue as the
-  terrain's; a torch's or a lamp's light there is not the sun's and stays. A wall's cell takes none, and a
-  caster's own ink none of its own shadow (its distance field, `ink_level`).
+  `SPREAD` (0.05) a cell along it, at most 0.2. It takes from the grid's light there, each
+  channel's, what the compose pass would take on a cell the game shades whole: the compose pass
+  writes that part of each cell's light apart (`compose_sky`: the sky's light, less the grey
+  `DIFFUSE / (sin h + DIFFUSE)` of it a shadow keeps, under the clouds, eased and scaled as the
+  steady light), and the shadow takes its share of the cell's composed light, between the open
+  cells' centres. So a full shadow is as deep and as blue as the terrain's, under a cloud too;
+  the console and the free glyphs scale the grid's light by it before dynamic light's point
+  sources are added, so a torch's light in it stays (`light_kept`). A wall's cell takes none,
+  and the ink of a thing standing on a cell (`Solid::casts`' height) none of a shadow lower than
+  it there (its distance field, `ink_level`): a caster's own ink none of its own shadow, a
+  column's top none of a boulder's beside it.
 - **The shadow buffer** (`Rgba8Unorm`, the target's size, cleared to 1, a min blend): the share
   of the light each pixel keeps of the sky's shadows, each channel's (red, green, blue), and what
   the ground keeps under the drop shadows (alpha).
-- **What takes them**: the map console reads the buffer once a pixel and scales the light by its
-  red, green, and blue before the light shades the colours, the ground's and the ink's alike, so
+- **What takes them**: the map console reads the buffer once a pixel and scales the grid's light
+  by its red, green, and blue before the point sources are added and before the light shades the
+  colours, the ground's and the ink's alike, so
   a shadow on overbright snow is as deep as the game's own; the drop shadows' alpha darkens the
   open ground after the light (`console.wgsl`, `sky_shadows`). A creature, a free glyph, scales
-  its light by the red, green, and blue at its light's point in its vertex shader
-  (`glyph_light`). The death scene's sheet, lit on the CPU, takes none. In basic light a glyph
+  its grid light by the red, green, and blue at its light's point in its vertex shader
+  (`glyph_light`, `sky_kept`). The death scene's sheet, lit on the CPU, takes none. In basic light a glyph
   that casts its own shape on a solid cell (a leafy tree) keeps its cell's light on its ink,
   not a wall's faces (`wall_light`), whose dim body between the faces would mark it.
 - **The game's marks**: a cell the game shades from the sky is marked whole only if a box caster

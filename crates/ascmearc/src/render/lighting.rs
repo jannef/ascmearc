@@ -1255,12 +1255,21 @@ mod tests {
             unreachable!()
         };
         let width = view.width() as usize;
+        let at = |i: usize| Pos::new((i % width) as i32, (i / width) as i32);
         for i in (0..whole.len()).filter(|&i| whole[i] && !left[i]) {
-            let p = Pos::new((i % width) as i32, (i / width) as i32);
             assert!(
-                casts::shaded_whole(&view, p, sun.shadow, |_| false),
-                "{p:?}"
+                casts::shaded_whole(&view, at(i), sun.shadow, |_| false),
+                "{:?}",
+                at(i)
             );
+        }
+        // A cell a wall shades (whole even where the GPU draws every glyph) stays whole.
+        let walled: Vec<usize> = (0..whole.len())
+            .filter(|&i| whole[i] && casts::shaded_whole(&view, at(i), sun.shadow, |_| true))
+            .collect();
+        assert!(!walled.is_empty(), "no cell a wall shades");
+        for i in walled {
+            assert!(left[i], "{:?} beside a wall", at(i));
         }
     }
 

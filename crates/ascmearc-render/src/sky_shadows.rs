@@ -34,19 +34,18 @@ pub(super) struct SkyShadows {
     length: f32,
     /// The map console's parameters the shadows are drawn by.
     map: ConsoleParams,
-    /// The factor the compose pass scales the steady light by.
-    light: f32,
 }
 
 /// What the passes read of the renderer's: the atlas, its distance field, and their sampler;
-/// the solid cells and the map's glyphs; the sky's light and the map's.
+/// the solid cells and the map's glyphs; what a full shadow takes of the map's light, and that
+/// light (`compose.rs`).
 pub(super) struct Sources<'a> {
     pub smooth: &'a Texels,
     pub sdf: &'a Texels,
     pub sampler: &'a wgpu::Sampler,
     pub solid: &'a Texels,
     pub glyphs: &'a Texels,
-    pub sky: &'a Texels,
+    pub taken: &'a Texels,
     pub light: &'a Texels,
 }
 
@@ -63,13 +62,12 @@ impl SkyShadows {
             params: Uniform::new(
                 device,
                 "sky shadows",
-                &bytes::sky_shadow(&ConsoleParams::default(), [0.0; 2], 0.0, 1.0),
+                &bytes::sky_shadow(&ConsoleParams::default(), [0.0; 2], 0.0),
             ),
             baked: None,
             step: 0,
             length: 0.0,
             map: ConsoleParams::default(),
-            light: 1.0,
         }
     }
 
@@ -79,17 +77,8 @@ impl SkyShadows {
     }
 
     /// The sky's shadow of a cell-tall caster (`step`, its major axis 1, `length` times that),
-    /// the map's parameters, and the factor on the steady light (`LightParams::keep` and
-    /// `eyes`); `on` false (`LightParams::shadows` off) casts none.
-    pub(super) fn take(
-        &mut self,
-        step: [f32; 2],
-        length: f32,
-        on: bool,
-        map: &ConsoleParams,
-        light: f32,
-    ) {
-        self.light = light;
+    /// and the map's parameters; `on` false (`LightParams::shadows` off) casts none.
+    pub(super) fn take(&mut self, step: [f32; 2], length: f32, on: bool, map: &ConsoleParams) {
         let angle = step[1].atan2(step[0]).to_degrees();
         self.step = (angle / STEP_DEGREES).round() as i32;
         let reach = (step[0] * step[0] + step[1] * step[1]).sqrt() * length;
@@ -152,7 +141,7 @@ impl SkyShadows {
         } else {
             0.0
         };
-        let params = bytes::sky_shadow(map, way, length, self.light);
+        let params = bytes::sky_shadow(map, way, length);
         self.params.write(gpu, &params);
         let group = super::group(
             &gpu.device,
@@ -162,7 +151,7 @@ impl SkyShadows {
                 super::view(sources.solid),
                 super::view(sources.glyphs),
                 super::view(&self.profiles),
-                super::view(sources.sky),
+                super::view(sources.taken),
                 super::view(sources.light),
                 super::view(sources.sdf),
                 wgpu::BindingResource::Sampler(sources.sampler),

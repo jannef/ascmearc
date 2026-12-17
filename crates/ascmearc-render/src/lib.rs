@@ -530,8 +530,7 @@ impl Renderer {
         }
         let sky = &frame.light_params.sky;
         let on = frame.light_params.shadows.is_some();
-        let light = frame.light_params.keep * frame.light_params.eyes;
-        (self.sky_shadows).take(sky.step, sky.length, on, &frame.map.params, light);
+        (self.sky_shadows).take(sky.step, sky.length, on, &frame.map.params);
         self.map_cell = frame.map.params.cell_size;
         self.map_origin = frame.map.params.level_origin;
 
@@ -841,7 +840,7 @@ impl Renderer {
             sampler: &self.sampler,
             solid: &self.solid.cells,
             glyphs: &self.map.glyphs,
-            sky: &self.compose.sky,
+            taken: &self.compose.taken,
             light: &self.compose.light,
         };
         (self.sky_shadows).run(gpu, &self.pipelines, &mut encoder, frame, &sources);

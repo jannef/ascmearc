@@ -308,6 +308,20 @@ fn sky_shaded(t: vec2<i32>) -> vec3<f32> {
     return sky * (1.0 - hidden) + vec3(dot(sky, LUMA) * kept * hidden);
 }
 
+// The share of light grid cell `t`'s steady light drawn while it eases in.
+fn eased(t: vec2<i32>) -> vec3<f32> {
+    if !switched(EASE) {
+        return vec3(1.0);
+    }
+    let began = textureLoad(light_ease, t, 0).rgb;
+    let x = clamp(
+        (compose_params.time - compose_params.ease_start) / max(compose_params.ease_seconds, 1e-6),
+        0.0,
+        1.0,
+    );
+    return began + (vec3(1.0) - began) * (1.0 - (1.0 - x) * (1.0 - x));
+}
+
 @fragment
 fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
@@ -316,17 +330,7 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         return vec4(0.0, 0.0, 0.0, 1.0);
     }
     let centre = vec2<f32>(t) + 0.5;
-    // The share of the steady light drawn while it eases in.
-    var ease = vec3(1.0);
-    if switched(EASE) {
-        let began = textureLoad(light_ease, t, 0).rgb;
-        let x = clamp(
-            (compose_params.time - compose_params.ease_start) / max(compose_params.ease_seconds, 1e-6),
-            0.0,
-            1.0,
-        );
-        ease = began + (vec3(1.0) - began) * (1.0 - (1.0 - x) * (1.0 - x));
-    }
+    let ease = eased(t);
     // The steady light, which the darkening scales and the ease eases.
     var steady = textureLoad(light_base, t, 0).rgb;
     if switched(SKY) {
@@ -369,4 +373,20 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     weight += vec2(steady.r + steady.g + steady.b);
     let gain = select(1.0, weight.x / weight.y, weight.y > 0.0);
     return vec4(steady + lights, gain);
+}
+
+// What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take (#3600,
+// `sky_shadow.wgsl`): the sky's light where the terrain leaves it, less the grey a shadow keeps
+// (`sky_shaded`), under the clouds and eased and scaled as the steady light.
+@fragment
+fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    let t = vec2<i32>(position.xy);
+    if (flags_at(t).r & LIT) == 0u || !switched(SKY) {
+        return vec4(0.0);
+    }
+    let sky = textureLoad(light_sky, t, 0).rgb;
+    let kept = DIFFUSE / (sin(sky_height()) + DIFFUSE);
+    let taken = max(sky - vec3(dot(sky, LUMA) * kept), vec3(0.0)) * (1.0 - sky_hidden(t));
+    let scale = cloud(vec2<f32>(t) + 0.5 + compose_params.origin) * compose_params.keep * compose_params.eyes;
+    return vec4(taken * eased(t) * scale, 0.0);
 }
