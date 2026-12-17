@@ -34,7 +34,8 @@ runs on the varied colours. Not an effect: no switch turns it off, as `variants`
 
 **Shadowed corners** (#3418; ambient occlusion, per pixel in the shader): the floor is darker
 right where it meets solid terrain (not walkable and not transparent: walls, closed doors,
-trees, boulders), darkest in a room's inner corner, falling off within about a third of a cell,
+trees; not an object that stands in the open, a standing stone or a boulder, whose cell shows
+its ground, #3623), darkest in a room's inner corner, falling off within about a third of a cell,
 so a room has depth without a glyph changing.
 
 - **The input**: the map's solid cells, a byte a cell over the console's grid and
@@ -176,7 +177,9 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   `LevelState::ground_at` reads them in that order (`ground::under`); on plain ground
   (`TerrainDef::is_ground`: walkable, transparent, no feature, door, stairs, or light) it is
   the terrain itself, which is what a disguised mimic's chest shows.
-- **Who writes it.** A level file or a vault names it (`docs/dev/content.md`); every terrain
+- **Who writes it.** A level file or a vault names it (`docs/dev/content.md`), and a feature
+  it names none for stands on the plain ground beside it in the map (`ground::beside`, #3623:
+  a standing stone on Cēaptūn's grass, not the planks its houses' furniture stands on); every terrain
   change goes through `ground::keep`: in play `World::set_terrain`, in the generators
   `Canvas::set` and the local `Land::set`. Its one rule: a feature or a door laid on plain
   ground stands on that ground (no entry when it is the level's floor); every other change
@@ -185,16 +188,23 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   burns away with no `leaves` of its own (a web, furniture; docs/dev/fire.md) becomes that
   ground (#2196). A closed door
   has a `bg` of its own and still keeps the ground for the open door it becomes. A stamped
-  vault's features stand on what the vault names, else on their own default as in a hand-made
-  level (`ground::stamp`).
+  vault's features stand on what the vault names or lies beside them in it, else on their own
+  default as in a hand-made level (`ground::stamp`).
 - **What the player knows.** The view never reads it from the level for a cell out of sight:
   `Perception::remember` writes the ground of each feature seen into
   `LevelState::ground_memory` (as terrain goes into the level's terrain memory,
 `world/turn/terrain.rs`), and `PerceptionView::ground`
   gives the ground now for a cell in sight, the remembered one otherwise.
   `PerceptionView::bg(p, terrain)` is the cell's background, the one thing `draw_map` asks:
-  the terrain's `bg`, or under a feature its ground's; remembered cells dim it as any. A solid
-  feature (a wall torch, `wall_sconce`, #2508) is set in a wall: it is drawn over the `bg` of a
+  the terrain's `bg`, or under a feature its ground's; remembered cells dim it as any. An object
+  that stands in the open is a feature (#3623: standing stones, boulders, columns, gravestones,
+  candlesticks, sarcophagi, a makeshift anvil), never a terrain with a `bg` of its own, which
+  drew a dark box on the grass. One that stops light (a standing stone, a boulder) is still no
+  wall to the drawing: its light flags are `LIT | OCCUPIED | BLOCKS`, not `OPAQUE`
+  (`render/lighting.rs::cell_flags`), so its ground takes the sky's and the smoothed light of
+  the ground about it, shadows still stop at it, and it is no solid cell to the shadowed
+  corners and wall edges (`draw_map`). A wall torch, a solid feature that sheds light (`wall_sconce`,
+  #2508), is set in a wall: it is drawn over the `bg` of a
   wall beside it the player sees or remembers, else its ground's (`ground::wall_beside`: a
   wall is solid terrain that is neither a feature nor a door; the wall line through the cell
   first, west and east before north and south, then the first of west, east, north, south), so
@@ -203,7 +213,8 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   far below (`PerceptionView::below_bg`, `docs/dev/towers.md`). The dev reveal overlay reads
   ground truth (`LevelState::bg_at`), the wall beside a wall torch too.
 - **Checks.** `world/levels/ground_tests.rs` (the rule across terrain changes, memory, the loader's
-  refusals, a wall torch's wall), `content/torch_placement_tests.rs` (no torch stand, `sconce`,
+  refusals, a wall torch's wall, a standing stone on its grass by a wall too, and every object
+  of a built-in level or vault on the ground beside it), `content/torch_placement_tests.rs` (no torch stand, `sconce`,
   in a built-in level's or vault's wall line: wall or door on two opposite sides makes it a
   `wall_sconce`), the `ground` dump layer (`docs/dev/cli.md`), and a capture of a plank-floored
   room (Cēaptūn's Mynster).
@@ -977,7 +988,7 @@ a trap, a chest, and a terrain that is a feature (`ground` in its data: doors op
 altars, braziers, furniture); `draw_map` marks their cells (`Console::tilt`, sent as the fg
 alpha `frontend::TILTED_ALPHA`, which the shader reads as `TILTED_ALPHA`). **Walls** (an
 unmarked cell in sight whose terrain stops light: `lighting.wgsl::is_wall`, the light flags
-`LIT`, `OPAQUE`, and `BLOCKS`; walls, closed doors, trees, boulders, mountains) are lit by the
+`LIT`, `OPAQUE`, and `BLOCKS`; walls, closed doors, trees, mountains) are lit by the
 open space beside them. **In basic light** each face takes its own neighbour's light
 (`lighting.wgsl::wall_light`, the owner, 2026-12-02: "make walls read as 3D"): a face toward
 a lit open neighbour (`is_open`: in sight, not opaque) takes that neighbour's light, colour and

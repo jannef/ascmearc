@@ -2,7 +2,7 @@
 //! ground"): what a level file names, what every terrain change keeps, what the player sees and
 //! remembers of it, and what the loader refuses.
 
-use crate::content::{ContentFiles, TerrainId};
+use crate::content::{Content, ContentFiles, LevelTemplate, TerrainId};
 use crate::dump::{Layer, layer_rows};
 use crate::test_support::{builtin, run, world};
 use crate::world::*;
@@ -194,10 +194,14 @@ fn a_level_file_names_its_floor_and_a_legend_entry_its_own() {
         .map(|(p, g)| (*p, Some(*g)))
         .collect();
     assert_eq!(named, [(Pos::new(2, 1), t("grass"))]);
-    // Without either, each feature stands on its own default.
+    // Without either, each feature stands on the plain ground beside it (#3623), not on its
+    // own default (`floor`).
     let content = with_level("", "\"A\" = \"altar\"\n\"B\" = \"sconce\"").expect("it loads");
     let template = content.level("t").expect("the level");
-    assert_eq!((template.floor, template.ground.len()), (None, 0));
+    let planks = t("plank_floor").expect("planks");
+    let beside: Vec<_> = template.ground.iter().map(|(p, g)| (*p, *g)).collect();
+    assert_eq!(template.floor, None);
+    assert_eq!(beside, [(Pos::new(1, 1), planks), (Pos::new(2, 1), planks)]);
 }
 
 #[test]
@@ -368,4 +372,92 @@ fn the_ground_dump_says_what_is_remembered() {
         rows.contains(&format!("{ALTAR} altar on plank_floor (remembered)")),
         "{rows:?}"
     );
+}
+
+#[test]
+fn a_standing_stone_is_drawn_over_the_grass_it_stands_on() {
+    // Cēaptūn's standing stone, on the grass south of the square (#3623).
+    let stone = Pos::new(35, 23);
+    let mut w = world("ceaptun");
+    run(&mut w, "goto:37,23");
+    let view = w.perception();
+    assert!(view.is_visible(stone), "the stone is in sight");
+    let grass = builtin().terrain(id(&w, "grass")).bg;
+    assert_eq!(view.bg(stone, id(&w, "standing_stone")), grass);
+}
+
+#[test]
+fn a_standing_stone_beside_a_wall_stands_on_its_ground() {
+    // A wall torch is set in its wall; a stone by a wall is not (#3623).
+    let stone = Pos::new(35, 23);
+    let mut w = world("ceaptun");
+    becomes(&mut w, Pos::new(35, 22), "wall");
+    run(&mut w, "goto:37,23");
+    let view = w.perception();
+    assert!(view.is_visible(stone), "the stone is in sight");
+    let grass = builtin().terrain(id(&w, "grass")).bg;
+    assert_eq!(view.bg(stone, id(&w, "standing_stone")), grass);
+}
+
+/// The plain ground on the cells around `p` (the eight beside it) of `template`.
+fn ground_around(content: &Content, template: &LevelTemplate, p: Pos) -> Vec<TerrainId> {
+    let mut around = Vec::new();
+    for (dx, dy) in [
+        (-1, 0),
+        (1, 0),
+        (0, -1),
+        (0, 1),
+        (-1, -1),
+        (1, -1),
+        (-1, 1),
+        (1, 1),
+    ] {
+        let q = Pos::new(p.x + dx, p.y + dy);
+        if let Some(&t) = template.terrain.get(q)
+            && content.terrain(t).is_ground()
+        {
+            around.push(t);
+        }
+    }
+    around
+}
+
+#[test]
+fn every_object_in_a_hand_made_level_stands_on_the_ground_beside_it() {
+    // An object that stands on ground (not walkable, not set in a wall) is drawn over the ground
+    // its cell keeps; in every built-in level and vault that is the plain ground beside it, where
+    // there is any (#3623).
+    let content = builtin();
+    let vaults = content.vaults().iter().map(|v| &v.template);
+    let mut wrong = Vec::new();
+    for template in content.levels().chain(vaults) {
+        for (p, &t) in template.terrain.iter() {
+            let def = content.terrain(t);
+            let at = |q: Pos| template.terrain.get(q).copied();
+            let walled = crate::ground::wall_beside(&content, t, p, at).is_some();
+            if def.walkable || !def.stands_on_ground() || def.is_door() || walled {
+                continue;
+            }
+            let under = crate::ground::under(
+                &content,
+                t,
+                template.ground.get(&p).copied(),
+                template.floor,
+            )
+            .or(content.default_ground(t));
+            let around = ground_around(&content, template, p);
+            if !around.is_empty() && !under.is_some_and(|g| around.contains(&g)) {
+                let name =
+                    |g: Option<TerrainId>| g.map_or("none", |g| content.terrain(g).id.as_str());
+                wrong.push(format!(
+                    "{} {p} {} on {}, beside {}",
+                    template.id,
+                    def.id,
+                    name(under),
+                    name(around.first().copied())
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
