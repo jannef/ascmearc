@@ -257,7 +257,8 @@ to open, read keys for, or draw one:
   folds repeats into its last entry, and drops its oldest beyond `messages::CAPACITY`) to give
   this turn's messages. Those noted during a long action (`Entry::passing`: `World::note` while
   `World::keep_at` runs, its `working`, but for its last stretch's, cleared by `MessageLog::settle`
-  so what came with the end is read with it; presentation only, not saved or hashed; #1789) are not
+  so what came with the end is read with it, a line its turn's own action said too, logged before
+  the turn is counted (a rest's encounter on the map, #3605); presentation only, not saved or hashed; #1789) are not
   paged: `more::draw` shows them among the earlier messages in the rows left free, so a craft amid
   chatter never waits at `--more--` for it. `more::pages` runs the others on in rows of the console's width less a margin
   either side, split at word boundaries, in pages of `MESSAGE_ROWS`, every page but the last

@@ -210,7 +210,13 @@ impl World {
             });
             // Each turn of it is an action of the player's: a flash goes out (`flash.rs`).
             self.take_flashes();
+            let before = self.said;
             let price = act(self, events);
+            // A line the action says itself (a rest's encounter on the map, `watch_roll`) is
+            // logged before the turn is counted: it is read with the end all the same (#3605).
+            if self.said != before {
+                keep.last_stretch = keep.last_stretch.min(self.state.turn);
+            }
             self.run_turn(price, events);
             keep.turns += 1;
             let done = !more(self) || self.said != said || !alive(self);
@@ -258,7 +264,18 @@ impl World {
         let (level, here) = (self.state.current(), self.player_pos());
         let saw_flash = (level.flashes.keys())
             .any(|&p| p.chebyshev(here) <= self.stop_within() && self.perception.is_visible(p));
-        keep.stirred = saw_flash || events.iter().any(|e| self.stirs(e));
+        let stir = events.iter().find(|e| self.stirs(e));
+        keep.stirred = saw_flash || stir.is_some();
+        // What stirred the player is said when nothing else was: a stop always says why (#3605).
+        let unsaid = match stir {
+            _ if self.said != keep.said => None,
+            Some(Event::Missile { .. }) => Some(msg::turn::FLIES_PAST),
+            Some(Event::Spell { .. }) => Some(msg::turn::MAGIC_FLARES),
+            _ => saw_flash.then_some(msg::turn::MAGIC_FLARES),
+        };
+        if let Some(line) = unsaid {
+            self.say(line);
+        }
         let now_in_view = self.watched_in_view();
         keep.came = (now_in_view.iter().find(|a| !keep.in_view.contains(a))).map(|&id| Came {
             id,

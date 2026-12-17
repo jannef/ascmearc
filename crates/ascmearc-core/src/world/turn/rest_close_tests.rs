@@ -7,9 +7,11 @@
 use crate::action::{AttackKind, Event, Rest, parse_actions};
 use crate::combat::Strike;
 use crate::content::ContentFiles;
+use crate::geom::Pos;
 use crate::hunger::Hunger;
 use crate::replay::Replay;
 use crate::test_support::{builtin, last_text as last, run, said};
+use crate::world::turn::rest::Ended;
 use crate::world::*;
 
 /// The built-in content with `map`: the player at `@` (a ration and a pick-axe under them), a
@@ -335,4 +337,65 @@ fn the_rest_stopped_by_an_attack_from_afar_leaves_the_attacker_where_waiting_wou
     rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     let at = |w: &World| w.state.actors[&attacker].pos;
     assert_eq!(at(&rested), at(&waited));
+}
+
+/// A lit hall with no one in it.
+const QUIET: &str = "\
+############
+#E@........#
+#..........#
+############
+";
+
+/// A long action of up to ten turns of waiting in [`QUIET`] whose third turn brings `stir` (a
+/// flash or a missile close by, as if someone cast or shot there): how it ended, and the lines
+/// said with its end.
+fn stirred_while_waiting(stir: impl Fn(&mut World, &mut Vec<Event>)) -> (Ended, Vec<String>) {
+    let mut w = world(QUIET, "kobold");
+    let wait = w.price_of(w.state.player, crate::content::ActionKind::Wait);
+    let done = std::cell::Cell::new(0u8);
+    let before = w.messages().len();
+    let ended = w.keep_at(
+        &mut Vec::new(),
+        |_| done.get() < 10,
+        |w, events| {
+            done.set(done.get() + 1);
+            if done.get() == 3 {
+                stir(w, events);
+            }
+            wait
+        },
+    );
+    let said = (w.messages().iter().skip(before))
+        .filter(|m| !m.passing)
+        .map(|m| m.text.clone())
+        .collect();
+    (ended, said)
+}
+
+#[test]
+fn a_flash_that_stops_a_long_action_unsaid_is_named() {
+    let (ended, said) = stirred_while_waiting(|w, _| {
+        let kind = w.content.damage_type_id("electricity");
+        w.flash(kind, Pos::new(5, 1), &[]);
+    });
+    assert_eq!(ended, Ended::Said);
+    assert_eq!(said, ["Magic flares close by."]);
+}
+
+#[test]
+fn a_missile_that_stops_a_long_action_unsaid_is_named() {
+    let (ended, said) = stirred_while_waiting(|w, events| {
+        let arrow = w.content.object_id("arrow").expect("arrows");
+        let path = (2..10).rev().map(|x| Pos::new(x, 2)).collect();
+        let end = crate::action::MissileEnd::Fell;
+        events.push(Event::Missile {
+            object: arrow,
+            from: None,
+            path,
+            end,
+        });
+    });
+    assert_eq!(ended, Ended::Said);
+    assert_eq!(said, ["Something flies past you."]);
 }

@@ -30,7 +30,12 @@ fall_into_pit = "{who:The} fall{who:s} into a pit."
 falls_below = "{what:The} fall{what:s} away to the ground far below."
 # `who`: the creature.
 falls_through_ice = "{who:The} fall{who:s} through the ice!"
+# A missile seen close by that stops a long action when nothing else said what stopped it.
+flies_past = "Something flies past you."
 hear_nothing_beyond_door = "You hear nothing beyond the door."
+# A spell's light or flash seen close by that stops a long action when nothing else said what
+# stopped it.
+magic_flares = "Magic flares close by."
 no_path_down = "You know of no path to a way down."
 no_path_up = "You know of no path to a way up."
 # A dev action's: `id` as typed.
