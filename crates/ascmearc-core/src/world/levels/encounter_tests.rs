@@ -854,3 +854,24 @@ fn a_party_not_fooled_makes_no_peace() {
     let alignment = w.state.player().rare().alignment.map(|s| s.value());
     assert_eq!((piety, alignment), (None, Some(0)));
 }
+
+#[test]
+fn the_line_of_an_encounter_that_stops_a_rest_is_read_with_its_end() {
+    // On the map every turn of a rest is perceived, so the encounter rolled in the turn's own
+    // action (`watch_roll`) is said at its stretch's first turn (#3605).
+    let mut w = kobolds_camp();
+    act(&mut w, "rest:24h");
+    let messages = w.messages();
+    let log: Vec<_> = messages.iter().collect();
+    let (line, stop) = (log[log.len() - 2], log[log.len() - 1]);
+    assert!(
+        stop.text.starts_with("You stop resting after"),
+        "{}",
+        stop.text
+    );
+    assert!(
+        !line.passing,
+        "the reason passes the message line by: {}",
+        line.text
+    );
+}

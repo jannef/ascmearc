@@ -56,8 +56,9 @@ A rest stops early when:
 - Something attacks you: a blow, a shot, a throw, or a [spell](spellcasting.md), even one that misses
   or that you resist, and even from something you cannot see. So does a shot or a spell landing
   or flying within 5 steps of you, a spell cast by or at someone within 5 steps, and a fight or a
-  death you see within 5 steps. A fight you watch farther off is written to the message line,
-  and you rest on.
+  death you see within 5 steps. When nothing else says what it was, the game does ("Something
+  flies past you.", "Magic flares close by."). A fight you watch farther off is written to the
+  message line, and you rest on.
 - A message is written to the [message line](the-screen.md#messages), such as a new
   [sound](hearing.md#what-you-hear) ("You hear fighting to the north-east.") or an attack you
   notice ("The kobold hits you."). A sound you have already been hearing does not stop you; see
@@ -66,8 +67,8 @@ A rest stops early when:
   made them. Nor does a [status effect](status-effects.md#how-they-work) wearing off
   ("The bleeding stops.", "The poison wears off.") or a disease leaving you ("Your fever
   breaks."); see [Status effects](status-effects.md) and [Diseases](diseases.md).
-- Under the open sky, [rain](weather.md) starts or grows heavier ("It starts to rain.", "It
-  starts to pour.", "The rain grows heavy."). Other news of the [weather](weather.md), such as the
+- Under the open sky, [rain](weather.md) or snow starts or grows heavier ("It starts to rain.",
+  "It starts to pour.", "It starts to snow.", "The snow grows heavy."). Other news of the [weather](weather.md), such as the
   rain stopping, and someone [muttering](npcs.md#muttering) to themselves, is written to the
   message line but lets you rest on.
 - You get [hungrier](hunger.md#how-hungry-you-are): [hungry](hunger.md#how-hungry-you-are),
@@ -87,6 +88,9 @@ you.
 
 [Digging](digging.md), [eating](food.md#eating), [searching](searching.md), and every other
 long task go on turn after turn the same way, and stop early for the same reasons.
+
+A rest that stops early always says why, just before "You stop resting after ..."; the line
+stays on the message line with it.
 
 When the rest ends, the game tells you how long you rested ("You rest for 1 hour.", "You rest
 until dawn."). Rest to wait out the night, to wait for the [light](light.md#what-light-is) to
