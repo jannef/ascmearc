@@ -1,11 +1,10 @@
 //! The shadows the glyphs cast (#3600, `sky_shadow.wgsl`) on a real device: shaped by the
-//! caster's ink (or its hull), not by its cell.
+//! caster's ink, not by its cell.
 
 use super::test_gpu::shared;
 use super::tests::{LightGrid, TestLight, frame, fresh};
 use ascmearc_engine::{
-    Atlas, Bitmap, CAST_DROP, CAST_HULL, Cells, CreatureShadows, LightCells, SOLID_MARGIN,
-    SkyShadow, Solid,
+    Atlas, Bitmap, CAST_DROP, Cells, CreatureShadows, LightCells, SOLID_MARGIN, SkyShadow, Solid,
 };
 use std::f32::consts::FRAC_1_SQRT_2;
 
@@ -46,7 +45,7 @@ fn field(ink: &[u8]) -> Vec<u8> {
         .collect()
 }
 
-/// An atlas of two slots side by side, the blank one and `glyph`, with `hull` as its hulls.
+/// An atlas of two slots side by side, the blank one and `glyph`.
 fn bitmap(glyph: &[u8]) -> Bitmap {
     let blank = vec![0; glyph.len()];
     let pixels = (0..CELL as usize)
@@ -61,15 +60,10 @@ fn bitmap(glyph: &[u8]) -> Bitmap {
     }
 }
 
-/// The map drawn white under a grey light, the glyph `ink` (its hull `hull`) at cell `caster`,
+/// The map drawn white under a grey light, the glyph `ink` at cell `caster`,
 /// casting `casts` (`Solid::casts`), and the sun's light on every cell, its shadow `shadow`
 /// cells a cell of height: the red of each pixel, row-major.
-fn drawn(
-    ink: &[u8],
-    hull: &[u8],
-    (caster, casts): ([u32; 2], u8),
-    shadow: [f32; 2],
-) -> Option<Vec<u8>> {
+fn drawn(ink: &[u8], (caster, casts): ([u32; 2], u8), shadow: [f32; 2]) -> Option<Vec<u8>> {
     let gpu = shared()?;
     let mut frame = frame();
     let atlas = bitmap(ink);
@@ -77,7 +71,6 @@ fn drawn(
         crisp: atlas.clone(),
         sdf: bitmap(&field(ink)),
         smooth: atlas,
-        hull: bitmap(&field(hull)),
         chars: Vec::new(),
     });
     let n = (COLS * ROWS) as usize;
@@ -131,7 +124,7 @@ fn drawn(
     let solid = [COLS + 2 * m, ROWS + 2 * m];
     let at = |x: u32, y: u32| (y + m) * solid[0] + x + m;
     let home = at(caster[0], caster[1]);
-    // The glyphs' shadows come with the creatures' (`LightTable::casters`).
+    // The glyphs' shadows are on with `LightParams::shadows`.
     frame.light_params.shadows = Some(CreatureShadows::default());
     frame.solid = Some(Solid {
         size: solid,
@@ -150,7 +143,7 @@ fn red(picture: &[u8], x: u32, y: u32) -> u8 {
     picture[(y * COLS * CELL + x) as usize]
 }
 
-/// A bar down the left of its cell; and a `U`, two posts and a foot, whose hull is its box.
+/// A bar down the left of its cell; and a `U`, two posts and a foot, in the box of its ink.
 fn bar() -> Vec<u8> {
     slot(|x, y| (1..4).contains(&x) && y < 8)
 }
@@ -168,7 +161,7 @@ fn its_box() -> Vec<u8> {
 fn a_glyph_casts_its_inks_shape_away_from_the_sun_not_its_cells() {
     // The sun in the south: the bar's shadow runs north, two cells long, down the left of the
     // cells above it only.
-    let Some(picture) = drawn(&bar(), &bar(), (BOTTOM, 4), [0.0, -2.0]) else {
+    let Some(picture) = drawn(&bar(), (BOTTOM, 4), [0.0, -2.0]) else {
         return;
     };
     // The middle of the cell north of it: under the bar's shadow, and beside it.
@@ -180,25 +173,32 @@ fn a_glyph_casts_its_inks_shape_away_from_the_sun_not_its_cells() {
 
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
-fn a_hull_casts_a_solid_shadow_where_the_ink_is_hollow() {
-    // The sun in the north: the `U`'s footprint swept south leaves the hollow above its foot in
-    // the light, unless its hull casts.
+fn a_hollow_glyph_casts_its_whole_width_past_its_cell() {
+    // The sun in the north: the `U`'s footprint swept south shades the cells below it as its
+    // box does, however thin its posts.
     let top = [1, 0];
-    let Some(ink) = drawn(&letter_u(), &its_box(), (top, 4), [0.0, 2.0]) else {
+    let Some(u) = drawn(&letter_u(), (top, 4), [0.0, 2.0]) else {
         return;
     };
-    let Some(hull) = drawn(&letter_u(), &its_box(), (top, 4 | CAST_HULL), [0.0, 2.0]) else {
+    let Some(block) = drawn(&its_box(), (top, 4), [0.0, 2.0]) else {
         return;
     };
-    let (open, filled) = (red(&ink, 15, 3), red(&hull, 15, 3));
-    assert!(filled + 40 < open, "the hollow {open}, filled {filled}");
+    for x in [11, 12, 15, 17, 18] {
+        let (hollow, whole) = (red(&u, x, 15), red(&block, x, 15));
+        assert!(
+            hollow.abs_diff(whole) <= 2,
+            "at {x}: {hollow} against {whole}"
+        );
+    }
+    // And it is a shadow: beside it the light is brighter.
+    assert!(red(&u, 15, 15) + 40 < red(&u, 5, 15));
 }
 
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_drop_shadow_lies_under_the_glyphs_ink() {
     // No sky's shadow: a drop shadow alone, just below the bar's foot.
-    let Some(picture) = drawn(&bar(), &bar(), (BOTTOM, CAST_DROP), [0.0, -2.0]) else {
+    let Some(picture) = drawn(&bar(), (BOTTOM, CAST_DROP), [0.0, -2.0]) else {
         return;
     };
     let (under, beside) = (red(&picture, 12, 38), red(&picture, 17, 38));
@@ -215,7 +215,7 @@ fn a_shadow_cast_aslant_has_no_gaps() {
     // cell, over cells it crosses only at their corners. A sample of every cell it lies on finds
     // it, unbroken (#3600's review: half-cell gaps across it).
     let block = slot(|_, y| y < 8);
-    let Some(picture) = drawn(&block, &block, ([0, ROWS - 1], 4), [1.5, -1.5]) else {
+    let Some(picture) = drawn(&block, ([0, ROWS - 1], 4), [1.5, -1.5]) else {
         return;
     };
     let lit = red(&picture, 25, 5);

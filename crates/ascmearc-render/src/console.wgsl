@@ -134,9 +134,8 @@ const GLINT_GAIN: f32 = 0.5;
 @group(1) @binding(7) var smooth_sampler: sampler;
 @group(1) @binding(8) var<uniform> anim_table: GridAnimTable;
 // Bindings 9, 10, 12, and 13 are the light's (`lighting.wgsl`); 14 and 15 the burn's.
-// The atlas's distance field (the smooth atlas's slots, `sdf_cell` texels each; red the ink's,
-// green its convex hull's): the painted highlights' (`sheen_vertex`), which the console's own
-// draw reads nothing of.
+// The atlas's distance field (the smooth atlas's slots, `sdf_cell` texels each): the painted
+// highlights' (`sheen_vertex`), which the console's own draw reads nothing of.
 @group(1) @binding(16) var sdf: texture_2d<f32>;
 // The solid field and the solid cells it was made from (`solid.rs`): the map's ambient
 // occlusion; and in the cells, what casts shadows on each (`Solid::casts`, its creature's glyph

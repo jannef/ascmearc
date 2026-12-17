@@ -140,17 +140,10 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
 
 /// `ProfileParams` in `sky_shadow.wgsl`: the shadow's way on the ground, the supersampled
 /// atlas's slot and the distance field's in their texels, the atlas's columns and slots.
-pub(super) fn sky_profile(
-    way: [f32; 2],
-    slot_size: [f32; 2],
-    sdf_cell: [f32; 2],
-    columns: u32,
-    slots: u32,
-) -> Packed {
+pub(super) fn sky_profile(way: [f32; 2], slot_size: [f32; 2], columns: u32, slots: u32) -> Packed {
     Block::default()
         .vec2("way", way)
         .vec2("slot_size", slot_size)
-        .vec2("sdf_cell", sdf_cell)
         .u32("atlas_columns", columns)
         .u32("slots", slots)
         .end(8)

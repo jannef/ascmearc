@@ -145,7 +145,6 @@ fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
         crisp: empty.clone(),
         smooth: empty.clone(),
         sdf: empty,
-        hull: ascmearc_engine::Bitmap::default(),
         chars: Vec::new(),
     });
     frame.map.params.cell_size = [10.0; 2];

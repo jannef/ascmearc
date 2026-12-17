@@ -32,9 +32,6 @@ pub struct MapGrid {
     pub solid_changed: bool,
     /// Whether the shadowed corners are on: the solid cells are sent for the air too.
     pub shadows: bool,
-    /// Whether the creatures cast shadows (on the overworld too, where [`MapGrid::shadows`] is
-    /// off): their places and glyphs go in [`MapGrid::solid`].
-    pub casters: bool,
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
     /// its linear colour), with the air on the cells in [`MapGrid::solid`]; `None` with it off.
     pub air: Option<([f32; 2], [f32; 3])>,
@@ -59,7 +56,6 @@ impl MapGrid {
     /// drop shadows, the air, the snow), as on a fresh start: the empty field is sent again.
     pub fn forget_run(&mut self) {
         (self.solid, self.solid_changed, self.shadows) = (None, true, false);
-        self.casters = false;
         (self.air, self.snow) = (None, Default::default());
     }
 }

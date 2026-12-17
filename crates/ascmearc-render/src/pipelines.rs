@@ -135,11 +135,11 @@ pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
 pub(super) const SOLID_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 
 /// The glyphs' profiles along the sun's way (`sky_shadows.rs`): where a strip's ink starts and
-/// ends, the ink's and its hull's, in cells.
-pub(super) const SKY_PROFILE_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
+/// ends, in cells.
+pub(super) const SKY_PROFILE_FORMAT: TextureFormat = TextureFormat::Rg16Float;
 
-/// The glyphs' shadows: the light kept of the sky's shadows of all casters and of all but a
-/// pixel's own cell's, and of their drop shadows, each blended to the least.
+/// The glyphs' shadows: the share of the light kept under the sky's shadows, each channel's,
+/// and under the drop shadows, each blended to the least.
 pub(super) const SKY_SHADOW_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 /// The lights' modulation, one texel a light.
 pub(super) const MODS_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
@@ -267,10 +267,9 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(24, F),
 ];
 
-/// `sky_shadow.wgsl`'s profiles: the parameters, the smooth atlas, the distance field (its
-/// hulls'), and their sampler.
+/// `sky_shadow.wgsl`'s profiles: the parameters, the smooth atlas, and its sampler.
 pub(super) const SKY_PROFILE_ENTRIES: &[BindGroupLayoutEntry] =
-    &[uniform(0, F), filtered(1, F), filtered(2, F), sampler(3, F)];
+    &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
 /// `sky_shadow.wgsl`'s quads: the parameters, the solid cells (the casters, and the walls their
 /// shadows fall on none of), the map's glyphs, the profiles, the sky's light and the map's, and

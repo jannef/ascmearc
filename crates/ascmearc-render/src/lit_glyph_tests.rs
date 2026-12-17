@@ -50,7 +50,6 @@ fn scene(light: TestLight, glyph: GlyphInstance) -> Frame {
         crisp: ink.clone(),
         smooth: ink.clone(),
         sdf: ink,
-        hull: ascmearc_engine::Bitmap::default(),
         chars: Vec::new(),
     });
     let p = &mut frame.map.params;

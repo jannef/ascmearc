@@ -7,7 +7,6 @@ description = "A round column of dressed stone, its foot worn smooth where peopl
 stone = true
 walkable = false
 glyph = "○"
-shadow = "hull"
 shine = 0.2
 fg = "#c4bcac"
 ground = "floor"

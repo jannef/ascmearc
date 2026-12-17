@@ -50,7 +50,6 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
         crisp: bar(255, 0),
         smooth: bar(255, 0),
         sdf: bar(223, 128),
-        hull: ascmearc_engine::Bitmap::default(),
         chars: Vec::new(),
     });
     let p = &mut frame.map.params;

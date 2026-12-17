@@ -4,18 +4,18 @@
 //!
 //! A cell's glyph casts by its terrain's `shadow` ([`ShadowShape`]): a wall's (`box`) shadow is
 //! the game's, whole cells the GPU softens (`compose_light.wgsl`); a tree's, a post's, or a
-//! window's (`glyph`, `hull`) is its glyph cast away from the sun by its height. What stands on
-//! an open cell seen (an item, a chest, a fixture) casts a drop shadow, and from the sky a
-//! fixture's as tall as a creature, an item's or a chest's half that.
+//! stone's (`glyph`) is its glyph's ink cast away from the sun by its height, a fixture's at
+//! least a cell. What stands on an open cell seen (an item, a chest, a fixture) casts a drop
+//! shadow; an item, a chest, and a creature cast none from the sky.
 
-use crate::frontend::{CAST_DROP, CAST_HULL};
+use crate::frontend::CAST_DROP;
 use ascmearc_core::Pos;
 use ascmearc_core::content::ShadowShape;
 use ascmearc_core::light::ShadowSteps;
 use ascmearc_core::perception::{CellView, PerceptionView};
 
 /// The byte of `frontend::Solid::casts` for the glyph drawn at `p`: its height for the sky's
-/// shadows in quarter cells, whether its hull casts, and whether it casts a drop shadow.
+/// shadows in quarter cells, and whether it casts a drop shadow.
 pub fn cast(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let (t, seen) = match view.cell(p) {
         CellView::Visible(t) => (t, true),
@@ -26,22 +26,16 @@ pub fn cast(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let fixture = def.ground.is_some() && !def.walkable;
     let lying = !view.objects(p).is_empty() || view.chest_at(p).is_some();
     let drop = seen && (fixture || lying);
-    let mut quarters = 0;
-    if def.shadow != ShadowShape::Box {
-        quarters = def
-            .height
-            .saturating_mul(4)
-            .max(if fixture { 4 } else { 0 });
-    }
-    if seen && lying {
-        quarters = quarters.max(2);
-    }
-    let hull = if def.shadow == ShadowShape::Hull {
-        CAST_HULL
-    } else {
+    // The glyph drawn over an item or a chest is theirs: that casts a drop shadow alone.
+    let quarters = if def.shadow == ShadowShape::Box || lying {
         0
+    } else {
+        (def.height
+            .saturating_mul(4)
+            .max(if fixture { 4 } else { 0 }))
+        .min(CAST_DROP - 1)
     };
-    quarters.min(CAST_HULL - 1) | hull | if drop { CAST_DROP } else { 0 }
+    quarters | if drop { CAST_DROP } else { 0 }
 }
 
 /// Whether the game's shadow on `p` from the sky (whose shadow per unit of height is `shadow`)

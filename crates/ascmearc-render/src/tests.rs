@@ -61,7 +61,6 @@ pub(crate) fn frame() -> Frame {
             crisp: bitmap.clone(),
             smooth: bitmap.clone(),
             sdf: bitmap,
-            hull: ascmearc_engine::Bitmap::default(),
             chars: Vec::new(),
         }),
         map: console(),
@@ -921,7 +920,6 @@ fn open_row(light: TestLight) -> Frame {
         crisp: empty.clone(),
         smooth: empty.clone(),
         sdf: empty,
-        hull: ascmearc_engine::Bitmap::default(),
         chars: Vec::new(),
     });
     frame.map.params.cell_size = [4.0; 2];
@@ -1340,7 +1338,6 @@ fn morph_frame(slot: u32, morph: Option<(u32, f32)>, crisp: bool) -> Frame {
             crisp: bitmap(coverage.clone()),
             smooth: bitmap(coverage),
             sdf: bitmap(distances()),
-            hull: ascmearc_engine::Bitmap::default(),
             chars: Vec::new(),
         }),
         ..Frame::default()

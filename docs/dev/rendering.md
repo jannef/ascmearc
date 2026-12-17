@@ -846,7 +846,7 @@ visual time while `LightParams::moves`: a light flickers, the clouds drift, ligh
 still scene makes nothing, `a_still_light_is_made_once_and_a_moving_one_every_frame`): `modulate`
 writes each light's flicker now (one texel a light: its hue's tint times its fade, the darkening,
 and the eyes; its intensity in alpha), and `compose` writes the light texture, one texel a cell:
-base + sky · clouds · the creatures' shadow line + Σ over the cell's reach of a light's colour ·
+base + sky · clouds + Σ over the cell's reach of a light's colour ·
 falloff at the centre · share · modulation · what the creatures in its way keep, all of that
 eased; then the bright lights (a flash, a spell's own, which
 the darkening leaves alone and which never ease); alpha is the intensity gain (the mean of the
@@ -899,38 +899,38 @@ leaves the marked cells out). Tests: `compose_tests::the_terrains_shadows_are_so
 **Shadows shaped by the glyph** (#3600; `sky_shadow.wgsl` and `crates/ascmearc-render/src/sky_shadows.rs`, two
 passes before the scene's; visual only): a thing with a shape casts its glyph's shadow, not its
 cell's. A terrain's `shadow` (`content::ShadowShape`, `data/terrain/README.toml`) says how:
-`box` (the default; walls, rock, closed doors, what is set in a wall) keeps the game's whole-cell
-shadow above; `glyph` (the default for a feature on its `ground`; trees, bushes, reeds, statues,
-tables) and `hull` (a column, a gazebo's post, a standing stone, a boulder, a crag, a window)
-cast their glyph's ink, or its convex hull (holes and hollows filled: `render/hull.rs`,
-`Atlas::hull`, made once an atlas). The ink is the thing's **footprint** on the ground, stood
+`box` (the default; walls, rock, closed doors, windows, what is set in a wall) keeps the game's
+whole-cell shadow above; `glyph` (the default for a feature on its `ground`; trees, bushes,
+reeds, statues, tables, columns, standing stones, boulders, crags) casts its glyph's ink. The ink
+is the thing's **footprint** on the ground, stood
 straight up `height` cells tall; its shadow is that footprint swept along the ground away from
 the sun or the moon, `height` times the shadow of a cell-tall caster long (`cot h`:
-`LightParams::sky`'s `step` and `length`). Nothing rises above the glyph on screen.
+`LightParams::sky`'s `step` and `length`). Nothing rises above the glyph on screen. Outside
+the glyph the sweep of a hollow glyph is that of its whole width (a `U`'s shadow past its cell
+is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind it), as it is.
 
 - **The input** (raw facts): `Solid::casts` per cell, `render/casts.rs`: the terrain's `height`
-  in quarter cells and `CAST_HULL`, a fixture at least a cell tall, an item or a chest half a
-  cell, a cell seen or remembered, with the corner shadows (never on the overworld); each
-  noticed creature a cell tall (`SHADOW_CREATURE`) by its glyph and place, with the creatures'
-  shadows' setting, on the overworld too (`MapGrid::casters`; there no cell is solid to the
-  shaders). All of it off at Low and with reduced effects (`LightParams::shadows`).
+  in quarter cells, a fixture at least a cell tall, a cell seen or remembered, with the corner
+  shadows (never on the overworld). Only the cell's terrain glyph casts (a fixture, a tree, a
+  stone): a creature, an item, and a chest cast none from the sky for now (the owner,
+  2026-12-17), only their drop shadows; a creature takes the fixtures' shadows. All of it off at
+  Low and with reduced effects (`LightParams::shadows`).
 - **The profiles** (`profile`): for each atlas slot, the footprint cut into `STRIPS` (32) strips
-  across the sun's way on the ground, and where each strip's ink (red, green) and its hull's
-  (blue, alpha) start and end along it, read from the smooth atlas and the hulls' field; one
-  strip more holds the whole slot's. An `Rgba16Float` texture of 33 × slots, baked again only
+  across the sun's way on the ground, and where each strip's ink starts and ends along it (red,
+  green), read from the smooth atlas. An `Rg16Float` texture of 32 × slots, baked again only
   when the sun's way turns past `STEP_DEGREES` (2.5°) or the atlas changes.
-- **The quads** (`shadow_vertex`, `shadow_fragment`): one flat quad an instance, two instances a
-  cell of the solid cells (the grid's glyph, its creature), empty where nothing casts; each
+- **The quads** (`shadow_vertex`, `shadow_fragment`): one flat quad an instance, an instance a
+  cell of the solid cells (its grid's glyph), empty where nothing casts; each
   covers its caster's cell swept by the shadow, and `PENUMBRA_MOST` round it. A pixel finds its
   strip and how far along it lies, and its shade is the strips under the penumbra's width
   averaged by how much of it each covers, each shading from its ink's start to its end plus the
-  shadow's length; the penumbra is `PENUMBRA` (0.02 cells) at the foot, wider by `SPREAD` (0.05)
-  a cell along it, at most 0.2. It takes from the light there, each channel's, what the compose
+  shadow's length; the penumbra is `PENUMBRA` (0.02 cells) at the caster's middle, wider by
+  `SPREAD` (0.05) a cell along it, at most 0.2. It takes from the light there, each channel's, what the compose
   pass takes on a cell the game shades whole (`sky_shaded`): the sun's light, less the grey
   `SHADOW_DIFFUSE / (sin h + SHADOW_DIFFUSE)` of it that stays, as a share of the light (the sky
   layer and the light between the open cells' centres, scaled by `LightParams::keep` and `eyes`;
   none where the game shades the cell whole), so a full shadow is as deep and as blue as the
-  terrain's, and the light of a torch or a lamp there stays. A wall's cell takes none, and a
+  terrain's; a torch's or a lamp's light there is not the sun's and stays. A wall's cell takes none, and a
   caster's own ink none of its own shadow (its distance field, `ink_level`).
 - **The shadow buffer** (`Rgba8Unorm`, the target's size, cleared to 1, a min blend): the share
   of the light each pixel keeps of the sky's shadows, each channel's (red, green, blue), and what
@@ -941,23 +941,23 @@ the sun or the moon, `height` times the shadow of a cell-tall caster long (`cot 
   open ground after the light (`console.wgsl`, `sky_shadows`). A creature, a free glyph, scales
   its light by the red, green, and blue at its light's point in its vertex shader
   (`glyph_light`). The death scene's sheet, lit on the CPU, takes none. In basic light a glyph
-  that casts its own shape on a solid cell (a standing stone) keeps its cell's light on its ink,
+  that casts its own shape on a solid cell (a leafy tree) keeps its cell's light on its ink,
   not a wall's faces (`wall_light`), whose dim body between the faces would mark it.
 - **The game's marks**: a cell the game shades from the sky is marked whole only if a box caster
   known to the player shades it by the game's rule, or a glyph caster off the grid the GPU draws
   (it finds none there, so the shadow would pop in on scrolling), or no known caster does (a cause
-  not seen) (`casts::shaded_whole`, with `Setup::cutouts`); a cell only glyphs on the grid shade
+  not seen) (`casts::shaded_whole`, with `Setup::glyph_shadows`); a cell only glyphs on the grid shade
   keeps the sky's light, which their shapes then take. Open doors, runes, and the like have no
   height and cast nothing.
-- **Cost**: a profile bake when the sun turns 2.5° (`33 × slots` texels); a frame, a quad a
+- **Cost**: a profile bake when the sun turns 2.5° (`32 × slots` texels); a frame, a quad a
   caster and a few reads of the profiles a shadow's pixel, and one read of the buffer a console
   pixel. Measured (Mac, release, 2560 × 1440, Cēaptūn at 17:00 in June, `bench-frames`' method,
   best of three): main 1.06, this 1.17 ms a frame at scale 1; main 1.23, this 1.34 ms at scale 2.
   The console's fragment stage binds 15 sampled textures (the default limit of WebGPU and
   WebGL2 is 16): the distance field and the sky layer it reads in the vertex stage only.
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with
-  no gaps; a hull's solid where the ink is hollow; a drop shadow under the ink; GPU),
-  `hull::tests`, `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
+  no gaps; a hollow `U`'s as whole as its box's past its cell; a drop shadow under the ink;
+  GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
 
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with

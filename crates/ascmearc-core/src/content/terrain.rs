@@ -48,11 +48,8 @@ pub enum ShadowShape {
     /// The cell's square: walls, rock, and what is set in them.
     Box,
     /// Its glyph's ink, a footprint stood up as tall as the thing, cast away from the sun: a
-    /// tree, a bush.
+    /// tree, a bush, a standing stone.
     Glyph,
-    /// Its glyph's convex hull cast the same way, solid, no hole or hollow left: a column, a
-    /// window.
-    Hull,
 }
 
 /// A terrain type as written in content files.

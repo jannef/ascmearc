@@ -145,8 +145,7 @@ pub struct Renderer {
     sampler: wgpu::Sampler,
     frame_params: Uniform,
     frame_group: BindGroup,
-    /// The glyph atlas: the 1:1 bitmap, the supersampled one, and the distance field (red the
-    /// ink's, green its convex hull's).
+    /// The glyph atlas: the 1:1 bitmap, the supersampled one, and the distance field.
     crisp: Texels,
     smooth: Texels,
     sdf: Texels,
@@ -404,7 +403,7 @@ impl Renderer {
             frame_group,
             crisp: Texels::new(device, "atlas", TextureFormat::R8Unorm),
             smooth: Texels::new(device, "smooth atlas", TextureFormat::R8Unorm),
-            sdf: Texels::new(device, "atlas distances", TextureFormat::Rg8Unorm),
+            sdf: Texels::new(device, "atlas distances", TextureFormat::R8Unorm),
             anim_table: Uniform::new(device, "animations", &anims),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
@@ -474,14 +473,8 @@ impl Renderer {
                 (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
                 self.particles.group = None;
             }
-            // The ink's distances and its hull's, two to a texel: a client that casts no
-            // shadows by a glyph's hull may send none (all far).
-            let hull = |i: usize| atlas.hull.pixels.get(i).copied().unwrap_or(0);
-            let both: Vec<u8> = (atlas.sdf.pixels.iter().enumerate())
-                .flat_map(|(i, &d)| [d, hull(i)])
-                .collect();
             self.sky_shadows.atlas_changed();
-            if self.sdf.set(gpu, atlas.sdf.size, &both) {
+            if self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels) {
                 (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
             }
         }

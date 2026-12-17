@@ -513,12 +513,8 @@ fn draw_map(
     let (cols, rows) = (grid.console.cols() as usize, grid.console.rows() as usize);
     let overworld = view.level_kind() == LevelKind::Overworld;
     grid.shadows = corner_shadows && !overworld;
-    // The creatures cast their shadows from the sky on the overworld too (`sky_shadow.wgsl`), where
-    // nothing is solid to the shaders.
-    grid.casters = corner_shadows;
     let fog = key.light_fx && !overworld;
-    let walls = grid.shadows || fog;
-    let solid = (walls || grid.casters).then(|| {
+    let solid = (grid.shadows || fog).then(|| {
         let margin = crate::frontend::SOLID_MARGIN as i32;
         let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
         let at = |i: u32| (i % size[0], i / size[0]);
@@ -537,7 +533,7 @@ fn draw_map(
                 CellView::Remembered(t) => solid(t) || view.near_solid(p),
                 CellView::Unknown => view.near_solid(p),
             };
-            u8::from(walls && solid)
+            u8::from(solid)
         });
         let air = if fog {
             let at = grid.level_origin - glam::IVec2::splat(margin);
@@ -754,9 +750,9 @@ fn draw_map(
 }
 
 /// The creatures' shadows (#3519, #3600): each creature the player has noticed casts its
-/// glyph's where the glyph is drawn at `time` (sliding, lunging), into [`MapGrid::solid`]'s
-/// creature bytes and glyphs, marked changed only when they moved. None without the corner
-/// shadows (the creatures' shadows' setting too), on the overworld as well.
+/// drop shadow where its glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into
+/// [`MapGrid::solid`]'s creature bytes and glyphs, marked changed only when they moved. None
+/// without the corner shadows.
 fn place_creature_shadows(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -764,7 +760,7 @@ fn place_creature_shadows(
     time: f32,
     atlas: &GlyphAtlas,
 ) {
-    let (shadows, Some(solid)) = (grid.casters, grid.solid.as_mut()) else {
+    let (shadows, Some(solid)) = (grid.shadows, grid.solid.as_mut()) else {
         return;
     };
     let (mut creatures, mut glyphs) = (Vec::new(), Vec::new());
@@ -2114,8 +2110,8 @@ mod tests {
     }
 
     /// With corner shadows on, what stands on the floor in sight goes to the shader's drop
-    /// shadows (#3519) and the sky's (#3600): an item (half a cell tall) and a fixture that
-    /// blocks the way (a cell tall) as the things standing, a fixture lying flat (a rune, an open
+    /// shadows (#3519), and a fixture that blocks the way to the sky's too (#3600, a cell tall):
+    /// an item and the fixture as the things standing, a fixture lying flat (a rune, an open
     /// door) and the bare floor not; each creature noticed in the creatures' bytes where its
     /// glyph is drawn (still: its cell's middle). Off, none.
     #[test]
@@ -2173,7 +2169,7 @@ mod tests {
         let drop = crate::frontend::CAST_DROP;
         assert_eq!(
             casts,
-            [0, 2 | drop, 4 | drop, 0, 0, 0, 0],
+            [0, drop, 4 | drop, 0, 0, 0, 0],
             "the things standing"
         );
         let creatures: Vec<u8> = (1..8).map(|x| at(&solid.creatures, x)).collect();

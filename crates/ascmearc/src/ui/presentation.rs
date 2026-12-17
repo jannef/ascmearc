@@ -454,7 +454,7 @@ impl MapPresentation {
             ease: (effects.motion && !flat).then_some(visual),
             clouds: clouds::shadows(&view, effects).filter(|_| !flat),
             shadows: creature_shadows,
-            cutouts: self.grid.shadows,
+            glyph_shadows: self.grid.shadows,
         };
         let moment = Moment {
             transients: &self.transients,

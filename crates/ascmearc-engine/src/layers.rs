@@ -46,10 +46,6 @@ pub struct Atlas {
     /// × `[`SDF_RANGE`] slot widths: positive outside the ink, clamped at both ends. A host
     /// starts with one texel, and a client that morphs and paints nothing may send one.
     pub sdf: Bitmap,
-    /// The distance to the edge of each slot's ink's convex hull, encoded and laid out as
-    /// [`Atlas::sdf`] (not past the hull's corners: at most the true distance): the footprint a
-    /// shrink-wrapped caster's shadow is swept from (#3600, [`Solid::casts`]). Empty for none.
-    pub hull: Bitmap,
     /// The character each slot draws, one a slot in slot order: what a host that draws
     /// characters, not bitmaps, shows for a cell (the terminal's, `crates/ascmearc-tui`). The
     /// GPU hosts never read it.
@@ -182,10 +178,10 @@ pub struct Solid {
     /// A byte a cell, the air's density on it (255 the thickest), or empty for clear air.
     pub air: Vec<u8>,
     /// A byte a cell, what the glyph the map console draws there casts (#3519, #3600), as the
-    /// player perceives it; empty for none. The low six bits: how tall it stands for the sun's
+    /// player perceives it; empty for none. The low seven bits: how tall it stands for the sun's
     /// and the moons' shadows, in quarter cells (0 casts none: a wall's are the game's, whole
-    /// cells); [`CAST_HULL`]: that shadow is its glyph's convex hull, not its ink;
-    /// [`CAST_DROP`]: it stands on an open cell (an item, a fixture) and casts a drop shadow.
+    /// cells); [`CAST_DROP`]: it stands on an open cell (an item, a fixture) and casts a drop
+    /// shadow.
     pub casts: Vec<u8>,
     /// A byte a cell, not 0 where a creature's glyph is drawn (#3519): where in the cell, a
     /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
@@ -197,8 +193,6 @@ pub struct Solid {
     pub creature_glyphs: Vec<u16>,
 }
 
-/// [`Solid::casts`]: the shadow is the glyph's convex hull.
-pub const CAST_HULL: u8 = 64;
 /// [`Solid::casts`]: a drop shadow.
 pub const CAST_DROP: u8 = 128;
 
@@ -658,7 +652,7 @@ pub struct CreatureShadows {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SkyShadow {
     pub step: [f32; 2],
-    /// The steps of the shadow a caster a cell tall casts (#3600: the cut-outs, `console.wgsl`).
+    /// The steps of the shadow a caster a cell tall casts (#3600, `sky_shadow.wgsl`).
     pub length: f32,
     pub elevation: f32,
     pub disc: f32,

@@ -21,8 +21,8 @@ pub(super) const STEP_DEGREES: f32 = 2.5;
 /// The shadow buffer and the profiles it is made from.
 #[derive(Debug)]
 pub(super) struct SkyShadows {
-    /// A texel a pixel of the target: the light kept of all casters (red), of all but the
-    /// pixel's own cell's (green).
+    /// A texel a pixel of the target: the share of the light kept under the sky's shadows, each
+    /// channel's (red, green, blue), and under the drop shadows (alpha).
     pub buffer: Texels,
     profiles: Texels,
     profile_params: Uniform,
@@ -58,7 +58,7 @@ impl SkyShadows {
             profile_params: Uniform::new(
                 device,
                 "sky shadow profiles",
-                &bytes::sky_profile([0.0; 2], [1.0; 2], [1.0; 2], 1, 0),
+                &bytes::sky_profile([0.0; 2], [1.0; 2], 1, 0),
             ),
             params: Uniform::new(
                 device,
@@ -80,7 +80,7 @@ impl SkyShadows {
 
     /// The sky's shadow of a cell-tall caster (`step`, its major axis 1, `length` times that),
     /// the map's parameters, and the factor on the steady light (`LightParams::keep` and
-    /// `eyes`); `on` false (the creatures' shadows off) casts none.
+    /// `eyes`); `on` false (`LightParams::shadows` off) casts none.
     pub(super) fn take(
         &mut self,
         step: [f32; 2],
@@ -127,16 +127,15 @@ impl SkyShadows {
         let slots = (w as f32 / slot[0]) as u32 * (h as f32 / slot[1]) as u32;
         if self.length > 0.0 && self.baked != Some(self.step) && slots > 0 {
             self.baked = Some(self.step);
-            let params = bytes::sky_profile(way, slot, map.sdf_cell, map.atlas_columns, slots);
+            let params = bytes::sky_profile(way, slot, map.atlas_columns, slots);
             self.profile_params.write(gpu, &params);
-            let _ = self.profiles.resize(&gpu.device, [STRIPS + 1, slots]);
+            let _ = self.profiles.resize(&gpu.device, [STRIPS, slots]);
             let group = super::group(
                 &gpu.device,
                 &pipelines.sky_profile_layout,
                 &[
                     self.profile_params.binding(),
                     super::view(sources.smooth),
-                    super::view(sources.sdf),
                     wgpu::BindingResource::Sampler(sources.sampler),
                 ],
             );
@@ -180,16 +179,17 @@ impl SkyShadows {
             })],
             ..Default::default()
         });
-        let casters = 2 * sources.solid.size[0] * sources.solid.size[1];
+        let cells = sources.solid.size[0] * sources.solid.size[1];
         pass.set_bind_group(0, frame, &[]);
         pass.set_bind_group(1, &group, &[]);
         if length > 0.0 {
             pass.set_pipeline(&pipelines.sky_shadow);
-            pass.draw(0..4, 0..casters);
+            pass.draw(0..4, 0..cells);
         }
         if map.drop > 0.0 {
+            // The grid's glyph and its creature on each cell.
             pass.set_pipeline(&pipelines.drop_shadow);
-            pass.draw(0..4, 0..casters);
+            pass.draw(0..4, 0..2 * cells);
         }
     }
 }

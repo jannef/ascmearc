@@ -238,7 +238,7 @@ pub struct Setup<'a> {
     pub shadows: bool,
     /// The shader casts the glyphs' shadows from the sky (`render/casts.rs`; with the corner
     /// shadows, `MapGrid::shadows`): the game's shadows only they cast are left to it.
-    pub cutouts: bool,
+    pub glyph_shadows: bool,
 }
 
 impl Setup<'_> {
@@ -250,7 +250,7 @@ impl Setup<'_> {
         ease: None,
         clouds: None,
         shadows: false,
-        cutouts: false,
+        glyph_shadows: false,
     };
 }
 
@@ -454,7 +454,8 @@ impl VisualLight {
                 };
                 if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
                     let kept = f32::from(view.light_kept(at(i)).unwrap_or(100)) / 100.0;
-                    let whole = !setup.cutouts || casts::shaded_whole(view, at(i), shadow, drawn);
+                    let whole =
+                        !setup.glyph_shadows || casts::shaded_whole(view, at(i), shadow, drawn);
                     (sky[i], shade[i]) = (light * kept, whole);
                 }
             }
@@ -553,7 +554,7 @@ impl VisualLight {
         self.made = Some((
             origin,
             size,
-            [setup.shadows, setup.cutouts],
+            [setup.shadows, setup.glyph_shadows],
             setup.ease.is_some(),
         ));
     }
@@ -760,7 +761,7 @@ pub fn update(
             != Some((
                 origin,
                 size,
-                [setup.shadows, setup.cutouts],
+                [setup.shadows, setup.glyph_shadows],
                 setup.ease.is_some(),
             ))
     {
@@ -1223,8 +1224,8 @@ mod tests {
         for action in ascmearc_core::action::parse_actions("skip:210m weather:clear").expect("ok") {
             world.apply(&action);
         }
-        let cutouts = Setup {
-            cutouts: true,
+        let glyphs = Setup {
+            glyph_shadows: true,
             ..Setup::PLAIN
         };
         let marked = |setup| {
@@ -1235,7 +1236,7 @@ mod tests {
                 .map(|i| words(&sky, i)[3] == 1.0f32.to_bits())
                 .collect::<Vec<_>>()
         };
-        let (whole, left) = (marked(Setup::PLAIN), marked(cutouts));
+        let (whole, left) = (marked(Setup::PLAIN), marked(glyphs));
         assert!(left.iter().zip(&whole).all(|(&l, &w)| !l || w));
         // Beside a tree in the sun's way only, and beside a wall.
         let dropped = (0..whole.len()).filter(|&i| whole[i] && !left[i]).count();
