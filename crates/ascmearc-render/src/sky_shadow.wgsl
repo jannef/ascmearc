@@ -10,10 +10,12 @@
 // (`shadow_vertex`, an instance a cell of the solid cells and a caster on it, the grid's glyph
 // or a creature) covers its shadow, and its pixels (`shadow_fragment`) read their strip's start
 // and end once each across the penumbra, and write the light they keep into the shadow buffer,
-// the least of all casters' (a min blend): each channel's of all of them in red, green, and
-// blue (the sun's light taken, the sky's left: a shadow is bluer than the light about it), and
-// of all but their own cell's, as one, in alpha. A drop shadow's quad (`drop_vertex`) writes
-// its own into red, green, and blue too. The console and the free glyphs read it.
+// the least of all casters' (a min blend): a share of each channel of the light in red, green,
+// and blue (the sun's light taken, the sky's left: a shadow is bluer than the light about it),
+// none on the caster's own ink, which the console and the free glyphs scale the light by before
+// they shade with it, as the compose pass shades a cell the game shades whole. A drop shadow's
+// quad (`drop_vertex`) writes what the floor keeps under it into alpha, which the console takes
+// off the ground after the light.
 
 // The strips across the sun's way a slot's footprint is cut into.
 const STRIPS: u32 = 32u;
@@ -130,6 +132,9 @@ struct ShadowParams {
     drop: f32,
     sdf_cell: vec2<f32>,
     atlas_columns: u32,
+    // The factor the compose pass scales the steady light by (the spells' darkening, slow
+    // eyes): the sky's light in the light it composed.
+    light: f32,
 }
 
 @group(1) @binding(0) var<uniform> shadow_params: ShadowParams;
@@ -147,10 +152,10 @@ struct ShadowOut {
     @location(0) local: vec2<f32>,
     // The point on the grid, in cells.
     @location(1) grid: vec2<f32>,
-    // Its glyph's slot, whether its hull casts, and its cell on the grid.
+    // Its glyph's slot, whether its hull casts, and its glyph's corner on the grid.
     @location(2) @interpolate(flat) slot: u32,
     @location(3) @interpolate(flat) hull: u32,
-    @location(4) @interpolate(flat) cell: vec2<i32>,
+    @location(4) @interpolate(flat) corner: vec2<f32>,
     // How long its shadow is, in cells.
     @location(5) @interpolate(flat) long: f32,
 }
@@ -208,7 +213,7 @@ fn shadow_vertex(
     let point = corner + way * a + side * u;
     out.local = vec2(a, u);
     out.grid = point;
-    out.cell = grid;
+    out.corner = corner;
     out.long = long;
     out.position = clip_from_pixels(shadow_params.origin + point * shadow_params.cell_size);
     return out;
@@ -231,9 +236,13 @@ fn strip_shade(slot: u32, hull: bool, strip: i32, a: f32, long: f32) -> f32 {
         * (1.0 - smoothstep(ends.y + long - tip, ends.y + long + tip, a));
 }
 
-// The sky's share of the light at point `grid` (in cells), each channel's, between the open
-// cells' centres: the colour a shadow takes away (the sun's warm light, leaving the sky's blue).
+// The share of the light at point `grid` (in cells) a full shadow takes, each channel's, between
+// the open cells' centres: as the compose pass shades a cell the game shades whole
+// (`sky_shaded`), the sky's light goes and a grey `DIFFUSE / (sin h + DIFFUSE)` of it stays, so
+// the shadow is the sky's blue; scaled as the compose pass scales the steady light (`light`).
 fn sky_share(grid: vec2<f32>) -> vec3<f32> {
+    let length = shadow_params.length;
+    let stays = SHADOW_DIFFUSE / (1.0 / sqrt(1.0 + length * length) + SHADOW_DIFFUSE);
     let p = grid - 0.5;
     let base = vec2<i32>(floor(p));
     let f = p - floor(p);
@@ -250,10 +259,11 @@ fn sky_share(grid: vec2<f32>) -> vec3<f32> {
         }
         let w = mix(1.0 - f.x, f.x, f32(d.x)) * mix(1.0 - f.y, f.y, f32(d.y));
         let s_light = textureLoad(sky_light, t, 0);
-        sky += w * s_light.rgb * (1.0 - s_light.a);
+        let taken = s_light.rgb - vec3(dot(s_light.rgb, SHADOW_LUMA) * stays);
+        sky += w * max(taken, vec3(0.0)) * (1.0 - s_light.a);
         all += w * textureLoad(light_values, t, 0).rgb;
     }
-    return clamp(sky / max(all, vec3(1e-4)), vec3(0.0), vec3(1.0));
+    return clamp(sky * shadow_params.light / max(all, vec3(1e-4)), vec3(0.0), vec3(1.0));
 }
 
 // Whether the cell `s` of the solid cells is a wall's, which the game shades whole and no
@@ -292,23 +302,26 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     if shade <= 0.0 {
         discard;
     }
-    // The light a shadow keeps against the beam by the sun's height (`sky_shaded`), of the
-    // sky's share of the light there (none where the game shades the cell whole).
-    let length = shadow_params.length;
-    let sine = 1.0 / sqrt(1.0 + length * length);
-    let kept = 1.0 - shade * sine / (sine + SHADOW_DIFFUSE) * sky_share(in.grid);
-    let own = all(cell == in.cell);
-    return vec4(kept, select(dot(kept, SHADOW_LUMA), 1.0, own));
+    // What the shadow takes of the light there (none where the game shades the cell whole), but
+    // on the caster's own ink, which its shadow never shades.
+    let own = in.grid - in.corner;
+    var ink = 0.0;
+    if all(own >= vec2(0.0)) && all(own <= vec2(1.0)) {
+        ink = smoothstep(DROP_EDGE - INK_SOFT, DROP_EDGE + INK_SOFT, ink_level(in.slot, own));
+    }
+    return vec4(1.0 - shade * (1.0 - ink) * sky_share(in.grid), 1.0);
 }
 
 // A drop shadow (#3519): how far below the thing it lies, and its edge's softness, in cell
 // widths.
-const DROP_SHIFT: f32 = 0.16;
-const DROP_SPREAD: f32 = 0.1;
+const DROP_SHIFT: f32 = 0.06;
+const DROP_SPREAD: f32 = 0.12;
 // The distance field's edge and range (`SDF_EDGE`, `SDF_RANGE`): a level of `DROP_EDGE` is the
 // ink's edge, and each step of the level down `DROP_RANGE` slot widths farther out.
 const DROP_EDGE: f32 = 0.75;
 const DROP_RANGE: f32 = 1.0;
+// The softness of the caster's own ink's edge, which its shadow leaves, in the field's levels.
+const INK_SOFT: f32 = 0.05;
 
 struct DropOut {
     @builtin(position) position: vec4<f32>,
@@ -362,6 +375,14 @@ fn drop_vertex(
     return out;
 }
 
+// The distance field's level of slot `slot`'s glyph at `at` in its cell (0 to 1 each way).
+fn ink_level(slot: u32, at: vec2<f32>) -> f32 {
+    let cell = shadow_params.sdf_cell;
+    let corner = vec2<f32>(vec2(slot % shadow_params.atlas_columns, slot / shadow_params.atlas_columns));
+    let q = clamp(at * cell, vec2(0.5), cell - vec2(0.5));
+    return textureSampleLevel(ink_field, field_sampler, (corner * cell + q) / vec2<f32>(textureDimensions(ink_field)), 0.0).r;
+}
+
 // The light the floor keeps under a drop shadow (blue): the caster's ink, read from its distance
 // field and softened over `DROP_SPREAD` either side of its edge; none on a solid cell.
 @fragment
@@ -373,14 +394,10 @@ fn drop_fragment(in: DropOut) -> @location(0) vec4<f32> {
     // Past the cell, the distance from its edge on (in slot widths).
     let inside = clamp(in.local, vec2(0.0), vec2(1.0));
     let past = (in.local - inside) * vec2(1.0, shadow_params.cell_size.y / shadow_params.cell_size.x);
-    let cell = shadow_params.sdf_cell;
-    let corner = vec2<f32>(vec2(in.slot % shadow_params.atlas_columns, in.slot / shadow_params.atlas_columns));
-    let q = clamp(inside * cell, vec2(0.5), cell - vec2(0.5));
-    let level = textureSampleLevel(ink_field, field_sampler, (corner * cell + q) / vec2<f32>(textureDimensions(ink_field)), 0.0).r;
-    let distance = (DROP_EDGE - level) * DROP_RANGE + length(past);
+    let distance = (DROP_EDGE - ink_level(in.slot, inside)) * DROP_RANGE + length(past);
     let depth = 1.0 - smoothstep(-DROP_SPREAD, DROP_SPREAD, distance);
     if depth <= 0.0 {
         discard;
     }
-    return vec4(vec3(1.0 - shadow_params.drop * depth), 1.0);
+    return vec4(vec3(1.0), 1.0 - shadow_params.drop * depth);
 }

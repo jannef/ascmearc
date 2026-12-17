@@ -89,7 +89,8 @@ a little down, so what stands on the floor sits on it.
   atlas slot, so the shadow moves with the glyph, not a cell a turn.
 - **The shade** (`sky_shadow.wgsl`'s `drop_vertex` and `drop_fragment`, into the shadow buffer
   with the sky's shadows: "Shadows shaped by the glyph" below): a quad a thing covers its cell
-  set `DROP_SHIFT` (0.16 cells) down and `DROP_SPREAD` (0.1 cells) about; each pixel reads the
+  set `DROP_SHIFT` (0.06 cells) down and `DROP_SPREAD` (0.12 cells) about, so it shows as a soft
+  rim under the ink, never as a second copy of a thin stroke; each pixel reads the
   thing's ink once from the distance field (`Atlas::sdf`), soft over `DROP_SPREAD` either side of
   its edge, and the buffer keeps the most any thing casts there; after the light an open lit
   pixel keeps `1 − drop · depth` of its colour (`drop` is the client's `DROP`, 0.5,
@@ -913,17 +914,24 @@ the sun or the moon, `height` times the shadow of a cell-tall caster long (`cot 
   strip and how far along it lies, and its shade is the strips under the penumbra's width
   averaged by how much of it each covers, each shading from its ink's start to its end plus the
   shadow's length; the penumbra is `PENUMBRA` (0.02 cells) at the foot, wider by `SPREAD` (0.05)
-  a cell along it, at most 0.2. It takes the sky's share of the light there, each channel's (the
-  sky layer over the light, between the open cells' centres; none where the game shades the cell
-  whole), at the terrain shadows' depth (`SHADOW_DIFFUSE`), so a shadow is the sky's blue. A
-  wall's cell takes none.
-- **The shadow buffer** (`Rgba8Unorm`, the target's size, cleared to 1, a min blend): the light
-  each pixel keeps of every caster's sky shadow and drop shadow, each channel's (red, green,
-  blue), and of the sky's shadows of all but its own cell's casters, as one (alpha).
-- **What takes them**: the map console reads the buffer once a pixel: the open ground and the
-  grid's ink (a tree, an item, a bush) take all of it, a caster's own ink all but its own cell's
-  (`console.wgsl`, `sky_shadows`); a creature, a free glyph, takes alpha at its light's point in
-  its vertex shader (`glyph_light`). The death scene's sheet, lit on the CPU, takes none.
+  a cell along it, at most 0.2. It takes from the light there, each channel's, what the compose
+  pass takes on a cell the game shades whole (`sky_shaded`): the sun's light, less the grey
+  `SHADOW_DIFFUSE / (sin h + SHADOW_DIFFUSE)` of it that stays, as a share of the light (the sky
+  layer and the light between the open cells' centres, scaled by `LightParams::keep` and `eyes`;
+  none where the game shades the cell whole), so a full shadow is as deep and as blue as the
+  terrain's, and the light of a torch or a lamp there stays. A wall's cell takes none, and a
+  caster's own ink none of its own shadow (its distance field, `ink_level`).
+- **The shadow buffer** (`Rgba8Unorm`, the target's size, cleared to 1, a min blend): the share
+  of the light each pixel keeps of the sky's shadows, each channel's (red, green, blue), and what
+  the ground keeps under the drop shadows (alpha).
+- **What takes them**: the map console reads the buffer once a pixel and scales the light by its
+  red, green, and blue before the light shades the colours, the ground's and the ink's alike, so
+  a shadow on overbright snow is as deep as the game's own; the drop shadows' alpha darkens the
+  open ground after the light (`console.wgsl`, `sky_shadows`). A creature, a free glyph, scales
+  its light by the red, green, and blue at its light's point in its vertex shader
+  (`glyph_light`). The death scene's sheet, lit on the CPU, takes none. In basic light a glyph
+  that casts its own shape on a solid cell (a standing stone) keeps its cell's light on its ink,
+  not a wall's faces (`wall_light`), whose dim body between the faces would mark it.
 - **The game's marks**: a cell the game shades from the sky is marked whole only if a box caster
   known to the player shades it by the game's rule, or a glyph caster off the grid the GPU draws
   (it finds none there, so the shadow would pop in on scrolling), or no known caster does (a cause

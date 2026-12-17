@@ -149,8 +149,8 @@ const SOLID_MARGIN: f32 = 2.0;
 // The snow on the cells (`Cells::snow`): its depth in 2 mm, and what it does to the glyph.
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
-// keeps of the sky's shadows and the drop shadows of all of them, each channel's (red, green,
-// blue), and of the sky's shadows of all but its own cell's, as one (alpha).
+// keeps of the sky's shadows, each channel's (red, green, blue; none on a caster's own ink), and
+// what the ground keeps under the drop shadows (alpha).
 @group(1) @binding(24) var sky_shadows: texture_2d<f32>;
 
 // The snow on the ground (#3544), drawn over a cell from its depth: below `SNOW_WHOLE` cm it
@@ -525,8 +525,18 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
     // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its
     // wall, not as a box of the torch's light (#2508). A wall with snow on it (a mountain, an opaque tree) is lit
-    // as the snowy ground about it.
+    // as the snowy ground about it. A thing that stands on its cell and casts its glyph's shadow
+    // (a standing stone, `Solid::casts`) is no wall block: its ink keeps the cell's light, not
+    // the faces' with the dim body between them (#3600).
     let snow = textureLoad(snow_cells, cell, 0).rg;
+    // The casters' shadows from the sky (#3600, `sky_shadow.wgsl`): their share of the light,
+    // taken from it before it shades, as the compose pass shades a cell the game shades whole;
+    // and what the ground keeps under the drop shadows, after.
+    let shadows = vec2<i32>(textureDimensions(sky_shadows));
+    let shaded = textureLoad(sky_shadows, min(vec2<i32>(frag), shadows - 1), 0);
+    light.rgb *= shaded.rgb;
+    let solid_here = textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0);
+    let stands = (solid_here.g >> 8u) != 0u;
     var bg_light = light;
     if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) && snow.r == 0u {
         let tilted = fg_texel.a < TILTED_ALPHA;
@@ -537,7 +547,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
                 params.shape_face_band,
                 params.shape_face_fall,
             );
-            if !tilted {
+            if !tilted && !stands {
                 light.rgb = bg_light.rgb;
             }
         }
@@ -584,15 +594,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         fg = shade(fg, light, floor);
         bg = vec4(shade(bg.rgb, bg_light, floor), bg.a);
         // Drop shadows: the floor under and beside what stands on a cell is darkened after the
-        // light, so it shows in a bright room too; the thing's own ink is not. The casters'
-        // shadows from the sky (#3600, `sky_shadow.wgsl`) the ground and the thing's ink take,
-        // but not the thing its own.
-        let here = textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0);
-        let own = (here.g >> 8u) != 0u;
-        let shadows = vec2<i32>(textureDimensions(sky_shadows));
-        let shaded = textureLoad(sky_shadows, min(vec2<i32>(frag), shadows - 1), 0);
-        bg = vec4(bg.rgb * shaded.rgb, bg.a);
-        fg *= select(shaded.rgb, vec3(shaded.a), own);
+        // light, so it shows in a bright room too; the thing's own ink is not.
+        bg = vec4(bg.rgb * shaded.a, bg.a);
         // The walls' edges, on the lit ground (the ink keeps its colour), so the dark stays dark.
         if params.occlusion > 0.0 {
             bg = vec4(bg.rgb * (1.0 + edge_at(px, cell)), bg.a);

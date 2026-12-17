@@ -34,6 +34,8 @@ pub(super) struct SkyShadows {
     length: f32,
     /// The map console's parameters the shadows are drawn by.
     map: ConsoleParams,
+    /// The factor the compose pass scales the steady light by.
+    light: f32,
 }
 
 /// What the passes read of the renderer's: the atlas, its distance field, and their sampler;
@@ -61,12 +63,13 @@ impl SkyShadows {
             params: Uniform::new(
                 device,
                 "sky shadows",
-                &bytes::sky_shadow(&ConsoleParams::default(), [0.0; 2], 0.0),
+                &bytes::sky_shadow(&ConsoleParams::default(), [0.0; 2], 0.0, 1.0),
             ),
             baked: None,
             step: 0,
             length: 0.0,
             map: ConsoleParams::default(),
+            light: 1.0,
         }
     }
 
@@ -76,8 +79,17 @@ impl SkyShadows {
     }
 
     /// The sky's shadow of a cell-tall caster (`step`, its major axis 1, `length` times that),
-    /// and the map's parameters; `on` false (the creatures' shadows off) casts none.
-    pub(super) fn take(&mut self, step: [f32; 2], length: f32, on: bool, map: &ConsoleParams) {
+    /// the map's parameters, and the factor on the steady light (`LightParams::keep` and
+    /// `eyes`); `on` false (the creatures' shadows off) casts none.
+    pub(super) fn take(
+        &mut self,
+        step: [f32; 2],
+        length: f32,
+        on: bool,
+        map: &ConsoleParams,
+        light: f32,
+    ) {
+        self.light = light;
         let angle = step[1].atan2(step[0]).to_degrees();
         self.step = (angle / STEP_DEGREES).round() as i32;
         let reach = (step[0] * step[0] + step[1] * step[1]).sqrt() * length;
@@ -141,7 +153,7 @@ impl SkyShadows {
         } else {
             0.0
         };
-        let params = bytes::sky_shadow(map, way, length);
+        let params = bytes::sky_shadow(map, way, length, self.light);
         self.params.write(gpu, &params);
         let group = super::group(
             &gpu.device,

@@ -165,7 +165,7 @@ const SOLID_MARGIN: f32 = 2.0;
 // takes a dark outline, so a creature reads on the white (#3544).
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
-// keeps of the sky's shadows of all but its own cell's casters (alpha).
+// keeps of the sky's shadows, each channel's (none on a caster's own ink).
 @group(1) @binding(24) var sky_shadows: texture_2d<f32>;
 // The outline's width, in cell widths.
 const SNOW_OUTLINE: f32 = 0.09;
@@ -328,7 +328,7 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
 }
 
 // The light an `IN_LIGHT` glyph takes: where it is, or at its home where that is not lit; less
-// what the casters' shadows from the sky hide there (#3600), not its own cell's (its own).
+// what the casters' shadows from the sky take of it there (#3600), none of its own.
 fn glyph_light(glyph: Instance) -> CellLight {
     var at = glyph.light.xy;
     var light = light_at(vec2<i32>(floor(at)), fract(at));
@@ -340,7 +340,7 @@ fn glyph_light(glyph: Instance) -> CellLight {
         let p = vec2<i32>(params.grid_origin + at * params.grid_cell);
         let size = vec2<i32>(textureDimensions(sky_shadows));
         if all(p >= vec2(0)) && all(p < size) {
-            light.rgb *= textureLoad(sky_shadows, p, 0).a;
+            light.rgb *= textureLoad(sky_shadows, p, 0).rgb;
         }
     }
     return light;

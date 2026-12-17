@@ -537,7 +537,8 @@ impl Renderer {
         }
         let sky = &frame.light_params.sky;
         let on = frame.light_params.shadows.is_some();
-        (self.sky_shadows).take(sky.step, sky.length, on, &frame.map.params);
+        let light = frame.light_params.keep * frame.light_params.eyes;
+        (self.sky_shadows).take(sky.step, sky.length, on, &frame.map.params, light);
         self.map_cell = frame.map.params.cell_size;
         self.map_origin = frame.map.params.level_origin;
 

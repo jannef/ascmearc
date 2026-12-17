@@ -201,7 +201,7 @@ fn a_drop_shadow_lies_under_the_glyphs_ink() {
     let Some(picture) = drawn(&bar(), &bar(), (BOTTOM, CAST_DROP), [0.0, -2.0]) else {
         return;
     };
-    let (under, beside) = (red(&picture, 12, 39), red(&picture, 17, 39));
+    let (under, beside) = (red(&picture, 12, 38), red(&picture, 17, 38));
     assert!(
         under + 20 < beside,
         "under the bar {under}, beside {beside}"

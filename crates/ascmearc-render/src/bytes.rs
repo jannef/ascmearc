@@ -158,8 +158,9 @@ pub(super) fn sky_profile(
 
 /// `ShadowParams` in `sky_shadow.wgsl`: the map console's origin and cell in pixels, the way the
 /// profiles were baked for, a cell-tall caster's shadow along it in cells (0 for none), the
-/// drop shadows' depth, the distance field's slot in its texels, and the atlas's columns.
-pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32) -> Packed {
+/// drop shadows' depth, the distance field's slot in its texels, the atlas's columns, and the
+/// factor on the steady light.
+pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32, light: f32) -> Packed {
     Block::default()
         .vec2("origin", map.origin)
         .vec2("cell_size", map.cell_size)
@@ -168,6 +169,7 @@ pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32) -> Pac
         .f32("drop", map.drop)
         .vec2("sdf_cell", map.sdf_cell)
         .u32("atlas_columns", map.atlas_columns)
+        .f32("light", light)
         .end(8)
 }
 
