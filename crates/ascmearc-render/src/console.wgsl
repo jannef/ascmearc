@@ -80,8 +80,8 @@ struct ConsoleParams {
     // how much of the point lights' light it gives back, in `air_color` (linear); 0 off.
     air_dim: f32,
     air_glow: f32,
-    // Drop shadows (`drop_at`): the share of its lit colour the floor right under what stands
-    // on a cell loses; 0 off.
+    // Drop shadows (`sky_shadow.wgsl`'s `drop_fragment`): the share of its lit colour the floor
+    // right under what stands on a cell loses; 0 off.
     drop: f32,
     air_color: vec4<f32>,
     // The snow on the ground (`snow_on`): its linear colour in full light and in shade.
@@ -134,8 +134,9 @@ const GLINT_GAIN: f32 = 0.5;
 @group(1) @binding(7) var smooth_sampler: sampler;
 @group(1) @binding(8) var<uniform> anim_table: GridAnimTable;
 // Bindings 9, 10, 12, and 13 are the light's (`lighting.wgsl`); 14 and 15 the burn's.
-// The atlas's distance field (the smooth atlas's slots, `sdf_cell` texels each): the painted
-// highlights' (`sheen_vertex`), which the console's own draw reads nothing of.
+// The atlas's distance field (the smooth atlas's slots, `sdf_cell` texels each; red the ink's,
+// green its convex hull's): the painted highlights' (`sheen_vertex`), which the console's own
+// draw reads nothing of.
 @group(1) @binding(16) var sdf: texture_2d<f32>;
 // The solid field and the solid cells it was made from (`solid.rs`): the map's ambient
 // occlusion; and in the cells, what casts shadows on each (`Solid::casts`, its creature's glyph
@@ -147,6 +148,10 @@ const GLINT_GAIN: f32 = 0.5;
 const SOLID_MARGIN: f32 = 2.0;
 // The snow on the cells (`Cells::snow`): its depth in 2 mm, and what it does to the glyph.
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
+// The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
+// keeps of the sky's shadows and the drop shadows of all of them, each channel's (red, green,
+// blue), and of the sky's shadows of all but its own cell's, as one (alpha).
+@group(1) @binding(24) var sky_shadows: texture_2d<f32>;
 
 // The snow on the ground (#3544), drawn over a cell from its depth: below `SNOW_WHOLE` cm it
 // lies in patches with the ground between, thicker as it deepens; then whole. White in full
@@ -196,39 +201,6 @@ fn occlusion_at(px: vec2<f32>) -> f32 {
     }
     let size = vec2<f32>(textureDimensions(solid_cells));
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
-}
-
-// A drop shadow: how far below the thing it lies, and its edge's softness, in cell widths.
-const DROP_SHIFT: f32 = 0.16;
-const DROP_SPREAD: f32 = 0.1;
-
-// The drop shadows' depth at pixel `px` of the grid (#3519): what stands on the cells about it,
-// each its glyph's ink set `DROP_SHIFT` down and softened over `DROP_SPREAD` (five reads of
-// it), 0 to 1; none on a solid cell.
-fn drop_at(px: vec2<f32>) -> f32 {
-    let at = px / params.cell_size + SOLID_MARGIN;
-    let home = vec2<i32>(floor(at));
-    if textureLoad(solid_cells, home, 0).r != 0u {
-        return 0.0;
-    }
-    var depth = 0.0;
-    for (var dy = -1; dy <= 1; dy++) {
-        for (var dx = -1; dx <= 1; dx++) {
-            let casters = casters_at(home + vec2(dx, dy));
-            for (var k = 0; k < 2; k++) {
-                let c = casters[k];
-                if c.drop {
-                    let local = at - c.at - vec2(0.0, DROP_SHIFT);
-                    let r = vec2(DROP_SPREAD, DROP_SPREAD * params.cell_size.x / params.cell_size.y);
-                    let ink = ink_at(c.slot, local, false) + ink_at(c.slot, local + r, false)
-                        + ink_at(c.slot, local - r, false) + ink_at(c.slot, local + vec2(r.x, -r.y), false)
-                        + ink_at(c.slot, local + vec2(-r.x, r.y), false);
-                    depth = max(depth, ink / 5.0);
-                }
-            }
-        }
-    }
-    return depth;
 }
 
 // The walls' edges at pixel `px` of grid cell `cell` (#3523), as a share of the colour to add:
@@ -613,17 +585,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         bg = vec4(shade(bg.rgb, bg_light, floor), bg.a);
         // Drop shadows: the floor under and beside what stands on a cell is darkened after the
         // light, so it shows in a bright room too; the thing's own ink is not. The casters'
-        // shadows from the sky (#3600) take the sky's share of the light (none where the game
-        // shades the cell whole), the thing's ink too, but not its own shadow.
+        // shadows from the sky (#3600, `sky_shadow.wgsl`) the ground and the thing's ink take,
+        // but not the thing its own.
         let here = textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0);
         let own = (here.g >> 8u) != 0u;
-        var dropped = 1.0;
-        if params.drop > 0.0 {
-            dropped = 1.0 - params.drop * drop_at(px);
-        }
-        let sunlit = sky_kept(px / params.cell_size, light.rgb, own);
-        bg = vec4(bg.rgb * dropped * sunlit.x, bg.a);
-        fg *= select(dropped, 1.0, own) * sunlit.y;
+        let shadows = vec2<i32>(textureDimensions(sky_shadows));
+        let shaded = textureLoad(sky_shadows, min(vec2<i32>(frag), shadows - 1), 0);
+        bg = vec4(bg.rgb * shaded.rgb, bg.a);
+        fg *= select(shaded.rgb, vec3(shaded.a), own);
         // The walls' edges, on the lit ground (the ink keeps its colour), so the dark stays dark.
         if params.occlusion > 0.0 {
             bg = vec4(bg.rgb * (1.0 + edge_at(px, cell)), bg.a);

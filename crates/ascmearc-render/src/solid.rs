@@ -4,7 +4,7 @@
 //! cell's shape changed: a still scene, or one whose cells only scroll their light, costs
 //! nothing. The console's ambient occlusion and fog read it (`console.wgsl`'s `occlusion_at`,
 //! `air_at`), and the cells themselves, so a solid cell shades none of itself and holds no air,
-//! and what casts shadows there (`drop_at`, `cast_at`).
+//! and what casts shadows there (`sky_shadow.wgsl`).
 
 use super::bytes;
 use super::gpu::Gpu;

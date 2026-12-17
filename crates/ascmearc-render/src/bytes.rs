@@ -138,6 +138,39 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .end(16)
 }
 
+/// `ProfileParams` in `sky_shadow.wgsl`: the shadow's way on the ground, the supersampled
+/// atlas's slot and the distance field's in their texels, the atlas's columns and slots.
+pub(super) fn sky_profile(
+    way: [f32; 2],
+    slot_size: [f32; 2],
+    sdf_cell: [f32; 2],
+    columns: u32,
+    slots: u32,
+) -> Packed {
+    Block::default()
+        .vec2("way", way)
+        .vec2("slot_size", slot_size)
+        .vec2("sdf_cell", sdf_cell)
+        .u32("atlas_columns", columns)
+        .u32("slots", slots)
+        .end(8)
+}
+
+/// `ShadowParams` in `sky_shadow.wgsl`: the map console's origin and cell in pixels, the way the
+/// profiles were baked for, a cell-tall caster's shadow along it in cells (0 for none), the
+/// drop shadows' depth, the distance field's slot in its texels, and the atlas's columns.
+pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32) -> Packed {
+    Block::default()
+        .vec2("origin", map.origin)
+        .vec2("cell_size", map.cell_size)
+        .vec2("way", way)
+        .f32("length", length)
+        .f32("drop", map.drop)
+        .vec2("sdf_cell", map.sdf_cell)
+        .u32("atlas_columns", map.atlas_columns)
+        .end(8)
+}
+
 /// `SolidParams` in `solid.wgsl`.
 pub(super) fn solid(cell_size: [f32; 2], level_origin: [i32; 2]) -> Packed {
     (Block::default().vec2("cell_size", cell_size))
@@ -207,8 +240,7 @@ pub(super) const LIGHT_ROW: usize = 80;
 pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
     let lights = &params.lights[..params.lights.len().min(MAX_LIGHTS)];
     let shadows = params.shadows.unwrap_or_default();
-    // The shadow a caster a cell tall casts from the sky (`console.wgsl`'s `cast_at`).
-    let step = params.sky.step.map(|v| v * params.sky.length);
+    let step = params.sky.step;
     let head = Block::default()
         .u32("count", lights.len() as u32)
         .u32("reached", params.reached.min(lights.len() as u32))

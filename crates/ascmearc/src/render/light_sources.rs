@@ -19,8 +19,8 @@
 //!
 //! **Creature shadows.** A noticed creature keeps [`KEEP`] of a light from what is right behind
 //! it, easing back to all of it [`REACH`] cells away (`light_table.wgsl`'s `caster_keep`, along
-//! the light's way). Under the sky the shader casts its glyph's shadow (`console.wgsl`'s
-//! `cast_at`, `render/casts.rs`).
+//! the light's way). Under the sky the GPU casts its glyph's shadow (`sky_shadow.wgsl`,
+//! `render/casts.rs`).
 
 use crate::frontend::{MAX_LIGHTS, PointLight};
 use glam::{UVec2, Vec2, Vec3};

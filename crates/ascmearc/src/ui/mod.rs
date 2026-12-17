@@ -513,7 +513,7 @@ fn draw_map(
     let (cols, rows) = (grid.console.cols() as usize, grid.console.rows() as usize);
     let overworld = view.level_kind() == LevelKind::Overworld;
     grid.shadows = corner_shadows && !overworld;
-    // The creatures cast their shadows from the sky on the overworld too (`cast.wgsl`), where
+    // The creatures cast their shadows from the sky on the overworld too (`sky_shadow.wgsl`), where
     // nothing is solid to the shaders.
     grid.casters = corner_shadows;
     let fog = key.light_fx && !overworld;

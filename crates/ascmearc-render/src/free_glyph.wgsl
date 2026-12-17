@@ -164,9 +164,9 @@ const SOLID_MARGIN: f32 = 2.0;
 // The map's snow (`Cells::snow`; the console's `snow_on`): a glyph standing on a cell with snow
 // takes a dark outline, so a creature reads on the white (#3544).
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
-// The map console's glyphs (`Cells::glyphs`): what stands on each cell, whose shadow from the
-// sky a creature can stand in (`cast.wgsl`).
-@group(1) @binding(22) var glyphs: texture_2d<u32>;
+// The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
+// keeps of the sky's shadows of all but its own cell's casters (alpha).
+@group(1) @binding(24) var sky_shadows: texture_2d<f32>;
 // The outline's width, in cell widths.
 const SNOW_OUTLINE: f32 = 0.09;
 
@@ -337,7 +337,11 @@ fn glyph_light(glyph: Instance) -> CellLight {
         light = light_at(vec2<i32>(floor(at)), fract(at));
     }
     if light.lit {
-        light.rgb *= sky_kept(at, light.rgb, true).y;
+        let p = vec2<i32>(params.grid_origin + at * params.grid_cell);
+        let size = vec2<i32>(textureDimensions(sky_shadows));
+        if all(p >= vec2(0)) && all(p < size) {
+            light.rgb *= textureLoad(sky_shadows, p, 0).a;
+        }
     }
     return light;
 }

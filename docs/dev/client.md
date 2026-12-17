@@ -247,8 +247,9 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   inside, in steps of 1/255, clamped. A slot is measured alone. The slots are as many a row as
   the atlas's, each `FreeGlyphParams::sdf_cell` texels, `sdf_scale` texels a pixel.
 - *The hulls* (#3600, `Atlas::hull`, `render/hull.rs`): a fourth bitmap in the field's layout,
-  each slot filled to the convex hull of its ink, made with the field; the map console's
-  shrink-wrapped shadows read it (`docs/dev/rendering.md` "Shadows shaped by the glyph").
+  the distance to the convex hull of each slot's ink, encoded as the field, made with it; the
+  renderer packs both into one texture (red the ink's, green the hull's), and the shadows'
+  profiles read it (`docs/dev/rendering.md` "Shadows shaped by the glyph").
 - *Only the free glyphs bind it* (`crates/ascmearc-render/src/sdf.wgsl::sdf_outside`, joined before
   `free_glyph.wgsl`): the console layers read no distance field (the glyph normals that did
   were removed, the owner, 2026-12-02; binding 11 of the console layout is left empty).

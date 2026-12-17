@@ -72,7 +72,7 @@ so a room has depth without a glyph changing.
   than a straight wall; GPU), `perception/near_solid_tests.rs` (a wall not seen within two
   cells in the snapshot, one seen or further off not), `ui::tests::corner_shadows_send_the_solid_cells_the_player_perceives`.
 
-**Drop shadows** (#3519, #3600; contact shadows, per pixel in the shader, shaped by the glyph):
+**Drop shadows** (#3519, #3600; contact shadows, a quad a thing on the GPU, shaped by the glyph):
 the floor right under a creature, an item, or a fixture is darker in the shape of its glyph, set
 a little down, so what stands on the floor sits on it.
 
@@ -87,10 +87,12 @@ a little down, so what stands on the floor sits on it.
   none) is drawn now, sliding and lunging included: the cell its glyph is nearest and its place
   in it, a nibble each way in sixteenths of a cell (`frontend::creature_byte`), and its glyph's
   atlas slot, so the shadow moves with the glyph, not a cell a turn.
-- **The shade** (`console.wgsl`'s `drop_at`): an open lit pixel takes the most of the glyph ink
-  of the things on the 3 × 3 cells about it, each read `DROP_SHIFT` (0.16 cells) up and
-  softened over `DROP_SPREAD` (0.1 cells) by five reads of the smooth atlas; after the light it
-  keeps `1 − drop · depth` of its colour (`drop` is the client's `DROP`, 0.5,
+- **The shade** (`sky_shadow.wgsl`'s `drop_vertex` and `drop_fragment`, into the shadow buffer
+  with the sky's shadows: "Shadows shaped by the glyph" below): a quad a thing covers its cell
+  set `DROP_SHIFT` (0.16 cells) down and `DROP_SPREAD` (0.1 cells) about; each pixel reads the
+  thing's ink once from the distance field (`Atlas::sdf`), soft over `DROP_SPREAD` either side of
+  its edge, and the buffer keeps the most any thing casts there; after the light an open lit
+  pixel keeps `1 − drop · depth` of its colour (`drop` is the client's `DROP`, 0.5,
   `ConsoleParams::drop`, 0 off), so the shadow shows in an overbright room too, where a share of
   the ambient light kept before the light's cap would not (the corner shadows' way). The ink of
   a thing standing on the grid keeps its colour; a creature is a free glyph, drawn over the
@@ -882,49 +884,61 @@ the drawn light is then lighter than the game's in a shadow (`the_packed_light_i
 leaves the marked cells out). Tests: `compose_tests::the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun`
 (GPU), `lighting::tests::the_cells_the_game_shades_from_the_sun_are_marked_for_the_gpu`,
 `lighting::tests::a_darkness_zone_under_the_sun_is_not_marked_as_the_terrains_shadow`.
-**Shadows shaped by the glyph** (#3600; per pixel in `cast.wgsl`'s `cast_at`, joined into the
-console and the free glyphs; visual only): a thing with a shape casts its glyph's shadow, not its
+**Shadows shaped by the glyph** (#3600; `sky_shadow.wgsl` and `crates/ascmearc-render/src/sky_shadows.rs`, two
+passes before the scene's; visual only): a thing with a shape casts its glyph's shadow, not its
 cell's. A terrain's `shadow` (`content::ShadowShape`, `data/terrain/README.toml`) says how:
 `box` (the default; walls, rock, closed doors, what is set in a wall) keeps the game's whole-cell
-shadow above; `glyph` (the default for a feature on its `ground`; trees, bushes, reeds, windows,
-statues, tables) and `hull` (a column, a gazebo's post, a standing stone, a boulder, a crag) cast
-their glyph's ink, or its convex hull (holes and hollows filled: `render/hull.rs`, `Atlas::hull`,
-made once an atlas), stood upright at the glyph's foot (`FOOT`, 0.8 of the cell down) and cast
-away from the sun or the moon, as wide as the cell across and `height` times the shadow of a
-cell-tall caster along it (`LightParams::sky`'s `length`, in the light table's `shadow`).
+shadow above; `glyph` (the default for a feature on its `ground`; trees, bushes, reeds, statues,
+tables) and `hull` (a column, a gazebo's post, a standing stone, a boulder, a crag, a window)
+cast their glyph's ink, or its convex hull (holes and hollows filled: `render/hull.rs`,
+`Atlas::hull`, made once an atlas). The ink is the thing's **footprint** on the ground, stood
+straight up `height` cells tall; its shadow is that footprint swept along the ground away from
+the sun or the moon, `height` times the shadow of a cell-tall caster long (`cot h`:
+`LightParams::sky`'s `step` and `length`). Nothing rises above the glyph on screen.
 
 - **The input** (raw facts): `Solid::casts` per cell, `render/casts.rs`: the terrain's `height`
   in quarter cells and `CAST_HULL`, a fixture at least a cell tall, an item or a chest half a
   cell, a cell seen or remembered, with the corner shadows (never on the overworld); each
-  noticed creature a cell tall (`CREATURE_HEIGHT`) by its glyph and place, with the creatures'
+  noticed creature a cell tall (`SHADOW_CREATURE`) by its glyph and place, with the creatures'
   shadows' setting, on the overworld too (`MapGrid::casters`; there no cell is solid to the
-  shaders). All of it off at Low and with reduced effects (the light table's `casters`).
-- **The walk**: from each point it walks a whole cell at a time toward the sky, up to the tallest
-  terrain's shadow (3 cells tall), and reads the four cells nearest each step's point: a foot
-  whose shadow reaches the point lies within half a cell of one along and across, so none is
-  missed at any angle (a creature sliding between cells can be). It takes the most ink any
-  caster's shadow puts there; the point then loses that share of the sky's light on its cell
-  (the sky layer over the cell's whole light), at the depth the terrain's shadows have
-  (`CAST_DIFFUSE`).
-- **What takes them** (`sky_kept`): the open ground; the grid's ink (a tree, an item, a bush),
-  from every caster but its own cell's; and a creature, a free glyph, in its vertex shader at
-  its light's point, from every caster but its own cell's (`glyph_light`). The death scene's
-  sheet, lit on the CPU, takes none.
+  shaders). All of it off at Low and with reduced effects (`LightParams::shadows`).
+- **The profiles** (`profile`): for each atlas slot, the footprint cut into `STRIPS` (32) strips
+  across the sun's way on the ground, and where each strip's ink (red, green) and its hull's
+  (blue, alpha) start and end along it, read from the smooth atlas and the hulls' field; one
+  strip more holds the whole slot's. An `Rgba16Float` texture of 33 × slots, baked again only
+  when the sun's way turns past `STEP_DEGREES` (2.5°) or the atlas changes.
+- **The quads** (`shadow_vertex`, `shadow_fragment`): one flat quad an instance, two instances a
+  cell of the solid cells (the grid's glyph, its creature), empty where nothing casts; each
+  covers its caster's cell swept by the shadow, and `PENUMBRA_MOST` round it. A pixel finds its
+  strip and how far along it lies, and its shade is the strips under the penumbra's width
+  averaged by how much of it each covers, each shading from its ink's start to its end plus the
+  shadow's length; the penumbra is `PENUMBRA` (0.02 cells) at the foot, wider by `SPREAD` (0.05)
+  a cell along it, at most 0.2. It takes the sky's share of the light there, each channel's (the
+  sky layer over the light, between the open cells' centres; none where the game shades the cell
+  whole), at the terrain shadows' depth (`SHADOW_DIFFUSE`), so a shadow is the sky's blue. A
+  wall's cell takes none.
+- **The shadow buffer** (`Rgba8Unorm`, the target's size, cleared to 1, a min blend): the light
+  each pixel keeps of every caster's sky shadow and drop shadow, each channel's (red, green,
+  blue), and of the sky's shadows of all but its own cell's casters, as one (alpha).
+- **What takes them**: the map console reads the buffer once a pixel: the open ground and the
+  grid's ink (a tree, an item, a bush) take all of it, a caster's own ink all but its own cell's
+  (`console.wgsl`, `sky_shadows`); a creature, a free glyph, takes alpha at its light's point in
+  its vertex shader (`glyph_light`). The death scene's sheet, lit on the CPU, takes none.
 - **The game's marks**: a cell the game shades from the sky is marked whole only if a box caster
   known to the player shades it by the game's rule, or a glyph caster off the grid the GPU draws
   (it finds none there, so the shadow would pop in on scrolling), or no known caster does (a cause
   not seen) (`casts::shaded_whole`, with `Setup::cutouts`); a cell only glyphs on the grid shade
   keeps the sky's light, which their shapes then take. Open doors, runes, and the like have no
   height and cast nothing.
-- **Cost**: the walk is `ceil(3 × length) + 2` steps of four reads of the solid cells a pixel
-  lit by the sky, and a caster's ink where one is found. Measured (Mac, release, 2560 × 1440,
-  Cēaptūn at 17:00 in June, `bench-frames`' method, best of three): 1.08 to 1.46 ms a frame at
-  scale 1, 1.24 to 2.57 ms at scale 2 (more pixels a cell).
-  The console's fragment stage binds 16 sampled textures with the hulls, the default limit of
-  WebGPU and WebGL2: the next one needs one taken away.
+- **Cost**: a profile bake when the sun turns 2.5° (`33 × slots` texels); a frame, a quad a
+  caster and a few reads of the profiles a shadow's pixel, and one read of the buffer a console
+  pixel. Measured (Mac, release, 2560 × 1440, Cēaptūn at 17:00 in June, `bench-frames`' method,
+  best of three): main 1.06, this 1.17 ms a frame at scale 1; main 1.23, this 1.34 ms at scale 2.
+  The console's fragment stage binds 15 sampled textures (the default limit of WebGPU and
+  WebGL2 is 16): the distance field and the sky layer it reads in the vertex stage only.
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with
-  no gaps; a hull's solid where the ink is hollow; GPU), `hull::tests`,
-  `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
+  no gaps; a hull's solid where the ink is hollow; a drop shadow under the ink; GPU),
+  `hull::tests`, `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
 
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with

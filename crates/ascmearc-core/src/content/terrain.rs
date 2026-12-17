@@ -47,9 +47,11 @@ pub enum Noun {
 pub enum ShadowShape {
     /// The cell's square: walls, rock, and what is set in them.
     Box,
-    /// Its glyph's ink, stood upright and cast away from the sun: a tree, a post, a window.
+    /// Its glyph's ink, a footprint stood up as tall as the thing, cast away from the sun: a
+    /// tree, a bush.
     Glyph,
-    /// Its glyph's convex hull cast the same way, solid, no hole or hollow left: a column.
+    /// Its glyph's convex hull cast the same way, solid, no hole or hollow left: a column, a
+    /// window.
     Hull,
 }
 

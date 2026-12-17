@@ -6,7 +6,7 @@
 //! glyphs that move within their cell, slide, or scale.
 //!
 //! A third bitmap is the slots' signed distance field ([`sdf`]), which morphing free glyphs are
-//! drawn from; a fourth the slots filled to their ink's convex hull, laid out as the field ([`hull`]).
+//! drawn from; a fourth the distances to their ink's convex hull, laid out as the field ([`hull`]).
 //!
 //! This is the client's half (`docs/dev/client.md`): the metrics the layout reads, the slot
 //! of each glyph, and the bitmaps as bytes, which go to the host in the next frame

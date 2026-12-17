@@ -46,9 +46,9 @@ pub struct Atlas {
     /// × `[`SDF_RANGE`] slot widths: positive outside the ink, clamped at both ends. A host
     /// starts with one texel, and a client that morphs and paints nothing may send one.
     pub sdf: Bitmap,
-    /// Each slot filled to the convex hull of its ink (coverage, 0 to 255), laid out as
-    /// [`Atlas::sdf`]: the solid shape a shrink-wrapped caster's shadow takes (#3600,
-    /// [`Solid::casts`]). Empty for none.
+    /// The distance to the edge of each slot's ink's convex hull, encoded and laid out as
+    /// [`Atlas::sdf`] (not past the hull's corners: at most the true distance): the footprint a
+    /// shrink-wrapped caster's shadow is swept from (#3600, [`Solid::casts`]). Empty for none.
     pub hull: Bitmap,
     /// The character each slot draws, one a slot in slot order: what a host that draws
     /// characters, not bitmaps, shows for a cell (the terminal's, `crates/ascmearc-tui`). The

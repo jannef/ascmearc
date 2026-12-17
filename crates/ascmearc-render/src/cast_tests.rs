@@ -1,5 +1,5 @@
-//! The shadows the glyphs cast (#3600, `console.wgsl`'s `cast_at` and `drop_at`) on a real
-//! device: shaped by the caster's ink (or its hull), not by its cell.
+//! The shadows the glyphs cast (#3600, `sky_shadow.wgsl`) on a real device: shaped by the
+//! caster's ink (or its hull), not by its cell.
 
 use super::test_gpu::shared;
 use super::tests::{LightGrid, TestLight, frame, fresh};
@@ -20,6 +20,29 @@ const BOTTOM: [u32; 2] = [1, ROWS - 1];
 fn slot(ink: impl Fn(u32, u32) -> bool) -> Vec<u8> {
     (0..CELL * CELL)
         .map(|i| if ink(i % CELL, i / CELL) { 255 } else { 0 })
+        .collect()
+}
+
+/// The distance field of a slot inked where `ink` is (`Atlas::sdf`'s encoding): the edge at
+/// `SDF_EDGE`, falling by 255 a slot width out from it (`SDF_RANGE` 1), rising as far in.
+fn field(ink: &[u8]) -> Vec<u8> {
+    let inked = |i: usize| ink[i] > 127;
+    let at = |i: usize| ((i as u32 % CELL) as f32, (i as u32 / CELL) as f32);
+    (0..ink.len())
+        .map(|i| {
+            let (x, y) = at(i);
+            // To the nearest pixel on the edge's other side, less half a pixel.
+            let across = (0..ink.len())
+                .filter(|&j| inked(j) != inked(i))
+                .map(|j| {
+                    let (u, v) = at(j);
+                    ((u - x).powi(2) + (v - y).powi(2)).sqrt() - 0.5
+                })
+                .fold(CELL as f32, f32::min);
+            let signed = if inked(i) { -across } else { across };
+            let per_pixel = 255.0 / CELL as f32;
+            (0.75 * 255.0 - signed * per_pixel).clamp(0.0, 255.0) as u8
+        })
         .collect()
 }
 
@@ -52,12 +75,9 @@ fn drawn(
     let atlas = bitmap(ink);
     frame.atlas = Some(Atlas {
         crisp: atlas.clone(),
+        sdf: bitmap(&field(ink)),
         smooth: atlas,
-        sdf: Bitmap {
-            size: [1, 1],
-            pixels: vec![0],
-        },
-        hull: bitmap(hull),
+        hull: bitmap(&field(hull)),
         chars: Vec::new(),
     });
     let n = (COLS * ROWS) as usize;
@@ -161,19 +181,16 @@ fn a_glyph_casts_its_inks_shape_away_from_the_sun_not_its_cells() {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_hull_casts_a_solid_shadow_where_the_ink_is_hollow() {
-    let Some(ink) = drawn(&letter_u(), &its_box(), (BOTTOM, 4), [0.0, -2.0]) else {
+    // The sun in the north: the `U`'s footprint swept south leaves the hollow above its foot in
+    // the light, unless its hull casts.
+    let top = [1, 0];
+    let Some(ink) = drawn(&letter_u(), &its_box(), (top, 4), [0.0, 2.0]) else {
         return;
     };
-    let Some(hull) = drawn(
-        &letter_u(),
-        &its_box(),
-        (BOTTOM, 4 | CAST_HULL),
-        [0.0, -2.0],
-    ) else {
+    let Some(hull) = drawn(&letter_u(), &its_box(), (top, 4 | CAST_HULL), [0.0, 2.0]) else {
         return;
     };
-    // Between the posts: light under the ink's shadow, shaded under the hull's.
-    let (open, filled) = (red(&ink, 15, 22), red(&hull, 15, 22));
+    let (open, filled) = (red(&ink, 15, 3), red(&hull, 15, 3));
     assert!(filled + 40 < open, "the hollow {open}, filled {filled}");
 }
 

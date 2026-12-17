@@ -66,6 +66,7 @@ mod shaders;
 mod shape_tests;
 #[cfg(test)]
 mod sight_tests;
+mod sky_shadows;
 mod solid;
 #[cfg(test)]
 mod solid_tests;
@@ -144,13 +145,11 @@ pub struct Renderer {
     sampler: wgpu::Sampler,
     frame_params: Uniform,
     frame_group: BindGroup,
-    /// The glyph atlas: the 1:1 bitmap, the supersampled one, and the distance field.
+    /// The glyph atlas: the 1:1 bitmap, the supersampled one, and the distance field (red the
+    /// ink's, green its convex hull's).
     crisp: Texels,
     smooth: Texels,
     sdf: Texels,
-    /// The atlas's slots filled to their ink's convex hull (the glyphs' shadows), laid out as
-    /// the distance field.
-    hull: Texels,
     anim_table: Uniform,
     map: ConsoleLayer,
     ui: ConsoleLayer,
@@ -158,6 +157,8 @@ pub struct Renderer {
     compose: Compose,
     /// The map's solid cells and the solid field made from them (`solid.rs`).
     solid: SolidField,
+    /// The sky's shadows of the glyphs (`sky_shadows.rs`).
+    sky_shadows: sky_shadows::SkyShadows,
     /// The UI's light: none, one unlit texel each (the light, the flags, the reach).
     unlit: [Texels; 3],
     glyph_params: Uniform,
@@ -403,13 +404,13 @@ impl Renderer {
             frame_group,
             crisp: Texels::new(device, "atlas", TextureFormat::R8Unorm),
             smooth: Texels::new(device, "smooth atlas", TextureFormat::R8Unorm),
-            sdf: Texels::new(device, "atlas distances", TextureFormat::R8Unorm),
-            hull: Texels::new(device, "atlas hulls", TextureFormat::R8Unorm),
+            sdf: Texels::new(device, "atlas distances", TextureFormat::Rg8Unorm),
             anim_table: Uniform::new(device, "animations", &anims),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
             compose: Compose::new(device),
             solid: SolidField::new(device),
+            sky_shadows: sky_shadows::SkyShadows::new(device),
             unlit: [
                 Texels::new(device, "no light", pipelines::LIGHT_FORMAT),
                 Texels::new(device, "no light flags", TextureFormat::Rgba8Uint),
@@ -473,10 +474,14 @@ impl Renderer {
                 (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
                 self.particles.group = None;
             }
-            // A client that casts no shadows by a glyph's hull may send none.
-            let hull = !atlas.hull.pixels.is_empty()
-                && (self.hull).set(gpu, atlas.hull.size, &atlas.hull.pixels);
-            if self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels) || hull {
+            // The ink's distances and its hull's, two to a texel: a client that casts no
+            // shadows by a glyph's hull may send none (all far).
+            let hull = |i: usize| atlas.hull.pixels.get(i).copied().unwrap_or(0);
+            let both: Vec<u8> = (atlas.sdf.pixels.iter().enumerate())
+                .flat_map(|(i, &d)| [d, hull(i)])
+                .collect();
+            self.sky_shadows.atlas_changed();
+            if self.sdf.set(gpu, atlas.sdf.size, &both) {
                 (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
             }
         }
@@ -509,7 +514,7 @@ impl Renderer {
                 }
             }
         }
-        // The free glyphs read the map's snow (an outline on it) and glyphs (their shadows).
+        // The free glyphs read the map's snow (an outline on it).
         if map_made {
             self.glyph_group = None;
         }
@@ -530,6 +535,9 @@ impl Renderer {
             (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
             self.particles.group = None;
         }
+        let sky = &frame.light_params.sky;
+        let on = frame.light_params.shadows.is_some();
+        (self.sky_shadows).take(sky.step, sky.length, on, &frame.map.params);
         self.map_cell = frame.map.params.cell_size;
         self.map_origin = frame.map.params.level_origin;
 
@@ -692,7 +700,7 @@ impl Renderer {
                     (18, view(&self.solid.cells)),
                     (19, view(&layer.snow)),
                     (20, view(&self.compose.sky)),
-                    (21, view(&self.hull)),
+                    (24, view(&self.sky_shadows.buffer)),
                 ];
                 entries.extend(lit.bindings());
                 group_at(device, &self.pipelines.console_layout, &entries)
@@ -711,8 +719,7 @@ impl Renderer {
                 (18, view(&self.solid.cells)),
                 (19, view(&self.map.snow)),
                 (20, view(&self.compose.sky)),
-                (21, view(&self.hull)),
-                (22, view(&self.map.glyphs)),
+                (24, view(&self.sky_shadows.buffer)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)
@@ -754,6 +761,9 @@ impl Renderer {
     pub fn draw(&mut self, target: &wgpu::TextureView, size: [u32; 2]) {
         let screen = size.map(|side| side as f32);
         (self.frame_params).write(&self.gpu, &bytes::frame(screen, self.time));
+        if self.sky_shadows.resize(&self.gpu.device, size) {
+            (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
+        }
         self.bind();
         let bloom = self.post.bloom;
         if bloom && self.bloom.as_ref().is_none_or(|b| b.size() != size) {
@@ -831,6 +841,16 @@ impl Renderer {
         (self.compose).run(gpu, &self.pipelines, &mut encoder, frame, self.time);
         let (cell, origin) = (self.map_cell, self.map_origin);
         (self.solid).run(gpu, &self.pipelines, &mut encoder, frame, cell, origin);
+        let sources = sky_shadows::Sources {
+            smooth: &self.smooth,
+            sdf: &self.sdf,
+            sampler: &self.sampler,
+            solid: &self.solid.cells,
+            glyphs: &self.map.glyphs,
+            sky: &self.compose.sky,
+            light: &self.compose.light,
+        };
+        (self.sky_shadows).run(gpu, &self.pipelines, &mut encoder, frame, &sources);
         {
             let hdr = screen.is_some();
             let scene = match (bloom, warped, screen) {
