@@ -138,6 +138,33 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .end(16)
 }
 
+/// `ProfileParams` in `sky_shadow.wgsl`: the shadow's way on the ground, the supersampled
+/// atlas's slot and the distance field's in their texels, the atlas's columns and slots.
+pub(super) fn sky_profile(way: [f32; 2], slot_size: [f32; 2], columns: u32, slots: u32) -> Packed {
+    Block::default()
+        .vec2("way", way)
+        .vec2("slot_size", slot_size)
+        .u32("atlas_columns", columns)
+        .u32("slots", slots)
+        .end(8)
+}
+
+/// `ShadowParams` in `sky_shadow.wgsl`: the map console's origin and cell in pixels, the way the
+/// profiles were baked for, a cell-tall caster's shadow along it in cells (0 for none), the
+/// drop shadows' depth, the distance field's slot in its texels, the atlas's columns, and the
+/// factor on the steady light.
+pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32) -> Packed {
+    Block::default()
+        .vec2("origin", map.origin)
+        .vec2("cell_size", map.cell_size)
+        .vec2("way", way)
+        .f32("length", length)
+        .f32("drop", map.drop)
+        .vec2("sdf_cell", map.sdf_cell)
+        .u32("atlas_columns", map.atlas_columns)
+        .end(8)
+}
+
 /// `SolidParams` in `solid.wgsl`.
 pub(super) fn solid(cell_size: [f32; 2], level_origin: [i32; 2]) -> Packed {
     (Block::default().vec2("cell_size", cell_size))
@@ -257,7 +284,6 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
         (switches.iter().enumerate()).fold(0, |all, (i, on)| all | (u32::from(*on) << i));
     let c = clouds.unwrap_or_default();
     let e = ease.unwrap_or_default();
-    let s = params.shadows.unwrap_or_default();
     Block::default()
         .vec2("origin", params.origin.map(|v| v as f32))
         .f32("keep", params.keep)
@@ -273,7 +299,7 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
             [
                 params.sky.step[0],
                 params.sky.step[1],
-                s.sky_steps as f32,
+                0.0,
                 params.sky.elevation,
             ],
         )

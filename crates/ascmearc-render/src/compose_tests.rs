@@ -282,7 +282,6 @@ fn a_creature_shades_every_light_behind_it() {
     let shadows = CreatureShadows {
         keep: 0.4,
         reach: 3.0,
-        ..CreatureShadows::default()
     };
     // Smoothstep from the keep right behind the creature to all of it three cells away.
     let keep = |behind: f32| {
@@ -365,33 +364,6 @@ fn the_sky_is_dimmed_under_the_clouds_and_along_a_creatures_shadow_line() {
     // No sky, no clouds: the base light alone.
     row.sky = None;
     assert_near(&reds(&gpu, &row, &params, 3.0), &vec![0.5; n]);
-
-    // The shadow line: two steps east of the creature, and no further than a wall.
-    let mut row = Row::dark(6);
-    row.sky = Some(vec![1.0; 6]);
-    row.flags[1] |= CASTER;
-    let line = LightParams {
-        shadows: Some(CreatureShadows {
-            keep: 0.4,
-            reach: 3.0,
-            sky_steps: 2,
-        }),
-        sky: SkyShadow {
-            step: [1.0, 0.0],
-            ..SkyShadow::default()
-        },
-        ..LightParams::default()
-    };
-    // The keep next to it, then halfway back to all of the light.
-    assert_near(
-        &reds(&gpu, &row, &line, 0.0),
-        &[1.0, 1.0, 0.4, 0.7, 1.0, 1.0],
-    );
-    row.flags[2] = WALL;
-    assert_near(
-        &reds(&gpu, &row, &line, 0.0),
-        &[1.0, 1.0, 0.4, 1.0, 1.0, 1.0],
-    );
 }
 
 /// The terrain's shadows on the sky's light (#3563): a shadow takes sin h / (sin h + 0.1) of
@@ -415,6 +387,7 @@ fn the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun() {
     let sun = |elevation: f32| LightParams {
         sky: SkyShadow {
             step: [1.0, 0.0],
+            length: 0.0,
             elevation,
             disc: 0.53,
         },

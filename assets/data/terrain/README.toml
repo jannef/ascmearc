@@ -27,6 +27,8 @@
 # rule, checked at load; docs/dev/graves.md), stairs ("up"/"down"),
 # light (a preset in lights.toml the terrain emits; terrain that is not transparent, a wall torch
 # set in its wall, sheds it from its cell into the open cells beside it and never through itself), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0),
+# shadow (presentation: how its sun and moon shadow is drawn, #3600: `box` the cell's square, `glyph` its glyph's
+# ink, a footprint stood up as tall as the thing and swept away from the sun; default `glyph` with a `ground`, else `box`),
 # roofed (gameplay: under a roof, never lit by the sun or the sky but for the light that comes in
 # from outside, sky.toml's [indoors]; default false),
 # snow (gameplay: the percent of the open ground's snow it holds under the open sky, 0 to 100;

@@ -28,8 +28,8 @@ never per turn: `Sun::next_rise`/`next_set(from, sky)` (`astro::sun_crossing`: t
 the crossing from the height's formula, three passes for the declination, then the exact second
 by asking `Sun::is_up`) for resting until dawn or dusk (`world/turn/rest.rs`) and the wiki's
 daylight table. `time::DAWN` (06:00) is only the day's turn for the daily checks, not the
-sunrise. `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer
-creature shadows both use it). `Sunlight::compute` marches each cell in line of sight (and the ring of cells beside them, the wall faces)
+sunrise. `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows use it, and the
+client's `render/casts.rs` to tell which of them a wall casts). `Sunlight::compute` marches each cell in line of sight (and the ring of cells beside them, the wall faces)
 toward the sun, reading heights as it goes (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached.
 That is the game's light, for sight: whole cells, lit or not. How a shadow looks (its penumbra
 from the disc, `sun_diameter`, and its depth by the sun's height) is the GPU's, from the cells

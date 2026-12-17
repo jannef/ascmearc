@@ -139,6 +139,7 @@ use crate::game::Game;
 use crate::input::{Bindings, InputMode, KeyCommand};
 use crate::render::Rect;
 use crate::render::anim::{AnimTable, TerrainAnim};
+use crate::render::atlas::GlyphAtlas;
 use crate::render::console::{Cell, Console};
 use crate::render::grid::MapGrid;
 use crate::render::{ConsoleLayout, Effects, VisualTime};
@@ -389,7 +390,7 @@ fn draw_map_layer(
     dying: &dying::Dying,
     mode: &Tracked<InputMode>,
     visual: &VisualTime,
-    anims: &AnimTable,
+    (anims, atlas): (&AnimTable, &GlyphAtlas),
     overlays: &Tracked<DevOverlays>,
     (effects, corner_shadows): (&Effects, bool),
     fire: &[(Pos, TerrainId)],
@@ -446,7 +447,7 @@ fn draw_map_layer(
         dev::draw_map_overlays(grid, &game.world, **overlays);
         *drawn = Some(key);
     }
-    place_creature_shadows(grid, &view, motion, visual.seconds);
+    place_creature_shadows(grid, &view, motion, visual.seconds, atlas);
 }
 
 /// World position shown at the viewport's top-left. Levels smaller than the viewport are
@@ -479,7 +480,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// shader (`snow.rs`), then char and then blood ([`scorch::charred`], [`blood::stained`]),
 /// unless `show_blood` is off. The solid cells go to the shader's shadowed corners
 /// ([`MapGrid::solid`], with `corner_shadows`; never on the overworld, where a cell is a journey), with
-/// what stands on the floor in sight for its drop shadows ([`stands_on`]), and with them
+/// what the glyphs cast for the drop shadows and the sky's ([`crate::render::casts`]), and with them
 /// the air on the cells in sight, where it holds smoke, dust, or falling snow, for the shader's
 /// fog, when `key.light_fx` says so ([`air_glow`], [`MapGrid::air`]; not on the overworld
 /// either); so, too, a visible thing's shine is written, the top object's, a known trap's none,
@@ -540,28 +541,30 @@ fn draw_map(
         } else {
             Vec::new()
         };
-        // What stands on the floor casts a drop shadow (`stands_on`), with the corner shadows;
-        // the creatures' are placed each frame (`place_creature_shadows`).
-        let stands = if grid.shadows {
+        // What the glyphs cast (`casts::cast`), with the corner shadows; the creatures' are
+        // placed each frame (`place_creature_shadows`).
+        let casts = if grid.shadows {
             (0..size[0] * size[1])
                 .map(at)
                 .map(|(x, y)| {
                     let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
-                    u8::from(stands_on(view, p))
+                    crate::render::casts::cast(view, p)
                 })
                 .collect()
         } else {
             Vec::new()
         };
+        let creatures = grid
+            .solid
+            .as_ref()
+            .map(|s| (&s.creatures, &s.creature_glyphs));
         crate::frontend::Solid {
             size,
             cells: cells.collect(),
             air,
-            stands,
-            creatures: grid
-                .solid
-                .as_ref()
-                .map_or_else(Vec::new, |s| s.creatures.clone()),
+            casts,
+            creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
+            creature_glyphs: creatures.map_or_else(Vec::new, |c| c.1.clone()),
         }
     });
     let air = content.air_glow();
@@ -746,34 +749,24 @@ fn draw_map(
     }
 }
 
-/// Whether a thing stands on `p` that casts a drop shadow (#3519), as the player perceives it:
-/// on a cell seen, an item, a chest, or a fixture (a feature on its ground that blocks the way:
-/// an open door, stairs, a rune, or a web lie flat).
-fn stands_on(view: &PerceptionView<'_>, p: Pos) -> bool {
-    let CellView::Visible(t) = view.cell(p) else {
-        return false;
-    };
-    let def = view.content().terrain(t);
-    (def.ground.is_some() && !def.walkable)
-        || !view.objects(p).is_empty()
-        || view.chest_at(p).is_some()
-}
-
-/// The creatures' drop shadows (#3519): each creature the player has noticed casts one where
-/// its glyph is drawn at `time` (sliding, lunging), into [`MapGrid::solid`]'s creature bytes,
-/// marked changed only when they moved. None without the corner shadows.
+/// The creatures' shadows (#3519, #3600): each creature the player has noticed casts its
+/// drop shadow where its glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into
+/// [`MapGrid::solid`]'s creature bytes and glyphs, marked changed only when they moved. None
+/// without the corner shadows.
 fn place_creature_shadows(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
     motion: &Motion,
     time: f32,
+    atlas: &GlyphAtlas,
 ) {
     let (shadows, Some(solid)) = (grid.shadows, grid.solid.as_mut()) else {
         return;
     };
-    let mut creatures = Vec::new();
+    let (mut creatures, mut glyphs) = (Vec::new(), Vec::new());
     if shadows {
         creatures.resize(solid.cells.len(), 0);
+        glyphs.resize(solid.cells.len(), 0);
         let margin = crate::frontend::SOLID_MARGIN as i32;
         let corner = grid.level_origin - glam::IVec2::splat(margin);
         for actor in view.actors() {
@@ -783,12 +776,14 @@ fn place_creature_shadows(
             let [w, h] = solid.size.map(|side| side as i32);
             if (0..w).contains(&x) && (0..h).contains(&y) {
                 let offset = (at - home).to_array();
-                creatures[(y * w + x) as usize] = crate::frontend::creature_byte(offset);
+                let i = (y * w + x) as usize;
+                creatures[i] = crate::frontend::creature_byte(offset);
+                glyphs[i] = atlas.glyph(actor.glyph(view.content()));
             }
         }
     }
-    if solid.creatures != creatures {
-        solid.creatures = creatures;
+    if solid.creatures != creatures || solid.creature_glyphs != glyphs {
+        (solid.creatures, solid.creature_glyphs) = (creatures, glyphs);
         grid.solid_changed = true;
     }
 }
@@ -2115,9 +2110,10 @@ mod tests {
     }
 
     /// With corner shadows on, what stands on the floor in sight goes to the shader's drop
-    /// shadows (#3519): an item and a fixture that blocks the way as the things standing, a
-    /// fixture lying flat (a rune, an open door) and the bare floor not; each creature noticed in
-    /// the creatures' bytes where its glyph is drawn (still: its cell's middle). Off, none.
+    /// shadows (#3519), and a fixture that blocks the way to the sky's too (#3600, a cell tall):
+    /// an item and the fixture as the things standing, a fixture lying flat (a rune, an open
+    /// door) and the bare floor not; each creature noticed in the creatures' bytes where its
+    /// glyph is drawn (still: its cell's middle). Off, none.
     #[test]
     fn drop_shadows_send_what_stands_on_the_floor_in_sight() {
         let mut files = ascmearc_assets::files();
@@ -2160,7 +2156,8 @@ mod tests {
             let mut grid = MapGrid::default();
             grid.console.resize(9, 3);
             draw_map(&mut grid, &view, &anims, &key, true, shadows);
-            place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0);
+            let atlas = GlyphAtlas::default();
+            place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0, &atlas);
             grid.solid
         };
         assert_eq!(sent(false), None, "off");
@@ -2168,8 +2165,13 @@ mod tests {
         let margin = crate::frontend::SOLID_MARGIN;
         let at = |v: &[u8], x: u32| v[((1 + margin) * solid.size[0] + x + margin) as usize];
         // The player, the dagger, the statue, the rune, the open door, the kobold, the floor.
-        let stands: Vec<u8> = (1..8).map(|x| at(&solid.stands, x)).collect();
-        assert_eq!(stands, [0, 1, 1, 0, 0, 0, 0], "the things standing");
+        let casts: Vec<u8> = (1..8).map(|x| at(&solid.casts, x)).collect();
+        let drop = crate::frontend::CAST_DROP;
+        assert_eq!(
+            casts,
+            [0, drop, 4 | drop, 0, 0, 0, 0],
+            "the things standing"
+        );
         let creatures: Vec<u8> = (1..8).map(|x| at(&solid.creatures, x)).collect();
         let still = crate::frontend::creature_byte([0.0; 2]);
         assert_eq!(creatures, [still, 0, 0, 0, 0, still, 0], "the creatures");

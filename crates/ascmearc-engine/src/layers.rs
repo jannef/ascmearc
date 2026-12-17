@@ -155,8 +155,8 @@ pub struct ConsoleParams {
     pub air_glow: f32,
     pub air_color: [f32; 3],
     /// Drop shadows on the map (#3519): the share of its lit colour the floor right under what
-    /// stands on a cell loses, read from the solid field ([`Solid::stands`],
-    /// [`Solid::creatures`]); 0 (the UI's) turns it off.
+    /// stands on a cell loses, shaped by its glyph ([`Solid::casts`], [`Solid::creatures`]); 0
+    /// (the UI's) turns it off.
     pub drop: f32,
     /// The snow on the ground ([`Cells::snow`], #3544): its linear colour in full light and in
     /// shade; the UI's has none.
@@ -177,15 +177,24 @@ pub struct Solid {
     pub cells: Vec<u8>,
     /// A byte a cell, the air's density on it (255 the thickest), or empty for clear air.
     pub air: Vec<u8>,
-    /// A byte a cell, not 0 where a thing stands on an open cell (#3519): an item, a fixture,
-    /// as the player perceives them; empty for none. It casts a drop shadow.
-    pub stands: Vec<u8>,
+    /// A byte a cell, what the glyph the map console draws there casts (#3519, #3600), as the
+    /// player perceives it; empty for none. The low seven bits: how tall it stands for the sun's
+    /// and the moons' shadows, in quarter cells (0 casts none: a wall's are the game's, whole
+    /// cells); [`CAST_DROP`]: it stands on an open cell (an item, a fixture) and casts a drop
+    /// shadow.
+    pub casts: Vec<u8>,
     /// A byte a cell, not 0 where a creature's glyph is drawn (#3519): where in the cell, a
     /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
     /// ([`creature_byte`]); empty for none. It casts a drop shadow there, so the shadow slides
-    /// with the glyph.
+    /// with the glyph, and a sun's or a moon's shadow a cell tall.
     pub creatures: Vec<u8>,
+    /// The atlas slot of each creature's glyph of [`Solid::creatures`] (#3600), which shapes
+    /// its shadows; empty for none.
+    pub creature_glyphs: Vec<u16>,
 }
+
+/// [`Solid::casts`]: a drop shadow.
+pub const CAST_DROP: u8 = 128;
 
 /// [`Solid::creatures`]' byte for a creature drawn `offset` cells from its cell's middle (each
 /// way within half a cell; held to seven sixteenths).
@@ -634,9 +643,6 @@ pub struct CloudShadows {
 pub struct CreatureShadows {
     pub keep: f32,
     pub reach: f32,
-    /// How many steps of the sky's shadow line ([`SkyShadow::step`]) a creature shades; 0 for
-    /// none.
-    pub sky_steps: u32,
 }
 
 /// The sun or the moon whose light is [`LightCells::sky`]: its shadow line, one step of which
@@ -646,6 +652,8 @@ pub struct CreatureShadows {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SkyShadow {
     pub step: [f32; 2],
+    /// The steps of the shadow a caster a cell tall casts (#3600, `sky_shadow.wgsl`).
+    pub length: f32,
     pub elevation: f32,
     pub disc: f32,
 }

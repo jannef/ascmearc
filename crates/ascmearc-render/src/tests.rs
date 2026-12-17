@@ -1052,7 +1052,6 @@ fn a_creature_shades_a_point_light_per_pixel() {
     let shaded = row(Some(CreatureShadows {
         keep: 0.4,
         reach: 3.0,
-        ..CreatureShadows::default()
     }));
     assert_eq!(
         shaded[..8],

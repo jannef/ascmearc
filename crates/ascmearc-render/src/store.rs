@@ -10,7 +10,7 @@ use wgpu::TextureFormat;
 pub(super) struct Texels {
     label: &'static str,
     format: TextureFormat,
-    size: [u32; 2],
+    pub size: [u32; 2],
     /// Drawn into too (the compose pass's targets), and read back by the tests.
     target: bool,
     texture: wgpu::Texture,
