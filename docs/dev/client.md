@@ -328,14 +328,14 @@ frame's presses); then the warnings held since the start are logged
 3. `Rendering::layout`, once the surface is known;
 4. **a run, a step a frame** (#3603, `Client::run_on`): a run under way (`World::run_pending`)
    takes its next step (`Game::go_on`), so each is shown with its map, light, sound, and
-   messages; a key pressed this frame (not a held key's repeat) stops it after the step it took
+   messages; a key pressed this frame, a held key's repeat too, stops it after the step it took
    instead (`Game::halt`), and the frame's presses are taken from `Client::keys`, so that key
-   does nothing else. The pace is the frame's: a step moves the map, so the frame pace is the
+   does nothing else (a key held on past the run's start stops it there, the owner's call). The pace is the frame's: a step moves the map, so the frame pace is the
    graphics quality's `frames` (`wait` below). `apply_queued` takes only a run's first step
    (`Game::begin`, `World::start`; docs/dev/time.md "A run shown step by step") and halts it at
    once for a press behind it in the same frame; a run is recorded once it is over, a halted one
    with its `steps`. Closing with a run under way halts it before the save, and the autosave waits
-   for its end;
+   for its end; the web's save as the page is hidden takes a halted copy (`Game::settled_world`);
 5. the input (`Client::input`, `crates/ascmearc/src/client/steps.rs`): a keymap the browser's
    file picker delivered is taken (`controls_screen::receive_keymap`), the keys are routed to
    the screens or to play (`input::route_keys`), and a menu's choice is applied

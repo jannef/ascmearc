@@ -90,3 +90,17 @@ fn a_key_stops_a_run_after_its_step_and_does_nothing_else() {
     client.frame(&[], 1.0 / 60.0);
     assert_eq!(at(&client), Pos::new(9, 2), "stopped for good");
 }
+
+/// The world a save takes with a run under way (the web's save as the page is hidden,
+/// `Saving::on_page_hidden`): the run halted where it was, on a copy, while the run goes on.
+#[test]
+fn a_save_takes_a_run_under_way_halted_on_a_copy() {
+    let mut client = client();
+    client.frame(&run_west(), 0.0);
+    client.frame(&[], 1.0 / 60.0);
+    let game = client.run.as_ref().expect("a run");
+    let settled = game.settled_world();
+    assert!(!settled.run_pending(), "the action is over in the save");
+    assert_eq!(settled.player_pos(), Pos::new(8, 2), "where the run was");
+    assert!(game.world.run_pending(), "the run goes on");
+}

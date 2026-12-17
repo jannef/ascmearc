@@ -380,12 +380,14 @@ impl Saving {
     /// Web: the page is being hidden or left (`Client::on_page_hidden`, between frames: a
     /// hidden page runs none), so the run is saved as it stands, unless the quit command saved
     /// it. Nothing is copied ahead of this in the frames: the listener reaches the client
-    /// itself (#3368). A failure is only logged; the page is going.
+    /// itself (#3368). A run under way is saved as if a key had stopped it there
+    /// (`Game::settled_world`), and goes on on the page if it comes back (#3603). A failure is
+    /// only logged; the page is going.
     pub(crate) fn on_page_hidden(&self, store: &SaveStore, game: Option<&Game>) {
-        if let Some(game) = game
-            && !self.quit_saved
-            && let Err(e) = store.save_run(&game.save_id, &game.world)
-        {
+        let Some(game) = game.filter(|_| !self.quit_saved) else {
+            return;
+        };
+        if let Err(e) = store.save_run(&game.save_id, &game.settled_world()) {
             tracing::warn!("could not save on page hide: {e}");
         }
     }

@@ -378,15 +378,15 @@ impl Client {
         frame
     }
 
-    /// The run under way, if any (`Game::begin`): a key pressed this frame (not a held key's
-    /// repeat) stops it after the step it took last, and is taken from the frame's keys, so it
-    /// does nothing else; with none, the run takes its next step.
+    /// The run under way, if any (`Game::begin`): a key pressed this frame (a held key's repeat
+    /// too) stops it after the step it took last, and the frame's presses are taken from its
+    /// keys, so it does nothing else; with none, the run takes its next step.
     fn run_on(&mut self) {
         let Some(run) = self.run.as_mut().filter(|run| run.world.run_pending()) else {
             return;
         };
         let pressed = |key: &KeyInput| key.state == ButtonState::Pressed;
-        if self.keys.0.iter().any(|key| pressed(key) && !key.repeat) {
+        if self.keys.0.iter().any(pressed) {
             self.keys.0.retain(|key| !pressed(key));
             run.halt();
         } else {

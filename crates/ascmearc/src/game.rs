@@ -253,6 +253,17 @@ impl Game {
         self.stepped(outcome, false);
     }
 
+    /// The world as a save holds it: with a run under way, a copy halted there
+    /// ([`World::halt`]), its action over; the run itself goes on. The world itself otherwise.
+    pub fn settled_world(&self) -> std::borrow::Cow<'_, World> {
+        if !self.world.run_pending() {
+            return std::borrow::Cow::Borrowed(&self.world);
+        }
+        let mut world = self.world.clone();
+        world.halt();
+        std::borrow::Cow::Owned(world)
+    }
+
     /// The next step of the run under way ([`Game::begin`]); nothing without one.
     pub fn go_on(&mut self) {
         if self.world.run_pending() {
