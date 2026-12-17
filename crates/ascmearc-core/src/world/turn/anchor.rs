@@ -20,7 +20,9 @@
 //! whatever its anchor was, thaws its focus, makes the rest of it at once, and queues its ring
 //! ([`World::anchor_arrival`]); leaving one freezes its focus ([`World::freeze_focus`]) and
 //! stores every chunk of it still loaded (`World::store_left`, `world/levels/evict.rs`), so an
-//! arrival back loads them again. Each square of the surface the player sets foot in is marked on
+//! arrival back loads them again. The surface left for the map is held loaded until the player
+//! goes on from there (`world/levels/walk_map.rs`): an arrival back on it within the margin of
+//! its anchor keeps the anchor. Each square of the surface the player sets foot in is marked on
 //! the map (`world/levels/walk_map.rs`): the one the anchor comes to, and the player's own within
 //! the margin.
 //!
@@ -46,7 +48,7 @@ impl World {
         let was = self.state.current().anchor;
         let id = self.state.current_level.clone();
         if !was.is_some_and(|a| outside(a, at) <= MARGIN) {
-            let thawed = self.anchor_at(&id, at);
+            let thawed = self.anchor_at(&id, Chunk::of(at), at);
             self.fire_across(&thawed);
         } else if id == crate::content::SURFACE && was != Some(Chunk::of(at)) {
             // A square set foot in within the margin of the anchor's is marked on the map too
@@ -62,26 +64,29 @@ impl World {
     /// An arrival on level `id` at cell `at` (stairs, a fall, a portal: `travel.rs`): on a
     /// world-sized level the anchor becomes the arrival's chunk whatever it was (§5.2: only an
     /// arrival re-anchors), the made chunks of its focus thaw, the rest of it is made, and its
-    /// ring queued. Returns the chunks that thawed, for the fire across their lines once the
-    /// level is the current one ([`World::fire_across`]). A dense level has no anchor.
+    /// ring queued. A level held loaded while the player is away (the surface while they are on
+    /// the map, `walk_map.rs`) keeps its anchor for an arrival within its margin, as a step there
+    /// would. Returns the chunks that thawed, for the fire across their lines once the level is
+    /// the current one ([`World::fire_across`]). A dense level has no anchor.
     pub(in crate::world) fn anchor_arrival(&mut self, id: &str, at: Pos) -> Vec<Chunk> {
-        let chunked = (self.state.levels.get(id)).is_some_and(|l| l.terrain.dense().is_none());
-        if chunked {
-            self.anchor_at(id, at)
-        } else {
-            Vec::new()
-        }
+        let Some(level) = (self.state.levels.get(id)).filter(|l| l.terrain.dense().is_none())
+        else {
+            return Vec::new();
+        };
+        let held = (level.anchor).filter(|&a| {
+            id != self.state.current_level && level.terrain.is_loaded(a) && outside(a, at) <= MARGIN
+        });
+        self.anchor_at(id, held.unwrap_or(Chunk::of(at)), at)
     }
 
-    /// Moves level `id`'s anchor to `to`, the chunk of cell `at`, where the player is: the chunks
+    /// Moves level `id`'s anchor to chunk `to`, the player at cell `at`: the chunks
     /// of its focus before that `to`'s focus does not hold freeze ([`World::freeze_chunk`]);
     /// those outside the 5 × 5 are stored and the stored ones inside it loaded
     /// ([`World::evict_around`]); the frozen chunks of `to`'s focus thaw
     /// ([`World::thaw_chunk`]); then the rest of `to`'s focus is made and its ring queued
     /// ([`World::load_around`]); a square of the surface is marked on the map
     /// ([`World::mark_on_map`]). Returns the chunks that thawed, in row order.
-    fn anchor_at(&mut self, id: &str, at: Pos) -> Vec<Chunk> {
-        let to = Chunk::of(at);
+    fn anchor_at(&mut self, id: &str, to: Chunk, at: Pos) -> Vec<Chunk> {
         let Some(level) = self.state.levels.get_mut(id) else {
             return Vec::new();
         };

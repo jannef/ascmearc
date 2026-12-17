@@ -5,16 +5,21 @@
 //!
 //! - **`<` on the surface** is the quick leave (`quick_leave.rs`: refused with enemies about,
 //!   priced as stairs) to the campaign's map at the square under the player ([`World::walk_exit`]).
-//!   The level left is stored whole (`World::store_left`, `evict.rs`, from `World::travel`):
-//!   every loaded chunk frozen, then stored, so nothing of it is loaded and nothing on it changes
-//!   while the player is on the map; map steps pass the run's clock only. Its anchor stays where
+//!   The surface is **held** while the player stays on that cell (#3606): its focus frozen
+//!   (`World::freeze_focus`, from `World::travel`), every chunk of it still loaded, nothing on
+//!   it changing, and the cell they left from kept (`WorldState::walk_left`). The first step on
+//!   the map, or any other way off it but straight back down, stores it whole
+//!   ([`World::let_walk_go`], `World::store_left`, `evict.rs`), so nothing of it is loaded while
+//!   the player travels the map; map steps pass the run's clock only. Its anchor stays where
 //!   it was, read by nothing until an arrival moves it.
 //! - **`>` on the map** onto a square the walk makes ([`World::walks`]: land, a crossing, the
 //!   pass, a hand-made level's square) is an arrival (§8.3), never an anchor's move
 //!   ([`World::descend_onto_walk`]): the surface is anchored at the square, its focus made or
 //!   loaded back and thawed at once (moved on by the time away), its ring queued; then the player
 //!   comes down in it on the side they came from (`reach::arrival`), or nearest its middle if
-//!   they did not walk onto it. A dungeon's location square still leads into its level, by its
+//!   they did not walk onto it. Straight back down onto the surface held, its anchor stays
+//!   (`World::anchor_arrival`), its focus thaws, and the player comes down on the cell they
+//!   went up from. A dungeon's location square still leads into its level, by its
 //!   stairs; a hand-made level placed on the surface (`data/world.toml`) is its square, so `>` on
 //!   its map cell comes down there, and its floors' way up comes out on its stairs there
 //!   ([`World::placed_on_walk`]).
@@ -115,10 +120,16 @@ impl World {
         let from = self.state.current_level.clone();
         let side = self.state.overworld_step.map(Dir::opposite);
         let c = Chunk::new(at.x, at.y);
+        // Straight back down onto the surface held, the player comes down where they went up;
+        // elsewhere, it is stored first.
+        let back = self.state.walk_left.filter(|&p| Chunk::of(p) == c);
+        if back.is_none() {
+            self.let_walk_go();
+        }
         // The arrival's focus first, so where the player comes down is sought in the square
         // as it is (`anchor.rs`); the travel's own anchoring then finds it done.
-        let thawed = self.anchor_arrival(SURFACE, c.origin());
-        let landing = self.walk_landing(c, side);
+        let thawed = self.anchor_arrival(SURFACE, back.unwrap_or(c.origin()));
+        let landing = back.unwrap_or_else(|| self.walk_landing(c, side));
         if let Err(err) = self.travel(SURFACE, Some(landing)) {
             self.say(Msg::new(msg::levels::CANNOT_GO).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;
@@ -154,6 +165,14 @@ impl World {
             .or_else(nearest)
             .unwrap_or(middle);
         Pos::new(o.x + p.x, o.y + p.y)
+    }
+
+    /// Stores the surface held while the player is on the map, if it is (module docs): they go
+    /// on from where they went up.
+    pub(in crate::world) fn let_walk_go(&mut self) {
+        if self.state.walk_left.take().is_some() {
+            self.store_left(SURFACE);
+        }
     }
 
     /// Marks square `c` of the surface seen on the campaign's map, as the map marks a cell the

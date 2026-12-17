@@ -360,6 +360,13 @@ Creatures that are not [hostile](creatures.md#factions), such as townsfolk, merc
 [deer](creatures.md#creature-deer), never stop you. If an enemy is about, you are told "You cannot
 slip away with enemies about." and no time passes. Fight, or get away from them first.
 
+While you stay on that map cell, the land below waits for you. Press `>` there and you come back
+down on the very cell you left, with everything as it was: a [fire](fire.md#how-it-spreads)
+still burns, a creature stands where it stood, and your
+[footprints](weather.md#tracks-and-melted-patches) are still in the snow. Once you walk on to
+another map cell, the land is left behind. What was there still waits for you when you return,
+but your footprints are gone, and you come down at the edge you walked in from.
+
 Underground and on the overworld itself, `<` still needs [stairs](terrain.md#stairs). Climbing up
 out of a town's cellars or a tower brings you back onto the land, on the stairs you went down.
 
