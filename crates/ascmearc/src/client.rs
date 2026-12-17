@@ -1302,6 +1302,40 @@ mod tests {
         assert!(back.light.is_some());
     }
 
+    // A run left for the title (death, quit, load) leaves nothing of its look on the map's
+    // console: the title draws with the solid field and the effects it has on a fresh start,
+    // never the run's corner shadows, wall edges, drop shadows, or air over its art (#3608).
+    #[test]
+    fn the_title_after_a_run_draws_as_at_start() {
+        let mut client = client();
+        let resized = InputEvent::Resized {
+            size: [800, 600],
+            scale: 1.0,
+        };
+        // A fresh start sends no solid field: the engine's is the empty one.
+        let start = client.frame(&[resized], 0.0);
+        assert!(start.solid.is_none());
+
+        client.run = Some(run());
+        let played = client.frame(&[], 0.0);
+        assert!(
+            played.map.params.occlusion > 0.0,
+            "the run's corner shadows"
+        );
+
+        client.run = None;
+        client.map.leave_run();
+        let back = client.frame(&[], 0.0);
+        let sent = back.solid.expect("the solid field, emptied");
+        assert!(sent.size == [1, 1] && sent.cells == [0], "the empty field");
+        let time = start.map.params.time;
+        let params = crate::frontend::ConsoleParams {
+            time,
+            ..back.map.params
+        };
+        assert_eq!(params, start.map.params);
+    }
+
     // The title scene's painting and the buffers it fills are freed while a run holds the map's
     // layers, and the free glyphs' room for its dabs with them (#3293); they are made again, as
     // large, when the run is left for the title.
@@ -1395,6 +1429,33 @@ mod tests {
             + (waits[burns..].iter())
                 .position(|w| !w.is_zero())
                 .expect("the burn ends")
+    }
+
+    // Once the death scene has taken its sheet, nothing of the run's look is drawn over the
+    // paper and the night: no corner shadows, wall edges, drop shadows, or air, and the solid
+    // field is the empty one (#3608).
+    #[test]
+    fn the_death_scene_draws_nothing_of_the_runs_solid_field() {
+        let content = content();
+        let world = crate::test_support::bled_out(content.clone());
+        let game = Game::from_world(world, "pip-1".into());
+        let mut client = Client::for_test(&args(&[]), content, Some(game));
+        let first = client.frame(&[resized()], 0.0);
+        assert!(first.map.params.occlusion > 0.0, "the run's corner shadows");
+        let mut solid = first.solid;
+        // Past the scene's settle: the sheet is taken.
+        let mut frame = client.frame(&[], 0.0);
+        for _ in 0..8 {
+            frame = client.frame(&[], 0.25);
+            solid = frame.solid.or(solid);
+        }
+        let solid = solid.expect("a solid field sent");
+        assert!(
+            solid.size == [1, 1] && solid.cells == [0],
+            "the empty field"
+        );
+        let p = frame.map.params;
+        assert_eq!([p.occlusion, p.drop, p.air_dim, p.air_glow], [0.0; 4]);
     }
 
     #[test]

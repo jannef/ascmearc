@@ -250,6 +250,7 @@ impl MapPresentation {
         self.grid.console.clear();
         self.grid.free_terrain.clear();
         self.grid.clip = Rect::default();
+        self.grid.forget_run();
         self.motion = Motion::default();
         self.dying = Dying::default();
         self.eyes = SlowEyes::default();
@@ -329,6 +330,7 @@ impl MapPresentation {
             let sheet = Sheet::take(scene, title.seed, grid, light, &glyphs, on, spot, work);
             self.memory.death.keep(sheet, layout.generation);
             self.begin();
+            self.grid.forget_run();
         }
         self.take(Layers::Death);
         let size = UVec2::new(shared.console.cols(), shared.console.rows());
