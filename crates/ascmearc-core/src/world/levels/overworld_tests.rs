@@ -304,19 +304,16 @@ fn walking_onto_a_cell_and_descending_arrives_on_the_side_walked_in_from() {
         leave(&mut world);
         assert_eq!(world.player_pos(), cell);
     }
-    // Resting on the cell keeps the way the player came; a level change forgets it.
+    // Resting on the cell keeps the way the player came; straight back down after going up
+    // comes down where they went up from (#3606, `walk_held_tests.rs`).
     assert!(world.apply(&Action::Move(Dir::E)).took_turn);
     world.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert!(world.apply(&Action::Descend).took_turn);
     assert_eq!(in_square(&world).x, 0, "came from the west");
+    let below = world.player_pos();
     leave(&mut world);
     assert!(world.apply(&Action::Descend).took_turn);
-    let c = Chunk::of(world.player_pos());
-    assert_eq!(
-        world.player_pos(),
-        world.walk_landing(c, None),
-        "nearest the middle"
-    );
+    assert_eq!(world.player_pos(), below, "where they went up from");
 }
 
 #[test]

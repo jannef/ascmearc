@@ -253,6 +253,10 @@ impl World {
             // Turned back with nowhere to go: the step's time, spent at the door.
             return Spent::Turn(step);
         }
+        // A step on the map goes on from the surface held below (`walk_map.rs`).
+        if overworld {
+            self.let_walk_go();
+        }
         // Everything a step onto a cell does (`enter.rs`).
         let entry = Entry {
             from,
@@ -492,10 +496,20 @@ impl World {
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
         // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`), and
-        // is stored whole (`evict.rs`, §5.2's z rule).
+        // is stored whole (`evict.rs`, §5.2's z rule); the surface left for the map is held,
+        // loaded, until the player goes on from there (`walk_map.rs`).
         if from != to {
             self.freeze_focus(&from);
-            self.store_left(&from);
+            if from == SURFACE && self.state.current().record.kind == LevelKind::Overworld {
+                self.state.walk_left = Some(old);
+            } else {
+                self.store_left(&from);
+            }
+        }
+        if to == SURFACE {
+            self.state.walk_left = None;
+        } else if from != SURFACE {
+            self.let_walk_go();
         }
         // An escort brought home completes its quest (`escort.rs`).
         self.escorts_home();

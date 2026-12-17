@@ -366,6 +366,10 @@ pub struct WorldState {
     /// then arrives on the side of the local area they came from. Cleared on any level change.
     #[serde(default)]
     pub(crate) overworld_step: Option<Dir>,
+    /// The surface's cell the player went up to the map from, while the surface stays loaded and
+    /// frozen for them (`world/levels/walk_map.rs`): `>` straight back down comes down there;
+    /// the first step on the map, or any other way off it, stores the surface and clears it.
+    pub(crate) walk_left: Option<Pos>,
     /// The closed door the player listens at during the turn being taken, and how much fainter
     /// a sound they hear through it (`world/skills/listen.rs`). Set by the action, cleared as it ends:
     /// never in a save.
@@ -1066,6 +1070,7 @@ impl World {
             character,
             kit: with_kit,
             overworld_step: None,
+            walk_left: None,
             listening: None,
             heavens: Heavens::default(),
             encounters: None,
