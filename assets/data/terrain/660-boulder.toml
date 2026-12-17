@@ -5,6 +5,6 @@ stone = true
 glyph = "●"
 shadow = "hull"
 fg = "#958c7e"
-bg = "#1e1c18"
+ground = "grass"
 walkable = false
 transparent = false

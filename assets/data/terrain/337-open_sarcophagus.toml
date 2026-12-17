@@ -9,5 +9,5 @@ walkable = false
 glyph = "□"
 shine = 0.25
 fg = "#8a8274"
-bg = "#14130f"
+ground = "floor"
 burial = "sarcophagus"

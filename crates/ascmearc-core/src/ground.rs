@@ -47,6 +47,44 @@ pub(crate) fn under(
     named.or(floor)
 }
 
+/// Names the ground of each feature of a hand-made level or vault whose legend names none: the
+/// plain ground beside it in `terrain` (#3623), so a standing stone on a town's grass stands on
+/// the grass, not on the planks its houses' furniture stands on. What the level (`floor`) or the
+/// terrain itself says wins where it lies beside the feature; else the first ground beside it,
+/// west, east, north, south, then the corners. With no plain ground beside it the level's floor,
+/// else its default, stays its ground.
+pub(crate) fn beside(
+    content: &Content,
+    terrain: &crate::grid::Grid<TerrainId>,
+    ground: &mut BTreeMap<Pos, TerrainId>,
+    floor: Option<TerrainId>,
+) {
+    const AROUND: [(i32, i32); 8] = [
+        (-1, 0),
+        (1, 0),
+        (0, -1),
+        (0, 1),
+        (-1, -1),
+        (1, -1),
+        (-1, 1),
+        (1, 1),
+    ];
+    for (p, &t) in terrain.iter() {
+        let def = content.terrain(t);
+        if def.ground.is_none() || ground.contains_key(&p) {
+            continue;
+        }
+        let around: Vec<TerrainId> = (AROUND.iter())
+            .filter_map(|&(dx, dy)| terrain.get(Pos::new(p.x + dx, p.y + dy)).copied())
+            .filter(|&g| content.terrain(g).is_ground())
+            .collect();
+        let said = floor.or(def.ground).filter(|g| around.contains(g));
+        if let (None, Some(&first)) = (said, around.first()) {
+            ground.insert(p, first);
+        }
+    }
+}
+
 /// Notes the ground under a vault's cell stamped at `p` of a generated level: a feature or a
 /// door there stands on the ground the vault names for it (`named`: its legend's, else the
 /// vault's own floor), else on the feature's own default, as it would in a hand-made level;
@@ -69,11 +107,12 @@ pub(crate) fn stamp(
     }
 }
 
-/// The wall a solid feature at `p` is set in (a wall torch, #2508), so it is drawn over that
-/// wall's background rather than its ground's: `None` for any other terrain, or where `at`, the
-/// terrain known at a cell (`None` unknown or off the level), shows no wall beside it. A wall
-/// is solid terrain that is neither a feature nor a door. The wall line through `p` comes first,
-/// west and east before north and south; then the first wall of west, east, north, south.
+/// The wall a wall torch at `p` is set in (a solid feature that sheds light, #2508), so it is
+/// drawn over that wall's background rather than its ground's: `None` for any other terrain (a
+/// boulder by a crag stands on its ground), or where `at`, the terrain known at a cell (`None`
+/// unknown or off the level), shows no wall beside it. A wall is solid terrain that is neither a
+/// feature nor a door. The wall line through `p` comes first, west and east before north and
+/// south; then the first wall of west, east, north, south.
 pub(crate) fn wall_beside(
     content: &Content,
     terrain: TerrainId,
@@ -81,7 +120,7 @@ pub(crate) fn wall_beside(
     at: impl Fn(Pos) -> Option<TerrainId>,
 ) -> Option<TerrainId> {
     let def = content.terrain(terrain);
-    if def.ground.is_none() || def.transparent {
+    if def.ground.is_none() || def.transparent || def.light.is_none() {
         return None;
     }
     let wall = |dx: i32, dy: i32| {

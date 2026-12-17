@@ -524,9 +524,12 @@ fn draw_map(
         let at = |i: u32| (i % size[0], i / size[0]);
         let cells = (0..size[0] * size[1]).map(at).map(|(x, y)| {
             let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
+            // An object standing in the open (a solid feature in no wall: a standing stone, a
+            // boulder) shows its ground, which is shaded as the open ground about it (#3623).
             let solid = |t| {
                 let def = content.terrain(t);
-                !def.walkable && !def.transparent
+                let object = def.ground.is_some() && view.wall_of(p, t).is_none();
+                !def.walkable && !def.transparent && !object
             };
             // A wall not seen beside the floor seen shades it too (`near_solid`).
             let solid = match shown(p) {
@@ -2051,16 +2054,16 @@ mod tests {
 
     /// With corner shadows on, the map's solid cells go to the shader with a margin of
     /// `SOLID_MARGIN` cells: the walls seen, and the wall not seen behind them that lies within
-    /// two cells of the floor seen (`near_solid`); the floor and what lies on it are open, and a
-    /// wall further off is not sent. Off, nothing is sent.
+    /// two cells of the floor seen (`near_solid`); the floor, what lies on it, and a boulder
+    /// standing on it are open, and a wall further off is not sent. Off, nothing is sent.
     #[test]
     fn corner_shadows_send_the_solid_cells_the_player_perceives() {
         let mut files = ascmearc_assets::files();
         files.insert(
             "levels/room.toml",
-            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#######\n#######\n#.....#\n#..@..#\n#######\n'''\n\
+            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#######\n#######\n#....o#\n#..@..#\n#######\n'''\n\
              [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
-             \".\" = { terrain = \"floor\" }\n\
+             \".\" = { terrain = \"floor\" }\n\"o\" = \"boulder\"\n\
              [[pile]]\nat = [1, 3]\nobjects = [\"dagger\"]\n",
         );
         files.insert(
@@ -2106,6 +2109,8 @@ mod tests {
         );
         assert_eq!(at(3, 0), 0, "a wall three cells off");
         assert_eq!((at(3, 4), at(1, 3)), (0, 0), "the floor, a dagger on it");
+        // An object standing in the open shows its ground, shaded as the floor about it (#3623).
+        assert_eq!(at(5, 3), 0, "a boulder");
     }
 
     /// With corner shadows on, what stands on the floor in sight goes to the shader's drop

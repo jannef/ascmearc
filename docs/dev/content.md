@@ -79,7 +79,10 @@ before the level parser, so the error names the field, #1588) (`mapgen/vault_dan
 true` (or a difficulty) on a closed door makes it a secret door: the cell shows the wall around
 it until found (`docs/dev/searching.md`). Ground under features (`docs/dev/rendering.md` "Features and
 their ground"): a feature or a door stands on the plain ground its legend entry names (`ground =
-"plank_floor"`), else on the file's (`ground = "plank_floor"` in the header: the level's or the
+"plank_floor"`); a feature its legend names none for, on the plain ground beside it in the map
+(#3623: the file's or its terrain's where that lies beside it, else the first, west, east, north,
+south, then the corners; `ground::beside`), so a standing stone on a town's grass needs no entry;
+with none beside it, on the file's (`ground = "plank_floor"` in the header: the level's or the
 vault's floor), else on its terrain's own default; the loader refuses a `ground` that is no
 plain ground, and one on a cell that is neither a feature nor a door. Water: `~` is still water; running water (terrain with a
 `flow` anim) needs a flow on every cell from its legend entry (`flow = "S"`, optional
