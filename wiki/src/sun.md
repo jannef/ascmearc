@@ -75,7 +75,8 @@ Terrain stands a number of cells tall (see the height column in the [terrain](te
 [trees](terrain.md#terrain-tree) 2, [pines](terrain.md#terrain-pine) and
 [spruces](terrain.md#terrain-spruce) 3, [standing stones](terrain.md#terrain-standing-stone) 3, [bushes](terrain.md#terrain-bush) and
 [reeds](terrain.md#terrain-reeds) 1, and [walls](terrain.md#walls) 1. Anything tall casts a shadow
-away from the sun. Cells in a shadow get no direct sunlight, only sky light. Shadows are long when
+away from the sun. Leafless wood casts none: [bare trees and bushes](weather.md#trees-through-the-year),
+[dead trees](terrain.md#terrain-dead-tree), and [charred trees](terrain.md#terrain-burnt-tree) count as 0 cells tall. Cells in a shadow get no direct sunlight, only sky light. Shadows are long when
 the sun is low, at dawn and dusk, and short at noon, when a tree's shadow falls just a cell or so
 from it. Shadows turn as the sun moves.
 

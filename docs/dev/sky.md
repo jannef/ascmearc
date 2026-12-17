@@ -31,6 +31,9 @@ daylight table. `time::DAWN` (06:00) is only the day's turn for the daily checks
 sunrise. `Sun::shadow_steps(height)` is the one shadow line (core terrain shadows and renderer
 creature shadows both use it). `Sunlight::compute` marches each cell in line of sight (and the ring of cells beside them, the wall faces)
 toward the sun, reading heights as it goes (terrain `height`, `Content::tallest_terrain` bounds the reach); it is not cached.
+A shadow is whole cells, so a thin, see-through thing stands 0 and casts none (#3600): bare trees
+and bushes in their leafless phases, dead and charred trees (a rule over the content:
+`leaves_tests::a_plant_without_its_leaves_casts_no_sun_shadow`).
 That is the game's light, for sight: whole cells, lit or not. How a shadow looks (its penumbra
 from the disc, `sun_diameter`, and its depth by the sun's height) is the GPU's, from the cells
 it shades (`docs/dev/rendering.md` "Sun and moon shadows"). The sun is

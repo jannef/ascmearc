@@ -127,7 +127,7 @@ thin, and fall. The run begins in Darkening, so the leafy woods start bare.
 
 A bare, budding, leafing, or half-bare tree lets your [sight](sight.md#line-of-sight) through and
 casts no [shadow](sun.md). A tree in full leaf, green or turned, blocks sight again. You still
-cannot walk through either. Bushes never block sight.
+cannot walk through either. Bushes never block sight, and in their bare months they cast no shadow.
 
 The weather drives it, not the date. The spring's warmth brings the leaves out, so a cold spring
 holds them back. In autumn the shortening day starts the turn, and the cold after it brings the

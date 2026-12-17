@@ -5,7 +5,7 @@
 use crate::action::{Action, Rest, parse_actions};
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
-use crate::leaves::{Sums, advance, autumn_from, year_start};
+use crate::leaves::{Phase, Sums, advance, autumn_from, year_start};
 use crate::replay::Replay;
 use crate::test_support::run;
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
@@ -146,6 +146,20 @@ fn a_bare_tree_lets_sight_through_and_one_in_leaf_blocks_it() {
     later(&mut w, 40);
     assert_eq!(terrain(&w, TREE), "fresh_tree");
     assert!(w.state.current().is_opaque(w.content(), TREE));
+}
+
+#[test]
+fn a_plant_without_its_leaves_casts_no_sun_shadow() {
+    // Twigs throw no shadow a cell wide (#3600): every plant's leafless looks, as the bare
+    // trees' (#3551).
+    let content = crate::test_support::builtin();
+    for def in content.terrain_defs() {
+        let Some(year) = &def.leaves else { continue };
+        for phase in [Phase::Bare, Phase::Buds, Phase::Thinning] {
+            let look = content.terrain(year.look(phase));
+            assert_eq!(look.height, 0, "{} {phase:?}: {}", def.id, look.id);
+        }
+    }
 }
 
 #[test]

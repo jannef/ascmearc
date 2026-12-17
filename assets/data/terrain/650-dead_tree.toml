@@ -1,3 +1,4 @@
+# A bare snag: it casts no shadow a cell wide, as a bare tree (#3600).
 [[terrain]]
 id = "dead_tree"
 name = "dead tree"
@@ -5,7 +6,6 @@ glyph = "ψ"
 fg = "#a08e6c"
 bg = "#14120c"
 walkable = false
-height = 2
 
 [terrain.burn]
 burns = 60

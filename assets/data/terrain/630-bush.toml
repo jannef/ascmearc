@@ -27,6 +27,7 @@ catch = { clear = 12, overcast = 18, rain = 60, heavy_rain = 180 }
 leaves = "scorched_earth"
 burning = "burning_bush"
 
+# Bare twigs cast no shadow a cell wide, as a bare tree's (#3600).
 [[terrain]]
 id = "bare_bush"
 plants = true
@@ -36,7 +37,6 @@ fg = "#8a7462"
 bg = "#14110e"
 move_cost = 200
 step_noise = 150
-height = 1
 
 [terrain.burn]
 burns = 36
