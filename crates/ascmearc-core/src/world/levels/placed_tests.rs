@@ -411,3 +411,65 @@ fn an_outskirts_chunk_stored_comes_back_alike_without_the_cache() {
         "the outskirts' chunk came back changed"
     );
 }
+
+/// Cēaptūn's mill race runs on (#3602), for every seed (what the fall links is the map's, not the
+/// seed's): its square's course in the fall comes in by one side and leaves by another, and the
+/// race's water joins both, through the square's own water (or its ice, in the winter the run
+/// starts in) and under its bridges, and runs on across each of those sides into the square
+/// beyond.
+#[test]
+fn ceaptuns_race_joins_its_squares_stream_in_and_out() {
+    for seed in 1..=8 {
+        let mut w = world("ascmearc");
+        w.reseed(seed);
+        race_joins(&ascmearc_at(w, CEAPTUN), seed);
+    }
+}
+
+/// [`ceaptuns_race_joins_its_squares_stream_in_and_out`] for the run `w` made with `seed`.
+fn race_joins(w: &World, seed: u64) {
+    let level = w.state.current();
+    let course = w
+        .fall
+        .as_ref()
+        .expect("a fall")
+        .at(Pos::new(CEAPTUN.x, CEAPTUN.y));
+    let (into, _) = *course
+        .inflow
+        .first()
+        .unwrap_or_else(|| panic!("seed {seed}: no stream into Cēaptūn's square"));
+    let (out, _) = course
+        .out
+        .unwrap_or_else(|| panic!("seed {seed}: no stream out of Cēaptūn's square"));
+    let (town, _) = ceaptun(w);
+    let race = (town.terrain.iter())
+        .find(|(_, t)| w.content.terrain(**t).id == "running_water")
+        .map(|(p, _)| in_town(w, p))
+        .expect("the race");
+    let wet = |p: Pos| {
+        (level.terrain.get(p)).is_some_and(|t| {
+            let id = w.content.terrain(*t).id.as_str();
+            id.ends_with("water") || id.ends_with("ice") || id == "bridge"
+        })
+    };
+    let mut seen = std::collections::BTreeSet::from([race]);
+    let mut queue = vec![race];
+    while let Some(p) = queue.pop() {
+        for d in Dir::ALL {
+            let q = p.step(d);
+            if Chunk::of(q) == CEAPTUN && wet(q) && seen.insert(q) {
+                queue.push(q);
+            }
+        }
+    }
+    for side in [into, out] {
+        let on = seen.iter().any(|p| {
+            let q = p.step(side);
+            Chunk::of(q) != CEAPTUN && wet(q)
+        });
+        assert!(
+            on,
+            "seed {seed}: the race's water does not run on across its {side:?} side"
+        );
+    }
+}

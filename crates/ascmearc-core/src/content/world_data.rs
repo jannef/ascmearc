@@ -40,8 +40,22 @@ pub fn parse_rock(id: &str) -> Option<(Chunk, i32)> {
 /// across, 104 × 104.
 pub const MARGIN: i32 = 8;
 
-/// The water terrains no placed level may have on its edge: the land beyond knows nothing of it.
+/// The water terrains no placed level may have on its edge but as its watercourse
+/// ([`Watercourse`]): the land beyond knows nothing of any other.
 const WATER: [&str; 4] = ["water", "deep_water", "shallow_water", "running_water"];
+
+/// A placed level's **watercourse** (#3602): its running water off two edges of its map, in by
+/// one and out by the other as the map's flow runs. Its square carries the watercourse's stream in
+/// the fall (`mapgen/local/fall.rs`), which comes in and leaves by those sides at ports in line
+/// with the watercourse's ends (`mapgen/local/placed.rs`), so the water runs on through the land
+/// round it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Watercourse {
+    /// The end the water comes in by: its side and its first cell on the map's edge.
+    pub into: (Dir, Pos),
+    /// The end it leaves by.
+    pub out: (Dir, Pos),
+}
 
 /// What a square of the surface holds besides its land, stamped as the square is made
 /// (docs/design/continuous-world.md §9.3, §9.4; `mapgen/local/placed.rs`).
@@ -110,6 +124,11 @@ impl WorldDef {
     /// The chunk hand-made level `level` is placed in, if it is.
     pub fn chunk_of(&self, level: &str) -> Option<Chunk> {
         (self.levels.iter()).find_map(|(c, l)| (l == level).then_some(*c))
+    }
+
+    /// The hand-made levels placed, each with its chunk, in chunk order.
+    pub fn levels(&self) -> impl Iterator<Item = (Chunk, &str)> {
+        self.levels.iter().map(|(c, l)| (*c, l.as_str()))
     }
 
     /// The town whose outskirts chunk `chunk` is, and the vaults sited in it, if it is one.
@@ -355,7 +374,8 @@ impl Content {
             }
             self.check_road_ends(map, id, level, Pos::new(x, y))
                 .map_err(err)?;
-            self.check_dry_edges(id, level).map_err(err)?;
+            self.check_watercourse(map, id, level, Pos::new(x, y))
+                .map_err(err)?;
             levels.insert(chunk, id.to_string());
         }
         let mut outskirts = BTreeMap::new();
@@ -421,23 +441,91 @@ impl Content {
         Ok(())
     }
 
-    /// Level `id` (`level`), placed in a chunk, has no water on the edge of its map
-    /// (docs/design/ceaptun-chunks.md §3.1): water there would run off into land that knows
-    /// nothing of it, so a placed map's water ends inside it.
-    fn check_dry_edges(&self, id: &str, level: &LevelTemplate) -> Result<(), String> {
+    /// The watercourse of placed level `level` ([`Watercourse`]), if its map has water on its
+    /// edge: the water there is running water flowing across the edge, one run of it in and one
+    /// out (by the map's `flow`), else an error naming the level by `id`. `Ok(None)`: no water on
+    /// its edge.
+    pub fn watercourse(
+        &self,
+        id: &str,
+        level: &LevelTemplate,
+    ) -> Result<Option<Watercourse>, String> {
         let water: Vec<_> = WATER.iter().filter_map(|w| self.terrain_id(w)).collect();
-        let (w, h) = (level.terrain.width(), level.terrain.height());
-        let edge = (0..h).flat_map(|y| (0..w).map(move |x| Pos::new(x, y)));
-        let wet = edge
-            .filter(|p| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1)
-            .find(|p| level.terrain.get(*p).is_some_and(|t| water.contains(t)));
-        match wet {
-            Some(p) => Err(format!(
-                "level `{id}`: water at {p} on the edge of its map: a placed level's water ends \
-                 inside it"
-            )),
-            None => Ok(()),
+        let running = self.terrain_id("running_water");
+        // Each end's side and cells, in the order of the edges.
+        let (mut into, mut out): (Vec<End>, Vec<End>) = (Vec::new(), Vec::new());
+        for (side, cells) in edges(level) {
+            for p in cells {
+                let Some(t) = level.terrain.get(p).filter(|t| water.contains(t)) else {
+                    continue;
+                };
+                let flow = (Some(*t) == running)
+                    .then(|| level.flow.get(&p).map(|f| f.dir))
+                    .flatten();
+                match flow {
+                    Some(d) if d == side => out.push((side, p)),
+                    Some(d) if d == side.opposite() => into.push((side, p)),
+                    _ => {
+                        return Err(format!(
+                            "level `{id}`: water at {p} on the edge of its map: a placed level's \
+                             water ends inside it, but for its watercourse, running water flowing \
+                             across the edge"
+                        ));
+                    }
+                }
+            }
         }
+        // One run each: on one side, cell after cell.
+        let run = |cells: &[End]| {
+            (cells.windows(2)).all(|w| w[0].0 == w[1].0 && w[0].1.step(along(w[0].0)) == w[1].1)
+        };
+        match (into.first(), out.first()) {
+            (None, None) => Ok(None),
+            (Some(&i), Some(&o)) if run(&into) && run(&out) && i.0 != o.0 => {
+                Ok(Some(Watercourse { into: i, out: o }))
+            }
+            _ => Err(format!(
+                "level `{id}`: its watercourse runs across its edge {} cells in and {} out: a \
+                 watercourse is one run of running water in and one out, on two sides",
+                into.len(),
+                out.len()
+            )),
+        }
+    }
+
+    /// Level `id` (`level`), placed in overworld square `at` of `map`, has no water on its edge
+    /// but its watercourse ([`Content::watercourse`]), and the squares across the watercourse's
+    /// ends are land the water runs on through.
+    fn check_watercourse(
+        &self,
+        map: &LevelTemplate,
+        id: &str,
+        level: &LevelTemplate,
+        at: Pos,
+    ) -> Result<(), String> {
+        let Some(watercourse) = self.watercourse(id, level)? else {
+            return Ok(());
+        };
+        // Upstream, land whose spring feeds it; downstream, water or land that carries it on: no
+        // swamp, which ends a stream (`mapgen/local/fall.rs`).
+        use crate::mapgen::Fall;
+        let land = |side: Dir| Fall::land_at(self, map, at.step(side));
+        let (into, out) = (watercourse.into.0, watercourse.out.0);
+        let fed = land(into).is_some_and(|l| l != Landscape::Swamp);
+        let carried = Fall::water_at(self, map, at.step(out))
+            || land(out).is_some_and(|l| l != Landscape::Swamp);
+        for (side, ok, what) in [
+            (into, fed, "land, not swamp, to feed it"),
+            (out, carried, "water or land, not swamp, to carry it on"),
+        ] {
+            if !ok {
+                return Err(format!(
+                    "level `{id}`: its watercourse runs off its {side:?} edge, but the square \
+                     across it is not {what}"
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// Level `id` (`level`), placed in overworld square `at` of `map`, meets the roads
@@ -454,15 +542,8 @@ impl Content {
         let Some(road) = self.terrain_id("dirt_road") else {
             return Ok(());
         };
-        let (w, h) = (level.terrain.width(), level.terrain.height());
-        let sides: [(Dir, Vec<Pos>); 4] = [
-            (Dir::N, (0..w).map(|x| Pos::new(x, 0)).collect()),
-            (Dir::E, (0..h).map(|y| Pos::new(w - 1, y)).collect()),
-            (Dir::S, (0..w).map(|x| Pos::new(x, h - 1)).collect()),
-            (Dir::W, (0..h).map(|y| Pos::new(0, y)).collect()),
-        ];
         let mut road_end = false;
-        for (side, cells) in &sides {
+        for (side, cells) in &edges(level) {
             let mut run: Vec<Pos> = Vec::new();
             // A sentinel past the side's end closes the last run.
             for p in cells.iter().map(Some).chain([None]) {
@@ -495,5 +576,28 @@ impl Content {
             ));
         }
         Ok(())
+    }
+}
+
+/// An edge cell of a placed level's map: its side and the cell.
+type End = (Dir, Pos);
+
+/// The cells of each edge of `level`'s map, N, E, S, W, each from its west or north end.
+fn edges(level: &LevelTemplate) -> [(Dir, Vec<Pos>); 4] {
+    let (w, h) = (level.terrain.width(), level.terrain.height());
+    [
+        (Dir::N, (0..w).map(|x| Pos::new(x, 0)).collect()),
+        (Dir::E, (0..h).map(|y| Pos::new(w - 1, y)).collect()),
+        (Dir::S, (0..w).map(|x| Pos::new(x, h - 1)).collect()),
+        (Dir::W, (0..h).map(|y| Pos::new(0, y)).collect()),
+    ]
+}
+
+/// The way along edge `side`, as [`edges`] lists its cells: east on a north or south edge, else
+/// south.
+fn along(side: Dir) -> Dir {
+    match side {
+        Dir::N | Dir::S => Dir::E,
+        _ => Dir::S,
     }
 }
