@@ -2,6 +2,7 @@
 id = "gazebo_post"
 name = "wooden post"
 glyph = "○"
+shadow = "hull"
 fg = "#d8a470"
 ground = "gazebo_floor"
 walkable = false

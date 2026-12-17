@@ -509,7 +509,7 @@ impl Renderer {
                 }
             }
         }
-        // The free glyphs read the map's snow (an outline on it).
+        // The free glyphs read the map's snow (an outline on it) and glyphs (their shadows).
         if map_made {
             self.glyph_group = None;
         }
@@ -711,6 +711,8 @@ impl Renderer {
                 (18, view(&self.solid.cells)),
                 (19, view(&self.map.snow)),
                 (20, view(&self.compose.sky)),
+                (21, view(&self.hull)),
+                (22, view(&self.map.glyphs)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)

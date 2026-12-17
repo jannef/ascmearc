@@ -23,6 +23,8 @@ const SIGHT: &str = include_str!("sight.wgsl");
 const SDF: &str = include_str!("sdf.wgsl");
 /// Shape light, read by the console and the free glyphs alike.
 const SHAPE: &str = include_str!("shape.wgsl");
+/// The glyphs' shadows from the sky, read by the console and the free glyphs alike.
+const CAST: &str = include_str!("cast.wgsl");
 /// The map console's burn mask, read by the console.
 const BURN: &str = include_str!("burn.wgsl");
 /// The animation curves the console and the free glyphs share (`wave`, `pulse`).
@@ -62,6 +64,7 @@ pub(super) fn console() -> String {
             SIGHT,
             SDF,
             SHAPE,
+            CAST,
             &burn,
             ANIM,
             CONSOLE,
@@ -75,6 +78,7 @@ pub(super) fn console() -> String {
         SIGHT,
         SDF,
         SHAPE,
+        CAST,
         BURN,
         ANIM,
         CONSOLE,
@@ -90,7 +94,16 @@ thread_local! {
 
 /// The free glyphs: `vertex` and `fragment`.
 pub(super) fn free_glyph() -> String {
-    join(&[FRAME, LIGHT_TABLE, LIGHTING, SDF, SHAPE, ANIM, FREE_GLYPH])
+    join(&[
+        FRAME,
+        LIGHT_TABLE,
+        LIGHTING,
+        SDF,
+        SHAPE,
+        CAST,
+        ANIM,
+        FREE_GLYPH,
+    ])
 }
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.

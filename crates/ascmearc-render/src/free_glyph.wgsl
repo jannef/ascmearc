@@ -164,6 +164,9 @@ const SOLID_MARGIN: f32 = 2.0;
 // The map's snow (`Cells::snow`; the console's `snow_on`): a glyph standing on a cell with snow
 // takes a dark outline, so a creature reads on the white (#3544).
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
+// The map console's glyphs (`Cells::glyphs`): what stands on each cell, whose shadow from the
+// sky a creature can stand in (`cast.wgsl`).
+@group(1) @binding(22) var glyphs: texture_2d<u32>;
 // The outline's width, in cell widths.
 const SNOW_OUTLINE: f32 = 0.09;
 
@@ -324,15 +327,19 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     return out;
 }
 
-// The light an `IN_LIGHT` glyph takes: where it is, or at its home where that is not lit.
+// The light an `IN_LIGHT` glyph takes: where it is, or at its home where that is not lit; less
+// what the casters' shadows from the sky hide there (#3600), not its own cell's (its own).
 fn glyph_light(glyph: Instance) -> CellLight {
-    let at = glyph.light.xy;
-    let light = light_at(vec2<i32>(floor(at)), fract(at));
-    if light.lit {
-        return light;
+    var at = glyph.light.xy;
+    var light = light_at(vec2<i32>(floor(at)), fract(at));
+    if !light.lit {
+        at = glyph.light.zw;
+        light = light_at(vec2<i32>(floor(at)), fract(at));
     }
-    let home = glyph.light.zw;
-    return light_at(vec2<i32>(floor(home)), fract(home));
+    if light.lit {
+        light.rgb *= sky_kept(at, light.rgb, true).y;
+    }
+    return light;
 }
 
 // The air at `at` (in console cells, fractional), read once: its density (`w`, none on a solid

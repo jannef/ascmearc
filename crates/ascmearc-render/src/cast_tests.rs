@@ -4,13 +4,17 @@
 use super::test_gpu::shared;
 use super::tests::{LightGrid, TestLight, frame, fresh};
 use ascmearc_engine::{
-    Atlas, Bitmap, CAST_DROP, CAST_HULL, Cells, LightCells, SOLID_MARGIN, SkyShadow, Solid,
+    Atlas, Bitmap, CAST_DROP, CAST_HULL, Cells, CreatureShadows, LightCells, SOLID_MARGIN,
+    SkyShadow, Solid,
 };
+use std::f32::consts::FRAC_1_SQRT_2;
 
 /// Cells of 10 × 10 pixels, three columns by four rows.
 const CELL: u32 = 10;
 const COLS: u32 = 3;
 const ROWS: u32 = 4;
+/// The caster's cell, the bottom row's middle.
+const BOTTOM: [u32; 2] = [1, ROWS - 1];
 
 /// A slot of `CELL` pixels inked where `ink(x, y)`.
 fn slot(ink: impl Fn(u32, u32) -> bool) -> Vec<u8> {
@@ -34,10 +38,15 @@ fn bitmap(glyph: &[u8]) -> Bitmap {
     }
 }
 
-/// The map drawn white under a grey light, the glyph `ink` (its hull `hull`) at the bottom
-/// middle cell, casting `casts` (`Solid::casts`), and the sun's light on every cell, its shadow
-/// `shadow` cells a cell of height: the red of each pixel, row-major.
-fn drawn(ink: &[u8], hull: &[u8], casts: u8, shadow: [f32; 2]) -> Option<Vec<u8>> {
+/// The map drawn white under a grey light, the glyph `ink` (its hull `hull`) at cell `caster`,
+/// casting `casts` (`Solid::casts`), and the sun's light on every cell, its shadow `shadow`
+/// cells a cell of height: the red of each pixel, row-major.
+fn drawn(
+    ink: &[u8],
+    hull: &[u8],
+    (caster, casts): ([u32; 2], u8),
+    shadow: [f32; 2],
+) -> Option<Vec<u8>> {
     let gpu = shared()?;
     let mut frame = frame();
     let atlas = bitmap(ink);
@@ -52,7 +61,7 @@ fn drawn(ink: &[u8], hull: &[u8], casts: u8, shadow: [f32; 2]) -> Option<Vec<u8>
         chars: Vec::new(),
     });
     let n = (COLS * ROWS) as usize;
-    let caster = (n - 2) as u32;
+    let caster_index = caster[1] * COLS + caster[0];
     frame.map.params.cell_size = [CELL as f32; 2];
     frame.map.params.grid_size = [COLS, ROWS];
     frame.map.params.clip_max = [(COLS * CELL) as f32, (ROWS * CELL) as f32];
@@ -62,7 +71,7 @@ fn drawn(ink: &[u8], hull: &[u8], casts: u8, shadow: [f32; 2]) -> Option<Vec<u8>
     frame.map.cells = Some(Cells {
         size: [COLS, ROWS],
         glyphs: (0..n as u32)
-            .flat_map(|i| [u8::from(i == caster), 0, 0, 0])
+            .flat_map(|i| [u8::from(i == caster_index), 0, 0, 0])
             .collect(),
         // Ink the colour of the ground: only the shadows show.
         fg: [255; 4].repeat(n),
@@ -101,7 +110,9 @@ fn drawn(ink: &[u8], hull: &[u8], casts: u8, shadow: [f32; 2]) -> Option<Vec<u8>
     let m = SOLID_MARGIN;
     let solid = [COLS + 2 * m, ROWS + 2 * m];
     let at = |x: u32, y: u32| (y + m) * solid[0] + x + m;
-    let home = at(caster % COLS, caster / COLS);
+    let home = at(caster[0], caster[1]);
+    // The glyphs' shadows come with the creatures' (`LightTable::casters`).
+    frame.light_params.shadows = Some(CreatureShadows::default());
     frame.solid = Some(Solid {
         size: solid,
         cells: vec![0; (solid[0] * solid[1]) as usize],
@@ -137,7 +148,7 @@ fn its_box() -> Vec<u8> {
 fn a_glyph_casts_its_inks_shape_away_from_the_sun_not_its_cells() {
     // The sun in the south: the bar's shadow runs north, two cells long, down the left of the
     // cells above it only.
-    let Some(picture) = drawn(&bar(), &bar(), 4, [0.0, -2.0]) else {
+    let Some(picture) = drawn(&bar(), &bar(), (BOTTOM, 4), [0.0, -2.0]) else {
         return;
     };
     // The middle of the cell north of it: under the bar's shadow, and beside it.
@@ -150,10 +161,15 @@ fn a_glyph_casts_its_inks_shape_away_from_the_sun_not_its_cells() {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_hull_casts_a_solid_shadow_where_the_ink_is_hollow() {
-    let Some(ink) = drawn(&letter_u(), &its_box(), 4, [0.0, -2.0]) else {
+    let Some(ink) = drawn(&letter_u(), &its_box(), (BOTTOM, 4), [0.0, -2.0]) else {
         return;
     };
-    let Some(hull) = drawn(&letter_u(), &its_box(), 4 | CAST_HULL, [0.0, -2.0]) else {
+    let Some(hull) = drawn(
+        &letter_u(),
+        &its_box(),
+        (BOTTOM, 4 | CAST_HULL),
+        [0.0, -2.0],
+    ) else {
         return;
     };
     // Between the posts: light under the ink's shadow, shaded under the hull's.
@@ -165,7 +181,7 @@ fn a_hull_casts_a_solid_shadow_where_the_ink_is_hollow() {
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_drop_shadow_lies_under_the_glyphs_ink() {
     // No sky's shadow: a drop shadow alone, just below the bar's foot.
-    let Some(picture) = drawn(&bar(), &bar(), CAST_DROP, [0.0, -2.0]) else {
+    let Some(picture) = drawn(&bar(), &bar(), (BOTTOM, CAST_DROP), [0.0, -2.0]) else {
         return;
     };
     let (under, beside) = (red(&picture, 12, 39), red(&picture, 17, 39));
@@ -173,4 +189,34 @@ fn a_drop_shadow_lies_under_the_glyphs_ink() {
         under + 20 < beside,
         "under the bar {under}, beside {beside}"
     );
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_shadow_cast_aslant_has_no_gaps() {
+    // The sun in the south-west at 45°: a block's shadow runs up and right from the bottom left
+    // cell, over cells it crosses only at their corners. A sample of every cell it lies on finds
+    // it, unbroken (#3600's review: half-cell gaps across it).
+    let block = slot(|_, y| y < 8);
+    let Some(picture) = drawn(&block, &block, ([0, ROWS - 1], 4), [1.5, -1.5]) else {
+        return;
+    };
+    let lit = red(&picture, 25, 5);
+    let foot = [0.5, ROWS as f32 - 0.2];
+    for k in 0..24 {
+        for across in [-0.3, -0.15, 0.0, 0.15, 0.3] {
+            // Along the shadow to near its tip, off the caster's own cell.
+            let along = 0.5 + 1.4 * k as f32 / 23.0;
+            let x = foot[0] + (along + across) * FRAC_1_SQRT_2;
+            let y = foot[1] - (along - across) * FRAC_1_SQRT_2;
+            if x < 1.0 && y >= ROWS as f32 - 1.0 {
+                continue;
+            }
+            let shade = red(&picture, (x * CELL as f32) as u32, (y * CELL as f32) as u32);
+            assert!(
+                u16::from(shade) + 30 < u16::from(lit),
+                "{along:.2} along, {across} across: {shade}, lit {lit}"
+            );
+        }
+    }
 }

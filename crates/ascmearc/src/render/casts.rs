@@ -46,9 +46,15 @@ pub fn cast(view: &PerceptionView<'_>, p: Pos) -> u8 {
 
 /// Whether the game's shadow on `p` from the sky (whose shadow per unit of height is `shadow`)
 /// is drawn as it is, whole cells: some cell toward the sun that shades `p` by the game's rule
-/// (`Sunlight::compute`) is known to cast a box, or none known casts its glyph (a cause the
-/// player has not seen). Where only glyphs cast it the GPU draws their shapes instead.
-pub fn shaded_whole(view: &PerceptionView<'_>, p: Pos, shadow: [i16; 2]) -> bool {
+/// (`Sunlight::compute`) is known to cast a box, or a glyph off the grid the GPU draws (where
+/// `drawn` is false: the GPU finds no caster there), or none known casts its glyph (a cause the
+/// player has not seen). Where only glyphs on the grid cast it the GPU draws their shapes.
+pub fn shaded_whole(
+    view: &PerceptionView<'_>,
+    p: Pos,
+    shadow: [i16; 2],
+    drawn: impl Fn(Pos) -> bool,
+) -> bool {
     let content = view.content();
     let height = |q: Pos| match view.cell(q) {
         CellView::Visible(t) | CellView::Remembered(t) => Some(content.terrain(t)),
@@ -62,7 +68,7 @@ pub fn shaded_whole(view: &PerceptionView<'_>, p: Pos, shadow: [i16; 2]) -> bool
             continue;
         };
         if def.height > own && k < ShadowSteps::new(shadow, def.height - own).len() {
-            if def.shadow == ShadowShape::Box {
+            if def.shadow == ShadowShape::Box || !drawn(Pos::new(p.x - dx, p.y - dy)) {
                 return true;
             }
             shaped = true;

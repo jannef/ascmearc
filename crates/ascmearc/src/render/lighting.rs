@@ -433,6 +433,11 @@ impl VisualLight {
             Emitter::Point { .. } => None,
         });
         let mut shade = vec![false; n];
+        // The grid the GPU draws, within the light's margin: its glyphs alone cast there.
+        let drawn = |q: Pos| {
+            let d = IVec2::new(q.x, q.y) - origin;
+            d.cmpge(IVec2::splat(MARGIN)).all() && d.cmplt(size.as_ivec2() - MARGIN).all()
+        };
         if let Some((light, shadow, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
             let light = light_vec(view.vision().perceive(light));
             for i in 0..n {
@@ -444,7 +449,7 @@ impl VisualLight {
                 };
                 if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
                     let kept = f32::from(view.light_kept(at(i)).unwrap_or(100)) / 100.0;
-                    let whole = !setup.cutouts || casts::shaded_whole(view, at(i), shadow);
+                    let whole = !setup.cutouts || casts::shaded_whole(view, at(i), shadow, drawn);
                     (sky[i], shade[i]) = (light * kept, whole);
                 }
             }
@@ -1204,7 +1209,8 @@ mod tests {
     }
 
     /// With the glyphs' shadows on (#3600), a cell only trees shade from the sun is left to the
-    /// GPU, lit, to shade by their glyphs; one a wall shades stays marked, whole.
+    /// GPU, lit, to shade by their glyphs, unless they stand off the grid it draws; one a wall
+    /// shades stays marked, whole.
     #[test]
     fn a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
@@ -1233,6 +1239,23 @@ mod tests {
             dropped > 0 && kept > 0,
             "{dropped} left to the GPU, {kept} whole"
         );
+        // A caster off the grid the GPU draws casts nothing there: its shadow stays whole.
+        let view = world.perception();
+        let Emitter::Sun(sun) = (view.light_sources().iter())
+            .find(|s| matches!(s.emitter, Emitter::Sun(_)))
+            .expect("the sun")
+            .emitter
+        else {
+            unreachable!()
+        };
+        let width = view.width() as usize;
+        for i in (0..whole.len()).filter(|&i| whole[i] && !left[i]) {
+            let p = Pos::new((i % width) as i32, (i / width) as i32);
+            assert!(
+                casts::shaded_whole(&view, p, sun.shadow, |_| false),
+                "{p:?}"
+            );
+        }
     }
 
     /// The GPU draws the terrain's shadows from the sun (#3563): each open cell in sight the
