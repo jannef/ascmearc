@@ -6,6 +6,7 @@ id = "burning_tree"
 name = "burning tree"
 description = "Fire climbs the trunk and roars in the branches."
 glyph = "♣"
+shadow = "glyph"
 fg = "#ffb050"
 bg = "#2a0c04"
 walkable = false

@@ -54,7 +54,7 @@ so a room has depth without a glyph changing.
   (`Rgba8Unorm`), red the share of the solid under a round Gaussian of `SPREAD` (0.3) cell widths
   about it, exact over each cell's box (two error functions), so 0.5 at a straight wall's face,
   0.75 in an inner corner, 0.25 at an outer one; green the air's density there ("Air that
-  glows", below); blue the drop shadows' depth ("Drop shadows", below). The mask carries a second byte a cell for it (`Solid::air`), so it is sent
+  glows", below). The mask carries a second byte a cell for it (`Solid::air`), so it is sent
   when corner shadows or the fog is on. Anything that wants to know how shut in a point of the map
   is can read it (contact shadows under creatures, mist pooling along walls, snow drifting into
   corners); the particles do, to keep off the walls ("Off the walls", below).
@@ -72,37 +72,37 @@ so a room has depth without a glyph changing.
   than a straight wall; GPU), `perception/near_solid_tests.rs` (a wall not seen within two
   cells in the snapshot, one seen or further off not), `ui::tests::corner_shadows_send_the_solid_cells_the_player_perceives`.
 
-**Drop shadows** (#3519; contact shadows, per pixel in the shader, by the solid field): the floor
-right under a creature, an item, or a fixture is darker, a little past it on every side and most
-just below it, so what stands on the floor sits on it.
+**Drop shadows** (#3519, #3600; contact shadows, per pixel in the shader, shaped by the glyph):
+the floor right under a creature, an item, or a fixture is darker in the shape of its glyph, set
+a little down, so what stands on the floor sits on it.
 
-- **The input**: two more bytes a cell of the solid mask, sent with it while the corner shadows
-  are on (`Solid::stands`, `Solid::creatures`). `stands` (`ui::stands_on`, made in `draw_map`)
-  marks a cell seen that holds an item, a chest, or a fixture: a feature on its ground that blocks
-  the way (a statue, a brazier, a table; an altar, an open door, stairs, a rune, a web, or fungus
-  lie flat and cast none). `creatures` (`ui::place_creature_shadows`, every frame, sent only
-  when it changed) marks where each creature in the snapshot's `actors` (noticed ones only: an
-  unnoticed or unseen creature casts none) is drawn now, sliding and lunging included: the cell
-  its glyph is nearest and its place in it, a nibble each way in sixteenths of a cell
-  (`frontend::creature_byte`), so the shadow moves with the glyph, not a cell a turn.
-- **The field** (`solid.wgsl`'s blue): each standing thing's share of a Gaussian of
-  `DROP_SPREAD` (0.18) cell widths over a box of the middle `DROP_SIZE` (0.7) of its cell, set
-  `DROP_SHIFT` (0.16 cells) down (a creature's moved by its place), exact over the box as the
-  solid's; about 0.9 under the thing, little a cell off. Remade only when the mask changed: a
-  still scene costs nothing, a sliding creature one field draw a frame while it slides.
-- **The shade** (`console.wgsl`'s `drop_at`): after the light, an open lit pixel keeps `1 −
-  drop · depth` of its colour (`drop` is the client's `DROP`, 0.5, `ConsoleParams::drop`, 0
-  off), so the shadow shows in an overbright room too, where a share of the ambient light kept
-  before the light's cap would not (the corner shadows' way). The ink of a thing standing on the
-  grid keeps its colour; a creature is a free glyph, drawn over the grid. Remembered cells take
-  none.
+- **The input**: the solid mask's casts and creatures, sent with it while the corner shadows
+  are on (`Solid::casts`, `Solid::creatures`, `Solid::creature_glyphs`; the cells are
+  `Rgba16Uint`). `casts` (`render/casts.rs`, made in `draw_map`) has `CAST_DROP` on a cell seen
+  that holds an item, a chest, or a fixture: a feature on its ground that blocks the way (a
+  statue, a brazier, a table; an altar, an open door, stairs, a rune, a web, or fungus lie flat
+  and cast none); its glyph is the one the grid draws there. `creatures`
+  (`ui::place_creature_shadows`, every frame, sent only when it changed) marks where each
+  creature in the snapshot's `actors` (noticed ones only: an unnoticed or unseen creature casts
+  none) is drawn now, sliding and lunging included: the cell its glyph is nearest and its place
+  in it, a nibble each way in sixteenths of a cell (`frontend::creature_byte`), and its glyph's
+  atlas slot, so the shadow moves with the glyph, not a cell a turn.
+- **The shade** (`console.wgsl`'s `drop_at`): an open lit pixel takes the most of the glyph ink
+  of the things on the 3 × 3 cells about it, each read `DROP_SHIFT` (0.16 cells) up and
+  softened over `DROP_SPREAD` (0.1 cells) by five reads of the smooth atlas; after the light it
+  keeps `1 − drop · depth` of its colour (`drop` is the client's `DROP`, 0.5,
+  `ConsoleParams::drop`, 0 off), so the shadow shows in an overbright room too, where a share of
+  the ambient light kept before the light's cap would not (the corner shadows' way). The ink of
+  a thing standing on the grid keeps its colour; a creature is a free glyph, drawn over the
+  grid. Remembered cells take none, nor does anything set in a wall.
 - **Beside the creature shadows** ("Per frame" below): those are cast shadows, a noticed
-  creature taking a share of each light whose way to a cell passes it, on the side away from the
-  light; these are contact shadows under everything standing, whatever the lights. Both stay.
+  creature taking a share of each point light whose way to a cell passes it, on the side away
+  from the light; these are contact shadows under everything standing, whatever the lights.
+  Both stay.
 - **Switches**: those of the corner shadows (never on the overworld; off at Low and with reduced
   effects).
-- **Tests**: `crates/ascmearc-render/src/solid_tests.rs` (the shade under a thing and a cell off, a creature's
-  where its glyph is; GPU), `ui::tests::drop_shadows_send_what_stands_on_the_floor_in_sight`.
+- **Tests**: `crates/ascmearc-render/src/cast_tests.rs` (`a_drop_shadow_lies_under_the_glyphs_ink`;
+  GPU), `ui::tests::drop_shadows_send_what_stands_on_the_floor_in_sight`.
 
 **Wall edges** (#3523; per pixel in the shader, from the solid cells): a wall has a clear edge
 where it meets the floor, so the corner shadows beside it read as depth: inside the wall's own
@@ -882,6 +882,30 @@ the drawn light is then lighter than the game's in a shadow (`the_packed_light_i
 leaves the marked cells out). Tests: `compose_tests::the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun`
 (GPU), `lighting::tests::the_cells_the_game_shades_from_the_sun_are_marked_for_the_gpu`,
 `lighting::tests::a_darkness_zone_under_the_sun_is_not_marked_as_the_terrains_shadow`.
+**Shadows shaped by the glyph** (#3600; per pixel in `console.wgsl`'s `cast_at`, visual only):
+a thing with a shape casts its glyph's shadow, not its cell's. A terrain's `shadow`
+(`content::ShadowShape`, `data/terrain/README.toml`) says how: `box` (the default; walls, rock,
+closed doors, what is set in a wall) keeps the game's whole-cell shadow above; `glyph` (the
+default for a feature on its `ground`; trees, bushes, reeds, windows, statues, tables) and `hull`
+(a column, a standing stone, a boulder, a crag) cast their glyph's ink, or its convex hull (holes
+and hollows filled: `render/hull.rs`, `Atlas::hull`, made once an atlas), stood upright at the
+glyph's foot (`FOOT`, 0.8 of the cell down) and cast away from the sun or the moon, as wide as
+the cell across and `height` times the shadow of a cell-tall caster along it
+(`LightParams::sky`'s `length`, in the light table's `shadow`). **The input** (raw facts, with
+the drop shadows' and their switches, so never on the overworld, at Low, or with reduced
+effects): `Solid::casts` per cell, `render/casts.rs`: the terrain's `height` in quarter cells and
+`CAST_HULL`, a fixture at least a cell tall, an item or a chest half a cell, a cell seen or
+remembered; each noticed creature a cell tall (`CREATURE_HEIGHT`) by its glyph and place. The
+shader walks the cells toward the sun from each open pixel (up to the tallest terrain's, 3, a
+cell to each side) and takes the most ink any caster's shadow puts there; the pixel then loses
+that share of the sky's light on its cell (the sky layer over the cell's whole light), at the
+depth the terrain's shadows have (`DIFFUSE`). **The game's marks**: a cell the game shades from
+the sky is marked whole only if a box caster known to the player shades it by the game's rule,
+or no known caster does (a cause not seen) (`casts::shaded_whole`, with `Setup::cutouts`); a
+cell only glyphs shade keeps the sky's light, which their shapes then take. Open doors, runes,
+and the like have no height and cast nothing. Tests: `cast_tests` (a glyph's shadow down one
+side of the cells above it; a hull's solid where the ink is hollow; GPU), `hull::tests`,
+`lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with
 the sun up, in clear weather, and with the `weather` switch on, `clouds::shadows` gives the
@@ -904,15 +928,14 @@ moons' light is found on; `sun.rs`: sunlight; `moon.rs`: moonlight and `Sky`) an
 (visual only; `render/light_sources.rs` has the numbers, `light_table.wgsl::light_way` the
 walk): each creature **the player has noticed** (the snapshot's actors, never the world's: an
 unnoticed creature must not show through its shadow) is flagged `CASTER` on its cell, and
-shades **every light** behind it, the table's and the client's own (a missile's, a fireball's
-burst) alike: along the straight way from the light to a cell's centre (to the pixel, in dynamic
-light), each caster cell crossed past the light's own cell (a creature never shades the light it
-carries) keeps `KEEP` (0.4) of the light right behind it, back to all of it at `REACH` (3.5
-cells), so colored shadows come from per-light attenuation. The sun and the moon are directional:
-the pass walks `Emitter::shadow_steps(CREATURE_HEIGHT)` back from each cell toward the sky's
-emitter (one direction a pack: the sun by day, the brighter moon by night), up to the first wall.
-With reduced effects, and at the lowest graphics quality, no cell is flagged and the walk skips
-the test (`Settings::creature_shadows`). Darkvision measures the snapshot's light, unshaded.
+shades **every point light** behind it, the table's and the client's own (a missile's, a
+fireball's burst) alike: along the straight way from the light to a cell's centre (to the pixel,
+in dynamic light), each caster cell crossed past the light's own cell (a creature never shades
+the light it carries) keeps `KEEP` (0.4) of the light right behind it, back to all of it at
+`REACH` (3.5 cells), so colored shadows come from per-light attenuation. The sun's and the moon's
+shadow of a creature is its glyph's ("Shadows shaped by the glyph" above). With reduced effects,
+and at the lowest graphics quality, no cell is flagged and the walk skips the test
+(`Settings::creature_shadows`). Darkvision measures the snapshot's light, unshaded.
 **Light stability** (presets' `stability.{intensity,hue,dips}` in `lights.toml`, absent =
 steady; `compose_light.wgsl::modulate`): each light's modulation is a pure function of its key,
 its stability, and the frame's visual time (steady with the `flicker` effect off), from a 32-bit

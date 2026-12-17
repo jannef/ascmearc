@@ -82,6 +82,7 @@ mod page {
                     crisp,
                     smooth,
                     sdf,
+                    hull: Bitmap::default(),
                     chars: Vec::new(),
                 }),
                 ui: Console {

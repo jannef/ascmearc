@@ -7,6 +7,7 @@ name = "burning bush"
 snow = 0
 description = "The bush crackles and roars, its twigs glowing red."
 glyph = "♧"
+shadow = "glyph"
 fg = "#ffb050"
 bg = "#2a0c04"
 move_cost = 200

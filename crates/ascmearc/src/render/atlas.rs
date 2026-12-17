@@ -6,14 +6,14 @@
 //! glyphs that move within their cell, slide, or scale.
 //!
 //! A third bitmap is the slots' signed distance field ([`sdf`]), which morphing free glyphs are
-//! drawn from.
+//! drawn from; a fourth the slots filled to their ink's convex hull, laid out as the field ([`hull`]).
 //!
 //! This is the client's half (`docs/dev/client.md`): the metrics the layout reads, the slot
 //! of each glyph, and the bitmaps as bytes, which go to the host in the next frame
 //! ([`GlyphAtlas::take_bitmaps`], `Frame::atlas`). The host's half is the textures.
 
 use crate::frontend;
-use crate::render::{Rect, font_file, sdf};
+use crate::render::{Rect, font_file, hull, sdf};
 use glam::{UVec2, Vec2};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -207,8 +207,13 @@ impl GlyphAtlas {
     pub fn take_bitmaps(&mut self) -> Option<frontend::Atlas> {
         let ([crisp, smooth], chars) = self.fresh.take()?;
         let cell = self.cell * SUPERSAMPLE;
-        let field = sdf::field(&smooth.pixels, smooth.size.into(), cell, sdf::shrink(cell));
+        let shrink = sdf::shrink(cell);
+        let field = sdf::field(&smooth.pixels, smooth.size.into(), cell, shrink);
         debug_assert_eq!(field.cell, self.sdf_cell);
+        let hull = frontend::Bitmap {
+            size: field.size.to_array(),
+            pixels: hull::hulls(&smooth.pixels, smooth.size.into(), cell, shrink),
+        };
         let sdf = frontend::Bitmap {
             size: field.size.to_array(),
             pixels: field.pixels,
@@ -217,6 +222,7 @@ impl GlyphAtlas {
             crisp,
             smooth,
             sdf,
+            hull,
             chars,
         })
     }

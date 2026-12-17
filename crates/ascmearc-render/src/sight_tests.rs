@@ -118,6 +118,7 @@ fn the_glow_stops_at_the_edge_of_the_cells_in_sight() {
             crisp: empty.clone(),
             smooth: empty.clone(),
             sdf: empty,
+            hull: ascmearc_engine::Bitmap::default(),
             chars: Vec::new(),
         });
         f.map.params.cell_size = [8.0; 2];

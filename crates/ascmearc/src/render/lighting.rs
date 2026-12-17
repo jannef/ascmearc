@@ -49,8 +49,9 @@
 //! (`FreeGlyph::resolved`), which mirror the shader's shading: change both together.
 
 use super::VisualTime;
+use super::casts;
 use super::grid::MapGrid;
-use super::light_sources::{CREATURE_HEIGHT, Collected, Collector, KEEP, REACH, share_byte};
+use super::light_sources::{Collected, Collector, KEEP, REACH, share_byte};
 use super::rising_light::{EASE_SECONDS, Easing};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
@@ -61,7 +62,7 @@ use crate::game::Game;
 use ascmearc_core::Pos;
 use ascmearc_core::content::{Content, LightId, MAX_DARKEN, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
-use ascmearc_core::light::Light;
+use ascmearc_core::light::{Light, SHADOW_ONE};
 use ascmearc_core::perception::{CellView, Emitter, PerceptionView, SeenLight};
 use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
@@ -230,6 +231,9 @@ pub struct Setup<'a> {
     pub clouds: Option<CloudShadows>,
     /// Noticed creatures shade the light behind them (never with reduced effects).
     pub shadows: bool,
+    /// The shader casts the glyphs' shadows from the sky (`render/casts.rs`; with the corner
+    /// shadows, `MapGrid::shadows`): the game's shadows only they cast are left to it.
+    pub cutouts: bool,
 }
 
 impl Setup<'_> {
@@ -241,6 +245,7 @@ impl Setup<'_> {
         ease: None,
         clouds: None,
         shadows: false,
+        cutouts: false,
     };
 }
 
@@ -271,16 +276,15 @@ pub struct VisualLight {
     /// The table's lights that are the snapshot's sources, and what each one is.
     lights: Vec<PointLight>,
     slots: Vec<Slot>,
-    /// The packed sky light's emitter: its shadow line and height, and the steps of it a
-    /// creature shades.
-    sky_shadow: (SkyShadow, u32),
+    /// The packed sky light's emitter: its shadow line and height.
+    sky_shadow: SkyShadow,
     /// The running ease of the packed light.
     ease: Option<LightEase>,
     /// A light made elsewhere is shown ([`VisualLight::show`]): no table, nothing of a run.
     shown: bool,
     /// What the last pack was made for; `None` when the next must be made whatever it reads
     /// ([`VisualLight::invalidate`]).
-    made: Option<(IVec2, UVec2, bool, bool)>,
+    made: Option<(IVec2, UVec2, [bool; 2], bool)>,
     /// Set when the cells or the flags changed; cleared when the frame takes them.
     dirty: (bool, bool),
     /// Light that grows, eased in ([`super::rising_light`]).
@@ -429,7 +433,7 @@ impl VisualLight {
             Emitter::Point { .. } => None,
         });
         let mut shade = vec![false; n];
-        if let Some((light, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
+        if let Some((light, shadow, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
             let light = light_vec(view.vision().perceive(light));
             for i in 0..n {
                 let open = match view.cell(at(i)) {
@@ -440,7 +444,8 @@ impl VisualLight {
                 };
                 if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
                     let kept = f32::from(view.light_kept(at(i)).unwrap_or(100)) / 100.0;
-                    (sky[i], shade[i]) = (light * kept, true);
+                    let whole = !setup.cutouts || casts::shaded_whole(view, at(i), shadow);
+                    (sky[i], shade[i]) = (light * kept, whole);
                 }
             }
         }
@@ -523,21 +528,24 @@ impl VisualLight {
             }),
             ease,
         };
-        let steps = (sky_source.and_then(|s| s.emitter.shadow_steps(CREATURE_HEIGHT)))
-            .map_or(0, |steps| steps.len() as u32);
         self.sky_shadow = (body.map(|(_, [x, y], elevation, disc)| {
             let major = f32::from(x.abs().max(y.abs())).max(1.0);
-            let sky = SkyShadow {
+            SkyShadow {
                 step: [f32::from(x) / major, f32::from(y) / major],
+                length: major / SHADOW_ONE as f32,
                 elevation: f32::from(elevation) / 10.0,
                 disc: disc as f32,
-            };
-            (sky, steps)
+            }
         }))
         .unwrap_or_default();
         (self.lights, self.slots, self.shown) = (lights, slots, false);
         self.store(origin, size, cells, flags, fields, packed);
-        self.made = Some((origin, size, setup.shadows, setup.ease.is_some()));
+        self.made = Some((
+            origin,
+            size,
+            [setup.shadows, setup.cutouts],
+            setup.ease.is_some(),
+        ));
     }
 
     /// What of the light this frame says anew ([`LightParams`]): the table's lights with their
@@ -605,9 +613,8 @@ impl VisualLight {
             shadows: setup.shadows.then_some(CreatureShadows {
                 keep: KEEP,
                 reach: REACH,
-                sky_steps: self.sky_shadow.1,
             }),
-            sky: self.sky_shadow.0,
+            sky: self.sky_shadow,
             sheen: content.shape_light().highlights.numbers(),
             origin: self.origin.to_array(),
         }
@@ -738,7 +745,15 @@ pub fn update(
     let run_changed = watch.changed(game.revision());
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let origin = grid.level_origin - MARGIN;
-    if run_changed || light.made != Some((origin, size, setup.shadows, setup.ease.is_some())) {
+    if run_changed
+        || light.made
+            != Some((
+                origin,
+                size,
+                [setup.shadows, setup.cutouts],
+                setup.ease.is_some(),
+            ))
+    {
         light.pack(&game.world.perception(), origin, size, setup);
     }
 }
@@ -1186,6 +1201,38 @@ mod tests {
             let i = (p.y * view.width() as i32 + p.x) as usize;
             assert_eq!(words(sky, i)[3], 0, "{p:?} marked");
         }
+    }
+
+    /// With the glyphs' shadows on (#3600), a cell only trees shade from the sun is left to the
+    /// GPU, lit, to shade by their glyphs; one a wall shades stays marked, whole.
+    #[test]
+    fn a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole() {
+        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let mut world = World::new(content, "courtyard", None).expect("world");
+        for action in ascmearc_core::action::parse_actions("skip:210m weather:clear").expect("ok") {
+            world.apply(&action);
+        }
+        let cutouts = Setup {
+            cutouts: true,
+            ..Setup::PLAIN
+        };
+        let marked = |setup| {
+            let light = packed(&world, setup);
+            let sky = light.packed.sky.expect("the sun's light apart");
+            let n = sky.len() / 16;
+            (0..n)
+                .map(|i| words(&sky, i)[3] == 1.0f32.to_bits())
+                .collect::<Vec<_>>()
+        };
+        let (whole, left) = (marked(Setup::PLAIN), marked(cutouts));
+        assert!(left.iter().zip(&whole).all(|(&l, &w)| !l || w));
+        // Beside a tree in the sun's way only, and beside a wall.
+        let dropped = (0..whole.len()).filter(|&i| whole[i] && !left[i]).count();
+        let kept = (0..left.len()).filter(|&i| left[i]).count();
+        assert!(
+            dropped > 0 && kept > 0,
+            "{dropped} left to the GPU, {kept} whole"
+        );
     }
 
     /// The GPU draws the terrain's shadows from the sun (#3563): each open cell in sight the

@@ -40,6 +40,19 @@ pub enum Noun {
     Mass,
 }
 
+/// How a terrain's shadow from the sun or a moon is drawn (#3600; docs/dev/rendering.md "Sun
+/// and moon shadows"). The game's light shades whole cells either way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ShadowShape {
+    /// The cell's square: walls, rock, and what is set in them.
+    Box,
+    /// Its glyph's ink, stood upright and cast away from the sun: a tree, a post, a window.
+    Glyph,
+    /// Its glyph's convex hull cast the same way, solid, no hole or hollow left: a column.
+    Hull,
+}
+
 /// A terrain type as written in content files.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -139,6 +152,9 @@ pub(super) struct TerrainSpec {
     /// How tall it stands for sun shadows, in cells; default 1 for opaque
     /// terrain, 0 for transparent terrain.
     pub height: Option<u8>,
+    /// Presentation only: how its sun and moon shadow is drawn (#3600); default `glyph` for a
+    /// feature on its `ground`, `box` for the rest.
+    pub shadow: Option<ShadowShape>,
     /// Under a roof: never lit by the sun or the sky (indoor floors on outdoor levels).
     #[serde(default)]
     pub roofed: bool,
@@ -518,6 +534,8 @@ pub struct TerrainDef {
     /// Gameplay: how tall it stands, in cells, for sun shadows ([`crate::light::Sun`]); 0 casts
     /// none; the tallest bounds how far a shadow can reach.
     pub height: u8,
+    /// Presentation-only: how its sun and moon shadow is drawn.
+    pub shadow: ShadowShape,
     /// Gameplay: under a roof, so never lit by the sun or the sky.
     pub roofed: bool,
     /// Gameplay: how much of the open ground's snow it holds under the open sky, in percent

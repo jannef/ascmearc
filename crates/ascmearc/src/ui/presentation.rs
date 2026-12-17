@@ -430,7 +430,7 @@ impl MapPresentation {
             &self.dying,
             mode,
             visual,
-            anims,
+            (anims, atlas),
             overlays,
             (effects, corner_shadows),
             m.fire.shown(),
@@ -454,6 +454,7 @@ impl MapPresentation {
             ease: (effects.motion && !flat).then_some(visual),
             clouds: clouds::shadows(&view, effects).filter(|_| !flat),
             shadows: creature_shadows,
+            cutouts: self.grid.shadows,
         };
         let moment = Moment {
             transients: &self.transients,

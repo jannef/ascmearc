@@ -3,6 +3,7 @@ id = "reeds"
 plants = true
 name = "reeds"
 glyph = "¦"
+shadow = "glyph"
 fg = "#9aac5e"
 bg = "#182a19"
 tint = 0.08

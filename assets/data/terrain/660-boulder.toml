@@ -3,6 +3,7 @@ id = "boulder"
 name = "boulder"
 stone = true
 glyph = "●"
+shadow = "hull"
 fg = "#958c7e"
 bg = "#1e1c18"
 walkable = false

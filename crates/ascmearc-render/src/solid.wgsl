@@ -13,11 +13,6 @@
 // between two walls that meet at a corner counts as shut. Its Gaussian is centred a little off
 // the point, by a value noise over the level (`air_shift`), so a cloud's edge wavers and never
 // shows its cells' outline, while the air inside keeps its density.
-// Its blue is the drop shadows' depth (#3519): what stands on a cell (an item, a fixture, the
-// cells' blue; a creature, their alpha, moved by where its glyph is drawn) shades the floor
-// under it and just beside, as the solid does, but from a box the middle `DROP_SIZE` of the
-// cell's sides, set `DROP_SHIFT` down, under a narrower Gaussian of `DROP_SPREAD`: the most
-// under the thing, fading within a fifth of a cell past its own.
 // `SOLID_TEXELS` texels a cell each way; the console reads it filtered (`console.wgsl`'s
 // `occlusion_at`).
 
@@ -38,11 +33,6 @@ const SPREAD: f32 = 0.3;
 const AIR_SPREAD: f32 = 0.6;
 // How far the air's Gaussian is moved off the point at most, each way, in cell widths.
 const AIR_WAVER: f32 = 0.3;
-// The drop shadow's box (a share of the cell's sides), how far it is set down (in cells), and
-// its Gaussian's sigma (in cell widths).
-const DROP_SIZE: f32 = 0.7;
-const DROP_SHIFT: f32 = 0.16;
-const DROP_SPREAD: f32 = 0.18;
 
 // The standard normal's distribution function (a tanh fit, within 2e-4), held within four
 // sigmas, past which it is 0 or 1 anyway: a tanh far out overflows to NaN on some GPUs.
@@ -57,22 +47,6 @@ fn box_share(cell: vec2<i32>, at: vec2<f32>, sides: vec2<f32>) -> f32 {
     let high = low + sides;
     return (normal_below(high.x) - normal_below(low.x))
         * (normal_below(high.y) - normal_below(low.y));
-}
-
-// The drop shadow's share from what stands on `cell`, moved by `shift` (in cells), about `at`
-// (in cells): its box under a Gaussian whose cell sides are `sides` sigmas.
-fn drop_share(cell: vec2<i32>, shift: vec2<f32>, at: vec2<f32>, sides: vec2<f32>) -> f32 {
-    let middle = vec2<f32>(cell) + shift + vec2(0.5, 0.5 + DROP_SHIFT) - at;
-    let low = (middle - 0.5 * DROP_SIZE) * sides;
-    let high = (middle + 0.5 * DROP_SIZE) * sides;
-    return (normal_below(high.x) - normal_below(low.x))
-        * (normal_below(high.y) - normal_below(low.y));
-}
-
-// Where a creature's glyph is drawn from its cell's middle, in cells, from its byte
-// (`Solid::creatures`): a nibble each way, x low, 8 the middle, a sixteenth of a cell a step.
-fn creature_shift(byte: u32) -> vec2<f32> {
-    return (vec2<f32>(vec2(byte & 15u, byte >> 4u)) - 8.0) / 16.0;
 }
 
 // A value noise over the level, 0 to 1, in pieces a cell width across, at `p` in cell widths.
@@ -118,14 +92,12 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
     let aspect = vec2(1.0, solid.cell_size.y / solid.cell_size.x);
     let sides = aspect / SPREAD;
     let air_sides = aspect / AIR_SPREAD;
-    let drop_sides = aspect / DROP_SPREAD;
     let reach = vec2<i32>(ceil(3.0 / air_sides));
     let home = vec2<i32>(floor(at));
     let air_at = air_shift(at, aspect);
     var share = 0.0;
     var open = 0.0;
     var air = 0.0;
-    var drop = 0.0;
     for (var dy = -reach.y; dy <= reach.y; dy++) {
         for (var dx = -reach.x; dx <= reach.x; dx++) {
             let cell = home + vec2(dx, dy);
@@ -137,21 +109,15 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
                 share += box_share(cell, at, sides);
                 continue;
             }
-            if texel.b != 0u {
-                drop += drop_share(cell, vec2(0.0), at, drop_sides);
-            }
-            if texel.a != 0u {
-                drop += drop_share(cell, creature_shift(texel.a), at, drop_sides);
-            }
             // By the cell half way there (the home cell for a neighbour): a wall stops the air,
             // and so does a corner where two walls meet.
             let between = home + vec2<i32>(round(vec2(f32(dx), f32(dy)) * 0.5));
             if open_at(between) && steps(home, between) && steps(between, cell) {
                 let w = box_share(cell, air_at, air_sides);
                 open += w;
-                air += w * f32(texel.g) / 255.0;
+                air += w * f32(texel.g & 255u) / 255.0;
             }
         }
     }
-    return vec4(share, select(0.0, air / open, open > 0.0), min(drop, 1.0), 1.0);
+    return vec4(share, select(0.0, air / open, open > 0.0), 0.0, 1.0);
 }

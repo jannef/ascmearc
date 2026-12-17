@@ -19,17 +19,14 @@
 //!
 //! **Creature shadows.** A noticed creature keeps [`KEEP`] of a light from what is right behind
 //! it, easing back to all of it [`REACH`] cells away (`light_table.wgsl`'s `caster_keep`, along
-//! the light's way); under the sky its shadow line is the one terrain shadows use, for a body
-//! [`CREATURE_HEIGHT`] tall.
+//! the light's way). Under the sky the shader casts its glyph's shadow (`console.wgsl`'s
+//! `cast_at`, `render/casts.rs`).
 
 use crate::frontend::{MAX_LIGHTS, PointLight};
 use glam::{UVec2, Vec2, Vec3};
 
 /// Fraction of a light that reaches the cell right behind a creature.
 pub const KEEP: f32 = 0.4;
-/// How tall a creature stands for sun and moon shadows, in cells (terrain heights are in the same
-/// unit).
-pub const CREATURE_HEIGHT: u8 = 1;
 /// Distance from the creature (cells, Euclidean) at which its shadow has faded out.
 pub const REACH: f32 = 3.5;
 

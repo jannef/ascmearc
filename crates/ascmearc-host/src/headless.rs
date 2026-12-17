@@ -145,6 +145,7 @@ mod tests {
                 crisp: bitmap.clone(),
                 smooth: bitmap.clone(),
                 sdf: bitmap,
+                hull: ascmearc_engine::Bitmap::default(),
                 chars: Vec::new(),
             }),
             map: Console {

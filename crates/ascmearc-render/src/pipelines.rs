@@ -124,8 +124,8 @@ pub(super) struct Pipelines {
 /// The map's light, one texel a cell: the compose pass's target, full floats (light is far
 /// above 1 by a spell, and the cells' steps must not show).
 pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
-/// The solid field (`solid.rs`): the solid's share (red), the air's density (green), and the
-/// drop shadows' depth (blue), each 0 to 1, read filtered.
+/// The solid field (`solid.rs`): the solid's share (red) and the air's density (green), each 0
+/// to 1, read filtered.
 pub(super) const SOLID_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 /// The lights' modulation, one texel a light.
 pub(super) const MODS_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
@@ -226,7 +226,8 @@ pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 /// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
 /// read per pixel by the console's draw; the painted highlights' vertex stage reads some of
 /// them too, and alone the atlas's distance field; the solid field and the solid cells
-/// (`solid.rs`), the map's ambient occlusion; the snow on the cells.
+/// (`solid.rs`), the map's ambient occlusion; the snow on the cells; the atlas's convex hulls
+/// (the cut-out shadows).
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -248,7 +249,8 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     filtered(17, F),
     uints(18, F),
     uints(19, F),
-    texels(20, V),
+    texels(20, VF),
+    filtered(21, F),
 ];
 
 /// `solid.wgsl`: the parameters and the solid cells.

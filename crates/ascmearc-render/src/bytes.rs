@@ -207,7 +207,8 @@ pub(super) const LIGHT_ROW: usize = 80;
 pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
     let lights = &params.lights[..params.lights.len().min(MAX_LIGHTS)];
     let shadows = params.shadows.unwrap_or_default();
-    let step = params.sky.step;
+    // The shadow a caster a cell tall casts from the sky (`console.wgsl`'s `cast_at`).
+    let step = params.sky.step.map(|v| v * params.sky.length);
     let head = Block::default()
         .u32("count", lights.len() as u32)
         .u32("reached", params.reached.min(lights.len() as u32))
@@ -257,7 +258,6 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
         (switches.iter().enumerate()).fold(0, |all, (i, on)| all | (u32::from(*on) << i));
     let c = clouds.unwrap_or_default();
     let e = ease.unwrap_or_default();
-    let s = params.shadows.unwrap_or_default();
     Block::default()
         .vec2("origin", params.origin.map(|v| v as f32))
         .f32("keep", params.keep)
@@ -273,7 +273,7 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
             [
                 params.sky.step[0],
                 params.sky.step[1],
-                s.sky_steps as f32,
+                0.0,
                 params.sky.elevation,
             ],
         )

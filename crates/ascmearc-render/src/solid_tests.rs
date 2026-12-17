@@ -1,5 +1,5 @@
 //! The solid field (`solid.wgsl`, #3418, #3420, #3519) on a real device: the share of the solid
-//! about each texel, the air there, and the drop shadows' depth, read back from its target.
+//! about each texel and the air there, read back from its target; the walls' edges, drawn.
 
 use super::solid::SOLID_TEXELS;
 use super::test_gpu::shared;
@@ -129,51 +129,6 @@ fn the_air_never_slips_between_two_walls_that_meet_at_a_corner() {
     assert!(near < 2.0 / 255.0, "at the corner, before the wall: {near}");
 }
 
-/// An open mask of 7 × 5 cells with one byte set at cell (3, 2): a thing standing there
-/// (`creature` None), or a creature drawn at that byte's place.
-fn one_standing(creature: Option<u8>) -> Option<impl Fn(u32, u32) -> f32> {
-    let one = |byte| (0..35).map(|i| if i == 17 { byte } else { 0 }).collect();
-    let field = baked(Solid {
-        size: [7, 5],
-        cells: vec![0; 35],
-        stands: creature.map_or_else(|| one(1), |_| Vec::new()),
-        creatures: creature.map_or_else(Vec::new, one),
-        ..Solid::default()
-    })?;
-    Some(move |x, y| field(x, y)[2])
-}
-
-#[test]
-#[ignore = "renders a frame: run locally with --ignored"]
-fn a_thing_standing_shades_the_floor_under_it_and_little_a_cell_off() {
-    let Some(drop) = one_standing(None) else {
-        return;
-    };
-    let middle = SOLID_TEXELS / 2;
-    let (x, y) = (3 * SOLID_TEXELS + middle, 2 * SOLID_TEXELS + middle);
-    let under = drop(x, y);
-    assert!(under > 0.8, "under it: {under}");
-    let beside = drop(4 * SOLID_TEXELS, y);
-    assert!(
-        beside > 0.02 && beside < under / 2.0,
-        "at its edge: {beside}"
-    );
-    let off = drop(5 * SOLID_TEXELS + middle, y);
-    assert!(off < 0.01, "a cell off: {off}");
-}
-
-#[test]
-#[ignore = "renders a frame: run locally with --ignored"]
-fn a_creatures_shadow_is_where_its_glyph_is_drawn() {
-    // Drawn seven sixteenths of a cell east of its cell's middle (`creature_byte`).
-    let Some(drop) = one_standing(Some(ascmearc_engine::creature_byte([7.0 / 16.0, 0.0]))) else {
-        return;
-    };
-    let y = 2 * SOLID_TEXELS + SOLID_TEXELS / 2;
-    let (west, east) = (drop(3 * SOLID_TEXELS + 1, y), drop(4 * SOLID_TEXELS + 1, y));
-    assert!(east > west + 0.3, "east of its cell {east}, west {west}");
-}
-
 /// A lit row of four cells of 10 pixels, plain white grounds without ink, solid where `solid(x)`,
 /// with the corner shadows on: its middle row of pixels, the red of each, as drawn.
 fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
@@ -190,6 +145,7 @@ fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
         crisp: empty.clone(),
         smooth: empty.clone(),
         sdf: empty,
+        hull: ascmearc_engine::Bitmap::default(),
         chars: Vec::new(),
     });
     frame.map.params.cell_size = [10.0; 2];

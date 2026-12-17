@@ -138,7 +138,8 @@ const GLINT_GAIN: f32 = 0.5;
 // highlights' (`sheen_vertex`), which the console's own draw reads nothing of.
 @group(1) @binding(16) var sdf: texture_2d<f32>;
 // The solid field and the solid cells it was made from (`solid.rs`): the map's ambient
-// occlusion.
+// occlusion; and in the cells, what casts shadows on each (`Solid::casts`, its creature's glyph
+// and place).
 @group(1) @binding(17) var solid_field: texture_2d<f32>;
 @group(1) @binding(18) var solid_cells: texture_2d<u32>;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
@@ -146,6 +147,8 @@ const GLINT_GAIN: f32 = 0.5;
 const SOLID_MARGIN: f32 = 2.0;
 // The snow on the cells (`Cells::snow`): its depth in 2 mm, and what it does to the glyph.
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
+// The atlas's slots filled to their ink's convex hull (`Atlas::hull`), laid out as `sdf`.
+@group(1) @binding(21) var hull_atlas: texture_2d<f32>;
 
 // The snow on the ground (#3544), drawn over a cell from its depth: below `SNOW_WHOLE` cm it
 // lies in patches with the ground between, thicker as it deepens; then whole. White in full
@@ -197,15 +200,145 @@ fn occlusion_at(px: vec2<f32>) -> f32 {
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
 }
 
-// The drop shadows' depth at pixel `px` of the grid (#3519): how much what stands on the cells
-// about it shades it, 0 to 1, read between the solid field's texels; none on a solid cell.
-fn drop_at(px: vec2<f32>) -> f32 {
-    let at = px / params.cell_size + SOLID_MARGIN;
-    if textureLoad(solid_cells, vec2<i32>(floor(at)), 0).r != 0u {
+// What the glyph the grid draws on a cell of the solid cells casts (`Solid::casts`): how tall it
+// stands for the sky's shadows, in quarter cells (0 none), its hull's, and a drop shadow.
+const CAST_HEIGHT: u32 = 63u;
+const CAST_HULL: u32 = 64u;
+const CAST_DROP: u32 = 128u;
+// A creature's height for the sky's shadows, in cells.
+const CREATURE_HEIGHT: f32 = 1.0;
+// A drop shadow: how far below the thing it lies, and its edge's softness, in cell widths.
+const DROP_SHIFT: f32 = 0.16;
+const DROP_SPREAD: f32 = 0.1;
+// Where a glyph stands in its cell, down from its top: the foot its sky's shadow starts from.
+const FOOT: f32 = 0.8;
+// The tallest caster, in cells (the tallest terrain's height), which bounds a shadow's reach.
+const TALLEST: f32 = 3.0;
+// The sky's diffuse light on open ground against the direct beam's (`compose_light.wgsl`).
+const DIFFUSE: f32 = 0.1;
+
+// Something on the map that casts shadows (#3600): its glyph's atlas slot, where that glyph is
+// drawn (its cell's top left corner, in cells of the solid cells), whether its hull casts, its
+// height for the sky's shadows in cells (0 none), and whether it casts a drop shadow.
+struct Caster {
+    slot: u32,
+    at: vec2<f32>,
+    hull: bool,
+    height: f32,
+    drop: bool,
+}
+
+// The casters on cell `c` of the solid cells: the glyph the grid draws there, if it casts, and
+// the creature drawn there (`creature_byte`: a nibble each way from its cell's middle, x low).
+fn casters_at(c: vec2<i32>) -> array<Caster, 2> {
+    let none = Caster(0u, vec2(0.0), false, 0.0, false);
+    var out = array(none, none);
+    if any(c < vec2(0)) || any(c >= vec2<i32>(textureDimensions(solid_cells))) {
+        return out;
+    }
+    let texel = textureLoad(solid_cells, c, 0);
+    let casts = texel.g >> 8u;
+    let grid = c - vec2(i32(SOLID_MARGIN));
+    if casts != 0u && all(grid >= vec2(0)) && all(grid < vec2<i32>(params.grid_size)) {
+        let g = textureLoad(glyphs, grid, 0);
+        let height = f32(casts & CAST_HEIGHT) / 4.0;
+        let hull = (casts & CAST_HULL) != 0u;
+        // What stands in a wall (a wall torch) drops no shadow.
+        let drop = (casts & CAST_DROP) != 0u && texel.r == 0u;
+        out[0] = Caster(g.r | (g.g << 8u), vec2<f32>(c), hull, height, drop);
+    }
+    if texel.a != 0u {
+        let shift = (vec2<f32>(vec2(texel.a & 15u, texel.a >> 4u)) - 8.0) / 16.0;
+        out[1] = Caster(texel.b, vec2<f32>(c) + shift, false, CREATURE_HEIGHT, true);
+    }
+    return out;
+}
+
+// The ink of glyph `index` at `local` (0 to 1 across its cell), read between the smooth atlas's
+// texels, or its hull's, read between the hulls' (laid out as the distance field).
+fn ink_at(index: u32, local: vec2<f32>, hull: bool) -> f32 {
+    if any(local < vec2(0.0)) || any(local >= vec2(1.0)) {
         return 0.0;
     }
-    let size = vec2<f32>(textureDimensions(solid_cells));
-    return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).b;
+    let slot = vec2<f32>(slot_of(index));
+    if hull {
+        let p = clamp(local * params.sdf_cell, vec2(0.5), params.sdf_cell - vec2(0.5));
+        let uv = (slot * params.sdf_cell + p) / vec2<f32>(textureDimensions(hull_atlas));
+        return textureSampleLevel(hull_atlas, smooth_sampler, uv, 0.0).r;
+    }
+    let ss = params.cell_size * f32(params.supersample);
+    let p = clamp(local * ss, vec2(0.5), ss - vec2(0.5));
+    let uv = (slot * ss + p) / vec2<f32>(textureDimensions(smooth_atlas));
+    return textureSampleLevel(smooth_atlas, smooth_sampler, uv, 0.0).r;
+}
+
+// The drop shadows' depth at pixel `px` of the grid (#3519): what stands on the cells about it,
+// each its glyph's ink set `DROP_SHIFT` down and softened over `DROP_SPREAD` (five reads of
+// it), 0 to 1; none on a solid cell.
+fn drop_at(px: vec2<f32>) -> f32 {
+    let at = px / params.cell_size + SOLID_MARGIN;
+    let home = vec2<i32>(floor(at));
+    if textureLoad(solid_cells, home, 0).r != 0u {
+        return 0.0;
+    }
+    var depth = 0.0;
+    for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+            let casters = casters_at(home + vec2(dx, dy));
+            for (var k = 0; k < 2; k++) {
+                let c = casters[k];
+                if c.drop {
+                    let local = at - c.at - vec2(0.0, DROP_SHIFT);
+                    let r = vec2(DROP_SPREAD, DROP_SPREAD * params.cell_size.x / params.cell_size.y);
+                    let ink = ink_at(c.slot, local, false) + ink_at(c.slot, local + r, false)
+                        + ink_at(c.slot, local - r, false) + ink_at(c.slot, local + vec2(r.x, -r.y), false)
+                        + ink_at(c.slot, local + vec2(-r.x, r.y), false);
+                    depth = max(depth, ink / 5.0);
+                }
+            }
+        }
+    }
+    return depth;
+}
+
+// How much of the sky's light the casters about pixel `px` of the grid hide (#3600), 0 to 1:
+// each stands upright at its glyph's foot, and its glyph's ink (or hull) is cast away from the
+// sun or the moon, `height` times the shadow a cell-tall caster casts
+// (`light_table.shadow.zw`), as wide as its cell across. Walls cast none here: theirs are the
+// game's, whole cells (`compose_light.wgsl`).
+fn cast_at(px: vec2<f32>) -> f32 {
+    let shadow = light_table.shadow.zw;
+    let length = length(shadow);
+    if length < 1e-3 {
+        return 0.0;
+    }
+    let at = px / params.cell_size + SOLID_MARGIN;
+    let way = shadow / length;
+    let side = vec2(-way.y, way.x);
+    var hidden = 0.0;
+    let steps = i32(ceil(length * TALLEST)) + 1;
+    for (var k = 0; k <= steps; k++) {
+        for (var s = -1; s <= 1; s++) {
+            let p = at - way * f32(k) + side * f32(s);
+            let casters = casters_at(vec2<i32>(floor(p - vec2(0.0, FOOT - 0.5))));
+            for (var n = 0; n < 2; n++) {
+                let c = casters[n];
+                if c.height <= 0.0 {
+                    continue;
+                }
+                // From its foot: up its glyph (t, 0 to 1 at the cell's top) and across it.
+                let r = at - (c.at + vec2(0.5, FOOT));
+                let t = dot(r, way) / (length * c.height);
+                if t >= 0.0 && t <= 1.0 {
+                    let local = vec2(0.5 + dot(r, side), FOOT * (1.0 - t));
+                    hidden = max(hidden, ink_at(c.slot, local, c.hull));
+                }
+            }
+        }
+    }
+    // The light a shadow keeps against the beam by the sun's height (`sky_shaded`).
+    let sine = 1.0 / sqrt(1.0 + length * length);
+    return hidden * sine / (sine + DIFFUSE);
 }
 
 // The walls' edges at pixel `px` of grid cell `cell` (#3523), as a share of the colour to add:
@@ -245,12 +378,6 @@ fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
     let line = nearest / EDGE_WIDTH;
     let rim = (nearest - EDGE_INSET) / EDGE_WIDTH;
     return EDGE_LINE * exp(-line * line) + EDGE_RIM * exp(-rim * rim);
-}
-
-// Whether a thing stands on cell `cell` of the grid (`Solid::stands`): its own ink is not in its
-// drop shadow. A creature is drawn as a free glyph, over the grid and out of it.
-fn stands_on(cell: vec2<i32>) -> bool {
-    return textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0).b != 0u;
 }
 
 // The air's density at pixel `px` of the grid (#3420): smoke, gas, falling snow, 0 to 1,
@@ -595,11 +722,22 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         fg = shade(fg, light, floor);
         bg = vec4(shade(bg.rgb, bg_light, floor), bg.a);
         // Drop shadows: the floor under and beside what stands on a cell is darkened after the
-        // light, so it shows in a bright room too; the thing's own ink is not.
+        // light, so it shows in a bright room too; the thing's own ink is not. With them the
+        // casters' shadows from the sky (#3600) take the sky's share of the light; a cell the
+        // game shades whole (alpha 1) has none to take.
         if params.drop > 0.0 {
-            let shadow = 1.0 - params.drop * drop_at(px);
+            var shadow = 1.0 - params.drop * drop_at(px);
+            let here = textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0);
+            let t = cell + vec2(MARGIN);
+            if here.r == 0u && all(t < vec2<i32>(textureDimensions(sky_light))) {
+                let sky = textureLoad(sky_light, t, 0);
+                let share = dot(sky.rgb, LUMA) * (1.0 - sky.a) / max(dot(light.rgb, LUMA), 1e-4);
+                if share > 0.0 {
+                    shadow *= 1.0 - cast_at(px) * min(share, 1.0);
+                }
+            }
             bg = vec4(bg.rgb * shadow, bg.a);
-            if !stands_on(cell) {
+            if (here.g >> 8u) == 0u {
                 fg *= shadow;
             }
         }

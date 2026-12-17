@@ -571,6 +571,7 @@ fn frame() -> Frame {
             crisp: bitmap.clone(),
             smooth: bitmap.clone(),
             sdf: bitmap,
+            hull: ascmearc_engine::Bitmap::default(),
             chars: Vec::new(),
         }),
         map: Console {
@@ -1044,6 +1045,7 @@ fn particle_stress() {
                 crisp: ink.clone(),
                 smooth: ink.clone(),
                 sdf: ink.clone(),
+                hull: ascmearc_engine::Bitmap::default(),
                 chars: Vec::new(),
             }),
             map: Console {
@@ -1270,6 +1272,7 @@ fn particle_demo() {
                 crisp: atlas.clone(),
                 smooth: atlas.clone(),
                 sdf: atlas.clone(),
+                hull: ascmearc_engine::Bitmap::default(),
                 chars: Vec::new(),
             }),
             map: Console {

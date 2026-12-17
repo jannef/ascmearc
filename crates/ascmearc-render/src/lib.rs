@@ -38,6 +38,8 @@ pub mod bloom;
 #[cfg(test)]
 mod burn_tests;
 mod bytes;
+#[cfg(test)]
+mod cast_tests;
 mod compose;
 #[cfg(test)]
 mod compose_tests;
@@ -146,6 +148,9 @@ pub struct Renderer {
     crisp: Texels,
     smooth: Texels,
     sdf: Texels,
+    /// The atlas's slots filled to their ink's convex hull (the glyphs' shadows), laid out as
+    /// the distance field.
+    hull: Texels,
     anim_table: Uniform,
     map: ConsoleLayer,
     ui: ConsoleLayer,
@@ -399,6 +404,7 @@ impl Renderer {
             crisp: Texels::new(device, "atlas", TextureFormat::R8Unorm),
             smooth: Texels::new(device, "smooth atlas", TextureFormat::R8Unorm),
             sdf: Texels::new(device, "atlas distances", TextureFormat::R8Unorm),
+            hull: Texels::new(device, "atlas hulls", TextureFormat::R8Unorm),
             anim_table: Uniform::new(device, "animations", &anims),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
@@ -467,7 +473,10 @@ impl Renderer {
                 (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
                 self.particles.group = None;
             }
-            if self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels) {
+            // A client that casts no shadows by a glyph's hull may send none.
+            let hull = !atlas.hull.pixels.is_empty()
+                && (self.hull).set(gpu, atlas.hull.size, &atlas.hull.pixels);
+            if self.sdf.set(gpu, atlas.sdf.size, &atlas.sdf.pixels) || hull {
                 (self.map.group, self.ui.group, self.glyph_group) = (None, None, None);
             }
         }
@@ -683,6 +692,7 @@ impl Renderer {
                     (18, view(&self.solid.cells)),
                     (19, view(&layer.snow)),
                     (20, view(&self.compose.sky)),
+                    (21, view(&self.hull)),
                 ];
                 entries.extend(lit.bindings());
                 group_at(device, &self.pipelines.console_layout, &entries)

@@ -3,6 +3,7 @@ id = "crag"
 name = "rock outcrop"
 stone = true
 glyph = "▲"
+shadow = "hull"
 fg = "#aaa294"
 bg = "#28251f"
 walkable = false

@@ -2,6 +2,7 @@
 id = "dead_tree"
 name = "dead tree"
 glyph = "ψ"
+shadow = "glyph"
 fg = "#a08e6c"
 bg = "#14120c"
 walkable = false
