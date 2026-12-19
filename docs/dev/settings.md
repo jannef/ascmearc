@@ -195,8 +195,7 @@ direction prompts, look mode), `Aim` (`PrevTarget`), `More` (at `--more--`: `Mor
 Enter; `MoreSkip`, unbound, as Esc always skips; `ui/more.rs`), `Menu` (`Back`), `Text`
 (`TextBack`), and `Pages` (`PrevPage`). The developer keys F2 to F9 are fixed
 (`fixed::DevKey`, #1710): read by `input/dev.rs` in plain play after play's own commands, only
-where `input::dev_keys` is true, and listed by neither Controls nor `?`; their old ids and the
-keymap's `[dev]` table are in `RETIRED` and `RETIRED_CONTEXTS`. Keys are unique
+where `input::dev_keys` is true, and listed by neither Controls nor `?`. Keys are unique
 within a context; a mode with its own context reads it before play's (`command_in`). Nothing else
 matches a `KeyCode` or a character directly but Esc (fixed: Cancel in play, which skips the rest at
 `--more--`, `Nav::Back` on every screen) and the letters and digits that name list rows (and the
@@ -284,14 +283,14 @@ key must not be an ADOM key of another command. The symbol commands (`<`, `>`, `
 key, so they work on non-US layouts. Changing defaults never rewrites a player's file:
 `settings.toml` lists every command's keys once written, so an old file keeps its old keymap, and
 `Bindings::from_table` gives a command the file does not list (new, or unbound when the file was
-written, like Search for a while before its Ctrl keys) its defaults minus any key a listed command of its context has. A command merged into another
-(`keys.rs::MERGED`: `search` into `wait`, #1326) has its keys moved to the one that took it over,
-after that one's own, by `fold_merged`, for a settings file and a keymap alike.
+written, like Search for a while before its Ctrl keys) its defaults minus any key a listed command of its context has. An id no command has now (a
+command removed or made a fixed key) is dropped with a log line, and the rest of the file applies
+(`keys::tests::an_old_settings_file_with_removed_commands_loads`).
 
 The keymap file (`settings/keymap.rs`, #159): `export` writes every rebindable command by context
 (`[play]`, `[aim]`, ... from `Context::id`, `version = 1`); `import` applies a file to the live
 bindings the way rebinding does (only the listed commands change, keys move within a context, the
-first listed in `REBINDABLE` order wins a key, unknown ids and keys are warnings, except the ids in `keys::RETIRED` (deleted commands such as `fire`, and the menu, dialog, text field, info page, rest prompt, and aiming commands that became fixed keys in #1533, dropped silently, in `from_table` too) and the context tables in `keys::RETIRED_CONTEXTS` (`[dialog]`, `[prompt]`), the lockout rules
+first listed in `REBINDABLE` order wins a key, unknown ids, tables, and keys are warnings, the lockout rules
 hold) and returns a `Report`; version 0 is a flat table of ids or a settings file's `[bindings]`.
 `KeymapFile` (from `SettingsStore::keymap`) is where Controls' Export keys and Import keys go:
 `ascmearc-keys.toml` beside `settings.toml` (desktop), the browser (a blob download; a file input
