@@ -9,6 +9,18 @@ bg = "#1a2a16"
 tint = 0.08
 step_noise = 70
 
+# In bloom from the mouse-ear through summer, fading in the ruska, withered stalks from the
+# leaves' fall until the spring's buds are out (the grass's year, `490-grass.toml`).
+[terrain.seasons]
+bare = { id = "withered_bluebells", name = "withered bluebells", glyph = ",", fg = "#948670", bg = "#24221a" }
+buds = "withered_bluebells"
+mouse_ear = "bluebells"
+fresh = "bluebells"
+summer = "bluebells"
+ruska = "bluebells"
+thinning = "withered_bluebells"
+colours = { ruska = ["#9c8ca8"] }
+
 [terrain.burn]
 burns = 24
 catch = { clear = 12, overcast = 16, rain = 60, heavy_rain = 180 }
