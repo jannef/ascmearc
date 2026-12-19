@@ -683,7 +683,7 @@ fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
     let rx = rng.range(size.0, size.1);
     let grassy = matches!(kind, LandKind::Woods(_) | LandKind::Fen(_));
     for p in land.blob(rng, land.center(), rx, rx / 2, 350) {
-        land.claim_at_least(p, Claim::Clear);
+        land.keep_clear(p);
         if grassy && land.may_cover(p) && land.get(p) == Some(land.ground) {
             land.set(p, land.kit.grass);
         }
@@ -796,19 +796,8 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
             let Some(route) = out_and_back(rng, p, len, grazing) else {
                 continue;
             };
-            land.creatures.push(CreatureSpawn {
-                creature,
-                faction: None,
-                alignment: None,
-                npc: None,
-                pos: p,
-                route,
-                carry: Vec::new(),
-                equipment: Default::default(),
-                rolls_gear: true,
-                asleep: false,
-                status: Vec::new(),
-            });
+            land.creatures
+                .push(super::population::spawn_of(creature, p, route));
             break;
         }
     }

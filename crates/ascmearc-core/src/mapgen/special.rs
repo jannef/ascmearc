@@ -149,6 +149,31 @@ pub(super) fn place(
     true
 }
 
+/// Makes the room from `min` to `max` (its walls included) special, once [`roll`] said it is:
+/// [`pick`]s its effect among those that fit it, `floor` walkable cells with `doors`, and
+/// [`place`]s it. A sealed room (a greater treasure room) is a box of its own in the rock, not
+/// this room (`treasury.rs`).
+pub(super) fn try_room(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    (min, max): (Pos, Pos),
+    floor: usize,
+    doors: &[Pos],
+) {
+    let sealable = |e: &RoomEffectDef| {
+        (e.secret_doors.is_none() || super::treasury::fits_room(canvas, (min, max), doors))
+            && (e.sealed.is_none() || super::treasury::fits_box(canvas, e))
+    };
+    let Some((effect, whole)) = pick(canvas, rng, floor, sealable) else {
+        return;
+    };
+    if canvas.content.room_effect(effect).sealed.is_some() {
+        super::treasury::stamp(canvas, rng, effect);
+        return;
+    }
+    place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
+}
+
 /// Makes `room` special, laying its effect's floor over the plain floor in it: unless it
 /// overlaps another special room, or creatures shun it (or it is a teeming den, a tempting hoard,
 /// or a room with secret doors) and one patrols through it. Its altar, if its feature is one, is
