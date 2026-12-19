@@ -917,14 +917,19 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   Low and with reduced effects (`LightParams::shadows`).
 - **The profiles** (`profile`): for each atlas slot, the footprint cut into `STRIPS` (32) strips
   across the sun's way on the ground, and where each strip's ink starts and ends along it (red,
-  green), read from the smooth atlas. An `Rg16Float` texture of 32 × slots, baked again only
-  when the sun's way turns past `STEP_DEGREES` (2.5°) or the atlas changes.
+  green), read from the smooth atlas. Ink within the font's side bearing (`BEARING`, a fifth of
+  a cell's width) of the cell's left or right side reaches the side, so things side by side cast
+  one shadow, not two with a pale seam down their cells' edge between them (#3630); a thin glyph
+  further in (reeds) keeps its thin shadow. An `Rg16Float` texture of 32 × slots, baked again
+  only when the sun's way turns past `STEP_DEGREES` (2.5°) or the atlas changes.
 - **The quads** (`shadow_vertex`, `shadow_fragment`): one flat quad an instance, an instance a
   cell of the solid cells (its grid's glyph), empty where nothing casts; each
   covers its caster's cell swept by the shadow, and `PENUMBRA_MOST` round it. A pixel finds its
   strip and how far along it lies, and its shade is the strips under the penumbra's width
   averaged by how much of it each covers, each shading from its ink's start to its end plus the
-  shadow's length; the penumbra is `PENUMBRA` (0.02 cells) at the caster's middle, wider by
+  shadow's length; past its cell's sides the strip at each side runs on for the penumbra's
+  width, so two shadows side by side overlap there rather than meet in two half penumbras, a
+  faint stripe where the penumbra is wide (#3630); the penumbra is `PENUMBRA` (0.02 cells) at the caster's middle, wider by
   `SPREAD` (0.05) a cell along it, at most 0.2. It takes from the grid's light there, each
   channel's, what the compose pass would take on a cell the game shades whole: the compose pass
   writes that part of each cell's light apart (`compose_sky`: the sky's light, less the grey
@@ -971,7 +976,8 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   WebGL2 is 16): the distance field and the sky layer it reads in the vertex stage only.
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with
   no gaps; a hollow `U`'s as whole as its box's past its cell; a drop shadow under the ink;
-  GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
+  two things side by side casting one shadow across their margins, and without a seam where the
+  penumbra is wide; GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
 
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with

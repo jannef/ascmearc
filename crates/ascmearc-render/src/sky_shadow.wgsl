@@ -52,6 +52,21 @@ fn side_of(way: vec2<f32>) -> vec2<f32> {
     return vec2(-way.y, way.x);
 }
 
+// The margin a font leaves on either side of a glyph (its side bearing), in cell widths: a
+// footprint whose ink comes this near its cell's left or right side reaches the side, so two
+// things side by side cast one shadow, not two with a pale seam down their cells' edge (#3630).
+// A thin glyph further in (reeds) keeps its thin shadow; above and below, the font's margins
+// are no seam (a cell is twice as tall as wide) and a trunk's foot stays where it is.
+const BEARING: f32 = 0.2;
+
+// Whether the slot at `corner` (in slots) holds ink at `p` (0 to 1 each way).
+fn inked(corner: vec2<f32>, p: vec2<f32>) -> bool {
+    // Half a texel inside the slot, so the filter never reads a neighbour's ink.
+    let q = clamp(p * profile_params.slot_size, vec2(0.5), profile_params.slot_size - vec2(0.5));
+    let uv = (corner * profile_params.slot_size + q) / vec2<f32>(textureDimensions(smooth_atlas));
+    return textureSampleLevel(smooth_atlas, smooth_sampler, uv, 0.0).r >= INK;
+}
+
 @fragment
 fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let strip = u32(position.x);
@@ -65,7 +80,6 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let along = square_span(way);
     let width = (across.y - across.x) / f32(STRIPS);
     let corner = vec2<f32>(vec2(slot % profile_params.atlas_columns, slot / profile_params.atlas_columns));
-    let atlas = vec2<f32>(textureDimensions(smooth_atlas));
     var ink = NO_INK;
     for (var k = 0; k < ALONG; k++) {
         let a = mix(along.x, along.y, (f32(k) + 0.5) / f32(ALONG));
@@ -75,10 +89,9 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             if any(p < vec2(0.0)) || any(p >= vec2(1.0)) {
                 continue;
             }
-            // Half a texel inside the slot, so the filter never reads a neighbour's ink.
-            let q = clamp(p * profile_params.slot_size, vec2(0.5), profile_params.slot_size - vec2(0.5));
-            let uv = (corner * profile_params.slot_size + q) / atlas;
-            if textureSampleLevel(smooth_atlas, smooth_sampler, uv, 0.0).r >= INK {
+            // Ink within the font's margin of the cell's left or right side reaches the side.
+            let inner = vec2(clamp(p.x, BEARING, 1.0 - BEARING), p.y);
+            if inked(corner, p) || (inner.x != p.x && inked(corner, inner)) {
                 ink = vec2(min(ink.x, a), max(ink.y, a));
             }
         }
@@ -260,10 +273,14 @@ fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32) -> f32
     let width = (across.y - across.x) / f32(STRIPS);
     let lo = (local.y - soft - across.x) / width;
     let hi = (local.y + soft - across.x) / width;
+    // Past its cell's sides the strip at each side runs on for the ground's penumbra, so the
+    // shadows of two things side by side overlap there rather than meet in two half penumbras,
+    // a pale seam down their cells' edge (#3630).
+    let past = penumbra(local.x) / width;
     var shade = 0.0;
-    for (var i = i32(floor(lo)); i <= i32(floor(hi)); i++) {
-        let cover = min(hi, f32(i + 1)) - max(lo, f32(i));
-        shade += cover * strip_shade(slot, i, local.x, long, tall);
+    for (var i = i32(floor(max(lo, -past))); f32(i) < min(hi, f32(STRIPS) + past); i++) {
+        let cover = min(min(hi, f32(STRIPS) + past), f32(i + 1)) - max(max(lo, -past), f32(i));
+        shade += cover * strip_shade(slot, clamp(i, 0, i32(STRIPS) - 1), local.x, long, tall);
     }
     return shade / (hi - lo);
 }

@@ -398,3 +398,43 @@ fn a_thin_shadow_over_part_of_a_standing_thing_shades_it_by_its_share() {
         "the ink {ink}, lit {lit}, in full shadow {full}"
     );
 }
+
+/// Two boxes, each with the font's margin beside its ink, side by side on the bottom row, `casts`
+/// tall, the sun in the south: the red of row `y` on their cells' shared edge and in the middle
+/// of the left one's shadow.
+fn side_by_side(casts: u8, y: u32) -> Option<(u8, u8)> {
+    let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 1], casts);
+    let picture = drawn_with(&its_box(), (BOTTOM, casts), [0.0, -1.0], more)?;
+    let edge = red(&picture, 9, y).max(red(&picture, 10, y));
+    Some((edge, red(&picture, 5, y)))
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn things_side_by_side_cast_one_shadow_across_the_margin_between_their_inks() {
+    // Two boxes 2 cells tall, their inks a tenth of a cell short of their cells' sides (the
+    // font's margin): the cell north of them is shaded across their shared edge as in the
+    // middle, not lit in a pale seam down the edge (#3630).
+    let Some((edge, middle)) = side_by_side(8, 25) else {
+        return;
+    };
+    assert!(
+        edge.abs_diff(middle) <= 4,
+        "the edge {edge}, the middle {middle}"
+    );
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn shadows_side_by_side_meet_without_a_seam_where_their_penumbra_is_wide() {
+    // Two boxes 4 cells tall: three cells north of them the penumbra is wide, and their shadows
+    // still join across the shared edge, not meet there in two half penumbras (#3630: faint
+    // stripes behind a row of crags).
+    let Some((edge, middle)) = side_by_side(16, 5) else {
+        return;
+    };
+    assert!(
+        edge.abs_diff(middle) <= 4,
+        "the edge {edge}, the middle {middle}"
+    );
+}
