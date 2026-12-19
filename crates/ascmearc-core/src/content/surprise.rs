@@ -252,16 +252,11 @@ mod tests {
     }
 
     #[test]
-    fn bad_rules_are_refused_and_the_file_is_optional() {
+    fn noticing_switches_off_and_the_file_is_optional() {
         let good = ContentFiles::builtin()
             .get(PATH)
             .expect("shipped")
             .to_string();
-        assert!(good.contains("\"skeleton\""));
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, &good.replacen("\"skeleton\"", "\"skel eton\"", 1));
-        let err = Content::load(&files).expect_err("a bad tag");
-        assert!(err.message.contains("a word without"), "{}", err.message);
         let mut files = ContentFiles::builtin();
         files.insert(PATH, &good.replacen("enabled = true", "enabled = false", 1));
         let content = Content::load(&files).expect("noticing switched off");

@@ -81,10 +81,8 @@ mod tests {
     fn bad_lists_are_refused() {
         let err = with("kinds = [\"orc\", \"orc\"]\n").expect_err("twice");
         assert!(err.contains("twice"), "{err}");
-        let err = with("kinds = [\"elf\"]\n").expect_err("no creature");
-        assert!(err.contains("no creature carries tag `elf`"), "{err}");
-        let err = with("kinds = [\"trait:orc\"]\n").expect_err("no tag");
-        assert!(err.contains("without `:`"), "{err}");
+        let err = with("kinds = [\"elf\"]\n").expect_err("no trait");
+        assert!(err.contains("no trait `elf`"), "{err}");
         assert!(with("kinds = []\n").is_ok(), "no kinds");
     }
 

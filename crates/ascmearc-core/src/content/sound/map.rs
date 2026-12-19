@@ -542,8 +542,8 @@ fn resolve(
             Key::Terrain => (content.terrain_id(name).map(|id| u32::from(id.0)))
                 .into_iter()
                 .collect(),
-            Key::Creature => (content.trait_id(name).map(|t| t.place() as u32))
-                .into_iter()
+            Key::Creature => (content.kinds_in(name, None))
+                .map(|id| u32::from(id.0))
                 .collect(),
             Key::Damage => (content.damage_type_id(name).map(|id| u32::from(id.0)))
                 .into_iter()

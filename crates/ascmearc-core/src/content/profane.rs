@@ -709,7 +709,7 @@ mod tests {
         );
         refused(
             "{ kind = \"kin_to\", tag = \"no-such-tag\" }",
-            "no creature carries tag",
+            "no trait `no-such-tag`",
         );
         refused(
             "{ kind = \"vision\", profile = \"x_ray\" }",
