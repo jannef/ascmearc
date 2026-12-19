@@ -425,7 +425,7 @@ pub(super) fn lay(land: &mut Land, setting: &Setting, ports: &[Port], rng: &mut 
     let k = land.kit;
     // The farm keeps a ring of open ground round it.
     for p in core.grown(1).cells() {
-        land.claim_at_least(p, Claim::Clear);
+        land.keep_clear(p);
     }
     for p in yard_rect.cells() {
         if land.claim(p) != Claim::Fixed {
@@ -548,17 +548,8 @@ pub(super) fn settle(land: &mut Land, farm: &Farm, folk: &[Folk], start: Pos) {
                 continue;
             };
             land.creatures.push(CreatureSpawn {
-                creature: f.creature,
-                faction: None,
-                alignment: None,
                 npc: f.npc.clone(),
-                pos: at,
-                route: Vec::new(),
-                carry: Vec::new(),
-                equipment: Default::default(),
-                rolls_gear: true,
-                asleep: false,
-                status: Vec::new(),
+                ..crate::mapgen::population::spawn_of(f.creature, at, Vec::new())
             });
         }
     }
@@ -603,11 +594,11 @@ fn fence(land: &mut Land, rng: &mut Rng, r: Rect, plot: Plot, yard: Pos) {
         land.set(gate, k.gate);
         // Nothing grows before it.
         for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-            land.claim_at_least(gate.step(d), Claim::Clear);
+            land.keep_clear(gate.step(d));
         }
     }
     for p in r.grown(1).cells() {
-        land.claim_at_least(p, Claim::Clear);
+        land.keep_clear(p);
     }
 }
 

@@ -29,19 +29,17 @@ pub(crate) fn run(check: bool) -> Result<(), String> {
     // `--workspace` scans every member, including xtask; its dependencies (image, serde,
     // serde_json, toml, ascmearc-core) are a subset of the game's, so the shipped set is unchanged. If xtask ever
     // gains a dependency the game lacks, it would be listed here too: keep that in mind.
-    let status = Command::new(env!("CARGO"))
-        .current_dir(&root)
-        .args(["about", "generate", "--workspace", "--locked", "--fail"])
-        .arg("--config")
-        .arg("about.toml")
-        .arg("--output-file")
-        .arg(&tmp)
-        .arg("about.hbs")
-        .status()
-        .map_err(|e| format!("failed to run cargo about: {e}"))?;
-    if !status.success() {
-        return Err(format!("cargo about failed: {status}"));
-    }
+    crate::run(
+        Command::new(env!("CARGO"))
+            .current_dir(&root)
+            .args(["about", "generate", "--workspace", "--locked", "--fail"])
+            .arg("--config")
+            .arg("about.toml")
+            .arg("--output-file")
+            .arg(&tmp)
+            .arg("about.hbs"),
+        "cargo about",
+    )?;
     // Some license files use CRLF; normalize so the output does not depend on the source.
     let fresh = std::fs::read_to_string(&tmp)
         .map_err(|e| format!("cannot read {}: {e}", tmp.display()))?

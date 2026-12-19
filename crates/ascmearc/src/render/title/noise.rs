@@ -24,10 +24,7 @@ pub fn draw3(h: u32, n: u32) -> Vec3 {
     Vec3::new(draw(h, n), draw(h, n + 1), draw(h, n + 2)) * 2.0 - 1.0
 }
 
-pub fn smooth(x: f32) -> f32 {
-    let x = x.clamp(0.0, 1.0);
-    x * x * (3.0 - 2.0 * x)
-}
+pub use crate::render::spells::smoothstep as smooth;
 
 /// Value noise in 0 to 1: random values at whole points, eased in between. With `wrap`, the
 /// same again every `wrap` whole points across.

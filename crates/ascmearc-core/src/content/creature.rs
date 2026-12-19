@@ -6,11 +6,11 @@ use super::animated::AnimatedDef;
 use super::aura::{Aura, AuraSpec, Cry, CrySpec};
 use super::breath::{Breath, BreathSpec};
 use super::burst::{BurstSpec, CreatureBurst};
-use super::damage_type::TypeNames;
 use super::disease::DiseaseId;
 use super::faction::FactionId;
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
+use super::level::OneOrMany;
 use super::light::LightId;
 use super::particles::Placement;
 use super::spin::{Spins, SpinsSpec};
@@ -606,7 +606,7 @@ pub(super) struct NaturalAttackSpec {
     pub damage: Dice,
     /// The kind of damage it does: a bite piercing, a claw slashing,
     /// a slam bludgeoning.
-    pub damage_type: Option<TypeNames>,
+    pub damage_type: Option<OneOrMany>,
     pub name: String,
     pub verb: String,
     pub threat: Option<u8>,

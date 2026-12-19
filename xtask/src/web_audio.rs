@@ -24,9 +24,8 @@ pub const SCRIPTS: [&str; 3] = ["audio.js", "audio-worker.js", "audio-processor.
 /// in `<target>/web/build`, the folder the site is written to, which is emptied first.
 pub fn compile() -> Result<(), String> {
     let root = workspace_root();
-    let status = Command::new(env!("CARGO"))
-        .current_dir(&root)
-        .args([
+    crate::run(
+        Command::new(env!("CARGO")).current_dir(&root).args([
             "build",
             "--profile",
             "web",
@@ -35,12 +34,9 @@ pub fn compile() -> Result<(), String> {
             "ascmearc-worklet",
             "--target",
             "wasm32-unknown-unknown",
-        ])
-        .status()
-        .map_err(|e| format!("failed to run cargo: {e}"))?;
-    if !status.success() {
-        return Err(format!("the audio module's build failed: {status}"));
-    }
+        ]),
+        "the audio module's build",
+    )?;
     Ok(())
 }
 

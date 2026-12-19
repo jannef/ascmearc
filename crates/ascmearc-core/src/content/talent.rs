@@ -1172,11 +1172,6 @@ impl TalentDef {
         self.side.is_none_or(|side| holder.leans(side))
     }
 
-    /// Whether anyone may take it: no prerequisites at all.
-    pub fn is_free(&self) -> bool {
-        !self.granted && self.needs.is_empty()
-    }
-
     /// Its name with the choice it was taken for: "Weapon focus (long blades)".
     pub fn name_for(&self, content: &Content, choice: Option<&str>) -> String {
         match (self.choice, choice) {
@@ -1906,8 +1901,6 @@ systems = ["hit_points"]
             "talents first, then scores"
         );
         assert_eq!(hardy.effects.len(), 1);
-        assert!(!hardy.is_free());
-        assert!(book.get(book.id("healthy").expect("healthy")).is_free());
         assert_eq!(book.by_tree().count(), 2);
     }
 

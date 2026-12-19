@@ -1,18 +1,14 @@
 //! Where a random landing may come down (#2644): only on a cell one can walk to from where the
 //! level is entered ([`arrival`]: its `<`, else its arrival point, else its first staircase), so
-//! no teleport, blink, or fall ever leaves anyone walled in, inside a sealed room (a greater
+//! no teleport or blink ever leaves anyone walled in, inside a sealed room (a greater
 //! treasure room before its breach is broken) or anywhere else cut off. The game never
 //! softlocks the win.
 //!
-//! [`on_foot`] is the one flood both rules share, 8-way like a step, from the arrival through
-//! the cells a caller lets it pass:
-//!
-//! - a **teleport** ([`World::teleport`]: a trap, a potion of blinking, a mishap, a warp, a rod)
-//!   and the **Blink** spell pass walkable cells and every door, closed or locked or not yet
-//!   found, as a generated level's check does (`mapgen/connect.rs`): a locked door kicks open
-//!   and a secret one is searched for, from either side ([`World::foot_reach`]);
-//! - a **fall** through a collapsing floor passes walkable cells and unlocked doors only
-//!   (`collapse.rs`), so it never lands inside a vault behind a locked or secret door.
+//! [`walk_from`] is the flood, 8-way like a step, from the arrival: a **teleport**
+//! ([`World::teleport`]: a trap, a potion of blinking, a mishap, a warp, a rod) and the **Blink**
+//! spell pass walkable cells and every door, closed or locked or not yet found, as a generated
+//! level's check does (`mapgen/connect.rs`): a locked door kicks open and a secret one is searched
+//! for, from either side ([`World::foot_reach`]).
 //!
 //! The same flood keeps an arrival off the far side of a wall: when the cells about the stairs are
 //! taken, the player, an ally, a companion, or a familiar is set down on the nearest free cell one
@@ -28,7 +24,6 @@
 use crate::content::{Content, StairsDir};
 use crate::geom::{Dir, Pos};
 use crate::grid::Window;
-use crate::light::Area;
 use crate::world::{LevelState, World};
 
 /// Where `level` is entered: its first `<`, else its arrival point, else its first staircase.
@@ -39,14 +34,19 @@ pub(super) fn arrival(level: &LevelState) -> Option<Pos> {
         .or_else(|| level.record.stairs.first().map(|s| s.pos))
 }
 
-/// The cells of `level` reached from `from` (always included) in 8-way steps through the cells
-/// where `passable` holds, within `bound` (`world/turn/focus.rs`: the whole of a dense level).
-pub(super) fn on_foot(
+/// The cells of `level` one walks to from `from` (always included) in 8-way steps through walkable
+/// cells and every door (closed, locked, or still secret), within the level's margin
+/// ([`LevelState::margin`]: the whole of a dense level): where a teleport lands and an arrival's
+/// free cell may be (`travel.rs::free_cell_within`).
+pub(in crate::world) fn walk_from(
     level: &LevelState,
+    content: &Content,
     from: Pos,
-    bound: Area,
-    passable: impl Fn(Pos) -> bool,
 ) -> Window<bool> {
+    let bound = level.margin();
+    let passable = |p: Pos| {
+        level.is_walkable(content, p) || level.is_door(content, p) || level.secrets.contains_key(&p)
+    };
     let mut seen = level.marks(bound);
     if !bound.contains(from) {
         return seen;
@@ -63,25 +63,6 @@ pub(super) fn on_foot(
         }
     }
     seen
-}
-
-/// Whether a teleport's flood passes `p` of `level`: walkable, or a door (closed, locked, or
-/// still secret).
-fn teleport_passes(level: &LevelState, content: &Content, p: Pos) -> bool {
-    level.is_walkable(content, p) || level.is_door(content, p) || level.secrets.contains_key(&p)
-}
-
-/// The cells of `level` one walks to from `from` as a teleport's flood passes them (walkable
-/// cells and every door), within the level's margin ([`LevelState::margin`]: the whole of a
-/// dense level): where an arrival's free cell may be (`travel.rs::free_cell_within`).
-pub(in crate::world) fn walk_from(
-    level: &LevelState,
-    content: &Content,
-    from: Pos,
-) -> Window<bool> {
-    on_foot(level, from, level.margin(), |p| {
-        teleport_passes(level, content, p)
-    })
 }
 
 impl World {

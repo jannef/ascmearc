@@ -429,7 +429,7 @@ floor is `mapgen/population.rs` (`populate`, one call in `mapgen::generate_for` 
 count by walkable cells, the draw by `danger::draw`, a cell from the free plain-floor cells in
 row order (`swap_remove` of a drawn index), a route by `out_and_back`. Whom a level is made for
 is `mapgen::Visit` (the finder, its items' and its purses' fields, the player's level for a scaled danger, the uniques met;
-`travel::level_template` builds it; `generate_with` is `generate_for` with only those two).
+`travel::level_template` builds it for `mapgen::contents`).
 A vault's monster pools (#958, `content/monster_pool.rs`): `populate` draws them first, group by
 group, from `Rng::vault_monsters` with the same `content.candidates` and `danger::draw`
 (`MonsterPool::Level`: the floor's population and generic list; `MonsterPool::Tags`: the tag's
@@ -616,7 +616,7 @@ plain one, the burden guard against `burden::limit` of the
 type's stats and size). Who rolls is `CreatureSpawn::rolls_gear` (true for a legend or vault
 entry without `carry`/`wield`/`wear`, `Canvas::add_patrol`, the local areas' deer; false for a
 keeper): a generated level clears it in `gear::arm` (stream `gear/<level id>`, after
-`place_loot`, in both `mapgen::generate_with` and `mapgen::local::generate`), and
+`place_loot`, in `mapgen::contents`), and
 `world/levels/travel.rs::placed_gear` rolls the rest as `instantiate_level` places them (stream
 `gear/<actor id>`). The danger levels' paths set `rolls_gear`: the initial population of a
 generated floor (rolled by `gear::arm` after it) and a spawn in play (rolled by
@@ -683,10 +683,9 @@ airborne and the incorporeal); what being in something does asks `airborne`:
 | ice never gives or shatters under it | `ice.rs` (`tread`, `shock`), `swim.rs` | `water-walker` |
 | a web catches | `web.rs::catchable` | `web-proof` |
 
-Three rules reach only the player and ask nothing yet, since no source grants the player
-`weightless` or `airborne`; the PR that first does adds the question: `collapse.rs::collapse_step`
-(`weightless`), `disease.rs::wade` (`airborne`), and `swim.rs` `swimming`, `swim_check`,
-`dive_in` (`airborne`).
+Two rules reach only the player and ask nothing yet, since no source grants the player
+`airborne`; the PR that first does adds the question: `disease.rs::wade`, and `swim.rs`
+`swimming`, `swim_check`, `dive_in`.
 
 The other traits' readers: `rooted` ("Rooted" above), `incorporeal` (`incorporeal.rs`),
 `opens-doors` (`ai.rs`), `shadowy`, `invisible`, `sees-invisible`, `scent-hunter` (`unseen.rs`),

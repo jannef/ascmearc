@@ -105,7 +105,7 @@ impl World {
         if let Some(spent) = self.sacrifice(at, &hearer, events) {
             return spent;
         }
-        self.pray_to(hearer, events).0
+        self.pray_to(hearer, events)
     }
 }
 

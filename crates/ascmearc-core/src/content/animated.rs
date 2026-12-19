@@ -9,7 +9,7 @@
 
 use super::burst::BurstSpec;
 use super::creature::{BodyKind, CreatureSpec, Hide, NaturalAttackSpec, NaturalAttacks};
-use super::damage_type::TypeNames;
+use super::level::OneOrMany;
 use super::starter;
 use super::status::OnHitSpec;
 use super::{Content, ContentError, ContentFiles, CreatureId, ItemClassId, ObjectId, SlotId};
@@ -608,7 +608,7 @@ fn natural_attack(
 ) -> Result<NaturalAttacks, String> {
     Ok(NaturalAttacks(vec![NaturalAttackSpec {
         damage: dice.parse()?,
-        damage_type: Some(TypeNames::One(blow.damage_type.clone())),
+        damage_type: Some(OneOrMany::One(blow.damage_type.clone())),
         name: blow.name.clone(),
         verb: blow.verb.clone(),
         threat: None,

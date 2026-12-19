@@ -12,7 +12,7 @@ change edits this file, not the generator notes.
 only what resolves and what the code needs (#1205): no ranges on the numbers. Fields: `id`,
 `name`, `mark` (the `rooms` dev layer), `enter`, `weight` (default 10), `near` (optional), `level_chance`
 (percent, default 0) and `pervade` (needed with it), the eligibility fields
-`needs_below`, `min_cells`, `max_cells` ([`RoomEffectDef::eligible`]; every generated floor has a
+`min_cells`, `max_cells` ([`RoomEffectDef::eligible`]; every generated floor has a
 danger, #2067, so none asks for one), and what it does: `light`,
 `glow`, `noise`, `regen`, `mana_regen`, `shunned`, `floor`, `status` (a status id, resolved and
 checked at load: it must ease, at least `DWELL_EASES`, 10 s a degree; `RoomEffects::parse_with`
@@ -28,8 +28,7 @@ the level's, default 0), `glint` and `haze` (presentation only, percents, defaul
 100: no rule reads them; `docs/dev/rendering.md` "Rooms you can feel"), `burden` (percent of the
 carrying limit, default 100), `mirrors` (`{
 images = N }`, `content::Mirrors`), `warp` (percent a step inside warps the stepper, default 0),
-`collapse` (`{ chance, damage }`, `content::Collapse`: chance, damage dice; needs
-`needs_below`), `rise` (`{ faction, after }`, `content::Rise`: `after` a duration; the faction checked in `RoomEffects::check_factions`), `haunt` (`{ faction,
+`rise` (`{ faction, after }`, `content::Rise`: `after` a duration; the faction checked in `RoomEffects::check_factions`), `haunt` (`{ faction,
 every }`, `content::Haunt`, `content/room_haunt.rs`: `every` a duration, more than no time (the
 clock is taken modulo it); never over a whole level; the faction checked
 in `check_factions`), `unholy` (Consecrate lifts it), `feature` (a terrain id), `sides` (`{ good = LIGHT, evil = LIGHT }`: the
@@ -57,7 +56,7 @@ the `chests` dice never below 0, the purse's chances at most 100 and its `heaps`
 pervade. Greater treasure rooms (#618) add `sealed` (`Sealed::Dig`: no door at all, a box with
 its breach; never with `secret_doors`, never pervading).
 An effect with `level_chance` must have a
-`pervade` line and be neither `shunned` nor lay a `floor` nor hold `mirrors` nor `collapse`
+`pervade` line and be neither `shunned` nor lay a `floor` nor hold `mirrors`
 (`RoomEffectDef::can_pervade`; nor one with a `feature`); a level file's `effect` is held to the
 same.
 
@@ -69,9 +68,7 @@ Features today: shadowed (10), echoing (8), hushed (8), sanctuary (6), flooded (
 `docs/dev/towers.md` "Polish"), silent vault
 (5, `silent`, `noise = 1`, `status = "silenced"`, #409), heavy (4, "heavy hall", `burden = 50`,
 #412), mirrors (3, "hall of mirrors", `max_cells = 80`, `mirrors = { images = 2 }`, #419), unstable (4, "unstable room", `warp = 10`, `max_cells = 60`, #411), beast den (5, mark `n`, `min_cells` 16, `swarm` with
-`factions = ["wildlife", "vermin", "marsh"]` and `hoard = "corpses"`, #410), collapsed (3, "collapsed
-floor", mark `k` (`c` is the cold room's), `needs_below`, `floor = "cracked_floor"`, `collapse =
-{ chance = 15, damage = "2d6" }`, #420), tempting hoard (5,
+`factions = ["wildlife", "vermin", "marsh"]` and `hoard = "corpses"`, #410), tempting hoard (5,
 `hoard`, "tempting hoard" (#617), mark `T`, `hoard = { items = 3, loot_level = 3,
 guardians = [2, 4], danger = 1 }`, #415), cursed (6, mark
 `g`, `level_chance` 5, `rise = { faction = "undead", after = "2m" }`, `unholy`,
@@ -127,7 +124,7 @@ eligibility.
 
 ## Teeming dens
 
-Filling (`mapgen/den.rs`, `den::fill`, called in `mapgen::generate_with` right after
+Filling (`mapgen/den.rs`, `den::fill`, called in `mapgen::contents` right after
 `population::populate`, only on a branch level with a danger): every special room whose effect has
 a `swarm` gets `Swarm::sleepers(free cells)` sleepers from the level's own stream `Rng::swarm`
 (`swarm/<level id>`), and `Swarm::hoard(placed)` items (one per its `per_sleepers`) or corpses
@@ -226,7 +223,7 @@ danger 3 and 30, and Fyrdelf's bottom floor).
 
 ## Tempting hoards
 
-Items (`mapgen/hoard.rs`, `hoard::fill`, called in `mapgen::generate_with` right after
+Items (`mapgen/hoard.rs`, `hoard::fill`, called in `mapgen::contents` right after
 `den::fill`, only on a branch level with a danger): every special room whose effect has a
 `hoard` gets `hoard.items` items, each `loot::find` of the hoard row, and apart from them its
 `hoard.purse` (the purse table's `hoard` row, `docs/dev/wealth.md`), at the item level + `loot_level` (the visit's finder), each on a plain floor cell of the room (the palette's floor,
@@ -357,7 +354,7 @@ the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialR
 
 #414, the design's §9.4. Data: the `scriptorium` effect and the terrain `shelves` (`≡`, stone, not
 walkable, transparent, a `description`), placed by `special.rs` as any `feature` is (no side, no
-light). Loot (`mapgen/room_loot.rs`, `room_loot::fill`, called in `mapgen::generate_with` after
+light). Loot (`mapgen/room_loot.rs`, `room_loot::fill`, called in `mapgen::contents` after
 the danger block, so on every generated branch level): every special room whose effect has a
 `loot` gets `rng.range(least, most)` items, each `loot::find` of the room-loot row among the class at the
 floor's item level (the row takes no finder), on a cell of the room's plain
@@ -770,33 +767,6 @@ before. An incorporeal creature (`ai.rs`, `phases`) never calls `step_onto_trap`
 warped. A creature's coarse strides in a rest (`stride.rs`) stop before a cell that warps, as
 before a trap, so it takes those steps turn by turn and may warp. Nothing is saved.
 
-## Collapsed floors
-
-`world/fixtures/collapse.rs` (#420). `World::collapse_step(at)` is one line at the end of
-`travel.rs::player_moves`, after the step's trap and warp (`step_willingly`/`step_onto_trap`):
-only the player's moves, so creatures never fall and draw nothing. It returns at once, drawing
-nothing, unless `Here::collapse` (the room's only, never a pervading effect) holds at `at`, the
-player still stands there, the cell is the room's laid `floor` (cracked floor; a room's other
-cells never give way), the level has a down staircase whose `to` is set (`level_below`), and
-the player lacks Old delver (`DelvingMods::collapse_proof`). Then one keyed draw at
-`chance`, doubled while `load_of(player).penalty() >= Burdened` (capped at 100). On a fall:
-`World::visit` makes the level below (as stairs would, with the visit's finder and level),
-`landing` lists its cells (`landing.rs::on_foot`, the teleport's flood: from the first `<`,
-else `start`, else the first staircase, through walkable cells and doors without a lock; then walkable, no door, stairs, trap, ice, actor, or
-shop floor), a second keyed draw picks one, "The floor gives way beneath you!",
-`World::travel(below, Some(cell))` (arrival lines, pervading line, `settle_in`, as stairs), an
-`Event::LevelChanged`, "You fall to <name>.", `collapse.damage` through `World::hurt` with
-`Harm::Fall` (#523: it can kill; the player's death then has `Cause::Fall`, "Fell through a
-collapsed floor" on the death screen and in the JSON dump's `cause`), and, if they live,
-Staggered (`status/`) at one degree. The generator (`mapgen/special.rs::make`) lays an
-effect's `floor` that has a `collapse` only on the room's middle (`special::middle`: each of the
-eight neighbours a walkable cell of the room and no door), so a sound rim runs round it from
-every door and a way across always exists (a cave chamber's open edge counts as its rim); a room
-too narrow for a middle gets no cracks, and the draws are the same as before, so only the
-cracked cells of generated levels change. The
-design's fell arrival is not needed: `travel` already takes the arrival cell. Nothing is
-saved beyond the level change; the cracked floor stays.
-
 ## What the player is told
 
 `world/fixtures/rooms.rs`: `glimpse_rooms` (in `perceive`, before `enter_room`) marks each room of which
@@ -816,7 +786,7 @@ then those beside in `Dir::ALL` order), so walking round a statue says it once. 
 its arrival in one line (`World::tell_cell`, `world/levels/enter.rs`, taking the lines from
 `World::arrival_features`): the staircase, then the features, then `You see here ...`, before a
 room's `enter` line (said in `perceive`); `perceive` calls it after `enter_room` for every other
-arrival (stairs, falls, teleports), and `World::new` says it at the start of a run. Blood is
+arrival (stairs, teleports), and `World::new` says it at the start of a run. Blood is
 left out of it (look mode's blood word follows the blood effect switch, a presentation setting;
 messages do not). Tests: `world/fixtures/feature_tests.rs`.
 `pervade_line` is said on every arrival on a pervaded level (`World::travel`, and at the start of
@@ -830,8 +800,7 @@ not name it. The `rooms` dev layer marks each room's plain ground, lists each ro
 
 System `special_rooms` (`data/talents/systems/`): Old delver and Old hand (delver, #775, #952) and Pious
 (below). #787 cut Sense of place (`sense_of_place`) and Hush-foot (`wake_percent`) with their
-hooks. Old delver (Willpower 11 or Dexterity 12): `collapse_proof` (hook
-`World::collapse_step`, which then draws nothing), `room_status_immune` `ebbing` (hook
+hooks. Old delver (Willpower 11 or Dexterity 12): `room_status_immune` `ebbing` (hook
 `World::dwell`), and `grave_warden` (hook `World::curse_corpse`); Old hand (after it, level 10):
 `room_pace_percent` 50 (hook `World::room_pace`) and `hoard_grace` 1 (hook
 `World::lift_in_hoard`). They replaced the one-room talents Light tread, Anchored mind, Grave
@@ -894,13 +863,7 @@ unchanged), `world/campaigns/scriptorium_tests.rs` (Decipher script's marks two 
 as anywhere, a check inside marking and a study not, the near and enter lines and look
 mode's shelves), `world/fixtures/unstable_room_tests.rs` (the unstable room: a step inside warps the player or a
 creature on a draw under the room's `warp` chance and holds at it, never outside whatever the
-draw, no draw outside, the messages, a free landing cell, saving), `content/room_collapse_tests.rs` (the `collapse` field, its refusals, never
-over a whole level, `Here::collapse`), `world/fixtures/collapse_tests.rs` (the collapsed floor: its data,
-a step on cracked floor gives way on a draw under the effect's chance and holds at it, twice
-the chance Burdened, none on sound floor or outside whatever the draw, Old delver and the other no-draw cases, creatures never fall, the landing, hurt and
-Staggered, a fall that kills and its `Cause::Fall`, the messages, a walk through `World::apply`,
-and on a fixture branch's rooms floor and caves floor a generated collapsed floor's sound rim
-and a sound way between its ways in), `world/fixtures/hoard_tests.rs` (the
+draw, no draw outside, the messages, a free landing cell, saving), `world/fixtures/hoard_tests.rs` (the
 tempting hoard: its data and refusals, the first stack sealing it with both doors shut and locked
 and two to four hostile guardians, the guardians on the edge and out of view, nothing lifted
 outside counting, Old hand, sealing once, an open door with something in it left open, a

@@ -90,25 +90,16 @@ impl Effect {
         Some(until(u64::from(self.tick), every, u64::from(self.severity)))
     }
 
-    /// Seconds until it eases by a degree (`None`: it lasts until cured).
-    pub fn until_eases(&self, def: &StatusDef) -> Option<u64> {
-        self.until_eases_every(def.eases)
-    }
-
     /// Seconds until it eases by a degree when it eases every `every` seconds (its sufferer's
     /// own pace: a talent may ease it faster; `None`: it lasts until cured).
     pub fn until_eases_every(&self, every: Option<u32>) -> Option<u64> {
         Some(until(u64::from(self.wear), u64::from(every?), 1))
     }
 
-    /// `seconds` pass at its present severity: returns how many times it ticked and how many
-    /// degrees it eased. Callers keep `seconds` within [`Effect::until_eases`], so its severity
-    /// held all along; the severity itself is left to them.
-    pub fn advance(&mut self, def: &StatusDef, seconds: u64) -> (u64, u64) {
-        self.advance_every(def, def.eases, seconds)
-    }
-
-    /// [`Effect::advance`] at its sufferer's own pace of easing, a degree every `eases` seconds.
+    /// `seconds` pass at its present severity, at its sufferer's own pace of easing, a degree
+    /// every `eases` seconds: returns how many times it ticked and how many degrees it eased.
+    /// Callers keep `seconds` within [`Effect::until_eases_every`], so its severity held all
+    /// along; the severity itself is left to them.
     pub fn advance_every(
         &mut self,
         def: &StatusDef,
@@ -446,8 +437,8 @@ mod tests {
         assert_eq!(three.until_tick(&bleeding), Some(every.div_ceil(3)));
         // Within an easing, three degrees tick three times as often.
         let span = u64::from(bleeding.eases.expect("bleeding eases")) - 1;
-        let (a, _) = one.advance(&bleeding, span);
-        let (b, _) = three.advance(&bleeding, span);
+        let (a, _) = one.advance_every(&bleeding, bleeding.eases, span);
+        let (b, _) = three.advance_every(&bleeding, bleeding.eases, span);
         assert_eq!((a, b), (span / every, 3 * span / every));
         // A span passed in pieces ticks exactly as often as in one go.
         let mut whole = Effect {
@@ -457,10 +448,10 @@ mod tests {
             ..one
         };
         let mut pieces = whole;
-        let (t, _) = whole.advance(&bleeding, 50);
+        let (t, _) = whole.advance_every(&bleeding, bleeding.eases, 50);
         let split: u64 = [7, 13, 1, 29]
             .iter()
-            .map(|&s| pieces.advance(&bleeding, s).0)
+            .map(|&s| pieces.advance_every(&bleeding, bleeding.eases, s).0)
             .sum();
         assert_eq!((t, whole), (split, pieces));
     }

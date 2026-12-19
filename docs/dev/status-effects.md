@@ -74,7 +74,7 @@ its sufferer flat-footed, read by the field through `Effects::flat_footed` and
 `World::off_guard` (docs/dev/surprise.md). `crate::status` holds one actor's
 effects (`Actor::effects: Effects`, at most one `Effect { status, severity, tick, wear, by }` per
 status in status order; `Effects::add` applies the stacking rule, `penalty`, `regen`,
-`is_valid_for`; `Effect::until_tick`/`until_eases`/`advance` are the timer math: ticks bank
+`is_valid_for`; `Effect::until_tick`/`until_eases_every`/`advance_every` are the timer math: ticks bank
 `seconds × severity` degree-seconds). `world/health/status.rs` applies them: `World::afflict(actor,
 status, severity, by, events)` (**the one way to give an actor a status**; Hunter's bond shares a
 buff from it, `afflict_one` being the unshared door, `docs/dev/companion.md`: food poisoning

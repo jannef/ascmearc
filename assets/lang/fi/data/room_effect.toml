@@ -19,10 +19,6 @@ enter = { text = "Pimeys nielee täällä valosi.", of = "3ba15e" }
 [cold]
 enter = { text = "Hengityksesi huuruaa purevassa pakkasessa.", of = "47c448" }
 
-[collapsed]
-enter = { text = "Lattia natisee painosi alla.", of = "e1cc7d" }
-near = { text = "Lattia edessäpäin on haljennut ja painunut.", of = "10bdea" }
-
 [cursed]
 enter = { text = "Ilma on kylmää, ja kuolleet ovat lähellä.", of = "073991" }
 near = { text = "Kylmä veto haisee haudalta.", of = "b8db6e" }

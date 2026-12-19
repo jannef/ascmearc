@@ -4,7 +4,6 @@
 //! [`World::template_taken`]), and the lineage a character is of ([`World::lineage`]): the
 //! half-elf is a human holding the `half_elf` template.
 
-use super::alignment::Deed;
 use crate::character::CharacterSpec;
 use crate::content::{TalentEffect, TalentId, data_line};
 use crate::rng::Rng;
@@ -49,7 +48,7 @@ impl World {
             return;
         };
         if template.alignment != 0 {
-            self.shift_alignment(actor, template.alignment, Deed::TookTemplate);
+            self.shift_alignment(actor, template.alignment);
         }
         if actor == self.state.player && template.line.is_some() {
             self.say(data_line::said(data_line::template(&template.id, "line")));

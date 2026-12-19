@@ -236,7 +236,7 @@ half-elf's is the first (`docs/dev/character-creation.md` "Lineages: the half-el
   `template.rs`: the half-elf's Spot; the skill then taught, `GrowthMods::trains`, +1 on its rolls),
   and kept in `Actor::boons` (the player's talents put back in order, `stars::grant`, as a restore
   does; a creature's simply held); then `World::template_taken`: its `alignment` pulls once
-  (`shift_alignment`, `Deed::TookTemplate`; only an actor with a score moves), and its `line` is
+  (`shift_alignment`; only an actor with a score moves), and its `line` is
   said to the player. `needs` is asked only then: a body changed later keeps it.
 - **On a creature**: its effects work as a character's do where the rules read a creature's
   talents (`Actor::talent_mods`): resistances (`Actor::resistances`), and a `vision` profile,

@@ -1,7 +1,7 @@
 //! The floods and scans of a world-sized level keep to their bounds (`world/turn/focus.rs`,
 //! `docs/design/continuous-world.md` §5.2, §6.1, §13 S1b), on the chunked fixture
-//! ([`crate::test_support::chunked_world`]) with the anchor given: a teleport, a fall's landing,
-//! and a blink land only within the anchor's square widened by H, and a spawn's cell is drawn in
+//! ([`crate::test_support::chunked_world`]) with the anchor given: a teleport and a blink land
+//! only within the anchor's square widened by H, and a spawn's cell is drawn in
 //! the anchor's chunk.
 //!
 //! Two chunks are loaded, the anchor and the one east of it. In [`walled`], the anchor is wall
@@ -84,13 +84,6 @@ fn a_teleport_lands_only_within_the_margin() {
     );
     w.teleport(player, here, &mut Vec::new());
     assert_eq!(w.player_pos(), cell(), "nowhere to land in the margin");
-}
-
-#[test]
-fn a_fall_lands_only_within_the_margin() {
-    let w = on_world("world:0", cell(), walled);
-    let cells = super::collapse::landing(w.state.current(), &w.state, w.content());
-    assert_eq!(cells, Vec::<Pos>::new(), "nowhere to land in the margin");
 }
 
 #[test]

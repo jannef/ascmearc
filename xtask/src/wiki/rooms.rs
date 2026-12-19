@@ -87,14 +87,7 @@ pub(super) fn special_rooms(content: &Content) -> String {
         }
         if let Some(floor) = e.floor {
             let name = content.terrain(floor).name.to_lowercase();
-            does.push(if e.collapse.is_some() {
-                format!(
-                    "Its middle is {name}; the floor beside its walls and doors is sound, so \
-                     there is always a way round."
-                )
-            } else {
-                format!("Its floor is {name}.")
-            });
+            does.push(format!("Its floor is {name}."));
         }
         if e.swarm.is_some() {
             does.push("Full of sleeping creatures and their hoard (see Teeming dens).".into());
@@ -176,18 +169,6 @@ pub(super) fn special_rooms(content: &Content) -> String {
         }
         if let Some(shrine) = &e.shrine {
             does.push(shrine_does(content, shrine));
-        }
-        if let Some(c) = e.collapse {
-            does.push(format!(
-                "Every step of yours onto its cracked floor has a {}% chance ({}% while you are \
-                 Burdened or worse) to give way: you fall to the level below, landing somewhere \
-                 open on it (never behind a locked door, never in a shop), take {} damage (it can \
-                 kill you), and are Staggered. Creatures never fall ([Old delver](talents-exploring.md#talent-old-delver): \
-                 you never do).",
-                c.chance,
-                (u32::from(c.chance) * 2).min(100),
-                c.damage
-            ));
         }
         if e.warp > 0 {
             does.push(format!(
@@ -309,9 +290,6 @@ pub(super) fn special_rooms(content: &Content) -> String {
             only.push("dug into the rock of cavern, tunnel, and mine floors by its own step, never drawn for a room".into());
         } else if e.weight == 0 {
             only.push("in places made by hand, never in a new floor".into());
-        }
-        if e.needs_below {
-            only.push("with a level below".into());
         }
         if e.swarm.as_ref().is_some_and(|s| !s.kinds.is_empty()) {
             only.push("where one of its own creatures can be met at the level's danger".into());

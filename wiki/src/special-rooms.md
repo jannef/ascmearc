@@ -137,19 +137,6 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   in are flung just the same, the flying and the
   [incorporeal](creature-bodies.md#incorporeal-creatures) too, so fleeing through one is a gamble, and so is chasing someone into
   it.
-- **Collapsed floor.** A room whose floor is cracked and sagging (shown as `:`, "cracked floor"),
-  found only on a level with another below it. Only the middle of the room is cracked. The floor
-  next to its walls and doors is always sound, so you can always walk round the cracks from one
-  door to another.
-
-  Every step you take onto the cracked stone has a 15 % chance to give way, 30 % while you are
-  [burdened](burden.md#burden-levels) or worse ("The floor gives way beneath you!"). You fall to the
-  level below and land somewhere open on it, never behind a
-  [locked door](doors.md#locked-doors) or in a [shop](shops.md). You take 2d6
-  [damage](combat.md#damage), which can kill you, and are
-  [Staggered](status-list.md#status-staggered). [Dodging](skills.md#skill-dodging) takes a little off
-  the fall, but never below 1. It is a quick way down, if you can take the bruises. Creatures
-  never fall through.
 - **Treasure room.** Wealth nobody has touched in a long time. Inside lie one or two chests of the
   level's depth (see [Chests](chests.md)), two to five heaps of [gold](shops.md#money) coins (three
   six-sided dice times two coins: 6 to 36 coins a heap), and one to three loose [gems](gems.md)
@@ -228,8 +215,7 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   Only rooms of 9 floor cells or more can be one.
 
 The [Old delver](talents-exploring.md#talent-old-delver) talent (Delver; [Willpower](stats.md#stat-willpower)
-11 or [Dexterity](stats.md#stat-dexterity) 12) makes you at home in strange rooms. A
-[collapsed floor](special-rooms.md#room-collapsed) never gives way under you, the
+11 or [Dexterity](stats.md#stat-dexterity) 12) makes you at home in strange rooms. The
 [Ebbing](status-list.md#status-ebbing) of a [draining room](special-rooms.md#room-draining) never
 takes you, and nothing you kill ever rises in a [cursed room](special-rooms.md#room-cursed). With
 [Old hand](talents-exploring.md#talent-old-hand) after it (level 10), a room that quickens healing or mana

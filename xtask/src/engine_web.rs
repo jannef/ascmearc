@@ -21,17 +21,15 @@ const SITE: &str = "engine-web";
 pub fn build() -> Result<(), String> {
     let root = workspace_root();
     require_wasm_bindgen()?;
-    let status = Command::new(env!("CARGO"))
-        .current_dir(&root)
-        .args(["build", "--profile", "web", "--locked"])
-        .args(["--package", "ascmearc-host"])
-        .args(["--example", EXAMPLE])
-        .args(["--target", "wasm32-unknown-unknown"])
-        .status()
-        .map_err(|e| format!("failed to run cargo: {e}"))?;
-    if !status.success() {
-        return Err(format!("wasm build failed: {status}"));
-    }
+    crate::run(
+        Command::new(env!("CARGO"))
+            .current_dir(&root)
+            .args(["build", "--profile", "web", "--locked"])
+            .args(["--package", "ascmearc-host"])
+            .args(["--example", EXAMPLE])
+            .args(["--target", "wasm32-unknown-unknown"]),
+        "wasm build",
+    )?;
 
     let target = target_dir()?;
     let out = target.join(SITE);

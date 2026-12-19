@@ -16,7 +16,7 @@ issue how it interacts with mana**, and hooks in at the one place below.
 - **Pure rules**: `ascmearc-core/src/mana.rs`: `max_mana(stats, base)` (base plus the mental
   stats' modifiers, `MENTAL` = Intelligence, Willpower, Presence, at least 0),
   `mental_modifier`, `regen_seconds(willpower)` (`max(60, 360 − 12 × Willpower)`, its own
-  constants beside combat's), `MAX_BASE_MANA` (1000).
+  constants beside combat's).
 - **State**: `Actor::mana`, `mana_base`, `mana_regen` (progress in hundredths of a second at the
   normal pace, like `Actor::regen`), saved and hashed. `Actor::max_mana(content)` (the
   effective stats, plus `max_mana` affixes through `Mods::worn`) and `lasting_max_mana` (the

@@ -668,9 +668,8 @@ pub fn frames(window: &str) -> Result<(), String> {
     use std::process::Command;
 
     let root = workspace_root();
-    let status = Command::new(env!("CARGO"))
-        .current_dir(&root)
-        .args([
+    crate::run(
+        Command::new(env!("CARGO")).current_dir(&root).args([
             "build",
             "--quiet",
             "--release",
@@ -678,12 +677,9 @@ pub fn frames(window: &str) -> Result<(), String> {
             crate::GAME,
             "--features",
             "showcase",
-        ])
-        .status()
-        .map_err(|e| format!("failed to run cargo: {e}"))?;
-    if !status.success() {
-        return Err(format!("release build failed: {status}"));
-    }
+        ]),
+        "release build",
+    )?;
     let target = target_dir()?;
     let exe = target.join("release/ascmearc");
     let out = target.join("xtask/bench-frame.png");

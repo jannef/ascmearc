@@ -2,7 +2,7 @@
 //! spell list by difficulty, each spell's components, what each spell's value gives, the classes'
 //! guaranteed spells, the armour that makes casting dearer, and the wands.
 
-use super::util::{Term, anchored, capital, damage_link, link};
+use super::util::{Term, anchored, capital, damage_link, factor, link};
 use super::util::{ladder_scores, ladder_words};
 use ascmearc_core::content::{
     BurstIce, Component, Content, CorpseUse, Resolution, RodDoes, RodShape, RuinOf, Shape,
@@ -42,12 +42,17 @@ pub(super) fn shapes(content: &Content) -> String {
                 let _ = writeln!(
                     out,
                     "| burst, radius {radius} | {area} | ×{} |",
-                    times(cost)
+                    factor(i64::from(cost))
                 );
             }
         } else {
             let cost = rules.shape_cost(shape, 0);
-            let _ = writeln!(out, "| {} | {area} | ×{} |", shape.id(), times(cost));
+            let _ = writeln!(
+                out,
+                "| {} | {area} | ×{} |",
+                shape.id(),
+                factor(i64::from(cost))
+            );
         }
     }
     out
@@ -233,7 +238,7 @@ pub(super) fn resolutions(content: &Content) -> String {
         let cost = if resolution == Resolution::Area {
             "the shape's".to_string()
         } else {
-            format!("×{}", times(ratio.cost))
+            format!("×{}", factor(i64::from(ratio.cost)))
         };
         let roll = match resolution {
             Resolution::Attack => {
@@ -878,14 +883,4 @@ pub(super) fn rods(content: &Content) -> String {
         );
     }
     out
-}
-
-/// A percent as a multiplier: `160` is `1.6`, `100` is `1`.
-fn times(percent: u16) -> String {
-    let whole = percent / 100;
-    match percent % 100 {
-        0 => whole.to_string(),
-        n if n % 10 == 0 => format!("{whole}.{}", n / 10),
-        n => format!("{whole}.{n:02}"),
-    }
 }
