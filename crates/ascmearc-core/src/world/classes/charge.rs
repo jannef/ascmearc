@@ -16,7 +16,7 @@
 //! - **Each step enters its cell** as a step does ([`World::enter_cell`], `enter.rs`; #1615):
 //!   the noise, a shop entered or left, a zone's work, a marsh's wade and its disease, the marks
 //!   of a rough step or a deep wade, stairs, a feature, and what lies there told, a trap unknown
-//!   to them going off, a collapsed floor giving way.
+//!   to them going off.
 //! - **No free blows**: the steps never call [`World::step_away`] or [`World::step_up`], so
 //!   nobody passed or left gets an opportunist's blow, a gatekeeper's, a brace, or a
 //!   point-blank shot.

@@ -13,8 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// The folders under the repository's `mods/`, the mods that ship, by name (none without it).
-pub fn repo_mods() -> Result<Vec<PathBuf>, String> {
-    Ok(mods_in("mods"))
+pub fn repo_mods() -> Vec<PathBuf> {
+    mods_in("mods")
 }
 
 /// The folders under the repository's `folder`, by name (none without it).
@@ -186,7 +186,7 @@ mod tests {
         let root = workspace_root().join("assets/lang");
         let base = super::super::load(&root).expect("assets/lang");
         let base_report = check(&base, &[]);
-        let mut dirs = repo_mods().expect("mods/");
+        let mut dirs = repo_mods();
         dirs.extend(mods_in("tests/mods"));
         assert!(dirs.iter().any(|d| d.ends_with("creaky_doors")));
         assert!(dirs.iter().any(|d| d.ends_with("tiny_language")));

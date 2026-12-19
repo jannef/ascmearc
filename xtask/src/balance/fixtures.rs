@@ -4,8 +4,6 @@
 //! The fixture probes (`world/fixtures`): what a level-1 human warrior meets at the dungeon's
 //! fixtures, each its own small lit level, the warrior one step from the fixture.
 //!
-//! - A collapsed floor: one step onto its cracks; the sample is whether it gave way (the player
-//!   is on the level below).
 //! - An unstable room: one step into it; whether the player was warped elsewhere.
 //! - A closed wooden door: one kick; whether it broke.
 //! - An old altar: one prayer, its whole minute; whether the altar was spent (a prayer that
@@ -21,17 +19,6 @@ use std::sync::Arc;
 /// The fixture levels, each the player starts on with a scenario of the same id: its map (the player at `@`), and the
 /// lines after it (its rooms and legend).
 const LEVELS: &[(&str, &str, &str)] = &[
-    (
-        COLLAPSE,
-        "##########\n#@::::::>#\n##########\n",
-        "[[room]]\neffect = \"collapsed\"\narea = [2, 0, 7, 2]\n[legend]\n\
-         \":\" = \"cracked_floor\"\n\">\" = { terrain = \"stairs_down\", to = \"balance_cellar\" }\n",
-    ),
-    (
-        "balance_cellar",
-        "#######\n#<....#\n#######\n",
-        "[legend]\n\"<\" = { terrain = \"stairs_up\", to = \"balance_collapse\" }\n",
-    ),
     (
         UNSTABLE,
         "##########\n#@.......#\n##########\n",
@@ -50,7 +37,6 @@ const LEVELS: &[(&str, &str, &str)] = &[
     ),
 ];
 
-const COLLAPSE: &str = "balance_collapse";
 const UNSTABLE: &str = "balance_unstable";
 const DOOR: &str = "balance_door";
 const ALTAR: &str = "balance_altar";
@@ -82,11 +68,6 @@ pub(super) fn insert(files: &mut ContentFiles) {
 pub(super) fn probes() -> Vec<Probe> {
     vec![
         Probe {
-            id: "fixture_collapse_step_warrior1".into(),
-            unit: Unit::Percent,
-            sample: Box::new(|c, seed| Some(share(collapse_step(c, seed)))),
-        },
-        Probe {
             id: "fixture_unstable_step_warrior1".into(),
             unit: Unit::Percent,
             sample: Box::new(|c, seed| Some(share(unstable_step(c, seed)))),
@@ -106,13 +87,6 @@ pub(super) fn probes() -> Vec<Probe> {
 
 fn share(yes: bool) -> f64 {
     if yes { 1.0 } else { 0.0 }
-}
-
-/// Whether a step onto the cracks gave way.
-fn collapse_step(content: &Arc<Content>, seed: u64) -> bool {
-    let mut w = rig::start(content, COLLAPSE, seed, WARRIOR);
-    rig::act(&mut w, "move:E");
-    w.ground_truth().0.id() != COLLAPSE
 }
 
 /// Whether a step into the unstable room warped the player elsewhere.

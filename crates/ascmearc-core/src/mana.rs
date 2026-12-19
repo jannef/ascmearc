@@ -15,9 +15,6 @@
 
 use crate::stats::{Stat, Stats};
 
-/// The most mana a race, a class, a creature type, or a scenario may give.
-pub const MAX_BASE_MANA: u16 = 1000;
-
 /// The stats whose modifiers add to the maximum, in stat order.
 pub const MENTAL: [Stat; 3] = [Stat::Intelligence, Stat::Willpower, Stat::Presence];
 

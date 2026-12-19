@@ -158,7 +158,7 @@ same stream, and learned by `World::use_charge` (docs/dev/spells.md "Wands"). Po
 potion", docs/dev/potions.md), learned by drinking.
 
 `Lore` (`World::lore()`, `PerceptionView::lore()`) is how everything the player is shown names
-a stack: `describe`, `title`, `names`, `fg`, `describe_object(object, count)`, `knows(stack)`
+a stack: `describe`, `title`, `names`, `fg`, `object_phrase(object)`, `knows(stack)`
 (type and magic both), `is_identified(object)` (the type; identified is not learned: no scroll
 teaches), `label(object)`. Use it, never
 `Stack::describe`, wherever a name reaches the player: messages (`object::phrase` and

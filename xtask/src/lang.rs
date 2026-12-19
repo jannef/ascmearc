@@ -181,7 +181,7 @@ pub fn run(options: Options) -> Result<(), String> {
             // Each mod's language files, laid over these: what it adds to the report.
             if options.dir.is_none() {
                 let dirs = match options.mods.is_empty() {
-                    true => mods::repo_mods()?,
+                    true => mods::repo_mods(),
                     false => options.mods.clone(),
                 };
                 let found = mods::check_mods(&langs, &report, &dev_only, &dirs, &strict);

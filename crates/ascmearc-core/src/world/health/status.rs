@@ -70,8 +70,6 @@ struct Moment {
     drained: i32,
     /// The first status that ticked (the most important) and who caused it: a death is by it.
     by: Option<(StatusId, Option<ActorId>)>,
-    /// Whether a status that bleeds ticked (blood drips).
-    bled: bool,
 }
 
 impl World {
@@ -633,7 +631,6 @@ impl World {
                 damage: 0,
                 drained: 0,
                 by: None,
-                bled: false,
             };
             // Unstoppable: while raging, some statuses tick nothing.
             let numb: &[StatusId] = match &numb_while {
@@ -660,7 +657,6 @@ impl World {
                         let drain = i32::try_from(drain).unwrap_or(i32::MAX);
                         moment.drained = moment.drained.saturating_add(drain);
                         moment.by.get_or_insert((e.status, e.by));
-                        moment.bled |= def.wound.is_some();
                     }
                     e.severity = e
                         .severity
@@ -678,9 +674,6 @@ impl World {
             spent.extend(gone);
             spent.extend(unpaid);
             let due = disease::pass(actor, &content, step);
-            if moment.bled {
-                self.drip_blood(id);
-            }
             // The ticks' harm first, then starving's: whichever takes the last hit point kills.
             let when = start + Duration::seconds(passed);
             if let Some((status, by)) = moment.by {
@@ -709,12 +702,6 @@ impl World {
             self.rot_pack(id, when);
             self.daily_stat_check(id, when);
         }
-    }
-
-    /// Actor `id` loses blood where it stands: the hook for #127's stains, which will drip
-    /// there. Nothing is stained yet.
-    fn drip_blood(&mut self, id: ActorId) {
-        let _ = id;
     }
 
     /// The dev action `afflict:STATUS` ([`crate::action::Action::Afflict`]): the player suffers

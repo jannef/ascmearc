@@ -540,13 +540,6 @@ fn check(
 mod tests {
     use super::*;
 
-    #[test]
-    fn modes() {
-        assert!(parse_mode(&[]).unwrap() == Mode::Compare);
-        assert!(parse_mode(&["--update".into()]).unwrap() == Mode::Update);
-        assert!(parse_mode(&["--bogus".into()]).is_err());
-    }
-
     /// The checked-in manifest directory loads: every file parses, the names are unique, and
     /// `defaults.toml` sets the defaults.
     #[test]

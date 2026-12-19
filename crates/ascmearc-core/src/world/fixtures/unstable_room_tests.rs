@@ -77,7 +77,7 @@ fn the_unstable_room_takes_small_rooms_and_only_it_warps() {
     let unstable = effects.get(effects.id("unstable").expect("unstable"));
     // Only for small rooms.
     let most = usize::from(unstable.max_cells.expect("a size cap"));
-    assert!(unstable.eligible(most, false) && !unstable.eligible(most + 1, false));
+    assert!(unstable.eligible(most) && !unstable.eligible(most + 1));
     // No other effect warps.
     for e in effects.defs().iter().filter(|e| e.id != "unstable") {
         assert_eq!(e.warp, 0, "{}", e.id);

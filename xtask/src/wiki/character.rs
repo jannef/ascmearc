@@ -3,7 +3,7 @@
 
 use super::talents::talent_link;
 use super::util::{Term, anchored, damage_link, link, signed, table_text};
-use super::util::{stat_abbrev, stat_name};
+use super::util::{stat_abbrev, stat_name, times};
 use super::weapon_skills;
 use ascmearc_core::content::Content;
 use ascmearc_core::content::TalentEffect;
@@ -223,22 +223,10 @@ pub(super) fn growth(content: &Content) -> String {
             r.name,
             per_stat_factors(&r.potential_percent),
             per_stat_factors(&r.marks_percent),
-            factor(r.skill_marks_percent),
+            times(u32::from(r.skill_marks_percent)),
         );
     }
     out
-}
-
-/// A percent as a multiplier: `×1.5`, `×2.5`, `×1.25`; `×1` for a plain 100.
-fn factor(percent: u16) -> String {
-    let whole = percent / 100;
-    let rest = format!("{:02}", percent % 100);
-    let rest = rest.trim_end_matches('0');
-    if rest.is_empty() {
-        format!("×{whole}")
-    } else {
-        format!("×{whole}.{rest}")
-    }
 }
 
 /// Per-stat percents in short: `×1` when all are plain, `×1.5 all` when all are alike, else the
@@ -248,7 +236,7 @@ fn per_stat_factors(percents: &PerStat<u16>) -> String {
     if percents.iter().all(|(_, p)| p == first) {
         return match first {
             100 => "×1".into(),
-            p => format!("{} all", factor(p)),
+            p => format!("{} all", times(u32::from(p))),
         };
     }
     let mut seen: Vec<u16> = Vec::new();
@@ -264,7 +252,7 @@ fn per_stat_factors(percents: &PerStat<u16>) -> String {
                 .filter(|&(_, q)| q == p)
                 .map(|(s, _)| stat_abbrev(s))
                 .collect();
-            format!("{} {}", factor(p), stats.join(", "))
+            format!("{} {}", times(u32::from(p)), stats.join(", "))
         })
         .collect();
     format!("{}; else ×1", groups.join("; "))

@@ -14,8 +14,7 @@ use super::{
 
 /// The creature type the player is (`data/creatures/player.toml`).
 pub const PLAYER: &str = "player";
-/// The status a fall, a slick, or a stumble leaves one in (`data/status/`): required while
-/// a room effect collapses.
+/// The status a slick or a stumble leaves one in (`data/status/`).
 pub const STAGGERED: &str = "staggered";
 /// The statuses the priest's prayer for wounds and for poison ends (required, with Webbed,
 /// while there is a prayer).
@@ -74,7 +73,6 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
         Ok(found)
     }
     let creatures = !content.creature_defs().is_empty();
-    let collapse = (content.room_effects.defs().iter()).any(|r| r.collapse.is_some());
     let prayer = content.prayer.is_some();
     let dens = (content.room_effects.defs().iter()).any(|r| r.swarm.is_some());
     let portal = content.dungeons().any(|d| d.portal.is_some());
@@ -120,7 +118,7 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
             "creature",
             PLAYER,
         )?,
-        staggered: status(STAGGERED, collapse)?,
+        staggered: status(STAGGERED, false)?,
         bleeding: status(BLEEDING, prayer)?,
         poisoned: status(POISONED, prayer)?,
         webbed: status(WEBBED, prayer)?,

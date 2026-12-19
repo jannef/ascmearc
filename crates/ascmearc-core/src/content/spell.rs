@@ -138,7 +138,7 @@ impl Bolt {
 /// most; none is an untyped spell.
 pub(super) fn one_kind(
     content: &Content,
-    names: Option<&super::damage_type::TypeNames>,
+    names: Option<&super::level::OneOrMany>,
 ) -> Result<Option<DamageTypeId>, String> {
     let kinds = content.resolve_kinds(names)?;
     if kinds.iter().count() > 1 {

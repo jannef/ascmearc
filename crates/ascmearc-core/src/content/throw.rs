@@ -11,8 +11,8 @@
 
 use super::Content;
 use super::creature::{NaturalAttack, NaturalAttackSpec};
-use super::damage_type::TypeNames;
 use super::disease::DiseaseId;
+use super::level::OneOrMany;
 use super::object::ObjectId;
 use super::status::{OnHitSpec, StatusId};
 use crate::damage::Kinds;
@@ -34,7 +34,7 @@ pub(super) struct ThrowSpec {
     pub object: String,
     pub name: Option<String>,
     pub damage: Option<Dice>,
-    pub damage_type: Option<TypeNames>,
+    pub damage_type: Option<OneOrMany>,
     pub verb: String,
     pub range: i32,
     pub cost: Option<u32>,

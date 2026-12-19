@@ -498,16 +498,18 @@ impl LootSpec {
     }
 }
 
-/// One object id or a list of them.
+/// One id in data or a list of them: an object's, a quest's, a damage type's (`damage_type =
+/// "fire"`, or `["slashing", "piercing"]`: a weapon that does whichever is better against its
+/// target).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
-pub(super) enum OneOrMany {
+pub(crate) enum OneOrMany {
     One(String),
     Many(Vec<String>),
 }
 
 impl OneOrMany {
-    pub(super) fn ids(&self) -> &[String] {
+    pub(crate) fn ids(&self) -> &[String] {
         match self {
             OneOrMany::One(id) => std::slice::from_ref(id),
             OneOrMany::Many(ids) => ids,

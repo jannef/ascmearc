@@ -177,6 +177,7 @@ fn cause_words(fallen: &Fallen, content: &Content) -> String {
     match cause {
         STONE => return ui(T::CAUSE_STONE),
         "starved" => return ui(T::CAUSE_STARVED),
+        // An old record's: the collapsed floor that wrote it is gone, the record stays.
         "fell" => return ui(T::CAUSE_FELL),
         "burned" => return ui(T::CAUSE_BURNED),
         "choked" => return ui(T::CAUSE_CHOKED),

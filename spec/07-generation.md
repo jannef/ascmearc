@@ -110,7 +110,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - An effect applies to the player and creatures alike unless it says otherwise.
 - The first glimpse of a room and the first entry each say a line, once. Perception knows a room only once it has been entered. A whole-level effect is never named, only felt: its line is said on every arrival.
 - Light, noise, healing, mana, temperature, and burden rooms change only that one quantity. Everything else follows from it.
-- A sanctuary keeps hostiles out. A heavy hall never traps the player. A hall of mirrors fools only the player: creatures read ground truth. A collapsed floor always leaves a sound way round, so its fall may kill.
+- A sanctuary keeps hostiles out. A heavy hall never traps the player. A hall of mirrors fools only the player: creatures read ground truth.
 - A tempting hoard seals and summons guardians when its first stack is lifted. A treasure room hides behind secret doors.
 - A greater treasure room has "no door and no corridor, ever" (the owner). It is found by searching for the hollow wall and opened only by digging or a blast.
 - Hidden caves are small caves sealed in the rock beside a caves, tunnels, or mines floor, now and then a chain of them joined by squeezes: minecraft-like, for the player who digs (the owner). Nothing leads to one but its one thin wall, found by searching, and a vein of ore along the cave's wall that ends there; no line is said on arrival. The dead wait inside, the spirits and skeletons of miners and adventurers buried long ago; finds a grade better than the floor's, better in each further pocket, and a chest at the end of a chain. Tunnelling into one by another way is fine.

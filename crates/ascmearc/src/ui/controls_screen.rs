@@ -21,7 +21,7 @@
 //! of code for both, so help always matches the bindings.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap};
+use super::menu::{HINTS, Nav, Panel, Press, truncated, wrap_hard};
 use super::text::{UiText, controls_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::client::watch::Tracked;
@@ -660,20 +660,6 @@ pub(crate) fn receive_keymap(
 /// A refusal from elsewhere, marked as one.
 fn refused(why: String) -> String {
     ui_with(T::REFUSED, &[("why", Arg::text(why))])
-}
-
-/// `text` wrapped to `width` cells, breaking words longer than that (a file's path).
-fn wrap_hard(text: &str, width: i32) -> Vec<String> {
-    let width = width.max(1) as usize;
-    let chunks = |line: String| {
-        let chars: Vec<char> = line.chars().collect();
-        let pieces: Vec<String> = chars.chunks(width).map(|c| c.iter().collect()).collect();
-        pieces
-    };
-    wrap(text, width as i32)
-        .into_iter()
-        .flat_map(chunks)
-        .collect()
 }
 
 /// What removing a key from `command` did, in words (`bindings` as it is after).
