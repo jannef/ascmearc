@@ -507,8 +507,10 @@ fn every_feature_laid_on_grass_is_drawn_over_the_grass() {
     // Whatever names a `ground`, laid in the open: the view draws it over the grass its cell
     // keeps, never over a colour of its own (#3626).
     let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######", "");
-    let grass = builtin().terrain(id(&w, "grass")).bg;
     let p = Pos::new(3, 2);
+    let grass = w
+        .perception()
+        .bg(p, w.state.current().terrain_at(p).expect("grass"));
     for def in builtin()
         .terrain_defs()
         .iter()
@@ -531,7 +533,11 @@ fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
         "#######\n#g@ggg#\n#gTTTg#\n#gTTTg#\n#gTTTg#\n#ggggg#\n#######",
         "\"T\" = \"tree\"",
     );
-    assert_eq!(ground(&w, Pos::new(3, 3)).as_deref(), Some("grass"));
+    let level = w.state.current();
+    assert_eq!(
+        level.ground_at(w.content(), Pos::new(3, 3)),
+        level.terrain_at(Pos::new(1, 1))
+    );
 }
 
 #[test]
@@ -587,7 +593,11 @@ fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
         "#####\n#g@g#\n#rTg#\n#ggg#\n#####",
         "\"T\" = \"tree\"\n\"r\" = \"road\"",
     );
-    assert_eq!(ground(&w, Pos::new(2, 2)).as_deref(), Some("grass"));
+    let level = w.state.current();
+    assert_eq!(
+        level.ground_at(w.content(), Pos::new(2, 2)),
+        level.terrain_at(Pos::new(3, 2))
+    );
 }
 
 #[test]
