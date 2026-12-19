@@ -87,7 +87,7 @@ impl Scene {
     }
 
     /// The content's files, before the load.
-    pub(crate) fn files(&self) -> ContentFiles {
+    fn files(&self) -> ContentFiles {
         let mut files = ContentFiles::builtin();
         for change in &self.changes {
             match change {

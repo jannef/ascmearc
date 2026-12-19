@@ -10,8 +10,8 @@ use crate::hunger::Hunger;
 use crate::rot::Stage as Age;
 use crate::stats::Stat;
 use crate::test_support::{
-    Scene, actor_at, at_the_edge, carried, draws, give, object, refused, replays_and_saves, run,
-    scene, status, texts,
+    Scene, actor_at, at_the_edge, carried, draws, object, refused, replays_and_saves, run, scene,
+    status, take, texts,
 };
 use crate::world::*;
 
@@ -367,7 +367,7 @@ fn the_not_hungry_never_faint_and_draw_nothing() {
 fn long_fast_is_never_weakened_by_hunger_nor_faints() {
     let mut w = pantry_with("chance = 5", "chance = 100").world();
     let fed = w.perception().own_scores();
-    give(&mut w, "long_fast");
+    take(&mut w, "long_fast");
     set_nutrition(&mut w, 500);
     assert_eq!(hunger(&w), Hunger::Weak);
     assert_eq!(w.perception().own_scores(), fed, "Weak takes nothing off");
@@ -970,13 +970,13 @@ fn iron_stomach_keeps_rotten_food_and_too_much_down() {
         "[rotten]\nvomit = 100",
     );
     let mut w = pantry.world();
-    give(&mut w, "iron_stomach");
+    take(&mut w, "iron_stomach");
     set_nutrition(&mut w, 6000);
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert!(!said(&w, "You vomit!"));
     assert!(said(&w, "You have a hard time getting it all down."));
     let mut w = pantry.world();
-    give(&mut w, "iron_stomach");
+    take(&mut w, "iron_stomach");
     let corpse = object(&w, "kobold_corpse");
     let died = GameTime::from_seconds(w.time().seconds() - 10 * 3600);
     let here = w.player_pos();

@@ -21,7 +21,7 @@ use std::sync::{Arc, LazyLock};
 mod scene;
 mod tables;
 pub(crate) use crate::world::test_actors::{
-    actor_at, carried, give, held, object, put_player, status, train, wear,
+    actor_at, carried, held, object, put_player, status, take, train, wear,
 };
 pub(crate) use scene::{Scene, scene};
 pub(crate) use tables::{at_the_edge, refused, replays_and_saves};

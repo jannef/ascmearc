@@ -28,7 +28,7 @@ pub(crate) fn status(w: &World, id: &str) -> StatusId {
 }
 
 /// The player takes talent `id`, without a level to pick it at.
-pub(crate) fn give(w: &mut World, id: &str) {
+pub(crate) fn take(w: &mut World, id: &str) {
     assert!(w.content().talents().id(id).is_some(), "{id}");
     w.player_takes(id, None);
 }
