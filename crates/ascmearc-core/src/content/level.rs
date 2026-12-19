@@ -43,7 +43,8 @@
 use super::altar::{Altar, SideSpec};
 use super::creature::CreatureId;
 use super::danger::{
-    CountSpec, DangerRule, DangerSpec, OddsSpec, SpawnSpec, Spawning, SpawningSpec, StrayPool,
+    CountSpec, DangerRule, DangerSpec, DangerTable, OddsSpec, SpawnSpec, Spawning, SpawningSpec,
+    StrayPool,
 };
 use super::de::OneOrMany;
 use super::faction::FactionId;
@@ -762,8 +763,15 @@ pub(super) fn parse_level(
     let (danger, range) = match parsed.danger {
         Some(DangerField::Rule(rule)) => (Some(rule), None),
         Some(DangerField::Range(table)) => {
-            let range = DangerRange::deserialize(toml::Value::Table(table))
-                .map_err(|e| err(format!("`danger`: {}", e.message())))?;
+            let message = |e: toml::de::Error| err(format!("`danger`: {}", e.message()));
+            // A rule's keys alone: a bad rule, refused with the rule's error, not a range's.
+            let rule =
+                (table.keys()).all(|k| ["base", "per_depth", "player"].contains(&k.as_str()));
+            let value = toml::Value::Table(table);
+            if rule && let Err(e) = DangerTable::deserialize(value.clone()) {
+                return Err(message(e));
+            }
+            let range = DangerRange::deserialize(value).map_err(message)?;
             (None, Some(range).filter(DangerRange::is_given))
         }
         None => (None, None),

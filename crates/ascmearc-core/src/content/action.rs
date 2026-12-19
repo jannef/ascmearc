@@ -510,14 +510,15 @@ impl Default for ActionCosts {
     }
 }
 
-/// `data/actions.toml` as written: a cost per action id, and the tables.
+/// `data/actions.toml` as written: the tables, and a cost per action id (each read apart, so a
+/// bad one is refused by its id: a flattened field's error loses its key).
 #[derive(Deserialize)]
 struct ActionsFile {
     weapon_tiers: Option<WeaponTiers>,
     attack_speed: Option<AttackSpeed>,
     shields: Option<Shields>,
     #[serde(flatten)]
-    costs: BTreeMap<String, u32>,
+    costs: BTreeMap<String, toml::Value>,
 }
 
 impl ActionCosts {
@@ -549,6 +550,9 @@ impl ActionCosts {
                 .copied()
                 .find(|k| k.id() == id)
                 .ok_or_else(|| err(format!("unknown action `{id}`")))?;
+            let cost = (cost.as_integer())
+                .and_then(|c| u32::try_from(c).ok())
+                .ok_or_else(|| err(format!("`{id}`: invalid type: a cost is a whole number")))?;
             costs.costs[kind.index()] = cost;
         }
         Ok(costs)

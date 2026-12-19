@@ -35,8 +35,7 @@ runs: docs/dev/sky.md "Weather overrides"; the Ascmearc's early snow of the firs
 - `ascmearc-assets`' `build.rs` embeds and `ContentFiles::from_dir` reads `assets/campaigns/`
   with the rest (docs/dev/content.md).
 - `ContentFiles::campaign_order`: the campaign directories, those of kind `campaign` in path
-  order, then the test ones. Every table and directory reads in this order. It is worked out
-  when a file is put or removed, not on each read.
+  order, then the test ones. Every table and directory reads in this order.
 - `ContentFiles::table(name)`: `data/<name>.toml`, `data/<name>/**`, then each campaign's
   `data/<name>/**`. `quests`, `dialogue`, and `dungeons` are tables now (`quest::parse`,
   `dialogue::parse`, `Content::load_dungeons`); none has an order that means anything but
