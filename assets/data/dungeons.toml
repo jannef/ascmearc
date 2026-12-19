@@ -173,7 +173,7 @@
 #              `chance` (percent a room is special), `per_level` (at most this many a level),
 #              `favoured` (`{ id = share }`, ids in room_effects/, each its fixed percent of
 #              the draws) and `banned` (ids never drawn); each field defaults to
-#              room_effects/'s, e.g. `room_effects = { chance = 25, favoured = { flooded = 40 } }`
+#              room_effects/'s, e.g. `room_effects = { chance = 25, favoured = { altar = 40 } }`
 #   shops      the level's own shop odds, a table: `chance` (percent of its
 #              rooms levels with a shop), `kinds` (ids in shops.toml, picked
 #              uniformly; default every kind with `generated`), `names` (the keepers' names), `keeper` (the keepers' creature type;

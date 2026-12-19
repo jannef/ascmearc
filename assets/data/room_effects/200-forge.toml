@@ -7,7 +7,7 @@ name = "forge"
 mark = "F"
 enter = "A cold forge, and an anvil waiting."
 near = "You smell old soot and cold iron."
-weight = 3
+weight = 6
 min_cells = 9
 feature = "anvil"
 offers = { temper = true }

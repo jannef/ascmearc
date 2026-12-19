@@ -1,6 +1,6 @@
 //! Tempting hoards (design §9.7; `world/fixtures/hoard.rs`, `mapgen/hoard.rs`):
 //! the first stack lifted inside seals the room (its doors shut and lock, guardians come at its
-//! edges, out of view where they can be), Old delver lets one go first, a room seals once, a cave
+//! edges, out of view where they can be), a room seals once, a cave
 //! blob gets only guardians, the dumps, saving, and a generated hoard's items.
 
 use crate::action::Positions;
@@ -121,7 +121,7 @@ fn the_first_stack_lifted_seals_the_room() {
     let out = lift(&mut w, A);
     assert!(out.took_turn);
     let room = room(&w);
-    assert!(room.sealed && room.lifted == 1);
+    assert!(room.sealed);
     assert!(said(&w, SLAM));
     // Both doors shut and locked, with a lock no key but a skeleton one opens.
     let level = w.state.current();
@@ -180,28 +180,7 @@ fn nothing_lifted_outside_counts() {
     w.state.current_mut().set_pile(Pos::new(5, 3), daggers);
     lift(&mut w, Pos::new(5, 3));
     assert!(!room(&w).sealed);
-    assert_eq!(room(&w).lifted, 0);
     assert!(creatures(&w).is_empty());
-}
-
-#[test]
-fn old_hand_lifts_one_stack_before_it_seals() {
-    // With Old delver alone the first stack seals it, as for anyone.
-    let mut w = world();
-    w.player_takes("old_delver", None);
-    lift(&mut w, A);
-    assert!(room(&w).sealed, "Old delver gives no grace");
-    let mut w = world();
-    w.player_takes("old_delver", None);
-    w.player_takes("old_hand", None);
-    lift(&mut w, A);
-    let first = room(&w);
-    assert!(!first.sealed && first.lifted == 1, "one is free");
-    assert!(creatures(&w).is_empty());
-    assert!(!said(&w, SLAM));
-    lift(&mut w, B);
-    assert!(room(&w).sealed, "the second seals it");
-    assert!(!creatures(&w).is_empty());
 }
 
 #[test]
@@ -211,7 +190,6 @@ fn a_room_seals_once() {
     let guards = creatures(&w).len();
     lift(&mut w, B);
     assert_eq!(creatures(&w).len(), guards, "no more come");
-    assert_eq!(room(&w).lifted, 1, "the count stops once sealed");
 }
 
 #[test]
@@ -250,12 +228,12 @@ fn without_a_danger_only_the_doors_lock() {
 }
 
 #[test]
-fn the_rooms_dump_says_lifted_and_sealed() {
+fn the_rooms_dump_says_sealed() {
     let mut w = world();
     lift(&mut w, A);
     let text = crate::dump::ascii(&w, &[crate::dump::Layer::Rooms]);
     assert!(text.contains("tempting hoard at"), "{text}");
-    assert!(text.contains(", lifted 1, sealed"), "{text}");
+    assert!(text.contains(", sealed"), "{text}");
 }
 
 #[test]

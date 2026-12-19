@@ -148,8 +148,6 @@ impl World {
                 && level.ice_at(to).is_none()
                 && !level.traps.contains_key(&to)
                 && level.zone_at(to, self.state.time).is_none()
-                // An unstable room's step may warp it (`warp.rs`): taken turn by turn.
-                && level.effects_at(content, to).warp() == 0
                 && others.binary_search(&to).is_err()
                 && !shuns(to)
                 // Where the player saw creatures as they last looked, it goes turn by turn.

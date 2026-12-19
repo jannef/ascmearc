@@ -1007,10 +1007,6 @@ fn fixture_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
                 add(room_effect(def, field), line);
             }
         }
-        if let Some(shrine) = &def.shrine {
-            add(room_effect(def, "shrine.welcome"), &shrine.welcome);
-            add(room_effect(def, "shrine.unwelcome"), &shrine.unwelcome);
-        }
     }
     for (_, def) in content.talents().iter() {
         let whiles = def.effects_while.iter().map(|(_, e)| e);

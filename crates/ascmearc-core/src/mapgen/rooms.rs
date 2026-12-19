@@ -36,7 +36,7 @@ use super::graph::{Bounds, Plan};
 use super::loops::{self, Opening};
 use super::seals::{self, Ask};
 use super::{Canvas, Needs, shop, special, vault};
-use crate::content::{ObjectId, RoomEffectDef, RoomsParams, SpecialRoom, StairsDir, Vault};
+use crate::content::{ObjectId, RoomsParams, StairsDir, Vault};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -396,37 +396,23 @@ fn shops(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
 /// Rooms but the arrival room and vaults may be special, each with the content's chance: the room
 /// with its walls and doors, its effect's floor over its own.
 fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
-    for (i, room) in rooms.iter().enumerate() {
-        if room.vault || i == up_room || sealed(canvas, room) {
-            continue;
-        }
-        if !special::roll(canvas, rng) {
-            continue;
-        }
-        let (min, max) = (
-            Pos::new(room.x, room.y),
-            Pos::new(room.x + room.w - 1, room.y + room.h - 1),
-        );
-        let floor = (min.x..=max.x)
-            .flat_map(|x| (min.y..=max.y).map(move |y| Pos::new(x, y)))
-            .filter(|p| canvas.is_walkable(*p))
-            .count();
-        let doors: Vec<Pos> = room.doors.iter().map(|&(p, _)| p).collect();
-        // A sealed room (a greater treasure room) is a box of its own in the rock the corridors
-        // left, not this room (`treasury.rs`).
-        let sealable = |e: &RoomEffectDef| {
-            (e.secret_doors.is_none() || super::treasury::fits_room(canvas, (min, max), &doors))
-                && (e.sealed.is_none() || super::treasury::fits_box(canvas, e))
-        };
-        let Some((effect, whole)) = special::pick(canvas, rng, floor, sealable) else {
-            continue;
-        };
-        if canvas.content.room_effect(effect).sealed.is_some() {
-            super::treasury::stamp(canvas, rng, effect);
-            continue;
-        }
-        special::place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
-    }
+    let budget = special::budget(canvas, rng);
+    let spots: Vec<special::Spot> = (rooms.iter().enumerate())
+        .filter(|&(i, room)| !room.vault && i != up_room && !sealed(canvas, room))
+        .map(|(_, room)| {
+            let (min, max) = (
+                Pos::new(room.x, room.y),
+                Pos::new(room.x + room.w - 1, room.y + room.h - 1),
+            );
+            let cells = (min.x..=max.x)
+                .flat_map(|x| (min.y..=max.y).map(move |y| Pos::new(x, y)))
+                .filter(|p| canvas.is_walkable(*p))
+                .count();
+            let doors = room.doors.iter().map(|&(p, _)| p).collect();
+            special::Spot { min, max, doors, cells }
+        })
+        .collect();
+    special::fill_rooms(canvas, rng, budget, &spots);
 }
 
 /// Stamps one vault at a random spot that leaves room for corridors to its entrances.

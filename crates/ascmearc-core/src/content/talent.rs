@@ -565,7 +565,6 @@ impl TalentEffect {
             }
             TalentEffect::Ally(AllyEffect::Sic { status: id, .. })
             | TalentEffect::Song(SongEffect::Virtuoso { status: id })
-            | TalentEffect::Delving(DelvingEffect::RoomStatusImmune { status: id })
             | TalentEffect::Vigour(VigourEffect::Vigour { cooldown: id, .. })
             | TalentEffect::Stealth(StealthEffect::SneakKillStatus { status: id })
             | TalentEffect::Martial(MartialEffect::WindStep { status: id })

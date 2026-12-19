@@ -149,7 +149,6 @@ description = { text = "Kutsu erämaa avuksesi (loitsu, maksaa manaa): susi tule
 [call_the_elements]
 description = { text = "Kutsu alkuvoimat avuksesi (loitsu, maksaa manaa): maa, vesi, ilma tai tuli, sen mukaan kuin erämaa valitsee, nousee suureksi elementaaliksi taistelemaan rinnallasi muutamaksi minuutiksi.", of = "642527" }
 
-
 [cause_wounds]
 description = { text = "Kosketus, joka avaa haavoja vierelläsi olevaan olentoon (loitsu, maksaa manaa), jos se osuu.", of = "8f4ff3" }
 
@@ -555,7 +554,6 @@ description = { text = "Puhtiasi voi olla enintään 2 enemmän, ja se palaa nop
 [inner_light]
 description = { text = "Himmeä valo loistaa ympärilläsi, missä oletkin: näet pimeässä sen, mikä on vierelläsi, ja niin näkee kaikki muukin.", of = "4bc7d4" }
 
-
 [invest]
 description = { text = "Faktori Wulfrun panee Cēaptūnissa kultasi töihin, eikä kenenkään muun. Viikko viikolta se kasvaa tai silloin tällöin kutistuu; mitä enemmän kaupunki on sinulle velkaa, sitä paremmin sille käy.", of = "9ea808" }
 
@@ -634,7 +632,6 @@ description = { text = "Laukauksesi ja heittosi löytävät kauempaakin vihollis
 [lucky]
 description = { text = "Puolituisen onni: pahasti harhaan menevän iskun voi yrittää uudestaan.", of = "554618" }
 
-
 [lurk]
 description = { text = "Väijyt: odottaessasi sinua on vaikeampi nähdä, ja vihollinen, joka astuu viereesi sinua huomaamatta, saa heti iskusi yllätettynä.", of = "3114fc" }
 
@@ -688,7 +685,6 @@ description = { text = "Vatsasi ottaa mitä tahansa: mätä liha ei tee sinulle 
 
 [mighty_kick]
 description = { text = "Potkusi osuvat kuin vasarat: ne satuttavat olentoja enemmän (ja vielä enemmän harjoitetuin käsin), ja ovet antavat periksi pikemmin.", of = "0792e5" }
-
 
 [natures_ward]
 description = { text = "Luonto varjelee sinua: kahlaaminen ei koskaan tuo sinulle tautia, ja myrkky jättää sinut kaksi kertaa nopeammin.", of = "aff349" }
@@ -744,14 +740,8 @@ description = { text = "Kuljet luolaston syrjäpolkuja, joten siellä asuvat lö
 [old_craft]
 description = { text = "Vanha taito käy sinulta helposti: apurieläinloitsusi maksavat vähemmän manaa.", of = "477d6b" }
 
-[old_delver]
-description = { text = "Oudoilla paikoilla on vain vähän temppuja, joita et ole kohdannut: imevä huone ei voi vetää manaasi, eikä mikään tappamasi nouse kirotussa paikassa.", of = "121867" }
-
 [old_grudges]
 description = { text = "Kääpiö ei koskaan unohda vääryyttä: vannot itsesi yhtä olentolajia vastaan, kun sinut luodaan, ja uudelleen tasoilla 10, 20, 30, 40 ja 50, ilmaiseksi.", of = "d42fe8" }
-
-[old_hand]
-description = { text = "Otat mielelläsi vastaan, mitä outo paikka antaa: huone, joka nopeuttaa paranemista tai manaa, nopeuttaa sitä sinulle vielä puolet enemmän, ja nostat houkuttelevasta aarteesta yhden esineen ennen kuin se laukeaa.", of = "8c4392" }
 
 [old_lore]
 description = { text = "Taikaesine, jota kannat päivän, kertoo sinulle, mikä se on, ja luet kääröt nopeasti.", of = "82708c" }
@@ -852,7 +842,6 @@ description = { text = "Raivostu (kyky): vahvempi ja sitkeämpi, liian hurja luk
 [rapid_reload]
 description = { text = "Lataat varsijousen nopeammin.", of = "92d8bc" }
 
-
 [rat_kings_court]
 description = { text = "Rottien kuningas on nyt sinussa: syöpäläiset jättävät sinut rauhaan, kunnes lyöt jotakin niiden lajista, sairaus ja myrkky tarttuvat sinuun heikommin, mutta monta suuta on ruokittava.", of = "4e7c2b" }
 
@@ -939,7 +928,6 @@ description = { text = "Puolituiset syövät hyvin ja usein: mahaasi mahtuu kaks
 
 [second_rising]
 description = { text = "Feeniks nousee kahdesti: voit nousta tuhkastasi vielä kerran.", of = "a15934" }
-
 
 [serpent_stance]
 description = { text = "Osaat käärmeasennon, kiertyneen ja tarkan: iskusi osuvat useammin mutta hieman kevyemmin. Sitä taistellaan paljain käsin, ja siinä opit käärmetaistelun.", of = "fb8914" }
@@ -1033,7 +1021,6 @@ description = { text = "Puolustusasento ei vie iskuiltasi mitään tarkkuudesta.
 
 [steady_breathing]
 description = { text = "Puhtisi palaa nopeammin.", of = "3c7f0f" }
-
 
 [step_of_the_wind]
 description = { text = "Ilman haarniskaa ja kilpeä liikut hieman nopeammin; ja yhdellä puhtipisteellä (kyky, joka ei vie aikaa) seuraava toimesi on nopea, puolet tavallisesta ajastaan.", of = "c7c996" }
@@ -1145,7 +1132,6 @@ description = { text = "Basiliskin tuijotus: lähellä oleva vihollinen, joka n�
 
 [trap_sense]
 description = { text = "Löydät kätketyt ansat ja salaovet helpommin, ja ansa, joka saa sinut, satuttaa sinua vain puolet.", of = "3d6e5a" }
-
 
 [treasure_hunter]
 description = { text = "Löytämäsi saalis ja se, mitä olennot pudottavat, on useammin lumottua, ja useammin harvinaistakin.", of = "569f2e" }

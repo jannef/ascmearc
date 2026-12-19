@@ -209,7 +209,6 @@ pub(crate) use faith::pray::prayer_title;
 pub(crate) use faith::sacrifice::offerings_lie;
 pub use fixtures::curse::{Rising, rise_candidates, rises_as};
 pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
-pub use fixtures::mirrors::Image;
 pub use health::form::Underneath;
 pub(crate) use health::form::body_refuses;
 pub(crate) use health::heal::allies_beside;
@@ -604,18 +603,9 @@ impl WorldState {
 
     /// What `actor` carries against what it can: the player by their race's
     /// size (and whether it ignores Burdened) when the run has a character, anyone else by its
-    /// creature type's size; inside a special room that scales the limit (a heavy hall), by its
-    /// percent. The one place the rules ask for a load.
+    /// creature type's size. The one place the rules ask for a load.
     pub(crate) fn load(&self, content: &Content, actor: &Actor) -> Load {
-        self.load_at(content, actor, actor.pos)
-    }
-
-    /// [`WorldState::load`] as it would be were `actor` at `pos` on its level (a step into a
-    /// heavy hall).
-    pub(crate) fn load_at(&self, content: &Content, actor: &Actor, pos: Pos) -> Load {
-        let room = (self.levels.get(actor.level.as_str()))
-            .map_or(100, |l| l.effects_at(content, pos).burden());
-        burden::load(actor, self.race_of(content, actor), content, room)
+        burden::load(actor, self.race_of(content, actor), content)
     }
 
     /// The size of `actor`, an index into [`Content::sizes`]: the player's race's when the run
@@ -1258,7 +1248,6 @@ impl World {
         world.hold_song_pools();
         // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
         world.hold_everyones_pool();
-        world.settle_in();
         // The player's first look (`notice.rs`): who is in view when they arrive, and what its
         // snapshot shows remembered (one it noticed lights more, `perception/lighting.rs`), as a
         // load of this state remembers it.

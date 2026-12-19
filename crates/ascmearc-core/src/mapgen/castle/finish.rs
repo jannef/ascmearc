@@ -3,11 +3,11 @@
 
 use super::site::{BAILEY, INNER, PASSAGE};
 use super::{Floor, Kind, Room, door};
-use crate::content::{CastleSpec, ObjectId, RoomEffectDef, SpecialRoom};
+use crate::content::{CastleSpec, ObjectId};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
-use crate::mapgen::{CARDINALS, Canvas, Needs, loops, place, shop, special, treasury};
+use crate::mapgen::{CARDINALS, Canvas, Needs, loops, place, shop, special};
 use crate::object::Stack;
 use crate::rng::Rng;
 
@@ -225,36 +225,19 @@ pub(super) fn lock_rooms(
     }
 }
 
-/// The rooms of the ranges the roles left plain, boxes, may be special (as on a rooms floor):
-/// the room with its walls and doors.
-pub(super) fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, floor: &Floor, up_room: usize) {
-    for (i, room) in floor.rooms.iter().enumerate() {
-        if room.role.is_some() || i == up_room || !plain(canvas, room) {
-            continue;
-        }
-        if !special::roll(canvas, rng) {
-            continue;
-        }
-        let (min, max) = (room.min.step(Dir::NW), room.max.step(Dir::SE));
-        let cells = room
-            .cells
-            .iter()
-            .filter(|p| canvas.is_walkable(**p))
-            .count();
-        let doors: Vec<Pos> = floor.doors(i).iter().map(|d| d.0).collect();
-        let sealable = |e: &RoomEffectDef| {
-            (e.secret_doors.is_none() || treasury::fits_room(canvas, (min, max), &doors))
-                && (e.sealed.is_none() || treasury::fits_box(canvas, e))
-        };
-        let Some((effect, whole)) = special::pick(canvas, rng, cells, sealable) else {
-            continue;
-        };
-        if canvas.content.room_effect(effect).sealed.is_some() {
-            treasury::stamp(canvas, rng, effect);
-            continue;
-        }
-        special::place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
-    }
+/// The rooms of the ranges the roles left plain, boxes, may be special (as on a rooms floor)
+/// until the floor holds its `budget`: the room with its walls and doors.
+pub(super) fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, (floor, up_room): (&Floor, usize), budget: usize) {
+    let spots: Vec<special::Spot> = (floor.rooms.iter().enumerate())
+        .filter(|&(i, room)| room.role.is_none() && i != up_room && plain(canvas, room))
+        .map(|(i, room)| special::Spot {
+            min: room.min.step(Dir::NW),
+            max: room.max.step(Dir::SE),
+            doors: floor.doors(i).iter().map(|d| d.0).collect(),
+            cells: room.cells.iter().filter(|p| canvas.is_walkable(**p)).count(),
+        })
+        .collect();
+    special::fill_rooms(canvas, rng, budget, &spots);
 }
 
 /// Whether `room` is a plain box of a range: no role, no special room over it.

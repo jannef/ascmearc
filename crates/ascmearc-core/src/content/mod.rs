@@ -191,30 +191,18 @@ mod resource;
 mod restock;
 mod rig;
 mod rod;
-#[cfg(test)]
-mod room_burden_tests;
 mod room_cave;
 mod room_effect;
-mod room_haunt;
-#[cfg(test)]
-mod room_haunt_tests;
 #[cfg(test)]
 mod room_homes_tests;
 mod room_lore;
 #[cfg(test)]
 mod room_lore_tests;
 #[cfg(test)]
-mod room_mirrors_tests;
-mod room_shrine;
-#[cfg(test)]
-mod room_shrine_tests;
-#[cfg(test)]
 mod room_temperature_tests;
 mod room_treasury;
 #[cfg(test)]
 mod room_treasury_tests;
-#[cfg(test)]
-mod room_warp_tests;
 mod ruin;
 mod salvage;
 mod scenario;
@@ -509,12 +497,10 @@ pub use rig::{RigDef, RigId, RigRules, RigTakes};
 pub use rod::{Rod, RodDoes, RodEffect, RodShape};
 pub use room_cave::{Cave, Dwellers};
 pub use room_effect::{
-    Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects, SpecialRoom,
+    Dressing, Here, Offer, RoomEffectDef, RoomEffectId, RoomEffects, SpecialRoom,
     Swarm, Themes, Treasure,
 };
-pub use room_haunt::Haunt;
 pub use room_lore::RoomLoot;
-pub use room_shrine::{Regard, Shrine};
 pub(crate) use room_treasury::breach_fault;
 pub use room_treasury::{Sealed, SecretDoors, Treasury};
 pub use ruin::{RuinOf, RuinRow, RuinRules};
@@ -1315,11 +1301,7 @@ impl Content {
                 let id = content.terrain_id(name)?;
                 Some((id, content.terrain(id)))
             };
-            let status = |name: &str| {
-                let id = content.status_id(name)?;
-                Some((id, content.status(id)))
-            };
-            content.room_effects = RoomEffects::parse_table(table, terrain, status)?;
+            content.room_effects = RoomEffects::parse_table(table, terrain)?;
         }
         content.load_factions(files)?;
         content.room_effects.check_factions(&content.factions)?;
@@ -1512,13 +1494,9 @@ impl Content {
         let lights = content.light_ids.clone();
         let outcomes = content.outcomes.clone();
         (content.room_effects).resolve_places(&outcomes, |name| lights.get(name).copied())?;
-        // A scriptorium's loot and training name item classes (loaded with the objects) and skills.
+        // A scriptorium's loot names an item class (loaded with the objects).
         let mut rooms = std::mem::take(&mut content.room_effects);
-        let skills = !content.skills().is_empty();
-        rooms.resolve_lore(
-            |n| content.item_class_id(n),
-            (|n| content.skill_id(n), skills),
-        )?;
+        rooms.resolve_loot(|n| content.item_class_id(n))?;
         content.room_effects = rooms;
 
         let path = "data/legend.toml";

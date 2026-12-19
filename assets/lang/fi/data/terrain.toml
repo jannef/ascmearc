@@ -120,6 +120,9 @@ description = { text = "Tanakka kivinen pyhäkkö, syvennys tyhjä ja kaiverruks
 [spent_altar]
 description = { text = "Kulunut kivialttari, kylmä ja pimeä. Mikä täällä kuunteli, on lakannut.", of = "8e003e" }
 
+[dry_spring]
+description = { text = "Vanha, sileäksi kulunut kiviallas, jonka pohjalla vain kostea läikkä muistuttaa kerran kummunneesta vedestä." }
+
 [spring]
 description = { text = "Vanha, sileäksi kulunut kiviallas, jossa kirkas vesi kumpuaa alhaalta ja valuu pois sen reunan halkeamasta.", of = "a741e3" }
 

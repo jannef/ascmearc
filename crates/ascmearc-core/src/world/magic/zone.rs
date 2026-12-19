@@ -148,13 +148,13 @@ impl LevelState {
         viewer.chebyshev(p) > 1 && self.smoky(p, now)
     }
 
-    /// What is left of `light` at `p` at `now`: a special room's share of it, and none in a
-    /// darkness. The one shade of the light pass, the player's and a creature's alike.
-    pub(crate) fn shade(&self, content: &Content, p: Pos, light: Light, now: GameTime) -> Light {
-        if self.darkened(p, now) {
-            return Light::DARK;
+    /// What is left of `light` at `p` at `now`: none in a darkness. The one shade of the light
+    /// pass, the player's and a creature's alike.
+    pub(crate) fn shade(&self, p: Pos, light: Light, now: GameTime) -> Light {
+        match self.darkened(p, now) {
+            true => Light::DARK,
+            false => light,
         }
-        self.room_shade(content, p, light)
     }
 
     /// Lays `zone`, taking its cells from the zones already there.

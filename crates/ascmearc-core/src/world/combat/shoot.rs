@@ -355,7 +355,6 @@ impl World {
             range: me.launcher_range(&content).unwrap_or(1),
         };
         let price = self.shot_price(id, launcher);
-        let at = self.aim_at(id, target, at);
         self.loose(id, at, loose, events);
         price
     }
@@ -422,8 +421,6 @@ impl World {
         let mut path = Vec::new();
         let mut attacks = Vec::new();
         let mut struck = false;
-        // Aimed at a reflection in a hall of mirrors (`mirrors.rs`), it flies on through it.
-        let through = self.reflected(shooter, at);
         // Piercing shot (a weapon active, `weapon_active.rs`): on past the first it hits.
         let mut pierce = self.pierces(shooter);
         // A target dummy stops what reaches it, hit or miss (`dummy.rs`).
@@ -475,7 +472,7 @@ impl World {
                         break;
                     }
                 }
-                None if cell == at && !through => break,
+                None if cell == at => break,
                 None => {}
             }
         }

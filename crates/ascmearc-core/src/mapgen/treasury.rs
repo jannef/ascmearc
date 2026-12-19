@@ -12,7 +12,7 @@
 //!   ([`stamp`]; on a rooms level in the rock the corridors left, so no corridor leads to it):
 //!   no door at all, and one cell of its ring beside a walkable cell reached from the up
 //!   staircase is its `breach`, the one wall guaranteed to open it. Eligible only where such a
-//!   box fits ([`fits_box`]); `connect::validate` lets its cells go unreached for that breach.
+//!   box fits ([`spots`]); `connect::validate` lets its cells go unreached for that breach.
 //! - [`seal`], once the level is valid: every door of such a room (a doorway or an open door made
 //!   a closed one first) becomes a secret door ([`secret_look`]) of the branch's secret-door
 //!   difficulty, not counted against the branch's `secret_doors`. If the level is no longer valid
@@ -29,7 +29,7 @@
 use super::{Canvas, Palette, connect};
 use crate::chest::ChestState;
 use crate::content::{
-    Content, LevelPlan, LevelTemplate, RoomEffectDef, RoomEffectId, Secret, SpecialRoom,
+    Content, LevelPlan, LevelTemplate, RoomEffectId, Secret, SpecialRoom,
     secret_look,
 };
 use crate::geom::{Dir, Pos};
@@ -170,21 +170,6 @@ fn door_spots(
         .collect();
     found.sort();
     found
-}
-
-/// Whether the level has room for a box for `effect` (see [`spots`]): a cave's treasure room,
-/// or a sealed room (a greater treasure room) on either generator, whose breach must lie beside
-/// a cell reached from the up staircase.
-pub(super) fn fits_box(canvas: &Canvas, effect: &RoomEffectDef) -> bool {
-    let reached = if effect.sealed.is_some() {
-        match reached(canvas) {
-            Some(reached) => Some(reached),
-            None => return false,
-        }
-    } else {
-        None
-    };
-    !spots(canvas, box_size(effect.min_cells), reached.as_ref()).is_empty()
 }
 
 /// Stamps the box of a special room of `effect` into the level's rock: one draw for its spot

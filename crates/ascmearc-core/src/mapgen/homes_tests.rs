@@ -1,8 +1,8 @@
-//! Homes of animated things (#487, animated objects A5): the armoury and the workshop, special
-//! rooms with their own populations and their dressing. Racks and benches stand along the walls,
-//! never beside a door or cutting the room apart; the sleepers come from the room's own
-//! population whatever the branch's; a room is drawn only where its population weighs something;
-//! and Fyrdelf's bottom-floor armouries are where panoplies stand.
+//! Homes of animated things (#487, animated objects A5): the armoury, a special room with its own
+//! population and its dressing. Racks stand along the walls, never beside a door or cutting the
+//! room apart; the sleepers come from the room's own population whatever the branch's; a room is
+//! drawn only where its population weighs something; and Fyrdelf's bottom-floor armouries are
+//! where panoplies stand.
 
 use super::*;
 use crate::content::{ContentFiles, Swarm, danger};
@@ -10,24 +10,19 @@ use crate::test_support::rig_level;
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::LazyLock;
 
-/// Built-in content with two fixture branches of kobolds only, every room special and an armoury
-/// or a workshop: one at danger 3, one at danger 30 (too deep for anything of a workshop).
+/// Built-in content with a fixture branch of kobolds only at danger 3, every floor with three
+/// armouries.
 static FIXTURE: LazyLock<Content> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     let branch = |id: &str, danger: u8| {
         format!(
             "\n[[dungeon]]\nid = \"{id}\"\ndepth = 1\n[dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\nsize = [80, 21]\n\
              danger = {danger}\npopulation = [\"kobold\"]\n\
-             room_effects = {{ chance = 100, per_level = 3, favoured = {{ armoury = 50, \
-             workshop = 50 }} }}\nshops = {{ chance = 0 }}\n"
+             room_effects = {{ chance = 100, per_level = 3, favoured = {{ armoury = 100 }} }}\n\
+             shops = {{ chance = 0 }}\n"
         )
     };
-    let fixture = format!(
-        "{}{}",
-        branch("fixture_homes", 3),
-        branch("fixture_deep_homes", 30)
-    );
-    let mut once = Some(fixture);
+    let mut once = Some(branch("fixture_homes", 3));
     files.edit_table("dungeons", |text| {
         format!("{text}{}", once.take().unwrap_or_default())
     });
@@ -57,13 +52,12 @@ fn homes<'l>(content: &Content, level: &'l LevelTemplate) -> Vec<&'l SpecialRoom
         .collect()
 }
 
-/// The kobolds' floor from the first seed with both an armoury and a workshop.
+/// The kobolds' floor from the first seed with an armoury.
 fn kobold_homes() -> LevelTemplate {
     let content = &*FIXTURE;
-    let (armoury, workshop) = (effect(content, "armoury"), effect(content, "workshop"));
-    let has = |l: &LevelTemplate, e| l.rooms.iter().any(|r| r.effect == e);
+    let armoury = effect(content, "armoury");
     let (_, level) = rig_level(content, ("showcase", "fixture_homes:1"), None, |_, l| {
-        has(l, armoury) && has(l, workshop)
+        l.rooms.iter().any(|r| r.effect == armoury)
     });
     level
 }
@@ -108,7 +102,7 @@ fn a_homes_dressing_never_cuts_its_floor_apart() {
     }
 }
 
-/// A branch of kobolds only still gets armouries and workshops full of animated things: a
+/// A branch of kobolds only still gets armouries full of animated things: a
 /// home's sleepers are its own population's, whatever the branch's.
 #[test]
 fn homes_in_a_branch_of_kobolds_hold_their_own_sleepers() {
@@ -149,31 +143,13 @@ fn joined(cells: &[Pos]) -> bool {
     seen.len() == cells.len()
 }
 
-/// Too deep for every household thing (danger 30, all of them more than eight levels weaker), a
-/// workshop is never drawn; an armoury still is (its families reach level 70).
+/// An armoury is drawn only where a type of its own weighs something: at danger 30 (its
+/// families reach level 70), not past the deepest danger there is.
 #[test]
 fn a_home_is_eligible_only_where_its_population_weighs_something() {
-    let content = &*FIXTURE;
-    let kobold = content.creature_id("kobold").expect("kobold");
-    let peopled = |id: &str| den::peopled(content, swarm(content, id), &[kobold], 30);
-    assert!(!peopled("workshop"));
-    assert!(peopled("armoury"));
-    let shallow = |id: &str| den::peopled(content, swarm(content, id), &[kobold], 3);
-    assert!(shallow("workshop") && shallow("armoury"));
-}
-
-#[test]
-fn no_workshop_stands_too_deep_for_its_population() {
-    let content = &*FIXTURE;
-    let workshop = effect(content, "workshop");
-    for seed in 0..3 {
-        let id = "fixture_deep_homes:1";
-        let level = generate(content, ("showcase", seed), id, None).expect("gen");
-        assert!(
-            level.rooms.iter().all(|r| r.effect != workshop),
-            "seed {seed}"
-        );
-    }
+    let armoury = swarm(&FIXTURE, "armoury");
+    assert!(den::peopled(&FIXTURE, armoury, 30));
+    assert!(!den::peopled(&FIXTURE, armoury, danger::MAX_DANGER));
 }
 
 /// Fyrdelf favours armouries; on its bottom floor (danger 16, drawn at 20) panoplies weigh

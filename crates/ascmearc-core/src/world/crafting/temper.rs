@@ -3,9 +3,8 @@
 //! beside an anvil. One action does it all; the item's state and its pure rules are
 //! `magic/worked.rs`, the numbers `data/rules/temper.toml`.
 //!
-//! - **Who**: one trained in Metalcraft, the skill of its recipe (`recipes/metalcraft/
-//!   temper.toml`; #1387). Refused, taking no time, untrained ("You are not trained in
-//!   Metalcraft."); walking into an anvil untrained says what it needs ([`World::anvil_needs`]).
+//! - **Who**: anyone; one untrained in Metalcraft, the skill of its recipe (`recipes/metalcraft/
+//!   temper.toml`; #1387), at a harder check ([`TemperRules::untrained`], #3663).
 //! - **Where**: beside a cell whose terrain a room effect's `feature` names and that `offers`
 //!   temper ([`crate::content::Content::offer`]); the first such cell around the player in
 //!   [`Dir::ALL`] order. Refused, taking no time, anywhere else ("There is no anvil here.").
@@ -272,32 +271,11 @@ impl World {
         }
     }
 
-    /// What the player walking into terrain `terrain` is told, if it offers Temper and they are
-    /// untrained in its skill: what it needs ("You need Metalcraft to work at the anvil."; the
-    /// step is refused, taking no time, as any bump is). The trained are shown the profession's
-    /// screen by the game, and walking in says the plain bump.
-    pub(in crate::world) fn anvil_needs(&self, terrain: TerrainId) -> Option<Msg> {
-        if self.content.offer(terrain) != Some(Offer::Temper) {
-            return None;
-        }
-        let skill = self.skill_of_use(RecipeUse::Temper)?;
-        if self.state.player().skills.get(skill).is_some() {
-            return None;
-        }
-        let skill = self.content.skill_phrase(skill);
-        let station = super::craft::terrain(&self.content, terrain);
-        Some(
-            Msg::new(msg::crafting::NEED_SKILL_AT)
-                .role("skill", skill)
-                .role("station", station),
-        )
-    }
-
     /// The player begins to work the stack at `item` at the anvil beside them; refused, taking no
-    /// time, untrained in Metalcraft, with none, with a stack that cannot be worked, or with one
-    /// that can be no finer.
+    /// time, with none, with a stack that cannot be worked, or with one that can be no finer.
     pub(in crate::world) fn start_temper(&mut self, item: usize) -> Spent {
-        if self.untrained_for(Craft::Temper) {
+        if self.skill_of_use(RecipeUse::Temper).is_none() {
+            self.say(msg::crafting::NO_SUCH_RECIPE);
             return Spent::Nothing;
         }
         if self.anvil_beside().is_none() {
@@ -418,7 +396,8 @@ impl World {
     /// The modifier and the difficulty of an attempt by `craft` on `stack` (the module docs):
     /// what every crafting check adds ([`World::craft_check`]) of the recipe's profession's stat
     /// and skill, against [`TemperRules::against`] the attempts
-    /// made on it so far plus that material's `work`.
+    /// made on it so far plus that material's `work`, and Temper's `untrained` to one without
+    /// Metalcraft.
     pub(super) fn temper_check(&self, craft: Craft, stack: &Stack) -> (i32, i32) {
         let content = &self.content;
         let def = recipe_of(content, craft);
@@ -426,7 +405,9 @@ impl World {
         let work = main_material(content, stack).map_or(0, |m| content.material(m).work);
         let modifier = self.craft_check(stat, def.skill);
         let attempts = stack.worked().map_or(0, |w| w.attempts);
-        (modifier, content.temper().against(attempts) + work)
+        let untrained = craft == Craft::Temper && self.state.player().skills.get(def.skill).is_none();
+        let harder = if untrained { content.temper().untrained } else { 0 };
+        (modifier, content.temper().against(attempts) + work + harder)
     }
 
     /// What came of an attempt `made` or failed by `craft` on the stack at `at`, one item, with

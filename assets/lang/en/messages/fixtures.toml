@@ -52,6 +52,8 @@ corpse_twitches = "{dead:Poss} corpse twitches."
 doors_slam = "The doors slam shut!"
 drink = "You cup your hands and drink from the spring."
 drink_broken_by = "{came:bare}; you stop drinking."
+# A drink that runs the spring dry (`drink.rs`, its table's `exhaust`).
+dry = "The water sinks into the stone, and the basin runs dry."
 # What a burial ground without an `epitaph` of its own cuts in one of the run's dead's grave
 # (`graves.rs`): `name`, who they were ("Brakka the dwarf warrior"), and `death`, how they died
 # ("killed by a kobold in Fyrdelf 3, The Ascmearc"; `untold_death` when unknown), as the app

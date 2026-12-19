@@ -1,18 +1,13 @@
-//! What a scriptorium carries (`docs/dev/special-rooms.md`): items of
-//! one class the generator lays on its floor ([`RoomLoot`], `loot = { class = "scrolls", count =
-//! [2, 4] }`; `mapgen/room_loot.rs`), and skills it trains faster while one is inside
-//! (`train = { decipher_script = 200 }`, percent of each training mark's chance; `World::train`).
-//!
-//! Both name content loaded after the effects (item classes come with the objects), so the
-//! names are kept until `RoomEffects::resolve_lore` turns them into ids.
+//! What a scriptorium carries (`docs/dev/special-rooms.md`): items of one class the generator
+//! lays on its floor ([`RoomLoot`], `loot = { class = "scrolls", count = [2, 4] }`;
+//! `mapgen/room_loot.rs`). Item classes come with the objects, loaded after the effects, so the
+//! name is kept until `RoomEffects::resolve_loot` turns it into an id.
 
 use super::ItemClassId;
-use crate::skills::SkillId;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// `loot = { class = "scrolls", count = [2, 4] }` as data writes it.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct LootSpec {
     class: String,
@@ -27,54 +22,24 @@ pub struct RoomLoot {
     pub count: [u8; 2],
 }
 
-/// An effect's `loot` and `train` by name, until they are resolved.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct LoreNames {
-    pub(super) loot: Option<(String, [u8; 2])>,
-    pub(super) train: Vec<(String, u16)>,
-}
-
-impl LoreNames {
-    /// Checks the numbers of `loot` and `train` and keeps their names.
-    pub(super) fn check(
-        loot: Option<LootSpec>,
-        train: BTreeMap<String, u16>,
-    ) -> Result<Self, String> {
-        // A draw is made in the range: never empty.
-        if let Some(l) = &loot
-            && l.count[0] > l.count[1]
-        {
-            return Err("loot.count is [least, most]".into());
+impl LootSpec {
+    /// The fault in these numbers, if any: a draw is made in the range, never empty.
+    pub(super) fn check(&self) -> Result<(), String> {
+        match self.count[0] > self.count[1] {
+            true => Err("loot.count is [least, most]".into()),
+            false => Ok(()),
         }
-        Ok(Self {
-            loot: loot.map(|l| (l.class, l.count)),
-            train: train.into_iter().collect(),
-        })
     }
 
-    /// The ids of these names: `class` resolves an item class, `skill` a skill. Content without
-    /// skills at all (`skills` false: no `data/skills/`) trains none, so `train` is dropped.
-    #[allow(clippy::type_complexity)]
+    /// The loot with its class resolved by `class`.
     pub(super) fn resolve(
         &self,
         class: impl Fn(&str) -> Option<ItemClassId>,
-        (skill, skills): (impl Fn(&str) -> Option<SkillId>, bool),
-    ) -> Result<(Option<RoomLoot>, Vec<(SkillId, u16)>), String> {
-        let loot = match &self.loot {
-            Some((name, count)) => Some(RoomLoot {
-                class: class(name).ok_or_else(|| format!("loot: unknown item class `{name}`"))?,
-                count: *count,
-            }),
-            None => None,
-        };
-        let train = (self.train.iter())
-            .filter(|_| skills)
-            .map(|(name, percent)| {
-                skill(name)
-                    .map(|id| (id, *percent))
-                    .ok_or_else(|| format!("train: unknown skill `{name}`"))
-            })
-            .collect::<Result<_, _>>()?;
-        Ok((loot, train))
+    ) -> Result<RoomLoot, String> {
+        let name = &self.class;
+        Ok(RoomLoot {
+            class: class(name).ok_or_else(|| format!("loot: unknown item class `{name}`"))?,
+            count: self.count,
+        })
     }
 }

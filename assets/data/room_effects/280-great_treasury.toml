@@ -7,7 +7,7 @@ name = "greater treasure room"
 mark = "G"
 arrive = "Something tells you a fortune lies walled up on this level."
 enter = "The air is stale and heavy with the smell of old gold."
-weight = 2
+weight = 1
 min_cells = 9
 sealed = "dig"
 treasure = { chests = "2d2", purse = { coins = { heaps = "2d4+2", dice = "4d6", each = 5 }, gems = { dice = "2d3" } } }

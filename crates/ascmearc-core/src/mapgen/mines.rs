@@ -43,7 +43,7 @@
 use super::connect::{cheapest_path, distances, flood};
 use super::site::MineFloor;
 use super::{CARDINALS, Canvas, Needs, out_and_back, place, shop, special, vault};
-use crate::content::{MinesParams, ObjectId, RoomEffectDef, SpecialRoom, StairsDir, TerrainId};
+use crate::content::{MinesParams, ObjectId, StairsDir, TerrainId};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -954,31 +954,18 @@ fn lock_chambers(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, key: ObjectId)
     }
 }
 
-/// Chambers may be special, each with the content's chance: the chamber with its walls and way
-/// in, its effect's floor over its own.
+/// Chambers may be special, as rooms are on a rooms floor: the chamber with its walls and way in.
 fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine) {
-    for chamber in &mine.chambers {
-        if !special::roll(canvas, rng) {
-            continue;
-        }
-        let (min, max) = (chamber.min.step(Dir::NW), chamber.max.step(Dir::SE));
-        let floor = (chamber.cells()).filter(|p| canvas.is_walkable(*p)).count();
-        let doors = [chamber.door];
-        // A sealed room (a greater treasure room) is a box of its own in the rock
-        // (`treasury.rs`).
-        let sealable = |e: &RoomEffectDef| {
-            (e.secret_doors.is_none() || super::treasury::fits_room(canvas, (min, max), &doors))
-                && (e.sealed.is_none() || super::treasury::fits_box(canvas, e))
-        };
-        let Some((effect, whole)) = special::pick(canvas, rng, floor, sealable) else {
-            continue;
-        };
-        if canvas.content.room_effect(effect).sealed.is_some() {
-            super::treasury::stamp(canvas, rng, effect);
-            continue;
-        }
-        special::place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
-    }
+    let budget = special::budget(canvas, rng);
+    let spots: Vec<special::Spot> = (mine.chambers.iter())
+        .map(|chamber| special::Spot {
+            min: chamber.min.step(Dir::NW),
+            max: chamber.max.step(Dir::SE),
+            doors: vec![chamber.door],
+            cells: chamber.cells().filter(|p| canvas.is_walkable(*p)).count(),
+        })
+        .collect();
+    special::fill_rooms(canvas, rng, budget, &spots);
 }
 
 /// Chambers not locked may become a shop, rarely and last of all (`shop.rs`).

@@ -1,5 +1,5 @@
 # A healing spring's basin: the feature of the spring room, where Drink
-# (the abilities menu's Here group) is offered beside it. It never runs dry.
+# (the abilities menu's Here group) is offered beside it, until it runs dry (`dry_spring`).
 [[terrain]]
 id = "spring"
 name = "spring"

@@ -97,14 +97,6 @@ sound = "step"
         Happening::new(Trigger::Step).id(Key::Creature, Some(map.creature(&content, &actor)))
     };
     assert_eq!(map.plays(&step(breathes))[0].sound, "step");
-    let reflection = crate::perception::SeenActor {
-        breathless: true,
-        ..breathes
-    };
-    assert!(
-        map.plays(&step(reflection)).is_empty(),
-        "a reflection breathes not"
-    );
 }
 
 #[test]

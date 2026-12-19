@@ -1,21 +1,20 @@
 //! The special-room draw (`special.rs`): the features' slices of a draw by their weights, a
 //! dungeon's favoured and banned features, a feature added to the data turning up where no
-//! dungeon names it, and the whole-level version. Each draw is rigged
+//! dungeon names it, a floor's budget, and every generated floor's count. Each draw is rigged
 //! ([`rigged_stream`]) at the edges of the slice it should land in.
 
-use super::special::{self, draw, pick};
+use super::special::{self, draw};
 use super::*;
-use crate::content::{ContentFiles, RoomEffectDef, SpecialRoom};
-use crate::test_support::{CONTENT, rig_level, rigged_stream};
+use crate::content::{ContentFiles, RoomEffectDef, RoomEffectId};
+use crate::test_support::{CONTENT, rigged_stream};
 use proptest::prelude::{ProptestConfig, TestCaseError, prop_assert, prop_assert_eq, proptest};
 
 /// The built-in content with one more feature, `extra` (an `[[effect]]` body after its id, name,
-/// mark, and enter line), at the end of `room_effects.toml`, and the shared `chance` at `chance`.
-fn with_feature(extra: &str, chance: u8) -> Content {
+/// mark, and enter line), at the end of `room_effects.toml`.
+fn with_feature(extra: &str) -> Content {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
-        let text = text.replace("chance = 12\n", &format!("chance = {chance}\n"));
         format!(
             "{text}\n[[effect]]\nid = \"glittering\"\nname = \"glittering hall\"\nmark = \"z\"\n\
              enter = \"It glitters.\"\n{extra}"
@@ -66,12 +65,12 @@ fn id(name: &str) -> RoomEffectId {
     CONTENT.room_effects().id(name).expect(name)
 }
 
-/// Odds favouring hushed with 15 and flooded with 35, and banning sanctuary.
+/// Odds favouring teeming with 15 and altar with 35, and banning sanctuary.
 fn odds() -> RoomOdds {
     RoomOdds {
         chance: 25,
         per_level: 2,
-        favoured: vec![(id("hushed"), 15), (id("flooded"), 35)],
+        favoured: vec![(id("teeming"), 15), (id("altar"), 35)],
         banned: vec![id("sanctuary")],
     }
 }
@@ -106,13 +105,13 @@ fn a_feature_of_weight_nothing_is_never_drawn() {
 fn a_favoured_feature_takes_its_share_of_the_first_draw_in_effect_order() {
     let effects = CONTENT.room_effects();
     let odds = odds();
-    // In effect order: hushed (030) before flooded (050).
-    assert!(id("hushed").0 < id("flooded").0);
+    // In effect order: teeming (080) before altar (190).
+    assert!(id("teeming").0 < id("altar").0);
     for (at, want) in [
-        (0, "hushed"),
-        (14, "hushed"),
-        (15, "flooded"),
-        (49, "flooded"),
+        (0, "teeming"),
+        (14, "teeming"),
+        (15, "altar"),
+        (49, "altar"),
     ] {
         let got = draw(effects, &odds, &mut first_below(100, at), |_| true);
         assert_eq!(got, Some(id(want)), "at {at}");
@@ -126,13 +125,13 @@ fn past_the_favoured_shares_the_others_are_drawn_by_their_weights() {
     let pool = by_weight(&CONTENT, &odds);
     let total: u32 = pool.iter().map(|(_, w)| w).sum();
     let (_, lo, hi) = (slices(&pool).into_iter())
-        .find(|(e, _, _)| *e == id("shadowed"))
-        .expect("shadowed is drawn by weight");
+        .find(|(e, _, _)| *e == id("hoard"))
+        .expect("hoard is drawn by weight");
     for (share, at) in [(50, lo), (99, hi)] {
         let mut rng = past_shares(share, (total, at));
         assert_eq!(
             draw(effects, &odds, &mut rng, |_| true),
-            Some(id("shadowed"))
+            Some(id("hoard"))
         );
     }
 }
@@ -152,17 +151,17 @@ fn a_banned_feature_is_never_drawn() {
 
 #[test]
 fn when_every_eligible_feature_is_favoured_their_shares_alone_decide() {
-    // Hushed 10 and flooded 30: a first draw past 40 draws again by those shares, out of 40.
+    // Teeming 10 and altar 30: a first draw past 40 draws again by those shares, out of 40.
     let effects = CONTENT.room_effects();
     let all = RoomOdds {
-        favoured: vec![(id("hushed"), 10), (id("flooded"), 30)],
+        favoured: vec![(id("teeming"), 10), (id("altar"), 30)],
         ..odds()
     };
-    let only = |e: &RoomEffectDef| ["hushed", "flooded"].contains(&e.id.as_str());
+    let only = |e: &RoomEffectDef| ["teeming", "altar"].contains(&e.id.as_str());
     for ((share, at), want) in [
-        ((40, 0), "hushed"),
-        ((99, 9), "hushed"),
-        ((40, 10), "flooded"),
+        ((40, 0), "teeming"),
+        ((99, 9), "teeming"),
+        ((40, 10), "altar"),
     ] {
         let mut rng = past_shares(share, (40, at));
         assert_eq!(
@@ -186,9 +185,9 @@ fn with_nothing_eligible_nothing_is_drawn() {
 
 #[test]
 fn a_new_feature_is_drawn_in_a_dungeon_that_never_names_it() {
-    let content = with_feature("weight = 30\n", 12);
+    let content = with_feature("weight = 30\n");
     let effects = content.room_effects();
-    let odds = (content.dungeon("fennmynster").expect("Fennmynster"))
+    let odds = (content.dungeon("fyrdelf").expect("Fyrdelf"))
         .room_odds(1)
         .expect("odds");
     let glittering = effects.id("glittering").expect("the new feature");
@@ -197,102 +196,43 @@ fn a_new_feature_is_drawn_in_a_dungeon_that_never_names_it() {
     let total: u32 = pool.iter().map(|(_, w)| w).sum();
     let (_, lo, _) = (slices(&pool).into_iter())
         .find(|(e, _, _)| *e == glittering)
-        .expect("drawn by weight in the fen");
+        .expect("drawn by weight in the delf");
     let mut rng = past_shares(favoured, (total, lo));
     assert_eq!(draw(effects, odds, &mut rng, |_| true), Some(glittering));
 }
 
 #[test]
 fn a_dungeons_favoured_shares_stay_whatever_features_are_added() {
-    let content = with_feature("weight = 30\n", 12);
+    let content = with_feature("weight = 30\n");
     let shares = |content: &Content| {
-        let fen = content.dungeon("fennmynster").expect("Fennmynster");
-        let odds = fen.room_odds(1).expect("odds");
+        let delf = content.dungeon("fyrdelf").expect("Fyrdelf");
+        let odds = delf.room_odds(1).expect("odds");
         let named = |id: RoomEffectId| content.room_effect(id).id.clone();
         (odds.favoured.iter())
             .map(|(id, s)| (named(*id), *s))
             .collect::<Vec<_>>()
     };
     assert_eq!(shares(&content), shares(&CONTENT));
-    assert!(shares(&content).contains(&("flooded".to_string(), 35)));
+    assert!(shares(&content).contains(&("armoury".to_string(), 20)));
 }
 
-/// A canvas of depths:1 whose odds favour `glittering` alone.
-fn glittering_pick(content: &Content, at: u32) -> Option<(RoomEffectId, bool)> {
-    let glittering = content.room_effects().id("glittering").expect("glittering");
-    let odds = RoomOdds {
-        chance: 100,
-        per_level: 1,
-        favoured: vec![(glittering, 100)],
-        banned: Vec::new(),
-    };
-    let pal = Palette::resolve(content).expect("palette");
-    let canvas = Canvas::new(content, pal, (&odds, None), Vec::new(), (40, 20));
-    // The favoured draw (any value: its share is all of it), then the level chance's.
-    let mut rng = rigged_stream("special_tests", |r| {
-        r.below(100);
-        r.below(100) == at
-    });
-    pick(&canvas, &mut rng, 40, |_| true)
-}
-
-#[test]
-fn a_feature_covers_the_whole_level_when_its_level_chance_comes_up() {
-    let content = with_feature(
-        "weight = 100\nlevel_chance = 40\npervade = \"Glitters.\"\nlight = 80\n",
-        100,
-    );
-    let glittering = content.room_effects().id("glittering").expect("glittering");
-    assert_eq!(glittering_pick(&content, 39), Some((glittering, true)));
-    assert_eq!(glittering_pick(&content, 40), Some((glittering, false)));
-}
-
-#[test]
-fn a_feature_without_a_level_chance_never_covers_the_level() {
-    let content = with_feature("weight = 100\n", 100);
-    let glittering = content.room_effects().id("glittering").expect("glittering");
-    assert_eq!(glittering_pick(&content, 0), Some((glittering, false)));
-}
-
-#[test]
-fn a_level_the_feature_covers_keeps_its_rooms_plain_of_it() {
-    let content = with_feature(
-        "weight = 100\nlevel_chance = 100\npervade = \"Everything glitters.\"\nlight = 80\n",
-        100,
-    );
-    let glittering = content.room_effects().id("glittering").expect("glittering");
-    let (_, level) = rig_level(&content, ("showcase", "depths:1"), Some("hub"), |_, l| {
-        l.pervading == Some(glittering)
-    });
-    assert!(level.rooms.iter().all(|r| r.effect != glittering));
-}
-
-/// Whether the next room of a level with `taken` special rooms already is tried special
-/// (`special::roll`), the shared odds' chance and per level read from data, its draw `at`.
-fn rolled(taken: usize, at: u32) -> bool {
+/// How many special rooms a floor under the shared odds makes when its draws come out `at`.
+fn budgeted(at: &[u32]) -> usize {
     let odds = RoomOdds::shared(CONTENT.room_effects());
     let pal = Palette::resolve(&CONTENT).expect("palette");
-    let mut canvas = Canvas::new(&CONTENT, pal, (&odds, None), Vec::new(), (40, 20));
-    for i in 0..taken {
-        let at = Pos::new(2 + 4 * i as i32, 2);
-        canvas.rooms.push(SpecialRoom::rect(id("hushed"), at, at));
-    }
-    let mut rng = rigged_stream("special_tests", |r| r.below(100) == at);
-    special::roll(&canvas, &mut rng)
+    let canvas = Canvas::new(&CONTENT, pal, (&odds, None), Vec::new(), (40, 20));
+    let mut rng = rigged_stream("special_tests", |r| at.iter().all(|&a| r.below(100) == a));
+    special::budget(&canvas, &mut rng)
 }
 
 #[test]
-fn a_room_is_tried_special_when_its_draw_falls_under_the_chance() {
-    let chance = u32::from(RoomOdds::shared(CONTENT.room_effects()).chance);
-    assert!(rolled(0, chance - 1));
-    assert!(!rolled(0, chance));
-}
-
-#[test]
-fn no_room_is_tried_special_once_the_level_has_its_per_level() {
-    let per_level = usize::from(RoomOdds::shared(CONTENT.room_effects()).per_level);
-    assert!(rolled(per_level - 1, 0));
-    assert!(!rolled(per_level, 0));
+fn a_floor_makes_a_special_room_when_its_draw_falls_under_the_chance() {
+    let odds = RoomOdds::shared(CONTENT.room_effects());
+    let chance = u32::from(odds.chance);
+    let all = vec![0; usize::from(odds.per_level)];
+    assert_eq!(budgeted(&[chance - 1, chance]), 1);
+    assert_eq!(budgeted(&[chance]), 0);
+    assert_eq!(budgeted(&all), usize::from(odds.per_level), "never past per_level");
 }
 
 /// The built-in content with the shared odds' `chance` at `chance` and `edit` applied to the

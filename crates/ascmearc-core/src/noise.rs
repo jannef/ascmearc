@@ -529,9 +529,6 @@ pub fn plain_noise(
         Act::Clang(loudness) => (SoundKind::Clang, actor.pos, u32::from(loudness)),
         Act::Dig => (SoundKind::Digging, actor.pos, u32::from(DIG_NOISE)),
     };
-    // A special room scales every noise made inside it: an echoing
-    // hall makes it louder, so it carries farther; a hushed chamber quieter.
-    let loudness = loudness * level.effects_at(content, at).noise() / 100;
     let loudness = loudness.min(u32::from(MAX_LOUDNESS)) as u16;
     (loudness > 0).then_some(Noise {
         kind,
