@@ -7,4 +7,5 @@ stone = true
 walkable = false
 glyph = "{"
 fg = "#5a6670"
+ground = "floor"
 stains = false

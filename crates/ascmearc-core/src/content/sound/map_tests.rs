@@ -73,9 +73,8 @@ sound = "miss"
 }
 
 #[test]
-fn a_creature_selector_asks_what_the_actor_shows_so_a_reflection_never_breathes() {
-    // #2346: a reflection in a hall of mirrors looks like what it reflects but draws no breath
-    // (`SeenActor::has_tag`); a `creature = "breathing"` rule must not answer it.
+fn a_creature_selector_asks_what_the_actor_shows() {
+    // A `creature = "breathing"` rule answers a seen actor by its tags (`SeenActor::has_tag`).
     let content = with_map(
         r#"
 [[on]]

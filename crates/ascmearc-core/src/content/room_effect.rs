@@ -117,8 +117,7 @@ struct DressingSpec {
     most: u8,
 }
 
-/// A room's dressing (an armoury's weapon racks, a workshop's
-/// benches): pieces of terrain generators stand along its walls (`mapgen/dress.rs`), one per
+/// A room's dressing (an armoury's weapon racks): pieces of terrain generators stand along its walls (`mapgen/dress.rs`), one per
 /// `per_cells` floor cells, at least one and at most `most`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Dressing {
@@ -320,7 +319,7 @@ impl Swarm {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RoomEffectDef {
     pub id: String,
-    /// What it is called, without an article: "echoing hall" (look mode: "in an echoing hall").
+    /// What it is called, without an article: "teeming den" (look mode: "in a teeming den").
     pub name: String,
     /// Marks its cells in the `rooms` dev dump layer.
     pub mark: char,

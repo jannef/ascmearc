@@ -393,8 +393,8 @@ fn shops(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
     shop::place(canvas, rng, &candidates);
 }
 
-/// Rooms but the arrival room and vaults may be special, each with the content's chance: the room
-/// with its walls and doors, its effect's floor over its own.
+/// Rooms but the arrival room and vaults may be special (`special.rs`): the room with its walls
+/// and doors.
 fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
     let budget = special::budget(canvas, rng);
     let spots: Vec<special::Spot> = (rooms.iter().enumerate())

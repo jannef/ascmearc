@@ -17,7 +17,7 @@
 //! | `altar:<kind>` | an altar kind's `name`, `good`, `unaligned`, `evil`, or `crude` ("hallowed altar", `data/altars.toml`) |
 //! | `faith:<id>` | its `name` as written, a proper name with its own article ("the Mynster"), and its `label` the same |
 //! | `resource:<id>` | its `name` in lower case ("rage") |
-//! | `room:<id>` | a special room's `name` ("echoing hall", `data/room_effects/`) |
+//! | `room:<id>` | a special room's `name` ("teeming den", `data/room_effects/`) |
 //! | `skill:<id>` | its `name` in lower case ("open lock") |
 //! | `status:<id>` | its `name` in lower case ("hasted") |
 //! | `tag:<tag>` | a creature tag as the player reads it, its hyphens spaces ([`super::tag::spoken`]: "marsh thing") |

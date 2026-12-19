@@ -95,23 +95,15 @@ fn a_hoard_needs_a_range_of_guardians() {
     let line = "hoard = { items = 3, loot_level = 3, guardians = [2, 4], danger = 1, \
                 purse = { gems = { chance = 15 } } }";
     assert!(shipped.contains(line));
-    for (what, text) in [
-        (
-            "least above most",
-            shipped.replace(line, &line.replace("[2, 4]", "[5, 4]")),
-        ),
-        (
-            "over a whole level",
-            shipped.replace(
-                line,
-                &format!("{line}\nlevel_chance = 5\npervade = \"Gold!\""),
-            ),
-        ),
-    ] {
-        let mut files = ContentFiles::builtin();
-        files.replace_table("room_effects", &text);
-        assert!(Content::load(&files).is_err(), "{what} is refused");
-    }
+    let mut files = ContentFiles::builtin();
+    files.replace_table(
+        "room_effects",
+        &shipped.replace(line, &line.replace("[2, 4]", "[5, 4]")),
+    );
+    assert!(
+        Content::load(&files).is_err(),
+        "least above most is refused"
+    );
 }
 
 #[test]

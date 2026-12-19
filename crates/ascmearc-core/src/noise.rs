@@ -11,8 +11,7 @@
 //! is a loud banging on the door ([`KICK_NOISE`]); a turn of digging makes
 //! digging where the digger stands ([`DIG_NOISE`]); a creature muttering to itself is a voice
 //! ([`VOICE_NOISE`]), and so is the player's voice thrown to a cell they see (#235): there, not
-//! where they stand. A special room scales every noise made inside it by its effect's `noise`
-//! percent (an echoing hall doubles it, a hushed chamber takes it down to two fifths). [`noise`] is
+//! where they stand. [`noise`] is
 //! the one function that decides how loud an action is (the mover's Stealth is no part of it: its
 //! Quiet is a term of the hearing check). A trap going off makes
 //! its own noise on its cell, as its data says (an alarm's bell, a fireball's explosion, a

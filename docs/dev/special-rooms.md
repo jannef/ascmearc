@@ -554,8 +554,7 @@ not name it. The `rooms` dev layer marks each room's plain ground, lists each ro
 
 ## Talents
 
-System `special_rooms` (`data/talents/systems/`) holds no talent of the rooms since #3663 cut Old
-delver and Old hand with their hooks; Consecrate, Ordained, and Anointed carry the system. The
+System `special_rooms` (`data/talents/systems/`) holds no talent of the rooms themselves; Consecrate, Ordained, and Anointed carry the system. The
 forge adds no talent: Metalcraft is its lean.
 
 ## Tests
