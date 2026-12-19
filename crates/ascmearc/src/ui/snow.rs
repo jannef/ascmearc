@@ -64,10 +64,24 @@ mod tests {
         // an altar, an open door, stairs are left whole (#3626).
         let content = ascmearc_assets::content().expect("builtin content");
         let def = |name: &str| content.terrain(content.terrain_id(name).expect(name));
-        for name in ["tree", "bare_tree", "bush", "standing_stone", "fence", "crag", "wall"] {
+        for name in [
+            "tree",
+            "bare_tree",
+            "bush",
+            "standing_stone",
+            "fence",
+            "crag",
+            "wall",
+        ] {
             assert!(!left_whole(def(name)), "{name} takes snow on top");
         }
-        for name in ["altar", "door_open", "door_closed", "gate_closed", "stairs_down"] {
+        for name in [
+            "altar",
+            "door_open",
+            "door_closed",
+            "gate_closed",
+            "stairs_down",
+        ] {
             assert!(left_whole(def(name)), "{name} is left whole");
         }
     }

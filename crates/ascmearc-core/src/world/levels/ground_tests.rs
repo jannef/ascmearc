@@ -473,7 +473,9 @@ fn field(header: &str, map: &str, legend: &str) -> World {
     );
     files.insert("levels/f.toml", &text);
     files.insert("scenarios/f.toml", "name = \"F\"\nstart_level = \"f\"\n");
-    let content = Content::load(&files).map(Arc::new).expect("the level loads");
+    let content = Content::load(&files)
+        .map(Arc::new)
+        .expect("the level loads");
     World::new(content, "f", None).expect("the field")
 }
 
