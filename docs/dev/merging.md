@@ -221,15 +221,17 @@ of the next merge. So each kind of fact has **one home**; everywhere else links 
 (`spec/12-character.md` "Professions and crafting", `docs/dev/crafting.md` "Making a recipe")
 instead of restating it.
 
-| Kind of fact | Its one home | Elsewhere |
+| Kind of fact | Its one home | Never in |
 |---|---|---|
-| The rules and the design intent: what the game does and why, in the game's terms | `spec/`, the area file's bullet | link the file and its heading |
-| Numbers kept in data, and every tuning number (`docs/dev/content.md` "Tuning numbers live in data") | the data file under `assets/` (the rule's own, a one-system rules file in `data/rules/`, else `data/rules/tuning.toml`), never a Rust `const` | the wiki's generated tables show them (`xtask/src/wiki/`); never retyped in prose |
-| Modules, functions, invariants, tests | `docs/dev/<topic>.md` | link the topic and its heading |
-| Flags, `--scenario` and `--screen` names, dump layers, action text, replay files | `docs/dev/cli.md` | CLAUDE.md and `spec/13-development.md` link |
-| Explanation for players | `wiki/` | |
-| Why it was decided, and when it changed | git log, PRs, issues, `docs/design/` | the homes above state the current fact only |
-| How agents work | CLAUDE.md (short), this playbook, `ops/agents/rules.md` (the briefs' shared rules) | each brief links `rules.md` |
+| What a module, type, or function does; its fields; what it calls | the code: `//!` on the module, `///` on the item | `docs/dev/` |
+| Rules and intent in the game's terms | `spec/` | `docs/dev/`; code comments beyond a link |
+| Numbers (`docs/dev/content.md` "Tuning numbers live in data") | the data under `assets/` (the rule's own file, a one-system file in `data/rules/`, else `data/rules/tuning.toml`), never a Rust `const`; its comments name keys, not values | prose anywhere, `//!` included; the wiki's generated tables show them |
+| Explanation for players, exact numbers | `wiki/` (generated tables, `xtask/src/wiki/`) | `docs/dev/` |
+| Invariants spanning modules, chokepoints, extension recipes | one line in the area's `docs/dev/` file and on the chokepoint's own `///` | |
+| Owner rulings and decisions the code cannot show | `docs/dev/`, one line with the date or issue | |
+| Commands, flags, dump layers, action text, replay files, how-tos | `docs/dev/cli.md`, this playbook, `golden.md`, `releases.md` | CLAUDE.md and `spec/13-development.md` link |
+| How agents work | CLAUDE.md (short), this playbook, `ops/agents/rules.md` | |
+| History: what was tried, slices, "so far" | git, PRs, issues; `docs/dev/optimizations.md` for rejected performance ideas only | `docs/dev/`, `spec/` |
 
 - **A PR edits the home of each fact it changes**, and turns any copy of that fact it comes
   across into a link. The existing copies are folded into links as their topics are next
@@ -237,17 +239,14 @@ instead of restating it.
 - **The homes state what is true now**, not its history: no "since #N", "was X, now Y", "no
   longer", or "until #N". An issue link belongs where the reason matters (at most one per
   section is a good guide); the history itself lives in the PRs and issues.
-- **A built design is history.** Once its issues are closed, a `docs/design/` file gets a
-  header line naming the spec sections and `docs/dev/` topics that now describe it (see
-  "Design documents" below), and agents read those instead.
+- **A built design is deleted** by the PR that finishes building it ("Design documents").
 - `spec/` names no module, function, issue, or history (the owner, 2026-11-14): it states the
-  rules and the intent in the game's terms, and `docs/dev/` names the code that builds them.
+  rules and the intent in the game's terms.
 
 ## Roster and content PRs and hot docs
 
-Creature roster PRs edit only their own `docs/dev/creatures/<tribe>.md`; never
-`docs/dev/creatures.md` (the stable index) or the design document, which lists no creatures or
-factions (the tag list is the one in `assets/data/creatures/README.toml`). Other hot spots seen in the
+Creature roster PRs change data, never a doc that lists creatures or factions (the tag list is
+the one in `assets/data/creatures/README.toml`). Other hot spots seen in the
 roster wave, and what to do in each:
 - `assets/data/factions/`: a new faction takes a free `NNN-` number by its group, never the last.
 - test fixtures and the factions list: `world/{equip,magic,object,read}_tests.rs` take their
@@ -326,13 +325,10 @@ issue body, or one with many choices to review) is a **draft PR that adds
   Answer by revising the document; each revision is a commit, so the owner can see what changed
   since their last read.
 - **Merging the PR approves the design.** Then split it into implementation issues, each linking
-  to the section it implements. When a feature lands, its `spec/` bullets and `docs/dev/` topic
-  describe it, and the design document stays as the record of why.
-- **When its last implementation issue closes**, the design gets one header line under its
-  title, and is otherwise left as approved: "**Built; this file is history.** Current behaviour
-  is in `spec/<area>.md` "Heading" and `docs/dev/<topic>.md`." Agents read those, not the design; a number
-  in a built design may since have moved. `docs/design/README.md` lists the built and the
-  unbuilt designs; the slices' progress is the issues', not the README's.
+  to the section it implements.
+- **The PR that finishes building it deletes it**: its rules and decisions move to their one
+  home (`spec/`, the area's `docs/dev/` file, or the code's doc comment); git keeps the rest.
+  `docs/design/README.md` lists the unbuilt designs.
 - CI's `changes` job sees a PR that touches only `docs/design/` and skips the build. The
   required checks report as skipped, which counts as passing. Touching any other file builds as
   usual, so keep design PRs to their document.

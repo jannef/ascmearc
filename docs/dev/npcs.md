@@ -1,7 +1,7 @@
 # NPCs, dialogue, and making way
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/09-creatures.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/09-creatures.md.
 
 NPCs, dialogue, and making way (#146, #147):
 `content/dialogue.rs` loads the `dialogue` table (`data/dialogue.toml`, the shopkeeper's, and each

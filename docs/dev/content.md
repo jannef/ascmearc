@@ -1,7 +1,7 @@
 # Content files and levels
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/06-content.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/06-content.md.
 
 Content (`assets/campaigns`, `assets/data`, `assets/vaults`; test fixtures may also insert
 `levels/` and `scenarios/` at the top) is TOML. `ascmearc-core` embeds none of it: it takes the

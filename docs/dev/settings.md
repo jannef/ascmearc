@@ -1,7 +1,7 @@
 # Settings
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/05-interface.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/05-interface.md.
 The settings and controls screens' words, the commands' names and the contexts' titles, why a
 key cannot be bound, and what a keymap's export and import report are UI text
 (`assets/lang/en/ui/settings_screen.toml`, `controls_screen.toml`, `settings.toml`;
