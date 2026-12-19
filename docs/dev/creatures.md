@@ -573,8 +573,9 @@ them (the empty block when there is none); `rare_mut()` writes them, making the 
 write and dropping it when a write leaves every field empty, so no actor holds an empty block (a
 debug assertion after every action checks it); `rare_held_mut()` changes a field already set in
 place. A hot write that may write an empty value checks first, so it makes no block (a step's
-gathering, Plant's count, a spent shield). Saves are unchanged: `world/turn/actor_save.rs` writes
-every field in the order the fields had inline, so a save and a state hash hold the same bytes.
+gathering, Plant's count, a spent shield). An actor saves as it is held (a derived `Serialize`): its
+block is `None` or the block, its inputs inline, its derived numbers skipped; a saved block that
+holds nothing reads back as none (`actor_rare.rs::read`).
 Reading is `get` and the walks; `insert`, `remove`, `retain`, `set_level` (the one way
 an actor's level changes: `travel`, `cross_to`), `set_pos` (the one way an actor moves: every
 step, swap, teleport, and arrival), `set_ally`, and `set_npc` keep the index; `get_mut` and

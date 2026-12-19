@@ -251,7 +251,6 @@ pub use turn::actor::{
     Actor, ActorId, ActorKey, ActorKind, AttackSkills, Derived, Edit, Inputs, Locked, Mind,
     Noticed, PLAYER_KEY, Patrol, RareInputs,
 };
-pub(crate) use turn::actor_key::by_text as noticed_by_text;
 pub use turn::actor_rare::{Rare, RareMut};
 pub use turn::actors::{Actors, KeyOf};
 pub(crate) use turn::hash::{FNV_OFFSET, fnv1a, fnv1a_fold};

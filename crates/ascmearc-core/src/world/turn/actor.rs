@@ -102,8 +102,7 @@ impl AttackSkills {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(from = "super::actor_save::In")]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Actor {
     pub id: ActorId,
     /// The actor's key for keyed draws (`rng.rs`, "Actor keys"): [`PLAYER_KEY`] for the player,
@@ -171,12 +170,14 @@ pub struct Actor {
     /// may have come there after the chunk froze. `None` while it runs. Inline, not rare: nearly
     /// every creature of a stored square holds one (#3271 measured).
     pub frozen_at: Option<crate::time::GameTime>,
+    #[serde(deserialize_with = "super::actor_rare::read")]
     pub(crate) rare: Option<Box<super::actor_rare::Rare>>,
     /// What its derived numbers are made from, held inline (`world/turn/actor_derived.rs`): read
     /// as its own fields (an actor derefs to them), changed only through [`Actor::edit`].
     pub inputs: Locked<Inputs>,
     /// What is derived from its inputs (its speed, effective stats, maximum hit points and mana),
     /// made as they change: never saved, hashed, or compared.
+    #[serde(skip)]
     pub derived: Derived,
 }
 
