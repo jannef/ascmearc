@@ -74,7 +74,7 @@ fn by_day_the_air_shows_the_clearing_and_by_night_it_shows_nothing() {
             .map(|s| view.content().object(s.object).id.as_str()),
         Some("dagger")
     );
-    assert_eq!(view.content().terrain(cell.terrain).id, "grass");
+    assert!(is_grass(view.content(), cell.terrain));
     // The hall's own cells, and the walls, are no below view.
     assert!(view.below(STAIR).is_none() && view.below(Pos::new(22, 5)).is_none());
     let day = rows(&w, Layer::Below);
@@ -134,9 +134,10 @@ fn looking_down_writes_the_clearings_memory_and_the_memory_is_shown_again() {
         "{:?}",
         view.below(DAGGER)
     );
-    assert!(view.below(DEER).is_some_and(
-        |b| matches!(b, BelowView::Remembered(t) if view.content().terrain(t).id == "grass")
-    ));
+    assert!(
+        view.below(DEER)
+            .is_some_and(|b| matches!(b, BelowView::Remembered(t) if is_grass(view.content(), t)))
+    );
     // An air cell over ground never seen (behind the north wall) shows nothing.
     assert!(view.below(Pos::new(29, 0)).is_none());
 }
@@ -258,4 +259,14 @@ fn a_missile_out_of_a_window_is_lost_far_below_and_one_inside_lands() {
         .filter(|m| m.text.contains("far below"))
         .count();
     assert_eq!(falls, 1);
+}
+
+/// Whether `t` is the grass, in whichever phase of its year (`crate::leaves`, #3599).
+fn is_grass(content: &crate::content::Content, t: crate::content::TerrainId) -> bool {
+    let own = content
+        .terrain(t)
+        .leaves
+        .as_ref()
+        .map_or(t, |year| year.own);
+    content.terrain(own).id == "grass"
 }
