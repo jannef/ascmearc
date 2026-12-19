@@ -1,5 +1,6 @@
 [[terrain]]
 id = "town"
+form = "land"
 name = "town"
 glyph = "#"
 fg = "#f0b868"

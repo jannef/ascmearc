@@ -22,6 +22,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -30,6 +31,7 @@ transparent = false
 
 [[terrain]]
 id = "door_closed"
+form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#a08040"

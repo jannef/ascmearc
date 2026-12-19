@@ -1,5 +1,6 @@
 [[terrain]]
 id = "cave_mouth"
+form = "land"
 name = "cave mouth"
 glyph = "∩"
 fg = "#d8d0c0"

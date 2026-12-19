@@ -2,6 +2,7 @@
 # sparks, and a plume of smoke is carried east from it (data/particles/fire.toml).
 [[terrain]]
 id = "volcano"
+form = "land"
 name = "volcano"
 glyph = "▲"
 fg = "#d4553a"

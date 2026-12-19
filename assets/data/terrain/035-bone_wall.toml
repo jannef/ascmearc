@@ -2,6 +2,7 @@
 # rock, as old crypts were cleared to make room. Breaks like any wall.
 [[terrain]]
 id = "bone_wall"
+form = "wall"
 name = "wall of bones"
 description = "Skulls and long bones, stacked in neat courses from floor to roof."
 stone = true
