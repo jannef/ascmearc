@@ -15,7 +15,6 @@ use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::text::{label, scribe_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
-use crate::input::Bindings;
 use crate::render::console::Console;
 use ascmearc_core::Action;
 use ascmearc_core::content::School;
@@ -82,7 +81,7 @@ impl ScribeScreen {
 
     /// Applies a key press: a letter on the page shown, or Enter on the `>` row, writes that
     /// spell; the list keys move the cursor and turn the page; Esc goes back.
-    pub fn handle(&mut self, press: &Press, _bindings: &Bindings) -> ScreenAction {
+    pub fn handle(&mut self, press: &Press) -> ScreenAction {
         if press.nav == Nav::Back || (self.spells.is_empty() && press.nav == Nav::Enter) {
             return ScreenAction::Close;
         }
@@ -197,7 +196,7 @@ mod tests {
         screen.fit(100, 60);
         // Evocation first: a human's Magic missile (#3113).
         assert_eq!(
-            screen.handle(&Press::typed('a'), &Bindings::default()),
+            screen.handle(&Press::typed('a')),
             ScreenAction::Act(Action::Scribe {
                 spell: "magic_missile".into()
             })

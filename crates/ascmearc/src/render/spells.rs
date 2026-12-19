@@ -50,7 +50,7 @@ pub fn smoothstep(x: f32) -> f32 {
 }
 
 /// Ease-out cubic over `[0, 1]`: a fast start and a gentle stop.
-fn ease_out(x: f32) -> f32 {
+pub fn ease_out(x: f32) -> f32 {
     1.0 - (1.0 - x.clamp(0.0, 1.0)).powi(3)
 }
 

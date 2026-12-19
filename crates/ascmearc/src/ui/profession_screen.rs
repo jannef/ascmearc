@@ -15,7 +15,6 @@ use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{label, profession_screen as T, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
-use crate::input::Bindings;
 use crate::render::console::Console;
 use ascmearc_core::Action;
 use ascmearc_core::content::{ItemClassId, RecipeId, RecipeUse};
@@ -141,7 +140,7 @@ impl ProfessionScreen {
 
     /// Applies a key press: a letter on the page shown, or Enter on the `>` row, makes that
     /// recipe; the list keys move the cursor and turn the page; Esc goes back.
-    pub fn handle(&mut self, press: &Press, _bindings: &Bindings) -> ScreenAction {
+    pub fn handle(&mut self, press: &Press) -> ScreenAction {
         if press.nav == Nav::Back || (self.recipes.is_empty() && press.nav == Nav::Enter) {
             return ScreenAction::Close;
         }
@@ -293,7 +292,7 @@ mod tests {
         screen.fit(100, 60);
         let press = |c| Press::typed(c);
         assert_eq!(
-            screen.handle(&press('a'), &Bindings::default()),
+            screen.handle(&press('a')),
             ScreenAction::Open(ScreenName::Temper)
         );
         // Woodcraft's rows: the built-in Whittle first, then the hand-made weapons and the
@@ -308,10 +307,7 @@ mod tests {
             screen.recipes.get(0).and_then(|e| e.why.as_deref()),
             Some("no knife")
         );
-        assert_eq!(
-            screen.handle(&press('a'), &Bindings::default()),
-            ScreenAction::Stay
-        );
+        assert_eq!(screen.handle(&press('a')), ScreenAction::Stay);
         // The first profession with no skill named, and nothing outside a run.
         assert_eq!(
             ProfessionScreen::new(Some(&world.perception()), None).skill(),
