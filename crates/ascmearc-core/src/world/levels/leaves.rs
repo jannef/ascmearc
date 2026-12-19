@@ -57,20 +57,22 @@ impl LevelState {
         let changes: Vec<(Pos, TerrainId)> = (cells.iter())
             .filter_map(|&(p, t)| Some((p, look(p, t)?)))
             .collect();
-        // The plant a feature stands on, named on its cell or the level's floor.
-        let grounds: Vec<(Pos, TerrainId)> = (cells.iter())
-            .filter(|&&(_, t)| content.terrain(t).ground.is_some())
-            .filter_map(|&(p, _)| {
-                let g = self.ground.get(&p).copied().or(self.record.floor)?;
-                Some((p, look(p, g)?))
+        // The plant a feature stands on: named on its cell, else the level's floor, else its
+        // own default (`crate::ground::under`), with what it stands on without an entry.
+        let grounds: Vec<(Pos, TerrainId, TerrainId)> = (cells.iter())
+            .filter_map(|&(p, t)| {
+                let own = content.terrain(t).ground?;
+                let base = self.record.floor.unwrap_or(own);
+                let g = self.ground.get(&p).copied().unwrap_or(base);
+                Some((p, look(p, g)?, base))
             })
             .collect();
         for &(p, t) in &changes {
             self.put_terrain(content, p, t);
         }
-        for &(p, g) in &grounds {
-            match self.record.floor == Some(g) {
-                // Back to the floor it was: no entry of its own.
+        for &(p, g, base) in &grounds {
+            match g == base {
+                // Back to what it stands on without one: no entry of its own.
                 true => self.ground.remove(&p),
                 false => self.ground.insert(p, g),
             };

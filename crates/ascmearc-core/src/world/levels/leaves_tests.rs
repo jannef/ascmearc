@@ -61,6 +61,8 @@ map = '''
 #######
 #@.*"O#
 #######
+#..O..#
+#######
 '''
 [legend]
 "#" = "wall"
@@ -250,6 +252,22 @@ fn a_feature_stands_on_the_grass_as_the_year_has_it() {
     assert_eq!(w.perception().ground(stone), Some(winter));
     later(&mut w, 178);
     assert_eq!(under(&w), tall);
+}
+
+/// A feature that stands on its own default ground, the level having no floor and its cell no
+/// entry, follows the year too (#3599): the meadow's second stone, in the grass it names as
+/// its default (Līctūn's graves are such), on the withered grass at midwinter and on the
+/// green again at midsummer, with no entry of its own then.
+#[test]
+fn a_feature_on_its_default_ground_follows_the_year() {
+    let mut w = world("meadow");
+    let stone = Pos::new(3, 3);
+    let grass = w.content().terrain_id("grass").expect("built in");
+    let year = (w.content().terrain(grass).leaves.clone()).expect("a plant's year");
+    let ground = |w: &World| w.state.current().ground_at(w.content(), stone);
+    assert_eq!(ground(&w), Some(year.look(crate::leaves::Phase::Bare)));
+    later(&mut w, 178);
+    assert_eq!(ground(&w), None, "its default again: no entry");
 }
 
 #[test]

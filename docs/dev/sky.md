@@ -234,7 +234,7 @@ remembered, is its prototype's phase in that colour (`PerceptionView::leaf_colou
 plant of another phase keeps its terrain's colour. `World::update_leaves` (from `update_ice`, so
 every time step of a turn, a rest's included) shows the player's level anew
 (`LevelState::show_leaves`, sky-exposed records only; the plant a feature stands on, its cell's
-`ground` or the level's floor, likewise) when a prototype's phase or the level
+`ground`, else the level's floor, else its own default, likewise) when a prototype's phase or the level
 changed, dropping the level's light cache; `World::assemble`
 does it before the first perception; a chunk made or loaded is shown as the year has it
 (`leaves_as_the_year_has_them`, beside `ice_as_weather_left_it`) and a stored one lets its plants
