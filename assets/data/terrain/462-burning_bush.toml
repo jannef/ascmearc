@@ -2,6 +2,7 @@
 # `burn` table). Never laid by a generator.
 [[terrain]]
 id = "burning_bush"
+form = "glow"
 name = "burning bush"
 # Fire melts the snow.
 snow = 0

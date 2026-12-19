@@ -17,6 +17,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -25,6 +26,7 @@ transparent = false
 
 [[terrain]]
 id = "stairs_down"
+ground = "floor"
 name = "staircase down"
 glyph = ">"
 fg = "#ffffff"
@@ -32,6 +34,7 @@ stairs = "down"
 
 [[terrain]]
 id = "stairs_up"
+ground = "floor"
 name = "staircase up"
 glyph = "<"
 fg = "#ffffff"

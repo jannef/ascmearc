@@ -3,6 +3,7 @@
 # generator.
 [[terrain]]
 id = "burning_doorway"
+form = "glow"
 name = "burning doorway"
 # Fire melts the snow.
 snow = 0

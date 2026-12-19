@@ -2,16 +2,13 @@
 # the generators place; under the open sky it shows the terrain of its phase of the year, in a
 # colour moving from each phase's `fg` (and `colours`) toward the next one's. Bare,
 # budding, and leafing (mouse-ear) trees and half-bare ones let sight through and cast no
-# shadow; in full leaf, fresh, summer, or autumn, they block sight.
+# shadow in the game (no `height`); in full leaf, fresh, summer, or autumn, they block sight.
 [[terrain]]
 id = "tree"
 name = "tree"
-# Its cell lies in the snow as the ground around it does; the glyph keeps a little on top.
-snow = 100
 glyph = "♣"
-shadow = "glyph"
 fg = "#62c450"
-bg = "#173012"
+ground = "grass"
 walkable = false
 transparent = false
 height = 2
@@ -36,10 +33,9 @@ burning = "burning_tree"
 [[terrain]]
 id = "bare_tree"
 name = "bare tree"
-snow = 100
 glyph = "ϒ"
 fg = "#8c7b68"
-bg = "#15120e"
+ground = "grass"
 walkable = false
 
 [terrain.burn]
@@ -51,10 +47,9 @@ burning = "burning_tree"
 [[terrain]]
 id = "budding_tree"
 name = "budding tree"
-snow = 100
 glyph = "ϒ"
 fg = "#9c6f62"
-bg = "#16110e"
+ground = "grass"
 walkable = false
 
 [terrain.burn]
@@ -67,10 +62,9 @@ burning = "burning_tree"
 [[terrain]]
 id = "leafing_tree"
 name = "leafing tree"
-snow = 100
 glyph = "ϒ"
 fg = "#c8e46a"
-bg = "#1a2412"
+ground = "grass"
 walkable = false
 
 [terrain.burn]
@@ -82,11 +76,9 @@ burning = "burning_tree"
 [[terrain]]
 id = "fresh_tree"
 name = "tree"
-snow = 100
 glyph = "♣"
-shadow = "glyph"
 fg = "#8ee05a"
-bg = "#1b3612"
+ground = "grass"
 walkable = false
 transparent = false
 height = 2
@@ -100,11 +92,9 @@ burning = "burning_tree"
 [[terrain]]
 id = "autumn_tree"
 name = "autumn tree"
-snow = 100
 glyph = "♣"
-shadow = "glyph"
 fg = "#e8c83c"
-bg = "#2e2810"
+ground = "grass"
 walkable = false
 transparent = false
 height = 2
@@ -118,10 +108,9 @@ burning = "burning_tree"
 [[terrain]]
 id = "half_bare_tree"
 name = "half-bare tree"
-snow = 100
 glyph = "ϒ"
 fg = "#8a5a34"
-bg = "#18140e"
+ground = "grass"
 walkable = false
 
 [terrain.burn]

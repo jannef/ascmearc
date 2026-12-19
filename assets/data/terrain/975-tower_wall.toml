@@ -4,6 +4,7 @@
 # stay put.)
 [[terrain]]
 id = "tower_wall"
+form = "wall"
 name = "tower wall"
 stone = true
 glyph = "#"

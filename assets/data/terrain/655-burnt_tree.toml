@@ -4,8 +4,7 @@
 id = "burnt_tree"
 name = "charred tree"
 glyph = "ψ"
-shadow = "glyph"
 fg = "#5e544a"
-bg = "#100c08"
+ground = "grass"
 walkable = false
 height = 2

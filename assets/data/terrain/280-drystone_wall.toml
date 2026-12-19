@@ -6,9 +6,7 @@ name = "drystone wall"
 description = "Fieldstone laid without mortar, about waist high, grown over with moss."
 stone = true
 walkable = false
-# Snow lies at its foot as on the open ground.
-snow = 100
 glyph = "#"
 fg = "#9a958a"
-bg = "#22401a"
+ground = "grass"
 height = 1

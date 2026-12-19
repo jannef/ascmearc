@@ -2,6 +2,7 @@
 
 [[terrain]]
 id = "lava"
+form = "liquid"
 name = "lava"
 glyph = "≈"
 fg = "#ff7020"

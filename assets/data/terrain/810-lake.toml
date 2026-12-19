@@ -1,5 +1,6 @@
 [[terrain]]
 id = "lake"
+form = "land"
 name = "deep water"
 glyph = "~"
 shine = 0.45
