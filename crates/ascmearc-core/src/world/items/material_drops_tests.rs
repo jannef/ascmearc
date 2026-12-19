@@ -159,7 +159,7 @@ fn an_animated_type_takes_no_tag_rows() {
         .filter(|c| c.animated.is_some())
     {
         assert!(
-            !def.drops.iter().any(|r| r.from == tag(&carried)),
+            !def.drops.iter().any(|r| r.from == tag(carried)),
             "{}",
             def.id
         );

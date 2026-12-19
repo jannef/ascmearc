@@ -245,15 +245,16 @@ fn tag_targets_are_checked_at_load() {
     let mut files = ContentFiles::builtin();
     files.edit_table("creatures", |text| {
         text.replace(
-            "name = \"old hermit\"\ntags = [\"sapient\", \"breathing\"]\n",
-            "name = \"old hermit\"\ntags = [\"sapient\", \"breathing\", \"hermit\"]\n",
+            "name = \"old hermit\"\ntraits = [\"sapient\", \"breathing\"]\n",
+            "name = \"old hermit\"\ntraits = [\"sapient\", \"breathing\", \"hermit\"]\n",
         )
     });
+    files.insert("data/traits/hermit.toml", "[[trait]]\nid = \"hermit\"\n");
     let quest = first_quest().replace("trait:kobold", "trait:hermit");
     files.insert("campaigns/ascmearc/data/quests/tag_test.toml", &quest);
     let error = load(&files).expect_err("refused");
     assert!(
-        error.contains("tag `hermit`: only creatures of campaign `showcase` carry it"),
+        error.contains("trait `hermit`: only creatures of campaign `showcase` have it"),
         "{error}"
     );
 }
