@@ -548,3 +548,16 @@ fn the_loader_refuses_a_thing_that_casts_its_glyph_with_a_background_of_its_own(
     let err = Content::load(&files).expect_err("refused").to_string();
     assert!(err.contains("stands on the ground"), "{err}");
 }
+
+#[test]
+fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
+    // A tree with a road to its west and grass on its other sides stands on the grass, its own
+    // ground, though the level names planks for its houses (#3626: one of Cēaptūn's trees stood
+    // in a road-coloured box).
+    let w = field(
+        "ground = \"plank_floor\"",
+        "#####\n#g@g#\n#rTg#\n#ggg#\n#####",
+        "\"T\" = \"tree\"\n\"r\" = \"road\"",
+    );
+    assert_eq!(ground(&w, Pos::new(2, 2)).as_deref(), Some("grass"));
+}

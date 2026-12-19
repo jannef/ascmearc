@@ -90,9 +90,13 @@ pub(crate) fn beside(
                 .filter_map(|(dx, dy)| plain(Pos::new(p.x + dx, p.y + dy)))
                 .collect();
         }
-        let said = floor.or(def.ground).filter(|g| around.contains(g));
-        if let (None, Some(&first)) = (said, around.first()) {
-            ground.insert(p, first);
+        // The level's floor, then the terrain's own ground, then the first: an entry only where
+        // that is not what the cell would stand on without one.
+        let said = (floor.into_iter().chain(def.ground)).find(|g| around.contains(g));
+        if let Some(under) = said.or(around.first().copied())
+            && Some(under) != floor.or(def.ground)
+        {
+            ground.insert(p, under);
         }
     }
 }
