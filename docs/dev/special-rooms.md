@@ -315,9 +315,8 @@ the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialR
   its chests (`mapgen/chest.rs::lay`; `content.is_mimic`), found with the room.
 - **Kept out**: `hide_traps` skips its cells, `population.rs` (as any room with `treasure`),
   the spawner (`world/creatures/spawn.rs`, as a sanctuary), floor chests (their eight neighbours must be
-  open, so never beside the breach), and `treasury::fill`'s chests (`by_door` counts the breach);
-  every teleport and blink while the breach stands (`world/fixtures/landing.rs`, #2644: only cells
-  reached on foot from the level's way in), so none walls the player in.
+  open, so never beside the breach), and `treasury::fill`'s chests (`by_door` counts the breach).
+  A teleport may land inside (`docs/dev/spells.md` "Teleports").
 - **The hollow wall** (`world/skills/search.rs`): `Hidden::Hollow`, listed by `hidden_near` for each
   room's breach in reach that still stands (`LevelState::breach_at`) and is not yet found, at
   `search().secret_door` plus the branch's depth; ease 0; the stone sense notices it. Found:
@@ -444,7 +443,7 @@ the player's view if any; none on a level without a danger), `disease`, `wither`
 `Actor::drained`; found only when a point was taken, else the `otherwise` line; the gambles'),
 `xp` (a share
 of the span to the next level, `grant_xp`), `tithe` (the most valuable stack, worn and wielded
-too, never a quest's object: `World::untakeable`, `world/items/untakeable.rs`), `teleport` (the trap's move), `explode` (`sound_at`, then `cast_burst` with
+too, never a quest's object: `World::untakeable`, `world/items/untakeable.rs`), `teleport` (`World::teleport_away`), `explode` (`sound_at`, then `cast_burst` with
 `Caster::Place`, whose harm is `World::place_hurts`: resisted, "The altar's fire burns you.", a
 seen creature's line, `Harm::Place`), and `becomes` (the placed light removed, `set_terrain`).
 
@@ -758,10 +757,8 @@ large: a dev can tell, the game screen cannot).
 `World::step_onto_trap` (the player's step, a creature's in `ai.rs`, a creature making way in
 `talk.rs::swap_places`) and in `World::step_willingly` when a known trap is sidestepped. When the
 effects at `at` warp (`Here::warp`: the chance either effect leaves, 1 - (1 - a)(1 - b)) and the
-stepper still stands there (a teleport trap may have moved it, a trap may have killed it), one
-keyed draw decides; a warp is `World::teleport`, the teleport trap's own move (a free cell
-picked by a hash of the seed, level, turn, actor, and cell; `Event::ActorMoved`), said with the
-trap's lines through `World::say` ("You are wrenched elsewhere."; "The giant rat vanishes!" when
+stepper still stands there (a trap may have killed it), one keyed draw decides; a warp is
+`World::teleport_away` (`docs/dev/spells.md` "Teleports"), said through `World::say` ("You are wrenched elsewhere."; "The giant rat vanishes!" when
 the player sees the cell). No draw is made on any other cell, so levels without one replay as
 before. An incorporeal creature (`ai.rs`, `phases`) never calls `step_onto_trap`, so it is never
 warped. A creature's coarse strides in a rest (`stride.rs`) stop before a cell that warps, as

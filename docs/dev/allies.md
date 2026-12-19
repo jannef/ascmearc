@@ -123,7 +123,7 @@ stands on `to` (after `arrive_spawner`, before the arrival lines), with the play
   other reader filters by level and never meets one acting;
 - onto any other level, the retinue steps out: each placed by `free_cell_near` around the
   arrival (the nearest free cell in rings, but past the first ring only one reached on foot from
-  the arrival: `fixtures/landing.rs`, #2644, never behind a wall) in id order ("Your wolves follow you in." from the overworld, "... come with you."
+  the arrival: `travel.rs::walk_from`, #2644, never behind a wall) in id order ("Your wolves follow you in." from the overworld, "... come with you."
   otherwise);
 - a timed ally whose `until` has passed on the way is removed silently and does not step out
   (the owner's Q4: its minutes run on in the retinue), and so is any left on `to` earlier whose

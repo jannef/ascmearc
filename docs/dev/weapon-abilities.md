@@ -170,7 +170,7 @@ volley!" and looses `shots` shots, priced and paid once, each after the first wi
 `ranged()` profile read again, stopping when either runs out or the player dies), `active_buff` (`afflict` on the player). `knock_back`
 (`world/combat/knockback.rs`, #3015, its rules in the module docs): only on a hit with the target
 alive; up to `cells` steps of `World::drive_step` (the cell along the blow walkable with no
-trap, no ice, and nobody: a teleport's check; one rooted or standing fast is `Stopped::Held`),
+trap, no ice, and nobody; one rooted or standing fast is `Stopped::Held`),
 each pushing `Event::ActorMoved`; "The post is driven back." once if seen. Stopped by a body or
 anything solid that is no brink (`Stopped::Hard`; the level's edge too; deep water, lava, and
 open air, `TerrainDef::is_soft_stop` from `swim` and the terrain's `brink`, are `Stopped::Soft`)

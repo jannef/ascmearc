@@ -290,7 +290,7 @@ climb out still costs its energy), with `step_away` before and `step_up` after, 
 onward first, else from where the fallen stood, as ever. So with Cleave the chain is at most two
 kills, with Great cleave it runs while the cleaves kill, and without either a kill is one step.
 A sweep (`strike_around`) skips a foe a trample step left out of reach, and a step that carries
-the player off (a hidden teleport trap, a floor giving way) brings no cleave from where they land. Tests:
+the player off (a floor giving way) brings no cleave from where they land. Tests:
 `world/combat/trample_tests.rs`.
 
 Combat stances (`content/stance.rs`, data `data/stances.toml`; rules in spec/10-combat.md

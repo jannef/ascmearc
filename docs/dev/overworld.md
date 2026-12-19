@@ -630,12 +630,10 @@ cursor moves onto the unmade square a cell a step, its line of fire passing cell
 world-sized level's rules that would flood or scan the whole level take their bound from its
 **anchor** (`LevelState::anchor`, the chunk focus is around, below). A dense level has none, and
 every bound is the whole level, so the rules there walk what they walked before. **The margin** (`LevelState::margin`):
-the anchor's square widened by H = 20 (`focus::MARGIN`). A teleport's flood and its cells, a
-blink, and an arrival's free cell (`world/fixtures/landing.rs`,
-`world/magic/spell_rule.rs::blink_cells`,
-`world/levels/travel.rs::free_cell_within`) keep to it, so a move that is not a
-step never moves the anchor; on a world the teleport floods from the victim's cell, a world's
-way in being anywhere. **Focus** (`LevelState::focus`, the anchor and its eight neighbours):
+the anchor's square widened by H = 20 (`focus::MARGIN`). A teleport's cells, a blink's, and an
+arrival's free cell (`world/magic/teleport.rs`, `world/magic/spell_rule.rs::blink_cells`,
+`world/levels/travel.rs::free_cell_within`) keep to it, so a move that is not a step never moves
+the anchor. **Focus** (`LevelState::focus`, the anchor and its eight neighbours):
 the ice that forms (`world/levels/ice.rs`), the field forge's flood
 (`world/crafting/field_forge.rs`), an
 encounter's reachable cells, and the ring searches once as wide as the level

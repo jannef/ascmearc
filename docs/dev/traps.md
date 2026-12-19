@@ -4,7 +4,7 @@ Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185
 rules it implements are in spec/10-combat.md. Keep it current with the code, as CLAUDE.md says.
 
 Traps are data (`data/traps.toml`, `content/trap.rs`: `TrapDef`, `TrapEffect`
-shot / strike / burst / bolt / pit / alarm / teleport, and the instance `Trap` with `known`,
+shot / strike / burst / bolt / pit / alarm / polymorph, and the instance `Trap` with `known`,
 `charges`, `dir`) placed by level legends (`trap = "id"`, `known = true`, `dir`), dungeon vaults,
 and branches (`traps`, `traps_per_level` in `data/dungeons.toml`); the showcase has none, the
 trap hall (`levels/trap_hall.toml`, scenario `traps`) has one of each. **The data per trap**
@@ -18,7 +18,7 @@ which lands as that object; `damage`, `to_hit`), `strike` (`noun`, `damage`, `to
 (`radius`, `damage`, `spell`, `noun`; an optional `blast`, the walls whose hardness is below it
 break, `u16`, the data file documents 0 to 10000; and `heat = true` or `frost = MM`, never both,
 `frost` at most `ice::MAX_MM` 1000), `bolt` (`length`, `damage`, `spell`, `noun`), `pit`
-(`damage`), `alarm` (its `noise` alone), `teleport` (nothing), `polymorph` (nothing; it turns
+(`damage`), `alarm` (its `noise` alone), `polymorph` (nothing; it turns
 the player who sets it off into another race for good, `World::polymorph`, docs/dev/character-creation.md
 "A change of species"; a creature is untouched). `noun` and `verb` (default: the
 damage type's verb) make the messages; `spell` names an effect of the kind's shape in
@@ -73,7 +73,7 @@ docs/dev/combat.md "Damage types": a shot's and a strike's `Attack::kinds` go th
 `combat::strike`, a burst's, a bolt's, and a pit's `Damage` through `World::trap_hurts` →
 `World::resisted`); its kills earn nothing, and the player's death records
 `Cause::Trap` (`Death::cause`: "Killed by a fireball trap"). Traps never lie on water that
-freezes (terrain with `freeze`: ice would cover them), and a teleport never lands on ice.
+freezes (terrain with `freeze`: ice would cover them).
 Knowledge is decided as the turn is perceived
 (`World::learn_traps`: set off by the player, or on a cell they see), or as the player finds
 one (searching or in passing, `docs/dev/searching.md`, with the Detect traps skill in place of
@@ -89,20 +89,8 @@ its shape), which `spell::perceive_spell` cuts and `ui/spells.rs` draws; a burst
 then calls `World::blast` (walls, `docs/dev/digging.md`), and one with `ice`
 (`content::BurstIce`, from `heat = true` or `frost = MM` in data) `World::shock` with
 `Shock::Heat` (the fireball melts the ice, and whoever stood on it falls in) or `World::frost`
-(the frost trap freezes the water), `docs/dev/temperature.md`. A teleport's destination is an
-FNV-1a hash, no keyed draw, among the cells reached on foot from the level's way in
-(`World::foot_reach`, `world/fixtures/landing.rs`, #2644: an 8-way flood from the first `<`, else
-`start`, else the first staircase, else the victim's cell, through walkable cells and every
-door, closed, locked, or secret, as `mapgen/connect.rs::validate` counts them; on a world-sized
-level from the victim's cell, within the margin: `docs/dev/overworld.md` "Chunks"), so no teleport
-lands inside a sealed room whose breach stands or anywhere else cut off; every random landing
-but a fall's comes through `World::teleport` (the trap, the potion of blinking, a spell's and a
-lesson's mishap, a feature's outcome, a warp, a rod), and the Blink spell filters its cells the
-same way (`spell_rule.rs::blink_cells`), as does an arrival's free cell past the first ring
-(`travel.rs::free_cell_within`: the player, allies, companions, familiars set down beside taken
-stairs). Where a teleport may land is `World::lands_on` (walkable, no
-trap, no ice) with no one there (`World::may_land`), shared with the blink dog's blink
-(`world/creatures/blink.rs`, #1130), whose cell beside its target is a keyed draw. A rest (and every long action through `World::keep_at`)
+(the frost trap freezes the water), `docs/dev/temperature.md`. Teleports (the potion of blinking, mishaps, warps, rods) are
+`docs/dev/spells.md` "Teleports". A rest (and every long action through `World::keep_at`)
 perceives every turn in which a trap went off (`World::sprung`), besides those in which the player
 heard something.
 

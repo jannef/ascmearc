@@ -121,7 +121,7 @@ door; the hall is the ground floor, with the `<` at (29, 7) (`to = "tower_top"`)
 `tower` scenario starts (on the stair, so `ascend` climbs at once); a deer grazing at (15, 8), a
 hare at (43, 10), a dagger at (16, 7), all seen from the west window above. `levels/tower_top.toml`
 (60×22, `below = "clearing"`, `storey = 1`): the same footprint, `>` at (29, 7) back to the
-clearing, a known teleport trap at (35, 10) beside the east window, and south of the hall a
+clearing, and south of the hall a
 balcony of flagstones with a parapet; everything else `air` (`_` in its map, since a trailing row
 of spaces would be dropped). `scenarios/tower.toml` starts at 10:00, a wizard with a lantern.
 
@@ -286,8 +286,8 @@ The third of the three towers (design §9, §10): Master Sigeric's, the maker's,
   dry grass, flowers, rock, running down east over reeds and shallows into the sea (still and deep
   water), a track from the south edge (the arrival, (35, 27)) to the door. The tower is 41×19 at
   (15, 4)–(55, 22), Wedertorr's footprint: the ground floor, a south hall with four statues of
-  the wizard along the partition (named places, the last an empty plinth) and three hidden traps
-  (teleport (20, 17), fireball (27, 18), lightning (44, 19)), the way through the partition at
+  the wizard along the partition (named places, the last an empty plinth) and two hidden traps
+  (fireball (27, 18), lightning (44, 19)), the way through the partition at
   its west end, the north hall with three pillars a side and three one-cell bays in the north
   wall, each a known trap (lightning, frost, pit) with a potion of greater healing, a scroll of
   haste, or 60 gold behind it, a cabinet to the west behind a door (a scroll of fireball on its
@@ -296,7 +296,7 @@ The third of the three towers (design §9, §10): Master Sigeric's, the maker's,
   nothing new strays), `stray = 0`, a cap of two.
 - **The floors**, `data/dungeons/steorratorr_tower.toml`: `floors = 7`, so `:1` to `:5`
   ("Steorratorr 2" to "6", danger 10 to 14), the stair (53, 7) → (16, 21) → (54, 5) → (16, 21) →
-  (54, 5) → (16, 21); fireball, lightning, teleport, and pit traps, `[5, 8]` a floor, all hidden;
+  (54, 5) → (16, 21); fireball, lightning, polymorph, and pit traps, `[5, 8]` a floor, all hidden;
   the household ("A tower's household"): his own `brass_peacock` (10; its peck may transfix),
   `quicksilver_hound` (12; fast, its bite may poison), and `gilded_likeness` (14, uncommon; slow,
   heavy, a statue of himself) (`campaigns/ascmearc/data/creatures/`, `faction = "animated"`,
@@ -437,7 +437,7 @@ cargo dev-cli dump --scenario quarrel --actions "ask:E:quest-quarrel move:N move
   actor in view; the dagger on grass) and nothing on a dark night (insta `tower_top_day`,
   `tower_top_night`: the `view` and `below` layers); looking down writes the clearing's memory
   (`clearing_memory_after_a_climb`) and the memory shows through the air at night; a run started
-  on the tower top shows nothing until the clearing exists; a teleport beside a window never lands
+  on the tower top shows nothing until the clearing exists; a teleport never lands
   on the air (`lands_on` false on every air cell); a replay over the climb verifies; a dagger
   thrown out of the west window is lost far below and said, one thrown across the hall lands
   (P1).

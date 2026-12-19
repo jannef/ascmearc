@@ -20,7 +20,7 @@
 //! halves it; `WorldState::load`, the one burden hook).
 //!
 //! An effect may move whoever steps inside elsewhere on the level now and then
-//! ([`RoomEffectDef::warp`]: an unstable room; `World::warp_step`, the teleport trap's move).
+//! ([`RoomEffectDef::warp`]: an unstable room; `World::warp_step`, a teleport).
 //!
 //! An effect may hold a tempting hoard ([`RoomEffectDef::hoard`]: its items, which
 //! seal it with locked doors and guardians once lifted; `World::lift_in_hoard`).
@@ -451,8 +451,8 @@ pub struct RoomEffectDef {
     pub haze: u8,
     /// The reflections a hall of mirrors shows of everyone inside (`World::images`).
     pub mirrors: Option<Mirrors>,
-    /// Percent chance, every step onto a cell inside, that the stepper is moved to a free cell
-    /// of the level as a teleport trap moves its victim (an unstable room's 10; `World::warp_step`).
+    /// Percent chance, every step onto a cell inside, that the stepper is teleported elsewhere
+    /// on the level (an unstable room's 10; `World::warp_step`).
     pub warp: u8,
     /// A tempting hoard's numbers: generators lay its items, and lifting them seals the room.
     pub hoard: Option<Treasure>,

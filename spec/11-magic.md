@@ -60,6 +60,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Every cast with own mana makes a Spellcraft check as it is paid. A failure rolls on one ordered miscast table, mostly harmless or boons at small misses, worse with the miss. Just above the boons are fizzles (#2819): the spell does not go off, its mana and time are spent. Any other entry follows the spell, which goes off in full. Fizzles and every entry below the safe line cannot kill. A cast can always miscast.
 - A miscast may forget spells, a class's too; a forgotten spell is learned again only from its grimoire, "no guard against it" (the owner).
 - The player sees learning odds in words only, never numbers.
+- Every magical move is a teleport by one rule: a potion of blinking, a mishap, a warp, a rod, the Blink spell, a creature's blink, a miscast's swap. It lands on any walkable cell, traps and ice included, with no check that the lander can walk out. One that lands on a creature is set down on the nearest free cell instead, and both lose a share of their own maximum hit points. A teleport frees its subject of every hold and moves a rooted creature too; only the anchor status stops it, and a level where teleports fail anchors everyone on it (the owner).
 
 ## Resources
 

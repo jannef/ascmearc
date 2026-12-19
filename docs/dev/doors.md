@@ -103,11 +103,7 @@ keeps `struck`, and a second blow says so with no time. Creatures never open a g
 draws a gate and a stone in its mark's `fg` (`PerceptionView::seal_mark`, `ui/mod.rs`), and look
 mode adds its sign (`PerceptionView::seal_sign`, `fixtures.seal_sign`); the mark's name is the
 lexicon word `seal_mark:<id>`. **`no_teleport`** (a level plan's field, copied to the template
-and the state): `World::teleport` (`fixtures/trap.rs`) asks `World::teleport_barred` first and
-returns `false`, said (`fixtures.teleport_fails`, or `teleport_fails_who` for a creature in
-sight), for every random landing; the Blink spell (`spell_rule.rs::cast_blink`, refused before it
-is paid) and a miscast's swap ask it too; a creature's blink (`creatures/blink.rs`) does not.
-The arrival line is `seal.rs::arrive_line` (`fixtures.no_teleport_here`, `travel.rs`). The
+and the state) lays the teleport anchor on everyone there (`docs/dev/spells.md` "Teleports"). The
 planner that places marks of the level on a `rooms` floor and the validator are
 `mapgen/seals.rs` (#2692, `docs/dev/mapgen.md` "The room graph and the seals"; Grundlēas 5);
 **Marks of the run** (#2693, §5.5; `scope = "run"` in `data/seals.toml`) are placed by content,

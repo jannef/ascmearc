@@ -238,13 +238,12 @@ fear and the hold (a `Step`, `Patrol`, or `Blink` is a `Wait`; it still strikes,
 breathes, gazes, casts, and summons where it stands), `World::rooted_stride` in `stride.rs`
 (a coarse turn is a stride's waits), `talk.rs::refusal` (it never gives way, as `budge =
 "never"`: no swap), `weapon_active.rs::drive_back` (no knockback, shove, or spell's push; the
-status `spell_type.rs::rooted` reads it too), `trap.rs::teleport_to` (no teleport of any kind:
-a rod's says "The X holds fast."; a miscast's swap passes it by, and a rooted caster swaps with
-no one), `stair_followers.rs::may_follow` (never a follower), and `ally.rs::follow_along` (a
-rooted ally stays behind). **Dump**: the dev `actors` layer adds `; rooted`. **Tests**:
+status `spell_type.rs::rooted` reads it too), `stair_followers.rs::may_follow` (never a follower), and `ally.rs::follow_along` (a
+rooted ally stays behind); a teleport moves it all the same (`docs/dev/spells.md` "Teleports").
+**Dump**: the dev `actors` layer adds `; rooted`. **Tests**:
 `world/creatures/rooted_tests.rs` (a fixture: a rooted thorn that never steps and strikes beside it, a
-rooted gate that summons to its cap, a rooted shrub that never gives way, never driven or
-teleported, never a stair follower beside a wolf that is).
+rooted gate that summons to its cap, a rooted shrub that never gives way, never driven, never a
+stair follower beside a wolf that is).
 
 Gazes and averted eyes (#1125, design
 `docs/design/monster-dread.md` §5.1). **Data**: `[creature.gaze]` (`content/gaze.rs`:
@@ -306,8 +305,9 @@ the thief's pack, the cooldown on it; it fights on, and its pack falls where it 
 (`fight::leaves_nothing`: risen or summoned) never steals, nor strikes to (#2672). `world/creatures/blink.rs` (`World::blinks_at`, a
 guard in `ai.rs::fight`'s `close_in` on `Route::Wait | Route::Unreachable`, `Plan::Blink(at)`;
 `World::creature_blinks`): a cell beside the target within `range` of the blinker and in its
-line of sight that the teleport trap would land on (`trap.rs::may_land`), not shunned, drawn
-with `index(n)` in row order; `teleport_to`, the cooldown, a step's price. The two draws come
+line of sight that a teleport may land on (`World::lands_on`), with no one there, not shunned,
+one drawn (`World::draw_landing`); `World::teleport` (`docs/dev/spells.md` "Teleports"; an
+anchored blinker never chooses to blink), the cooldown, a step's price. The two draws come
 after the AI decided, on its keyed stream. **Words**: "The pixie snatches 40 gold coins
 from you!" ("Something" unseen); "The blink dog is suddenly beside you." where the player sees
 it land, nothing unseen. **Wiki**: `creature_thieves` and `creature_blinks`

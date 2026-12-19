@@ -344,7 +344,7 @@ cast path shares.
     (`world::magic::miscast::entry_for`) finds the entry covering it.
   - **The entry** (`World::miscast`, any caster): the message (the player's, or `seen` with
     `who` when the player sees the creature, said by its key), then the effect: `afflict`, the mana cut,
-    `teleport`, a stat mark off or on, `drain` (`times` over), `stat_damage`
+    `teleport_away` ("Teleports"), a stat mark off or on, `drain` (`times` over), `stat_damage`
     (`miscast_stat_damage`: a `random` stat draws `below(6)`, then `StatDamage::take` against the
     score, never below 1, hit points and mana cut to the new maxima, never below 1, and the player
     told `stat_deeds::drop_news` when a point was taken; it mends a point a day through
@@ -354,7 +354,7 @@ cast path shares.
     `refund` (`Actor::spell_cost` back, to the
     maximum), `twice` (`Cast::by_creature` of the same spell, `Pay::Creature`, through `perform`
     for the player or `creature_spell_does` for a creature: no mana, no training, no check),
-    `swap` (`teleport_to` both ways; a creature caster's list leaves the player out), `boon`
+    `swap` (one `World::teleport` of both; a creature caster's list leaves the player out), `boon`
     (the caster or someone near), `noise` (`World::sound_at` of a `SoundKind::Thunder` at the
     loudness, on the caster's cell), `zone` (`World::lay_zone_around`, `zone.rs`: the dev
     zone's cells, `burst` in line of sight, by the caster, no harm, none on the overworld),
@@ -771,8 +771,8 @@ cast path shares.
     `drawn_among(mishaps, band)` (the band's and the lucky ones, in path order); the message,
     then the effect through existing code: `afflict`; backfire (`backfire_spell(spell, object)`:
     the grimoire's spell as a burst centred on the reader, nothing holding the roll; `say_spell`;
-    a death is `Cause::Scroll` of the grimoire); mana cut directly (no Frugal caster, no training); the teleport
-    trap's `teleport` (made `pub(super)`); a stat mark off one drawn among the marked stats; a
+    a death is `Cause::Scroll` of the grimoire); mana cut directly (no Frugal caster, no training);
+    `World::teleport_away` ("Teleports"); a stat mark off one drawn among the marked stats; a
     `Drain` (Willpower check); `travel::make_creature` at the first free cell around the reader
     (faction its type's, `spawned` bumped); `learn_spell`; a stat mark. Choices: the design's
     "learned anyway, one tier lower in power" is learned as is (no per-spell power yet);
@@ -888,8 +888,8 @@ cast path shares.
     through `learn_scroll` ("It is a rod of digging."), then the effect at the user's
     `Actor::rod_reach`: `rod_dig` (`from.ray(at)` for the reach: `break_wall(p, Breach::Dug)`
     where the terrain breaks below `power` and `breaks_at`; stops at anything else opaque or off
-    the map), `rod_teleport` (`bolt_line`, the first actor; `World::teleport`, the teleport
-    trap's hash; then `provoke`, as a blow; "The bolt strikes nothing."
+    the map), `rod_teleport` (`bolt_line`, the first actor; `World::teleport_away`,
+    "Teleports"; then `provoke`, as a blow; "The bolt strikes nothing."
     when empty, still paid), `rod_status` (`burst_center` and `burst_cells` as an area hex;
     `afflict` with the user as the giver; a creature above the effect's `up_to_level` "shrugs
     it off"). Priced as one `cast`. No draws.
@@ -1230,6 +1230,36 @@ What every spell of a damage type does beyond its damage (the design:
   doors, thin ice and a plunge, poison and Blight's two, the bite's edge, the undead in the dump,
   Corroded's ticks), `content/spell_type.rs` (the load checks).
 
+## Teleports
+
+`world/magic/teleport.rs` (#3662; tests `world/magic/teleport_tests.rs`): every magical move goes
+through `World::teleport(moves, events)`, the one entry point, each `(actor, cell)` of `moves`
+moved at once (no step, no tread; `World::move_actor`, `Event::ActorMoved`).
+`World::teleport_away` is the random one, to a cell of the level's margin (`world/turn/focus.rs`)
+other than the victim's: the potion of blinking (`health/potion.rs`), a spell's and a lesson's
+`teleport` mishap (`miscast.rs`, `learn.rs`), a feature's outcome (`fixtures/outcome.rs`), an
+unstable room's warp (`fixtures/warp.rs`), the rod of teleport other (`rod.rs::rod_teleport`).
+The Blink spell (`spell_rule.rs::cast_blink`), a creature's blink (`creatures/blink.rs`), and a
+miscast's `swap` (both actors in one call) choose their own cells. A random landing is drawn one
+way only, `World::draw_landing` (`teleport/landing/<actor key>`, even over the cells in order).
+
+- **The anchor**: `[teleport] anchor` in `data/rules/tuning.toml` names a status
+  (`data/status/830-anchored.toml`); one holding it is never moved, and `World::held_by_anchor`
+  says the first anchored one's failure (`fixtures.teleport_fails`, `teleport_fails_who` for a
+  creature the player sees) and moves none. A level plan's `no_teleport` (`content/dungeon.rs`,
+  copied to the level's record) lays the anchor on everyone there through
+  `fixtures/rooms.rs::dwell`, as a room's `status` is held: at once on arrival (`settle_in`, its
+  `start` line is the arrival's word), refreshed each stretch of time, easing by its `eases` once
+  they leave. A creature's AI asks `World::anchored` before choosing a blink (`blinks_at`).
+- **Nothing else holds**: a rooted type (`rooted.rs`) is moved, and every status whose `blocks`
+  holds `step` (held, webbed, pinned, engulfed, swallowed, latched) ends (`World::ended`).
+- **The landing**: `World::lands_on`, walkable and in focus, traps and ice included; no flood from
+  the level's way in. One landing on another actor not moved in the same call is set down on
+  `travel.rs::free_cell_within` from that cell (ring order, a cell one could walk to from it, so
+  deterministic and cascading past a crowd; its own cell when none), and each of the two loses
+  `[teleport] collision_percent` of its own maximum hit points, rounded up (`Harm::Place`), said
+  (`magic.teleport_collides`) where the player sees the cell.
+
 ## Small rules
 
 Ten spells with one rule each (#1001; the design `docs/design/spell-types-and-new-spells.md` §7
@@ -1298,13 +1328,12 @@ the shape too and refuses each field off its kind and shape).
   as a blow), said "driven back" where seen. Then its fires go out (`put_out`), and the zones of
   the kinds in `clears` (a line hex's only) lose the line's cells (`clear_zone_cells`). The line
   stops at an opaque cell, so a shut door stands.
-- **`blink = { cells, ends }`** (Blink; a utility on `self`, `cells` 1 to 10): `cast_blink`. The free
-  cells (walkable, no trap, no ice, no actor, not the caster's, reached on foot from the level's
-  way in: `World::foot_reach`, #2644) within `cells` (a round reach, `radius2`) in cell order,
-  through walls or not, one `rng.below(n)`; refused, no mana, with none.
-  `World::teleport_to` (the teleport trap's move, split out of `teleport`), then each of `ends`
-  ends (`World::ended`: the end words come with the events). Held, webbed, and pinned block `step`,
-  not `cast`.
+- **`blink = { cells }`** (Blink; a utility on `self`, `cells` 1 to 10): `cast_blink`, refused
+  (said, nothing spent) while anchored (`held_by_anchor`). The cells a teleport may land on
+  (`World::lands_on`), not the caster's, within `cells` (a round reach, `radius2`) in cell order,
+  through walls or not (`blink_cells`); refused, no mana, with none. One drawn
+  (`World::draw_landing`), then `World::teleport` ("Teleports"), which ends held, webbed, and
+  pinned (they block `step`, not `cast`).
 - **`unlock = true`** (Knock, #3110; a `utility` `touch`; tests `world/fixtures/knock_tests.rs`):
   `World::cast_knock` (`world/fixtures/knock.rs`, the wizard's class active until #3110, now a
   Transmutation spell anyone learns from its grimoire or reads from `scroll_of_knock`). Cast at a

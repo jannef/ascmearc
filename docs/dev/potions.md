@@ -77,9 +77,8 @@ The rules are `spec/11-magic.md` "Potions and flasks"; the combat progression de
   `World::restore` (`world/magic/restore.rs`), the scroll of restoration's cleanse lifted out of
   `read_cleanse` (its two callers: the read, with the scroll's `Cleansing`, and the potion,
   mending and restoring both); with nothing to do the potion is drunk all the same ("You feel
-  whole."), since refusing would tell what an unknown potion is. `Blink` is the teleport trap's
-  `World::teleport` (`world/fixtures/trap.rs`: a free cell by a hash of seed, level, turn, actor, and
-  cell, no stream draw), refused in effect on the overworld ("The land lurches, and holds you
+  whole."), since refusing would tell what an unknown potion is. `Blink` is
+  `World::teleport_away` (`docs/dev/spells.md` "Teleports"), refused in effect on the overworld ("The land lurches, and holds you
   where you are."). `World::cleanse` was taken (the Cleanse spell's, `world/magic/cast.rs`), hence
   the name `restore`. `Polymorph` is the polymorph trap's `World::polymorph`
   (docs/dev/character-creation.md "A change of species").
