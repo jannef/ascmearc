@@ -142,13 +142,9 @@ fn drops_from_tags_false_keeps_only_the_creatures_own_rows() {
 fn an_animated_type_takes_no_tag_rows() {
     // A bodiless file of a tag every animated type carries, so neither the corpse nor the file
     // keeps its rows out: only being animated does.
-    let builtin = builtin();
-    let animated = (builtin.creature_defs().iter())
-        .find(|c| c.animated.is_some())
-        .expect("an animated type");
-    let carried = "animated".to_string();
+    let carried = "animated";
     let file = format!("bodiless = true\n{}", row("material = \"flint\"", "1", 30));
-    let content = fixture(&[(carried.as_str(), file)], &[]);
+    let content = fixture(&[(carried, file)], &[]);
     let loaded = (content.tag_drops().iter())
         .find(|t| t.tag == carried)
         .expect("the fixture file");

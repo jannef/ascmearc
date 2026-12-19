@@ -4,7 +4,7 @@
 //! its blows, the self-buff step, the wisp's light, the stalker's hunt, creature sight of the
 //! invisible (and hearing and striking at it), and the roster rows.
 
-use crate::content::{Content, ContentFiles, Invisible, Trait};
+use crate::content::{Content, ContentFiles, Trait};
 use crate::geom::Pos;
 use crate::noise::SoundKind;
 use crate::perception::Perception;
