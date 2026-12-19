@@ -2,7 +2,7 @@
 
 Developer notes for campaigns, the seam between worlds (#325, design `docs/design/campaign.md`
 §3). The rules are in spec/02-worlds.md (campaigns, the showcase, the Ascmearc) and
-spec/06-content.md (scenarios, saves). Keep this current with the code, as CLAUDE.md says.
+spec/06-content.md (scenarios, saves).
 
 ## What is a campaign's
 
@@ -82,8 +82,8 @@ runs: docs/dev/sky.md "Weather overrides"; the Ascmearc's early snow of the firs
 
 ## A run's campaign
 
-`WorldState::campaign` (saved and hashed; `#[serde(default)]`, filled from the scenario by
-`World::from_state`, and refused there if it is not the scenario's) is the scenario's
+`WorldState::campaign` (saved and hashed; refused by `World::from_state` if it is not the
+scenario's) is the scenario's
 campaign, `""` for a fixture outside every campaign. `World::campaign`, `World::fingerprint`.
 
 - **Local areas** belong to the campaign's overworld: `Content::overworld_of(campaign)`,
@@ -421,7 +421,7 @@ order in release and developer builds), the `new-run-screen` text snapshot, and
 `crates/ascmearc-assets/tests/release_content.rs` (compiled only in the release configuration).
 
 Vaults (#337): `Vault::stamps_on(def, depth)` keeps a campaign's vaults to its own branches, and
-to the branches or branch levels its file's `dungeons` names (`vault::parse_dungeons`, checked by
+to the branches or branch levels its file's `dungeons` names (`vault::VaultFields`, checked by
 `Vault::check_dungeons` once the branches are loaded: they must exist and be the vault's own
 campaign's; a level file giving `dungeons` is refused). `generate_for` puts the level's list on
 the `Canvas` (`Canvas::vaults`), which `vault::shuffled` shuffles, so a branch that no campaign

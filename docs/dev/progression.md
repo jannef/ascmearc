@@ -1,8 +1,7 @@
 # Progression: talents and level-up choices
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/12-character.md ("Talents") and the design is `docs/design/progression.md` (§7, §10).
-Keep it current with the code, as CLAUDE.md says. Experience itself (the curve, kill XP, the
+spec/12-character.md ("Talents") and the design is `docs/design/progression.md` (§7, §10). Experience itself (the curve, kill XP, the
 hit points a level gives) is `docs/dev/experience.md`.
 
 ## Modules
@@ -94,7 +93,7 @@ wiki's effect text appends "while raging".
 | `protection` | `Actor::protection`, with the creature type's natural Protection |
 | `threat`, `reroll_fumble` | `Actor::stanced` (every attack profile; never below 3), `World::resolve` → `combat::strike_with` |
 | `streak` | `World::resolve` → `World::relentless` (`world/character/gifts.rs`): +1 to hit a blow in the streak, to `max`, from `Actor::streak` (saved and hashed) |
-| `ease`, `poison_spares_scores` | `World::live` (`Effect::until_eases`/`until_eases_every`), `Actor::penalty` (`Effects::penalty_for`) |
+| `ease`, `poison_spares_scores` | `World::live` (`Effect::until_eases_every`), `Actor::penalty` (`Effects::penalty_for`) |
 | `disease_checks` | `World::expose` and `disease_turn` |
 | `swimmer` | `World::step_price` (wading terrain: `world/character/stars.rs::wading`), `World::wade` |
 | `speed_percent` | `Actor::speed`, read by the scheduler, `price_until`, rest, and wading time |

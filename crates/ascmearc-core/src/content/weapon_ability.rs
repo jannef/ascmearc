@@ -39,6 +39,7 @@
 //! reach = 2
 //! ```
 
+use super::de::OneOrMany;
 use super::{ActionKind, Content, ContentError, StatusId, WeaponSkillId, duplicate_id};
 use crate::combat::Category;
 use crate::dice::Dice;
@@ -398,13 +399,6 @@ struct WeaponAbilityFile {
 }
 
 #[derive(Deserialize)]
-#[serde(untagged)]
-enum OneOrMany {
-    One(String),
-    Many(Vec<String>),
-}
-
-#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WeaponAbilitySpec {
     id: String,
@@ -413,7 +407,7 @@ struct WeaponAbilitySpec {
     skills: Vec<String>,
     value: u16,
     kind: String,
-    trigger: Option<OneOrMany>,
+    trigger: Option<OneOrMany<String>>,
     // An active's: refused on a triggered ability.
     aim: Option<String>,
     stamina: Option<u16>,
@@ -558,13 +552,11 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
         }
         other => return Err(format!("unknown kind `{other}` (triggered, active)")),
     };
-    let triggers = match spec.trigger {
-        None => Vec::new(),
-        Some(OneOrMany::One(t)) => vec![Trigger::parse(&t)?],
-        Some(OneOrMany::Many(ts)) => {
-            (ts.iter().map(|t| Trigger::parse(t))).collect::<Result<_, _>>()?
-        }
-    };
+    let trigger = spec.trigger.as_ref().map_or(&[][..], OneOrMany::as_slice);
+    let triggers: Vec<Trigger> = trigger
+        .iter()
+        .map(|t| Trigger::parse(t))
+        .collect::<Result<_, _>>()?;
     match (effect.is_switch(), triggers.is_empty()) {
         (true, false) => {
             return Err(format!(

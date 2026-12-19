@@ -35,10 +35,6 @@ struct CellLight {
     lit: bool,
 }
 
-fn is_open(t: vec2<i32>) -> bool {
-    return (flags_at(t).r & (LIT | OPAQUE)) == LIT;
-}
-
 // A cell's colour saturation (`saturation_byte` in lighting.rs).
 fn saturation_at(t: vec2<i32>) -> f32 {
     return f32(flags_at(t).g) / 255.0;
@@ -90,27 +86,14 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     if count == 0u || (flags_at(t).r & OPAQUE) != 0u {
         return vec3(0.0);
     }
-    // The cells and their weights, as `grid_light_at` has them.
-    let f = frac - vec2(0.5);
-    let step = select(vec2(1), vec2(-1), f < vec2(0.0));
-    let a = abs(f);
-    let cells = array(t, t + vec2(step.x, 0), t + vec2(0, step.y), t + step);
-    let open_x = is_open(cells[1]);
-    let open_y = is_open(cells[2]);
-    let open_d = (open_x || open_y) && is_open(cells[3]);
-    var weights = array(
-        (1.0 - a.x) * (1.0 - a.y),
-        select(0.0, a.x * (1.0 - a.y), open_x),
-        select(0.0, (1.0 - a.x) * a.y, open_y),
-        select(0.0, a.x * a.y, open_d),
-    );
-    let total = weights[0] + weights[1] + weights[2] + weights[3];
+    // The cells and their weights, as the grid's light has them.
+    var grid = grid_weights(t, frac);
     var reach = array(vec4(0u), vec4(0u), vec4(0u), vec4(0u));
     var shares = array(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
     for (var k = 0; k < 4; k++) {
-        if weights[k] > 0.0 {
-            reach[k] = textureLoad(light_reach, cells[k], 0);
-            shares[k] = unpack4x8unorm(reach[k].w).rgb * (255.0 / 128.0) * (weights[k] / total);
+        if grid.weights[k] > 0.0 {
+            reach[k] = textureLoad(light_reach, grid.cells[k], 0);
+            shares[k] = unpack4x8unorm(reach[k].w).rgb * (255.0 / 128.0) * grid.weights[k];
         }
     }
     // What the point's own cell keeps of a free light's light.
@@ -291,10 +274,8 @@ fn lean_luma(t: vec2<i32>, none: f32, open_only: bool) -> f32 {
 }
 
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls
-// take their own light flat; open cells interpolate bilinearly between the centers of their cell
-// and the three nearest neighbors, leaving out neighbors that are not open (and the diagonal
-// unless an orthogonal neighbor next to it is open): `interpolation_weights` and
-// `VisualLight::sample` in lighting.rs.
+// take their own light flat; open cells interpolate between the centers of their cell and the
+// nearest open neighbors (`grid_weights`).
 fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
     let t = cell + vec2(MARGIN);
     let flags = flags_at(t).r;
@@ -306,37 +287,17 @@ fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
     if (flags & OPAQUE) != 0u {
         return CellLight(own.rgb, saturation_at(t), own.a, true);
     }
-    let f = frac - vec2(0.5);
-    let step = select(vec2(1), vec2(-1), f < vec2(0.0));
-    let a = abs(f);
-    let dx = vec2(step.x, 0);
-    let dy = vec2(0, step.y);
-    let open_x = is_open(t + dx);
-    let open_y = is_open(t + dy);
-    let open_d = (open_x || open_y) && is_open(t + step);
-    var total = (1.0 - a.x) * (1.0 - a.y);
-    var sum = own * total;
-    var saturation = saturation_at(t) * total;
-    if open_x {
-        let w = a.x * (1.0 - a.y);
-        sum += textureLoad(light_values, t + dx, 0) * w;
-        saturation += saturation_at(t + dx) * w;
-        total += w;
+    var grid = grid_weights(t, frac);
+    var sum = vec4(0.0);
+    var saturation = 0.0;
+    for (var k = 0; k < 4; k++) {
+        let w = grid.weights[k];
+        if w > 0.0 {
+            sum += textureLoad(light_values, grid.cells[k], 0) * w;
+            saturation += saturation_at(grid.cells[k]) * w;
+        }
     }
-    if open_y {
-        let w = (1.0 - a.x) * a.y;
-        sum += textureLoad(light_values, t + dy, 0) * w;
-        saturation += saturation_at(t + dy) * w;
-        total += w;
-    }
-    if open_d {
-        let w = a.x * a.y;
-        sum += textureLoad(light_values, t + step, 0) * w;
-        saturation += saturation_at(t + step) * w;
-        total += w;
-    }
-    sum /= total;
-    return CellLight(sum.rgb, saturation / total, sum.a, true);
+    return CellLight(sum.rgb, saturation, sum.a, true);
 }
 
 // `knee` in lighting.rs: how overbright the light is, 0 at full light approaching 1.

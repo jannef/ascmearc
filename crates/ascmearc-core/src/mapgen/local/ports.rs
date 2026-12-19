@@ -493,7 +493,7 @@ pub(super) fn lay(land: &mut Land, ports: &[Port]) {
         for p in port.cells(size) {
             land.set(p, land.ground);
             land.set_claim(p, Claim::Fixed);
-            land.claim_at_least(p.step(inward), Claim::Clear);
+            land.keep_clear(p.step(inward));
         }
     }
 }

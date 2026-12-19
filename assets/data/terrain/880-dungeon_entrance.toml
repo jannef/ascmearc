@@ -1,5 +1,6 @@
 [[terrain]]
 id = "dungeon_entrance"
+form = "land"
 name = "dungeon entrance"
 glyph = ">"
 fg = "#f0e6c8"

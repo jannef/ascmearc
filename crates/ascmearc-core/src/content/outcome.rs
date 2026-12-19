@@ -267,17 +267,13 @@ impl OutcomeTable {
     }
 }
 
-fn fifty() -> u8 {
-    50
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TableSpec {
     #[serde(default)]
     seconds: u32,
     kinds: KindsSpec,
-    #[serde(default = "fifty")]
+    #[serde(default = "super::de::n_u8::<50>")]
     exhaust: u8,
     spent: Option<String>,
     #[serde(default)]
@@ -321,7 +317,7 @@ struct EffectSpec {
     mend: bool,
     mana: Option<String>,
     drain: Option<Dice>,
-    status: Option<StatusSpecs>,
+    status: Option<super::de::OneOrMany<StatusSpec>>,
     #[serde(default)]
     hunger: i8,
     #[serde(default)]
@@ -368,32 +364,16 @@ struct EffectSpec {
 #[serde(deny_unknown_fields)]
 struct StatusSpec {
     id: String,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u16::<1>")]
     degrees: u16,
-}
-
-/// One status, or several at once.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum StatusSpecs {
-    One(StatusSpec),
-    Many(Vec<StatusSpec>),
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DrainSpec {
     stat: String,
-    #[serde(default = "one_u8")]
+    #[serde(default = "super::de::n_u8::<1>")]
     points: u8,
-}
-
-fn one_u8() -> u8 {
-    1
-}
-
-fn one() -> u16 {
-    1
 }
 
 #[derive(Deserialize)]
@@ -401,19 +381,15 @@ fn one() -> u16 {
 struct ObjectSpec {
     object: String,
     count: Dice,
-    #[serde(default = "one_u32")]
+    #[serde(default = "super::de::n_u32::<1>")]
     weight: u32,
-}
-
-fn one_u32() -> u32 {
-    1
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct HarmSpec {
     damage: Dice,
-    damage_type: Option<super::damage_type::TypeNames>,
+    damage_type: Option<super::de::OneOrMany<String>>,
 }
 
 #[derive(Deserialize)]
@@ -431,7 +407,7 @@ struct ExplodeSpec {
     spell: String,
     radius: i32,
     damage: Dice,
-    damage_type: Option<super::damage_type::TypeNames>,
+    damage_type: Option<super::de::OneOrMany<String>>,
     #[serde(default)]
     heat: bool,
     noise: Option<TrapNoise>,
@@ -571,11 +547,9 @@ fn resolve_effect(e: EffectSpec, content: &Content) -> Result<OutcomeEffect, Str
             .ok_or_else(|| format!("unknown status `{name}`"))
     };
     let cure = e.cure.iter().map(|s| status(s)).collect::<Result<_, _>>()?;
-    let specs = match e.status {
-        Some(StatusSpecs::One(s)) => vec![s],
-        Some(StatusSpecs::Many(list)) => list,
-        None => Vec::new(),
-    };
+    let specs = e
+        .status
+        .map_or_else(Vec::new, super::de::OneOrMany::into_vec);
     let mut effect_status = Vec::new();
     for s in specs {
         let id = status(&s.id)?;

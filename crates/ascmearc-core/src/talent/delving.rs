@@ -44,8 +44,6 @@ pub enum DelvingEffect {
     /// A special room's (or a whole level's) `status` never takes it (Old delver: Ebbing;
     /// `World::dwell`).
     RoomStatusImmune { status: String },
-    /// A collapsed floor never gives way under it (Old delver; `World::collapse_step`).
-    CollapseProof,
     /// A tempting hoard seals only after this many stacks more are lifted inside it (Old delver;
     /// `World::lift_in_hoard`, `world/fixtures/hoard.rs`).
     HoardGrace { value: i32 },
@@ -76,9 +74,8 @@ pub enum DelvingEffect {
 impl DelvingEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`DelvingEffect`]).
-    pub const KINDS: [&'static str; 24] = [
+    pub const KINDS: [&'static str; 23] = [
         "chest_wise",
-        "collapse_proof",
         "dig_percent",
         "disarm",
         "door_kick",
@@ -132,8 +129,6 @@ pub struct DelvingMods {
     pub slick: bool,
     /// Percent more a special room's quickening of healing and mana (Old delver).
     pub room_pace_percent: i32,
-    /// A collapsed floor never gives way under it (Old delver).
-    pub collapse_proof: bool,
     /// The statuses of special rooms that never take it (Old delver).
     pub room_status_immune: Vec<StatusId>,
     /// How many stacks more it may lift in a tempting hoard before it seals (Old delver).
@@ -184,7 +179,6 @@ impl DelvingMods {
                 }
             }
             DelvingEffect::HoardGrace { value } => self.hoard_grace += value,
-            DelvingEffect::CollapseProof => self.collapse_proof = true,
             DelvingEffect::GraveWarden => self.grave_warden = true,
             DelvingEffect::SearchReach { value } => self.search_reach += value,
             DelvingEffect::DoorKick { value } => self.door_kick += value,

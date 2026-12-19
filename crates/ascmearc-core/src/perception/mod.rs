@@ -338,12 +338,21 @@ pub const SHADE_REACH: i32 = 2;
 
 /// The solid cells (neither walkable nor see-through) on the level that are not seen but lie
 /// within [`SHADE_REACH`] of an open cell seen, from the true map, in position order: what the
-/// shade on the cells seen is drawn from. Each cell of the open cells' box is looked at once
+/// shade on the cells seen is drawn from. An object standing in the open (a tree, a stone: what
+/// stands up on its ground, set in no wall) is none, as it is none in sight. Each cell of the open cells' box is looked at once
 /// (#3601: a town's open view looked at each 25 times, into a set): the reach is marked down
 /// each column, then read across the columns, in position order (by x, then y).
 fn near_solid(v: &Viewing, seeing: &Seeing) -> Vec<Pos> {
     let seen = |p: Pos| seeing.sight.get(p).is_some_and(|s| *s != Sight::Hidden);
-    let solid = |p: Pos| v.terrain(p).is_some_and(|t| !t.walkable && !t.transparent);
+    let terrain = |p: Pos| v.level.terrain.get(p).copied();
+    let solid = |p: Pos| {
+        terrain(p).is_some_and(|t| {
+            let def = v.content.terrain(t);
+            let object =
+                def.stands_up() && crate::ground::wall_beside(v.content, t, p, terrain).is_none();
+            !def.walkable && !def.transparent && !object
+        })
+    };
     let open: Vec<Pos> = (seeing.visible_cells.iter().copied())
         .filter(|&p| !v.is_opaque(p))
         .collect();

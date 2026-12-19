@@ -47,6 +47,7 @@ mod damage_type;
 pub mod danger;
 pub mod data_line;
 pub mod data_word;
+pub(crate) mod de;
 mod death_scene;
 mod decipher;
 mod dialogue;
@@ -194,8 +195,6 @@ mod rod;
 #[cfg(test)]
 mod room_burden_tests;
 mod room_cave;
-#[cfg(test)]
-mod room_collapse_tests;
 mod room_effect;
 mod room_haunt;
 #[cfg(test)]
@@ -513,8 +512,8 @@ pub use rig::{RigDef, RigId, RigRules, RigTakes};
 pub use rod::{Rod, RodDoes, RodEffect, RodShape};
 pub use room_cave::{Cave, Dwellers};
 pub use room_effect::{
-    Collapse, Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects,
-    SpecialRoom, Swarm, Themes, Treasure,
+    Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects, SpecialRoom,
+    Swarm, Themes, Treasure,
 };
 pub use room_haunt::Haunt;
 pub use room_lore::RoomLoot;
@@ -579,8 +578,8 @@ pub use talent::{
 pub use temper::TemperRules;
 pub use template::{TREE as TEMPLATE_TREE, TemplateDef, TemplateTable};
 pub use terrain::{
-    Breakable, Burn, BurnSpec, Catch, Freeze, FreezeSpec, Noun, Seasons, ShadowShape, StairsDir,
-    TerrainDef, TerrainId,
+    Breakable, Burn, BurnSpec, Catch, Form, Freeze, FreezeSpec, Noun, Seasons, ShadowShape,
+    StairsDir, TerrainDef, TerrainId,
 };
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;
@@ -1551,29 +1550,30 @@ impl Content {
             if let Some(first) = seen.insert(id.to_string(), path) {
                 return Err(duplicate_id("level", id, path, first));
             }
-            let level = level::parse_level(path, "level", id, text, &content, &default_legend)?;
-            if !vault::parse_dungeons(path, text)?.is_empty() {
+            let (level, vault) =
+                level::parse_level(path, "level", id, text, &content, &default_legend)?;
+            if !vault.dungeons.is_empty() {
                 return Err(ContentError::new(
                     path,
                     "`dungeons`: only a vault names where it stamps",
                 ));
             }
-            if !vault::parse_lands(path, text)?.is_empty() {
+            if !vault.lands.is_empty() {
                 return Err(ContentError::new(
                     path,
                     "`lands`: only a vault keeps to lands",
                 ));
             }
-            if vault::parse_turns(path, text)?.is_some() {
+            if vault.turns.is_some() {
                 return Err(ContentError::new(path, "`turns`: only a vault turns"));
             }
-            if vault::parse_steading(path, text)? != (None, None) {
+            if (vault.steading, vault.ruin) != (None, None) {
                 return Err(ContentError::new(
                     path,
                     "`steading` and `ruin`: only a vault is part of a steading",
                 ));
             }
-            if vault::parse_danger(path, text)?.is_some() {
+            if vault.danger.is_some() {
                 return Err(ContentError::new(
                     path,
                     "`danger = { from, to }`: only a vault keeps to a range of dangers",
@@ -1650,9 +1650,8 @@ impl Content {
             if let Some(first) = seen.insert(id.to_string(), path) {
                 return Err(duplicate_id("vault", id, path, first));
             }
-            // Its range first: the level parser would refuse a bad one without saying why.
-            let danger = vault::parse_danger(path, text)?.unwrap_or_default();
-            let template = level::parse_level(path, "vault", id, text, &content, &default_legend)?;
+            let (template, fields) =
+                level::parse_level(path, "vault", id, text, &content, &default_legend)?;
             if template.burial.is_some() {
                 return Err(ContentError::new(
                     path,
@@ -1662,12 +1661,11 @@ impl Content {
             let mut vault =
                 Vault::new(template, &content).map_err(|m| ContentError::new(path, m))?;
             vault.campaign = campaign::of_path(path).map(str::to_string);
-            vault.dungeons = vault::parse_dungeons(path, text)?;
-            vault.turns = vault::parse_turns(path, text)?.unwrap_or(true);
-            vault.lands = vault::parse_lands(path, text)?;
-            let (steading, ruin) = vault::parse_steading(path, text)?;
-            (vault.steading, vault.ruin) = (steading, ruin.unwrap_or(true));
-            vault.danger = danger;
+            vault.dungeons = fields.dungeons;
+            vault.turns = fields.turns.unwrap_or(true);
+            vault.lands = fields.lands;
+            (vault.steading, vault.ruin) = (fields.steading, fields.ruin.unwrap_or(true));
+            vault.danger = fields.danger.unwrap_or_default();
             content.vaults.push(vault);
         }
         content.load_dungeons(files)?;

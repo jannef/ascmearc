@@ -229,8 +229,7 @@ fn a_reveal_before_the_overworld_is_made_waits_for_it() {
 fn at_the_hermit(when: RevealWhen) -> (World, Dir) {
     let mut w = run_of("showcase", Some(when));
     w.state.quests =
-        serde_json::from_str(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#)
-            .expect("quests");
+        crate::test_support::quests(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);
     let hermit = w.content().creature_id("hermit").expect("hermit");
     let at = (w.state.actors.values())
@@ -444,8 +443,7 @@ fn a_quest_reveals_every_location_of_its_list() {
     let content = Arc::new(Content::load(&files).expect("content"));
     let mut w = World::new(content, "showcase", None).expect("run");
     w.state.quests =
-        serde_json::from_str(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#)
-            .expect("quests");
+        crate::test_support::quests(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);
     let hermit = w.content().creature_id("hermit").expect("hermit");
     let at = (w.state.actors.values())

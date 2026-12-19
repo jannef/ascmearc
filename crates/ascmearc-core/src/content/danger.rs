@@ -152,16 +152,12 @@ pub struct Odds {
     /// neutral animals, #1195) in a draw of a floor's population or of a timed spawn
     /// ([`super::Content::draw_candidates`]); 100 (the default without the field) leaves them
     /// as they are, 0 draws none.
-    #[serde(default = "neutral")]
+    #[serde(default = "super::de::n_u8::<100>")]
     pub neutral: u8,
 }
 
 fn dread_one_in() -> u16 {
     DREAD_ONE_IN
-}
-
-fn neutral() -> u8 {
-    100
 }
 
 impl Odds {
@@ -438,15 +434,14 @@ impl OddsSpec {
     }
 
     /// The odds: each given field, else `defaults`'.
-    fn resolve(self, defaults: Odds) -> Result<Odds, String> {
-        let odds = Odds {
+    fn resolve(self, defaults: Odds) -> Odds {
+        Odds {
             stray: self.stray.unwrap_or(defaults.stray),
             above_danger: self.above_danger.unwrap_or(defaults.above_danger),
             deeper: self.deeper.unwrap_or(defaults.deeper),
             dread_one_in: self.dread_one_in.unwrap_or(defaults.dread_one_in),
             neutral: self.neutral.unwrap_or(defaults.neutral),
-        };
-        Ok(odds)
+        }
     }
 }
 
@@ -557,7 +552,7 @@ impl SpawningSpec {
                 }
             }
         };
-        let odds = self.odds.resolve(defaults)?;
+        let odds = self.odds.resolve(defaults);
         let spawn = self.spawn.unwrap_or_default();
         let every = match &spawn.every {
             Some(text) => text.parse::<Duration>()?,

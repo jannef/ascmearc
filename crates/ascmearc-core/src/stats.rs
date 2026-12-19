@@ -32,10 +32,6 @@ pub const AVERAGE: u8 = 10;
 /// The scores and potentials content may give an actor.
 pub const SCORES: RangeInclusive<u8> = 1..=40;
 
-/// The adjustments a race, class, or birth sign may make to a stat: every result a rolled
-/// adjustment can have lies within.
-pub const ADJUSTMENTS: RangeInclusive<i8> = -10..=10;
-
 /// The lowest score a drain leaves (`World::drain`).
 pub const DRAIN_FLOOR: u8 = 3;
 
@@ -419,7 +415,6 @@ pub struct StatDamage {
     /// Points off each score.
     points: PerStat<u8>,
     /// Seconds toward the next mending, while it mends; always below a day.
-    #[serde(default)]
     pub mend: u32,
 }
 

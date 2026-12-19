@@ -63,7 +63,6 @@ pub(crate) struct Strain {
     pub(crate) at: GameTime,
     /// How fast it passes since `at`, in percent of the rules' `decay`: a worn unique's
     /// `strain_decay` (Swīge's 200, #2112); `None` is 100 ([`World::keep_strain_pace`]).
-    #[serde(default)]
     pub(crate) pace: Option<u16>,
 }
 
@@ -136,19 +135,6 @@ pub(super) struct Hearer {
     /// Whether the place takes worship (`worship.rs`): a living altar of the player's own faith
     /// (the Big Ones' crude one for them).
     pub(super) worships: bool,
-}
-
-/// How a prayer went.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Prayed {
-    /// Nothing to answer: no time, nothing taken.
-    Refused,
-    /// Not heard by the standing asked: a cast's time, nothing taken.
-    Unheard,
-    /// Answered.
-    Answered,
-    /// Worship (`worship.rs`): a cast's time, no price.
-    Worshipped,
 }
 
 /// The prayer as the dev dumps show it (ground truth): the strain now and whether it is above
@@ -245,7 +231,7 @@ impl World {
             percent: 100,
             worships: false,
         };
-        self.pray_to(hearer, events).0
+        self.pray_to(hearer, events)
     }
 
     /// What ails the player among the uses of the prayer they hold, in priority order; `None`
@@ -264,13 +250,13 @@ impl World {
     /// The player prays to `hearer`, an attempt of the prayer they hold (module docs): refused
     /// with nothing to answer, unheard below the standing `heard`, else answered in its words
     /// and face, then paid for, the strain raised, and the god's wrath if it asked too much.
-    pub(super) fn pray_to(&mut self, hearer: Hearer, events: &mut Vec<Event>) -> (Spent, Prayed) {
+    pub(super) fn pray_to(&mut self, hearer: Hearer, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
         let Hearer { words, face, .. } = hearer;
         let (Some(rules), Some(prayer)) = (content.prayer(), self.held_prayer()) else {
             self.say(msg::classes::NOTHING_TO_PRAY_FOR);
-            return (Spent::Nothing, Prayed::Refused);
+            return Spent::Nothing;
         };
         let problems = self.prayer_problems().unwrap_or_default();
         let unheard = hearer.asks.is_some_and(|f| !self.standing(f).answers());
@@ -280,13 +266,13 @@ impl World {
         }
         if problems.is_empty() {
             self.say(self.prayer_line(words, face, "nothing"));
-            return (Spent::Nothing, Prayed::Refused);
+            return Spent::Nothing;
         }
         let spent = Spent::Turn(self.price_of(player, ActionKind::Cast));
         // Not heard: silence, and nothing is taken.
         if unheard {
             self.say(self.prayer_line(words, face, "unheard"));
-            return (spent, Prayed::Unheard);
+            return spent;
         }
         // The price is of the piety the prayer finds, and the patience of the strain it finds.
         let found = self.strain_now();
@@ -338,7 +324,7 @@ impl World {
             let line = self.prayer_line(words, face, "weary");
             self.divine_wrath(Trigger::Weary, line, OutcomeTier::Minor, events);
         }
-        (spent, Prayed::Answered)
+        spent
     }
 
     /// What a prayer to `faith` costs now at the place's `percent` (module docs): the price of

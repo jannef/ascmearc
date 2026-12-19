@@ -2,6 +2,7 @@
 # whose way in is the tower's clearing. Between the other locations so their ids stay in a row.
 [[terrain]]
 id = "tower"
+form = "land"
 name = "tower"
 glyph = "I"
 fg = "#d8d0c0"

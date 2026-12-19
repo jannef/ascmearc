@@ -84,7 +84,7 @@ pub struct CharacterSpec {
     /// The talents picked at creation, in the order taken, each `id` or
     /// `id:choice` (`weapon_focus:long_blades`). Empty: none chosen, so a run that starts with
     /// the character's kit takes the Random picks (`world/character/creation.rs`) and records them here.
-    /// Left out of the JSON while empty, so replays and saves from before creation picks load.
+    /// May be left out of a replay's JSON (`replay.rs`), where it reads as empty.
     #[serde(default)]
     pub talents: Vec<String>,
 }
@@ -158,23 +158,17 @@ pub struct Character {
     /// ([`crate::body`]).
     pub height: u16,
     /// The birth sign; `None` for content without a horoscope.
-    #[serde(default)]
     pub sign: Option<Sign>,
     /// The background story told when the run began, by ids: the
     /// text is told again from the content (`background::retell`). Empty for a character
     /// nobody chose.
-    #[serde(default)]
     pub story: Vec<crate::background::Told>,
     /// The familiar they remember: the kind, name, and tier of the last that came to them, set
     /// as it comes (`World::make_familiar`) and kept after it dies, so a familiar spell of its
-    /// tier brings that one back. While one lives it is this one. Left out of the JSON while
-    /// none.
-    #[serde(default)]
+    /// tier brings that one back. While one lives it is this one.
     pub familiar: Option<RememberedFamiliar>,
     /// The creature type they were changed into for good (`World::change_species`, a rat):
-    /// their species in place of their race, whose id `spec.race` still keeps. Left out of the
-    /// JSON while none.
-    #[serde(default)]
+    /// their species in place of their race, whose id `spec.race` still keeps.
     pub species: Option<CreatureId>,
 }
 

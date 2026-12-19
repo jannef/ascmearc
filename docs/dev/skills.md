@@ -1,7 +1,7 @@
 # Skills
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/12-character.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/12-character.md.
 
 Skills (#132) live in `ascmearc-core`: `skills.rs` (`Skills` per actor: trained
 skills only, a missing one is untrained and gives nothing; `Effect` and `Use`, the typed benefit
@@ -130,12 +130,12 @@ player may sing it (`World::hold_song_pools`, after every action and as a run be
 `world/skills/music_tests.rs` (a warrior trained in Music sings each song, the untrained none, the
 bard's enhancements on top, a replay), `content/song.rs`. Rules read a benefit through `Actor::skill_effect`
 (the actor's skills plus what magic items' skill affixes and talents add, Skill focus's chosen
-skill and Master of none's every one, `Skills::effect_with`), never
+skill and Master of none's every one, `Skills::effect_above`), never
 `Skills::effect` directly. Each effect is read in one place: Dodge in
 `Actor::defence`, sidestep (Dodging, #2829: points on the check that avoids a known trap) in
-`World::sidestep_modifier` (`world/skills/sidestep.rs`), fall (Dodging: points off a fall into a pit
-or through a collapsing floor, never below 1) in `World::broken_fall` (`world/skills/fall.rs`; tests
-`fall_tests.rs` and `world/fixtures/collapse_tests.rs`), quiet in the hearing check (`world/turn/hearing.rs`), listen in `Actor::listen`, burden in
+`World::sidestep_modifier` (`world/skills/sidestep.rs`), fall (Dodging: points off a fall into a pit,
+never below 1) in `World::broken_fall` (`world/skills/fall.rs`; tests
+`fall_tests.rs`), quiet in the hearing check (`world/turn/hearing.rs`), listen in `Actor::listen`, burden in
 `World::burdened` (`Burden::slow_eased`), travel in `World::step_price`, bargain (Negotiation,
 #666) in `world/people/shop.rs`, identify (Appraise; trained at all, below) in
 `world/skills/appraise.rs`, kick (athletics: Strength for kicking a door in) in `World::kick_door`, speed
@@ -441,7 +441,7 @@ then every 25), sidestep (+1 at 10, 30, 50, 70, 90, then every 50), and fall (1 
 then every 50): the owner asked for the minor bonuses on thresholds of their own, between Dodge's,
 so something improves often as the skill grows. The wiki's `skill-dodging.md` table lists every
 step in order. Tests: `world/skills/sidestep_tests.rs` (`dodging_adds_to_the_check_on_steps_of_its_own`),
-`world/skills/fall_tests.rs`, `world/fixtures/collapse_tests.rs`.
+`world/skills/fall_tests.rs`.
 
 ### Only real dodges
 

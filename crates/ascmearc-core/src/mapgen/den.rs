@@ -37,10 +37,10 @@ use super::{Loot, Palette, Visit};
 use crate::content::danger::{self, Candidate, Spawning};
 use crate::content::{Content, CreatureId, CreatureSpawn, Hoard, LevelTemplate, Stance, Swarm};
 use crate::geom::Pos;
-use crate::magic::loot::{self, Origin, Spec};
+use crate::magic::loot::{Origin, Spec};
 use crate::object::{Stack, add_to_pile};
 use crate::rng::Rng;
-use crate::wealth::{self, PurseSpec, Source};
+use crate::wealth::{PurseSpec, Source};
 
 /// Fills every teeming den of generated level `template` (see the module docs): `danger` its
 /// danger, `spawning` its branch's rules, `visit` whom it is made for (the finder's talents),
@@ -97,17 +97,8 @@ pub(super) fn fill(
             }
             let pos = cells.swap_remove(rng.index(cells.len()));
             template.creatures.push(CreatureSpawn {
-                creature,
-                faction: None,
-                alignment: None,
-                npc: None,
-                pos,
-                route: Vec::new(),
-                carry: Vec::new(),
-                equipment: Default::default(),
-                rolls_gear: true,
                 asleep: true,
-                status: Vec::new(),
+                ..super::population::spawn_of(creature, pos, Vec::new())
             });
             placed += 1;
         }
@@ -130,25 +121,21 @@ pub(super) fn fill(
         if swarm.hoard == Hoard::Corpses && swarm.purse.is_none() {
             continue;
         }
-        let fork = hoard.fork();
-        if swarm.hoard == Hoard::Items {
-            let spec = Spec::new(Origin::Den, level)
-                .count(u32::try_from(swarm.hoard(placed)).unwrap_or(u32::MAX));
-            let items = &mut fork.items();
-            for _ in 0..loot::count(content, &spec, &visit.finder, items) {
-                let p = floor[items.index(floor.len())];
-                if let Some(stack) = loot::find(content, &spec, &visit.finder, taken, items) {
-                    add_to_pile(template.objects.entry(p).or_default(), &[stack], content);
-                }
-            }
-        }
-        let purse = PurseSpec::of(content, Source::Den, level, swarm.purse.as_ref());
-        let laid = wealth::purse_placed(content, &purse, &visit.finder, fork, |rng| {
-            Some(floor[rng.index(floor.len())])
+        let spec = (swarm.hoard == Hoard::Items).then(|| {
+            Spec::new(Origin::Den, level)
+                .count(u32::try_from(swarm.hoard(placed)).unwrap_or(u32::MAX))
         });
-        for (p, stack) in laid {
-            add_to_pile(template.objects.entry(p).or_default(), &[stack], content);
-        }
+        let purse = PurseSpec::of(content, Source::Den, level, swarm.purse.as_ref());
+        let fork = hoard.fork();
+        let finds = (&visit.finder, taken);
+        super::hoard::lay(
+            template,
+            content,
+            finds,
+            (fork, &floor),
+            spec.as_ref(),
+            &purse,
+        );
     }
 }
 

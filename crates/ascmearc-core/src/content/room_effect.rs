@@ -24,8 +24,6 @@
 //!
 //! An effect may hold a tempting hoard ([`RoomEffectDef::hoard`]: its items, which
 //! seal it with locked doors and guardians once lifted; `World::lift_in_hoard`).
-//! An effect may give way under the player now and then ([`RoomEffectDef::collapse`]: a
-//! collapsed floor; `World::collapse_step`, a fall to the level below).
 //!
 //! An effect may raise the dead killed inside ([`RoomEffectDef::rise`]: a cursed room;
 //! `world/fixtures/curse.rs`), and Consecrate may lift an unholy one for good ([`RoomEffectDef::unholy`]).
@@ -50,7 +48,6 @@ use super::{
     ContentError, ItemClassId, LightId, OutcomeTables, StatusDef, StatusId, TerrainDef, TerrainId,
 };
 use crate::alignment::Alignment;
-use crate::dice::Dice;
 use crate::geom::Pos;
 use crate::light::Light;
 use crate::skills::SkillId;
@@ -79,18 +76,6 @@ struct RoomEffectFile {
     effect: Vec<RoomEffectSpec>,
 }
 
-fn one() -> u8 {
-    1
-}
-
-fn hundred() -> u16 {
-    100
-}
-
-fn ten() -> u8 {
-    10
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RoomEffectSpec {
@@ -98,26 +83,24 @@ struct RoomEffectSpec {
     name: String,
     mark: char,
     enter: String,
-    #[serde(default = "ten")]
+    #[serde(default = "super::de::n_u8::<10>")]
     weight: u8,
     near: Option<String>,
     #[serde(default)]
     level_chance: u8,
     pervade: Option<String>,
     #[serde(default)]
-    needs_below: bool,
-    #[serde(default)]
     min_cells: u16,
     max_cells: Option<u16>,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     light: u16,
     #[serde(default)]
     glow: Light,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     noise: u16,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     regen: u16,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     mana_regen: u16,
     #[serde(default)]
     shunned: bool,
@@ -126,7 +109,7 @@ struct RoomEffectSpec {
     swarm: Option<Swarm>,
     #[serde(default)]
     temperature: i8,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     burden: u16,
     #[serde(default)]
     glint: u8,
@@ -143,7 +126,6 @@ struct RoomEffectSpec {
     feature: Option<String>,
     sides: Option<BTreeMap<Alignment, String>>,
     offers: Option<OffersSpec>,
-    collapse: Option<Collapse>,
     dressing: Option<DressingSpec>,
     shrine: Option<ShrineSpec>,
     loot: Option<LootSpec>,
@@ -232,18 +214,6 @@ pub struct Rise {
     pub faction: String,
     /// How long after the death.
     pub after: Duration,
-}
-
-/// A collapsed floor's numbers (`collapse = { chance = 15, damage = "2d6" }`;
-/// `world/fixtures/collapse.rs`): a step of the player onto a cell inside may give way, and they
-/// fall to the level below.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Collapse {
-    /// Percent chance a step gives way (doubled while Burdened or worse).
-    pub chance: u8,
-    /// The hit points the fall takes (never the last one).
-    pub damage: Dice,
 }
 
 #[derive(Deserialize)]
@@ -432,8 +402,6 @@ pub struct RoomEffectDef {
     pub level_chance: u8,
     /// Said each time the player arrives on a level it covers whole.
     pub pervade: Option<String>,
-    /// Drawn only on a branch level with another below it.
-    pub needs_below: bool,
     /// Drawn only for a room of at least this many floor cells.
     pub min_cells: u16,
     /// Drawn only for a room of at most this many floor cells.
@@ -489,8 +457,6 @@ pub struct RoomEffectDef {
     pub offers: Option<(Offer, Option<String>)>,
     /// The `sides` lights as data names them, until resolved.
     side_lights: BTreeMap<Alignment, String>,
-    /// A collapsed floor's: a step of the player inside may give way (`World::collapse_step`).
-    pub collapse: Option<Collapse>,
     /// The dead killed inside rise (a cursed room's).
     pub rise: Option<Rise>,
     /// A rest inside is haunted (a haunted room's; `world/fixtures/haunt.rs`).
@@ -538,11 +504,10 @@ impl RoomEffectDef {
         light.percent(self.light)
     }
 
-    /// Whether a room of `cells` floor cells may get it, on a level with another level below it
-    /// (`below`). Every generated floor has a danger (#2067), which what a room draws reads.
-    pub fn eligible(&self, cells: usize, below: bool) -> bool {
-        (below || !self.needs_below)
-            && cells >= usize::from(self.min_cells)
+    /// Whether a room of `cells` floor cells may get it. Every generated floor has a danger
+    /// (#2067), which what a room draws reads.
+    pub fn eligible(&self, cells: usize) -> bool {
+        cells >= usize::from(self.min_cells)
             && self.max_cells.is_none_or(|most| cells <= usize::from(most))
     }
 
@@ -555,7 +520,6 @@ impl RoomEffectDef {
             && self.mirrors.is_none()
             && self.hoard.is_none()
             && self.feature.is_none()
-            && self.collapse.is_none()
             && self.haunt.is_none()
             && self.dressing.is_none()
             && self.lore.loot.is_none()
@@ -662,11 +626,6 @@ impl<'c> Here<'c> {
             .each()
             .fold(100, |p, e| p * (100 - u32::from(e.warp.min(100))) / 100);
         u8::try_from(100 - stays).unwrap_or(100)
-    }
-
-    /// A collapsed floor's numbers here, if one is here (the room's, never a whole level's).
-    pub fn collapse(&self) -> Option<Collapse> {
-        self.room.and_then(|e| e.collapse)
     }
 
     /// The risings here, if the dead rise here: the room's, else the level's.
@@ -911,9 +870,6 @@ impl RoomEffects {
             if let Some(at) = defs.iter().position(|d| d.id == spec.id) {
                 return Err(super::duplicate_id("effect", &spec.id, file, paths[at]));
             }
-            if spec.collapse.is_some() && !spec.needs_below {
-                return Err(bad("a `collapse` needs `needs_below`".into()));
-            }
             if spec.max_cells.is_some_and(|most| most < spec.min_cells) {
                 return Err(bad("max_cells is below min_cells".into()));
             }
@@ -1044,7 +1000,6 @@ impl RoomEffects {
                 near: spec.near,
                 level_chance: spec.level_chance,
                 pervade: spec.pervade,
-                needs_below: spec.needs_below,
                 min_cells: spec.min_cells,
                 max_cells: spec.max_cells,
                 light: spec.light,
@@ -1067,7 +1022,6 @@ impl RoomEffects {
                 sides: spec.sides.as_ref().map(|_| [None; 3]),
                 offers,
                 side_lights: spec.sides.unwrap_or_default(),
-                collapse: spec.collapse,
                 rise,
                 haunt,
                 unholy: spec.unholy,
@@ -1096,7 +1050,7 @@ impl RoomEffects {
         }
         Ok(Self {
             chance: chance.map_or(0, |(_, c)| c),
-            per_level: per_level.map_or_else(one, |(_, p)| p),
+            per_level: per_level.map_or_else(|| 1, |(_, p)| p),
             defs,
         })
     }
@@ -1314,11 +1268,11 @@ mod tests {
         let e = plain.get(RoomEffectId(0));
         assert_eq!((e.weight, e.level_chance, e.min_cells), (10, 0, 0));
         assert_eq!((&e.near, &e.pervade, e.max_cells), (&None, &None, None));
-        assert!(!e.needs_below && !e.can_pervade());
-        assert!(e.eligible(1, false));
+        assert!(!e.can_pervade());
+        assert!(e.eligible(1));
         let text = format!(
             "{SHADOWED}weight = 6\nnear = \"Near.\"\nlevel_chance = 5\npervade = \"All.\"\n\
-             needs_below = true\nmin_cells = 16\nmax_cells = 40\n"
+             min_cells = 16\nmax_cells = 40\n"
         );
         let full = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
         let e = full.get(RoomEffectId(0));
@@ -1326,9 +1280,8 @@ mod tests {
         assert_eq!(e.near.as_deref(), Some("Near."));
         assert_eq!(e.pervade.as_deref(), Some("All."));
         assert!(e.can_pervade());
-        assert!(e.eligible(16, true) && e.eligible(40, true));
-        assert!(!e.eligible(15, true) && !e.eligible(41, true));
-        assert!(!e.eligible(20, false));
+        assert!(e.eligible(16) && e.eligible(40));
+        assert!(!e.eligible(15) && !e.eligible(41));
     }
 
     #[test]

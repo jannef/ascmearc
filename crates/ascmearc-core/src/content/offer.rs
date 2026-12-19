@@ -69,12 +69,8 @@ pub(super) struct OfferSpec {
 #[serde(deny_unknown_fields)]
 struct LevelSpec {
     bonus: u8,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u8::<1>")]
     least: u8,
-}
-
-fn one() -> u8 {
-    1
 }
 
 #[derive(Deserialize)]

@@ -43,8 +43,10 @@
 use super::altar::{Altar, SideSpec};
 use super::creature::CreatureId;
 use super::danger::{
-    CountSpec, DangerRule, DangerSpec, OddsSpec, SpawnSpec, Spawning, SpawningSpec, StrayPool,
+    CountSpec, DangerRule, DangerSpec, DangerTable, OddsSpec, SpawnSpec, Spawning, SpawningSpec,
+    StrayPool,
 };
+use super::de::OneOrMany;
 use super::faction::FactionId;
 use super::flow::Flow;
 use super::light::LightId;
@@ -56,6 +58,7 @@ use super::shop::ShopPlan;
 use super::terrain::{StairsDir, TerrainDef, TerrainId};
 use super::trap::{Trap, TrapEffect};
 use super::unique::UNIQUE;
+use super::vault::{DangerRange, VaultFields};
 use super::{Content, ContentError, Cutting, Rarity, Speaker, StatusId};
 use crate::alignment::Alignment;
 use crate::chest::Chest;
@@ -101,13 +104,13 @@ impl LevelKind {
     }
 }
 
-/// A level's `danger` rule, or a vault's range of floors (`vault::parse_danger` reads that).
+/// A level's `danger` rule, or a vault's range of floors: any other table, read as a
+/// [`DangerRange`] apart so a bad one is refused with why (#1588).
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
 enum DangerField {
     Rule(DangerSpec),
-    /// Parsed only so a vault file loads; `vault::parse_danger` reads it again.
-    Range(#[expect(dead_code, reason = "read by `vault::parse_danger`")] super::vault::DangerRange),
+    Range(toml::Table),
 }
 
 #[derive(Debug, Deserialize)]
@@ -149,7 +152,7 @@ struct LevelFile {
     #[serde(default)]
     shop: Vec<ShopSpec>,
     /// How dangerous it is; none: 0, nothing comes. A vault's is a
-    /// range of floors instead (read by `vault::parse_danger`; refused on a level).
+    /// range of floors instead (refused on a level).
     danger: Option<DangerField>,
     /// The creature types that live there (needed with a `danger`).
     population: Option<Vec<String>>,
@@ -162,23 +165,14 @@ struct LevelFile {
     dread_one_in: Option<u16>,
     neutral: Option<u8>,
     spawn: Option<SpawnSpec>,
-    /// A vault's branches and branch levels (read by `vault::parse_dungeons`; refused on a
-    /// level).
-    #[serde(default, rename = "dungeons")]
-    _dungeons: Vec<String>,
-    /// Whether a vault drawn at random may be rotated or mirrored, default true (read by
-    /// `vault::parse_turns`; refused on a level).
-    #[serde(rename = "turns")]
-    _turns: Option<bool>,
-    /// The lands an outdoor vault keeps to (read by `vault::parse_lands`; refused on a level).
-    #[serde(default, rename = "lands")]
-    _lands: Vec<super::Landscape>,
-    /// The part of a steading an outdoor vault may be, and whether it is a ruin too (read by
-    /// `vault::parse_steading`; refused on a level).
-    #[serde(rename = "steading")]
-    _steading: Option<super::SteadingPart>,
-    #[serde(rename = "ruin")]
-    _ruin: Option<bool>,
+    /// A vault's fields ([`VaultFields`]; refused on a level).
+    #[serde(default)]
+    dungeons: Vec<String>,
+    turns: Option<bool>,
+    #[serde(default)]
+    lands: Vec<super::Landscape>,
+    steading: Option<super::SteadingPart>,
+    ruin: Option<bool>,
     /// Its place in a burial chain (`burial.rs`); default none.
     burial: Option<super::burial::BurialSpec>,
     /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show, at the
@@ -366,9 +360,9 @@ pub(super) struct LegendDetail {
     carry: Option<Vec<String>>,
     /// Objects of what it carries that it wields (weapons, shields, missile weapons and
     /// missiles), by object id: `wield = "spear"` or a list.
-    wield: Option<OneOrMany>,
+    wield: Option<OneOrMany<String>>,
     /// Objects of what it carries that it wears (armor, rings, amulets), by object id.
-    wear: Option<OneOrMany>,
+    wear: Option<OneOrMany<String>>,
     /// Statuses the creature on this cell is placed with, by status id, `*N` for N degrees
     /// (`status = ["blessed", "weakened*2"]`; default one).
     status: Option<Vec<String>>,
@@ -484,7 +478,7 @@ enum LootSpec {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LootCellSpec {
-    pool: OneOrMany,
+    pool: OneOrMany<String>,
     #[serde(default)]
     grade: LootGrade,
 }
@@ -493,24 +487,7 @@ impl LootSpec {
     fn resolve(&self, content: &Content) -> Result<LootCell, String> {
         match self {
             LootSpec::Grade(grade) => Ok((*grade).into()),
-            LootSpec::Classes(spec) => LootCell::named(content, spec.pool.ids(), spec.grade),
-        }
-    }
-}
-
-/// One object id or a list of them.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(untagged)]
-pub(super) enum OneOrMany {
-    One(String),
-    Many(Vec<String>),
-}
-
-impl OneOrMany {
-    pub(super) fn ids(&self) -> &[String] {
-        match self {
-            OneOrMany::One(id) => std::slice::from_ref(id),
-            OneOrMany::Many(ids) => ids,
+            LootSpec::Classes(spec) => LootCell::named(content, spec.pool.as_slice(), spec.grade),
         }
     }
 }
@@ -772,7 +749,7 @@ pub(super) fn legend_char(file: &str, key: &str) -> Result<char, ContentError> {
 }
 
 /// Parses level or vault `id` (`kind`: `level`, `vault`; what its named places are keyed by,
-/// [`Place::key`]) from `file`.
+/// [`Place::key`]) from `file`, with the vault's own fields.
 pub(super) fn parse_level(
     file: &str,
     kind: &str,
@@ -780,9 +757,33 @@ pub(super) fn parse_level(
     text: &str,
     content: &Content,
     default_legend: &BTreeMap<char, LegendEntry>,
-) -> Result<LevelTemplate, ContentError> {
+) -> Result<(LevelTemplate, VaultFields), ContentError> {
     let err = |msg: String| ContentError::new(file, msg);
     let parsed: LevelFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    let (danger, range) = match parsed.danger {
+        Some(DangerField::Rule(rule)) => (Some(rule), None),
+        Some(DangerField::Range(table)) => {
+            let message = |e: toml::de::Error| err(format!("`danger`: {}", e.message()));
+            // A rule's keys alone: a bad rule, refused with the rule's error, not a range's.
+            let rule =
+                (table.keys()).all(|k| ["base", "per_depth", "player"].contains(&k.as_str()));
+            let value = toml::Value::Table(table);
+            if rule && let Err(e) = DangerTable::deserialize(value.clone()) {
+                return Err(message(e));
+            }
+            let range = DangerRange::deserialize(value).map_err(message)?;
+            (None, Some(range).filter(DangerRange::is_given))
+        }
+        None => (None, None),
+    };
+    let vault = VaultFields {
+        dungeons: parsed.dungeons,
+        lands: parsed.lands,
+        steading: parsed.steading,
+        ruin: parsed.ruin,
+        turns: parsed.turns,
+        danger: range,
+    };
 
     let mut legend = default_legend.clone();
     for (key, entry) in parsed.legend {
@@ -1312,10 +1313,7 @@ pub(super) fn parse_level(
         c => c.map(|c| Temperature::degrees(c.into())),
     };
     let spawning = SpawningSpec {
-        danger: match parsed.danger {
-            Some(DangerField::Rule(rule)) => Some(rule),
-            Some(DangerField::Range(_)) | None => None,
-        },
+        danger,
         population: parsed.population,
         population_count: parsed.population_count,
         odds: OddsSpec {
@@ -1412,7 +1410,7 @@ pub(super) fn parse_level(
             )));
         }
     }
-    Ok(template)
+    Ok((template, vault))
 }
 
 /// A legend entry's altar (`side`, `faith`, `home`), if it gives one: only on the altar
@@ -2082,7 +2080,9 @@ fn parse_statuses(specs: &[String], content: &Content) -> Result<Vec<(StatusId, 
 /// `wear` ones, each the first carried stack of it not yet equipped, in the first free slot it
 /// fits (a second ring on the other hand).
 fn equip(detail: &LegendDetail, carry: &[Stack], content: &Content) -> Result<Equipment, String> {
-    let ids = |list: &Option<OneOrMany>| list.as_ref().map_or(&[][..], OneOrMany::ids).to_vec();
+    let ids = |list: &Option<OneOrMany<String>>| {
+        list.as_ref().map_or(&[][..], OneOrMany::as_slice).to_vec()
+    };
     equip_ids(&ids(&detail.wield), &ids(&detail.wear), carry, content)
 }
 

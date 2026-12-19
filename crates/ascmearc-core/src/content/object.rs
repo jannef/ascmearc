@@ -79,7 +79,7 @@
 
 use super::affix::ItemKind;
 use super::creature::CreatureDef;
-use super::damage_type::TypeNames;
+use super::de::OneOrMany;
 use super::hunger::Food;
 use super::item_class::{ItemClassDef, ItemClassId};
 use super::light::LightId;
@@ -243,7 +243,7 @@ pub(super) struct ObjectSpec {
     /// The kind of damage a weapon does, or two of which a blow does
     /// the better: `damage_type = "slashing"`, `["slashing", "piercing"]`. A shield's is its
     /// bash's.
-    pub damage_type: Option<TypeNames>,
+    pub damage_type: Option<OneOrMany<String>>,
     /// What a blow with a weapon does to its target, instead of its damage type's verb:
     /// "cleaves".
     pub verb: Option<String>,

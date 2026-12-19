@@ -1,6 +1,7 @@
 # Walls that dig easily or hardly at all (the quarry shows them).
 [[terrain]]
 id = "packed_earth"
+form = "wall"
 name = "packed earth"
 glyph = "#"
 fg = "#9a6a40"

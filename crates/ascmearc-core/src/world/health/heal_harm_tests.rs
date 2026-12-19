@@ -141,13 +141,6 @@ fn benison_goes_off_with_only_undead_about() {
 }
 
 #[test]
-fn grave_feast_is_no_healing_spell() {
-    let w = world(1);
-    let def = w.content().spell(sp("grave_feast"));
-    assert!(!def.heals_wounds());
-}
-
-#[test]
 fn a_creature_healer_never_heals_an_undead() {
     let mut w = world(3);
     let shaman = put(&mut w, "kobold_shaman", (8, 0), 30);

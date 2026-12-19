@@ -39,16 +39,14 @@ pub struct Stored {
     seen: Vec<u32>,
     /// Its cells seen whose terrain changed since, by index, each with the terrain remembered
     /// there (`terrain.rs`).
-    #[serde(default)]
     outdated: Vec<(u16, TerrainId)>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     objects: BTreeMap<Pos, Vec<Stack>>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     ground: BTreeMap<Pos, TerrainId>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     lights: BTreeMap<Pos, LightId>,
     /// Its other layers (`stored_rare.rs`): `None` while every one is empty.
-    #[serde(default)]
     rare: Option<Box<Rare>>,
 }
 

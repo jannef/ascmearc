@@ -3,7 +3,6 @@
 Developer notes for working on this part of Ascmearc; the rules it implements are in
 spec/11-magic.md ("Spells"), the approved magic design `docs/design/magic.md`, and
 the spell scaling design `docs/design/spell-scaling.md` (its slices S0 to S6, tracker #759).
-Keep it current with the code, as CLAUDE.md says.
 
 The spell system is built in waves (design §13). This file covers what is built: the **data
 foundation** (#394: the cost table, the spell files, the tags; spell levels,
@@ -696,8 +695,7 @@ cast path shares.
   - **Known spells**: `Actor::spells` (`BTreeSet<SpellId>`, saved by index; saves change) holds the learned ones;
     `Actor::knows_spell` is that or a class ability's `spell` effect (`MagicMods::has_spell`);
     `Actor::known_spells` lists both in menu order; `Ability::Spell(s).had_by` asks
-    `knows_spell`. `Content::spell_of(SpellId)` is a spell's data whoever has it;
-    `Content::class_spell` stays "a class ability gives it".
+    `knows_spell`. `Content::spell_of(SpellId)` is a spell's data whoever has it.
   - **Data**: `data/study.toml` (`StudyRules`: `per_rank` 2 and `marks` 128 (a deepening's,
     `StudyRules::deepening(value)`: `T = min(value ÷ 10, 9)`, `T + 1` readings and
     `per_rank × T` harder), `turns` `[[8, 100], [78, 1500]]` (by
@@ -1254,9 +1252,9 @@ the shape too and refuses each field off its kind and shape).
   (`Ally::master`, not in the retinue) in the burst who is hurt, in actor id order, each through
   `World::spell_heals` (the touch heal's tail, said); every undead in it, friend or foe, is seared
   (below). Refused, no mana, no time, when none is hurt and no undead is there.
-- **Healing harms the undead** (#1278, `world/health/heal_harm.rs`): `SpellData::heals_wounds` (kind
-  `heal`, not `aims_corpse`: Mend, Cure wounds, Benison; Grave feast drains, it does not heal)
-  decides a healing spell from its effect, no data field. On an actor whose creature carries the
+- **Healing harms the undead** (#1278, `world/health/heal_harm.rs`): a healing spell is one of kind
+  `heal` that is not `aims_corpse` (Mend, Cure wounds, Benison; Grave feast drains, it does not
+  heal; `World::perform` sends it to `cast_heal`), decided from its effect, no data field. On an actor whose creature carries the
   `undead` tag (`heal_harm::UNDEAD`, `World::is_undead`) the heal is `heal_harm::harm_of(def)`:
   the same spell as a `damage` spell of the `fire` type (no holy type, the owner's Q2, as Rebuke),
   noun "light of mending", verb "sears". A touch (`cast_heal` → `World::heal_sears`) goes through

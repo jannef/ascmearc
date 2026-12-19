@@ -53,10 +53,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Patron {
     /// How many commissions were ever given: the next one's stream.
-    #[serde(default)]
     pub taken: u32,
     /// The one open now.
-    #[serde(default)]
     pub open: Option<Commission>,
 }
 

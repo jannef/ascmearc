@@ -54,7 +54,7 @@ fn done(world: &mut World, done: &[&str]) {
         .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    world.state.quests = serde_json::from_str(&json).expect("quests");
+    world.state.quests = crate::test_support::quests(&json);
     world.state.quests.rebuild(&world.content);
 }
 
@@ -321,10 +321,9 @@ fn a_reward_naming_an_unknown_skill_is_refused() {
 #[test]
 fn kills_in_cealdhlaw_count_for_the_reeve() {
     let mut w = town();
-    w.state.quests = serde_json::from_str(
+    w.state.quests = crate::test_support::quests(
         r#"{"kills": {"cealdhlaw:1": {"rat": 3}, "cealdhlaw:3": {"rat": 2}}}"#,
-    )
-    .expect("quests");
+    );
     w.state.quests.rebuild(&w.content);
     beside(&mut w, LEOFRIC);
     act(&mut w, "ask:E:quest-barrow_rats ask:E:quest-barrow_rats");

@@ -23,7 +23,7 @@ pub fn cast(view: &PerceptionView<'_>, p: Pos) -> u8 {
         CellView::Unknown => return 0,
     };
     let def = view.content().terrain(t);
-    let fixture = def.ground.is_some() && !def.walkable;
+    let fixture = def.stands_up();
     let lying = !view.objects(p).is_empty() || view.chest_at(p).is_some();
     let drop = seen && (fixture || lying);
     let quarters = if !casts_glyph(view, p, def) {

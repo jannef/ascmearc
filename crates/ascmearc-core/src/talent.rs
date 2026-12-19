@@ -71,11 +71,6 @@ pub use song::{Song, SongEffect, SongMods};
 pub use stealth::{StealthEffect, StealthMods};
 pub use vigour::{Reprieve, Rise, VigourEffect, VigourMods};
 
-/// One degree: a cooldown's default (the areas' `serde` default).
-fn one_degree() -> u16 {
-    1
-}
-
 /// The most percent off a mana cost talents and magic items give together:
 /// Frugal caster's fifth and of Thrift's percents summed, held here, as speeds are held at
 /// [`crate::content::MAX_SPEED`].
@@ -86,7 +81,6 @@ pub const MAX_MANA_CUT: i32 = 50;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Taken {
     pub id: String,
-    #[serde(default)]
     pub choice: Option<String>,
 }
 

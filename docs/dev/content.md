@@ -1,7 +1,7 @@
 # Content files and levels
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/06-content.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/06-content.md.
 
 Content (`assets/campaigns`, `assets/data`, `assets/vaults`; test fixtures may also insert
 `levels/` and `scenarios/` at the top) is TOML. `ascmearc-core` embeds none of it: it takes the
@@ -71,11 +71,11 @@ a level. A vault file's `danger = { from = 8 }`, `{ to = 6 }`, or both (`content
 each end included; absent, every danger) keeps a vault drawn at random to floors of that danger
 (`Vault::suits`, docs/dev/mapgen.md): give a deep vault, one whose pool's shallowest type is
 past danger 1, its `from`, and a shallow one its `to`. The level parser reads a top-level
-`danger` as a level's rule first (`level::DangerField`), then as this range, which
-`vault::parse_danger` reads again; refused at load: on a level, on an outdoor vault, on a vault
+`danger` as a level's rule first (`level::DangerField`), then any other table as this range;
+refused at load: on a level, on an outdoor vault, on a vault
 a branch level names, a level's own rule (`danger = 3`) on a vault (the ends are the
-author's, #1205), and a table that is no range (`{ form = 8 }`, `{ from = 300 }`: a vault's range is read
-before the level parser, so the error names the field, #1588) (`mapgen/vault_danger_tests.rs`). `secret =
+author's, #1205), and a table that is no range (`{ form = 8 }`, `{ from = 300 }`: the range is read apart, so the
+error names the field, #1588) (`mapgen/vault_danger_tests.rs`). `secret =
 true` (or a difficulty) on a closed door makes it a secret door: the cell shows the wall around
 it until found (`docs/dev/searching.md`). Ground under features (`docs/dev/rendering.md` "Features and
 their ground"): a feature or a door stands on the plain ground its legend entry names (`ground =
@@ -104,6 +104,10 @@ The rest is split by topic (#1519): `files.rs` (`ContentFiles`), the per-table l
 `validate.rs`, `fingerprint_for` in `fingerprint.rs`, the accessors in `access_world.rs`,
 `access_creatures.rs`, `access_items.rs`, `access_character.rs`, `access_magic.rs`,
 `access_status.rs`, and `access_rules.rs`, and the loader's tests in `tests.rs`.
+
+What the files' serde forms share is in `de.rs`: `OneOrMany<T>` (one value or a list of them)
+and the plain defaults a field names (`#[serde(default = "super::de::n_u8::<100>")]`,
+`de::yes`), so no module writes its own.
 
 A **small rules file** (one optional file read whole into one value: `data/rules/steal.toml`,
 `data/rules/swim.toml`, ...) implements the `RulesFile` trait beside its own `parse`, in its own
@@ -248,7 +252,7 @@ embedded copy:
   `player`; the statuses `staggered`, `bleeding`, `poisoned`, `webbed`; the effect
   `frost_burst`; the particle kind `missile_puff`, required while there are particle kinds; the terrain `stairs_down`, `rubble`, `makeshift_anvil`; the object `bones`;
   the slot `neck`) and resolved at load into `Content::ids()`. Each is required while its table
-  or the feature using it is loaded (`staggered` while a room effect collapses, the other
+  or the feature using it is loaded (`staggered` never, the other
   statuses while there is a prayer, the creature while there are creatures, the effect while
   there are effects, `bones` while a room is a teeming den, the Pit's terrain while a branch
   has a `portal`, the anvil while `data/rules/mend.toml` gives Field forge, the neck while companions

@@ -2,6 +2,7 @@
 # floor are while they burn (their `burn` tables). Never laid by a generator.
 [[terrain]]
 id = "burning_grass"
+form = "glow"
 name = "burning grass"
 # Fire melts the snow.
 snow = 0

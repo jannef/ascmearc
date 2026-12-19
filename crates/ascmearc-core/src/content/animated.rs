@@ -9,7 +9,7 @@
 
 use super::burst::BurstSpec;
 use super::creature::{BodyKind, CreatureSpec, Hide, NaturalAttackSpec, NaturalAttacks};
-use super::damage_type::TypeNames;
+use super::de::OneOrMany;
 use super::starter;
 use super::status::OnHitSpec;
 use super::{Content, ContentError, ContentFiles, CreatureId, ItemClassId, ObjectId, SlotId};
@@ -222,20 +222,12 @@ impl Ramp {
 pub struct SlotLine {
     pub slot: String,
     pub classes: Vec<String>,
-    #[serde(default = "always")]
+    #[serde(default = "super::de::n_u8::<100>")]
     pub chance: u8,
     #[serde(default)]
     pub from: u8,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u8::<1>")]
     pub count: u8,
-}
-
-fn always() -> u8 {
-    100
-}
-
-fn one() -> u8 {
-    1
 }
 
 /// A [`SlotLine`] resolved.
@@ -609,7 +601,7 @@ fn natural_attack(
 ) -> Result<NaturalAttacks, String> {
     Ok(NaturalAttacks(vec![NaturalAttackSpec {
         damage: dice.parse()?,
-        damage_type: Some(TypeNames::One(blow.damage_type.clone())),
+        damage_type: Some(OneOrMany::One(blow.damage_type.clone())),
         name: blow.name.clone(),
         verb: blow.verb.clone(),
         threat: None,

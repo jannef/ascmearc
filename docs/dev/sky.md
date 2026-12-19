@@ -1,7 +1,7 @@
 # Sunlight, moonlight, and weather
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/04-perception.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/04-perception.md.
 
 **The sky's frame** (`data/sky.toml`, `content/sky.rs`, `SkyDef`, `Content::sky()`): the
 land's `latitude` (Helsinki's 60.17° N), the world's `tilt` (Earth's 23.44°), the day of

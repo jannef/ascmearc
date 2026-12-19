@@ -3,11 +3,11 @@
 
 use super::site::{BAILEY, INNER, PASSAGE};
 use super::{Floor, Kind, Room, door};
-use crate::content::{CastleSpec, ObjectId, RoomEffectDef, SpecialRoom};
+use crate::content::{CastleSpec, ObjectId};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
-use crate::mapgen::{CARDINALS, Canvas, Needs, loops, place, shop, special, treasury};
+use crate::mapgen::{CARDINALS, Canvas, Needs, loops, place, shop, special};
 use crate::object::Stack;
 use crate::rng::Rng;
 
@@ -242,18 +242,7 @@ pub(super) fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, floor: &Floor, u
             .filter(|p| canvas.is_walkable(**p))
             .count();
         let doors: Vec<Pos> = floor.doors(i).iter().map(|d| d.0).collect();
-        let sealable = |e: &RoomEffectDef| {
-            (e.secret_doors.is_none() || treasury::fits_room(canvas, (min, max), &doors))
-                && (e.sealed.is_none() || treasury::fits_box(canvas, e))
-        };
-        let Some((effect, whole)) = special::pick(canvas, rng, cells, sealable) else {
-            continue;
-        };
-        if canvas.content.room_effect(effect).sealed.is_some() {
-            treasury::stamp(canvas, rng, effect);
-            continue;
-        }
-        special::place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
+        special::try_room(canvas, rng, (min, max), cells, &doors);
     }
 }
 

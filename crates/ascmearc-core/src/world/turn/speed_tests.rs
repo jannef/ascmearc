@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 const TERRAIN: &str = r##"
 [[terrain]]
 id = "void"
+form = "wall"
 name = "rock"
 glyph = " "
 fg = "#000000"
@@ -25,6 +26,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -40,6 +42,7 @@ move_cost = 200
 
 [[terrain]]
 id = "stairs_down"
+ground = "floor"
 name = "staircase down"
 glyph = ">"
 fg = "#ffffff"
@@ -47,6 +50,7 @@ stairs = "down"
 
 [[terrain]]
 id = "stairs_up"
+ground = "floor"
 name = "staircase up"
 glyph = "<"
 fg = "#ffffff"

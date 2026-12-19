@@ -81,8 +81,25 @@ struct KindOnly {
 impl ContentFiles {
     /// The campaign directories, in the order their tables number: those of kind `campaign` in
     /// path order, then the test ones (so a build without the test world numbers a real
-    /// campaign's entries exactly as a build with it does).
-    pub fn campaign_order(&self) -> Vec<&str> {
+    /// campaign's entries exactly as a build with it does). Worked out where the files change, not
+    /// on each of the many reads.
+    pub fn campaign_order(&self) -> &[String] {
+        debug_assert_eq!(self.campaigns, self.order_campaigns());
+        &self.campaigns
+    }
+
+    /// Orders the campaigns again after a file was put at `path`, when it may add one or change
+    /// one's kind.
+    pub(super) fn reorder(&mut self, path: &str) {
+        let changes = of_path(path).is_some_and(|id| {
+            path.ends_with("/campaign.toml") || !self.campaigns.iter().any(|c| c == id)
+        });
+        if changes {
+            self.campaigns = self.order_campaigns();
+        }
+    }
+
+    pub(super) fn order_campaigns(&self) -> Vec<String> {
         let prefix = format!("{CAMPAIGNS}/");
         let mut ids: Vec<&str> = Vec::new();
         for (path, _) in self.files.range(prefix.clone()..) {
@@ -96,13 +113,13 @@ impl ContentFiles {
             }
         }
         let test = |id: &&str| {
-            (self.get_optional(&format!("{CAMPAIGNS}/{id}/campaign.toml")))
+            (self.files.get(&format!("{CAMPAIGNS}/{id}/campaign.toml")))
                 .and_then(|text| toml::from_str::<KindOnly>(text).ok())
                 .is_some_and(|k| k.kind == CampaignKind::Test)
         };
         let (tests, mut order): (Vec<&str>, Vec<&str>) = ids.into_iter().partition(test);
         order.extend(tests);
-        order
+        order.into_iter().map(str::to_string).collect()
     }
 }
 
@@ -114,7 +131,7 @@ pub(super) fn parse(files: &ContentFiles) -> Result<Vec<CampaignDef>, ContentErr
         let text = files.get(&path)?;
         let def: CampaignDef =
             toml::from_str(text).map_err(|e| ContentError::new(&path, e.to_string()))?;
-        if def.id != dir {
+        if def.id != *dir {
             return Err(ContentError::new(
                 &path,
                 format!("id `{}` is not the directory's name `{dir}`", def.id),
