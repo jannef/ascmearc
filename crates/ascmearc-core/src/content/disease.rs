@@ -132,12 +132,12 @@ struct DiseaseSpec {
     #[serde(default = "toughness")]
     check: Stat,
     incubation: Dice,
-    #[serde(default = "one_day")]
+    #[serde(default = "super::de::n_u32::<1>")]
     interval: u32,
     #[serde(default)]
     damage: BTreeMap<Stat, Dice>,
     hp: Option<Dice>,
-    #[serde(default = "two_in_a_row")]
+    #[serde(default = "super::de::n_u8::<2>")]
     recovery: u8,
     #[serde(default)]
     kills: bool,
@@ -162,14 +162,6 @@ struct WadingSpec {
 
 fn toughness() -> Stat {
     Stat::Toughness
-}
-
-fn one_day() -> u32 {
-    1
-}
-
-fn two_in_a_row() -> u8 {
-    2
 }
 
 /// Parses `data/diseases.toml`: the status diseases show as (`status`, resolved by

@@ -36,12 +36,8 @@ pub struct OfferingRow {
     pub corpse: Option<String>,
     #[serde(default)]
     pub living: Option<String>,
-    #[serde(default = "whole")]
+    #[serde(default = "super::de::n_u16::<100>")]
     pub worth: u16,
-}
-
-fn whole() -> u16 {
-    100
 }
 
 impl Default for OfferingRow {
@@ -52,7 +48,7 @@ impl Default for OfferingRow {
             object: None,
             corpse: None,
             living: None,
-            worth: whole(),
+            worth: 100,
         }
     }
 }

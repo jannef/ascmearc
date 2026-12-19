@@ -68,14 +68,6 @@ pub enum Listens {
     Altar,
 }
 
-fn yes() -> bool {
-    true
-}
-
-fn one() -> u32 {
-    1
-}
-
 /// A faith's own words for its prayers (`[faith.words]`), each optional: the face's
 /// (`prayer.toml`'s `[words]`) where it says none. Lines of data, `faith:<id>.words.<field>`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -219,9 +211,9 @@ pub(super) struct FaithSpec {
     /// What look mode says of an altar named for it.
     altar_description: Option<String>,
     /// How often a generated altar of its kind is its, beside the kind's other faiths (#2808).
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u32::<1>")]
     altar_weight: u32,
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     answers: bool,
     #[serde(default)]
     listens: Listens,

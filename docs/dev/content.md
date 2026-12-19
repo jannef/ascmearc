@@ -56,6 +56,8 @@ game plays by. Comments name keys, never values.
   arrows" all sort by id or name).
 - **A new id the engine names** goes into `content/required.rs`, required while the table or
   feature using it is loaded.
+- A field's serde form takes the shared pieces in `content/de.rs` (`OneOrMany`, the plain
+  defaults), so no module writes its own.
 - A creature type made in code (animated objects, mimics) is a `CreatureSpec` built with
   `..CreatureSpec::default()` and goes through `load_creatures` like a file's.
 
