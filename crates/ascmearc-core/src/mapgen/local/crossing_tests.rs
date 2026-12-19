@@ -646,3 +646,34 @@ fn a_brook_starts_in_no_crossing_or_unwadeable_river() {
     }
     assert!(faults.is_empty(), "{faults:#?}");
 }
+
+/// #3621: a brook runs into a river without bending it: every campaign's river pieces (those not
+/// held at a placed level's watercourse) are the same with its brooks' squares made land.
+#[test]
+fn a_brook_bends_no_river_it_runs_into() {
+    let rivers = |map: &crate::content::LevelTemplate| {
+        let world = (
+            map.terrain.width() * SQUARE.0,
+            map.terrain.height() * SQUARE.1,
+        );
+        let course = course::Course::of(&CONTENT, map, SQUARE);
+        (course.near(Pos::new(0, 0), world, 0).into_iter())
+            .filter(|s| !s.brook && s.held == (false, false))
+            .map(|s| (s.from, s.to))
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    for campaign in CONTENT.campaigns() {
+        let Some(map) = CONTENT.overworld_of(&campaign.id) else {
+            continue;
+        };
+        let mut dry = map.clone();
+        for (p, t) in map.terrain.iter() {
+            if CONTENT.fill_at(map, p) == Some(Fill::River) && CONTENT.terrain(*t).walkable {
+                dry.terrain[p] = map.terrain[p.step(Dir::W)];
+            }
+        }
+        let (with, without) = (rivers(map), rivers(&dry));
+        let moved: Vec<_> = with.symmetric_difference(&without).collect();
+        assert!(moved.is_empty(), "{}: {moved:?}", campaign.id);
+    }
+}

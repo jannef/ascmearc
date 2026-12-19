@@ -14,7 +14,8 @@
 //! nowhere upstream comes out of the mountain or the map's edge behind it, or the lake it leaves.
 //!
 //! Where two rivers meet, the tributary's last cross-section runs down into the river's, so the
-//! two lines join at one node.
+//! two lines join at one node; a brook's node is smoothed toward the river it runs into, never the
+//! river's toward the brook.
 //!
 //! A **brook** is a river the map lets one wade across (its river squares' terrain walkable; a
 //! crossing has no say): its band is narrow and shallow (`water.rs`). A hand-made level placed on the surface with a **watercourse**
@@ -191,10 +192,22 @@ impl Course {
                 (a != b).then_some((a, b))
             })
             .collect();
+        // A watercourse is what runs into it.
+        for (a, b) in &links {
+            if held.contains_key(b) {
+                let upstream = brooks.get(a).copied().unwrap_or(false);
+                *brooks.entry(*b).or_insert(true) &= upstream;
+            }
+        }
+        let brook = |s: &usize| brooks.get(s).copied().unwrap_or(false);
+        // A brook running in never pulls a river's line.
         let mut joined: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for &(a, b) in &links {
-            joined.entry(a).or_default().push(b);
-            joined.entry(b).or_default().push(a);
+            for (s, o) in [(a, b), (b, a)] {
+                if brook(&s) || !brook(&o) {
+                    joined.entry(s).or_default().push(o);
+                }
+            }
         }
         for _ in 0..SMOOTH {
             node = (node.iter())
@@ -213,15 +226,7 @@ impl Course {
                 })
                 .collect();
         }
-        // A watercourse is what runs into it.
-        for (a, b) in &links {
-            if held.contains_key(b) {
-                let upstream = brooks.get(a).copied().unwrap_or(false);
-                *brooks.entry(*b).or_insert(true) &= upstream;
-            }
-        }
         let point = |(x, y): (i64, i64)| (x as i32, y as i32);
-        let brook = |s: &usize| brooks.get(s).copied().unwrap_or(false);
         // Into a watercourse's lead in, on from its lead out, and through it, straight along the
         // level's water.
         let mut segments: Vec<Segment> = (links.iter())
