@@ -313,3 +313,50 @@ fn a_glyphs_full_shadow_is_the_games_under_a_cloud_and_by_a_torch() {
         );
     }
 }
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_in_a_taller_things_shadow_is_shaded_whole_or_not_at_all() {
+    // The sun in the south, a cell of shadow a cell of height: a box 3.5 cells tall casts north
+    // over a box 2 tall two rows up, where the shadow's top falls from about 2.3 cells high at
+    // the near edge of its ink to 1.6 at the far one. The shorter box's ink is one surface,
+    // shaded alike all over, never cut in two where the shadow's top crosses its height
+    // (#3628: a crag split into a dark and a lit half).
+    let receiver = [1u32, 1];
+    let more = |frame: &mut Frame| {
+        let cells = frame.map.cells.as_mut().expect("cells");
+        cells.glyphs[(4 * (receiver[1] * COLS + receiver[0])) as usize] = 1;
+        let solid = frame.solid.as_mut().expect("solid");
+        let m = SOLID_MARGIN;
+        solid.casts[((receiver[1] + m) * solid.size[0] + receiver[0] + m) as usize] = 8;
+    };
+    let Some(picture) = drawn_with(&its_box(), (BOTTOM, 14), [0.0, -1.0], more) else {
+        return;
+    };
+    // Its ink's far and near rows.
+    let (far, near) = (red(&picture, 15, 11), red(&picture, 15, 17));
+    assert!(far.abs_diff(near) <= 4, "far {far}, near {near}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_shadows_edge_crossing_a_standing_thing_leaves_its_ink_whole() {
+    // The sun in the south: a bar down the left of its cell, 3 cells tall, casts north over a
+    // box a cell tall in the row above, its shadow's edge across the box's ink. The box is one
+    // surface, shaded alike all over, never split at the shadow's edge (#3628).
+    let receiver = [1u32, ROWS - 2];
+    let more = |frame: &mut Frame| {
+        let cells = frame.map.cells.as_mut().expect("cells");
+        let at = (4 * (receiver[1] * COLS + receiver[0])) as usize;
+        cells.glyphs[at] = 1;
+        let solid = frame.solid.as_mut().expect("solid");
+        let m = SOLID_MARGIN;
+        solid.casts[((receiver[1] + m) * solid.size[0] + receiver[0] + m) as usize] = 4;
+    };
+    let Some(picture) = drawn_with(&bar(), (BOTTOM, 12), [0.0, -1.0], more) else {
+        return;
+    };
+    // The box's ink on the left, in the bar's shadow's lane, and on the right, out of it.
+    let (left, right) = (red(&picture, 12, 24), red(&picture, 17, 24));
+    assert!(left.abs_diff(right) <= 4, "left {left}, right {right}");
+}

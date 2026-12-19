@@ -97,6 +97,11 @@ const LIGHT_MARGIN: i32 = 1;
 // The softness of a standing thing's ink's edge, which a lower shadow leaves, in the field's
 // levels.
 const INK_SOFT: f32 = 0.05;
+// How far below the shadow's top, in cells of height, a standing thing's top is fully shaded.
+const TOP_SOFT: f32 = 0.25;
+// How far a caster's quad reaches past its shadow's rectangle, in cells: past the penumbra, to
+// the whole of a standing thing whose middle the shadow reaches (half a cell's diagonal).
+const REACH: f32 = 0.71;
 // The penumbra, in cells: `PENUMBRA` at the caster's middle, wider by `SPREAD` a cell along the
 // shadow, at most `PENUMBRA_MOST`.
 const PENUMBRA: f32 = 0.02;
@@ -168,7 +173,7 @@ fn shadow_vertex(
     let long = shadow_params.length * height;
     let along = square_span(way);
     let across = square_span(side);
-    let m = PENUMBRA_MOST;
+    let m = REACH;
     let a = select(along.x - m, along.y + long + m, (vertex & 1u) != 0u);
     let u = select(across.x - m, across.y + m, (vertex & 2u) != 0u);
     let point = corner + way * a + side * u;
@@ -229,6 +234,26 @@ fn walled(s: vec2<i32>) -> bool {
     return texel.r != 0u && ((texel.g >> 8u) & SHADOW_HEIGHT) == 0u;
 }
 
+// The share of a caster's shadow at `local` (along its way and across it, in cells): its strips'
+// shade averaged over the penumbra's width across, each by how much of it it covers, smooth
+// across however wide the penumbra or narrow the strips. How far along the shadow from the
+// caster's middle the point is sets the penumbra's width.
+fn shade_at(local: vec2<f32>, slot: u32, long: f32) -> f32 {
+    let way = shadow_params.way;
+    let across = square_span(side_of(way));
+    let width = (across.y - across.x) / f32(STRIPS);
+    let along = square_span(way);
+    let soft = min(PENUMBRA + SPREAD * max(local.x - 0.5 * (along.x + along.y), 0.0), PENUMBRA_MOST);
+    let lo = (local.y - soft - across.x) / width;
+    let hi = (local.y + soft - across.x) / width;
+    var shade = 0.0;
+    for (var i = i32(floor(lo)); i <= i32(floor(hi)); i++) {
+        let cover = min(hi, f32(i + 1)) - max(lo, f32(i));
+        shade += cover * strip_shade(slot, i, local.x, long);
+    }
+    return shade / (hi - lo);
+}
+
 @fragment
 fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     let cell = vec2<i32>(floor(in.grid));
@@ -236,41 +261,29 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     if any(s < vec2(0)) || any(s >= vec2<i32>(textureDimensions(solid_cells))) || walled(s) {
         discard;
     }
-    let way = shadow_params.way;
-    let across = square_span(side_of(way));
-    let width = (across.y - across.x) / f32(STRIPS);
-    let a = in.local.x;
-    // How far along the shadow from the caster's middle the point is sets its penumbra's width.
-    let along = square_span(way);
-    let soft = min(PENUMBRA + SPREAD * max(a - 0.5 * (along.x + along.y), 0.0), PENUMBRA_MOST);
-    // The strips' shade averaged over the penumbra's width across, each by how much of it it
-    // covers: smooth across, however wide the penumbra or narrow the strips.
-    let lo = (in.local.y - soft - across.x) / width;
-    let hi = (in.local.y + soft - across.x) / width;
-    var shade = 0.0;
-    for (var i = i32(floor(lo)); i <= i32(floor(hi)); i++) {
-        let cover = min(hi, f32(i + 1)) - max(lo, f32(i));
-        shade += cover * strip_shade(in.slot, i, a, in.long);
+    var shade = shade_at(in.local, in.slot, in.long);
+    // The ink of a thing standing there is one surface (#3628: read per pixel, a shadow's edge
+    // or its top cut a crag in a lit and a dark half): the shadow is read once for the whole of
+    // it, at its cell's middle, and none where the thing is as tall as the shadow is there or
+    // taller, its top in the sun (the caster's own ink too), leaving it over `TOP_SOFT` cells of
+    // height.
+    let tall = f32((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_HEIGHT) / 4.0;
+    if tall > 0.0 && all(cell < vec2<i32>(textureDimensions(glyphs))) && all(cell >= vec2(0)) {
+        let way = shadow_params.way;
+        let to_middle = vec2<f32>(cell) + 0.5 - in.grid;
+        let middle = in.local + vec2(dot(to_middle, way), dot(to_middle, side_of(way)));
+        let apart = middle.x - 0.5 * (way.x + way.y);
+        let above = tall - (in.long - max(apart, 0.0)) / shadow_params.length;
+        let whole = shade_at(middle, in.slot, in.long) * (1.0 - smoothstep(-TOP_SOFT, 0.0, above));
+        let g = textureLoad(glyphs, cell, 0);
+        let level = ink_level(g.r | (g.g << 8u), in.grid - vec2<f32>(cell));
+        shade = mix(shade, whole, smoothstep(DROP_EDGE - INK_SOFT, DROP_EDGE + INK_SOFT, level));
     }
-    shade /= hi - lo;
     if shade <= 0.0 {
         discard;
     }
-    // What the shadow takes of the light there (none where the game shades the cell whole), but
-    // on the ink of a thing standing there as tall as the shadow is there or taller: its top is
-    // in the sun (the caster's own ink too).
-    var ink = 0.0;
-    let tall = f32((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_HEIGHT) / 4.0;
-    if tall > 0.0 && all(cell < vec2<i32>(textureDimensions(glyphs))) && all(cell >= vec2(0)) {
-        let strip = clamp(i32(floor((in.local.y - across.x) / width)), 0, i32(STRIPS) - 1);
-        let end = textureLoad(profiles, vec2(strip, i32(in.slot)), 0).y;
-        if tall * shadow_params.length >= in.long - max(a - end, 0.0) {
-            let g = textureLoad(glyphs, cell, 0);
-            let level = ink_level(g.r | (g.g << 8u), in.grid - vec2<f32>(cell));
-            ink = smoothstep(DROP_EDGE - INK_SOFT, DROP_EDGE + INK_SOFT, level);
-        }
-    }
-    return vec4(1.0 - shade * (1.0 - ink) * sky_share(in.grid), 1.0);
+    // What the shadow takes of the light there: none where the game shades the cell whole.
+    return vec4(1.0 - shade * sky_share(in.grid), 1.0);
 }
 
 // A drop shadow (#3519): how far below the thing it lies, and its edge's softness, in cell

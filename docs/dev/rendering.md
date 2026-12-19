@@ -932,10 +932,15 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   steady light), and the shadow takes its share of the cell's composed light, between the open
   cells' centres. So a full shadow is as deep and as blue as the terrain's, under a cloud too;
   the console and the free glyphs scale the grid's light by it before dynamic light's point
-  sources are added, so a torch's light in it stays (`light_kept`). A wall's cell takes none,
-  and the ink of a thing standing on a cell (`Solid::casts`' height) none of a shadow lower than
-  it there (its distance field, `ink_level`): a caster's own ink none of its own shadow, a
-  column's top none of a boulder's beside it.
+  sources are added, so a torch's light in it stays (`light_kept`). A wall's cell takes none.
+  The ink of a thing standing on a cell (`Solid::casts`' height; its distance field,
+  `ink_level`) is one surface (#3628): it takes the shadow as it is at its cell's middle, all
+  of it alike, so neither a shadow's edge nor its top cuts the glyph in a lit and a dark part;
+  and none of a shadow lower than it there, the shadow's height read between the two cells'
+  middles and its top leaving it over `TOP_SOFT` (a quarter cell of height): a caster's own ink
+  none of its own shadow, a column's top none of a boulder's beside it. A caster's quad reaches
+  `REACH` (half a cell's diagonal) past its shadow, so it covers the whole of a thing whose
+  middle the shadow reaches.
 - **The shadow buffer** (`Rgba8Unorm`, the target's size, cleared to 1, a min blend): the share
   of the light each pixel keeps of the sky's shadows, each channel's (red, green, blue), and what
   the ground keeps under the drop shadows (alpha).
