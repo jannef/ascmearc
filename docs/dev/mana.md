@@ -1,7 +1,7 @@
 # Mana
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/11-magic.md ("Mana"). Keep it current with the code, as CLAUDE.md says.
+spec/11-magic.md ("Mana").
 
 Mana (#223) is a second pool beside hit points, built the same way, for magic to
 spend (the progression design, #220, gives classes mana values, per-level gains, and talents that

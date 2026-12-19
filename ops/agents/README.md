@@ -23,18 +23,18 @@ job Opus already failed; it costs 2.5x Opus at list price. The owner, 2026-12-01
 considerate of fable usage. only when you think it's beneficial": Opus is the default
 everywhere; Fable only where it clearly pays.
 
-| Role | Model | When | Local brief | Cloud launcher |
-|---|---|---|---|---|
-| Feature agent | Opus (Fable for the cases above) | issues to one open PR; stops there | `local/feature.md` | `engineer.sh build` |
-| Reviewer | Opus | every code PR before it merges: one `## Review` comment; merges when NOTES say MERGE (local only) | `local/reviewer.md` | `engineer.sh review` |
-| Design reviewer | Opus (Fable for a foundation) | a draft design PR, read cold and checked against the code before approval | `local/design-reviewer.md` | `engineer.sh review` (a `docs/design/`-only PR) |
-| Finisher | Opus | a PR that is next: CI, accepted review findings, the merge of main; merges when told (local only) | `local/finisher.md` | `finish.sh` (never merges) |
-| Conflict resolver | Opus | a conflict the integrator judged simple: resolve, push, no checks | `local/conflict-resolver.md` | none (fast locally) |
-| Clip recorder | Opus | captures, clips, and variants of a visible change, posted on its PR | `local/clips.md` | none |
-| Researcher | Opus | web research with quoted sources and verified licences | `local/researcher.md` | none (the sandbox has no web) |
-| Escalation | Opus, then Fable | a PR a finisher or the integrator could not fix | a feature or finisher brief with the problem in NOTES | `engineer.sh fix` |
-| Designer | Opus (Fable for a foundation) | a draft `docs/design/` PR | `local/design.md` | `engineer.sh design` |
-| Issue splitter | Opus | a merged design into issues | none | `engineer.sh issues` |
+| Role | When | Local brief | Cloud launcher |
+|---|---|---|---|
+| Feature agent | issues to one open PR; stops there | `local/feature.md` | `engineer.sh build` |
+| Reviewer | every code PR before it merges: one `## Review` comment; merges when NOTES say MERGE (local only) | `local/reviewer.md` | `engineer.sh review` |
+| Design reviewer | a draft design PR, read cold and checked against the code before approval | `local/design-reviewer.md` | `engineer.sh review` (a `docs/design/`-only PR) |
+| Finisher | a PR that is next: CI, accepted review findings, the merge of main; merges when told (local only) | `local/finisher.md` | `finish.sh` (never merges) |
+| Conflict resolver | a conflict the integrator judged simple: resolve, push, no checks | `local/conflict-resolver.md` | none (fast locally) |
+| Clip recorder | captures, clips, and variants of a visible change, posted on its PR | `local/clips.md` | none |
+| Researcher | web research with quoted sources and verified licences | `local/researcher.md` | none (the sandbox has no web) |
+| Escalation | a PR a finisher or the integrator could not fix | a feature or finisher brief with the problem in NOTES | `engineer.sh fix` |
+| Designer | a draft `docs/design/` PR | `local/design.md` | `engineer.sh design` |
+| Issue splitter | a merged design into issues | none | `engineer.sh issues` |
 
 Local spawn fields common to the briefs: SLUG (the prefix for temp files and the build slot's lock),
 SCRATCHPAD (the integrator's, shared), NOTES; each brief names the rest. No agent merges except a
@@ -77,6 +77,24 @@ the integrator:
 
 What was unstuck goes in the sweep's report. The build slots get their daily check too (`rules.md`
 "Build slots": `slot.sh status` and `trim` on each machine, stale locks cleared).
+
+## Weekly review (the integrator, every Monday)
+
+The owner, 2026-12-20: "every monday, review PRs of the last week and lessons learned, and
+automatically refine our ways of working even if I do not remember to ask for it". The integrator
+(or a scheduled agent):
+
+- reads the last week's merged and closed PRs, their reviews, finishers' fixes, reverts, and the
+  bugs filed;
+- finds the repeated failures: the same kind of finding in several reviews, fixes that needed a
+  finisher, band-aids, size overruns, docs growth;
+- opens one PR to `rules.md` and the briefs that changes the rules behind them, sized by "Every
+  line is a cost" and deleting more than it adds where it can; each change cites its PRs;
+- puts the week's size report in it: Rust lines by tests, logic, client, and tools; `docs/dev/`
+  lines; the week's net; against the baseline of 2026-12-19 at 27efb1be5 (703k Rust, 254k of it
+  in test files);
+- merges it after a fresh review, unless it changes CLAUDE.md or an owner decision: the owner
+  merges those.
 
 ## Cloud agents
 

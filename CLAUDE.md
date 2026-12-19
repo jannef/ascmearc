@@ -3,8 +3,7 @@
 Ascmearc is a GPU-rendered ASCII roguelike in Rust, on its own small wgpu engine. **`specification.md` is the design
 document** for what to build (an index over `spec/`); this file is about *how* to work on it, and
 `docs/dev/` holds the notes per subsystem (index: `docs/dev/README.md`). Each kind of fact has one
-home and the others link to it (`docs/dev/merging.md` "One home per fact"): a change edits the
-homes of the facts it changes.
+home and the others link to it (`docs/dev/merging.md` "One home per fact").
 
 ## Toolchain
 
@@ -82,8 +81,12 @@ xtask                 dev tasks: captures, goldens, web build, wiki, docs-check,
 assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...), the icon's numbers
 ```
 
-**Read the `docs/dev/` topic files your task touches before changing code, and update them with
-it** (index in `docs/dev/README.md`; nothing about one subsystem goes in this file).
+`docs/dev/` holds only what the code cannot say: invariants that span modules, the chokepoints
+a change must go through, owner decisions, and how-tos (index in `docs/dev/README.md`; nothing
+about one subsystem goes in this file). Read the area file your task touches. **Edit a doc only
+when a rule, chokepoint, decision, or command changes, never to describe code you wrote** (that
+goes in the module's `//!` or the item's `///`) and never to record what a PR did (that is the
+PR). Most PRs change no doc. Each file stays under 400 lines; `cargo xtask hygiene` checks it.
 `docs/dev/merging.md` is the merging playbook.
 
 Hard rules:

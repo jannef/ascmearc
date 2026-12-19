@@ -1,8 +1,8 @@
 # Golden screenshots and renderer tests: local checks of visuals
 
-Developer notes for the golden-image check, a local tool (moved from CLAUDE.md, #1505). When a golden may be
+Developer notes for the golden-image check, a local tool. When a golden may be
 added at all, and the cheaper tools to use first, is CLAUDE.md "Golden screenshots"; read that
-first. Keep it current with `xtask/src/golden.rs`, as CLAUDE.md says.
+first.
 
 `tests/golden/manifest/` is the manifest: `defaults.toml` holds `[defaults]`, and the other
 `*.toml` files (one per feature, read in file-name order; entry names are unique across files)

@@ -1,7 +1,7 @@
 # Saves, storage, and file locations
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/06-content.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/06-content.md.
 
 Storage backends (`crates/ascmearc/src/storage.rs`): `Backend::Dir` (native files, atomic writes) or
 `Backend::Browser` (wasm `localStorage`, keys `ascmearc/<name>`, e.g. `ascmearc/saves/brakka-1.sav`,

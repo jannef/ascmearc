@@ -1,7 +1,7 @@
 # Experience
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/10-combat.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/10-combat.md.
 
 Experience (M21; to 60 in M30, #226, design `docs/design/progression.md`
 §3; to 100 for the prestige classes in #877 and back to 60 when the owner removed them, #2174:

@@ -1,7 +1,7 @@
 # Objects, piles, and inventories
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/06-content.md and spec/05-interface.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/06-content.md and spec/05-interface.md.
 
 Objects (M11): every object in `data/objects/` (one file per object, named by
 its id; a family file only for variants always edited together, `arrows.toml`) defines its glyph,
