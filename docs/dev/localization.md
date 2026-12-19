@@ -1255,7 +1255,7 @@ the core messages they were (`QuestView`), rendered in the language shown (`mess
 (`{giver:The}`). The almanac's date asks for the day's ordinal (`{day:ord}`), and several moons
 are a list of nested `moon_named` messages (`{moons:and}`, the language's conjunction). Each way
 of aiming has its whole prompt (`target.toml`'s `prompt_*`); `Line::status` returns the text. What
-is aimed (`describe_object`, an ability's name) stays core's text. `glow_fades.rs` shows no
+is aimed (an object as the player knows it, an ability's name) stays core's text. `glow_fades.rs` shows no
 text.
 
 **The settings module** (#1936) keeps its words in `ui/settings.toml`: a command's name is

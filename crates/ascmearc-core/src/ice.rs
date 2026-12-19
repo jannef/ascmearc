@@ -52,8 +52,6 @@ pub const MELT: u32 = 5;
 pub const MAX_MM: u16 = 1000;
 /// The thickest ice, in µm.
 pub const MAX: u32 = MAX_MM as u32 * 1000;
-/// The hardest frost water may need to freeze (`freeze.below`), in °C.
-pub const COLDEST_FREEZE: i8 = -30;
 /// What ice holds: grams per mm² of its thickness squared (Gold's formula, `A` = 3.5 kg/cm²).
 pub const HOLDS: u64 = 35;
 /// How much weather a level under the open sky has had when it is first visited.

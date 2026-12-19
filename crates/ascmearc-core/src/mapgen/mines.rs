@@ -42,8 +42,8 @@
 
 use super::connect::{cheapest_path, distances, flood};
 use super::site::MineFloor;
-use super::{CARDINALS, Canvas, Needs, out_and_back, place, shop, special, vault};
-use crate::content::{MinesParams, ObjectId, RoomEffectDef, SpecialRoom, StairsDir, TerrainId};
+use super::{CARDINALS, Canvas, Needs, place, shop, special, vault};
+use crate::content::{MinesParams, ObjectId, StairsDir, TerrainId};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -155,7 +155,7 @@ pub(super) fn build(
     place_down(canvas, rng, &mine, needs)?;
     lava(canvas, rng, &mut mine, p.lava, up);
     light(canvas, rng, &mine, site);
-    patrols(canvas, rng, up, needs);
+    super::caves::patrols(canvas, rng, up, needs);
     if let Some(key) = needs.key {
         lock_chambers(canvas, rng, &mine, key);
     }
@@ -881,36 +881,6 @@ fn light(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, site: &MineFloor) {
     }
 }
 
-/// Two to four creatures, away from the arrival point, walking out and back.
-fn patrols(canvas: &mut Canvas, rng: &mut Rng, up: Pos, needs: Needs) {
-    if needs.creatures.is_empty() {
-        return;
-    }
-    let (w, h) = (canvas.width(), canvas.height());
-    let dist = distances(w, h, up, |p| canvas.is_passable(p));
-    let want = rng.range(2, 4);
-    let mut placed = 0;
-    for _ in 0..60 {
-        if placed == want {
-            break;
-        }
-        let start = Pos::new(rng.range(1, w - 2), rng.range(1, h - 2));
-        if !canvas.is_free_floor(start) || dist[start] == u32::MAX || dist[start] < 12 {
-            continue;
-        }
-        let len = rng.range(4, 10);
-        let Some(route) = out_and_back(rng, start, len, |p| canvas.is_walkable(p)) else {
-            continue;
-        };
-        let Some(&creature) = rng.pick(needs.creatures) else {
-            return;
-        };
-        if canvas.add_patrol(creature, start, route) {
-            placed += 1;
-        }
-    }
-}
-
 /// Locks the way into up to `max_locked` chambers (none with a staircase) with the lock `key`
 /// opens, and leaves the key on a free cell of a chamber not locked, so the player can always
 /// reach it. A doorway or an open door becomes a closed door to be locked.
@@ -963,21 +933,7 @@ fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine) {
         }
         let (min, max) = (chamber.min.step(Dir::NW), chamber.max.step(Dir::SE));
         let floor = (chamber.cells()).filter(|p| canvas.is_walkable(*p)).count();
-        let doors = [chamber.door];
-        // A sealed room (a greater treasure room) is a box of its own in the rock
-        // (`treasury.rs`).
-        let sealable = |e: &RoomEffectDef| {
-            (e.secret_doors.is_none() || super::treasury::fits_room(canvas, (min, max), &doors))
-                && (e.sealed.is_none() || super::treasury::fits_box(canvas, e))
-        };
-        let Some((effect, whole)) = special::pick(canvas, rng, floor, sealable) else {
-            continue;
-        };
-        if canvas.content.room_effect(effect).sealed.is_some() {
-            super::treasury::stamp(canvas, rng, effect);
-            continue;
-        }
-        special::place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
+        special::try_room(canvas, rng, (min, max), floor, &[chamber.door]);
     }
 }
 

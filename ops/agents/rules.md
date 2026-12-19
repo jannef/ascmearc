@@ -78,6 +78,13 @@ On top of CLAUDE.md's hard rules:
   has a real predicate; no word or its root repeated within a sentence. A sense in an ability's
   name is the sense it affects (the owner, 2026-12-03), and no ability is ever called "Aimed shot".
   Proposed lines are shown as whole sentences.
+- **Every line is a cost** (the owner, 2026-12-20: "start interrogating the implementers about
+  their wild desire to add code"). The Rust grew to about 700k lines in nine weeks; growth must
+  come from what the game does, not from how it is written. Before writing, find the mechanism
+  that already does part of the job and extend it; prefer data to code and a rule to a case.
+  A fix that adds more than it removes says why. Comments say why, never restate the code, and
+  are never longer than what they explain. One property test over all content beats many
+  example tests; test code counts too.
 - **A migration lands in one PR** (the owner, 2026-12-12): replacing one mechanism with another
   deletes the old path in the same PR and is measured once at the end, never slice by slice with
   two paths on `main`.
@@ -141,7 +148,11 @@ bug.
    integrator has you continue an existing branch.
 2. Write the failing tests first ("Test first", "What a test is"), then the code.
    **Smallest code**: delete what the change replaces in the same PR; add no settings, data files,
-   caches, or tests beyond what it needs.
+   caches, or tests beyond what it needs. Before the first line, search for the existing
+   mechanism ("Every line is a cost"); name it in the PR, or the search that found none.
+   **Then cut**: before pushing, read your own diff once only to shrink it (inline one-use
+   helpers, merge near-duplicates, drop comments that restate code, fold example tests into one
+   property).
    **Taste first** (visuals and player text): before polishing and running every check, show a
    quick capture or the proposed lines as whole sentences in your report and stop there, unless
    NOTES says the look or wording is already agreed.
@@ -151,8 +162,9 @@ bug.
    seamless sweep for map generation). A change to a feature the README names, or to the look it
    pictures, updates the README.
 4. Commit, **push once**, and open the PR with `gh pr create`: `Closes #N` per issue, the tests
-   written first and how they failed, the net line count (added and removed, code apart from
-   tests and data), what you verified and where ("On Linux" or "On Mac", never a machine's name
+   written first and how they failed, a `## Size` section (net lines added and removed for
+   code, tests, data and docs apart; the existing mechanism extended; what was deleted; and for
+   each new file or function over about 40 lines, why nothing existing could do it), what you verified and where ("On Linux" or "On Mac", never a machine's name
    or hardware), and, for a visible change, its pictures; ending with "🤖
    Generated with [Claude Code](https://claude.com/claude-code)".
 5. **Stop when the PR is open**: never wait for CI, never fix CI in this session, never merge.
@@ -226,7 +238,11 @@ light read and merge on green CI, with no local build; design documents have the
    loosened in the same PR without a reason that holds; a test that restates a value from data
    ("What a test is" 5) is blocking: delete it, or make it a load check, a rule over all content,
    or a test on its own fixture; a diff much larger than the change needs, or a look baked on the
-   CPU ("House rules"). Check the PR's claims (numbers, "matches X", coverage) against an
+   CPU ("House rules"). **Interrogate the size** ("Every line is a cost"): for each new file,
+   type, or function over about 40 lines, ask what existing code or data already does it and
+   whether it could be smaller or deleted; growth the change does not need is a blocking
+   finding with the concrete cuts named (what to inline, merge, reuse, or drop), and a missing
+   or wrong `## Size` section is one too. Check the PR's claims (numbers, "matches X", coverage) against an
    independent computation where you can. Style nits are out of scope.
 3. **CI is the check**: don't re-run the workspace's tests. Run only what you need to confirm a
    finding or test a fix (the tests of what you touch), plus what CI can't run: the engine's

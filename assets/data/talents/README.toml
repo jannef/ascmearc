@@ -306,7 +306,6 @@
 #                                 that percent longer
 #   room_status_immune { status } a special room's (or a whole level's) status never takes it
 #                                 (Old delver: Ebbing)
-#   collapse_proof                a collapsed floor never gives way under it (Old delver)
 #   hoard_grace { value }         a tempting hoard seals only after that many stacks more are lifted
 #                                 inside it (Old delver)
 #   room_pace_percent { value }   where a special room quickens healing or mana, the quickening is

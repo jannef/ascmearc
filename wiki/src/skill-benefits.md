@@ -6,7 +6,7 @@ The passive skills help you more the higher they are:
   bonuses add up. It also helps in two smaller ways, each on steps of its own between Dodge's,
   so something gets better every few points. It adds to the check that lets you
   [step past a known trap](traps.md#stepping-past-a-known-trap). And it takes a little off the damage
-  of a fall into a [pit](traps.md#trap-pit) or through a [collapsing floor](special-rooms.md#room-collapsed),
+  of a fall into a [pit](traps.md#trap-pit),
   though a fall always hurts at least 1. [Dodging step by step](#dodging-step-by-step) lists
   every step.
 - **[Stealth](skills.md#skill-stealth)** gives your Quiet, which makes your [footsteps](hearing.md#what-makes-noise), and the [doors](doors.md) you open and close, harder to [hear](hearing.md#the-hearing-check).

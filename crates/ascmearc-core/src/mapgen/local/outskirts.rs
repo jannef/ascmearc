@@ -10,7 +10,7 @@
 
 use super::super::connect::cheapest_path;
 use super::Setting;
-use super::land::{Claim, Land};
+use super::land::Land;
 use super::ports::Port;
 use crate::content::Vault;
 use crate::geom::Pos;
@@ -37,7 +37,7 @@ pub(super) fn lay(
         // A ring of open ground round it.
         for y in at.y - 1..=at.y + size.1 {
             for x in at.x - 1..=at.x + size.0 {
-                land.claim_at_least(Pos::new(x, y), Claim::Clear);
+                land.keep_clear(Pos::new(x, y));
             }
         }
         super::stamp(land, vault, at);

@@ -100,8 +100,7 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   (the seen triggers, the ids, their refusals). `cargo xtask sfx --map` lists the rules and what
   no rule answers (docs/dev/cli.md).
 - `mod.rs`: `Sounds`, what `Content::sounds()` gives: the sounds in the table's order
-  (`all`, `get`, each a `GameSound`: the synthesiser's `sound` and the mixer's `mix`), the file each came from (`file_of`, for errors of the rules that will name
-  sounds), `limits`, `mix`, `map`, and `buffers` (the set's renderings, muffled ones counted).
+  (`all`, `get`, each a `GameSound`: the synthesiser's `sound` and the mixer's `mix`), `limits`, `mix`, `map`, and `buffers` (the set's renderings, muffled ones counted).
 
 **Every error names its file**: a sound the synthesiser refuses gives the family's file and
 "sound `beep`: layer 1: `decay` is 0.001, outside 0.002 to 4"; a toml shape error (an unknown field, a square with a

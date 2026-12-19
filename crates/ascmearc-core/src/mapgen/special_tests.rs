@@ -1,6 +1,6 @@
 //! The special-room draw (`special.rs`): the features' slices of a draw by their weights, a
 //! dungeon's favoured and banned features, a feature added to the data turning up where no
-//! dungeon names it, the whole-level version, and eligibility. Each draw is rigged
+//! dungeon names it, and the whole-level version. Each draw is rigged
 //! ([`rigged_stream`]) at the edges of the slice it should land in.
 
 use super::special::{self, draw, pick};
@@ -11,11 +11,6 @@ use crate::test_support::{CONTENT, rig_level, rigged_stream};
 /// The built-in content with one more feature, `extra` (an `[[effect]]` body after its id, name,
 /// mark, and enter line), at the end of `room_effects.toml`, and the shared `chance` at `chance`.
 fn with_feature(extra: &str, chance: u8) -> Content {
-    Content::load(&feature_files(extra, chance)).expect("fixture content")
-}
-
-/// [`with_feature`]'s files.
-fn feature_files(extra: &str, chance: u8) -> ContentFiles {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
@@ -25,7 +20,7 @@ fn feature_files(extra: &str, chance: u8) -> ContentFiles {
              enter = \"It glitters.\"\n{extra}"
         )
     });
-    files
+    Content::load(&files).expect("fixture content")
 }
 
 /// Each of `pool` with the slice of `0..total` a draw of its weights gives it: its first and
@@ -269,44 +264,6 @@ fn a_level_the_feature_covers_keeps_its_rooms_plain_of_it() {
         l.pervading == Some(glittering)
     });
     assert!(level.rooms.iter().all(|r| r.effect != glittering));
-}
-
-#[test]
-fn eligibility_reads_the_level_below_and_the_rooms_size() {
-    let content = with_feature("weight = 100\nneeds_below = true\nmin_cells = 4\n", 100);
-    let effects = content.room_effects();
-    let e = effects.get(effects.id("glittering").expect("glittering"));
-    assert!(!e.eligible(40, false), "no level below");
-    assert!(e.eligible(40, true));
-    assert!(!e.eligible(3, true), "too small");
-    assert!(e.eligible(4, true));
-    let content = with_feature("weight = 100\nmax_cells = 400\n", 100);
-    let effects = content.room_effects();
-    let e = effects.get(effects.id("glittering").expect("glittering"));
-    assert!(e.eligible(400, false));
-    assert!(!e.eligible(401, false), "too large");
-}
-
-/// The Depths' bottom floor (8) has no level below: a feature that needs one never comes there,
-/// with every room tried special and the feature favoured with every share; the floor above
-/// it, the same way, has it.
-#[test]
-fn the_bottom_floor_has_no_level_below_for_a_feature_that_needs_one() {
-    let mut files = feature_files("weight = 100\nneeds_below = true\n", 100);
-    let path = "campaigns/showcase/data/dungeons/showcase.toml";
-    let text = include_str!("../../../../assets/campaigns/showcase/data/dungeons/showcase.toml");
-    let favoured = "danger = 1\nroom_effects = { chance = 100, per_level = 1, favoured = { glittering = 100 } }\n";
-    let edited = text.replacen("danger = 1\n", favoured, 1);
-    assert_ne!(edited, text);
-    files.insert(path, &edited);
-    let content = Content::load(&files).expect("fixture content");
-    let glittering = content.room_effects().id("glittering").expect("glittering");
-    let has = |id: &str| {
-        let level = generate(&content, ("showcase", 0), id, None).expect("generates");
-        level.rooms.iter().any(|r| r.effect == glittering)
-    };
-    assert!(!has("depths:8"));
-    assert!(has("depths:7"));
 }
 
 /// Whether the next room of a level with `taken` special rooms already is tried special

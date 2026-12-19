@@ -1,6 +1,7 @@
 //! The sky's events (#3381): the moons' orbits, the events of the years around the start of a
 //! run, and how often each comes in a century.
 
+use super::util::capital;
 use ascmearc_core::content::Content;
 use ascmearc_core::light::almanac;
 use ascmearc_core::light::events::{self, Eclipse, SkyEvent};
@@ -131,12 +132,4 @@ fn kind_word(kind: Eclipse) -> &'static str {
         Eclipse::Annular => "Annular",
         Eclipse::Total => "Total",
     }
-}
-
-/// `name` with its first letter in capitals ("the Moon" is "The Moon").
-pub(super) fn capital(name: &str) -> String {
-    let mut chars = name.chars();
-    chars
-        .next()
-        .map_or(String::new(), |c| c.to_uppercase().chain(chars).collect())
 }

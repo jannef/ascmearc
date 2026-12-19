@@ -46,8 +46,6 @@ pub use mix::{
 #[derive(Clone, Debug, Default)]
 pub struct Sounds {
     sounds: Vec<GameSound>,
-    /// The file each sound came from, for errors that name one later (the rules that play them).
-    files: Vec<String>,
     ids: BTreeMap<String, usize>,
     /// The patches (category `music`), in the table's order, with their files: the
     /// synthesiser's sounds alone, the music playing them on its own bus.
@@ -67,11 +65,6 @@ impl Sounds {
     /// The sound `id`, if the content has one.
     pub fn get(&self, id: &str) -> Option<&GameSound> {
         self.ids.get(id).map(|&index| &self.sounds[index])
-    }
-
-    /// The file the sound `id` came from.
-    pub fn file_of(&self, id: &str) -> Option<&str> {
-        self.ids.get(id).map(|&index| self.files[index].as_str())
     }
 
     /// The patches, category `music`, in the table's order: not among [`Sounds::all`].

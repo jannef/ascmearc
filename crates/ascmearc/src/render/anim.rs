@@ -18,7 +18,6 @@ use super::console::CellAnim;
 use super::water::flow_byte;
 use crate::client::watch::Revision;
 use crate::frontend::{GridAnim, GridAnims};
-use crate::render::color::LinearRgba;
 use crate::settings::{Palette, Role};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
@@ -326,7 +325,7 @@ impl AnimTable {
 }
 
 fn linear(c: Rgb) -> [f32; 4] {
-    let l = LinearRgba::from_srgb_u8(c.r, c.g, c.b);
+    let l = super::particles::linear(c);
     [l.red, l.green, l.blue, 1.0]
 }
 

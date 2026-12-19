@@ -50,10 +50,8 @@
 
 use super::connect::{cheapest_path, farthest, flood, walks};
 use super::place::{self, Ways};
-use super::{Canvas, Needs, ruin, special, treasury, vault};
-use crate::content::{
-    Flow, MinsterParams, ObjectId, RoomEffectDef, SpecialRoom, StairsDir, TerrainId, Vault,
-};
+use super::{Canvas, Needs, ruin, special, vault};
+use crate::content::{Flow, MinsterParams, ObjectId, StairsDir, TerrainId, Vault};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -1397,19 +1395,7 @@ fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, up_room: usize
         let (min, max) = (room.min.step(Dir::NW), room.max.step(Dir::SE));
         let floor = room.cells().filter(|p| canvas.is_walkable(*p)).count();
         let doors: Vec<Pos> = room.doors.iter().map(|&(p, _)| p).collect();
-        // A sealed room (a greater treasure room) is a box of its own in the rock, not this one.
-        let sealable = |e: &RoomEffectDef| {
-            (e.secret_doors.is_none() || treasury::fits_room(canvas, (min, max), &doors))
-                && (e.sealed.is_none() || treasury::fits_box(canvas, e))
-        };
-        let Some((effect, whole)) = special::pick(canvas, rng, floor, sealable) else {
-            continue;
-        };
-        if canvas.content.room_effect(effect).sealed.is_some() {
-            treasury::stamp(canvas, rng, effect);
-            continue;
-        }
-        special::place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
+        special::try_room(canvas, rng, (min, max), floor, &doors);
     }
 }
 

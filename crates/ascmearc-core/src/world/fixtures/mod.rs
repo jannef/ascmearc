@@ -3,7 +3,6 @@
 
 mod boons;
 mod chest;
-mod collapse;
 pub(in crate::world) mod curse;
 mod door;
 pub(in crate::world) mod drink;
@@ -29,7 +28,6 @@ cfg_if! {
         mod chest_hall_tests;
         mod chest_tests;
         mod chest_trap_tests;
-        mod collapse_tests;
         mod curse_tests;
         mod door_tests;
         mod door_trap_tests;

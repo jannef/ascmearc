@@ -7,6 +7,7 @@
 //! ([`PerceptionView::scorch`](ascmearc_core::perception::PerceptionView::scorch)); the `blood`
 //! switch hides it with the blood.
 
+use super::blood::{lerp, scale};
 use ascmearc_core::blood::{CAP, Stain};
 use ascmearc_core::color::Rgb;
 
@@ -42,20 +43,6 @@ pub fn charred((fg, bg): (Rgb, Rgb), stain: &Stain, wall: bool, object: bool) ->
         lerp(fg, stain.color, to_fg * s)
     };
     (fg, lerp(bg, scale(stain.color, GROUND), to_bg * s))
-}
-
-fn scale(c: Rgb, f: f32) -> Rgb {
-    let ch = |v: u8| (f32::from(v) * f).round().clamp(0.0, 255.0) as u8;
-    Rgb::new(ch(c.r), ch(c.g), ch(c.b))
-}
-
-fn lerp(a: Rgb, b: Rgb, t: f32) -> Rgb {
-    let mix = |x: u8, y: u8| {
-        (f32::from(x) + (f32::from(y) - f32::from(x)) * t)
-            .round()
-            .clamp(0.0, 255.0) as u8
-    };
-    Rgb::new(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b))
 }
 
 #[cfg(test)]
