@@ -1,4 +1,4 @@
-# An elemental essence (docs/design/recipes.md §9): an Alchemy and Enchanting input, drawn in its
+# An elemental essence: an Alchemy and Enchanting input, drawn in its
 # element's colour. Never floor loot (no `level` or `frequency`); creatures of its element drop it
 # (drops/). Made of stone, as the loose gem is, so it neither burns nor rusts.
 [[object]]

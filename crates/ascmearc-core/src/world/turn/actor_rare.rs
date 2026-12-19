@@ -49,7 +49,7 @@ pub struct Rare {
     /// counts toward that summoner's live summons.
     pub summoner: Option<ActorId>,
     /// What it was made of, a half cut off one of its type or what crawled out of a corpse
-    /// (docs/design/monster-dread.md §5.5, `world/creatures/split.rs`): its kill pays less and counts for
+    /// (`world/creatures/split.rs`): its kill pays less and counts for
     /// no quest.
     pub split_from: Option<Split>,
     /// When a risen creature that serves no one departs (`world/magic/corpse_spell.rs`: Rouse the

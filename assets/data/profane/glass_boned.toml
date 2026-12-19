@@ -11,6 +11,6 @@ effects = [
     { kind = "trap_damage_percent", value = 50 },
     { kind = "wound_more", value = 1 },
 ]
-# Written here, on the later of the two (docs/design/profane-gifts.md §6.5): made symmetric at
+# Written here, on the later of the two: made symmetric at
 # load. Scaled's `excludes` names it too.
 excludes = ["thick_blooded"]

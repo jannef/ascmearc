@@ -239,7 +239,7 @@ pub fn weather_at(
     block.weather(seed, climate)
 }
 
-/// What falls as snow at `time` (`docs/design/snow.md`): the rain or heavy rain of the moment
+/// What falls as snow at `time`: the rain or heavy rain of the moment
 /// ([`weather_at`]) while the open air ([`crate::temperature::outdoors`], under the same
 /// override) is at or below the climate's `snow_below`; `None` when nothing does, or the climate
 /// has no snow.

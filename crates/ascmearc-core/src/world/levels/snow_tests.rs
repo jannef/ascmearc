@@ -1,4 +1,4 @@
-//! Snow on the levels (`world/levels/snow.rs`; the model `crate::snow`; `docs/design/snow.md`
+//! Snow on the levels (`world/levels/snow.rs`; the model `crate::snow`
 //! §7): the pack and its tally kept up with the clock, a cell's share, steps priced by the depth
 //! band, what the player perceives, the marks, and blood buried.
 

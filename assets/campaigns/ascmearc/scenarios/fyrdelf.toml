@@ -1,4 +1,4 @@
-# A dev scenario of the Ascmearc (docs/design/campaign.md §7): straight into Fyrdelf, the duergar's
+# A dev scenario of the Ascmearc: straight into Fyrdelf, the duergar's
 # mine below the volcano. Its first level's `<` leads nowhere here (the run did not come down from
 # the overworld); come in from the overworld, it leads back to Ascdūn.
 name = "Fyrdelf"

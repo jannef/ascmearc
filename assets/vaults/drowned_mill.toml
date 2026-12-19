@@ -1,4 +1,4 @@
-# O8 (docs/design/generic-vaults.md §4): a mill-pond, the mill's stump in it, coin on the bottom.
+# O8: a mill-pond, the mill's stump in it, coin on the bottom.
 # The decision: whether to wade in for it (slow and loud; the water is wadeable, not deep).
 name = "The Drowned Mill"
 kind = "outdoor"

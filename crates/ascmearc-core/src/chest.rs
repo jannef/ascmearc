@@ -1,4 +1,4 @@
-//! Chests (docs/design/chests-and-treasure.md §3): a chest is a **fixture of
+//! Chests: a chest is a **fixture of
 //! a cell**, as a door is: one of three terrains (shut, open, smashed; their `chest` field in
 //! `data/terrain/`) plus a [`Chest`] on the cell in `LevelState::chests`: its level and what
 //! it holds. Its lock lies in the level's `locks`, as a door's does, so keys, Pick lock, and

@@ -1,4 +1,4 @@
-//! The rest of the gift table (docs/design/profane-gifts.md §6.1–§6.3; P6, #1629): a fixture run
+//! The rest of the gift table (P6, #1629): a fixture run
 //! that eats all ten keepers and the pools after each meal, Twice-born's rising beside the
 //! Phoenix's, and the new relations at work.
 

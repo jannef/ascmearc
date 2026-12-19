@@ -1,4 +1,4 @@
-//! Zones (the spell types design `docs/design/spell-types-and-new-spells.md` §7 "Zones"; #1000):
+//! Zones (#1000):
 //! an area that lies on the floor for a time, laid by a spell's `[spell.effect] zone` over the
 //! cells of its shape, or by the dev action `zone:KIND@X,Y,R`. Kept in [`LevelState::zones`],
 //! saved and hashed. One reader a kind, each at an existing moment:

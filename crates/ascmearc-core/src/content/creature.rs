@@ -284,15 +284,15 @@ pub(super) struct CreatureSpec {
     pub stray: bool,
     /// How often a population or a spawn draws it (`data/creature_rarities.toml`); none: common.
     pub rarity: Option<String>,
-    /// Whether it is dread (docs/design/monster-dread.md §8): a random draw brings it only in
+    /// Whether it is dread: a random draw brings it only in
     /// the one draw in `dread_one_in` made among the dread types; default false.
     #[serde(default)]
     pub dread: bool,
-    /// What it leaves about it (docs/design/monster-dread.md §9; `content/leaving.rs`): the
+    /// What it leaves about it (`content/leaving.rs`): the
     /// dressings the generator lays near it, `["statue"]`; default none.
     #[serde(default)]
     pub leavings: Vec<super::Leaving>,
-    /// The line said the first time in a run one is seen (docs/design/monster-dread.md §9): a
+    /// The line said the first time in a run one is seen: a
     /// dread type's, "A basilisk. Do not meet its eyes."; default none.
     pub first_sight: Option<String>,
     /// Its trained skills by skill id, with their values; the rest untrained.
@@ -327,13 +327,13 @@ pub(super) struct CreatureSpec {
     pub innate: Vec<String>,
     /// Its idle cry (`content/aura.rs`): a hiss, a wail, a howl.
     pub cry: Option<CrySpec>,
-    /// Its splitting (docs/design/monster-dread.md §5.5 G5a): blows of these kinds cut it in two.
+    /// Its splitting: blows of these kinds cut it in two.
     pub splits: Option<SplitsSpec>,
-    /// What crawls out of its corpse (docs/design/monster-dread.md §5.5 G5b).
+    /// What crawls out of its corpse.
     pub dies_into: Option<DiesIntoSpec>,
-    /// Its theft (docs/design/monster-dread.md §5.6): a hit that snatches from the player's pack.
+    /// Its theft: a hit that snatches from the player's pack.
     pub steals: Option<StealsSpec>,
-    /// Its blink (docs/design/monster-dread.md §5.6): to the target's side when its path is
+    /// Its blink: to the target's side when its path is
     /// blocked.
     pub blinks: Option<BlinksSpec>,
     /// Its spinning (#1746): a web now and then on a cell beside it.
@@ -371,7 +371,7 @@ pub(super) struct CreatureSpec {
     /// Whether it leaves a corpse when it dies (with `data/hunger.toml`).
     #[serde(default = "yes")]
     pub corpse: bool,
-    /// Whether its corpse never rots (docs/design/profane-gifts.md §3): a unique's alone, and
+    /// Whether its corpse never rots: a unique's alone, and
     /// only one that leaves a corpse; it always leaves it, never glass or a statue.
     #[serde(default)]
     pub everlasting: bool,
@@ -578,7 +578,7 @@ pub struct OnEat {
     #[serde(default)]
     pub skills: BTreeMap<String, SkillGift>,
     /// A profane corpse's signature gift, sure: a gift id in `data/profane/` whose `only` is
-    /// this creature (docs/design/profane-gifts.md §5; `docs/dev/profane-gifts.md`).
+    /// this creature (`docs/dev/profane-gifts.md`).
     pub gives: Option<String>,
     /// A profane corpse's draws on the gift table (§7.1).
     pub profane: Option<super::ProfaneRolls>,
@@ -1124,7 +1124,7 @@ pub struct CreatureDef {
     /// Gameplay: how often a population or a spawn draws it, an index into
     /// [`super::Content::creature_rarities`]. Never shown.
     pub rarity: usize,
-    /// Gameplay: whether it is dread (docs/design/monster-dread.md §8): a population or a
+    /// Gameplay: whether it is dread: a population or a
     /// spawn draws it only in the one draw in `dread_one_in` made among the dread types
     /// ([`super::danger::draw`]). Never shown in the game; the wiki tells it.
     pub dread: bool,
@@ -1185,11 +1185,11 @@ pub struct CreatureDef {
     pub dies_into: Option<DiesInto>,
     /// Its `splits` and `dies_into` as written, resolved by `Content::load_splits`.
     pub(super) split_spec: (Option<SplitsSpec>, Option<DiesIntoSpec>),
-    /// Gameplay: its theft (docs/design/monster-dread.md §5.6, `world/creatures/snatch.rs`): a melee hit
+    /// Gameplay: its theft (`world/creatures/snatch.rs`): a melee hit
     /// on the player, with the cooldown off, may take a stack from their pack; `None`: it
     /// steals nothing. Rules only (the wiki states it).
     pub steals: Option<Steals>,
-    /// Gameplay: its blink (docs/design/monster-dread.md §5.6, `world/creatures/blink.rs`): with its path
+    /// Gameplay: its blink (`world/creatures/blink.rs`): with its path
     /// to its target blocked, it moves to a free cell beside the target in its line of sight;
     /// `None`: it walks. Rules only (the wiki states it).
     pub blinks: Option<Blinks>,

@@ -62,8 +62,8 @@ play.
 
 **Alignment bars nothing but a side (#642; #2924).** No class, talent, or ability asks for a
 band, and no state remembers a drop in band (the paladin's class `alignment` of 550 is only where
-they start). A power may be **held for a side** instead, by the sign of the score
-(`docs/design/faithless-priest-paladin.md` "The rule"): `side = "good"` or `"evil"` on its talent
+they start). A power may be **held for a side** instead, by the sign of the score:
+`side = "good"` or `"evil"` on its talent
 (`TalentDef::side`), held only while `Actor::leans(side)`: a score of 1 or more is good, −1 or
 less evil, and exactly 0 holds neither; without alignment rules (no score) every sided power is
 held. Faith plays no part. The good ones are the paladin's Smite, Lay on hands, and Holy

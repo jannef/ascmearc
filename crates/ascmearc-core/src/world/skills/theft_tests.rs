@@ -1,4 +1,4 @@
-//! Theft on a cooldown and the blink to reach you (docs/design/monster-dread.md §5.6; #1130):
+//! Theft on a cooldown and the blink to reach you (#1130):
 //! `snatch.rs` and `blink.rs`, with the bearers' rows.
 
 use crate::action::AttackKind;

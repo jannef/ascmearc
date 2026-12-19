@@ -97,4 +97,4 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - A line a language lacks is read in English. English and Finnish are complete: every screen, message, word, and line of the game and of the Ascmearc campaign. The showcase, the test world of dev builds, stays English.
 - A language is data, so a mod can add one.
 - The wiki is English only.
-- How it is built: `docs/dev/localization.md`; the design and what is still to come: `docs/design/localization.md`.
+- How it is built: `docs/dev/localization.md`.

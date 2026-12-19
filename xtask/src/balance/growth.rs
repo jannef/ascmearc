@@ -6,7 +6,7 @@
 //! pieces are driven, `skill_roll`, `Trained::grow`, `MarkRules::earned`, the weapon `worth`).
 //!
 //! The model, per level L, against opponents of level L: `32 × L^1.33` blows (about the melee
-//! marks a fighter of the monsters of their level earned before #2840, docs/design/skill-scale.md
+//! marks a fighter of the monsters of their level earned before #2840
 //! §6), each a hit 3 times in 5. Each archetype's two skills take their uses from those blows:
 //!
 //! | archetype | character | skill (uses a level) |

@@ -1,4 +1,4 @@
-//! The profane gifts (docs/design/profane-gifts.md §6; `docs/dev/profane-gifts.md`): the
+//! The profane gifts (`docs/dev/profane-gifts.md`): the
 //! permanent changes to the body a layer boss's corpse draws, one file each in `data/profane/`.
 //!
 //! A gift is a talent: each is registered in the [`TalentBook`] as a talent of the `profane` tree,
@@ -104,8 +104,8 @@ impl GiftDef {
     }
 }
 
-/// A profane corpse's draws (`on_eat.profane = { rolls = 1, tiers = { lesser = 100 } }`,
-/// docs/design/profane-gifts.md §7.1): how many rolls, and each roll's odds of each tier in
+/// A profane corpse's draws (`on_eat.profane = { rolls = 1, tiers = { lesser = 100 } }`): how many
+/// rolls, and each roll's odds of each tier in
 /// percent, summing to 100.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -407,7 +407,7 @@ pub(super) fn parse<'a>(
     Ok(table)
 }
 
-/// Each tier holds at least one drawn gift of each kind (docs/design/profane-gifts.md §6.5): a
+/// Each tier holds at least one drawn gift of each kind: a
 /// boon, a mixed gift, and a bane, so every roll is a gamble.
 fn check_coverage(table: &ProfaneTable) -> Result<(), ContentError> {
     for tier in GiftTier::ALL {

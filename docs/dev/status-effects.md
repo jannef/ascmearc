@@ -141,8 +141,7 @@ in the fingerprint). Saved and hashed
 action `afflict:ID` (`Action::Afflict`) gives the player a degree, for tests and captures. Tests:
 `status.rs`, `content/status.rs`, `world/health/status_tests.rs`.
 
-Buffs, hexes, and cooldowns (#227, design
-`docs/design/progression.md` §4.1 B1) are statuses too, with four more optional fields
+Buffs, hexes, and cooldowns (#227) are statuses too, with four more optional fields
 (`StatusDef`): `combat` (`CombatBonus { to_hit, damage, dodge, parry, shield, deflection }`, the stances' numbers;
 `deflection` is summed into the one Deflection bonus with worn magic's and talents', `Effects::deflection`: Mage armour's `mage_armoured`),
 `cost` (percent of every price, above 0, a price of 0 being no time at all: below 100 only a spell's buff on
@@ -190,7 +189,7 @@ so `Affliction::Status`'s and `Affliction::Hold`'s `check` is always set on a cr
 Averted (`world/creatures/avert.rs`) is no status: it is derived from the perception. Creature AI reads `blocks`
 for steps only: a creature a status of its blocks `step` (Held, Drowning grip's, #269) never
 steps or opens a door (`creature_steps`) and attacks its holder instead (`World::held_back`,
-`world/character/lucky.rs`). **Engulfing** (docs/design/monster-dread.md §5.7, #1129) is data on holds,
+`world/character/lucky.rs`). **Engulfing** (#1129) is data on holds,
 no code: `engulfed` (a hold with `tick = 6`, `damage = 2`, blocking `step`, `shoot`, `throw`,
 `read`; the charnel heap, the greater and elder water elementals, the brimwolf), `swallowed`
 (the same at `damage = 4`; the nightworm), and `latched` (`tick = 12`, `damage = 1`, blocking

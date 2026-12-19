@@ -1,4 +1,4 @@
-# Conductor (the spell types design docs/design/spell-types-and-new-spells.md §5, Q14, as the owner
+# Conductor (as the owner
 # set it): every arc of the player's electricity spells happens, and what comes back at them bites
 # less. No protection: arcs may jump back, and water still conducts to them.
 [[talent]]

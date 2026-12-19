@@ -1,4 +1,4 @@
-//! Salvage (docs/design/professions.md §5; `world/crafting/salvage.rs`): the owner's ruby-tipped hardwood
+//! Salvage (`world/crafting/salvage.rs`): the owner's ruby-tipped hardwood
 //! quarterstaff with both, one, and neither check made; a gem's size and cut kept, chipped, or
 //! shattered; the untrained still rolling; every refusal with no time; an interruption; the
 //! marks; a replay; and a profession's craft read for its own skill alone.

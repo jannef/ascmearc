@@ -1,8 +1,8 @@
 //! Shrines of a side (design §9.3): a hidden side, good or evil; one of
 //! its side heals twice as fast inside, one of the other side is Unwelcome (half the healing, a
 //! point off to-hit) until half a minute after leaving, a neutral one is ignored; the player by
-//! their faith's side whatever their band, and ignored with no faith of a side
-//! (`docs/design/prayer.md` §8.2); creatures by their own nature; the first entry's line says
+//! their faith's side whatever their band, and ignored with no faith of a side;
+//! creatures by their own nature; the first entry's line says
 //! which.
 
 use crate::alignment::{Alignment, Score};

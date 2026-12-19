@@ -460,9 +460,9 @@ params! {
     }
 }
 
-/// The shapes a caves floor grows inside and their weights (`mapgen/outline.rs`,
-/// docs/design/generator-recipes.md §3): `outline = { box = 70, round = 15 }`, one drawn per
-/// floor; a branch that gives the table gives all of it.
+/// The shapes a caves floor grows inside and their weights (`mapgen/outline.rs`):
+/// `outline = { box = 70, round = 15 }`, one drawn per floor; a branch that gives the table gives
+/// all of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Outline {

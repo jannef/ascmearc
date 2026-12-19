@@ -1,7 +1,6 @@
 # Overworld encounters
 
-Developer notes for working on this part of Ascmearc; the design is
-`docs/design/overworld-encounters.md` (its §15, the owner's decisions, overrides the rest), the
+Developer notes for working on this part of Ascmearc; the
 slices #803 (E0, the edge rule, gone with the walk, #3427), #804 (E1, the
 rules, this file), #805 (E2, the dialog), #806 (E3, the Ascmearc's tables, `draw`, `npc`, and
 `quest_variant`, the pedlar, the wiki page, the spec section), #807 (E4, resting and foraging roll too: "Camping and foraging" below), #808 (E5, the
@@ -95,7 +94,7 @@ pedlar's offer: "The pedlar's offer" below). Keep it current with the code, as C
 
 ## Talking past (#1017)
 
-Bluff's overworld use (`docs/design/skill-uses.md` §6.2 B3; `world/levels/talk_past.rs`). The owner:
+Bluff's overworld use (`world/levels/talk_past.rs`). The owner:
 no talking out of being caught anywhere (B2), and "be careful what to flag".
 
 - **Offered** (`talk_past::offered`, which the view, the dumps' `choices`, the dialog, and

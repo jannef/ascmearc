@@ -1,4 +1,4 @@
-# The companion (#916; docs/design/ranger-companion.md §5.2): how the beast at your side came to
+# The companion (#916): how the beast at your side came to
 # be yours. Told only to a character who begins with one (`when = { companion = true }`: the
 # chapter is skipped before its stream is drawn for everyone else, so their stories hash as
 # before). Every beast a start may draw has an `only` line here (content/companion.rs checks

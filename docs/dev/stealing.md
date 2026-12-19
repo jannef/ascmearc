@@ -3,7 +3,7 @@
 Developer notes for working on this part of Ascmearc; the rules it implements are in
 spec/12-character.md ("Stealing"). Keep it current with the code, as CLAUDE.md says.
 
-Stealing (#234; the progression design's B7, `docs/design/progression.md`)
+Stealing (#234; the progression design's B7)
 is the Steal skill's use: `Action::Steal(Dir)` (replay text `steal:DIR`, cost `steal` in
 `data/actions.toml`, `ActionKind::Steal`), dispatched by one arm in `World::player_acts` to
 `World::steal` in `world/skills/steal.rs`; tests in `world/skills/steal_tests.rs`.
@@ -51,7 +51,7 @@ is the Steal skill's use: `Action::Steal(Dir)` (replay text `steal:DIR`, cost `s
   the odds by edge from `check::contest_ways` (`stealing()`, `generated/stealing.md`), the
   ability's row from `Ability::every`, the cost from `data/actions.toml`; the page text is
   `wiki/src/skill-uses.md` ("Stealing").
-- **Stolen from** (docs/design/monster-dread.md §5.6, #1130): creatures with `steals` (the
+- **Stolen from** (#1130): creatures with `steals` (the
   pixie, the nymph, the imp, the succubus, the incubus) take from the player's pack as they
   fight, on a cooldown: `world/creatures/snatch.rs`, documented in `docs/dev/creatures.md` ("Theft and the
   blink"). It picks the stack as `lift` does (loose stacks only, `index(n)` with two or more),

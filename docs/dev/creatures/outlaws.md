@@ -1,7 +1,7 @@
 # The outlaws
 
-The Weyfarers' Gilde's wanted criminals and their hired blades (#424, guild G4;
-`docs/design/adventurers-guild.md` §8). Content only, on the fields of `docs/dev/creatures.md`,
+The Weyfarers' Gilde's wanted criminals and their hired blades (#424, guild G4). Content only, on
+the fields of `docs/dev/creatures.md`,
 plus one naming rule (below).
 
 - **Faction** `outlaws` (`data/factions/`, after the cult): hostile to the player only, and

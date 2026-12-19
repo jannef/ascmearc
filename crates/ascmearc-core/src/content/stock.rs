@@ -1,4 +1,4 @@
-//! Material stock (`assets/data/stock.toml`; the design: docs/design/professions.md §3, §4): what a
+//! Material stock (`assets/data/stock.toml`): what a
 //! piece of each material group is called, and the profession that works it.
 //!
 //! The stock is the one [`crate::piece`] object, by weight; this file gives each group its form

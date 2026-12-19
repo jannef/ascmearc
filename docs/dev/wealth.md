@@ -1,6 +1,6 @@
 # Wealth: coins and loose gems
 
-Developer notes for wealth as loot gives it (#2168; the design, built: `docs/design/wealth.md`).
+Developer notes for wealth as loot gives it (#2168).
 Coins and loose gems are found by their own rule, apart from items: every source of loot has a
 **purse**, rolled apart from its items, that never takes from them. The player's rules and the
 numbers are the wiki's (`wiki/src/wealth.md`, its tables generated from the data).

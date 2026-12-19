@@ -1,4 +1,4 @@
-//! The slots a body bars and opens (docs/design/profane-gifts.md §6.4, §10; `docs/dev/equipment.md`
+//! The slots a body bars and opens (`docs/dev/equipment.md`
 //! "Barred and opened slots"): the slot talents' one read (`talent/slots.rs`).
 //!
 //! - **Owned**: a slot is the player's when it is everyone's, their class's own, or one a talent

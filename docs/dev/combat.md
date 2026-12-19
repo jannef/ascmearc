@@ -172,7 +172,7 @@ kind, elements unsoaked, riders' draw order, resisted hits), `world/combat/damag
 built-in data names a kind everywhere, verbs, per-kind Protection, resistance sums and words,
 riders, wounds by kind, poison doses, spells, the plunge, descriptions, data checks, replay).
 
-Free blows (#228; design `docs/design/progression.md` §4.1 B3) live in
+Free blows (#228) live in
 `world/combat/free_blow.rs`. **`World::second_blow(striker, target, Cue)` (`fight.rs`) is the one place
 every blow beyond an attack's first is decided**; a new kind of extra blow is a `Cue` (or a case
 of one) there and a `Free` kind, never a second mechanism. Cues: `First(blow)` (the off hand's or

@@ -1,4 +1,4 @@
-# Cēaptūn, "the market town" (docs/design/campaign.md §6): the trading town at the
+# Cēaptūn, "the market town": the trading town at the
 # crossroads below the pass, where the mountain road meets the river roads. A hand-made outdoor
 # level (sky, sun, weather; the pond and the well freeze in a hard winter), entered from its cell
 # on the Ascmearc's overworld, arriving on the square (@). It has no stairs: on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
@@ -35,7 +35,7 @@
 # heal faster and nothing hostile steps in) where Sister Hild (H) cures and mends for gold; across
 # the south road Reeve Leofric's house (L), at his desk among his
 # shelves and coffer, the trapdoor to his cellars in its corner (v); Factor Wulfrun's office (F), its desk, shelves, and coffers; and in the south-east corner
-# the Gildhalle, the hall of the Weyfarers' Gilde (docs/design/adventurers-guild.md §4), where
+# the Gildhalle, the hall of the Weyfarers' Gilde, where
 # Wat One-Eye (M) gives the guild's work by its table and weapon racks, its bounty board (N) beside the door; across the lane
 # its yard, where training dummies (Y) stand to be struck and shot at. A shrine stone
 # stands by the Mynster's door.
@@ -200,7 +200,7 @@ at = [54, 5]
 objects = ["bread*2", "apple*3"]
 
 # The general store: everything but arms and armour (the smithy's): potions, scrolls, food for
-# the road (docs/design/campaign.md §5.6; angelica root, the remedy), light, rope and tools, and
+# the road (angelica root, the remedy), light, rope and tools, and
 # cloaks.
 [[shop]]
 kind = "town_store"

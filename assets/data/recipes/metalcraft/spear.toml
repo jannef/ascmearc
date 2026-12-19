@@ -1,6 +1,6 @@
-# A spear: its head forged, its haft of wood billets (another profession's stock: recipes.md §10),
-# an inlay, forged at an anvil from the smith's metal stock (docs/design/recipes.md §6 "Melee
-# weapons", the metal route; docs/dev/crafting.md). The stock is priced by the weight.
+# A spear: its head forged, its haft of wood billets (another profession's stock),
+# an inlay, forged at an anvil from the smith's metal stock (the metal
+# route; docs/dev/crafting.md). The stock is priced by the weight.
 [[recipe]]
 id = "spear"
 result = { object = "spear" }

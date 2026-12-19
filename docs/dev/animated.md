@@ -1,8 +1,7 @@
 # Animated objects
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/09-creatures.md ("What creatures are made of"), the approved design in
-`docs/design/animated-objects.md` (its §15 cuts it into issues A1 to A6). Keep it current with
+spec/09-creatures.md ("What creatures are made of"). Keep it current with
 the code, as CLAUDE.md says.
 
 A1 (#483) is the household tier: brooms, stools, candlesticks, teapots, the rug of smothering;
@@ -63,7 +62,7 @@ reads it as it reads a kobold, and the guideline and roster tests cover it with 
 Two creature fields came with it, for any creature: `immune` (status ids; `diseased` is every
 disease) and `dies` (the death line's verb, `CreatureDef::death_verb`).
 
-- **The dread design's part** (`docs/design/monster-dread.md` §13, #1136): a body's `on_hit`
+- **The dread design's part** (#1136): a body's `on_hit`
   and `burst` go into its spec as a creature file's do (the attack's `on_hit`, the
   `[creature.burst]` table, passed through as TOML and checked by the creature loader). The
   rug's `on_hit` engulfs (`engulfed` at grip 12 and `damage = 1`, the hold's own harm a tick,

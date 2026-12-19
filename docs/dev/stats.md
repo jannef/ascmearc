@@ -34,7 +34,7 @@ the potential move together, and a score never falls below 1.
 
 ## Training (#231, #722)
 
-Stats grow by use: a signed pile of marks per stat, paid out at checks (the design is `docs/design/stat-training.md`, slices T1 to T6, #728):
+Stats grow by use: a signed pile of marks per stat, paid out at checks (slices T1 to T6, #728):
 
 | Where | What |
 |---|---|

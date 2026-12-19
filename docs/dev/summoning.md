@@ -18,7 +18,7 @@ A fiend the player's own act makes is counted against the First Law (`docs/dev/a
   with `summon::resolve` into `CreatureDef::summon: Option<Summon>`: the pool (ids, or a tag
   within `levels`, uniques and the summoner left out, in creature order; a shared summoner may
   call only shared types, a campaign's its own too; a list may name the summoner itself, a
-  breeder, docs/design/monster-dread.md §5.5 G5c, #1129), `count` (dice),
+  breeder, #1129), `count` (dice),
   `cooldown` and the degrees of the cooldown status it gives (`ceil(cooldown / eases)`), `mana`
   (`SummonSpec::mana: Option`; left out, 0: a breeder's, limited by its cooldown and `most`),
   `range` (default 8), `spread` (default 2), `most` (default 6), `verb` (default "summons"),
@@ -53,7 +53,7 @@ A fiend the player's own act makes is counted against the First Law (`docs/dev/a
 - **Rooted summoners** (#1294, `world/creatures/rooted.rs`, docs/dev/creatures.md "Rooted"): a type with
   `rooted = true` and no `mana` (a breeder's rule: its cooldown and `most` its only limits) is
   a gate: its turn is a summon when `summons_at` allows, else a wait, never a step. The
-  miscast gates (docs/design/miscasts-review.md §6.2, #1295; `docs/dev/creatures/gates.md`)
+  miscast gates (#1295; `docs/dev/creatures/gates.md`)
   are such; `world/creatures/rooted_tests.rs` has a fixture one. A rooted type with no natural attack and
   no weapon strikes no blow either (`World::rooted_plan`), so a gate only summons or waits.
 - **Experience**: nothing special: `World::creature_dies` pays a summoned creature's kill like

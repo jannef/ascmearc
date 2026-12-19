@@ -91,8 +91,8 @@ issue how it interacts with mana**, and hooks in at the one place below.
   - `World::level_up_mana(before, after)` from `grant_xp`: `max(0, race mana ÷ 2 + the best
     of the raised Intelligence, Willpower, and Presence modifiers, `mana::MENTAL`)` (`mana::level_modifier`) per level up to
     `mana_level` (60; `World::level_mana`; the scenario's `mana` without a character). The race's
-    value (a class adds none, #2807) and this formula are the progression design's (`docs/design/progression.md`
-    §3.7). An ability short of mana is `Unavailable::NoMana` (a spell's through
+    value (a class adds none, #2807) and this formula are the progression design's. An ability short
+    of mana is `Unavailable::NoMana` (a spell's through
     `ability::spell_unavailable`, which knows the spell's cost).
 - **Presentation**: `PerceptionView::own_mana()` (current clamped to the maximum, and the
   maximum) is all the UI gets: the status bar's `MP 5/12` (`ui::status_segments`, priority 1

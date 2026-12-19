@@ -1,5 +1,5 @@
-//! What every spell of a damage type does beyond its damage (`[types]` in `data/spells.toml`, the
-//! spell types design `docs/design/spell-types-and-new-spells.md` §3, §4): the table and its
+//! What every spell of a damage type does beyond its damage (`[types]` in `data/spells.toml`): the
+//! table and its
 //! checks. A type without an entry does nothing beyond damage; weapon blows never read it.
 //! `world/magic/spell_type.rs` holds the rules.
 

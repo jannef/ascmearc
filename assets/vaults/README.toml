@@ -1,4 +1,4 @@
-# The rules every vault is written to (docs/design/generic-vaults.md §7). This file holds no
+# The rules every vault is written to. This file holds no
 # vault: the loader skips it. Read it before adding a file here or under a campaign's `vaults/`.
 #
 # 1. Name the decision. The first comment of a vault says, in one line, what choice it puts to

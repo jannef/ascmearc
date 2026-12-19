@@ -1,4 +1,4 @@
-//! Crafting by recipe (professions; docs/design/professions.md §6, §8;
+//! Crafting by recipe (professions; 
 //! docs/dev/crafting.md): what a profession's screen lists, and [`Action::Craft`].
 //!
 //! - **The rows** ([`recipe_rows`], what [`PerceptionView::recipes`] reads): a profession's
@@ -327,7 +327,7 @@ fn stock_input_words(content: &Content, input: &RecipeInput) -> Option<Msg> {
 
 /// Whether a part's source is stock alone, the steps built so far: `"stock"`, or a table of
 /// `stock` with no input that cannot be left off (a spear's haft, `{ stock = ["wood"] }`, any
-/// profession's; docs/design/recipes.md §10).
+/// profession's).
 pub(super) fn stock_only(source: &PartSource) -> bool {
     matches!(
         source,
@@ -500,7 +500,7 @@ fn stock_counted(
 /// base material where it is among them (else the cheapest of its group), once for each group
 /// they hold, the base material's group first: "3 ingots", "7 billets or 7 shards", the
 /// material named only where the part takes just that one of its group ("a block of flint";
-/// [`crate::piece::any_arg`]) (docs/design/professions.md §3: the part's share of the result's
+/// [`crate::piece::any_arg`]) (the part's share of the result's
 /// weight, in pieces; another material of the group takes as many of its own).
 fn stock_words(
     content: &Content,

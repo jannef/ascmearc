@@ -1,9 +1,8 @@
 # Potions
 
-The rules are `spec/11-magic.md` "Potions and flasks"; the combat progression design §10
-(`docs/design/combat-progression.md`); #565 (Q1: the kinds `heal`, `cure`, `mana`, `harm`); #567
+The rules are `spec/11-magic.md` "Potions and flasks"; #565 (Q1: the kinds `heal`, `cure`, `mana`, `harm`); #567
 (Q2: `boost`, `vision`, `haste`, `resistance`, their thirteen statuses, Lasting draughts);
-#568 (Q3: `elixir`); the potions wave 2 design (`docs/design/potions-wave-2.md`) S2, #1224:
+#568 (Q3: `elixir`); the potions wave 2 design S2, #1224:
 `status`.
 
 ## Objects and data
@@ -102,7 +101,7 @@ The rules are `spec/11-magic.md` "Potions and flasks"; the combat progression de
 
 ## Flasks: `world/health/flask.rs`
 
-The potions wave 2 design §3, §5 (`docs/design/potions-wave-2.md`), slice S1 (#1223). The path
+The potions wave 2 design §3, §5, slice S1 (#1223). The path
 every later flask (smoke, fire, frost, acid, the bombers) builds on.
 
 - **Data**: `[object.throw]` (`ThrowSpec` → `Flask { spell, rungs, range, noise, words }` on

@@ -1,4 +1,4 @@
-# The overworld of the Ascmearc (docs/design/campaign.md §5): the ash march at map
+# The overworld of the Ascmearc: the ash march at map
 # scale, 120x60. A step is a journey across a square of the walk: the terrain's `walk_percent`
 # of 120 steps on open ground, slowed by the map's percent (data/rules/tuning.toml's [map]).
 #
@@ -170,7 +170,7 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 # The way out from the drake's deep (#1117), on the volcano's south foot: hidden until the player
 # first climbs out of it, never by a quest.
 "0" = { terrain = "hills", hidden = { id = "utgang", terrain = "cave_mouth", to = "utgang:1", name = "Ūtgang" } }
-# The four lairs of the wanted (docs/design/adventurers-guild.md §8), on reserved sites: Wat
+# The four lairs of the wanted, on reserved sites: Wat
 # One-Eye's "Wanted" reveals the one whose criminal it names, and the other three stay hidden.
 "4" = { terrain = "swamp", hidden = { id = "wyrtholm", terrain = "cave_mouth", to = "wyrtholm:1", name = "Wyrtholm" } }
 "5" = { terrain = "dense_forest", hidden = { id = "wulfeshol", terrain = "cave_mouth", to = "wulfeshol:1", name = "Wulfeshol" } }

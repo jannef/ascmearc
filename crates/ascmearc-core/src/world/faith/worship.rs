@@ -1,5 +1,5 @@
-//! Worship (`docs/dev/prayer.md` "Worship"; the design `docs/design/sacrifice.md` §2.1 step 3,
-//! §2.5): what a prayer is where the player's god is near and there is nothing to ask of it.
+//! Worship (`docs/dev/prayer.md` "Worship"): what a prayer is where the player's god is near and
+//! there is nothing to ask of it.
 //!
 //! - **Where**: a hearer that takes worship ([`Hearer::worships`]): a living altar of the
 //!   player's own faith (the Big Ones' crude one for them). Away from those nothing changes: a

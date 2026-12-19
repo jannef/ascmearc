@@ -339,7 +339,7 @@ fn tier_value(a: &AffixDef, tier: &ascmearc_core::content::Tier, content: &Conte
     }
 }
 
-/// What systems have affixes (docs/design/affixes-systems.md §11): every affix with the system
+/// What systems have affixes: every affix with the system
 /// it works in, what it changes there, and the talents read at the same place, whose terms its
 /// value joins. By system, then by name.
 pub(super) fn systems(content: &Content) -> String {

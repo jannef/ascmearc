@@ -105,7 +105,7 @@ pub enum Ability {
     /// Had by whoever holds that skill at the file's `from`; usable whenever they have it (the
     /// rules refuse, taking no time, without a foe there).
     Mark,
-    /// A profession (docs/design/professions.md §8): a skill with a directory
+    /// A profession: a skill with a directory
     /// of recipes (`data/recipes/<skill>/`), listed in that skill's place as "Metalcraft…". Had
     /// by whoever is trained in the skill (every recipe is its skill's, #1387); never unavailable: it opens the profession's screen
     /// ([`Aim::Recipes`]), which says why each recipe cannot be made now.

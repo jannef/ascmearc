@@ -217,7 +217,7 @@ impl Actor {
         }
     }
 
-    /// Whether it leans to `side` (`docs/design/faithless-priest-paladin.md`): a score of 1 or
+    /// Whether it leans to `side`: a score of 1 or
     /// more is good, −1 or less evil, exactly 0 neither. Without a score (no alignment rules)
     /// it leans every way: a sided power is held then ([`crate::content::TalentDef::held_for`]).
     pub fn leans(&self, side: Alignment) -> bool {
@@ -448,8 +448,8 @@ impl Actor {
 
     /// What the one skill `skill` gives of `effect`, with what affixes and talents add to that
     /// skill's value (as [`Actor::skill_effect`] counts them), never what other skills giving the
-    /// same effect add: a profession's [`Effect::Craft`] on a check of its own material
-    /// (docs/design/professions.md §4). An untrained skill reads from 0 plus its bonus.
+    /// same effect add: a profession's [`Effect::Craft`] on a check of its own material.
+    ///An untrained skill reads from 0 plus its bonus.
     pub fn skill_effect_of(&self, content: &Content, skill: SkillId, effect: Effect) -> i32 {
         let value = self.skill_value_of(content, skill);
         (content.skill(skill).benefits.iter())

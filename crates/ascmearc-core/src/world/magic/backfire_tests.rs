@@ -1,4 +1,4 @@
-//! Miscast backfires (`backfire.rs`; docs/design/miscasts-review.md §5.3, #1291): the rebound
+//! Miscast backfires (`backfire.rs`; #1291): the rebound
 //! heal on the nearest hostile, the buff on it, the hostile summon, and the fallback harm.
 
 use super::cast::Cast;

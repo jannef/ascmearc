@@ -88,7 +88,7 @@ impl TalentsScreen {
                     .push(Line::Tree(label(content.tree_phrase(talent.tree))));
             }
             let from = match () {
-                // A profane gift (docs/design/profane-gifts.md §11), a bane marked as a flaw.
+                // A profane gift, a bane marked as a flaw.
                 () if talent.profane.is_some() && talent.flaw => Some(T::FROM_PROFANE_FLAW),
                 () if talent.profane.is_some() => Some(T::FROM_PROFANE),
                 // A row of the ratfolk craving (docs/dev/craving.md).

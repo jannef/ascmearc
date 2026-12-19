@@ -1,7 +1,7 @@
 # Progression: talents and level-up choices
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/12-character.md ("Talents") and the design is `docs/design/progression.md` (§7, §10).
+spec/12-character.md ("Talents").
 Keep it current with the code, as CLAUDE.md says. Experience itself (the curve, kill XP, the
 hit points a level gives) is `docs/dev/experience.md`.
 
@@ -397,7 +397,7 @@ reached). The rule and its numbers: `docs/dev/npcs.md` "The aristocrat's servant
 #1407, #3101) gates the deals with Factor Wulfrun, the business partner (`world/classes/invest.rs`):
 `docs/dev/npcs.md` "Investing with Factor Wulfrun", `data/rules/invest.toml`.
 
-**Crafts** (#1418; the craftsperson design `docs/design/craftsperson.md` §3, §4): the `crafts`
+**Crafts** (#1418): the `crafts`
 tree, after `heritage`, holds the seven trades (Smith, Wright, Gemcutter, Brewster, Pitman,
 Wortcunner, Spellwright; one file each in `data/talents/`), one per profession skill, each
 `needs = { creation = true, class = "craftsperson", race_lacks = "<skill>" }`: a craftsperson's
@@ -458,7 +458,7 @@ passive's rule, the actives and their cooldowns, the holy powers held only by th
 prerequisites in words, Hardy's growth, several levels at once and `levelup:auto`,
 dropped picks, every hook, a free-blow talent, saves and replays, perception and dumps).
 
-**A talent is taken once** (#952, `docs/design/talent-ranks.md`; the machinery that let one be
+**A talent is taken once** (#952, the machinery that let one be
 taken again went in #966): a talent is its `needs` and `effects`, `Taken` is an id and a choice, and
 `may_take` refuses one held (`Refusal::Held`); a talent with a `choice` is taken once per choice.
 `Talents::take` of one held does nothing. Skill focus took Apprentice's place in the Scholar tree (#963). What used to be taken again and

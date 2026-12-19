@@ -1,5 +1,5 @@
-//! The collar (docs/design/ranger-companion.md §10;
-//! `docs/dev/companion.md`): a kept beast, a companion or a familiar, wears one thing, on its
+//! The collar (`docs/dev/companion.md`): a kept beast, a companion or a familiar, wears one thing,
+//! on its
 //! neck, and the player gives it.
 //!
 //! [`Action::Give`] (the Give ability, the abilities menu's Allies group, `give:LETTER`): one of

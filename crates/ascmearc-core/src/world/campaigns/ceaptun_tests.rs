@@ -1,4 +1,4 @@
-//! Cēaptūn, the Ascmearc's market town (#336; docs/design/campaign.md §6): entered from its
+//! Cēaptūn, the Ascmearc's market town (#336): entered from its
 //! overworld cell and left by its edge, its two shops and their goods (and nothing sold before
 //! #1248 left unsold), the crossroads at its centre (#3300), the town's animals (never a quest's kill), everyone in it at
 //! peace with the player, the Mynster a sanctuary where Sister Hild cures and mends for gold, the

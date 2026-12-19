@@ -1,4 +1,4 @@
-// The LOS mask (#2544; `docs/design/gpu-visual-light.md` §9, slice 2): the cells of the map
+// The LOS mask (#2544; slice 2): the cells of the map
 // the effects may draw over. Joined before the shaders that apply it: the console (a glyph's
 // glow, the heat haze), the glow (its halos and glints), and bloom's screen pass (the halos,
 // last, after everything that blurs). A cell is in sight where the map's light flags (`flags`,

@@ -303,7 +303,7 @@ dwarf is a dwarf holding the `half_elf` template, whose lineage `Races::lineage_
 
 ## Birth signs' gifts and lucky days (#265)
 
-Design: `docs/design/horoscope.md` (§3–§6, §8–§10, §12). `data/horoscope.toml`'s animals and
+`data/horoscope.toml`'s animals and
 elements name their gifts in `grants` (talents of the `stars` tree, `granted = true`, a `flaw`
 only among an animal's), and `[[lucky]]` lists the five lucky days (`animal`, `element`, `day`,
 `title`, `description`, `grants`). `content/horoscope.rs`: `Horoscope::lucky(sign, day)`,
