@@ -1,49 +1,14 @@
-//! Temporary (#3651): what the old readers say of every built-in creature type, in the words of
-//! the traits that replace them, held to a baseline the migration to traits must not move.
-//! Deleted with the old readers.
+//! Temporary (#3651): what the old readers said of every built-in creature type, in the words of
+//! the traits that replace them, held to the baseline they wrote. Deleted with this PR.
 
-use crate::content::{Content, CreatureId, Invisible};
+use crate::content::Content;
 
 fn table(content: &Content) -> String {
     let mut out = String::new();
-    for (i, def) in content.creature_defs().iter().enumerate() {
-        let id = CreatureId(i as u16);
-        let tagged = |t: &str| content.has_tag(id, t);
-        let at_home = content.webs().is_some_and(|w| w.at_home.iter().any(|t| tagged(t)));
-        let ghost = def.incorporeal.is_some();
-        let mut words: Vec<&str> = def.tags.iter().map(String::as_str).collect();
-        for (word, holds) in [
-            ("airborne", def.flies),
-            ("aquatic", def.swims),
-            ("rooted", def.rooted),
-            ("shadowy", def.shadowy),
-            ("lurker", def.lurks),
-            ("scent-hunter", def.hunts),
-            ("opens-doors", def.opens_doors),
-            ("incorporeal", ghost),
-            ("weightless", def.flies || ghost),
-            ("web-proof", def.flies || ghost || at_home),
-            ("no-vitals", !content.has_vitals(id)),
-            ("mindless", !content.has_mind(id)),
-            ("eyeless", !content.has_eyes(id)),
-            ("invisible", def.invisible == Some(Invisible::Innate)),
-            ("tameable", def.tameable),
-            ("no-corpse", !def.corpse),
-            ("everlasting", def.everlasting),
-            ("unholy", content.unholy(id)),
-            (
-                "lifeless",
-                def.animated.is_some() || ["undead", "construct", "elemental"].iter().any(|t| tagged(t)),
-            ),
-        ] {
-            if holds {
-                words.push(word);
-            }
-        }
+    for def in content.creature_defs() {
+        let mut words: Vec<&str> = def.traits.iter().map(|t| content.trait_name(t)).collect();
         words.sort_unstable();
-        words.dedup();
-        let wall = def.incorporeal.map_or(0, |i| i.wall_defence);
-        let fades = matches!(def.invisible, Some(Invisible::Fades(_)));
+        let (wall, fades) = (def.wall_defence, def.fades.is_some());
         out += &format!("{}: {} wall={wall} fades={fades}\n", def.id, words.join(" "));
     }
     out
