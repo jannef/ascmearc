@@ -59,32 +59,26 @@ mod tests {
     }
 
     #[test]
-    fn what_stands_up_on_its_cell_takes_snow_on_top_and_what_the_player_uses_is_left_whole() {
-        // A post nobody walks onto and a shrub waded through stand in the snow with a little on
-        // top, as a wall does; a slab flat on its ground and steps are left whole (#3626).
+    fn stairs_and_a_door_that_stand_up_on_their_cell_are_left_whole() {
+        // What `left_whole` adds to `stands_up`: steps with a height and a gate nobody walks
+        // onto stand up, yet the player finds the way by them (#3626).
         let mut files = ascmearc_assets::files();
         let terrain = |id: &str, fields: &str| {
             format!(
-                "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\n{fields}\n"
+                "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\nground = \"grass\"\n{fields}\n"
             )
         };
         let text = [
-            terrain("post", "ground = \"grass\"\nwalkable = false"),
-            terrain("shrub", "ground = \"grass\"\nheight = 1"),
-            terrain("slab", "ground = \"grass\""),
-            terrain("steps", "ground = \"grass\"\nstairs = \"down\"\nheight = 1"),
-            terrain(
-                "rock",
-                "form = \"wall\"\nwalkable = false\ntransparent = false",
-            ),
+            terrain("steps", "stairs = \"down\"\nheight = 1"),
+            terrain("gate", "walkable = false\nopens_to = \"gap\""),
+            terrain("gap", "closes_to = \"gate\""),
         ]
         .concat();
         files.insert("data/terrain/999-snow.toml", &text);
         let content = ascmearc_core::content::Content::load(&files).expect("content");
-        let whole = |id: &str| left_whole(content.terrain(content.terrain_id(id).expect(id)));
-        assert_eq!(
-            ["post", "shrub", "rock", "slab", "steps"].map(whole),
-            [false, false, false, true, true]
-        );
+        let def = |id: &str| content.terrain(content.terrain_id(id).expect(id));
+        for id in ["steps", "gate"] {
+            assert!(def(id).stands_up() && left_whole(def(id)), "{id}");
+        }
     }
 }

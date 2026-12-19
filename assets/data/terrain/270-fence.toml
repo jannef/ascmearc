@@ -7,8 +7,6 @@ walkable = false
 glyph = "#"
 fg = "#8a6a44"
 ground = "grass"
-# No `height` and no shadow of its own (`box`): a low fence casts none.
-shadow = "box"
 
 [terrain.burn]
 burns = 60

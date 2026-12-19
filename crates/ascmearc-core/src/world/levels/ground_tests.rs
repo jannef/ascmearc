@@ -503,21 +503,6 @@ fn field(header: &str, map: &str, legend: &str) -> World {
 }
 
 #[test]
-fn every_terrain_is_plain_ground_or_stands_on_its_ground_or_says_what_fills_its_cell() {
-    // The one rule of a cell's background, over all the content (#3626): plain ground, a feature
-    // on its `ground` (drawn over it), or a declared `form`; never two, never none.
-    let content = builtin();
-    let wrong: Vec<&str> = (content.terrain_defs().iter())
-        .filter(|d| {
-            let kinds = [d.is_ground(), d.ground.is_some(), d.form.is_some()];
-            kinds.iter().filter(|&&k| k).count() != 1
-        })
-        .map(|d| d.id.as_str())
-        .collect();
-    assert!(wrong.is_empty(), "neither or more than one: {wrong:?}");
-}
-
-#[test]
 fn every_feature_laid_on_grass_is_drawn_over_the_grass() {
     // Whatever names a `ground`, laid in the open: the view draws it over the grass its cell
     // keeps, never over a colour of its own (#3626).

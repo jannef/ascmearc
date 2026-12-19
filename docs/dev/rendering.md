@@ -929,9 +929,9 @@ the glyph the sweep of a hollow glyph is that of its whole width (a `U`'s shadow
 is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind it), as it is.
 
 - **The input** (raw facts): `Solid::casts` per cell, `render/casts.rs`: the terrain's `height`
-  in quarter cells, what stands up (`TerrainDef::stands_up`) at least a cell tall unless its
-  `shadow` is `box` (a fence, its gate, and a leafless tree have no height and cast none), a
-  cell seen or remembered, with the corner
+  in quarter cells, what stands up (`TerrainDef::stands_up`) at least a cell tall (a fence, its gate,
+  and a leafless tree too, which have no height in the game), a cell seen or remembered, with
+  the corner
   shadows (never on the overworld). Only the cell's terrain glyph casts (a fixture, a tree, a
   stone): a creature, an item, and a chest cast none from the sky for now (the owner,
   2026-12-17), only their drop shadows; a creature takes the fixtures' shadows. All of it off at
