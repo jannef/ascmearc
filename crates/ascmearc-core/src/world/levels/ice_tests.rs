@@ -4,7 +4,7 @@
 //! holes refreezing, objects sinking, creatures falling in, the instant frost and heat bursts,
 //! blasts, saves, replays, and catching up after a long absence.
 
-use crate::content::{ContentFiles, TerrainId};
+use crate::content::{Content, ContentFiles, TerrainId};
 use crate::ice::{self, Shock};
 use crate::perception::CellView;
 use crate::replay::Replay;
@@ -608,4 +608,18 @@ fn the_courtyard_pond_is_frozen_in_deep_winter_and_open_in_high_summer() {
     let summer = world("summer_yard");
     assert_eq!(mm(&summer, pond), 0);
     assert_eq!(terrain_id(&summer, pond), "water");
+}
+
+#[test]
+fn the_loader_refuses_ice_with_a_blank_glyph_among_its_variants() {
+    // A lone cell of ice (a frozen well) is drawn by one variant: a blank one leaves a bare box
+    // of the ice's colour that reads as nothing (#3625), so every variant of ice is a mark.
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "data/terrain/999-rime.toml",
+        "[[terrain]]\nid = \"rime\"\nname = \"rime\"\nglyph = \"·\"\nvariants = \"· ·\"\n\
+         fg = \"#aec4da\"\nbg = \"#2a3e53\"\nice = 20\n",
+    );
+    let err = Content::load(&files).expect_err("refused").to_string();
+    assert!(err.contains("ice shows a mark on every cell"), "{err}");
 }

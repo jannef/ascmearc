@@ -1,8 +1,7 @@
 # Developer notes: the topic index
 
-One file per subsystem: its modules, data, invariants, and tests. Read the topics your task
-touches before changing code, and update them in the same PR. A new topic file adds its line
-here, in its group.
+One file per area: what the code cannot say (CLAUDE.md "Architecture" says what goes in and
+when to edit). A new file adds its line here, in its group.
 
 ## Working on the project
 

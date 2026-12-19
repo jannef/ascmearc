@@ -27,25 +27,25 @@ use std::collections::{BTreeMap, BTreeSet};
 /// A stored chunk's rare layers (module docs).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct Rare {
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) ground_memory: BTreeMap<Pos, TerrainId>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) altars: BTreeMap<Pos, Altar>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) flow: BTreeMap<Pos, Flow>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) object_memory: BTreeMap<Pos, Vec<Stack>>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) fires: BTreeMap<Pos, Fire>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) flashes: BTreeMap<Pos, LightId>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) locks: BTreeMap<Pos, Lock>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) wedged: BTreeMap<Pos, u8>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) chests: BTreeMap<Pos, Chest>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) statues: BTreeMap<Pos, Statue>,
     #[serde(
         default,
@@ -59,39 +59,37 @@ pub(super) struct Rare {
         with = "by_pos"
     )]
     pub(super) buried: BTreeMap<Pos, TerrainId>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) secrets: BTreeMap<Pos, Secret>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) hidden: BTreeMap<Pos, HiddenLocation>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) places: BTreeMap<Pos, Place>,
-    #[serde(default)]
     pub(super) hollows: BTreeSet<Pos>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) blood: BTreeMap<Pos, Stain>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) blood_memory: BTreeMap<Pos, Stain>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) scorch: BTreeMap<Pos, Stain>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) scorch_memory: BTreeMap<Pos, Stain>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) dug: BTreeMap<Pos, u32>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) zone_memory: BTreeMap<Pos, ZoneKind>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) webs: BTreeMap<Pos, Web>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) burning: BTreeMap<Pos, Blaze>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) catching: BTreeMap<Pos, GameTime>,
-    #[serde(default)]
     pub(super) burn_due: BTreeSet<(GameTime, Pos)>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) traps: BTreeMap<Pos, Trap>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) trap_memory: BTreeMap<Pos, TrapId>,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     pub(super) ice: BTreeMap<Pos, Ice>,
 }
 

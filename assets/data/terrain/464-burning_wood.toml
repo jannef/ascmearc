@@ -3,6 +3,7 @@
 # has burned away. Never laid by a generator.
 [[terrain]]
 id = "burning_wood"
+form = "glow"
 name = "burning wood"
 noun = "mass"
 description = "Planks and beams blacken and split in the flames."

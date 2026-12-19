@@ -3,7 +3,6 @@
 Developer notes for working on this part of Ascmearc; the rules it implements are in
 spec/11-magic.md ("Spells"), the approved magic design `docs/design/magic.md`, and
 the spell scaling design `docs/design/spell-scaling.md` (its slices S0 to S6, tracker #759).
-Keep it current with the code, as CLAUDE.md says.
 
 The spell system is built in waves (design §13). This file covers what is built: the **data
 foundation** (#394: the cost table, the spell files, the tags; spell levels,

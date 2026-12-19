@@ -1,8 +1,7 @@
 # Scrolls
 
 Developer notes for working on this part of Ascmearc (#150); the rules it implements are in
-spec/11-magic.md ("Scrolls") and spec/05-interface.md. Keep it current with the code,
-as CLAUDE.md says.
+spec/11-magic.md ("Scrolls") and spec/05-interface.md.
 
 Scrolls are objects with a `read` table (`content/scroll.rs`: `ReadSpec` →
 `Reading::Cast(SpellScroll { spell, rungs, reach, on_item })`), one file each in

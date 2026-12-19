@@ -1,7 +1,7 @@
 # Ranged combat
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/10-combat.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/10-combat.md.
 
 Ranged combat (keys: `t` shoots or throws the Missile weapon slot's contents, `T` is the throw chooser; the slot `takes_weapons`) lives in `ascmearc-core/src/world/combat/shoot.rs`: `fire`,
 `throw` (a potion it hands to `World::throw_flask`, `world/health/flask.rs`: it flies and shatters, docs/dev/potions.md "Flasks"), and `creature_shoots` loose one missile (`loose`): it leaves its stack, makes its noise

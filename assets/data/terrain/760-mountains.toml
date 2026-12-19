@@ -1,5 +1,6 @@
 [[terrain]]
 id = "mountains"
+form = "land"
 name = "mountain range"
 glyph = "▲"
 fg = "#c6c2cc"

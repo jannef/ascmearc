@@ -1,8 +1,7 @@
 # Caster styles
 
 Developer notes for the caster styles (Sniper, Toucher, Battle caster) and the Magic page. The
-rules are in spec/12-character.md, "Fighting styles". Keep it current with the code, as
-CLAUDE.md says.
+rules are in spec/12-character.md, "Fighting styles".
 
 A spell's `school` (`content::School`) is its category: a spell tag (Keen mind, School focus),
 a spell glow's colour, and the regular skill of the same id whose `school` points go on the

@@ -31,7 +31,7 @@ const HALL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
     \"T\" = { terrain = \"door_closed\", trap = \"arrow\" }\n";
 
 /// A door no kick breaks, or blast.
-const STOUT: &str = "\n[[terrain]]\nid = \"stout_door\"\nname = \"stout door\"\nglyph = \"+\"\n\
+const STOUT: &str = "\n[[terrain]]\nid = \"stout_door\"\nform = \"wall\"\nname = \"stout door\"\nglyph = \"+\"\n\
     fg = \"#c08040\"\nwalkable = false\ntransparent = false\nopens_to = \"door_open\"\n";
 
 /// Frost made a force burst with a blast, as the design's Shatter is.

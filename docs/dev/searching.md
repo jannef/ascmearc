@@ -1,7 +1,7 @@
 # Searching
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/10-combat.md ("Searching"). Keep it current with the code, as CLAUDE.md says.
+spec/10-combat.md ("Searching").
 
 Searching (#140) finds **hidden features**, secret doors and hidden traps,
 with one check for all of them. Sealed rooms' breaches are hidden features too

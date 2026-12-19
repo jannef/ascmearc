@@ -44,14 +44,11 @@ pub struct CompanionData {
     pub grade: u8,
     /// How far above the grade its master's level gives it stands: a familiar's spell's rung
     /// (`FamiliarRules::lift`), kept as its master levels; 0 for a companion.
-    #[serde(default)]
     pub lift: u8,
     /// What its nose is on: the hostile it last scented without seeing, so the growl is said
     /// once per thing scented.
-    #[serde(default)]
     pub scent: Option<ActorId>,
     /// What Sic 'em set it on, while that hunt lasts (`sic.rs`): an order clears it.
-    #[serde(default)]
     pub quarry: Option<ActorId>,
 }
 

@@ -79,7 +79,7 @@ fn done(world: &mut World, quests: &[&str]) {
         .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    world.state.quests = serde_json::from_str(&json).expect("quest records");
+    world.state.quests = crate::test_support::quests(&json);
     world.state.quests.rebuild(&world.content);
 }
 

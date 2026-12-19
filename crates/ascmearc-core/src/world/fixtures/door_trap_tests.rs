@@ -19,6 +19,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -27,6 +28,7 @@ transparent = false
 
 [[terrain]]
 id = "door_closed"
+form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#a06030"
@@ -48,6 +50,7 @@ toggle_noise = 70
 # A door any kick breaks.
 [[terrain]]
 id = "flimsy_door"
+form = "wall"
 name = "flimsy door"
 glyph = "+"
 fg = "#a06030"
@@ -59,6 +62,7 @@ sturdiness = 1
 # A door no kick breaks.
 [[terrain]]
 id = "iron_door"
+form = "wall"
 name = "iron door"
 glyph = "+"
 fg = "#a0a0a0"

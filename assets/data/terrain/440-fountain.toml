@@ -1,5 +1,6 @@
 [[terrain]]
 id = "fountain"
+form = "liquid"
 name = "fountain"
 stone = true
 glyph = "{"
