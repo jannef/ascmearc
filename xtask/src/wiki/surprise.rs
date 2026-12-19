@@ -265,7 +265,7 @@ pub(super) fn surprise_ladders(content: &Content) -> String {
 }
 
 /// Every creature with no vitals to find, by name, and why: the traits of its own that make it
-/// so (`no-vitals` itself reads "none of its own"); then the animated objects, all of them.
+/// so (`no-vitals` itself reads "its own nature"); then the animated objects, all of them.
 pub(super) fn no_vitals(content: &Content) -> String {
     let mut out = String::from("| Creature | Why |\n|---|---|\n");
     let listed = (super::order::creatures(content).into_iter())
@@ -278,7 +278,7 @@ pub(super) fn no_vitals(content: &Content) -> String {
             .map(|def| def.id.as_str())
             .collect();
         let why = match why.is_empty() {
-            true => "none of its own".to_string(),
+            true => "its own nature".to_string(),
             false => why.join(", "),
         };
         let _ = writeln!(
