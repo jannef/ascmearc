@@ -56,7 +56,7 @@ use crate::ability::Unavailable;
 use crate::action::Event;
 use crate::combat;
 use crate::content::{
-    ActionKind, Content, ItemHarm, MaterialId, Offer, RecipeDef, RecipeUse, TerrainId,
+    ActionKind, Content, ItemHarm, MaterialId, Offer, RecipeDef, RecipeUse,
 };
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};

@@ -231,7 +231,7 @@ fn met_one(content: &Content, creature: CreatureId, met: &mut BTreeSet<String>) 
 }
 
 /// A creature drawn for a generated floor: its gear is rolled with the rest.
-fn spawn_of(creature: CreatureId, pos: Pos, route: Vec<Dir>) -> CreatureSpawn {
+pub(super) fn spawn_of(creature: CreatureId, pos: Pos, route: Vec<Dir>) -> CreatureSpawn {
     CreatureSpawn {
         creature,
         faction: None,

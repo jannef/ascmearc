@@ -19,19 +19,18 @@ const LINES: [MessageId; 2] = [
 
 impl World {
     /// After a gift is taken: if it is the [`TAKEN_AT`]th the player has ever received, the
-    /// Profane takes them (its lines, then the death). Whether it did.
-    pub(in crate::world) fn profane_takes(&mut self) -> bool {
+    /// Profane takes them (its lines, then the death).
+    pub(in crate::world) fn profane_takes(&mut self) {
         // The gift that makes the record thirteen: each gift taken adds one, so only the
         // thirteenth (a test's record filled by hand may pass it).
         if self.state.death.is_some() || self.state.gifts_received.len() != TAKEN_AT {
-            return false;
+            return;
         }
         for line in LINES {
             self.say(line);
         }
         let now = self.state.time;
         self.die_of(Cause::Profane, now);
-        true
     }
 }
 

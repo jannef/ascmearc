@@ -124,7 +124,7 @@ eligibility.
 
 ## Teeming dens
 
-Filling (`mapgen/den.rs`, `den::fill`, called in `mapgen::generate_with` right after
+Filling (`mapgen/den.rs`, `den::fill`, called in `mapgen::contents` right after
 `population::populate`, only on a branch level with a danger): every special room whose effect has
 a `swarm` gets `Swarm::sleepers(free cells)` sleepers from the level's own stream `Rng::swarm`
 (`swarm/<level id>`), and `Swarm::hoard(placed)` items (one per its `per_sleepers`) or corpses
@@ -223,7 +223,7 @@ danger 3 and 30, and Fyrdelf's bottom floor).
 
 ## Tempting hoards
 
-Items (`mapgen/hoard.rs`, `hoard::fill`, called in `mapgen::generate_with` right after
+Items (`mapgen/hoard.rs`, `hoard::fill`, called in `mapgen::contents` right after
 `den::fill`, only on a branch level with a danger): every special room whose effect has a
 `hoard` gets `hoard.items` items, each `loot::find` of the hoard row, and apart from them its
 `hoard.purse` (the purse table's `hoard` row, `docs/dev/wealth.md`), at the item level + `loot_level` (the visit's finder), each on a plain floor cell of the room (the palette's floor,
@@ -354,7 +354,7 @@ the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialR
 
 #414, the design's §9.4. Data: the `scriptorium` effect and the terrain `shelves` (`≡`, stone, not
 walkable, transparent, a `description`), placed by `special.rs` as any `feature` is (no side, no
-light). Loot (`mapgen/room_loot.rs`, `room_loot::fill`, called in `mapgen::generate_with` after
+light). Loot (`mapgen/room_loot.rs`, `room_loot::fill`, called in `mapgen::contents` after
 the danger block, so on every generated branch level): every special room whose effect has a
 `loot` gets `rng.range(least, most)` items, each `loot::find` of the room-loot row among the class at the
 floor's item level (the row takes no finder), on a cell of the room's plain

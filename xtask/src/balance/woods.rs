@@ -3,7 +3,7 @@
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The woods' probes (#3543): the share of the trees a land's squares grow that are conifers
 //! (pines and spruces, against the leafy trees), over the first squares of each land of the Ascmearc's
-//! overworld in row order, generated whole as the game makes them (`local::generate_sized`).
+//! overworld in row order, each generated whole on its own (`local::generate_sized`).
 
 use super::{Probe, Unit};
 use ascmearc_core::content::{Content, Landscape, local_area_id};

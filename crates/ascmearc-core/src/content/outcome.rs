@@ -413,7 +413,7 @@ fn one_u32() -> u32 {
 #[serde(deny_unknown_fields)]
 struct HarmSpec {
     damage: Dice,
-    damage_type: Option<super::damage_type::TypeNames>,
+    damage_type: Option<super::level::OneOrMany>,
 }
 
 #[derive(Deserialize)]
@@ -431,7 +431,7 @@ struct ExplodeSpec {
     spell: String,
     radius: i32,
     damage: Dice,
-    damage_type: Option<super::damage_type::TypeNames>,
+    damage_type: Option<super::level::OneOrMany>,
     #[serde(default)]
     heat: bool,
     noise: Option<TrapNoise>,

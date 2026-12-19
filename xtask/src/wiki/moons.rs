@@ -92,7 +92,7 @@ pub(super) fn moons(content: &Content) -> String {
         let _ = writeln!(
             out,
             "| {} | {cycle} | {size} | {light} | {} |",
-            super::sky_events::capital(&moon.name),
+            super::util::capital(&moon.name),
             content.calendar().full_date(first)
         );
     }

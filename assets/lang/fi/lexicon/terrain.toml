@@ -166,4 +166,9 @@ way_out = "sola|tie/19"
 weapon_rack = { word = "ase|teline/48", forms = { loc = "ine" } }
 web = { word = "seitti/5*C", many = true, forms = { loc = "ine" } }
 window = { word = "ikkuna/12", forms = { loc = "ine" } }
+withered_bluebells = { word = "kuihtunut/47 sini|kello/2", many = true }
+withered_buttercups = { word = "kuihtunut/47 leinikki/5*A", many = true }
+withered_flowers = { word = "kuihtunut/47 keto|kukka/10*A", many = true }
+withered_grass = "kuihtunut/47 ruoho/1"
+withered_tall_grass = { word = "kuihtunut/47 heinikko/4*A", forms = { loc = "ine" } }
 workbench = "työ|penkki/5*A"

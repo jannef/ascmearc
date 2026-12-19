@@ -217,6 +217,8 @@ mod seal_run_tests;
 #[cfg(test)]
 mod seal_tests;
 mod search;
+#[cfg(test)]
+mod seasons_tests;
 mod shape_light;
 #[cfg(test)]
 mod shield_bulk_tests;

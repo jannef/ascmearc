@@ -42,7 +42,7 @@
 
 use super::connect::{cheapest_path, distances, flood};
 use super::site::MineFloor;
-use super::{CARDINALS, Canvas, Needs, out_and_back, place, shop, special, vault};
+use super::{CARDINALS, Canvas, Needs, place, shop, special, vault};
 use crate::content::{MinesParams, ObjectId, StairsDir, TerrainId};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
@@ -155,7 +155,7 @@ pub(super) fn build(
     place_down(canvas, rng, &mine, needs)?;
     lava(canvas, rng, &mut mine, p.lava, up);
     light(canvas, rng, &mine, site);
-    patrols(canvas, rng, up, needs);
+    super::caves::patrols(canvas, rng, up, needs);
     if let Some(key) = needs.key {
         lock_chambers(canvas, rng, &mine, key);
     }
@@ -877,36 +877,6 @@ fn light(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, site: &MineFloor) {
             if mine.hollow.get(q) == Some(&true) && canvas.is_free_floor(q) {
                 canvas.set(q, fungus);
             }
-        }
-    }
-}
-
-/// Two to four creatures, away from the arrival point, walking out and back.
-fn patrols(canvas: &mut Canvas, rng: &mut Rng, up: Pos, needs: Needs) {
-    if needs.creatures.is_empty() {
-        return;
-    }
-    let (w, h) = (canvas.width(), canvas.height());
-    let dist = distances(w, h, up, |p| canvas.is_passable(p));
-    let want = rng.range(2, 4);
-    let mut placed = 0;
-    for _ in 0..60 {
-        if placed == want {
-            break;
-        }
-        let start = Pos::new(rng.range(1, w - 2), rng.range(1, h - 2));
-        if !canvas.is_free_floor(start) || dist[start] == u32::MAX || dist[start] < 12 {
-            continue;
-        }
-        let len = rng.range(4, 10);
-        let Some(route) = out_and_back(rng, start, len, |p| canvas.is_walkable(p)) else {
-            continue;
-        };
-        let Some(&creature) = rng.pick(needs.creatures) else {
-            return;
-        };
-        if canvas.add_patrol(creature, start, route) {
-            placed += 1;
         }
     }
 }

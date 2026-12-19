@@ -284,15 +284,15 @@ impl World {
     /// least 1) beyond radius − 1; then the walls its blast
     /// breaks ([`World::blast`]) and the doors it breaks (a spell's type's, [`World::blast_doors`]),
     /// then the ice it melts or shatters ([`World::shock`]) or the water it
-    /// freezes ([`World::frost`]). What it rolled.
+    /// freezes ([`World::frost`]).
     pub(in crate::world) fn cast_burst(
         &mut self,
         caster: Caster,
         at: (Pos, Pos),
         burst: &Burst,
         events: &mut Vec<Event>,
-    ) -> i32 {
-        self.cast_burst_at(caster, at, (burst, &[]), events)
+    ) {
+        self.cast_burst_at(caster, at, (burst, &[]), events);
     }
 
     /// [`World::cast_burst`], striking only creatures of the tags `only` (Rebuke's; none:

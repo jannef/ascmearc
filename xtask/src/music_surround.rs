@@ -6,8 +6,8 @@
 //! (`<stem>.rears.png`), the front's, and the stereo fold's. It prints the levels of the front
 //! and the rears, and how alike the two rears are and the rears and the front. Plays nothing.
 
+use crate::write_file as write;
 use std::fs;
-use std::path::Path;
 use std::sync::Arc;
 
 use ascmearc_audio::{Command, Mixer, Supply};
@@ -53,12 +53,12 @@ pub(crate) fn surround(
         let (left, right) = (plane(&stereo, 2, 0), plane(&stereo, 2, 1));
         let path = out_dir.join(format!("{stem}.5.1.wav"));
         let refs: Vec<&[f32]> = five_planes.iter().map(Vec::as_slice).collect();
-        write(&path, &crate::sfx::wav::encode_channels(&refs, rate))?;
+        write(&path, crate::sfx::wav::encode_channels(&refs, rate))?;
         println!("wrote {}", path.display());
         let path = out_dir.join(format!("{stem}.stereo.wav"));
         write(
             &path,
-            &crate::sfx::wav::encode_channels(&[&left, &right], rate),
+            crate::sfx::wav::encode_channels(&[&left, &right], rate),
         )?;
         println!("wrote {}", path.display());
         let [fl, fr, _, _, rl, rr] = [0, 1, 2, 3, 4, 5].map(|slot| five_planes[slot].as_slice());
@@ -164,10 +164,6 @@ fn mixed(
         mixer.process(block);
     }
     Ok(out)
-}
-
-fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn rms(samples: &[f32]) -> f64 {

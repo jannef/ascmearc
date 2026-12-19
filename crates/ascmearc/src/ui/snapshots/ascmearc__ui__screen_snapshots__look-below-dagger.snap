@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- Open air. Far below: a dagger, on grass.
+ Open air. Far below: a dagger, on withered grass.
  Looking: direction keys move, Esc or l to stop.

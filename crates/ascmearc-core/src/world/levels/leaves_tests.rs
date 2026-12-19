@@ -52,6 +52,27 @@ map = '''
 "r" = { terrain = "grass", creature = "kobold", route = "W8 E8" }
 "##;
 
+/// A meadow: grass, wildflowers, and tall grass under the open sky.
+const MEADOW: &str = r##"
+name = "Meadow"
+kind = "outdoor"
+ambient = [255, 255, 255, 0]
+map = '''
+#######
+#@.*"O#
+#######
+#..O..#
+#######
+'''
+[legend]
+"#" = "wall"
+"." = "grass"
+"*" = "flowers"
+'"' = "tall_grass"
+"O" = "standing_stone"
+"@" = { terrain = "grass", spawn = "player" }
+"##;
+
 /// A cellar with a tree in it: no sky.
 const CELLAR: &str = r##"
 name = "Cellar"
@@ -104,9 +125,10 @@ fn files() -> ContentFiles {
     files.insert("levels/wood.toml", WOOD);
     files.insert("levels/cellar.toml", CELLAR);
     files.insert("levels/glade.toml", GLADE);
+    files.insert("levels/meadow.toml", MEADOW);
     // Four days after midwinter (noon of Deepwinter 21): bare.
     let start = "hp = 100\nstart_date = [1444, 12, 25]\nstart_time = \"12:00\"\n";
-    for level in ["wood", "cellar", "glade"] {
+    for level in ["wood", "cellar", "glade", "meadow"] {
         files.insert(
             &format!("scenarios/{level}.toml"),
             &format!("name = \"{level}\"\nstart_level = \"{level}\"\n{start}"),
@@ -172,6 +194,80 @@ fn the_autumn_turns_the_leaves_and_brings_them_down() {
     // Three days in: 12, the last are down.
     later(&mut w, 2);
     assert_eq!(terrain(&w, TREE), "bare_tree");
+}
+
+/// The ground plants keep the trees' year (#3599): the grass, the wildflowers, and the tall
+/// grass of the meadow show their winter's terrain at midwinter, themselves (in bloom, in
+/// green) at midsummer, and their winter's again once the leaves are down.
+#[test]
+fn the_grass_and_the_flowers_follow_the_trees_year() {
+    let mut w = world("meadow");
+    let plants = [Pos::new(2, 1), Pos::new(3, 1), Pos::new(4, 1)];
+    let own = ["grass", "flowers", "tall_grass"];
+    // The terrain each plant shows in `phase`.
+    let looks = |w: &World, phase: crate::leaves::Phase| {
+        own.map(|id| {
+            let t = w.content().terrain_id(id).expect("built in");
+            let year = w
+                .content()
+                .terrain(t)
+                .leaves
+                .clone()
+                .expect("a plant's year");
+            w.content().terrain(year.look(phase)).id.clone()
+        })
+    };
+    let shown = |w: &World| plants.map(|p| terrain(w, p));
+    let winter = looks(&w, crate::leaves::Phase::Bare);
+    assert!(winter.iter().zip(own).all(|(w, o)| w != o), "{winter:?}");
+    assert_eq!(shown(&w), winter);
+    later(&mut w, 178);
+    assert_eq!(shown(&w), own);
+    later(&mut w, 150);
+    assert_eq!(shown(&w), winter);
+}
+
+/// What stands on the grass stands on it as the year has it (#3599): the meadow's standing
+/// stone, on the tall grass beside it, on the withered grass at midwinter and on the green at
+/// midsummer, in the world and in what the player sees.
+#[test]
+fn a_feature_stands_on_the_grass_as_the_year_has_it() {
+    let mut w = world("meadow");
+    let stone = Pos::new(5, 1);
+    let under = |w: &World| {
+        w.state
+            .current()
+            .ground_at(w.content(), stone)
+            .expect("a ground")
+    };
+    let tall = w.content().terrain_id("tall_grass").expect("built in");
+    let year = w
+        .content()
+        .terrain(tall)
+        .leaves
+        .clone()
+        .expect("a plant's year");
+    let winter = year.look(crate::leaves::Phase::Bare);
+    assert_eq!(under(&w), winter);
+    assert_eq!(w.perception().ground(stone), Some(winter));
+    later(&mut w, 178);
+    assert_eq!(under(&w), tall);
+}
+
+/// A feature that stands on its own default ground, the level having no floor and its cell no
+/// entry, follows the year too (#3599): the meadow's second stone, in the grass it names as
+/// its default (Līctūn's graves are such), on the withered grass at midwinter and on the
+/// green again at midsummer, with no entry of its own then.
+#[test]
+fn a_feature_on_its_default_ground_follows_the_year() {
+    let mut w = world("meadow");
+    let stone = Pos::new(3, 3);
+    let grass = w.content().terrain_id("grass").expect("built in");
+    let year = (w.content().terrain(grass).leaves.clone()).expect("a plant's year");
+    let ground = |w: &World| w.state.current().ground_at(w.content(), stone);
+    assert_eq!(ground(&w), Some(year.look(crate::leaves::Phase::Bare)));
+    later(&mut w, 178);
+    assert_eq!(ground(&w), None, "its default again: no entry");
 }
 
 #[test]

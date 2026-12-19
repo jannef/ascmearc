@@ -29,7 +29,6 @@ use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{craft_pick_screen as T, label, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
-use crate::input::Bindings;
 use crate::render::console::Console;
 use ascmearc_core::Action;
 use ascmearc_core::content::{ItemClassId, RecipeId};
@@ -241,7 +240,7 @@ impl CraftPickScreen {
     }
 
     /// Applies a key press (the module docs).
-    pub fn handle(&mut self, press: &Press, _bindings: &Bindings) -> ScreenAction {
+    pub fn handle(&mut self, press: &Press) -> ScreenAction {
         if press.nav == Nav::Back {
             if self.step == 0 {
                 return ScreenAction::Close;
@@ -530,23 +529,19 @@ mod tests {
             .expect("short sword");
         let mut screen = CraftPickScreen::new(Some(&view), Some(sword));
         screen.fit(100, 60);
-        let keys = Bindings::default();
         // The blade is required: `-` does nothing; the mithril (`c`) is picked.
-        assert_eq!(screen.handle(&Press::typed('-'), &keys), ScreenAction::Stay);
+        assert_eq!(screen.handle(&Press::typed('-')), ScreenAction::Stay);
         assert_eq!(screen.step, 0);
-        assert_eq!(screen.handle(&Press::typed('c'), &keys), ScreenAction::Stay);
+        assert_eq!(screen.handle(&Press::typed('c')), ScreenAction::Stay);
         assert_eq!(screen.step, 1);
         // Back to the blade, the cursor on the mithril; on again, then None for the pommel.
-        assert_eq!(
-            screen.handle(&Press::nav(Nav::Back), &keys),
-            ScreenAction::Stay
-        );
+        assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Stay);
         assert_eq!(screen.step, 0);
         let on = screen.list().selected().map(|o| o.short.clone());
         assert_eq!(on.as_deref(), Some("mithril"));
-        screen.handle(&Press::nav(Nav::Enter), &keys);
+        screen.handle(&Press::nav(Nav::Enter));
         assert_eq!(
-            screen.handle(&Press::typed('-'), &keys),
+            screen.handle(&Press::typed('-')),
             ScreenAction::Open(ScreenName::CraftConfirm)
         );
         let (recipe, picks) = screen.chosen().expect("chosen");
@@ -562,10 +557,7 @@ mod tests {
         );
         // Esc on the first step closes the wizard.
         let mut screen = CraftPickScreen::new(Some(&view), Some(sword));
-        assert_eq!(
-            screen.handle(&Press::nav(Nav::Back), &keys),
-            ScreenAction::Close
-        );
+        assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
     }
 
     #[test]
@@ -579,23 +571,22 @@ mod tests {
             .expect("short sword");
         let mut screen = CraftPickScreen::new(Some(&view), Some(sword));
         screen.fit(100, 60);
-        let keys = Bindings::default();
-        screen.handle(&Press::typed('c'), &keys);
+        screen.handle(&Press::typed('c'));
         assert_eq!(screen.step, 1);
         assert!(!screen.list().is_empty() && !screen.on_none[1]);
         // Up from the first gem onto None, Down back off it; Up again and Enter picks None.
-        screen.handle(&Press::nav(Nav::Up), &keys);
+        screen.handle(&Press::nav(Nav::Up));
         assert!(screen.on_none[1]);
-        screen.handle(&Press::nav(Nav::Down), &keys);
+        screen.handle(&Press::nav(Nav::Down));
         assert!(!screen.on_none[1] && screen.list().cursor() == 0);
-        screen.handle(&Press::nav(Nav::Up), &keys);
+        screen.handle(&Press::nav(Nav::Up));
         assert_eq!(
-            screen.handle(&Press::nav(Nav::Enter), &keys),
+            screen.handle(&Press::nav(Nav::Enter)),
             ScreenAction::Open(ScreenName::CraftConfirm)
         );
         assert_eq!(screen.chosen().expect("chosen").1[1], None);
         // Back to the pommel: the cursor is on the None picked.
-        screen.handle(&Press::nav(Nav::Back), &keys);
+        screen.handle(&Press::nav(Nav::Back));
         assert!(screen.on_none[1]);
     }
 
@@ -610,10 +601,10 @@ mod tests {
             .expect("short sword");
         let mut screen = CraftPickScreen::new(Some(&view), Some(sword));
         screen.lists[1] = PagedList::empty();
-        screen.handle(&Press::typed('c'), &Bindings::default());
+        screen.handle(&Press::typed('c'));
         assert!(screen.on_none[1]);
         assert_eq!(
-            screen.handle(&Press::nav(Nav::Enter), &Bindings::default()),
+            screen.handle(&Press::nav(Nav::Enter)),
             ScreenAction::Open(ScreenName::CraftConfirm)
         );
     }
@@ -685,9 +676,8 @@ mod tests {
         choose_short(&mut screen, &view, &first);
         assert_eq!(screen.step, 3);
         assert!(!screen.list().iter().any(|o| o.short == first));
-        let keys = Bindings::default();
         assert_eq!(
-            screen.handle(&Press::typed('-'), &keys),
+            screen.handle(&Press::typed('-')),
             ScreenAction::Open(ScreenName::CraftConfirm)
         );
         let (_, picks) = screen.chosen().expect("chosen");
@@ -703,7 +693,7 @@ mod tests {
         );
         // Esc from the skipped third seal goes back over it to the first one skipped.
         screen.go_to(4);
-        screen.handle(&Press::nav(Nav::Back), &keys);
+        screen.handle(&Press::nav(Nav::Back));
         assert_eq!(screen.step, 3);
     }
 }

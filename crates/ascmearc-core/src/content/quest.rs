@@ -138,7 +138,7 @@ struct QuestSpec {
     accept: Option<String>,
     reminder: Option<String>,
     done: Option<String>,
-    requires: Option<Requires>,
+    requires: Option<super::level::OneOrMany>,
     requires_alignment: Option<Requirement>,
     min_level: Option<u8>,
     early: Option<String>,
@@ -171,23 +171,6 @@ impl Reveals {
         match self {
             Reveals::One(r) => vec![r],
             Reveals::Many(rs) => rs,
-        }
-    }
-}
-
-/// A quest's `requires`: one quest id, or a list of them (`["barrow_rats", "barrow_heart"]`).
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Requires {
-    One(String),
-    Many(Vec<String>),
-}
-
-impl Requires {
-    fn ids(&self) -> &[String] {
-        match self {
-            Requires::One(id) => std::slice::from_ref(id),
-            Requires::Many(ids) => ids,
         }
     }
 }
@@ -1018,7 +1001,11 @@ fn resolve(
         ));
     }
     let mut requires = Vec::new();
-    for id in spec.requires.as_ref().map_or(&[][..], Requires::ids) {
+    for id in spec
+        .requires
+        .as_ref()
+        .map_or(&[][..], super::level::OneOrMany::ids)
+    {
         let quest = (before.iter().position(|q| q.id == *id))
             .map(|i| QuestId(i as u16))
             .ok_or_else(|| format!("`requires`: no quest `{id}` before this one"))?;

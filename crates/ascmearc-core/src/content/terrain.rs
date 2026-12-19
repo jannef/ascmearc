@@ -175,7 +175,7 @@ pub(super) struct TerrainSpec {
     /// Whether things grow on it (Bramble calls them up).
     #[serde(default)]
     pub plants: bool,
-    /// A deciduous plant in leaf: the terrain it shows in each phase of the leaves' year
+    /// A plant that follows the leaves' year: the terrain it shows in each phase of it
     /// ([`crate::leaves`]).
     pub seasons: Option<SeasonsSpec>,
     /// How it burns (`world/levels/fire.rs`); none: fire never takes it.
@@ -361,27 +361,47 @@ pub fn map_step(walk_percent: u16, map_percent: u16) -> Duration {
     Duration::seconds(walk * u64::from(walk_percent) * u64::from(map_percent) / 10_000)
 }
 
-/// `[terrain.seasons]`: the terrain a deciduous plant shows in each phase of the leaves' year,
-/// by the phase's id, and in `colours` the colours a phase moves through after its terrain's
-/// own (the ruska's yellow, orange, and red).
+/// `[terrain.seasons]`: the terrain a plant shows in each phase of the leaves' year, by the
+/// phase's id, and in `colours` the colours a phase moves through after its terrain's own (the
+/// ruska's yellow, orange, and red).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SeasonsSpec {
-    pub bare: String,
-    pub buds: String,
-    pub mouse_ear: String,
-    pub fresh: String,
-    pub summer: String,
-    pub ruska: String,
-    pub thinning: String,
+    pub bare: PhaseSpec,
+    pub buds: PhaseSpec,
+    pub mouse_ear: PhaseSpec,
+    pub fresh: PhaseSpec,
+    pub summer: PhaseSpec,
+    pub ruska: PhaseSpec,
+    pub thinning: PhaseSpec,
     /// More colours a phase moves through, by the phase's id, after its terrain's `fg`.
     #[serde(default)]
     pub colours: std::collections::BTreeMap<String, Vec<Rgb>>,
 }
 
+/// A phase's terrain in `[terrain.seasons]`: a terrain's id, or a terrain of its own written as
+/// the fields it changes on the plant, its `id` among them (`bare = { id = "withered_grass",
+/// glyph = ",", ... }`); a field given replaces the plant's whole.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+pub(super) enum PhaseSpec {
+    Named(String),
+    Changed(toml::Table),
+}
+
+impl PhaseSpec {
+    /// The id of its terrain; `None` for fields without one.
+    pub(super) fn id(&self) -> Option<&str> {
+        match self {
+            PhaseSpec::Named(id) => Some(id),
+            PhaseSpec::Changed(fields) => fields.get("id").and_then(|v| v.as_str()),
+        }
+    }
+}
+
 impl SeasonsSpec {
-    /// Its terrains in [`crate::leaves::Phase::ALL`] order.
-    pub(super) fn phases(&self) -> [&String; 7] {
+    /// Its phases in [`crate::leaves::Phase::ALL`] order.
+    pub(super) fn phases(&self) -> [&PhaseSpec; 7] {
         [
             &self.bare,
             &self.buds,

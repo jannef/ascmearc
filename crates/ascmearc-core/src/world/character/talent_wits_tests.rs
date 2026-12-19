@@ -174,17 +174,15 @@ fn treasure_hunter_leaves_the_map_as_it_is() {
     let content = &BUILTIN;
     let id = "depths:2";
     let plain = crate::mapgen::generate(content, ("showcase", 5), id, None).expect("level");
-    let lucky = crate::mapgen::generate_with(
-        content,
-        ("showcase", 5),
-        id,
-        None,
-        loot::Finder {
+    let visit = crate::mapgen::Visit {
+        finder: loot::Finder {
             rarity: 50,
             ..loot::Finder::NONE
         },
-    )
-    .expect("level");
+        ..Default::default()
+    };
+    let lucky =
+        crate::mapgen::generate_for(content, ("showcase", 5), id, None, &visit).expect("level");
     assert_eq!(plain.terrain, lucky.terrain);
     assert_eq!(plain.creatures, lucky.creatures);
 }
