@@ -439,26 +439,64 @@ fn shadows_side_by_side_meet_without_a_seam_where_their_penumbra_is_wide() {
     );
 }
 
+/// A club, a crown two tenths of a cell short of each side over a thin trunk, on the bottom row,
+/// the sun in the south-south-west, `more` done to the frame: the red of row 22 (2.25 cells down)
+/// where the left margin's shadow would be (1.38 cells across, the crown's shadow's left edge at
+/// 1.58), in the crown's shadow, and lit far from it.
+fn beside_a_club(more: impl FnOnce(&mut Frame)) -> Option<[u8; 3]> {
+    let club = slot(|x, y| (y < 4 && (2..8).contains(&x)) || (y < 8 && (4..6).contains(&x)));
+    let picture = drawn_with(&club, (BOTTOM, 4), [1.0, -2.0], more)?;
+    Some([14, 20, 5].map(|x| red(&picture, x, 22)))
+}
+
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_thing_alone_casts_its_inks_width_with_the_sun_off_noon() {
-    // A club, a crown two tenths of a cell short of each side over a thin trunk, alone, the sun
-    // in the south-south-west: its shadow runs up and right from its crown's ink, no wider. The
-    // margin beside the crown casts nothing, so no slab as wide as the cell, with a straight
-    // edge at the crown's foot, runs off beside it (#3644's review: a font's margin filled for
-    // every caster, neighbour or not).
-    let club = slot(|x, y| (y < 4 && (2..8).contains(&x)) || (y < 8 && (4..6).contains(&x)));
-    let Some(picture) = drawn(&club, (BOTTOM, 4), [1.0, -2.0]) else {
+    // Its shadow runs up and right from its crown's ink, no wider. The margin beside the crown
+    // casts nothing, so no slab as wide as the cell, with a straight edge at the crown's foot,
+    // runs off beside it (#3644's review: a font's margin filled for every caster, neighbour or
+    // not).
+    let Some([margin, shaded, lit]) = beside_a_club(|_| {}) else {
         return;
     };
-    // Row 22 (2.25 cells down): the crown's shadow's left edge is at 1.58 cells across, the
-    // left margin's would be at 1.38. Between them, in the crown's shadow, and lit far from it.
-    let [margin, shaded, lit] = [14, 20, 5].map(|x| red(&picture, x, 22));
     assert!(
         margin.abs_diff(lit) <= 4,
         "beside the crown's shadow {margin}, lit {lit}"
     );
     assert!(shaded + 30 < lit, "in it {shaded}, lit {lit}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_joins_only_the_side_a_neighbour_casts_on() {
+    // A box beside the club on its right: the club's shadow runs on to its cell's side there,
+    // and keeps its ink's width on its left, where nothing casts (#3644's second review: one
+    // neighbour filled both margins).
+    let Some([margin, _, lit]) = beside_a_club(|frame| receiver_at(frame, [2, ROWS - 1], 4)) else {
+        return;
+    };
+    assert!(
+        margin.abs_diff(lit) <= 4,
+        "beside the crown's shadow {margin}, lit {lit}"
+    );
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn staggered_things_side_by_side_cast_one_shadow() {
+    // Two boxes 2 cells tall, the second a row up and a column left, the sun in the south: their
+    // shadows run north side by side and join across the cells' shared edge, as abreast ones do
+    // (#3644's second review: only the cells abreast counted as beside).
+    let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 2], 8);
+    let Some(picture) = drawn_with(&its_box(), (BOTTOM, 8), [0.0, -1.0], more) else {
+        return;
+    };
+    let edge = red(&picture, 9, 15).max(red(&picture, 10, 15));
+    let middle = red(&picture, 5, 15);
+    assert!(
+        edge.abs_diff(middle) <= 4,
+        "the edge {edge}, the middle {middle}"
+    );
 }
 
 #[test]

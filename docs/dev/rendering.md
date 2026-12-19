@@ -924,8 +924,8 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   covers its caster's cell swept by the shadow, and `PENUMBRA_MOST` round it. A pixel finds its
   strip and how far along it lies, and its shade is the strips under the penumbra's width
   averaged by how much of it each covers, each shading from its ink's start to its end plus the
-  shadow's length. Things side by side cast one shadow (#3630): where the cell beside a caster
-  across the shadow (on the axis nearer the way across) casts too, the caster's outermost strip
+  shadow's length. Things side by side cast one shadow (#3630): where a caster's neighbour (any of
+  the eight, abreast or staggered) half a cell or more across the shadow casts too, the caster's outermost strip
   with ink on that side runs on over the font's margin to its cell's side and past it for the
   penumbra's width, so no pale seam shows between their inks and no two half penumbras meet at
   their cells' edge in a faint stripe; the vertex stage finds the outer strips and the
@@ -980,7 +980,8 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with
   no gaps; a hollow `U`'s as whole as its box's past its cell; a drop shadow under the ink;
   two things side by side casting one shadow across their margins, and without a seam where the
-  penumbra is wide; a thing alone keeping its ink's width with the sun off noon; a full shadow
+  penumbra is wide; a thing alone keeping its ink's width with the sun off noon, and one with a neighbour on one
+  side only on the other; staggered things casting one shadow; a full shadow
   even up to the edge of a caster's game-shaded cell; GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
 
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,

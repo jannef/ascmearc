@@ -141,8 +141,8 @@ struct ShadowOut {
     @location(2) @interpolate(flat) slot: u32,
     // How long its shadow is, in cells.
     @location(3) @interpolate(flat) long: f32,
-    // Its first and last strips with ink, and whether the cell beside it on that side across the
-    // shadow casts too (`shade_at`).
+    // Its first and last strips with ink on a side that joins, and whether each side across the
+    // shadow joins a caster beside it (`shade_at`).
     @location(4) @interpolate(flat) outer: vec2<i32>,
     @location(5) @interpolate(flat) joined: vec2<u32>,
 }
@@ -191,12 +191,19 @@ fn shadow_vertex(
     out.slot = g.r | (g.g << 8u);
     let way = shadow_params.way;
     let side = side_of(way);
-    // The cells beside it across the shadow, on the axis nearer the way across.
-    let axis = select(vec2(0, i32(sign(side.y))), vec2(i32(sign(side.x)), 0), abs(side.x) >= abs(side.y));
-    out.joined = vec2(u32(casts(c - axis)), u32(casts(c + axis)));
+    // A side joins where any of its eight neighbours half a cell or more across it that way casts:
+    // abreast, or a step along (things staggered side by side), whatever the sun's way.
+    out.joined = vec2(0u);
+    for (var k = 0; k < 9; k++) {
+        let d = vec2(k % 3, k / 3) - vec2(1);
+        let t = dot(vec2<f32>(d), side);
+        if abs(t) >= 0.5 && casts(c + d) {
+            out.joined = max(out.joined, select(vec2(1u, 0u), vec2(0u, 1u), t > 0.0));
+        }
+    }
     out.outer = vec2(0, i32(STRIPS) - 1);
     if any(out.joined != vec2(0u)) {
-        out.outer = inked_strips(out.slot);
+        out.outer = select(out.outer, inked_strips(out.slot), out.joined != vec2(0u));
     }
     let long = shadow_params.length * height;
     let along = square_span(way);
