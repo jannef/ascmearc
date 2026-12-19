@@ -3,6 +3,7 @@
 # (levels/gimmwic.toml's `hidden`) until her quest is given.
 [[terrain]]
 id = "crystal_portal"
+form = "glow"
 name = "crystal portal"
 description = "A ring of crystal hangs in the rock, humming; the stone inside it is not quite here."
 stone = true

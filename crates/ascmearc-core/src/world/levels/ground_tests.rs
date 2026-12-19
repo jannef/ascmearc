@@ -480,47 +480,38 @@ fn field(header: &str, map: &str, legend: &str) -> World {
 }
 
 #[test]
-fn everything_that_stands_on_a_cell_is_drawn_over_the_ground_around_it() {
-    // Trees in every phase of the year, bushes, conifers, dead and charred trees, an outcrop,
-    // reeds, a fence and its gate, stones: each stands on the grass about it, with no
-    // background of its own (#3626).
-    let things = [
-        "tree",
-        "bare_tree",
-        "budding_tree",
-        "leafing_tree",
-        "fresh_tree",
-        "autumn_tree",
-        "half_bare_tree",
-        "bush",
-        "bare_bush",
-        "leafing_bush",
-        "autumn_bush",
-        "pine",
-        "spruce",
-        "dead_tree",
-        "burnt_tree",
-        "crag",
-        "reeds",
-        "fence",
-        "gate_closed",
-        "standing_stone",
-        "boulder",
-    ];
-    let w = field("", "#####\n#g@g#\n#ggg#\n#####", "");
-    let mut wrong = Vec::new();
-    for name in things {
+fn every_terrain_is_plain_ground_or_stands_on_its_ground_or_says_what_fills_its_cell() {
+    // The one rule of a cell's background, over all the content (#3626): plain ground, a feature
+    // on its `ground` (drawn over it), or a declared `form`; never two, never none.
+    let content = builtin();
+    let wrong: Vec<&str> = (content.terrain_defs().iter())
+        .filter(|d| {
+            let kinds = [d.is_ground(), d.ground.is_some(), d.form.is_some()];
+            kinds.iter().filter(|&&k| k).count() != 1
+        })
+        .map(|d| d.id.as_str())
+        .collect();
+    assert!(wrong.is_empty(), "neither or more than one: {wrong:?}");
+}
+
+#[test]
+fn every_feature_laid_on_grass_is_drawn_over_the_grass() {
+    // Whatever names a `ground`, laid in the open: the view draws it over the grass its cell
+    // keeps, never over a colour of its own (#3626).
+    let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######", "");
+    let grass = builtin().terrain(id(&w, "grass")).bg;
+    let p = Pos::new(3, 2);
+    for def in builtin()
+        .terrain_defs()
+        .iter()
+        .filter(|d| d.ground.is_some())
+    {
         let mut w = w.clone();
-        let p = Pos::new(2, 2);
-        becomes(&mut w, p, name);
+        becomes(&mut w, p, &def.id);
         let view = w.perception();
-        assert!(view.is_visible(p), "{name} in sight");
-        let grass = builtin().terrain(id(&w, "grass")).bg;
-        if view.bg(p, id(&w, name)) != grass {
-            wrong.push(name);
-        }
+        assert!(view.is_visible(p), "{} in sight", def.id);
+        assert_eq!(view.bg(p, id(&w, &def.id)), grass, "{}", def.id);
     }
-    assert!(wrong.is_empty(), "drawn over a box of their own: {wrong:?}");
 }
 
 #[test]
@@ -536,17 +527,46 @@ fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
 }
 
 #[test]
-fn the_loader_refuses_a_thing_that_casts_its_glyph_with_a_background_of_its_own() {
-    // What casts its glyph's shadow stands on its cell, so it names the ground it stands on
-    // (#3626); only fire keeps its own glow.
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "data/terrain/999-yew.toml",
-        "[[terrain]]\nid = \"yew\"\nname = \"yew\"\nglyph = \"Y\"\nfg = \"#305030\"\n\
-         bg = \"#102010\"\nshadow = \"glyph\"\nwalkable = false\n",
-    );
-    let err = Content::load(&files).expect_err("refused").to_string();
-    assert!(err.contains("stands on the ground"), "{err}");
+fn the_loader_refuses_a_terrain_that_is_neither_ground_nor_feature_nor_a_declared_form() {
+    // A new tree written as the old ones were, a box of its own (#3626), and a shrub that
+    // would pass for plain ground: each names the `ground` it stands on, or the loader stops.
+    // What does fill its cell says so, and nothing says two things.
+    let yew = "bg = \"#102010\"\nwalkable = false\ntransparent = false\nheight = 2";
+    for (fields, want) in [
+        (yew.to_string(), Some("name the `ground` it stands on")),
+        (
+            "bg = \"#102010\"\nheight = 1".to_string(),
+            Some("plain ground has no `height`"),
+        ),
+        (format!("{yew}\nform = \"wall\""), None),
+        (
+            "ground = \"grass\"\nwalkable = false\nheight = 2".to_string(),
+            None,
+        ),
+        (
+            "ground = \"grass\"\nform = \"wall\"".to_string(),
+            Some("a feature (`ground`) has no `form`"),
+        ),
+        (
+            "bg = \"#102010\"\nform = \"land\"".to_string(),
+            Some("plain ground has no `form`"),
+        ),
+    ] {
+        let mut files = ContentFiles::builtin();
+        let text = format!(
+            "[[terrain]]\nid = \"yew\"\nname = \"yew\"\nglyph = \"Y\"\nfg = \"#305030\"\n\
+             {fields}\n"
+        );
+        files.insert("data/terrain/999-yew.toml", &text);
+        let loaded = Content::load(&files).map(|_| ()).map_err(|e| e.to_string());
+        match want {
+            None => assert_eq!(loaded, Ok(()), "{fields}"),
+            Some(want) => {
+                let err = loaded.expect_err(&fields);
+                assert!(err.contains(want), "{fields}: {err}");
+            }
+        }
+    }
 }
 
 #[test]
@@ -560,4 +580,42 @@ fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
         "\"T\" = \"tree\"\n\"r\" = \"road\"",
     );
     assert_eq!(ground(&w, Pos::new(2, 2)).as_deref(), Some("grass"));
+}
+
+#[test]
+fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
+    // The one answer the snow's cap, the drop shadows, and the light's objects ask (#3626): a
+    // post and a shrub stand up; a slab flat on its ground does not, nor steps under a roof
+    // (their height is the roof's), nor a wall, which is no thing on a cell.
+    let mut files = ContentFiles::builtin();
+    let terrain = |id: &str, fields: &str| {
+        format!(
+            "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\n{fields}\n"
+        )
+    };
+    let text = [
+        terrain("post", "ground = \"grass\"\nwalkable = false"),
+        terrain("shrub", "ground = \"grass\"\nheight = 1"),
+        terrain("slab", "ground = \"grass\""),
+        terrain(
+            "steps",
+            "ground = \"plank_floor\"\nheight = 2\nroofed = true",
+        ),
+        terrain(
+            "rock",
+            "form = \"wall\"\nwalkable = false\ntransparent = false",
+        ),
+    ]
+    .concat();
+    files.insert("data/terrain/999-stands.toml", &text);
+    let content = Content::load(&files).expect("the terrain loads");
+    let stands = |id: &str| {
+        content
+            .terrain(content.terrain_id(id).expect(id))
+            .stands_up()
+    };
+    assert_eq!(
+        ["post", "shrub", "slab", "steps", "rock"].map(stands),
+        [true, true, false, false, false]
+    );
 }

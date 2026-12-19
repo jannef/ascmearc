@@ -2,6 +2,7 @@
 
 [[terrain]]
 id = "hall"
+form = "land"
 name = "hall"
 glyph = "⌂"
 fg = "#f2d27a"

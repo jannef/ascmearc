@@ -524,7 +524,7 @@ fn draw_map(
             // boulder) shows its ground, which is shaded as the open ground about it (#3623).
             let solid = |t| {
                 let def = content.terrain(t);
-                let object = def.ground.is_some() && view.wall_of(p, t).is_none();
+                let object = def.stands_up() && view.wall_of(p, t).is_none();
                 !def.walkable && !def.transparent && !object
             };
             // A wall not seen beside the floor seen shades it too (`near_solid`).

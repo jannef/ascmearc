@@ -33,7 +33,7 @@ pub fn bytes(mm: u32, hides: Option<u8>, keep: bool) -> [u8; 2] {
 /// onto (an altar, a rune). What stands up on its cell (a tree, a bush, a stone, a fence) stands
 /// in the snow with a little on top, as a wall does.
 pub fn left_whole(def: &TerrainDef) -> bool {
-    let flat = def.ground.is_some() && def.walkable && def.height == 0;
+    let flat = def.ground.is_some() && !def.stands_up();
     flat || def.stairs.is_some() || def.opens_to.is_some() || def.closes_to.is_some()
 }
 
@@ -60,29 +60,31 @@ mod tests {
 
     #[test]
     fn what_stands_up_on_its_cell_takes_snow_on_top_and_what_the_player_uses_is_left_whole() {
-        // A tree in any phase, a bush, a stone, a fence stand in the snow with a little on top;
-        // an altar, an open door, stairs are left whole (#3626).
-        let content = ascmearc_assets::content().expect("builtin content");
-        let def = |name: &str| content.terrain(content.terrain_id(name).expect(name));
-        for name in [
-            "tree",
-            "bare_tree",
-            "bush",
-            "standing_stone",
-            "fence",
-            "crag",
-            "wall",
-        ] {
-            assert!(!left_whole(def(name)), "{name} takes snow on top");
-        }
-        for name in [
-            "altar",
-            "door_open",
-            "door_closed",
-            "gate_closed",
-            "stairs_down",
-        ] {
-            assert!(left_whole(def(name)), "{name} is left whole");
-        }
+        // A post nobody walks onto and a shrub waded through stand in the snow with a little on
+        // top, as a wall does; a slab flat on its ground and steps are left whole (#3626).
+        let mut files = ascmearc_assets::files();
+        let terrain = |id: &str, fields: &str| {
+            format!(
+                "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\n{fields}\n"
+            )
+        };
+        let text = [
+            terrain("post", "ground = \"grass\"\nwalkable = false"),
+            terrain("shrub", "ground = \"grass\"\nheight = 1"),
+            terrain("slab", "ground = \"grass\""),
+            terrain("steps", "ground = \"grass\"\nstairs = \"down\"\nheight = 1"),
+            terrain(
+                "rock",
+                "form = \"wall\"\nwalkable = false\ntransparent = false",
+            ),
+        ]
+        .concat();
+        files.insert("data/terrain/999-snow.toml", &text);
+        let content = ascmearc_core::content::Content::load(&files).expect("content");
+        let whole = |id: &str| left_whole(content.terrain(content.terrain_id(id).expect(id)));
+        assert_eq!(
+            ["post", "shrub", "rock", "slab", "steps"].map(whole),
+            [false, false, false, true, true]
+        );
     }
 }

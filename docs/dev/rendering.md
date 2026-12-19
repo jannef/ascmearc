@@ -44,7 +44,8 @@ so a room has depth without a glyph changing.
   it: a cell seen by its shown terrain (the fire's), one remembered by its remembered terrain,
   and, seen or not, one the snapshot names (`PerceptionView::near_solid`: the solid cells not
   seen within `SHADE_REACH`, 2, of an open cell seen, from the true map, spec/04-perception.md
-  "The perception snapshot"), so seen floor shades by a wall the player has not seen; any other
+  "The perception snapshot"; an object standing in the open is none there either), so seen floor
+  shades by a wall the player has not seen; any other
   unknown cell is open. Nothing is drawn on an unseen cell. When the death scene takes its
   sheet, and when the run is left (`MapPresentation::leave_run`: death, quit, load),
   `MapGrid::forget_run` drops the field with the switches drawn from it (corner shadows, wall
@@ -80,9 +81,9 @@ a little down, so what stands on the floor sits on it.
 - **The input**: the solid mask's casts and creatures, sent with it while the corner shadows
   are on (`Solid::casts`, `Solid::creatures`, `Solid::creature_glyphs`; the cells are
   `Rgba16Uint`). `casts` (`render/casts.rs`, made in `draw_map`) has `CAST_DROP` on a cell seen
-  that holds an item, a chest, or a fixture: a feature on its ground that blocks the way (a
-  statue, a brazier, a table; an altar, an open door, stairs, a rune, a web, or fungus lie flat
-  and cast none); its glyph is the one the grid draws there. `creatures`
+  that holds an item, a chest, or a fixture: a feature that stands up on its ground
+  (`TerrainDef::stands_up`: a statue, a brazier, a table, a tree, a fence, a bush; an altar, an
+  open door, stairs, a rune, a web, or fungus lie flat and cast none); its glyph is the one the grid draws there. `creatures`
   (`ui::place_creature_shadows`, every frame, sent only when it changed) marks where each
   creature in the snapshot's `actors` (noticed ones only: an unnoticed or unseen creature casts
   none) is drawn now, sliding and lunging included: the cell its glyph is nearest and its place
@@ -137,8 +138,8 @@ takes a dark outline.
   an `Rg8Uint` texture beside the console's, binding 19): two bytes a cell, the depth
   (`PerceptionView::snow`, in 2 mm) and what it does to the glyph: 255 left as it is (an object,
   a trap, a door or a gate, stairs, a feature flat on its ground the player walks onto, such as an
-  altar: `snow::left_whole`), 0 it stands out of the snow (a terrain without `snow_hides` that
-  stands up: a tree, a bush, a stone, a fence, a wall), else how deep the snow buries
+  altar: `snow::left_whole`), 0 it stands out of the snow (a wall, or a feature that stands up,
+  `TerrainDef::stands_up`: a tree, a bush, a stone, a fence), else how deep the snow buries
   it, 254 at its terrain's `snow_hides` cm (`data/terrain/`: grass at 3, furrows at 6 to 7, crops
   and tall grass deeper, roads at 30). Empty with no snow; the UI console's is.
 - **The look** (`console.wgsl`'s `snow_white`, before the light): the background drawn toward
@@ -173,11 +174,21 @@ takes a dark outline.
 stands on its cell in the open: a tree in every phase of its year, a bush, a pine, a spruce, a
 dead or charred tree, a crag, reeds, a fence and its gate, a standing stone, a boulder): it has
 no `bg` of its own and is drawn, glyph and `fg`, over the background of the plain ground its
-cell stands on, and holds that ground's snow (`snow::share`). **The one rule** (#3626): only
-plain ground, walls and wall pieces, water, and fire own a background; whatever stands on a
-cell names its `ground`. The loader refuses a terrain that casts its glyph's shadow (`shadow`
-not `box`) without a `ground`, burning terrain (`flames`) apart, and a feature with a `bg`
-(`content/load_world.rs`'s `ground_features`); a feature's shadow is its glyph's by default.
+cell stands on, and holds that ground's snow (`snow::share`). **The one rule** (#3626): every
+terrain is exactly one of plain ground (`TerrainDef::is_ground`), a feature on its `ground`, or
+a declared `form` (`content::Form`: `wall`, `liquid`, `glow`, `land`, `air`), and only plain
+ground and a form own a background. The loader enforces it (`content/load_world.rs`'s
+`ground_features`): it refuses a terrain that is none of the three (anything solid, opaque, lit,
+a door, or stairs that names neither a `ground` nor a `form`), plain ground with a `height`
+unless `roofed` (the roof's height), a feature with a `bg` or a `form`, and plain ground with a
+`form`. So a new tree, bush, or outcrop cannot be given a box of its own: it loads only with its
+`ground`, or by calling itself a wall. A feature's shadow is its glyph's by default. **What
+stands up** (`TerrainDef::stands_up`): a feature nobody walks onto, or one with a height of its
+own (a bush, reeds); a feature flat on its ground (an altar, a rune, an open door) and one
+walked onto under a roof (cellar stairs, whose height is the roof's) do not. The snow's cap
+(`snow::left_whole`), the drop shadows and the least glyph shadow (`render/casts.rs`), and the
+objects in the open of the light and the shade (`cell_flags`, `draw_map`'s solid cells,
+`near_solid`) all ask it and nothing else.
 A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
 
 - **Where it is kept.** `LevelState::ground` (and `LevelTemplate::ground`) holds a ground

@@ -1,6 +1,7 @@
 # A burial mound with a way in: pale against the downs (a cave mouth is darker).
 [[terrain]]
 id = "barrow"
+form = "land"
 name = "barrow"
 glyph = "∩"
 fg = "#e4e8d4"
