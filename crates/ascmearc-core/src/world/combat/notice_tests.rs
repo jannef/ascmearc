@@ -10,9 +10,9 @@ use crate::content::{ContentFiles, NoticeRules};
 use crate::fov::radius2;
 use crate::replay::Replay;
 use crate::sight::LineOfSight;
-use crate::skills::{Trained, Use};
+use crate::skills::Use;
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
-use crate::test_support::{draws, ungrade};
+use crate::test_support::{draws, train, ungrade};
 use crate::world::*;
 
 /// A corridor: the player at the west end, a kobold at `k` (12, 1).
@@ -107,23 +107,6 @@ fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
     }
     scores[stat] = value;
     actor.edit(&content).stats = Stats::new(scores, scores);
-}
-
-/// Trains actor `id` in `skill` to `value`.
-fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
-    let skill = w.content.skill_id(skill).expect("skill");
-    let mut edit = w.edit_actor(id).expect("actor");
-    let skills = &mut edit.skills;
-    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((
-        skill,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
 }
 
 /// The eyes creature `id` sees with.
