@@ -10,7 +10,7 @@ use proptest::prelude::*;
 /// What a landing on someone costs one of `max` hit points (`[teleport]` in tuning).
 fn collision(w: &World, max: i32) -> i32 {
     let percent = w.content().tuning().teleport.expect("the rule").collision_percent;
-    (max * i32::from(percent)).div_ceil(100)
+    (max * i32::from(percent) + 99) / 100
 }
 
 proptest! {

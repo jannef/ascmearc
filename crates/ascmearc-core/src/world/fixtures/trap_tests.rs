@@ -4,7 +4,6 @@
 use crate::action::{MissileEnd, SpellShape, parse_actions};
 use crate::content::{ContentFiles, TrapId};
 use crate::replay::Replay;
-use crate::test_support::draws;
 use crate::test_support::{builtin, run, said as texts};
 use crate::world::*;
 

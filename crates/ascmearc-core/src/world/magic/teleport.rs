@@ -139,7 +139,7 @@ impl World {
             let Some(max) = self.state.actors.get(&id).map(|a| a.max_hp()) else {
                 continue;
             };
-            let harm = (max.max(0) * i32::from(percent)).div_ceil(100);
+            let harm = (max.max(0) * i32::from(percent) + 99) / 100;
             if harm > 0 {
                 self.hurt(id, harm, Harm::Place, events);
             }

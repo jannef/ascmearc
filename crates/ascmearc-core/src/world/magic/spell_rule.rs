@@ -33,7 +33,6 @@ use crate::noise::{Heard, Volume};
 use crate::rng::draw;
 use crate::weather::{Override, Weather};
 use crate::world::{Actor, ActorId, World};
-use std::collections::BTreeSet;
 
 /// The tags of what has no heartbeat, beside the animated things (Sense the quick).
 const LIFELESS: [&str; 3] = ["undead", "construct", "elemental"];
