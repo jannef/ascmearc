@@ -45,11 +45,11 @@ impl World {
         true
     }
 
-    /// Whether a teleport may land on cell `p` of the current level: walkable and in focus (a
-    /// frozen chunk of a world never, `docs/design/continuous-world.md` §5.2).
+    /// Whether a teleport may land on cell `p` of the current level: walkable and in the margin
+    /// (a frozen chunk of a world never, `docs/design/continuous-world.md` §5.2).
     pub(in crate::world) fn lands_on(&self, p: Pos) -> bool {
         let level = self.state.current();
-        level.in_focus(p) && level.is_walkable(&self.content, p)
+        level.margin().contains(p) && level.is_walkable(&self.content, p)
     }
 
     /// One of `cells` (in their order) drawn evenly for `victim` to land on; `None` if there is
@@ -97,7 +97,8 @@ impl World {
             self.unhold(id, events);
             let struck = (self.state.actor_at(&level, to).map(|a| a.id)).filter(|o| !ids.contains(o));
             let to = match struck {
-                Some(_) => self.free_cell_within(&level, to, reach, |_| true).unwrap_or(from),
+                Some(_) => (self.free_cell_within(&level, to, reach, |q| self.lands_on(q)))
+                    .unwrap_or(from),
                 None => to,
             };
             // A creature goes on from where it lands (back to its post, if it had left one).

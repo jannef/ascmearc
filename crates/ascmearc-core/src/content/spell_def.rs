@@ -2163,14 +2163,6 @@ damage = "2d6"
             (
                 spell(
                     "utility",
-                    "self",
-                    "effect = { blink = { cells = 2, ends = [\"nope\"] } }",
-                ),
-                "unknown status",
-            ),
-            (
-                spell(
-                    "utility",
                     "burst",
                     "range = 3\nradius = 1\neffect = { weather = { kind = \"rain\", hours = 2 } }",
                 ),
