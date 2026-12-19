@@ -11,10 +11,38 @@
 //! Only the files git tracks are read (`git ls-files`), so build output and scratch files in the
 //! working tree never count; a binary file (one with a NUL byte or not UTF-8) is not searched.
 //!
-//! It also checks that every workspace member carries its license files (`licence_files.rs`).
+//! It also checks that every workspace member carries its license files (`licence_files.rs`),
+//! and that no `docs/dev/` file runs past `DOCS_CAP` lines (CLAUDE.md "Architecture").
 
 use crate::workspace_root;
 use std::process::Command;
+
+/// The most lines a `docs/dev/` file may hold.
+const DOCS_CAP: usize = 400;
+
+/// The `docs/dev/` files over `DOCS_CAP` when it came in; #3666 cuts them and empties this.
+const OVER_CAP: &[&str] = &[
+    "docs/dev/campaign.md",
+    "docs/dev/character-creation.md",
+    "docs/dev/cli.md",
+    "docs/dev/client.md",
+    "docs/dev/crafting.md",
+    "docs/dev/creatures.md",
+    "docs/dev/enchanting.md",
+    "docs/dev/localization.md",
+    "docs/dev/magic-items.md",
+    "docs/dev/mapgen.md",
+    "docs/dev/music.md",
+    "docs/dev/optimizations.md",
+    "docs/dev/overworld.md",
+    "docs/dev/progression.md",
+    "docs/dev/rendering.md",
+    "docs/dev/screens.md",
+    "docs/dev/skills.md",
+    "docs/dev/special-rooms.md",
+    "docs/dev/spells.md",
+    "docs/dev/towers.md",
+];
 
 pub fn run() -> Result<(), String> {
     let root = workspace_root();
@@ -46,11 +74,12 @@ pub fn run() -> Result<(), String> {
         for line in conflict_marker_lines(text) {
             problems.push(format!("{path}:{line}: a merge-conflict marker"));
         }
+        problems.extend(docs_cap(path, text.lines().count()));
     }
     problems.extend(crate::licence_files::check(&root)?);
     if problems.is_empty() {
         println!(
-            "hygiene ok: no conflict markers or backup files in the tracked files, and every crate carries its license files"
+            "hygiene ok: no conflict markers or backup files in the tracked files, every crate carries its license files, and no docs/dev file is over its cap"
         );
         return Ok(());
     }
@@ -72,6 +101,21 @@ fn is_backup_name(path: &str) -> bool {
         .iter()
         .any(|suffix| name.ends_with(suffix))
         || sed_backup
+}
+
+/// The problem with a file of `lines` lines at `path` against `DOCS_CAP`, if any: a `docs/dev/`
+/// file over it, or one listed in `OVER_CAP` that is no longer over (drop it from the list).
+fn docs_cap(path: &str, lines: usize) -> Option<String> {
+    if !(path.starts_with("docs/dev/") && path.ends_with(".md")) {
+        return None;
+    }
+    match (lines > DOCS_CAP, OVER_CAP.contains(&path)) {
+        (true, false) => Some(format!("{path}: {lines} lines, over the cap of {DOCS_CAP}")),
+        (false, true) => Some(format!(
+            "{path}: within the cap now; remove it from hygiene.rs's OVER_CAP"
+        )),
+        _ => None,
+    }
 }
 
 /// The 1-based numbers of the lines in `text` that are conflict markers (see the module docs).
@@ -132,6 +176,16 @@ mod tests {
         assert!(conflict_marker_lines(&heading).is_empty());
         let quoted = format!("text {} HEAD\n{}<\n{}> x\n", m('<'), m('<'), m('>'));
         assert!(conflict_marker_lines(&quoted).is_empty());
+    }
+
+    #[test]
+    fn docs_cap_holds_docs_dev_only_and_known_files_until_cut() {
+        assert!(docs_cap("docs/dev/time.md", DOCS_CAP).is_none());
+        assert!(docs_cap("docs/dev/time.md", DOCS_CAP + 1).is_some());
+        assert!(docs_cap("docs/dev/creatures/trolls.md", DOCS_CAP + 1).is_some());
+        assert!(docs_cap("docs/design/x.md", DOCS_CAP + 1).is_none());
+        assert!(docs_cap("docs/dev/cli.md", DOCS_CAP + 1).is_none());
+        assert!(docs_cap("docs/dev/cli.md", DOCS_CAP).is_some());
     }
 
     #[test]

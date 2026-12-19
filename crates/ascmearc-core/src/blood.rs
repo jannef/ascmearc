@@ -48,7 +48,6 @@ pub struct Stain {
     pub spilled: GameTime,
     /// On an opaque cell, the faces that are stained: one bit per direction from the cell toward
     /// where the blood came from, in [`Dir::ALL`] order. 0 on floors.
-    #[serde(default)]
     pub faces: u8,
 }
 

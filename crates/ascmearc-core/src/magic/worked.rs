@@ -177,18 +177,14 @@ pub fn ammunition_make(def: &ObjectDef, improvements: u8, most: u8) -> Option<Wo
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Worked {
     /// Its improvements, oldest first; none while damaged.
-    #[serde(default)]
     pub(crate) improved: Vec<Aspect>,
     /// Every attempt ever made on it, made or failed. Never shown in the game.
     pub(crate) attempts: u8,
     /// Whether it is damaged.
-    #[serde(default)]
     pub(crate) damaged: bool,
     /// What damaged it, for its word; none: a failed attempt (or not damaged).
-    #[serde(default)]
     pub(crate) by: Option<ItemHarm>,
     /// Whether it bears its maker's mark (Maker's mark).
-    #[serde(default)]
     pub(crate) marked: bool,
 }
 

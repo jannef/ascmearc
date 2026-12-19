@@ -40,7 +40,6 @@ use serde::{Deserialize, Serialize};
 pub struct Web {
     /// The ground a laid web covers, which it leaves when it burns; none: what its `burn` leaves,
     /// else the ground its cell keeps (a generator's web, `crate::ground`).
-    #[serde(default)]
     pub(crate) under: Option<TerrainId>,
 }
 

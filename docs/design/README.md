@@ -8,11 +8,8 @@ What is built is described by the design document (`specification.md`, `spec/`) 
 documents record what was decided and why. The process is in `docs/dev/merging.md`, "Design
 documents".
 
-**A built design is history.** Its first lines say "Built; this file is history" and name the
-design document's sections and `docs/dev/` topics that describe the game now: read those, not the design.
-Numbers in a built design may have moved since (for example, `spell-scaling.md` placed Magister
-at 45, `witch-and-wizard.md` moved it to 40, and #1263 later removed it with the school skills).
-How far a design's slices have come is tracked in its issues, not here.
+**A built design is deleted** by the PR that finishes building it (`docs/dev/merging.md`
+"Design documents"); #3667 deletes those listed under "Built".
 
 ## Approved, being built
 

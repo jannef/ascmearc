@@ -4,7 +4,7 @@ Developer notes for a chosen character's background story (the
 design is `docs/design/background-story.md`, tracked in #708). B1 (#702) is the data, the roll,
 the effects, and the saved ids; the story screen and its page (now 9) are B2 (#703), the full pools and
 the wiki's tables B3 (#704), the `background` system's talents B4 (#705), and talent and flaw
-effects B5 (#707). Keep it current with the code, as CLAUDE.md says.
+effects B5 (#707).
 
 ## Modules
 

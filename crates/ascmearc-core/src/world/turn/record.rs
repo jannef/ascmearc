@@ -40,45 +40,38 @@ pub struct ChunkRecord {
     /// terrain's own; counted when the chunk is made and kept as its terrain changes, so light
     /// reads them per chunk and never walks the level. Empty on a dense level's record: the light
     /// cache gathers a dense level's statics itself.
-    #[serde(default, with = "super::level::by_pos")]
+    #[serde(with = "super::level::by_pos")]
     pub(crate) statics: BTreeMap<Pos, LightId>,
     /// Its floor, the ground of every other feature and door on it; `None`: each feature's own
     /// default (`TerrainDef::ground`).
-    #[serde(default)]
     pub(crate) floor: Option<TerrainId>,
     /// Its seal gates and seal-stones, by cell (`world/fixtures/seal.rs`): each gate's mark and
     /// inner side, each stone's mark and whether it was struck. Ground truth; the player sees a
     /// gate's and a stone's sign ([`crate::perception`]). Boxed, `None` where there are none (most
     /// places; #3299), and saved as the `Seals` it stands for, empty for `None`
     /// ([`ChunkRecord::seals`] reads it, [`ChunkRecord::seals_mut`] changes it).
-    #[serde(default, with = "boxed_seals")]
+    #[serde(with = "boxed_seals")]
     pub(crate) seals: Option<Box<Seals>>,
     /// Whether every teleport that starts or would end here fails (`world/fixtures/seal.rs`).
-    #[serde(default)]
     pub(crate) no_teleport: bool,
     /// The effect that covers all of it, if one does (a level file's `effect`, or a generated
     /// level's rare draw).
-    #[serde(default)]
     pub(crate) pervading: Option<RoomEffectId>,
     /// The temperature here, underground: fixed. `None` under the open sky, where it follows
     /// the month, the time of day, and the weather ([`crate::temperature`]).
-    #[serde(default)]
     pub(crate) temperature: Option<Temperature>,
     /// When its ice was last brought up to date: a tick of the clock ([`crate::ice::TICK`]).
     pub(crate) ice_until: GameTime,
     /// What comes to it over time (`world/creatures/spawn.rs`), with its walkable cells counted:
     /// only where a danger rule is. Boxed: no square of the surface has one, and it is most of a
     /// record's size (#3299).
-    #[serde(default)]
     pub(crate) spawner: Option<Box<Spawner>>,
     pub(crate) stairs: Vec<StairsLink>,
     /// When it froze, while it is out of focus (§5.3); `None` while it runs, and always on a
     /// dense level.
-    #[serde(default)]
     pub(crate) frozen_at: Option<GameTime>,
     /// Its cells and layers while it is stored (`world/turn/stored.rs`): made, its cells out of
     /// the level's grids. `None` while it is loaded, and always on a dense level.
-    #[serde(default)]
     pub(crate) stored: Option<Box<super::stored::Stored>>,
 }
 

@@ -165,15 +165,12 @@ pub struct Pending {
     pub side: Dir,
     pub outcome: Outcome,
     /// The party's types, as rolled; empty for a known party.
-    #[serde(default)]
     pub members: Vec<CreatureId>,
     /// The step's energy price: a detour takes its share of it.
     pub step: i64,
     /// The area holds this party already: one the player got away from (the owner, #796 Q10).
-    #[serde(default)]
     pub known: bool,
     /// Met while the player rested: they woke to the party (#807).
-    #[serde(default)]
     pub woken: bool,
 }
 
