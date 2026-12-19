@@ -18,8 +18,8 @@ so a merged change to `rules.md` reaches every job at once.
 **Models**: Opus 5.5 at least for any work on code, docs, data, reviews, or finishing (never
 Sonnet; the owner, 2026-11-20). Sonnet only for GitHub bookkeeping (labels, issue checklists,
 listing), which needs no brief. Fable 5.2 (`model: "fable"` locally, `MODEL=claude-fable-5-2` in
-the cloud) for foundations and large cross-cutting refactors, design documents, escalations a
-job Opus already failed; it costs 2.5x Opus at list price. The owner, 2026-12-01: "be
+the cloud) for foundations and large cross-cutting refactors (their designs and design reviews
+included), and escalations of a job Opus already failed; it costs 2.5x Opus at list price. The owner, 2026-12-01: "be
 considerate of fable usage. only when you think it's beneficial": Opus is the default
 everywhere; Fable only where it clearly pays.
 

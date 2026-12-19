@@ -254,7 +254,7 @@ part can be wrong.
    that breaks "What a test is"; an existing test loosened in the same PR without a reason that
    holds; a test that restates a value from data ("What a test is" 5) is blocking: delete it, or
    make it a load check, a rule over all content, or a test on its own fixture; a diff much
-   larger than the change needs, or a look baked on the CPU ("House rules"). The first four are
+   larger than the change needs, or a look baked on the CPU ("House rules"). Each of these is
    blocking. **Interrogate the size** ("Every line is a cost"): for each new file, type, or
    function over about 40 lines, ask what existing code or data already does it and whether it
    could be smaller or deleted; growth the change does not need is a blocking finding with the

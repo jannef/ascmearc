@@ -245,9 +245,8 @@ instead of restating it.
 
 ## Roster and content PRs and hot docs
 
-Creature roster PRs edit only their own `docs/dev/creatures/<tribe>.md`; never
-`docs/dev/creatures.md` (the stable index) or the design document, which lists no creatures or
-factions (the tag list is the one in `assets/data/creatures/README.toml`). Other hot spots seen in the
+Creature roster PRs change data, never a doc that lists creatures or factions (the tag list is
+the one in `assets/data/creatures/README.toml`). Other hot spots seen in the
 roster wave, and what to do in each:
 - `assets/data/factions/`: a new faction takes a free `NNN-` number by its group, never the last.
 - test fixtures and the factions list: `world/{equip,magic,object,read}_tests.rs` take their
