@@ -16,6 +16,7 @@
 //! missing one (`rustup toolchain install VERSION --profile minimal`).
 
 use crate::licence_files::PERMISSIVE;
+use crate::write_file as write;
 use crate::{target_dir, workspace_root};
 use std::path::Path;
 use std::process::Command;
@@ -50,7 +51,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             std::fs::create_dir_all(dir.join("src"))
                 .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
             write(&dir.join("src/lib.rs"), "")?;
-            write(&dir.join("Cargo.toml"), &consumer(lib, &features))?;
+            write(&dir.join("Cargo.toml"), consumer(lib, &features))?;
             std::fs::copy(&lock, dir.join("Cargo.lock"))
                 .map_err(|e| format!("cannot copy Cargo.lock: {e}"))?;
             let status = Command::new("rustup")
@@ -78,16 +79,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 /// The permissive members, from `cargo metadata`.
 pub(crate) fn libraries() -> Result<Vec<Library>, String> {
-    let output = Command::new(env!("CARGO"))
-        .current_dir(workspace_root())
-        .args(["metadata", "--format-version", "1", "--no-deps"])
-        .output()
-        .map_err(|e| format!("failed to run cargo metadata: {e}"))?;
-    if !output.status.success() {
-        return Err(format!("cargo metadata failed: {}", output.status));
-    }
-    let metadata: serde_json::Value = serde_json::from_slice(&output.stdout)
-        .map_err(|e| format!("cannot read cargo metadata: {e}"))?;
+    let metadata = crate::cargo_metadata()?;
     let packages = metadata["packages"]
         .as_array()
         .ok_or("cargo metadata has no packages")?;
@@ -173,10 +165,6 @@ fn toolchain(version: &str, install: bool) -> Result<(), String> {
     } else {
         Err(format!("rustup could not install {version}"))
     }
-}
-
-fn write(path: &Path, text: &str) -> Result<(), String> {
-    std::fs::write(path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
 #[cfg(test)]

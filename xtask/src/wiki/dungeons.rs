@@ -41,19 +41,14 @@ pub(super) fn seal_backtrack(content: &Content) -> String {
     let words = match percent {
         0 => "never".to_string(),
         100 => "always".to_string(),
-        p if 100 % p == 0 && 100 / p <= 10 => format!("one time in {}", in_words(100 / p)),
+        p if 100 % p == 0 && 100 / p <= 10 => format!(
+            "one time in {}",
+            ascmearc_core::text::number_word((100 / p) as usize)
+        ),
         p => format!("{p} times in 100"),
     };
     // Between anchors, so the page includes the words inline, without the file's header.
     format!("<!-- ANCHOR: backtrack -->\n{words}\n<!-- ANCHOR_END: backtrack -->\n")
-}
-
-/// A small number in words.
-fn in_words(n: u32) -> &'static str {
-    const WORDS: [&str; 11] = [
-        "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-    ];
-    WORDS.get(n as usize).copied().unwrap_or("many")
 }
 
 /// A danger rule in words: `4`, `2 + 1 a floor down`, with a player-scaled part.

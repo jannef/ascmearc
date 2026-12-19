@@ -8,6 +8,7 @@
 //! desktop entry and the `hicolor` icons, as the release tarball ships them). `mac-app` assembles
 //! `Ascmearc.app` around the release build's binary as the Release workflow ships it.
 
+use crate::write_file as write;
 use ascmearc_icon::{APP_ID, APP_NAME, Generator, ICNS_SIZES, ICO_SIZES, Image, Shape, linux};
 use std::path::{Path, PathBuf};
 
@@ -22,14 +23,6 @@ const FAVICONS: [u32; 2] = [32, 192];
 
 fn generator() -> Result<Generator<'static>, String> {
     Generator::built_in(ascmearc_assets::FULL_FONT)
-}
-
-fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)
-            .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-    }
-    std::fs::write(path, bytes).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
 /// The value after `flag` in `args`, if it is there.
@@ -51,7 +44,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let started = std::time::Instant::now();
     let images = icon.set(&SIZES, Shape::Rounded);
     for image in &images {
-        write(&out.join(format!("icon-{}.png", image.size)), &image.png())?;
+        write(&out.join(format!("icon-{}.png", image.size)), image.png())?;
     }
     let sheet_file = out.join("sheet.png");
     (sheet(&images).save(&sheet_file))
@@ -88,10 +81,10 @@ pub fn write_web(site: &Path) -> Result<(), String> {
     write(&site.join("favicon.ico"), &ico(&icon)?)?;
     for size in FAVICONS {
         let image = icon.render(size, Shape::Rounded);
-        write(&site.join(format!("favicon-{size}.png")), &image.png())?;
+        write(&site.join(format!("favicon-{size}.png")), image.png())?;
     }
     let touch = icon.render(TOUCH, Shape::Square);
-    write(&site.join("apple-touch-icon.png"), &touch.png())
+    write(&site.join("apple-touch-icon.png"), touch.png())
 }
 
 /// Every size on one picture: the largest at half size, the rest as they are, and the small

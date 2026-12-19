@@ -108,7 +108,11 @@ pub(super) fn prayer_wrath(content: &Content) -> String {
             true => capital(rules.wrath.tier(after).id()),
             false => "none".into(),
         };
-        let _ = writeln!(out, "| {} | {found} | {after} | {wrath} |", ordinal(n));
+        let _ = writeln!(
+            out,
+            "| {} | {found} | {after} | {wrath} |",
+            ordinal(n as i64)
+        );
     }
     let _ = writeln!(
         out,
