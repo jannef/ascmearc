@@ -154,7 +154,8 @@ A successful compile does not verify anything visual. Before opening a PR:
    docs-check` (every code path named in CLAUDE.md, `spec/`, and `docs/dev/` exists: run it after
    moving a file), and `cargo xtask hygiene` (no conflict markers or backup files committed); `cargo xtask wiki --check-links` when `wiki/` or `xtask/src/wiki/` changed.
 2. Simulation changes: add or update unit, property, or snapshot tests in `ascmearc-core` (its
-   shared helpers, `crate::test_support`: the built-in content, `world`, `run`, the message readers)
+   shared helpers, `crate::test_support`: the built-in content, `world`, `scene` for a test's own map and
+   content changes, `run`, the message readers; `ops/agents/rules.md` "What a test is")
    (`insta` snapshots live in `crates/ascmearc-core/src/snapshots/`, `src/dump/snapshots/`, `src/mapgen/snapshots/`, and
    `src/mapgen/local/snapshots/`, the screens' in `crates/ascmearc/src/ui/snapshots/`; review with `cargo insta review` or `INSTA_UPDATE=always`, and read the diff). Look at the
    result with `cargo dev-cli dump` (or `gen` for a generated level), and check determinism with

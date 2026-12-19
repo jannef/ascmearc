@@ -83,8 +83,7 @@ On top of CLAUDE.md's hard rules:
   come from what the game does, not from how it is written. Before writing, find the mechanism
   that already does part of the job and extend it; prefer data to code and a rule to a case.
   A fix that adds more than it removes says why. Comments say why, never restate the code, and
-  are never longer than what they explain. One property test over all content beats many
-  example tests; test code counts too.
+  are never longer than what they explain. Test code counts too ("What a test is").
 - **A migration lands in one PR** (the owner, 2026-12-12): replacing one mechanism with another
   deletes the old path in the same PR and is measured once at the end, never slice by slice with
   two paths on `main`.
@@ -121,7 +120,8 @@ reproduces the bug.
 
 The owner, 2026-12-04: "one test tests one thing", and no "suite full of flaky tests". Every test:
 
-1. **Checks one behaviour.** Determinism is its own short replay `--create`/`--verify`.
+1. **Checks one behaviour**, in as many assertions as it takes: the steps of one scenario are one
+   test. Determinism is a `test_support::replays_and_saves` row, never a hand-written replay loop.
 2. **Reaches its state by direct setup or dev actions**, never by playing through (walking,
    fighting, resting, levelling, generating floor after floor) unless that is the behaviour under
    test: dev actions (`docs/dev/cli.md` "Dev actions"), a world built in Rust, and
@@ -134,6 +134,19 @@ The owner, 2026-12-04: "one test tests one thing", and no "suite full of flaky t
 5. **Checks a rule or a code path, never restates a value from data** (the owner, 2026-12-05).
 6. **Leaves the app's code alone**: a harness lives in a `#[cfg(test)]` module and reuses the
    existing systems; no visibility changes, hooks, or refactors of production code for a test.
+7. **Extends what exists**: a new case of a tested rule is a row in that test's table
+   (`test_support::refused` for a load refusal, `at_the_edge` for both sides of a chance), never
+   a new fn; a rule over all content is one property or one loop over the built-in content.
+8. **Builds its world with `test_support`**: `scene` for the map, the content's changes, and the
+   character; the shared actor helpers for state. A test file defines no `world`, `content`, or
+   `files` fn and no level or scenario TOML; a helper a second file needs moves to `test_support`
+   in that PR.
+9. **Names nothing of shipped data the rule does not need**: no coordinate of a shipped level, no
+   shipped number; look it up from the content, or use a fixture.
+10. **Is counted** (the owner, 2026-12-20): `## Size` gives test lines beside logic lines, and
+    says why when the tests outgrow the logic. The gauge is non-assertion test code per assertion
+    line (about 3.3 now; aim for 2). A measurement, a printer, or a tuning aid is an `xtask`
+    command, never an ignored test.
 
 A test that fails once and passes on a rerun is filed (`Flaky test: <name>`, with the output and
 its seed or input) and named in the report; if what it asserts is not guaranteed, it is dropped.
