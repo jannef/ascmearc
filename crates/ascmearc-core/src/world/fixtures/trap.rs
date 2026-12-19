@@ -76,9 +76,10 @@ impl World {
     ) -> i64 {
         let level = self.state.current();
         let fixture = level.is_door(&self.content, at) || level.is_shut_chest(&self.content, at);
-        // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), and a flyer's, that
-        // never touch it (`flight.rs`), before Light step's draws.
-        let spared = fixture || self.has_trait(victim, Trait::Airborne) || self.treads_safely(at, victim);
+        // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), and the weightless,
+        // who press on nothing, before Light step's draws.
+        let spared =
+            fixture || self.has_trait(victim, Trait::Weightless) || self.treads_safely(at, victim);
         let climb = if spared || self.steps_lightly(at, victim) {
             0
         } else {

@@ -65,10 +65,10 @@ fn an_actor_with_every_rare_field_saves_as_before() {
 
 /// An actor keeps the fields almost every actor leaves empty behind one pointer (#3271): it was
 /// 992 bytes with all of them inline, and is 416 without them (its mind stays inline; 424 with
-/// its derived numbers stored, #3400).
+/// its derived numbers stored, #3400; 448 with its effective traits, #3651).
 #[test]
 fn an_actor_keeps_its_rare_fields_behind_one_pointer() {
-    assert!(std::mem::size_of::<Actor>() <= 424);
+    assert!(std::mem::size_of::<Actor>() <= 448);
 }
 
 /// A patrol route of up to 21 steps is kept in the actor itself, its step beside it (#3354): 16

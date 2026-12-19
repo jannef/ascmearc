@@ -211,6 +211,7 @@ const EXPERIENCE: &str = include_str!("../../../../../assets/data/experience.tom
 
 fn fixture(hall: &str) -> World {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,

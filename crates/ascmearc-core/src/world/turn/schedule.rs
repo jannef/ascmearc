@@ -346,7 +346,7 @@ impl World {
         } else {
             level.step_price(to, step)
         };
-        if snow > 0 && !flies {
+        if snow > 0 && !actor.is(Trait::Weightless) {
             price = percent_of(price, 100 + snow);
         }
         // A strong swimmer wades as if on dry land, and so does one

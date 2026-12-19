@@ -658,8 +658,7 @@ impl World {
             return Stepped::Blocked;
         }
         // An incorporeal creature slips through solid terrain, a closed door too, left shut.
-        let phases = actor.is(Trait::Incorporeal);
-        let through = phases && level.phaseable(&self.content, to);
+        let through = actor.is(Trait::Incorporeal) && level.phaseable(&self.content, to);
         if !through && def.is_closed_door() && actor.is(Trait::OpensDoors) {
             let open = self.price_of(id, ActionKind::OpenDoor);
             // A wedged door it cannot open: it kicks at it (`wedge.rs`).
@@ -697,12 +696,8 @@ impl World {
         if !self.step_away(id, to, events) {
             return Stepped::Blocked;
         }
-        // Ice there may give way under it; never under an incorporeal one.
-        let footing = if phases {
-            crate::world::levels::ice::Footing::Plain
-        } else {
-            self.tread(id, from, to)
-        };
+        // Ice there may give way under it.
+        let footing = self.tread(id, from, to);
         let price = self.step_price_at(id, to, fleeing) + self.tread_price(id, footing);
         self.move_actor(id, to);
         events.push(Event::ActorMoved {
@@ -712,13 +707,8 @@ impl World {
         });
         self.after_tread(id, (from, to), footing, events);
         self.make_step_noise(id, to, fleeing);
-        // It knows nothing of traps: one there goes off; a pit costs it its
-        // next action. Nothing of an incorporeal one presses down.
-        let climb = if phases {
-            0
-        } else {
-            self.step_onto_trap(to, id, events)
-        };
+        // It knows nothing of traps: one there goes off; a pit costs it its next action.
+        let climb = self.step_onto_trap(to, id, events);
         // Stepping up beside a hostile gatekeeper, it is struck as it comes (`free_blow.rs`).
         self.step_up(id, from, events);
         Stepped::Moved(price + climb)

@@ -447,8 +447,8 @@ impl World {
     /// holds it (it may break through), before the step is priced and taken. See the module
     /// docs.
     pub(in crate::world) fn tread(&mut self, id: ActorId, from: Pos, to: Pos) -> Footing {
-        // A flyer never touches the ice (`flight.rs`).
-        if self.has_trait(id, Trait::Airborne) {
+        // The weightless put nothing on the ice.
+        if self.has_trait(id, Trait::Weightless) {
             return Footing::Plain;
         }
         let Some(ice) = self.state.current().ice_at(to) else {

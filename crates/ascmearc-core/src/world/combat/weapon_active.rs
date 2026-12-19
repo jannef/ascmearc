@@ -441,7 +441,7 @@ impl World {
                 Stopped::Hard
             });
         }
-        if flies {
+        if self.has_trait(who, Trait::Weightless) {
             return None;
         }
         if level.traps.get(&to).is_some_and(trap_stops) || level.ice_at(to).is_some() {

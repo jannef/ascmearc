@@ -49,12 +49,12 @@ carry = 100
 drops = 500
 "#;
 
-/// A fixture creature `id` of `size` carrying `tags`, with `extra` lines (its own rows, `corpse`,
+/// A fixture creature `id` of `size` with the traits `tags`, with `extra` lines (its own rows,
 /// `drops_from_tags`).
 fn creature(id: &str, size: &str, tags: &str, extra: &str) -> String {
     format!(
         "[[creature]]\nid = \"{id}\"\nlevel = 1\nname = \"{id}\"\nglyph = \"z\"\n\
-         fg = \"#ddddcc\"\nfaction = \"vermin\"\ntags = [{tags}]\nweight = 2000\n\
+         fg = \"#ddddcc\"\nfaction = \"vermin\"\ntraits = [{tags}]\nweight = 2000\n\
          stray = false\nsize = \"{size}\"\n{extra}\n"
     )
 }
@@ -75,6 +75,10 @@ fn fixture(tags: &[(&str, String)], creatures: &[String]) -> Arc<Content> {
     files.edit_table("sizes", |t| format!("{t}{SIZES}"));
     for (tag, text) in tags {
         files.insert(&format!("data/drops/{tag}.toml"), text);
+        if tag.starts_with("zz_") {
+            let it = format!("[[trait]]\nid = \"{tag}\"\n");
+            files.insert(&format!("data/traits/{tag}.toml"), &it);
+        }
     }
     if !creatures.is_empty() {
         files.insert("data/creatures/zz_drops.toml", &creatures.concat());
@@ -172,8 +176,8 @@ fn a_creature_without_a_corpse_takes_only_bodiless_files_rows() {
         &[creature(
             "zz_spirit",
             "zz_whole",
-            "\"zz_early\", \"zz_ghostly\", \"zz_late\"",
-            "corpse = false",
+            "\"zz_early\", \"zz_ghostly\", \"zz_late\", \"no-corpse\"",
+            "",
         )],
     );
     assert_eq!(summary(&content, "zz_spirit"), [(tag("zz_ghostly"), 400)]);
@@ -186,8 +190,8 @@ fn a_creature_without_a_corpse_and_no_bodiless_file_drops_nothing() {
         &[creature(
             "zz_wisp",
             "zz_whole",
-            "\"zz_early\", \"zz_late\"",
-            "corpse = false",
+            "\"zz_early\", \"zz_late\", \"no-corpse\"",
+            "",
         )],
     );
     assert_eq!(summary(&content, "zz_wisp"), []);
@@ -405,7 +409,7 @@ fn the_loader_refuses_what_would_drop_nothing_or_the_wrong_thing() {
     assert!(refused(at, &row(&both, "1", 50)).contains("one of them"));
     let typo = refused("data/drops/beasts.toml", &row(bone, "1", 50));
     assert!(
-        typo.contains("no creature carries the tag `beasts`"),
+        typo.contains("no trait `beasts`"),
         "{typo}"
     );
     let own = BONES.replace("\"bone\"\ncount = \"2\"", "\"ruby\"\ncount = \"2\"");

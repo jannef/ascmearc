@@ -475,9 +475,9 @@ pub fn plain_noise(
                     .find(|(from, _)| *from == t)
                     .map_or(t, |&(_, like)| like)
             };
-            // The airborne sound the same over every terrain.
-            let flies = actor.is(Trait::Airborne);
-            let percent = (level.terrain.get(to)).filter(|_| !flies).map_or(100, |t| {
+            // The weightless sound the same over every terrain.
+            let weightless = actor.is(Trait::Weightless);
+            let percent = (level.terrain.get(to)).filter(|_| !weightless).map_or(100, |t| {
                 u32::from(content.terrain(sounds_as(*t)).step_noise)
             });
             let load = burden.footsteps();

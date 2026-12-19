@@ -235,7 +235,7 @@ fn tag_targets_are_checked_at_load() {
     assert_eq!(with_quest("trait:marsh-thing", 5), Ok(()));
     let error = with_quest("trait:elf", 5).expect_err("refused");
     assert!(
-        error.contains("tag `elf`: no creature carries it"),
+        error.contains("trait `elf`: no creature has it"),
         "{error}"
     );
     let error = with_quest("trait:Goblin", 5).expect_err("refused");
@@ -259,17 +259,4 @@ fn tag_targets_are_checked_at_load() {
         error.contains("tag `hermit`: only creatures of campaign `showcase` carry it"),
         "{error}"
     );
-}
-
-#[test]
-fn bad_creature_tags_are_refused() {
-    let mut files = ContentFiles::builtin();
-    files.edit_table("creatures", |text| {
-        text.replace(
-            "tags = [\"goblin\", \"sapient\", \"breathing\"]\n",
-            "tags = [\"gob lin\"]\n",
-        )
-    });
-    let error = Content::load(&files).map(|_| ()).expect_err("refused");
-    assert!(error.to_string().contains("a word without"), "{error}");
 }
