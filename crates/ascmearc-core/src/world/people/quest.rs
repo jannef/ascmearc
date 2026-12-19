@@ -215,7 +215,8 @@ impl Quests {
     }
 
     /// Whether `on_accept.once` key `key` has been paid.
-    pub fn paid_once(&self, key: &str) -> bool {
+    #[cfg(test)]
+    pub(crate) fn paid_once(&self, key: &str) -> bool {
         self.once.contains(key)
     }
 
@@ -231,7 +232,8 @@ impl Quests {
     }
 
     /// How many creatures of type `id` the player has killed, on every level.
-    pub fn killed(&self, id: &str) -> u32 {
+    #[cfg(test)]
+    pub(crate) fn killed(&self, id: &str) -> u32 {
         self.kills.values().filter_map(|k| k.get(id)).sum()
     }
 

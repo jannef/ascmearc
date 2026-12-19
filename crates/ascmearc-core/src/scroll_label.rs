@@ -156,17 +156,8 @@ impl<'a> Lore<'a> {
             && stack.charges_known(self.content)
     }
 
-    /// `count` of `object` as the player knows it, a fresh one made plainly: "2 scrolls
-    /// labelled ZUNBAR", "a dagger".
-    pub fn describe_object(&self, object: ObjectId, count: u32) -> String {
-        match self.label_phrase(object) {
-            Some(label) => self.content.english_of(&label.count(count), "counted"),
-            None => self.content.object(object).describe(count),
-        }
-    }
-
-    /// One `object` as the player knows it, as a phrase: [`Lore::describe_object`]'s words, for a
-    /// message to name a type by (an unidentified one by its label, never its true kind).
+    /// One `object` as the player knows it, as a phrase ("scroll labelled ZUNBAR", "dagger"),
+    /// for a message to name a type by (an unidentified one by its label, never its true kind).
     pub fn object_phrase(&self, object: ObjectId) -> Phrase {
         match self.label_phrase(object) {
             Some(label) => label,

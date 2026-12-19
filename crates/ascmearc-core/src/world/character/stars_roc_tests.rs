@@ -166,8 +166,12 @@ fn hoard_sense_leaves_the_map_as_it_is() {
     let content = &*BUILTIN;
     let id = "depths:2";
     let plain = crate::mapgen::generate(content, ("showcase", 5), id, None).expect("level");
+    let visit = crate::mapgen::Visit {
+        finder: luck,
+        ..Default::default()
+    };
     let lucky =
-        crate::mapgen::generate_with(content, ("showcase", 5), id, None, luck).expect("level");
+        crate::mapgen::generate_for(content, ("showcase", 5), id, None, &visit).expect("level");
     assert_eq!(plain.terrain, lucky.terrain);
 }
 

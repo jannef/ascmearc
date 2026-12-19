@@ -328,7 +328,7 @@ fn resistances_add_up_across_what_one_is_and_wears_and_count_capped_short_of_imm
     );
     assert_eq!(w.resistances_of(player).get(Some(cold)), 60);
     assert_eq!(w.resisted(player, Damage::new(10, Some(cold))), 4);
-    assert_eq!(w.resisted(player, Damage::untyped(10)), 10);
+    assert_eq!(w.resisted(player, Damage::new(10, None)), 10);
     wear(
         &mut w,
         &[

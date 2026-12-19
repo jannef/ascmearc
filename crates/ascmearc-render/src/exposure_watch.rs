@@ -8,7 +8,7 @@
 //! copied into a small buffer and mapped; a later step reads it once the GPU is done (the
 //! desktop's non-waiting poll, the page's own promise) and sends the next. The exposure eases
 //! while two readings in a row differ: held at its target, it is exactly that every frame
-//! ([`exposure::step`](super::exposure::step) snaps to it), whether 1 or a steady dip under
+//! (`bloom.wgsl`'s `adapt` snaps to it), whether 1 or a steady dip under
 //! something bright that stays. A reading is a frame or two late, which the flash's own frames
 //! cover: they move anyway.
 

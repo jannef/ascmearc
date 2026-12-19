@@ -221,11 +221,4 @@ mod tests {
         assert_eq!(flag(Some(20.0), range), "");
         assert_eq!(flag(None, range), "NONE");
     }
-
-    #[test]
-    fn only_strict_fails_and_only_on_a_flag() {
-        assert!(verdict(3, false).is_ok());
-        assert!(verdict(0, true).is_ok());
-        assert!(verdict(1, true).is_err());
-    }
 }

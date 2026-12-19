@@ -14,9 +14,11 @@
 use super::{Loot, Palette, Visit};
 use crate::content::{Content, LevelTemplate};
 use crate::geom::Pos;
-use crate::magic::loot::{self, Origin, Spec};
+use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::add_to_pile;
+use crate::rng::Fork;
 use crate::wealth::{self, PurseSpec, Source};
+use std::collections::BTreeSet;
 
 /// Lays the items of every tempting hoard of generated level `template` (see the module docs):
 /// `danger` its danger, `visit` whom it is made for (the finder's talents), `loot` the level's
@@ -38,31 +40,60 @@ pub(super) fn fill(
     }
     let Loot { rng, taken } = loot;
     for (i, items, loot_level, purse) in hoards {
-        let floor: Vec<Pos> = (template.rooms[i].cells().into_iter())
-            .filter(|&p| template.terrain.get(p) == Some(&pal.floor))
-            .filter(|&p| !template.stairs.iter().any(|s| s.pos == p))
-            .filter(|&p| !template.lights.contains_key(&p))
-            .filter(|p| !template.traps.contains_key(p))
-            .collect();
+        let floor = floor(template, pal, i);
         if floor.is_empty() {
             continue;
         }
         let level = template.item_level.saturating_add(loot_level);
-        let fork = rng.fork();
-        let items_rng = &mut fork.items();
         let spec = Spec::new(Origin::Hoard, level).count(u32::from(items));
-        for _ in 0..loot::count(content, &spec, &visit.finder, items_rng) {
-            let p = floor[items_rng.index(floor.len())];
-            if let Some(stack) = loot::find(content, &spec, &visit.finder, taken, items_rng) {
+        let purse = PurseSpec::of(content, Source::Hoard, level, purse.as_ref());
+        let fork = rng.fork();
+        lay(
+            template,
+            content,
+            (&visit.finder, taken),
+            (fork, &floor),
+            Some(&spec),
+            &purse,
+        );
+    }
+}
+
+/// The cells of room `i` of `template` a hoard or a special room's loot lies on: its plain floor
+/// but a staircase's, a light's, or a trap's cell.
+pub(super) fn floor(template: &LevelTemplate, pal: Palette, i: usize) -> Vec<Pos> {
+    (template.rooms[i].cells().into_iter())
+        .filter(|&p| template.terrain.get(p) == Some(&pal.floor))
+        .filter(|&p| !template.stairs.iter().any(|s| s.pos == p))
+        .filter(|&p| !template.lights.contains_key(&p))
+        .filter(|p| !template.traps.contains_key(p))
+        .collect()
+}
+
+/// Lays a hoard from `fork` over `floor`, each piece on a cell drawn anew: `spec`'s items when
+/// given (from the fork's items generator), then `purse`'s coins and gems; `finder` finds them,
+/// and `taken` are the uniques the level may not lay again.
+pub(super) fn lay(
+    template: &mut LevelTemplate,
+    content: &Content,
+    (finder, taken): (&Finder, &mut BTreeSet<String>),
+    (fork, floor): (Fork, &[Pos]),
+    spec: Option<&Spec>,
+    purse: &PurseSpec,
+) {
+    if let Some(spec) = spec {
+        let items = &mut fork.items();
+        for _ in 0..loot::count(content, spec, finder, items) {
+            let p = floor[items.index(floor.len())];
+            if let Some(stack) = loot::find(content, spec, finder, taken, items) {
                 add_to_pile(template.objects.entry(p).or_default(), &[stack], content);
             }
         }
-        let purse = PurseSpec::of(content, Source::Hoard, level, purse.as_ref());
-        let laid = wealth::purse_placed(content, &purse, &visit.finder, fork, |rng| {
-            Some(floor[rng.index(floor.len())])
-        });
-        for (p, stack) in laid {
-            add_to_pile(template.objects.entry(p).or_default(), &[stack], content);
-        }
+    }
+    let laid = wealth::purse_placed(content, purse, finder, fork, |rng| {
+        Some(floor[rng.index(floor.len())])
+    });
+    for (p, stack) in laid {
+        add_to_pile(template.objects.entry(p).or_default(), &[stack], content);
     }
 }

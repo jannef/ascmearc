@@ -455,19 +455,8 @@ impl<'a> Canvas<'a> {
         if p != start || !self.is_free_floor(start) {
             return false;
         }
-        self.creatures.push(CreatureSpawn {
-            creature,
-            faction: None,
-            alignment: None,
-            npc: None,
-            pos: start,
-            route,
-            carry: Vec::new(),
-            equipment: Default::default(),
-            rolls_gear: true,
-            asleep: false,
-            status: Vec::new(),
-        });
+        self.creatures
+            .push(population::spawn_of(creature, start, route));
         true
     }
 
@@ -497,24 +486,13 @@ pub fn generate(
     id: &str,
     entered_from: Option<&str>,
 ) -> Result<LevelTemplate, GenError> {
-    generate_with(content, (campaign, seed), id, entered_from, Finder::NONE)
-}
-
-/// [`generate`] for a player whose talents give their finds `finder` ([`Finder`]: Treasure
-/// hunter, Hoard sense): the same draws from the same
-/// streams, so the map is the same; only what its loot rolls may differ.
-pub fn generate_with(
-    content: &Content,
-    (campaign, seed): (&str, u64),
-    id: &str,
-    entered_from: Option<&str>,
-    finder: Finder,
-) -> Result<LevelTemplate, GenError> {
-    let visit = Visit {
-        finder,
-        ..Visit::default()
-    };
-    generate_for(content, (campaign, seed), id, entered_from, &visit)
+    generate_for(
+        content,
+        (campaign, seed),
+        id,
+        entered_from,
+        &Visit::default(),
+    )
 }
 
 /// A branch's floors repeat a random vault only every this many floors at the soonest.
@@ -583,7 +561,7 @@ pub struct Effort {
     pub plan: Option<graph::Plan>,
 }
 
-/// [`generate_with`], with what it took ([`Effort`]): the same level from the same draws.
+/// [`generate`], with what it took ([`Effort`]): the same level from the same draws.
 pub fn generate_measured(
     content: &Content,
     (campaign, seed): (&str, u64),
@@ -613,7 +591,9 @@ pub fn generate_local_with_ports(
     (made, effort)
 }
 
-/// [`generate_with`] for the player `visit` describes.
+/// [`generate`] for the player `visit` describes. A finder whose talents give their finds more
+/// ([`Visit::finder`]: Treasure hunter, Hoard sense) takes the same draws from the same streams,
+/// so the map is the same; only what its loot rolls may differ.
 pub fn generate_for(
     content: &Content,
     (campaign, seed): (&str, u64),
@@ -1331,19 +1311,19 @@ pub(crate) fn out_and_back(
 ) -> Option<Vec<Dir>> {
     let mut steps: Vec<Dir> = Vec::new();
     let mut p = start;
-    let mut dir = CARDINALS[rng.index(4)];
+    // The heading, an index into `CARDINALS`.
+    let mut turn = rng.index(4);
     for _ in 0..len {
         if rng.chance(25) {
-            dir = CARDINALS[rng.index(4)];
+            turn = rng.index(4);
         }
-        let turn = CARDINALS.iter().position(|d| *d == dir).unwrap_or(0);
         let next = (0..4)
-            .map(|k| CARDINALS[(turn + k) % 4])
-            .find(|d| ok(p.step(*d)));
-        let Some(d) = next else { break };
-        p = p.step(d);
-        steps.push(d);
-        dir = d;
+            .map(|k| (turn + k) % 4)
+            .find(|&k| ok(p.step(CARDINALS[k])));
+        let Some(k) = next else { break };
+        p = p.step(CARDINALS[k]);
+        steps.push(CARDINALS[k]);
+        turn = k;
     }
     if steps.len() < 3 {
         return None;

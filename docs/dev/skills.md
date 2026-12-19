@@ -130,7 +130,7 @@ player may sing it (`World::hold_song_pools`, after every action and as a run be
 `world/skills/music_tests.rs` (a warrior trained in Music sings each song, the untrained none, the
 bard's enhancements on top, a replay), `content/song.rs`. Rules read a benefit through `Actor::skill_effect`
 (the actor's skills plus what magic items' skill affixes and talents add, Skill focus's chosen
-skill and Master of none's every one, `Skills::effect_with`), never
+skill and Master of none's every one, `Skills::effect_above`), never
 `Skills::effect` directly. Each effect is read in one place: Dodge in
 `Actor::defence`, sidestep (Dodging, #2829: points on the check that avoids a known trap) in
 `World::sidestep_modifier` (`world/skills/sidestep.rs`), fall (Dodging: points off a fall into a pit

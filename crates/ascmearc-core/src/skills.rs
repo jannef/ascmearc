@@ -1113,17 +1113,11 @@ impl Skills {
     }
 
     /// What its skills give of `effect` with `bonus` added to some skills' values (what magic
-    /// items add; `Actor::skill_effect`): a skill with a bonus gives as if
-    /// its value were that much higher, and so does an untrained one, from 0. Values stay
-    /// within 0 to [`MAX_VALUE`].
-    pub fn effect_with(&self, content: &Content, effect: Effect, bonus: &[(SkillId, i32)]) -> i32 {
-        self.effect_above(content, effect, bonus, 0)
-    }
-
-    /// What its skills give of `effect`, as [`Skills::effect_with`], each read at how far its
-    /// value (with `bonus`) stands above `floor`, nothing at or below it (Knowledge's resist
-    /// against a creature of level `floor`, [`Effect::Resist`]; `floor` 0 reads the values
-    /// themselves).
+    /// items add; `Actor::skill_effect`): a skill with a bonus gives as if its value were that
+    /// much higher, and so does an untrained one, from 0. Values stay within 0 to
+    /// [`MAX_VALUE`]. Each is read at how far its value (with `bonus`) stands above `floor`,
+    /// nothing at or below it (Knowledge's resist against a creature of level `floor`,
+    /// [`Effect::Resist`]; `floor` 0 reads the values themselves).
     pub fn effect_above(
         &self,
         content: &Content,

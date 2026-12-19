@@ -76,7 +76,8 @@ fn channel(v: f32) -> u8 {
     v.round().clamp(0.0, 255.0) as u8
 }
 
-fn scale(c: Rgb, f: f32) -> Rgb {
+/// `c` with each channel times `f`, rounded and held within 0 to 255.
+pub(super) fn scale(c: Rgb, f: f32) -> Rgb {
     Rgb::new(
         channel(f32::from(c.r) * f),
         channel(f32::from(c.g) * f),
@@ -84,7 +85,8 @@ fn scale(c: Rgb, f: f32) -> Rgb {
     )
 }
 
-fn lerp(a: Rgb, b: Rgb, t: f32) -> Rgb {
+/// `t` of the way from `a` to `b`, each channel rounded and held within 0 to 255.
+pub(super) fn lerp(a: Rgb, b: Rgb, t: f32) -> Rgb {
     let mix = |x: u8, y: u8| channel(f32::from(x) + (f32::from(y) - f32::from(x)) * t);
     Rgb::new(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b))
 }

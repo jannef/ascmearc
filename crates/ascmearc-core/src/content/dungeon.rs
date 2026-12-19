@@ -856,8 +856,9 @@ impl DungeonDef {
     }
 
     /// The first floor of each of an endless branch's `[[dungeon.levels]]` rows; none for any
-    /// other branch.
-    pub fn pinned_floors(&self) -> Vec<u32> {
+    /// other branch (for the seeds sweep's tests).
+    #[cfg(test)]
+    pub(crate) fn pinned_floors(&self) -> Vec<u32> {
         self.rows.iter().map(|(from, _)| *from).collect()
     }
 

@@ -325,8 +325,7 @@ impl Eq for Heavens {}
 pub struct WorldState {
     pub(crate) scenario: String,
     /// The campaign the run is of: its scenario's. Local areas are its overworld's,
-    /// and saves carry its content fingerprint ([`Content::fingerprint_for`]). A save without
-    /// one takes its scenario's ([`World::from_state`]).
+    /// and saves carry its content fingerprint ([`Content::fingerprint_for`]).
     #[serde(default)]
     pub(crate) campaign: String,
     pub(crate) seed: u64,
@@ -1283,9 +1282,7 @@ impl World {
             return Err(WorldError::UnknownScenario(state.scenario.clone()));
         };
         let campaign = scenario.campaign.as_deref().unwrap_or_default();
-        if state.campaign.is_empty() {
-            state.campaign = campaign.to_string();
-        } else if state.campaign != campaign {
+        if state.campaign != campaign {
             return Err(WorldError::InconsistentState(format!(
                 "campaign `{}` is not scenario `{}`'s",
                 state.campaign, state.scenario

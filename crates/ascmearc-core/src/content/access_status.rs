@@ -2,7 +2,7 @@
 
 use super::{
     Content, DamageTypeDef, DamageTypeId, DiseaseDef, DiseaseId, Healing, ResourceDef, ResourceId,
-    StatusDef, StatusId, damage_type,
+    StatusDef, StatusId,
 };
 use std::collections::BTreeMap;
 
@@ -55,7 +55,7 @@ impl Content {
     /// types; the built-in data names one everywhere, a test checks).
     pub(crate) fn resolve_kinds(
         &self,
-        names: Option<&damage_type::TypeNames>,
+        names: Option<&super::level::OneOrMany>,
     ) -> Result<crate::damage::Kinds, String> {
         use crate::damage::{Kinds, MAX_KINDS};
         let Some(names) = names else {
@@ -65,7 +65,7 @@ impl Content {
             return Err("`damage_type` needs data/damage_types.toml".into());
         }
         let mut kinds = Vec::new();
-        for name in names.names() {
+        for name in names.ids() {
             let id = self
                 .damage_type_id(name)
                 .ok_or_else(|| format!("unknown damage type `{name}`"))?;

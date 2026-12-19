@@ -389,7 +389,7 @@ impl ItemScreen {
 
     /// Applies a key press: a listed stack's letter on the page shown, or Enter on the `>` row,
     /// chooses it; the list keys turn the page; Esc goes back to the equipment screen.
-    pub fn handle(&mut self, press: &Press, _bindings: &Bindings) -> ScreenAction {
+    pub fn handle(&mut self, press: &Press) -> ScreenAction {
         if press.nav == Nav::Back || (self.choices.is_empty() && press.nav == Nav::Enter) {
             return ScreenAction::Close;
         }
@@ -618,20 +618,19 @@ mod tests {
     #[test]
     fn the_choice_lists_what_fits_and_equips_swaps_or_takes_off() {
         let mut world = armed();
-        let b = Bindings::default();
         let content = world.content().clone();
         let body = content.slot_id("body").expect("body");
         let mut screen = ItemScreen::new(Some(&world.perception()), body);
         // Only the chain mail shirt (inventory position 4) fits the body; it goes on with its
         // letter on the page, `a`.
         assert_eq!(screen.choices.len(), 1);
-        assert_eq!(screen.handle(&Press::typed('e'), &b), ScreenAction::Stay);
+        assert_eq!(screen.handle(&Press::typed('e')), ScreenAction::Stay);
         let wear = Action::Equip {
             slot: "body".into(),
             item: 4,
         };
         assert_eq!(
-            screen.handle(&Press::typed('a'), &b),
+            screen.handle(&Press::typed('a')),
             ScreenAction::Act(wear.clone())
         );
         world.apply(&wear);
@@ -645,13 +644,10 @@ mod tests {
         row(&text, "Choose what is there to take it off.");
         row(&text, "a or Enter put on   Esc back");
         assert_eq!(
-            screen.handle(&Press::nav(Nav::Enter), &b),
+            screen.handle(&Press::nav(Nav::Enter)),
             ScreenAction::Act(Action::Remove("body".into()))
         );
-        assert_eq!(
-            screen.handle(&Press::nav(Nav::Back), &b),
-            ScreenAction::Close
-        );
+        assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
         // The hands: a weapon fits the main hand, the shield either hand (two-shield
         // fighting, #611).
         let main = content.slot_id("main_hand").expect("main hand");
@@ -683,11 +679,11 @@ mod tests {
         row(&text, "b - [ a small shield");
         row(&text, "Choose what is there to put it away.");
         assert_eq!(
-            screen.handle(&Press::nav(Nav::Enter), &b),
+            screen.handle(&Press::nav(Nav::Enter)),
             ScreenAction::Act(Action::Remove("off_hand".into()))
         );
         assert_eq!(
-            screen.handle(&Press::typed('b'), &b),
+            screen.handle(&Press::typed('b')),
             ScreenAction::Act(Action::Equip {
                 slot: "off_hand".into(),
                 item: 0
@@ -716,7 +712,6 @@ mod tests {
     #[test]
     fn draws_in_small_consoles_and_without_a_run() {
         let world = armed();
-        let b = Bindings::default();
         let screen = EquipmentScreen::new(Some(&world.perception()));
         let empty = EquipmentScreen::new(None);
         let choice = ItemScreen::new(Some(&world.perception()), SlotId(0));
@@ -732,9 +727,6 @@ mod tests {
             missing.draw(&mut console);
         }
         let mut nothing = nothing;
-        assert_eq!(
-            nothing.handle(&Press::nav(Nav::Enter), &b),
-            ScreenAction::Close
-        );
+        assert_eq!(nothing.handle(&Press::nav(Nav::Enter)), ScreenAction::Close);
     }
 }

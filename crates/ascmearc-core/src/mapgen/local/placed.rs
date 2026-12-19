@@ -291,7 +291,7 @@ pub(super) fn entrance(land: &mut Land, terrain: Option<TerrainId>) -> Pos {
     land.set(c, terrain.unwrap_or(land.ground));
     land.set_claim(c, Claim::Fixed);
     for d in Dir::ALL {
-        land.claim_at_least(c.step(d), Claim::Clear);
+        land.keep_clear(c.step(d));
     }
     c
 }

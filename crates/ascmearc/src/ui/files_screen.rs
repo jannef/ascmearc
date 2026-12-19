@@ -4,7 +4,7 @@
 //! same facts as `ascmearc --paths`, from `paths.rs`.
 
 use super::cursor;
-use super::menu::{HINTS, Nav, Panel, Press, truncated_head, wrap};
+use super::menu::{HINTS, Nav, Panel, Press, truncated_head, wrap_hard};
 use super::screens::ScreenAction;
 use super::text::{files_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
@@ -86,7 +86,7 @@ impl FilesScreen {
         let (x, w) = (panel.inner_x(), panel.inner_w());
         let mut y = panel.y + 2;
         let text = |console: &mut Console, y: &mut i32, s: &str, color| {
-            for line in fit(s, w) {
+            for line in wrap_hard(s, w) {
                 console.print(x, *y, &line, color);
                 *y += 1;
             }
@@ -139,18 +139,6 @@ impl FilesScreen {
     }
 }
 
-/// `text` wrapped to `width` cells; a word longer than that (a path) is broken.
-fn fit(text: &str, width: i32) -> Vec<String> {
-    let width = width.max(1) as usize;
-    let mut lines = Vec::new();
-    for line in wrap(text, width as i32) {
-        let chars: Vec<char> = line.chars().collect();
-        lines.extend(chars.chunks(width).map(|c| c.iter().collect::<String>()));
-    }
-    lines
-}
-
-/// `text` cut to `width` cells, keeping its end (the interesting part of a path).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,7 +221,7 @@ mod tests {
 
     #[test]
     fn long_words_are_broken_to_fit() {
-        assert_eq!(fit("ab /abcdefgh", 5), ["ab", "/abcd", "efgh"]);
+        assert_eq!(wrap_hard("ab /abcdefgh", 5), ["ab", "/abcd", "efgh"]);
     }
 
     #[test]
