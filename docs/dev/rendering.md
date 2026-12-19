@@ -958,8 +958,10 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   caster and a few reads of the profiles a shadow's pixel, and one read of the buffer a console
   pixel. Measured (Mac, release, 2560 × 1440, Cēaptūn at 17:00 in June, `bench-frames`' method,
   best of three): main 1.06, this 1.17 ms a frame at scale 1; main 1.23, this 1.34 ms at scale 2.
-  The console's fragment stage binds 15 sampled textures (the default limit of WebGPU and
-  WebGL2 is 16): the distance field and the sky layer it reads in the vertex stage only.
+  The console's fragment stage binds 16 sampled textures, the default limit of WebGPU and
+  WebGL2 (the 16th, the sun's light a shadow takes, for shape light's sides, #3633): the
+  distance field and the sky layer it reads in the vertex stage only. Another texture there
+  needs one of these moved to the vertex stage or packed into another.
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with
   no gaps; a hollow `U`'s as whole as its box's past its cell; a drop shadow under the ink;
   GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
@@ -1094,6 +1096,10 @@ The light around a glyph is its cell's **sides**
 brighter its light (luma) is than the cell's, never below 0 (a side not lit counts as the cell
 itself), halved, over the cell's own over `lean` (the share at which a side lights its half
 fully), at most 1; one set a cell, so a glyph is lit by one set whole, and none in even light.
+The brightness leaves out the sun's light a shadow would take (the compose pass's `taken`,
+`compose_sky`, bound at 21): it comes from the sky, never from the next cell, so a thing in a
+shadow beside a sunlit cell is lit alike on both sides (#3633: a boulder at January noon dark on
+one side, lit on the other). Test: `shape_tests::a_sunlit_cell_beside_an_object_in_shadow_lights_neither_half`.
 `shape.wgsl::shape_gain` then scales the lit ink by `1 + tilt · (|across| · lit)`, at least 0,
 where `across` is where the pixel lies in its cell (−1 to 1 from the middle to either edge) and
 each half's `lit` is its own side less what the far side has more (`near − max(far − near,
