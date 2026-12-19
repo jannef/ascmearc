@@ -1007,7 +1007,7 @@ id on another rarity than unique, and a unique without its id.
   `immune` (kinds; `Actor::resistances` adds them to the immunities) and `resist` (kind to
   percent, −100 to 99, a negative one a weakness; summed with the gear's), read through
   `Actor::worn_uniques`; `bash` (damage its bashes add, only on a base that bashes:
-  `Actor::bash_with`); `invisible` (`Actor::invisible`, which every rule of the unseen reads, as
+  `Actor::bash_with`); `grants` (the trait `invisible`, which every rule of the unseen reads, as
   the Invisible status: creatures' sight, the AI, the dump); and `douse` (cells: every light
   source within that Chebyshev distance of the wearer gives no light while it is worn, placed
   lights, fires, fire zones, and every carried light, the wearer's own too, dropped where

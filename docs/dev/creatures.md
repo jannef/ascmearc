@@ -134,7 +134,7 @@ into something."). `ai.rs::decide` clears `last_seen` whenever it hears a noise 
 (newest knowledge wins). Tests: `swing_tests.rs`, one rule each (§2's invisible chase was a measured comparison over 40
 seeds and is gone, #2931). **The player's fading**: a duergar character's racial
 Invisibility (`data/talents/duergar_invisibility.toml`, the `fade` effect with the monsters'
-`cooldown`) resolves through the same `content::fading` (`Fading`, as `Invisible::Fades` holds)
+`cooldown`) resolves through the same `content::fading` (`Fading`, as `CreatureDef::fades` holds)
 and fades through the same `World::fade`; `unseen::fade_refused` is the one test of whether
 either may (Invisible, the cooldown, a status that blocks casting; a creature also not while a
 status `hides` it). The tests are `unseen_tests.rs`, `swing_tests.rs`, and `world/character/racial_magic_tests.rs`.

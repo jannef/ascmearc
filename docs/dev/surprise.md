@@ -114,7 +114,7 @@ Keep it current with the code, as CLAUDE.md says.
   unaware, so the blow is a sneak attack, flat-footed, and it notices the player after), Vanishing
   act (`sneak_kill_status`). The hooks are the rows marked #684 and #2662 below.
 - `world/combat/lurk.rs`, lurking (#686): `World::lurker_waits` turns the step of `ai.rs::fight`'s plan
-  into a wait for a type with `lurks = true` (`CreatureDef::lurks`) while its hit points are at
+  into a wait for a `lurker` (the trait) while its hit points are at
   their maximum; an attack (a blow beside it, a shot or cast from where it stands) and a summons
   stand. No draws. A creature's `spot` skill is data, read through the same
   `Actor::skill_effect` as the player's (the roster notes: `docs/dev/creatures/drow.md`, `fey.md`, `undead.md`,

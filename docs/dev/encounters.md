@@ -171,8 +171,8 @@ made on the first chat (or ask), on its own stream, so the encounter rolls are u
 - The party's: the lead type's Willpower modifier + its `lookout` (Spot's), against
   `difficulty` + the player's `stalk` + cover + the dark only for a lead without darkvision +
   rain − `light` while the player carries a lit light (`WorldState::carried_light`) at night or
-  twilight. An invisible player (`Actor::invisible`) sheds no light, so no `light`
-  (`docs/design/stealth.md` §7.1), and a lead type with eyes (`Content::has_eyes`) misses them:
+  twilight. An invisible player (the trait `invisible`) sheds no light, so no `light`
+  (`docs/design/stealth.md` §7.1), and a lead type with eyes (not `eyeless`) misses them:
   the party's check is then by ear alone, the resting player's sides swapped (the lead's
   Willpower modifier + its Listen (its `ears` and Listen's `listen`), capped, none if deaf, against `difficulty` + the
   player's `stalk` + rain; `World::their_lookout`, #2729).
