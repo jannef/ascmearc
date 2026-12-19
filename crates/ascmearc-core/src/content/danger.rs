@@ -438,15 +438,14 @@ impl OddsSpec {
     }
 
     /// The odds: each given field, else `defaults`'.
-    fn resolve(self, defaults: Odds) -> Result<Odds, String> {
-        let odds = Odds {
+    fn resolve(self, defaults: Odds) -> Odds {
+        Odds {
             stray: self.stray.unwrap_or(defaults.stray),
             above_danger: self.above_danger.unwrap_or(defaults.above_danger),
             deeper: self.deeper.unwrap_or(defaults.deeper),
             dread_one_in: self.dread_one_in.unwrap_or(defaults.dread_one_in),
             neutral: self.neutral.unwrap_or(defaults.neutral),
-        };
-        Ok(odds)
+        }
     }
 }
 
@@ -557,7 +556,7 @@ impl SpawningSpec {
                 }
             }
         };
-        let odds = self.odds.resolve(defaults)?;
+        let odds = self.odds.resolve(defaults);
         let spawn = self.spawn.unwrap_or_default();
         let every = match &spawn.every {
             Some(text) => text.parse::<Duration>()?,

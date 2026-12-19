@@ -2,6 +2,7 @@
 //! rows): what an offering on an altar buys, what each god takes and at what share of its worth,
 //! and what offends each. The game says none of it; the wiki states every number.
 
+use super::util::capital;
 use ascmearc_core::content::offering::{ANY, Rows};
 use ascmearc_core::content::{Content, Offerings, OutcomeTier};
 use std::collections::BTreeMap;
@@ -133,8 +134,4 @@ pub(super) fn offerings_rates(content: &Content) -> String {
         rules.great
     );
     out
-}
-
-fn capital(s: &str) -> String {
-    ascmearc_core::text::capitalized(s)
 }

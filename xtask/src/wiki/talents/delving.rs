@@ -48,7 +48,6 @@ pub(super) fn text(content: &Content, effect: &DelvingEffect) -> String {
             format!("{} to every check to find hidden things", signed(value))
         }
         DelvingEffect::Searching { value } => format!("searching {}", signed(value)),
-        DelvingEffect::CollapseProof => "a collapsed floor never gives way under you".to_string(),
         DelvingEffect::SeesMimics { value } => format!(
             "sees a disguised mimic within {value} cell{} for what it is: it is shown as itself, \
              not as a chest",

@@ -39,7 +39,8 @@ impl RaceBeasts {
     }
 
     /// Every beast a start may draw, the races' lists and the rares, each once, in file order.
-    pub fn every_start(&self) -> Vec<CreatureId> {
+    #[cfg(test)]
+    pub(crate) fn every_start(&self) -> Vec<CreatureId> {
         let mut out: Vec<CreatureId> = Vec::new();
         for id in (self.by_race.iter().flat_map(|(_, l)| l.iter())).chain(&self.rare) {
             if !out.contains(id) {

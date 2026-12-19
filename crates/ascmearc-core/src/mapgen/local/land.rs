@@ -209,17 +209,11 @@ impl<'a> Land<'a> {
         }
     }
 
-    /// Raises the claim on `p` to at least `claim`.
-    pub fn claim_at_least(&mut self, p: Pos, claim: Claim) {
-        if self.kept(p) {
-            return;
+    /// Raises the claim on `p` to [`Claim::Clear`] if it is free.
+    pub fn keep_clear(&mut self, p: Pos) {
+        if !self.kept(p) && matches!(self.claim(p), Claim::Free) {
+            self.claim.set(p, Claim::Clear);
         }
-        let raised = match (self.claim(p), claim) {
-            (Claim::Fixed | Claim::Rim, _) | (_, Claim::Free) => return,
-            (Claim::Clear, Claim::Clear) => return,
-            (_, c) => c,
-        };
-        self.claim.set(p, raised);
     }
 
     pub fn is_walkable(&self, p: Pos) -> bool {

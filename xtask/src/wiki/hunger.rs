@@ -25,11 +25,11 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("corpse-effects.md", corpse_effects),
 ];
 
-/// How long `points` of nutrition last a race of hunger `percent`, in whole minutes: "36
+/// How long `points` of nutrition last at the plain rate of burning, in whole minutes: "36
 /// hours", "1 hour and 15 minutes".
-fn lasts(def: &HungerDef, points: i32, percent: u16) -> String {
+fn lasts(def: &HungerDef, points: i32) -> String {
     let points = u64::try_from(points).unwrap_or(0);
-    let seconds = points * u64::from(def.burn_seconds) * 100 / u64::from(percent.max(1));
+    let seconds = points * u64::from(def.burn_seconds);
     time_words(Duration::seconds(seconds / 60 * 60))
 }
 
@@ -78,7 +78,7 @@ pub(super) fn hunger_states(content: &Content) -> String {
             .and_then(|above| def.least(Hunger::ALL[above]))
         {
             _ if def.state(def.start) == state => "(you start here)".to_string(),
-            Some(above) if above <= def.start => lasts(def, def.start - above, 100),
+            Some(above) if above <= def.start => lasts(def, def.start - above),
             _ => "-".to_string(),
         };
         let does = match state {
@@ -311,7 +311,7 @@ pub(super) fn food(content: &Content) -> String {
             "| {} | {} | {} | {} | {} | {} | {} | {} |",
             capital(&o.name),
             food.nutrition,
-            lasts(def, nutrition, 100),
+            lasts(def, nutrition),
             food.turns,
             format_weight(u64::from(o.weight)),
             cures(content, &o.cures),
@@ -453,7 +453,7 @@ pub(super) fn corpses(content: &Content) -> String {
             size.name,
             format_weight(u64::from(o.weight)),
             food.nutrition,
-            lasts(def, nutrition, 100),
+            lasts(def, nutrition),
             food.turns,
             shelf(food.keeps),
             shelf(food.lasts)

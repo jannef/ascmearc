@@ -24,7 +24,7 @@
 
 use super::cover::{Woods, plant_woods_where};
 use super::fields::Fields;
-use super::land::{Claim, Land};
+use super::land::Land;
 use super::noise::World;
 use super::open::LIE;
 use crate::content::Terraces;
@@ -141,7 +141,7 @@ pub(super) fn grow(land: &mut Land, fields: &Fields, terraces: Terraces) {
             land.set(p, land.ground);
         }
         for p in ramp_and_ends(land, &ramp) {
-            land.claim_at_least(p, Claim::Clear);
+            land.keep_clear(p);
         }
     }
     let below: Vec<Option<i32>> = land.cells().map(|p| shelves.below_crag(p)).collect();

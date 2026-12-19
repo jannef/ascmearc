@@ -65,9 +65,6 @@ pub const DEFAULT_CRIT: u8 = 2;
 pub const THREATS: std::ops::RangeInclusive<u8> = 2..=24;
 /// The damage multipliers an attack may have.
 pub const CRITS: std::ops::RangeInclusive<u8> = 2..=5;
-/// The most hit points beyond Toughness that data may give: a race, a class, a creature type
-/// (`base_hp`), a scenario without a character.
-pub const MAX_BASE_HP: u16 = 1000;
 
 /// The sides of bare hands' die without an Unarmed `die` curve (data/weapon_skills.toml, #3011).
 pub const UNARMED_SIDES: u32 = 3;

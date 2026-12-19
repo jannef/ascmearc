@@ -151,15 +151,7 @@ pub(super) fn signed_or_zero(n: i32) -> String {
 }
 
 /// `1st`, `2nd`, `3rd`, `5th`, `11th`, `21st`.
-pub(super) fn ordinal(n: usize) -> String {
-    let suffix = match (n % 10, n % 100) {
-        (1, x) if x != 11 => "st",
-        (2, x) if x != 12 => "nd",
-        (3, x) if x != 13 => "rd",
-        _ => "th",
-    };
-    format!("{n}{suffix}")
-}
+pub(super) use ascmearc_lang::en::ordinal;
 
 /// `percent` as a factor: `1`, `0.75`, `1.25`, `1.5`.
 pub(super) fn factor(percent: i64) -> String {

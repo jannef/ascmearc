@@ -135,8 +135,8 @@ modal!(SummaryScreen => Summary, handle(), draw());
 modal!(FilesScreen => Files, handle(), draw());
 modal!(ModsScreen => Mods, handle(), draw());
 modal!(EquipmentScreen => Equipment, handle(bindings), draw(); refresh);
-modal!(ItemScreen => EquipItem, handle(bindings), draw(), fit);
-modal!(DescribeScreen => Describe, handle(bindings), draw(bindings));
+modal!(ItemScreen => EquipItem, handle(), draw(), fit);
+modal!(DescribeScreen => Describe, handle(), draw());
 modal!(CharacterScreen => Character, handle(bindings), draw(bindings));
 modal!(SkillsScreen => Skills, handle(bindings), draw(bindings));
 modal!(MagicScreen => Magic, handle(), draw());
@@ -145,9 +145,9 @@ modal!(TalentsScreen => Talents, handle(bindings), draw(bindings));
 modal!(StoryScreen => Story, handle(), draw(), fit);
 modal!(MessagesScreen => Messages, handle(bindings), draw(bindings), fit);
 modal!(AbilitiesScreen => Abilities, handle(bindings), draw(bindings), fit);
-modal!(ScribeScreen => Scribe, handle(bindings), draw(), fit);
-modal!(RigScreen => Rig, handle(bindings), draw(), fit);
-modal!(StanceScreen => Stances, handle(bindings), draw(), fit);
+modal!(ScribeScreen => Scribe, handle(), draw(), fit);
+modal!(RigScreen => Rig, handle(), draw(), fit);
+modal!(StanceScreen => Stances, handle(), draw(), fit);
 modal!(DeathScreen => Death, handle(), draw(clock));
 modal!(EndingScreen => Ending, handle(), draw(clock));
 modal!(LevelUpScreen => LevelUp, handle(), draw(), fit);
@@ -245,8 +245,8 @@ impl ModalScreen for ProfessionScreen {
     fn fit(&self, cols: u32, rows: u32) {
         ProfessionScreen::fit(self, cols, rows)
     }
-    fn handle(&mut self, press: &Press, keys: &mut Keys<'_>) -> ScreenAction {
-        ProfessionScreen::handle(self, press, keys.bindings)
+    fn handle(&mut self, press: &Press, _keys: &mut Keys<'_>) -> ScreenAction {
+        ProfessionScreen::handle(self, press)
     }
     fn draw(&self, console: &mut Console, _show: &Show<'_>) {
         ProfessionScreen::draw(self, console)
@@ -267,8 +267,8 @@ impl ModalScreen for CraftPickScreen {
     fn fit(&self, cols: u32, rows: u32) {
         CraftPickScreen::fit(self, cols, rows)
     }
-    fn handle(&mut self, press: &Press, keys: &mut Keys<'_>) -> ScreenAction {
-        CraftPickScreen::handle(self, press, keys.bindings)
+    fn handle(&mut self, press: &Press, _keys: &mut Keys<'_>) -> ScreenAction {
+        CraftPickScreen::handle(self, press)
     }
     fn draw(&self, console: &mut Console, _show: &Show<'_>) {
         CraftPickScreen::draw(self, console)

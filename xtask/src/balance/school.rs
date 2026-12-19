@@ -98,22 +98,5 @@ fn cast(content: &Arc<Content>, seed: u64, school: bool, name: &str, far: i32) -
 /// Whether the wizard learned Fireball from its grimoire, `None` if they knew it already or the
 /// study never began.
 fn learned(content: &Arc<Content>, seed: u64, school: bool) -> Option<u8> {
-    let spell = content.spell_id(SPELL).expect("the spell");
-    let mut w = wizard(content, seed, school);
-    if knows(&w, spell) {
-        return None;
-    }
-    rig::act(&mut w, &format!("wish:grimoire_of_{SPELL}"));
-    let book = content
-        .object_id(&format!("grimoire_of_{SPELL}"))
-        .expect("the grimoire");
-    let me = rig::actor(&w, w.player_id())?;
-    let item = me.inventory.iter().position(|s| s.object == book)?;
-    let turn = w.turn();
-    w.apply(&Action::Read { item, target: None });
-    (w.turn() > turn).then(|| u8::from(knows(&w, spell)))
-}
-
-fn knows(w: &World, spell: ascmearc_core::content::SpellId) -> bool {
-    rig::actor(w, w.player_id()).is_some_and(|me| me.knows_spell(w.content(), spell))
+    super::study::read_grimoire(content, wizard(content, seed, school), SPELL).map(u8::from)
 }

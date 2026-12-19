@@ -951,7 +951,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   (ground truth; `docs/dev/piety.md`).
 - `death`: `{turn, time, place, by, of, cause, trap}` or null; `of` the status that killed,
   `cause` when neither a creature nor a status effect killed them ("Starved to death", choking,
-  "Killed by a fireball trap", "Fell through a collapsed floor", and the like), `trap` the id of
+  "Killed by a fireball trap", "Burned to death", and the like), `trap` the id of
   the trap that killed, else null.
 - `spells`: the spells known: `id`, `difficulty`, `value` (10 to 255), `marks`, `cost`, `roll` (the menu's text,
   `4d6 fire`, or null), `damage_type` (`healed` for a heal, `called` for a summon's count, or

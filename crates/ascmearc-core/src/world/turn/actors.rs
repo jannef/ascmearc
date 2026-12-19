@@ -398,7 +398,8 @@ impl Actors {
     }
 
     /// Gives actor `id` npc id `npc` (`None`: none); returns the one it had.
-    pub fn set_npc(&mut self, id: ActorId, npc: Option<Ident>) -> Option<Ident> {
+    #[cfg(test)]
+    pub(crate) fn set_npc(&mut self, id: ActorId, npc: Option<Ident>) -> Option<Ident> {
         let actor = self.store.get_mut(id)?;
         let old = std::mem::replace(&mut actor.rare_mut().npc, npc);
         unname(&mut self.by_npc, id, old.as_deref());

@@ -152,18 +152,18 @@ impl World {
     }
 
     /// Cell `p` of the current level catches fire at `at`, if its terrain burns and it is not
-    /// the overworld. Whether it did.
-    fn set_alight(&mut self, p: Pos, at: GameTime) -> bool {
+    /// the overworld.
+    fn set_alight(&mut self, p: Pos, at: GameTime) {
         let level = self.state.current();
         // Nothing catches in a frozen chunk (§5.4).
         if level.record.kind == LevelKind::Overworld || !level.in_focus(p) {
-            return false;
+            return;
         }
         let Some(from) = level.terrain_at(p) else {
-            return false;
+            return;
         };
         let Some(burn) = self.content.terrain(from).burn else {
-            return false;
+            return;
         };
         // The fire melts the snow there (`snow.rs`).
         self.mark_snow(p);
@@ -179,7 +179,6 @@ impl World {
         for d in Dir::ALL {
             self.wait_to_catch(p.step(d), at, &mut wet);
         }
-        true
     }
 
     /// Cell `p` of the current level stands beside fire from `since`: unless it burns or waits

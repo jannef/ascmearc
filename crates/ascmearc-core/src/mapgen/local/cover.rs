@@ -128,8 +128,9 @@ fn crags(land: &mut Land, fields: &Fields) {
 }
 
 /// Places `count` of `t` on open ground (per 80 × 40 cells, [`Land::per_cells`]), no two closer
-/// than `gap` columns (rows count double).
-pub(super) fn scatter(land: &mut Land, rng: &mut Rng, count: i32, gap: i32, t: TerrainId) {
+/// than 10 columns (rows count double).
+pub(super) fn scatter(land: &mut Land, rng: &mut Rng, count: i32, t: TerrainId) {
+    let gap = 10;
     let (w, h) = (land.width(), land.height());
     let count = land.per_cells(count);
     let mut placed: Vec<Pos> = Vec::new();

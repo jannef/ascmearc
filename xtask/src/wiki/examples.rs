@@ -56,14 +56,8 @@ fn pct(part: u32) -> String {
 }
 
 /// A small count in words, as prose writes it.
-fn word(n: i32) -> &'static str {
-    const WORDS: [&str; 11] = [
-        "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-    ];
-    usize::try_from(n)
-        .ok()
-        .and_then(|n| WORDS.get(n))
-        .unwrap_or_else(|| panic!("no word for {n}"))
+fn word(n: i32) -> String {
+    ascmearc_core::text::number_word(usize::try_from(n).expect("a count"))
 }
 
 fn content() -> Arc<Content> {
@@ -1048,7 +1042,7 @@ fn piety_a_warrior_who_sins() {
         &block,
         &format!(
             "{} consecrations",
-            ascmearc_core::text::capitalized(word(times))
+            ascmearc_core::text::capitalized(&word(times))
         ),
     );
     says(&block, &format!("worth {good} each"));

@@ -647,6 +647,17 @@ pub(super) fn wrap(text: &str, width: i32) -> Vec<String> {
     lines
 }
 
+/// `text` wrapped to `width` cells ([`wrap`]); a word longer than that (a path) is broken.
+pub(super) fn wrap_hard(text: &str, width: i32) -> Vec<String> {
+    let width = width.max(1) as usize;
+    let mut lines = Vec::new();
+    for line in wrap(text, width as i32) {
+        let chars: Vec<char> = line.chars().collect();
+        lines.extend(chars.chunks(width).map(|c| c.iter().collect::<String>()));
+    }
+    lines
+}
+
 /// `text` cut to `width` cells, its end given up for a `…` when it is longer.
 pub(super) fn truncated(text: &str, width: usize) -> String {
     if text.chars().count() <= width {

@@ -1,7 +1,6 @@
 //! A softer fall (Dodging, #2829): the [`Effect::Fall`] an actor's skills give is taken off the
-//! damage of its fall into a pit (`world/fixtures/trap.rs`) or through a collapsing floor
-//! (`world/fixtures/collapse.rs`), never below 1: a fall that hurts at all still hurts. Nothing is
-//! drawn; the roll is the fall's own.
+//! damage of its fall into a pit (`world/fixtures/trap.rs`), never below 1: a fall that hurts at
+//! all still hurts. Nothing is drawn; the roll is the fall's own.
 
 use crate::skills::Effect;
 use crate::world::{ActorId, World};

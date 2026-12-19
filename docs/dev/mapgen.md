@@ -797,7 +797,7 @@ template or a `[[dungeon.levels]]` row; campaign design §7.3). `content/dungeon
 them once per depth at load, field by field (the range's table, the branch's, the shared
 `room_effects.toml` / `shops.toml`), into `RoomOdds` / `ShopOdds` (`DungeonDef::room_odds`,
 `shop_odds`; the shared ones are `RoomOdds::shared`, `ShopOdds::shared`: every kind in file
-order). `generate_with` hands the depth's odds to the `Canvas` (`room_odds`, `shop_odds`), and
+order). `mapgen::terrain` hands the depth's odds to the `Canvas` (`room_odds`, `shop_odds`), and
 `special.rs` and `shop::place` read them instead of the content's (the room odds:
 `docs/dev/special-rooms.md`). A branch's `keeper` replaces only the keeper's creature type; the
 kit is the shared `[keeper]`'s. Fixture branches in `mapgen/tests.rs` (`FIXTURE`) check that a

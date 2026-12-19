@@ -141,21 +141,19 @@ pub fn run() -> Result<(), String> {
 
 /// Builds the game as `run_game` runs it (debug, with the test world) and returns the binary.
 fn build_game() -> Result<PathBuf, String> {
-    let status = Command::new(env!("CARGO"))
-        .current_dir(workspace_root())
-        .args([
-            "build",
-            "--quiet",
-            "--package",
-            crate::GAME,
-            "--features",
-            "showcase",
-        ])
-        .status()
-        .map_err(|e| format!("failed to run cargo: {e}"))?;
-    if !status.success() {
-        return Err(format!("building the game failed: {status}"));
-    }
+    crate::run(
+        Command::new(env!("CARGO"))
+            .current_dir(workspace_root())
+            .args([
+                "build",
+                "--quiet",
+                "--package",
+                crate::GAME,
+                "--features",
+                "showcase",
+            ]),
+        "building the game",
+    )?;
     Ok(target_dir()?.join("debug/ascmearc"))
 }
 

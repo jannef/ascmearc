@@ -75,7 +75,6 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentEr
                 .map_err(|e| ContentError::new(path, format!("sound `{id}`: {e}")))?;
             table.ids.insert(id.clone(), table.sounds.len());
             table.sounds.push(sound);
-            table.files.push(path.to_string());
         }
     }
     let count = table.sounds.len();

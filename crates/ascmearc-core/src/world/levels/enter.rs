@@ -97,14 +97,11 @@ impl World {
         self.tell_cell(to);
         // A trap there goes off, unless the player knew of it and stepped
         // past it of their own will (`sidestep.rs`); a pit costs the next action too.
-        let climb = if willing {
+        if willing {
             self.step_willingly(to, events)
         } else {
             self.step_onto_trap(to, player, events)
-        };
-        // A collapsed floor may give way under them (`collapse.rs`).
-        self.collapse_step(to, events);
-        climb
+        }
     }
 
     /// What stairs up on level `level` say as the player steps onto them: where they lead, by the

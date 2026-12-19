@@ -100,7 +100,7 @@ pub(super) fn open_corners(land: &mut Land, crossed: &[Dir]) {
         }
         let (dx, dy) = corner.delta();
         let [c, ..] = corner_cells(size, corner);
-        land.claim_at_least(Pos::new(c.x - dx, c.y - dy), Claim::Clear);
+        land.keep_clear(Pos::new(c.x - dx, c.y - dy));
     }
 }
 
@@ -152,6 +152,6 @@ pub(super) fn pave(land: &mut Land, p: Pos, rim: bool) {
     land.set_claim(p, Claim::Fixed);
     // Nothing grows right beside the road.
     for d in Dir::ALL {
-        land.claim_at_least(p.step(d), Claim::Clear);
+        land.keep_clear(p.step(d));
     }
 }
