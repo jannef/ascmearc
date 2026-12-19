@@ -924,13 +924,21 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   covers its caster's cell swept by the shadow, and `PENUMBRA_MOST` round it. A pixel finds its
   strip and how far along it lies, and its shade is the strips under the penumbra's width
   averaged by how much of it each covers, each shading from its ink's start to its end plus the
-  shadow's length; the penumbra is `PENUMBRA` (0.02 cells) at the caster's middle, wider by
+  shadow's length. Things side by side cast one shadow (#3630): where a caster's neighbour (any of
+  the eight, abreast or staggered) half a cell or more across the shadow casts too, the caster's outermost strip
+  with ink on that side runs on over the font's margin to its cell's side and past it for the
+  penumbra's width, so no pale seam shows between their inks and no two half penumbras meet at
+  their cells' edge in a faint stripe; the vertex stage finds the outer strips and the
+  neighbours (`casts`, `inked_strips`). A thing alone keeps its ink's width: nothing is tuned to a
+  font's margins. The penumbra is `PENUMBRA` (0.02 cells) at the caster's middle, wider by
   `SPREAD` (0.05) a cell along it, at most 0.2. It takes from the grid's light there, each
   channel's, what the compose pass would take on a cell the game shades whole: the compose pass
   writes that part of each cell's light apart (`compose_sky`: the sky's light, less the grey
   `DIFFUSE / (sin h + DIFFUSE)` of it a shadow keeps, under the clouds, eased and scaled as the
-  steady light), and the shadow takes its share of the cell's composed light, between the open
-  cells' centres. So a full shadow is as deep and as blue as the terrain's, under a cloud too;
+  steady light), and the shadow takes its share of the cell's composed light, both read between
+  the cells with the grid's own weights (`grid_weights` in `light_table.wgsl`, which
+  `grid_light_at` and `sources_at` use too): weighed apart, the share and the light it darkens
+  ramped the shadow's depth across a cell beside a tree's or a game-shaded cell (#3630). So a full shadow is as deep and as blue as the terrain's, under a cloud too;
   the console and the free glyphs scale the grid's light by it before dynamic light's point
   sources are added, so a torch's light in it stays (`light_kept`). A wall's cell takes none.
   The ink of a thing standing on a cell (`Solid::casts`' height; its distance field,
@@ -971,7 +979,10 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   WebGL2 is 16): the distance field and the sky layer it reads in the vertex stage only.
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with
   no gaps; a hollow `U`'s as whole as its box's past its cell; a drop shadow under the ink;
-  GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
+  two things side by side casting one shadow across their margins, and without a seam where the
+  penumbra is wide; a thing alone keeping its ink's width with the sun off noon, and one with a neighbour on one
+  side only on the other; staggered things casting one shadow; a full shadow
+  even up to the edge of a caster's game-shaded cell; GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
 
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with

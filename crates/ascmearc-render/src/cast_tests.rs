@@ -398,3 +398,143 @@ fn a_thin_shadow_over_part_of_a_standing_thing_shades_it_by_its_share() {
         "the ink {ink}, lit {lit}, in full shadow {full}"
     );
 }
+
+/// Two boxes, each with the font's margin beside its ink, side by side on the bottom row, `casts`
+/// tall, the sun in the south: the red of row `y` on their cells' shared edge and in the middle
+/// of the left one's shadow.
+fn side_by_side(casts: u8, y: u32) -> Option<(u8, u8)> {
+    let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 1], casts);
+    let picture = drawn_with(&its_box(), (BOTTOM, casts), [0.0, -1.0], more)?;
+    let edge = red(&picture, 9, y).max(red(&picture, 10, y));
+    Some((edge, red(&picture, 5, y)))
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn things_side_by_side_cast_one_shadow_across_the_margin_between_their_inks() {
+    // Two boxes 2 cells tall, their inks a tenth of a cell short of their cells' sides (the
+    // font's margin): the cell north of them is shaded across their shared edge as in the
+    // middle, not lit in a pale seam down the edge (#3630).
+    let Some((edge, middle)) = side_by_side(8, 25) else {
+        return;
+    };
+    assert!(
+        edge.abs_diff(middle) <= 4,
+        "the edge {edge}, the middle {middle}"
+    );
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn shadows_side_by_side_meet_without_a_seam_where_their_penumbra_is_wide() {
+    // Two boxes 4 cells tall: three cells north of them the penumbra is wide, and their shadows
+    // still join across the shared edge, not meet there in two half penumbras (#3630: faint
+    // stripes behind a row of crags).
+    let Some((edge, middle)) = side_by_side(16, 5) else {
+        return;
+    };
+    assert!(
+        edge.abs_diff(middle) <= 4,
+        "the edge {edge}, the middle {middle}"
+    );
+}
+
+/// A club, a crown two tenths of a cell short of each side over a thin trunk, on the bottom row,
+/// the sun in the south-south-west, `more` done to the frame: the red of row 22 (2.25 cells down)
+/// where the left margin's shadow would be (1.38 cells across, the crown's shadow's left edge at
+/// 1.58), in the crown's shadow, and lit far from it.
+fn beside_a_club(more: impl FnOnce(&mut Frame)) -> Option<[u8; 3]> {
+    let club = slot(|x, y| (y < 4 && (2..8).contains(&x)) || (y < 8 && (4..6).contains(&x)));
+    let picture = drawn_with(&club, (BOTTOM, 4), [1.0, -2.0], more)?;
+    Some([14, 20, 5].map(|x| red(&picture, x, 22)))
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_alone_casts_its_inks_width_with_the_sun_off_noon() {
+    // Its shadow runs up and right from its crown's ink, no wider. The margin beside the crown
+    // casts nothing, so no slab as wide as the cell, with a straight edge at the crown's foot,
+    // runs off beside it (#3644's review: a font's margin filled for every caster, neighbour or
+    // not).
+    let Some([margin, shaded, lit]) = beside_a_club(|_| {}) else {
+        return;
+    };
+    assert!(
+        margin.abs_diff(lit) <= 4,
+        "beside the crown's shadow {margin}, lit {lit}"
+    );
+    assert!(shaded + 30 < lit, "in it {shaded}, lit {lit}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_joins_only_the_side_a_neighbour_casts_on() {
+    // A box beside the club on its right: the club's shadow runs on to its cell's side there,
+    // and keeps its ink's width on its left, where nothing casts (#3644's second review: one
+    // neighbour filled both margins).
+    let Some([margin, _, lit]) = beside_a_club(|frame| receiver_at(frame, [2, ROWS - 1], 4)) else {
+        return;
+    };
+    assert!(
+        margin.abs_diff(lit) <= 4,
+        "beside the crown's shadow {margin}, lit {lit}"
+    );
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn staggered_things_side_by_side_cast_one_shadow() {
+    // Two boxes 2 cells tall, the second a row up and a column left, the sun in the south: their
+    // shadows run north side by side and join across the cells' shared edge, as abreast ones do
+    // (#3644's second review: only the cells abreast counted as beside).
+    let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 2], 8);
+    let Some(picture) = drawn_with(&its_box(), (BOTTOM, 8), [0.0, -1.0], more) else {
+        return;
+    };
+    let edge = red(&picture, 9, 15).max(red(&picture, 10, 15));
+    let middle = red(&picture, 5, 15);
+    assert!(
+        edge.abs_diff(middle) <= 4,
+        "the edge {edge}, the middle {middle}"
+    );
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_full_shadow_beside_a_casters_cell_is_even_up_to_its_edge() {
+    // A block's shadow north over the middle column, beside a left column of casters (trees: solid,
+    // standing, blank glyphs) the game shades whole. A shadow takes its share of the grid's light
+    // weighed as the grid's light is, the casters' cells in it too, so a full shadow is as deep at
+    // the column's edge as in its middle, not a darker ramp toward the edge (#3630's review: the
+    // shadow's share and the grid's light weighed different cells).
+    let block = slot(|_, y| y < 8);
+    let more = |frame: &mut Frame| {
+        let size = [COLS + 2, ROWS + 2];
+        let light = frame.light.as_mut().expect("light");
+        let sky = light
+            .cells
+            .as_mut()
+            .and_then(|c| c.sky.as_mut())
+            .expect("sky");
+        for y in 0..size[1] {
+            let alpha = ((y * size[0] + 1) * 16 + 12) as usize;
+            sky[alpha..alpha + 4].copy_from_slice(&1.0f32.to_ne_bytes());
+        }
+        let solid = frame.solid.as_mut().expect("solid");
+        let m = SOLID_MARGIN;
+        for y in 0..ROWS {
+            let i = ((y + m) * solid.size[0] + m) as usize;
+            solid.cells[i] = 1;
+            solid.casts[i] = 4;
+        }
+    };
+    let Some(picture) = drawn_with(&block, (BOTTOM, 4), [0.0, -2.0], more) else {
+        return;
+    };
+    let (edge, middle) = (red(&picture, 11, 15), red(&picture, 15, 15));
+    assert!(
+        edge.abs_diff(middle) <= 3,
+        "near the casters' edge {edge}, the middle {middle}"
+    );
+    assert!(middle + 30 < red(&picture, 25, 15), "a shadow");
+}
