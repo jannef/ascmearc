@@ -191,27 +191,26 @@ fn overworld_with(at: (usize, usize), glyph: char) -> String {
 }
 
 #[test]
-fn a_placed_levels_watercourse_fed_from_a_swamp_is_refused() {
-    // The square north of Cēaptūn, where its race comes from, a swamp: it ends every stream.
-    let map = overworld_with((18, 27), 's');
-    let err = edited(|t| t.to_string(), &[(OVERWORLD, &map)]).expect_err("fed from a swamp");
+fn a_placed_levels_watercourse_no_river_runs_into_is_refused() {
+    // The brook's square north-east of Cēaptūn, which runs into its race, drawn as farmland: the
+    // race would rise from nothing.
+    let map = overworld_with((19, 27), ':');
+    let err = edited(|t| t.to_string(), &[(OVERWORLD, &map)]).expect_err("no river in");
     assert!(err.contains("`ceaptun`"), "{err}");
     assert!(
-        err.contains("N edge") && err.contains("to feed it"),
+        err.contains("N edge") && err.contains("runs into it"),
         "{err}"
     );
 }
 
 #[test]
-fn a_placed_levels_watercourse_running_into_a_swamp_is_refused() {
-    // The square south of Cēaptūn, where its race runs on, a swamp: the water would end there.
-    let map = overworld_with((18, 29), 's');
-    let err = edited(|t| t.to_string(), &[(OVERWORLD, &map)]).expect_err("into a swamp");
+fn a_placed_levels_watercourse_running_into_no_river_is_refused() {
+    // The brook's square south-east of Cēaptūn, where its race runs on, drawn as farmland: the
+    // race would run into nothing.
+    let map = overworld_with((19, 29), ':');
+    let err = edited(|t| t.to_string(), &[(OVERWORLD, &map)]).expect_err("no river out");
     assert!(err.contains("`ceaptun`"), "{err}");
-    assert!(
-        err.contains("S edge") && err.contains("carry it on"),
-        "{err}"
-    );
+    assert!(err.contains("S edge") && err.contains("runs on"), "{err}");
 }
 
 /// Outskirts (docs/design/ceaptun-chunks.md §3.3, #3300) added to the Ascmearc's world: `chunk`
@@ -245,7 +244,7 @@ fn outskirts_not_beside_their_town_are_refused() {
 #[test]
 fn an_outskirts_house_too_wide_for_its_square_is_refused() {
     let path = "campaigns/ascmearc/vaults/house.toml";
-    let err = edited(outskirts([19, 27], "house"), &[(path, &house(110))])
+    let err = edited(outskirts([17, 27], "house"), &[(path, &house(110))])
         .expect_err("a house as wide as the square");
     assert!(err.contains("does not fit"), "{err}");
 }

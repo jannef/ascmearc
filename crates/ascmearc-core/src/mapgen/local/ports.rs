@@ -231,10 +231,8 @@ pub(super) fn route_in(
         let covered = |o: i32| under.get(o as usize).copied().unwrap_or(true) || outside(o);
         let taken: Vec<Port> = (taken.iter().copied()).filter(|p| p.side == side).collect();
         let (len, way) = (length(size, side), (covered, end));
-        let aligned = |kind: PortKind| {
-            world.and_then(|c| super::placed::aligned(content, (c, area.pos), (side, kind), size))
-        };
-        let road_at = aligned(PortKind::Road);
+        let road_at =
+            world.and_then(|c| super::placed::aligned(content, (c, area.pos), side, size));
         // A road onto, off, or between crossings lies in the middle of the side, wet or dry
         // (`crossing.rs`): every edge of a bridge's row (or column) puts its road at the same
         // place, so the bridge runs straight from bank to bank.
@@ -246,13 +244,7 @@ pub(super) fn route_in(
         };
         let bridged = crossing(area.pos) || crossing(area.pos.step(side));
         let road_at = road_at.or_else(|| bridged.then(|| middle(len, PortKind::Road.width())));
-        let stream_at = aligned(PortKind::Stream);
-        let fixed = |kind: PortKind| match kind {
-            PortKind::Road => road_at,
-            PortKind::Stream => stream_at,
-            PortKind::Lane | PortKind::Way => None,
-        };
-        place_at(seed, key, (side, len), kinds, (way, &taken), fixed)
+        place_at(seed, key, (side, len), kinds, (way, &taken), road_at)
     };
     let on = |side: Dir, kinds: &[(PortKind, i32)], end: End, taken: &[Port]| {
         on_within(side, kinds, end, taken, None)
@@ -413,7 +405,7 @@ fn place(
     kinds: &[(PortKind, i32)],
     way: ((impl Fn(i32) -> bool, End), &[Port]),
 ) -> Vec<Port> {
-    place_at(seed, key, side, kinds, way, |_| None)
+    place_at(seed, key, side, kinds, way, None)
 }
 
 /// The offset of the middle of a side `len` cells long for a port `width` cells wide.
@@ -421,33 +413,30 @@ fn middle(len: i32, width: i32) -> i32 {
     (len - width) / 2
 }
 
-/// [`place`], a port of a kind at the offset `fixed` gives for it, if any, instead of where it
-/// would go, placed first: a road in line with a placed level's road end (`placed.rs`) or in the
-/// middle of a crossing's edge, a stream in line with the end of a placed level's watercourse.
+/// [`place`], a road at `road_at` cells along the side if given (in line with a placed level's
+/// road end, `placed.rs`, or in the middle of a crossing's edge) instead of where it would go.
 fn place_at(
     seed: u64,
     (across, cell): (u32, (i32, i32)),
     (side, len): (Dir, i32),
     kinds: &[(PortKind, i32)],
     ((covered, end), taken): ((impl Fn(i32) -> bool, End), &[Port]),
-    fixed: impl Fn(PortKind) -> Option<i32>,
+    road_at: Option<i32>,
 ) -> Vec<Port> {
     let mut placed: Vec<Port> = Vec::new();
-    for &(kind, width) in kinds {
-        if let Some(at) = fixed(kind) {
+    for kind in PortKind::ALL {
+        let Some(&(_, width)) = kinds.iter().find(|(k, _)| *k == kind) else {
+            continue;
+        };
+        if kind == PortKind::Road
+            && let Some(at) = road_at
+        {
             placed.push(Port {
                 side,
                 kind,
                 at,
                 width,
             });
-        }
-    }
-    for kind in PortKind::ALL {
-        let Some(&(_, width)) = kinds.iter().find(|(k, _)| *k == kind) else {
-            continue;
-        };
-        if fixed(kind).is_some() {
             continue;
         }
         let apart = |o: i32| {

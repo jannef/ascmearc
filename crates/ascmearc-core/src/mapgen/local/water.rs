@@ -33,9 +33,21 @@ const RIVER_HALF: (i32, i32) = (9, 14);
 /// How far a river winds off its course, at most: columns across, rows down (the world fields
 /// `river_wx`, `river_wy`, octaves a square tall).
 const WIND: (i32, i32) = (30, 15);
+/// How wide a brook's band is from its course to either bank, in columns: never more than
+/// [`DEEP`], so it is wadeable all the way, and wide enough that its water is unbroken however its
+/// course runs and winds.
+const BROOK_HALF: i32 = 3;
+/// How far a brook winds off its course, at most: columns across, rows down.
+const BROOK_WIND: (i32, i32) = (12, 6);
+/// How far from a held end of a course (a placed level's watercourse, `course.rs`) its band is
+/// calm, in tenths of a column: it winds in step with the distance, not at all at the end and in
+/// full from here on, so it meets the level's water exactly. Within [`REACH`] of the square, so
+/// every square that reads a cell near the end reads the end too.
+const CALM: i32 = 400;
 /// How near a course must come to a square for its band to reach it, in cells: the winding and
 /// the widest band, with the margin.
 pub(super) const REACH: i32 = WIND.0 + RIVER_HALF.1 + RIVER_BEND + MARGIN + 1;
+const _: () = assert!(CALM / 10 + MARGIN < REACH && BROOK_HALF <= DEEP);
 
 /// The step closest to the way `v` points on screen.
 fn nearest(v: (i32, i32)) -> Dir {
@@ -73,6 +85,8 @@ pub(super) struct Bands {
     lakes: Vec<Dir>,
     /// The pieces of a river's course near enough to reach the square.
     course: Vec<Segment>,
+    /// Their held ends (`course.rs`), in world cells.
+    held: Vec<(i32, i32)>,
     /// How far the banks wander in or out, per cell: the world field `bank`. The fields are
     /// made only where a lake square lies around or a course comes near (empty otherwise:
     /// nothing reads them).
@@ -99,6 +113,10 @@ impl Bands {
             origin,
             lakes,
             course: setting.course.clone(),
+            held: (setting.course.iter())
+                .flat_map(|s| [s.held.0.then_some(s.from), s.held.1.then_some(s.to)])
+                .flatten()
+                .collect(),
             meander: none(),
             lake_width: none(),
             river_width: none(),
@@ -160,27 +178,47 @@ impl Bands {
     }
 
     /// How deep in a river's band `p` lies, in tenths of a column (positive: in it), and the way
-    /// it runs there: the band's half width less the distance from the course of `p` wound off it
-    /// by the winding fields; none with no course near.
+    /// it runs there: the deepest of the course's pieces, each its band's half width less the
+    /// distance from it of `p` wound off it by the winding fields; none with no course near. A
+    /// brook's band is narrow, of one width, and winds less; near a held end the winding calms to
+    /// none.
     fn river(&self, p: Pos) -> Option<(i32, Dir)> {
         if self.course.is_empty() {
             return None;
         }
+        let at = (self.origin.x + p.x, self.origin.y + p.y);
+        let calm = (self.held.iter())
+            .map(|h| Segment::point(*h).distance(at))
+            .fold(CALM, i32::min);
         let wound = |field: &Grid<i32>, most: i32| {
-            (Self::at(field, p) - noise::MAX / 2) * 2 * most / noise::MAX
+            let off = i64::from(Self::at(field, p) - noise::MAX / 2) * 2 * i64::from(most);
+            (off * i64::from(calm) / i64::from(noise::MAX * CALM)) as i32
         };
-        let cell = (
-            self.origin.x + p.x + wound(&self.wind_x, WIND.0),
-            self.origin.y + p.y + wound(&self.wind_y, WIND.1),
-        );
-        let (distance, segment) = (self.course.iter())
-            .map(|s| (s.distance(cell), s))
-            .min_by_key(|(d, _)| *d)?;
+        let cell = |(wx, wy): (i32, i32)| {
+            (
+                at.0 + wound(&self.wind_x, wx),
+                at.1 + wound(&self.wind_y, wy),
+            )
+        };
+        let (river_cell, brook_cell) = (cell(WIND), cell(BROOK_WIND));
+        let width = Self::at(&self.river_width, p);
+        let meander = Self::at(&self.meander, p) - noise::MAX / 2;
         let (lo, hi) = RIVER_HALF;
-        let half = (lo + Self::at(&self.river_width, p) * (hi - lo + 1) / (noise::MAX + 1)).min(hi);
-        let bend = ((Self::at(&self.meander, p) - noise::MAX / 2) * RIVER_BEND * 4 / noise::MAX)
-            .clamp(-RIVER_BEND, RIVER_BEND);
-        Some((10 * (half + bend) - distance, nearest(segment.way())))
+        let river = (lo + width * (hi - lo + 1) / (noise::MAX + 1)).min(hi)
+            + (meander * RIVER_BEND * 4 / noise::MAX).clamp(-RIVER_BEND, RIVER_BEND);
+        let mut best: Option<(i32, Dir)> = None;
+        for s in &self.course {
+            let (half, cell) = if s.brook {
+                (BROOK_HALF, brook_cell)
+            } else {
+                (river, river_cell)
+            };
+            let depth = 10 * half - s.distance(cell);
+            if best.is_none_or(|(d, _)| depth > d) {
+                best = Some((depth, nearest(s.way())));
+            }
+        }
+        best
     }
 
     /// How deep into the water of a band `p` lies (positive: in it), and its flow if a river's;
@@ -436,16 +474,15 @@ const STUB: i32 = 3;
 /// A placed level the streams keep round: its top-left cell and size (`placed.rs`).
 type KeepOut = Option<(Pos, (i32, i32))>;
 
-/// Lays the streams of the square: each stream port's stream (`ports`, its cells on the rim and a
-/// stub straight in) winding to a meeting place inside, as wide as at its port; a spring rises at
-/// the meeting place, and with `pond` (nowhere lower) the water stands there in a pond. All of it
-/// is shallow water, laid for good (a band's water, laid before, stays as it is), so a way is never
-/// blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream) only
-/// where a stream runs. Round a placed level (`keep_out`, its top-left cell and size, `placed.rs`)
-/// the meeting place is beside it, and each stream runs the cheapest way round it, but a stream
-/// whose port lies in line with an end of the level's watercourse runs straight in to it (#3602),
-/// and with no other stream and no spring there is no meeting place. In a river's square (`river`,
-/// #3433) each stream runs instead to the river's water nearest its stub, and joins it there.
+/// Lays the streams of the square: each stream port's stream (`ports`, its cells on the rim and
+/// a stub straight in) winding to a meeting place inside, as wide as at its port; a spring rises
+/// at the meeting place, and with `pond` (nowhere lower) the water stands there in a pond. All of
+/// it is shallow water, laid for good (a band's water, laid before, stays as it is), so a way is
+/// never blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream)
+/// only where a stream runs. Round a placed level (`keep_out`, its top-left cell and size,
+/// `placed.rs`) the meeting place is beside it, and each stream runs the cheapest way round it.
+/// In a river's square (`river`, #3433) each stream runs instead to the river's water nearest
+/// its stub, and joins it there.
 pub(super) fn streams(
     land: &mut Land,
     rng: &mut Rng,
@@ -464,25 +501,6 @@ pub(super) fn streams(
     let meet = keep_out.map_or(meet, |block| beside(meet, block));
     let shallow = land.kit.shallow_water;
     let joins = river && (land.cells()).any(|p| land.is_water(p) && !land.on_edge(p));
-    // A port in line with a placed level's watercourse runs straight in to it (#3602); the meeting
-    // place is laid only if a stream winds to it or a spring rises there.
-    let mut winding = Vec::new();
-    for port in ports {
-        let Some(n) = keep_out.and_then(|block| watercourse_end(land, port, block)) else {
-            winding.push(port);
-            continue;
-        };
-        let (ix, iy) = port.side.opposite().delta();
-        for k in 0..n {
-            for p in port.cells((w, h)) {
-                wet(land, Pos::new(p.x + ix * k, p.y + iy * k), shallow, k == 0);
-            }
-        }
-    }
-    let ports = winding;
-    if ports.is_empty() && !spring {
-        return;
-    }
     // The pond first: the streams run into it.
     if pond {
         let rx = rng.range(3, 5);
@@ -542,16 +560,6 @@ pub(super) fn streams(
     if !joins {
         wet(land, meet, shallow, false);
     }
-}
-
-/// How many cells stream port `port` runs straight in from the rim to the placed level `block`
-/// (`placed.rs`), if the level's cell it meets there is water: the end of the level's watercourse.
-fn watercourse_end(land: &Land, port: Port, block: (Pos, (i32, i32))) -> Option<i32> {
-    let (ix, iy) = port.side.opposite().delta();
-    let from = port.cells((land.width(), land.height()))[0];
-    let at = |k: i32| Pos::new(from.x + ix * k, from.y + iy * k);
-    let n = (0..).find(|k| !land.in_bounds(at(*k)) || near(block, at(*k), 0))?;
-    land.is_water(at(n)).then_some(n)
 }
 
 /// Whether `p` lies in `block` (its top-left cell and size) or within `by` cells of it.

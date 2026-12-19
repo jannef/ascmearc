@@ -14,10 +14,21 @@
 //! nowhere upstream comes out of the mountain or the map's edge behind it, or the lake it leaves.
 //!
 //! Where two rivers meet, the tributary's last cross-section runs down into the river's, so the
-//! two lines join at one node. It is all a pure function of the map, made again for every square
-//! (the fall is made once per run, `fall.rs`; a course is cheap, a few hundred squares).
+//! two lines join at one node.
+//!
+//! A **brook** is a river the map lets one wade across (its terrain walkable): its band is narrow
+//! and shallow (`water.rs`). A hand-made level placed on the surface with a **watercourse**
+//! (`content::Watercourse`, #3602: running water off two edges of its map) is the course of the
+//! river that runs into its square: the square is a cross-section of its own, its flow the way the
+//! watercourse leaves, and the course runs into the watercourse's end in, through the level to its
+//! end out, and on from there, those ends **held** where the level's map puts them (the band
+//! does not wind there, `water.rs`), so the river runs on through the level as its own
+//! water (Cēaptūn's mill race). It is all a pure function of the content and the map, made again
+//! for every square (the fall is made once per run, `fall.rs`; a course is cheap, a few hundred
+//! squares).
 
-use crate::content::{Content, Fill, LevelTemplate};
+use super::placed::fits;
+use crate::content::{Content, Fill, LevelTemplate, centred};
 use crate::geom::{Dir, Pos};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,9 +40,23 @@ const SMOOTH: usize = 3;
 pub(in crate::mapgen) struct Segment {
     pub from: (i32, i32),
     pub to: (i32, i32),
+    /// A brook's: its band narrow and shallow.
+    pub brook: bool,
+    /// Whether `from` and `to` are held at a placed level's watercourse end.
+    pub held: (bool, bool),
 }
 
 impl Segment {
+    /// A piece no longer than world cell `p`: its distance is the cell's.
+    pub fn point(p: (i32, i32)) -> Self {
+        Self {
+            from: p,
+            to: p,
+            brook: false,
+            held: (false, false),
+        }
+    }
+
     /// How far world cell `p` lies from the segment, in tenths of a column (a row counts as
     /// two: on screen a cell is about twice as tall as it is wide).
     pub fn distance(&self, p: (i32, i32)) -> i32 {
@@ -77,14 +102,26 @@ impl Course {
     /// The courses of `map`'s rivers, its squares `size` cells.
     pub fn of(content: &Content, map: &LevelTemplate, (w, h): (i32, i32)) -> Self {
         let fill = |p: Pos| content.fill_at(map, p);
-        let river = |p: Pos| matches!(fill(p), Some(Fill::River | Fill::Crossing(_)));
+        let races = races(content, map, (w, h));
+        let race = |p: Pos| races.get(&p);
+        let river =
+            |p: Pos| matches!(fill(p), Some(Fill::River | Fill::Crossing(_))) || race(p).is_some();
+        let brook = |p: Pos| {
+            race(p).is_some()
+                || map
+                    .terrain
+                    .get(p)
+                    .is_some_and(|t| content.terrain(*t).walkable)
+        };
         let flow = |p: Pos| map.flow.get(&p).map(|f| f.dir.delta());
-        // A square's flow: its arrow's, or a crossing's the arrows around it summed.
-        let flow_at = |p: Pos| {
-            flow(p).unwrap_or_else(|| {
+        // A square's flow: its arrow's, a watercourse's the way it leaves, or a crossing's the
+        // arrows around it summed.
+        let flow_at = |p: Pos| match race(p) {
+            Some(r) => r.way.delta(),
+            None => flow(p).unwrap_or_else(|| {
                 (Dir::ALL.iter().filter_map(|d| flow(p.step(*d))))
                     .fold((0, 0), |(x, y), (dx, dy)| (x + dx, y + dy))
-            })
+            }),
         };
         let squares: Vec<Pos> = (map.terrain.iter().map(|(p, _)| p))
             .filter(|p| river(*p))
@@ -103,7 +140,7 @@ impl Course {
                 let Some(&j) = index.get(&b) else {
                     continue;
                 };
-                if down[i] == Some(b) || down[j] == Some(*a) {
+                if down[i] == Some(b) || down[j] == Some(*a) || race(*a).or(race(b)).is_some() {
                     continue;
                 }
                 let beside = match (down[i], down[j]) {
@@ -121,10 +158,25 @@ impl Course {
             }
         }
         let section: Vec<usize> = (0..squares.len()).map(|i| root(&mut parent, i)).collect();
+        // A section's watercourse, and whether it is a brook's.
+        let held: BTreeMap<usize, Race> = (squares.iter().enumerate())
+            .filter_map(|(i, p)| Some((section[i], *race(*p)?)))
+            .collect();
+        let mut brooks: BTreeMap<usize, bool> = BTreeMap::new();
+        for (i, p) in squares.iter().enumerate() {
+            *brooks.entry(section[i]).or_insert(true) &= brook(*p);
+        }
         let centre = |p: Pos| (i64::from(p.x * w + w / 2), i64::from(p.y * h + h / 2));
         let mut sums: BTreeMap<usize, (i64, i64, i64)> = BTreeMap::new();
         for (i, p) in squares.iter().enumerate() {
-            let (x, y) = centre(*p);
+            // A watercourse's node is fixed between its ends.
+            let (x, y) = match race(*p) {
+                Some(r) => (
+                    i64::from(r.into.0 + r.out.0) / 2,
+                    i64::from(r.into.1 + r.out.1) / 2,
+                ),
+                None => centre(*p),
+            };
             let sum = sums.entry(section[i]).or_insert((0, 0, 0));
             *sum = (sum.0 + x, sum.1 + y, sum.2 + 1);
         }
@@ -145,6 +197,9 @@ impl Course {
         for _ in 0..SMOOTH {
             node = (node.iter())
                 .map(|(s, at)| {
+                    if held.contains_key(s) {
+                        return (*s, *at);
+                    }
                     let others = joined.get(s).map_or(&[][..], |v| &v[..]);
                     let (mut x, mut y) = *at;
                     for o in others {
@@ -157,12 +212,22 @@ impl Course {
                 .collect();
         }
         let point = |(x, y): (i64, i64)| (x as i32, y as i32);
+        let brook = |s: &usize| brooks.get(s).copied().unwrap_or(false);
+        // Into a watercourse at its end in, on from it at its end out, and through it.
         let mut segments: Vec<Segment> = (links.iter())
             .map(|(a, b)| Segment {
-                from: point(node[a]),
-                to: point(node[b]),
+                from: held.get(a).map_or(point(node[a]), |r| r.out),
+                to: held.get(b).map_or(point(node[b]), |r| r.into),
+                brook: brook(a),
+                held: (held.contains_key(a), held.contains_key(b)),
             })
             .collect();
+        segments.extend(held.values().map(|r| Segment {
+            from: r.into,
+            to: r.out,
+            brook: true,
+            held: (true, true),
+        }));
         // The ends: into the lake it runs into; out of the lake, the mountain, or the map's
         // edge behind it.
         let lake = |p: Pos| fill(p) == Some(Fill::Water);
@@ -174,6 +239,9 @@ impl Course {
         let mut rose = BTreeSet::new();
         for (i, p) in squares.iter().enumerate() {
             let s = section[i];
+            if held.contains_key(&s) {
+                continue;
+            }
             let (fx, fy) = flow_at(*p);
             let at = point(node[&s]);
             if !sends.contains(&s)
@@ -184,6 +252,8 @@ impl Course {
                 segments.push(Segment {
                     from: at,
                     to: point(centre(q)),
+                    brook: brook(&s),
+                    held: (false, false),
                 });
             }
             if !gets.contains(&s)
@@ -194,6 +264,8 @@ impl Course {
                 segments.push(Segment {
                     from: point(centre(q)),
                     to: at,
+                    brook: brook(&s),
+                    held: (false, false),
                 });
             }
         }
@@ -207,6 +279,38 @@ impl Course {
             .filter(|s| s.near(origin, size, reach))
             .collect()
     }
+}
+
+/// A placed level's watercourse on the world: the world cells of its end in and its end out, and
+/// the way it leaves.
+#[derive(Clone, Copy, Debug)]
+struct Race {
+    into: (i32, i32),
+    out: (i32, i32),
+    way: Dir,
+}
+
+/// The watercourses (`content::Watercourse`) of the levels placed on the surface `map` is the
+/// overworld of, each by its square, where they lie when the level is stamped in a `size` square
+/// (none for a level it does not fit, which is not stamped).
+fn races(content: &Content, map: &LevelTemplate, size: (i32, i32)) -> BTreeMap<Pos, Race> {
+    let world = content
+        .level_campaign(&map.id)
+        .and_then(|c| content.world_of(c));
+    (world.into_iter().flat_map(|w| w.levels()))
+        .filter_map(|(c, id)| {
+            let level = content.level(id).filter(|l| fits(l, size))?;
+            let watercourse = content.watercourse(id, level).ok()??;
+            let at = centred(size, (level.terrain.width(), level.terrain.height()));
+            let cell = |e: Pos| (c.x * size.0 + at.x + e.x, c.y * size.1 + at.y + e.y);
+            let race = Race {
+                into: cell(watercourse.into.1),
+                out: cell(watercourse.out.1),
+                way: watercourse.out.0,
+            };
+            Some((Pos::new(c.x, c.y), race))
+        })
+        .collect()
 }
 
 /// The root of `i`'s cross-section.

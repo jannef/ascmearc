@@ -409,9 +409,6 @@ fn make_in(
     };
     let streams = match world {
         Some(fall) => fall.at(area.pos),
-        // A local area of the map alone (`gen`, `sweep`, the balance probes): no level is stamped
-        // in it and no road lines up with one, so no placed level's watercourse runs through it
-        // either (`Fall::of`). The game's squares are the world's, above.
         None => Fall::of(content, area.overworld, seed).at(area.pos),
     };
     let on_world = world.map(|_| campaign);
@@ -539,8 +536,7 @@ fn make_in(
 
 /// The ports the routers give the local area `id` (`local:x,y`) of campaign `campaign`'s
 /// overworld for the run with `seed` (`ports.rs`), side by side in the order N, E, S, W; none if
-/// there is no such area. As the area is made alone (`gen`): no placed level's road end or
-/// watercourse moves them, as on the world's squares (`placed.rs`).
+/// there is no such area.
 pub fn ports(content: &Content, (campaign, seed): (&str, u64), id: &str) -> Vec<Port> {
     let Some(area) = content.local_area(campaign, id) else {
         return Vec::new();

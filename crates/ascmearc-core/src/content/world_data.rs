@@ -45,10 +45,9 @@ pub const MARGIN: i32 = 8;
 const WATER: [&str; 4] = ["water", "deep_water", "shallow_water", "running_water"];
 
 /// A placed level's **watercourse** (#3602): its running water off two edges of its map, in by
-/// one and out by the other as the map's flow runs. Its square carries the watercourse's stream in
-/// the fall (`mapgen/local/fall.rs`), which comes in and leaves by those sides at ports in line
-/// with the watercourse's ends (`mapgen/local/placed.rs`), so the water runs on through the land
-/// round it.
+/// one and out by the other as the map's flow runs. It is the course of the river the overworld
+/// map runs into its square and on out of it (`mapgen/local/course.rs`), so the river runs on
+/// through the level as the level's own water.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Watercourse {
     /// The end the water comes in by: its side and its first cell on the map's edge.
@@ -494,8 +493,8 @@ impl Content {
     }
 
     /// Level `id` (`level`), placed in overworld square `at` of `map`, has no water on its edge
-    /// but its watercourse ([`Content::watercourse`]), and the squares across the watercourse's
-    /// ends are land the water runs on through.
+    /// but its watercourse ([`Content::watercourse`]), and a river of the map runs into the square
+    /// across the watercourse's end in and on from it across its end out.
     fn check_watercourse(
         &self,
         map: &LevelTemplate,
@@ -506,22 +505,27 @@ impl Content {
         let Some(watercourse) = self.watercourse(id, level)? else {
             return Ok(());
         };
-        // Upstream, land whose spring feeds it; downstream, water or land that carries it on: no
-        // swamp, which ends a stream (`mapgen/local/fall.rs`).
-        use crate::mapgen::Fall;
-        let land = |side: Dir| Fall::land_at(self, map, at.step(side));
+        // Across the side it comes in by, a river whose arrow points into the square; across the
+        // side it leaves by, a river it runs on into: the watercourse is that river's course
+        // through the square (`mapgen/local/course.rs`).
+        let river = |p: Pos| self.fill_at(map, p) == Some(Fill::River);
+        let across = |side: Dir| {
+            let (sx, sy) = side.delta();
+            (Dir::ALL.into_iter())
+                .filter(move |d| d.delta().0 * sx + d.delta().1 * sy > 0)
+                .map(move |d| at.step(d))
+        };
         let (into, out) = (watercourse.into.0, watercourse.out.0);
-        let fed = land(into).is_some_and(|l| l != Landscape::Swamp);
-        let carried = Fall::water_at(self, map, at.step(out))
-            || land(out).is_some_and(|l| l != Landscape::Swamp);
+        let fed =
+            across(into).any(|p| river(p) && map.flow.get(&p).is_some_and(|f| p.step(f.dir) == at));
+        let carried = across(out).any(river);
         for (side, ok, what) in [
-            (into, fed, "land, not swamp, to feed it"),
-            (out, carried, "water or land, not swamp, to carry it on"),
+            (into, fed, "no river runs into it"),
+            (out, carried, "it runs on into no river"),
         ] {
             if !ok {
                 return Err(format!(
-                    "level `{id}`: its watercourse runs off its {side:?} edge, but the square \
-                     across it is not {what}"
+                    "level `{id}`: its watercourse runs off its {side:?} edge, but {what} there"
                 ));
             }
         }

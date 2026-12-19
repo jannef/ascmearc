@@ -24,18 +24,12 @@
 //!
 //! Each carrying cell has a **spring** or not, by a hash of the seed and the cell against its
 //! land's `springs` per thousand (mountains the file's `[mountains]`). A stream runs from its
-//! spring down, cell to cell, to the water; its width on an edge is the number of springs above it,
-//! one to three cells. A swamp cell ends a stream (it spreads into the fen). It is all a pure
-//! function of the seed and the overworld, so both squares of an edge read the same stream there. A
-//! hand-made level placed on the surface with a **watercourse** (`content::Watercourse`, #3602: its
-//! running water off two edges of its map) makes its square, a location's that carries nothing
-//! otherwise, carry water as the land it is made as, its flood linked so the water comes in by the
-//! watercourse's upstream side and leaves by the other: the square is reached from the square
-//! downstream alone and reaches only the one upstream, the watercourse's head, which nothing else
-//! reaches and which has a spring, so the watercourse is always fed, and runs on to the water. A
-//! run of the world makes it once, as the world is made or loaded (`World`'s, not state;
-//! `world/levels/surface.rs`), and hands it to whatever makes its squares (#3415); a local area of
-//! the map makes its own.
+//! spring down, cell to cell, to the water; its width on an edge is the number of springs above
+//! it, one to three cells. A swamp cell ends a stream (it spreads into the fen). It is all a pure
+//! function of the seed and the overworld, so both squares of an edge read the same stream
+//! there. A run of the world makes it once, as the world is made or loaded (`World`'s, not
+//! state; `world/levels/surface.rs`), and hands it to whatever makes its squares (#3415); a
+//! local area of the map makes its own.
 
 use crate::content::{Content, Landscape, LevelTemplate};
 use crate::geom::{Dir, Pos};
@@ -97,10 +91,6 @@ pub(crate) struct Fall {
     springs: Grid<u32>,
 }
 
-/// A placed level's watercourse (`content::Watercourse`): its square, the side its water comes in
-/// by, and the side it leaves by.
-type Watercourse = (Pos, Dir, Dir);
-
 /// The four sides in the order they are tried.
 const SIDES: [Dir; 4] = [Dir::N, Dir::E, Dir::S, Dir::W];
 
@@ -109,36 +99,11 @@ impl Fall {
     /// squares are made with ([`crate::mapgen::square_terrain`]). `None` for a campaign with no
     /// overworld.
     pub fn of_world(content: &Content, campaign: &str, seed: u64) -> Option<Self> {
-        let overworld = content.overworld_of(campaign)?;
-        // The watercourses of the levels placed on the surface: each square's, and its sides in and
-        // out.
-        let watercourses: Vec<Watercourse> = (content.world_of(campaign).into_iter())
-            .flat_map(|w| w.levels())
-            .filter_map(|(c, id)| {
-                let watercourse = content.watercourse(id, content.level(id)?).ok()??;
-                Some((Pos::new(c.x, c.y), watercourse.into.0, watercourse.out.0))
-            })
-            .collect();
-        Some(Self::with_watercourses(
-            content,
-            overworld,
-            seed,
-            &watercourses,
-        ))
+        Some(Self::of(content, content.overworld_of(campaign)?, seed))
     }
 
     /// The drainage of `overworld` for the run with `seed`.
     pub fn of(content: &Content, overworld: &LevelTemplate, seed: u64) -> Self {
-        Self::with_watercourses(content, overworld, seed, &[])
-    }
-
-    /// [`Fall::of`], the placed levels' `watercourses` run through their squares (module docs).
-    fn with_watercourses(
-        content: &Content,
-        overworld: &LevelTemplate,
-        seed: u64,
-        watercourses: &[Watercourse],
-    ) -> Self {
         let terrain = &overworld.terrain;
         let (w, h) = (terrain.width(), terrain.height());
         let lands = content.lands();
@@ -153,10 +118,16 @@ impl Fall {
         let mut range: Grid<Option<(i32, i32)>> = Grid::new(w, h, None);
         for (p, t) in terrain.iter() {
             let def = content.terrain(*t);
-            let g = if Self::water_at(content, overworld, p) {
+            let landscape = def.landscape;
+            let g = if matches!(landscape, Some(Landscape::River | Landscape::Lake)) || def.swim {
                 elevation[p] = Some(0);
                 Ground::Water
-            } else if let Some(land) = Self::land_at(content, overworld, p) {
+            } else if let Some(area) = content.local_area_at(overworld, p) {
+                let land = match area.landscape {
+                    Landscape::Road => super::road_land(content, overworld, p)
+                        .map_or(Landscape::Plains, |(l, _)| l),
+                    l => l,
+                };
                 ends[p] = land == Landscape::Swamp;
                 let def = lands.get(land);
                 rate[p] = def.map_or(0, |d| d.springs);
@@ -170,13 +141,6 @@ impl Fall {
                 Ground::Blocked
             };
             ground[p] = g;
-        }
-        // A watercourse's square carries water as the land it is made as (#3602).
-        for &(p, _, _) in watercourses {
-            let land =
-                super::road_land(content, overworld, p).map_or(Landscape::Plains, |(l, _)| l);
-            range[p] = Some(lands.get(land).map_or((1, 1), |d| d.elevation));
-            ground[p] = Ground::Carries;
         }
         // The land rises away from the water: each cell's place in its land's range is the
         // slope summed along the shortest way to the water over the land, so every land cell
@@ -244,23 +208,13 @@ impl Fall {
         // Each cell's place in the flood: the order the springs are counted in.
         let mut taken = Grid::new(w, h, 0usize);
         let mut n = 0;
-        // A watercourse's square is reached from the square its water leaves to alone, and reaches
-        // only the one its water comes from, its head, which nothing else reaches: so the head's
-        // water runs down through the watercourse and out.
-        let link = |p: Pos, q: Pos| {
-            (watercourses.iter()).all(|&(r, into, out)| {
-                (q != r || p == r.step(out))
-                    && (p != r || q == r.step(into))
-                    && (q != r.step(into) || p == r)
-            })
-        };
         while let Some(Reverse((l, _, y, x))) = heap.pop() {
             let p = Pos::new(x, y);
             n += 1;
             taken[p] = n;
             for side in SIDES {
                 let q = p.step(side);
-                if ground.get(q) == Some(&Ground::Carries) && level[q].is_none() && link(p, q) {
+                if ground.get(q) == Some(&Ground::Carries) && level[q].is_none() {
                     let lq = l.max(elevation[q].unwrap_or(l));
                     level[q] = Some(lq);
                     from[q] = Some(side.opposite());
@@ -279,13 +233,6 @@ impl Fall {
             down[p] = from[p].filter(|d| mountain[p] || !mountain[p.step(*d)]);
             let roll = crate::rng::lattice(seed, "spring", 0, (p.x, p.y)) % 1000;
             spring[p] = !ends[p] && roll < u64::from(rate[p]);
-        }
-        // A watercourse's head has a spring, so its water always runs.
-        for &(r, into, _) in watercourses {
-            let head = r.step(into);
-            if ground.get(head) == Some(&Ground::Carries) && !ends[head] {
-                spring[head] = true;
-            }
         }
         // Springs above each cell, the flood's last cells first: each runs to an earlier one.
         let mut springs = Grid::new(w, h, 0u32);
@@ -320,29 +267,6 @@ impl Fall {
             ends,
             springs,
         }
-    }
-
-    /// Whether overworld cell `p` is water to the fall: a river, a lake, or other water a
-    /// swimmer crosses, where every stream goes.
-    pub fn water_at(content: &Content, overworld: &LevelTemplate, p: Pos) -> bool {
-        overworld.terrain.get(p).is_some_and(|t| {
-            let def = content.terrain(*t);
-            matches!(def.landscape, Some(Landscape::River | Landscape::Lake)) || def.swim
-        })
-    }
-
-    /// The land overworld cell `p` carries water as, if it is a square of land and not water: its
-    /// landscape, a road's the land it is made as. A swamp's ends every stream.
-    pub fn land_at(content: &Content, overworld: &LevelTemplate, p: Pos) -> Option<Landscape> {
-        if Self::water_at(content, overworld, p) {
-            return None;
-        }
-        Some(match content.local_area_at(overworld, p)?.landscape {
-            Landscape::Road => {
-                super::road_land(content, overworld, p).map_or(Landscape::Plains, |(l, _)| l)
-            }
-            l => l,
-        })
     }
 
     /// Whether a stream leaves `p` on its way down: it carries water, has springs above it, and

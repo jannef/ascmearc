@@ -17,10 +17,6 @@
 //!   way round what is laid ([`cheapest_path`]), never `road::lay`'s straight lines, so a road
 //!   keeps to the margin of land the level leaves ([`MARGIN`]).
 //!
-//! Its watercourse (`content::Watercourse`, #3602), running water off two edges of its map, is fed
-//! and carried on by its square's streams: their ports lie in line with the watercourse's ends
-//! (`ports.rs`, [`aligned`]), and each runs straight in to its end (`water.rs`).
-//!
 //! A level is stamped only in a square it fits with [`MARGIN`] cells of land on every side.
 
 use super::super::connect::cheapest_path;
@@ -62,7 +58,7 @@ fn dims(map: &LevelTemplate) -> (i32, i32) {
 }
 
 /// Whether `map` fits a `size` square with [`MARGIN`] cells of land on every side.
-fn fits(map: &LevelTemplate, size: (i32, i32)) -> bool {
+pub(super) fn fits(map: &LevelTemplate, size: (i32, i32)) -> bool {
     let (w, h) = dims(map);
     w + 2 * MARGIN <= size.0 && h + 2 * MARGIN <= size.1
 }
@@ -122,39 +118,28 @@ fn ends(map: &LevelTemplate, road: TerrainId) -> Vec<End> {
 }
 
 /// Where on side `side` of the `size` square of overworld cell `pos` of campaign `campaign` its
-/// port of `kind` lies, if a placed level's end decides it: a road's by a road end, a stream's by
-/// an end of the watercourse ([`Content::watercourse`]); the square's own level's end on that side,
-/// else the one of the level across the edge on the facing side. Both squares of the edge compute
-/// it alike from the world's data and the map.
+/// road port lies, if a placed level's road end decides it: the square's own level's road end
+/// on that side, else the one of the level across the edge on the facing side. Both squares of
+/// the edge compute it alike from the world's data and the map.
 pub(super) fn aligned(
     content: &Content,
     (campaign, pos): (&str, Pos),
-    (side, kind): (Dir, PortKind),
+    side: Dir,
     size: (i32, i32),
 ) -> Option<i32> {
+    let road = content.terrain_id("dirt_road")?;
     let end_on = |cell: Pos, side: Dir| {
-        let Some(Placed::Level(id, map)) = content.placed_at(campaign, Chunk::new(cell.x, cell.y))
+        let Some(Placed::Level(_, map)) = content.placed_at(campaign, Chunk::new(cell.x, cell.y))
         else {
             return None;
         };
         if !fits(map, size) {
             return None;
         }
-        let end = match kind {
-            PortKind::Road => {
-                let road = content.terrain_id("dirt_road")?;
-                (ends(map, road).into_iter())
-                    .find(|e| e.side == side && e.width == 2)
-                    .map(|e| e.at)
-            }
-            PortKind::Stream => {
-                let watercourse = content.watercourse(id, map).ok()??;
-                ([watercourse.into, watercourse.out].into_iter())
-                    .find_map(|(s, at)| (s == side).then_some(at))
-            }
-            PortKind::Lane | PortKind::Way => None,
-        }?;
-        Some(along(side, add(centred(size, dims(map)), end)))
+        let at = centred(size, dims(map));
+        (ends(map, road).into_iter())
+            .find(|e| e.side == side && e.width == 2)
+            .map(|e| along(side, add(at, e.at)))
     };
     end_on(pos, side).or_else(|| end_on(pos.step(side), side.opposite()))
 }

@@ -412,35 +412,26 @@ fn an_outskirts_chunk_stored_comes_back_alike_without_the_cache() {
     );
 }
 
-/// Cēaptūn's mill race runs on (#3602), for every seed (what the fall links is the map's, not the
-/// seed's): its square's course in the fall comes in by one side and leaves by another, and the
-/// race's water joins both, through the square's own water (or its ice, in the winter the run
-/// starts in) and under its bridges, and runs on across each of those sides into the square
-/// beyond.
+/// Mylenburna's squares on the map either side of Cēaptūn's: the one that runs into the town's
+/// square, and the one the town's square runs on into.
+const BROOK: [Chunk; 2] = [Chunk::new(19, 27), Chunk::new(19, 29)];
+
+/// Cēaptūn's mill race is Mylenburna's course through the town (#3602), for every seed (the
+/// course is held to the race's ends whatever the winding): the race's water (or its ice, in the
+/// winter the run starts in) runs on, unbroken, into the brook's squares upstream and
+/// downstream.
 #[test]
-fn ceaptuns_race_joins_its_squares_stream_in_and_out() {
+fn ceaptuns_race_runs_on_as_its_brook() {
     for seed in 1..=8 {
         let mut w = world("ascmearc");
         w.reseed(seed);
-        race_joins(&ascmearc_at(w, CEAPTUN), seed);
+        race_runs_on(&ascmearc_at(w, CEAPTUN), seed);
     }
 }
 
-/// [`ceaptuns_race_joins_its_squares_stream_in_and_out`] for the run `w` made with `seed`.
-fn race_joins(w: &World, seed: u64) {
+/// [`ceaptuns_race_runs_on_as_its_brook`] for the run `w` made with `seed`.
+fn race_runs_on(w: &World, seed: u64) {
     let level = w.state.current();
-    let course = w
-        .fall
-        .as_ref()
-        .expect("a fall")
-        .at(Pos::new(CEAPTUN.x, CEAPTUN.y));
-    let (into, _) = *course
-        .inflow
-        .first()
-        .unwrap_or_else(|| panic!("seed {seed}: no stream into Cēaptūn's square"));
-    let (out, _) = course
-        .out
-        .unwrap_or_else(|| panic!("seed {seed}: no stream out of Cēaptūn's square"));
     let (town, _) = ceaptun(w);
     let race = (town.terrain.iter())
         .find(|(_, t)| w.content.terrain(**t).id == "running_water")
@@ -457,19 +448,15 @@ fn race_joins(w: &World, seed: u64) {
     while let Some(p) = queue.pop() {
         for d in Dir::ALL {
             let q = p.step(d);
-            if Chunk::of(q) == CEAPTUN && wet(q) && seen.insert(q) {
+            if wet(q) && seen.insert(q) {
                 queue.push(q);
             }
         }
     }
-    for side in [into, out] {
-        let on = seen.iter().any(|p| {
-            let q = p.step(side);
-            Chunk::of(q) != CEAPTUN && wet(q)
-        });
+    for brook in BROOK {
         assert!(
-            on,
-            "seed {seed}: the race's water does not run on across its {side:?} side"
+            seen.iter().any(|p| Chunk::of(*p) == brook),
+            "seed {seed}: the race's water does not run on into the brook's square {brook:?}"
         );
     }
 }
