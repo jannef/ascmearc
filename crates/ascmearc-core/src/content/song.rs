@@ -72,7 +72,7 @@ struct SongEntry {
     least: u16,
     on: SongOn,
     status: String,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u16::<1>")]
     severity: u16,
     #[serde(default)]
     resource: Option<String>,
@@ -84,10 +84,6 @@ struct SongEntry {
     check: Option<Stat>,
     #[serde(default)]
     difficulty: i32,
-}
-
-const fn one() -> u16 {
-    1
 }
 
 impl Songs {

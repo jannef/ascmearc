@@ -279,10 +279,6 @@ struct MaterialSpec {
     plural: Option<String>,
 }
 
-fn one() -> u32 {
-    1
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProfessionSpec {
@@ -299,7 +295,7 @@ struct GroupSpec {
     plural: String,
     #[serde(default)]
     of: bool,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u32::<1>")]
     unit: u32,
     #[serde(default)]
     skill: Option<String>,

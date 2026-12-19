@@ -83,12 +83,8 @@ struct HerbSpec {
     find: u32,
     #[serde(default)]
     deeper: i32,
-    #[serde(default = "first_level")]
+    #[serde(default = "super::de::n_u8::<1>")]
     level: u8,
-}
-
-fn first_level() -> u8 {
-    1
 }
 
 impl HerbRules {

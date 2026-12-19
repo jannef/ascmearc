@@ -39,9 +39,9 @@ struct HoroscopeFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FlavourSpec {
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u32::<100>")]
     birthday_healing: u32,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u32::<100>")]
     birth_month_cooldown: u32,
     #[serde(default)]
     full_moon_reach: i32,
@@ -56,10 +56,6 @@ pub(super) struct SeasonSpec {
     from: String,
     to: String,
     more: i32,
-}
-
-fn hundred() -> u32 {
-    100
 }
 
 #[derive(Deserialize)]

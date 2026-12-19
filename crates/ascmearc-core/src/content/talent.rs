@@ -6,7 +6,7 @@
 //! only that the data is well formed: what it names resolves (#1205). Without the files there
 //! are no talents, and no level asks for one.
 
-use super::level::OneOrMany;
+use super::de::OneOrMany;
 use super::{
     ActionKind, Content, ContentError, ItemKind, ResourceId, Role, StatusId, WeaponSkillId,
     duplicate_id,
@@ -1430,13 +1430,13 @@ struct NeedsSpec {
     any_weapon_skill: Option<AnySpec>,
     chosen: Option<u16>,
     level: u8,
-    race: Option<OneOrMany>,
+    race: Option<OneOrMany<String>>,
     /// A race the character must not be.
     not_race: Option<String>,
     /// A skill the race must not teach everyone (a Crafts trade's own).
     race_lacks: Option<String>,
     /// One vision profile or several, any one of which will do.
-    eyes: Option<OneOrMany>,
+    eyes: Option<OneOrMany<String>>,
     class: Option<String>,
     /// A class ability held, by its id (`active = "rage"`), from whatever gives it.
     active: Option<String>,
@@ -1538,7 +1538,11 @@ fn resolve_needs(
     };
     // A race, class, or eyes is checked against its table when the content has one; without
     // (a fixture), the need stays and is simply never met.
-    let race = spec.race.as_ref().map_or(&[][..], OneOrMany::ids).to_vec();
+    let race = spec
+        .race
+        .as_ref()
+        .map_or(&[][..], OneOrMany::as_slice)
+        .to_vec();
     for race in race.iter().chain(&spec.not_race) {
         if !content.races().list.is_empty() && content.race(race).is_none() {
             return Err(format!("needs an unknown race `{race}`"));
@@ -1567,7 +1571,11 @@ fn resolve_needs(
         }
         None => None,
     };
-    let eyes = spec.eyes.as_ref().map_or(&[][..], OneOrMany::ids).to_vec();
+    let eyes = spec
+        .eyes
+        .as_ref()
+        .map_or(&[][..], OneOrMany::as_slice)
+        .to_vec();
     if let Some(unknown) = eyes.iter().find(|e| content.vision(e).is_none()) {
         return Err(format!("needs unknown eyes `{unknown}` (a vision profile)"));
     }
