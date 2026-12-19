@@ -1,4 +1,4 @@
-//! Taming a beast (Tame; 
+//! Taming a beast (Tame;
 //! `docs/dev/companion.md`): Handle animal's use, [`crate::Action::Tame`] (`tame:DIR`), chosen
 //! from the abilities menu ([`crate::ability::Ability::Tame`]) and aimed in a direction.
 //!

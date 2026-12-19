@@ -1,4 +1,4 @@
-//! Crafting by recipe (professions; 
+//! Crafting by recipe (professions;
 //! docs/dev/crafting.md): what a profession's screen lists, and [`Action::Craft`].
 //!
 //! - **The rows** ([`recipe_rows`], what [`PerceptionView::recipes`] reads): a profession's

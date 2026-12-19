@@ -1,4 +1,4 @@
-//! Making a generic recipe (professions; 
+//! Making a generic recipe (professions;
 //! docs/dev/crafting.md "Making a recipe"): the forge's
 //! weapons and the hand-made ones, the arrowheads, the arrows and bolts, the sling stones, the
 //! flaming arrows, and the brews.
