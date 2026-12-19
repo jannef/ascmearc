@@ -120,24 +120,6 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Vec<DamageTypeDef>, Conten
     Ok(list)
 }
 
-/// A damage type named in data (`damage_type = "fire"`), or a few of them (`["slashing",
-/// "piercing"]`: a weapon that does whichever is better against its target).
-#[derive(Clone, Debug, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum TypeNames {
-    One(String),
-    Many(Vec<String>),
-}
-
-impl TypeNames {
-    pub(crate) fn names(&self) -> &[String] {
-        match self {
-            TypeNames::One(one) => std::slice::from_ref(one),
-            TypeNames::Many(many) => many,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
