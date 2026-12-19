@@ -609,3 +609,14 @@ fn the_courtyard_pond_is_frozen_in_deep_winter_and_open_in_high_summer() {
     assert_eq!(mm(&summer, pond), 0);
     assert_eq!(terrain_id(&summer, pond), "water");
 }
+
+#[test]
+fn the_frozen_well_in_ceaptun_s_square_shows_its_ice() {
+    // The well at (39, 13) freezes to thin ice in November: drawn, it shows a crack, not a
+    // blank cell of dark water (#3625).
+    let well = Pos::new(39, 13);
+    let w = crate::test_support::world("ceaptun");
+    assert_eq!(terrain_id(&w, well), "thin_ice");
+    let t = w.state.current().terrain_at(well).expect("the well");
+    assert_ne!(w.content().terrain(t).glyph_at(well), ' ');
+}
