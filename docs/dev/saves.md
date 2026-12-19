@@ -57,7 +57,7 @@ a level's terrain reads back only with its cells seen the grid's shape and every
 as changed a cell seen (`world/turn/terrain.rs`, #1585), so a short grid is `Corrupt` (renamed `.sav.bad`), never a panic on Continue. A state
 naming something the content does not have (a talent, a story line, an affix value outside its
 tier, ...) is refused by `World::from_state`'s checks, never dropped or mapped.
-`#[serde(default)]` on new fields stays (harmless, and it keeps replays readable). What a run remembers once and for all lives in `Progress` and is saved with it: the first kills
+Saved state carries no `#[serde(default)]`: postcard writes every field and reads every field back, so a default is never used. It stays only on types JSON or TOML also reads (a replay's character spec, `replay.rs`; content data). What a run remembers once and for all lives in `Progress` and is saved with it: the first kills
 that paid, the uniques met, and the creature types whose first-sight line was said
 (`Progress::sighted`, `world/creatures/first_sight.rs`), and the ratfolk craving's state
 (`Progress::stripped`, `Progress::laws`: `craving_gifts` and a surrendered character's base,

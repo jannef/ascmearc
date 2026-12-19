@@ -861,6 +861,8 @@ fn the_score_survives_a_save() {
 fn a_score_off_the_scale_does_not_load() {
     let w = yard("#####\n#@..#\n#####\n");
     let mut json = serde_json::to_value(w.state()).expect("json");
-    json["actors"]["0"]["alignment"] = serde_json::json!(1001);
+    let mut rare = serde_json::to_value(crate::world::Rare::default()).expect("json");
+    rare["alignment"] = serde_json::json!(1001);
+    json["actors"]["0"]["rare"] = rare;
     assert!(serde_json::from_value::<WorldState>(json).is_err());
 }

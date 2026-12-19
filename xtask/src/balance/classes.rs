@@ -16,6 +16,7 @@ use super::{Probe, Unit};
 use ascmearc_core::World;
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::{Content, Factor};
+use ascmearc_core::world::{QuestRecord, Stage};
 use std::sync::Arc;
 
 /// The cell west of Factor Wulfrun in her office, in Cēaptūn.
@@ -89,7 +90,9 @@ fn done(w: World) -> World {
     let mut state = serde_json::to_value(w.state()).expect("the state serializes");
     let records: serde_json::Map<String, serde_json::Value> = (content.quests().iter())
         .map(|q| {
-            let record = serde_json::json!({ "stage": "done", "completed": 1 });
+            let mut done = QuestRecord::new(Stage::Done);
+            done.completed = 1;
+            let record = serde_json::to_value(done).expect("a record serializes");
             (q.id.clone(), record)
         })
         .collect();

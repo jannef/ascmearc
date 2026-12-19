@@ -101,11 +101,8 @@ impl LightMode {
 /// knows how many it has left, and how long they have carried it not knowing (Connoisseur).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 struct Charges {
-    #[serde(default)]
     used: u8,
-    #[serde(default)]
     known: bool,
-    #[serde(default)]
     carried: u32,
 }
 
@@ -1023,9 +1020,6 @@ mod tests {
         let json = serde_json::to_string(&stack).expect("writes");
         assert_eq!(json, serde_json::to_string(&old).expect("writes"));
         assert_eq!(serde_json::from_str::<Stack>(&json).expect("reads"), stack);
-        let plain: Stack = serde_json::from_str(r#"{"object":4,"count":1}"#).expect("reads");
-        assert!(plain.rare.is_none());
-        assert_eq!(plain, Stack::one(ObjectId(4)));
     }
 
     /// A write that leaves every rare field empty drops the block: no stack holds an empty one.

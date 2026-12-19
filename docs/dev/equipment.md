@@ -139,8 +139,8 @@ step and noise. An actor's inventory is one of the inputs of its derived numbers
 changed through `Actor::edit` (`docs/dev/creatures.md` "Derived numbers").
 
 The sum and the weight are derived: never saved, hashed, or compared (`Inventory`'s `PartialEq` and `Debug` go
-by the stacks and equipment alone); a save holds the stacks and equipment as two fields of the
-actor, the bytes they always were (`actor_save.rs`). A loaded actor is summed once, in
+by the stacks and equipment alone); a save holds the stacks and equipment alone (the sum and the
+weight are `#[serde(skip)]`). A loaded actor is summed once, in
 `World::assemble`, before anything reads it. A creature that wears nothing magic keeps no sum
 (`None`, 8 bytes in the actor; `worn()` gives the shared `Mods::NONE`). In debug builds
 `World::apply` checks after every action that each actor's sum equals a fresh `Mods::worn`, so
