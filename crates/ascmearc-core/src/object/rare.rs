@@ -135,7 +135,7 @@ struct Out<'a> {
     scars: &'a Option<Box<Scars>>,
 }
 
-/// A stack as it reads: what a stack with every field inline read, the same defaults.
+/// A stack as it reads: every field, in the order `Out` writes them.
 #[derive(Deserialize)]
 #[serde(rename = "Stack")]
 struct In {
