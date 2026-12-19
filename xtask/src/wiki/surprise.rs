@@ -5,7 +5,7 @@
 
 use super::util::{Term, capital, link, percent};
 use ascmearc_core::check::ways;
-use ascmearc_core::content::{Content, CreatureDef, CreatureId, TalentEffect, Trait};
+use ascmearc_core::content::{Content, TalentEffect, Trait};
 use ascmearc_core::skills::Effect;
 use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::StealthEffect;

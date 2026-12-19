@@ -10,7 +10,7 @@ const ROSTER: &[&str] = &["goblin_wizard", "necromancer", "dark_wizard"];
 #[test]
 fn every_summoner_summons_and_belongs_to_another_tribe() {
     let content = builtin();
-    let tagged: Vec<_> = content.tagged("summoner").collect();
+    let tagged: Vec<_> = content.kinds_in("summoner", None).collect();
     assert!(tagged.len() >= ROSTER.len());
     for (i, def) in content.creatures.iter().enumerate() {
         let is_tagged = tagged.iter().any(|c| usize::from(c.0) == i);
@@ -22,7 +22,10 @@ fn every_summoner_summons_and_belongs_to_another_tribe() {
         );
         if is_tagged {
             assert!(
-                def.tags.iter().any(|t| t != "summoner" && t != "caster"),
+                (def.traits.iter()).any(|t| {
+                    let t = &content.traits()[t.place()];
+                    t.means.is_none() && t.id != "summoner" && t.id != "caster"
+                }),
                 "{}: a summoner is of some other tribe too",
                 def.id
             );

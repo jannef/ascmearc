@@ -5,7 +5,7 @@
 //! and the hermit (peaceful).
 
 use crate::action::{Action, parse_actions};
-use crate::content::{ContentFiles, LevelKind, local_area_id};
+use crate::content::{ContentFiles, LevelKind, local_area_id, Trait};
 use crate::messages::{english_arg, english_msg};
 use crate::replay::Replay;
 use crate::test_support::draws;
@@ -548,7 +548,7 @@ fn an_invisible_players_lantern_gives_them_away_to_no_party() {
         w.state.time += crate::time::Duration::seconds(3600);
     }
     let kobold = w.content.creature_id("kobold").expect("kobold");
-    assert!(w.content.has_eyes(kobold));
+    assert!(!w.content.kind_has(kobold, Trait::Eyeless));
     let checks = w.content.meetings().expect("rules").checks.clone();
     let unlit = w.their_lookout(kobold).expect("a local area here");
     w.apply(&Action::UseTool);

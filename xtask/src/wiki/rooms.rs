@@ -3,7 +3,7 @@
 use super::util::time_words;
 use super::util::word;
 use super::util::{Term, anchored, article, capital};
-use ascmearc_core::content::{Content, Hoard, Offer, StatusId};
+use ascmearc_core::content::{Content, Hoard, Offer, StatusId, Trait};
 use ascmearc_core::world::rise_candidates;
 use std::fmt::Write as _;
 
@@ -573,7 +573,7 @@ pub(super) fn risings(content: &Content) -> String {
         return String::new();
     };
     let top = (content.creature_defs().iter())
-        .filter(|d| d.corpse && !d.unique)
+        .filter(|d| !d.traits.has(Trait::NoCorpse) && !d.unique)
         .map(|d| d.level)
         .max()
         .unwrap_or(1);

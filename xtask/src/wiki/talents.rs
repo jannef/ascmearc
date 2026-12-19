@@ -723,7 +723,7 @@ pub(super) fn effect_text(content: &Content, effect: &TalentEffect) -> String {
         TalentEffect::Growth(effect) => growth::text(content, effect),
         TalentEffect::Craft(effect) => craft::text(content, effect),
         TalentEffect::Sign(effect) => sign::text(content, effect),
-        TalentEffect::Faith(effect) => faith::text(content, effect),
+        TalentEffect::Faith(effect) => faith::text(effect),
         TalentEffect::Martial(effect) => martial::text(content, effect),
         TalentEffect::Resource(effect) => resource::text(content, effect),
         TalentEffect::Song(effect) => song::text(content, effect),

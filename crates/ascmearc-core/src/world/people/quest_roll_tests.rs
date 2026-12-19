@@ -613,7 +613,7 @@ fn sworn_foe_hits_its_kind_surer_and_harder() {
         assert_eq!(options, kinds, "{id}");
         assert!(options.contains(&"kobold".to_string()) && options.contains(&"undead".to_string()));
         for not in ["sapient", "tower_wizard", "eyeless", "cultist"] {
-            assert!(content.tags().contains(&not), "{not} is a tag");
+            assert!(content.trait_id(not).is_some(), "{not} is a trait");
             assert!(!options.iter().any(|o| o == not), "{id}: {not} offered");
             assert_eq!(kind.name(&content, not), None, "{not}");
         }

@@ -1,7 +1,7 @@
 //! Rooted creatures (#1294, `rooted.rs`): a rooted type never moves, by its own turn or anyone
 //! else's doing, and still strikes and summons from where it stands.
 
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::geom::Dir;
 use crate::test_support::run;
 use crate::world::*;
@@ -192,7 +192,7 @@ fn pos(w: &World, id: ActorId) -> Pos {
 fn a_rooted_hostile_never_steps_toward_the_player() {
     let mut w = world("##########\n#@.....T.#\n#........#\n##########\n");
     let thorn = first_of(&w, "thorn");
-    assert!(w.content().creature(w.state.actors[&thorn].creature).rooted);
+    assert!(w.has_trait(thorn, Trait::Rooted));
     let at = pos(&w, thorn);
     run(&mut w, "wait*20");
     assert_eq!(pos(&w, thorn), at, "it stayed where it stands");
@@ -262,7 +262,7 @@ fn a_rooted_one_is_never_driven_or_teleported() {
     w.teleport(thorn, at, &mut events);
     assert_eq!(pos(&w, thorn), at);
     assert!(events.is_empty(), "nothing moved: {events:?}");
-    assert!(w.rooted(thorn), "nothing drives it on");
+    assert!(w.held_fast(thorn), "nothing drives it on");
 }
 
 #[test]

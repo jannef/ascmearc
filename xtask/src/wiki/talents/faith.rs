@@ -2,11 +2,11 @@
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/faith.rs`.
 
 use super::super::util::stat_name;
-use ascmearc_core::content::Content;
+
 use ascmearc_core::talent::FaithEffect;
 
 /// What `effect` does, as the talents' tables say it.
-pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
+pub(super) fn text(effect: &FaithEffect) -> String {
     match effect.clone() {
         FaithEffect::Pilgrim => {
             "temple services cost half (rounded up), and a cure also mends one point of each \

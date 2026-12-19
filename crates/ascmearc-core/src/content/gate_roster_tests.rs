@@ -12,7 +12,7 @@ fn every_gate_is_a_rooted_summoner_of_loosed_fiends_at_no_cost() {
     let content = builtin();
     let loosed = content.factions().id("loosed").expect("the loosed");
     let gates = content.factions().id("gates").expect("the gates");
-    let tagged: Vec<_> = content.tagged("gate").collect();
+    let tagged: Vec<_> = content.kinds_in("gate", None).collect();
     assert!(!tagged.is_empty());
     for c in tagged {
         let def = content.creature(c);
@@ -35,7 +35,7 @@ fn every_gate_is_a_rooted_summoner_of_loosed_fiends_at_no_cost() {
         for &f in &summon.pool {
             let fiend = content.creature(f);
             assert!(
-                fiend.tags.iter().any(|t| t == "fiend"),
+                fiend.traits.has(Trait::Fiend),
                 "{id}: {}",
                 fiend.id
             );
@@ -50,7 +50,7 @@ fn each_gate_is_opened_by_its_one_unprotected_miscast_row() {
         .miscast_rules()
         .expect("the miscast rules")
         .safe_below;
-    for gate in content.tagged("gate") {
+    for gate in content.kinds_in("gate", None) {
         let id = &content.creature(gate).id;
         let rows: Vec<_> = (content.miscasts().iter())
             .filter(|m| matches!(m.effect, MishapEffect::Summon { creature } if creature == gate))

@@ -24,7 +24,10 @@ pub(super) fn templates(content: &Content) -> String {
             // The tags are the sorts of creatures (quests.md's table of sorts).
             false => format!(
                 "a body of the [{}](quests.md#sorts-of-creatures) sort",
-                template.needs.join(" and ")
+                (template.needs.iter())
+                    .map(|&t| content.trait_name(t))
+                    .collect::<Vec<_>>()
+                    .join(" and ")
             ),
         };
         let mut does = effects_text(content, def);

@@ -72,7 +72,7 @@ fn every_affix_has_a_colour_and_a_word_and_a_creature_its_first_tags() {
         };
         let got = crystals.colour_of(&content, id).map(|c| c.id.clone());
         let want = (crystals.colours.iter())
-            .find(|c| c.tags.iter().any(|t| def.tags.contains(t)))
+            .find(|c| c.tags.iter().any(|t| content.kind_is(id, t)))
             .map(|c| c.id.clone());
         assert_eq!(got, want, "{}", def.id);
     }
@@ -101,7 +101,7 @@ fn every_colours_tag_is_carried() {
     let content = builtin();
     for c in &content.crystals().expect("crystals").colours {
         for tag in &c.tags {
-            assert!(content.tagged(tag).next().is_some(), "{}: {tag}", c.id);
+            assert!(content.trait_id(tag).is_some(), "{}: {tag}", c.id);
         }
     }
 }

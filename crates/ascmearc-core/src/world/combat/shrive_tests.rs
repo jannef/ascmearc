@@ -25,7 +25,7 @@ map = '''
 "b" = { terrain = "floor", creature = "zz_brute" }
 "##;
 
-/// A creature of `tags` with hit points to spare and nothing to fight back with.
+/// A creature of traits `tags` with hit points to spare and nothing to fight back with.
 fn creature(id: &str, tags: &str) -> String {
     format!(
         r##"
@@ -43,6 +43,7 @@ ears = -4
 weight = 50000
 base_hp = 500
 stats = {{ strength = 10 }}
+traits = [{tags}]
 [creature.attack]
 damage = "1d2"
 name = "claw"

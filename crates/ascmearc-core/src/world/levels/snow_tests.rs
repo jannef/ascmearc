@@ -560,31 +560,21 @@ fn marks_the_snow(which: impl Fn(&crate::content::CreatureDef) -> bool) -> bool 
 
 #[test]
 fn a_walking_creature_leaves_a_footprint() {
-    let content = CONTENT.clone();
-    assert!(marks_the_snow(|d| !d.traits.has(Trait::Airborne)
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_none()
+    assert!(marks_the_snow(|d| !d.traits.has(Trait::Weightless)
         && !d.traits.has(Trait::Rooted)
         && d.animated.is_none()));
 }
 
 #[test]
 fn a_flying_creature_leaves_no_footprint() {
-    let content = CONTENT.clone();
     assert!(!marks_the_snow(|d| d.traits.has(Trait::Airborne)
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_none()));
+        && !d.traits.has(Trait::Incorporeal)));
 }
 
 #[test]
 fn an_incorporeal_creature_leaves_no_footprint() {
-    let content = CONTENT.clone();
     assert!(!marks_the_snow(|d| !d.traits.has(Trait::Airborne)
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_some()));
+        && d.traits.has(Trait::Incorporeal)));
 }
 
 #[test]

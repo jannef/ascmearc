@@ -146,7 +146,7 @@ fn an_animated_type_takes_no_tag_rows() {
     let animated = (builtin.creature_defs().iter())
         .find(|c| c.animated.is_some())
         .expect("an animated type");
-    let carried = animated.tags[0].clone();
+    let carried = "animated".to_string();
     let file = format!("bodiless = true\n{}", row("material = \"flint\"", "1", 30));
     let content = fixture(&[(carried.as_str(), file)], &[]);
     let loaded = (content.tag_drops().iter())

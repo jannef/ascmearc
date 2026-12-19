@@ -6,7 +6,7 @@
 use crate::action::{Action, Meal};
 use crate::alignment::Score;
 use crate::character::CharacterSpec;
-use crate::content::{FaithId, Standing};
+use crate::content::{FaithId, Standing, Trait};
 use crate::object::Stack;
 use crate::piety::{Deed, Piety};
 use crate::test_support::{CONTENT as BUILTIN, run, said};
@@ -140,11 +140,11 @@ fn deeds_are_linear_and_stop_at_the_play_range() {
 fn a_kill_sums_its_kind_its_tags_and_the_status_it_was_made_under() {
     // A hostile undead fiend-less ghoul to the Light: 1 (undead); a fiend: 2.
     let ghoul = (BUILTIN.creature_defs().iter())
-        .find(|d| d.tags.iter().any(|t| t == "undead") && !d.tags.iter().any(|t| t == "fiend"))
+        .find(|d| d.traits.has(Trait::Undead) && !d.traits.has(Trait::Fiend))
         .map(|d| d.id.clone())
         .expect("an undead");
     let fiend = (BUILTIN.creature_defs().iter())
-        .find(|d| d.tags.iter().any(|t| t == "fiend") && !d.tags.iter().any(|t| t == "undead"))
+        .find(|d| d.traits.has(Trait::Fiend) && !d.traits.has(Trait::Undead))
         .map(|d| d.id.clone())
         .expect("a fiend");
     let mut w = warrior_of("mynster");
@@ -169,7 +169,7 @@ fn a_kill_sums_its_kind_its_tags_and_the_status_it_was_made_under() {
     assert_eq!(score(&w, "howl"), Some(1));
     // The Old Scales: a dragon's death is apostasy in one blow.
     let dragon = (BUILTIN.creature_defs().iter())
-        .find(|d| d.tags.iter().any(|t| t == "dragon"))
+        .find(|d| d.traits.has(BUILTIN.trait_id("dragon").expect("dragon")))
         .map(|d| d.id.clone())
         .expect("a dragon");
     let mut w = warrior_of("old_scales");
@@ -188,7 +188,7 @@ fn the_hooks_count_their_deeds() {
     w.ate_flesh(kobold);
     assert_eq!(score(&w, "mynster"), Some(-12));
     let fiend = (BUILTIN.creature_defs().iter())
-        .find(|d| d.tags.iter().any(|t| t == "fiend"))
+        .find(|d| d.traits.has(Trait::Fiend))
         .map(|d| d.id.clone())
         .expect("a fiend");
     let fiend = creature(&w, &fiend);

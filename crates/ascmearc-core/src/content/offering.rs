@@ -318,7 +318,7 @@ mod tests {
         ];
         let merged = offerings(&content, &rows);
         let kobold = content.creature_id("kobold").expect("a kobold");
-        let sapient = content.kind_has(kobold, Trait::Sapient);
+        let sapient = content.kind_has(kobold, crate::content::Trait::Sapient);
         let corpse = Stack::new(content.corpse_of(kobold).expect("a corpse"), 1);
         let expected = if sapient { 100 } else { 50 };
         assert_eq!(merged.for_stack(&content, &corpse), Some(expected));

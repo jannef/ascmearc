@@ -294,7 +294,6 @@ fn demonsoul_makes_its_bearer_fireproof_and_cold_bitten() {
 #[test]
 fn deep_night_hides_its_wearer_while_worn() {
     let mut w = world();
-    let content = w.content().clone();
     let kobold = kobold_at(&w, Pos::new(3, 2));
     let seen = |w: &World| {
         let (o, me) = (&w.state.actors[&kobold], w.state.player());
@@ -410,7 +409,7 @@ fn nothing_unique_only_is_ever_rolled() {
     let special: Vec<&str> = (content.uniques())
         .filter(|u| {
             u.bash != 0
-                || u.invisible
+                || !u.grants.is_empty()
                 || u.douse > 0
                 || !u.immune.is_empty()
                 || !u.resist.is_empty()

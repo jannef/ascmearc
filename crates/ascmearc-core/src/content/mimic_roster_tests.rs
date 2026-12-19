@@ -2,6 +2,7 @@
 //! one type a level, named by bands that match the chest bands, every level's slam holding, and
 //! placed by nothing but a chest.
 
+use crate::content::Trait;
 use crate::test_support::builtin;
 
 #[test]
@@ -21,7 +22,7 @@ fn one_mimic_a_level_whose_slam_holds() {
         assert_eq!(content.family_key(id), "mimic");
         assert_eq!(def.xp, guideline.xp(level), "{}: off the guideline", def.id);
         assert!(!def.stray && def.faction == vermin, "{}", def.id);
-        assert!(def.tags.iter().any(|t| t == "mimic"));
+        assert!(def.traits.has(Trait::Mimic));
         assert_eq!(def.budge, super::Budge::Never);
         let attack = def.attack.as_ref().expect("a slam");
         let held = content.status_id("held").expect("held");

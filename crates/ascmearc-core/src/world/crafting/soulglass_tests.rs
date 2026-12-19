@@ -233,7 +233,7 @@ fn coloured(strong: bool) -> String {
     let content = content();
     let crystals = content.crystals().expect("crystals");
     let rare = &crystals.rare;
-    let dragon = |c: CreatureId| content.creature(c).tags.iter().any(|t| t == "dragon");
+    let dragon = |c: CreatureId| content.kind_is(c, "dragon");
     let coloured = |c| crystals.colour_of(&content, c).is_some() && !dragon(c);
     match strong {
         true => a_creature(&content, |c| {

@@ -111,8 +111,7 @@ fn a_duergar_fades_for_no_time_and_not_again_until_the_monsters_cooldown_is_off(
     assert!(said(&w).iter().any(|l| l == "You fade from sight."));
     // The duergar monsters' own fading: the same statuses, the same degrees of the cooldown.
     let warrior = w.content().creature_id("duergar_warrior").expect("type");
-    let Some(crate::content::Invisible::Fades(theirs)) = w.content().creature(warrior).invisible
-    else {
+    let Some(theirs) = w.content().creature(warrior).fades else {
         panic!("the duergar warrior fades");
     };
     let mine = (w.state.player().talent_mods(w.content()).stealth.fade).expect("the talent");

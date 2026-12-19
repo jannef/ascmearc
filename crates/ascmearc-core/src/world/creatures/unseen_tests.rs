@@ -291,12 +291,9 @@ fn an_unseen_blow_is_something_and_heard_where_it_came_from() {
 
 // ---- the self-buff step --------------------------------------------------------------------
 
-/// The duergar's way of fading (`[creature.invisible]`).
+/// The duergar's way of fading (`[creature.fades]`).
 fn fading(w: &World, id: ActorId) -> crate::content::Fading {
-    match w.content().creature(w.state.actors[&id].creature).invisible {
-        Some(Invisible::Fades(fading)) => fading,
-        other => panic!("it fades: {other:?}"),
-    }
+    (w.content().creature(w.state.actors[&id].creature).fades).expect("it fades")
 }
 
 /// The far room's duergar faded, put so directly: no time passes.
@@ -543,24 +540,24 @@ fn the_roster_rows() {
     ] {
         assert!(
             matches!(
-                def(id).invisible,
-                Some(Invisible::Fades(crate::content::Fading {
+                def(id).fades,
+                Some(crate::content::Fading {
                     cooldown: 300,
                     ..
-                }))
+                })
             ),
             "{id} fades on a five-minute cooldown"
         );
     }
     assert!(
-        def("duergar_skeleton").invisible.is_none(),
+        def("duergar_skeleton").fades.is_none(),
         "the dead do not"
     );
     let stalker = def("invisible_stalker");
-    assert_eq!(stalker.invisible, Some(Invisible::Innate));
+    assert!(stalker.traits.has(Trait::Invisible));
     assert!(stalker.traits.has(Trait::ScentHunter) && !stalker.traits.has(Trait::Lurker) && stalker.dread);
     assert_eq!((stalker.level, stalker.speed), (22, 1500));
-    assert!(!stalker.corpse && stalker.blood.is_none() && stalker.stray);
+    assert!(stalker.traits.has(Trait::NoCorpse) && stalker.blood.is_none() && stalker.stray);
     let attack = stalker.attack.as_ref().expect("its wind");
     assert_eq!(attack.attack.damage.to_string(), "3d8");
     // The wisp's touch sets mana ebbing.

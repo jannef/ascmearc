@@ -3,7 +3,7 @@
 //! the burn-out, and a douse.
 
 use crate::combat::{FUMBLE, HIGHEST, roll_natural};
-use crate::content::StatusId;
+use crate::content::{StatusId, Trait};
 use crate::test_support::{draws, rig, run};
 use crate::world::magic::caster_tests::{kobold_at, sp};
 use crate::world::magic::spell_type_tests::{cast, cell, files, start};
@@ -113,7 +113,7 @@ fn spiders_and_the_incorporeal_and_the_caught_are_never_caught() {
 
     let ghost = (0..w.content().creature_defs().len())
         .map(|i| crate::content::CreatureId(i as u16))
-        .find(|&c| w.content().incorporeal(c).is_some())
+        .find(|&c| w.content().kind_has(c, Trait::Incorporeal))
         .expect("an incorporeal creature");
     w.edit_actor(id).expect("there").creature = ghost;
     assert!(!w.catchable(id), "nothing holds the incorporeal");
