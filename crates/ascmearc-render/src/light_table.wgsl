@@ -107,6 +107,15 @@ fn light_falloff(light: PointLight, p: vec2<f32>) -> f32 {
     return select(share, share * share, (light.kind.y & SOFT) != 0u);
 }
 
+// The share of a point light's light that shows over `steady`, the cell's light without the
+// table's (#3643): eyes take in what the day already lights, so a lamp lights the dark nearly
+// whole, about half of it at dusk, a faint warmth at an overcast noon, and none in full light,
+// never a white blob on noon snow. The headroom to full light, squared.
+fn adapted(steady: vec3<f32>) -> f32 {
+    let room = max(1.0 - dot(steady, LUMA), 0.0);
+    return room * room;
+}
+
 // Whether light `i` is among the lights of a cell's `reach` (`light_reach`'s texel).
 fn reached(reach: vec4<u32>, i: u32) -> bool {
     return (reach[i >> 5u] & (1u << (i & 31u))) != 0u;

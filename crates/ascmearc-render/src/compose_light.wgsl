@@ -337,8 +337,9 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         steady += sky_shaded(t) * cloud(centre + compose_params.origin);
     }
     steady *= ease * (compose_params.keep * compose_params.eyes);
-    // The lights' light, and each one's intensity gain weighed by how much light it draws (x)
-    // with those weights (y).
+    // The lights' light, as much of it as shows over the steady (`adapted`), and each one's
+    // intensity gain weighed by how much light it draws (x) with those weights (y).
+    let shows = adapted(steady);
     var lights = vec3(0.0);
     var weight = vec2(0.0);
     // The table's lights: on every cell in basic light, on walls (flat) in dynamic light.
@@ -358,7 +359,7 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             }
             let mods = textureLoad(light_mods, vec2<i32>(i32(i), 0), 0);
             var lit = light.color.rgb * mods.rgb
-                * (falloff * light_way(light.place.xy, centre, free));
+                * (falloff * light_way(light.place.xy, centre, free) * shows);
             if free {
                 lit *= shares.a;
             } else if (light.kind.y & BRIGHT) != 0u {

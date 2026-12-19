@@ -54,7 +54,8 @@ fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
 // `light_at` with the grid's light times `kept` (the map's ambient occlusion, `console.wgsl`;
 // what the glyphs' shadows from the sky leave, `sky_shadow.wgsl`): the ambient and the sky, and
 // in basic light, where the grid holds them too, the point lights; dynamic light's point
-// sources are added whole.
+// sources are added as much as shows over what is kept of the grid's light (`adapted`), so in a
+// glyph's shadow as in a shadow the game shades whole (#3600).
 fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     if FLAT_LIGHT {
         let t = cell + vec2(MARGIN);
@@ -67,7 +68,7 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     var light = grid_light_at(cell, frac);
     light.rgb *= kept;
     if REAL_LIGHTS && light.lit {
-        light.rgb += sources_at(cell + vec2(MARGIN), frac, 0.0);
+        light.rgb += sources_at(cell + vec2(MARGIN), frac, 0.0) * adapted(light.rgb);
     }
     return light;
 }
