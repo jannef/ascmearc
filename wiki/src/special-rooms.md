@@ -132,8 +132,8 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   are never fooled. [Spells](magic.md#the-spells) that fly to the first creature in their way pass
   the reflections by. Only rooms of 80 floor cells or fewer can be one.
 - **Unstable room.** A small room, 60 floor cells at most, whose floor shimmers. Every step you take
-  inside has a one in ten chance to fling you somewhere else on the level, as a
-  [teleport trap](traps.md#trap-teleport) does ("You are wrenched elsewhere."). Creatures stepping
+  inside has a one in ten chance to [teleport](magic.md#teleports) you somewhere else on the level
+  ("You are wrenched elsewhere."). Creatures stepping
   in are flung just the same, so fleeing through one is a gamble, and so is chasing someone into
   it.
 - **Treasure room.** Wealth nobody has touched in a long time. Inside lie one or two chests of the

@@ -172,8 +172,8 @@ pub(super) fn special_rooms(content: &Content) -> String {
         }
         if e.warp > 0 {
             does.push(format!(
-                "Every step inside, yours or a creature's, has a {}% chance to move the stepper \
-                 to a free spot elsewhere on the level, as a teleport trap does.",
+                "Every step inside, yours or a creature's, has a {}% chance to teleport the \
+                 stepper to a random cell elsewhere on the level.",
                 e.warp
             ));
         }

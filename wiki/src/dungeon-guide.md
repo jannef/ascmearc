@@ -54,7 +54,7 @@ is the last of them. Your [companion](companions.md#companions) or
 
 The fifth floor of Grundlēas is always a puzzle of [seal gates](doors.md#seal-gates). It is made
 of rooms and corridors, never caves. Its walls cannot be dug or blasted, and
-[teleports fail there](doors.md#levels-where-teleports-fail). Two or three gates stand on the way
+[teleports fail there](magic.md#teleports). Two or three gates stand on the way
 from the stairs up to the stairs down, each in the doorway of a room, and every other way past a
 gate is walled up. The stairs down are past the last gate.
 
@@ -157,8 +157,7 @@ from 50.
 The fen seeps into its rooms. One room in four is out of the ordinary (most floors have one or
 two): [flooded](special-rooms.md#room-flooded) ankle-deep, slow and loud to wade,
 [hushed](special-rooms.md#room-hushed), or [shadowed](special-rooms.md#room-shadowed). Its traps are
-[pits](traps.md#trap-pit), [frost](traps.md#trap-frost), [alarms](traps.md#trap-alarm), and
-[teleports](traps.md#trap-teleport). The monks hid their stores well: more of its
+[pits](traps.md#trap-pit), [frost](traps.md#trap-frost), and [alarms](traps.md#trap-alarm). The monks hid their stores well: more of its
 [doors are secret](doors.md#secret-doors) than in the other dungeons. No one trades down there;
 Fennmynster has no [shops](shops.md).
 
