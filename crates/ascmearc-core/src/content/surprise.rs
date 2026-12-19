@@ -179,7 +179,6 @@ impl Content {
             _ => 0,
         }
     }
-    }
 }
 
 #[cfg(test)]
