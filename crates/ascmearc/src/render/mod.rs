@@ -12,6 +12,7 @@
 
 pub mod anim;
 pub mod atlas;
+pub mod casts;
 pub mod clouds;
 pub mod color;
 pub mod console;

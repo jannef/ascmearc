@@ -44,6 +44,8 @@ impl<'a> Lit<'a> {
 pub(super) struct Compose {
     /// The compose pass's target, which the scene reads: one texel a cell.
     pub light: Texels,
+    /// What of it a full shadow of a glyph would take (`compose_sky`, `sky_shadow.wgsl`).
+    pub taken: Texels,
     pub flags: Texels,
     pub reach: Texels,
     /// The lights' modulation: one texel a light.
@@ -82,6 +84,7 @@ impl Compose {
         let none = LightParams::default();
         Self {
             light: Texels::target(device, "light", LIGHT_FORMAT),
+            taken: Texels::target(device, "light taken", LIGHT_FORMAT),
             flags: Texels::new(device, "light flags", TextureFormat::Rgba8Uint),
             reach: Texels::new(device, "light reach", TextureFormat::Rgba32Uint),
             mods,
@@ -132,6 +135,7 @@ impl Compose {
             made |= layer(&mut self.sky, &cells.sky);
             made |= layer(&mut self.reach, &cells.reach);
             made |= self.light.resize(&gpu.device, size);
+            made |= self.taken.resize(&gpu.device, size);
             if made || own.contains(&true) {
                 self.groups = None;
             }
@@ -228,6 +232,12 @@ impl Compose {
                 &groups[0],
             ),
             ("light compose", &self.light, &pipelines.compose, &groups[1]),
+            (
+                "light taken",
+                &self.taken,
+                &pipelines.compose_sky,
+                &groups[1],
+            ),
         ];
         for (label, target, pipeline, group) in passes {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

@@ -10,7 +10,7 @@
 //   reads (`lighting.wgsl`).
 //
 // A cell's light is its base light (ambient, what is not a light of the table) and the
-// sky's (the sun's under the cloud shadows and its own shadows, less a creature's shadow line), with the table's
+// sky's (the sun's under the cloud shadows and the terrain's shadows), with the table's
 // lights that reach it: each one's colour times its falloff at the cell's centre, the cell's
 // share, its modulation, and what the creatures in its way keep of it (`light_way`). All of
 // that eases in where the game's light rose (`light_ease`). Then the lights the darkening leaves
@@ -36,8 +36,8 @@ struct ComposeParams {
     clouds: vec4<f32>,
     // The noise below which there is no cloud, and how far above it a patch is at its depth.
     cloud_edge: vec4<f32>,
-    // The sky's shadow line: the cells a step along it (away from the sun or the moon), the
-    // steps a creature shades, and the sun's or the moon's height above the horizon (degrees).
+    // The sky's shadow line: the cells a step along it (away from the sun or the moon), 0, and
+    // the sun's or the moon's height above the horizon (degrees).
     sky_shadow: vec4<f32>,
     // The sun's or the moon's apparent diameter, in degrees: the penumbra's source.
     sky_disc: f32,
@@ -64,8 +64,6 @@ const DIP_DEPTH: u32 = 0xd9b4e019u;
 const OCTAVE: u32 = 0x9e3779b9u;
 // The cloud noise's seed.
 const CLOUD_SEED: u32 = 0x636c6f75u;
-// The most steps of the sky's shadow line walked.
-const SKY_STEPS: i32 = 32;
 // The sky's diffuse light on open ground against the direct beam's on ground facing it
 // (`sky_shaded`).
 const DIFFUSE: f32 = 0.1;
@@ -221,30 +219,6 @@ fn cloud(at: vec2<f32>) -> f32 {
     return 1.0 - compose_params.clouds.w * cover;
 }
 
-// The share of the sky's light light grid cell `t` keeps behind the creatures along the sky's
-// shadow line toward the sun or the moon, up to the first wall: the shadow's keep next to a
-// creature, easing back to all of the light one step past the shadow's end.
-fn sky_way(t: vec2<i32>) -> f32 {
-    let steps = min(i32(compose_params.sky_shadow.z), SKY_STEPS);
-    if light_table.casters == 0u || steps <= 0 {
-        return 1.0;
-    }
-    var kept = 1.0;
-    for (var k = 1; k <= steps; k++) {
-        let off = compose_params.sky_shadow.xy * f32(k);
-        // Halves round away from zero, as the game's shadow lines do.
-        let cell = t - vec2<i32>(sign(off) * floor(abs(off) + 0.5));
-        let flags = flags_at(cell).r;
-        if (flags & BLOCKS) != 0u {
-            break;
-        }
-        if (flags & CASTER) != 0u {
-            kept *= caster_keep(1.0 + f32(k - 1) * (light_table.shadow.y - 1.0) / f32(steps));
-        }
-    }
-    return kept;
-}
-
 // A cell of the light grid in the sky's light: 1 in a shadow the game casts on open ground, 0
 // in the light, -1 neither (a wall, a roof, out of sight, off the grid).
 fn sky_cell(c: vec2<i32>) -> i32 {
@@ -334,6 +308,20 @@ fn sky_shaded(t: vec2<i32>) -> vec3<f32> {
     return sky * (1.0 - hidden) + vec3(dot(sky, LUMA) * kept * hidden);
 }
 
+// The share of light grid cell `t`'s steady light drawn while it eases in.
+fn eased(t: vec2<i32>) -> vec3<f32> {
+    if !switched(EASE) {
+        return vec3(1.0);
+    }
+    let began = textureLoad(light_ease, t, 0).rgb;
+    let x = clamp(
+        (compose_params.time - compose_params.ease_start) / max(compose_params.ease_seconds, 1e-6),
+        0.0,
+        1.0,
+    );
+    return began + (vec3(1.0) - began) * (1.0 - (1.0 - x) * (1.0 - x));
+}
+
 @fragment
 fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
@@ -342,21 +330,11 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         return vec4(0.0, 0.0, 0.0, 1.0);
     }
     let centre = vec2<f32>(t) + 0.5;
-    // The share of the steady light drawn while it eases in.
-    var ease = vec3(1.0);
-    if switched(EASE) {
-        let began = textureLoad(light_ease, t, 0).rgb;
-        let x = clamp(
-            (compose_params.time - compose_params.ease_start) / max(compose_params.ease_seconds, 1e-6),
-            0.0,
-            1.0,
-        );
-        ease = began + (vec3(1.0) - began) * (1.0 - (1.0 - x) * (1.0 - x));
-    }
+    let ease = eased(t);
     // The steady light, which the darkening scales and the ease eases.
     var steady = textureLoad(light_base, t, 0).rgb;
     if switched(SKY) {
-        steady += sky_shaded(t) * cloud(centre + compose_params.origin) * sky_way(t);
+        steady += sky_shaded(t) * cloud(centre + compose_params.origin);
     }
     steady *= ease * (compose_params.keep * compose_params.eyes);
     // The lights' light, and each one's intensity gain weighed by how much light it draws (x)
@@ -395,4 +373,20 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     weight += vec2(steady.r + steady.g + steady.b);
     let gain = select(1.0, weight.x / weight.y, weight.y > 0.0);
     return vec4(steady + lights, gain);
+}
+
+// What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take (#3600,
+// `sky_shadow.wgsl`): the sky's light where the terrain leaves it, less the grey a shadow keeps
+// (`sky_shaded`), under the clouds and eased and scaled as the steady light.
+@fragment
+fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    let t = vec2<i32>(position.xy);
+    if (flags_at(t).r & LIT) == 0u || !switched(SKY) {
+        return vec4(0.0);
+    }
+    let sky = textureLoad(light_sky, t, 0).rgb;
+    let kept = DIFFUSE / (sin(sky_height()) + DIFFUSE);
+    let taken = max(sky - vec3(dot(sky, LUMA) * kept), vec3(0.0)) * (1.0 - sky_hidden(t));
+    let scale = cloud(vec2<f32>(t) + 0.5 + compose_params.origin) * compose_params.keep * compose_params.eyes;
+    return vec4(taken * eased(t) * scale, 0.0);
 }

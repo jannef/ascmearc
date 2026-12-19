@@ -1348,6 +1348,8 @@ pub(super) fn parse_level(
     if parsed.below.as_deref() == Some(id) {
         return Err(err("`below` names the level itself".into()));
     }
+    // A feature its legend names no ground for stands on the ground beside it.
+    crate::ground::beside(content, &terrain, &mut ground, floor);
     let mut template = LevelTemplate {
         id: id.to_string(),
         name: parsed.name,

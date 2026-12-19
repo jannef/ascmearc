@@ -96,9 +96,16 @@ pub(super) struct Pipelines {
     /// map's light.
     pub modulate: RenderPipeline,
     pub compose: RenderPipeline,
+    pub compose_sky: RenderPipeline,
     /// The solid field's pass (`solid.wgsl`).
     pub solid_layout: BindGroupLayout,
     pub solid: RenderPipeline,
+    /// The sky's shadows' passes (`sky_shadow.wgsl`): the profiles, and the casters' quads.
+    pub sky_profile_layout: BindGroupLayout,
+    pub sky_profile: RenderPipeline,
+    pub sky_shadow_layout: BindGroupLayout,
+    pub sky_shadow: RenderPipeline,
+    pub drop_shadow: RenderPipeline,
     /// The scene's pipelines, at the samples a pixel the scene is drawn with, and their
     /// shaders.
     pub scenes: Scenes,
@@ -124,9 +131,17 @@ pub(super) struct Pipelines {
 /// The map's light, one texel a cell: the compose pass's target, full floats (light is far
 /// above 1 by a spell, and the cells' steps must not show).
 pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
-/// The solid field (`solid.rs`): the solid's share (red), the air's density (green), and the
-/// drop shadows' depth (blue), each 0 to 1, read filtered.
+/// The solid field (`solid.rs`): the solid's share (red) and the air's density (green), each 0
+/// to 1, read filtered.
 pub(super) const SOLID_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
+
+/// The glyphs' profiles along the sun's way (`sky_shadows.rs`): where a strip's ink starts and
+/// ends, in cells.
+pub(super) const SKY_PROFILE_FORMAT: TextureFormat = TextureFormat::Rg16Float;
+
+/// The glyphs' shadows: the share of the light kept under the sky's shadows, each channel's,
+/// and under the drop shadows, each blended to the least.
+pub(super) const SKY_SHADOW_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 /// The lights' modulation, one texel a light.
 pub(super) const MODS_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
@@ -226,7 +241,8 @@ pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 /// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
 /// read per pixel by the console's draw; the painted highlights' vertex stage reads some of
 /// them too, and alone the atlas's distance field; the solid field and the solid cells
-/// (`solid.rs`), the map's ambient occlusion; the snow on the cells.
+/// (`solid.rs`), the map's ambient occlusion; the snow on the cells; the glyphs' shadows from the
+/// sky (`sky_shadow.wgsl`).
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -249,6 +265,26 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(18, F),
     uints(19, F),
     texels(20, V),
+    texels(24, VF),
+];
+
+/// `sky_shadow.wgsl`'s profiles: the parameters, the smooth atlas, and its sampler.
+pub(super) const SKY_PROFILE_ENTRIES: &[BindGroupLayoutEntry] =
+    &[uniform(0, F), filtered(1, F), sampler(2, F)];
+
+/// `sky_shadow.wgsl`'s quads: the parameters, the solid cells (the casters, and the walls their
+/// shadows fall on none of), the map's glyphs, the profiles, what a shadow takes of the map's
+/// light and that light (`compose_sky`), and
+/// the distance field (the drop shadows') and its sampler.
+pub(super) const SKY_SHADOW_ENTRIES: &[BindGroupLayoutEntry] = &[
+    uniform(0, VF),
+    uints(1, VF),
+    uints(2, VF),
+    texels(3, F),
+    texels(4, F),
+    texels(5, F),
+    filtered(6, F),
+    sampler(7, F),
 ];
 
 /// `solid.wgsl`: the parameters and the solid cells.
@@ -260,7 +296,8 @@ pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints
 /// `lighting.wgsl`: the map's light, its flags, the point sources, and their reach (a glyph's
 /// light and shape light, read by the vertex stage); the solid field and the solid cells
 /// (`solid.rs`), the air a glyph stands in (read by the vertex stage); the map's snow, which
-/// outlines a glyph standing in it (read by the vertex stage).
+/// outlines a glyph standing in it (read by the vertex stage); the glyphs' shadows from the sky
+/// a glyph stands in (`sky_shadow.wgsl`, read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -278,6 +315,7 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(18, V),
     uints(19, V),
     texels(20, V),
+    texels(24, V),
 ];
 
 /// `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas and its
@@ -623,6 +661,8 @@ impl Pipelines {
         let modulate_layout = layout("light modulation", MODULATE_ENTRIES);
         let compose_layout = layout("light compose", COMPOSE_ENTRIES);
         let solid_layout = layout("solid field", SOLID_ENTRIES);
+        let sky_profile_layout = layout("sky shadow profiles", SKY_PROFILE_ENTRIES);
+        let sky_shadow_layout = layout("sky shadows", SKY_SHADOW_ENTRIES);
 
         let module = |label: &str, source: String| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -690,6 +730,7 @@ impl Pipelines {
             MODS_FORMAT,
         );
         let compose = light("light compose", &compose_layout, "compose", LIGHT_FORMAT);
+        let compose_sky = light("light taken", &compose_layout, "compose_sky", LIGHT_FORMAT);
         let solid_module = module("solid field", shaders::solid());
         let solid = pipeline(
             device,
@@ -707,6 +748,55 @@ impl Pipelines {
             SOLID_FORMAT,
             None,
             1,
+        );
+        let sky_module = module("sky shadows", shaders::sky_shadow());
+        let sky = |label, layer, entries, topology, format, blend| {
+            let recipe = Recipe {
+                label,
+                layer,
+                after: None,
+                module: &sky_module,
+                entries,
+                buffers: &[],
+                topology,
+                constants: &[],
+            };
+            pipeline(device, &frame_layout, &recipe, format, blend, 1)
+        };
+        let sky_profile = sky(
+            "sky shadow profiles",
+            &sky_profile_layout,
+            ["fullscreen", "profile"],
+            LIST,
+            SKY_PROFILE_FORMAT,
+            None,
+        );
+        // The least light any caster leaves a pixel.
+        let least = wgpu::BlendComponent {
+            src_factor: wgpu::BlendFactor::One,
+            dst_factor: wgpu::BlendFactor::One,
+            operation: wgpu::BlendOperation::Min,
+        };
+        let least = Some(wgpu::BlendState {
+            color: least,
+            alpha: least,
+        });
+        let strip = wgpu::PrimitiveTopology::TriangleStrip;
+        let sky_shadow = sky(
+            "sky shadows",
+            &sky_shadow_layout,
+            ["shadow_vertex", "shadow_fragment"],
+            strip,
+            SKY_SHADOW_FORMAT,
+            least,
+        );
+        let drop_shadow = sky(
+            "drop shadows",
+            &sky_shadow_layout,
+            ["drop_vertex", "drop_fragment"],
+            strip,
+            SKY_SHADOW_FORMAT,
+            least,
         );
         let layouts = SceneLayouts {
             frame: &frame_layout,
@@ -746,8 +836,14 @@ impl Pipelines {
             compose_layout,
             modulate,
             compose,
+            compose_sky,
             solid_layout,
             solid,
+            sky_profile_layout,
+            sky_profile,
+            sky_shadow_layout,
+            sky_shadow,
+            drop_shadow,
         }
     }
 

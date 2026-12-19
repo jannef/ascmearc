@@ -1,6 +1,6 @@
 //! Loading terrain, lights, sight, and dungeon branches.
 
-use super::terrain::{Pieces, PiecesSpec};
+use super::terrain::{Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
     LightId, LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon,
@@ -162,6 +162,11 @@ impl Content {
                 stairs: spec.stairs,
                 light,
                 height,
+                shadow: (spec.shadow).unwrap_or(if spec.ground.is_some() {
+                    ShadowShape::Glyph
+                } else {
+                    ShadowShape::Box
+                }),
                 roofed: spec.roofed,
                 snow: spec
                     .snow

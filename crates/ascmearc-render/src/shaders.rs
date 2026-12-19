@@ -23,6 +23,9 @@ const SIGHT: &str = include_str!("sight.wgsl");
 const SDF: &str = include_str!("sdf.wgsl");
 /// Shape light, read by the console and the free glyphs alike.
 const SHAPE: &str = include_str!("shape.wgsl");
+/// The glyphs' shadows, the sky's and the drop shadows: their profiles, and their quads into a
+/// buffer.
+const SKY_SHADOW: &str = include_str!("sky_shadow.wgsl");
 /// The map console's burn mask, read by the console.
 const BURN: &str = include_str!("burn.wgsl");
 /// The animation curves the console and the free glyphs share (`wave`, `pulse`).
@@ -91,6 +94,13 @@ thread_local! {
 /// The free glyphs: `vertex` and `fragment`.
 pub(super) fn free_glyph() -> String {
     join(&[FRAME, LIGHT_TABLE, LIGHTING, SDF, SHAPE, ANIM, FREE_GLYPH])
+}
+
+/// The glyphs' shadows: `fullscreen` and `profile` (the glyphs' profiles), `shadow_vertex` and
+/// `shadow_fragment` (the sky's shadows' quads), and `drop_vertex` and `drop_fragment` (the drop
+/// shadows').
+pub(super) fn sky_shadow() -> String {
+    join(&[FRAME, FULLSCREEN, SKY_SHADOW])
 }
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.
@@ -200,6 +210,20 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_sky_shadows_compile_with_their_entry_points() {
+        let module = compile("sky_shadow", &sky_shadow());
+        let wanted = [
+            "fullscreen",
+            "profile",
+            "shadow_vertex",
+            "shadow_fragment",
+            "drop_vertex",
+            "drop_fragment",
+        ];
+        assert_eq!(entry_points(&module), wanted);
+    }
+
     /// Every bind group layout entry is visible to exactly the stages whose entry points read
     /// it (`pipelines.rs`): one too few fails at pipeline creation, one too many costs a binding
     /// a draw on Metal. Group 0 is every module's; group 1 its layer's, which the bloom passes
@@ -277,7 +301,10 @@ mod tests {
         use ascmearc_engine::LightParams;
         let source = compose_light();
         let (module, info) = compile_with_info("compose_light", &source);
-        assert_eq!(entry_points(&module), ["fullscreen", "modulate", "compose"]);
+        assert_eq!(
+            entry_points(&module),
+            ["fullscreen", "modulate", "compose", "compose_sky"]
+        );
         for (i, entries) in [(1, MODULATE_ENTRIES), (2, COMPOSE_ENTRIES)] {
             let uses = info.get_entry_point(i);
             let mut read: Vec<u32> = (module.global_variables.iter())
