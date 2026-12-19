@@ -670,7 +670,7 @@ pub struct StatusDef {
     /// `sees-invisible`, Water walking's), each with what it implies (`content/traits.rs`).
     pub grants: TraitSet,
     /// `grants` as written, resolved by `Content::load_statuses`.
-    pub(super) grants_spec: Vec<String>,
+    pub(crate) grants_spec: Vec<String>,
     /// Its sufferer is flat-footed while it lasts (Stunned): its Dexterity and Dodge
     /// count nothing toward its Defence, it makes no free blow out of its turn, and an attack
     /// on it is a sneak attack (`world/combat/surprise.rs`).
