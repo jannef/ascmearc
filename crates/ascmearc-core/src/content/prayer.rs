@@ -429,16 +429,12 @@ struct FavourFile {
     standing: String,
     #[serde(default)]
     uses: Vec<PrayerUse>,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u8::<1>")]
     answers: u8,
     #[serde(default)]
     all: bool,
     title: Faced,
     description: String,
-}
-
-const fn one() -> u8 {
-    1
 }
 
 #[derive(Deserialize)]

@@ -1,5 +1,6 @@
 [[terrain]]
 id = "door_closed"
+form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#c08040"

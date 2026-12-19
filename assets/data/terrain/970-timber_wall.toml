@@ -1,5 +1,6 @@
 [[terrain]]
 id = "timber_wall"
+form = "wall"
 name = "timber wall"
 glyph = "#"
 fg = "#a87c4c"

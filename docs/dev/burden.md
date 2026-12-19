@@ -1,7 +1,7 @@
 # Burden
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/12-character.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/12-character.md.
 
 Burden (M16, #115) lives in `ascmearc-core/src/burden.rs`: `Load` (`carried`,
 `limit`, `ignores_burdened`; `burden()` the level by thirds, `penalty()` what the actor suffers:

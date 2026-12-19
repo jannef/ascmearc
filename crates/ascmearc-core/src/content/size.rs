@@ -29,20 +29,12 @@ pub struct SizeDef {
     pub carry: u16,
     /// How much blood it spills, in percent of what a medium one does; 100 by
     /// default.
-    #[serde(default = "full_blood")]
+    #[serde(default = "super::de::n_u16::<100>")]
     pub blood: u16,
     /// The chance its material drops are rolled at, in percent of what is written
     /// (`content/drops.rs`); 100 by default.
-    #[serde(default = "full_drops")]
+    #[serde(default = "super::de::n_u16::<100>")]
     pub drops: u16,
-}
-
-fn full_blood() -> u16 {
-    100
-}
-
-fn full_drops() -> u16 {
-    100
 }
 
 impl SizeDef {

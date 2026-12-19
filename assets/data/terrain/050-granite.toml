@@ -1,5 +1,6 @@
 [[terrain]]
 id = "granite"
+form = "wall"
 name = "granite"
 stone = true
 glyph = "#"

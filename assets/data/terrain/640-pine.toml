@@ -2,11 +2,9 @@
 [[terrain]]
 id = "pine"
 name = "pine"
-snow = 100
 glyph = "♠"
-shadow = "glyph"
 fg = "#3c9c5c"
-bg = "#0c2412"
+ground = "grass"
 walkable = false
 transparent = false
 height = 3

@@ -1,7 +1,7 @@
 # Shops
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/07-generation.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/07-generation.md.
 
 Shops (M27, #145) are data: `data/shops.toml` (`content/shop.rs`: `Shops` with
 the currency, the outraged faction, `presence`, the generation `chance`, keeper `names`, the

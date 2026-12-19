@@ -6,6 +6,7 @@ use crate::world::*;
 const TERRAIN: &str = r##"
 [[terrain]]
 id = "void"
+form = "wall"
 name = "rock"
 glyph = " "
 fg = "#000000"
@@ -20,6 +21,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -28,6 +30,7 @@ transparent = false
 
 [[terrain]]
 id = "door_closed"
+form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#a06030"
@@ -37,6 +40,7 @@ opens_to = "door_open"
 
 [[terrain]]
 id = "door_open"
+ground = "floor"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
@@ -44,6 +48,7 @@ closes_to = "door_closed"
 
 [[terrain]]
 id = "stairs_down"
+ground = "floor"
 name = "staircase down"
 glyph = ">"
 fg = "#ffffff"
@@ -51,6 +56,7 @@ stairs = "down"
 
 [[terrain]]
 id = "stairs_up"
+ground = "floor"
 name = "staircase up"
 glyph = "<"
 fg = "#ffffff"

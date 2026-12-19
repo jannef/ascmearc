@@ -5,6 +5,7 @@ use crate::world::ActorKind;
 const TERRAIN: &str = r##"
 [[terrain]]
 id = "void"
+form = "wall"
 name = "rock"
 glyph = " "
 fg = "#000000"
@@ -19,6 +20,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -34,6 +36,7 @@ step_noise = 200
 
 [[terrain]]
 id = "door_closed"
+form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#a06030"
@@ -45,6 +48,7 @@ muffle = 30
 
 [[terrain]]
 id = "door_open"
+ground = "floor"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
@@ -53,6 +57,7 @@ toggle_noise = 70
 
 [[terrain]]
 id = "glass"
+form = "wall"
 name = "glass pane"
 glyph = "!"
 fg = "#ffb860"

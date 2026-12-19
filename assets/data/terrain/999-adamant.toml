@@ -3,6 +3,7 @@
 # ids before it stay put.)
 [[terrain]]
 id = "adamant"
+form = "wall"
 name = "adamant wall"
 description = "Dark, close-grained stone without a seam or a crack. No tool has ever marked it."
 stone = true

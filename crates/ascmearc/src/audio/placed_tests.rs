@@ -319,7 +319,8 @@ fn altered(
     let actors = &mut state["actors"];
     let player = world.player_id().0.to_string();
     actors[player.as_str()]["pos"] = serde_json::to_value(at).expect("a position");
-    actors[id.0.to_string().as_str()]["effects"] = serde_json::to_value(effects).expect("effects");
+    actors[id.0.to_string().as_str()]["inputs"]["effects"] =
+        serde_json::to_value(effects).expect("effects");
     let state = serde_json::from_value(state).expect("a state");
     let world = ascmearc_core::World::from_state(world.content().clone(), state).expect("restored");
     Tracked::new(crate::game::Game::from_world(world, "pip-1".into()))

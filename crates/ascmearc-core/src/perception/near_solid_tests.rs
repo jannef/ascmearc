@@ -12,16 +12,21 @@ const LEVEL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
 #######\n#######\n#######\n#.....#\n#..@..#\n#######\n'''\n\
 [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\".\" = { terrain = \"floor\" }\n";
 
-#[test]
-fn solid_cells_not_seen_within_two_of_seen_floor_are_in_the_snapshot() {
+/// The hall's world, with `legend` lines after its own.
+fn hall(legend: &str) -> World {
     let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", LEVEL);
+    files.insert("levels/hall.toml", &format!("{LEVEL}{legend}"));
     files.insert(
         "scenarios/hall.toml",
         "name = \"H\"\nstart_level = \"hall\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("test content loads"));
-    let world = World::new(content, "hall", Some(1)).expect("world");
+    World::new(content, "hall", Some(1)).expect("world")
+}
+
+#[test]
+fn solid_cells_not_seen_within_two_of_seen_floor_are_in_the_snapshot() {
+    let world = hall("");
     let view = world.perception();
     let near = |x, y| view.near_solid(Pos::new(x, y));
     assert!(
@@ -34,4 +39,15 @@ fn solid_cells_not_seen_within_two_of_seen_floor_are_in_the_snapshot() {
         "three cells from the floor: too far to shade it"
     );
     assert!(!near(2, 3), "open floor is not solid");
+}
+
+#[test]
+fn a_tree_not_seen_shades_no_more_than_one_seen() {
+    // The rows over the room are trees, each solid and opaque, each standing on its ground: an
+    // object in the open shades nothing in sight, so it shades nothing out of sight either
+    // (#3626), or the shade under a tree would go as the tree comes into view.
+    let world = hall("\"#\" = \"tree\"\n");
+    let view = world.perception();
+    assert!(!view.is_visible(Pos::new(2, 1)), "the second row is unseen");
+    assert!(!view.near_solid(Pos::new(2, 1)));
 }

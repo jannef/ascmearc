@@ -14,15 +14,11 @@ use crate::content::{Build, ClassActive, ResourceCost, ResourceId};
 use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::{builtin, last, run};
+use crate::test_support::{builtin, held, last, run};
 use crate::world::*;
 
 fn resource(w: &World, id: &str) -> ResourceId {
     w.content().resource_id(id).expect(id)
-}
-
-fn held(w: &World, id: &str) -> Option<u16> {
-    (w.state.player().rare().resources.get(resource(w, id))).map(|p| p.value)
 }
 
 fn set(w: &mut World, id: &str, value: u16) {

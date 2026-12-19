@@ -302,14 +302,12 @@ impl Default for Tuning {
 /// The widest a range, reach, or distance of the file may be, in cells.
 const MOST_CELLS: i32 = 40;
 
-impl Tuning {
+impl super::RulesFile for Tuning {
+    const PATH: &'static str = "data/rules/tuning.toml";
+
     /// Parses `data/rules/tuning.toml`, each number within its bounds, the skill and the status it
-    /// names by `ids`.
-    pub(super) fn parse(
-        file: &str,
-        text: &str,
-        ids: &super::Content,
-    ) -> Result<Self, ContentError> {
+    /// names `content`'s.
+    fn parse(file: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let mut table: toml::Table = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let look: Option<SkillBarFile> = (table.remove("merchants_eye"))
@@ -329,7 +327,7 @@ impl Tuning {
             }
         };
         if let Some(look) = &look {
-            let skill = ids.skill_id(&look.skill).ok_or_else(|| {
+            let skill = content.skill_id(&look.skill).ok_or_else(|| {
                 err(format!(
                     "`merchants_eye.skill`: unknown skill `{}`",
                     look.skill
@@ -342,7 +340,7 @@ impl Tuning {
             });
         }
         if let Some(f) = &teleport {
-            let anchor = (ids.status_id(&f.anchor))
+            let anchor = (content.status_id(&f.anchor))
                 .ok_or_else(|| err(format!("`teleport.anchor`: unknown status `{}`", f.anchor)))?;
             within(
                 "teleport.collision_percent",
@@ -400,14 +398,6 @@ impl Tuning {
         within("listen.keener", i32::from(t.listen.keener), 0, 20)?;
         within("potion_kept.most", i32::from(t.potion_kept.most), 0, 100)?;
         Ok(t)
-    }
-}
-
-impl super::RulesFile for Tuning {
-    const PATH: &'static str = "data/rules/tuning.toml";
-
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

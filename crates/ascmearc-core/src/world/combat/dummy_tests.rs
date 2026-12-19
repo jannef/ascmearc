@@ -7,7 +7,7 @@ use super::fight::Harm;
 use crate::action::AttackKind;
 use crate::content::WeaponSkillId;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Rolled, WHOLE_WORTH, rig, rig_blow, run as act};
+use crate::test_support::{CONTENT, Rolled, WHOLE_WORTH, put_player, rig, rig_blow, run as act};
 use crate::world::*;
 
 /// The dummy at the west end of the shooting lane, and one of the three below it.
@@ -21,12 +21,6 @@ fn town() -> World {
 /// [`town`] on [`WHOLE_WORTH`] (#3358): a test that counts the marks.
 fn whole_town() -> World {
     World::new(WHOLE_WORTH.clone(), "ceaptun", None).expect("a run in Cēaptūn")
-}
-
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
 }
 
 fn dummy_at(world: &World, at: Pos) -> ActorId {

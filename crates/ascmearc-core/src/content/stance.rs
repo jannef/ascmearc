@@ -135,10 +135,6 @@ impl fmt::Display for CombatStance {
     }
 }
 
-fn hundred() -> u32 {
-    100
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct StanceFile {
@@ -167,20 +163,20 @@ pub struct StanceDef {
     #[serde(default)]
     pub parry: i32,
     /// What its attacks (melee, shots, throws) cost, in percent.
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub attack_cost: u32,
     /// What a step costs while fleeing (stepping away from adjacent hostiles), in percent.
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub flee_cost: u32,
     /// How loud a step is while fleeing, in percent.
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub flee_noise: u32,
     /// Weapon skill marks count this much (percent; `World::practise_at`).
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub weapon_mark: u32,
     /// The chance of a gatekeeper's blow by chance (the Gatekeeper gift) counts this much
     /// (percent), at most always (`world/combat/free_blow.rs::gatekeeper_odds`).
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub gatekeeper: u32,
     /// Taken off a miscast's total on the miscast table (`world/magic/miscast.rs`): a calm stance
     /// softens a miscast, a wild one worsens it.

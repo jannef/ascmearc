@@ -23,12 +23,14 @@ use crate::stats::{StatDamage, Stats};
 use crate::status::Effects;
 use crate::talent::Talents;
 use crate::world::{Ally, AllySource, CompanionData, Underneath};
+use serde::{Deserialize, Serialize};
 use std::ops::{Deref, DerefMut};
 
 /// A value read through `&` ([`Deref`]) and changed only by the actor's own modules: through
 /// [`Actor::edit`], which makes what is derived from it again, or (`world/turn`'s storage: a
 /// thaw's shift, a save read back) where nothing derived can change.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
 pub struct Locked<T>(T);
 
 impl<T> Locked<T> {
@@ -53,7 +55,7 @@ impl<T> Deref for Locked<T> {
 
 /// What an actor's derived numbers are made from, held inline (module docs). An actor reads them
 /// as its own fields; [`Actor::edit`] changes them.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Inputs {
     /// Its body's type: its own, or a form's while one shapes it ([`Actor::underneath`]). Its
     /// faction and side read [`Actor::true_type`].
@@ -89,7 +91,7 @@ pub struct Inputs {
 
 /// What an actor's derived numbers are made from among its rare fields (module docs): read
 /// through its block ([`Rare`] derefs to them), changed through [`Edit::rare`].
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RareInputs {
     /// Its own self under a form (`world/health/form.rs`): its true type, the form status, and
     /// what the form adds to its scores. `None` in its own body.

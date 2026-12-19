@@ -155,6 +155,11 @@ fn what_the_field_refuses_is_refused_with_a_message() {
             "danger = { from = 2, too = 6 }",
             "`danger`: unknown field `too`",
         ),
+        // A rule's keys alone are a bad rule, told as one: no `from` or `to` is asked for.
+        (
+            "danger = { base = 300 }",
+            "`danger`: invalid value: integer `300`",
+        ),
         (
             "danger = { base = 2, from = 3 }",
             "`danger`: unknown field `base`",

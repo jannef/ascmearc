@@ -122,12 +122,8 @@ impl SpellMod {
 #[serde(deny_unknown_fields)]
 pub struct RiderSpec {
     pub status: String,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u16::<1>")]
     pub severity: u16,
-}
-
-const fn one() -> u16 {
-    1
 }
 
 /// `{ kind = "spell_mod", ... }` as a talent writes it (module docs).

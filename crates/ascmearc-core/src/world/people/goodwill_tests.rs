@@ -3,24 +3,16 @@
 //! is told as it rises; quests from elsewhere do not count; it is derived from the saved records.
 
 use super::goodwill::discounted;
-use crate::content::ContentFiles;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{run as act, scene, texts};
 use crate::world::*;
-use std::sync::LazyLock;
 
 const HILD: Pos = Pos::new(27, 25);
 const LEOFRIC: Pos = Pos::new(60, 26);
 const WULFRUN: Pos = Pos::new(72, 26);
 
-/// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
-
+/// A run in Cēaptūn with nobody hungering.
 fn town() -> World {
-    World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn")
+    scene("").without_hunger().world_of("ceaptun")
 }
 
 /// Puts the player west of `npc`, so they talk to the east.
@@ -51,7 +43,7 @@ fn done(world: &mut World, done: &[(&str, u32)]) {
         .map(|(q, n)| format!(r#""{q}": {{"stage": "done", "completed": {n}}}"#))
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    world.state.quests = serde_json::from_str(&json).expect("quests");
+    world.state.quests = crate::test_support::quests(&json);
     world.state.quests.rebuild(&world.content);
 }
 
@@ -70,8 +62,7 @@ fn a_quest_done_for_the_reeve_makes_the_town_cheaper_and_says_so() {
     let mut w = town();
     assert_eq!(price(&w, HILD, "cure"), Some(60));
     assert_eq!(price(&w, WULFRUN, "identify"), Some(100));
-    w.state.quests =
-        serde_json::from_str(r#"{"kills": {"cealdhlaw:1": {"rat": 5}}}"#).expect("quests");
+    w.state.quests = crate::test_support::quests(r#"{"kills": {"cealdhlaw:1": {"rat": 5}}}"#);
     w.state.quests.rebuild(&w.content);
     beside(&mut w, LEOFRIC);
     act(&mut w, "ask:E:quest-barrow_rats ask:E:quest-barrow_rats");
@@ -83,13 +74,13 @@ fn a_quest_done_for_the_reeve_makes_the_town_cheaper_and_says_so() {
         told[complete + 1],
         "Cēaptūn's folk think the better of you."
     );
-    let town = &CONTENT.towns()[0];
+    let town = &w.content().towns()[0];
     assert_eq!(w.goodwill(town), 1);
     assert_eq!(price(&w, HILD, "cure"), Some(57));
     assert_eq!(price(&w, HILD, "mend"), Some(38));
     assert_eq!(price(&w, WULFRUN, "identify"), Some(95));
     // Kept: derived from the quest records the save holds.
-    let loaded = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("loads");
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
     assert_eq!(price(&loaded, HILD, "cure"), Some(57));
 }
 
@@ -104,7 +95,7 @@ fn every_completion_counts_but_quests_from_elsewhere_do_not() {
         &mut w,
         &[("barrow_rats", 3), ("guild_quarry", 1), ("grave_goods", 1)],
     );
-    assert_eq!(w.goodwill(&CONTENT.towns()[0]), 5);
+    assert_eq!(w.goodwill(&w.content().towns()[0]), 5);
     assert_eq!(price(&w, HILD, "cure"), Some(45));
     assert_eq!(price(&w, WULFRUN, "identify"), Some(75));
 }

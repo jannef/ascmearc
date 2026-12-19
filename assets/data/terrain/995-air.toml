@@ -4,6 +4,7 @@
 # (`Perception::below`); with no level below, it shows nothing.
 [[terrain]]
 id = "air"
+form = "air"
 name = "open air"
 noun = "mass"
 glyph = " "

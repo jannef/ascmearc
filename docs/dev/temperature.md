@@ -1,7 +1,7 @@
 # Temperature and ice
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/04-perception.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/04-perception.md.
 
 **Temperature** (`temperature.rs`; M26): `Temperature` is tenths of a
 degree Celsius (`celsius()`/`fahrenheit()` round to whole degrees for display). Underground it is

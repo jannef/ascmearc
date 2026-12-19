@@ -166,10 +166,9 @@ pub(crate) fn share(
     t: crate::content::TerrainId,
 ) -> u32 {
     let terrain = content.terrain(t);
-    // A feature holds the snow of the ground it stands on.
+    // A feature holds the snow of the ground it is drawn over: its cell's, else its default.
     let terrain = match terrain.ground {
-        Some(_) => level
-            .ground_at(content, p)
+        Some(_) => (level.ground_at(content, p).or(content.default_ground(t)))
             .map_or(terrain, |g| content.terrain(g)),
         None => terrain,
     };

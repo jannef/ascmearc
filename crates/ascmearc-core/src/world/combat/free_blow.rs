@@ -38,22 +38,16 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FreeBlows {
     /// A blow of its melee attack that kills gives it a blow at another hostile beside it.
-    #[serde(default)]
     pub cleave: bool,
     /// Cleaving goes on while the blows kill (it cleaves as `cleave` does, and more).
-    #[serde(default)]
     pub great_cleave: bool,
     /// A melee attack on it that its Parry made miss gives it a blow back.
-    #[serde(default)]
     pub riposte: bool,
     /// A hostile stepping away from beside it gives it a blow.
-    #[serde(default)]
     pub opportunist: bool,
     /// Its melee attacks with nothing in hand strike twice, the second blow at −2.
-    #[serde(default)]
     pub flurry: bool,
     /// A hostile stepping up beside it gives it a blow (Gatekeeper).
-    #[serde(default)]
     pub gatekeeper: bool,
 }
 
