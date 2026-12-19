@@ -7,6 +7,7 @@
 //! that leaves a corpse unless its file is `bodiless`; each chance scaled by its size's `drops`
 //! (`sizes.toml`: a small one rolls at half). The roll is `world/items/material_drops.rs`.
 
+use crate::content::Trait;
 use super::{Content, ContentError, CreatureId, MaterialId, ObjectId, PER_MILLE};
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -90,7 +91,6 @@ pub(super) fn parse<'a>(
     files: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
 ) -> Result<Vec<TagDrops>, ContentError> {
-    let tags = content.tags();
     let mut out: Vec<TagDrops> = Vec::new();
     for (path, text) in files {
         let name = path.rsplit('/').next().unwrap_or(path);
@@ -99,11 +99,7 @@ pub(super) fn parse<'a>(
         }
         let tag = name.trim_end_matches(".toml").to_string();
         let err = |m: String| ContentError::new(path, m);
-        if !tags.contains(&tag.as_str()) {
-            return Err(err(format!(
-                "no creature carries the tag `{tag}` (the file's name)"
-            )));
-        }
+        content.declared("the file's name", &tag).map_err(err)?;
         if out.iter().any(|t| t.tag == tag) {
             return Err(err(format!("the tag `{tag}` has a drops file already")));
         }
@@ -168,11 +164,14 @@ pub(super) fn resolve(
 ) -> Result<Vec<Vec<Drop>>, ContentError> {
     let mut all = Vec::with_capacity(own.len());
     for (i, own) in own.iter().enumerate() {
-        let def = content.creature(CreatureId(i as u16));
+        let def_id = CreatureId(i as u16);
+        let def = content.creature(def_id);
         let mut rows: Vec<Drop> = Vec::new();
         if own.from_tags && def.animated.is_none() {
             for file in tags {
-                if def.tags.contains(&file.tag) && (def.corpse || file.bodiless) {
+                if content.kind_is(def_id, &file.tag)
+                    && (!def.traits.has(Trait::NoCorpse) || file.bodiless)
+                {
                     rows.extend(file.rows.iter().cloned());
                 }
             }

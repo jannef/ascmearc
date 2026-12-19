@@ -11,7 +11,7 @@
 
 use super::seeing::Seeing;
 use super::{Shape, Viewing};
-use crate::content::{Content, CreatureId, TerrainId};
+use crate::content::{Content, CreatureId, TerrainId, Trait};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::world::{Actor, LevelState};
@@ -85,7 +85,7 @@ pub(super) fn see(v: &Viewing, seeing: &Seeing) -> Option<Below> {
     let mut standing: BTreeMap<Pos, &Actor> = BTreeMap::new();
     let standing_there = state.actors.loaded(under);
     for a in state.actors.of(&standing_there) {
-        if !a.in_retinue() && !a.invisible(content) {
+        if !a.in_retinue() && !a.is(Trait::Invisible) {
             standing.entry(a.pos).or_insert(a);
         }
     }

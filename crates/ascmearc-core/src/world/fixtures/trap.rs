@@ -44,7 +44,7 @@ use crate::action::{Event, MissileEnd};
 use crate::check::check;
 use crate::combat::{self, Blow, Profile, Strike};
 use crate::content::StatUse;
-use crate::content::{ActionKind, Bolt, Effect, ObjectId, TrapEffect, TrapId};
+use crate::content::{ActionKind, Bolt, Effect, ObjectId, TrapEffect, TrapId, Trait};
 use crate::damage::Damage;
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
@@ -78,7 +78,7 @@ impl World {
         let fixture = level.is_door(&self.content, at) || level.is_shut_chest(&self.content, at);
         // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), and a flyer's, that
         // never touch it (`flight.rs`), before Light step's draws.
-        let spared = fixture || self.flies(victim) || self.treads_safely(at, victim);
+        let spared = fixture || self.has_trait(victim, Trait::Airborne) || self.treads_safely(at, victim);
         let climb = if spared || self.steps_lightly(at, victim) {
             0
         } else {
@@ -561,7 +561,7 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         // A rooted one is never moved (`rooted.rs`).
-        if self.is_rooted(victim) {
+        if self.has_trait(victim, Trait::Rooted) {
             return;
         }
         // A creature goes on from where it lands (back to its post, if it had left one).

@@ -4,7 +4,7 @@
 [[creature]]
 id = "cottar"
 name = "cottar"
-tags = ["sapient", "breathing"]
+traits = ["sapient", "breathing"]
 glyph = "@"
 fg = "#a08a5c"
 faction = "peaceful"

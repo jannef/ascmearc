@@ -76,7 +76,8 @@ fg = "#a0a0a0"
 weight = 500
 faction = "wildlife"
 base_hp = 1000
-incorporeal = { wall_defence = 4 }
+traits = ["incorporeal"]
+wall_defence = 4
 
 [[creature]]
 id = "watcher"
@@ -296,6 +297,7 @@ const LEGEND: &str = r##"
 /// The player stands on `@` with `objects` at their feet; the level is fully lit unless `dark`.
 fn files(map: &str, objects: &str, dark: bool, scenario: &str) -> ContentFiles {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,

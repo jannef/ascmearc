@@ -85,8 +85,8 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   as the file's shape. A selector its trigger does not have is refused by name, with the
   trigger's list. A selector's values are a fixed list of words (`Key::words`: `who`,
   `strike`, `phase`, `kind` of `heard`, `volume`, ...; `began` is a boolean) or ids of the content (`terrain`, a terrain's id;
-  `creature`, a creature tag, which means every actor that shows it, `SeenActor::has_tag`: a
-  happening's `creature` is a bit for each tag the rules name, `SoundMap::creature`; `damage`, `effect`,
+  `creature`, a creature trait, which means every actor that shows it, `SeenActor::is`: a
+  happening's `creature` is a bit for each trait the rules name, `SoundMap::creature`; `damage`, `effect`,
   `trap`, `status`, and `id`, a message id such as `items.pick_up`). Both are numbers once read
   (a word's place, an id's index): a `Happening`, what the client perceived, is a trigger and a
   number for each key it says. The words, the sounds, `delay` 0 to 2 s, `delay_per_cell` 0 to
@@ -95,7 +95,7 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   `check_world`), each refusal naming `map.toml`. The rule with the most selectors wins
   (`SoundMap::plays`, `SoundMap::ui`); two of one trigger with as many selectors that could
   answer one happening fail the load, both named by their place in the file: checked again after
-  the ids are known, so two creature tags one type carries clash. Tested in
+  the ids are known, so two creature traits one type has clash. Tested in
   `content/sound/tests.rs` (the `ui` rules and the file's shape) and `content/sound/map_tests.rs`
   (the seen triggers, the ids, their refusals). `cargo xtask sfx --map` lists the rules and what
   no rule answers (docs/dev/cli.md).
@@ -257,8 +257,8 @@ by its `Tracked::made`), and the next frame plays it:
   (`PerceptionView::sounds`: a `heard` happening of its kind and its volume at its rough place,
   never who made it, when the turn is shown). The rest is read from the perception snapshot:
   where the player looks from (the listener), the player's id (`who`, `target`), the event
-  map's creature tags each actor the player sees shows
-  (`SoundMap::creature`, asked of `SeenActor::has_tag`, so a reflection in a hall of mirrors
+  map's creature traits each actor the player sees shows
+  (`SoundMap::creature`, asked of `SeenActor::is`, so a reflection in a hall of mirrors
   never shows `breathing`), kept from the last turn for one that died or stepped out of sight
   (`Known`), and a cell's terrain as the player sees or
   remembers it. No trigger reads the world. Only the last action a frame applied is heard: a

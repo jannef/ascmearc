@@ -12,7 +12,7 @@
 //! cloth lies on its cell.
 
 use super::Palette;
-use crate::content::{Content, CreatureId, CreatureSpawn, Laid, Leaving, LevelTemplate, Spawning};
+use crate::content::{Content, CreatureId, CreatureSpawn, Laid, Leaving, LevelTemplate, Spawning, Trait};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::{Stack, add_to_pile};
@@ -111,7 +111,7 @@ fn nobodies(content: &Content, spawning: &Spawning) -> Vec<CreatureId> {
         .copied()
         .filter(|&c| {
             let def = content.creature(c);
-            !def.unique && !def.dread && def.corpse && def.leavings.is_empty()
+            !def.unique && !def.dread && !def.traits.has(Trait::NoCorpse) && def.leavings.is_empty()
         })
         .collect();
     all.sort();

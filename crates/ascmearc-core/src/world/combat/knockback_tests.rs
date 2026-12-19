@@ -21,7 +21,7 @@ const ABILITY: &str = "[[weapon_ability]]\nid = \"wt_drive\"\nname = \"Drive\"\n
 const STANCE: &str = "\n[[stance]]\nid = \"wt_rooted\"\nname = \"Rooted stance\"\nplant = 1\n";
 
 /// A post in plate no bare-handed blow gets through (Protection soaks at least 20), so what it
-/// loses is the slam's alone; its flying twin (a kite, `flight.rs`); and a plain post, which a critical gets through (a soaked blow is
+/// loses is the slam's alone; its flying twin (a kite) and its incorporeal one; and a plain post, which a critical gets through (a soaked blow is
 /// no critical).
 const CREATURES: &str = r##"
 [[creature]]
@@ -55,7 +55,19 @@ faction = "vermin"
 speed = 100
 base_hp = 1000
 natural = { defence = 0, protection = 40, name = "stone skin" }
-flies = true
+traits = ["airborne"]
+
+[[creature]]
+id = "wt_ghost"
+name = "ghost post"
+glyph = "o"
+fg = "#806040"
+weight = 60000
+faction = "vermin"
+speed = 100
+base_hp = 1000
+natural = { defence = 0, protection = 40, name = "stone skin" }
+traits = ["incorporeal"]
 "##;
 
 fn level(map: &str) -> String {
@@ -69,6 +81,7 @@ map = '''
 "r" = {{ terrain = "floor", creature = "wt_rock" }}
 "p" = {{ terrain = "floor", creature = "wt_post" }}
 "k" = {{ terrain = "floor", creature = "wt_kite" }}
+"o" = {{ terrain = "floor", creature = "wt_ghost" }}
 "~" = {{ terrain = "deep_water" }}
 "^" = {{ terrain = "floor", trap = "pit" }}
 "t" = {{ terrain = "water", ice = 20 }}
@@ -238,6 +251,14 @@ fn a_knockback_carries_a_flyer_over_ice() {
         5,
         "the flyer goes the full three cells"
     );
+}
+
+/// Nothing of a ghost presses down, but it is on foot: the water's brink stops it.
+#[test]
+fn a_knockback_carries_a_ghost_over_a_trap_and_ice_but_not_deep_water() {
+    assert_eq!(driven_to("########\n#@r.^..#\n########\n", 'o'), 5, "a trap");
+    assert_eq!(driven_to("########\n#@r.t..#\n########\n", 'o'), 5, "ice");
+    assert_eq!(driven_to("########\n#@r.~..#\n########\n", 'o'), 3, "the brink");
 }
 
 #[test]

@@ -4,6 +4,7 @@
 //! pinned), and marks the hidden stairs, `>`, exactly where the floor leads down (a Pit's last
 //! floor leads nowhere, and its lair has none); no other vault has a `>`.
 
+use crate::content::Trait;
 use super::{Content, CreatureId, DungeonDef};
 
 impl Content {
@@ -17,9 +18,9 @@ impl Content {
             }
             // Every keeper of an endless branch leaves a corpse that never rots
             // (docs/design/profane-gifts.md §3).
-            if def.portal.is_none() && !(creature.corpse && creature.everlasting) {
+            if def.portal.is_none() && !(creature.traits.has(Trait::Everlasting)) {
                 return Err(format!(
-                    "layer boss `{id}` must leave an everlasting corpse (`corpse` and `everlasting`)"
+                    "layer boss `{id}` must leave an everlasting corpse (`everlasting`)"
                 ));
             }
             // ... and a profane one: its signature gift and its draws (§5, §7.1).

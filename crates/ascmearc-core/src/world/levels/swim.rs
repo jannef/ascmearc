@@ -17,7 +17,7 @@
 //! of worn and wielded gear ([`difficulty`]). Failed, the water takes a part of the player's
 //! maximum hit points by how far it missed (`Harm::Drowning`: not resisted, and it can kill,
 //! `Cause::Drowned`). Two keyed draws (`swim/player`), and [`Use::Stroke`] whatever came of it.
-//! Water walking (a status with `ice_holds`) asks no check and keeps paper dry.
+//! Water walking (a status that grants `water-walker`) asks no check and keeps paper dry.
 //!
 //! **Paper** (`World::soak_paper`): after each check, each carried stack made mostly of paper
 //! (scrolls, grimoires, letters, books), but for what [`World::item_protected`] keeps (a quest's
@@ -39,7 +39,7 @@
 //! it again.
 
 use crate::burden::Burden;
-use crate::content::{Content, SwimRules, TerrainDef};
+use crate::content::{Content, SwimRules, TerrainDef, Trait};
 use crate::geom::Pos;
 use crate::lang::{MessageId, Msg};
 use crate::msg;
@@ -100,13 +100,8 @@ impl World {
         (level.terrain.get(self.player_pos())).is_some_and(|t| self.content.terrain(*t).swim)
     }
 
-    /// Whether creature `id` swims (its creature's `swims`): deep water is open to it.
-    pub(in crate::world) fn swims(&self, id: ActorId) -> bool {
-        (self.state.actors.get(&id)).is_some_and(|a| self.content.creature(a.creature).swims)
-    }
-
     /// Whether terrain `def` is open to the steps of creature `id`: walkable, deep water for
-    /// one that swims, flies over it (`flight.rs`), or is in it ([`World::afloat_in`]), or lava
+    /// one `aquatic`, `airborne` over it, or in it ([`World::afloat_in`]), or lava
     /// for a firewalker (`firewalk.rs`). Incorporeal creatures and doors are their callers' business.
     pub(in crate::world) fn open_to(&self, id: ActorId, def: &TerrainDef) -> bool {
         def.walkable || self.opens_to(id)(def)
@@ -115,8 +110,9 @@ impl World {
     /// [`World::open_to`] for creature `id` over many cells (a path search): whether it swims
     /// or is afloat is asked once, not once per cell.
     pub(in crate::world) fn opens_to(&self, id: ActorId) -> impl Fn(&TerrainDef) -> bool + '_ {
-        // A flyer keeps above it (`flight.rs`).
-        let swims = self.swims(id) || self.flies(id) || self.afloat_in(id);
+        let me = self.state.actors.get(&id);
+        let swims = me.is_some_and(|a| a.is(Trait::Aquatic) || a.is(Trait::Airborne))
+            || self.afloat_in(id);
         move |def: &TerrainDef| def.walkable || (def.swim && swims) || self.walks_on(id, def)
     }
 
@@ -197,7 +193,7 @@ impl World {
         let player = self.state.player;
         let me = self.state.player();
         // Water walking: the water bears them up.
-        if me.ice_holds(&content) {
+        if me.is(Trait::WaterWalker) {
             return true;
         }
         let modifier =

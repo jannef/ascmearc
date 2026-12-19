@@ -11,7 +11,7 @@
 #                 same way
 #   mana_percent  the table's mana: the type's `base_mana` times this percent, rounded the same
 #                 way
-#   kin           the kin talent of each group, by tag: a type that carries the tag holds the
+#   kin           the kin talent of each group, by trait: a type with the trait holds the
 #                 talent (a granted talent of the `racial` tree in talents/; several in tag order)
 #
 # Size, eyes, natural armour, and resistances are the type's own; the rest of a race's fields

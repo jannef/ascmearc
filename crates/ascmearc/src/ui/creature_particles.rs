@@ -1,6 +1,6 @@
 //! The `creatures` trigger (docs/design/particles.md §3.2): a `[[placement]]` of its own that
 //! emits continuously from every creature in sight that shows the placement's `tag`
-//! (`SeenActor::has_tag`: a reflection in a hall of mirrors does not breathe),
+//! (`SeenActor::is`: a reflection in a hall of mirrors does not breathe),
 //! while its `when` holds (`ui/particle_when.rs`): breath in the cold (`data/particles/
 //! breath.toml`, the player included).
 //!
@@ -117,11 +117,12 @@ impl Creatures {
         let placements = content.particles().placements();
         let mut answers = BTreeMap::new();
         for (i, placement) in placements.iter().enumerate() {
-            let (ParticleTrigger::Creatures, Some(tag)) = (placement.on, &placement.tag) else {
+            let tag = placement.tag.as_deref().and_then(|t| content.trait_id(t));
+            let (ParticleTrigger::Creatures, Some(tag)) = (placement.on, tag) else {
                 continue;
             };
             let here = holds_here(&placement.when, view);
-            let tagged = (view.actors().iter()).filter(|a| a.has_tag(content, tag));
+            let tagged = (view.actors().iter()).filter(|a| a.is(content, tag));
             for actor in tagged {
                 let holds = here && holds_at(&placement.when, view, actor.pos);
                 let start = match (holds, self.answers.get(&(i, actor.id))) {

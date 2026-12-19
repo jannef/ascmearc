@@ -5,7 +5,7 @@
 
 use crate::action::{Action, AttackKind, Event};
 use crate::combat::{Blow, Category, Strike};
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::geom::{Dir, Pos};
 use crate::magic::LootGrade;
 use crate::object::Stack;
@@ -298,14 +298,14 @@ fn deep_night_hides_its_wearer_while_worn() {
     let kobold = kobold_at(&w, Pos::new(3, 2));
     let seen = |w: &World| {
         let (o, me) = (&w.state.actors[&kobold], w.state.player());
-        !crate::world::creatures::unseen::invisible_to(&content, o, me)
+        !crate::world::creatures::unseen::invisible_to(o, me)
     };
     assert!(seen(&w));
     let item = wear(&mut w, "cloak", "deep_night");
-    assert!(w.state.player().invisible(&content));
+    assert!(w.state.player().is(Trait::Invisible));
     assert!(!seen(&w));
     take_off(&mut w, item);
-    assert!(!w.state.player().invisible(&content));
+    assert!(!w.state.player().is(Trait::Invisible));
     assert!(seen(&w));
 }
 

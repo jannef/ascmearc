@@ -12,13 +12,12 @@ shine = 0.35
 fg = "#8a8a9a"
 speed = 1250
 faction = "vermin"
-tags = ["vermin", "spider", "breathing"]
+traits = ["vermin", "spider", "breathing", "lurker"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
 # A lurker: it waits where it stands for its prey to come
 # beside it, and hunts only once hurt.
-lurks = true
 ears = 2
 weight = 2000
 size = "small"

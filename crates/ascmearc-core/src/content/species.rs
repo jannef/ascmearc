@@ -110,7 +110,7 @@ impl Content {
             rules.kin.clear();
         }
         for (tag, talent) in &rules.kin {
-            super::tag::check(tag).map_err(|m| err(format!("`derive.kin`: {m}")))?;
+            self.declared("derive.kin", tag).map_err(err)?;
             let racial = (self.talents.id(talent))
                 .is_some_and(|t| Some(self.talents.get(t).tree) == self.talents.tree_id("racial"));
             if !racial {
@@ -135,7 +135,7 @@ impl Content {
             stats[stat] = Dice::fixed(percent_of(off, rules.stat_percent));
         }
         let talents = (rules.kin.iter())
-            .filter(|(tag, _)| c.tags.contains(tag))
+            .filter(|(tag, _)| self.traits.id(tag).is_some_and(|t| c.traits.has(t)))
             .map(|(_, talent)| talent.clone())
             .collect();
         RaceDef {

@@ -14,8 +14,8 @@ shine = 0.25
 fg = "#80e0c8"
 speed = 1100
 faction = "undead"
-tags = ["undead", "skeleton"]
-mind = true
+traits = ["undead", "skeleton", "no-corpse"]
+lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 14
@@ -27,7 +27,6 @@ base_hp = 413
 natural = { defence = 5, protection = 10, name = "dry bones", body = "bony" }
 resist = { cold = 75 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "4d10"

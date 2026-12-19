@@ -11,14 +11,13 @@ shine = 0.5
 fg = "#5a9a3a"
 speed = 1250
 faction = "marsh"
-tags = ["marsh-thing", "breathing"]
+traits = ["marsh-thing", "breathing", "aquatic"]
 alignment = "neutral"
 vision = "low_light"
 sight = 8
 footsteps = 40
 ears = 0
 weight = 20000
-swims = true
 size = "small"
 stats = { strength = 12, dexterity = 15, toughness = 10, intelligence = 2, willpower = 8, presence = 3 }
 base_hp = 3

@@ -12,11 +12,10 @@ name = "duergar miner"
 glyph = "h"
 fg = "#9a948c"
 faction = "duergar"
-tags = ["duergar", "sapient", "breathing"]
+traits = ["duergar", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 vision = "darkvision"
-opens_doors = true
 footsteps = 90
 ears = 0
 weight = 65000
@@ -39,5 +38,5 @@ keep = "wield"
 chance = 40
 one_of = ["leather_cap"]
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

@@ -35,7 +35,7 @@ impl World {
             return;
         }
         let sworn =
-            (rules.tags(&content, &me.rare().talents)).any(|tag| content.has_tag(creature, tag));
+            (rules.tags(&content, &me.rare().talents)).any(|tag| content.kind_is(creature, tag));
         if !sworn {
             return;
         }

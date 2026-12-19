@@ -29,7 +29,7 @@
 
 use super::spell::burst_cells;
 use crate::action::{Breach, Event};
-use crate::content::{ActionKind, Content, Rod, RodDoes, RodEffect, RodShape};
+use crate::content::{ActionKind, Content, Rod, RodDoes, RodEffect, RodShape, Trait};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -212,7 +212,7 @@ impl World {
         let moved = self.teleport(target, pos, events);
         // An attack, as a blow is (`provoke.rs`).
         self.provoke(target);
-        if seen && self.is_rooted(target) {
+        if seen && self.has_trait(target, Trait::Rooted) {
             // A rooted one is never moved (`rooted.rs`).
             self.say(Msg::new(msg::magic::HOLDS_FAST).role("who", who));
         } else if seen && moved {

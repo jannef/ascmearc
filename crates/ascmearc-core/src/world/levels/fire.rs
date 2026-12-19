@@ -45,7 +45,7 @@
 use crate::action::Event;
 use crate::chunk::{CHUNK, Chunk};
 use crate::combat::Blow;
-use crate::content::{ActionKind, DamageTypeId, LevelKind};
+use crate::content::{ActionKind, DamageTypeId, LevelKind, Trait};
 use crate::damage::{Damage, IMMUNE};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
@@ -419,7 +419,7 @@ impl World {
     fn fire_burns(&mut self, id: ActorId, events: &mut Vec<Event>) {
         // Fire on the ground never burns a firewalker (`firewalk.rs`), nor a flyer above it
         // (`world/creatures/flight.rs`).
-        if self.walks_fire(id) || self.flies(id) {
+        if self.walks_fire(id) || self.has_trait(id, Trait::Airborne) {
             return;
         }
         let content = self.content.clone();
@@ -468,7 +468,7 @@ impl World {
         (self.content.fire())
             .is_none_or(|rules| self.resistances_of(id).get(Some(rules.damage_type)) >= IMMUNE)
             || self.walks_fire(id)
-            || self.flies(id)
+            || self.has_trait(id, Trait::Airborne)
     }
 
     /// Creature `id`, about to follow `plan`, stands in fire: it steps out instead, onto the

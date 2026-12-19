@@ -6,10 +6,10 @@ The fiends of no family (#450): the hell hound 13, the nightmare 21, the succubu
 27, the night hag 33, the cambion 39, and the rakshasa 52, shared types on the undead roster's
 formulas (#383) for their level and role (quick, standard, caster). Their faction is `fiends`
 (hostile to the player only), deliberately **not** `animal`: the hell hound and the nightmare are
-fiends in a beast's shape, so a Beast-friend calms neither. All carry the `fiend` tag (the demon,
-devil, and yugoloth rosters share it; each family has its own faction and tag besides), the
-casters `caster`, and the night hag `hag` (the hags' tag). The succubus and the incubus are one
-fiend under two names: two types with the same numbers, told apart by name, colour, and weight. Each type's level, faction, tags, alignment, XP, and HP and dice follow the undead's formulas
+fiends in a beast's shape, so a Beast-friend calms neither. All carry the `fiend` trait (the demon,
+devil, and yugoloth rosters share it; each family has its own faction and trait besides), the
+casters `caster`, and the night hag `hag` (the hags' trait). The succubus and the incubus are one
+fiend under two names: two types with the same numbers, told apart by name, colour, and weight. Each type's level, faction, traits, alignment, XP, and HP and dice follow the undead's formulas
 (within ±35 %), and the faction holds no type it does not list. Riders map onto what exists: fire
 damage for the hound's bite and the steed's hooves, a Toughness drain (difficulty 17, checked by
 Toughness) for the kiss, `held` (15 % at 18: the hag on the sleeper's chest) and `frightened` for

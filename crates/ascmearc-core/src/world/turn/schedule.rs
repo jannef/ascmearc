@@ -28,7 +28,7 @@
 use crate::action::Event;
 use crate::content::Effect as ItemEffect;
 use crate::content::{
-    ActionKind, BASE_TURN, Benefit, COSTS, Grip, LevelKind, Role, TerrainDef, percent_of, price,
+    ActionKind, BASE_TURN, Benefit, COSTS, Grip, LevelKind, Role, TerrainDef, percent_of, price, Trait,
 };
 use crate::geom::Pos;
 use crate::magic::Mods;
@@ -338,9 +338,9 @@ impl World {
                 .map_or(to, |&(_, like)| self.content.terrain(like)),
             None => to,
         };
-        // A flyer (`flight.rs`) pays nothing for the ground: off the overworld a plain step's
+        // The airborne pay nothing for the ground: off the overworld a plain step's
         // price, whatever the terrain, and no snow anywhere. Its journey on the map is as long.
-        let flies = self.flies(id);
+        let flies = self.has_trait(id, Trait::Airborne);
         let mut price = if flies && level.record.kind != LevelKind::Overworld {
             crate::content::price(step, BASE_TURN).max(1)
         } else {
@@ -354,9 +354,7 @@ impl World {
         // more.
         if !flies && self.wading_step(to) {
             // A creature that swims swims deep water at a plain step's price (`swim.rs`).
-            let free = talents.movement.swimmer
-                || actor.wades_free(&self.content)
-                || (to.swim && self.content.creature(actor.creature).swims);
+            let free = actor.is(Trait::WadesFree) || (to.swim && actor.is(Trait::Aquatic));
             let spared = if free {
                 100
             } else {

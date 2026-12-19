@@ -394,7 +394,7 @@ identified (`scroll_label_tests.rs::a_line_names_a_scroll_as_it_was_seen_then`).
 docs hold the table): `creature:<id>`, `object:<id>` (with `written`, `written_plural`, and
 `material`, for an item made of its own parts), `affix:<id>`, `material:<id>`, `part:<id>` (its
 `adjective`), `gem_size:<id>`, `gem_cut:<id>`, `stock:<material id>` (a piece's form word),
-`terrain:<id>`, `room:<id>` (a special room's name, #1998), `tag:<tag>` (a creature tag),
+`terrain:<id>`, `room:<id>` (a special room's name, #1998), `trait:<id>` (a creature trait),
 `vision:<id>` (a vision profile's name), `label:scroll|wand|rod|potion` (an unidentified type's
 name with its `{label}` and `{colour}` slots), `colour:<colour>`, `item_tag:<tag>` (a tag an
 item's name says after it, #2028), `place:<key>` (a place's name), `speaker:<scope>` (a
@@ -853,8 +853,8 @@ the weather's (`Weather::name`; its `Display` is its id, developer text), and a 
 Heal ability's list). A worn thing's mark (`equipment::mark`) is an `Arg`: the slot's `mark` as the data's text, or
 `words.in_both_hands` nesting it. A vision profile is the lexicon id `vision:<id>` (its name in
 lower case, "darkvision", a talent's need; its `label` as written, "Darkvision": the dev line
-and character creation) and a creature tag `tag:<tag>`
-(`tag::spoken`'s words, "marsh thing": a kill quest's target). What stays English: the quest
+and character creation) and a creature trait `trait:<id>`
+(`content::spoken`'s words, "marsh thing": a kill quest's target). What stays English: the quest
 roll's and a bane affix's descriptions, `Requirement::words` (the wiki's, which renders the bands
 in English), and a class's refusal. The files
 screen's kinds and what they hold (`paths.rs`, `Locations::entries`) are UI text
@@ -994,7 +994,7 @@ item's phrase (`Lore::names_phrase` with the anvil's word ahead, `name::ahead`),
 (`base_count`), and its rarity's word (`base_rarity`); a gem is `gem_cut`/`gem_rough` of its
 `gem_size:`, `material:`, and `gem_cut:` phrases (`gem::phrase`), its worth `gem_worth` around the
 line. An affix's effect (`describe::phrase`) is a `does_*` message with its value `v` (the units
-by `v.number`, a speed a `speed_*` word, a bane's creatures `{bane:plural}` of a `tag:` phrase),
+by `v.number`, a speed a `speed_*` word, a bane's creatures `{bane:plural}` of a `trait:` phrase),
 said in `affix` (`affix_line`, also the Recast choice's row); the base stats (`base_stats`, the
 wiki's) and the numbers (`Numbers::lines`, `numbers_*` around the item lists' `items.numbers_*`
 parts) are messages, a list joined by `listed`, `and_joined`, or `or_joined` where the old text
@@ -1064,7 +1064,7 @@ attack's name (`attack_name:<creature>.<n>`), a breath's and a burst's noun (`br
   (`quest_what:<quest>`), a crystal family's word and a crystal colour (`seal_family:<category>`,
   `crystal:<colour>`), a material group (`material_group:<group>`), a stock group's piece
   (`stock_group:<group>`, a rig's "wood billet"), and an ammunition kind no object is named for
-  (`ammo:<kind>`). A talent's choice of a kind of creature is its `tag:` phrase.
+  (`ammo:<kind>`). A talent's choice of a kind of creature is its `trait:` phrase.
 - **Words set in code as fixed ids or messages**: `fight::Words` takes a noun core names (a fixed
   `word:`, `Words::named` takes a `&'static str`) and a verb, `fight::Verb`, said by
   `combat.verb_*` with the player's person beside it (`verb_hits`/`verb_hit`, `verb_bashes`,
@@ -1677,7 +1677,9 @@ it has a file for (`data/<kind>.toml`, `lexicon/<kind>.toml`; every kind with `-
 words asked are those the content can list (`xtask/src/lang/words.rs`: its creatures, objects,
 materials, statuses, diseases, rooms, skills, terrain, resources, classes, weapon skills and
 abilities, talents, traps, spells, quests' quarry, the abilities menu, the horoscope, the
-speakers, and creature tags); a word only a message names (`word:`, `label:`) is not listed.
+speakers, and the creature traits that speaking data names: a kill quest's target or pick, a kind
+of `rules/foes.toml`, a law's kind, a piety kill line; never a quality no line says, such as
+`opens-doors`); a word only a message names (`word:`, `label:`) is not listed.
 **The test world stays English**: the showcase (`campaigns/showcase/`, built only into dev builds)
 is not asked for: a line or word that the content without it lacks is left out
 (`data::dev_only_lines`), so a Finnish dev build reads the showcase's dialogue, quests, and levels
@@ -1819,7 +1821,7 @@ rooms (`lexicon/room.toml`), the campaign's scenario descriptions, terrain, trap
 blood words, the speakers' names; the abilities menu (`lexicon/ability.toml`: a spell's,
 talent's, or skill's name as its lexicon gives it, a weapon ability "<skill>: <ability>", a
 command said as a verb in its `bare` form, "Pura ansa"), weapon abilities, nouns, and roles,
-creature tags, songs, and grimoires ("tulipallon loitsukirja"). **The showcase stays English**:
+creature traits, songs, and grimoires ("tulipallon loitsukirja"). **The showcase stays English**:
 the test world of dev builds; the checker does not ask for it.
 
 **Owner review 1 (#2072)**: the owner read a rendered sample and corrected eleven lines, each

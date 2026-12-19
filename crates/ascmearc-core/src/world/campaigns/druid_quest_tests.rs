@@ -42,8 +42,8 @@ fn animal(content: &Content, campaign: Option<&str>, target: &str) -> bool {
     let is = |c: crate::content::CreatureId| {
         (content.creature(c).faction).is_some_and(|f| content.factions().def(f).animal)
     };
-    match target.strip_prefix("tag:") {
-        Some(tag) => content.tagged_in(tag, campaign).any(is),
+    match target.strip_prefix("trait:") {
+        Some(tag) => content.kinds_in(tag, campaign).any(is),
         None => is(content.creature_id(target).expect("a type")),
     }
 }
@@ -163,17 +163,17 @@ fn has(w: &World, q: &str, t: &str) -> bool {
 
 #[test]
 fn anyone_elses_score_pool_holds_the_vermin() {
-    assert!(has(&town("warrior"), "guild_score", "tag:vermin"));
+    assert!(has(&town("warrior"), "guild_score", "trait:vermin"));
 }
 
 #[test]
 fn a_beast_friends_score_pool_holds_no_vermin() {
-    assert!(!has(&town("druid"), "guild_score", "tag:vermin"));
+    assert!(!has(&town("druid"), "guild_score", "trait:vermin"));
 }
 
 #[test]
 fn a_beast_friends_score_pool_still_holds_the_undead() {
-    assert!(has(&town("druid"), "guild_score", "tag:undead"));
+    assert!(has(&town("druid"), "guild_score", "trait:undead"));
 }
 
 #[test]

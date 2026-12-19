@@ -22,6 +22,7 @@
 //! - **Training**: each roll of the player's, made or not, may mark Bluff ([`Use::Feint`]: one in
 //!   ten, `skills/bluff.toml`).
 
+use crate::content::Trait;
 use crate::action::Event;
 use crate::check;
 use crate::lang::Msg;
@@ -55,7 +56,7 @@ impl World {
         };
         if !me.skills.trains_effect(&content, Effect::Feint)
             || !self.may_strike(attacker, target)
-            || !self.has_mind(target)
+            || self.has_trait(target, Trait::Mindless)
         {
             return;
         }

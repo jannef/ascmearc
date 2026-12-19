@@ -3,7 +3,7 @@
 # Whoever is trained in Bluff (skills/: the skill with the `feint` benefit) feints once with
 # each weapon attack action they make: a blow at any reach, with a weapon or bare-handed (two
 # weapons or a flurry feint once), hit or miss, at no cost in time. Shots, throws, and spells do
-# not feint. The target must be hostile and have a mind to fool (rules/mind_and_eyes.toml): the
+# not feint. The target must be hostile and have a mind to fool (no `mindless` trait): the
 # mindless are immune, and nothing is rolled or said.
 #
 # The attacker rolls 2d12 + what their Bluff adds (skills/: +3 at 100, +5 at 200) + their feint

@@ -2,11 +2,11 @@
 
 General conventions: `docs/dev/creatures.md`; the mechanism: `docs/dev/summoning.md`.
 
-The summoners (#520): the tag `summoner` on every type with a `[creature.summon]`, each also of
+The summoners (#520): the trait `summoner` on every type with a `[creature.summon]`, each also of
 another tribe. Three shared types, one file each in `assets/data/creatures/`, on #383's formulas
 for a caster (XP `5L + 10`, St −3, base_hp `2.5 × L × 0.5` (#1134), In and Wp +4 over the living base):
 
-| L | id | faction | tags | calls forth | count | mana (cost) | most |
+| L | id | faction | traits | calls forth | count | mana (cost) | most |
 |---|---|---|---|---|---|---|---|
 | 8 | `goblin_wizard` | goblins | goblin, caster, summoner | goblin (twice as likely), goblin archer, hobgoblin, warg | 1d3 | 22 (8) | 6 |
 | 18 | `necromancer` | cult | cultist, caster, summoner | tag `undead`, levels 3 to 12 | 1d4 | 30 (10) | 8 |
@@ -15,13 +15,12 @@ for a caster (XP `5L + 10`, St −3, base_hp `2.5 × L × 0.5` (#1134), In and W
 All have a 30 s cooldown and the default range (8) and spread (2). The goblin wizard stays at
 level 8, below the hobgoblins (every hobgoblin is above every other
 goblin); the wargs it calls join the goblins. The necromancer and the dark wizard are human
-(`race = "human"`) and of the cult's faction and tag (`cultist`): living men dealing with the
+(`race = "human"`) and of the cult's faction and trait (`cultist`): living men dealing with the
 same powers; the undead and devils they call take the cult's side, so they leave the goblins and
 kobolds alone while the summoner lives in their ranks.
 
 `content/summoner_roster_tests.rs` checks that every `summoner` summons and carries another
-tribe's tag; the three above are written to the XP guideline and the HP formula (±35 %);
-`content::tag`'s test lists them. The showcase's summoning hall (`summoners` scenario) places
+tribe's trait; the three above are written to the XP guideline and the HP formula (±35 %). The showcase's summoning hall (`summoners` scenario) places
 all three. Since #531 Fyrdelf's population has the goblin wizard (with the war bands; rare, so a
 floor holds one or two); the necromancer (18) and the dark wizard (24) are in none, no window
 reaching them (Fyrdelf's runs 5 to 16, #534). The goblin wizard stays out of

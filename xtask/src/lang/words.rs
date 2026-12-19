@@ -7,9 +7,31 @@
 
 use super::{LangFiles, Report};
 use ascmearc_core::ability::Ability;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, KillTarget, TRAIT_TARGET};
 use ascmearc_lang::{Lexicon, MapLexicon};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// The creature traits a line can say, which alone are owed a word: a kill quest's target or
+/// pick, a kind of `rules/foes.toml` (banes, sworn foes), a law's kind, a piety kill line.
+fn spoken_traits(content: &Content) -> BTreeSet<String> {
+    let mut out: BTreeSet<String> = content.foe_kinds().iter().cloned().collect();
+    for quest in content.quests() {
+        if let Some(KillTarget::Trait(t)) = quest.kill_target() {
+            out.insert(t.clone());
+        }
+        let drawn = quest.candidates(content, &|_| true);
+        let drawn = drawn.iter().filter_map(|c| c.target.strip_prefix(TRAIT_TARGET));
+        out.extend(drawn.map(str::to_string));
+    }
+    if let Some(laws) = content.laws() {
+        out.extend([laws.summon.tag.clone(), laws.eat.tag.clone()]);
+    }
+    if let Some(piety) = content.piety() {
+        let tables = (content.faiths().list()).filter_map(|(id, _)| piety.table(id));
+        out.extend(tables.flat_map(|t| t.tags.keys().cloned()));
+    }
+    out
+}
 
 /// The lexicon ids of `content` that the checker can list, each one English has a word for.
 pub fn word_ids(content: &Content) -> BTreeSet<String> {
@@ -20,8 +42,8 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
         if def.id != "player" {
             add("creature", &def.id);
         }
-        def.tags.iter().for_each(|t| add("tag", t));
     }
+    spoken_traits(content).iter().for_each(|t| add("trait", t));
     content
         .object_defs()
         .iter()

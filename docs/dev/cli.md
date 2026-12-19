@@ -861,7 +861,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   progress (`resources rage 11/20 (0)`), and Defence and Protection (`hp 8/12 mp 0/0 dv 13`), its
   alignment (`alignment evil`; the player's score and band, `alignment 450 (good)`), its court
   (`court seelie`, a fey's), whether it is
-  unseen (`invisible`, by its kind or a status now, or `shadowy`), whether it is `rooted`, its
+  unseen (`invisible`, however it has the trait, or `shadowy`), whether it is `rooted`, its
   weight, base plus carried (the player's base is their body's mass, `body.rs`), what it carries and of that wears and wields (`equipped main_hand a
   spear`; magic items as they truly are, `an iron ring of the Bear (unidentified)`, a wand's rung
   `(rung 2)`, an anvil's work `(attempts 2: die to_hit)`), what its magic items do to it by
@@ -1395,7 +1395,7 @@ None takes game time unless said.
   or lost since: #1805), one a gift held excludes, or one barred to the race. `rescind:ID` takes a gift held away again, its
   `stat` given back (`docs/dev/profane-gifts.md`).
 - `quest_roll:ID:TARGET` active rolled quest `ID`, with no progress yet, draws `TARGET` instead (a
-  creature, `tag:` a tag, or an object id its pool can hold, wherever the player can go, or a
+  creature, `trait:` a trait, or an object id its pool can hold, wherever the player can go, or a
   variant id; its kills count from then, a variant's reveal is made; refused otherwise;
   `docs/dev/quests.md`).
 - `freeze:X,Y,R` and `thaw:X,Y,R` are the frost and heat bursts (radius 0 to 20 around level

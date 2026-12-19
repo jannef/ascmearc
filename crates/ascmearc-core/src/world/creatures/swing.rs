@@ -40,7 +40,7 @@ pub(crate) fn unseen_by(state: &WorldState, content: &Content, me: &Actor, other
     me.kind == ActorKind::Creature
         && me.id != other.id
         && notice::hostile(state, content, me, other)
-        && (invisible_to(content, me, other) || !notice::knows(state, content, me, other))
+        && (invisible_to(me, other) || !notice::knows(state, content, me, other))
 }
 
 impl World {

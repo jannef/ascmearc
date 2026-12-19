@@ -11,7 +11,7 @@ glyph = "C"
 fg = "#9a958c"
 speed = 1250
 faction = "wildlife"
-tags = ["beast", "breathing"]
+traits = ["beast", "breathing", "tameable"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 12
@@ -22,7 +22,6 @@ stats = { strength = 13, dexterity = 15, toughness = 10, intelligence = 3, willp
 skills = { spot = 20, listen = 40 }
 base_hp = 3
 # A wolf cub may grow up at a hearth: a rare starting companion, and tameable.
-tameable = true
 nose = 8
 depart = "slips back into the dark"
 on_eat = { message = "Tough, gamy wolf meat.", vomit = 10 }

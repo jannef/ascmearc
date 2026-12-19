@@ -17,9 +17,7 @@ pub(super) fn text(content: &Content, effect: &MovementEffect) -> String {
         MovementEffect::TravelPercent { value } => {
             format!("overworld journey time {}", percent(value))
         }
-        MovementEffect::Swimmer => {
-            "wading (water, marsh) costs a plain step and never gives a disease".into()
-        }
+        MovementEffect::Swimmer => "wading (water, marsh) never gives a disease".into(),
         MovementEffect::TerrainAs {
             terrains,
             like,
@@ -77,9 +75,9 @@ pub(super) fn text(content: &Content, effect: &MovementEffect) -> String {
             "Strained costs you what Burdened costs others (slowdown, Dexterity cap, noise)"
                 .to_string()
         }
-        MovementEffect::WadesFree => "wading (water, and ground a disease is caught wading in) \
-             costs you a plain step; a disease may still be caught"
-            .to_string(),
+        MovementEffect::Trait { id } => {
+            format!("the trait [{}](creature-traits.md#trait-{id})", spoken(&id))
+        }
         MovementEffect::BurdenDex { value } => {
             format!("the burden's cap on Dexterity in Defence {}", signed(value))
         }

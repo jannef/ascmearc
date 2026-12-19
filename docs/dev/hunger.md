@@ -24,9 +24,9 @@ for a race without a body; derived, never saved) and its resting pace (`body::pa
 for a ratfolk the craving has stripped, docs/dev/craving.md), objects' `food = { nutrition, turns, keeps, lasts }` (`Food`;
 the shelf life is whole hours or days, `"8h"`, `"30d"`) and `cures` (a remedy: the means it applies with
 `World::cure` as it is eaten, `World::remedy`, checked against the statuses' and diseases'
-`cured_by` at load; the angelica root cures diseases), creatures' `corpse` (default true) and `on_eat`
+`cured_by` at load; the angelica root cures diseases), creatures' trait `no-corpse` and `on_eat`
 (`OnEat`: `message`, `vomit`, `train` and `widen` per stat, `heal`, `harm`, `satiation`; the
-old `stat` refused by name), hunger.toml's `[corpses.by_tag]` (`CorpseGifts` per creature tag:
+old `stat` refused by name), hunger.toml's `[corpses.by_tag]` (`CorpseGifts` per creature trait:
 `train` 1 to 200 marks, `widen` 1 to `MAX_TAG_WIDEN` (5) %, a `widen` needing a `train`; a tag
 no creature carries refused), resolved into each corpse-leaving creature's `on_eat` by
 `Content::resolve_corpse_gifts` (from `load_hunger`; `OnEat::resolve`: per stat the largest of
@@ -36,14 +36,14 @@ undead's files switch their caster, troll, and marsh-thing gifts off with zeros)
 (`Content::load_hunger`, after the file's objects, id `<creature>_corpse`, `ObjectDef::corpse`
 names the creature, `Content::corpse_of`; a unique's, `is_proper`, is its possessive, "Gnægan the Rat King's corpse", which `magic::name::phrase` and the messages (`content::the`) say without an article, #1660), feeding and keeping by their creature's size, and
 level files cannot place corpses. **Everlasting corpses** (#1624, the profane gifts' P1,
-docs/design/profane-gifts.md §3): `CreatureDef::everlasting` (refused by `load_creatures`
-without `corpse`, on a non-`unique`, and on the player) makes `load_hunger` give its corpse
+docs/design/profane-gifts.md §3): the trait `everlasting` (refused by `load_creatures`
+with `no-corpse`, on a non-`unique`, and on the player) makes `load_hunger` give its corpse
 `Food { keeps: None, lasts: None }` (`Food::keeps`/`lasts` are `Option<Duration>`; `shelf_life`
 always reads `Some`, so an object file cannot ask for never): `Food::stage` is Fresh for ever,
 `rot::gone_at` is `None`, so `rot_pack`, `rot_away`, `until_rots`, and `freshness::judged` (all
 through `rot::stage`/`gone_at`) leave it be; `crystallise` skips it and `fight.rs`'s `stoned` is
 false for it, so its death always lays the corpse. `content/layer_boss.rs::pin_lairs` refuses an
-endless branch's boss without `corpse` and `everlasting`. Tests: `world/levels/everlasting_tests.rs`, the glass in `soulglass_tests.rs`, the refusals in
+endless branch's boss with `no-corpse` or without `everlasting`. Tests: `world/levels/everlasting_tests.rs`, the glass in `soulglass_tests.rs`, the refusals in
 `layer_boss_tests.rs`.
 **Profane corpses** (#1626, the profane gifts' P3, docs/dev/profane-gifts.md): an `on_eat`
 with `gives` (the signature gift's id) and `profane` (`ProfaneRolls`: `rolls`, `tiers` by

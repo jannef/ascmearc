@@ -226,8 +226,7 @@ half-elf's is the first (`docs/dev/character-creation.md` "Lineages: the half-el
   after the profane gifts) registers each as a `granted` talent of the `template` tree
   (`data/talents/trees/175-template.toml`) and keeps a `TemplateDef` in `TemplateTable`
   (`Content::templates()`); its lines are `template:<id>.line` and `.undone`.
-- **A body's tags** (`World::body_has_tag`): its creature type's, and for the player their race's
-  `tags` (every race is `sapient`).
+- **A body's traits**: `needs` asks the actor (`Actor::is`; the player's type is `sapient`).
 - **Giving one**: `World::bestow(actor, id, choice)` (`world/fixtures/boons.rs`) gives any talent
   for life to any actor, a template among them: refused (`false`) when `World::may_bear` says no
   (a template held already, one held that excludes it, or a tag of `needs` its body lacks); the

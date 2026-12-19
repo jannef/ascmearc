@@ -102,7 +102,7 @@ attack action, after the blows and the free blows they bring: `World::player_att
 a reach blow, bare hands too, Charge's), `player_kicks`, `bash`, and a creature's melee
 `World::attack` (`world/combat/fight.rs`); never a shot, throw, spell, class or weapon active, or a
 free blow on its own. An attacker trained in a skill with the `feint` benefit, at a hostile with a
-mind (`World::has_mind`), rolls `check::check` (two keyed draws, `feint/<attacker>/<target>`; no
+mind (not `mindless`), rolls `check::check` (two keyed draws, `feint/<attacker>/<target>`; no
 sure ends, #2578) with Bluff's `feint` points + `TalentMods::stealth.feint` (Practised feint,
 talent kind `feint`) against `data/rules/feint.toml`'s `difficulty` (23) + the target's Willpower
 `check_modifier`. Made: `afflict(target, status)` (Staggered) and "falls for it" if the player sees
@@ -323,7 +323,7 @@ Tests `world/levels/footing_tests.rs`.
 row): `Effect::Wade` is read in `World::step_price` (`world/turn/schedule.rs`), on a step
 `World::wading_step` calls wading (off the overworld, `move_cost` above 100, `stars::wading`): a
 percent of what the terrain adds over a plain step is spared (`surcharge_spared`, rounded up), 100
-for `swimmer` and `Actor::wades_free`, so Swim never goes past them. Its use `wade` is reported at the
+for the trait `wades-free`, so Swim never goes past them. Its use `wade` is reported at the
 head of `World::wade` (`world/health/disease.rs`), before the talents' early return: a wader whom a
 talent spares still trains. `Effect::Swim` is read in `World::keeps_afloat` (`world/levels/ice.rs`,
 `docs/dev/temperature.md`), which marks `swim` once a check; it is `Skills::trains_effect`-gated, so
@@ -336,8 +336,8 @@ hold the rule), one line each in `player_moves`, `run_turn` (`afloat`), the refu
 (`content/load_world.rs` checks the pair) is why nothing else needs to know of it: paths, travel,
 spawning, teleports, blinks, pushes, and landings treat it as impassable. Creature movement asks
 `World::open_to` instead (`route`'s cost and goal, `go_look`, `creature_steps`, and fear's step in
-`sign_picks.rs::frightened`): walkable, or deep water for a creature whose type `swims`
-(`content/creature.rs`; the fen's and the water's: crocodile, giant frog and leech, toad, hydra,
+`sign_picks.rs::frightened`): walkable, or deep water for an `aquatic` creature
+(the trait; the fen's and the water's: crocodile, giant frog and leech, toad, hydra,
 the drowned and their king, the sea hag, the water elementals and mote). Such a creature rolls no
 check and swims at a plain step's price (`step_price`); spawning and patrol routes stay on
 walkable ground. `at_the_shore` stops a step from anything else: water not in the level's memory
@@ -352,7 +352,7 @@ too). `apply` clears `stroked` first, so a step checked and then refused leaves 
 `by` sets the harm by `SwimHarm::percent`), `Use::Stroke` whatever came of it, then
 `Harm::Drowning` (`fight.rs`: the player `die_of(Cause::Drowned)`, "You drown...", graveyard id
 `drowning`). `soak_paper` draws once (`swim/paper/player`) only when a stack qualifies: main part
-of material `paper`, not `item_protected`. A status with `ice_holds` (Water walking) skips it all.
+of material `paper`, not `item_protected`. A `water-walker` (Water walking) skips it all.
 `data/rules/swim.toml` has the numbers (`content/swim.rs`, optional: without it nobody swims), and
 the wiki's tables (`xtask/src/wiki/swimming.rs`) show them and the odds; burden goes by
 `Load::penalty`, as every burden hook does. `dive_in` and

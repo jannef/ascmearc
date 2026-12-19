@@ -3,7 +3,7 @@
 The devil roster (#448): ten shared types, one file each in `assets/data/creatures/` (the lemure
 5, imp 9, bearded devil 20, barbed devil 26, bone devil 32, erinyes 38, chain devil 42, horned
 devil 48, ice devil 55, pit fiend 66), faction `devil` ("devils", hostile to the player and, by the
-demons' `demon` faction's list (#449), to the demons), tags `devil` and
+demons' `demon` faction's list (#449), to the demons), traits `devil` and
 `fiend`. Since #531 Fyrdelf's population has the lemure and the imp, drawn up by the demons' fires; the
 rest (the bearded devil, level 20, and the deeper) wait for deeper places. All come as strays too
 (docs/dev/creatures.md), the deep ones only far out of depth.

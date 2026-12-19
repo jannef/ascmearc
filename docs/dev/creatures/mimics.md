@@ -24,7 +24,7 @@ animated families) with the brute's adjustments from `[family]`.
   and the member's place in it, filled in at numbering.
 - **The family reads**: `Content::family`, `family_key` (`mimic`), `family_levels`, and
   `name_families` (the creature id `mimic` names `mimic_1`) know mimics beside the animated
-  families, so first kills, kill quests (`mimic` or `tag:mimic`), and the wiki's creature
+  families, so first kills, kill quests (`mimic` or `trait:mimic`), and the wiki's creature
   tables treat the family as one. `Content::mimic_at(level)` is the member of a level, clamped
   to the family's; `Content::is_mimic`.
 - **Not a stray**: `stray = false` and no population names it ; the
@@ -54,7 +54,7 @@ Every mimic is placed **disguised** (`travel::make_creature` adds the status tha
 | A blow or harm | `fight.rs::resolve` (after `sneaking` is decided) and the top of `hurt`: `Reveal::Struck` |
 | Searching | `search.rs`: `Hidden::Mimic(id)` within reach, difficulty `Mimics::grip` + `hidden_at(depth)`; in passing only for those who notice everything (Spot, `passive_search = "all"`, Alert): never by Stone sense or a kobold's traps; `Reveal::Found` |
 | Stealing | `steal.rs`: "It has no pockets." (a disguised one is not seen: "You see no one there") |
-| Chest-wise's glue | `status.rs::afflict`: a status with a `hold` given by an actor with the `mimic` tag to one with `DelvingMods::slick` is refused (`World::slips`) |
+| Chest-wise's glue | `status.rs::afflict`: a status with a `hold` given by an actor with the `mimic` trait to one with `DelvingMods::slick` is refused (`World::slips`) |
 
 `World::reveal_mimic` removes the status directly (not through `ended`: nothing is said of a
 status the player never saw), says the line when the cell is in sight (`Perception::in_sight`;

@@ -78,7 +78,7 @@ pub struct Drops {
 pub struct Common {
     pub faction: String,
     #[serde(default)]
-    pub tags: Vec<String>,
+    pub traits: Vec<String>,
     pub vision: String,
     pub sight: i32,
     pub ears: i32,
@@ -167,9 +167,9 @@ pub struct Tier {
     /// A family's own blow, its dice by the tier's formula (hollow armour's gauntlets); none:
     /// it wields what it fights with.
     pub attack: Option<BodyAttack>,
-    /// Whether its types open doors (gauntlets).
+    /// The traits its types add to every animated type's (gauntlets: `opens-doors`).
     #[serde(default)]
-    pub opens_doors: bool,
+    pub traits: Vec<String>,
     /// The words of its lesser and greater grade (the blades' "notched" and
     /// "keen"): with them its types are graded, without them never (the household things, the
     /// composites).
@@ -495,7 +495,7 @@ impl Animated {
         }
         spec.resist.clone_from(&tier.resist);
         spec.dies = Some(tier.dies.clone());
-        spec.opens_doors = tier.opens_doors;
+        spec.traits.extend(tier.traits.iter().cloned());
         spec.grade_words.clone_from(&tier.grade_words);
         if let Some(blow) = &tier.attack {
             spec.attack = Some(natural_attack(numbers.dice, blow, Vec::new())?);
@@ -510,7 +510,7 @@ impl Animated {
     }
 
     /// What every generated type of `tier` at `level` holds: its weight, size, faction, tags,
-    /// senses, footsteps, stats, hit points, level, experience, no corpse and no blood, and its
+    /// senses, footsteps, stats, hit points, level, experience, no blood, and its
     /// immunities.
     fn common(&self, tier: &Tier, numbers: &Numbers, level: u8, content: &Content) -> CreatureSpec {
         CreatureSpec {
@@ -518,7 +518,7 @@ impl Animated {
             weight: 1,
             size: Some(tier.size.clone()),
             faction: Some(self.creature.faction.clone()),
-            tags: self.creature.tags.clone(),
+            traits: self.creature.traits.clone(),
             vision: self.creature.vision.clone(),
             sight: self.creature.sight,
             ears: Some(self.creature.ears),
@@ -527,7 +527,6 @@ impl Animated {
             base_hp: numbers.base_hp,
             level,
             xp: content.experience().guideline().xp(level),
-            corpse: false,
             blood: Some("none".into()),
             immune: self.creature.immune.clone(),
             // Graded only where its tier names the words (the blades).

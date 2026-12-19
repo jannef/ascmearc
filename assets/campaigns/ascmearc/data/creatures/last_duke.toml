@@ -26,12 +26,11 @@ glyph = "Z"
 fg = "#d8b850"
 speed = 1050
 faction = "undead"
-tags = ["undead"]
-mind = true
+traits = ["undead", "opens-doors", "everlasting"]
+lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-opens_doors = true
 footsteps = 100
 ears = 0
 weight = 85000
@@ -41,7 +40,6 @@ base_hp = 180
 natural = { defence = 3, protection = 2, name = "dead flesh" }
 resist = { cold = 50 }
 immune = ["poison", "stiffening"]
-everlasting = true
 weapon_skills = { long_blades = 90, duelist = 40 }
 blood = "#302818"
 [creature.attack]

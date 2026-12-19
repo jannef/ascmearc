@@ -68,8 +68,8 @@ runs: docs/dev/sky.md "Weather overrides"; the Ascmearc's early snow of the firs
   `creatures` and `population` (and a level's `population`), a vault's `dungeons`, and a dialogue's `creature` ("`campaigns/ashland/levels/town.toml`: names level
   `hub`, a level of campaign `showcase`").
 - Shared data names shared creature types only (`data/shops.toml`'s `[keeper]`, the shared
-  `vaults/`). Any creature, shared or a campaign's, may carry any tag; a tag quest's text
-  lists only the types a run of the quest's campaign can meet (`Content::tagged_in`).
+  `vaults/`). Any creature, shared or a campaign's, may have any trait; a trait quest's text
+  lists only the types a run of the quest's campaign can meet (`Content::kinds_in`).
 - A campaign's `data/plurals.toml` adds words to the one plural dictionary
   (`content/plural.rs`); a word it gives another plural than the shared file is an error.
 - Files outside `campaigns/` that campaigns would own (a top-level `levels/`, `scenarios/`, or

@@ -5,7 +5,7 @@
 
 use crate::action::{Action, AttackKind, Event, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, StatusId};
+use crate::content::{ContentFiles, StatusId, Trait};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::said_text as said;
@@ -228,9 +228,9 @@ fn the_water_borne_wade_free_and_after_it_pay_again() {
     let player = w.player_id();
     let (dry, wet) = (price(&w, "floor"), price(&w, "water"));
     assert!(wet > dry);
-    assert!(!w.state.player().wades_free(w.content()));
+    assert!(!w.state.player().is(Trait::WadesFree));
     on(&mut w, player, "water_borne");
-    assert!(w.state.player().wades_free(w.content()));
+    assert!(w.state.player().is(Trait::WadesFree));
     assert_eq!(price(&w, "water"), dry);
     assert_eq!(price(&w, "marsh"), dry);
     assert_eq!(price(&w, "bush"), price(&pond(1), "bush"), "water's alone");
@@ -239,7 +239,7 @@ fn the_water_borne_wade_free_and_after_it_pay_again() {
     assert_eq!(price(&w, "water"), wet);
     // The talent asks through the same question.
     w.player_takes("undertow", None);
-    assert!(w.state.player().wades_free(w.content()));
+    assert!(w.state.player().is(Trait::WadesFree));
     assert_eq!(price(&w, "water"), dry);
 }
 
@@ -258,9 +258,9 @@ fn step_onto_thin(w: &mut World) -> bool {
 fn under_the_water_borne_thin_ice_holds() {
     let mut w = pond(3);
     let player = w.player_id();
-    assert!(!w.state.player().ice_holds(w.content()));
+    assert!(!w.state.player().is(Trait::WaterWalker));
     on(&mut w, player, "water_borne");
-    assert!(w.state.player().ice_holds(w.content()));
+    assert!(w.state.player().is(Trait::WaterWalker));
     let hp = w.state.player().hp;
     assert!(!step_onto_thin(&mut w), "no plunge");
     assert!(w.state.current().ice_at(THIN).is_some(), "the ice is whole");

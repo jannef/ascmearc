@@ -14,9 +14,8 @@ name = "abyssal gate"
 glyph = "0"
 fg = "#c02848"
 faction = "gates"
-tags = ["summoner", "fiend", "gate"]
+traits = ["summoner", "fiend", "gate", "rooted", "no-corpse"]
 alignment = "evil"
-rooted = true
 vision = "darkvision"
 sight = 8
 footsteps = 0
@@ -27,7 +26,6 @@ natural = { defence = 0, protection = 8, name = "warded rim", body = "armoured" 
 resist = { cold = 50 }
 immune = ["asleep", "bleeding", "diseased", "fire", "frightened", "held", "poison", "poisoned", "stunned", "transfixed"]
 cry = { kind = "scream", loudness = 70, every = 90 }
-corpse = false
 blood = "none"
 dies = "shudders and closes"
 [creature.summon]

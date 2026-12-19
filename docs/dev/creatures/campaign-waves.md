@@ -67,8 +67,7 @@ dies), and a racial weapon for up close. Numbers on the living base: XP `5L + 10
 
 The chymist is a shared type (not the
 Ascmearc's `cultist`, which is campaign-owned) so the showcase's hall may place it; it resists
-poison 25 %. Tests: `world/creatures/creature_flask_tests.rs`; `content::tag`'s test lists the kobold and
-goblin members.
+poison 25 %. Tests: `world/creatures/creature_flask_tests.rs`.
 
 Gear condition (#1193, `data/gear_condition.toml`): the scavengers' gear is often damaged, the kobolds' 55 % and the goblins' 50 % (Fine 1 % and 1.5 %); the undead's 95 % (docs/dev/creatures.md, "Gear condition").
 

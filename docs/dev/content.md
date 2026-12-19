@@ -213,7 +213,7 @@ entities: a file may hold kinds (`[[particle]]`), masks (`[[mask]]`), placements
 (`[[placement]]`), and the limits (`[limits]`, set in exactly one file, `limits.toml`; a second is
 an error naming both). `content/particles/load.rs` reads it before the climate, since terrain,
 creatures, objects, spell effects, and weathers place its kinds; `Particles::check_world` checks
-the masks' terrains and the placements' creature tags once those are loaded. Presentation only:
+the masks' terrains and the placements' creature traits once those are loaded. Presentation only:
 no rule reads it and it is not in the content fingerprint. A fixture that places a kind takes the
 shipped table (`files.insert_builtin_table("particles")`), which has the limits and the kind the
 engine names. What is checked: docs/dev/rendering.md "Particles".

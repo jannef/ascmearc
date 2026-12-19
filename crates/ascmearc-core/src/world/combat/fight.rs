@@ -61,7 +61,7 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike, Target};
 use crate::content::{
     ActionKind, Build, Content, CreatureDef, CreatureId, DamageTypeId, Grip, ObjectDef, ObjectId,
-    Role, SpellData, StatusId, TrapId, WeaponSkillId,
+    Role, SpellData, StatusId, TrapId, WeaponSkillId, Trait,
 };
 use crate::damage::{self, Damage, Protection, Resistances};
 use crate::geom::Dir;
@@ -823,12 +823,11 @@ impl World {
     /// much less the critical and sneak multipliers are against it for having no vitals
     /// (`Content::vitals_less`).
     pub(crate) fn target_of(&self, id: ActorId) -> Target {
-        let creature = self.state.actors.get(&id).map(|a| a.creature);
         Target {
             defence: self.defence_of(id),
             protection: self.protection_of(id),
             resistances: self.resistances_of(id),
-            vitals_less: creature.map_or(0, |c| self.content.vitals_less(c)),
+            vitals_less: (self.content).vitals_less(self.has_trait(id, Trait::NoVitals)),
         }
     }
 
@@ -1483,7 +1482,7 @@ impl World {
             // Turned to stone, it leaves a statue (`statue.rs`); an everlasting creature always
             // leaves its corpse.
             let stoned = of.is_some_and(|s| self.content.status(s).statue)
-                && !self.content.creature(creature).everlasting;
+                && !self.content.kind_has(creature, Trait::Everlasting);
             // A business partner takes the stake with them (`invest.rs`).
             self.partner_dies(id);
             // A patron's open commission is off (`patron.rs`).

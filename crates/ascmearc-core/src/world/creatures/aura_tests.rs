@@ -100,7 +100,7 @@ glyph = "W"
 fg = "#6a7a90"
 weight = 100
 faction = "undead"
-lurks = true
+traits = ["lurker"]
 base_hp = 1000
 [creature.aura]
 {aura}
@@ -112,7 +112,7 @@ glyph = "S"
 fg = "#e06020"
 weight = 1000
 faction = "undead"
-lurks = true
+traits = ["lurker"]
 innate = ["cloaked"]
 
 [[creature]]
@@ -122,7 +122,7 @@ glyph = "s"
 fg = "#60a040"
 weight = 1000
 faction = "wild"
-lurks = true
+traits = ["lurker"]
 speed = {speed}
 cry = { kind = "hiss", loudness = 75, every = 6 }
 "##;
@@ -150,6 +150,7 @@ const HEARD: &str = "status = \"chilled\"\nradius = 3\nheard = true\nloudness = 
 
 fn files(aura: &str, speed: u32, map: &str) -> ContentFiles {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     let creatures = CREATURES
         .replace("{aura}", aura)
         .replace("{speed}", &speed.to_string());

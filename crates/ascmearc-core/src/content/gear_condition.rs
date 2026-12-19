@@ -127,10 +127,10 @@ pub struct GearConditions {
 }
 
 impl GearConditions {
-    /// The odds of a creature with `tags`.
-    pub fn odds(&self, tags: &[String]) -> Odds {
+    /// The odds of a creature: its first tribe's (`is` says whether it has a trait).
+    pub fn odds(&self, is: impl Fn(&str) -> bool) -> Odds {
         (self.tribes.iter())
-            .find(|t| tags.contains(&t.tag))
+            .find(|t| is(&t.tag))
             .map_or(self.default, |t| t.odds)
     }
 
@@ -188,14 +188,8 @@ impl GearConditions {
                 ));
             }
         }
-        let tags = content.tags();
         for tribe in &rules.tribes {
-            if !tags.contains(&tribe.tag.as_str()) {
-                return Err(ContentError::new(
-                    file,
-                    format!("tribe `{}`: no creature carries the tag", tribe.tag),
-                ));
-            }
+            (content.declared("tribe", &tribe.tag)).map_err(|m| ContentError::new(file, m))?;
         }
         Ok(rules)
     }

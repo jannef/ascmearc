@@ -369,7 +369,7 @@ fn a_hairpin_with_no_mark_at_its_end_moves_by_the_default() {
 fn a_note_held_across_a_hairpin_swells() {
     // The Vorspiel's horns: the wedge starts on a held note and ends after it.
     let s = piece(
-        "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n!p!!<(!C4!<)!|\n",
+        "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n!p<(!C4!<)!|\n",
         ONE_VOICE,
     );
     assert_eq!(s.notes[0].gain, db(-130));

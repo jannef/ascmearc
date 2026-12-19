@@ -102,8 +102,8 @@ Some kill quests ask for a whole **sort** of creature: "Kill 100 goblins: goblin
 archers, and goblin chiefs." Any creature of a kind that is of that sort counts, wherever you
 kill it. Every level, every dungeon, and the overworld all add up, unless the quest names a place.
 
-The quest says which kinds count. The table below lists every sort, by the tag the game's data
-gives it, and the kinds of it.
+The quest says which kinds count. The table below lists every sort, by the word the game's data
+gives it, and the kinds of it. A sort is one of a creature's [traits](creature-traits.md).
 
 - A kind may be of several sorts: a [goblin archer](creatures.md#creature-goblin-archer) is both a
   [goblin](creatures.md#creature-goblin) and an archer.
@@ -114,10 +114,10 @@ gives it, and the kinds of it.
   [kobold](creatures.md#creature-kobold) is always a kobold.
 - Only the sorts marked "yes" are peoples or kinds of monster you can swear against with
   [Sworn foe](talents-fighting.md#talent-sworn-foe), and only they have a
-  [bane](affixes.md#banes). The rest say something else about a creature: that it can think
-  (sapient), what it does (archer, caster, cultist), or where it is found (marsh thing).
+  [bane](affixes.md#banes). The rest say something else about a creature: what it does (archer, caster, cultist), or
+  where it is found (marsh thing).
 
-{{#include generated/creature-tags.md}}
+{{#include generated/creature-kinds.md}}
 
 Cēaptūn's adventurers' guild gives a chain of drawn quests, and ranks for doing them: see
 [The Weyfarers' Gilde](guild.md).

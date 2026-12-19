@@ -54,7 +54,7 @@ use super::path::{Cost, Search};
 use super::swing::unseen_by;
 use super::unseen::invisible_to;
 use crate::action::{AttackKind, Event};
-use crate::content::{ActionKind, Combat, Content, SpellId, Stance};
+use crate::content::{ActionKind, Combat, Content, SpellId, Stance, Trait};
 use crate::fov::radius2;
 use crate::geom::{Dir, Pos};
 use crate::noise::Heard;
@@ -355,7 +355,7 @@ impl World {
             // A disguised mimic is a chest to every eye (`mimic.rs`).
             .filter(|a| !a.effects.hides(content))
             // An invisible one is no one to its eyes (`unseen.rs`).
-            .filter(|a| !invisible_to(content, me, a))
+            .filter(|a| !invisible_to(me, a))
             .filter(|a| wanted(state, content, me, a))
             .map(|a| (a.pos.dist2(me.pos), a.id, a.pos))
             .collect();
@@ -552,9 +552,9 @@ impl World {
     ) -> Route {
         let level = self.state.current();
         let me = &self.state.actors[&id];
-        let opens_doors = self.content.creature(me.creature).opens_doors;
+        let opens_doors = me.is(Trait::OpensDoors);
         // An incorporeal creature goes through solid terrain too (`incorporeal.rs`).
-        let phases = self.content.incorporeal(me.creature).is_some();
+        let phases = me.is(Trait::Incorporeal);
         let phaseable = |p: Pos| phases && level.phaseable(&self.content, p);
         // Sorted once, searched for every cell the path search expands.
         let near = (self.state.actors).in_focus(&level.record.id, level.focus_bound());
@@ -658,9 +658,9 @@ impl World {
             return Stepped::Blocked;
         }
         // An incorporeal creature slips through solid terrain, a closed door too, left shut.
-        let phases = self.content.incorporeal(actor.creature).is_some();
+        let phases = actor.is(Trait::Incorporeal);
         let through = phases && level.phaseable(&self.content, to);
-        if !through && def.is_closed_door() && self.content.creature(actor.creature).opens_doors {
+        if !through && def.is_closed_door() && actor.is(Trait::OpensDoors) {
             let open = self.price_of(id, ActionKind::OpenDoor);
             // A wedged door it cannot open: it kicks at it (`wedge.rs`).
             let openable = level

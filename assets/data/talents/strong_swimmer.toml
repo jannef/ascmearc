@@ -4,5 +4,5 @@ name = "Strong swimmer"
 tree = "stars"
 granted = true
 description = "Wading costs you no more than a step on dry land, and the marshes never make you ill."
-effects = [{ kind = "swimmer" }]
+effects = [{ kind = "swimmer" }, { kind = "trait", id = "wades-free" }]
 systems = ["wading", "diseases"]

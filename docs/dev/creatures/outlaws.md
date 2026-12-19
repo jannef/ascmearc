@@ -6,12 +6,12 @@ plus one naming rule (below).
 
 - **Faction** `outlaws` (`data/factions/`, after the cult): hostile to the player only, and
   listed as hostile by no faction, so a lair's inhabitants never fight their master or the
-  footpads. Every type of it carries the `outlaw` tag (`data/creatures/README.toml`).
+  footpads. Every type of it carries the `outlaw` trait (`data/creatures/README.toml`).
 - **Types**, all the Ascmearc's own (`campaigns/ascmearc/data/creatures/`, human, evil, open
   doors, `xp = 5 × level + 10`):
   - `footpad` (level 6, common): short sword (racial weapon, `short_blades = 2`), a leather
     jerkin three times in four, stealth 25.
-  - `footpad_archer` (level 7, uncommon; tags `outlaw`, `archer`): short bow (racial weapon,
+  - `footpad_archer` (level 7, uncommon; traits `outlaw`, `archer`): short bow (racial weapon,
     `bows = 2`), 15 or 25 arrows, a dagger and a jerkin each half the time.
   - The four criminals, `unique = true`, level 12, `very_rare`, loot 50, numbers as in design
     §8.2: `sallow` (Mother Sallow; speed 1100, footsteps 10, `low_light`, poison 100; wields
@@ -34,10 +34,10 @@ plus one naming rule (below).
   quarrel" refusals, `World::called`), and look mode names it as it
   names an npc ("Black Wystan (hostile, unhurt), ..."). The quest texts already did
   (`content::one_of`). A corpse still takes the type's name ("Black Wystan corpse").
-- **Tests**: `world/people/outlaw_tests.rs` (faction and tags, the gear rolls, stances against every
+- **Tests**: `world/people/outlaw_tests.rs` (faction and traits, the gear rolls, stances against every
   lair population, a lit den where outlaws and lair types wait 40 turns unhurt, the powers
   working for their owners, the proper names, the note); `world/creatures/bestiary_tests.rs`'s `WAVES`.
 
 Gear materials (#1191): the faction's `gear` in `data/factions/`: outlaws favour iron (25 %), the village smith's, each its share of the draws for an item whose construction list holds it, the usual draw the rest (`docs/dev/objects.md` "Materials and variants").
 
-**Material drops** (#1341; `data/drops/`, docs/dev/objects.md "Material drops"): `campaigns/ascmearc/data/drops/outlaw.toml` (the tag is the campaign's): iron 1 (20 %), leather 1 (30 %).
+**Material drops** (#1341; `data/drops/`, docs/dev/objects.md "Material drops"): `campaigns/ascmearc/data/drops/outlaw.toml` (the trait is the campaign's): iron 1 (20 %), leather 1 (30 %).

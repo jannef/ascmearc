@@ -11,7 +11,7 @@ glyph = "z"
 shine = 0.25
 fg = "#e8e4d0"
 faction = "undead"
-tags = ["undead", "skeleton"]
+traits = ["undead", "skeleton", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -24,7 +24,6 @@ attack = { damage = "1d4", damage_type = "slashing", name = "claw", verb = "claw
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
 weapon_skills = { short_blades = 10, spears = 10 }
-corpse = false
 blood = "none"
 [[creature.gear]]
 chance = 30

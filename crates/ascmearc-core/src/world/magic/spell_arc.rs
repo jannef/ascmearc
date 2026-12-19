@@ -35,7 +35,7 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::content::{ARC_REACH, DamageTypeId, Shape, SpellData};
+use crate::content::{ARC_REACH, DamageTypeId, Shape, SpellData, Trait};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::rng::draw;
@@ -115,7 +115,7 @@ impl World {
         let own = made.len();
         // A flyer (`world/creatures/flight.rs`) is above the water: it carries nothing into it.
         let cells: Vec<Pos> = (made.iter().filter_map(harmed))
-            .filter(|&(who, _)| !self.flies(who))
+            .filter(|&(who, _)| !self.has_trait(who, Trait::Airborne))
             .map(|(_, to)| to)
             .collect();
         self.conduct((cells.as_slice(), rolled), &mut spread, made);
@@ -127,7 +127,7 @@ impl World {
                 continue;
             };
             let harm = spread.carried.get(&who).copied().unwrap_or(rolled);
-            if next > own && !spread.wet.contains(&who) && !self.flies(who) {
+            if next > own && !spread.wet.contains(&who) && !self.has_trait(who, Trait::Airborne) {
                 self.conduct((&[cell][..], harm), &mut spread, made);
             }
             self.arc_from((cell, harm), &mut spread, made);
@@ -154,7 +154,7 @@ impl World {
         let waders: Vec<(ActorId, Pos, i32)> = (self.state.actors.of(&near))
             .filter(|a| !a.in_retinue() && !spread.struck.contains(&a.id))
             // A flyer over the water is not in it (`world/creatures/flight.rs`).
-            .filter(|a| !self.flies(a.id))
+            .filter(|a| !self.has_trait(a.id, Trait::Airborne))
             .filter_map(|a| {
                 (water.get(&a.pos))
                     .map(|&(cost, from)| (a.id, cells[from], carried(harm, cost, reach)))

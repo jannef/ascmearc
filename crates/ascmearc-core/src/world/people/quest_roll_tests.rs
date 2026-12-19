@@ -240,12 +240,12 @@ fn a_tag_pick_names_its_members() {
     act(&mut w, "ask:E:quest-score");
     let drawn = roll(&w, "score").expect("drawn");
     assert!(
-        ["tag:goblin", "tag:kobold"].contains(&drawn.target.as_str()),
+        ["trait:goblin", "trait:kobold"].contains(&drawn.target.as_str()),
         "{drawn:?}"
     );
     assert_eq!(drawn.count, 25);
     let objective = logged(&w, "score").objective;
-    let expected = if drawn.target == "tag:kobold" {
+    let expected = if drawn.target == "trait:kobold" {
         "Godgifu wants you to kill 25 kobolds: kobolds, kobold archers, and kobold shamans."
     } else {
         "Godgifu wants you to kill 25 goblins:"

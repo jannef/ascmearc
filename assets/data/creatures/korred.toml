@@ -10,10 +10,9 @@ name = "korred"
 glyph = "F"
 fg = "#7a6038"
 factions = { seelie = 50, unseelie = 50 }
-tags = ["fey", "sapient", "breathing"]
+traits = ["fey", "sapient", "breathing", "opens-doors"]
 vision = "darkvision"
 sight = 10
-opens_doors = true
 footsteps = 60
 ears = -3
 weight = 30000

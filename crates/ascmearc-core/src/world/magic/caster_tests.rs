@@ -535,7 +535,7 @@ fn a_call_of_the_elements_brings_one_elemental() {
     w.player_mut().mana = 100;
     run(&mut w, "use:call_the_elements");
     let elementals = (pack(&w).into_iter())
-        .filter(|a| w.content().has_tag(a.creature, "elemental"))
+        .filter(|a| w.content().kind_is(a.creature, "elemental"))
         .count();
     assert_eq!(elementals, 1);
 }

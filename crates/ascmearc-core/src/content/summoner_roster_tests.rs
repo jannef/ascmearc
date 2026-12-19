@@ -1,6 +1,7 @@
 //! The summoners (#520): every type with a summoning carries the `summoner` tag and one of
 //! another tribe, and every `summoner` summons; every one but a rooted gate (#1295) has mana.
 
+use crate::content::Trait;
 use crate::test_support::builtin;
 
 /// The summoners of #520 by id.
@@ -27,7 +28,7 @@ fn every_summoner_summons_and_belongs_to_another_tribe() {
             );
             // A rooted gate's summoning costs nothing (#1295): its cooldown and `most` limit it.
             assert!(
-                def.base_mana > 0 || def.rooted,
+                def.base_mana > 0 || def.traits.has(Trait::Rooted),
                 "{}: summoning costs mana",
                 def.id
             );

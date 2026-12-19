@@ -39,7 +39,7 @@ hide = "woody hide"
 [creature]
 glyph = "m"
 faction = "vermin"
-tags = ["mimic"]
+traits = ["mimic"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 6
@@ -50,7 +50,6 @@ budge = "never"
 stray = false
 rarity = "rare"
 immune = ["poisoned", "asleep"]
-corpse = true
 on_eat = { vomit = 60, harm = "1d3" }
 blood = "#5a4010"
 attack = { damage_type = "bludgeoning", name = "pseudopod", verb = "slams" }

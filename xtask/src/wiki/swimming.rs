@@ -3,7 +3,7 @@
 
 use ascmearc_core::check::makes;
 use ascmearc_core::combat::DIE;
-use ascmearc_core::content::{Content, SwimRules};
+use ascmearc_core::content::{Content, SwimRules, Trait};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -24,7 +24,7 @@ pub(super) fn swim_rules(content: &Content) -> String {
         return "Nobody swims in this content.\n".into();
     };
     let mut swimmers: Vec<String> = (content.creature_defs().iter())
-        .filter(|c| c.swims)
+        .filter(|c| c.traits.has(Trait::Aquatic))
         .map(|c| c.name.clone())
         .collect();
     swimmers.sort();

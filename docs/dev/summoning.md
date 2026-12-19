@@ -60,7 +60,7 @@ A fiend the player's own act makes is counted against the First Law (`docs/dev/a
   any other's (first-kill bonus included).
 - **Dumps**: the dev `actors` layer adds `; summoned by #N` to a summoned actor.
 - **Wiki**: `xtask/src/wiki/creatures.rs::creature_summons` (`creature-summons.md`, the
-  "Summoning" section of `wiki/src/creature-powers.md`); the tag in `creature-tags.md`.
+  "Summoning" section of `wiki/src/creature-powers.md`); the trait in `creature-kinds.md`.
 - **Fixture**: the showcase's summoning hall (`levels/summoning_hall.toml`, scenario
   `summoners`), one summoner to a room behind a door.
 - **Tests**: `world/creatures/summon_tests.rs` (on a fixture content: the summoned around it on its side,

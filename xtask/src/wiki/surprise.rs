@@ -5,7 +5,7 @@
 
 use super::util::{Term, capital, link, percent};
 use ascmearc_core::check::ways;
-use ascmearc_core::content::{Content, CreatureDef, CreatureId, TalentEffect};
+use ascmearc_core::content::{Content, CreatureDef, CreatureId, TalentEffect, Trait};
 use ascmearc_core::skills::Effect;
 use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::StealthEffect;
@@ -264,30 +264,22 @@ pub(super) fn surprise_ladders(content: &Content) -> String {
     out
 }
 
-/// Every creature with no vitals to find, by name, and why (incorporeal, `vitals = false`, a
-/// `no_vitals` tag); then the animated objects, all of them.
+/// Every creature with no vitals to find, by name, and why: the traits of its own that make it
+/// so (`no-vitals` itself reads "none of its own"); then the animated objects, all of them.
 pub(super) fn no_vitals(content: &Content) -> String {
-    let Some(rules) = content.surprise() else {
-        return "Everything has vitals.\n".into();
-    };
     let mut out = String::from("| Creature | Why |\n|---|---|\n");
-    let listed: Vec<(CreatureId, &CreatureDef)> = (super::order::creatures(content).into_iter())
+    let listed = (super::order::creatures(content).into_iter())
         .filter(|(_, c)| c.id != "player" && c.animated.is_none())
-        .collect();
-    for (id, c) in listed {
-        if content.has_vitals(id) {
-            continue;
-        }
-        let why = if c.incorporeal.is_some() {
-            "incorporeal".to_string()
-        } else if !c.vitals {
-            "none of its own".to_string()
-        } else {
-            let tags: Vec<String> = (rules.no_vitals.iter())
-                .filter(|t| content.has_tag(id, t))
-                .map(|t| format!("`{t}`"))
-                .collect();
-            tags.join(", ")
+        .filter(|(_, c)| c.traits.has(Trait::NoVitals));
+    for (_, c) in listed {
+        let why: Vec<&str> = (c.traits.iter())
+            .map(|t| &content.traits()[t.place()])
+            .filter(|def| def.closure.has(Trait::NoVitals) && def.id != "no-vitals")
+            .map(|def| def.id.as_str())
+            .collect();
+        let why = match why.is_empty() {
+            true => "none of its own".to_string(),
+            false => why.join(", "),
         };
         let _ = writeln!(
             out,

@@ -1,5 +1,6 @@
 //! Loading materials, objects, gems, kits, and hunger.
 
+use crate::content::Trait;
 use super::{
     Content, ContentError, ContentFiles, CreatureId, Gems, HungerDef, ItemClassId, MaterialDef,
     MaterialId, ObjectDef, ObjectId, SignPart, duplicate_id, gem, grimoire, hunger, item_class,
@@ -299,7 +300,7 @@ impl Content {
                     )
                 })?;
             for (i, creature) in self.creatures.iter().enumerate() {
-                if creature.id == "player" || !creature.corpse {
+                if creature.id == "player" || creature.traits.has(Trait::NoCorpse) {
                     continue;
                 }
                 let id = ObjectId(
@@ -308,7 +309,7 @@ impl Content {
                 );
                 let creature_id = CreatureId(i as u16);
                 let mut food = corpses.sizes[creature.size];
-                if creature.everlasting {
+                if creature.traits.has(Trait::Everlasting) {
                     // It never rots: the one way to a shelf life of never.
                     food.keeps = None;
                     food.lasts = None;
@@ -349,11 +350,13 @@ impl Content {
     /// Lays `[corpses.by_tag]` under every corpse-leaving creature's `on_eat` (`OnEat::resolve`),
     /// so the rules and the wiki read one resolved gift per stat.
     pub(super) fn resolve_corpse_gifts(&mut self, corpses: &hunger::Corpses) -> Result<(), String> {
+        let traits = &self.traits;
         for creature in &mut self.creatures {
-            if creature.id == "player" || !creature.corpse {
+            if creature.id == "player" || creature.traits.has(Trait::NoCorpse) {
                 continue;
             }
-            let tags = corpses.gifts_of(&creature.tags);
+            let has = |t: &str| traits.id(t).is_some_and(|t| creature.traits.has(t));
+            let tags = corpses.gifts_of(has);
             let mut on_eat = creature.on_eat.take().unwrap_or_default();
             on_eat.resolve(&tags);
             creature.on_eat = (!on_eat.is_empty()).then_some(on_eat);

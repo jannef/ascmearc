@@ -10,7 +10,7 @@ glyph = "r"
 fg = "#a08860"
 speed = 1300
 faction = "wildlife"
-tags = ["beast", "breathing"]
+traits = ["beast", "breathing", "tameable"]
 alignment = "neutral"
 vision = "low_light"
 sight = 8
@@ -20,7 +20,6 @@ weight = 1500
 size = "small"
 stats = { strength = 6, dexterity = 16, toughness = 4, intelligence = 2, willpower = 10, presence = 4 }
 base_hp = 0
-tameable = true
 nose = 6
 depart = "darts away into the straw"
 on_eat = { message = "Rank and stringy; it stays down, barely.", vomit = 20 }

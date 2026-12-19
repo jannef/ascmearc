@@ -100,7 +100,7 @@ the actors; no cooldown. Tests: `world/allies/tame_tests.rs`; the odds in the wi
 
 ## Creature types: `tameable` and `nose`
 
-`CreatureDef::tameable` (default false) marks a type Tame may make a companion of. The shipped
+The trait `tameable` marks a type Tame may make a companion of. The shipped
 tameable types are plain beasts (no unique, animated object, summoner, door-opener, one of the
 peoples, ranged fighter, or gear-carrier), but that is the data author's choice, not a load check
 (#1205). The faction is not what decides: the orcs' wargs are beasts of a people's faction, and

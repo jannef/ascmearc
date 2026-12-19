@@ -11,9 +11,9 @@ by the status's name (an innate `barbed_hide`: "The barbed hide stabs you."; #11
 type's `innate` statuses, `world/creatures/aura.rs`, put back each turn and left out of the look line) ("The fire burns the
 kobold."), then `spell_type_lands` on a striker harmed; a kill pays the wearer, unlike the barbs.
 A draw for the dice, and one for the rule's chance; none without such a status. `blows = { damage,
-damage_type }` (Brand's `branded_blade`): `Effects::blows`, docs/dev/equipment.md. `wades_free`
-(Water walking's `water_borne`): `Actor::wades_free` asks the statuses and the talents, read in
-`World::step_price`. `ice_holds` (`water_borne` too): `Actor::ice_holds` asks the statuses; in
+damage_type }` (Brand's `branded_blade`): `Effects::blows`, docs/dev/equipment.md. `grants` gives its bearer creature traits while it lasts (docs/dev/creatures.md "Traits"):
+`wades-free` (Water walking's `water_borne`), read in
+`World::step_price`; `water-walker` (`water_borne` too): in
 `World::tread` the ice holds its bearer at once, with no draw, and `World::shock` skips the cell
 it stands on, so no plunge (`fall_in`) ever comes of it.
 
@@ -31,7 +31,7 @@ actor's own. Hit points keep their share of the maximum both ways. Readers of th
 `ate_corpse`. `WorldState::race_of` answers with the form's table for the player in a form (size,
 carry, resistances, hide, light-blindness), and `WorldState::base_vision` with its eyes, below a
 talent's; hunger's rotten food, the pipe, and race recipes read `species_of`. A body whose type is
-not `sapient` (`content::SAPIENT`; the player's own type is) cannot take `[beast] blocks` of
+not `sapient` (the trait; the player's own type is) cannot take `[beast] blocks` of
 `data/rules/polymorph.toml`, and no form the `[temporary] blocks` (`pick_up`, `drop`, `drink`):
 `World::refuse_in_body`, asked first in `refuse_blocked`. **Melding** (#3033,
 `world/health/meld_tests.rs`): as a form begins from the own body, `reshape` moves
@@ -242,7 +242,7 @@ refused). Draws: the turns' dice as a hold begins or is renewed, two for a strug
 away from its `by` instead while a step takes it farther (`World::frightened`,
 `world/character/sign_picks.rs`, before `held_back`). **The fear rule** (#2579,
 `world/health/fear.rs`): `World::frighten(by, target, Fear { source, status, difficulty,
-degrees, mindless })` is the one way every source but Hound's bay (below) puts fear on anyone: `World::fearless` (no mind, `Content::has_mind`;
+degrees, mindless })` is the one way every source but Hound's bay (below) puts fear on anyone: `World::fearless` (`mindless`;
 the status in its type's or talents' `immune`; a Ward, told to the player) gives `Fright::NoHeed`
 with no draw, but a `mindless` fear (Rebuke's, its spell's `takes_mindless`) takes a mindless
 target that is not immune with no check (`afflict`, which keeps a ward out); else `World::resists_on` (`drain.rs`, the shape `World::resists` has: the

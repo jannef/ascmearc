@@ -11,7 +11,7 @@ name = "canoloth"
 glyph = "&"
 fg = "#a0603a"
 speed = 1250
-tags = ["yugoloth", "fiend", "eyeless", "breathing"]
+traits = ["yugoloth", "fiend", "eyeless", "breathing", "no-corpse"]
 faction = "yugoloth"
 alignment = "evil"
 vision = "darkvision"
@@ -24,7 +24,6 @@ base_hp = 36
 natural = { defence = 1, protection = 2, name = "hide" }
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]
-corpse = false
 blood = "#3a2418"
 [creature.attack]
 damage = "4d6"

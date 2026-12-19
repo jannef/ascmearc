@@ -1256,8 +1256,7 @@ the shape too and refuses each field off its kind and shape).
   (below). Refused, no mana, no time, when none is hurt and no undead is there.
 - **Healing harms the undead** (#1278, `world/health/heal_harm.rs`): `SpellData::heals_wounds` (kind
   `heal`, not `aims_corpse`: Mend, Cure wounds, Benison; Grave feast drains, it does not heal)
-  decides a healing spell from its effect, no data field. On an actor whose creature carries the
-  `undead` tag (`heal_harm::UNDEAD`, `World::is_undead`) the heal is `heal_harm::harm_of(def)`:
+  decides a healing spell from its effect, no data field. On an `undead` actor (the trait) the heal is `heal_harm::harm_of(def)`:
   the same spell as a `damage` spell of the `fire` type (no holy type, the owner's Q2, as Rebuke),
   noun "light of mending", verb "sears". A touch (`cast_heal` → `World::heal_sears`) goes through
   `cast_single` with that def: the touch's attack roll, `Cast::roll` (rung, value, hooks) as the
@@ -1286,7 +1285,7 @@ the shape too and refuses each field off its kind and shape).
   own all the same (Rebuke's fire on its centre). An undead ally is struck.
 - **`only_sighted = true`** (Flare; an area hex's, the potions wave 2 design §9.2): `World::sees_flash`
   in `cast_area_hex`, `flask.rs::splash_hex`, and `creature_cast.rs::creature_hexes`: a creature
-  with no eyes (`Content::has_eyes`: the `eyeless` tag of `data/rules/mind_and_eyes.toml`, the
+  with no eyes (the trait `eyeless`: the
   grave worm, the nightworm, the black pudding, the canoloth) is passed by. Nothing is drawn for it.
 - **`only_terrain = "plants"`** (Bramble; an area hex's): `World::stands_on`, the `plants` flag in
   `data/terrain/` (grass, tall and dry grass, marsh, reeds, flowers, buttercups, bluebells,
@@ -1334,9 +1333,9 @@ the shape too and refuses each field off its kind and shape).
   leaves out the ones the player sees. The deaf feel nothing. `SoundKind::Heartbeat`, "a heartbeat", `q` in
   the sound layer. Its status glows (`data/spell_glow.toml`, divination).
 - **See invisible** (divination, level 7, a buff on `self`): Seeing (`seeing`, five minutes),
-  a status that `sees_unseen`: while it lasts `world::unseen_by_player` hides no one, the
+  a status that grants `sees-invisible`: while it lasts `world::unseen_by_player` hides no one, the
   invisible and the shadowy in the dim alike (docs/dev/creatures.md "The unseen"). The potion of
-  seeing gives the same status (a `vision` drink whose status `sees_unseen`). It glows
+  seeing gives the same status (a `vision` drink whose status grants it). It glows
   (divination).
 - **Shatter**: data only on force's rules, with the `shatter` burst effect (`data/effects.toml`:
   white and brief); Thunderclap's look too.

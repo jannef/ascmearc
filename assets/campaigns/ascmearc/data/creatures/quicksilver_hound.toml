@@ -16,7 +16,7 @@ shine = 1.0
 fg = "#b8bcc0"
 speed = 1500
 faction = "animated"
-tags = ["construct"]
+traits = ["construct", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 10
@@ -29,7 +29,6 @@ base_hp = 18
 natural = { defence = 3, protection = 1, name = "quicksilver skin", body = "none" }
 resist = { slashing = 25, piercing = 25 }
 immune = ["poisoned", "diseased", "bleeding"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "2d6"

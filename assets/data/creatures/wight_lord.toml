@@ -13,12 +13,11 @@ name = "wight lord"
 glyph = "W"
 fg = "#7090d0"
 faction = "undead"
-tags = ["undead"]
-mind = true
+traits = ["undead", "opens-doors", "no-corpse"]
+lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-opens_doors = true
 footsteps = 40
 ears = -2
 weight = 55000
@@ -27,7 +26,6 @@ base_hp = 30
 natural = { defence = 1, protection = 1, name = "dead flesh" }
 immune = ["poison"]
 weapon_skills = { long_blades = 80, duelist = 30 }
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "3d6"

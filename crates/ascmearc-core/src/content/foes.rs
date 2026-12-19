@@ -25,13 +25,12 @@ struct FoeFile {
 impl super::RulesFile for FoeRules {
     const PATH: &'static str = "data/rules/foes.toml";
 
-    /// Each kind of the tag form, none twice. That some creature carries each is checked once
-    /// the creatures are loaded ([`check_carried`]).
-    fn parse(path: &str, text: &str, _: &Content) -> Result<Self, ContentError> {
+    /// Each kind a declared trait, none twice.
+    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(path, m);
         let parsed: FoeFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         for (i, kind) in parsed.kinds.iter().enumerate() {
-            super::tag::check(kind).map_err(|m| err(format!("`kinds`: {m}")))?;
+            content.declared("kinds", kind).map_err(err)?;
             if parsed.kinds[..i].contains(kind) {
                 return Err(err(format!("`kinds`: `{kind}` twice")));
             }
@@ -40,23 +39,6 @@ impl super::RulesFile for FoeRules {
             kinds: parsed.kinds,
         })
     }
-}
-
-/// Every kind is a tag some creature carries (the creatures load after the list, which the
-/// affixes read before them): the first that is not, as an error.
-pub(super) fn check_carried(content: &Content) -> Result<(), ContentError> {
-    if content.creature_defs().is_empty() {
-        return Ok(());
-    }
-    for kind in content.foe_kinds() {
-        if content.tagged(kind).next().is_none() {
-            return Err(ContentError::new(
-                <FoeRules as super::RulesFile>::PATH,
-                format!("`kinds`: no creature carries tag `{kind}`"),
-            ));
-        }
-    }
-    Ok(())
 }
 
 impl Content {
@@ -101,7 +83,7 @@ mod tests {
         assert!(err.contains("twice"), "{err}");
         let err = with("kinds = [\"elf\"]\n").expect_err("no creature");
         assert!(err.contains("no creature carries tag `elf`"), "{err}");
-        let err = with("kinds = [\"tag:orc\"]\n").expect_err("no tag");
+        let err = with("kinds = [\"trait:orc\"]\n").expect_err("no tag");
         assert!(err.contains("without `:`"), "{err}");
         assert!(with("kinds = []\n").is_ok(), "no kinds");
     }

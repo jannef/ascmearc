@@ -149,8 +149,6 @@ struct RaceSpec {
     rolls: u8,
     #[serde(default)]
     talents: Vec<String>,
-    #[serde(default)]
-    tags: Vec<String>,
     #[serde(default = "normal_experience")]
     experience: u16,
     #[serde(default)]
@@ -343,9 +341,6 @@ pub struct RaceDef {
     /// The talents the race grants (the humans' Versatile), by id: granted
     /// talents of the `racial` tree ([`check_talents`]), held from the start, never picked.
     pub talents: Vec<String>,
-    /// The tags its body adds to its creature type's (`tags`, docs/design/polymorph.md §3): what
-    /// a template `needs`. None unless named; a type's derived table adds none.
-    pub tags: Vec<String>,
     /// A lineage row's race and template (the half-elf: a human given the `half_elf` template):
     /// offered at creation as a race, its own fields read as the character is made, every other
     /// field its race's. `None` for a race.
@@ -524,9 +519,6 @@ impl Races {
                     GROWTH.end()
                 )));
             }
-            if let Some(m) = spec.tags.iter().find_map(|t| super::tag::check(t).err()) {
-                return Err(err(format!("race `{id}`: {m}")));
-            }
             let resist = resist(&spec.resist).map_err(|m| err(format!("race `{id}`: {m}")))?;
             let size_id = spec.size.as_deref().unwrap_or(super::MEDIUM);
             let size = size_index(size_id)
@@ -574,7 +566,6 @@ impl Races {
                 class_skill: spec.class_skill,
                 rolls: spec.rolls,
                 talents: spec.talents,
-                tags: spec.tags,
                 lineage: spec.lineage,
                 body,
                 experience: spec.experience,
@@ -801,9 +792,6 @@ mod tests {
             "in damage type order"
         );
         assert_eq!(human.rolls, 0, "no extra skill rolls unless named");
-        assert!(human.tags.is_empty(), "no tags unless named");
-        let text = format!("{ONE}tags = [\"stout\"]\n");
-        assert_eq!(parse(&text).expect("valid").list[0].tags, ["stout"]);
         let text = format!("{ONE}rolls = 1\n");
         assert_eq!(parse(&text).expect("valid").list[0].rolls, 1);
         let dwarf = parse(&format!(
@@ -924,10 +912,6 @@ mod tests {
             (
                 format!("{ONE}marks_percent = {{ luck = 125 }}\n"),
                 "unknown stat `luck`",
-            ),
-            (
-                format!("{ONE}tags = [\"two words\"]\n"),
-                "race `human`: tag `two words`",
             ),
             (
                 format!("{ONE}skill_marks_percent = 1001\n"),

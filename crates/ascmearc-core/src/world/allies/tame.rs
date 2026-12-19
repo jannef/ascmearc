@@ -32,7 +32,7 @@
 
 use crate::action::Event;
 use crate::check;
-use crate::content::{ActionKind, Stance};
+use crate::content::{ActionKind, Stance, Trait};
 use crate::geom::Dir;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -79,7 +79,7 @@ impl World {
             self.say(about(msg::allies::YOURS_ALREADY));
             return Spent::Nothing;
         }
-        if actor.rare().ally.is_some() || !content.creature(actor.creature).tameable {
+        if actor.rare().ally.is_some() || !actor.is(Trait::Tameable) {
             self.say(about(msg::allies::CANNOT_BE_TAMED));
             return Spent::Nothing;
         }

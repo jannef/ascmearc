@@ -1,18 +1,18 @@
 //! The unseen (docs/design/monster-dread.md §5.10, §5.11; docs/dev/creatures.md "The unseen"):
 //! creatures the player does not see though their cell is in sight.
 //!
-//! - **Shadowy** (`CreatureDef::shadowy`): on a cell **dim** to the player's eyes
+//! - **Shadowy** (the trait `shadowy`): on a cell **dim** to the player's eyes
 //!   ([`VisionProfile::dim`](crate::content::VisionProfile::dim): perceived light under twice the
 //!   eye's threshold), however good their darkvision, a shadowy creature is not in the snapshot,
 //!   unless it stands beside them. "You feel a cold draught." when one the player does not see
 //!   comes within the `[unseen]` `draught` of `data/rules/tuning.toml` (`perceive.rs`). Never on
 //!   the overworld, where light does not matter.
-//! - **Invisible** ([`Actor::invisible`]): by its type (`invisible = true`, the invisible
-//!   stalker) or by a status that is `unseen` (Invisible), it is not in the snapshot whatever
+//! - **Invisible** (the trait `invisible`): its type's (the invisible stalker), or granted by
+//!   a status (Invisible) or a worn unique (Deep Night), it is not in the snapshot whatever
 //!   the light and however near.
 //!
 //! Either is **shown** after all ([`unseen_by_player`]) to the player who is Seeing (a status
-//! that `sees_unseen`), by Blood scent (a status it suffers, within the talent's reach), to the
+//! that grants `sees-invisible`), by Blood scent (a status it suffers, within the talent's reach), to the
 //! player's companion's nose (within its `nose`, through the dark and closed doors), and for the
 //! turn a blow of the player's found it ([`crate::world::Mind::glimpsed`]). Quick-sensed feels its
 //! heartbeat, if it has one: a concealed actor's cell counts as hidden to the player's hearing,
@@ -23,7 +23,7 @@
 //!
 //! **Creature sight** ([`invisible_to`]): a creature does not see an invisible actor (the player
 //! who drank the potion of the unseen, an invisible duergar to the player's allies) unless it is
-//! Seeing itself or has no eyes to fool (tagged `eyeless`: the potion's "unseen by what needs
+//! Seeing itself or has no eyes to fool (`eyeless`: the potion's "unseen by what needs
 //! eyes"). The shadowy hide from the player's eyes only. Not seen, the actor is no one to look at
 //! (`ai.rs::nearest_in_sight`), and the creature is unaware of it ([`World::sees_now`], so
 //! sneak-attacked by its blow, and neither frightened by its war cry nor its intimidation); but it
@@ -38,15 +38,15 @@
 //! "You strike at something." first; a hit shows it for that turn.
 //!
 //! **The self-buff step** ([`World::fades`], from `ai.rs::creature_turn` before it decides):
-//! a type with `[creature.invisible]` gives itself the Invisible status whenever it holds neither
+//! a type with `[creature.fades]` gives itself the Invisible status whenever it holds neither
 //! that nor the cooldown status (`invisibility`) and may cast (not Silenced): it costs no time
 //! and no mana, is heard as chanting, and is said ("The duergar fades from sight.") where the
 //! player sees it; then the creature goes on with its turn as ever. It never recasts while
 //! either lasts, and never stands still to cast. As the status ends where the player sees the
 //! cell, "You can see the duergar again." ([`World::unveiled`]).
 //!
-//! **No light** (docs/design/stealth.md §7.1): while it is invisible (any way [`Actor::invisible`]
-//! says) an actor sheds no light of its own (`light/cache.rs`): not its type's (the will-o'-wisp
+//! **No light** (docs/design/stealth.md §7.1): while it is `invisible` (however it came
+//! by the trait) an actor sheds no light of its own (`light/cache.rs`): not its type's (the will-o'-wisp
 //! winks out), the player's ready lantern (open or hooded), glowing gear, Inner
 //! light, nor a status's (Lit, Burning, a fire cloak). It comes back as the invisibility ends. The
 //! invisible player sees by what other light there is and their darkvision.
@@ -57,12 +57,12 @@
 //! see by it, and the player's look reaches it by it (`perception/seeing.rs`), so a torch in the
 //! dark is still looked at, and once noticed it and its light show at once (`World::look_round`).
 //!
-//! **Hunting** ([`World::hunted`]): a type that `hunts` (the invisible stalker), seeing no
+//! **Hunting** ([`World::hunted`]): a `scent-hunter` (the invisible stalker), seeing no
 //! hostile, goes to where the player is on its level, as to a noise: it never idles.
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Profile;
-use crate::content::{ActionKind, Content, Fading, Invisible, Stance, StatusId};
+use crate::content::{ActionKind, Content, Fading, Stance, StatusId, Trait};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -71,28 +71,15 @@ use crate::status::Effect;
 use crate::world::combat::notice;
 use crate::world::{Actor, ActorId, ActorKind, World, WorldState, smelt_within};
 
-impl Actor {
-    /// Whether it is invisible now: by its type, by a status of its that is `unseen`, or by a
-    /// unique it wears that makes it so (Deep Night, #2097). Inlined: asked for every pair of
-    /// actors a sight check weighs, thousands of times a turn on a crowded floor (#3271: out of
-    /// line, the `delf` bench ran about 2 % more instructions).
-    #[inline]
-    pub fn invisible(&self, content: &Content) -> bool {
-        content.creature(self.creature).invisible == Some(Invisible::Innate)
-            || self.effects.unseen(content)
-            || self.worn_uniques(content).any(|u| u.invisible)
-    }
-}
-
 /// Whether creature `viewer`'s eyes miss `target` for its being invisible (the module docs'
 /// creature sight): never the player's (theirs is [`unseen_by_player`]), nor a Seeing creature's or
-/// one with no eyes (`Content::has_eyes`).
-pub(crate) fn invisible_to(content: &Content, viewer: &Actor, target: &Actor) -> bool {
+/// one `eyeless`.
+pub(crate) fn invisible_to(viewer: &Actor, target: &Actor) -> bool {
     viewer.kind == ActorKind::Creature
         && viewer.id != target.id
-        && target.invisible(content)
-        && !viewer.effects.sees_unseen(content)
-        && content.has_eyes(viewer.creature)
+        && target.is(Trait::Invisible)
+        && !viewer.is(Trait::SeesInvisible)
+        && !viewer.is(Trait::Eyeless)
 }
 
 /// Why `me` may not fade from sight now (`fading`), the status that keeps it: Invisible already,
@@ -117,18 +104,17 @@ pub(crate) struct Concealed {
 /// invisible, `Some(true)` for its being shadowy on a cell `dim` to them and not beside them;
 /// `None` when they would see it, and always for the player who is Seeing.
 pub(crate) fn eyes_miss(
-    content: &Content,
     player: &Actor,
     a: &Actor,
     dim: &dyn Fn(Pos) -> bool,
 ) -> Option<bool> {
-    if player.effects.sees_unseen(content) {
+    if player.is(Trait::SeesInvisible) {
         return None;
     }
-    if a.invisible(content) {
+    if a.is(Trait::Invisible) {
         return Some(false);
     }
-    (content.creature(a.creature).shadowy && a.pos.chebyshev(player.pos) > 1 && dim(a.pos))
+    (a.is(Trait::Shadowy) && a.pos.chebyshev(player.pos) > 1 && dim(a.pos))
         .then_some(true)
 }
 
@@ -187,7 +173,7 @@ pub(crate) fn unnoticed_by_player(state: &WorldState, content: &Content, a: &Act
     let player = state.player();
     a.id != player.id
         && !a.mind.glimpsed.is_some_and(|t| t + 1 >= state.turn)
-        && !player.effects.sees_unseen(content)
+        && !player.is(Trait::SeesInvisible)
         && !notice::knows(state, content, player, a)
 }
 
@@ -199,7 +185,7 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return;
         };
-        let Some(Invisible::Fades(fading)) = content.creature(me.creature).invisible else {
+        let Some(fading) = content.creature(me.creature).fades else {
             return;
         };
         if fade_refused(&content, me, fading).is_some() || me.effects.hides(&content) {
@@ -225,13 +211,13 @@ impl World {
     /// Statuses `ended` on actor `id`: one that left it unseen, where the player sees its cell
     /// and nothing else hides it, is told ("You can see the duergar again.").
     pub(in crate::world) fn unveiled(&mut self, id: ActorId, ended: &[Effect]) {
-        if id == self.state.player || !ended.iter().any(|e| self.content.status(e.status).unseen) {
+        if id == self.state.player || !ended.iter().any(|e| self.content.status(e.status).grants.has(Trait::Invisible)) {
             return;
         }
         let Some(me) = self.state.actors.get(&id) else {
             return;
         };
-        if me.invisible(&self.content) || !self.perception.in_sight(me.pos) {
+        if me.is(Trait::Invisible) || !self.perception.in_sight(me.pos) {
             return;
         }
         let who = self.called_phrase(me);
@@ -251,7 +237,7 @@ impl World {
         } else {
             let actors = &self.state.actors;
             (actors.get(&attacker).zip(actors.get(&target)))
-                .is_some_and(|(me, them)| invisible_to(&self.content, me, them))
+                .is_some_and(|(me, them)| invisible_to(me, them))
         };
         if unseen {
             profile.to_hit += self.content.tuning().unseen.to_hit;
@@ -283,7 +269,7 @@ impl World {
     /// player's cell, on its level and hostile to it.
     pub(in crate::world) fn hunted(&self, id: ActorId) -> Option<Pos> {
         let me = self.state.actors.get(&id)?;
-        if !self.content.creature(me.creature).hunts {
+        if !me.is(Trait::ScentHunter) {
             return None;
         }
         let player = self.state.player();

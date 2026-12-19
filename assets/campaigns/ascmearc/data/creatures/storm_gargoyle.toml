@@ -16,7 +16,7 @@ glyph = "X"
 fg = "#8890a0"
 speed = 900
 faction = "animated"
-tags = ["construct"]
+traits = ["construct", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
@@ -30,5 +30,4 @@ natural = { defence = 1, protection = 5, name = "carved stone", body = "armoured
 attack = { damage = "1d10", damage_type = "electricity", name = "claws", verb = "rakes", to_hit = 2 }
 resist = { electricity = 75, piercing = 25 }
 immune = ["poisoned", "diseased", "bleeding"]
-corpse = false
 blood = "none"

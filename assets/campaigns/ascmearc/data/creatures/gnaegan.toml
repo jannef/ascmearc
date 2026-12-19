@@ -20,7 +20,7 @@ glyph = "r"
 fg = "#e0c070"
 speed = 1150
 faction = "layer_keepers"
-tags = ["vermin", "summoner", "breathing"]
+traits = ["vermin", "summoner", "breathing", "everlasting"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -33,7 +33,6 @@ mana = 60
 skills = { spot = 30 }
 natural = { defence = 2, protection = 0, name = "hairy hide" }
 resist = { poison = 50 }
-everlasting = true
 # A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and one draw.
 on_eat = { message = "It is rats, many rats, and none of them fresh.", gives = "rat_kings_court", profane = { rolls = 1, tiers = { lesser = 100 } } }
 blood = "#7a2a1a"

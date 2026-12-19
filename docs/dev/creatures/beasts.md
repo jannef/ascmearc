@@ -7,7 +7,7 @@ The beasts (#839, the druid design `docs/design/druid-and-summons.md` §7.3; #91
 player's side and the ranger's companions (`docs/dev/allies.md`, `docs/dev/companion.md`),
 shared types, one file each in `assets/data/creatures/`, on the conventions of that directory's
 `README.toml`: faction `wildlife` (neutral to everyone; an animal faction, so Beast-friend reads
-it), tag `beast` on every one, `tameable = true`, a `nose` where the beast hunts by scent (the
+it), trait `beast` on every one, `tameable`, a `nose` where the beast hunts by scent (the
 cats, the spider, the lizard, the bat, the beetle, and the deer have none). Being neutral to the
 player, they never come as strays (`Content::may_stray` reads the stance) and no population
 names them: today they are met only as allies (a ranger's from the first turn; the wild ones in
@@ -61,4 +61,4 @@ them be").
 
 Cries (#1128, `world/creatures/aura.rs`): the crocodile and the basilisk hiss now and then (loudness 40).
 
-**Material drops** (#1341; `data/drops/`, docs/dev/objects.md "Material drops"): `beast.toml`: leather 1 (60 %), sinew 1 (40 %) (no bone since #1792: only skeletons drop it), every beast with a corpse, a small one at half. Own rows: horn 1 (50 %) on the boar, great boar, and deer; fur 1 (50 %) on the wolf, bear, lynx, panther, badger, polecat, and hare (beside the leather row); chitin 1 (50 %) on the large spider, and on the beetle (untagged: its own row alone). The warg, dire warg, deer, and cave bat carry `beast` since (they were untagged), so `tag:beast` quests count them.
+**Material drops** (#1341; `data/drops/`, docs/dev/objects.md "Material drops"): `beast.toml`: leather 1 (60 %), sinew 1 (40 %) (no bone since #1792: only skeletons drop it), every beast with a corpse, a small one at half. Own rows: horn 1 (50 %) on the boar, great boar, and deer; fur 1 (50 %) on the wolf, bear, lynx, panther, badger, polecat, and hare (beside the leather row); chitin 1 (50 %) on the large spider, and on the beetle (untagged: its own row alone). The warg, dire warg, deer, and cave bat carry `beast` since (they were untagged), so `trait:beast` quests count them.

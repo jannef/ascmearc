@@ -11,11 +11,10 @@ shine = 0.4
 fg = "#d07a9a"
 speed = 1050
 faction = "demon"
-tags = ["demon", "fiend", "sapient", "breathing"]
+traits = ["demon", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-opens_doors = true
 footsteps = 80
 ears = -2
 weight = 1000000
@@ -25,7 +24,6 @@ loot = 13
 natural = { defence = 3, protection = 7, name = "carapace", body = "bony" }
 resist = { fire = 50, cold = 25, electricity = 25 }
 immune = ["poison"]
-corpse = false
 blood = "#3a0a0a"
 [creature.attack]
 damage = "4d10"

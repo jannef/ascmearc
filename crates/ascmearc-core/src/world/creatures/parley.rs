@@ -76,8 +76,8 @@ impl World {
         let content = &self.content;
         me.kind == ActorKind::Creature
             && me.rare().truce.is_none()
-            && content.has_tag(me.creature, &parley.tag)
-            && !(parley.unless.iter()).any(|t| content.has_tag(me.creature, t))
+            && me.is_named(content, &parley.tag)
+            && !(parley.unless.iter()).any(|t| me.is_named(content, t))
             && self.stance(id, self.state.player) == Stance::Hostile
     }
 

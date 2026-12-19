@@ -9,14 +9,14 @@ level = 60
 xp = 310
 rarity = "very_rare"
 dread = true
-shadowy = true
 name = "deathshade"
 first_sight = "A deathshade. The dark itself is hunting you."
 glyph = "G"
 fg = "#2c2c4a"
 speed = 1400
 faction = "undead"
-tags = ["undead", "spirit"]
+traits = ["undead", "spirit", "incorporeal", "shadowy", "no-corpse"]
+wall_defence = 8
 alignment = "evil"
 vision = "darkvision"
 sight = 14
@@ -25,10 +25,8 @@ weight = 100
 stats = { strength = 33, dexterity = 28, toughness = 33, intelligence = 37, willpower = 34, presence = 34 }
 base_hp = 90
 natural = { defence = 8, protection = 0, name = "insubstantial form", body = "none" }
-incorporeal = { wall_defence = 8 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.aura]
 status = "frightened"

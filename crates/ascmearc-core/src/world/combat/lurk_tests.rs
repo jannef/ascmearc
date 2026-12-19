@@ -32,7 +32,7 @@ fn world_with(map: &str, lurks: bool) -> World {
     let meenlock = include_str!("../../../../../assets/data/creatures/meenlock.toml");
     let mut meenlock = meenlock.replacen("skills = { stealth = 100 }\n", "", 1);
     if !lurks {
-        meenlock = meenlock.replacen("lurks = true\n", "", 1);
+        meenlock = meenlock.replacen(", \"lurker\"", "", 1);
     }
     files.insert("data/creatures/meenlock.toml", &meenlock);
     files.insert(

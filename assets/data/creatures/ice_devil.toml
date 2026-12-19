@@ -11,11 +11,10 @@ shine = 0.6
 fg = "#a8d0f0"
 speed = 1100
 faction = "devil"
-tags = ["devil", "fiend", "sapient", "breathing"]
+traits = ["devil", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 16
-opens_doors = true
 footsteps = 90
 ears = 1
 weight = 350000
@@ -24,7 +23,6 @@ base_hp = 354
 natural = { defence = 4, protection = 9, name = "chitin", body = "bony" }
 resist = { poison = 50 }
 immune = ["cold", "fire"]
-corpse = false
 blood = "#1a2a3a"
 [creature.aura]
 status = "sluggish"

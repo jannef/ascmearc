@@ -4,9 +4,9 @@ use super::{
     AllyRules, BloodRules, CharRules, CompanionRules, Content, CravingRules, EncounterRules,
     FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
     HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MarkingRules, MendRules,
-    MindEyesRules, MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules,
+    MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules,
     RequiredIds, RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules,
-    SmiteRules, StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops,
+    StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops,
     TemperRules, Tuning, WebRules,
 };
 
@@ -27,12 +27,6 @@ impl Content {
         &self.encounters
     }
 
-    /// The tags that take a mind or eyes away (`data/rules/mind_and_eyes.toml`, else none:
-    /// [`Content::has_mind`], [`Content::has_eyes`]).
-    pub fn mind_and_eyes(&self) -> &MindEyesRules {
-        &self.mind_and_eyes
-    }
-
     /// The numbers of searching for hidden features (`data/rules/search.toml`,
     /// else [`SearchRules::default`]).
     pub fn search(&self) -> &SearchRules {
@@ -49,12 +43,6 @@ impl Content {
     /// when nothing is a sneak attack.
     pub fn surprise(&self) -> Option<&SurpriseRules> {
         self.surprise.as_ref()
-    }
-
-    /// The rules of smiting that live in data (`data/rules/smite.toml`); `None` without the file,
-    /// when nothing is unholy.
-    pub fn smite(&self) -> Option<&SmiteRules> {
-        self.smite.as_ref()
     }
 
     /// How arrows and bolts are made (`data/fletch.toml`); `None` without the

@@ -41,11 +41,11 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
             let aim = aim.map_or_else(String::new, |stat| {
                 format!(", your {} modifier added to hit", stat_name(stat))
             });
-            let unholy = match (unholy, content.smite()) {
-                (0, _) | (_, None) => String::new(),
-                (n, Some(rules)) => format!(
-                    ", and {n}d{sides} more against the unholy (a creature tagged {})",
-                    rules.unholy.join(", ")
+            let unholy = match unholy {
+                0 => String::new(),
+                n => format!(
+                    ", and {n}d{sides} more against the \
+                     [unholy](creature-traits.md#trait-unholy)"
                 ),
             };
             format!(

@@ -21,7 +21,7 @@
 //! talent is read as the quest is given: the roll is saved, so a talent taken later changes
 //! nothing about a quest given already.
 
-use crate::content::{Candidate, QuestDef, Roll, Rolled, TAG_TARGET};
+use crate::content::{Candidate, QuestDef, Roll, Rolled, TRAIT_TARGET};
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::Rng;
@@ -64,8 +64,8 @@ impl World {
     fn calmed(&self, def: &QuestDef, target: &str) -> bool {
         let (content, player) = (&self.content, self.state.player());
         let calms = |c| beast_friend::calms(content, player, c);
-        match target.strip_prefix(TAG_TARGET) {
-            Some(tag) => content.tagged_in(tag, def.campaign.as_deref()).any(calms),
+        match target.strip_prefix(TRAIT_TARGET) {
+            Some(tag) => content.kinds_in(tag, def.campaign.as_deref()).any(calms),
             None => content.creature_id(target).is_some_and(calms),
         }
     }

@@ -1,0 +1,3 @@
+[[trait]]
+id = "construct"
+implies = ["mindless", "no-vitals", "lifeless"]

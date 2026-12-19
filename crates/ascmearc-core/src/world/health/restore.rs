@@ -9,7 +9,7 @@
 //! experience or kill counted, no on-death effect; the player's run goes on.
 
 use crate::action::Event;
-use crate::content::Power;
+use crate::content::{Power, Trait};
 use crate::fov::radius2;
 use crate::lang::Msg;
 use crate::msg;
@@ -27,7 +27,7 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };
-        if self.is_undead(actor) {
+        if actor.is(Trait::Undead) {
             return false;
         }
         let (pos, level) = (actor.pos, actor.level);

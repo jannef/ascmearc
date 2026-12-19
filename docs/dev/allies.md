@@ -73,7 +73,7 @@ still wrap it. In order:
 
 Nothing here draws from any stream. The ally's `Mind` is untouched (the arm returns before the
 creature's look); `summons_at`, `hurls_at`, `shuns` (never: it is not hostile to the player),
-doors (`opens_doors`), traps, ice, and footsteps are the creature's own rules, unchanged.
+doors (`opens-doors`), traps, ice, and footsteps are the creature's own rules, unchanged.
 `ai.rs` exposes `Plan`, `Route`, `fight`, `route`, and `nearest_in_sight` as `pub(super)` for it.
 
 ## Orders
@@ -365,8 +365,7 @@ the base its `degrees` ladder grows, `SpellData::base_degrees`).
 1. Refused, no time and no mana: without `allies.toml`; at one already an ally of anyone's
    ("The kobold is already at someone's side."); `hex_target`'s refusals (no one seen there, out
    of reach, not hostile); a `unique` type or an actor with an `npc` ("... is no one's fool.");
-   a type with no mind (`Content::has_mind`: an animated thing, a `mindless` tag of
-   `data/rules/mind_and_eyes.toml`, or the type's own `mind = false`), or a risen berserk ("... has no mind to charm."); the player's allies on the level
+   a `mindless` one (the trait), or a risen berserk ("... has no mind to charm."); the player's allies on the level
    at `[allies] most`. No check and no level limit.
 2. Paid; `Actor::ally = Ally { master: player, source: AllySource::Charmed { spell, faction },
    order: Follow, retinue: false, until: now + degrees minutes }`, `faction` the actor's

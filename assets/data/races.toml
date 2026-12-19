@@ -80,9 +80,6 @@
 #                 with a `spell` effect knows that spell from the start (gnomes Glamour, drow
 #                 Fume), one with an active its ability (the duergar's Invisibility, `fade`).
 #                 The race's other talents are picks that ask for the race
-#   tags          tags the race's body adds to its creature type's (default none): what a
-#                 template needs (docs/design/polymorph.md §3); each a word, as a creature's
-#                 (every race here is `sapient`: a thinking people)
 #   lineage       { race, template }: the row is a lineage, not a race of its own (the
 #                 half-elf): offered at creation as a race, a character made of it is of `race`
 #                 (a race that is no lineage) given `template` (an id in templates/). It writes
@@ -155,7 +152,6 @@ description = "Graceful and long-lived, keen of mind and eye but frail; elven ey
 faith = "elder_light"
 faiths = ["howl"]
 vision = "low_light"
-tags = ["sapient"]
 age = [90, 300]
 stats = { strength = -1, dexterity = "1d2+1", toughness = -2, intelligence = 1, presence = 1 }
 potential = { strength = -2, dexterity = 3, toughness = -3, intelligence = 2, willpower = 1, presence = 1 }
@@ -220,7 +216,6 @@ description = "Short-lived, ambitious, and everywhere: quick to learn, with the 
 faith = "mynster"
 faiths = ["hearth", "dark", "howl"]
 vision = "normal"
-tags = ["sapient"]
 age = [16, 35]
 potential = { strength = "1d2", dexterity = "1d2", toughness = "1d2", intelligence = "1d2", willpower = "1d2", presence = "1d2" }
 # Room to grow: every potential half as much again, and a mark counts twice one time in four,
@@ -256,7 +251,6 @@ description = "Stout, stubborn folk of the deep halls: hard to kill, hard to hur
 faith = "spark"
 faiths = ["glimmering", "howl"]
 vision = "darkvision"
-tags = ["sapient"]
 age = [40, 120]
 stats = { strength = 1, dexterity = -1, toughness = "1d2+2", willpower = 1, presence = -2 }
 potential = { strength = 2, dexterity = -2, toughness = 4, willpower = 1, presence = -2 }
@@ -297,7 +291,6 @@ description = "Small, quick, and unflappable, with nimble fingers and quiet feet
 faith = "hearth"
 faiths = ["mynster", "howl"]
 vision = "normal"
-tags = ["sapient"]
 age = [20, 50]
 stats = { strength = -3, dexterity = 3, willpower = 1 }
 potential = { strength = -4, dexterity = 3, willpower = 1, presence = 1 }
@@ -333,7 +326,6 @@ description = "Small, tireless tinkerers and illusionists, curious about everyth
 faith = "glimmering"
 faiths = ["spark", "howl"]
 vision = "low_light"
-tags = ["sapient"]
 age = [40, 150]
 stats = { strength = -2, toughness = 1, intelligence = "1d2+1", willpower = -1 }
 potential = { strength = -3, dexterity = 1, toughness = 1, intelligence = 3 }
@@ -364,7 +356,6 @@ description = "Strong, tough, and sharp-eyed in the dark, but slow with letters 
 faith = "mynster"
 faiths = ["howl"]
 vision = "darkvision"
-tags = ["sapient"]
 age = [14, 30]
 stats = { strength = "1d2+2", toughness = 1, intelligence = "-1d3", presence = -2 }
 potential = { strength = 4, toughness = 2, intelligence = -3, presence = -3 }
@@ -403,7 +394,6 @@ description = "Small, weak, and short-lived, but quick-handed, sneaky, and at ho
 faith = "big_ones"
 faiths = ["howl", "dark", "mynster"]
 vision = "darkvision"
-tags = ["sapient"]
 age = [10, 30]
 stats = { strength = -2, dexterity = 1, toughness = -1 }
 potential = { strength = -3, dexterity = 2, toughness = -2, intelligence = -1 }
@@ -432,7 +422,6 @@ description = "The elves of the deep dark: graceful, sharp, and long-lived but f
 faith = "weaver"
 faiths = ["howl"]
 vision = "darkvision"
-tags = ["sapient"]
 age = [100, 400]
 stats = { dexterity = "1d2+1", toughness = -2, intelligence = 1, presence = 1 }
 potential = { strength = -1, dexterity = 3, toughness = -3, intelligence = 2, willpower = 1, presence = 1 }
@@ -474,7 +463,6 @@ description = "Small, scaly, and the weakest of all, but clever with traps and q
 faith = "old_scales"
 faiths = ["howl"]
 vision = "darkvision"
-tags = ["sapient"]
 age = [6, 20]
 stats = { strength = -3, toughness = -1, presence = -1 }
 potential = { strength = -4, dexterity = 1, toughness = -2, intelligence = 1, presence = -2 }
@@ -507,7 +495,6 @@ description = "Strong, tough swamp folk with scaly hides, cold-blooded and slow 
 faith = "frogs"
 faiths = ["mynster", "hearth", "howl"]
 vision = "normal"
-tags = ["sapient"]
 age = [12, 50]
 stats = { strength = 1, toughness = "1d2+1", intelligence = -1, presence = -2 }
 potential = { strength = 2, toughness = 3, intelligence = -2, presence = -3 }
@@ -541,7 +528,6 @@ description = "The dwarves' grey cousins of the deepest dark: tough, dour, and j
 faith = "reckoner"
 faiths = ["howl"]
 vision = "darkvision"
-tags = ["sapient"]
 age = [40, 300]
 stats = { toughness = 2, willpower = 1, presence = -2 }
 potential = { strength = 1, toughness = 3, willpower = 2, presence = -3 }
@@ -576,7 +562,6 @@ description = "Small, nimble scavengers of sewers and ruins: weak and shunned, b
 faith = "never_full"
 faiths = ["howl"]
 vision = "low_light"
-tags = ["sapient"]
 age = [8, 40]
 stats = { strength = -2, dexterity = "1d2+1", presence = -1 }
 potential = { strength = -3, dexterity = 3, toughness = 1, presence = -2 }

@@ -283,7 +283,7 @@ Tests: `magic/ammo_magic_tests.rs`.
 ## Banes
 
 `Effect::Bane` (the owner: "weapons definitely should be able to roll banes"):
-to hit and damage against creatures whose type carries one tag (`content/tag.rs`), nothing
+to hit and damage against creatures with one trait (`content/traits.rs`), nothing
 against the rest. One `[[suffix]]` entry makes the family (`data/affixes/of_bane.toml`): one
 affix per kind of creature (`data/rules/foes.toml`, the one list Sworn foe chooses from too,
 `docs/dev/quests.md` "Kinds of creature"; `affix::Lookups::foes`, `AffixSpec::expand`), in its
@@ -727,7 +727,7 @@ id on another rarity than unique, and a unique without its id.
   not a death of the body and stays the run's end). Anyone on the dying actor's level wearing
   one whose radius (the fov's round radius, `radius2`; no line of sight) holds it, the dying
   one too, makes one draw (`unique/restore`) at the first such wearer's chance; never for the
-  undead (`is_undead`). Restored: `hp` to `max_hp` and `cure_by_magic`; no `Died` event, no
+  undead (the trait). Restored: `hp` to `max_hp` and `cure_by_magic`; no `Died` event, no
   death procedure (no corpse, loot, experience, kill tally, on-death effect, death screen); the
   caller goes on as if it lived. Said: `uniques.restored_you`, `restored` (seen), or
   `restored_unseen` (the player wears one and does not see the death); nothing otherwise.

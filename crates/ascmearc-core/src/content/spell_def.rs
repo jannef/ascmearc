@@ -1748,16 +1748,12 @@ fn summon_call(s: SummonSpellSpec) -> Result<SpellSummon, String> {
     })
 }
 
-/// With the creature types loaded, every spell's `only_tags` names a tag some creature carries.
+/// Every spell's `only_tags` names a declared trait.
 pub(super) fn check_only_tags(content: &Content) -> Result<(), String> {
     for spell in content.spells() {
         for tag in &spell.effect.only_tags {
-            if content.tagged(tag).next().is_none() {
-                return Err(format!(
-                    "spell `{}`: `only_tags`: no creature is tagged `{tag}`",
-                    spell.id
-                ));
-            }
+            (content.declared("only_tags", tag))
+                .map_err(|m| format!("spell `{}`: {m}", spell.id))?;
         }
     }
     Ok(())

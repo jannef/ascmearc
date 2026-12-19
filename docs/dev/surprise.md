@@ -9,17 +9,14 @@ Keep it current with the code, as CLAUDE.md says.
 
 ## Modules and data
 
-- `assets/data/surprise.toml`, `content/surprise.rs`: `SurpriseRules` (`[surprise]`'s
-  `no_vitals`; `[sneak]`'s `multiplier`, `no_vitals_less`, `missile_reach`;
+- `assets/data/surprise.toml`, `content/surprise.rs`: `SurpriseRules` (`[sneak]`'s `multiplier`, `no_vitals_less`, `missile_reach`;
   `notice`), `Content::surprise()`. `[notice]` is `NoticeRules` (`None` with `enabled = false`:
   nobody hides), with the two pure terms the wiki reads too: `distance(cells, beacon)` and
   `light(brightness, threshold, beacon)`. Optional: without it nothing is a sneak attack, no
-  Defence is stripped for being unaware, and the player is never unaware (fixtures). Load checks
-  (well-formedness only, #1205): each `no_vitals` tag has the tag form (`tag::check`).
-  `Content::has_vitals(creature)` (#682) is the
-  one reader of what has no vitals: incorporeal, `vitals = false` (`CreatureDef::vitals`,
-  default true), an animated object, or a `no_vitals` tag (Anatomist, which found vitals in
-  some, was cut in #787); everything has vitals without the file. `Content::vitals_less(creature)`
+  Defence is stripped for being unaware, and the player is never unaware (fixtures). What has no vitals has the trait `no-vitals` (#682; docs/dev/creatures.md "Traits": its own,
+  or implied by `incorporeal`, `construct`, `animated`, `elemental`, `skeleton`, `spirit`;
+  Anatomist, which found vitals in
+  some, was cut in #787). `Content::vitals_less(no_vitals)`
   is `no_vitals_less` for what has none, else 0: `combat::Target::vitals_less`.
   Vitals lower the critical and sneak multipliers only: a mind (fear, feints, charms) and eyes (gazes,
   flashes, invisibility) are their own facts (#2580; `docs/dev/creatures.md` "Minds and eyes").
@@ -136,7 +133,7 @@ Keep it current with the code, as CLAUDE.md says.
   Lurk, by `check::ways`), `sneak-sources.md` (everyone's
   multiplier, each weapon skill's steps by value, each talent's `sneak_step`, and each creature's
   `sneak`), `surprise-ladders.md` (Stealth's hide benefit by value through `Benefit::at`),
-  `surprise-vitals.md` (every type `Content::has_vitals` refuses, and why). The page also
+  `surprise-vitals.md` (every `no-vitals` type, and the traits that make it so). The page also
   includes `creature-surprise.md` (`creatures.rs`: Stealth with its Hide, Spot with its Notice,
   Lurks, and the creatures' `sneak`); `skill-uses.md` "Being noticed" includes `noticing.md`
   (`skills.rs`: the terms, the distance and light by number, the per-look odds by `check::ways`,
@@ -166,7 +163,7 @@ Keep it current with the code, as CLAUDE.md says.
 | `ui/look.rs`, `ui/glyphs.rs` (#687) | "unaware of you" after the seen statuses; the unaware mark (`unaware_tint`, `unaware_mix`; docs/dev/rendering.md) |
 | `dump/actors.rs` | the `actors` layer: `unaware of player` / `aware`; the player's own set on the player's line (`noticed <key> turn N`); JSON seen actors' `unaware` (Stalker's eye only) |
 | `ai.rs::decide` (#686) | `lurker_waits` (`lurk.rs`) on the plan `fight` returns for a hostile in sight |
-| `dump/actors.rs` (#686) | the `actors` layer: `lurks` after the awareness of a lurking type |
+| `dump/actors.rs` (#686) | the `actors` layer: `lurks` after the awareness of a `lurker` |
 
 Overworld encounters (#804; `docs/dev/encounters.md`) use both doors: a party the player lies in
 wait for is placed with nothing noticed and one action behind; a party that fights or meets the

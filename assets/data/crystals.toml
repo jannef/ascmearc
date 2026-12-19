@@ -5,13 +5,13 @@
 # recipes bind (world/crafting/enchant.rs). Anyone may consume one for mana ([consume]).
 #
 # [[colour]]  the colours, in order; the order is the rule: a creature's colour is the first
-#             colour one of whose tags it carries, and an affix's colour is the first colour whose
+#             colour one of whose `tags` it has, and an affix's colour is the first colour whose
 #             families hold its category. Each has:
 #   id        the colour's id (unique)
 #   name      the colour in words ("red")
 #   object    the crystal object of the colour (objects/; it must stack)
 #   nature    what the colour is, in words ("the blood and the fire"), for the wiki
-#   tags      creature tags (creatures/; each carried by some creature): whose nature it is
+#   tags      creature traits (traits/): whose nature it is
 #   families  affix categories (affixes/; each some affix's): what an enchanter may roll with it.
 #             Every category of every affix is in at least one colour, else it could never be
 #             enchanted. A category may be in two.
@@ -25,8 +25,8 @@
 # [rare]      the rare materials (heart_crystal.toml, soul_fetter.toml):
 #   materials        the two objects, drawn at even odds where one is given
 #   level, chance    Soulglass on a creature of `level` or more: a `chance` % draw for one
-#   tag              the creature tag (a dragon's) whose every bearer gives `dragon`
-#   dragon           the one a creature tagged `tag` always gives, never a chance draw
+#   tag              the creature trait (a dragon's) whose every bearer gives `dragon`
+#   dragon           the one a creature with trait `tag` always gives, never a chance draw
 #   heart            the one Quicken takes beside its crystal to add an affix to a rare
 #                    (world/crafting/enchant.rs)
 #   fetter           the one Recast takes to keep the affix chosen while the rest roll anew

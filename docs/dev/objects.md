@@ -330,15 +330,15 @@ Cēaptūn lays out steel and iron ingots in its smithy (a wood billet is worth n
 `content/stock.rs` (professions, overrides, the loader's refusals), `world/items/stock.rs`
 (`profession_of`, Cēaptūn's piles through a save, the shops, herbs and essences, the alchemist).
 
-**Material drops** (#1341, P15; the design: docs/design/recipes.md §9, §10): a dead creature's body leaves stock on its cell. `data/drops/<tag>.toml`, one file per
-creature tag (the file name is the tag; `README.toml` skipped), holds `bodiless` (default false)
+**Material drops** (#1341, P15; the design: docs/design/recipes.md §9, §10): a dead creature's body leaves stock on its cell. `data/drops/<trait>.toml`, one file per
+creature trait (the file name is the trait; `README.toml` skipped), holds `bodiless` (default false)
 and `[[drop]]` rows `{ material | object, count (dice), chance (percent) }`; a creature's own
-`[[creature.drops]]` rows (the same shape) add to its tags', and `drops_from_tags = false`
-switches its tags' off. `content/drops.rs` parses the files after every creature type is known
+`[[creature.drops]]` rows (the same shape) add to its traits', and `drops_from_tags = false`
+switches its traits' off. `content/drops.rs` parses the files after every creature type is known
 (`Content::load_drops`, after `load_splits`) and resolves each type's rows once into
 `CreatureDef::drops` (`Drop { goods, count, chance, from }`, the chance **per mille**): every
-tag file it carries in path order (a union, not the first tag), then its own; a tag row only for
-a type with `corpse` unless the file is `bodiless`; none for an animated type (it carries
+file of a trait it has in path order (a union, not the first), then its own; a trait's row only for
+a type without `no-corpse` unless the file is `bodiless`; none for an animated type (it carries
 `construct` but breaks into its own pieces); each chance × its size's `drops` % (`sizes.toml`,
 small 50: a halved 25 % stays exact as 125 ‰). `Content::tag_drops` keeps the files for the
 wiki. Loader refusals: neither or both of `material` and `object`, an unknown one, a gem (gems
@@ -351,8 +351,8 @@ nothing), from the stream `materials/<actor id>`, so the loot (`drop/`) and gem 
 generated map stand; pieces by `piece::make`, an object by `Stack::new`, same goods joined in
 one stack. Whoever made the kill. The untagged beasts were tagged for it (warg, dire warg,
 deer, bat: `beast`; the gorgon `dragon`, as every `combat = "dragon"` type is), which also
-makes them count for `tag:beast` and `tag:dragon` kill quests. Wiki: `creature-drops.md`
-(`xtask/src/wiki/drops.rs`: each creature's resolved rows, and each tag's as written). Tests:
+makes them count for `trait:beast` and `trait:dragon` kill quests. Wiki: `creature-drops.md`
+(`xtask/src/wiki/drops.rs`: each creature's resolved rows, and each trait's as written). Tests:
 `world/items/material_drops_tests.rs` (the union and its order, bodiless rows, a spirit, half for
 small, the own stream with loot unchanged, one stack, the refusals, every file, the new tags,
 the arena's litter).

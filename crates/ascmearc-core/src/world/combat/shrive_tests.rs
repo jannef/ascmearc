@@ -42,7 +42,6 @@ sight = 6
 ears = -4
 weight = 50000
 base_hp = 500
-tags = [{tags}]
 stats = {{ strength = 10 }}
 [creature.attack]
 damage = "1d2"

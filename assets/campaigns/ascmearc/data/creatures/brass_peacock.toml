@@ -18,7 +18,7 @@ facets = 6
 fg = "#d8b040"
 speed = 1200
 faction = "animated"
-tags = ["construct"]
+traits = ["construct", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 9
@@ -31,7 +31,6 @@ base_hp = 16
 natural = { defence = 2, protection = 3, name = "brass feathers", body = "armoured" }
 resist = { piercing = 25, electricity = -25 }
 immune = ["poisoned", "diseased", "bleeding"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "1d10"

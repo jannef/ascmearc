@@ -6,8 +6,8 @@ The troll tribe (#456, levels 13 to 42; not every tribe spans 1 to 70): shared t
 each in `assets/data/creatures/`, on the conventions in that directory's `README.toml`: faction
 `troll` (hostile to the player, the vermin, the kobolds, the undead, and the duergar, the stances
 the troll had as one of the goblins, so moving it there changed no fight; neutral to the goblins
-and the ogre), tag `troll` on every troll (the marsh troll stays `marsh`, the rotting troll
-`undead`; both carry the tag, so a `tag:troll` kill quest counts them). Every troll that was one
+and the ogre), trait `troll` on every troll (the marsh troll stays `marsh`, the rotting troll
+`undead`; both carry the trait, so a `trait:troll` kill quest counts them). Every troll that was one
 of "the goblins' ogres and trolls" is now of the `troll` faction, so the spec's duergar stance
 (hostile to the goblins) reads as hostile to the trolls too.
 
@@ -41,7 +41,7 @@ an attack of its own cost), the fire troll 33 (lit by its own embers, a searing 
 fire, hurt more by cold), the troll chieftain 37 (a great axe, scale mail, and a helm, often
 magic; claws that frighten), and the elder troll 42 (very rare, huge, claws that bleed and
 stagger). The marsh troll stays a marsh thing and the rotting troll undead; both carry the
-`troll` tag.
+`troll` trait.
 
 The two-headed troll is the first type with an `attack_cost` (700; `world/turn/cost_tests.rs` names
 it). Only the hill troll joined a population (Fyrdelf, beside the troll). Follow-ups: the stone

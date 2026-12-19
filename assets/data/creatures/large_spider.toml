@@ -13,7 +13,7 @@ shine = 0.35
 fg = "#7a7a9a"
 speed = 1100
 faction = "wildlife"
-tags = ["beast", "spider", "breathing"]
+traits = ["beast", "spider", "breathing", "tameable"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
@@ -23,7 +23,6 @@ weight = 8000
 size = "small"
 stats = { strength = 10, dexterity = 14, toughness = 6, intelligence = 1, willpower = 10, presence = 3 }
 base_hp = 1
-tameable = true
 # Idle, it webs its corner now and then (world/creatures/spin.rs); a tamed one spins nothing.
 spins = { chance = 10, cooldown = 90, most = 4 }
 depart = "scuttles back into the dark"

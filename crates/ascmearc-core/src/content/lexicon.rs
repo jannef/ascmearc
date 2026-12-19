@@ -20,7 +20,7 @@
 //! | `room:<id>` | a special room's `name` ("echoing hall", `data/room_effects/`) |
 //! | `skill:<id>` | its `name` in lower case ("open lock") |
 //! | `status:<id>` | its `name` in lower case ("hasted") |
-//! | `tag:<tag>` | a creature tag as the player reads it, its hyphens spaces ([`super::tag::spoken`]: "marsh thing") |
+//! | `trait:<id>` | a creature trait as the player reads it, its hyphens spaces ([`super::spoken`]: "marsh thing") |
 //! | `terrain:<id>` | its `name` ("stone wall") |
 //! | `vision:<id>` | a vision profile's `name` in lower case ("darkvision") |
 //! | `talent:<id>`, `tree:<id>` | a talent's (a profane gift's too) and a talent tree's `name` as written ("Cold-blooded") |
@@ -147,9 +147,9 @@ impl Lexicon for Content {
             }
             "skill" => Some(labelled(&self.skill(self.skill_id(key)?).name)),
             "status" => Some(labelled(&self.status(self.status_id(key)?).name)),
-            // A creature tag as a word ("marsh thing"), its number guessed as `word:`'s is.
-            "tag" => {
-                let spoken = super::tag::spoken(key);
+            // A creature trait as a word ("marsh thing"), its number guessed as `word:`'s is.
+            "trait" => {
+                let spoken = super::spoken(key);
                 Some(LexWord::new(&spoken).many(is_plural(&spoken)))
             }
             "terrain" => Some(LexWord::new(&self.terrain(self.terrain_id(key)?).name)),
@@ -289,7 +289,7 @@ impl Content {
             Choice::Element | Choice::School if name.is_some() => {
                 Phrase::id(format!("damage_type:{choice}"))
             }
-            Choice::Tag if name.is_some() => self.tag_phrase(choice),
+            Choice::Tag if name.is_some() => self.trait_phrase(choice),
             // lang: id a choice the content lacks
             _ => Phrase::id(format!("word:{}", name.unwrap_or(choice).to_lowercase())),
         }
@@ -399,10 +399,10 @@ impl Content {
         Phrase::id(format!("race:{id}"))
     }
 
-    /// A creature tag as the player reads it: `tag:<tag>` ("{target:num} {target:plural}":
+    /// A creature trait as the player reads it: `trait:<id>` ("{target:num} {target:plural}":
     /// "three marsh things").
-    pub fn tag_phrase(&self, tag: &str) -> Phrase {
-        Phrase::id(format!("tag:{tag}"))
+    pub fn trait_phrase(&self, tag: &str) -> Phrase {
+        Phrase::id(format!("trait:{tag}"))
     }
 
     /// A vision profile by its name: `vision:<id>` ("darkvision", its label "Darkvision").

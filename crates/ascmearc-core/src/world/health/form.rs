@@ -12,7 +12,7 @@
 //!   adjustment at its average, rounded half up). Only the effective scores change
 //!   ([`Underneath::shift`]); the stored ones, and what a level adds, stay its own.
 //! - **Hit points** keep their share of the maximum as the body changes, both ways.
-//! - **A beast's body** (a type without [`SAPIENT`]) cannot take the `[beast] blocks` actions
+//! - **A beast's body** (a type not `sapient`) cannot take the `[beast] blocks` actions
 //!   ([`World::refuse_in_body`]), and its talents' effects that need equipment slots lie dormant
 //!   (`TalentDef::needs_slots`: Three-armed's third hand); every body takes the stairs.
 //! - **Melded** (docs/design/polymorph.md §4): everything carried, worn, wielded, and the pack,
@@ -23,7 +23,7 @@
 //!   a gift given in the form, or a change of species to a beast's type). Death in a form is death; a creature's melded gear falls with it.
 
 use crate::action::Event;
-use crate::content::{ActionKind, Content, CreatureId, RaceDef, SAPIENT, Species, StatusId};
+use crate::content::{ActionKind, Content, CreatureId, RaceDef, Species, StatusId, Trait};
 use crate::dice::Dice;
 use crate::equipment::Equipment;
 use crate::lang::{Msg, Phrase};
@@ -110,7 +110,7 @@ pub(in crate::world) fn kept_share(hp: i32, before: i32, after: i32) -> i32 {
 /// form the `[temporary] blocks` (`World::refuse_in_body`; the abilities menu greys what it
 /// refuses, [`crate::ability::Unavailable::InBody`]).
 pub(crate) fn body_refuses(content: &Content, actor: &Actor, kind: ActionKind) -> bool {
-    let beast = !content.has_tag(actor.creature, SAPIENT) && content.beast_blocks().contains(&kind);
+    let beast = !content.kind_has(actor.creature, Trait::Sapient) && content.beast_blocks().contains(&kind);
     beast || (actor.rare().underneath.is_some() && content.temporary_blocks().contains(&kind))
 }
 

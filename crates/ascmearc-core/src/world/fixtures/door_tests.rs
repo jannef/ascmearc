@@ -111,7 +111,7 @@ fg = "#60a040"
 weight = 1000
 base_hp = 500
 faction = "kobolds"
-opens_doors = true
+traits = ["opens-doors"]
 "##;
 
 const OBJECTS: &str = r##"

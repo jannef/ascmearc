@@ -1,6 +1,6 @@
 //! Deep water's paper and its swimming creatures (`world/levels/swim.rs`, #1752, #1753).
 
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::object::Stack;
 use crate::world::creatures::ai::Route;
 use crate::world::*;
@@ -161,8 +161,8 @@ fn one_that_cannot_swim_goes_around_the_pond_and_a_swimmer_goes_through() {
 fn deep_water_is_open_to_a_swimmer_alone_at_a_plain_steps_price() {
     let w = pond_world("crocodile", 1);
     let crocodile = the_creature(&w);
-    assert!(w.swims(crocodile));
-    assert!(!w.swims(w.state.player));
+    assert!(w.has_trait(crocodile, Trait::Aquatic));
+    assert!(!w.has_trait(w.state.player, Trait::Aquatic));
     let deep = w
         .content()
         .terrain(w.content().terrain_id("deep_water").expect("deep"));

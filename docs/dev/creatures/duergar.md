@@ -11,7 +11,7 @@ it back; neutral to the kobolds, the cult, the fire things, the merchants, and p
 drow roster makes `drow` hostile to `duergar`: stances are symmetric, so the duergar's faction
 does not name the drow. The `duergar_trader` stays a merchant, and the `duergar_skeleton` undead.
 
-Every duergar: tag `duergar` (plus `archer` on the slinger and the crossbowman, `caster` on the
+Every duergar: trait `duergar` (plus `archer` on the slinger and the crossbowman, `caster` on the
 priest and the mindbreaker, and `priest` on the priest), `alignment = "evil"`, `race =
 "duergar"`, `vision = "darkvision"`, opens doors, medium, `resist = { poison = 25, cold = 10 }`
 (the smith, thane, and king fire 25 too). Glyph `h` in colours apart from every other `h` (the

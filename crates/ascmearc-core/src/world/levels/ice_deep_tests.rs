@@ -2,7 +2,7 @@
 //! leaves it open, a fall through its ice leaves one swimming, and a creature that cannot swim
 //! left in the water when the ice goes swims out (#3406).
 
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::test_support::{run, texts};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
@@ -216,7 +216,7 @@ fn an_ally_left_in_a_lake_by_a_thaw_swims_out() {
         .find(|a| a.creature == wolf)
         .map(|a| a.id)
         .expect("the wolf");
-    assert!(!w.swims(id));
+    assert!(!w.has_trait(id, Trait::Aquatic));
     w.state.actors.set_pos(id, MIDDLE);
     run(&mut w, "thaw:4,3,0");
     assert_eq!(terrain_id(&w, MIDDLE), "deep_water");

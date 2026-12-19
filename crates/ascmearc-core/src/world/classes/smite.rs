@@ -14,7 +14,7 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{ActionKind, Content, TalentEffect};
+use crate::content::{ActionKind, Content, TalentEffect, Trait};
 use crate::damage::Damage;
 use crate::geom::Dir;
 use crate::msg;
@@ -83,7 +83,7 @@ impl World {
         else {
             return blow;
         };
-        if !self.content.unholy(them.creature) {
+        if !them.is(Trait::Unholy) {
             return blow;
         }
         let amount = dice
@@ -129,7 +129,7 @@ impl World {
         if let Some(stat) = smite.aim {
             profile.to_hit += me.effective_stats().modifier(stat);
         }
-        let unholy = (self.state.actors.get(&target)).is_some_and(|a| content.unholy(a.creature));
+        let unholy = self.has_trait(target, Trait::Unholy);
         let Some(dice) = smite.dice(self.smite_mana(), unholy) else {
             return Some(profile);
         };

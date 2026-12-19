@@ -382,7 +382,7 @@ The data is `content/quarrel.rs` (`QuestDef::quarrel`, a `Quarrel`; the fields i
 
 **Ordgar's side** (`data/quests/wynflaed_ordgar.toml`, named so it loads after the rowan it
 `requires`): `the_wizards_quarrel`, given by Ordgar after the rowan, kill 2 of the
-`tag:tower_wizard` uniques, `feud = "feuding_wizards"`, Ordgar's taker (gold, experience, a
+`trait:tower_wizard` uniques, `feud = "feuding_wizards"`, Ordgar's taker (gold, experience, a
 grimoire of magic missile, Spellcraft and Decipher script), the parting, and the hoard (6d100
 gold, two rare items at item level 14, a grimoire). The rivals' takers, sides, and reveals came
 with their towers: Ælfswīð's with C2 (#1786, "Wedertorr" above), Sigeric's with C3 (#1787,

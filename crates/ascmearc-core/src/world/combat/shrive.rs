@@ -8,11 +8,8 @@
 //! take nothing off. No draw, no word: the strain is hidden.
 
 use crate::combat::{Blow, Strike};
-use crate::content::Shrive;
+use crate::content::{Shrive, Trait};
 use crate::world::{ActorId, World};
-
-/// The creature tag of the fiends, whose death at the weapon's blow takes all the strain off.
-const FIEND: &str = "fiend";
 
 impl World {
     /// `blow` of `attacker`'s at `target`, made with a weapon of `shrive`, has been resolved:
@@ -35,7 +32,7 @@ impl World {
         }
         let killed = !self.state.actors.contains_key(&target);
         let unholy = (self.actor_or_fallen(target))
-            .is_some_and(|a| self.is_undead(a) || self.content.has_tag(a.creature, FIEND));
+            .is_some_and(|a| a.is(Trait::Undead) || a.is(Trait::Fiend));
         let amount = match (killed && unholy, critical) {
             (true, _) => None,
             (false, true) => Some(shrive.per_crit),

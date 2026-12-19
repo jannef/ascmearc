@@ -183,9 +183,11 @@ pub(super) fn lay_immunities(content: &mut Content) {
         .filter(|(_, rule)| !rule.immune_tags.is_empty())
         .map(|(&kind, rule)| (kind, rule.immune_tags.clone()))
         .collect();
+    let traits = &content.traits;
     for (kind, tags) in rules {
         for def in &mut content.creatures {
-            if tags.iter().any(|tag| def.tags.contains(tag)) && !def.immune_kinds.contains(&kind) {
+            let immune = (tags.iter()).any(|t| traits.id(t).is_some_and(|t| def.traits.has(t)));
+            if immune && !def.immune_kinds.contains(&kind) {
                 def.immune_kinds.push(kind);
                 def.immune_kinds.sort();
             }
@@ -230,7 +232,7 @@ fn resolve(spec: TypeSpec, content: &Content) -> Result<SpellType, String> {
         percent: b.percent,
     });
     for tag in &spec.immune_tags {
-        super::tag::check(tag).map_err(|m| format!("`immune_tags`: {m}"))?;
+        content.declared("immune_tags", tag)?;
     }
     Ok(SpellType {
         words: spec.words,

@@ -130,7 +130,7 @@ fg = "#a08040"
 weight = 50000
 faction = "wild"
 base_hp = 1000
-eyes = false
+traits = ["eyeless"]
 "##;
 
 const ACTIONS: &str = "melee = 1000\ncast = 1000\nwait = 1000\nstep = 1000\n";
@@ -158,6 +158,7 @@ const HALL: &str = "#########\n#@..V...#\n#.......#\n#########\n";
 
 fn files(gaze: &str, eyes: &str, map: &str, ambient: u8) -> ContentFiles {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,
@@ -301,7 +302,7 @@ fn a_gaze_at_a_creature_needs_its_eyes_too() {
         "{:?}",
         said(&w)
     );
-    // No eyes to meet: a golem (`eyes = false`) is never gazed at.
+    // No eyes to meet: a golem (`eyeless`) is never gazed at.
     let map = "##############\n#@.......Vg..#\n##############\n";
     let mut w = world_with(STARE, map);
     run(&mut w, "wait");

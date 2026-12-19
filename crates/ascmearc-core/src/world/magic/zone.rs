@@ -44,7 +44,7 @@ use super::spell::{Caster, burst_cells};
 use crate::action::{AttackKind, Event, SpellShape};
 use crate::check;
 use crate::combat::Strike;
-use crate::content::{BurstIce, Content, LightId, Shape, SpellId, ZoneKind};
+use crate::content::{BurstIce, Content, LightId, Shape, SpellId, ZoneKind, Trait};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
@@ -426,7 +426,7 @@ impl World {
     fn zone_burns(&mut self, id: ActorId, at: Pos, zone: ZoneOf, events: &mut Vec<Event>) {
         // Fire on the ground never burns a firewalker (`firewalk.rs`), nor a flyer above it
         // (`flight.rs`).
-        if self.walks_fire(id) || self.flies(id) {
+        if self.walks_fire(id) || self.has_trait(id, Trait::Airborne) {
             return;
         }
         let content = self.content.clone();
@@ -467,7 +467,7 @@ impl World {
     /// the player's zone reaches turns on them, as their spells do.
     fn zone_fouls(&mut self, id: ActorId, of: ZoneKind, zone: ZoneOf, events: &mut Vec<Event>) {
         // Rime is ice on the ground, below a flyer (`flight.rs`).
-        if of == ZoneKind::Rime && self.flies(id) {
+        if of == ZoneKind::Rime && self.has_trait(id, Trait::Airborne) {
             return;
         }
         let kind = (self.content).damage_type_id(of.damage_type().unwrap_or_default());
@@ -487,7 +487,7 @@ impl World {
         let Some(staggered) = content.ids().staggered else {
             return;
         };
-        if content.incorporeal(actor.creature).is_some() || content.creature(actor.creature).flies {
+        if actor.is(Trait::Weightless) {
             return;
         }
         let modifier = actor.check_modifier(&content, Stat::Dexterity);

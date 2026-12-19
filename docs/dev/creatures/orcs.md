@@ -4,7 +4,7 @@ General conventions: `docs/dev/creatures.md`.
 
 The orc tribe (#455): shared types, one file each in `assets/data/creatures/` (`orc_*`, `warg`,
 `dire_warg`), faction `orcs` (inserted after `goblins`; listed in the four fixture factions files
-too), tag `orc` on every orc (the wargs carry none, as the ogre carries no `goblin`), `archer` and
+too), trait `orc` on every orc (the wargs carry none, as the ogre carries no `goblin`), `archer` and
 `caster` on the bowmen and shamans. Glyph `o`, the wargs `C`. The faction is hostile to the
 player, the vermin, the kobolds, the undead, and the duergar, and neutral to the goblins.
 

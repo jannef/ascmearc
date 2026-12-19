@@ -15,7 +15,7 @@ glyph = "@"
 fg = "#b4a8d0"
 speed = 1150
 faction = "merchants"
-tags = ["deep-gnome", "sapient", "breathing"]
+traits = ["deep-gnome", "sapient", "breathing", "opens-doors"]
 # One of the people: never greater or lesser than their kind.
 grades = false
 alignment = "good"
@@ -24,7 +24,6 @@ size = "small"
 # It keeps to its post by the door: it does not swap places with you there.
 budge = "off_post"
 sight = 12
-opens_doors = true
 footsteps = 35
 ears = 1
 weight = 40000

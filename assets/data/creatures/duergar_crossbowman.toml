@@ -11,14 +11,13 @@ name = "duergar crossbowman"
 glyph = "h"
 fg = "#909060"
 faction = "duergar"
-tags = ["duergar", "archer", "sapient", "breathing"]
+traits = ["duergar", "archer", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 vision = "darkvision"
 sight = 12
 combat = "ranged"
 range = 10
-opens_doors = true
 footsteps = 100
 ears = 0
 weight = 70000
@@ -39,5 +38,5 @@ chance = 60
 one_of = ["studded_leather"]
 magic = 1
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

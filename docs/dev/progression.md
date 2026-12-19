@@ -131,11 +131,11 @@ wiki's effect text appends "while raging".
 | `travel_percent` | `World::step_price` on the overworld, after the survival skill |
 | `terrain_as` | `World::step_price`: the terrain stepped onto is priced as the one it names (local and overworld alike; its ids checked once the terrain loads, `TalentBook::check_terrain`); with `noise = true` also `noise::plain_noise`: a step onto it is as loud as onto the one it names (`MovementMods::sounds_as`; Cold-blooded) |
 | `temperature_speed` | `World::warmed` (`world/character/cold_blood.rs`), from `World::burdened`, the one place every price passes: the band of the temperature at the actor's cell scales the price by 100 / (100 + percent); `World::blood_turn`, as `run_turn` ends, says the band's line when the player comes into another (`WorldState::blood_band`; docs/dev/temperature.md "Cold blood") |
-| `plunge_proof` | `World::fall_in`: no plunge damage and no draw for it (Water walking's status has `ice_holds` instead: the ice never gives way, `docs/dev/status-effects.md`) |
+| `plunge_proof` | `World::fall_in`: no plunge damage and no draw for it (Water walking's status grants `water-walker` instead: the ice never gives way, `docs/dev/status-effects.md`) |
 | `light_on_ice`, `climb_percent` | `World::tread` (the load on the ice is the body's weight alone), `World::tread_price` (the climb's price) |
 | `wading_proof` | `World::wade`: no exposure, no draw |
 | `beast_friend` | `beast_friend::befriended` (`world/allies/beast_friend.rs`), read by `World::stance`, `ai::nearest_hostile_in_sight`, and `PerceptionView::stance`; `World::resolve` (an attack by the player) records the type in `Progress::empathy_broken` |
-| `kin_to` | Beast-friend's rule by creature tag (`BeastMods::kin_tags`): `beast_friend::calms` holds for a type carrying a tag held, so `befriended`, `PerceptionView::stance`, and a rolled quest's pool read it as they read Beast-friend; a struck type stays hostile (`empathy_broken`). The loader asks that a creature carries the tag (`check_kin`). Rat-king's court's vermin |
+| `kin_to` | Beast-friend's rule by creature trait (`BeastMods::kin_tags`): `beast_friend::calms` holds for a type with a trait held, so `befriended`, `PerceptionView::stance`, and a rolled quest's pool read it as they read Beast-friend; a struck type stays hostile (`empathy_broken`). The loader asks that the trait is declared. Rat-king's court's vermin |
 | `bars_slot`, `opens_slot` | `world/items/body_slots.rs` (`docs/dev/equipment.md` "Barred and opened slots"): `has_slot`, `World::barred_words`, `PerceptionView::barred`, and `World::shed_unworn` as a gift takes or goes; checked against `data/slots.toml` once the objects load (`check_slots`) |
 | `hunger_percent`, `no_exertion` | `World::hunger_percent` (the body's pace scaled), `exert` (no activity above walking) |
 | `xp_percent` | `grant_xp` (every gain: kills, discovery, quests, dev) |
@@ -281,7 +281,7 @@ Sign-limited picks (#270; `world/character/sign_picks.rs`), and their hooks:
 | `off_hand_damage` | `Actor::off_hand_blow` |
 | `best_skill_threat` | `Actor::benefit` for a skill `Actor::knows_best` (a melee, unarmed, launcher, or thrown skill held at the top value) |
 | `eats_rotten` | `eat.rs::eat_rotten`: as a race that `eats_rotten` |
-| `wades_free` | `World::step_price` through `Actor::wades_free` (a status's too), beside `swimmer` (no disease immunity) |
+| `trait { id }` | the creature trait `id` while the talent is held (`MovementMods::traits`, into the actor's effective set, docs/dev/creatures.md "Traits"): `wades-free` on Undertow and beside every `swimmer` (which alone keeps the diseases off) |
 
 The rest (Dragon's hoard, Deep roots' Dodge, Bedrock, Undertow's plunge) are
 existing kinds.

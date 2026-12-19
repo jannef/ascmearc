@@ -48,7 +48,7 @@ use crate::check::{self, Checked};
 use crate::content::data_line;
 use crate::content::{
     Burst, Content, CreatureId, CreatureSpawn, Drain, Miscast, MishapEffect, SpellData, SpellId,
-    TrapNoise,
+    TrapNoise, Trait,
 };
 use crate::damage::Damage;
 use crate::dice::{Dice, Roll};
@@ -336,8 +336,8 @@ impl World {
                 // A creature's swap never drags the player in among its friends,
                 // and a rooted one never swaps (`rooted.rs`).
                 let mut near = self.near_caster(caster);
-                near.retain(|&(id, _)| (caster == player || id != player) && !self.is_rooted(id));
-                if !near.is_empty() && !self.is_rooted(caster) && !self.teleport_barred(caster) {
+                near.retain(|&(id, _)| (caster == player || id != player) && !self.has_trait(id, Trait::Rooted));
+                if !near.is_empty() && !self.has_trait(caster, Trait::Rooted) && !self.teleport_barred(caster) {
                     let i = draw!(self, "miscast/swap/{}", self.state.actors.key(caster))
                         .below(near.len() as u32) as usize;
                     let (other, there) = near[i];

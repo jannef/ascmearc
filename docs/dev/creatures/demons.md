@@ -5,9 +5,9 @@ General conventions: `docs/dev/creatures.md`.
 The demon roster (#449): ten shared types, one file each in `assets/data/creatures/` (the
 dretch 8, quasit 12, balgura 24, chasme 28, hezrou 30, vrock 34, marilith 40, glabrezu 44,
 nalfeshnee 50, balor 62), faction `demon` (hostile to the player, kobolds, goblins, duergar, and
-marsh things, and the devils (hostile both ways, from the demons' side); inserted after `fire`, and in the four test fixtures' factions files), tags
+marsh things, and the devils (hostile both ways, from the demons' side); inserted after `fire`, and in the four test fixtures' factions files), traits
 `["demon", "fiend"]`. They use the undead roster's formulas and roles:
-Max HP and dice are written to #383's conventions, with both tags and no corpse. Riders are
+Max HP and dice are written to #383's conventions, with both traits and no corpse. Riders are
 existing statuses only: the chasme's drone is `transfixed` (no sleep status exists), the
 hezrou's stench `poisoned`, the vrock's screech and the nalfeshnee's horror `frightened`, the
 glabrezu's pincers and the balor's whip `held` (difficulty 12 + level ÷ 5), the quasit's venom

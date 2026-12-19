@@ -3,7 +3,9 @@
 use crate::color::Rgb;
 use crate::combat::Health;
 use crate::content::DialogueId;
-use crate::content::{Content, CreatureId, FactionId, LightId, MaterialId, SlotId, TerrainId};
+use crate::content::{
+    Content, CreatureId, FactionId, LightId, MaterialId, SlotId, TerrainId, Trait, TraitId,
+};
 use crate::geom::Pos;
 use crate::light::{Light, Moon, ShadowSteps, Sun};
 use crate::object::Stack;
@@ -71,7 +73,7 @@ pub struct SeenActor {
     pub grade: i8,
     /// It draws no breath, whatever its type: a reflection in a hall of mirrors
     /// (`world/fixtures/mirrors.rs`), which looks like what it reflects in every way but this
-    /// one (the owner, #2346: a way to tell them apart in the cold). See [`SeenActor::has_tag`].
+    /// one (the owner, #2346: a way to tell them apart in the cold). See [`SeenActor::is`].
     #[serde(skip)]
     pub breathless: bool,
 }
@@ -161,14 +163,12 @@ impl Shape {
     }
 }
 
-/// The tag of the creature types that breathe (`data/particles/breath.toml`).
-pub const BREATHING: &str = "breathing";
-
 impl SeenActor {
-    /// Whether it shows tag `tag`: its type's tags, except that a [breathless](Self::breathless)
-    /// one does not breathe.
-    pub fn has_tag(&self, content: &Content, tag: &str) -> bool {
-        !(self.breathless && tag == BREATHING) && content.has_tag(self.creature, tag)
+    /// Whether it shows trait `t`: those of the type it is shown as, except that a
+    /// [breathless](Self::breathless) one does not breathe.
+    pub fn is(&self, content: &Content, t: impl Into<TraitId>) -> bool {
+        let t = t.into();
+        !(self.breathless && t == Trait::Breathing.into()) && content.kind_has(self.creature, t)
     }
 
     /// The glyph it is drawn with: its shape's, else its type's.

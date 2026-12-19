@@ -259,7 +259,7 @@ fn only_skeletons_drop_bone() {
     assert!(rows(&content, "rat").is_empty(), "a rat leaves nothing");
     for (i, creature) in content.creature_defs().iter().enumerate() {
         let bone = (creature.drops.iter()).any(|r| material(&content, r) == "bone");
-        let skeleton = content.has_tag(CreatureId(i as u16), "skeleton");
+        let skeleton = content.kind_is(CreatureId(i as u16), "skeleton");
         assert_eq!(bone, skeleton, "{}", creature.id);
     }
 }
@@ -343,7 +343,7 @@ name = "bone heap"
 glyph = "b"
 fg = "#ddddcc"
 faction = "vermin"
-tags = ["kobold"]
+traits = ["kobold"]
 weight = 2000
 stray = false
 drops_from_tags = false

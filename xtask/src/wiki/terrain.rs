@@ -1,7 +1,7 @@
 //! Terrain: the local and overworld terrain tables and how loud footsteps are on each.
 
 use super::util::{Term, anchored, at_normal_pace, capital, glyph, yes};
-use ascmearc_core::content::{ActionKind, BASE_TURN, Content, LevelKind, TerrainDef, price};
+use ascmearc_core::content::{ActionKind, BASE_TURN, Content, LevelKind, TerrainDef, price, Trait};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
@@ -146,7 +146,7 @@ pub(super) fn webs(content: &Content) -> String {
         sizes.push("none".into());
     }
     let mut home: Vec<String> = (content.creature_defs().iter())
-        .filter(|c| rules.at_home.iter().any(|t| c.tags.contains(t)))
+        .filter(|c| c.traits.has(Trait::WebProof))
         .map(|c| c.name.clone())
         .collect();
     home.sort();

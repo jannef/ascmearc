@@ -11,14 +11,13 @@ name = "duergar slinger"
 glyph = "h"
 fg = "#d8c890"
 faction = "duergar"
-tags = ["duergar", "archer", "sapient", "breathing"]
+traits = ["duergar", "archer", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 vision = "darkvision"
 sight = 12
 combat = "ranged"
 range = 8
-opens_doors = true
 footsteps = 90
 ears = 0
 weight = 60000
@@ -38,5 +37,5 @@ one_of = ["hand_axe"]
 chance = 40
 one_of = ["leather_cap"]
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

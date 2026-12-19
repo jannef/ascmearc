@@ -2,7 +2,9 @@
 
 Some floors are trapped, and some doors. A trap starts out **hidden**: it looks like the floor
 around it, or the door it is on, and nothing tells you it is there until it goes off. Whoever steps
-onto a trap sets it off, you and the [creatures](creatures.md) alike. A door's trap goes off when
+onto a trap sets it off, you and the [creatures](creatures.md) alike, but for the
+[weightless](creature-traits.md#trait-weightless): nothing that flies or is incorporeal presses
+on the floor. A door's trap goes off when
 someone opens or kicks the [door](doors.md) (see [Trapped doors](#trapped-doors)).
 
 ## Finding traps

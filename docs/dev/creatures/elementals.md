@@ -6,10 +6,10 @@ The elemental roster (#453): six elements (fire, earth, air, water, ice, lightni
 of six rungs (a mote, lesser, the plain name, greater, elder, and an eldest with an Old English
 name: balefire, hoarstone, welkin wind, brimwolf, rimethurse, thunderhead) from level 1 to 70,
 one file each in `assets/data/creatures/`, on the README's conventions (the undead roster's
-formulas, a role by element). Faction `elemental` (hostile to the player only); tags `elemental`
+formulas, a role by element). Faction `elemental` (hostile to the player only); traits `elemental`
 and the element's word; no corpse, no blood, immune to poison; motes `e` and small, the rest `E`.
 The existing cinder elemental (L17) is the fire line's middle-low rung, unchanged but for its
-tags, in the delf's `fire` faction.
+traits, in the delf's `fire` faction.
 
 | Element | Role | Rungs (level) | Notes |
 |---|---|---|---|
@@ -46,7 +46,7 @@ The greater, elder, and eldest rungs are size medium with great weights (no larg
 drop loot now and then. Riders are existing statuses only.
 
 Every `elemental`-tagged type is written to the XP guideline and to the max HP and dice
-formulas for its role (the element's role, motes `Small`), with one element tag, poison and the
+formulas for its role (the element's role, motes `Small`), with one element trait, poison and the
 element's own immunity, no corpse, and at least six rungs per element from level 10 or lower to
 50 or higher. Test content that lists its own factions
 (`world/{equip,magic,object,read}_tests.rs`) adds `elemental`, and `world/magic/mana_tests.rs`'s own

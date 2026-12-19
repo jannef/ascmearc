@@ -10,7 +10,7 @@ glyph = "q"
 fg = "#5a4028"
 speed = 1100
 faction = "wildlife"
-tags = ["beast", "breathing"]
+traits = ["beast", "breathing", "tameable"]
 alignment = "neutral"
 vision = "low_light"
 sight = 8
@@ -20,7 +20,6 @@ weight = 200000
 stats = { strength = 19, dexterity = 11, toughness = 17, intelligence = 2, willpower = 12, presence = 5 }
 base_hp = 13
 natural = { defence = 2, protection = 0, name = "thick hide" }
-tameable = true
 nose = 6
 depart = "crashes away through the brush"
 on_eat = { message = "Wild pork, a great deal of it.", satiation = 1200, heal = "1d4" }

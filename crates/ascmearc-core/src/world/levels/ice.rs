@@ -29,7 +29,7 @@ use crate::action::{Event, SpellShape};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::StatUse;
 use crate::content::required::FROST_BURST;
-use crate::content::{ActionKind, Climate, Content, Here, TerrainId};
+use crate::content::{ActionKind, Climate, Content, Here, TerrainId, Trait};
 use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::ice::{self, Ice, Shock};
@@ -448,7 +448,7 @@ impl World {
     /// docs.
     pub(in crate::world) fn tread(&mut self, id: ActorId, from: Pos, to: Pos) -> Footing {
         // A flyer never touches the ice (`flight.rs`).
-        if self.flies(id) {
+        if self.has_trait(id, Trait::Airborne) {
             return Footing::Plain;
         }
         let Some(ice) = self.state.current().ice_at(to) else {
@@ -464,7 +464,7 @@ impl World {
         }
         let actor = &self.state.actors[&id];
         // Water walking: the ice holds it, however thin, with no draw.
-        if actor.ice_holds(&content) {
+        if actor.is(Trait::WaterWalker) {
             return Footing::Held { climb: wading };
         }
         let mut weight = actor.weight(&content);
@@ -534,7 +534,7 @@ impl World {
             _ => {}
         }
         // The water quenches what it touches: never a flyer (`flight.rs`).
-        if self.state.current().is_open_water(&self.content, at) && !self.flies(id) {
+        if self.state.current().is_open_water(&self.content, at) && !self.has_trait(id, Trait::Airborne) {
             self.quench(id, events);
         }
         // A footprint in the snow there (`snow.rs`).
@@ -683,7 +683,7 @@ impl World {
             let bore = content.terrain(level.terrain[p]).ice.is_some();
             let standing = (self.state.actors.at_cell(&level.record.id, p)).find(|a| a.pos == p);
             // Water walking: the ice under its bearer holds through the burst.
-            if bore && standing.is_some_and(|a| a.ice_holds(&content)) {
+            if bore && standing.is_some_and(|a| a.is(Trait::WaterWalker)) {
                 continue;
             }
             let standing = standing.map(|a| a.id);
@@ -691,7 +691,7 @@ impl World {
             broke += 1;
             // A flyer (`flight.rs`) stays where it was, over the water.
             if let (true, Some(id)) = (bore, standing)
-                && !self.flies(id)
+                && !self.has_trait(id, Trait::Airborne)
             {
                 if id == self.state.player {
                     self.say(msg::levels::PLUNGE);

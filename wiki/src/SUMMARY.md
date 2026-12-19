@@ -162,6 +162,7 @@
   - [How creatures fight](creature-bodies.md)
   - [Creature powers](creature-powers.md)
   - [Creature tricks](creature-tricks.md)
+  - [Creature traits](creature-traits.md)
   - [Creatures' gear](creature-gear.md)
   - [Greater and lesser creatures](creature-grades.md)
   - [What creatures leave](creature-drops.md)

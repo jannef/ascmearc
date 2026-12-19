@@ -11,10 +11,9 @@ name = "Master Brasswright"
 glyph = "@"
 fg = "#d8b07a"
 faction = "peaceful"
-tags = ["tower_wizard", "sapient", "breathing"]
+traits = ["tower_wizard", "sapient", "breathing", "opens-doors"]
 # One of the people: never greater or lesser than their kind.
 grades = false
 race = "human"
-opens_doors = true
 weight = 60000
 stats = { strength = 6, dexterity = 6, toughness = 4, intelligence = 16, willpower = 14 }

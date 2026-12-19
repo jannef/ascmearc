@@ -134,7 +134,8 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
 - **Unstable room.** A small room, 60 floor cells at most, whose floor shimmers. Every step you take
   inside has a one in ten chance to fling you somewhere else on the level, as a
   [teleport trap](traps.md#trap-teleport) does ("You are wrenched elsewhere."). Creatures stepping
-  in are flung just the same, so fleeing through one is a gamble, and so is chasing someone into
+  in are flung just the same, the flying and the
+  [incorporeal](creature-bodies.md#incorporeal-creatures) too, so fleeing through one is a gamble, and so is chasing someone into
   it.
 - **Collapsed floor.** A room whose floor is cracked and sagging (shown as `:`, "cracked floor"),
   found only on a level with another below it. Only the middle of the room is cracked. The floor

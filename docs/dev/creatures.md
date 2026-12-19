@@ -66,23 +66,24 @@ module docs are the rules: `grade::draw` is one line in `travel::make_creature`,
 on its own stream `grade/<actor id>` (`Rng::grade`), so adding or removing it moves no other
 draw. Per type: `grades` (default true; `CreatureSpec::resolve` forces it false for a unique, a
 mimic, and a generated type; the people's files, the peaceful and merchants factions, say
-`grades = false`) and `grade_words` (resolved at load: the file's, else `grade::TAG_WORDS` by tag,
+`grades = false`) and `grade_words` (resolved at load: the file's, else `grade::UNDEAD_WORDS` for the undead,
 else `grade::DEFAULT_WORDS`). A spawn with an `npc` is never graded; `Actor::graded` is 0 for a
 kept beast. Perception copies it to `SeenActor::grade`; look mode puts the word before the name,
 the `actors` dump says `; grade WORD`, the JSON `grade`. The tests are `grade_tests.rs` (the
 draw's odds and determinism, the reads, the roster of the ungraded, saves and hash, the dumps).
 
 The unseen (#1132; `docs/design/monster-dread.md` §5.10, §5.11) live in `world/creatures/unseen.rs`, whose
-module docs are the rules, and `content/unseen.rs` (the data). Per type: `shadowy` (unseen on a
+module docs are the rules, and `content/unseen.rs` (the data). The traits ("Traits" below):
+`shadowy` (unseen on a
 cell dim to the player's eyes, `VisionProfile::dim`: under twice its threshold, darkvision or
-not, unless beside them), `invisible` (`invisible = true`, innate: the invisible stalker; or
-`[creature.invisible] cooldown = 300`, resolved to `Invisible::Fades` with the `invisible` status
-and the `invisibility` cooldown, a degree per 6 s as a breath's), and `hunts` (with no hostile in
+not, unless beside them), `invisible` (a type's own, the invisible stalker; the Invisible
+status's `grants`; a worn unique's), `sees-invisible` (Seeing's `grants`: See invisible's and the
+potion of seeing's), and `scent-hunter` (with no hostile in
 sight it goes to the player's cell as to a noise: `World::hunted`, one line in `ai.rs::decide`).
-The status flags are `unseen` (Invisible: `Effects::unseen`, read by `Actor::invisible`, and by
-`light/cache.rs`, which skips every light of an invisible actor's: its type's, the player's
-lantern, glowing gear, Inner light, and a status's; `unseen_light_tests.rs`) and `sees_unseen` (Seeing: See
-invisible's and the potion of seeing's). **The unnoticed** (#2657): a hostile the player has not
+A type that fades has `[creature.fades] cooldown = 300` (`Fading`: the `invisible` status
+and the `invisibility` cooldown, a degree per 6 s as a breath's).
+`light/cache.rs` skips every light of an invisible actor's: its type's, the player's
+lantern, glowing gear, Inner light, and a status's (`unseen_light_tests.rs`). **The unnoticed** (#2657): a hostile the player has not
 noticed (`world/combat/notice.rs`, the player's own `Actor::noticed`) is unseen exactly as these
 are: `unseen_by_player` gives it the reason (`notice::knows`), and everything below holds for it
 (left out, "something", the blow at `[unseen] to_hit`); the blow at it, hit or miss, and its blow
@@ -112,8 +113,8 @@ says "You can see the duergar warrior again." where the player sees the cell. **
 player's blow at a concealed creature, `World::glimpse` marks a hit, and `travel.rs::strike_at`
 says "You strike at something." first. **Creature sight** (#1699): `unseen::invisible_to` is
 the one test: a creature does not see an invisible actor (the player under the potion of the
-unseen, an invisible duergar to the player's allies) unless it is Seeing (`sees_unseen`) or
-has no eyes (`Content::has_eyes`); the shadowy hide from the player only. It is read by
+unseen, an invisible duergar to the player's allies) unless it is `sees-invisible` or
+`eyeless`; the shadowy hide from the player only. It is read by
 `ai.rs::nearest_in_sight` (no one to look at), `surprise.rs::sees_now` (so unaware: a sneak attack
 for the blow, not frightened by a war cry or intimidation), and the hearing check (`world/turn/hearing.rs`:
 a noise of such an actor's is not seen, so it is checked and placed, and `ai.rs::noise_to_look_into`
@@ -144,20 +145,20 @@ without it everyone is neutral, but then no creature may name a faction; monster
 player but for the two story feuds, Seelie and wrathful fey against the Unseelie and demons
 against devils, #612, the tribes' old feuds kept as comments; a level that wants a brawl gives
 one side a faction of its own by a legend override, as the arena's rats are `arena_rats`) and per creature type
-`faction`, `vision`, `sight`, `combat` (`melee`/`ranged`/`caster`/`dragon`), `range`, `opens_doors`,
-`swims` (deep water is open to its steps and paths; `docs/dev/skills.md` "Deep water"), `lurks`
+`faction`, `vision`, `sight`, `combat` (`melee`/`ranged`/`caster`/`dragon`), `range`, and the traits `opens-doors`,
+`aquatic` (deep water is open to its steps and paths; `docs/dev/skills.md` "Deep water"), `lurker`
 (unharmed, it waits where it stands for a hostile it sees to come beside it; `world/combat/lurk.rs`, one
 branch on `ai.rs::fight`'s plan; the meenlock and the barrow spider),
 `alignment` and `race` (`docs/dev/alignment.md`; read a creature's with `Actor::nature`, never the
 type's) (`content/creature.rs`, checked in `content/load_creatures.rs`). No creature takes a side
 by the player's race: hostile kobolds attack a kobold player as they would anyone, and good
 creatures greet a drow coldly only when the player's alignment is Evil or worse, never for their
-race (`WorldState::race_of` is the one lookup of the player's race, and no stance reads it). Its `tags` (`content/tag.rs`, #441) are plain singular
-words for quests and rules (`tag:goblin`, `docs/dev/quests.md` "Creature tags"; the ones that
+race (`WorldState::race_of` is the one lookup of the player's race, and no stance reads it). Its `traits` (`content/traits.rs`, "Traits" below) are plain singular
+words for quests and rules (`trait:goblin`, `docs/dev/quests.md` "Creature traits"; the ones that
 name a kind of creature, offered by Sworn foe and the banes, are `data/rules/foes.toml`'s,
 `docs/dev/quests.md` "Kinds of creature"), never the
-faction: **tag every new creature** of a group or role listed in the README (an undead of the
-`undead` faction must carry `undead`: `content::tag`'s test). Creature types live in `data/creatures/`,
+faction: **give every new creature** the kinds and roles listed in the README (an undead of the
+`undead` faction must have `undead`: `content/traits_tests.rs`). Creature types live in `data/creatures/`,
 one file per creature named by its id (`kobold.toml`; the field documentation is in its
 `README.toml`), a table directory read in path order: see "Content directories" in
 `docs/dev/content.md`. Stance comes from types:
@@ -232,13 +233,13 @@ sees or remembers (`PerceptionView::known_leavings`). **Wiki**: `creature_signs`
 `mapgen/leavings_tests.rs`, `world/creatures/first_sight_tests.rs`, `ui/look.rs`.
 
 Rooted (#1294, design `docs/design/miscasts-review.md` §6.2: a miscast's gates). **Data**:
-`rooted = true` (`CreatureDef::rooted`, default false). **Rules**: `world/creatures/rooted.rs`, one check
+the trait `rooted` (a status's `form` may not name such a type: a load error). **Rules**: `world/creatures/rooted.rs`, one check
 in each place that moves an actor: `World::rooted_plan` in `ai.rs::creature_turn` after the
 fear and the hold (a `Step`, `Patrol`, or `Blink` is a `Wait`; it still strikes, shoots,
 breathes, gazes, casts, and summons where it stands), `World::rooted_stride` in `stride.rs`
 (a coarse turn is a stride's waits), `talk.rs::refusal` (it never gives way, as `budge =
-"never"`: no swap), `weapon_active.rs::drive_back` (no knockback, shove, or spell's push; the
-status `spell_type.rs::rooted` reads it too), `trap.rs::teleport_to` (no teleport of any kind:
+"never"`: no swap), `weapon_active.rs::drive_back` (no knockback, shove, or spell's push;
+`spell_type.rs::held_fast` is the trait or the Rooted status), `trap.rs::teleport_to` (no teleport of any kind:
 a rod's says "The X holds fast."; a miscast's swap passes it by, and a rooted caster swaps with
 no one), `stair_followers.rs::may_follow` (never a follower), and `ally.rs::follow_along` (a
 rooted ally stays behind). **Dump**: the dev `actors` layer adds `; rooted`. **Tests**:
@@ -254,7 +255,7 @@ Gazes and averted eyes (#1125, design
 `riders`, `on_hit` entries resolved by `OnHitSpec::resolve`, a status or a drain only).
 **Rules**: `world/creatures/gaze.rs` (`World::gazes_at`, one branch in `ai.rs::fight` after the summoning
 and before the throw, `Plan::Gaze(target)`: in range, the cooldown off, the target with eyes
-(`Content::has_eyes`, `data/rules/mind_and_eyes.toml`); `World::creature_gazes`: the cooldown status,
+(not `eyeless`); `World::creature_gazes`: the cooldown status,
 a `cast`'s price, then the eyes must meet: the player's by `Perception::sees_actors_at` on the
 gazer's cell (the snapshot's sight, no disguise), a creature's by `World::sees_now`; unmet, the
 player is told "You feel a cold stare on you."; met, one draw at `Gaze::chance_against` (below
@@ -379,16 +380,15 @@ every type off its rule but the animated objects and, at 0, the armed types and 
 (`grades = false`: the keepers wear `data/shops.toml`'s kit), so it cannot drift. Animated objects (tag `animated`) keep their own table, which their generator
 computes. A new creature type: give it the hide its body asks at its level, and its `body`.
 
-Incorporeal creatures (#381): the data is a creature type's
-`incorporeal = { wall_defence }` (`content/creature.rs::Incorporeal`, read in `Content::load`
-beside `natural`; `Content::incorporeal(type)`). The rules are `world/creatures/incorporeal.rs`:
+Incorporeal creatures (#381): the data is the trait `incorporeal` and a creature type's
+`wall_defence` (a load error without the trait). The rules are `world/creatures/incorporeal.rs`:
 `LevelState::phaseable` (solid terrain, neither walkable nor transparent, off the level's edge:
 walls, rock, closed doors), `World::in_wall`, `World::wall_defence` (read by
 `World::defence_of`: the Wall category, `combat::Category::Wall`), and `World::landing` (where
 a dying creature's things fall: `creature_dies` moves the dead actor's cell there before its
 pile and corpse). The hooks, one each: `ai.rs::route` (a solid cell costs `1 + WALL` and may be
-a goal), `ai.rs::creature_steps` (through a solid cell, a closed door left shut; no `tread`, no
-`step_onto_trap`), `travel.rs::player_moves` (a seen hostile inside a solid cell is struck at,
+a goal), `ai.rs::creature_steps` (through a solid cell, a closed door left shut; `tread` and
+`step_onto_trap` spare it as `weightless`, and an unstable room warps it as it does a flyer), `travel.rs::player_moves` (a seen hostile inside a solid cell is struck at,
 `World::strike_at`), and `shoot.rs` (a missile reaching an opaque cell attacks whoever stands
 inside it). Sight is unchanged: the player's perception already sees a wall cell (and so an
 actor in it) by its lit face or darkvision; `sight::sees` sees opaque cells only within
@@ -398,21 +398,13 @@ arm. The example type is `stone_haunt` (placed by no level). Tests:
 `spawn_tests::an_incorporeal_creature_is_never_placed_inside_a_wall`.
 
 Flying (#3450, the owner: flyers "skip ice and traps, and any other features that kinda rely on
-being in contact with floor/water"): the data is a creature type's `flies`; the one question is
-`World::flies(id)` (`world/creatures/flight.rs`, whose module docs list every rule it reaches),
-asked inside each rule rather than at its callers, so the player's moves, a creature's steps, and
-a swap all go through it: `ice.rs` (`World::tread` is `Footing::Plain`; `World::shock` drops no
-one into the water; `after_tread` quenches no one), `trap.rs::step_onto_trap` (no floor trap goes
-off; an unstable room's warp still does), `swim.rs::opens_to` (deep water opens to its steps and
-paths), `schedule.rs::priced_step` (a plain step off the overworld, no snow), `noise.rs::plain_noise`
-(no terrain `step_noise`), `web.rs::catchable`, `zone.rs` (`zone_burns`, `zone_trips`, rime in
-`zone_fouls`), `fire.rs` (`fire_burns`, `fireproof`), `spell_arc.rs` (the water's conducting:
-never a wader, and starts no walk; tests in `spell_arc_tests.rs`), `weapon_active.rs::stops_at`
-(no ice, trap, or deep water stops its drive; tests in `knockback_tests.rs`), and `snow.rs::tread_snow`. Left alone: door
-and chest traps (sprung by hand), clouds (foul air, smoke, darkness), a spell's or a breath's
-fire, and the brink terrains (lava, open air, a river or lake on the map), which stay closed.
-`bone_wyvern` walks (the owner). Tests: `world/creatures/flight_tests.rs`, one rule each, on a
-fixture flyer and its walking twin.
+being in contact with floor/water"): the trait `airborne`, which implies `weightless` and
+`web-proof`; each rule asks inside itself, never at its callers, so the player's moves, a
+creature's steps, and a swap all go through it ("Traits" below lists every site). Left alone:
+door and chest traps (sprung by hand), clouds (foul air, smoke, darkness), a spell's or a
+breath's fire, and the brink terrains (lava, open air, a river or lake on the map), which stay
+closed. `bone_wyvern` walks (the owner). Tests: `world/creatures/weightless_tests.rs`, one rule
+each, on a fixture flyer, a ghost, and their walking twin.
 
 Danger levels and spawning (#326): the data is `content/danger.rs`
 (`DangerRule`, `Spawning`, `level_weight`, `weight` and `draw`, the field parsing shared by
@@ -648,9 +640,68 @@ condition. What a body leaves of crafting stock is the drops by tag (`data/drops
 rest the default (30 %, Fine 4 %, Marvellous 0.8 %, Masterwork 0.2 %). Tests:
 `gear/condition_tests.rs`.
 
+## Traits
+
+A trait (#3651, design `docs/design/creature-traits.md`) is one declared yes-or-no fact about what
+a creature is: a file of `data/traits/` (`id`, the wiki's `means`, `implies`; its `README.toml`).
+`content/traits.rs` loads the registry (`Traits`), closes the implications once, and refuses a
+duplicate id, an unknown or circular `implies`, more than 256, and a rule's trait with no file.
+A `TraitId` is a place in a `TraitSet` (four words): the traits the rules name (`Trait`, an enum
+whose discriminant is the place) first, the rest in path order; places are never saved or
+hashed. **Every word data names is checked against the registry** (`Content::declared`): a
+creature's `traits` and `lacks` (a `lacks` must refuse an implied trait), a `grants`, a quest's
+`trait:` target, and the lists keyed by trait (`crystals.toml` `tags`, hunger's `by_tag`, piety's
+`kills.tags`, `immune_tags`, `only_tags`, drops' files, banes, `foes.toml`, `laws.toml`, gear
+condition's tribes, parley, template `needs`, sound and particle selectors).
+
+**Two questions.** A rule about an actor in play asks its effective set: `World::has_trait(id,
+t)` or `Actor::is(t)` (`Actor::is_named` for a data word): the body type's set
+(`CreatureDef::traits`), the `grants` of its statuses and worn uniques, and its talents' `trait`
+effects (`MovementMods::traits`), stored in `Derived` and made again by the same guard as the
+numbers below. A rule about a type (a kill counted, a corpse, a drop, an offering, a roster, a
+pool) asks `Content::kind_has(type, t)` (`kind_is` for a data word); `Content::kinds_with` and
+`kinds_in` (a campaign's) list a trait's types. `slotted`, `body_refuses`, and `shed_unfitting`
+ask the body's type for `sapient`. The snapshot holds no trait: `SeenActor::is` asks the type an
+actor is shown as (a breathless reflection never `breathing`), for the sound map and the breath
+particles.
+
+**What stands on the ground is asked one way.** What weight does asks `weightless` (the
+airborne and the incorporeal); what being in something does asks `airborne`:
+
+| Rule | Site | Asks |
+|---|---|---|
+| a floor trap springs (an unstable room's warp still takes everyone) | `trap.rs::step_onto_trap` | `weightless` |
+| ice gives, slick footing | `ice.rs::tread`, `zone.rs::zone_trips` | `weightless` |
+| a drive stops at a trap or ice | `weapon_active.rs::stops_at` | `weightless` |
+| snow: the print and the surcharge | `snow.rs::tread_snow`, `schedule.rs::priced_step` | `weightless` |
+| the terrain's share of a step's sound | `noise.rs::plain_noise` | `weightless` |
+| a drive stops at deep water; water quenches; a shock drops into the water | `stops_at`, `ice.rs::after_tread`, `ice.rs::shock` | `airborne` |
+| the terrain's step price, wading | `schedule.rs::priced_step` | `airborne`; free for `wades-free`, in deep water for `aquatic` |
+| fire and rime on the ground | `zone.rs` (`zone_burns`, `zone_fouls`), `fire.rs` (`fire_burns`, `fireproof`) | `airborne` |
+| deep water opens | `swim.rs::opens_to`, `travel.rs::player_moves` | `aquatic` or `airborne` |
+| water conducts | `spell_arc.rs` | `airborne` |
+| ice never gives or shatters under it | `ice.rs` (`tread`, `shock`), `swim.rs` | `water-walker` |
+| a web catches | `web.rs::catchable` | `web-proof` |
+
+Three rules reach only the player and ask nothing yet, since no source grants the player
+`weightless` or `airborne`; the PR that first does adds the question: `collapse.rs::collapse_step`
+(`weightless`), `disease.rs::wade` (`airborne`), and `swim.rs` `swimming`, `swim_check`,
+`dive_in` (`airborne`).
+
+The other traits' readers: `rooted` ("Rooted" above), `incorporeal` (`incorporeal.rs`),
+`opens-doors` (`ai.rs`), `shadowy`, `invisible`, `sees-invisible`, `scent-hunter` (`unseen.rs`),
+`eyeless` and `mindless` ("Minds and eyes"), `no-vitals` (`ambush.rs`, `fight.rs`), `lifeless`
+(`spell_rule.rs`: Sense the quick, a leech), `undead` (`heal_harm.rs`, `grade.rs`), `fiend`
+(`shrive.rs`), `unholy` (`classes/smite.rs`), `mimic` (`mimic.rs`), `lurker` (`lurk.rs`),
+`tameable` (`tame.rs`), `no-corpse` and `everlasting` (`fight.rs`, `drops.rs`). Tests:
+`content/traits_tests.rs` (the load checks, the closure and `lacks`, every built-in trait borne,
+granted, or implied), `world/creatures/weightless_tests.rs`. Wiki: `creature-traits.md`
+(`creatures::creature_traits`, `granted_traits`) and the kinds on `quests.md`
+(`creature_kinds`).
+
 ## Derived numbers
 
-An actor's speed, effective stats, and maximum hit points and mana (#3400,
+An actor's speed, effective stats, maximum hit points and mana, and effective traits (#3400,
 `world/turn/actor_derived.rs`) are plain fields (`Actor::derived`), read by `speed()`,
 `effective_stats()`, `max_hp()`, and `max_mana()`: the scheduler, every check, and every second
 of a rest read them, and each was worked out afresh on every read. What they are made from is
@@ -678,18 +729,15 @@ a thaw's shift, which moves only moments). `is_whole` reads the stored maxima (#
 
 ## Minds and eyes
 
-`content/mind_and_eyes.rs` (#2580), data `assets/data/rules/mind_and_eyes.toml` (`mindless`,
-`eyeless`: tag lists; optional, a default of none). `Content::has_mind` and `Content::has_eyes`
-are the one readers: the type's own `mind`/`eyes` (`CreatureDef::mind`, `eyes`: `Option<bool>`)
-wins either way; else a listed tag takes it away; an animated object never has a mind. The
-undead that think (casters, vampires, the spirits that are persons, the dead lords and knights)
-carry `mind = true` over their `undead` tag; the bestial and the animated corpses do not. Readers of
-the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source of fear), `intimidate.rs`'s refusal (`World::has_mind`, `ambush.rs`), `feint.rs::feint_rider`, `charm.rs::uncharmable` (beside a risen
-berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's
-`only_sighted`), `unseen.rs::invisible_to`. Vitals (`Content::has_vitals`, `docs/dev/surprise.md`)
+The traits `mindless` and `eyeless` (#2580; "Traits" above). `undead`, `construct`, `animated`,
+and `vermin` imply `mindless`; the undead that think (casters, vampires, the spirits that are
+persons, the dead lords and knights) say `lacks = ["mindless"]`. Readers of
+the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source of fear), `intimidate.rs`'s refusal, `feint.rs::feint_rider`, `charm.rs::uncharmable` (beside a risen
+berserk). Readers of the eyes: `gaze.rs`, `spell_rule.rs::sees_flash` (Flare's
+`only_sighted`), `unseen.rs::invisible_to`. Vitals (`no-vitals`, `docs/dev/surprise.md`)
 are criticals and sneak attacks only. A creature's `sneak` (`CreatureDef::sneak`, default 0) adds to its sneak
 multiplier (`ambush.rs::sneak_multiplier`); the wiki's `creature_surprise` (Stealth, Spot, Lurks, the sneak step) and `surprise::sneak_sources` list it. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
-eyes" in `creature-bodies.md`). Tests: `content/mind_and_eyes.rs`, `intimidate_tests.rs`,
+eyes" in `creature-bodies.md`). Tests: `intimidate_tests.rs`,
 `gaze_tests.rs`.
 
 ## Variance by role

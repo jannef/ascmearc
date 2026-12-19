@@ -18,6 +18,7 @@
 //! Nothing here draws but the free blow's own rolls (the gameplay stream), so a run that never
 //! touches a mimic is unchanged.
 
+use crate::content::Trait;
 use crate::action::{AttackKind, Event};
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -46,8 +47,7 @@ impl World {
 
     /// Whether actor `id` slips a hold by `by` (Chest-wise: `by` is a mimic).
     pub(in crate::world) fn slips(&self, id: ActorId, by: Option<ActorId>) -> bool {
-        let mimic = (by.and_then(|b| self.state.actors.get(&b)))
-            .is_some_and(|b| self.content.has_tag(b.creature, "mimic"));
+        let mimic = by.is_some_and(|b| self.has_trait(b, Trait::Mimic));
         mimic
             && (self.state.actors.get(&id)).is_some_and(|a| {
                 !a.rare().talents.is_empty() && a.talent_mods(&self.content).delving.slick

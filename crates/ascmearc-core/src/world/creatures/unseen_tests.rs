@@ -4,7 +4,7 @@
 //! its blows, the self-buff step, the wisp's light, the stalker's hunt, creature sight of the
 //! invisible (and hearing and striking at it), and the roster rows.
 
-use crate::content::{Content, ContentFiles, Invisible};
+use crate::content::{Content, ContentFiles, Invisible, Trait};
 use crate::geom::Pos;
 use crate::noise::SoundKind;
 use crate::perception::Perception;
@@ -522,7 +522,7 @@ fn the_roster_rows() {
         "darkling",
         "sluagh",
     ] {
-        assert!(def(id).shadowy, "{id} is shadowy");
+        assert!(def(id).traits.has(Trait::Shadowy), "{id} is shadowy");
     }
     for id in [
         "duergar_warrior",
@@ -558,7 +558,7 @@ fn the_roster_rows() {
     );
     let stalker = def("invisible_stalker");
     assert_eq!(stalker.invisible, Some(Invisible::Innate));
-    assert!(stalker.hunts && !stalker.lurks && stalker.dread);
+    assert!(stalker.traits.has(Trait::ScentHunter) && !stalker.traits.has(Trait::Lurker) && stalker.dread);
     assert_eq!((stalker.level, stalker.speed), (22, 1500));
     assert!(!stalker.corpse && stalker.blood.is_none() && stalker.stray);
     let attack = stalker.attack.as_ref().expect("its wind");

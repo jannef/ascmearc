@@ -23,7 +23,7 @@
 
 use super::action::ActionKind;
 use super::disease::DiseaseId;
-use super::{ContentError, DamageTypeId, LightId};
+use super::{ContentError, DamageTypeId, LightId, TraitSet};
 use crate::damage::Rider;
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};
@@ -536,9 +536,7 @@ struct StatusSpec {
     #[serde(default)]
     hides: bool,
     #[serde(default)]
-    unseen: bool,
-    #[serde(default)]
-    sees_unseen: bool,
+    grants: Vec<String>,
     #[serde(default)]
     flat_footed: bool,
     #[serde(default)]
@@ -571,10 +569,6 @@ struct StatusSpec {
     senses: Option<Senses>,
     retaliates: Option<RiderSpec>,
     blows: Option<RiderSpec>,
-    #[serde(default)]
-    wades_free: bool,
-    #[serde(default)]
-    ice_holds: bool,
     vision: Option<String>,
     #[serde(default)]
     resist: BTreeMap<String, i32>,
@@ -672,11 +666,11 @@ pub struct StatusDef {
     /// unaware of everyone, no creature sets on it, and the perception snapshot shows a shut chest
     /// in its place, never it (`world/creatures/mimic.rs`). Nothing ends it but being found out.
     pub hides: bool,
-    /// Its sufferer is unseen by the player whatever the light (Invisible; docs/dev/creatures.md
-    /// "The unseen"): perception leaves it out of the snapshot, and it sheds no light of its own.
-    pub unseen: bool,
-    /// Its bearer, the player, sees the unseen and the shadowy while it lasts (Seeing).
-    pub sees_unseen: bool,
+    /// The traits its sufferer has while it lasts (`grants`: Invisible's `invisible`, Seeing's
+    /// `sees-invisible`, Water walking's), each with what it implies (`content/traits.rs`).
+    pub grants: TraitSet,
+    /// `grants` as written, resolved by `Content::load_statuses`.
+    pub(super) grants_spec: Vec<String>,
     /// Its sufferer is flat-footed while it lasts (Stunned): its Dexterity and Dodge
     /// count nothing toward its Defence, it makes no free blow out of its turn, and an attack
     /// on it is a sneak attack (`world/combat/surprise.rs`).
@@ -737,11 +731,6 @@ pub struct StatusDef {
     /// What its sufferer's melee blows do besides, a rider as a worn `elemental` affix's: no
     /// spell, so no type's rule (Brand's; [`crate::status::Effects::blows`]).
     pub blows: Option<Rider>,
-    /// Its sufferer wades as if on dry land (Water walking's; `Actor::wades_free`).
-    pub wades_free: bool,
-    /// Ice never gives way under its sufferer, however thin, and a burst that would melt or
-    /// shatter it leaves the ice it stands on (Water walking's; `Actor::ice_holds`).
-    pub ice_holds: bool,
     /// The eyes it lends while it lasts (a potion's Owl-eyed): an index into
     /// [`super::Content::vision_profiles`], bettering its sufferer's eyes part by part as a
     /// unique item's Vision power does (`Actor::eyes`).
@@ -793,8 +782,7 @@ impl StatusDef {
             && !self.sleeps
             && self.player_turns == 0
             && !self.hides
-            && !self.unseen
-            && !self.sees_unseen
+            && self.grants_spec.is_empty()
             && !self.flat_footed
             && !self.auto_critical
             && !self.per_action
@@ -804,8 +792,6 @@ impl StatusDef {
             && self.light.is_none()
             && self.retaliates.is_none()
             && self.blows.is_none()
-            && !self.wades_free
-            && !self.ice_holds
             && self.vision.is_none()
             && self.resist.is_empty()
             && self.form_spec.is_none()
@@ -1038,8 +1024,6 @@ fn resolve(
         sleeps: spec.sleeps,
         player_turns: spec.player_turns,
         hides: spec.hides,
-        unseen: spec.unseen,
-        sees_unseen: spec.sees_unseen,
         flat_footed: spec.flat_footed,
         auto_critical: spec.auto_critical,
         per_action: spec.per_action,
@@ -1062,8 +1046,8 @@ fn resolve(
         senses: spec.senses,
         retaliates,
         blows,
-        wades_free: spec.wades_free,
-        ice_holds: spec.ice_holds,
+        grants: TraitSet::NONE,
+        grants_spec: spec.grants,
         vision,
         resist,
         rider_check: spec.rider_check,

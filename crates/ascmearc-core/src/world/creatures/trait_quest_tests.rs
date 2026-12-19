@@ -13,7 +13,7 @@ id = "cull"
 name = "Kobold cull"
 giver = "shopkeeper"
 type = "kill"
-target = "tag:kobold"
+target = "trait:kobold"
 count = 150
 offer = "Kobolds."
 accept = "Good."
@@ -25,7 +25,7 @@ id = "arena_cull"
 name = "Arena cull"
 giver = "shopkeeper"
 type = "kill"
-target = "tag:kobold"
+target = "trait:kobold"
 count = 3
 level = "arena"
 offer = "Kobolds in the arena."
@@ -225,20 +225,20 @@ fn tag_targets_are_checked_at_load() {
     };
     let with_quest = |target: &str, count: u32| {
         let quest = first_quest()
-            .replace("tag:kobold", target)
+            .replace("trait:kobold", target)
             .replace("count = 150", &format!("count = {count}"));
         let mut files = ContentFiles::builtin();
         files.insert("data/quests/tag_test.toml", &quest);
         load(&files)
     };
-    assert_eq!(with_quest("tag:goblin", 999), Ok(()));
-    assert_eq!(with_quest("tag:marsh-thing", 5), Ok(()));
-    let error = with_quest("tag:elf", 5).expect_err("refused");
+    assert_eq!(with_quest("trait:goblin", 999), Ok(()));
+    assert_eq!(with_quest("trait:marsh-thing", 5), Ok(()));
+    let error = with_quest("trait:elf", 5).expect_err("refused");
     assert!(
         error.contains("tag `elf`: no creature carries it"),
         "{error}"
     );
-    let error = with_quest("tag:Goblin", 5).expect_err("refused");
+    let error = with_quest("trait:Goblin", 5).expect_err("refused");
     assert!(
         error.contains("tag `Goblin`: no creature carries it"),
         "{error}"
@@ -252,7 +252,7 @@ fn tag_targets_are_checked_at_load() {
             "name = \"old hermit\"\ntags = [\"sapient\", \"breathing\", \"hermit\"]\n",
         )
     });
-    let quest = first_quest().replace("tag:kobold", "tag:hermit");
+    let quest = first_quest().replace("trait:kobold", "trait:hermit");
     files.insert("campaigns/ascmearc/data/quests/tag_test.toml", &quest);
     let error = load(&files).expect_err("refused");
     assert!(

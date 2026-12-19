@@ -4,6 +4,7 @@
 //! history; what was in its water is on that ice, and what stood on ice that is gone when it
 //! loads swims out of the water (#3406).
 
+use crate::content::Trait;
 use crate::chunk::Chunk;
 use crate::geom::Pos;
 use crate::replay::Replay;
@@ -348,7 +349,7 @@ fn a_creature_on_lake_ice_stored_in_winter_and_loaded_in_summer_can_swim_out() {
         .find(|a| a.creature == kobold)
         .map(|a| a.id)
         .expect("the kobold");
-    assert!(!w.swims(id));
+    assert!(!w.has_trait(id, Trait::Aquatic));
     w.state.actors.set_pos(id, middle);
     go(&mut w, east(home));
     assert_eq!(w.state.current().residency(home), Residency::Stored);

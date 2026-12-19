@@ -73,7 +73,7 @@ pub(super) fn animated_tiers(content: &Content) -> String {
                 &content.factions().def(f).name
             )),
         common
-            .tags
+            .traits
             .iter()
             .map(|t| format!("`{t}`"))
             .collect::<Vec<_>>()
@@ -209,7 +209,11 @@ pub(super) fn animated_families(content: &Content) -> String {
                 resists.join(", ")
             },
             tier.footsteps,
-            if tier.opens_doors { "opens" } else { "-" },
+            if tier.traits.iter().any(|t| t == "opens-doors") {
+                "opens"
+            } else {
+                "-"
+            },
             tier.dies
         );
     }

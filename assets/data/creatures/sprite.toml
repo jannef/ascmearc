@@ -6,12 +6,11 @@ id = "sprite"
 level = 2
 xp = 20
 name = "sprite"
-flies = true
 glyph = "f"
 fg = "#8ad070"
 speed = 1100
 factions = { seelie = 50, unseelie = 50 }
-tags = ["fey", "archer", "sapient", "breathing"]
+traits = ["fey", "archer", "sapient", "breathing", "airborne"]
 vision = "low_light"
 sight = 12
 combat = "ranged"

@@ -13,8 +13,8 @@ glyph = "W"
 fg = "#8c8c8c"
 speed = 1100
 faction = "undead"
-tags = ["undead", "caster"]
-mind = true
+traits = ["undead", "caster", "opens-doors", "no-corpse"]
+lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -22,7 +22,6 @@ combat = "caster"
 range = 6
 spells = ["scorching_ray", "grave_breath"]
 mana = 24
-opens_doors = true
 footsteps = 10
 ears = -2
 weight = 20000
@@ -32,5 +31,4 @@ skills = { concentration = 45, spellcraft = 50 }
 attack = { damage = "2d6", damage_type = "cold", name = "touch", verb = "touches", to_hit = 2 }
 resist = { cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"

@@ -18,8 +18,6 @@ pub struct WebRules {
     pub severity: u16,
     /// The catch check's difficulty.
     pub difficulty: i32,
-    /// The tags of the creatures a web never catches.
-    pub at_home: Vec<String>,
     /// What a size adds to the catch check, by its index in [`Content::sizes`].
     pub size: Vec<i32>,
 }
@@ -31,8 +29,6 @@ struct WebFile {
     status: String,
     severity: u16,
     difficulty: i32,
-    #[serde(default)]
-    at_home: Vec<String>,
     #[serde(default)]
     size: BTreeMap<String, i32>,
 }
@@ -65,7 +61,6 @@ impl WebRules {
             status,
             severity: f.severity,
             difficulty: f.difficulty,
-            at_home: f.at_home,
             size,
         })
     }

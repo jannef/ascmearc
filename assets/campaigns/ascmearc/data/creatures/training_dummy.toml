@@ -19,7 +19,6 @@ budge = "never"
 weight = 30000
 stats = { strength = 10, dexterity = 1, toughness = 10, intelligence = 1, willpower = 1, presence = 1 }
 base_hp = 10
-vitals = false
-corpse = false
+traits = ["no-vitals", "no-corpse"]
 blood = "none"
 training = { percent = 50, melee = 20, ranged = 40, breaks = 25 }

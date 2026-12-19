@@ -6,7 +6,7 @@
 use super::caster_tests::{kobold_at, sp};
 use super::spell_type_tests::{cell, start, status};
 use crate::action::{Action, Event};
-use crate::content::ZoneKind;
+use crate::content::{ZoneKind, Trait};
 use crate::noise::SoundKind;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{run, said};
@@ -648,7 +648,7 @@ fn phantasm_sends_a_minded_foe_running() {
         .spells
         .insert(sp("phantasm"), crate::skills::Trained::at(10));
     let foe = stander(&mut w, cell(6, 3), "kobold");
-    assert!(w.has_mind(foe));
+    assert!(!w.has_trait(foe, Trait::Mindless));
     let def = w.content().spell(sp("phantasm"));
     let difficulty = def.effect.difficulty.expect("a fear's difficulty");
     let modifier =

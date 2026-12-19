@@ -156,8 +156,15 @@ behind them. They are:
 - the [earth elementals](creatures.md#creature-earth-elemental), whose element is the stone.
 
 They cannot leave the level through the stone, and [lava](terrain.md#terrain-lava) stops them as
-it stops anyone. Nothing of them presses down, so they set off no [traps](traps.md) and never break
-[ice](temperature.md#walking-on-ice).
+it stops anyone.
+
+Nothing of them presses down: they are [weightless](creature-traits.md#trait-weightless). They
+set off no floor [trap](traps.md) and never break [ice](temperature.md#walking-on-ice), whether
+they step there, swap places with you, or are driven back onto it.
+[Snow](weather.md#snow-on-the-ground) neither slows them nor keeps their print, and their steps
+sound the same on every ground ([how loud](hearing.md#how-loud)). They are still on foot, though:
+water slows them, fire on the ground burns them, and an
+[unstable room](special-rooms.md#room-unstable) flings them about like anyone else.
 
 One inside a wall is still there to fight. You see it when you see that piece of wall: when it is
 [lit](light.md#what-light-is), or close enough for [darkvision](vision.md#the-four-types). If you

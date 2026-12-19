@@ -30,7 +30,7 @@ use crate::content::Effect as ItemEffect;
 use crate::content::Trap;
 use crate::content::{
     ActionKind, ActiveAim, Categories, Content, STAMINA, StatusId, WeaponAbilityId, WeaponDoes,
-    percent_of,
+    percent_of, Trait,
 };
 use crate::dice::{Dice, Roll};
 use crate::geom::{Dir, Pos};
@@ -393,7 +393,7 @@ impl World {
         }
         let from = (self.state.actors.get(&target)).ok_or(Stopped::Held)?.pos;
         // A rooted one is never driven (`rooted.rs`), nor one planted (`plant.rs`).
-        if self.is_rooted(target) {
+        if self.has_trait(target, Trait::Rooted) {
             return Err(Stopped::Held);
         }
         if self.stands_fast(target) {
@@ -430,7 +430,7 @@ impl World {
         if self.state.actor_at(&level.record.id, to).is_some() {
             return Some(Stopped::Hard);
         }
-        let flies = self.flies(who);
+        let flies = self.has_trait(who, Trait::Airborne);
         let Some(def) = (level.terrain.get(to)).map(|t| self.content.terrain(*t)) else {
             return Some(Stopped::Hard);
         };

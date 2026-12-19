@@ -116,7 +116,7 @@ fg = "#60a040"
 weight = 1000
 base_hp = 500
 faction = "kobolds"
-opens_doors = true
+traits = ["opens-doors"]
 
 [[creature]]
 id = "archer"
@@ -369,7 +369,7 @@ fn creatures_name_known_factions_and_read_their_combat() {
             "the player belongs to the faction `player`",
         ),
         (
-            CREATURES.replace("opens_doors = true", "opens_doors = true\nrange = 3"),
+            CREATURES.replace("sight = 2", "sight = 2\nrange = 3"),
             "only `ranged` and `caster` creatures have a `range`",
         ),
         (

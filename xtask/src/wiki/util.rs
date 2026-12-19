@@ -2,7 +2,7 @@
 //! numbers (signs, ordinals, factors, percentages), damage, durations, and the terms' anchors
 //! and links. A helper one topic alone uses stays in its module.
 
-use ascmearc_core::content::{Content, DamageTypeId, NORMAL_SPEED};
+use ascmearc_core::content::{Content, DamageTypeId, NORMAL_SPEED, TraitId};
 use ascmearc_core::dice::Roll;
 use ascmearc_core::stats::Stat;
 use ascmearc_core::time::Duration;
@@ -69,6 +69,11 @@ pub(super) fn glyph(c: char) -> String {
     } else {
         format!("`{c}`")
     }
+}
+
+/// The trait the tables spell as `id`: a word no file of `data/traits/` declares is a bug here.
+pub(super) fn the_trait(content: &Content, id: &str) -> TraitId {
+    (content.trait_id(id)).unwrap_or_else(|| panic!("the wiki names a trait `{id}` no file declares"))
 }
 
 pub(super) fn yes(b: bool) -> &'static str {

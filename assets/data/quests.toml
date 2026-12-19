@@ -15,9 +15,9 @@
 #   giver      who gives it: a creature type with a dialogue (data/dialogue.toml), or the npc id
 #              of one
 #   type       and target (or a `pick` or variants, below: a target drawn as it is given):
-#     "kill"     target a creature type, or a creature tag as `tag:WORD` (`tag:goblin`: any
-#                type whose `tags` carry it, creatures/README.toml): kill `count` of them
-#                (default 1; at most 99 of a type, 999 of a tag), optionally on one `level` (a
+#     "kill"     target a creature type, or a creature trait as `trait:WORD` (`trait:goblin`: any
+#                type with it, traits/README.toml): kill `count` of them
+#                (default 1; at most 99 of a type, 999 of a trait), optionally on one `level` (a
 #                level id, or a dungeon branch id for any of its levels), else on every level.
 #                Only your own kills count, those before you were given the quest too (not for
 #                a rolled quest: its kills count from the giving). A unique (a named monster)
@@ -125,7 +125,7 @@
 #   pick       { creatures = ["BRANCH", ...] }: any creature type that is no unique of those
 #              dungeon branches' populations, of the branches you can enter when it is given (a
 #              hidden one only once revealed); a kill quest
-#              { tags = ["goblin", ...] }: one of these creature tags, carried by a type of the
+#              { tags = ["goblin", ...] }: one of these creature traits, of a type of the
 #              population of a branch you can enter; a kill quest
 #              { objects = { class = "scrolls", loot = true } }: an object type of that item class
 #              (with loot = true only those loot can hold); a bring quest

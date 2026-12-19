@@ -13,5 +13,6 @@ effects = [
     { kind = "natural", value = 2 },
     { kind = "stat", stat = "strength", value = 2 },
     { kind = "swimmer" },
+    { kind = "trait", id = "wades-free" },
     { kind = "status_eases", status = "held", value = 100 },
 ]

@@ -16,8 +16,8 @@ name = "barrow wight"
 glyph = "W"
 fg = "#a8c8e0"
 faction = "undead"
-tags = ["undead", "caster"]
-mind = true
+traits = ["undead", "caster", "opens-doors", "no-corpse"]
+lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -25,7 +25,6 @@ combat = "caster"
 range = 5
 spells = ["hex_of_weakness", "grave_breath"]
 mana = 6
-opens_doors = true
 footsteps = 30
 ears = -2
 weight = 50000
@@ -36,7 +35,6 @@ attack = { damage = "1d6", damage_type = "cold", name = "touch", verb = "touches
 resist = { cold = 50 }
 immune = ["poison"]
 weapon_skills = { long_blades = 10 }
-corpse = false
 blood = "none"
 [[creature.gear]]
 chance = 60

@@ -47,8 +47,8 @@ reads it as it reads a kobold, and the guideline and roster tests cover it with 
   (`Ramp`: nothing below `from`, else `base + per_level × (L − from)` floored, at most `most`;
   a hair over before the floor so 0.1 × 30 is 3), resistances, and death verb are the tier's;
   no attack (it wields) unless the tier has its own `attack` (hollow armour's gauntlets: the
-  tier's damage type, name, and verb, the dice `Numbers::at` gives at L), and `opens_doors`
-  when the tier says. What every generated type shares is `Animated::common`. The tier's
+  tier's damage type, name, and verb, the dice `Numbers::at` gives at L), and the tier's own
+  `traits` (`opens-doors`). What every generated type shares is `Animated::common`. The tier's
   slot lines are resolved at parse (`Animated::lines`, by tier; slot and classes must exist,
   `shown_by` must be one of the lines' slots, `classes` not empty; a line tried more than once
   gets `Line::slots`, its slot and every other of the same `fits`, as many as its `count` at
@@ -116,7 +116,7 @@ weapon skills.
 - **First kills**: `World::earn_kill` keys `discovered.kills` by `Content::family_key` (the
   family's id, else the type's own).
 - **Kills and quests**: `World::tally_kill` tallies by `family_key`; `KillTarget::has` compares `Content::family`;
-  `QuestDef::members` (a `tag:` objective) and a rolled pick of creatures list a family once
+  `QuestDef::members` (a `trait:` objective) and a rolled pick of creatures list a family once
   (`content.family(c) == c`), the pick's target the family's id; `Content::lives_in` asks for
   the family.
 - **The wiki**: `order::creatures`, the experience table, and the tag table show a family once

@@ -10,7 +10,7 @@ glyph = "q"
 fg = "#8a8a90"
 speed = 900
 faction = "wildlife"
-tags = ["beast", "breathing"]
+traits = ["beast", "breathing", "tameable"]
 alignment = "neutral"
 vision = "low_light"
 sight = 8
@@ -21,7 +21,6 @@ size = "small"
 stats = { strength = 13, dexterity = 10, toughness = 7, intelligence = 2, willpower = 13, presence = 4 }
 base_hp = 3
 natural = { defence = 1, protection = 0, name = "thick hide" }
-tameable = true
 nose = 6
 depart = "shuffles off into the dark"
 on_eat = { message = "Fatty badger meat, better than it sounds.", satiation = 300 }

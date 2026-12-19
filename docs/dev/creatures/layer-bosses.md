@@ -36,7 +36,7 @@ a creature's level is a `u8` with no cap at load, the XP guideline (5 × level +
 `Experience::kill_xp` take any level, and the body rule is a formula by
 level. Tests: `world/levels/layer_boss_tests.rs` (the content checks
 among them; the depths list runs to 100), `summoner_roster_tests`
-(the four summoners carry `summoner` and another tribe's tag).
+(the four summoners carry `summoner` and another tribe's trait).
 
 **The disarming blow** (#1166, `docs/dev/creatures.md`): Wælcyrge carries `disarms = { chance, difficulty }`, a melee hit that may knock the player's main-hand weapon onto an open cell beside them (20 % at 28).
 

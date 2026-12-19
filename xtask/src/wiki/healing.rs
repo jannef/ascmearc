@@ -5,7 +5,7 @@ use super::util::{Term, anchored, capital, link, percent_of, signed, stat_link, 
 use super::util::{stat_name, time_words, word};
 use ascmearc_core::check;
 use ascmearc_core::content::{
-    Affliction, Content, DiseaseDef, DiseaseId, PrayerUse, StatusDef, StatusId, TalentEffect,
+    Affliction, Content, DiseaseDef, DiseaseId, PrayerUse, StatusDef, StatusId, TalentEffect, Trait,
 };
 use ascmearc_core::dice::Dice;
 use ascmearc_core::hunger::Hunger;
@@ -428,10 +428,10 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
             rider(r)
         ));
     }
-    if def.wades_free {
+    if def.grants.has(Trait::WadesFree) {
         parts.push("wading costs no more than a step on dry land".to_string());
     }
-    if def.ice_holds {
+    if def.grants.has(Trait::WaterWalker) {
         parts.push(
             "ice never gives way under you, however thin, nor melts or shatters under you in a \
              burst"
@@ -536,12 +536,9 @@ impl StatusGroup {
             || def.regen > 100
             || def.blows.is_some()
             || def.retaliates.is_some()
-            || def.wades_free
-            || def.ice_holds
+            || !def.grants.is_empty()
             || def.vision.is_some()
             || def.senses.is_some()
-            || def.sees_unseen
-            || def.unseen
             || def.hides
             || def.auto_critical
             || !def.resist.is_empty();

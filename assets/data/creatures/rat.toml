@@ -8,7 +8,7 @@ glyph = "r"
 fg = "#b08458"
 speed = 1200
 faction = "vermin"
-tags = ["vermin", "breathing"]
+traits = ["vermin", "breathing", "tameable"]
 alignment = "neutral"
 vision = "low_light"
 sight = 8
@@ -19,7 +19,6 @@ weight = 4000
 size = "small"
 stats = { strength = 10, dexterity = 17, toughness = 5, intelligence = 1, willpower = 12, presence = 4 }
 # A rat too clever for the traps may be tamed, and is the warren races' starting companion.
-tameable = true
 nose = 4
 # Nothing special, slightly gross.
 on_eat = { message = "Gamey and stringy, but it stays down." }

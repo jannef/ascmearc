@@ -6,7 +6,7 @@ use super::combat::threat_range;
 use super::order;
 use super::util::{
     Term, anchored, at_speed, capital, damage_link, damage_text, glyph, link, signed,
-    signed_or_zero, yes,
+    signed_or_zero, the_trait, yes,
 };
 use super::util::{stat_abbrev, stat_name};
 use ascmearc_core::action::AttackKind;
@@ -14,9 +14,11 @@ use ascmearc_core::burden::{self, Burden};
 use ascmearc_core::combat::Category;
 use ascmearc_core::content::{
     ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, Content, CorrodesWhat,
-    CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Invisible, Leaving, NORMAL_COST,
-    NaturalAttack, OnHit, Species, Stance, Takes, harms_an_area, price, spoken,
+    CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Leaving, NORMAL_COST,
+    NaturalAttack, OnHit, Species, Stance, TalentEffect, Takes, Trait, TraitDef, TraitId,
+    harms_an_area, price, spoken,
 };
+use ascmearc_core::talent::MovementEffect;
 use ascmearc_core::geom::Pos;
 use ascmearc_core::object::format_weight;
 use ascmearc_core::skills::Effect;
@@ -30,7 +32,9 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("creatures.md", creatures),
     ("creature-carries.md", creature_carries),
     ("factions.md", factions),
-    ("creature-tags.md", creature_tags),
+    ("creature-kinds.md", creature_kinds),
+    ("creature-traits.md", creature_traits),
+    ("granted-traits.md", granted_traits),
     ("creature-stats.md", creature_stats),
     ("creature-levels.md", creature_levels),
     ("creature-defences.md", creature_defences),
@@ -153,7 +157,7 @@ fn carries_table(content: &Content, campaign: Option<&str>) -> String {
     let theirs = (listed(content).into_iter()).filter(|(_, c)| c.campaign.as_deref() == campaign);
     for (id, c) in theirs {
         let mut habits = Vec::new();
-        if c.opens_doors {
+        if c.traits.has(Trait::OpensDoors) {
             habits.push("opens doors");
         }
         if c.light.is_some() {
@@ -285,27 +289,103 @@ pub(super) fn factions(content: &Content) -> String {
     out
 }
 
-/// Every creature tag, by tag: the word a kill quest names (`tag:goblin`),
-/// its plural as quests say it, whether it is a kind of creature (`data/rules/foes.toml`: Sworn
-/// foe may be sworn against it and a bane is made for it), and the creature types that carry it,
-/// by name (a tag carried by one type is listed too).
-pub(super) fn creature_tags(content: &Content) -> String {
+/// The creatures of trait `t` the wiki describes, a family once, by name.
+fn bearers(content: &Content, t: TraitId) -> Vec<&str> {
+    let mut names: Vec<&str> = (content.kinds_with(t))
+        .filter(|&c| content.family(c) == c)
+        .map(|c| content.creature(c))
+        .filter(|c| order::described(content, c.campaign.as_deref()))
+        .map(|c| c.name.as_str())
+        .collect();
+    names.sort_by_cached_key(|n| n.to_lowercase());
+    names
+}
+
+/// The declared traits by id, each with its place.
+fn traits(content: &Content) -> Vec<(TraitId, &TraitDef)> {
+    let mut all: Vec<(TraitId, &TraitDef)> = (content.traits().iter())
+        .filter_map(|def| Some((content.trait_id(&def.id)?, def)))
+        .collect();
+    all.sort_by(|a, b| a.1.id.cmp(&b.1.id));
+    all
+}
+
+/// Every kind of creature (a trait with no `means`), by its word: the word a kill quest names
+/// (`trait:goblin`), its plural as quests say it, whether Sworn foe may be sworn against it and
+/// a bane is made for it (`data/rules/foes.toml`), and the creature types of it, by name.
+pub(super) fn creature_kinds(content: &Content) -> String {
     let mut out =
-        String::from("| Tag | Said | Sworn foe, bane | Creatures |\n|---|---|:---:|---|\n");
-    for tag in content.tags() {
-        let mut names: Vec<&str> = (content.tagged(tag))
-            .filter(|&c| content.family(c) == c)
-            .map(|c| content.creature(c))
-            .filter(|c| order::described(content, c.campaign.as_deref()))
-            .map(|c| c.name.as_str())
-            .collect();
-        if names.is_empty() {
+        String::from("| Kind | Said | Sworn foe, bane | Creatures |\n|---|---|:---:|---|\n");
+    for (t, def) in traits(content) {
+        let names = bearers(content, t);
+        if def.means.is_some() || names.is_empty() {
             continue;
         }
-        names.sort_by_cached_key(|n| n.to_lowercase());
-        let said = content.plural(&spoken(tag));
-        let foe = yes(content.is_foe_kind(tag));
-        let _ = writeln!(out, "| `{tag}` | {said} | {foe} | {} |", names.join(", "));
+        let (id, said) = (&def.id, content.plural(&spoken(&def.id)));
+        let foe = yes(content.is_foe_kind(id));
+        let _ = writeln!(
+            out,
+            "| <a id=\"trait-{id}\"></a>`{id}` | {said} | {foe} | {} |",
+            names.join(", ")
+        );
+    }
+    out
+}
+
+/// Every quality of a creature (a trait with a `means`), by its word: what it means, the
+/// traits it brings with it, and the creature types born with it, by name.
+pub(super) fn creature_traits(content: &Content) -> String {
+    let mut out = String::from(
+        "| Trait | What it means | Also makes it | Creatures |\n|---|---|---|---|\n",
+    );
+    for (t, def) in traits(content) {
+        let Some(means) = &def.means else { continue };
+        let also: Vec<String> = (def.closure.iter())
+            .filter(|&other| other != t)
+            .map(|other| spoken(content.trait_name(other)))
+            .collect();
+        let names = bearers(content, t);
+        let _ = writeln!(
+            out,
+            "| <a id=\"trait-{}\"></a>{} | {means} | {} | {} |",
+            def.id,
+            capital(&spoken(&def.id)),
+            also.join(", "),
+            names.join(", "),
+        );
+    }
+    out
+}
+
+/// Every trait a creature can gain, by its word: the statuses, unique items, and talents that
+/// give it while they last, by name.
+pub(super) fn granted_traits(content: &Content) -> String {
+    let mut out = String::from("| Trait | Given by |\n|---|---|\n");
+    let book = content.talents();
+    for (t, def) in traits(content) {
+        let statuses = (content.status_defs().iter())
+            .filter(|s| s.grants.has(t))
+            .map(|s| link(Term::Status, &s.id, &capital(&s.name)));
+        let uniques = (content.uniques())
+            .filter(|u| u.grants.has(t))
+            .map(|u| u.name.clone());
+        let talents = (book.iter())
+            .filter(|(_, d)| {
+                let mut all = d.effects.iter().chain(d.effects_while.iter().map(|(_, e)| e));
+                all.any(|e| match e {
+                    TalentEffect::Movement(MovementEffect::Trait { id }) => {
+                        let given = content.trait_id(id).map(|g| content.traits()[g.place()].closure);
+                        given.is_some_and(|set| set.has(t))
+                    }
+                    _ => false,
+                })
+            })
+            .map(|(_, d)| super::talents::talent_link(content, &d.id, &d.name));
+        let by: Vec<String> = statuses.chain(uniques).chain(talents).collect();
+        if !by.is_empty() {
+            let name = capital(&spoken(&def.id));
+            let _ = writeln!(out, "| [{name}](#trait-{}) | {} |", def.id, by.join(", "));
+        }
     }
     out
 }
@@ -376,7 +456,9 @@ pub(super) const FAMILIES: &[(&str, &str, &[&str])] = &[
 /// The family (an index into [`FAMILIES`]) creature type `id` is in.
 fn family(content: &Content, id: CreatureId) -> usize {
     (FAMILIES.iter())
-        .position(|(_, _, tags)| tags.iter().any(|t| content.has_tag(id, t)))
+        .position(|(_, _, tags)| {
+            (tags.iter()).any(|t| content.kind_has(id, the_trait(content, t)))
+        })
         .unwrap_or(FAMILIES.len() - 1)
 }
 
@@ -424,7 +506,7 @@ fn fights(content: &Content, c: &CreatureDef) -> bool {
 /// Whether a creature of type `c` strikes no blow: rooted, with no natural attack, and holding
 /// nothing (a miscast's gate; `World::rooted_plan`), so it only summons or waits.
 fn strikes_nothing(c: &CreatureDef) -> bool {
-    c.rooted && c.attack.is_none() && c.gear.is_empty()
+    c.traits.has(Trait::Rooted) && c.attack.is_none() && c.gear.is_empty()
 }
 
 /// A creature of type `id` as a level spawns it, but bare: carrying, wearing, and wielding
@@ -584,8 +666,8 @@ pub(super) fn creature_defences(content: &Content) -> String {
             format!("{} ({})", defence.total(), parts.join(", "))
         };
         // An incorporeal creature inside a wall.
-        if let Some(i) = c.incorporeal.filter(|i| i.wall_defence != 0) {
-            defence.push_str(&format!("; Wall {} inside walls", signed(i.wall_defence)));
+        if c.wall_defence != 0 {
+            defence.push_str(&format!("; Wall {} inside walls", signed(c.wall_defence)));
         }
         let protection = match &c.natural {
             Some(hide) if hide.protection > 0 => format!("{} ({})", hide.protection, hide.name),
@@ -1189,16 +1271,17 @@ pub(super) fn creature_unseen(content: &Content) -> String {
          |---|---:|---|---|---:|---:|:---:|\n",
     );
     for (_, c) in listed(content) {
-        let (how, lasts, again) = match c.invisible {
-            Some(Invisible::Innate) => ("always".to_string(), "-".into(), "-".into()),
-            Some(Invisible::Fades(fading)) => {
+        let is = |t| c.traits.has(t);
+        let (how, lasts, again) = match c.fades {
+            _ if is(Trait::Invisible) => ("always".to_string(), "-".into(), "-".into()),
+            Some(fading) => {
                 let (status, cooldown) = (fading.status, fading.cooldown);
                 let def = content.status(status);
                 let lasts = def.eases.map_or("-".into(), |s| format!("{s} s"));
                 let how = link(Term::Status, &def.id, "fades from sight");
                 (how, lasts, format!("{cooldown} s"))
             }
-            None if c.shadowy => ("in the dim".to_string(), "-".into(), "-".into()),
+            None if is(Trait::Shadowy) => ("in the dim".to_string(), "-".into(), "-".into()),
             None => continue,
         };
         let _ = writeln!(
@@ -1207,7 +1290,7 @@ pub(super) fn creature_unseen(content: &Content) -> String {
             link(Term::Creature, &c.id, &capital(&c.name)),
             c.level,
             rarity_cell(content, c),
-            yes(c.hunts),
+            yes(is(Trait::ScentHunter)),
         );
     }
     out
@@ -1391,15 +1474,18 @@ pub(super) fn creature_senses(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// Every creature with no mind or no eyes (`Content::has_mind`, `Content::has_eyes`), by name;
+/// Every creature with no mind or no eyes (the traits `mindless` and `eyeless`), by name;
 /// the animated objects, all mindless, in one line at the end.
 pub(super) fn creature_minds(content: &Content) -> String {
     let mut out = String::from("| Creature | Mind | Eyes |\n|---|:---:|:---:|\n");
-    for (id, c) in listed(content)
+    for (_, c) in listed(content)
         .into_iter()
         .filter(|(_, c)| c.animated.is_none())
     {
-        let (mind, eyes) = (content.has_mind(id), content.has_eyes(id));
+        let (mind, eyes) = (
+            !c.traits.has(Trait::Mindless),
+            !c.traits.has(Trait::Eyeless),
+        );
         if mind && eyes {
             continue;
         }
@@ -1415,7 +1501,9 @@ pub(super) fn creature_minds(content: &Content) -> String {
         .filter(|(_, c)| c.animated.is_some())
         .map(|(id, _)| id)
         .collect();
-    let eyes = match animated.iter().filter(|&&id| content.has_eyes(id)).count() {
+    let eyes = match (animated.iter())
+        .filter(|&&id| !content.kind_has(id, Trait::Eyeless))
+        .count() {
         0 => "none",
         n if n == animated.len() => "yes",
         _ => "some",
@@ -1441,8 +1529,8 @@ pub(super) fn creature_size(content: &Content) -> String {
             size.carry,
         );
         let tameable = match c.nose {
-            Some(n) => format!("{}, nose {n} cells", yes(c.tameable)),
-            None => yes(c.tameable).to_string(),
+            Some(n) => format!("{}, nose {n} cells", yes(c.traits.has(Trait::Tameable))),
+            None => yes(c.traits.has(Trait::Tameable)).to_string(),
         };
         let _ = writeln!(
             out,
@@ -1567,7 +1655,7 @@ pub(super) fn creature_surprise(content: &Content) -> String {
             skill_value(content, c, "stealth"),
             skill_value(content, c, "spot"),
         );
-        if stealth == 0 && spot == 0 && !c.lurks && c.sneak == 0 {
+        if stealth == 0 && spot == 0 && !c.traits.has(Trait::Lurker) && c.sneak == 0 {
             continue;
         }
         let actor = bare(content, id);
@@ -1586,7 +1674,7 @@ pub(super) fn creature_surprise(content: &Content) -> String {
             link(Term::Creature, &c.id, &capital(&c.name)),
             cell(stealth, Effect::Hide),
             cell(spot, Effect::Spot),
-            yes(c.lurks),
+            yes(c.traits.has(Trait::Lurker)),
         );
     }
     out

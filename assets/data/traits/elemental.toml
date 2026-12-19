@@ -1,0 +1,3 @@
+[[trait]]
+id = "elemental"
+implies = ["no-vitals", "lifeless"]

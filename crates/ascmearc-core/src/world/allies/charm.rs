@@ -5,7 +5,7 @@
 //! - **The cast** ([`World::cast_charm`], the `charm` arm of `cast.rs::cast_hex`): the target is
 //!   a hex's (`hex_target`: one the player sees within the spell's range, hostile to them). No
 //!   check and no level limit. Refused, with no time and no mana, on a unique or an npc, an
-//!   animated thing, a creature with no mind (`Content::has_mind`, or a risen
+//!   animated thing, a creature with no mind (the trait `mindless`, or a risen
 //!   berserk), one already an ally, without `allies.toml`, and at the cap of `[allies] most`.
 //! - **The ally**: [`Ally`] with [`AllySource::Charmed`]`{ spell, faction }`: the spell, for its
 //!   words, and the `faction_override` it had (saved: the variant is the save change), `until` now + the cast's degrees in minutes,
@@ -24,7 +24,7 @@
 //! Nothing here draws from any stream.
 
 use super::ally::{Ally, AllySource, Order};
-use crate::content::{SpellCharm, data_line};
+use crate::content::{SpellCharm, data_line, Trait};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -112,7 +112,7 @@ impl World {
         if def.unique || actor.rare().npc.is_some() {
             return Some(Msg::new(msg::allies::NO_ONES_FOOL).role("who", who));
         }
-        let mindless = actor.rare().risen.is_some() || !self.content.has_mind(actor.creature);
+        let mindless = actor.rare().risen.is_some() || actor.is(Trait::Mindless);
         mindless.then(|| Msg::new(msg::allies::NO_MIND_TO_CHARM).role("who", who))
     }
 

@@ -125,8 +125,7 @@ impl World {
         let rise = self.effects_at(&dead.level, dead.pos).rise()?.clone();
         let faction = content.factions().id(&rise.faction)?;
         let def = content.creature(dead.creature);
-        if def.faction == Some(faction) || !def.corpse || content.corpse_of(dead.creature).is_none()
-        {
+        if def.faction == Some(faction) || content.corpse_of(dead.creature).is_none() {
             return None;
         }
         if by_player

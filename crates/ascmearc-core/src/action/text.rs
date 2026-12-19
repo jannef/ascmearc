@@ -966,13 +966,13 @@ fn drain(words: &Words) -> Result<Action, String> {
     }
 }
 
-/// `quest_roll:QUEST:TARGET`: a tag's target keeps its own colon (`quest_roll:hunt:tag:goblin`).
+/// `quest_roll:QUEST:TARGET`: a trait's target keeps its own colon (`quest_roll:hunt:trait:goblin`).
 fn quest_roll(words: &Words) -> Result<Action, String> {
     match words.arg.and_then(|a| a.split_once(':')) {
         Some((quest, target))
             if !quest.is_empty()
                 && !target.is_empty()
-                && (!target.contains(':') || target.starts_with("tag:")) =>
+                && (!target.contains(':') || target.starts_with("trait:")) =>
         {
             Ok(Action::QuestRoll {
                 quest: quest.to_string(),
@@ -1479,7 +1479,7 @@ mod tests {
             },
             Action::QuestRoll {
                 quest: "hunt".into(),
-                target: "tag:goblin".into(),
+                target: "trait:goblin".into(),
             },
             Action::Gift(SignActive::TransfixingStare, Some(Pos::new(12, 5))),
             Action::Act("lunge".into(), Dir::NE),
@@ -2154,7 +2154,7 @@ mod tests {
                 (id(), id(), any::<bool>())
                     .prop_map(|(quest, target, tag)| Action::QuestRoll {
                         quest,
-                        target: if tag { format!("tag:{target}") } else { target },
+                        target: if tag { format!("trait:{target}") } else { target },
                     })
                     .boxed(),
                 (1..=u32::MAX).prop_map(Action::GrantXp).boxed(),

@@ -28,7 +28,7 @@
 
 use crate::action::Event;
 use crate::content::StatUse;
-use crate::content::{ActionKind, Budge, Dialogue, DialogueId, DialogueLine, Service, Stance};
+use crate::content::{ActionKind, Budge, Dialogue, DialogueId, DialogueLine, Service, Stance, Trait};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
@@ -578,7 +578,7 @@ impl World {
                 Budge::OffPost => !actor.mind.is_calm(),
                 Budge::Never => false,
             }
-            && !self.is_rooted(id);
+            && !self.has_trait(id, Trait::Rooted);
         (!budges || !self.load_of(id).penalty().can_move()).then_some(Refusal::Budge)
     }
 

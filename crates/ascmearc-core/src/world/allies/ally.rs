@@ -50,7 +50,7 @@ use super::companion::CompanionData;
 use crate::action::{Command, Event};
 use crate::combat::Profile;
 use crate::content::{
-    ActionKind, Content, CreatureId, CreatureSpawn, FactionId, LevelKind, SpellId, Stance,
+    ActionKind, Content, CreatureId, CreatureSpawn, FactionId, LevelKind, SpellId, Stance, Trait,
 };
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg, Phrase};
@@ -621,7 +621,7 @@ impl World {
                 let held = a.effects.blocking(&content, ActionKind::Step).is_some();
                 let kept = a.kept().is_some();
                 // A rooted one stays where it stands (`rooted.rs`).
-                let rooted = content.creature(a.creature).rooted;
+                let rooted = a.is(Trait::Rooted);
                 if !rooted && (kept || (a.pos.chebyshev(old) <= rules.comes_along && !held)) {
                     coming.push(a.id);
                 } else {

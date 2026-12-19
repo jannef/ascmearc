@@ -1,6 +1,7 @@
 //! What an actor's hot numbers are made from, and those numbers, made as it changes (#3400).
 //!
-//! An actor's speed, its effective stats, and its maximum hit points and mana are read many times
+//! An actor's speed, its effective stats, its maximum hit points and mana, and its effective
+//! traits (`content/traits.rs`) are read many times
 //! a turn (the scheduler, every check, every second of a rest), and each is worked out from many
 //! inputs: its body (its creature type), stats, skills, status effects, what it wears, grade, and
 //! base hit points and mana ([`Inputs`]), and of its rare fields its form, stat damage, ally (a
@@ -15,14 +16,14 @@
 
 use super::actor::Actor;
 use super::actor_rare::Rare;
-use crate::content::{Content, CreatureId};
+use crate::content::{Content, CreatureId, TraitId, TraitSet};
 use crate::hunger::Satiation;
 use crate::inventory::Inventory;
 use crate::skills::Skills;
 use crate::stats::{StatDamage, Stats};
 use crate::status::Effects;
 use crate::talent::Talents;
-use crate::world::{Ally, AllySource, CompanionData, Underneath};
+use crate::world::{ActorId, Ally, AllySource, CompanionData, Underneath, World};
 use std::ops::{Deref, DerefMut};
 
 /// A value read through `&` ([`Deref`]) and changed only by the actor's own modules: through
@@ -127,6 +128,7 @@ pub struct Derived {
     stats: Stats,
     max_hp: i32,
     max_mana: i32,
+    traits: TraitSet,
 }
 
 /// Always equal: it follows from the inputs, which an actor's equality compares.
@@ -141,8 +143,8 @@ impl Eq for Derived {}
 impl Derived {
     #[cfg(any(debug_assertions, test))]
     fn same(&self, other: &Self) -> bool {
-        (self.speed, self.stats, self.max_hp, self.max_mana)
-            == (other.speed, other.stats, other.max_hp, other.max_mana)
+        (self.speed, self.stats, self.max_hp, self.max_mana, self.traits)
+            == (other.speed, other.stats, other.max_hp, other.max_mana, other.traits)
     }
 }
 
@@ -296,7 +298,24 @@ impl Actor {
             stats,
             max_hp: self.max_hp_from(content, &stats),
             max_mana: self.max_mana_from(content, &stats),
+            traits: self.traits_afresh(content),
         }
+    }
+
+    /// Its effective traits: its body's type's, then what its statuses and the uniques it wears
+    /// grant, then its talents.
+    fn traits_afresh(&self, content: &Content) -> TraitSet {
+        let mut traits = content.creature(self.creature).traits;
+        for effect in self.effects.iter() {
+            traits.add(content.status(effect.status).grants);
+        }
+        for unique in self.worn_uniques(content) {
+            traits.add(unique.grants);
+        }
+        if !self.rare().talents.is_empty() {
+            traits.add(self.talent_mods(content).movement.traits);
+        }
+        traits
     }
 
     /// Whether what is derived of it is what its inputs make afresh: its numbers, what it wears
@@ -307,6 +326,19 @@ impl Actor {
         self.inventory.summed(content)
             && self.talents_summed(content)
             && self.derived.same(&self.derive(content))
+    }
+
+    /// Whether it has trait `t` now: its body's, or one a status, a worn unique, or a talent
+    /// grants (`content/traits.rs`). Stored (module docs).
+    #[inline]
+    pub fn is(&self, t: impl Into<TraitId>) -> bool {
+        self.derived.traits.has(t)
+    }
+
+    /// [`Actor::is`] for a trait by its id, as a data list names it; false for an id no file
+    /// declares.
+    pub fn is_named(&self, content: &Content, id: &str) -> bool {
+        content.trait_id(id).is_some_and(|t| self.is(t))
     }
 
     /// Its speed: its creature type's, scaled by its talents' percent (a birth
@@ -344,6 +376,15 @@ impl Actor {
     #[inline]
     pub fn max_mana(&self) -> i32 {
         self.derived.max_mana
+    }
+}
+
+impl World {
+    /// Whether actor `id` has trait `t` now ([`Actor::is`]): the one question a rule asks about
+    /// what a creature in play is. False for an actor that is gone.
+    #[inline]
+    pub fn has_trait(&self, id: ActorId, t: impl Into<TraitId>) -> bool {
+        self.state.actors.get(&id).is_some_and(|a| a.is(t))
     }
 }
 

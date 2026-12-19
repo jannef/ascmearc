@@ -6,7 +6,7 @@ The deep gnomes (#1434) are the people of Gimmwīc, the town at the bottom of D�
 Ascmearc's south-west corner (`docs/dev/campaign.md`). They are a race of the world but not a
 playable one yet: no `data/races.toml` row (that file is New run's list and wants a kit, a
 companion, a familiar, and names for each race), so their creatures carry no `race` field and are
-known by the tag `deep-gnome` instead (the speech rule of `docs/dev/npcs.md` binds them by it).
+known by the trait `deep-gnome` instead (the speech rule of `docs/dev/npcs.md` binds them by it).
 They are never called by a borrowed name from another game.
 
 The look: small, grey-skinned, bald folk, glyph `@` in pale greys and
@@ -23,7 +23,7 @@ from the Scouse of the surface gnomes.
 
 ## The types
 
-All campaign-owned, in `assets/campaigns/ascmearc/data/creatures/` (`deep_gnome*`), tag
+All campaign-owned, in `assets/campaigns/ascmearc/data/creatures/` (`deep_gnome*`), trait
 `deep-gnome`:
 
 - `deep_gnome`: the townsfolk, peaceful; one-liners and mutters, no topics. One of them is
@@ -52,7 +52,7 @@ All campaign-owned, in `assets/campaigns/ascmearc/data/creatures/` (`deep_gnome*
 ## The crystal guardian
 
 `crystal_guardian` (#1446, campaign-owned, `unique`): a crystalline earth elemental of level 26
-(tags `elemental`, `earth`; faction `elemental`), slow (850) so it can be led, not incorporeal
+(traits `elemental`, `earth`; faction `elemental`), slow (850) so it can be led, not incorporeal
 (living crystal, not bedrock), with a staggering fist and thrown crystal shards like the earth
 line's stones. In no population: only the lure quest makes it, on the crystal hollow at the bottom
 of Meyn Bew, and anew there after a death while the quest is active. Its dialogue has no words:
@@ -62,7 +62,7 @@ about it (`[[dialogue.after]]`).
 
 ## Tests
 
-`world/campaigns/deep_gnome_tests.rs`: the town's people are all of the tag, none hostile, and the four
+`world/campaigns/deep_gnome_tests.rs`: the town's people are all of the trait, none hostile, and the four
 named ones are there; Dēopgang 11's `>` leads to the town and back.
 `world/campaigns/crystal_guardian_tests.rs`: the lure quest, the portal, the guardian's following, the
 binding, the boon, and its re-forming.

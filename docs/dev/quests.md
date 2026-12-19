@@ -119,36 +119,35 @@ cut in #774): Sworn foe (weaponcraft, `choice = "tag"`, a new `talent::Choice::T
 `sworn_foe { to_hit, damage }`, read in `World::favoured`; the oath table's
 `sworn_foes`, docs/dev/oaths.md). Tests:
 `world/people/quest_roll_tests.rs`.
-**Creature tags** (#421, #441): a creature file's `tags = ["goblin", "archer"]` (plain
-singular words, by custom lower-case words joined by hyphens; `content/tag.rs` asks only for
-no `:` or whitespace, which action text splits on; nothing declares a tag, it exists because a creature carries it; one
-flat pool, no registry). A kill quest's `target = "tag:goblin"` makes `Goal::Kill`'s `target` a
-`KillTarget::Tag`; the quest is
-refused when no type a run of its campaign can meet carries the tag (`quest::check_tag`: a typo,
-or a tag only another campaign's types carry). `KillTarget::has` (`Content::has_tag`) is the one
-membership read, by creature type only, so an actor's `faction_override` changes nothing;
-`Quests::kills_for` sums the tally of every tagged type over every level the quest counts on.
-The noun is the tag's plural by the plural dictionary (`Content::plural`, hyphens said as
+**Creature traits** (#421, #441, #3651): a creature file's `traits = ["goblin", "archer"]` (plain
+singular words, by custom lower-case words joined by hyphens, each a file of `data/traits/`:
+docs/dev/creatures.md "Traits"). A kill quest's `target = "trait:goblin"` makes `Goal::Kill`'s `target` a
+`KillTarget::Trait`; the quest is
+refused when no type a run of its campaign can meet has the trait (`quest::check_trait`: a typo,
+or a trait only another campaign's types have). `KillTarget::has` (`Content::kind_is`) is the one
+membership read, by creature type only, so an actor's `faction_override` or a granted trait changes nothing;
+`Quests::kills_for` sums the tally of every such type over every level the quest counts on.
+The noun is the trait's plural by the plural dictionary (`Content::plural`, hyphens said as
 spaces: `marsh-thing` is "marsh things"), or the quest's `what`; the objective then lists the
-tagged types a run of the quest's campaign can meet (`world::people::quest::members`,
-`Content::tagged_in`: "Kill 100 goblins: goblins, goblin archers, and goblin chiefs."), and
-progress says the same noun. **Tag new creatures**: a new creature of a group carries the
-group's tag (every creature of the `undead` faction carries `undead`; `content::tag`'s test
-checks it), and a role tag where one fits (the list is in `assets/data/creatures/README.toml`).
-**Kinds of creature** (`content/foes.rs`, `data/rules/foes.toml`): the one list of the tags that
-name a kind of creature (peoples and broad kinds of monster: `orc`, `undead`), the only tags a
+types of it a run of the quest's campaign can meet (`world::people::quest::members`,
+`Content::kinds_in`: "Kill 100 goblins: goblins, goblin archers, and goblin chiefs."), and
+progress says the same noun. **New creatures**: a new creature of a group has the
+group's trait (every creature of the `undead` faction has `undead`; `content/traits_tests.rs`
+checks it), and a role's where one fits (the list is in `assets/data/creatures/README.toml`).
+**Kinds of creature** (`content/foes.rs`, `data/rules/foes.toml`): the one list of the traits that
+name a kind of creature (peoples and broad kinds of monster: `orc`, `undead`), the only ones a
 `choice = "tag"` talent offers (`Choice::Tag` over `Content::foe_kinds`, sorted: Sworn foe,
-Slayer's Oath, the dwarves' free Sworn foe) and the tags the bane affixes are made for (in its
-order; `docs/dev/magic-items.md` "Banes"). A trait (`sapient`, `eyeless`), a role (`archer`,
+Slayer's Oath, the dwarves' free Sworn foe) and the ones the bane affixes are made for (in its
+order; `docs/dev/magic-items.md` "Banes"). A quality (`sapient`, `eyeless`), a role (`archer`,
 `caster`, `cultist`), an element (`fire`), a campaign's group (`tower_wizard`, `outlaw`,
 `marsh-thing`), or a narrower kind of one listed (`skeleton`, `demon`) stays out; each kind must
-be carried by some creature (`foes::check_carried`). Without the file there is no kind and no
+be a declared trait. Without the file there is no kind and no
 bane. Tests: `content/foes.rs`, `world/people/quest_roll_tests.rs`
 (`sworn_foe_hits_its_kind_surer_and_harder`).
-Tests: `content/tag.rs` (the word rule, the built-in members, the undead check),
-`world/creatures/tag_tests.rs` (levels summed, a bled-out one counts, a trap's or another's kill does not,
-the override, `what`, load checks of tag targets and of creature tags); the wiki table is
-`creatures::creature_tags` (`creature-tags.md`).
+Tests: `content/traits_tests.rs` (the registry, the undead check),
+`world/creatures/trait_quest_tests.rs` (levels summed, a bled-out one counts, a trap's or another's kill does not,
+the override, `what`, load checks of trait targets); the wiki table is
+`creatures::creature_kinds` (`creature-kinds.md`).
 **A patron's commission** (#1421, `world/crafting/patron.rs`; docs/dev/npcs.md "The craftsperson's
 patron"): not a `QuestDef`; while one is open `PerceptionView::quests` lists it after the active
 quests (`PerceptionView::commission`: id `commission`, `QuestKind::Commission`, which a quest file

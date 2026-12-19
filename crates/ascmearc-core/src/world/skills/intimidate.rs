@@ -24,7 +24,7 @@
 //! limits trying again.
 
 use crate::action::Event;
-use crate::content::ActionKind;
+use crate::content::{ActionKind, Trait};
 use crate::fov::radius2;
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -64,7 +64,7 @@ impl World {
             self.say(about(msg::skills::NO_FOE));
             return Spent::Nothing;
         }
-        if !self.has_mind(foe) {
+        if self.has_trait(foe, Trait::Mindless) {
             self.say(about(msg::skills::NO_HEART));
             return Spent::Nothing;
         }

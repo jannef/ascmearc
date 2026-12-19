@@ -90,7 +90,7 @@ sound = "step"
     let map = content.sounds().map();
     let view = world.perception();
     let breathes = (view.actors().iter())
-        .find(|a| content.has_tag(a.creature, "breathing"))
+        .find(|a| content.kind_is(a.creature, "breathing"))
         .copied()
         .expect("someone in the arena breathes");
     let step = |actor| {

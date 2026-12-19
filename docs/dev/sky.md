@@ -186,8 +186,8 @@ step dearer by the depth band's `step` percent (`World::snow_step`, `SnowDef::ba
 ground off the overworld (Balance's `Effect::Footing` spares part of it, `train_rough_step` marks
 `Use::RoughStep`), a longer journey on the map. **Marks** (`LevelState::snow_marks`, saved and
 hashed): `World::mark_snow` from `after_tread` through `World::tread_snow` (every step, player
-and creatures alike, and a stride's cells, `stride.rs`; none for a creature with `flies` or one
-incorporeal), `set_alight` (`fire.rs`), `World::shock` with `Shock::Heat`, and
+and creatures alike, and a stride's cells, `stride.rs`; none for a `weightless`
+one), `set_alight` (`fire.rs`), `World::shock` with `Shock::Heat`, and
 `break_wall` (`dig.rs`); a marked cell holds `Cover::fallen_depth(T)` times its share, never more
 than the pack. A stored square keeps none (`stored.rs::take_layers` drops them); no rule reads
 them. **Perception** (`perception/snow.rs`): under the open sky `SeenSnow` (`snows`, the pack in

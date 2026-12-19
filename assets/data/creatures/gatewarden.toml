@@ -24,11 +24,10 @@ glyph = "U"
 fg = "#ff5030"
 speed = 1050
 faction = "layer_keepers"
-tags = ["fiend", "summoner", "sapient", "breathing"]
+traits = ["fiend", "summoner", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 16
-opens_doors = true
 footsteps = 90
 ears = 0
 weight = 320000
@@ -39,7 +38,6 @@ skills = { spot = 40 }
 natural = { defence = 3, protection = 10, name = "hide" }
 resist = { cold = 50 }
 immune = ["fire", "poison"]
-corpse = false
 blood = "#4a1010"
 # Its claws, and its whip in turn.
 [[creature.attack]]
