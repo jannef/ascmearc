@@ -1,4 +1,4 @@
-//! Loot: finding and making an item at an item level (docs/dev/magic-items.md "Loot"; the
+//! Loot: finding and making an item at an item level (docs/dev/items.md "Loot"; the
 //! design's history is docs/design/loot-pipeline.md).
 //!
 //! Every item a source yields comes from one pure function of a stated parameter set: the

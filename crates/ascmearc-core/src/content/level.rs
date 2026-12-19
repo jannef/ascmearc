@@ -181,7 +181,7 @@ struct LevelFile {
     _ruin: Option<bool>,
     /// Its place in a burial chain (`burial.rs`); default none.
     burial: Option<super::burial::BurialSpec>,
-    /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show, at the
+    /// A floor above the ground (docs/dev/world.md): the level its `air` cells show, at the
     /// same coordinates; default none.
     below: Option<String>,
     /// How many storeys above `below` it is; default 0, and refused without `below`.
@@ -249,7 +249,7 @@ struct ItemSpec {
     /// How many (ammunition), default 1.
     count: Option<u32>,
     /// Its make, as the forge's grades give it (`"fine"`, `"marvellous"`, `"masterwork"`), so its
-    /// capacity holds its affixes (docs/dev/enchanting.md); none: plain.
+    /// capacity holds its affixes (docs/dev/items.md); none: plain.
     quality: Option<Quality>,
 }
 
@@ -716,7 +716,7 @@ pub struct LevelTemplate {
     pub spawning: Option<(DangerRule, Spawning)>,
     /// A hand-made level's burial ground (`burial.rs`); `None`: none.
     pub burial: Option<super::burial::Burial>,
-    /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show at the
+    /// A floor above the ground (docs/dev/world.md): the level its `air` cells show at the
     /// same coordinates, a hand-made outdoor level of its size and campaign
     /// (`Content::validate`); `None`: the air shows nothing.
     pub below: Option<String>,
@@ -1737,7 +1737,7 @@ fn parse_item(spec: &ItemSpec, content: &Content) -> Result<Stack, String> {
 
 /// A hand-made item (a level's `[[item]]`, a unique item) finished as every item made is: of
 /// `quality` if given (refused for an item with no aspect to better, a ring), then trimmed to its
-/// capacity (docs/dev/enchanting.md) from the stream `trim/<key>` of seed 0. The shipped ones are
+/// capacity (docs/dev/items.md) from the stream `trim/<key>` of seed 0. The shipped ones are
 /// given the make their affixes need, so the trim never fires on them (a test holds it). A
 /// unique item is never trimmed: it holds what its table sets (#2115).
 pub(super) fn hand_made(

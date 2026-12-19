@@ -1,4 +1,4 @@
-//! The prayer (`docs/dev/prayer.md`): the price in piety and the place's share, the strain and
+//! The prayer (`docs/dev/magic.md`): the price in piety and the place's share, the strain and
 //! the god's patience, the wrath quick prayers bring, the uses in their priority order with both
 //! faces' answers, the bands of favour (what a prayer mends by the standing, with its names), and
 //! the priest's rites beside it (the spells Consecrate and Defile). Every number

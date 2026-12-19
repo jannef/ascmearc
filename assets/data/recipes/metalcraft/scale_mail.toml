@@ -1,6 +1,6 @@
 # A suit of scale mail, its scales of metal (scales of bone or dragonscale are Woodcraft's), forged
 # at an anvil from the smith's metal stock (docs/design/recipes.md §6 "Body armour", the metal
-# route; docs/dev/crafting.md). The stock is priced by the weight.
+# route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "scale_mail"
 name = "Scale mail"

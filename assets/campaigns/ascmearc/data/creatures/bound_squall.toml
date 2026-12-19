@@ -1,7 +1,7 @@
 # Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
 # may name.
 #
-# Wedertorr's servants (#1786; docs/dev/towers.md "A tower's household"): a scrap of a storm that
+# Wedertorr's servants (#1786; docs/dev/world.md "A tower's household"): a scrap of a storm that
 # Mistress Ælfswīð called down and tied to her tower with a ring of iron round the ankle it does
 # not have. It howls through the halls, buffets, and knocks callers off their feet; undone, it
 # lets go all at once. Met only on the tower's trap floors (data/dungeons/wedertorr_tower.toml):

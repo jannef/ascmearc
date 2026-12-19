@@ -1,4 +1,4 @@
-//! Worship (`docs/dev/prayer.md` "Worship"; the design `docs/design/sacrifice.md` §2.1 step 3,
+//! Worship (`docs/dev/magic.md` "Worship and sacrifice"; the design `docs/design/sacrifice.md` §2.1 step 3,
 //! §2.5): what a prayer is where the player's god is near and there is nothing to ask of it.
 //!
 //! - **Where**: a hearer that takes worship ([`Hearer::worships`]): a living altar of the

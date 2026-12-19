@@ -1,4 +1,4 @@
-//! Sacrifice (`docs/dev/prayer.md` "Sacrifice"; the design `docs/design/sacrifice.md` §2.1 step
+//! Sacrifice (`docs/dev/magic.md` "Worship and sacrifice"; the design `docs/design/sacrifice.md` §2.1 step
 //! 1, §2.2, §2.3): what a prayer at an altar is while something the player's god takes, or
 //! something that offends it, lies on it.
 //!

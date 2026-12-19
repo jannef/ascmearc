@@ -1,5 +1,5 @@
 //! Salvage: breaking an item into the materials it is made of (docs/design/professions.md §5;
-//! docs/dev/crafting.md): [`Action::Salvage`], the Salvage ability of the abilities menu's
+//! docs/dev/items.md): [`Action::Salvage`], the Salvage ability of the abilities menu's
 //! Skills group, had by everyone; the numbers are `data/rules/salvage.toml`.
 //!
 //! - **Where, with what**: anywhere, with nothing.

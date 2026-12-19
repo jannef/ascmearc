@@ -338,6 +338,7 @@ impl Shops {
     /// What a shop of kind `kind` asks for `stack`, in gold, from a buyer with `favour` (percent
     /// in their favour, [`MAX_FAVOUR`] at most either way): its value times the markup, less the
     /// favour, rounded up; at least 1 for anything traded, 0 for anything that is not.
+    /// With `offer`, the one place a price is made.
     pub fn price(&self, content: &Content, kind: ShopId, stack: &Stack, favour: i32) -> u32 {
         if !self.trades(content, stack) {
             return 0;

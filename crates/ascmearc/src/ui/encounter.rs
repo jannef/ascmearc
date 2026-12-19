@@ -1,5 +1,5 @@
 //! The overworld encounter's question (#805;
-//! `docs/dev/encounters.md`): while the world holds one pending
+//! `docs/dev/creatures.md`): while the world holds one pending
 //! ([`ascmearc_core::perception::PerceptionView::encounter`]), the one dialog asks it, a row per
 //! choice that sends `Action::Encounter(choice)`. It must be answered (the owner, #796 Q9): Esc
 //! does nothing and no info screen opens over it ([`Dialog::required`]). It opens after any

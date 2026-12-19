@@ -1,4 +1,4 @@
-# Piety (docs/dev/piety.md): what each god thinks of the player, a hidden score per faith. The
+# Piety (docs/dev/character.md): what each god thinks of the player, a hidden score per faith. The
 # type holds -100000 to 100000, but play happens within `least` to `most` (-200 to 5000, #2812):
 # every move (a deed) stops at those ends; what lies beyond is kept for something rare later.
 # Every number is hidden in the game and stated in the wiki.

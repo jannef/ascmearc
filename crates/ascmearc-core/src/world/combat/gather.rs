@@ -1,4 +1,4 @@
-//! Two unique boots that keep a count on their wearer (docs/dev/magic-items.md "Unique items"),
+//! Two unique boots that keep a count on their wearer (docs/dev/items.md "Unique items"),
 //! one mechanism: [`Actor::gathered`] ([`Gathered`], saved), kept
 //! for the power of the boots worn and gone when they come off or change.
 //!

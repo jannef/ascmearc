@@ -1,5 +1,5 @@
 # A hand axe, its head knapped of stone, by hand: Woodcraft's, with a knife carried and no station
-# (docs/design/recipes.md §6 "Melee weapons", the hand route; docs/dev/crafting.md). The stock is
+# (docs/design/recipes.md §6 "Melee weapons", the hand route; docs/dev/items.md). The stock is
 # priced by the weight.
 [[recipe]]
 id = "hand_axe_by_hand"

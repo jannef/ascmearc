@@ -1,4 +1,4 @@
-//! Rooted creatures (docs/dev/creatures.md "Rooted", #1294): a creature whose type says
+//! Rooted creatures (docs/dev/creatures.md "Gimmicks", #1294): a creature whose type says
 //! `rooted = true` ([`crate::content::CreatureDef::rooted`]) stands where it was made for as long
 //! as it lives, as a miscast's gate does (docs/design/miscasts-review.md §6.2). It still strikes,
 //! shoots, breathes, gazes, casts, and summons from there. One check a place that moves an actor:

@@ -1,4 +1,4 @@
-# A bush on fire (`world/levels/fire.rs`, docs/dev/fire.md): what a bush is while it burns (its
+# A bush on fire (`world/levels/fire.rs`, docs/dev/world.md): what a bush is while it burns (its
 # `burn` table). Never laid by a generator.
 [[terrain]]
 id = "burning_bush"

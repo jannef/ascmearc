@@ -1,4 +1,4 @@
-//! Background stories' data (docs/dev/background.md): the settings
+//! Background stories' data (docs/dev/character.md): the settings
 //! in `data/background.toml` (`[tiers]`, the odds per mille of the luckier tiers, and
 //! `[points]`, what each kind of effect is worth for the load-time tier check and the wiki) and
 //! the chapters, one file each: `data/background/NN-<chapter>.toml`, then a campaign's own in

@@ -91,7 +91,7 @@
 //! heard by the same loudness rules, but placed at its instrument's own cell, a fixed piece of
 //! scenery, seen or not (`played.rs`, #2457).
 //!
-//! **The below view** (`below.rs`, docs/dev/towers.md): on a floor above the ground, a seen cell
+//! **The below view** (`below.rs`, docs/dev/world.md): on a floor above the ground, a seen cell
 //! of open air shows the cell of the level below at the same coordinates, and looking down
 //! writes that level's memory.
 //!

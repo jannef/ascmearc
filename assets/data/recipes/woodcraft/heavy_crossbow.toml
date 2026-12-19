@@ -1,6 +1,6 @@
 # A heavy crossbow of wood, its lock and trigger of one ingot of any metal (an input: the wizard
 # asks which). Woodcraft's, with a knife carried and no station: nothing that shoots is a smith's
-# (docs/design/recipes.md §6 "Missile weapons"; docs/dev/crafting.md). The stock is priced by the
+# (docs/design/recipes.md §6 "Missile weapons"; docs/dev/items.md). The stock is priced by the
 # weight.
 [[recipe]]
 id = "heavy_crossbow"

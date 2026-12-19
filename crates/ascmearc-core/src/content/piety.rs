@@ -1,4 +1,4 @@
-//! Piety's numbers (`assets/data/piety.toml`, #2181; `docs/dev/piety.md`): the play range
+//! Piety's numbers (`assets/data/piety.toml`, #2181; `docs/dev/character.md`): the play range
 //! every move stops at, the seven bands that are the seven standings, and the base deed tables
 //! of each side; a faith's own deeds live in its file (`[faith.piety]`, `content/faith.rs`) and
 //! are merged over its side's base here, once, per faith ([`PietyRules::table`]); so are the

@@ -10,7 +10,7 @@
 //! **Loot** draws from the generator it is given (a find's items' or its gems', `rng.rs`
 //! [`crate::rng::Fork`]), so maps never change:
 //!
-//! - [`loose`]: a loose gem, as a purse finds it ([`crate::wealth::purse`], docs/dev/wealth.md).
+//! - [`loose`]: a loose gem, as a purse finds it ([`crate::wealth::purse`], docs/dev/items.md).
 //! - [`ornament`]: for an item whose class is set with gems, one draw against its `chance`; on a
 //!   hit, a gem (never a rough one) as the class's part, or the object's own `ornament` part.
 //! - [`roll`]: one draw for the gem among the gem materials by `rarity` (by material id), one

@@ -5,7 +5,7 @@
 //! ([`stream_key`]). Nothing else makes a key: no stream is drawn from another, so a stream
 //! depends only on the run seed and its own label, never on the order streams are made or
 //! first used, and adding one moves no other. The one exception is a find's fork ([`Rng::fork`],
-//! docs/dev/wealth.md): a source of loot draws one `u64` from its stream per find and seeds its
+//! docs/dev/items.md): a source of loot draws one `u64` from its stream per find and seeds its
 //! items', its coins', and its gems' generators from it, so no modifier of one kind moves
 //! another kind's draws, or the stream past the find.
 //!
@@ -325,7 +325,7 @@ impl Rng {
         self.0.next_u32()
     }
 
-    /// A find's fork (docs/dev/wealth.md "Streams"): one `u64` drawn from this stream, from which
+    /// A find's fork (docs/dev/items.md "Chests and purses"): one `u64` drawn from this stream, from which
     /// the find's items, its coins, and its gems each seed a generator of their own
     /// ([`Fork::items`], [`Fork::coins`], [`Fork::gems`]). What is drawn from one moves neither
     /// another nor this stream past the one draw.

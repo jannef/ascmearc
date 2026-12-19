@@ -1,4 +1,4 @@
-//! Allies (docs/design/druid-and-summons.md §4 and §14; `docs/dev/allies.md`):
+//! Allies (docs/design/druid-and-summons.md §4 and §14; `docs/dev/creatures.md`):
 //! creatures on the player's side. An ally is an ordinary [`Actor`] with [`Actor::ally`] set:
 //! its type's stats, speed, eyes, and attacks, scheduled, hurt, and killed as any creature. Its
 //! **side** is its master's: it is made with the player's faction as its `faction_override`, so

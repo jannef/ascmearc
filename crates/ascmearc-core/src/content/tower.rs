@@ -31,7 +31,7 @@ use super::{Content, DungeonDef, LevelKind, StairsDir};
 use crate::geom::Pos;
 use serde::Deserialize;
 
-/// The terrain a tower is built of, by id (docs/dev/towers.md "Terrain"): the roofed shell no
+/// The terrain a tower is built of, by id (docs/dev/world.md "Towers"): the roofed shell no
 /// pick breaks, the roofed floor, the unglazed window sight passes through, and the open air
 /// outside the footprint, whose seen cells show the clearing below.
 pub(crate) const WALL: &str = "tower_wall";

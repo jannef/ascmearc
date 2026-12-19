@@ -110,7 +110,7 @@ pub enum Ability {
     /// by whoever is trained in the skill (every recipe is its skill's, #1387); never unavailable: it opens the profession's screen
     /// ([`Aim::Recipes`]), which says why each recipe cannot be made now.
     Profession(SkillId),
-    /// Break an item into its materials, anywhere (docs/dev/crafting.md; `world/crafting/salvage.rs`):
+    /// Break an item into its materials, anywhere (docs/dev/items.md; `world/crafting/salvage.rs`):
     /// [`Action::Salvage`], every profession's at once, listed after the skills' own uses while
     /// `data/rules/salvage.toml` exists. Everyone has it; it asks which item ([`Aim::Item`]).
     Salvage,
@@ -211,7 +211,7 @@ pub enum Source {
     Race,
     /// The character's birth sign: its active gifts.
     Sign,
-    /// A profane gift (`docs/dev/profane-gifts.md`): a sign's active a gift gives and no sign
+    /// A profane gift (`docs/dev/character.md`): a sign's active a gift gives and no sign
     /// talent of theirs does (Hate-wyrm's heart's Fire breath; [`Ability::source_for`]).
     Profane,
     /// The character's class: its actives, and throwing one's voice

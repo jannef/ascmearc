@@ -25,7 +25,7 @@ tracing.workspace = true
 ascmearc-host.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# The app icon, drawn at startup for the window and the Dock (docs/dev/icon.md).
+# The app icon, drawn at startup for the window and the Dock (`crates/ascmearc-icon/src/lib.rs`).
 ascmearc-icon.workspace = true
 fontdue.workspace = true
 

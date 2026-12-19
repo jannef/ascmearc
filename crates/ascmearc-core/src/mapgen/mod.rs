@@ -906,7 +906,7 @@ fn terrain_counting(
             spawning: None,
             burial: None,
             // A tower's floor stands over its clearing, `depth` storeys up: its air cells show
-            // the clearing (docs/dev/towers.md).
+            // the clearing (docs/dev/world.md).
             below: def.tower.as_ref().map(|t| t.clearing.clone()),
             storey: match def.tower {
                 Some(_) => u8::try_from(depth).unwrap_or(u8::MAX),

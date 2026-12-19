@@ -1,6 +1,6 @@
 # A lantern of iron or brass, the glass free; it has no aspect, so it comes out plain, forged at an
 # anvil from the smith's metal stock (docs/design/recipes.md §6 "Light sources and tools", the metal
-# route; docs/dev/crafting.md). The stock is priced by the weight.
+# route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "lantern"
 result = { object = "lantern" }

@@ -81,6 +81,7 @@ impl World {
     /// begins. A unique item the actor wears that wards off the status (Ward) refuses it, and the
     /// player is told so. With Hunter's bond a buff on the player or their companion lands on the
     /// other too (`bond.rs`).
+    /// The one way to give an actor a status (a type's innate statuses aside, `aura.rs`).
     pub(crate) fn afflict(
         &mut self,
         id: ActorId,

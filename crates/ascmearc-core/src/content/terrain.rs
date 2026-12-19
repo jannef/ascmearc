@@ -301,7 +301,7 @@ pub struct Pieces {
     pub count: Dice,
 }
 
-/// How a terrain burns (`world/levels/fire.rs`; docs/dev/fire.md): set alight, it turns
+/// How a terrain burns (`world/levels/fire.rs`; docs/dev/world.md): set alight, it turns
 /// `burning` for `burns` seconds of game time, then `leaves` (none: the ground it stood on); it
 /// catches from a burning neighbour once it has stood beside fire for its `catch` time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

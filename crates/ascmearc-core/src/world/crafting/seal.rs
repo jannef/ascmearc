@@ -1,4 +1,4 @@
-//! Seals and the rare materials (docs/design/enchanting.md §9; docs/dev/enchanting.md "Seals and
+//! Seals and the rare materials (docs/design/enchanting.md §9; docs/dev/items.md "Seals and
 //! the rare materials"): what Enchanting's recipes take past the item and the crystals.
 //!
 //! - **The picks** ([`slots`]): the item, a crystal for each the recipe takes, then up to

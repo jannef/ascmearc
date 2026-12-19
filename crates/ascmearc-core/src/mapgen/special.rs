@@ -1,4 +1,4 @@
-//! Special rooms in generated levels (`docs/dev/special-rooms.md`).
+//! Special rooms in generated levels (`docs/dev/world.md`).
 //!
 //! Each room of a rooms level (but the arrival room and vaults), and each of [`CAVE_CHAMBERS`]
 //! chambers a cave level tries, is special with the branch's `chance` (its `room_effects` table,

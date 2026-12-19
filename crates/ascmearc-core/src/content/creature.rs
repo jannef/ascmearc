@@ -231,7 +231,7 @@ pub(super) struct CreatureSpec {
     /// Whether it lets the player swap places with it.
     #[serde(default)]
     pub budge: Budge,
-    /// Whether it is rooted: it never moves (docs/dev/creatures.md "Rooted").
+    /// Whether it is rooted: it never moves (docs/dev/creatures.md "Gimmicks").
     #[serde(default)]
     pub rooted: bool,
     /// Whether it flies, floats, or drifts above the ground: no rule that needs a foot on the
@@ -388,9 +388,9 @@ pub(super) struct CreatureSpec {
     /// The verb of its death line ("The animated chair splinters."); none: "dies".
     pub dies: Option<String>,
     /// The words of its departure, an ally whose time has run out ("The wolf slips back into
-    /// the dark."; `docs/dev/allies.md`); none: "fades away".
+    /// the dark."; `docs/dev/creatures.md`); none: "fades away".
     pub depart: Option<String>,
-    /// Whether it may be tamed and kept as a companion (`docs/dev/companion.md`).
+    /// Whether it may be tamed and kept as a companion (`docs/dev/creatures.md`).
     #[serde(default)]
     pub tameable: bool,
     /// What it teaches as a target dummy, which
@@ -578,7 +578,7 @@ pub struct OnEat {
     #[serde(default)]
     pub skills: BTreeMap<String, SkillGift>,
     /// A profane corpse's signature gift, sure: a gift id in `data/profane/` whose `only` is
-    /// this creature (docs/design/profane-gifts.md §5; `docs/dev/profane-gifts.md`).
+    /// this creature (docs/design/profane-gifts.md §5; `docs/dev/character.md`).
     pub gives: Option<String>,
     /// A profane corpse's draws on the gift table (§7.1).
     pub profane: Option<super::ProfaneRolls>,
@@ -1071,7 +1071,7 @@ pub struct CreatureDef {
     pub invisible: Option<super::Invisible>,
     /// Gameplay: whether the player may swap places with it when it is not hostile.
     pub budge: Budge,
-    /// Gameplay: whether it is rooted (docs/dev/creatures.md "Rooted", `world/creatures/rooted.rs`): it
+    /// Gameplay: whether it is rooted (docs/dev/creatures.md "Gimmicks", `world/creatures/rooted.rs`): it
     /// never steps, never gives way, is never driven, swapped, or teleported, and never follows
     /// on stairs; it still strikes, shoots, casts, and summons from where it stands.
     pub rooted: bool,
@@ -1264,7 +1264,7 @@ pub struct CreatureDef {
     /// "big"): its file's, else its tags' default, else "small" and "big".
     pub grade_words: [String; 2],
     /// Gameplay: its nose, in cells: a companion of this type smells a hostile of its master's
-    /// within so many cells (Chebyshev), however dark and through a closed door (`docs/dev/companion.md`);
+    /// within so many cells (Chebyshev), however dark and through a closed door (`docs/dev/creatures.md`);
     /// `None`: it hunts by eye alone. Rules only (the wiki states it).
     pub nose: Option<i32>,
     /// Presentation-only: the words of its departure as an ally whose time ran out ("slips back

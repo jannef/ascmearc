@@ -11,7 +11,7 @@
 //! - **The heirloom** (`heirloom`): the race's weapon (else the effect's `fallback`) with `min` to
 //!   `max` affixes at item level `level`, of the effect's `quality` ([`loot::heirloom`]), one
 //!   draw for how many and then the affixes' (and the trim's, which never fires on the shipped
-//!   heirloom: docs/dev/enchanting.md), from the stream `character/fathers-sword/<race>,<class>`; identified (it
+//!   heirloom: docs/dev/items.md), from the stream `character/fathers-sword/<race>,<class>`; identified (it
 //!   is the family's own), readied in its own slot (the main hand, every hand for a two-handed
 //!   one, the missile weapon slot for a launcher) when that is free, else carried: the kit's own
 //!   weapon stays where it is.

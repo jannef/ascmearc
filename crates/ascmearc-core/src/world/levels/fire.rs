@@ -1,4 +1,4 @@
-//! Fire on the ground (docs/dev/fire.md; `data/rules/fire.toml`, `content/fire.rs`, each
+//! Fire on the ground (docs/dev/world.md; `data/rules/fire.toml`, `content/fire.rs`, each
 //! terrain's `burn` table): burnable terrain catches fire, burns a while, spreads, and burns out.
 //!
 //! - **Lit** ([`World::ignite`], from `sear.rs`'s shared hook, so every fire area: a burst, a

@@ -28,7 +28,7 @@ ambient = [44, 38, 80, 0]
 # sprites and pixies from the first floor, quicklings at the bottom; the boggle, the darkling, and
 # the redcap come only out of depth. The fey of both courts
 # that come even (the sprite, the pixie, the boggle, the darkling) may join the Seelie court as
-# they are made (docs/dev/creatures/fey.md, "Courts"): strays of the bright court, neutral to the
+# they are made (docs/dev/creatures.md, "Courts"): strays of the bright court, neutral to the
 # player and at war with their hosts.
 # The fey's own country holds no cold iron, nor any base metal: silver and gold only (#1389,
 # data/mining.toml).

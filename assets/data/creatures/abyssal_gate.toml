@@ -1,4 +1,4 @@
-# The gates (#1295, docs/design/miscasts-review.md §6; docs/dev/creatures/gates.md). A gate yawning
+# The gates (#1295, docs/design/miscasts-review.md §6; docs/dev/creatures.md). A gate yawning
 # on the Abyss, the greater demons coming through it. Made only by a miscast
 # (miscasts/abyssal_gate.toml): rooted, with no attack of its own, it lets fiends through on its
 # cooldown at no cost, `loosed`, at peace with them. Killing it is the fix: what came through stays, but no

@@ -1,5 +1,5 @@
 //! Wealth: coins and loose gems, found by their own rules beside the items of the loot pipeline
-//! (docs/dev/wealth.md; the design, docs/design/wealth.md). Every source of wealth has a row of
+//! (docs/dev/items.md; the design, docs/design/wealth.md). Every source of wealth has a row of
 //! the purse table (`data/purses.toml`, [`Source`], `content/purse.rs`), and what a source's
 //! purse holds is one pure function, [`purse`] (`wealth/purse.rs`).
 //!

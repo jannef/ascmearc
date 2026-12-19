@@ -24,7 +24,7 @@ pub struct PerceptionView<'a> {
     pub(crate) content: &'a Content,
     pub(crate) level: &'a LevelState,
     /// The level below (`level.below`), once it exists: what the air cells show
-    /// (`PerceptionView::below`, docs/dev/towers.md).
+    /// (`PerceptionView::below`, docs/dev/world.md).
     pub(crate) below: Option<&'a LevelState>,
     /// The player, for what they carry.
     pub(crate) player: &'a Actor,
@@ -293,7 +293,7 @@ impl<'a> PerceptionView<'a> {
         class.creation_trees(self.content.talents())
     }
 
-    /// The player's oath kills (the dwarves' oath table, `docs/dev/oaths.md`), once they hold an
+    /// The player's oath kills (the dwarves' oath table, `docs/dev/character.md`), once they hold an
     /// oath or have any; `None` otherwise, and without the table. A tally the player could
     /// keep themselves, so it is shown as a number.
     pub fn own_oath_kills(&self) -> Option<u32> {

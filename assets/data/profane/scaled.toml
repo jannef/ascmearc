@@ -11,5 +11,5 @@ effects = [
     { kind = "resist", damage = "slashing", value = 10 },
 ]
 # Written here, on the later of each pair (docs/design/profane-gifts.md §6.5): made symmetric at
-# load. The design's `thin_skinned` is `paper_skinned` (docs/dev/profane-gifts.md).
+# load. The design's `thin_skinned` is `paper_skinned` (docs/dev/character.md).
 excludes = ["paper_skinned", "glass_boned", "hollowed"]

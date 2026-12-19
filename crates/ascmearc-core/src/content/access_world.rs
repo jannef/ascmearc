@@ -58,7 +58,7 @@ impl Content {
     }
 
     /// The open air outside a tower's footprint on a floor above the ground (`air`,
-    /// docs/dev/towers.md), whose seen cells show the level below; `None` if the content has no
+    /// docs/dev/world.md), whose seen cells show the level below; `None` if the content has no
     /// such terrain.
     pub fn air(&self) -> Option<TerrainId> {
         self.terrain_id("air")
@@ -357,7 +357,8 @@ impl Content {
         &self.sky
     }
 
-    /// The weather's chances and effects (always clear without `data/weather.toml`).
+    /// The weather's chances and effects (always clear without `data/weather.toml`). A draw of
+    /// the weather takes the run's climate instead (`WorldState::climate`, with its spans).
     pub fn climate(&self) -> &Climate {
         &self.climate
     }

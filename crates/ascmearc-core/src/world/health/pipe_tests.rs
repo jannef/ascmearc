@@ -1,4 +1,4 @@
-//! Smoking a pipe (`health/pipe.rs`; docs/dev/hunger.md "Pipes"): the use-tool command on a
+//! Smoking a pipe (`health/pipe.rs`; docs/dev/character.md "Hunger and burden"): the use-tool command on a
 //! pipe in the Tool slot; refused with no time for anyone but a halfling and on a belly short of
 //! Bloated; an hour's rest that draws the belly down to just above Hungry and gives stat marks;
 //! stopped early, the share of it; and the same each time.

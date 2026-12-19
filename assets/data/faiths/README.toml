@@ -50,7 +50,7 @@
 #                 `silent`, a lower-case clause the abilities menu greys Pray with, for a faith
 #                 that answers nothing or listens only at an altar ("the Frogs do not answer")
 # [faith.use]     its own line for a use answered, by use id (`wounds = "..."`), each optional
-# [faith.piety]   what its god thinks of the player (../piety.toml, docs/dev/piety.md), each
+# [faith.piety]   what its god thinks of the player (../piety.toml, docs/dev/character.md), each
 #                 optional: `deeds` (deed id = worth) added to its side's base table (good the
 #                 goodly side's, evil the wicked's; unaligned or no side, no base), the same key
 #                 replacing the base's worth and 0 cancelling it; `kills` (`tags`: tag = worth,

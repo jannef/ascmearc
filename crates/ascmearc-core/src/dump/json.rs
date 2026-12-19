@@ -220,7 +220,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
         "turn": world.turn(),
         "time": time_json(world),
         "level": view.level_id(),
-        // A floor above the ground (docs/dev/towers.md): the level its air shows, and the storey.
+        // A floor above the ground (docs/dev/world.md): the level its air shows, and the storey.
         "below": view.below_level().map(|(level, storey)| json!({ "level": level, "storey": storey })),
         "viewer": view.viewer(),
         "room": view.room(view.viewer()).map(|e| e.id.as_str()),

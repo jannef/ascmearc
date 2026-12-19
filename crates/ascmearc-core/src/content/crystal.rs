@@ -1,6 +1,6 @@
 //! Magic crystals (`assets/data/crystals.toml`) and Enchanting's numbers
 //! (`assets/data/rules/enchanting.toml`): docs/design/enchanting.md §5, §9, §10;
-//! docs/dev/enchanting.md.
+//! docs/dev/items.md.
 //!
 //! Six colours, in file order, each a crystal object, the creature tags whose nature it is, and
 //! the affix categories (families) an enchanter may roll with it. The order is the rule: a

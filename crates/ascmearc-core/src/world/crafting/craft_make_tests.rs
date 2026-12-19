@@ -1,4 +1,4 @@
-//! Making a generic recipe (docs/dev/crafting.md "Making a recipe"; #1335): the grades by
+//! Making a generic recipe (docs/dev/items.md "Making a recipe"; #1335): the grades by
 //! margin and the extremes, the odds the wiki states, each grade's `Worked`, the failure's half
 //! of the stock back, Temper refusing a crafted Masterwork, an item with no aspect always plain,
 //! the wizard's steps and the dialog's plan, the refusals with no time, the hour's work end to

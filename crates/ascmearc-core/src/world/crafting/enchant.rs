@@ -1,4 +1,4 @@
-//! Enchanting's recipes (docs/design/enchanting.md §7, §8; docs/dev/enchanting.md "The
+//! Enchanting's recipes (docs/design/enchanting.md §7, §8; docs/dev/items.md "The
 //! recipes"): the built-in recipes of `data/recipes/enchanting/` (`use = "enchant"`, an
 //! [`EnchantKind`] each), made by [`Action::Craft`] with the item's position, then a crystal's
 //! for each the recipe takes (`craft:kindle:ITEM,CRYSTAL`, `craft:quicken:ITEM,CRYSTAL`,

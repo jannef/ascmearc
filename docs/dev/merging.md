@@ -1,25 +1,23 @@
 # Merging playbook
 
-How feature branches land on `main` without eating their budget in conflicts (#185: merging cost
-a fifth of the October wave's tokens, nearly all of it mechanical). Read it before opening a PR
-and again when the integrator says your PR is next.
+How feature branches land on `main` without spending their budget on conflicts. Read the
+sections your job needs before opening a PR.
 
-## When to merge main, and what to run after
+## When to merge main
 
 - **Merge when green.** A PR is squash-merged as soon as its CI is green, without merging `main`
-  first: `main`'s protection does not require branches to be up to date. After each merge,
-  `main`'s CI is checked, and a red `main` is fixed before anything else.
+  first: `main`'s protection does not require branches to be up to date. A red `main` is fixed
+  before anything else.
 - **Conflicts**: resolve, push at once, and let CI check it.
 - **The full check list** (CLAUDE.md "Verification") runs once, before the PR opens.
-- **Keep PRs small**: one feature per PR. Small PRs merge in minutes and conflict less.
+- **Keep PRs small**: one feature per PR.
 
 ## CI on a pull request
 
-On a pull request, the `Linux (fmt, clippy, test)` job runs clippy and the tests only for the
-crates the PR can affect: the crates whose files it changes, and every workspace crate that
-depends on them (`.github/scripts/affected-crates.sh`, from `cargo metadata`; CI's `What changed`
-job computes the set and logs it). `cargo fmt` stays workspace-wide, and the orphan-snapshot check
-looks only under the crates tested. The rest of the set:
+On a pull request, `Linux (fmt, clippy, test)` runs clippy and the tests only for the crates the
+PR changes and every workspace crate that depends on them (`.github/scripts/affected-crates.sh`;
+CI's `What changed` job logs the set). `cargo fmt` stays workspace-wide; the orphan-snapshot
+check looks only under the crates tested.
 
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
@@ -28,78 +26,42 @@ looks only under the crates tested. The rest of the set:
 - Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs no clippy or tests; any other
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
-The other jobs, and some steps of `Linux (wiki, smoke, golden)` (a required check's name: it
-runs no goldens since 2026-12-05, `docs/dev/golden.md`), run on a pull request only when
-it touches what they read: the `What changed` job's flags, each a file pattern in
-`.github/workflows/ci.yml`. A skipped job counts as passing.
-
-| Job or step | Runs on a PR that touches |
-|---|---|
-| `Release configuration` (`build`) | `crates/`, `assets/`, `.cargo/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `THIRD_PARTY_LICENSES.html`, `NOTICE*` (the build scripts embed the content and the notices) |
-| `wasm32 check` (`wasm`) | what `build` reads, and `clippy.toml` (the job runs clippy for wasm32, and for the libraries without `std`) |
-| `cargo-deny` (`deny`) | any `Cargo.toml`, `Cargo.lock`, `deny.toml`, `about.toml`, `about.hbs`, `THIRD_PARTY_LICENSES.html`, `rust-toolchain.toml`, `.cargo/` |
-| The smoke tests (`smoke`) | what `build` reads but the CLI's and the worklet's crates, `xtask/` but `xtask/src/wiki/` |
-| The wiki's generation and links (`wiki`) | what `build` reads but the client, game (`ascmearc-app`), engine, icon, CLI, and worklet crates; `wiki/`, `xtask/` |
-| `abcjs oracle` (`abc`) | `tools/abc-oracle/`, `crates/ascmearc-score/` (the corpus and its notes), `assets/music/`, `tests/music/abcjs/` (the game's pieces' notes), `xtask/src/abc_oracle.rs`, `xtask/src/main.rs` |
-
-The vast level, docs-check, hygiene, and language checks run on every PR that builds; the music
-check runs when `xtask` is among the crates tested. A PR that touches `.github/`, or more files
-than the API lists, runs everything.
-
-A push to `main` and a manual run (`workflow_dispatch`) run the whole workspace and every job, so
-a break the filter missed shows on `main`'s CI after the merge. When a crate starts reading a file
-outside its directory, add it to the script's `read_by` list; when a job starts reading more, widen
-its pattern in `ci.yml`.
+The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run only when the PR touches
+what they read: each is a file pattern in the `What changed` job of `.github/workflows/ci.yml`,
+the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
+checks run on every PR that builds. A push to `main` runs the whole workspace and every job, so
+a break the filter missed shows there. When a crate starts reading a file outside its directory,
+add it to the script's `read_by` list; when a job starts reading more, widen its pattern.
 
 ## The integrator's merge
 
-Two scripts in `ops/agents/` (bash, `gh`, `git`, `jq`) do what the integrator once did by hand:
-
-- `ops/agents/queue.sh`: one line per open PR, with its branch, mergeable state, the CI of each
-  required job (`test+ golden~ wasm x`), whether a `Review` comment is there (`old` when commits
-  came after it), whether captures were posted from `pr-assets/`, and its age. Conflicting PRs
-  are listed again below the table: they get no CI until someone resolves them.
-- `ops/agents/merge-check.sh PR` is the check before every merge. It waits for the required
-  checks, then works out the squash locally (`git merge-tree` onto `origin/main`) and fails on:
-  a failing required check; a conflict; a squash file list that differs from the PR's
-  (`pulls/N/files`); a file only a merge commit changed, which no commit of the branch's own
-  touched; a **revert**: a file the squash sets back to an older version of main's, a hunk of a
-  main commit since the branch forked that the squash undoes, or a deleted file that main
-  changed since the fork; a code PR (`crates/`, `xtask/src/`) without a `Review` comment
-  (`ops/agents/rules.md` "Reviewing a PR"); a draft, or a mergeable state other than clean,
-  unstable, or behind. `--merge` then squash-merges, pinned to the head commit it checked, and
-  pulls `main`; `--no-wait` reads CI as it stands. Without `--no-wait` it first waits for the
-  required checks to appear, which GitHub creates a little after a push (up to
-  `MERGE_CHECK_APPEAR_TIMEOUT` seconds, default 300), then watches them. `--local REF [--onto
-  MAIN]` runs the merge-tree, scope, and revert checks on a local commit, without GitHub.
-
-Its scope check fails on a fix made only inside a merge commit's conflict resolution (a
-finisher's or a conflict resolver's merge of main, such as a field a merged test literal now
-needs: #2288). Only the integrator lets such a file through, and only when scope is the sole
-`FAIL` in the output (it prints every failure) and the flagged file's diff has been read and the
-resolution is right: `merge-check.sh --merge --allow-merge-only <PATH> "<REASON>" PR` (once per
-file) passes that file with the reason printed beside it and in the verdict, and warns about a
-path that needed no allowing. A finisher reports the failure instead.
-
-The revert checks exist because #1799 was squash-merged from a branch whose merge of main kept
-stale files: it silently reverted #1796 and #1797, which shipped lost in two releases until #1857
-restored them. `merge-check.sh --local <#1799's head> --onto <its squash's parent>` flags exactly
-the files that squash reverted. A failure is read, not overridden: a deliberate revert or
-deletion says so in the PR, and the integrator merges it by hand.
+- `ops/agents/queue.sh`: one line per open PR: mergeable state, each required job's CI, the
+  `Review` comment, captures, age. Conflicting PRs get no CI until someone resolves them.
+- `ops/agents/merge-check.sh PR` is the check before every merge: it waits for the required
+  checks, works out the squash locally (`git merge-tree` onto `origin/main`), and fails on a
+  failing check, a conflict, a file list that differs from the PR's, a file only a merge commit
+  changed, a **revert** (a file, hunk, or deletion that sets back what main changed since the
+  fork), a code PR without a `Review` comment, or a draft. `--merge` squash-merges pinned to the
+  head it checked; `--no-wait` reads CI as it stands; `--local REF [--onto MAIN]` runs the
+  merge-tree, scope, and revert checks without GitHub. `--help` lists the rest.
+- A fix made only inside a merge commit's conflict resolution fails the scope check. Only the
+  integrator lets it through, when scope is the sole `FAIL` and the file's diff has been read:
+  `merge-check.sh --merge --allow-merge-only <PATH> "<REASON>" PR`. A finisher reports it instead.
+- A revert failure is read, never overridden: a deliberate revert says so in the PR, and the
+  integrator merges it by hand.
 
 ## The false-conflict trick
 
-`main` takes squash merges, so a branch that already contains another PR's commits (a stack, or
-a branch that pulled from a sibling) sees that PR's whole diff again as a conflict although its
-tree already matches. When main's squash commit `S` has the same tree as a commit `C` on your
-branch (`git diff C S --stat` is empty, or nearly), record a merge without taking anything:
+`main` takes squash merges, so a branch that already contains another PR's commits sees that
+PR's whole diff again as a conflict. When main's squash commit `S` has the same tree as a commit
+`C` on your branch (`git diff C S --stat` is empty, or nearly):
 
 ```sh
 git merge -s ours S            # "we already have this": a merge commit with our tree
 git merge origin/main          # the real merge, now only the newer commits
 ```
 
-Check `git diff origin/main --stat` afterwards: only your own changes may remain.
+Afterwards `git diff origin/main --stat` may show only your own changes.
 
 ## Generated files: never hand-merge
 
@@ -107,238 +69,150 @@ Take one side and regenerate; never resolve hunks in these by hand:
 
 | File | Regenerate with |
 |---|---|
-| `wiki/src/generated/*.md` | not committed any more (`.gitignore`); `cargo xtask wiki` writes them |
-| insta snapshots (`crates/ascmearc-core/src/snapshots/`, `src/mapgen/snapshots/`, `src/mapgen/local/snapshots/`) | take `main`'s (`git checkout --theirs -- <path>` while merging main), then `INSTA_UPDATE=always cargo test -p ascmearc-core`, then read the diff (below) |
-| `assets/campaigns/showcase/levels/vast.toml` | take either side, `cargo xtask gen-vast` (`--check` must pass) |
-| `THIRD_PARTY_LICENSES.html` | take either side, `cargo xtask licenses` after `Cargo.lock` is settled |
-| `Cargo.lock` | take `main`'s, then `cargo build --workspace` re-resolves your additions |
-| `tests/golden/*.png` | take `main`'s; CI checks no goldens, so refreshing them (`WGPU_BACKEND=vulkan cargo xtask golden --update` on Linux with lavapipe, never on macOS; `docs/dev/golden.md`) can wait |
+| `wiki/src/generated/*.md` | not committed; `cargo xtask wiki` writes them |
+| insta snapshots | take `main`'s (`git checkout --theirs -- <path>`), then `INSTA_UPDATE=always cargo test -p <crate>`, then read the diff |
+| `assets/campaigns/showcase/levels/vast.toml` | either side, then `cargo xtask gen-vast` (`--check` must pass) |
+| `THIRD_PARTY_LICENSES.html` | either side, then `cargo xtask licenses` once `Cargo.lock` is settled |
+| `Cargo.lock` | `main`'s, then `cargo build --workspace` re-resolves your additions |
+| `tests/golden/*.png` | `main`'s; refreshing them can wait (`golden.md`) |
 
-**Reading an insta diff.** `INSTA_UPDATE=always cargo test -p ascmearc-core` rewrites the `.snap`
-files in place (`cargo insta review` walks them one by one); then `git diff` them. The showcase
-dump snapshots have their state hash redacted, so a change there is a real change in what the
-player sees: a glyph, a message, a light value. A mapgen snapshot is a map: a different room,
-corridor, or vault placement means the generator drew differently (a new random draw before an
-old one, a changed pick by index); accept it only when you can say why, and say it in the PR. A
-snapshot you cannot explain is a bug until proven otherwise. Never accept a snapshot to make a
-test pass.
+**Reading an insta diff.** The showcase dump snapshots have their state hash redacted, so a
+change there is a real change in what the player sees. A mapgen snapshot is a map: a different
+placement means the generator drew differently; accept it only when you can say why, and say it
+in the PR. A snapshot you cannot explain is a bug until proven otherwise. Never accept a snapshot
+to make a test pass.
 
-**Orphan snapshots.** A renamed or removed snapshot test leaves its `.snap` file behind. CI fails
-on one (#1537): its test run records every snapshot file a test reads
-(`INSTA_SNAPSHOT_REFERENCES_FILE`), and `.github/scripts/orphan-snapshots.sh` rejects a committed
-`.snap` not among them. Delete the orphan (or `cargo insta test --unreferenced=delete`).
+**Orphan snapshots.** CI fails on a committed `.snap` no test reads
+(`.github/scripts/orphan-snapshots.sh`). Delete it (or `cargo insta test --unreferenced=delete`).
 
 ## One build of ascmearc-core
 
-Cargo resolves features per command, so `cargo test --workspace`, `cargo dev`, `cargo dev-cli`,
-and `cargo xtask` each see their own tree. A crate whose features differ anywhere below it gets
-another fingerprint, so before #1572 ascmearc-core (300k lines) was built once per tree: twice in a CI job, and again on every switch between the tests, the CLI,
-and xtask after an edit to core. Three things keep the trees equal below ascmearc-core (it has no
-features of its own: the test world's `showcase` feature is `ascmearc-assets`', #1587):
+Cargo resolves features per command, and a crate whose features differ anywhere below it is
+built again. ascmearc-core is built once for the tests, `cargo dev`, `cargo dev-cli`, and
+`cargo xtask` because the trees below it are kept equal (it has no features of its own; the test
+world's `showcase` feature is `ascmearc-assets`'):
 
 - the workspace's `flate2` (default features) carries what the game's tree adds;
-- `crates/workspace-hack` (no code; a dependency of `ascmearc-cli` and xtask) pins the rest the
-  game's tree and the tests' dev-dependencies add below ascmearc-core, the proc macros' host
-  crates (`syn` 3, and `syn` 2 with `extra-traits` and `visit-mut`) as build dependencies;
-- the client (`ascmearc`) depends on it too, with the features the window's tree turns on below it
-  (`bytemuck`, `libc`, ...), so `cargo dev`, `cargo dev-tui` and the tests build the client once;
-- `[profile.dev.build-override] debug = false`: without it, Cargo builds a host crate the game
-  also uses at runtime (`unicode-ident`) with debug info, and without it in a tree that does not.
+- `crates/workspace-hack` (no code; a dependency of `ascmearc-cli`, xtask, and the client) pins
+  the rest the game's tree and the tests' dev-dependencies add, the proc macros' host crates as
+  build dependencies;
+- `[profile.dev.build-override] debug = false`, so a host crate the game also uses at runtime is
+  built alike in every tree.
 
-After a dependency update, check it: after `cargo test --workspace --no-run`, each of
-`cargo build -p xtask`, `-p ascmearc-cli --features showcase`, and `-p ascmearc-app --features
-showcase` compiles no ascmearc-core. Where one does, compare the trees: `cargo tree -p <member> -e normal,build -f '{p} {f}'`, or, for
-everything Cargo hashes (features, profile, host or target), `RUSTC_BOOTSTRAP=1 cargo build -p
-<member> --unit-graph -Z unstable-options`; the difference goes into
-`crates/workspace-hack/Cargo.toml`. Release builds are other trees by design; a build without
-the `showcase` feature (the plain `cargo build`, the release configuration, the web build)
-changes only `ascmearc-assets` and the binaries above it.
+After a dependency update, check it: after `cargo test --workspace --no-run`, each of `cargo
+build -p xtask`, `-p ascmearc-cli --features showcase`, and `-p ascmearc-app --features showcase`
+compiles no ascmearc-core. Where one does, compare `cargo tree -p <member> -e normal,build -f '{p}
+{f}'` (or `RUSTC_BOOTSTRAP=1 cargo build -p <member> --unit-graph -Z unstable-options`), and put
+the difference into `crates/workspace-hack/Cargo.toml`.
 
 ## Hot registries: insert by group, never append
 
-Every list a feature extends is edited by every feature. Two PRs that both append at the end
-conflict every time; two that insert at different places merge cleanly. So:
+Two PRs that both append at the end of a list conflict every time; two that insert at different
+places merge cleanly.
 
-- **New entries go where they belong** (alphabetically, or by the group the list is in), never at
-  the end: `Action` and its replay text syntax (`action/mod.rs`: the enum; `action/text.rs`: the
-  `VERBS` table and `Display`), `ActionKind::ALL` and `data/actions.toml`, `KeyCommand` and `REBINDABLE`
-  (`settings/keys.rs`: the controls screen shows that order, so a new command goes next to its
-  group), the dump layers (`dump/layer.rs`, `dump/mod.rs::layer_rows`), the settings rows (`ui/settings_screen.rs`), the
-  `Content` fields and `Content::load` steps, the `mod` lists (`world/<group>/mod.rs`: below),
-  the wiki's `mod` and `TOPICS` lists (`xtask/src/wiki/mod.rs`), each wiki topic's `TABLES`,
-  and `wiki/src/SUMMARY.md` (pages by topic), `tests/golden/manifest/*.toml` (the feature's own file), the content fingerprint
-  groups, and single-file data tables (`data/slots.toml`, `stats.rs`, `data/weapon_skills.toml`,
-  `data/actions.toml`, ...), and the numbered table directories (`data/status/`,
-  `data/terrain/`, `data/factions/`, `data/room_effects/`, `data/talents/trees/` and
-  `systems/`: `NNN-id.toml`, a new file takes a free number where it belongs).
-- **Fixed-size arrays become slices** when a feature would grow them: `pub const ALL: &[Kind] =
-  &[...]`, never `[Kind; 23]`, so two PRs adding an entry do not both edit the length.
+- **New entries go where they belong** (alphabetically, or by the list's group), never at the
+  end: `Action` and its `VERBS` table (`action/text.rs`), `ActionKind::ALL` and
+  `data/actions.toml`, `KeyCommand` and `REBINDABLE` (`settings/keys.rs`), the dump layers
+  (`dump/layer.rs`), the settings rows, the `Content` fields and load steps, the `mod` lists, the
+  wiki's `TOPICS` and `TABLES` and `wiki/src/SUMMARY.md`, `tests/golden/manifest/*.toml`,
+  single-file data tables, and the numbered data directories (`data/status/`, `data/terrain/`,
+  `data/factions/`, `data/room_effects/`, `data/talents/`: a new `NNN-id.toml` takes a free
+  number by its group, never the last).
+- **Fixed-size arrays become slices** when a feature would grow them (`&[Kind]`, never
+  `[Kind; 23]`).
 - **Never reorder what exists** in a list whose order is observable: the content fingerprint's
-  id lists (terrain, creatures, levels, lights, dungeon branches, objects, equipment slots,
-  skills, room effects, weapon skills, statuses, diseases, traps, shops: ids are indices in
-  saves), the stats (`stats!`: display order), the slots (screen order), the weapon skills and
-  styles (saved by index), the controls screen's binding order (`REBINDABLE`), the wiki's page
-  and table order. Moving an existing entry is a deliberate change: say so in the PR.
-- **Content that churns is a directory**, one file per entity: `assets/data/creatures/`,
-  `objects/`, `materials/`, `affixes/` (`docs/dev/content.md`). A new creature is a new file; a
-  renamed id is a renamed file; never put two unrelated entities in one file; the affix settings
-  (`[rarity]`, `[magic]`, `[rare]`, `[names]`) live only in `data/affixes.toml`. A table's ids are
-  indices in path order, so two PRs adding files both change the ids after theirs: that is the
-  per-release save bump's business, not the PR's.
-- **A feature's dispatch lives in its own module**: one match arm in `world/mod.rs::player_acts`
-  calling `self.feature(..)` in `world/<group>/feature.rs`, one line each in the other hot files
-  (`action/mod.rs`, `content/mod.rs`, `dump/mod.rs`, `input/play.rs`, `settings/keys.rs`), and its own tests
-  file (`world/<group>/feature_tests.rs`).
-- **`world/` is one folder per subsystem** (#1497, #1496): `world/mod.rs` declares the groups,
-  each under a comment naming it and its `docs/dev/` topics (`turn`, `levels`, `combat`,
-  `health`, `magic`, `creatures`, `allies`, `character`, `classes`, `skills`, `items`, `crafting`,
-  `fixtures`, `people`, `campaigns`), and each folder's `mod.rs` lists its modules, then its test
-  modules inside one `cfg_if! { if #[cfg(test)] { ... } }` block, each list sorted by name. A new
-  module is one line, `mod feature;` in its folder's list, and its tests one line, `mod
-  feature_tests;` in the folder's `cfg_if!` block (no `#[cfg(test)]` of its own: the block gives
-  it). Pick the folder of the feature's `docs/dev/` topic; a test of a campaign's places end to end
-  goes in `campaigns/`. The `cfg_if!` is a local macro (defined in `world/mod.rs`, before the
-  folders) shaped and named after the `cfg-if` crate's because rustfmt follows `mod` declarations
-  inside `cfg_if!` and no other macro: under any other name `cargo fmt` would skip the test files.
-- **Visibility in `world/`**: an item starts at `pub(super)`, its folder only, and is widened to
-  `pub(in crate::world)` when another folder uses it (`pub(crate)` only for what code outside
-  `world/` reads); a folder's module is `pub(in crate::world) mod` the same way. A module names
-  the root's items as `crate::world::World` and another folder's as
-  `crate::world::combat::fight::...`; `super::` reaches only its own folder.
-- **Docs follow the same rule**: a feature edits its own `docs/dev/<topic>.md` (a new topic file
-  adds its line to `docs/dev/README.md`, in its group) and, when it changes a rule or the intent,
-  the `spec/` bullet that states it (next to the related ones; a new creature, object, or spell
-  edits nothing there); `docs/dev/cli.md` for a new
-  flag, `--screen` name, scenario, dump layer, or action (by its group); CLAUDE.md only for a new
-  command; the wiki gets its page and tables; `README.md` only when the PR changes a feature it
-  names or a look it pictures.
+  id lists (ids are indices in saves), the stats (display order), the slots (screen order), the
+  weapon skills and styles (saved by index), `REBINDABLE` (the controls screen's order), the
+  wiki's page and table order. Moving an entry is a deliberate change: say so in the PR.
+- **Content that churns is a directory**, one file per entity (`assets/data/creatures/`,
+  `objects/`, `materials/`, `affixes/`). Never put two unrelated entities in one file. A table's
+  ids are indices in path order; ids moving after a new file are the release's save bump's
+  business, not the PR's.
+- **A feature's dispatch lives in its own module**: one match arm in `World::player_acts`
+  calling `self.feature(..)` in `world/<group>/feature.rs`, one line in each other hot file, and
+  its own tests file.
+- **`world/` is one folder per subsystem**: `world/mod.rs` declares the groups; each folder's
+  `mod.rs` lists its modules, then its test modules inside one `cfg_if!` block, each sorted by
+  name. A new module is one `mod feature;` line, its tests one `mod feature_tests;` line in the
+  block. The `cfg_if!` is a local macro named after the `cfg-if` crate's because rustfmt follows
+  `mod` declarations inside a macro of that name only.
+- **Visibility in `world/`**: an item starts at `pub(super)` and widens to `pub(in crate::world)`
+  when another folder uses it (`pub(crate)` only for code outside `world/`); `super::` reaches
+  only its own folder.
+- **Creature roster PRs** change data only: the tag list is `assets/data/creatures/README.toml`
+  (a tag's line added by group, only when something uses it); `assets/data/plurals.toml` is
+  alphabetical; test fixtures take their factions from the shipped data, so a new faction or
+  creature edits no test.
 
 ## One home per fact
 
-A fact written in several places drifts: the copies come to disagree, and no merge conflict
-says so. It also makes every feature PR edit four to six files, which then become the hot files
-of the next merge. So each kind of fact has **one home**; everywhere else links to it
-(`spec/12-character.md` "Professions and crafting", `docs/dev/crafting.md` "Making a recipe")
-instead of restating it.
+A fact written in several places drifts, and makes every feature PR edit four to six files. So
+each kind of fact has **one home**; everywhere else links to it.
 
 | Kind of fact | Its one home | Never in |
 |---|---|---|
 | What a module, type, or function does; its fields; what it calls | the code: `//!` on the module, `///` on the item | `docs/dev/` |
 | Rules and intent in the game's terms | `spec/` | `docs/dev/`; code comments beyond a link |
-| Numbers (`docs/dev/content.md` "Tuning numbers live in data") | the data under `assets/` (the rule's own file, a one-system file in `data/rules/`, else `data/rules/tuning.toml`), never a Rust `const`; its comments name keys, not values | prose anywhere, `//!` included; the wiki's generated tables show them |
+| Numbers (`content.md` "Tuning numbers live in data") | the data under `assets/`, never a Rust `const`; its comments name keys, not values | prose anywhere, `//!` included; the wiki's generated tables show them |
 | Explanation for players, exact numbers | `wiki/` (generated tables, `xtask/src/wiki/`) | `docs/dev/` |
 | Invariants spanning modules, chokepoints, extension recipes | one line in the area's `docs/dev/` file and on the chokepoint's own `///` | |
 | Owner rulings and decisions the code cannot show | `docs/dev/`, one line with the date or issue | |
-| Commands, flags, dump layers, action text, replay files, how-tos | `docs/dev/cli.md`, this playbook, `golden.md`, `releases.md` | CLAUDE.md and `spec/13-development.md` link |
+| Commands, flags, dump layers, action text, replay files, how-tos | `cli.md`, this playbook, `golden.md`, `releases.md` | CLAUDE.md and `spec/13-development.md` link |
 | How agents work | CLAUDE.md (short), this playbook, `ops/agents/rules.md` | |
-| History: what was tried, slices, "so far" | git, PRs, issues; `docs/dev/optimizations.md` for rejected performance ideas only | `docs/dev/`, `spec/` |
+| History: what was tried, slices, "so far" | git, PRs, issues; `optimizations.md` for rejected performance ideas only | `docs/dev/`, `spec/` |
 
-- **A PR edits the home of each fact it changes**, and turns any copy of that fact it comes
-  across into a link. The existing copies are folded into links as their topics are next
-  touched, not in a sweep.
+- **A PR edits the home of each fact it changes**, and turns a copy it comes across into a link.
+  Most PRs change no doc.
 - **The homes state what is true now**, not its history: no "since #N", "was X, now Y", "no
-  longer", or "until #N". An issue link belongs where the reason matters (at most one per
-  section is a good guide); the history itself lives in the PRs and issues.
-- **A built design is deleted** by the PR that finishes building it ("Design documents").
-- `spec/` names no module, function, issue, or history (the owner, 2026-11-14): it states the
-  rules and the intent in the game's terms.
-
-## Roster and content PRs and hot docs
-
-Creature roster PRs change data, never a doc that lists creatures or factions (the tag list is
-the one in `assets/data/creatures/README.toml`). Other hot spots seen in the
-roster wave, and what to do in each:
-- `assets/data/factions/`: a new faction takes a free `NNN-` number by its group, never the last.
-- test fixtures and the factions list: `world/{equip,magic,object,read}_tests.rs` take their
-  at-peace factions from `world/creatures/fixture_factions.rs::peaceful_factions()` (the shipped
-  `factions/` without its grudges), so a new faction edits none of them. `world/magic/mana_tests.rs`
-  keeps the shipped `status/` and replaces only the few statuses it needs
-  (`status_text()`), so a creature's rider status needs no fixture edit.
-- the creatures README tag list: add a tag's line by group, only when something uses the tag.
-- `assets/data/plurals.toml`: insert alphabetically.
-- `xtask/src/wiki/mod.rs` test rows that list creatures use `row_has(page, start, fragments)`:
-  assert the stable parts of a row, never the whole list, so a creature edits no assertion.
+  longer", or "until #N". An issue link belongs where the reason matters, at most one a section.
+- `spec/` names no module, function, issue, or history (the owner, 2026-11-14).
+- Each `docs/dev/` file stays under 400 lines; `cargo xtask hygiene` checks it.
 
 ## The save format: pinned to the version
 
-A save is pinned to the game version that wrote it (#840, `docs/dev/saves.md`): another
-version's save is listed, never loaded. There is no format number: the workspace version, which
-the release bumps, is the pin, and nothing carries a save across it. So a feature PR that
-renames, removes, or merges an id (a talent, a story line, an affix tier) adds **no** load-time
-mapping, `merged` table, or lenient read for old saves, and no `#[serde(default)]` on a new
-field of saved state (`docs/dev/saves.md` "The format"). Feature PRs that change `WorldState` or the content fingerprint (any new id in an indexed
-table) say "saves change" in the PR: development builds share a version, so their saves are not
-promised across builds, and a save a build cannot read is renamed `<id>.sav.bad`, never lost.
-The release that bumps the workspace version touches no test file: the fixture summaries under
-`tests/golden/saved-characters/saves/` say `@VERSION@` (all but Osric's, another version's on
-purpose), and the screen snapshots write the version `[version]` (#1532).
+A save loads only in the exact game version that wrote it (`saves.md`); another version's is
+listed, never loaded. The workspace version is the pin, so a PR that renames, removes, or merges
+an id adds **no** load-time mapping, alias, or lenient read, and no `#[serde(default)]` on a new
+field of saved state. A PR that changes `WorldState` or the content fingerprint (any new id in an
+indexed table) says "saves change": development builds share a version, and a save a build
+cannot read is renamed `<id>.sav.bad`, never lost. The release that bumps the version touches no
+test file: fixture summaries say `@VERSION@`, the screen snapshots `[version]`.
 
 ## Random streams: every rule draws by its own key
 
-There is no shared gameplay stream (#1662). Every rule that rolls in play draws from a stream of
-its own, keyed by what it decides, so a draw added to or taken from one rule never moves
-another's rolls: the replays, insta snapshots, and golden walks of unrelated features stay as
-they were, and PRs in flight no longer conflict over them. The scheme is `rng.rs`'s module docs
-("Keys"); the rules:
+There is no shared gameplay stream. Every rule draws from a stream keyed by what it decides, so a
+draw added to one rule never moves another's rolls, and unrelated replays and snapshots stay as
+they were. The scheme is `rng.rs`'s module docs; the rules:
 
-- **A moment's draw** is `draw!(self, "<rule>/<decision>/<actor key>")` in a `World` method
-  (`crate::rng::draw`): the label names the rule and whom it concerns, and the key is the label,
-  the second of game time, and how many draws of that label the second has seen
-  (`<label>@<second>#<n>`, counted by `WorldState::draws`, a `rng::Draws`). Several dice of one
-  decision (a check and the degrees it inflicts) come from the one stream; distinct decisions
-  take distinct labels, so no rule's draw counts against another's. An actor is named by its
-  `Actor::key` (`self.state.actors.key(id)`, `player` for the player), never its `ActorId`
-  (`rng.rs`, "Actor keys": the id is the global creation counter, which renumbers every later
-  creature when one more or fewer is made earlier).
-- **A one-shot decision of an entity** (what a creature drops as it dies, its grade as it is
-  made, a trader's wares) is `Rng::stream(seed, "<rule>/<actor key>")`, or a constructor in
-  `rng.rs` when the stream is shared by several callers (`Rng::grade`, `Rng::court`). Its key
-  must be unique by construction: the entity's key, a level's id, a quest's id.
-- **A kept stream of a subsystem** (`training`, `levels`, `ruin`, `encounters`, a level's
-  `spawn/<level id>`) is sequential within that subsystem and kept in the state; only its own
-  draws move it. Add no new kept stream unless the rolls must continue across the run in order.
-- **Unique and stable.** A key names *what* is decided, never how many things came before it:
-  level id, cell, actor key, the moment, an attempt number. Two decisions never share a key
-  (include enough context, or let `draw!`'s counter settle repeats in one second). A PR that adds
-  or changes keys says why each is unique and stable.
-- **Every label is written at its site**, so `grep 'draw!(' crates/ascmearc-core/src` lists them
-  all; the table at the top of `rng.rs` lists the one-shot and kept streams. Add a new one-shot
-  or kept stream to that table in the same PR, in its group.
-- **The guard**: `WorldState` has no shared stream to draw from, so a new draw must name a key;
-  `Rng::stream` in a `World` method is reviewed for the uniqueness and stability above.
+- **A moment's draw** is `draw!(self, "<rule>/<decision>/<actor key>")` in a `World` method:
+  distinct decisions take distinct labels; several dice of one decision share one. An actor is
+  named by its `Actor::key`, never its `ActorId` (a creation counter that renumbers).
+- **A one-shot decision of an entity** (its drops, its grade, a trader's wares) is
+  `Rng::stream(seed, "<rule>/<key>")`, keyed by something unique by construction.
+- **A kept stream of a subsystem** is sequential and kept in the state; add one only when the
+  rolls must continue across the run in order.
+- **Unique and stable.** A key names *what* is decided, never how many things came before it. A
+  PR that adds or changes keys says why each is unique and stable.
+- **Every label is written at its site** (`grep 'draw!(' crates/ascmearc-core/src` lists them);
+  a new one-shot or kept stream joins the table at the top of `rng.rs` in the same PR.
 
-**The state hash's format.** `World::state_hash` (`world/turn/hash.rs`) is FNV-1a over the
-postcard encoding of `WorldState` (a save's format, `docs/dev/saves.md` "The format"), streamed
-into the hasher. It therefore also depends on postcard's format and on `rand_chacha`'s serde
-format for every kept stream (`rng.rs`): a dependency bump that changes either changes every
-replay's recorded hashes with no rule change.
-Such a bump says so in its PR and re-creates the test replays (`cargo dev-cli replay --create`,
-then `--verify`); old replay files then warn on load, as any divergence does.
+**The state hash** (`World::state_hash`) hashes the postcard encoding of `WorldState`, so it also
+depends on postcard's and `rand_chacha`'s serde formats: a dependency bump that changes either
+changes every replay's hashes with no rule change. Such a bump says so and re-creates the test
+replays (`cargo dev-cli replay --create`, then `--verify`).
 
 ## Design documents
 
-A design that needs the owner's approval before anyone builds it (a feature too large for an
-issue body, or one with many choices to review) is a **draft PR that adds
-`docs/design/<topic>.md`** and changes nothing else.
+A design that needs the owner's approval before anyone builds it is a **draft PR that adds
+`docs/design/<topic>.md`** and changes nothing else (CI then skips the build).
 
-- The owner reviews it in the PR: line comments, suggested changes, a review with questions.
-  Answer by revising the document; each revision is a commit, so the owner can see what changed
-  since their last read.
-- **Merging the PR approves the design.** Then split it into implementation issues, each linking
-  to the section it implements.
-- **The PR that finishes building it deletes it**: its rules and decisions move to their one
-  home (`spec/`, the area's `docs/dev/` file, or the code's doc comment); git keeps the rest.
+- The owner reviews it in the PR; each revision is a commit.
+- **Merging the PR approves the design.** Then split it into issues, each linking its section.
+- **The PR that finishes building it deletes it**: its rules and decisions move to their one home
+  first (`spec/`, the area's `docs/dev/` file, or the code's doc comment).
   `docs/design/README.md` lists the unbuilt designs.
-- CI's `changes` job sees a PR that touches only `docs/design/` and skips the build. The
-  required checks report as skipped, which counts as passing. Touching any other file builds as
-  usual, so keep design PRs to their document.
-- A document can be any length (issue and Discussion bodies stop at 65,536 characters). Prefer
-  tables to prose.
 
-## Agents and context
+## Agents
 
-The agents' roles, their briefs (`ops/agents/local/` for local subagents, so they survive a wiped
-`/tmp`; `ops/agents/engineer/` and `finisher/` in the cloud), and their models are in
-`ops/agents/README.md`; what every brief shares is in `ops/agents/rules.md`, the one copy. A
-feature agent stops when its PR is open: it never waits for CI and is never resumed. A code PR is
-reviewed by a fresh reviewer before it merges (`ops/agents/rules.md` "Reviewing a PR"). Agents keep contexts small: read files in parts, grep, filter test output.
+Roles, briefs, and models: `ops/agents/README.md`; what every brief shares:
+`ops/agents/rules.md`, the one copy.

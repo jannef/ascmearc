@@ -1,4 +1,4 @@
-//! Altars (`data/altars.toml`; `docs/dev/faith.md` "Altars", the design `docs/design/prayer.md`
+//! Altars (`data/altars.toml`; `docs/dev/character.md` "Faiths, altars, and the rite", the design `docs/design/prayer.md`
 //! §6, #2808): every living altar but an old one belongs to one faith. Its kind, seen by its
 //! glow and named by its words, follows the faith's side: a **hallowed** altar (a goodly
 //! faith's), an **unhallowed** one (a wicked faith's), or a **crude** one (a faith of no side:

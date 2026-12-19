@@ -1,6 +1,6 @@
 # A suit of plate armour: by weight, four hours (its chitin and dragonbone are loot's, never
 # forged), forged at an anvil from the smith's metal stock (docs/design/recipes.md §6 "Body armour",
-# the metal route; docs/dev/crafting.md). The stock is priced by the weight.
+# the metal route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "plate_armour"
 name = "Plate armour"

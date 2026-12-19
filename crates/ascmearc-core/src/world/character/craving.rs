@@ -1,4 +1,4 @@
-//! The ratfolk craving (#1804; docs/design/ratfolk-craving.md, `docs/dev/craving.md`;
+//! The ratfolk craving (#1804; docs/design/ratfolk-craving.md, `docs/dev/character.md`;
 //! `data/rules/craving.toml`, `content/craving.rs`): a player of the race that craves who eats
 //! the flesh of the thinking grows in power and loses themselves; and one of another race who
 //! takes Surrender to hunger (the talent with `craves`) likewise from the pick on, the corpses

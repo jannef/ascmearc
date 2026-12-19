@@ -212,7 +212,7 @@ pub struct LevelState {
     /// Shops, none overlapping another: who keeps each, what the player owes
     /// there, and how its keeper stands toward them.
     pub(crate) shops: Vec<Shop>,
-    /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show at the same
+    /// A floor above the ground (docs/dev/world.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
     pub(crate) below: Option<Ident>,
     /// How many storeys above `below` it stands; 0 without one.

@@ -1,4 +1,4 @@
-//! Flying (#3450; docs/dev/creatures.md "Flying"): a creature whose type `flies` (a bat, a
+//! Flying (#3450; docs/dev/creatures.md "Gimmicks"): a creature whose type `flies` (a bat, a
 //! mote, a skull) keeps off the ground and the water, so no rule that needs a foot on them
 //! reaches it. Each rule asks [`World::flies`] where it decides:
 //!

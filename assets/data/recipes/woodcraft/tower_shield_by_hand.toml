@@ -1,5 +1,5 @@
 # A tower shield of wood, hide, chitin, or dragonscale, by hand: Woodcraft's, with a knife carried
-# and no station (docs/design/recipes.md §6 "Shields", the hand route; docs/dev/crafting.md "Hide
+# and no station (docs/design/recipes.md §6 "Shields", the hand route; docs/dev/items.md "Hide
 # gear"). The stock is priced by the weight.
 [[recipe]]
 id = "tower_shield_by_hand"

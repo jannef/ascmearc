@@ -1,5 +1,5 @@
 # The animal companion (docs/design/ranger-companion.md;
-# docs/dev/companion.md): a beast that is yours for good, an ally of `allies.toml`'s core with
+# docs/dev/creatures.md): a beast that is yours for good, an ally of `allies.toml`'s core with
 # data of its own. This file holds only the companion's own numbers; the allies' rules (heel,
 # leash, orders, the cap, the kill's share) are allies.toml. Without this file no companion can
 # be made: the ranger's Animal companion then gives nothing.

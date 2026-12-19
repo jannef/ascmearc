@@ -1,5 +1,5 @@
 //! The animal companion (docs/design/ranger-companion.md
-//! §5–§8; `docs/dev/companion.md`): a beast that is the player's for good. It is an ally of the
+//! §5–§8; `docs/dev/creatures.md`): a beast that is the player's for good. It is an ally of the
 //! core (`ally.rs`: [`Actor::ally`], the side, the arm, the orders, the retinue) with
 //! `source = Companion(CompanionData)`, `until = None`, and four things of its own:
 //!

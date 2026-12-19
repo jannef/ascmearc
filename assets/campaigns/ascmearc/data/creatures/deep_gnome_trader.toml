@@ -1,7 +1,7 @@
 # Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
 # may name.
 #
-# A deep-gnome trader (#1434; docs/dev/creatures/deep-gnomes.md): keeps a store in Gimmwīc (its
+# A deep-gnome trader (#1434; docs/dev/creatures.md): keeps a store in Gimmwīc (its
 # level file's `[[shop]]` tables name the type with `creature`) and on the rooms floors of
 # Dēopgang (the branch's `shops`), with data/shops.toml's shared kit and purse, at its post beside
 # the door. Like every keeper it trades with all and fights no one until robbed or attacked: then

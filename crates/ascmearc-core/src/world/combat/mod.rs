@@ -1,5 +1,4 @@
-//! Combat (docs/dev/combat.md, ranged-combat.md, weapon-skills.md, weapon-abilities.md, blood.md,
-//! surprise.md).
+//! Combat (docs/dev/combat.md).
 
 mod ambush;
 mod approach;

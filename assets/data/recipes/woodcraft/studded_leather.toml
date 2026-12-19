@@ -1,6 +1,6 @@
 # A studded leather jerkin of hides, its studs an ingot of any metal (spent, never a part):
 # Woodcraft's, with a knife carried and no station (docs/design/recipes.md §6 "Body armour", the
-# hand route; docs/dev/crafting.md "Hide gear"). The stock is priced by the weight.
+# hand route; docs/dev/items.md "Routes"). The stock is priced by the weight.
 [[recipe]]
 id = "studded_leather"
 result = { object = "studded_leather" }

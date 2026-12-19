@@ -1,5 +1,5 @@
 //! Crafting by recipe (professions; docs/design/professions.md §6, §8;
-//! docs/dev/crafting.md): what a profession's screen lists, and [`Action::Craft`].
+//! docs/dev/items.md): what a profession's screen lists, and [`Action::Craft`].
 //!
 //! - **The rows** ([`recipe_rows`], what [`PerceptionView::recipes`] reads): a profession's
 //!   recipes in path order, for one trained in the skill (none for the untrained: every recipe
@@ -557,7 +557,7 @@ impl World {
     /// skill ([`World::binding_boon`]: the jewelcraft lure's on every Jewelcraft check). The one
     /// read of what every crafting check adds: a recipe, Temper and Whittle, Cut and Set,
     /// salvage's materials and affixes, mining, rigging, Make do and mend, and enchanting; each
-    /// adds its own terms to it (Fletcher's for the arrows; docs/dev/crafting.md "One check").
+    /// adds its own terms to it (Fletcher's for the arrows; docs/dev/items.md "One check").
     pub(in crate::world) fn craft_check(&self, stat: Stat, skill: SkillId) -> i32 {
         let me = self.state.player();
         me.craft_modifier(&self.content, stat, skill) + self.binding_boon(skill)

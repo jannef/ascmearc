@@ -1,4 +1,4 @@
-# What burnt grass, bushes, and fences leave (`world/levels/fire.rs`, docs/dev/fire.md): bare
+# What burnt grass, bushes, and fences leave (`world/levels/fire.rs`, docs/dev/world.md): bare
 # black ground that burns no more.
 [[terrain]]
 id = "scorched_earth"

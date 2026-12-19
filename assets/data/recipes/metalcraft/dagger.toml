@@ -1,5 +1,5 @@
 # A dagger, forged at an anvil from the smith's metal stock (docs/design/recipes.md §6
-# "Melee weapons", the metal route; docs/dev/crafting.md). The stock is priced by the weight.
+# "Melee weapons", the metal route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "dagger"
 result = { object = "dagger" }

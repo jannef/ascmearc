@@ -1,4 +1,4 @@
-# The beasts (docs/dev/creatures/beasts.md; content::beast_roster_tests checks them): the
+# The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the
 # witch's raven, *hræfn* (#929; docs/design/witch-familiar.md §6), the far-seeing one, keenest
 # in daylight. It flies: no footsteps. A familiar's kind (familiars.toml), called, never tamed.
 # Wildlife: it fights no one unless it is someone's.

@@ -1,7 +1,7 @@
 # Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
 # may name.
 #
-# The binder of Gimmwīc (#1446; docs/dev/creatures/deep-gnomes.md): Ysella the Binder (her npc
+# The binder of Gimmwīc (#1446; docs/dev/creatures.md): Ysella the Binder (her npc
 # dialogue, campaigns/ascmearc/data/dialogue/gimmwic.toml), who keeps to the garden at the town's
 # east edge and binds the deep's crystal to the gnomes' work. Her quest opens the crystal portal
 # beside her and asks for the crystal guardian of Meyn Bew. Only the town's legend places her.

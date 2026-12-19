@@ -1,4 +1,4 @@
-# The gates (#1295, docs/design/miscasts-review.md §6; docs/dev/creatures/gates.md). A black gate on
+# The gates (#1295, docs/design/miscasts-review.md §6; docs/dev/creatures.md). A black gate on
 # the lower planes: the yugoloths who serve for pay, and the fiends of no family. Made only by a
 # miscast (miscasts/black_gate.toml): rooted, with no attack of its own, it lets fiends through on
 # its cooldown at no cost, `loosed`, at peace with them. Killing it is the fix: what came through stays, but

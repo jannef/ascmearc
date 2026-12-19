@@ -1017,7 +1017,7 @@ pub struct Content {
     /// The check of reading a scroll (`data/rules/decipher.toml`); none without
     /// it.
     decipher: Option<DecipherRules>,
-    /// The magic crystals' colours (`data/crystals.toml`, docs/dev/enchanting.md); none without
+    /// The magic crystals' colours (`data/crystals.toml`, docs/dev/items.md); none without
     /// it.
     crystals: Option<Crystals>,
     /// Enchanting's numbers (`data/rules/enchanting.toml`); none without it.

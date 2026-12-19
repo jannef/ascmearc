@@ -1,5 +1,5 @@
 //! The dark face of the prayer (the priest design `docs/design/priest.md` §6.2, §6.3;
-//! `docs/dev/prayer.md`): what the dark powers add to the cures they answer. No draw here but a
+//! `docs/dev/magic.md`): what the dark powers add to the cures they answer. No draw here but a
 //! passed-on disease's incubation (`World::infect`'s).
 //!
 //! - **The plague passed on**: each disease the prayer cures is caught by the nearest creature

@@ -1,7 +1,7 @@
 # Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
 # may name.
 #
-# The ward-stone (#1823; docs/dev/towers.md "Drȳtorr"): a waist-high stone cut with a wizard's
+# The ward-stone (#1823; docs/dev/world.md "Towers"): a waist-high stone cut with a wizard's
 # ward, set where callers pass. It never moves (`rooted`); its glyphs catch the eye of whoever it
 # sees and make them sluggish, and it sparks at whoever comes beside it. One of the tower folk:
 # drawn only by the towers' floors, never a stray (`stray = false`).

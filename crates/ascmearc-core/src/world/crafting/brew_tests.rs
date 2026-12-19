@@ -1,4 +1,4 @@
-//! Brewing (docs/dev/crafting.md "Brewing"; #1357): Alchemy's herb recipes as the design's table
+//! Brewing (docs/dev/items.md "Brewing"; #1357): Alchemy's herb recipes as the design's table
 //! gives them, a brew choosing nothing (its herbs taken from the pack, the dialog's plan naming
 //! the potion truly), twenty minutes' work, the potion made known for what it is, no grade at any
 //! margin, a failure spending the herbs for a murky draught and a failure by `fumble_by` for a brewer's
