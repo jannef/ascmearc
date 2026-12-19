@@ -49,16 +49,6 @@ pub(in crate::mapgen) struct Segment {
 }
 
 impl Segment {
-    /// A piece no longer than world cell `p`: its distance is the cell's.
-    pub fn point(p: (i32, i32)) -> Self {
-        Self {
-            from: p,
-            to: p,
-            brook: false,
-            held: (false, false),
-        }
-    }
-
     /// How far world cell `p` lies from the segment, in tenths of a column (a row counts as
     /// two: on screen a cell is about twice as tall as it is wide).
     pub fn distance(&self, p: (i32, i32)) -> i32 {
