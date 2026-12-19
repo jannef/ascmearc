@@ -1,19 +1,18 @@
 # Rules every Ascmearc agent follows
 
-The shared part of the agent briefs, local (`local/*.md`) and cloud (`engineer/agent.md`,
-`finisher/agent.md`); the roles, their models, and their launchers are in `README.md`. A brief
-keeps only its role, its spawn fields, and its environment, and restates none of this. CLAUDE.md
-is the source of truth for commands, verification, and the project's hard rules; this file adds
-what agents must do on top of it. When a rule is cut, delete it: don't write a replacement rule
-in its place (the owner, 2026-11-07). Agents read this file from `main` (`git fetch origin && git
-show origin/main:ops/agents/rules.md`), never from a PR's branch, which may hold an older copy.
+What every brief (`local/*.md`, `engineer/agent.md`, `finisher/agent.md`; roles and models in
+`README.md`) shares; a brief restates none of it. CLAUDE.md is the source of truth for commands,
+verification, and the hard rules; this file adds what agents do on top. A cut rule is deleted,
+never replaced (the owner, 2026-11-07); every Monday the integrator refines it from the week's
+PRs (`README.md` "Weekly review"). Read it from `main` (`git show origin/main:ops/agents/rules.md`
+after a fetch), never from a PR's branch.
 
 ## Read first
 
-CLAUDE.md, then `docs/dev/merging.md` in full, then only the `docs/dev/` topic files and `spec/`
-sections the job touches. A `docs/design/` file marked "Built; this file is history" is not
-current: read the spec sections and topics it names instead. Keep the context small: read files
-in parts, grep, filter test output to failures and the summary, never print whole diffs or logs.
+CLAUDE.md, then the sections of `docs/dev/merging.md` the job needs (not in full), then the
+code's own doc comments and only the `docs/dev/` area file the job touches. Keep the context
+small: read files in parts, grep, filter test output to failures and the summary, never print
+whole diffs or logs.
 
 ## How a change lands
 
@@ -44,16 +43,18 @@ On top of CLAUDE.md's hard rules:
   chance, fate, or random. Developer text describes determinism exactly.
 - Info screens are numbered pages (1-9 switch between them); every confirmation uses the one
   parameterized dialog.
-- Tunable numbers live in `assets/data/`, never as constants in code. Group hostility is a
-  faction's stance in run state, never per-actor code. No event bus, event sourcing, or callback
-  system: rules stay `World` methods (the owner, 2026-12-03).
+- Tunable numbers live in `assets/data/`, never as constants in code. A new data field uses
+  serde defaults, and enums for closed sets; a hand-written check covers only what serde cannot
+  express, through the existing reference and validation mechanism, never a new one per table.
+  Group hostility is a faction's stance in run state, never per-actor code. No event bus, event
+  sourcing, or callback system: rules stay `World` methods (the owner, 2026-12-03).
 - Nothing is frozen before 1.0.0: no compatibility shims, former-id aliases, or deprecation paths
   for data, fields, settings, or saves (`docs/dev/merging.md` "The save format: pinned to the
   version").
 - Classes enhance shared systems: no mechanic only one class can reach; a class makes a shared
-  one cheaper, stronger, or earlier (the owner, 2026-12-04; `docs/design/thief.md` is the built
-  example). Anything that behaves like a spell (cast, costs mana, has a school) is a spell in a
-  school, never a talent pick (the owner, 2026-12-06).
+  one cheaper, stronger, or earlier (the owner, 2026-12-04). Anything that behaves like a spell
+  (cast, costs mana, has a school) is a spell in a school, never a talent pick (the owner,
+  2026-12-06).
 - A new talent is a pitch with its reason, in a design or a PR; the integrator approves or refuses
   it (the owner, 2026-12-05).
 - Merge hygiene is `docs/dev/merging.md`. Derived artifacts are made in build scripts, never
@@ -61,11 +62,9 @@ On top of CLAUDE.md's hard rules:
 - Parallel PRs never edit one shared status or index file: a wave keeps one file per item in a
   folder of its own, consolidated by one PR when the wave is done (the owner, 2026-12-02).
 - **Never open a game window on the owner's desktop**: it steals their focus. The game runs only
-  with `--capture` (offscreen, exits); `cargo xtask clip` and `golden` capture the same way. CI's
-  window smoke test (`cargo xtask window-smoke`) covers a real window's basics; any other check
-  that needs one goes in the PR as "owner to verify". Only the owner's explicit permission for
-  that occasion lifts this, and the one standing exception is a performance measurement
-  ("Performance PRs").
+  with `--capture` (`clip` and `golden` capture the same way); CI's `window-smoke` covers a real
+  window's basics, and any other check that needs one goes in the PR as "owner to verify". Only
+  the owner's explicit permission for that occasion, or a performance measurement, lifts this.
 - **Visual effects are computed on the GPU**, per pixel, in shaders (the owner, 2026-12-15). The
   CPU uploads only raw perceived facts per cell (solid or not, shine, air density), never a
   computed look: no baking an effect into cell colours, no extra glyphs to fake one. An input the
@@ -82,25 +81,31 @@ On top of CLAUDE.md's hard rules:
   their wild desire to add code"). The Rust grew to about 700k lines in nine weeks; growth must
   come from what the game does, not from how it is written. Before writing, find the mechanism
   that already does part of the job and extend it; prefer data to code and a rule to a case.
-  A fix that adds more than it removes says why. Comments say why, never restate the code, and
-  are never longer than what they explain. Test code counts too ("What a test is").
+  A fix that adds more than it removes says why. No code for a case that cannot happen, no
+  parameter that only ever has one value, no helper with one caller, no `pub` or `cfg(test)` API
+  kept alive only for tests, no generality before a second user. Comments say why, never restate
+  the code, and are never longer than what they explain. Test code counts too ("What a test
+  is").
+- **Fix the class, not the case.** A bug fix finds the rule or chokepoint that let the bug happen
+  and fixes it there, and searches for the same bug's siblings (`git log --grep`, the same shape
+  elsewhere); the PR names that search. A fix that adds a special case, a per-id or per-kind
+  branch, or a data line opting one thing out says why the general rule is right to leave it out.
+- **Don't fight the simulation** (the owner, 2026-12-20: "we do not need to fight results of
+  simulation"). When a general rule's honest consequence changes a look or an outcome, keep it:
+  no per-terrain, per-creature, or per-item exception, clamp, or tuning tweak to restore the old
+  one. Fix only a rule that computes something wrong, and show the change in the PR's captures.
 - **A migration lands in one PR** (the owner, 2026-12-12): replacing one mechanism with another
   deletes the old path in the same PR and is measured once at the end, never slice by slice with
   two paths on `main`.
 
-## Golden screenshots and pictures
+## Pictures on a PR
 
-Goldens: CLAUDE.md "Golden screenshots" and `docs/dev/golden.md`; a PR need not refresh them,
-and a merge that conflicts on a PNG takes main's.
-
-### Pictures on a PR
-
-Captures and clips go on the PR, never in the repository: `cargo xtask clip` for a GIF,
-`--capture` for a PNG (the capture and dev flags are in `docs/dev/cli.md`), and `cargo xtask
-pr-assets push` to upload them and print the markdown (`docs/dev/golden.md` "Clips and captures
-on a PR"). Before and after are made at the same settings. Anything that moves gets a short GIF
-besides still crops. **Look at every PNG and GIF frame you post**: a successful command verifies
-nothing visual.
+Goldens: CLAUDE.md and `docs/dev/golden.md`; a PR need not refresh them, and a merge that
+conflicts on a PNG takes main's. Captures and clips go on the PR, never in the repository
+(`cargo xtask clip`, `--capture`, `cargo xtask pr-assets push`: `docs/dev/golden.md` "Clips and
+captures on a PR"). Before and after are made at the same settings; anything that moves gets a
+short GIF besides still crops. **Look at every PNG and GIF frame you post**: a successful command
+verifies nothing visual.
 
 ## Test first (anyone who changes behaviour)
 
@@ -113,6 +118,9 @@ reproduces the bug.
   or reviewer fixing a finding does the same for the finding.
 - A test is never loosened, re-seeded, or given a wider bound to fit new code. If its premise was
   wrong, the PR says exactly why.
+- A new load check is a row in that validator's existing refusal test, not a new test function.
+- A test-consolidation PR is a refactor: it keeps every assertion and reports the assertion count
+  per file before and after.
 - Not test-first: visuals and FX, content and data tuning, docs and the wiki, and pure refactors,
   which keep the existing tests green and unchanged.
 
@@ -163,6 +171,11 @@ bug.
    **Smallest code**: delete what the change replaces in the same PR; add no settings, data files,
    caches, or tests beyond what it needs. Before the first line, search for the existing
    mechanism ("Every line is a cost"); name it in the PR, or the search that found none.
+   **Docs are code-sized too**: a PR that adds more than 10 lines to `docs/dev/` names in its
+   body the rule or decision they record and why a doc comment cannot hold it. Never written in
+   `docs/dev/`: signatures, field lists, call chains, file inventories, test names, numbers from
+   data, issue numbers as provenance ("(M16, #115)", "came with #253"), slices, waves, "so far",
+   "Next", "History", or a per-file preamble.
    **Then cut**: before pushing, read your own diff once only to shrink it (inline one-use
    helpers, merge near-duplicates, drop comments that restate code, fold example tests into one
    property).
@@ -175,11 +188,12 @@ bug.
    seamless sweep for map generation). A change to a feature the README names, or to the look it
    pictures, updates the README.
 4. Commit, **push once**, and open the PR with `gh pr create`: `Closes #N` per issue, the tests
-   written first and how they failed, a `## Size` section (net lines added and removed for
-   code, tests, data and docs apart; the existing mechanism extended; what was deleted; and for
-   each new file or function over about 40 lines, why nothing existing could do it), what you verified and where ("On Linux" or "On Mac", never a machine's name
-   or hardware), and, for a visible change, its pictures; ending with "🤖
-   Generated with [Claude Code](https://claude.com/claude-code)".
+   written first and how they failed, a `## Size` section (net lines added and removed for code,
+   tests, data and docs apart, docs counted like code; the existing mechanism extended; what was
+   deleted; and for each new file or function over about 40 lines, why nothing existing could do
+   it), what you verified and where ("On Linux" or "On Mac", never a machine's name or
+   hardware), and, for a visible change, its pictures; ending with "🤖 Generated with [Claude
+   Code](https://claude.com/claude-code)".
 5. **Stop when the PR is open**: never wait for CI, never fix CI in this session, never merge.
 
 ## Writing a design (the designers)
@@ -198,25 +212,26 @@ nobody asked for):
 - For a class: the one question is how the class's core mechanic becomes a common mechanic
   everyone uses, and how the class enhances it ("House rules").
 - Short, tables over prose. Every design gets a design reviewer before the owner sees it.
+- The PR that finishes building a design deletes it; its rules and decisions move to their one
+  home (`spec/`, the area's `docs/dev/` file, or the code's doc comment).
 
 Revise after review with one commit per revision.
 
 ## Finishing a PR (the finishers)
 
-1. Read the PR body (`gh pr view PR`), its `## Review` comments with the integrator's replies,
-   and the CI result of the latest run (`gh pr checks PR`; `gh run view <id> --log-failed` through
-   `tail`/`grep`). If CI is still running, say so in the report and stop; never wait on it.
+1. Read the PR body, its `## Review` comments with the integrator's replies, and the latest CI
+   run (`gh pr checks PR`; `gh run view <id> --log-failed` through `tail`/`grep`). If CI is still
+   running, say so in the report and stop; never wait on it.
 2. Merge main only if NOTES says so: `git fetch origin && git merge origin/main`, once, resolved
    per `docs/dev/merging.md`. When the merge changes something the PR body states (numbers, a
    file list, what was verified), edit the body itself (`gh pr edit PR --body-file ...`).
 3. Fix failures at their cause (code, tests, snapshots after reading the insta diff, wiki,
    licences, generated files). Apply the review findings NOTES lists as accepted, each with a test
    where it changes behaviour.
-4. Verify locally what you touched, and let CI run the rest: clippy and the tests of the crates
-   you changed, the PR's own replays (`cargo dev-cli replay --verify`; re-created only for a
-   reason the merge explains, said in the report), `cargo xtask wiki` if content or
-   `xtask/src/wiki/` changed. Heavy checks only when relevant: the engine's drawing tests for a
-   renderer change, the seamless sweep for map generation. Then commit and push once (never
+4. Verify locally what you touched and let CI run the rest: clippy and the tests of the crates
+   you changed, the PR's own replays (`replay --verify`; re-created only for a reason the merge
+   explains, said in the report), `cargo xtask wiki` if content or `xtask/src/wiki/` changed,
+   heavy checks only when relevant (as in "Building a PR"). Commit and push once (never
    force-push, never push to main).
 5. Merge only if NOTES says MERGE: run `ops/agents/merge-check.sh --merge PR` ("Merging"). Its
    watch on CI is the one wait a finisher makes. On any `FAIL`, merge nothing and report its
@@ -235,27 +250,30 @@ code (both sides changed the same logic), push nothing and report it: it goes to
 
 ## Reviewing a PR (the reviewers)
 
-A code PR is reviewed before it is merged by a fresh reviewer, never its author (the owner,
-2026-11-30). **Required** for PRs that change code (`crates/`, `xtask/src/`, refactors).
-**Text-only PRs** (docs, wiki, data and language files, golden references, the version) get a
-light read and merge on green CI, with no local build; design documents have their own review
-("Reviewing a design"). The integrator decides a mixed PR by whether its code part can be wrong.
+A PR that changes code (`crates/`, `xtask/src/`, refactors) is reviewed before it merges by a
+fresh reviewer, never its author (the owner, 2026-11-30). **Text-only PRs** (docs, wiki, data and
+language files, golden references, the version) get a light read and merge on green CI, with no
+local build; a design has its own review. The integrator decides a mixed PR by whether its code
+part can be wrong.
 
 1. Read the diff (`gh pr diff PR`) and only the code around it you need; do **not** read the
    author's reasoning, the PR's comments, or another review first (the PR body after the diff is
    fine, to check its claims). The issue (`gh issue view N --comments`) says what was asked.
 2. Look for, in this order: correctness bugs (a concrete input or state and the wrong result);
-   breaks of CLAUDE.md's hard rules and the house rules; bespoke code where an existing system
-   (factions, data, the ability registry, the one dialog) already does the job; a behaviour
-   change with no test seen failing first; a test that breaks "What a test is"; an existing test
-   loosened in the same PR without a reason that holds; a test that restates a value from data
-   ("What a test is" 5) is blocking: delete it, or make it a load check, a rule over all content,
-   or a test on its own fixture; a diff much larger than the change needs, or a look baked on the
-   CPU ("House rules"). **Interrogate the size** ("Every line is a cost"): for each new file,
-   type, or function over about 40 lines, ask what existing code or data already does it and
-   whether it could be smaller or deleted; growth the change does not need is a blocking
-   finding with the concrete cuts named (what to inline, merge, reuse, or drop), and a missing
-   or wrong `## Size` section is one too. Check the PR's claims (numbers, "matches X", coverage) against an
+   a symptom fixed where its cause is general (a special case, an opt-out line); an exception
+   that suppresses a general rule's honest result; docs that describe code, repeat a doc
+   comment, retype data, or narrate history (cut them); breaks of CLAUDE.md's hard rules and the
+   house rules; bespoke code where an existing system (factions, data, the ability registry, the
+   one dialog) already does the job; a behaviour change with no test seen failing first; a test
+   that breaks "What a test is"; an existing test loosened in the same PR without a reason that
+   holds; a test that restates a value from data ("What a test is" 5) is blocking: delete it, or
+   make it a load check, a rule over all content, or a test on its own fixture; a diff much
+   larger than the change needs, or a look baked on the CPU ("House rules"). Each of these is
+   blocking. **Interrogate the size** ("Every line is a cost"): for each new file, type, or
+   function over about 40 lines, ask what existing code or data already does it and whether it
+   could be smaller or deleted; growth the change does not need is a blocking finding with the
+   concrete cuts named (what to inline, merge, reuse, or drop), and a missing or wrong `## Size`
+   section is one too. Check the PR's claims (numbers, "matches X", coverage) against an
    independent computation where you can. Style nits are out of scope.
 3. **CI is the check**: don't re-run the workspace's tests. Run only what you need to confirm a
    finding or test a fix (the tests of what you touch), plus what CI can't run: the engine's
@@ -290,25 +308,23 @@ A change made to be faster or cheaper is not merged before it is measured, and t
 must show what it claims (the owner, 2026-12-03).
 
 - **Measure the real thing**: process CPU (or GPU time) per second, release builds of `main` and
-  the branch, alternated, on the same machine, window size, scene, and settings, several runs each,
-  with the spread. Such a measurement may run the game **in a window on the owner's desktop** with
-  profilers attached: one window at a time, sound off, closed when done. Offscreen timings are
-  supporting evidence. Mac and Linux numbers never mix in one comparison.
-- **Measured or computed, said for every number.** A per-frame cost times an assumed frame rate is
-  computed, never the headline. A table is `case | main | branch | how measured`, in plain units.
-- **Say plainly what it does**, "no saving" and "worse" cases included.
+  the branch alternated, same machine, window size, scene, and settings, several runs each, with
+  the spread. It may run the game **in a window on the owner's desktop** with profilers attached:
+  one window at a time, sound off, closed when done. Offscreen timings are supporting evidence;
+  Mac and Linux numbers never mix in one comparison.
+- **Measured or computed, said for every number**; a per-frame cost times an assumed frame rate
+  is never the headline. A table is `case | main | branch | how measured`, in plain units, "no
+  saving" and "worse" cases included.
 - **A draft until its numbers are in.** It merges only on a real saving worth its complexity (the
   body counts the lines, the new state, what goes stale if an input is forgotten, and the test
   that guards it), judged by a reviewer. Otherwise it is closed or cut down.
 - **Look before building, log after closing**: `docs/dev/optimizations.md` lists what was tried
   and rejected, with the numbers. Check it first; a performance change closed as not worth it
   gets an entry.
-- **Profile with real tools on caccy**: `perf record -g` / `perf report` (release builds with
-  line tables: `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`), `samply record` for a flame graph,
-  `heaptrack` for memory and allocations (on a binary **without** debug info, `strip` or
-  `CARGO_PROFILE_RELEASE_DEBUG=0`, or it runs about 400× slower), `valgrind --tool=callgrind` for exact instruction counts
-  in a before/after. `perf_event_paranoid` is 1 there, so no root is needed. gdb sampling is a last
-  resort.
+- **Profile with real tools on caccy** (no root needed): `perf record -g` on release builds with
+  `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`, `samply record`, `heaptrack` on a binary
+  without debug info (with it, about 400× slower), `valgrind --tool=callgrind` for exact
+  instruction counts. gdb sampling is a last resort.
 - A gate a design or issue sets (a benchmark set and the most it may move) is measured the same
   way, and its table goes in the PR. When the change alters what a bench scene contains, that
   row compares different work: judge the code by the profile and say so (the owner, 2026-12-12).
@@ -319,28 +335,21 @@ must show what it claims (the owner, 2026-12-03).
 
 ### The measurement lock
 
-A gate's timed runs (and any offscreen timing other agents' load would skew) run on the Linux
-build box under its one lock, the **directory** `/build/slots/measure.lock`. A measurement on the
-Mac (the window above) is scheduled by the integrator, who keeps other builds off the Mac while it
-runs. The lock:
-
-- Wait outside the lock, with a background loop that ends (capped at 2 hours), until `uptime`
-  shows a load under 2 and the lock is free. Then `mkdir /build/slots/measure.lock` (it succeeds
-  for one agent only; never `touch`, `flock`, or a file), write your SLUG into its `owner`, and
-  start the timed runs at once.
-- Hold it only for the timed runs, never while building or waiting. `rm -rf
-  /build/slots/measure.lock` the moment they end. A lock older than 90 minutes whose owner holds
-  no slot is stale: remove it.
+Timed runs on the Linux box (and any offscreen timing other agents' load would skew) hold its one
+lock, the **directory** `/build/slots/measure.lock`; a measurement on the Mac is scheduled by the
+integrator, who keeps other builds off the Mac meanwhile. Wait outside the lock in a background
+loop capped at 2 hours until `uptime` shows a load under 2 and the lock is free; then `mkdir` it
+(never `touch`, `flock`, or a file), write your SLUG into its `owner`, and time at once. Hold it
+only for the timed runs and `rm -rf` it the moment they end. A lock older than 90 minutes whose
+owner holds no slot is stale: remove it.
 
 ## Merging (the integrator, and a reviewer or finisher told to merge)
 
 One PR at a time (`docs/dev/merging.md` "The integrator's merge"): `ops/agents/queue.sh` shows
-every open PR's state (a conflicting one goes to a conflict resolver or a finisher);
-`ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash (conflicts, file list,
-scope, reverts, the `Review` comment, the mergeable state), and squash-merges only if every check
-passes. Read its output, the squash's file list included. Only the integrator ever merges by hand,
-and only as that section says. After a merge, check `main`'s CI; a red `main` is fixed before
-anything else.
+every open PR's state; `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash
+(conflicts, file list, scope, reverts, the `Review` comment), and merges only if every check
+passes. Read its output, the file list included. Only the integrator merges by hand, as that
+section says. After a merge, check `main`'s CI; a red `main` is fixed before anything else.
 
 ## Always
 
@@ -349,16 +358,14 @@ anything else.
   experiment runs, or close-and-reopen to retrigger CI (the owner, 2026-12-04: CI is at its
   concurrency limit).
 - Commit messages end with the `Co-Authored-By:` line for the model you run on.
-- **Agents never sign commits, and every SSH goes through `~/.ssh/config-agents`** (it works
-  unattended; the default config hangs when the Mac is locked). Commit with `git -c commit.gpgsign=false
-  commit …`; fetch and push with `GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config-agents -o
-  BatchMode=yes"`; the Linux box with `ssh -F ~/.ssh/config-agents caccy …` and `rsync -e "ssh -F
-  $HOME/.ssh/config-agents"`. Never `~/.ssh/id_rsa` or another key by hand. The squash merge onto
-  `main` is signed by GitHub.
-- **Never move a commit onto a newer base by squashing or copying files** (`reset --soft`, a fresh
-  branch from the new `origin/main` with your files copied in): the files main changed meanwhile come
-  back old, and the commit reverts other PRs (#3227, #3229). To take a newer main, `git merge
-  origin/main` and resolve; otherwise stay on the base you started from.
+- **Agents never sign commits** (`git -c commit.gpgsign=false commit …`; GitHub signs the
+  squash), **and every SSH goes through `~/.ssh/config-agents`** (the default hangs when the Mac
+  is locked): `GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config-agents -o BatchMode=yes"` for git, `ssh
+  -F ~/.ssh/config-agents caccy …` and `rsync -e "ssh -F $HOME/.ssh/config-agents"`; never a key
+  by hand.
+- **Never move a commit onto a newer base by squashing or copying files** (`reset --soft`, a
+  fresh branch with your files copied in): what main changed meanwhile comes back old and reverts
+  other PRs (#3227, #3229). Take a newer main with `git merge origin/main`, or stay on your base.
 - In PRs and comments, say where checks ran as "On Linux" or "On Mac" only.
 - If a command or tool call is denied, or a host is unreachable, don't work around it; report it.
 - Report briefly: decisions you made that the input left open, anything you were unsure of or
@@ -366,12 +373,10 @@ anything else.
 
 ## Local agents only
 
-- **Setup.** The worktree sandbox refuses some commands, so:
-  - put cargo on the path with `export PATH="$HOME/.cargo/bin:$PATH"` (a command that starts with
-    `source ~/.cargo/env` is refused), or call `/Users/janne/.cargo/bin/cargo`;
-  - write a commit message or PR body with the file tool and pass it with `git commit -F <file>`
-    or `--body-file <file>` (compound commands that mix git with heredocs are refused);
-  - put a long sequence of commands in a script and run it with `bash <file>`.
+- **Setup**, as the sandbox refuses some commands: `export PATH="$HOME/.cargo/bin:$PATH"`
+  (never `source ~/.cargo/env`); commit messages and PR bodies written with the file tool and
+  passed by `-F <file>` or `--body-file <file>` (git mixed with heredocs is refused); a long
+  sequence of commands in a script run with `bash <file>`.
 - **Never check out anything in `/Users/janne/projects/warlock`** (the main checkout). Build in a
   slot ("Build slots"); an agent that builds nothing may use a worktree of its own,
   `<SCRATCHPAD>/<SLUG>-wt`, removed before its report. The integrator's SCRATCHPAD is shared:
@@ -383,10 +388,9 @@ anything else.
   a token to another machine.
 - **The machines are shared** with other agents: keep load tests and benchmarks short (seconds to
   a minute per run), below the core count, and stopped the moment the numbers are in.
-- **Background shells.** Wait on your own work, never on the machine's: start a long command with
-  `run_in_background` and wait for its completion, or on its PID or output file. Never loop on
-  `pgrep -f <text>`: it matches the loop's own command line and never ends. Before the final
-  report, stop every background shell and monitor you started (TaskStop).
+- **Background shells.** Wait on your own work, never the machine's: `run_in_background`, then
+  its completion, PID, or output file; never a loop on `pgrep -f <text>` (it matches itself and
+  never ends). Before the final report, stop every shell and monitor you started (TaskStop).
 - **Purge before the final report**: release your slots and delete your `<SLUG>-` scratch files.
 
 ## Build slots (local agents)
@@ -405,38 +409,34 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
 - **Release before the final report**: `ops/agents/slot.sh release <SLUG>`. It refuses while
   anything is uncommitted or unpushed (push first, or `--discard` work meant to be thrown away),
   resets the worktree (never the target), deletes the branch, and frees the slot.
-- **The integrator**, at least daily and whenever `df -h /` on the Mac shows under about 60 GB
-  free: `slot.sh status` and `slot.sh trim` on each machine, a free slot's target deleted when
-  still too large (checking `status` right before), and a gone agent's lock cleared with `slot.sh
-  release <its SLUG>`. `slot.sh init N` creates a machine's slots.
+- **The integrator**, daily and whenever the Mac has under about 60 GB free: `slot.sh status`
+  and `trim` on each machine, a free slot's target deleted when still too large (checking
+  `status` right before), a gone agent's lock cleared with `slot.sh release <its SLUG>`.
+  `slot.sh init N` creates a machine's slots.
 
 ## The Linux build box (caccy; local agents)
 
-`caccy` is a Linux machine with an NVIDIA GPU and Mesa lavapipe that takes heavy work off the Mac:
-workspace builds and tests, `cargo xtask golden` (authoritative there), the smoke tests, and
-measurements. Checks that need macOS stay on the Mac.
+`caccy` has an NVIDIA GPU and Mesa lavapipe, for heavy work: workspace builds and tests,
+`golden` (authoritative there), the smoke tests, measurements. macOS checks stay on the Mac.
 
-- **It is optional**: check `ssh -F ~/.ssh/config-agents -o ConnectTimeout=5 caccy true` first; if it fails, work on the
-  Mac (or in the cloud) without waiting. Never depend on it for a merge.
-- **Reach it** with `ssh -F ~/.ssh/config-agents caccy '<command>'` (written `ssh caccy` below for
-  short; "Always" says why). Its login shell is **fish**: no heredocs, `; and` or
-  `&&` to chain, `set -x NAME value` to export. A longer sequence goes in a bash script copied
-  beside the slots (`rsync <SCRATCHPAD>/<SLUG>-run.sh caccy:/build/slots/`, then `ssh caccy 'bash
-  /build/slots/<SLUG>-run.sh'`). Long runs under `nohup`, logging to `/build/slots/<SLUG>-*.log`:
-  an SSH drop takes a foreground job with it.
-- **Build in a slot there**: `ssh caccy 'bash /build/ascmearc/ops/agents/slot.sh acquire <SLUG>'`
-  (the shared clone `/build/ascmearc` stays on `main`; nobody works in it). Everything stays
-  under `/build`, never `~`.
-- **Your code goes there in a git bundle, not through GitHub**: on the Mac, `git bundle create
-  <SCRATCHPAD>/<SLUG>.bundle origin/main..<BRANCH>`, copy it to `/build/slots/`, and in the slot
-  `git fetch /build/slots/<SLUG>.bundle <BRANCH> && git checkout -B <BRANCH> FETCH_HEAD`. Nothing
-  is pushed from the box: bring a fix back the same way, or make it on the Mac, and release the
-  box's slot with `--discard`.
-- **Load**: over about 24 in `uptime`, run only what you need there.
-- **Disk**: check `df -h /build` before a build; don't start below 100 GB free.
-- **Pick the GPU**: for golden, the smoke tests, and captures meant to match lavapipe,
-  `WGPU_BACKEND=vulkan VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`; for a measurement on
-  the real GPU, `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json`.
+- **It is optional**: check `ssh -F ~/.ssh/config-agents -o ConnectTimeout=5 caccy true` first;
+  if it fails, work on the Mac without waiting. Never depend on it for a merge.
+- **Its login shell is fish** (no heredocs; `; and` or `&&` to chain; `set -x NAME value`). A
+  longer sequence is a bash script rsynced to `/build/slots/<SLUG>-run.sh` and run with `bash`;
+  long runs go under `nohup`, logging to `/build/slots/<SLUG>-*.log`. Everything stays under
+  `/build`, never `~`.
+- **Build in a slot there**: `bash /build/ascmearc/ops/agents/slot.sh acquire <SLUG>` (the shared
+  clone `/build/ascmearc` stays on `main`).
+- **Code goes there in a git bundle**: `git bundle create <SCRATCHPAD>/<SLUG>.bundle
+  origin/main..<BRANCH>` on the Mac, copied to `/build/slots/`, then in the slot `git fetch
+  /build/slots/<SLUG>.bundle <BRANCH> && git checkout -B <BRANCH> FETCH_HEAD`. Nothing is pushed
+  from the box: bring a fix back the same way, or make it on the Mac, and release the box's slot
+  with `--discard`.
+- **Load and disk**: over about 24 in `uptime`, run only what you need there; don't start a build
+  below 100 GB free in `df -h /build`.
+- **The GPU**: lavapipe (golden, smoke tests, captures meant to match it) is
+  `WGPU_BACKEND=vulkan VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`; the real GPU for a
+  measurement is `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json`.
 - **Clean up**: release your slot, delete your `/build/slots/<SLUG>-*` files, leave nothing
-  running, and never `pkill -f` a pattern your own ssh command line contains.
-- **Never `sudo`**. A missing tool is reported to the integrator, who asks the owner.
+  running, and never `pkill -f` a pattern your own ssh command line contains. **Never `sudo`**: a
+  missing tool is reported to the integrator, who asks the owner.

@@ -30,6 +30,7 @@ use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{Bands, Change, FreeGlyph, FreeGlyphs, Look, Own};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::ACTOR_FLOOR;
+use crate::render::particles::linear;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
@@ -251,10 +252,6 @@ fn glow(g: FreeGlyph, amount: f32, effects: &Effects) -> FreeGlyph {
 /// as the creature moves.
 fn creature_phase(id: ActorId) -> f32 {
     anim::cell_phase(Pos::new(id.0 as i32, i32::MIN))
-}
-
-fn linear(c: Rgb) -> LinearRgba {
-    LinearRgba::from_srgb_u8(c.r, c.g, c.b)
 }
 
 /// The glyph `ch` (colored `fg`) of level position `at`.

@@ -2,7 +2,7 @@
 
 Developer notes for campaigns, the seam between worlds (#325, design `docs/design/campaign.md`
 §3). The rules are in spec/02-worlds.md (campaigns, the showcase, the Ascmearc) and
-spec/06-content.md (scenarios, saves). Keep this current with the code, as CLAUDE.md says.
+spec/06-content.md (scenarios, saves).
 
 ## What is a campaign's
 
@@ -82,8 +82,8 @@ runs: docs/dev/sky.md "Weather overrides"; the Ascmearc's early snow of the firs
 
 ## A run's campaign
 
-`WorldState::campaign` (saved and hashed; `#[serde(default)]`, filled from the scenario by
-`World::from_state`, and refused there if it is not the scenario's) is the scenario's
+`WorldState::campaign` (saved and hashed; refused by `World::from_state` if it is not the
+scenario's) is the scenario's
 campaign, `""` for a fixture outside every campaign. `World::campaign`, `World::fingerprint`.
 
 - **Local areas** belong to the campaign's overworld: `Content::overworld_of(campaign)`,

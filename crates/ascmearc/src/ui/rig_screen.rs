@@ -12,7 +12,6 @@ use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::text::{rig_screen as T, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
-use crate::input::Bindings;
 use crate::render::console::Console;
 use ascmearc_core::Action;
 use ascmearc_core::lang::Arg;
@@ -47,7 +46,7 @@ impl RigScreen {
     /// Applies a key press: a letter on the page shown, or Enter on the `>` row, picks that rig
     /// (one the player lacks something for stays greyed); the list keys move the cursor and
     /// turn the page; Esc goes back.
-    pub fn handle(&mut self, press: &Press, _bindings: &Bindings) -> ScreenAction {
+    pub fn handle(&mut self, press: &Press) -> ScreenAction {
         if press.nav == Nav::Back || (self.rigs.is_empty() && press.nav == Nav::Enter) {
             return ScreenAction::Close;
         }
@@ -166,10 +165,7 @@ mod tests {
         let ids: Vec<&str> = screen.rigs.iter().map(|r| r.id.as_str()).collect();
         assert_eq!(ids, ["tripwire", "stakes", "pitfall"]);
         // No arrows carried: the tripwire stays greyed.
-        assert_eq!(
-            screen.handle(&Press::typed('a'), &Bindings::default()),
-            ScreenAction::Stay
-        );
+        assert_eq!(screen.handle(&Press::typed('a')), ScreenAction::Stay);
         let nothing = RigScreen::new(None);
         assert!(nothing.rigs.is_empty());
     }

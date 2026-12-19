@@ -34,7 +34,7 @@ fn town(seed: Option<u64>) -> World {
         .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    w.state.quests = serde_json::from_str(&json).expect("quests");
+    w.state.quests = crate::test_support::quests(&json);
     w.state.quests.rebuild(&w.content);
     w
 }

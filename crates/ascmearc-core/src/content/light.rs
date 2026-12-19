@@ -59,13 +59,6 @@ pub struct Dips {
 }
 
 impl Stability {
-    /// True if the light never varies.
-    pub fn is_stable(&self) -> bool {
-        self.intensity.is_none_or(|d| d.amount == 0.0)
-            && self.hue.is_none_or(|h| h.degrees == 0.0)
-            && self.dips.is_none_or(|d| d.depth == 0.0)
-    }
-
     /// Checks what the renderer's flicker needs (`compose_light.wgsl`'s `modulate`): finite
     /// numbers, and a dip of a `length` above 0 that fits its slot of `every` seconds (it
     /// divides by both). Returns what is wrong.
@@ -134,8 +127,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stability_defaults_to_stable_and_checks_ranges() {
-        assert!(Stability::default().is_stable());
+    fn stability_checks_ranges() {
         assert_eq!(Stability::default().check(), Ok(()));
         let fire = Stability {
             intensity: Some(Drift {
@@ -152,16 +144,7 @@ mod tests {
                 length: 0.7,
             }),
         };
-        assert!(!fire.is_stable());
         assert_eq!(fire.check(), Ok(()));
-        let zero = Stability {
-            intensity: Some(Drift {
-                amount: 0.0,
-                speed: 1.0,
-            }),
-            ..Stability::default()
-        };
-        assert!(zero.is_stable());
 
         let bad = [
             Stability {

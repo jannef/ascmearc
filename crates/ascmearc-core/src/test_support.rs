@@ -210,6 +210,29 @@ pub(crate) fn quest_log(world: &World) -> Vec<LoggedQuest> {
         .collect()
 }
 
+/// Quest records from the JSON a test writes, the fields it leaves out as a fresh record's and
+/// fresh records' (a save writes every field, so the state type has no defaults).
+pub(crate) fn quests(json: &str) -> crate::world::Quests {
+    use crate::world::{QuestRecord, Quests, Stage};
+    use serde_json::Value;
+    fn fill(into: &mut Value, given: Value) {
+        for (key, value) in given.as_object().expect("an object").clone() {
+            into[key] = value;
+        }
+    }
+    let mut given: Value = serde_json::from_str(json).expect("quests JSON");
+    if let Some(records) = given.get_mut("records").and_then(Value::as_object_mut) {
+        for record in records.values_mut() {
+            let mut fresh = serde_json::to_value(QuestRecord::new(Stage::Active)).expect("writes");
+            fill(&mut fresh, record.take());
+            *record = fresh;
+        }
+    }
+    let mut full = serde_json::to_value(Quests::default()).expect("writes");
+    fill(&mut full, given);
+    serde_json::from_value(full).expect("quests")
+}
+
 /// Messages not logged yet (the news, the notes: `World::news`) in English, keys left written.
 pub(crate) fn spoken(world: &World, msgs: &[Msg]) -> Vec<String> {
     (msgs.iter())

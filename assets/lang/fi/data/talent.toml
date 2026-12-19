@@ -745,7 +745,7 @@ description = { text = "Kuljet luolaston syrjäpolkuja, joten siellä asuvat lö
 description = { text = "Vanha taito käy sinulta helposti: apurieläinloitsusi maksavat vähemmän manaa.", of = "477d6b" }
 
 [old_delver]
-description = { text = "Oudoilla paikoilla on vain vähän temppuja, joita et ole kohdannut: halkeillut lattia ei koskaan petä allasi, imevä huone ei voi vetää manaasi, eikä mikään tappamasi nouse kirotussa paikassa.", of = "6f48c7" }
+description = { text = "Oudoilla paikoilla on vain vähän temppuja, joita et ole kohdannut: imevä huone ei voi vetää manaasi, eikä mikään tappamasi nouse kirotussa paikassa.", of = "121867" }
 
 [old_grudges]
 description = { text = "Kääpiö ei koskaan unohda vääryyttä: vannot itsesi yhtä olentolajia vastaan, kun sinut luodaan, ja uudelleen tasoilla 10, 20, 30, 40 ja 50, ilmaiseksi.", of = "d42fe8" }

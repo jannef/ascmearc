@@ -1,8 +1,7 @@
 # Releases, the web build, and logs
 
 Developer notes for cutting a release, the web build and GitHub Pages, and the desktop logs and
-crash reports (moved from CLAUDE.md, #1505). Keep it current with `.github/workflows/`,
-`xtask/src/`, and `crates/ascmearc/src/logging.rs`, as CLAUDE.md says.
+crash reports.
 
 
 **Cut a release.** Make sure `main` is green and README's install command names the new tag (`--tag vX.Y.Z`; the wiki introduction's is generated from the workspace version, `xtask/src/wiki/install.rs`, so the workspace version must be the tag's), then tag and push the tag (for example

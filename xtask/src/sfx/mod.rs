@@ -37,6 +37,7 @@ mod play;
 pub(crate) mod sheet;
 pub(crate) mod wav;
 
+use crate::write_file as write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -449,10 +450,6 @@ fn png(image: &image::RgbImage) -> Result<Vec<u8>, String> {
         )
         .map_err(|e| format!("cannot encode a sheet: {e}"))?;
     Ok(bytes)
-}
-
-fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    std::fs::write(path, bytes).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
 /// What a rendering promises (§4.8), checked on one: an error says which it broke.

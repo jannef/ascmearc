@@ -55,7 +55,6 @@ impl Deed {
             | Deed::QuestEvil
             | Deed::AteSapient
             | Deed::AteMeal
-            | Deed::TookTemplate
             | Deed::SummonedFiend
             | Deed::Crafted
             | Deed::GemCut
@@ -86,9 +85,7 @@ impl World {
     /// told when it crosses into another band, after the deed's own messages, as a note that
     /// does not stop a rest; anything smaller is silent. Nothing happens to an actor without a score (creatures stand where
     /// their type does) or without alignment rules.
-    pub(in crate::world) fn shift_alignment(&mut self, actor: ActorId, amount: i32, cause: Deed) {
-        // The cause is the hook for the talents that will change a deed's cost.
-        let _ = cause;
+    pub(in crate::world) fn shift_alignment(&mut self, actor: ActorId, amount: i32) {
         let Some(rules) = self.content.alignment() else {
             return;
         };
@@ -119,7 +116,7 @@ impl World {
     pub(in crate::world) fn player_did(&mut self, deed: Deed) {
         let worth = (self.content.alignment()).and_then(|rules| deed.worth(&rules.shift));
         if let Some(amount) = worth {
-            self.shift_alignment(self.state.player, amount, deed);
+            self.shift_alignment(self.state.player, amount);
         }
         self.please(deed);
     }
@@ -128,7 +125,7 @@ impl World {
     /// their god notices a quest that helps or harms (`quest_good`, `quest_evil`).
     pub(in crate::world) fn quest_done(&mut self, amount: i32) {
         if let Some(deed) = Deed::quest(amount) {
-            self.shift_alignment(self.state.player, amount, deed);
+            self.shift_alignment(self.state.player, amount);
             self.please(deed);
         }
     }
@@ -162,7 +159,7 @@ impl World {
                 Deed::Hunted => shift.kill_beast,
                 _ => shift.kill_peaceful.of(nature),
             };
-            self.shift_alignment(self.state.player, amount, deed);
+            self.shift_alignment(self.state.player, amount);
         }
         self.please_kill(creature, deed);
     }

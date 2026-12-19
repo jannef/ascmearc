@@ -15,7 +15,7 @@
 //! The day is kept in `Progress::worship` ([`Worshipped`]): when the last worship that counted
 //! was, and how many counted since the dawn before it.
 
-use super::pray::{Hearer, Prayed};
+use super::pray::Hearer;
 use crate::content::{ActionKind, FaithId, WorshipRules};
 use crate::time::{DAWN, GameTime};
 use crate::world::{Spent, World};
@@ -55,11 +55,11 @@ impl World {
     }
 
     /// The player worships `hearer`'s god (module docs).
-    pub(super) fn worship(&mut self, hearer: Hearer) -> (Spent, Prayed) {
+    pub(super) fn worship(&mut self, hearer: Hearer) -> Spent {
         let content = self.content.clone();
         let (Some(rules), Some(faith)) = (content.piety().and_then(|p| p.worship), hearer.asks)
         else {
-            return (Spent::Nothing, Prayed::Refused);
+            return Spent::Nothing;
         };
         let spent = Spent::Turn(self.price_of(self.state.player, ActionKind::Cast));
         let Hearer { words, face, .. } = hearer;
@@ -74,7 +74,7 @@ impl World {
         } else {
             self.worship_counts(&rules, faith, today);
         }
-        (spent, Prayed::Worshipped)
+        spent
     }
 
     /// A worship that counts: `piety` added to the score with `faith` (grown by Anointed's

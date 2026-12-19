@@ -244,14 +244,8 @@ impl MagicMods {
             .unwrap_or(0)
     }
 
-    /// The mana one of its spells that costs `mana` costs it: scaled by `spell_mana_percent`,
-    /// at least 1.
-    pub fn spell_mana(&self, mana: u16) -> i32 {
-        self.spell_mana_with(mana, 0)
-    }
-
-    /// [`MagicMods::spell_mana`] with `more` percent besides (School focus's, for a spell of
-    /// its tag), added to `spell_mana_percent`.
+    /// The mana one of its spells that costs `mana` costs it: scaled by `spell_mana_percent` and
+    /// `more` percent besides (School focus's, for a spell of its tag), at least 1.
     pub fn spell_mana_with(&self, mana: u16, more: i32) -> i32 {
         let scaled = TalentMods::scaled(u64::from(mana), self.spell_mana_percent + more);
         i32::try_from(scaled).unwrap_or(i32::MAX).max(1)

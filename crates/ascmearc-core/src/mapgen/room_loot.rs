@@ -11,7 +11,6 @@
 
 use super::{Loot, Palette};
 use crate::content::{Content, LevelTemplate};
-use crate::geom::Pos;
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::add_to_pile;
 
@@ -27,12 +26,7 @@ pub(super) fn fill(template: &mut LevelTemplate, content: &Content, pal: Palette
     let Loot { rng, taken } = loot;
     let level = template.item_level;
     for (i, room_loot) in rooms {
-        let floor: Vec<Pos> = (template.rooms[i].cells().into_iter())
-            .filter(|&p| template.terrain.get(p) == Some(&pal.floor))
-            .filter(|&p| !template.stairs.iter().any(|s| s.pos == p))
-            .filter(|&p| !template.lights.contains_key(&p))
-            .filter(|p| !template.traps.contains_key(p))
-            .collect();
+        let floor = super::hoard::floor(template, pal, i);
         if floor.is_empty() {
             continue;
         }

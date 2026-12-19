@@ -74,8 +74,7 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   tool existed (the later areas moved theirs here directly); each range's `from` names the old
   test and the PR that dropped it.
 - **Fixtures** (`fixtures.rs`): a level-1 human warrior one step from a fixture, each on a small
-  lit level of its own: how often a step onto a collapsed floor's cracks gives way, a step into
-  an unstable room warps them, a kick breaks a closed door, and a prayer at an old altar spends
+  lit level of its own: how often a step into an unstable room warps them, a kick breaks a closed door, and a prayer at an old altar spends
   it (a prayer that blew it apart, or cut short, does not count).
 - **Learning** (`study.rs`): a level-1 wizard studies the grimoire of Sleep (level 6): how often
   they learn it.

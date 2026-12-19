@@ -28,7 +28,6 @@ pub struct Ending {
     pub id: String,
     /// The epilogue told as the run ended, by ids (`crate::background::tell_epilogue`); empty
     /// without a character or epilogue chapters.
-    #[serde(default)]
     pub told: Vec<crate::background::Told>,
 }
 

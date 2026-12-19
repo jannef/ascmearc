@@ -1,7 +1,7 @@
 # Equipment
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/06-content.md and spec/05-interface.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/06-content.md and spec/05-interface.md.
 
 Equipment (M16): slots are data, `data/slots.toml`
 (`content/slot.rs`: `SlotDef` with `id`, `name`, `fits`, `action`, `mark`, `hand`, `signs`, `class`; `SlotId` is an
@@ -139,8 +139,8 @@ step and noise. An actor's inventory is one of the inputs of its derived numbers
 changed through `Actor::edit` (`docs/dev/creatures.md` "Derived numbers").
 
 The sum and the weight are derived: never saved, hashed, or compared (`Inventory`'s `PartialEq` and `Debug` go
-by the stacks and equipment alone); a save holds the stacks and equipment as two fields of the
-actor, the bytes they always were (`actor_save.rs`). A loaded actor is summed once, in
+by the stacks and equipment alone); a save holds the stacks and equipment alone (the sum and the
+weight are `#[serde(skip)]`). A loaded actor is summed once, in
 `World::assemble`, before anything reads it. A creature that wears nothing magic keeps no sum
 (`None`, 8 bytes in the actor; `worn()` gives the shared `Mods::NONE`). In debug builds
 `World::apply` checks after every action that each actor's sum equals a fresh `Mods::worn`, so

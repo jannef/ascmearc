@@ -122,7 +122,7 @@ pub(super) fn dry_way(land: &mut Land, from: &[Pos], wade: usize) {
 /// A game trail from `from` out to side `side`, one cell wide and winding, cleared of trees and
 /// thickets down to the ground (water, roads, and ruins are laid for good: it crosses them).
 pub(super) fn trail(land: &mut Land, rng: &mut Rng, from: Pos, side: Dir) {
-    let target = point_on(land, rng, side, 10);
+    let target = point_on(land, rng, side);
     let points = course(rng, from, target, 3, 8);
     for pair in points.windows(2) {
         for p in line4(pair[0], pair[1]) {
@@ -410,6 +410,12 @@ pub(super) fn validate_joined(
     content: &Content,
     banks: &[Pos],
 ) -> Result<(), Invalid> {
+    joined(level, content, banks).map(|_| ())
+}
+
+/// The cells reached from the start of `level` ([`validate_joined`]), or what is wrong: no
+/// walkable start, or a walkable cell it does not reach.
+fn joined(level: &LevelTemplate, content: &Content, banks: &[Pos]) -> Result<Grid<bool>, Invalid> {
     let terrain = &level.terrain;
     let (w, h) = (terrain.width(), terrain.height());
     let walkable = |p: Pos| terrain.get(p).is_some_and(|t| content.terrain(*t).walkable);
@@ -426,7 +432,7 @@ pub(super) fn validate_joined(
     let reached = flood_banks(w, h, (start, banks), way);
     match terrain.iter().find(|(p, _)| walkable(*p) && !reached[*p]) {
         Some((p, _)) => Err(Invalid::Unreachable(p)),
-        None => Ok(()),
+        None => Ok(reached),
     }
 }
 
@@ -442,39 +448,30 @@ pub(super) fn validate(
     kit: super::Kit,
     (ports, banks): (&[Port], &[Pos]),
 ) -> Result<(), Invalid> {
+    let reached = joined(level, content, banks)?;
     let terrain = &level.terrain;
     let (w, h) = (terrain.width(), terrain.height());
     let walkable = |p: Pos| terrain.get(p).is_some_and(|t| content.terrain(*t).walkable);
-    let way = |p: Pos| {
-        terrain.get(p).is_some_and(|t| {
-            let def = content.terrain(*t);
-            def.walkable || def.is_closed_door()
-        })
-    };
-    let start = level
-        .player_start
-        .filter(|p| walkable(*p))
-        .ok_or(Invalid::NoStart)?;
-    let reached = flood_banks(w, h, (start, banks), way);
-    if let Some((p, _)) = terrain.iter().find(|(p, _)| walkable(*p) && !reached[*p]) {
-        return Err(Invalid::Unreachable(p));
-    }
     let on_rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
     if !terrain.iter().any(|(p, _)| on_rim(p) && walkable(p)) {
         return Err(Invalid::NoWayOut);
     }
-    let kit = Some(kit);
-    let road = kit.map(|k| [k.road, k.bridge]);
-    let stream = kit.map(|k| [k.shallow_water, k.water, k.running_water, k.deep_water]);
-    let deep = |t: Option<crate::content::TerrainId>| t.is_some() && t == kit.map(|k| k.deep_water);
+    let road = [kit.road, kit.bridge];
+    let stream = [
+        kit.shallow_water,
+        kit.water,
+        kit.running_water,
+        kit.deep_water,
+    ];
+    let deep = |t: Option<crate::content::TerrainId>| t == Some(kit.deep_water);
     for port in ports {
         for p in port.cells((w, h)) {
             let t = terrain.get(p).copied();
             let right = match port.kind {
-                PortKind::Road => t.is_some_and(|t| road.is_some_and(|r| r.contains(&t))),
-                PortKind::Lane => t.is_some() && t == kit.map(|k| k.road),
+                PortKind::Road => t.is_some_and(|t| road.contains(&t)),
+                PortKind::Lane => t == Some(kit.road),
                 PortKind::Way => t.is_some() && t == level.floor,
-                PortKind::Stream => t.is_some_and(|t| stream.is_some_and(|s| s.contains(&t))),
+                PortKind::Stream => t.is_some_and(|t| stream.contains(&t)),
             };
             if !right {
                 return Err(Invalid::BadPort(p));

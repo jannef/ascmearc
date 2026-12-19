@@ -14,18 +14,21 @@ use crate::content::{Content, SlotId};
 use crate::equipment::Equipment;
 use crate::magic::Mods;
 use crate::object::{self, Stack};
+use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::ops::Deref;
 
 /// An actor's stacks, lettered `a` on, and what of them it wears and wields.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Inventory {
     stacks: Vec<Stack>,
     equipment: Equipment,
     /// What everything worn does ([`Mods::worn`]); `None` while that is nothing, so a creature
     /// that wears nothing magic keeps no sum.
+    #[serde(skip)]
     worn: Option<Box<Mods>>,
     /// What its stacks weigh, in grams ([`object::weight_of`]).
+    #[serde(skip)]
     carried: u64,
 }
 

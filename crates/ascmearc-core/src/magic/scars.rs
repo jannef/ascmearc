@@ -22,11 +22,8 @@ impl Scar {
 /// The scars on an item, by what each adds.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Scars {
-    #[serde(default)]
     pub armour: u16,
-    #[serde(default)]
     pub max_hp: u16,
-    #[serde(default)]
     pub toughness: u16,
 }
 

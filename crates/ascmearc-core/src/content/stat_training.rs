@@ -191,12 +191,6 @@ impl StatUse {
         }
     }
 
-    /// Whether the use names the stat it trains where it happens (a potion's), so its rules
-    /// have no `stat` of their own; every other use's rules have one.
-    pub const fn names_stat(self) -> bool {
-        matches!(self, StatUse::Drank | StatUse::Elixir)
-    }
-
     /// How the wiki says it.
     pub const fn describe(self) -> &'static str {
         match self {
@@ -336,7 +330,7 @@ pub struct DeedRule {
 }
 
 /// When a stat earns a training mark: on each `on`, with `chance` percent (1 to 100). `stat` is
-/// `None` exactly for a use that names its own ([`StatUse::names_stat`]).
+/// `None` exactly for a use that names its own (`drank`, `elixir`: a potion's stat).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StatRule {

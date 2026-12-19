@@ -168,6 +168,14 @@ pub(crate) fn target_dir() -> Result<PathBuf, String> {
 }
 
 fn metadata_target_dir() -> Result<PathBuf, String> {
+    cargo_metadata()?["target_directory"]
+        .as_str()
+        .map(PathBuf::from)
+        .ok_or_else(|| "cargo metadata has no target_directory".into())
+}
+
+/// The workspace's `cargo metadata` (its members only).
+pub(crate) fn cargo_metadata() -> Result<serde_json::Value, String> {
     let output = Command::new(env!("CARGO"))
         .current_dir(workspace_root())
         .args(["metadata", "--format-version", "1", "--no-deps"])
@@ -176,12 +184,27 @@ fn metadata_target_dir() -> Result<PathBuf, String> {
     if !output.status.success() {
         return Err(format!("cargo metadata failed: {}", output.status));
     }
-    let metadata: serde_json::Value = serde_json::from_slice(&output.stdout)
-        .map_err(|e| format!("cannot read cargo metadata: {e}"))?;
-    metadata["target_directory"]
-        .as_str()
-        .map(PathBuf::from)
-        .ok_or_else(|| "cargo metadata has no target_directory".into())
+    serde_json::from_slice(&output.stdout).map_err(|e| format!("cannot read cargo metadata: {e}"))
+}
+
+/// Runs `command` to its end: an error if it cannot start or fails, `what` naming it.
+pub(crate) fn run(command: &mut Command, what: &str) -> Result<(), String> {
+    let status = command
+        .status()
+        .map_err(|e| format!("failed to run {what}: {e}"))?;
+    if !status.success() {
+        return Err(format!("{what} failed: {status}"));
+    }
+    Ok(())
+}
+
+/// Writes `bytes` to `path`, making its folder first if it has none.
+pub(crate) fn write_file(path: &Path, bytes: impl AsRef<[u8]>) -> Result<(), String> {
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    }
+    std::fs::write(path, bytes).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
 /// Runs the game binary with the given arguments (debug profile, with the test world). The
@@ -299,25 +322,23 @@ pub(crate) fn require_wasm_bindgen() -> Result<(), String> {
 
 /// Runs `wasm-bindgen` on a built module: the page's `<name>.js` and `<name>_bg.wasm` in `out`.
 pub(crate) fn bindgen(wasm: &Path, out: &Path, name: &str) -> Result<(), String> {
-    let status = Command::new("wasm-bindgen")
-        .current_dir(workspace_root())
-        .args([
-            "--target",
-            "web",
-            "--no-typescript",
-            "--remove-name-section",
-            "--remove-producers-section",
-            "--out-name",
-            name,
-            "--out-dir",
-        ])
-        .arg(out)
-        .arg(wasm)
-        .status()
-        .map_err(|e| format!("failed to run wasm-bindgen: {e}"))?;
-    if !status.success() {
-        return Err(format!("wasm-bindgen failed: {status}"));
-    }
+    crate::run(
+        Command::new("wasm-bindgen")
+            .current_dir(workspace_root())
+            .args([
+                "--target",
+                "web",
+                "--no-typescript",
+                "--remove-name-section",
+                "--remove-producers-section",
+                "--out-name",
+                name,
+                "--out-dir",
+            ])
+            .arg(out)
+            .arg(wasm),
+        "wasm-bindgen",
+    )?;
     Ok(())
 }
 
@@ -334,9 +355,8 @@ fn web() -> Result<(), String> {
     let root = workspace_root();
     require_wasm_bindgen()?;
 
-    let status = Command::new(env!("CARGO"))
-        .current_dir(&root)
-        .args([
+    crate::run(
+        Command::new(env!("CARGO")).current_dir(&root).args([
             "build",
             "--profile",
             "web",
@@ -351,12 +371,9 @@ fn web() -> Result<(), String> {
             GAME,
             "--target",
             "wasm32-unknown-unknown",
-        ])
-        .status()
-        .map_err(|e| format!("failed to run cargo: {e}"))?;
-    if !status.success() {
-        return Err(format!("wasm build failed: {status}"));
-    }
+        ]),
+        "wasm build",
+    )?;
     web_audio::compile()?;
 
     let target = target_dir()?;

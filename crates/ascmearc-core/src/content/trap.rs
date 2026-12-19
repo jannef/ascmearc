@@ -36,9 +36,9 @@
 //! kind but a pit ([`TrapEffect::fits_fixture`]): opening or kicking the door sets it off; so may a
 //! shut chest, from the same list.
 
-use super::damage_type::TypeNames;
 use super::danger::MAX_DANGER;
 use super::effect::EffectShape;
+use super::level::OneOrMany;
 use super::object::{ObjectDef, ObjectId};
 use super::spell::{self, Bolt, Burst, SpellFields, check_effect, default_verb, one_kind};
 use super::spell_ladder::{Unit, parse_rungs};
@@ -202,7 +202,7 @@ pub(super) struct TrapSpec {
     /// `shot`, `strike`, `burst`, `bolt`, `pit`.
     damage: Option<Dice>,
     /// `shot`, `strike`, `burst`, `bolt`, `pit`: the kind of damage it does.
-    damage_type: Option<TypeNames>,
+    damage_type: Option<OneOrMany>,
     /// Its damage by the level's danger (`[trap.grows]`, [`TrapGrows`]).
     grows: Option<GrowsSpec>,
     /// `shot`, `strike`.
