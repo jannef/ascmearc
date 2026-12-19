@@ -139,7 +139,7 @@ pub(crate) fn unseen_by_player(
         .filter(|a| !scented.contains(&a.id))
         .filter(|a| !a.mind.glimpsed.is_some_and(|t| t + 1 >= turn))
         .filter_map(|a| {
-            let missed = eyes_miss(content, player, a, dim);
+            let missed = eyes_miss(player, a, dim);
             let unnoticed = !known.contains(&a.id) && unnoticed_by_player(state, content, a);
             (missed.is_some() || unnoticed).then_some(Concealed {
                 id: a.id,

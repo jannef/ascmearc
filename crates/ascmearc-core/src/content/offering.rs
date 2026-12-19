@@ -14,7 +14,6 @@
 //!
 //! [`PietyRules::table`]: super::PietyRules::table
 
-use crate::content::Trait;
 use super::{Content, CreatureId, ItemClassId, ObjectId, OutcomeTier};
 use crate::object::Stack;
 use serde::Deserialize;

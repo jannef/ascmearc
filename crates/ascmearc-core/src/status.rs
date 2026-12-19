@@ -285,6 +285,11 @@ impl Effects {
         (self.0.iter()).filter_map(|e| content.status(e.status).blows)
     }
 
+    /// Whether any of its statuses says so.
+    pub fn any(&self, content: &Content, says: impl Fn(&StatusDef) -> bool) -> bool {
+        self.0.iter().any(|e| says(content.status(e.status)))
+    }
+
     /// The Defence bonuses its statuses give, one per status and category (none that are zero):
     /// Dodge bonuses stack, and of the Parry bonuses the highest counts, as always.
     pub fn defence<'a>(

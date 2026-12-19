@@ -4,7 +4,6 @@
 //! can (its gear melded, it has no pack). Every body takes the stairs: `stairs` is refused in a
 //! form's `blocks`, the beast's, and the temporary form's.
 
-use crate::content::Trait;
 use super::action::ActionKind;
 use super::{Content, ContentError};
 use serde::Deserialize;

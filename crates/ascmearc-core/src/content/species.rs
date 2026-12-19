@@ -166,7 +166,6 @@ impl Content {
             class_skill: Dice::fixed(0),
             rolls: 0,
             talents,
-            tags: Vec::new(),
             lineage: None,
             body: None,
             experience: super::race::PLAIN,

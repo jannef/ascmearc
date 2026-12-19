@@ -24,7 +24,7 @@ use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::world::magic::cast::Cast;
 use crate::world::magic::spell::Caster;
-use crate::world::{Actor, ActorId, World};
+use crate::world::{ActorId, World};
 
 /// What a heal is as it harms the undead: `def` as a damage spell of the `fire` type, said as
 /// "the light of mending sears".

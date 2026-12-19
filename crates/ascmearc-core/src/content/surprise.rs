@@ -6,7 +6,7 @@
 //! `world/combat/ambush.rs`. The file is optional: without it the player is never unaware and
 //! nothing is a sneak attack (fixtures).
 
-use super::{Content, ContentError, CreatureId};
+use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The rules of surprise that live in data.

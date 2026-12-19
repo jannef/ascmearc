@@ -24,7 +24,7 @@
 use super::cast::Cast;
 use super::spell::burst_cells;
 use crate::action::{Event, SpellShape};
-use crate::content::{Content, OnlyTerrain, SpellData, Trait};
+use crate::content::{OnlyTerrain, SpellData, Trait};
 use crate::fov::radius2;
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;

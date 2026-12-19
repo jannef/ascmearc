@@ -1,6 +1,5 @@
 //! Creature definitions (`assets/data/creatures/`, one file per creature; docs/dev/content.md).
 
-use crate::content::Trait;
 use super::DamageTypeId;
 use super::anim::GlyphAnim;
 use super::animated::AnimatedDef;
