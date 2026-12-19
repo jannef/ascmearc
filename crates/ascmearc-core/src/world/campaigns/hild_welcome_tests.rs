@@ -88,9 +88,9 @@ fn her_next_quests_give_nothing_more() {
 fn whichever_of_her_quests_comes_first_pays() {
     let mut w = town();
     // Grave goods done some other way: the fen minster is the first she gives.
-    w.state.quests =
-        serde_json::from_str(r#"{"records": {"grave_goods": {"stage": "done", "completed": 1}}}"#)
-            .expect("quests");
+    w.state.quests = crate::test_support::quests(
+        r#"{"records": {"grave_goods": {"stage": "done", "completed": 1}}}"#,
+    );
     w.state.quests.rebuild(&w.content);
     let before = potions(&w);
     act(&mut w, "ask:E:quest-fen_minster");

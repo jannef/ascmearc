@@ -81,7 +81,6 @@ pub const MAX_MANA_CUT: i32 = 50;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Taken {
     pub id: String,
-    #[serde(default)]
     pub choice: Option<String>,
 }
 

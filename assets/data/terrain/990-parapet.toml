@@ -1,6 +1,7 @@
 # A balcony's edge: a low wall under the open sky, with the air beyond it.
 [[terrain]]
 id = "parapet"
+form = "wall"
 name = "parapet"
 description = "A low wall of dressed stone, about waist high."
 glyph = "-"

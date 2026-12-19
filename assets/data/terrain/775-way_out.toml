@@ -4,6 +4,7 @@
 # "Endings").
 [[terrain]]
 id = "way_out"
+form = "land"
 name = "way out"
 description = "The pass goes on over the mountains, out of the march."
 stone = true

@@ -52,6 +52,23 @@ pub enum ShadowShape {
     Glyph,
 }
 
+/// What fills the whole cell of a terrain that is neither plain ground nor a feature on its
+/// `ground`, and so owns its background (docs/dev/rendering.md "Features and their ground").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Form {
+    /// A wall or a piece of one: rock, a niche, a closed door, a window, a parapet.
+    Wall,
+    /// A liquid's surface nobody stands on: deep water, a basin of it, lava.
+    Liquid,
+    /// Its own light: fire, a portal of light.
+    Glow,
+    /// Land seen from afar: an overworld cell that is no plain ground, the way out of the land.
+    Land,
+    /// Nothing: the open air.
+    Air,
+}
+
 /// A terrain type as written in content files.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,6 +109,9 @@ pub(super) struct TerrainSpec {
     /// neither its cell nor its level says (docs/dev/rendering.md "Features and their ground").
     #[serde(default)]
     pub ground: Option<String>,
+    /// What fills its cell, for a terrain that is neither plain ground nor a feature.
+    #[serde(default)]
+    pub form: Option<Form>,
     #[serde(default = "super::de::yes")]
     pub walkable: bool,
     #[serde(default = "super::de::yes")]
@@ -471,6 +491,9 @@ pub struct TerrainDef {
     /// on, with no background of its own. The ground it stands on where neither its cell
     /// (`LevelState::ground`) nor its level (`LevelState::floor`) says: plain ground itself.
     pub ground: Option<TerrainId>,
+    /// What fills its cell and owns its background: every terrain is plain ground
+    /// ([`TerrainDef::is_ground`]), a feature on its `ground`, or says its form.
+    pub form: Option<Form>,
     pub walkable: bool,
     /// Sight and light pass it: the one fact behind line of sight, light masks, and wall faces
     /// (`LevelState::is_opaque`).
@@ -665,6 +688,15 @@ impl TerrainDef {
     /// background of its own, an open one is a feature).
     pub fn stands_on_ground(&self) -> bool {
         self.ground.is_some() || self.is_door()
+    }
+
+    /// Stands up on the ground of its cell: a feature nobody walks onto (a tree, a stone, a
+    /// fence, a table), or one with a height of its own (a bush, reeds). A feature flat on its
+    /// ground does not (an altar, a rune, an open door), nor one walked onto under a roof
+    /// (cellar stairs), whose height is the roof's. The one answer the snow's cap, the drop
+    /// shadows, and the light's objects in the open all ask.
+    pub fn stands_up(&self) -> bool {
+        self.ground.is_some() && (!self.walkable || (self.height > 0 && !self.roofed))
     }
 
     pub fn is_closed_door(&self) -> bool {

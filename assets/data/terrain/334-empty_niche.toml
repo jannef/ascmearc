@@ -2,6 +2,7 @@
 # body and empty. One of the run's dead laid there seals it (`burial`), the same in every rule.
 [[terrain]]
 id = "empty_niche"
+form = "wall"
 name = "empty niche"
 description = "A niche cut in the wall, long enough for a body. It is empty."
 stone = true

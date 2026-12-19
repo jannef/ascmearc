@@ -3,6 +3,7 @@
 # `lake` looks the same and stays as it is: nobody swims at map scale.
 [[terrain]]
 id = "deep_water"
+form = "liquid"
 name = "deep water"
 glyph = "~"
 shine = 0.45

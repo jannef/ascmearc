@@ -1,7 +1,7 @@
 # Traps
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/10-combat.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/10-combat.md.
 
 Traps are data (`data/traps.toml`, `content/trap.rs`: `TrapDef`, `TrapEffect`
 shot / strike / burst / bolt / pit / alarm / teleport, and the instance `Trap` with `known`,

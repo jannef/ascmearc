@@ -578,8 +578,8 @@ pub use talent::{
 pub use temper::TemperRules;
 pub use template::{TREE as TEMPLATE_TREE, TemplateDef, TemplateTable};
 pub use terrain::{
-    Breakable, Burn, BurnSpec, Catch, Freeze, FreezeSpec, Noun, Seasons, ShadowShape, StairsDir,
-    TerrainDef, TerrainId,
+    Breakable, Burn, BurnSpec, Catch, Form, Freeze, FreezeSpec, Noun, Seasons, ShadowShape,
+    StairsDir, TerrainDef, TerrainId,
 };
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;

@@ -5,8 +5,6 @@ stone = true
 glyph = "●"
 fg = "#c4bcb0"
 ground = "grass"
-# Its cell lies in the snow as the ground around it does; the glyph keeps a little on top.
-snow = 100
 walkable = false
 transparent = false
 height = 3

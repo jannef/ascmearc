@@ -37,8 +37,8 @@ pub(super) struct SkyShadows {
 }
 
 /// What the passes read of the renderer's: the atlas, its distance field, and their sampler;
-/// the solid cells and the map's glyphs; what a full shadow takes of the map's light, and that
-/// light (`compose.rs`).
+/// the solid cells and the map's glyphs; what a full shadow takes of the map's light, that
+/// light, and its flags (`compose.rs`).
 pub(super) struct Sources<'a> {
     pub smooth: &'a Texels,
     pub sdf: &'a Texels,
@@ -47,6 +47,7 @@ pub(super) struct Sources<'a> {
     pub glyphs: &'a Texels,
     pub taken: &'a Texels,
     pub light: &'a Texels,
+    pub flags: &'a Texels,
 }
 
 impl SkyShadows {
@@ -143,18 +144,19 @@ impl SkyShadows {
         };
         let params = bytes::sky_shadow(map, way, length);
         self.params.write(gpu, &params);
-        let group = super::group(
+        let group = super::group_at(
             &gpu.device,
             &pipelines.sky_shadow_layout,
             &[
-                self.params.binding(),
-                super::view(sources.solid),
-                super::view(sources.glyphs),
-                super::view(&self.profiles),
-                super::view(sources.taken),
-                super::view(sources.light),
-                super::view(sources.sdf),
-                wgpu::BindingResource::Sampler(sources.sampler),
+                (0, self.params.binding()),
+                (1, super::view(sources.solid)),
+                (2, super::view(sources.glyphs)),
+                (3, super::view(&self.profiles)),
+                (4, super::view(sources.taken)),
+                (5, super::view(sources.light)),
+                (6, super::view(sources.sdf)),
+                (7, wgpu::BindingResource::Sampler(sources.sampler)),
+                (10, super::view(sources.flags)),
             ],
         );
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

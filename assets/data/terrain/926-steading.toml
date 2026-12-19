@@ -5,6 +5,7 @@
 # in a row.
 [[terrain]]
 id = "steading"
+form = "land"
 name = "steading"
 glyph = "⌂"
 fg = "#d8b070"

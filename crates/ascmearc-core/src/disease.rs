@@ -30,16 +30,12 @@ pub struct Infection {
     /// At least 1.
     pub left: u32,
     /// Whether its incubation is over: it shows, and the actor is Diseased.
-    #[serde(default)]
     pub shown: bool,
     /// How many times it has progressed (a check each).
-    #[serde(default)]
     pub progressions: u16,
     /// Checks won in a row: enough of them shake it off.
-    #[serde(default)]
     pub streak: u8,
     /// Who gave it, if anyone did: a creature it kills counts as killed by them.
-    #[serde(default)]
     pub by: Option<ActorId>,
 }
 

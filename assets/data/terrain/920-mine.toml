@@ -1,5 +1,6 @@
 [[terrain]]
 id = "mine"
+form = "land"
 name = "mine"
 glyph = ">"
 fg = "#d8a040"

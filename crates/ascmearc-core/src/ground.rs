@@ -51,8 +51,9 @@ pub(crate) fn under(
 /// plain ground beside it in `terrain` (#3623), so a standing stone on a town's grass stands on
 /// the grass, not on the planks its houses' furniture stands on. What the level (`floor`) or the
 /// terrain itself says wins where it lies beside the feature; else the first ground beside it,
-/// west, east, north, south, then the corners. With no plain ground beside it the level's floor,
-/// else its default, stays its ground.
+/// west, east, north, south, then the corners. With no plain ground beside it (a tree inside a
+/// grove, #3626) the nearest ring of cells around it that holds plain ground decides, row by
+/// row; with none on the level its floor, else its default, stays its ground.
 pub(crate) fn beside(
     content: &Content,
     terrain: &crate::grid::Grid<TerrainId>,
@@ -74,13 +75,28 @@ pub(crate) fn beside(
         if def.ground.is_none() || ground.contains_key(&p) {
             continue;
         }
-        let around: Vec<TerrainId> = (AROUND.iter())
-            .filter_map(|&(dx, dy)| terrain.get(Pos::new(p.x + dx, p.y + dy)).copied())
-            .filter(|&g| content.terrain(g).is_ground())
+        let plain = |q: Pos| (terrain.get(q).copied()).filter(|&g| content.terrain(g).is_ground());
+        let mut around: Vec<TerrainId> = (AROUND.iter())
+            .filter_map(|&(dx, dy)| plain(Pos::new(p.x + dx, p.y + dy)))
             .collect();
-        let said = floor.or(def.ground).filter(|g| around.contains(g));
-        if let (None, Some(&first)) = (said, around.first()) {
-            ground.insert(p, first);
+        let far = terrain.width().max(terrain.height());
+        for r in 2..=far {
+            if !around.is_empty() {
+                break;
+            }
+            around = (-r..=r)
+                .flat_map(|dy| (-r..=r).map(move |dx| (dx, dy)))
+                .filter(|&(dx, dy)| dx.abs() == r || dy.abs() == r)
+                .filter_map(|(dx, dy)| plain(Pos::new(p.x + dx, p.y + dy)))
+                .collect();
+        }
+        // The level's floor, then the terrain's own ground, then the first: an entry only where
+        // that is not what the cell would stand on without one.
+        let said = (floor.into_iter().chain(def.ground)).find(|g| around.contains(g));
+        if let Some(under) = said.or(around.first().copied())
+            && Some(under) != floor.or(def.ground)
+        {
+            ground.insert(p, under);
         }
     }
 }

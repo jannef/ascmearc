@@ -2,6 +2,7 @@
 # its face, a stone wall (generated levels wall their open ground the same way).
 [[terrain]]
 id = "void"
+form = "wall"
 name = "solid rock"
 stone = true
 glyph = " "
