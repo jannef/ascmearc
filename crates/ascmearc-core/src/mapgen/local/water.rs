@@ -199,7 +199,14 @@ impl Bands {
             let calm = [(s.held.0, s.from), (s.held.1, s.to)]
                 .into_iter()
                 .filter(|(held, _)| *held)
-                .map(|(_, end)| Segment { from: end, to: end, ..*s }.distance(at))
+                .map(|(_, end)| {
+                    Segment {
+                        from: end,
+                        to: end,
+                        ..*s
+                    }
+                    .distance(at)
+                })
                 .fold(CALM, i32::min);
             let wound = |off: i64, most: i32| {
                 (off * i64::from(most) * i64::from(calm) / i64::from(noise::MAX * CALM)) as i32
