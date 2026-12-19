@@ -2,10 +2,9 @@
 id = "old_delver"
 name = "Old delver"
 tree = "delver"
-description = "Strange places hold few tricks you have not met: a cracked floor never gives way under you, a draining room cannot draw your mana, and nothing you kill rises in a cursed place."
+description = "Strange places hold few tricks you have not met: a draining room cannot draw your mana, and nothing you kill rises in a cursed place."
 needs = { either = { stats = { willpower = 11, dexterity = 12 } } }
 effects = [
-    { kind = "collapse_proof" },
     { kind = "room_status_immune", status = "ebbing" },
     { kind = "grave_warden" },
 ]

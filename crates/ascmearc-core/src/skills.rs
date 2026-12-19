@@ -302,9 +302,8 @@ pub enum Effect {
     /// Points added to the check that avoids a known trap the actor steps onto of its own will
     /// (Dodging; `world/skills/sidestep.rs`), on top of its dodge.
     Sidestep,
-    /// Points taken off the damage of a fall into a pit (`world/fixtures/trap.rs`) or through a
-    /// collapsing floor (`world/fixtures/collapse.rs`), never below 1 (Dodging;
-    /// `world/skills/fall.rs`).
+    /// Points taken off the damage of a fall into a pit (`world/fixtures/trap.rs`), never below 1
+    /// (Dodging; `world/skills/fall.rs`).
     Fall,
     /// Points added to picking a lock (`world/skills/lockpick.rs`); a skill with it,
     /// trained, lets the actor pick locks at all (the Pick lock ability).
