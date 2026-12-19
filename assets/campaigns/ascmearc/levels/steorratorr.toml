@@ -10,8 +10,8 @@
 # (data/dungeons/steorratorr_tower.toml). Its inside is the ground floor, the first of the
 # wizard's trap halls: in through the door (+) from the track, the south hall, Sigeric's gallery
 # of himself, four statues of the wizard along its north wall (named places: look mode reads
-# their plinths) and three hidden traps across it (J, a teleport trap; F, a fireball trap; L, a
-# lightning trap); the way on at the partition's west end; the north hall, pillared, where three
+# their plinths) and two hidden traps across it (F, a fireball trap; L, a lightning
+# trap); the way on at the partition's west end; the north hall, pillared, where three
 # bays in the north wall hold a known trap each (a lightning trap, a frost trap, a pit) with
 # something left behind it to tempt a caller; a cabinet of curiosities off it to the west through
 # a door (shelves, a table, a scroll left lying); and the stair up (<) at the hall's north-east
@@ -51,7 +51,7 @@ map = '''
 ...*%*%"...""%%W::::::::W:::::::::::::::::::::::::::::tW""%.%%r~~~~~wDDr
 ."."*.*"%**.**"=W:WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW;%%""r%rr~wwwDDr
 "."*..".*.*;.;%Wt:::::::S:::::::U:::::::V:::::::Y:::::tW;%%r%~~~wwwDDDDr
-..""".....;".."W::::J::::::::::::::::::::::::::::::::::W".o%%~~~wwwDDDDr
+..""".....;".."W:::::::::::::::::::::::::::::::::::::::W".o%%~~~wwwDDDDr
 ;.*""""%*".""..W:::::::::::F:::::::::::::::::::::::::::W%%".%r%r~~wwwDDr
 .*."o.."%.b."*.=::::::::::::::::::::::::::::L::::::::::=.";%%r~~wwwDDDDr
 ..".."*."".."."W:::::::::::::::::::::::::::::::::::::::W.";"..%r~~w~wDDr
@@ -102,7 +102,6 @@ map = '''
 "?" = { terrain = "tower_floor", objects = ["scroll_of_haste"] }
 "$" = { terrain = "tower_floor", objects = ["gold_coin*60"] }
 # The south hall's hidden traps, across the way from the door to the way on.
-"J" = { terrain = "tower_floor", trap = "teleport" }
 "F" = { terrain = "tower_floor", trap = "fireball" }
 "L" = { terrain = "tower_floor", trap = "lightning_bolt" }
 # The cabinet of curiosities: shelves, a table, and a scroll left on the floor.

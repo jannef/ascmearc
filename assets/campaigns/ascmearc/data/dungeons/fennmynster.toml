@@ -14,7 +14,7 @@ depth = 8
 [dungeon.level]
 generator = { kind = "minster" }
 size = [100, 40]
-traps = ["pit", "frost", "alarm", "teleport"]
+traps = ["pit", "frost", "alarm"]
 # The mother house's own altar, in each floor's central room: hallowed, the Mynster's (the cult
 # keeps the drowned floors from the fifth down, below).
 altars = { good = 1 }

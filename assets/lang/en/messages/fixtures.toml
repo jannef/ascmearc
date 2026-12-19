@@ -76,8 +76,6 @@ level_again = "You are level {level:bare} again."
 lock_springs = "The lock springs open with a click."
 no_lock_to_spring = "There is no lock there to spring."
 no_spring = "There is no spring here to drink from."
-# On arrival on a level where teleports fail (`no_teleport`, `seal.rs`).
-no_teleport_here = "The air here lies heavy and still, as if it would hold anything where it stands."
 pray = "You kneel before the altar and pray."
 prayer_broken = "Your prayer is broken."
 prayer_broken_by = "{came:bare}; your prayer is broken."

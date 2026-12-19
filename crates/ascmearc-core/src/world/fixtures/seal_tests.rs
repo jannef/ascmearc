@@ -1,9 +1,9 @@
 //! Seal gates, seal-stones, and levels where teleports fail (`seal.rs`), placed by hand on the
 //! showcase's chest hall: a gate opens from its inner side and never from the front, a stone
 //! opens exactly its mark's gates, nothing else opens a gate, the seals are saved, and on a
-//! `no_teleport` level every teleport fails and says so.
+//! `no_teleport` level everyone holds the teleport anchor, so every teleport fails and says so.
 
-use crate::content::{SealGate, SealStone, Trap};
+use crate::content::{SealGate, SealStone};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
 use crate::test_support::{builtin, last_text, rig, run, said_text};
@@ -186,10 +186,11 @@ fn a_run_that_strikes_a_stone_and_walks_through_plays_the_same() {
     assert_eq!(play(), play());
 }
 
-/// The chest hall with teleports failing.
+/// The chest hall with teleports failing, everyone on it settled in (`rooms.rs::settle_in`).
 fn barred() -> World {
     let mut w = world();
     w.state.current_mut().record.no_teleport = true;
+    w.settle_in();
     w
 }
 
@@ -202,22 +203,9 @@ fn a_teleport_fails_for_the_player_and_a_creature() {
         .expect("the mimic");
     for victim in [w.state.player, mimic] {
         let here = w.state.actors[&victim].pos;
-        assert!(!w.teleport(victim, here, &mut Vec::new()));
+        assert!(!w.teleport_away(victim, &mut Vec::new()));
         assert_eq!(w.state.actors[&victim].pos, here);
     }
-    assert!(said_text(&w, FAILS));
-}
-
-#[test]
-fn a_teleport_trap_holds_its_victim_where_it_stands() {
-    let mut w = barred();
-    let kind = w.content().trap_id("teleport").expect("a teleport trap");
-    let content = w.content.clone();
-    let to = w.player_pos().step(Dir::E);
-    let trap = Trap::new(kind, content.trap(kind), false, None);
-    w.state.current_mut().traps.insert(to, trap);
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(w.player_pos(), to);
     assert!(said_text(&w, FAILS));
 }
 
@@ -275,7 +263,7 @@ fn an_unstable_room_warps_no_one() {
 fn a_teleport_works_where_the_level_lets_it() {
     let mut w = world();
     let (player, here) = (w.state.player, w.player_pos());
-    assert!(w.teleport(player, here, &mut Vec::new()));
+    assert!(w.teleport_away(player, &mut Vec::new()));
     assert_ne!(w.player_pos(), here);
     assert!(!said_text(&w, FAILS));
 }

@@ -40,7 +40,6 @@ level_again = { text = "Olet taas tasolla {level:bare}.", of = "7dd10c" }
 lock_springs = { text = "Lukko napsahtaa auki.", of = "37f711" }
 no_lock_to_spring = { text = "Siellä ei ole avattavaa lukkoa.", of = "aa5d60" }
 no_spring = { text = "Täällä ei ole lähdettä, josta juoda.", of = "01576c" }
-no_teleport_here = { text = "Ilma lepää täällä raskaana ja liikkumattomana, kuin se pitäisi kaiken paikallaan.", of = "1c99e7" }
 pray = { text = "Polvistut alttarin eteen ja rukoilet.", of = "4fd715" }
 prayer_broken = { text = "Rukouksesi keskeytyy.", of = "ccd966" }
 prayer_broken_by = { text = "{came:bare}; rukouksesi keskeytyy.", of = "8e00b9" }

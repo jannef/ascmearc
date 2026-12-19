@@ -116,7 +116,7 @@ fn a_warp_is_a_move() {
 }
 
 #[test]
-fn a_warp_of_the_player_is_told_with_the_traps_line() {
+fn a_warp_of_the_player_is_told() {
     let mut w = world(false);
     let (player, c) = (w.state.player, chance(&w));
     step(&mut w, player, INSIDE, c - 1);

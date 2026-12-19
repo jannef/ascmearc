@@ -211,18 +211,16 @@ impl World {
         moved
     }
 
-    /// Blink: the caster lands on a free cell within its `cells` (walkable, no trap, no ice, no
-    /// one there, not their own; through a wall or not, but one could walk to from where the
-    /// level is entered: `fixtures/landing.rs`), one drawn evenly in cell order, and what
-    /// it `ends` ends. Refused (said, `false`) with nowhere to go.
+    /// Blink: the caster is teleported to a cell within its `cells`, through a wall or not
+    /// (`teleport.rs`: walkable, not their own), one drawn evenly in cell order. Refused (said,
+    /// `false`) with nowhere to go, or anchored.
     pub(super) fn cast_blink(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
-        let content = self.content.clone();
         let Some(blink) = &cast.def.effect.blink else {
             return false;
         };
         let player = self.state.player;
-        // Where teleports fail, it is refused, said, with nothing spent (`fixtures/seal.rs`).
-        if self.teleport_barred(player) {
+        // Anchored, it is refused, said, with nothing spent.
+        if self.held_by_anchor(&[player]) {
             return false;
         }
         let here = self.player_pos();
@@ -236,44 +234,18 @@ impl World {
         }
         self.say_cast_message(cast.def);
         self.sound_at(cast.def.look.noise, here);
-        let n = u32::try_from(cells.len()).unwrap_or(u32::MAX);
-        let to = cells[draw!(self, "spell_rule/blink/player").below(n) as usize];
-        self.teleport_to(player, (here, to), events);
-        let me = self.player_mut();
-        let ended: Vec<_> = (blink.ends.iter())
-            .filter_map(|&s| me.effects.get(s).copied())
-            .collect();
-        for e in &ended {
-            me.edit(&content).effects.remove(e.status);
-        }
-        self.ended(player, &ended, events);
+        let to = self.draw_landing(player, &cells).unwrap_or(here);
+        self.teleport(&[(player, to)], events);
         self.spell_landed(cast, player, true);
         true
     }
 
-    /// The free cells a blink from `here` may land on within `reach`, in cell order.
+    /// The cells a blink from `here` may land on within `reach`, in cell order.
     pub(in crate::world) fn blink_cells(&self, here: Pos, reach: i32) -> Vec<Pos> {
-        let level = self.state.current();
-        let near = self.state.in_focus(&level.record.id);
-        let taken: BTreeSet<Pos> = (self.state.actors.of(&near)).map(|a| a.pos).collect();
-        // Never walled in (`fixtures/landing.rs`, #2644).
-        let foot = self.foot_reach(here);
-        let mut cells = Vec::new();
-        for y in here.y - reach..=here.y + reach {
-            for x in here.x - reach..=here.x + reach {
-                let p = Pos::new(x, y);
-                if p.dist2(here) <= radius2(reach)
-                    && foot.get(p) == Some(&true)
-                    && level.is_walkable(&self.content, p)
-                    && !level.traps.contains_key(&p)
-                    && level.ice_at(p).is_none()
-                    && !taken.contains(&p)
-                {
-                    cells.push(p);
-                }
-            }
-        }
-        cells
+        let span = here.y - reach..=here.y + reach;
+        (span.flat_map(|y| (here.x - reach..=here.x + reach).map(move |x| Pos::new(x, y))))
+            .filter(|&p| p != here && p.dist2(here) <= radius2(reach) && self.lands_on(p))
+            .collect()
     }
 
     /// Cloudburst: the weather is the spell's for its time, as the dev override sets it, only

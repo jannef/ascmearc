@@ -34,6 +34,7 @@ mod spell_type;
 pub(in crate::world) mod spell_value;
 pub(in crate::world) mod spell_words;
 mod summon_spell;
+mod teleport;
 mod zap;
 pub(in crate::world) mod zone;
 cfg_if! {
@@ -79,6 +80,7 @@ cfg_if! {
         pub(in crate::world) mod spell_type_tests;
         mod spell_value_tests;
         mod summon_spell_tests;
+        mod teleport_tests;
         mod transmutation_rank_tests;
         mod zap_tests;
         mod zone_tests;

@@ -402,7 +402,7 @@ impl World {
                 me.mana = (me.mana - lost).max(0);
             }
             MishapEffect::Teleport => {
-                self.teleport(player, here, events);
+                self.teleport_away(player, events);
             }
             MishapEffect::LoseMark => {
                 let marked: Vec<Stat> = (Stat::ALL.iter().copied())

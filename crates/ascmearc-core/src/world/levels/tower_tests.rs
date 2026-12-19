@@ -20,8 +20,6 @@ const STAIR: Pos = Pos::new(29, 7);
 const DEER: Pos = Pos::new(15, 8);
 /// The dagger in the grass, seen the same way.
 const DAGGER: Pos = Pos::new(16, 7);
-/// The known teleport trap on the tower top, beside the east window.
-const TELEPORT: Pos = Pos::new(35, 10);
 
 fn tower() -> World {
     let mut w = World::new(content(), "tower", None).expect("a run in the clearing");
@@ -174,10 +172,10 @@ fn without_the_level_below_the_air_shows_nothing() {
     ));
 }
 
-/// Nothing walks on air: the teleport trap beside the east window lands on the floor, never
-/// outside the footprint, and no air cell is a landing.
+/// Nothing walks on air: a teleport on the tower top lands on the floor, never outside the
+/// footprint, and no air cell is a landing.
 #[test]
-fn a_teleport_beside_a_window_never_lands_on_the_air() {
+fn a_teleport_never_lands_on_the_air() {
     let mut w = tower();
     let air = w.content().air().expect("air");
     let level = w.state.current();
@@ -187,14 +185,9 @@ fn a_teleport_beside_a_window_never_lands_on_the_air() {
         .collect();
     assert!(air_cells.len() > 1000);
     assert!(air_cells.iter().all(|p| !w.lands_on(*p)));
-    assert_eq!(
-        w.state.current().trap_at(TELEPORT).map(|t| t.known),
-        Some(true)
-    );
     let player = w.state.player;
-    for turn in 0..40 {
-        w.state.turn = turn;
-        w.teleport(player, TELEPORT, &mut Vec::new());
+    for _ in 0..40 {
+        w.teleport_away(player, &mut Vec::new());
         let at = w.player_pos();
         let t = w.state.current().terrain[at];
         assert_ne!(t, air, "landed on the air at {at}");

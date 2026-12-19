@@ -8,6 +8,7 @@
 # `status_seen.toml` ("nukkuva kärmäläinen"). A spent ability's wait is
 # "<the ability>sta uupunut" ("Olet yhä loikasta uupunut"), its label "<Ability> käytetty".
 acid_blood = { word = "happo|verinen/38", forms = { label = "Happoveri" } }
+anchored = "ankkuroitu/1*F"
 area_spell = { word = "alueloitsusta uupunut/47", forms = { label = "Alueloitsu käytetty" } }
 ashen = "tuhkan|harmaa/17"
 asleep = { word = "uni/24", forms = { nom = "unessa", ill = "unessa", tra = "uneen", label = "Unessa" } }

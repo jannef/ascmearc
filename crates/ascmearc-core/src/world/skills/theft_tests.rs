@@ -439,6 +439,21 @@ fn a_blink_dog_hemmed_in_blinks_beside_its_target_then_walks_on_its_cooldown() {
 }
 
 #[test]
+fn an_anchored_blink_dog_never_blinks() {
+    let mut w = arena();
+    let me = w.player_pos();
+    let player = w.state.player;
+    let dog = hemmed(&mut w, Pos::new(me.x + 4, me.y), true);
+    let anchor = w.content().tuning().teleport.expect("the rule").anchor;
+    w.afflict(dog, anchor, 1, None, &mut Vec::new());
+    w.perceive(&mut Vec::new());
+    assert_eq!(
+        w.fight(dog, player, me),
+        crate::world::creatures::ai::Plan::Wait
+    );
+}
+
+#[test]
 fn an_open_way_is_walked_and_a_blink_needs_range_and_sight() {
     let mut w = arena();
     let me = w.player_pos();

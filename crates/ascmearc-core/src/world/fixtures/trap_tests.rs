@@ -1,5 +1,5 @@
 //! Traps in the world: hidden until sprung, then known and remembered; arrows,
-//! spears, fireballs, lightning, pits, alarms, and teleports; charges; deaths; saves; replays.
+//! spears, fireballs, lightning, pits, and alarms; charges; deaths; saves; replays.
 
 use crate::action::{MissileEnd, SpellShape, parse_actions};
 use crate::content::{ContentFiles, TrapId};
@@ -153,12 +153,6 @@ fg = "#e8d060"
 message = "A loud bell rings!"
 kind = "alarm"
 noise = { sound = "bell", loudness = 300 }
-
-[[trap]]
-id = "teleport"
-name = "teleport trap"
-fg = "#c890ff"
-kind = "teleport"
 "##;
 
 const LEGEND: &str = r##"
@@ -175,7 +169,6 @@ const LEGEND: &str = r##"
 "e" = { terrain = "floor", trap = "lightning", dir = "E" }
 "p" = { terrain = "floor", trap = "pit" }
 "b" = { terrain = "floor", trap = "alarm" }
-"x" = { terrain = "floor", trap = "teleport" }
 "D" = { terrain = "floor", creature = "dummy" }
 "W" = { terrain = "floor", creature = "dummy", route = "E2 W2" }
 "k" = { terrain = "floor", creature = "guard" }
@@ -260,7 +253,6 @@ fn builtin_traps_load_and_bad_ones_are_reported() {
             "lightning_bolt",
             "pit",
             "alarm",
-            "teleport",
             "polymorph",
             "rigged_arrows",
             "rigged_stakes",
@@ -634,32 +626,6 @@ fn an_alarm_rings_and_draws_creatures_that_hear_it() {
         w.state.actors[&guard].mind.noise,
         Some(Pos::new(2, 1)),
         "it goes to look"
-    );
-}
-
-#[test]
-fn a_teleport_moves_to_a_free_cell_picked_by_a_hash() {
-    let map = "##########\n#@x......#\n#........#\n##########\n";
-    let to = |w: &mut World| {
-        let rng = draws(w);
-        let out = w.apply(&Action::Move(Dir::E));
-        assert_eq!(draws(w), rng, "not the gameplay random stream");
-        assert!(out.events.iter().any(|e| matches!(
-            e,
-            Event::ActorMoved { from, .. } if *from == Pos::new(2, 1)
-        )));
-        w.player_pos()
-    };
-    let mut w = world(map);
-    let landed = to(&mut w);
-    assert_ne!(landed, Pos::new(2, 1));
-    assert!(w.state.current().is_walkable(w.content(), landed));
-    assert!(w.ground_truth().0.trap_at(landed).is_none());
-    assert!(texts(&w).contains(&"You are wrenched elsewhere.".to_string()));
-    assert_eq!(to(&mut world(map)), landed, "the same every time");
-    assert_eq!(
-        w.perception().trap(Pos::new(2, 1)),
-        Some(trap_id(&w, "teleport"))
     );
 }
 

@@ -1,0 +1,91 @@
+//! Teleports (`world/magic/teleport.rs`, #3662): a landing on a creature shunts the lander and
+//! harms both by the rule; the anchor holds everyone; a teleport frees a rooted type and ends
+//! every hold.
+
+use super::caster_tests::kobold_at;
+use super::spell_type_tests::{HALL_CONTENT, start};
+use crate::world::*;
+use proptest::prelude::*;
+
+/// What a landing on someone costs one of `max` hit points (`[teleport]` in tuning).
+fn collision(w: &World, max: i32) -> i32 {
+    let percent = w.content().tuning().teleport.expect("the rule").collision_percent;
+    (max * i32::from(percent)).div_ceil(100)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(24))]
+
+    /// The hall's floor east of the pond (x 8 to 18, y 1 to 5): wherever the kobold stands, the
+    /// player teleported onto it lands on the nearest free cell, the same one each time, and both
+    /// lose the rule's share of their own maximum hit points.
+    #[test]
+    fn a_landing_on_someone_shunts_the_lander_and_harms_both(x in 8..=18i32, y in 1..=5i32) {
+        let mut w = start(HALL_CONTENT.clone(), 1);
+        let (player, here) = (w.state.player, w.player_pos());
+        let at = Pos::new(x, y);
+        let kobold = kobold_at(&mut w, (at.x - here.x, at.y - here.y), 1000);
+        w.player_mut().hp = 1000;
+        let before = |w: &World, id: ActorId| w.state.actors[&id].max_hp();
+        let harm = (collision(&w, before(&w, player)), collision(&w, before(&w, kobold)));
+        let mut again = w.clone();
+        prop_assert!(w.teleport(&[(player, at)], &mut Vec::new()));
+        again.teleport(&[(player, at)], &mut Vec::new());
+        let to = w.player_pos();
+        prop_assert_eq!(to, again.player_pos(), "deterministic");
+        prop_assert_ne!(to, at);
+        prop_assert!(w.lands_on(to));
+        prop_assert_eq!(w.state.actor_at(&w.state.current_level, to).map(|a| a.id), Some(player));
+        prop_assert_eq!(w.state.actors[&kobold].pos, at);
+        prop_assert_eq!(1000 - w.state.player().hp, harm.0);
+        prop_assert_eq!(1000 - w.state.actors[&kobold].hp, harm.1);
+    }
+}
+
+#[test]
+fn the_anchor_holds_everyone_a_swap_would_move() {
+    let mut w = start(HALL_CONTENT.clone(), 1);
+    let (player, here) = (w.state.player, w.player_pos());
+    let kobold = kobold_at(&mut w, (6, 0), 1000);
+    let there = w.state.actors[&kobold].pos;
+    let anchor = w.content().tuning().teleport.expect("the rule").anchor;
+    w.afflict(kobold, anchor, 1, None, &mut Vec::new());
+    let moves = [(player, there), (kobold, here)];
+    assert!(!w.teleport(&moves, &mut Vec::new()));
+    assert_eq!((w.player_pos(), w.state.actors[&kobold].pos), (here, there));
+}
+
+#[test]
+fn a_level_where_teleports_fail_anchors_everyone_on_it() {
+    let mut w = start(HALL_CONTENT.clone(), 1);
+    let kobold = kobold_at(&mut w, (6, 0), 1000);
+    w.state.current_mut().record.no_teleport = true;
+    w.settle_in();
+    assert!(w.anchored(w.state.player) && w.anchored(kobold));
+}
+
+#[test]
+fn a_teleport_moves_a_rooted_one_and_ends_its_holds() {
+    let mut w = start(HALL_CONTENT.clone(), 1);
+    let kobold = kobold_at(&mut w, (6, 0), 1000);
+    let content = w.content.clone();
+    let rooted = (content.creature_defs().iter())
+        .position(|c| c.rooted)
+        .expect("a rooted type");
+    w.state.actors.get_mut(&kobold).expect("there").edit(&content).creature =
+        crate::content::CreatureId(u16::try_from(rooted).expect("an id"));
+    assert!(w.is_rooted(kobold));
+    let holds: Vec<_> = (content.status_ids())
+        .filter(|(_, s)| s.blocks.contains(&crate::content::ActionKind::Step))
+        .map(|(id, _)| id)
+        .collect();
+    for &s in &holds {
+        w.afflict(kobold, s, 1, None, &mut Vec::new());
+    }
+    assert!(holds.iter().all(|&s| w.state.actors[&kobold].effects.has(s)));
+    let to = Pos::new(12, 5);
+    assert!(w.teleport(&[(kobold, to)], &mut Vec::new()));
+    assert_eq!(w.state.actors[&kobold].pos, to);
+    let effects = &w.state.actors[&kobold].effects;
+    assert!(holds.iter().all(|&s| !effects.has(s)), "{holds:?}");
+}

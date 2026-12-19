@@ -1,6 +1,10 @@
 # Lines of data: statuses (`status:<id>.<field>`). `dies` follows a name ("Rotta vuotaa
 # kuoliaaksi."); `death` is a grave's cause of death.
 
+[anchored]
+end = { text = "Ilma ympärilläsi liikahtaa taas.", of = "000000" }
+start = { text = "Ilma lepää täällä raskaana ja liikkumattomana, kuin se pitäisi kaiken paikallaan.", of = "000000" }
+
 [asleep]
 end = { text = "Heräät.", of = "e18dc1" }
 start = { text = "Vaivut uneen.", of = "591047" }

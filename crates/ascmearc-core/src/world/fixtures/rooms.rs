@@ -50,11 +50,13 @@ impl World {
     }
 
     /// Whether anything on the current level gives a status to those inside (a room's or the
-    /// whole level's `status`): [`World::dwell`] has nothing to do otherwise.
+    /// whole level's `status`, or the anchor where teleports fail): [`World::dwell`] has nothing
+    /// to do otherwise.
     pub(in crate::world) fn dwelling_here(&self) -> bool {
         let level = self.state.current();
         let gives = |e| self.content.room_effect(e).status.is_some();
-        level.record.pervading.is_some_and(gives)
+        level.record.no_teleport
+            || level.record.pervading.is_some_and(gives)
             || level.rooms().iter().any(|r| gives(r.effect))
             || level.has_shrine(&self.content)
     }
@@ -78,7 +80,8 @@ impl World {
     }
 
     /// Actor `id` stays where it is as time passes: every status the special rooms at its cell
-    /// give (`status`, and the whole level's) it holds at least at one degree, its easing begun
+    /// give (`status`, and the whole level's; where teleports fail, the teleport anchor,
+    /// `world/magic/teleport.rs`) it holds at least at one degree, its easing begun
     /// anew (`stacking = "refresh"`), so it lasts while the actor stays and eases by its own pace
     /// once it leaves. Everyone inside, creatures too (`World::pass_time`, at the start of each
     /// stretch of time, so a long action and a coarse turn hold it all along), but one whose
@@ -88,8 +91,12 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return;
         };
-        let here = self.state.current().effects_at(&self.content, actor.pos);
-        let statuses: Vec<StatusId> = (here.each()).filter_map(|e| e.status).collect();
+        let level = self.state.current();
+        let here = level.effects_at(&self.content, actor.pos);
+        let anchor = (self.content.tuning().teleport).filter(|_| level.record.no_teleport);
+        let statuses: Vec<StatusId> = (here.each().filter_map(|e| e.status))
+            .chain(anchor.map(|t| t.anchor))
+            .collect();
         for status in statuses {
             let actor = &self.state.actors[&id];
             if !actor.rare().talents.is_empty()

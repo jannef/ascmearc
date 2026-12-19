@@ -1533,7 +1533,7 @@ impl World {
             dropped.extend(self.drops_of(&actor));
         }
         // An incorporeal creature dies inside a wall: what it carried falls out of it.
-        actor.pos = self.landing(&actor.level, actor.pos);
+        actor.pos = self.drop_cell(&actor.level, actor.pos);
         // Stoned, it is a statue holding what it carried, and leaves no corpse (`statue.rs`).
         if stoned {
             self.lay_statue(&actor, &mut dropped);

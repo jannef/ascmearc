@@ -101,7 +101,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 23;
+pub const MAPGEN_VERSION: u32 = 24;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -1015,14 +1015,7 @@ fn hide_traps(
     seed: u64,
     plan: &LevelPlan,
 ) {
-    // No teleport trap where teleports fail (`no_teleport`), a vault's neither.
-    let teleport = |t: TrapId| content.trap(t).effect == TrapEffect::Teleport;
-    if plan.no_teleport {
-        template.traps.retain(|_, trap| !teleport(trap.kind));
-    }
-    let kinds: Vec<TrapId> = (plan.traps.iter().copied())
-        .filter(|&t| !(plan.no_teleport && teleport(t)))
-        .collect();
+    let kinds = &plan.traps;
     if kinds.is_empty() {
         return;
     }

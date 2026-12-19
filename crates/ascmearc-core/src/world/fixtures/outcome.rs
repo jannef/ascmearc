@@ -230,8 +230,7 @@ impl World {
             done |= self.tithe(found_once(&mut found));
         }
         if effect.teleport {
-            let here = self.player_pos();
-            self.teleport(me, here, events);
+            self.teleport_away(me, events);
             done = true;
         }
         if let Some(explosion) = &effect.explode {

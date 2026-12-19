@@ -208,14 +208,11 @@ impl World {
         let pos = self.state.actors[&target].pos;
         let seen = self.perception.sees_actors_at(pos);
         let who = self.called_phrase(&self.state.actors[&target]);
-        // Where teleports fail (`fixtures/seal.rs`), the failure is said and it stays.
-        let moved = self.teleport(target, pos, events);
+        // An anchored one's failure is said and it stays (`teleport.rs`).
+        let moved = self.teleport_away(target, events);
         // An attack, as a blow is (`provoke.rs`).
         self.provoke(target);
-        if seen && self.is_rooted(target) {
-            // A rooted one is never moved (`rooted.rs`).
-            self.say(Msg::new(msg::magic::HOLDS_FAST).role("who", who));
-        } else if seen && moved {
+        if seen && moved {
             self.say(Msg::new(msg::magic::VANISHES).role("who", who));
         }
     }

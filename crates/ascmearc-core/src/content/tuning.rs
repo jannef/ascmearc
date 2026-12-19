@@ -8,9 +8,10 @@
 //! The file is optional: without it (a test's bare content) every rule reads
 //! [`Tuning::default`], the numbers the file held when they moved into it. The file is what the
 //! game plays by: tune it, not the default. One table names a skill (`[merchants_eye]`), which
-//! the default cannot know: without the file or the table, no one has that use.
+//! the default cannot know: without the file or the table, no one has that use; and one a status
+//! (`[teleport]`): without it, no one is anchored and a landing on someone harms neither.
 
-use super::{BodyKind, ContentError};
+use super::{BodyKind, ContentError, StatusId};
 use crate::skills::SkillId;
 use serde::Deserialize;
 
@@ -61,6 +62,28 @@ pub struct Tuning {
     /// table (content without the skill).
     #[serde(skip)]
     pub merchants_eye: Option<SkillBar>,
+    /// Teleports (`world/magic/teleport.rs`, #3662): read from the file's `[teleport]` apart, its
+    /// anchor status named; none without the file or the table.
+    #[serde(skip)]
+    pub teleport: Option<TeleportRules>,
+}
+
+/// Teleports' rule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TeleportRules {
+    /// The status that holds its bearer where it stands: no teleport moves it.
+    pub anchor: StatusId,
+    /// What a landing on someone costs each of the two, in percent of its own maximum hit points,
+    /// rounded up.
+    pub collision_percent: u16,
+}
+
+/// [`TeleportRules`] as the file writes them, the status by id.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TeleportFile {
+    anchor: String,
+    collision_percent: u16,
 }
 
 /// A skill's use had from a value of it on (the identification look).
@@ -271,6 +294,7 @@ impl Default for Tuning {
             listen: ListenRules { keener: 1 },
             potion_kept: PotionKept { most: 50 },
             merchants_eye: None,
+            teleport: None,
         }
     }
 }
@@ -279,12 +303,12 @@ impl Default for Tuning {
 const MOST_CELLS: i32 = 40;
 
 impl Tuning {
-    /// Parses `data/rules/tuning.toml`, each number within its bounds, a skill it names by
-    /// `skill_id`.
+    /// Parses `data/rules/tuning.toml`, each number within its bounds, the skill and the status it
+    /// names by `ids`.
     pub(super) fn parse(
         file: &str,
         text: &str,
-        skill_id: impl Fn(&str) -> Option<SkillId>,
+        ids: &super::Content,
     ) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let mut table: toml::Table = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -292,6 +316,10 @@ impl Tuning {
             .map(|look| look.try_into())
             .transpose()
             .map_err(|e| err(format!("`merchants_eye`: {e}")))?;
+        let teleport: Option<TeleportFile> = (table.remove("teleport"))
+            .map(|t| t.try_into())
+            .transpose()
+            .map_err(|e| err(format!("`teleport`: {e}")))?;
         let mut t: Tuning = table.try_into().map_err(|e| err(e.to_string()))?;
         let within = |name: &str, v: i32, lo: i32, hi: i32| {
             if (lo..=hi).contains(&v) {
@@ -301,7 +329,7 @@ impl Tuning {
             }
         };
         if let Some(look) = &look {
-            let skill = skill_id(&look.skill).ok_or_else(|| {
+            let skill = ids.skill_id(&look.skill).ok_or_else(|| {
                 err(format!(
                     "`merchants_eye.skill`: unknown skill `{}`",
                     look.skill
@@ -311,6 +339,15 @@ impl Tuning {
             t.merchants_eye = Some(SkillBar {
                 skill,
                 from: look.from,
+            });
+        }
+        if let Some(f) = &teleport {
+            let anchor = (ids.status_id(&f.anchor))
+                .ok_or_else(|| err(format!("`teleport.anchor`: unknown status `{}`", f.anchor)))?;
+            within("teleport.collision_percent", i32::from(f.collision_percent), 0, 100)?;
+            t.teleport = Some(TeleportRules {
+                anchor,
+                collision_percent: f.collision_percent,
             });
         }
         for (name, d) in [
@@ -365,7 +402,7 @@ impl super::RulesFile for Tuning {
     const PATH: &'static str = "data/rules/tuning.toml";
 
     fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, |id| content.skill_id(id))
+        Self::parse(path, text, content)
     }
 }
 
@@ -384,6 +421,7 @@ mod tests {
             ("range = 6", "range = 0", "throw_voice.range"),
             ("to_hit = -2", "to_hit = 3", "flurry.to_hit"),
             ("from = 50", "from = 0", "merchants_eye.from"),
+            ("anchor = \"anchored\"", "anchor = \"nowhere\"", "teleport.anchor"),
             (
                 "skill = \"appraise\"",
                 "skill = \"haggling\"",

@@ -214,16 +214,15 @@ impl World {
         }
     }
 
-    /// A potion of blinking: the player is moved at once to a free cell of the level, as a
-    /// teleport trap moves its victim ([`World::teleport`]: no draw). Not on the overworld, a
-    /// map of the land.
+    /// A potion of blinking: the player is teleported at once to a cell of the level
+    /// ([`World::teleport_away`]). Not on the overworld, a map of the land.
     fn blink_draught(&mut self, events: &mut Vec<Event>) {
         if self.state.current().record.kind == LevelKind::Overworld {
             self.say(msg::health::LAND_LURCHES);
             return;
         }
         let (player, here) = (self.state.player, self.player_pos());
-        if !self.teleport(player, here, events) {
+        if !self.teleport_away(player, events) {
             return;
         }
         self.say(if self.player_pos() == here {

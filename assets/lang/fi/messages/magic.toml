@@ -36,7 +36,6 @@ grimoire_not_aimed = { text = "Loitsukirjaa luetaan, sillä ei tähdätä: `read
 hands_full = { text = "Kätesi ovat täynnä: {spell:Nom} tarvitsee vapaan käden.", of = "c047a0" }
 healing_flows_into = { text = "Parantava voimasi virtaa {who:ill}.", of = "d19377" }
 hex_comes_home = { text = "Kirous palaa sinuun itseesi.", of = "9c7142" }
-holds_fast = { by = "who.person", you = "Pysyt lujasti paikallasi.", other = "{who:Nom} pysyy lujasti paikallaan.", of = "c16331" }
 is_status = { by = "who.person", you = "Olet {status:nom}.", other = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
 it_is = { text = "Se on {what:counted_nom}.", of = "843fc2" }
 it_will_not_rise = { text = "Se ei nouse käskystäsi.", of = "d36e56" }
@@ -194,3 +193,9 @@ of = "612472"
 by = "what.number"
 one = "{title:Nom} {one:bare}."
 other = "{what:Counted_nom} {one:bare}."
+
+[teleport_collides]
+of = "000000"
+by = "who.person"
+you = "Törmäät {struck:ill} ja sinkoudut sivuun."
+other = { by = "struck.person", you = "{who:Nom} törmää sinuun ja sinkoutuu sivuun.", other = "{who:Nom} törmää {struck:ill} ja sinkoutuu sivuun." }

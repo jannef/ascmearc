@@ -78,8 +78,8 @@
 //! key = "rusty_key"             # optional: rooms levels lock a few rooms with its lock
 //! walls = "adamant"             # optional: a wall terrain nothing breaks, in place of the
 //!                               # generators' (no veins, no sealed rooms; not beside `ores`)
-//! no_teleport = true            # optional: every teleport there fails, and no teleport trap is
-//!                               # laid, nor a room that warps (`world/fixtures/seal.rs`);
+//! no_teleport = true            # optional: everyone there holds the teleport anchor, and no
+//!                               # room that warps is drawn (`world/magic/teleport.rs`);
 //!                               # default false
 //! seals = [2, 3]                # optional: seal gates, fewest and most, each with its stone
 //!                               # (`mapgen/seals.rs`); a `rooms` floor with `walls` and
@@ -702,7 +702,7 @@ pub struct LevelPlan {
     /// breaks; such a floor has no veins and no sealed rooms ([`DungeonDef::check_walls`]).
     /// `None`: the generators' own.
     pub walls: Option<String>,
-    /// Whether teleports fail on it, and no teleport trap is laid there.
+    /// Whether everyone on it holds the teleport anchor, and no room that warps is drawn there.
     pub no_teleport: bool,
     /// The seal gates it gets, fewest and most, each with its stone (`mapgen/seals.rs`; only a
     /// `rooms` floor with `walls` and `no_teleport` asks, [`DungeonDef::check_walls`]); `[0, 0]`:
