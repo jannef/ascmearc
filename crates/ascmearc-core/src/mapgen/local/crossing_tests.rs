@@ -617,3 +617,32 @@ fn a_ford_spans_the_river_s_band() {
     let faults = spans_the_band(campaign, cells, |t| wading.contains(&id(t)));
     assert!(faults.is_empty(), "{faults:#?}");
 }
+
+/// #3621: a brook is a river one wades, and a crossing has no say in it: in every campaign's
+/// course, no brook's piece starts in a crossing's square or one of a river no one wades (the
+/// bridge over Beorhtburna made the river on from it a brook).
+#[test]
+fn a_brook_starts_in_no_crossing_or_unwadeable_river() {
+    let mut faults = Vec::new();
+    for campaign in CONTENT.campaigns() {
+        let Some(map) = CONTENT.overworld_of(&campaign.id) else {
+            continue;
+        };
+        let world = (
+            map.terrain.width() * SQUARE.0,
+            map.terrain.height() * SQUARE.1,
+        );
+        let course = course::Course::of(&CONTENT, map, SQUARE);
+        for piece in course.near(Pos::new(0, 0), world, 0) {
+            let square = Pos::new(piece.from.0 / SQUARE.0, piece.from.1 / SQUARE.1);
+            let deep = !CONTENT.terrain(map.terrain[square]).walkable;
+            let fill = CONTENT.fill_at(map, square);
+            if piece.brook
+                && (matches!(fill, Some(Fill::Crossing(_))) || fill == Some(Fill::River) && deep)
+            {
+                faults.push(format!("{}: {piece:?} starts in {square}", campaign.id));
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
+}
