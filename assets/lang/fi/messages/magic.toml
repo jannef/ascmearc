@@ -195,6 +195,7 @@ one = "{title:Nom} {one:bare}."
 other = "{what:Counted_nom} {one:bare}."
 
 [teleport_collides]
+of = "fe80ac"
 by = "who.person"
 you = "Törmäät {struck:ill} ja sinkoudut sivuun."
 other = { by = "struck.person", you = "{who:Nom} törmää sinuun ja sinkoutuu sivuun.", other = "{who:Nom} törmää {struck:ill} ja sinkoutuu sivuun." }
