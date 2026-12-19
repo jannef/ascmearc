@@ -438,3 +438,65 @@ fn shadows_side_by_side_meet_without_a_seam_where_their_penumbra_is_wide() {
         "the edge {edge}, the middle {middle}"
     );
 }
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_alone_casts_its_inks_width_with_the_sun_off_noon() {
+    // A club, a crown two tenths of a cell short of each side over a thin trunk, alone, the sun
+    // in the south-south-west: its shadow runs up and right from its crown's ink, no wider. The
+    // margin beside the crown casts nothing, so no slab as wide as the cell, with a straight
+    // edge at the crown's foot, runs off beside it (#3644's review: a font's margin filled for
+    // every caster, neighbour or not).
+    let club = slot(|x, y| (y < 4 && (2..8).contains(&x)) || (y < 8 && (4..6).contains(&x)));
+    let Some(picture) = drawn(&club, (BOTTOM, 4), [1.0, -2.0]) else {
+        return;
+    };
+    // Row 22 (2.25 cells down): the crown's shadow's left edge is at 1.58 cells across, the
+    // left margin's would be at 1.38. Between them, in the crown's shadow, and lit far from it.
+    let [margin, shaded, lit] = [14, 20, 5].map(|x| red(&picture, x, 22));
+    assert!(
+        margin.abs_diff(lit) <= 4,
+        "beside the crown's shadow {margin}, lit {lit}"
+    );
+    assert!(shaded + 30 < lit, "in it {shaded}, lit {lit}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_full_shadow_beside_a_casters_cell_is_even_up_to_its_edge() {
+    // A block's shadow north over the middle column, beside a left column of casters (trees: solid,
+    // standing, blank glyphs) the game shades whole. A shadow takes its share of the grid's light
+    // weighed as the grid's light is, the casters' cells in it too, so a full shadow is as deep at
+    // the column's edge as in its middle, not a darker ramp toward the edge (#3630's review: the
+    // shadow's share and the grid's light weighed different cells).
+    let block = slot(|_, y| y < 8);
+    let more = |frame: &mut Frame| {
+        let size = [COLS + 2, ROWS + 2];
+        let light = frame.light.as_mut().expect("light");
+        let sky = light
+            .cells
+            .as_mut()
+            .and_then(|c| c.sky.as_mut())
+            .expect("sky");
+        for y in 0..size[1] {
+            let alpha = ((y * size[0] + 1) * 16 + 12) as usize;
+            sky[alpha..alpha + 4].copy_from_slice(&1.0f32.to_ne_bytes());
+        }
+        let solid = frame.solid.as_mut().expect("solid");
+        let m = SOLID_MARGIN;
+        for y in 0..ROWS {
+            let i = ((y + m) * solid.size[0] + m) as usize;
+            solid.cells[i] = 1;
+            solid.casts[i] = 4;
+        }
+    };
+    let Some(picture) = drawn_with(&block, (BOTTOM, 4), [0.0, -2.0], more) else {
+        return;
+    };
+    let (edge, middle) = (red(&picture, 11, 15), red(&picture, 15, 15));
+    assert!(
+        edge.abs_diff(middle) <= 3,
+        "near the casters' edge {edge}, the middle {middle}"
+    );
+    assert!(middle + 30 < red(&picture, 25, 15), "a shadow");
+}

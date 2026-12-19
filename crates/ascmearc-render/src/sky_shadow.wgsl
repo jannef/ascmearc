@@ -52,21 +52,6 @@ fn side_of(way: vec2<f32>) -> vec2<f32> {
     return vec2(-way.y, way.x);
 }
 
-// The margin a font leaves on either side of a glyph (its side bearing), in cell widths: a
-// footprint whose ink comes this near its cell's left or right side reaches the side, so two
-// things side by side cast one shadow, not two with a pale seam down their cells' edge (#3630).
-// A thin glyph further in (reeds) keeps its thin shadow; above and below, the font's margins
-// are no seam (a cell is twice as tall as wide) and a trunk's foot stays where it is.
-const BEARING: f32 = 0.2;
-
-// Whether the slot at `corner` (in slots) holds ink at `p` (0 to 1 each way).
-fn inked(corner: vec2<f32>, p: vec2<f32>) -> bool {
-    // Half a texel inside the slot, so the filter never reads a neighbour's ink.
-    let q = clamp(p * profile_params.slot_size, vec2(0.5), profile_params.slot_size - vec2(0.5));
-    let uv = (corner * profile_params.slot_size + q) / vec2<f32>(textureDimensions(smooth_atlas));
-    return textureSampleLevel(smooth_atlas, smooth_sampler, uv, 0.0).r >= INK;
-}
-
 @fragment
 fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let strip = u32(position.x);
@@ -80,6 +65,7 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let along = square_span(way);
     let width = (across.y - across.x) / f32(STRIPS);
     let corner = vec2<f32>(vec2(slot % profile_params.atlas_columns, slot / profile_params.atlas_columns));
+    let atlas = vec2<f32>(textureDimensions(smooth_atlas));
     var ink = NO_INK;
     for (var k = 0; k < ALONG; k++) {
         let a = mix(along.x, along.y, (f32(k) + 0.5) / f32(ALONG));
@@ -89,9 +75,10 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             if any(p < vec2(0.0)) || any(p >= vec2(1.0)) {
                 continue;
             }
-            // Ink within the font's margin of the cell's left or right side reaches the side.
-            let inner = vec2(clamp(p.x, BEARING, 1.0 - BEARING), p.y);
-            if inked(corner, p) || (inner.x != p.x && inked(corner, inner)) {
+            // Half a texel inside the slot, so the filter never reads a neighbour's ink.
+            let q = clamp(p * profile_params.slot_size, vec2(0.5), profile_params.slot_size - vec2(0.5));
+            let uv = (corner * profile_params.slot_size + q) / atlas;
+            if textureSampleLevel(smooth_atlas, smooth_sampler, uv, 0.0).r >= INK {
                 ink = vec2(min(ink.x, a), max(ink.y, a));
             }
         }
@@ -154,6 +141,28 @@ struct ShadowOut {
     @location(2) @interpolate(flat) slot: u32,
     // How long its shadow is, in cells.
     @location(3) @interpolate(flat) long: f32,
+    // Its first and last strips with ink, and whether the cell beside it on that side across the
+    // shadow casts too (`shade_at`).
+    @location(4) @interpolate(flat) outer: vec2<i32>,
+    @location(5) @interpolate(flat) joined: vec2<u32>,
+}
+
+// Whether cell `s` of the solid cells casts a shadow from the sky.
+fn casts(s: vec2<i32>) -> bool {
+    let size = vec2<i32>(textureDimensions(solid_cells));
+    return all(s >= vec2(0)) && all(s < size) && ((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_HEIGHT) != 0u;
+}
+
+// The first and the last strip of slot `slot`'s profile that hold ink (all of them for none).
+fn inked_strips(slot: u32) -> vec2<i32> {
+    var outer = vec2(i32(STRIPS), -1);
+    for (var i = 0; i < i32(STRIPS); i++) {
+        let ends = textureLoad(profiles, vec2(i, i32(slot)), 0).xy;
+        if ends.x <= ends.y {
+            outer = vec2(min(outer.x, i), i);
+        }
+    }
+    return select(outer, vec2(0, i32(STRIPS) - 1), outer.x > outer.y);
 }
 
 // A caster's quad: instance `c` is the grid's glyph on cell `c` of the solid cells; a corner of
@@ -182,6 +191,13 @@ fn shadow_vertex(
     out.slot = g.r | (g.g << 8u);
     let way = shadow_params.way;
     let side = side_of(way);
+    // The cells beside it across the shadow, on the axis nearer the way across.
+    let axis = select(vec2(0, i32(sign(side.y))), vec2(i32(sign(side.x)), 0), abs(side.x) >= abs(side.y));
+    out.joined = vec2(u32(casts(c - axis)), u32(casts(c + axis)));
+    out.outer = vec2(0, i32(STRIPS) - 1);
+    if any(out.joined != vec2(0u)) {
+        out.outer = inked_strips(out.slot);
+    }
     let long = shadow_params.length * height;
     let along = square_span(way);
     let across = square_span(side);
@@ -225,29 +241,20 @@ fn strip_shade(slot: u32, strip: i32, a: f32, long: f32, tall: f32) -> f32 {
     return shade;
 }
 
-// The share of the light at point `grid` (in cells) a full shadow takes, each channel's, between
-// the open cells' centres: what the compose pass would take of the cell's light
-// (`compose_sky`) in the light it composed, so the shadow is the sky's blue, as deep as the
-// game's own, and leaves the lights' light alone.
+// The share of the light at point `grid` (in cells) a full shadow takes, each channel's: what the
+// compose pass would take of the cell's light (`compose_sky`) in the light it composed, both read
+// between the cells as the grid's light is (`grid_weights`), so the shadow is the sky's blue, as
+// deep as the game's own, even up to a cell's edge, and leaves the lights' light alone.
 fn sky_share(grid: vec2<f32>) -> vec3<f32> {
-    let p = grid - 0.5;
-    let base = vec2<i32>(floor(p));
-    let f = p - floor(p);
+    var weights = grid_weights(vec2<i32>(floor(grid)) + vec2(LIGHT_MARGIN), fract(grid));
     var sky = vec3(0.0);
     var all = vec3(0.0);
     for (var k = 0; k < 4; k++) {
-        let d = vec2(k & 1, k >> 1);
-        let c = base + d;
-        let t = c + vec2(LIGHT_MARGIN);
-        let s = c + vec2(SHADOW_MARGIN);
-        if any(t < vec2(0)) || any(t >= vec2<i32>(textureDimensions(sky_taken)))
-            || any(s >= vec2<i32>(textureDimensions(solid_cells))) || textureLoad(solid_cells, s, 0).r != 0u {
-            continue;
+        let w = weights.weights[k];
+        if w > 0.0 {
+            sky += w * textureLoad(sky_taken, weights.cells[k], 0).rgb;
+            all += w * textureLoad(light_values, weights.cells[k], 0).rgb;
         }
-        // Never quite 0: on a line where the open ones' weights vanish, they still count.
-        let w = max(mix(1.0 - f.x, f.x, f32(d.x)) * mix(1.0 - f.y, f.y, f32(d.y)), 1e-3);
-        sky += w * textureLoad(sky_taken, t, 0).rgb;
-        all += w * textureLoad(light_values, t, 0).rgb;
     }
     return clamp(sky / max(all, vec3(1e-7)), vec3(0.0), vec3(1.0));
 }
@@ -267,20 +274,23 @@ fn penumbra(a: f32) -> f32 {
 
 // The share of a caster's shadow at `local` (along its way and across it, in cells) on a thing
 // `tall` cells tall (`strip_shade`): its strips' shade averaged over `soft` either side across,
-// each by how much of it it covers, smooth across however wide that or narrow the strips.
-fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32) -> f32 {
+// each by how much of it it covers, smooth across however wide that or narrow the strips. On a
+// side where the cell beside it casts too (`joined`), the strip there with ink (`outer`) runs on
+// over the font's margin to its cell's side and past it for the penumbra: two things side by
+// side cast one shadow, with no pale seam between their inks and no two half penumbras meeting
+// at their cells' edge (#3630). A thing alone keeps its ink's width.
+fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer: vec2<i32>, joined: vec2<u32>) -> f32 {
     let across = square_span(side_of(shadow_params.way));
     let width = (across.y - across.x) / f32(STRIPS);
     let lo = (local.y - soft - across.x) / width;
     let hi = (local.y + soft - across.x) / width;
-    // Past its cell's sides the strip at each side runs on for the ground's penumbra, so the
-    // shadows of two things side by side overlap there rather than meet in two half penumbras,
-    // a pale seam down their cells' edge (#3630).
     let past = penumbra(local.x) / width;
+    let start = max(lo, select(0.0, -past, joined.x != 0u));
+    let end = min(hi, select(f32(STRIPS), f32(STRIPS) + past, joined.y != 0u));
     var shade = 0.0;
-    for (var i = i32(floor(max(lo, -past))); f32(i) < min(hi, f32(STRIPS) + past); i++) {
-        let cover = min(min(hi, f32(STRIPS) + past), f32(i + 1)) - max(max(lo, -past), f32(i));
-        shade += cover * strip_shade(slot, clamp(i, 0, i32(STRIPS) - 1), local.x, long, tall);
+    for (var i = i32(floor(start)); f32(i) < end; i++) {
+        let cover = min(end, f32(i + 1)) - max(start, f32(i));
+        shade += cover * strip_shade(slot, clamp(i, outer.x, outer.y), local.x, long, tall);
     }
     return shade / (hi - lo);
 }
@@ -292,7 +302,7 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     if any(s < vec2(0)) || any(s >= vec2<i32>(textureDimensions(solid_cells))) || walled(s) {
         discard;
     }
-    var shade = shade_at(in.local, in.slot, in.long, penumbra(in.local.x), 0.0);
+    var shade = shade_at(in.local, in.slot, in.long, penumbra(in.local.x), 0.0, in.outer, in.joined);
     // The ink of a thing standing there is one surface (#3628: read per pixel, a shadow's edge
     // or its top cut a crag in a lit and a dark half): the shadow is read once for the whole of
     // it, at its cell's middle over its cell's width, so it takes the share of its width the
@@ -306,7 +316,7 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
             let way = shadow_params.way;
             let to_middle = vec2<f32>(cell) + 0.5 - in.grid;
             let middle = in.local + vec2(dot(to_middle, way), dot(to_middle, side_of(way)));
-            shade = mix(shade, shade_at(middle, in.slot, in.long, INK_WIDE, tall), ink);
+            shade = mix(shade, shade_at(middle, in.slot, in.long, INK_WIDE, tall, in.outer, in.joined), ink);
         }
     }
     if shade <= 0.0 {

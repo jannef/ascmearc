@@ -273,18 +273,20 @@ pub(super) const SKY_PROFILE_ENTRIES: &[BindGroupLayoutEntry] =
     &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
 /// `sky_shadow.wgsl`'s quads: the parameters, the solid cells (the casters, and the walls their
-/// shadows fall on none of), the map's glyphs, the profiles, what a shadow takes of the map's
-/// light and that light (`compose_sky`), and
-/// the distance field (the drop shadows') and its sampler.
+/// shadows fall on none of), the map's glyphs, the profiles (the vertex stage finds a caster's
+/// outer strips), what a shadow takes of the map's light and that light (`compose_sky`), the
+/// distance field (the drop shadows') and its sampler; and `light_table.wgsl`'s flags, which
+/// weigh the cells the light is read between (`grid_weights`).
 pub(super) const SKY_SHADOW_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     uints(1, VF),
     uints(2, VF),
-    texels(3, F),
+    texels(3, VF),
     texels(4, F),
     texels(5, F),
     filtered(6, F),
     sampler(7, F),
+    uints(10, F),
 ];
 
 /// `solid.wgsl`: the parameters and the solid cells.
