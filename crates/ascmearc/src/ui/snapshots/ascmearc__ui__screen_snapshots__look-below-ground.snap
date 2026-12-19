@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- Open air. Far below: grass.
+ Open air. Far below: withered grass.
  Looking: direction keys move, Esc or l to stop.
