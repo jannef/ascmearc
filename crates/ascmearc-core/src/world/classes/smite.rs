@@ -4,7 +4,7 @@
 //! A smite is a melee blow with what the player wields at the hostile in a direction, priced as
 //! the attack. It spends its `mana_percent` % of the mana held ([`World::smite_mana`]; none while
 //! a status blocks spending mana or when that buys no die), and its dice grow with that mana (`Smite::dice`: a die per
-//! `per_mana` spent, and its `unholy` dice more against a creature type `Content::unholy` names);
+//! `per_mana` spent, and its `unholy` dice more against an `unholy` creature, the trait);
 //! with no die at all it is the plain blow. The smiter's modifier in the talent's `aim` stat
 //! (Presence) is added to hit. `use_class` has already refused it with nobody hostile there and
 //! spent its stamina. Nothing here draws at random but the blow itself.

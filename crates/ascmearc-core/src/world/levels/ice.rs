@@ -533,7 +533,7 @@ impl World {
             }
             _ => {}
         }
-        // The water quenches what it touches: never a flyer (`flight.rs`).
+        // The water quenches what it touches: never a flyer.
         if self.state.current().is_open_water(&self.content, at)
             && !self.has_trait(id, Trait::Airborne)
         {
@@ -691,7 +691,7 @@ impl World {
             let standing = standing.map(|a| a.id);
             self.break_ice(p);
             broke += 1;
-            // A flyer (`flight.rs`) stays where it was, over the water.
+            // A flyer stays where it was, over the water.
             if let (true, Some(id)) = (bore, standing)
                 && !self.has_trait(id, Trait::Airborne)
             {

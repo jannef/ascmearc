@@ -27,7 +27,7 @@
 //! **Afloat**: dropping, picking up, resting, searching, digging, and lighting a light are refused
 //! with no time ([`World::refused_afloat`]); the rest goes on as anywhere.
 //!
-//! A creature that flies (`flight.rs`) goes over deep water as over ground, and never swims.
+//! A creature that flies goes over deep water as over ground, and never swims.
 //!
 //! **Creatures** without `swims` stay out and close in on the shore ([`World::route_to_shore`]);
 //! allies too, and none is swapped into the water (`Refusal::Water`). A creature that `swims`

@@ -1294,7 +1294,7 @@ the shape too and refuses each field off its kind and shape).
   spell has a `push` (a hex needs `status`, `push`, or `zone`). The creatures on `bolt_line` are listed in
   path order first, then each driven once, nearest first, `push` times `drive_back` straight away
   from the caster (`Dir::toward`): one with another behind it stays, one a status roots
-  (`World::rooted`, shared with force's shove) stays. Each is provoked (`provoke`,
+  (`World::held_fast`, shared with force's shove) stays. Each is provoked (`provoke`,
   as a blow), said "driven back" where seen. Then its fires go out (`put_out`), and the zones of
   the kinds in `clears` (a line hex's only) lose the line's cells (`clear_zone_cells`). The line
   stops at an opaque cell, so a shut door stands.

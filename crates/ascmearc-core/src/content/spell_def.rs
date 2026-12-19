@@ -739,7 +739,7 @@ pub struct SpellEffect {
     pub only_tags: Vec<String>,
     /// An area hex's targets: only those standing on this ground (Bramble).
     pub only_terrain: Option<OnlyTerrain>,
-    /// An area hex's targets: only those with eyes ([`super::Content::has_eyes`]; Flare: a flash is
+    /// An area hex's targets: only those with eyes (not `eyeless`; Flare: a flash is
     /// light).
     pub only_sighted: bool,
     /// A line hex's push: everyone on it is driven this many cells on (Gale).

@@ -10,7 +10,7 @@
 //!   melee attack ([`World::attack`]). Two weapons or a flurry feint once. Shots, throws, and
 //!   spells never feint, and neither do the free blows outside an attack action (a riposte, an
 //!   opportunist's).
-//! - **At whom**: a hostile target still standing, with a mind (`Content::has_mind`: the mindless
+//! - **At whom**: a hostile target still standing, with a mind (the trait `mindless`: the mindless
 //!   are immune, no roll and no word).
 //! - **The roll**: the attacker's check ([`check::check`], two gameplay draws keyed
 //!   `feint/<attacker>/<target>`): 2d12 + Bluff's `feint` points ([`Effect::Feint`]) + its feint

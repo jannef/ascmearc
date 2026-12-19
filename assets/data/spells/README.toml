@@ -108,7 +108,7 @@
 #                 creature it falls on is the caster's ally for `minutes` (its
 #                 `degrees` ladder grows it), then itself again where it stands; refused on a
 #                 unique, an animated thing, and a creature with no mind
-#                 (../rules/mind_and_eyes.toml); `message` and `ends` follow its name as it
+#                 (the trait `mindless`); `message` and `ends` follow its name as it
 #                 takes and as it ends
 #     mana        a `heal` spell's mana back to the caster: a roll
 #     crystal     true: a `damage` spell whose kill of a creature that leaves a corpse, is no

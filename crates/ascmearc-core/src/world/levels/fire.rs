@@ -27,8 +27,7 @@
 //!   own cell (`world/combat/sear.rs`, [`crate::scorch::burn_out`]): a stain no rule reads.
 //! - **Harm** ([`World::fire_turn_start`], [`World::fire_tread`]): whoever starts a turn in a
 //!   burning cell or steps into one takes the rules' `harm`, less resistance, as `Harm::Fire`:
-//!   a kill is no one's. It never burns a firewalker (`firewalk.rs`) or a flyer
-//!   (`world/creatures/flight.rs`).
+//!   a kill is no one's. It never burns a firewalker (`firewalk.rs`) or a flyer.
 //! - **Douse** ([`World::douse_fires`]): a spell that douses fire puts the cells out; each is
 //!   what it was before it caught, and starts its wait again beside a fire still burning.
 //! - **A frozen chunk** of a world (`world/turn/freeze.rs`, §5.4): nothing catches there and a
@@ -416,8 +415,7 @@ impl World {
     /// The fire on actor `id`'s cell burns it: the rules' harm, less what it resists, as a
     /// place's harm (a kill is no one's).
     fn fire_burns(&mut self, id: ActorId, events: &mut Vec<Event>) {
-        // Fire on the ground never burns a firewalker (`firewalk.rs`), nor a flyer above it
-        // (`world/creatures/flight.rs`).
+        // Fire on the ground never burns a firewalker (`firewalk.rs`), nor a flyer above it.
         if self.walks_fire(id) || self.has_trait(id, Trait::Airborne) {
             return;
         }

@@ -1,7 +1,7 @@
 //! The fear rule (#2579): one rule for every source of fear, a status that `flees`
 //! (Frightened). Everyone is equal before it, the player as any creature.
 //!
-//! - **Who pays no heed** ([`World::fearless`], no draw): the mindless (`Content::has_mind`:
+//! - **Who pays no heed** ([`World::fearless`], no draw): the mindless (the trait `mindless`:
 //!   the mindless undead, constructs, vermin, the animated), whoever is immune to the status by
 //!   type or talent (Oath of the grim), and whoever wears a unique that wards it off (the player
 //!   is told of the ward, as [`World::afflict`] tells it).

@@ -49,7 +49,7 @@ fn files() -> ContentFiles {
         "scenarios/hall.toml",
         "name = \"Hall\"\nstart_level = \"hall\"\n",
     );
-    // A fixture flyer (`world/creatures/flight.rs`), whole after any zap.
+    // A fixture flyer, whole after any zap.
     files.insert(
         "data/creatures/zz_kite.toml",
         "[[creature]]\nid = \"zz_kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\

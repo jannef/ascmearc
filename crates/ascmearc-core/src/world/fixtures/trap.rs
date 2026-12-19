@@ -66,7 +66,7 @@ const OVERSHOOT: usize = 8;
 impl World {
     /// Actor `victim` has just stepped onto `at`: a trap there goes off ([`World::spring_trap`]),
     /// unless it is on a door or a chest, which only opening or kicking it sets off, or the
-    /// stepper flies over it (`flight.rs`). Returns the energy a pit's climb costs on top of the
+    /// stepper flies over it. Returns the energy a pit's climb costs on top of the
     /// step. Last, an unstable room may move the stepper ([`World::warp_step`]).
     pub(in crate::world) fn step_onto_trap(
         &mut self,
