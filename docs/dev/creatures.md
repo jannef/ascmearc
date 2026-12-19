@@ -643,28 +643,17 @@ rest the default (30 %, Fine 4 %, Marvellous 0.8 %, Masterwork 0.2 %). Tests:
 
 ## Traits
 
-A trait (#3651, design `docs/design/creature-traits.md`) is one declared yes-or-no fact about what
-a creature is: a file of `data/traits/` (`id`, the wiki's `means`, `implies`; its `README.toml`).
-`content/traits.rs` loads the registry (`Traits`), closes the implications once, and refuses a
-duplicate id, an unknown or circular `implies`, more than 256, and a rule's trait with no file.
-A `TraitId` is a place in a `TraitSet` (four words): the traits the rules name (`Trait`, an enum
-whose discriminant is the place) first, the rest in path order; places are never saved or
-hashed. **Every word data names is checked against the registry** (`Content::declared`): a
-creature's `traits` and `lacks` (a `lacks` must refuse an implied trait), a `grants`, a quest's
-`trait:` target, and the lists keyed by trait (`crystals.toml` `tags`, hunger's `by_tag`, piety's
-`kills.tags`, `immune_tags`, `only_tags`, drops' files, banes, `foes.toml`, `laws.toml`, gear
-condition's tribes, parley, template `needs`, sound and particle selectors).
+A trait is one declared yes-or-no fact about what a creature is: a file of `data/traits/` (its
+`README.toml`; `content/traits.rs`). A kind (`goblin`) has no `means`; a quality (`airborne`)
+has one, and only a quality is in the wiki's trait table. Every word data names is checked
+against the registry at load. A new nature is a trait and its implications, never a creature
+field, a rules-file list, or a clause naming one creature.
 
-**Two questions.** A rule about an actor in play asks its effective set: `World::has_trait(id,
-t)` or `Actor::is(t)` (`Actor::is_named` for a data word): the body type's set
-(`CreatureDef::traits`), the `grants` of its statuses and worn uniques, and its talents' `trait`
-effects (`MovementMods::traits`), stored in `Derived` and made again by the same guard as the
-numbers below. A rule about a type (a kill counted, a corpse, a drop, an offering, a roster, a
-pool) asks `Content::kind_has(type, t)` (`kind_is` for a data word); `Content::kinds_with` and
-`kinds_in` (a campaign's) list a trait's types. `slotted`, `body_refuses`, and `shed_unfitting`
-ask the body's type for `sapient`. The snapshot holds no trait: `SeenActor::is` asks the type an
-actor is shown as (a breathless reflection never `breathing`), for the sound map and the breath
-particles.
+**Two questions.** A rule about an actor in play asks its effective set (`World::has_trait`,
+`Actor::is`): the body type's set, what its statuses and worn uniques grant, and its talents'
+`trait` effects. A rule about a type (a kill counted, a corpse, a drop, a roster, a pool, and
+`sapient` of a body) asks `Content::kind_has`. The snapshot holds no trait: `SeenActor::is` asks
+the type an actor is shown as.
 
 **What stands on the ground is asked one way.** What weight does asks `weightless` (the
 airborne and the incorporeal); what being in something does asks `airborne`:
@@ -687,17 +676,6 @@ airborne and the incorporeal); what being in something does asks `airborne`:
 Two rules reach only the player and ask nothing yet, since no source grants the player
 `airborne`; the PR that first does adds the question: `disease.rs::wade`, and `swim.rs`
 `swimming`, `swim_check`, `dive_in`.
-
-The other traits' readers: `rooted` ("Rooted" above), `incorporeal` (`incorporeal.rs`),
-`opens-doors` (`ai.rs`), `shadowy`, `invisible`, `sees-invisible`, `scent-hunter` (`unseen.rs`),
-`eyeless` and `mindless` ("Minds and eyes"), `no-vitals` (`ambush.rs`, `fight.rs`), `lifeless`
-(`spell_rule.rs`: Sense the quick, a leech), `undead` (`heal_harm.rs`, `grade.rs`), `fiend`
-(`shrive.rs`), `unholy` (`classes/smite.rs`), `mimic` (`mimic.rs`), `lurker` (`lurk.rs`),
-`tameable` (`tame.rs`), `no-corpse` and `everlasting` (`fight.rs`, `drops.rs`). Tests:
-`content/traits_tests.rs` (the load checks, the closure and `lacks`, every built-in trait borne,
-granted, or implied), `world/creatures/weightless_tests.rs`. Wiki: `creature-traits.md`
-(`creatures::creature_traits`, `granted_traits`) and the kinds on `quests.md`
-(`creature_kinds`).
 
 ## Derived numbers
 
