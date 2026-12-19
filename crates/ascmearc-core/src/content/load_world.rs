@@ -1013,16 +1013,22 @@ fn check_chests(defs: &[TerrainDef]) -> Result<(), String> {
 }
 
 /// Features (`ground`): each names plain ground, has no `bg` of its own, and takes its default
-/// ground's as the colour it has where nothing draws it over its cell's ground.
+/// ground's as the colour it has where nothing draws it over its cell's ground. What stands on
+/// its cell, casting its glyph's shadow, is a feature: only fire keeps a glow of its own (#3626).
 fn ground_features(
     specs: &[(&str, terrain::TerrainSpec)],
     defs: &mut [TerrainDef],
 ) -> Result<(), ContentError> {
     for (i, (file, spec)) in specs.iter().enumerate() {
+        let err = |m: &str| ContentError::new(file, format!("terrain `{}`: {m}", spec.id));
         let Some(ground) = defs[i].ground else {
+            if defs[i].shadow != ShadowShape::Box && defs[i].flames.is_none() {
+                return Err(err(
+                    "it casts its glyph's shadow, so it stands on the ground: name its `ground`",
+                ));
+            }
             continue;
         };
-        let err = |m: &str| ContentError::new(file, format!("terrain `{}`: {m}", spec.id));
         if spec.bg.is_some() {
             return Err(err(
                 "a feature (`ground`) is drawn over its ground: it has no `bg`",

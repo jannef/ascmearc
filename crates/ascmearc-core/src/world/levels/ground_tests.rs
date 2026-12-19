@@ -461,3 +461,88 @@ fn every_object_in_a_hand_made_level_stands_on_the_ground_beside_it() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// The content with an open grass field `f` of `map` rows (`g` grass, `#` wall, `@` the player
+/// on grass) and `legend` entries, under the floor `header` names.
+fn field(header: &str, map: &str, legend: &str) -> World {
+    let mut files = ContentFiles::builtin();
+    let text = format!(
+        "name = \"F\"\nkind = \"outdoor\"\nambient = [255, 255, 255, 0]\n{header}\n\
+         map = '''\n{map}\n'''\n[legend]\n\"#\" = \"wall\"\n\"g\" = \"grass\"\n\
+         \"@\" = {{ terrain = \"grass\", spawn = \"player\" }}\n{legend}\n"
+    );
+    files.insert("levels/f.toml", &text);
+    files.insert("scenarios/f.toml", "name = \"F\"\nstart_level = \"f\"\n");
+    let content = Content::load(&files).map(Arc::new).expect("the level loads");
+    World::new(content, "f", None).expect("the field")
+}
+
+#[test]
+fn everything_that_stands_on_a_cell_is_drawn_over_the_ground_around_it() {
+    // Trees in every phase of the year, bushes, conifers, dead and charred trees, an outcrop,
+    // reeds, a fence and its gate, stones: each stands on the grass about it, with no
+    // background of its own (#3626).
+    let things = [
+        "tree",
+        "bare_tree",
+        "budding_tree",
+        "leafing_tree",
+        "fresh_tree",
+        "autumn_tree",
+        "half_bare_tree",
+        "bush",
+        "bare_bush",
+        "leafing_bush",
+        "autumn_bush",
+        "pine",
+        "spruce",
+        "dead_tree",
+        "burnt_tree",
+        "crag",
+        "reeds",
+        "fence",
+        "gate_closed",
+        "standing_stone",
+        "boulder",
+    ];
+    let w = field("", "#####\n#g@g#\n#ggg#\n#####", "");
+    let mut wrong = Vec::new();
+    for name in things {
+        let mut w = w.clone();
+        let p = Pos::new(2, 2);
+        becomes(&mut w, p, name);
+        let view = w.perception();
+        assert!(view.is_visible(p), "{name} in sight");
+        let grass = builtin().terrain(id(&w, "grass")).bg;
+        if view.bg(p, id(&w, name)) != grass {
+            wrong.push(name);
+        }
+    }
+    assert!(wrong.is_empty(), "drawn over a box of their own: {wrong:?}");
+}
+
+#[test]
+fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
+    // Its eight neighbours are trees: the nearest plain ground is the grass beyond them, not
+    // the planks the level names for its houses (#3626).
+    let w = field(
+        "ground = \"plank_floor\"",
+        "#######\n#g@ggg#\n#gTTTg#\n#gTTTg#\n#gTTTg#\n#ggggg#\n#######",
+        "\"T\" = \"tree\"",
+    );
+    assert_eq!(ground(&w, Pos::new(3, 3)).as_deref(), Some("grass"));
+}
+
+#[test]
+fn the_loader_refuses_a_thing_that_casts_its_glyph_with_a_background_of_its_own() {
+    // What casts its glyph's shadow stands on its cell, so it names the ground it stands on
+    // (#3626); only fire keeps its own glow.
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "data/terrain/999-yew.toml",
+        "[[terrain]]\nid = \"yew\"\nname = \"yew\"\nglyph = \"Y\"\nfg = \"#305030\"\n\
+         bg = \"#102010\"\nshadow = \"glyph\"\nwalkable = false\n",
+    );
+    let err = Content::load(&files).expect_err("refused").to_string();
+    assert!(err.contains("stands on the ground"), "{err}");
+}

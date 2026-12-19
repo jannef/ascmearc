@@ -622,13 +622,9 @@ fn draw_map(
                 };
                 // An object or a trap lies in the blood: only the background takes it.
                 let over = top.is_some() || trap.is_some();
-                // What the player acts on or finds the way by keeps its glyph whole in the
-                // snow: an object, a trap, a feature, a door or a gate, stairs (`snow.rs`).
-                let keep = over
-                    || def.ground.is_some()
-                    || def.stairs.is_some()
-                    || def.opens_to.is_some()
-                    || def.closes_to.is_some();
+                // An object or a trap keeps its glyph whole in the snow, as do the terrains
+                // the player acts on or finds the way by (`snow.rs`).
+                let keep = over || snow::left_whole(def);
                 // Char first, the blood over it (`scorch.rs`).
                 let wall = !def.transparent;
                 // A feature draws over the ground it stands on, varied as that ground's.

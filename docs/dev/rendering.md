@@ -136,8 +136,9 @@ takes a dark outline.
 - **The input** (`ui/snow.rs`, made in `draw_map`; `Console::set_snow`, `frontend::Cells::snow`,
   an `Rg8Uint` texture beside the console's, binding 19): two bytes a cell, the depth
   (`PerceptionView::snow`, in 2 mm) and what it does to the glyph: 255 left as it is (an object,
-  a trap, a feature on its ground, a door or a gate, stairs), 0 it stands out of the snow (a
-  terrain without `snow_hides`: a fence, a hedge, a tree, a wall), else how deep the snow buries
+  a trap, a door or a gate, stairs, a feature flat on its ground the player walks onto, such as an
+  altar: `snow::left_whole`), 0 it stands out of the snow (a terrain without `snow_hides` that
+  stands up: a tree, a bush, a stone, a fence, a wall), else how deep the snow buries
   it, 254 at its terrain's `snow_hides` cm (`data/terrain/`: grass at 3, furrows at 6 to 7, crops
   and tall grass deeper, roads at 30). Empty with no snow; the UI console's is.
 - **The look** (`console.wgsl`'s `snow_white`, before the light): the background drawn toward
@@ -158,18 +159,25 @@ takes a dark outline.
   `SNOW_CONTRAST` (0.4) of the snow's under it turns dark in its own hue, to `SNOW_INK` (0.12) of
   the snow's, so a way in or a peak reads on the white, lit or remembered; a darker glyph (a
   tree) keeps its colour. Doors and gates stand in walls, which hold no snow.
-- **Opaque cells with snow** (a mountain, an opaque tree, pine, or spruce: `snow = 100` on a
-  terrain that blocks sight): no shape light's wall light (`wall_light`) on them, so the snow
-  under them is lit as the snowy ground about them, white, not a dim box with lit faces. Building
-  walls and crags hold no snow and keep it.
+- **Opaque cells with snow** (the overworld's mountains, `snow = 100` on a terrain that blocks
+  sight): no shape light's wall light (`wall_light`) on them, so the snow under them is lit as
+  the snowy ground about them, white, not a dim box with lit faces. Building walls hold no snow
+  and keep it; what stands on a cell (a tree, a crag) is no wall cell to the light at all.
 - **Char and blood** stay on the CPU: on a cell with either, the background is the snow's colour
   under them and the shader draws no snow there.
 - **Not here**: the terminal host draws none of it; core's snow depth and its rules are
   unchanged (`docs/dev/sky.md` "Snow").
 
 **Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
-*feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its
-own and is drawn, glyph and `fg`, over the background of the plain ground its cell stands on.
+*feature* (an altar, a sconce, an open door, stairs, a chest, furniture, and everything that
+stands on its cell in the open: a tree in every phase of its year, a bush, a pine, a spruce, a
+dead or charred tree, a crag, reeds, a fence and its gate, a standing stone, a boulder): it has
+no `bg` of its own and is drawn, glyph and `fg`, over the background of the plain ground its
+cell stands on, and holds that ground's snow (`snow::share`). **The one rule** (#3626): only
+plain ground, walls and wall pieces, water, and fire own a background; whatever stands on a
+cell names its `ground`. The loader refuses a terrain that casts its glyph's shadow (`shadow`
+not `box`) without a `ground`, burning terrain (`flames`) apart, and a feature with a `bg`
+(`content/load_world.rs`'s `ground_features`); a feature's shadow is its glyph's by default.
 A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
 
 - **Where it is kept.** `LevelState::ground` (and `LevelTemplate::ground`) holds a ground

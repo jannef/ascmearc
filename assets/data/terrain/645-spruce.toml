@@ -3,11 +3,9 @@
 [[terrain]]
 id = "spruce"
 name = "spruce"
-snow = 100
 glyph = "↟"
-shadow = "glyph"
 fg = "#2c7048"
-bg = "#081c0e"
+ground = "grass"
 walkable = false
 transparent = false
 height = 3

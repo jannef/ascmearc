@@ -180,7 +180,7 @@ turns them off too. Snow on the ground lies white, bluish in shade. A thin layer
 patches with the ground between; from about 4 cm it covers the ground. The ground's own marks
 fade as it deepens: grass first, at 3 cm, furrows at 6 or 7, tall grass and crops later, roads
 last. A faint trace of each stays, so you can still tell a field from a road. Fences, hedges,
-and trees stand out of it with a little snow on top, and in winter so do the mountains on the
+trees, bushes, and stones stand out of it with a little snow on top, and in winter so do the mountains on the
 [overworld](overworld.md#travel). Doors, gates, [stairs](terrain.md#stairs), items,
 [locations](overworld.md#locations) on the map, and other things you use are never buried. If
 one of them, or anything standing in the snow, is too pale to see on the white, it turns dark in
