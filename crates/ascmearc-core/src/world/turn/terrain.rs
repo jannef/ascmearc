@@ -35,7 +35,7 @@ pub struct Terrain {
     /// The cells the player has seen.
     seen: Seen,
     /// The cells seen whose terrain changed since, each with the terrain remembered there.
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     outdated: BTreeMap<Pos, TerrainId>,
 }
 
@@ -44,7 +44,7 @@ pub struct Terrain {
 struct RawTerrain {
     grid: LevelGrid<TerrainId>,
     seen: Seen,
-    #[serde(default, with = "by_pos")]
+    #[serde(with = "by_pos")]
     outdated: BTreeMap<Pos, TerrainId>,
 }
 

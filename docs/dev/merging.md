@@ -266,8 +266,8 @@ A save is pinned to the game version that wrote it (#840, `docs/dev/saves.md`): 
 version's save is listed, never loaded. There is no format number: the workspace version, which
 the release bumps, is the pin, and nothing carries a save across it. So a feature PR that
 renames, removes, or merges an id (a talent, a story line, an affix tier) adds **no** load-time
-mapping, `merged` table, or lenient read for old saves; `#[serde(default)]` on a new field is
-fine. Feature PRs that change `WorldState` or the content fingerprint (any new id in an indexed
+mapping, `merged` table, or lenient read for old saves, and no `#[serde(default)]` on a new
+field of saved state (`docs/dev/saves.md` "The format"). Feature PRs that change `WorldState` or the content fingerprint (any new id in an indexed
 table) say "saves change" in the PR: development builds share a version, so their saves are not
 promised across builds, and a save a build cannot read is renamed `<id>.sav.bad`, never lost.
 The release that bumps the workspace version touches no test file: the fixture summaries under

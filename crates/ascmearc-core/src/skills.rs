@@ -1000,7 +1000,6 @@ impl RollRules {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Trained {
     pub value: u8,
-    #[serde(default)]
     pub marks: u8,
 }
 

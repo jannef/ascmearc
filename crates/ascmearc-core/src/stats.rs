@@ -419,7 +419,6 @@ pub struct StatDamage {
     /// Points off each score.
     points: PerStat<u8>,
     /// Seconds toward the next mending, while it mends; always below a day.
-    #[serde(default)]
     pub mend: u32,
 }
 
