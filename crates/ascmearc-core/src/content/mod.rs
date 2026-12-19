@@ -194,8 +194,6 @@ mod rod;
 #[cfg(test)]
 mod room_burden_tests;
 mod room_cave;
-#[cfg(test)]
-mod room_collapse_tests;
 mod room_effect;
 mod room_haunt;
 #[cfg(test)]
@@ -511,8 +509,8 @@ pub use rig::{RigDef, RigId, RigRules, RigTakes};
 pub use rod::{Rod, RodDoes, RodEffect, RodShape};
 pub use room_cave::{Cave, Dwellers};
 pub use room_effect::{
-    Collapse, Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects,
-    SpecialRoom, Swarm, Themes, Treasure,
+    Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects, SpecialRoom,
+    Swarm, Themes, Treasure,
 };
 pub use room_haunt::Haunt;
 pub use room_lore::RoomLoot;

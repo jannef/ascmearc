@@ -101,7 +101,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 22;
+pub const MAPGEN_VERSION: u32 = 23;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -263,8 +263,6 @@ pub(crate) struct Canvas<'a> {
     pub pervading: Option<RoomEffectId>,
     /// The level's item level: a shop's goods are made at it (`shop.rs`).
     pub item_level: u8,
-    /// Whether the level has another level below it (some effects need one).
-    pub below: bool,
     /// The level's least danger (for a player of level 1): a den with its own
     /// population needs a type of it that weighs something there (`den::peopled`).
     pub least: u8,
@@ -328,7 +326,6 @@ impl<'a> Canvas<'a> {
             rooms: Vec::new(),
             pervading: None,
             item_level: 1,
-            below: false,
             least: 0,
             population: &[],
             shops: Vec::new(),
@@ -783,7 +780,6 @@ fn terrain_counting(
             .spawning(id)
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
         canvas.population = content.spawning(id).map_or(&[], |(_, _, s)| &s.population);
-        canvas.below = needs.down;
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
             Generator::Rooms(p) => rooms::build(&mut canvas, &mut rng, needs, p),

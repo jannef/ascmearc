@@ -15,7 +15,6 @@
 #            (the room stays plain); default 0. Needs `pervade`, and never with
 #            `shunned` or `floor`
 #   pervade  the message each time the player arrives on a level it covers whole
-#   needs_below   drawn only on a dungeon level with another below it; default false
 #   min_cells, max_cells  drawn only for a room of at least / at most this many floor cells;
 #            default no limit
 #   light    percent of all light kept inside (ambient, sky, every source: placed lights,
@@ -82,11 +81,6 @@
 #            room's edges, out of the player's view where they can be. `purse`: its coins and
 #            loose gems after its items, each on a free floor cell of the room (the one shape of
 #            ../purses.toml; default none)
-#   collapse a collapsed floor (needs `needs_below`; never the whole level): `{ chance, damage }`,
-#            the percent chance that a step of the player onto a cell inside gives
-#            way, doubled while they are Burdened or worse, and the dice they take as they land
-#            on the level below (they can kill); they land Staggered. A generator cracks only
-#            the room's middle (`floor` there, never beside a wall, door, or its edge)
 #   rise     a cursed room: `{ faction, after }`: a creature that dies inside, is not of
 #            `faction` (factions/), and leaves a corpse rises from its corpse `after` (a
 #            duration) as a creature of `faction` of its level (else the nearest level,

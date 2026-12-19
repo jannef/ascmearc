@@ -32,7 +32,6 @@ elixir_no_difference = { text = "Et tunne mitään eroa.", of = "e1912f" }
 epitaph_altar = { text = "Alttarilla kaatunut", of = "6c7faa" }
 epitaph_choked = { text = "{what:Counted_ill} tukehtunut", of = "ffca36" }
 epitaph_drowned = { text = "Syvään veteen hukkunut", of = "3e7667" }
-epitaph_fall = { text = "Sortuneen lattian läpi pudonnut", of = "d7d45a" }
 epitaph_fire = { text = "Kuoliaaksi palanut", of = "b820aa" }
 epitaph_miscast = { text = "Oman väärin lausutun {spell:gen_nsa} surmaama", of = "2ce77c" }
 # "oma" agrees with the item in number ("Omien loitsukirjojensa surmaama").

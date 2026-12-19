@@ -113,8 +113,6 @@ pub enum Cause {
     Scroll(ObjectId),
     /// The splash of a flask of this kind they threw caught them.
     Flask(ObjectId),
-    /// They fell through a collapsed floor.
-    Fall,
     /// Fire on the ground burned them (`world/levels/fire.rs`): a burning web, grass, a tree.
     Fire,
     /// A spell of their own caught them.
@@ -138,7 +136,6 @@ impl Cause {
         let spell = |id: crate::content::SpellId| content.spell_of(id);
         match self {
             Cause::Starvation => msg::health::EPITAPH_STARVATION.into(),
-            Cause::Fall => msg::health::EPITAPH_FALL.into(),
             Cause::Fire => msg::health::EPITAPH_FIRE.into(),
             Cause::Choked(o) => Msg::new(msg::health::EPITAPH_CHOKED).role("what", object(o)),
             Cause::Drowned => msg::health::EPITAPH_DROWNED.into(),
@@ -184,7 +181,6 @@ impl Cause {
             | Cause::Miscast(_)
             | Cause::Altar
             | Cause::Oath
-            | Cause::Fall
             | Cause::Fire => msg::health::DIE.into(),
         }
     }
@@ -215,9 +211,6 @@ pub(in crate::world) enum Harm {
     /// A place (an old altar's fire, its bolt from above): no one
     /// killed, and no one earns anything.
     Place,
-    /// A fall through a collapsed floor: no one killed, and no one
-    /// earns anything.
-    Fall,
     /// Deep water (`world/levels/swim.rs`): no one killed, and no one earns anything.
     Drowning,
     /// Fire on the ground (`world/levels/fire.rs`): no one killed, and no one earns anything.
@@ -1373,13 +1366,12 @@ impl World {
                 self.die_of(Cause::Drowned, self.state.time);
             }
             Harm::Drowning => self.dies(id, None, None, self.state.time, events),
-            Harm::Place | Harm::Fall | Harm::Fire => {
+            Harm::Place | Harm::Fire => {
                 self.dies(id, None, None, self.state.time, events);
                 if id == self.state.player
                     && let Some(death) = &mut self.state.death
                 {
                     death.cause = Some(match harm {
-                        Harm::Fall => Cause::Fall,
                         Harm::Fire => Cause::Fire,
                         _ => Cause::Altar,
                     });
