@@ -1,12 +1,12 @@
 //! Random landings never wall anyone in (`landing.rs`, #2644), on the showcase's chest hall: its
-//! greater treasure room is walled up, its breach a plain wall at (25, 8), so no teleport, blink,
-//! or warp lands inside it while the breach stands; the lesser one, behind a secret door, is a
+//! greater treasure room is walled up, its breach a plain wall at (25, 8), so no teleport or blink
+//! lands inside it while the breach stands; the lesser one, behind a secret door, is a
 //! landing like the hall.
 
 use crate::content::Trap;
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{builtin, rig, said_text};
+use crate::test_support::{builtin, said_text};
 use crate::world::*;
 use std::collections::BTreeSet;
 
@@ -76,8 +76,8 @@ fn a_broken_breach_opens_the_room_to_landings() {
     assert!(landings.iter().any(|&p| walled_in(&w, p)), "{landings:?}");
 }
 
-/// [`World::teleport`] itself, which a spell's and a lesson's mishap, a feature's outcome, a
-/// warp, and a rod call with the victim's own cell: never walled in, the player nor a creature.
+/// [`World::teleport`] itself, which a spell's and a lesson's mishap, a feature's outcome, and
+/// a rod call with the victim's own cell: never walled in, the player nor a creature.
 #[test]
 fn a_teleport_of_the_player_or_a_creature_never_lands_walled_in() {
     let w = world();
@@ -165,37 +165,6 @@ fn the_blink_spell_beside_the_breach_never_lands_walled_in() {
             *w.perception = w.computed_perception();
             w.apply(&Action::Cast("blink".into(), None));
             assert_ne!(w.player_pos(), BESIDE, "blinked");
-            w.player_pos()
-        })
-        .collect();
-    lands_free(&w, &landings);
-}
-
-#[test]
-fn an_unstable_level_never_warps_anyone_walled_in() {
-    let mut w = world();
-    let unstable = w.content().room_effects().id("unstable").expect("unstable");
-    w.state.current_mut().record.pervading = Some(unstable);
-    let chance = u32::from(
-        w.state
-            .current()
-            .effects_at(w.content(), w.player_pos())
-            .warp(),
-    );
-    assert!(chance > 0);
-    let landings: BTreeSet<Pos> = (0..40)
-        .map(|nth| {
-            let mut w = w.clone();
-            // The `nth` seed under which the step warps.
-            let mut found = 0;
-            rig(&mut w, "warp/player", |rng| {
-                rng.chance(chance) && {
-                    found += 1;
-                    found > nth
-                }
-            });
-            w.apply(&Action::Move(Dir::E));
-            assert!(said_text(&w, "You are wrenched elsewhere."));
             w.player_pos()
         })
         .collect();

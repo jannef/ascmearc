@@ -4,7 +4,8 @@
 use super::{Content, ContentFiles, ItemClassId, RoomEffectId, RoomEffects};
 
 fn parse(extra: &str) -> Result<RoomEffects, String> {
-    let text = format!("[[effect]]\nid = \"x\"\nname = \"x\"\nmark = \"x\"\nenter = \"In.\"\n{extra}\n");
+    let text =
+        format!("[[effect]]\nid = \"x\"\nname = \"x\"\nmark = \"x\"\nenter = \"In.\"\n{extra}\n");
     RoomEffects::parse("e.toml", &text, |_| None).map_err(|e| e.message)
 }
 
@@ -20,7 +21,13 @@ fn loot_is_checked_and_resolved() {
     // A name that is no class is refused once the content loads.
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
-    files.edit_table("room_effects", |t| t.replace("class = \"scrolls\"", "class = \"tomes\""));
+    files.edit_table("room_effects", |t| {
+        t.replace("class = \"scrolls\"", "class = \"tomes\"")
+    });
     let e = Content::load(&files).unwrap_err();
-    assert!(e.message.contains("unknown item class `tomes`"), "{}", e.message);
+    assert!(
+        e.message.contains("unknown item class `tomes`"),
+        "{}",
+        e.message
+    );
 }

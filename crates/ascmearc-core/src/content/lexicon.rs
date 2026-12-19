@@ -468,7 +468,7 @@ mod tests {
         assert_eq!(word("sign:fire.manticore").base, "Fire Manticore");
         assert_eq!(word("class:warrior").base, "warrior");
         assert_eq!(word("stance:aggressive").base, "aggressive");
-        assert_eq!(word("room:echoing").base, "echoing hall");
+        assert_eq!(word("room:sanctuary").base, "sanctuary");
         assert!(word("word:flames").many, "a plural noun");
         assert!(word("disease:the_shakes").many, "the data says so");
         assert_eq!(word("disease:the_shakes").base, "the shakes");

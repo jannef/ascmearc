@@ -615,7 +615,7 @@ static FLOORS: std::sync::LazyLock<Floors> = std::sync::LazyLock::new(|| {
     let laid = |t: &LevelTemplate| {
         (t.rooms.iter())
             .map(|r| (r.effect, content.room_effect(r.effect)))
-            .filter(|(_, e)| e.floor.is_some() || e.feature.is_some())
+            .filter(|(_, e)| e.feature.is_some())
             .map(|(id, _)| id)
             .collect::<Vec<_>>()
     };

@@ -29,8 +29,7 @@
 use super::{Canvas, Palette, connect};
 use crate::chest::ChestState;
 use crate::content::{
-    Content, LevelPlan, LevelTemplate, RoomEffectId, Secret, SpecialRoom,
-    secret_look,
+    Content, LevelPlan, LevelTemplate, RoomEffectId, Secret, SpecialRoom, secret_look,
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;

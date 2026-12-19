@@ -59,8 +59,8 @@ population = [
 # on it, and its long corridors would bring them all at once; 20 puts about 40.
 population_count = { per_1000 = 20, least = 25, most = 80 }
 
-# Never a forge in the minster.
-room_effects = { banned = ["forge"] }
+# Never a forge in the minster, nor an altar room beside the altar of its central room.
+room_effects = { banned = ["forge", "altar"] }
 # No one trades in the drowned minster.
 shops = { chance = 0 }
 

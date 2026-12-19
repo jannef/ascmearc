@@ -65,7 +65,12 @@ fn beside(floor: &Floor, s: &CastleSpec, i: usize, what: Option<&str>) -> bool {
 
 /// Dresses each room with a role, in a drawn order: its effect where one fits and the floor's
 /// `budget` of special rooms is not spent ([`special::taken`]), else its furniture.
-pub(super) fn dress(canvas: &mut Canvas, rng: &mut Rng, (floor, s): (&Floor, &CastleSpec), budget: usize) {
+pub(super) fn dress(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    (floor, s): (&Floor, &CastleSpec),
+    budget: usize,
+) {
     let mut roled: Vec<usize> = (0..floor.rooms.len())
         .filter(|&i| floor.rooms[i].role.is_some())
         .collect();

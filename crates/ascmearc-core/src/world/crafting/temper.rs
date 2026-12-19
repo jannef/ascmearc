@@ -55,9 +55,7 @@ use super::work::{Job, Task};
 use crate::ability::Unavailable;
 use crate::action::Event;
 use crate::combat;
-use crate::content::{
-    ActionKind, Content, ItemHarm, MaterialId, Offer, RecipeDef, RecipeUse,
-};
+use crate::content::{ActionKind, Content, ItemHarm, MaterialId, Offer, RecipeDef, RecipeUse};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::magic::Worked;
@@ -405,8 +403,13 @@ impl World {
         let work = main_material(content, stack).map_or(0, |m| content.material(m).work);
         let modifier = self.craft_check(stat, def.skill);
         let attempts = stack.worked().map_or(0, |w| w.attempts);
-        let untrained = craft == Craft::Temper && self.state.player().skills.get(def.skill).is_none();
-        let harder = if untrained { content.temper().untrained } else { 0 };
+        let untrained =
+            craft == Craft::Temper && self.state.player().skills.get(def.skill).is_none();
+        let harder = if untrained {
+            content.temper().untrained
+        } else {
+            0
+        };
         (modifier, content.temper().against(attempts) + work + harder)
     }
 

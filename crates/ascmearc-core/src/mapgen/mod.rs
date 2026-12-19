@@ -78,9 +78,9 @@ mod way_up;
 use crate::chest::Chest;
 use crate::content::{
     Altar, AltarWeights, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId, Flow, Generator,
-    GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place,
-    RoomOdds, Seals, Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId,
-    Trap, TrapEffect, TrapId, Vault, VaultMonsters, secret_look, sibling,
+    GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomOdds, Seals,
+    Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId, Trap, TrapEffect,
+    TrapId, Vault, VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -101,7 +101,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 23;
+pub const MAPGEN_VERSION: u32 = 24;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;

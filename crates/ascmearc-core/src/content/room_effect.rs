@@ -25,9 +25,7 @@
 use super::room_cave::{Cave, Dwellers, DwellersSpec};
 use super::room_lore::{LootSpec, RoomLoot};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
-use super::{
-    ContentError, ItemClassId, LightId, OutcomeTables, TerrainDef, TerrainId,
-};
+use super::{ContentError, ItemClassId, LightId, OutcomeTables, TerrainDef, TerrainId};
 use crate::alignment::Alignment;
 use crate::geom::Pos;
 use crate::light::Light;
@@ -396,7 +394,7 @@ pub struct RoomEffectDef {
 }
 
 impl RoomEffectDef {
-    /// Its name with an article: "an echoing hall", "a sanctuary".
+    /// Its name with an article: "an armoury", "a sanctuary".
     pub fn with_article(&self) -> String {
         format!("{} {}", crate::text::article(&self.name), self.name)
     }
@@ -496,7 +494,6 @@ impl<'c> Here<'c> {
     pub fn rise(&self) -> Option<&'c Rise> {
         self.each().find_map(|e| e.rise.as_ref())
     }
-
 }
 
 /// The effects of `data/room_effects/` and how often generated levels get them.
@@ -964,7 +961,10 @@ mod tests {
         let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
         assert_eq!((effects.chance, effects.per_level), (7, 1));
         let e = effects.get(RoomEffectId(0));
-        assert_eq!((e.regen, e.mana_regen, e.weight, e.min_cells), (300, 100, 10, 0));
+        assert_eq!(
+            (e.regen, e.mana_regen, e.weight, e.min_cells),
+            (300, 100, 10, 0)
+        );
         assert_eq!((e.glow, e.shunned), (Light::DARK, false));
         assert_eq!((&e.near, &e.pervade, e.max_cells), (&None, &None, None));
         assert_eq!(effects.id("well"), Some(RoomEffectId(0)));

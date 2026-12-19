@@ -409,7 +409,12 @@ fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: us
                 .filter(|p| canvas.is_walkable(*p))
                 .count();
             let doors = room.doors.iter().map(|&(p, _)| p).collect();
-            special::Spot { min, max, doors, cells }
+            special::Spot {
+                min,
+                max,
+                doors,
+                cells,
+            }
         })
         .collect();
     special::fill_rooms(canvas, rng, budget, &spots);

@@ -836,7 +836,7 @@ flags alone when only the LOS mask's marks did), about once a turn.
 each light's fade (a spell's flash by its visual fade, a source held back until its missile
 arrives at 0) and, after the table's, the client's own **free lights** (a burning missile in
 flight, the spell effects' lights: no reach names them, they light every lit cell they have a
-straight way to past the walls the player knows, times what a shadowed room keeps; the light
+straight way to past the walls the player knows; the light
 slots cap the table only, so these take the room past it up to `MAX_LIGHTS`, 96, and a full
 table never puts them out, `a_full_table_leaves_room_for_the_frames_own_lights`), the spells'
 darkening and slow eyes (two numbers), the running ease, the cloud shadows' scale, and the
@@ -878,7 +878,7 @@ the sky's light (`Sunlight::compute`, `docs/dev/sky.md`), whole cells, from caus
 the GPU draws how. **The input**: in the sky layer, on each open (unroofed) transparent cell in
 sight that the game shades (never one in magical darkness, which darkvision may see), the light
 that would reach it (the body's light as the eye
-perceives it, times what a shadowed room keeps) with alpha 1; and in `LightParams::sky`
+perceives it) with alpha 1; and in `LightParams::sky`
 (`SkyShadow`) the body's shadow line (a step a cell along its longer axis), its height above the
 horizon, and its apparent diameter (`sun_diameter`, or the moon's `MoonDef::diameter`, from
 `sky.toml`). **The penumbra**: walking the shadow line through the marked cells gives a cell's
@@ -1394,13 +1394,6 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     `the_airs_glow_fades_with_the_distance_from_the_light`; GPU).
   - A light shaft (#3421) would be the same density with its own light: the air on the cells a
     beam crosses, times that beam's light.
-- **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
-  special room the player knows (`PerceptionView::room`), an effect's `haze` (percent of the full
-  haze: a hot room's) goes into the cells' haze byte, under the `distortion` switch, and its
-  `glint` (a cold hall's frost) gives one bare floor cell in `anim::ROOM_GLINT_ONE_IN`, picked by
-  the level position, a table entry of its own (`AnimTable::room`: kind 0, still, with the
-  water's glint at that strength; none without glyph animation). A glint is the light on the
-  cell times its strength, so a cell in the dark never glints.
 - **Depth blur** (the wizards' towers, `docs/design/wizard-tower.md` §6): a cell drawn as seen
   from `storey` storeys up (a tower floor's window view of the ground; `ui/mod.rs::draw_map`
   for each cell it draws through `below_cell`) gets `Console::set_blur(x, y, storey)`, reset by `put` and `clear` as the effects are, clamped to

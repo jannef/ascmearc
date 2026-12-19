@@ -280,7 +280,7 @@ struct RoomSpec {
     /// `[x0, y0, x1, y1]`, inclusive: the room with its walls.
     area: [i32; 4],
     /// Its side, for an effect with `sides`: an altar room's altar's (default neutral, an old
-    /// altar), a shrine's (good or evil).
+    /// altar).
     side: Option<crate::alignment::Alignment>,
     /// An altar room's: the church its altar is named for (`data/faiths/`); its side is the
     /// faith's.

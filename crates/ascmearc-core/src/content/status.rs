@@ -776,7 +776,6 @@ impl StatusDef {
             _ => 1,
         }
     }
-
 }
 
 /// Parses one file's `text` as the whole status table (tests).

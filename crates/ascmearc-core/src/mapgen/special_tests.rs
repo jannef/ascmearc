@@ -5,7 +5,7 @@
 
 use super::special::{self, draw};
 use super::*;
-use crate::content::{ContentFiles, RoomEffectDef, RoomEffectId};
+use crate::content::{ContentFiles, RoomEffectDef, RoomEffectId, SpecialRoom};
 use crate::test_support::{CONTENT, rigged_stream};
 use proptest::prelude::{ProptestConfig, TestCaseError, prop_assert, prop_assert_eq, proptest};
 
@@ -129,10 +129,7 @@ fn past_the_favoured_shares_the_others_are_drawn_by_their_weights() {
         .expect("hoard is drawn by weight");
     for (share, at) in [(50, lo), (99, hi)] {
         let mut rng = past_shares(share, (total, at));
-        assert_eq!(
-            draw(effects, &odds, &mut rng, |_| true),
-            Some(id("hoard"))
-        );
+        assert_eq!(draw(effects, &odds, &mut rng, |_| true), Some(id("hoard")));
     }
 }
 
@@ -232,7 +229,11 @@ fn a_floor_makes_a_special_room_when_its_draw_falls_under_the_chance() {
     let all = vec![0; usize::from(odds.per_level)];
     assert_eq!(budgeted(&[chance - 1, chance]), 1);
     assert_eq!(budgeted(&[chance]), 0);
-    assert_eq!(budgeted(&all), usize::from(odds.per_level), "never past per_level");
+    assert_eq!(
+        budgeted(&all),
+        usize::from(odds.per_level),
+        "never past per_level"
+    );
 }
 
 /// The built-in content with the shared odds' `chance` at `chance` and `edit` applied to the
@@ -251,7 +252,7 @@ fn at_chance(chance: u8, edit: impl Fn(&str) -> String) -> Content {
 
 /// Every generated floor of every branch holds at most its `per_level` special rooms (a hidden
 /// cave is its own step's, not drawn), a castle's roles counted; a floor whose chance is sure
-/// holds exactly that many.
+/// holds exactly that many, but for a castle's.
 fn every_floor_holds_its_share(content: &Content, seed: u64) -> Result<(), TestCaseError> {
     for dungeon in content.dungeons() {
         let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
@@ -273,7 +274,10 @@ fn every_floor_holds_its_share(content: &Content, seed: u64) -> Result<(), TestC
                 .count();
             let most = usize::from(odds.per_level);
             prop_assert!(drawn <= most, "{id} seed {seed}: {drawn} rooms");
-            if odds.chance >= 100 {
+            // A castle's rooms are its roles': a floor may hold none a role room fits.
+            let castle = (dungeon.plan(floor))
+                .is_some_and(|p| p.generator.kind() == crate::content::GeneratorKind::Castle);
+            if odds.chance >= 100 && !castle {
                 prop_assert_eq!(drawn, most, "{} seed {}", id, seed);
             }
         }
@@ -291,19 +295,39 @@ proptest! {
     }
 }
 
-#[test]
-fn a_drawn_kind_is_tried_in_every_room_until_one_fits() {
-    // Treasure rooms fit about one room in three: drawn first, every rooms floor gets one.
-    let content = at_chance(100, |text| {
-        text.replace(
-            "danger = 1\n# Only its patrols",
-            "danger = 1\nroom_effects = { favoured = { treasury = 100 } }\n# Only its patrols",
-        )
+/// What [`special::fill`] tries on a canvas of depths:1 under the shared odds with one room to
+/// make and five spots, `makes` saying which tries make it: each try's kind and spot.
+fn tries(makes: impl Fn(&[(RoomEffectId, usize)]) -> bool) -> Vec<(RoomEffectId, usize)> {
+    let odds = RoomOdds::shared(CONTENT.room_effects());
+    let pal = Palette::resolve(&CONTENT).expect("palette");
+    let mut canvas = Canvas::new(&CONTENT, pal, (&odds, None), Vec::new(), (40, 20));
+    let mut rng = Rng::stream(0, "special_tests");
+    let mut tried = Vec::new();
+    special::fill(&mut canvas, &mut rng, (1, 5), |canvas, _, effect, spot| {
+        tried.push((effect, spot));
+        let made = makes(&tried);
+        if made {
+            let at = Pos::new(2, 2);
+            canvas.rooms.push(SpecialRoom::rect(effect, at, at));
+        }
+        made
     });
-    let treasury = content.room_effects().id("treasury").expect("treasury");
-    for seed in 1..=8 {
-        let level = generate(&content, ("showcase", seed), "depths:1", None).expect("generates");
-        let effects: Vec<_> = level.rooms.iter().map(|r| r.effect).collect();
-        assert_eq!(effects, [treasury], "seed {seed}");
-    }
+    tried
+}
+
+#[test]
+fn a_drawn_kind_is_tried_in_every_spot_until_one_makes_it() {
+    let tried = tries(|t| t.len() == 5);
+    let mut spots: Vec<usize> = tried.iter().map(|&(_, s)| s).collect();
+    spots.sort_unstable();
+    assert_eq!(spots, [0, 1, 2, 3, 4], "every spot once");
+    assert!(tried.iter().all(|&(e, _)| e == tried[0].0), "one kind");
+}
+
+#[test]
+fn a_kind_made_nowhere_is_set_aside_and_another_drawn() {
+    let tried = tries(|t| t.last().map(|l| l.0) != Some(t[0].0));
+    let (first, rest) = tried.split_at(5);
+    assert!(first.iter().all(|&(e, _)| e == first[0].0));
+    assert!(!rest.is_empty() && rest.iter().all(|&(e, _)| e != first[0].0));
 }

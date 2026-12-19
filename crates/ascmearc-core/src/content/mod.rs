@@ -499,8 +499,8 @@ pub use rig::{RigDef, RigId, RigRules, RigTakes};
 pub use rod::{Rod, RodDoes, RodEffect, RodShape};
 pub use room_cave::{Cave, Dwellers};
 pub use room_effect::{
-    Dressing, Here, Offer, RoomEffectDef, RoomEffectId, RoomEffects, SpecialRoom,
-    Swarm, Themes, Treasure,
+    Dressing, Here, Offer, RoomEffectDef, RoomEffectId, RoomEffects, SpecialRoom, Swarm, Themes,
+    Treasure,
 };
 pub use room_lore::RoomLoot;
 pub(crate) use room_treasury::breach_fault;

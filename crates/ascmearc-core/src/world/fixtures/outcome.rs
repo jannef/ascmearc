@@ -74,7 +74,9 @@ impl World {
         let Some(spent) = table.spent else {
             return false;
         };
-        if table.exhaust == 0 || !draw!(self, "{use_}/exhaust/{},{}", at.x, at.y).chance(u32::from(table.exhaust)) {
+        if table.exhaust == 0
+            || !draw!(self, "{use_}/exhaust/{},{}", at.x, at.y).chance(u32::from(table.exhaust))
+        {
             return false;
         }
         self.state.current_mut().lights.remove(&at);

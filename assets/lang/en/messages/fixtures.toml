@@ -1,9 +1,9 @@
 # The fixtures of a level (`world/fixtures/`, but for its doors, `doors.toml`): the features of
 # the ground the player arrives at (`feature.rs`), chests, altars and springs, the old
-# altar's boons, special rooms (a hoard, a hall of mirrors, an unstable floor),
+# altar's boons, special rooms (a hoard),
 # traps, risen corpses, and Knock. Ids alphabetical (`docs/dev/localization.md` "Literal lines").
 # The lines the data writes (an outcome's `message`, `messages`, and `otherwise`; a room
-# effect's `enter`, `near`, `pervade`, and `arrive`, and a shrine's `welcome` and `unwelcome`)
+# effect's `enter`, `near`, `pervade`, and `arrive`)
 # are lines of data, said by their keys (`content/data_line.rs`).
 #
 # Roles: `chest` is a chest by its band ("coffer") or its terrain; `what` a thing, or a
@@ -34,7 +34,6 @@ altar_spent = "Whatever listened here has stopped."
 altar_take_up = "To pray here is to take up this god's faith."
 # `talent`: the flaw the altar gave.
 bear_the_mark = "You bear the mark: {talent:bare}."
-blow_meets_glass = "Your blow meets only glass."
 chest_blown_apart = "{chest:The} is blown apart!"
 chest_bursts_apart = "{chest:The} bursts apart!"
 chest_empty = "It is empty."
@@ -108,9 +107,6 @@ teleport_fails = "Something in the air here holds you where you are."
 teleport_fails_who = "{who:The} flickers, and stays put."
 # A grave's `death` for one of the dead whose death the graveyard does not tell (`graves.rs`).
 untold_death = "taken before their time"
-# `who`: the creature an unstable floor took away.
-vanishes = "{who:The} vanishes!"
-wrenched_elsewhere = "You are wrenched elsewhere."
 
 # `what`: what a broken chest held that was destroyed (a stack, a list of two or three, or a
 # count).

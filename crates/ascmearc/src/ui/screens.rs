@@ -2203,9 +2203,9 @@ mod tests {
 
     /// #1387: walking into an anvil opens Metalcraft's screen at once for one trained in it (the
     /// forge's craftsperson), asking nothing and taking no time; a held key does not. Untrained
-    /// (a thief), the step goes to the rules, which say what it needs.
+    /// (a thief), it opens Temper alone (#3663), as freely.
     #[test]
-    fn walking_into_an_anvil_opens_metalcraft_for_the_trained_alone() {
+    fn walking_into_an_anvil_opens_metalcraft_for_the_trained_and_temper_for_the_rest() {
         let content = content();
         let metal = content.skill_id("metalcraft").expect("metalcraft");
         let walked = |spec: Option<&str>| {
@@ -2233,8 +2233,8 @@ mod tests {
         assert!(names(&app).is_empty());
         let mut app = walked(Some("human,thief"));
         frame(&mut app, &[NORTH]);
-        assert!(names(&app).is_empty());
-        assert_eq!(actions(&app), [Action::Move(Dir::N)]);
+        assert_eq!(names(&app), [ScreenName::Temper]);
+        assert!(actions(&app).is_empty(), "no action, no time");
     }
 
     #[test]

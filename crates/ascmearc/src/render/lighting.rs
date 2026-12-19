@@ -51,7 +51,7 @@
 use super::VisualTime;
 use super::casts;
 use super::grid::MapGrid;
-use super::light_sources::{Collected, Collector, KEEP, REACH, share_byte};
+use super::light_sources::{Collected, Collector, KEEP, REACH};
 use super::rising_light::{EASE_SECONDS, Easing};
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
@@ -453,10 +453,9 @@ impl VisualLight {
                     _ => false,
                 };
                 if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
-                    let kept = f32::from(view.light_kept(at(i)).unwrap_or(100)) / 100.0;
                     let whole =
                         !setup.glyph_shadows || casts::shaded_whole(view, at(i), shadow, drawn);
-                    (sky[i], shade[i]) = (light * kept, whole);
+                    (sky[i], shade[i]) = (light, whole);
                 }
             }
         }
@@ -464,7 +463,7 @@ impl VisualLight {
         let Collected {
             lights,
             reach,
-            mut share,
+            share,
             back,
         } = points.finish();
 
@@ -474,9 +473,6 @@ impl VisualLight {
         let mut cells = vec![CellLight::DARK; n];
         let mut base_rgb = vec![[0.0; 4]; n];
         for i in (0..n).filter(|&i| flags[i] & LIT != 0) {
-            // A shadowed room keeps only part of the client's own lights' light too.
-            let kept = f32::from(view.light_kept(at(i)).unwrap_or(100)) / 100.0;
-            share[i][3] = share_byte(kept);
             let mut rgb = folded(base[i]) + back[i];
             let mut cell = CellLight {
                 rgb: folded(sums[i]),

@@ -97,7 +97,7 @@ door, closed, locked, or secret, as `mapgen/connect.rs::validate` counts them; o
 level from the victim's cell, within the margin: `docs/dev/overworld.md` "Chunks"), so no teleport
 lands inside a sealed room whose breach stands or anywhere else cut off; every random landing
 but a fall's comes through `World::teleport` (the trap, the potion of blinking, a spell's and a
-lesson's mishap, a feature's outcome, a warp, a rod), and the Blink spell filters its cells the
+lesson's mishap, a feature's outcome, a rod), and the Blink spell filters its cells the
 same way (`spell_rule.rs::blink_cells`), as does an arrival's free cell past the first ring
 (`travel.rs::free_cell_within`: the player, allies, companions, familiars set down beside taken
 stairs). Where a teleport may land is `World::lands_on` (walkable, no

@@ -67,7 +67,7 @@ impl World {
     /// Actor `victim` has just stepped onto `at`: a trap there goes off ([`World::spring_trap`]),
     /// unless it is on a door or a chest, which only opening or kicking it sets off, or the
     /// stepper flies over it (`flight.rs`). Returns the energy a pit's climb costs on top of the
-    /// step. Last, an unstable room may move the stepper ([`World::warp_step`]).
+    /// step.
     pub(in crate::world) fn step_onto_trap(
         &mut self,
         at: Pos,
@@ -495,7 +495,7 @@ impl World {
     /// (`world/turn/focus.rs`: the whole of a dense level) that one could walk to from where the
     /// level is entered ([`World::foot_reach`]; module docs). Every
     /// random landing but the blink's and a fall's comes here: a trap, a potion of blinking, a
-    /// spell's or a lesson's mishap, an unstable room's warp, a rod. On a level where teleports
+    /// spell's or a lesson's mishap, a rod. On a level where teleports
     /// fail (`no_teleport`, `seal.rs`) it is said and nothing moves: `false`.
     pub(in crate::world) fn teleport(
         &mut self,

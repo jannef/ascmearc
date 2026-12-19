@@ -144,7 +144,8 @@ P5 (the forge, "Making a recipe" below). Until then the rows and the wizard read
 parts, parts with sources, object inputs, and the ornament. `data/stock.toml`'s `unit` and
 `[[material]]` overrides (P2b) are checked by `content/stock.rs`.
 
-Every recipe is its skill's (#1387, the owner): the untrained see none and make none. The
+Every recipe is its skill's (#1387, the owner): the untrained see none and make none, but for
+Temper at an anvil (#3663). The
 built-ins are `recipes/metalcraft/temper.toml` (`station = "anvil"`) and
 `recipes/woodcraft/whittle.toml` (`knife`), Jewelcraft's `recipes/jewelcraft/cut.toml`
 (`difficulty = 12`, `seconds = 1800`, `from = 0`) the third, and `recipes/jewelcraft/set.toml` (`difficulty = 12`,
@@ -426,7 +427,7 @@ that works as one that works as another is refused). It is read in one place,
 `Content::works_as(terrain)` (its `works_as`, else itself), which both station tests ask:
 `world/crafting/craft.rs::station_beside` (every recipe's `lack`, so `start_making` and the screen; the
 "You set to work on the dagger at the makeshift anvil." line names the cell's own terrain) and
-`Content::offer` (what a feature offers, so Temper's `anvil_beside`, `anvil_needs`, and the
+`Content::offer` (what a feature offers, so Temper's `anvil_beside` and the
 walk-in, `ui/step_dialogs.rs::step_screen`, need no change). Mining finds nothing in a terrain that works as
 a station (`world/crafting/mine.rs`).
 
@@ -459,14 +460,13 @@ name and an ellipsis), described by `data/recipes.toml`'s line, `Aim::Recipes`, 
 unavailable. `Ability::every` lists it in its skill's place (skill order) for every skill with
 a recipe directory, before `Ability::use_of` and `Ability::Skill`, so a profession has no "not
 usable yet" row (Jewelcraft's went with Cut). `had_by`: trained in the skill (#1387: no recipe is
-open to the untrained). The anvil keeps
+open to the untrained but Temper). The anvil keeps
 `Offer::Temper`: it is the Temper recipe's station, and walking into it
 (`ui/step_dialogs.rs::step_screen`, after `step_dialog` asks nothing) opens Metalcraft's profession screen,
 `ScreenName::Profession(skill)` of Temper's recipe's skill, at once, with no dialog and no time,
-for one who has that row (the owner, #1387). Untrained, the step goes to the rules:
-`travel.rs::player_moves` refuses it, taking no time, with `World::anvil_needs`' "You need
-Metalcraft to work at the anvil." in place of the plain "The anvil blocks your way."
-(`Ability::offered` is `None` for it, so the Here group lists only Drink, Pray being the Faith group's). Wedge stays
+for one who has that row (the owner, #1387); for the untrained, Temper's own list,
+`ScreenName::Temper` (#3663: anyone may temper, the untrained at a check `untrained` harder,
+`data/rules/temper.toml`). (`Ability::offered` is `None` for it, so the Here group lists only Drink, Pray being the Faith group's). Wedge stays
 its own row (a door, not a recipe). `input.rs::use_ability` opens
 `ScreenName::Profession(skill)` for `Aim::Recipes`.
 

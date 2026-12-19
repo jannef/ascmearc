@@ -1,6 +1,5 @@
 # Lines of data: special rooms (`room_effect:<id>.<field>`): `enter` a room entered, `near` one
-# glimpsed ahead, `pervade` one covering the level, `arrive` a hint on arriving on the level, and
-# a shrine's entry by how it treats the player (`shrine.welcome`, `shrine.unwelcome`).
+# glimpsed ahead, `pervade` one covering the level, and `arrive` a hint on arriving on the level.
 
 [altar]
 enter = { text = "Täällä seisoo alttari.", of = "f0c0c3" }
@@ -26,7 +25,7 @@ enter = { text = "Ilma on tunkkaista ja raskasta vanhan kullan hajusta.", of = "
 enter = { text = "Hiilipannut pitävät nämä huoneet lämpiminä.", of = "bc00e1" }
 
 [hidden_cave]
-arrive = { text = "Kalliosta huokuva kylmä veto kielii suljetusta luolasta jossakin tässä kerroksessa." }
+arrive = { text = "Kalliosta huokuva kylmä veto kielii suljetusta luolasta jossakin tässä kerroksessa.", of = "a889eb" }
 enter = { text = "Ilma ei ole täällä liikahtanut pitkiin aikoihin. Muut löysivät tämän paikan ennen sinua.", of = "2f69ff" }
 
 [hoard]

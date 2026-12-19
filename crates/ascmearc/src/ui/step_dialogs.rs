@@ -565,18 +565,15 @@ mod tests {
             Some(ScreenName::Profession(metal))
         );
         assert_eq!(step_screen(&view, Dir::S), None, "plain floor");
-        // Untrained, no screen: the step goes to the rules, which say what it needs.
+        // Untrained, Temper's own list: anyone may temper, at a harder check (#3663).
         let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
         let thief: ascmearc_core::character::CharacterSpec = "human,thief".parse().unwrap();
         let mut world =
             ascmearc_core::World::with_character(content, "forge", None, Some(&thief)).unwrap();
         world.apply(&Action::Move(Dir::E));
-        assert_eq!(step_screen(&world.perception(), Dir::N), None);
-        world.apply(&Action::Move(Dir::N));
-        let last = world.messages().iter().last().map(|m| m.text.clone());
         assert_eq!(
-            last.as_deref(),
-            Some("You need Metalcraft to work at the anvil.")
+            step_screen(&world.perception(), Dir::N),
+            Some(ScreenName::Temper)
         );
     }
 

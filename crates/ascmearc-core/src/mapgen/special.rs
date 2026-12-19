@@ -13,7 +13,9 @@
 
 use super::Canvas;
 use crate::alignment::Alignment;
-use crate::content::{Altar, RoomEffectDef, RoomEffectId, RoomEffects, RoomOdds, SpecialRoom, TerrainId};
+use crate::content::{
+    Altar, RoomEffectDef, RoomEffectId, RoomEffects, RoomOdds, SpecialRoom, TerrainId,
+};
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use std::collections::VecDeque;
@@ -85,16 +87,21 @@ pub(super) struct Spot {
 /// [`fill`] over the rooms `spots`: an effect with `secret_doors` only in a room it can seal, a
 /// sealed one in a box of its own stamped into the rock (`treasury.rs`), not a room.
 pub(super) fn fill_rooms(canvas: &mut Canvas, rng: &mut Rng, budget: usize, spots: &[Spot]) {
-    fill(canvas, rng, (budget, spots.len()), |canvas, rng, effect, i| {
-        let (e, s) = (canvas.content.room_effect(effect), &spots[i]);
-        if e.sealed.is_some() {
-            return super::treasury::stamp(canvas, rng, effect);
-        }
-        e.eligible(s.cells)
-            && (e.secret_doors.is_none()
-                || super::treasury::fits_room(canvas, (s.min, s.max), &s.doors))
-            && place(canvas, rng, SpecialRoom::rect(effect, s.min, s.max))
-    });
+    fill(
+        canvas,
+        rng,
+        (budget, spots.len()),
+        |canvas, rng, effect, i| {
+            let (e, s) = (canvas.content.room_effect(effect), &spots[i]);
+            if e.sealed.is_some() {
+                return super::treasury::stamp(canvas, rng, effect);
+            }
+            e.eligible(s.cells)
+                && (e.secret_doors.is_none()
+                    || super::treasury::fits_room(canvas, (s.min, s.max), &s.doors))
+                && place(canvas, rng, SpecialRoom::rect(effect, s.min, s.max))
+        },
+    );
 }
 
 /// Draws the effect of a special room among the effects not banned that `eligible` allows: by
@@ -286,33 +293,38 @@ pub(super) fn joined(cells: &[Pos], without: Pos) -> bool {
 /// one, in a box of its own stamped into the rock (`treasury.rs`).
 pub(super) fn cave_rooms(canvas: &mut Canvas, rng: &mut Rng, up: Pos) {
     let budget = budget(canvas, rng);
-    fill(canvas, rng, (budget, CAVE_CHAMBERS), |canvas, rng, effect, _| {
-        let e = canvas.content.room_effect(effect);
-        if e.secret_doors.is_some() || e.sealed.is_some() {
-            return super::treasury::stamp(canvas, rng, effect);
-        }
-        let middles: Vec<Pos> = (canvas.cells())
-            .filter(|p| canvas.is_free_floor(*p) && p.chebyshev(up) > AWAY)
-            .filter(|p| !canvas.rooms.iter().any(|r| r.contains(*p)))
-            .collect();
-        let Some(&middle) = rng.pick(&middles) else {
-            return false;
-        };
-        let floor = chamber(canvas, middle);
-        if floor.len() < MIN_CHAMBER || !e.eligible(floor.len()) {
-            return false;
-        }
-        // The rock around the floor belongs to it too, so its walls look as its floor does.
-        let mut cells = floor.clone();
-        for &p in &floor {
-            for q in Dir::ALL.map(|d| p.step(d)) {
-                if canvas.terrain.in_bounds(q) && !canvas.is_walkable(q) {
-                    cells.push(q);
+    fill(
+        canvas,
+        rng,
+        (budget, CAVE_CHAMBERS),
+        |canvas, rng, effect, _| {
+            let e = canvas.content.room_effect(effect);
+            if e.secret_doors.is_some() || e.sealed.is_some() {
+                return super::treasury::stamp(canvas, rng, effect);
+            }
+            let middles: Vec<Pos> = (canvas.cells())
+                .filter(|p| canvas.is_free_floor(*p) && p.chebyshev(up) > AWAY)
+                .filter(|p| !canvas.rooms.iter().any(|r| r.contains(*p)))
+                .collect();
+            let Some(&middle) = rng.pick(&middles) else {
+                return false;
+            };
+            let floor = chamber(canvas, middle);
+            if floor.len() < MIN_CHAMBER || !e.eligible(floor.len()) {
+                return false;
+            }
+            // The rock around the floor belongs to it too, so its walls look as its floor does.
+            let mut cells = floor.clone();
+            for &p in &floor {
+                for q in Dir::ALL.map(|d| p.step(d)) {
+                    if canvas.terrain.in_bounds(q) && !canvas.is_walkable(q) {
+                        cells.push(q);
+                    }
                 }
             }
-        }
-        place(canvas, rng, SpecialRoom::blob(effect, cells))
-    });
+            place(canvas, rng, SpecialRoom::blob(effect, cells))
+        },
+    );
 }
 
 /// The walkable cells (vaults left out) reachable from `middle` without leaving the circle of

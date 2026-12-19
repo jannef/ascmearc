@@ -141,7 +141,6 @@ seal_gate_open = "avoin/33 sinetti|portti/5*C"
 seal_stone = "sinetti|kivi/7"
 sealed_niche = { word = "umpeen muurattu/1*C syvennys/39", forms = { loc = "ine" } }
 shelves = { word = "hylly/1", many = true }
-shrine_stone = "pyhä|kivi/7"
 spent_altar = "ehtynyt/47 alttari/6"
 dry_spring = "kuivunut/47 lähde/48*F"
 spring = "lähde/48*F"

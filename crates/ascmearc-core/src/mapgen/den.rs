@@ -55,10 +55,7 @@ pub(super) fn fill(
     let all_generic = plain(content, content.candidates(&spawning.generic, &none));
     for (i, swarm) in dens {
         let (own, generic) = if swarm.kinds.is_empty() {
-            (
-                hostile(content, &all_own),
-                hostile(content, &all_generic),
-            )
+            (hostile(content, &all_own), hostile(content, &all_generic))
         } else {
             (
                 plain(content, content.candidates(&swarm.kinds, &none)),

@@ -970,8 +970,7 @@ pub fn outcome_otherwise(outcome: &OutcomeDef) -> String {
     format!("outcome:{}.outcome.{}.otherwise", outcome.table, outcome.id)
 }
 
-/// Room effect `def`'s line `field` (`enter`, `near`, `pervade`, `arrive`; a shrine's
-/// `shrine.welcome`, `shrine.unwelcome`).
+/// Room effect `def`'s line `field` (`enter`, `near`, `pervade`, `arrive`).
 pub fn room_effect(def: &RoomEffectDef, field: &str) -> String {
     format!("room_effect:{}.{field}", def.id)
 }

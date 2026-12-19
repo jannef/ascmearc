@@ -124,7 +124,11 @@ fn caves_snapshot() {
 /// ground drawn as the effect's mark.
 #[test]
 fn special_room_snapshots() {
-    let first = |depth| (1..).map(|seed| level(seed, depth)).find(|l| !l.rooms.is_empty());
+    let first = |depth| {
+        (1..)
+            .map(|seed| level(seed, depth))
+            .find(|l| !l.rooms.is_empty())
+    };
     let rooms = first(2).expect("a special room");
     insta::assert_snapshot!("rooms_depth_2_special", describe(&rooms));
     let caves = first(4).expect("a special chamber");
@@ -509,7 +513,7 @@ static EVERY_ROOM: LazyLock<Content> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
-        text.replace("chance = 12\n", "chance = 100\n")
+        text.replace("chance = 33\n", "chance = 100\n")
     });
     Content::load(&files).expect("fixture content")
 });
@@ -995,8 +999,8 @@ fn a_treasure_room_s_chest_never_covers_loot() {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
-        text.replace("chance = 12\n", "chance = 100\n").replace(
-            "weight = 4\nmin_cells = 9\nsecret_doors",
+        text.replace("chance = 33\n", "chance = 100\n").replace(
+            "weight = 3\nmin_cells = 9\nsecret_doors",
             "weight = 100\nmin_cells = 9\nsecret_doors",
         )
     });

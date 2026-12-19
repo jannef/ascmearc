@@ -5,7 +5,7 @@
 //! where panoplies stand.
 
 use super::*;
-use crate::content::{ContentFiles, Swarm, danger};
+use crate::content::{ContentFiles, RoomEffectId, Swarm, danger};
 use crate::test_support::rig_level;
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::LazyLock;

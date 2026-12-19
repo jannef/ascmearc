@@ -51,9 +51,7 @@
 use super::connect::{cheapest_path, farthest, flood, walks};
 use super::place::{self, Ways};
 use super::{Canvas, Needs, ruin, special, vault};
-use crate::content::{
-    Flow, MinsterParams, ObjectId, StairsDir, TerrainId, Vault,
-};
+use crate::content::{Flow, MinsterParams, ObjectId, StairsDir, TerrainId, Vault};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;

@@ -47,8 +47,7 @@ reads a creature's old place: `Actor::home` (the level it first left) is what `f
 tallies a kill under, so `level`-scoped kill quests stay fair; `summon.rs::live_summons` counts a
 summoner's summons on its own level only; a hold (`hold.rs`) ends by itself if the holder stayed
 behind and goes on if it came. A den's sleepers don't follow until woken, a shop's keeper never;
-`hostiles_here` reads the level, so the spawn cap moves with the follower. Hoards, curses, and
-hauntings keep no ids, so losing a guardian to the stairs changes nothing there.
+`hostiles_here` reads the level, so the spawn cap moves with the follower. Hoards and curses keep no ids, so losing a guardian to the stairs changes nothing there.
 
 Auras, innate statuses, and cries (#1128, design `docs/design/monster-dread.md` §5.4, §9) live in
 `world/creatures/aura.rs`, whose module docs are the rules, with the data in `content/aura.rs`
@@ -354,7 +353,7 @@ and `cast.rs::cast_single`, which now takes its caster's id, then `spell_type_sp
 `World::creature_aim` adds the level's quarter to an `attack` spell's to-hit. Spell reflection
 (`reflect.rs`) turns a caster's rays and bolts back at it. **Wiki**: `creature_spells`
 (`creature-spells.md`, "Spells" in `creature-numbers.md`). **Tests**:
-`world/creatures/creature_cast_tests.rs`, the silent vault's in `silent_tests.rs`. Adding a caster:
+`world/creatures/creature_cast_tests.rs`. Adding a caster:
 `combat = "caster"`, a `range`, `spells` (up to level 10 only level-1 harm and level ≤ 3 hexes,
 heals, and buffs, and `rarity = "very_rare"`), and `mana` for a
 handful of its main spell. Its gear obeys the spell components (#2827, the review of
@@ -403,7 +402,7 @@ being in contact with floor/water"): the data is a creature type's `flies`; the 
 asked inside each rule rather than at its callers, so the player's moves, a creature's steps, and
 a swap all go through it: `ice.rs` (`World::tread` is `Footing::Plain`; `World::shock` drops no
 one into the water; `after_tread` quenches no one), `trap.rs::step_onto_trap` (no floor trap goes
-off; an unstable room's warp still does), `swim.rs::opens_to` (deep water opens to its steps and
+off), `swim.rs::opens_to` (deep water opens to its steps and
 paths), `schedule.rs::priced_step` (a plain step off the overworld, no snow), `noise.rs::plain_noise`
 (no terrain `step_noise`), `web.rs::catchable`, `zone.rs` (`zone_burns`, `zone_trips`, rime in
 `zone_fouls`), `fire.rs` (`fire_burns`, `fireproof`), `spell_arc.rs` (the water's conducting:
@@ -498,8 +497,7 @@ anything else neutral by default; never Beast-friend's empathy, which is the pla
 type's) in `Content::draw_candidates`, at least 1 unless 0 %. The floor's population
 (`mapgen/population.rs`, the count's draws) and the spawner (`world/creatures/spawn.rs::draw_spawn`) draw
 by it; the count is unchanged, so the freed weight goes to the hostile types. Untouched, as
-places that mean what they draw: a vault's monster pools, teeming dens (a beast den's
-`swarm.factions` is animals by design), hoards' guardians (hostile anyway), outcomes' summons,
+places that mean what they draw: a vault's monster pools, teeming dens, hoards' guardians (hostile anyway), outcomes' summons,
 and overworld encounters (wildlife belongs outdoors). Tests:
 `mapgen::neutral_share_tests` (the share over every branch floor and many seeds; the ignored
 `print_neutral_shares` prints the per-branch table), `content::danger::tests` (the bounds).
