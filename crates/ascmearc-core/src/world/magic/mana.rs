@@ -19,8 +19,8 @@
 //!   caster), and the player's spending is a `cast` use of their stats (it trains Willpower)
 //!   and skills (Spellcraft), and a `mana` use of their skills for each point paid
 //!   (Concentration).
-//!   Spells, class actives, songs, rods, and scribing spend it; so does the dev action `drain:N`
-//!   ([`World::drain_dev`]).
+//!   Spells, class actives, songs, rods, scribing, and a creature's summons spend it; so does the
+//!   dev action `drain:N` ([`World::drain_dev`]).
 //! - **Blood magic** ([`World::blood_magic`]): the talent's active trades hit points for mana.
 //! - **Draining**: a status whose ticks have `mana_damage` drains that much a tick (`live`),
 //!   never below 0 and never a death.

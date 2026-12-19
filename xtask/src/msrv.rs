@@ -48,8 +48,6 @@ pub fn run(args: &[String]) -> Result<(), String> {
         for (index, (pass, features)) in passes(lib).into_iter().enumerate() {
             println!("msrv: {} on {}, {pass}", lib.name, lib.rust_version);
             let dir = work.join(format!("{}-{index}", lib.name));
-            std::fs::create_dir_all(dir.join("src"))
-                .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
             write(&dir.join("src/lib.rs"), "")?;
             write(&dir.join("Cargo.toml"), consumer(lib, &features))?;
             std::fs::copy(&lock, dir.join("Cargo.lock"))

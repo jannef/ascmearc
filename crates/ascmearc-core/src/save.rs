@@ -75,8 +75,7 @@ struct HeaderOut<'a> {
     /// The content mods the run was played with, in order (#1731). Text mods are never listed
     /// (#1892): a save loads with or without them.
     mods: &'a [ModStamp],
-    /// The state's campaign and scenario, whose content fingerprint the save carries
-    /// ([`campaign_of`]).
+    /// The state's campaign and scenario; the save carries the campaign's content fingerprint.
     campaign: &'a str,
     scenario: &'a str,
 }
