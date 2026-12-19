@@ -25,6 +25,8 @@ pub mod animated;
 mod animated_tests;
 mod aura;
 #[cfg(test)]
+mod agreement_tests;
+#[cfg(test)]
 mod aura_roster_tests;
 mod background;
 mod blood;

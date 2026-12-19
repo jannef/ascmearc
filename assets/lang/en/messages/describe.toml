@@ -14,7 +14,7 @@
 # `kind` a damage type (`damage_type:<id>`, or `some_kind`); `slot` an equipment slot
 # (`slot:<id>`, lower case); `status` a status (`status:<id>`); `stat` a stat's name or
 # comparative (`words.toml`); `skill` a skill (`skill:<id>`); `pool` a resource (`resource:<id>`,
-# or `a_pool`); `bane` a creature tag (`tag:<tag>`, said `plural`); `affix` an affix by its name
+# or `a_pool`); `bane` a creature trait (`trait:<id>`, said `plural`); `affix` an affix by its name
 # (`affix:<id>`); `does`, `speed`, `place`, `hard`, `rarity`, and `line` messages of their own;
 # `kinds`, `cures`, `raised`, `against`, `from`, and `parts` lists (a list, or a `listed`,
 # `and_joined`, or `or_joined` message).
