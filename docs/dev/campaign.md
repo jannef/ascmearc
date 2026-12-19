@@ -35,7 +35,8 @@ runs: docs/dev/sky.md "Weather overrides"; the Ascmearc's early snow of the firs
 - `ascmearc-assets`' `build.rs` embeds and `ContentFiles::from_dir` reads `assets/campaigns/`
   with the rest (docs/dev/content.md).
 - `ContentFiles::campaign_order`: the campaign directories, those of kind `campaign` in path
-  order, then the test ones. Every table and directory reads in this order.
+  order, then the test ones. Every table and directory reads in this order. It is worked out
+  when a file is put or removed, not on each read.
 - `ContentFiles::table(name)`: `data/<name>.toml`, `data/<name>/**`, then each campaign's
   `data/<name>/**`. `quests`, `dialogue`, and `dungeons` are tables now (`quest::parse`,
   `dialogue::parse`, `Content::load_dungeons`); none has an order that means anything but
@@ -421,7 +422,7 @@ order in release and developer builds), the `new-run-screen` text snapshot, and
 `crates/ascmearc-assets/tests/release_content.rs` (compiled only in the release configuration).
 
 Vaults (#337): `Vault::stamps_on(def, depth)` keeps a campaign's vaults to its own branches, and
-to the branches or branch levels its file's `dungeons` names (`vault::parse_dungeons`, checked by
+to the branches or branch levels its file's `dungeons` names (`vault::VaultFields`, checked by
 `Vault::check_dungeons` once the branches are loaded: they must exist and be the vault's own
 campaign's; a level file giving `dungeons` is refused). `generate_for` puts the level's list on
 the `Canvas` (`Canvas::vaults`), which `vault::shuffled` shuffles, so a branch that no campaign

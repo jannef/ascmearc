@@ -44,14 +44,10 @@ struct DamageTypeSpec {
     you: String,
     #[serde(default)]
     unarmed: bool,
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     blood: bool,
     #[serde(default)]
     char: Option<CharColors>,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// The char a type leaves on what it burns (`data/damage_types.toml` `char`): its colour where

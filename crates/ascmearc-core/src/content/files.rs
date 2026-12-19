@@ -32,6 +32,8 @@ pub struct ContentFiles {
     /// Pieces packed ahead of the load ([`ContentFiles::insert_prepacked`]): the music's loader
     /// takes one in place of compiling it when the texts it was packed from are these files'.
     pub(super) prepacked: Vec<Prepacked>,
+    /// [`ContentFiles::campaign_order`].
+    pub(super) campaigns: Vec<String>,
 }
 
 impl ContentFiles {
@@ -46,10 +48,12 @@ impl ContentFiles {
             let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
             Self::from_dir(&root, true).expect("read assets/").files
         });
-        Self {
+        let mut files = Self {
             files: files.clone(),
             ..Self::default()
-        }
+        };
+        files.campaigns = files.order_campaigns();
+        files
     }
 
     /// Reads the `campaigns/`, `data/`, `lang/`, `music/`, and `vaults/` TOML files under
@@ -75,6 +79,7 @@ impl ContentFiles {
         self.layers.remove(path);
         self.files
             .insert(path.to_string(), Cow::Owned(text.to_string()));
+        self.reorder(path);
     }
 
     /// Names the language the content will be shown in (the settings' `language`): the load
@@ -87,6 +92,7 @@ impl ContentFiles {
     pub fn insert_static(&mut self, path: &str, text: &'static str) {
         self.layers.remove(path);
         self.files.insert(path.to_string(), Cow::Borrowed(text));
+        self.reorder(path);
     }
 
     /// Hands the music's loader pieces packed ahead of it (`music::prepack`; the embedded
@@ -110,6 +116,9 @@ impl ContentFiles {
         let dir = format!("{}/", path.trim_end_matches('/'));
         self.files.retain(|p, _| !p.starts_with(&dir));
         self.layers.retain(|p, _| !p.starts_with(&dir));
+        if path.starts_with(CAMPAIGNS) {
+            self.campaigns = self.order_campaigns();
+        }
     }
 
     /// The files of the content table `name`, in the order its entries are numbered:
@@ -331,10 +340,12 @@ pub(super) struct Kept {
 impl Kept {
     /// The files to load from again.
     pub(super) fn files(&self) -> ContentFiles {
-        ContentFiles {
+        let mut files = ContentFiles {
             files: self.files.clone(),
             layers: self.layers.clone(),
             ..ContentFiles::default()
-        }
+        };
+        files.campaigns = files.order_campaigns();
+        files
     }
 }

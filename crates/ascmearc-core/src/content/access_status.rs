@@ -55,7 +55,7 @@ impl Content {
     /// types; the built-in data names one everywhere, a test checks).
     pub(crate) fn resolve_kinds(
         &self,
-        names: Option<&super::level::OneOrMany>,
+        names: Option<&super::de::OneOrMany<String>>,
     ) -> Result<crate::damage::Kinds, String> {
         use crate::damage::{Kinds, MAX_KINDS};
         let Some(names) = names else {
@@ -65,7 +65,7 @@ impl Content {
             return Err("`damage_type` needs data/damage_types.toml".into());
         }
         let mut kinds = Vec::new();
-        for name in names.ids() {
+        for name in names.as_slice() {
             let id = self
                 .damage_type_id(name)
                 .ok_or_else(|| format!("unknown damage type `{name}`"))?;

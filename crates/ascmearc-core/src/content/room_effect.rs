@@ -76,18 +76,6 @@ struct RoomEffectFile {
     effect: Vec<RoomEffectSpec>,
 }
 
-fn one() -> u8 {
-    1
-}
-
-fn hundred() -> u16 {
-    100
-}
-
-fn ten() -> u8 {
-    10
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RoomEffectSpec {
@@ -95,7 +83,7 @@ struct RoomEffectSpec {
     name: String,
     mark: char,
     enter: String,
-    #[serde(default = "ten")]
+    #[serde(default = "super::de::n_u8::<10>")]
     weight: u8,
     near: Option<String>,
     #[serde(default)]
@@ -104,15 +92,15 @@ struct RoomEffectSpec {
     #[serde(default)]
     min_cells: u16,
     max_cells: Option<u16>,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     light: u16,
     #[serde(default)]
     glow: Light,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     noise: u16,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     regen: u16,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     mana_regen: u16,
     #[serde(default)]
     shunned: bool,
@@ -121,7 +109,7 @@ struct RoomEffectSpec {
     swarm: Option<Swarm>,
     #[serde(default)]
     temperature: i8,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u16::<100>")]
     burden: u16,
     #[serde(default)]
     glint: u8,
@@ -1062,7 +1050,7 @@ impl RoomEffects {
         }
         Ok(Self {
             chance: chance.map_or(0, |(_, c)| c),
-            per_level: per_level.map_or_else(one, |(_, p)| p),
+            per_level: per_level.map_or_else(|| 1, |(_, p)| p),
             defs,
         })
     }

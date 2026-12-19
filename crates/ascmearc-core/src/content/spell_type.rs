@@ -70,7 +70,7 @@ struct BiteSpec {
 pub(super) struct RiderSpec {
     status: String,
     severity: u16,
-    #[serde(default = "certain")]
+    #[serde(default = "super::de::n_u8::<100>")]
     chance: u8,
 }
 
@@ -83,10 +83,6 @@ pub(super) fn rider(r: &RiderSpec, content: &Content) -> Result<TypeRider, Strin
         severity: r.severity,
         chance: r.chance,
     })
-}
-
-fn certain() -> u8 {
-    100
 }
 
 #[derive(Deserialize)]

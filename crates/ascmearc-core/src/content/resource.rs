@@ -113,11 +113,11 @@ struct ResourceSpec {
     short: String,
     max: u16,
     start: Option<u16>,
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     show_max: bool,
     regenerates: Option<u32>,
     decays: Option<u32>,
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     resting: bool,
     #[serde(default)]
     ends_at_zero: bool,
@@ -145,10 +145,6 @@ struct MaxFromSpec {
 struct BuildSpec {
     on: Build,
     amount: u16,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// What else a resource's maximum grows with (`max_from = { stat = "presence", per_levels =

@@ -33,7 +33,7 @@ pub struct WeatherDef {
     pub sight: u8,
     /// How much of a clear sky's daily swing of temperature is left under it, in percent: clouds
     /// keep the day cooler and the night milder.
-    #[serde(default = "full_swing")]
+    #[serde(default = "super::de::n_u8::<100>")]
     pub swing: u8,
     /// How much cooler the air is under it, in °C: rain cools it.
     #[serde(default)]
@@ -72,10 +72,6 @@ impl WeatherDef {
         }
         Ok(())
     }
-}
-
-fn full_swing() -> u8 {
-    100
 }
 
 /// Snow (`[snow]` in the weather file; [`crate::snow`] is the model): when rain falls as snow,
