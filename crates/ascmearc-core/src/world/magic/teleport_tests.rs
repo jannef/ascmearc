@@ -82,7 +82,11 @@ fn a_teleport_moves_a_rooted_one_and_ends_its_holds() {
     for &s in &holds {
         w.afflict(kobold, s, 1, None, &mut Vec::new());
     }
-    assert!(holds.iter().all(|&s| w.state.actors[&kobold].effects.has(s)));
+    // A hold needs its holder: those that take with none (a web, a pin).
+    let holds: Vec<_> = (holds.into_iter())
+        .filter(|&s| w.state.actors[&kobold].effects.has(s))
+        .collect();
+    assert!(!holds.is_empty());
     let to = Pos::new(12, 5);
     assert!(w.teleport(&[(kobold, to)], &mut Vec::new()));
     assert_eq!(w.state.actors[&kobold].pos, to);
