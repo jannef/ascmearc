@@ -344,7 +344,12 @@ impl Tuning {
         if let Some(f) = &teleport {
             let anchor = (ids.status_id(&f.anchor))
                 .ok_or_else(|| err(format!("`teleport.anchor`: unknown status `{}`", f.anchor)))?;
-            within("teleport.collision_percent", i32::from(f.collision_percent), 0, 100)?;
+            within(
+                "teleport.collision_percent",
+                i32::from(f.collision_percent),
+                0,
+                100,
+            )?;
             t.teleport = Some(TeleportRules {
                 anchor,
                 collision_percent: f.collision_percent,
@@ -421,7 +426,11 @@ mod tests {
             ("range = 6", "range = 0", "throw_voice.range"),
             ("to_hit = -2", "to_hit = 3", "flurry.to_hit"),
             ("from = 50", "from = 0", "merchants_eye.from"),
-            ("anchor = \"anchored\"", "anchor = \"nowhere\"", "teleport.anchor"),
+            (
+                "anchor = \"anchored\"",
+                "anchor = \"nowhere\"",
+                "teleport.anchor",
+            ),
             (
                 "skill = \"appraise\"",
                 "skill = \"haggling\"",

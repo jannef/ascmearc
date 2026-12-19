@@ -612,11 +612,8 @@ impl World {
         };
         let mut flood = None;
         for r in 1..=reach {
-            let walk = (r > 1).then(|| {
-                &*flood.get_or_insert_with(|| {
-                    walk_from(level, &self.content, p)
-                })
-            });
+            let walk =
+                (r > 1).then(|| &*flood.get_or_insert_with(|| walk_from(level, &self.content, p)));
             for dy in -r..=r {
                 for dx in -r..=r {
                     let q = Pos::new(p.x + dx, p.y + dy);
@@ -1015,7 +1012,11 @@ mod tests {
 /// is searched for), within the level's margin ([`LevelState::margin`], `world/turn/focus.rs`: the
 /// whole of a dense level, so a flood never reads a frozen chunk). Flooded afresh each time: the
 /// level changes between arrivals (a breach broken, a door found).
-pub(in crate::world) fn walk_from(level: &LevelState, content: &Content, from: Pos) -> Window<bool> {
+pub(in crate::world) fn walk_from(
+    level: &LevelState,
+    content: &Content,
+    from: Pos,
+) -> Window<bool> {
     let bound = level.margin();
     let passable = |p: Pos| {
         level.is_walkable(content, p) || level.is_door(content, p) || level.secrets.contains_key(&p)

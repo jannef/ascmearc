@@ -66,7 +66,11 @@ impl World {
     /// `victim` is teleported to a cell of the level's margin (`world/turn/focus.rs`: the whole of
     /// a dense level) drawn from every one it may land on but its own. Whether the anchor let it
     /// go.
-    pub(in crate::world) fn teleport_away(&mut self, victim: ActorId, events: &mut Vec<Event>) -> bool {
+    pub(in crate::world) fn teleport_away(
+        &mut self,
+        victim: ActorId,
+        events: &mut Vec<Event>,
+    ) -> bool {
         let Some(from) = self.state.actors.get(&victim).map(|a| a.pos) else {
             return true;
         };
@@ -95,15 +99,21 @@ impl World {
                 continue;
             };
             self.unhold(id, events);
-            let struck = (self.state.actor_at(&level, to).map(|a| a.id)).filter(|o| !ids.contains(o));
+            let struck =
+                (self.state.actor_at(&level, to).map(|a| a.id)).filter(|o| !ids.contains(o));
             let to = match struck {
-                Some(_) => (self.free_cell_within(&level, to, reach, |q| self.lands_on(q)))
-                    .unwrap_or(from),
+                Some(_) => {
+                    (self.free_cell_within(&level, to, reach, |q| self.lands_on(q))).unwrap_or(from)
+                }
                 None => to,
             };
             // A creature goes on from where it lands (back to its post, if it had left one).
             self.move_actor(id, to);
-            events.push(Event::ActorMoved { actor: id, from, to });
+            events.push(Event::ActorMoved {
+                actor: id,
+                from,
+                to,
+            });
             if let Some(other) = struck {
                 self.collide(id, other, events);
             }
@@ -130,7 +140,11 @@ impl World {
     /// `lander` came down on `struck` (module docs): said where the player sees either, then each
     /// loses the rule's share of its own maximum hit points.
     fn collide(&mut self, lander: ActorId, struck: ActorId, events: &mut Vec<Event>) {
-        let percent = self.content.tuning().teleport.map_or(0, |t| t.collision_percent);
+        let percent = self
+            .content
+            .tuning()
+            .teleport
+            .map_or(0, |t| t.collision_percent);
         let at = self.state.actors[&struck].pos;
         if self.perception.sees_actors_at(at) {
             let line = Msg::new(msg::magic::TELEPORT_COLLIDES).role("who", self.phrase_of(lander));

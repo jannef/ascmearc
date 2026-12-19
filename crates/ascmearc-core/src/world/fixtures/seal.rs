@@ -131,4 +131,3 @@ impl World {
 fn mark(id: &str) -> Phrase {
     Phrase::id(format!("seal_mark:{id}"))
 }
-

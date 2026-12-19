@@ -9,7 +9,12 @@ use proptest::prelude::*;
 
 /// What a landing on someone costs one of `max` hit points (`[teleport]` in tuning).
 fn collision(w: &World, max: i32) -> i32 {
-    let percent = w.content().tuning().teleport.expect("the rule").collision_percent;
+    let percent = w
+        .content()
+        .tuning()
+        .teleport
+        .expect("the rule")
+        .collision_percent;
     (max * i32::from(percent) + 99) / 100
 }
 
@@ -72,8 +77,12 @@ fn a_teleport_moves_a_rooted_one_and_ends_its_holds() {
     let rooted = (content.creature_defs().iter())
         .position(|c| c.rooted)
         .expect("a rooted type");
-    w.state.actors.get_mut(&kobold).expect("there").edit(&content).creature =
-        crate::content::CreatureId(u16::try_from(rooted).expect("an id"));
+    w.state
+        .actors
+        .get_mut(&kobold)
+        .expect("there")
+        .edit(&content)
+        .creature = crate::content::CreatureId(u16::try_from(rooted).expect("an id"));
     assert!(w.is_rooted(kobold));
     let holds: Vec<_> = (content.status_ids())
         .filter(|(_, s)| s.blocks.contains(&crate::content::ActionKind::Step))
